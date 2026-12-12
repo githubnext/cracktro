@@ -72,9 +72,11 @@ function normalize(input) {
   });
   list("agents").forEach((o, i) => {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
-    add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: oneOf(o.engine, ENGINES, `${where} engine`),
+    // A workflow's engine: field picks the agent's engine.
+    const workflow = defineWorkflow(o.workflow, `${where} workflow`);
+    add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
-      workflow: defineWorkflow(o.workflow, `${where} workflow`), ...github(o, where) });
+      workflow, ...github(o, where) });
   });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;

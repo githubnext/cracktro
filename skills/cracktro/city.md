@@ -88,12 +88,19 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 
 | Field | Values |
 | --- | --- |
-| `on` (one trigger) | `issues`, `pull_request`, `issue_comment`, `schedule`, `workflow_dispatch`, `push` |
-| `tools` (up to 6) | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory` |
-| `outputs` (up to 5 safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue` |
+| `on` (one trigger) | `issues`, `pull_request`, `issue_comment`, `schedule`, `workflow_dispatch`, `push`, `pull_request_review`, `workflow_run`, `slash_command`, `discussion`, `discussion_comment`, `release` |
+| `tools` | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory`, `repo-memory`, `playwright`, `agentic-workflows` |
+| `outputs` (safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue`, `update-issue`, `remove-labels`, `assign-to-agent`, `add-reviewer`, `create-pull-request-review-comment`, `push-to-pull-request-branch`, `close-pull-request`, `create-discussion`, `create-code-scanning-alert`, `upload-asset`, `missing-tool`, `noop` |
 | `prompt` | The markdown body, up to 2,000 characters |
 | `maxAic` | gh-aw `max-ai-credits`: the AI Credits one run may spend (default: the game's) |
 | `maxDailyAic` | gh-aw `max-daily-ai-credits`: the AI Credits one game day of runs may spend (default: the game's) |
+| `engine` | gh-aw `engine:`, one of `copilot`, `claude`, `codex`, `pi`, `agy`; overrides the agent's `engine` (default: the agent's) |
+| `network` | gh-aw `network: allowed:` ecosystems: `defaults`, `github`, `node`, `python`, `go`, `java`, `dotnet`, `ruby`, `rust`, `containers`, `playwright`, `linux-distros` |
+| `permissions` | gh-aw `permissions:` read scopes: `contents`, `issues`, `pull-requests`, `discussions`, `actions`, `checks`, `statuses`, `security-events` |
+| `reaction` | gh-aw `on: reaction:`: `+1`, `-1`, `laugh`, `confused`, `heart`, `hooray`, `rocket`, `eyes` |
+| `stopAfter` | gh-aw `on: stop-after:`, a delta such as `+30d` or `+1d12h` |
+| `timeoutMinutes` | gh-aw `timeout-minutes:`, 1 to 360 |
+| `imports` | gh-aw `imports:`, up to 8 workflow paths such as `shared/mcp/tavily.md` |
 
 The factory's 3D model shows the workflow. The intake on its side carries the
 trigger's Octicon, one roof unit stands for each tool, and one loading dock
@@ -104,11 +111,14 @@ The world simulates the workflows; the semantics are kept simple for now:
 
 - A new issue fires `issues`, a new pull request fires `pull_request`, a merged
   pull request fires `push`, a comment from another workflow fires
-  `issue_comment` (at most three hops), and `schedule` fires about every 20
-  seconds of world time.
+  `issue_comment` (at most three hops), a reviewed pull request fires
+  `pull_request_review`, a finished CI run fires `workflow_run`, and
+  `schedule` fires about every 20 seconds of world time. `slash_command`,
+  `discussion`, `discussion_comment` and `release` only run when dispatched.
 - A run takes a few seconds, longer with more tools. It then applies its safe
   outputs to the target issue or pull request: it opens issues or pull requests,
-  adds the `agentic-workflow` label or a comment, or closes the issue.
+  adds the `agentic-workflow` label or a comment, or closes the issue or
+  pull request. Other safe outputs are exported but change nothing in the city.
 - Issues and pull requests that a workflow created, factories added with
   `addWorkflow`, and specs set with `setWorkflow` survive later `update(data)`
   calls that do not mention them.
@@ -186,21 +196,50 @@ the day and the Value, and connected clients mirror the server's economy as
 ### Crafting table
 
 Clicking an agent factory (or pressing `Enter` on it in the building list, or
-the toolbar's **+ Workflow** button) opens its crafting table. Octicon blocks
-from the inventory go into a 3×3 grid: one `on:` trigger, `tools:`, the
-markdown body prompt, and `safe-outputs:`. Groups, blocks and the recipe line
-use the gh-aw frontmatter keys (for example `safe-outputs: create-issue`), so
-the table reads like the workflow file it exports. Click or drag a block into
-the grid to add it, and click or drag it back to remove it.
-Picking another trigger swaps it. The `max-ai-credits` and
-`max-daily-ai-credits` fields set the guardrails (empty uses the game's
-default), and the status shows today's spend and whether the factory is
-stalled or broken. The result slot runs the workflow, the footer copies the
-gh-aw markdown, and `Escape` closes the table.
+the toolbar's **+ Workflow** button) opens its crafting table: a centered
+dialog with one tab per part of the gh-aw workflow, in the manner of
+Minecraft's crafting table.
+
+| Tab | Grid | gh-aw |
+| --- | --- | --- |
+| Craft | 3×3: one trigger, the prompt, tools and safe outputs | `on:`, markdown body, `tools:`, `safe-outputs:` |
+| Engine | 1 slot | `engine:` |
+| Network | 4×3 | `network: allowed:` |
+| Permissions | 3×3 | `permissions:` |
+| Settings | Fields | `on: reaction:`, `on: stop-after:`, `timeout-minutes:`, `max-ai-credits:`, `max-daily-ai-credits:`, `imports:` |
+| Recipe book | Seven ready-made workflows that fill every tab at once | |
+| Search | Every block, filtered by name, key or description | |
+| gh-aw | The exported markdown and a copy button | |
+
+Each grid tab shows its grid, a result slot and the inventory below. Octicon
+blocks, groups and the summary line use the gh-aw keys (for example
+`safe-outputs: create-issue`), so the table reads like the workflow file it
+exports. The interactions follow Minecraft:
+
+- Click a block to hold it on the cursor, and click a slot to place it. A
+  held block swaps with the slot's block, and a trigger or engine replaces the
+  current one.
+- Click a held block onto the inventory to put it back, which removes a block
+  taken from the grid.
+- Shift-click a block to quick-move it: into the first free slot from the
+  inventory, or out of the grid.
+- Drag and drop works too. `Escape` drops the held block, and a second
+  `Escape` closes the table.
+- Hovering or focusing a block shows its tooltip: the name, the gh-aw key and
+  what it does.
+- With the keyboard, `←` `→` `Home` `End` switch tabs, the arrow keys move
+  between slots, `Enter` picks up or places a block and `Shift+Enter`
+  quick-moves it.
+
+The tab badges count each tab's blocks. Empty guardrail fields use the game's
+defaults and are hidden when the economy is off, and invalid settings show a
+note instead of changing the workflow. The status shows today's spend and
+whether the factory is stalled or broken. The result slot runs the workflow.
 
 The table edits a local world, so a viewer drawing a connected client replica
-has no crafting table. It uses the viewer's theme tokens. Richer ingredients such as RAG join
-the `INGREDIENTS` list in `engine/city/editor.js`.
+has no crafting table. It uses the viewer's theme tokens. New blocks join the
+catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
+`engine/city/editor.js`.
 
 ## API
 
@@ -263,7 +302,7 @@ Keyboard, once the map has focus:
 | `P` | Pause |
 | `F` | Full screen (the ⛶ toolbar button) |
 | `Enter` | Focus the selection; on an agent factory, open its crafting table |
-| `Escape` | Close the crafting table, else leave full screen |
+| `Escape` | Drop the held block, else close the crafting table, else leave full screen |
 
 The building list gives keyboard and screen-reader access to every lot. Without
 WebGL the city falls back to the HUD and that list.

@@ -65,27 +65,52 @@ const SIGNS = {
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
 };
 // Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
+// Triggers and outputs the city has no building for still export to gh-aw; they run from the crafting table.
 const TRIGGERS = {
   issues: ["Issue opened", "issue-opened", "open"], pull_request: ["Pull request opened", "git-pull-request", "open"],
   issue_comment: ["Comment added", "comment", "info"], schedule: ["Daily schedule", "clock", "run"],
   workflow_dispatch: ["Manual run", "play", "agent"], push: ["Push to branch", "repo-push", "done"],
+  pull_request_review: ["Review submitted", "eye", "open"], workflow_run: ["CI run completed", "workflow", "run"],
+  slash_command: ["Slash command", "command-palette", "agent"], discussion: ["Discussion created", "comment-discussion", "info"],
+  discussion_comment: ["Discussion comment", "comment-discussion", "info"], release: ["Release published", "rocket", "done"],
 };
 const TOOLS = {
   github: ["GitHub", "workflow", "idle"], edit: ["Edit files", "pencil", "idle"], bash: ["Bash", "terminal", "idle"],
   "web-fetch": ["Web fetch", "globe", "idle"], "web-search": ["Web search", "search", "idle"],
-  "cache-memory": ["Cache memory", "database", "info"],
+  "cache-memory": ["Cache memory", "database", "info"], "repo-memory": ["Repo memory", "git-branch", "info"],
+  playwright: ["Playwright", "browser", "idle"], "agentic-workflows": ["Agentic workflows", "agent", "agent"],
 };
 const OUTPUTS = {
   "create-issue": ["Create issue", "issue-opened", "open"], "add-comment": ["Add comment", "comment", "info"],
   "create-pull-request": ["Create pull request", "git-pull-request", "open"], "add-labels": ["Add labels", "tag", "warn"],
-  "close-issue": ["Close issue", "issue-closed", "done"],
+  "close-issue": ["Close issue", "issue-closed", "done"], "update-issue": ["Update issue", "pencil", "warn"],
+  "remove-labels": ["Remove labels", "tag", "idle"], "assign-to-agent": ["Assign to agent", "agent", "agent"],
+  "add-reviewer": ["Add reviewer", "eye", "info"], "create-pull-request-review-comment": ["Review comment", "comment", "open"],
+  "push-to-pull-request-branch": ["Push to PR branch", "repo-push", "open"], "close-pull-request": ["Close pull request", "git-pull-request-closed", "fail"],
+  "create-discussion": ["Create discussion", "comment-discussion", "info"], "create-code-scanning-alert": ["Code scanning alert", "shield", "fail"],
+  "upload-asset": ["Upload asset", "package", "idle"], "missing-tool": ["Report missing tool", "tools", "warn"],
+  noop: ["No-op", "circle-slash", "idle"],
 };
+// network: allowed ecosystem identifiers and read-only permissions: scopes (gh-aw writes only through safe outputs).
+const NETWORK = {
+  defaults: ["Defaults", "globe", "info"], github: ["GitHub", "workflow", "idle"], node: ["Node.js", "package", "ok"],
+  python: ["Python", "package", "info"], go: ["Go", "package", "open"], java: ["Java", "package", "warn"],
+  dotnet: [".NET", "package", "agent"], ruby: ["Ruby", "package", "fail"], rust: ["Rust", "package", "warn"],
+  containers: ["Containers", "container", "info"], playwright: ["Playwright", "browser", "idle"], "linux-distros": ["Linux distros", "terminal", "idle"],
+};
+const PERMISSIONS = {
+  contents: ["Contents", "file-code", "idle"], issues: ["Issues", "issue-opened", "open"], "pull-requests": ["Pull requests", "git-pull-request", "open"],
+  discussions: ["Discussions", "comment-discussion", "info"], actions: ["Actions", "play", "run"], checks: ["Checks", "check-circle", "ok"],
+  statuses: ["Statuses", "sync", "run"], "security-events": ["Security events", "shield", "fail"],
+};
+// on: reaction: the emoji gh-aw adds to the triggering issue, pull request or comment.
+const REACTIONS = { "+1": "\u{1F44D}", "-1": "\u{1F44E}", laugh: "\u{1F604}", confused: "\u{1F615}", heart: "\u2764\uFE0F", hooray: "\u{1F389}", rocket: "\u{1F680}", eyes: "\u{1F440}" };
 for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS]]) for (const [id, [, icon, tone]] of Object.entries(blocks)) SIGNS[`${prefix}:${id}`] = [icon, tone];
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
 
 module.exports = {
   STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONES,
-  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
 };
 };
 
@@ -310,193 +335,477 @@ module.exports = { COST, VALUE, DAY, DAYS, DEFAULTS: DEFAULTS, defineEconomy, gu
 };
 
 defs["./editor.js"] = function (module, exports, require) {
-// The agent factory editor, a crafting table in the GitHub / Cracktro style: Octicon blocks from an inventory go into
-// a shapeless 3x3 crafting grid (one on: trigger, tools:, the markdown body prompt, safe-outputs:) and craft the
-// agent factory in the result slot. Labels use the gh-aw frontmatter keys. Every change edits the workflow live.
+// The agent factory editor, a Minecraft crafting table in the GitHub / Cracktro style: a centered dialog whose tabs
+// are stations. Each grid station takes Octicon blocks from its inventory, one per slot, and crafts a part of the gh-aw
+// workflow: the Craft grid shapes the on: trigger, tools:, the markdown body prompt and safe-outputs:, the Engine slot
+// fuels it, and the Network and Permissions grids fill network: allowed: and permissions:. The Settings anvil names
+// the rest of the frontmatter, the Recipe book fills every station at once, Search finds any block and gh-aw shows the
+// exported markdown. Blocks follow the Minecraft hand: click picks a block up onto the cursor, click a slot to place or
+// swap it, click the inventory to put it back; shift-click quick-moves; drag and drop works too.
 "use strict";
 
-const { TRIGGERS, TOOLS, OUTPUTS, ENGINE_NAMES } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES } = require("./catalog.js");
 const { toMarkdown } = require("./workflow.js");
 
 const GRID = 9;
 // Ingredients that shape the agent's body rather than its tools; richer ones (RAG, skills...) join here later.
 const INGREDIENTS = { prompt: ["Prompt", "book", "done"] };
-// Each group is [prefix, gh-aw section, description, blocks, octicon]; the section is the frontmatter key (the
-// prompt is the markdown body below the frontmatter) and block ids are the keys inside it.
-const GROUPS = [
-  ["on", "on", "trigger", TRIGGERS, "zap"],
-  ["do", "tools", "agent tools", TOOLS, "tools"],
-  ["in", "body", "markdown body", INGREDIENTS, "stack"],
-  ["out", "safe-outputs", "write actions", OUTPUTS, "check-circle"],
+const ENGINE_TONES = { copilot: "agent", claude: "warn", codex: "ok", pi: "info", agy: "open" };
+const ENGINE_BLOCKS = Object.fromEntries(ENGINES.map(e => [e, [ENGINE_NAMES[e], "cpu", ENGINE_TONES[e] || "idle"]]));
+// Each block prefix is [gh-aw section, description, blocks, octicon]: the section is the frontmatter key (the prompt is
+// the markdown body below the frontmatter) and block ids are the keys or values inside it.
+const GROUPS = {
+  on: ["on", "trigger", TRIGGERS, "zap"],
+  in: ["body", "markdown body", INGREDIENTS, "stack"],
+  do: ["tools", "agent tools", TOOLS, "tools"],
+  out: ["safe-outputs", "write actions", OUTPUTS, "check-circle"],
+  engine: ["engine", "AI engine", ENGINE_BLOCKS, "cpu"],
+  net: ["network", "allowed ecosystems", NETWORK, "globe"],
+  perm: ["permissions", "read scopes", PERMISSIONS, "lock"],
+};
+const keys = (prefix, ids) => ids.map(id => `${prefix}:${id}`);
+const ids = (prefix, list) => list.filter(k => k.startsWith(`${prefix}:`)).map(k => k.slice(prefix.length + 1));
+// Grid stations read their blocks from the workflow and write them back, in the grid's reading order.
+const STATIONS = [
+  { id: "craft", title: "Crafting", tab: "Craft", icon: "workflow", size: GRID, cols: 3, groups: ["on", "in", "do", "out"], one: ["on"], need: "on",
+    read: (wf, open) => [`on:${wf.on}`, ...(open || wf.prompt ? ["in:prompt"] : []), ...keys("do", wf.tools), ...keys("out", wf.outputs)],
+    write: (list, wf) => ({ on: ids("on", list)[0] || wf.on, tools: ids("do", list), outputs: ids("out", list), prompt: list.includes("in:prompt") ? wf.prompt : "" }) },
+  { id: "engine", title: "Engine", icon: "cpu", size: 1, cols: 1, groups: ["engine"], one: ["engine"],
+    read: wf => (wf.engine ? [`engine:${wf.engine}`] : []), write: list => ({ engine: ids("engine", list)[0] || null }) },
+  { id: "network", title: "Network", icon: "globe", size: 12, cols: 4, groups: ["net"], one: [],
+    read: wf => keys("net", wf.network), write: list => ({ network: ids("net", list) }) },
+  { id: "permissions", title: "Permissions", tab: "Perms", icon: "lock", size: GRID, cols: 3, groups: ["perm"], one: [],
+    read: wf => keys("perm", wf.permissions), write: list => ({ permissions: ids("perm", list) }) },
+  { id: "settings", title: "Settings", icon: "gear" },
+  { id: "recipes", title: "Recipe book", tab: "Recipes", icon: "book" },
+  { id: "search", title: "Search", icon: "search" },
+  { id: "md", title: "gh-aw", icon: "file-code" },
 ];
-const CATALOG = Object.fromEntries(GROUPS.map(([prefix, , , blocks]) => [prefix, blocks]));
-const SECTION = Object.fromEntries(GROUPS.map(([prefix, section]) => [prefix, section]));
+const STATION_OF = Object.fromEntries(STATIONS.flatMap(st => (st.groups || []).map(prefix => [prefix, st])));
+// The recipe book: whole gh-aw workflows that fill every station at once. Budgets stay as they were.
+const RECIPES = [
+  ["Issue triage", "issue-opened", "open", { on: "issues", reaction: "eyes", tools: ["github"], outputs: ["add-labels", "add-comment"], permissions: ["issues"],
+    prompt: "Triage the new issue: label it and ask for any missing details." }],
+  ["Daily status", "calendar", "run", { on: "schedule", tools: ["github", "web-search"], outputs: ["create-discussion"], permissions: ["issues", "pull-requests", "discussions"],
+    prompt: "Summarize yesterday's issues, pull requests and runs as a short status report." }],
+  ["CI doctor", "workflow", "fail", { on: "workflow_run", tools: ["github", "web-fetch"], outputs: ["create-issue", "add-comment"], permissions: ["actions", "checks"], network: ["defaults"],
+    timeoutMinutes: 20, prompt: "Investigate the failed run, find the root cause and report it." }],
+  ["PR reviewer", "eye", "info", { on: "pull_request", reaction: "eyes", tools: ["github"], outputs: ["create-pull-request-review-comment", "add-comment"], permissions: ["pull-requests", "contents"],
+    prompt: "Review the pull request and comment on bugs and risky changes." }],
+  ["/plan command", "command-palette", "agent", { on: "slash_command", reaction: "rocket", tools: ["github"], outputs: ["create-issue"], permissions: ["issues"],
+    prompt: "Break the request into a plan of sub-issues." }],
+  ["Docs updater", "book", "done", { on: "push", tools: ["github", "edit", "bash"], outputs: ["create-pull-request"], permissions: ["contents"], network: ["defaults", "node"],
+    prompt: "Update the documentation to match the pushed code changes." }],
+  ["Weekly research", "search", "agent", { on: "schedule", tools: ["web-search", "web-fetch", "cache-memory"], outputs: ["create-discussion"], network: ["defaults"],
+    stopAfter: "+30d", timeoutMinutes: 30, prompt: "Research the latest news about this project's ecosystem and write a digest." }],
+];
+const RESET = { engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [], tools: [], outputs: [], prompt: "" };
 const DRAG = "application/x-cracktro-block";
 let editors = 0;
 
-const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: CATALOG[prefix]?.[id] }; };
+const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: GROUPS[prefix]?.[2][id] }; };
+// "safe-outputs: create-issue"; the prompt is the markdown body rather than a frontmatter key.
+function yaml(key) {
+  const { prefix, id } = blockOf(key);
+  return prefix === "in" ? "markdown body" : prefix === "net" ? `network: allowed: ${id}` : prefix === "perm" ? `permissions: ${id}: read` : `${GROUPS[prefix][0]}: ${id}`;
+}
+const label = key => { const { block } = blockOf(key); return block ? `${yaml(key)} \u00B7 ${block[0]}` : key; };
+const cleanError = err => String(err?.message || err).replace(/^.*?\bworkflow\.?\s*/, "").trim();
 
 /**
  * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(agent), onClose() }.
- * Returns { el, open(id), close(), refresh(), get id() }.
+ * Returns { el, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env) {
   const { h, octicon, tone, world } = env;
   const n = ++editors;
-  let id = null, returnFocus = null, note = "", promptOpen = false;
+  let id = null, returnFocus = null, note = "", promptOpen = false, tab = "craft", held = null, query = "";
+  // Where each block sits in each station's grid, per agent, so blocks stay where they were placed.
+  const layouts = new Map();
+  const keyed = text => h("span", { class: "ccity-wf-key" }, text);
+  const item = (oct, tint) => h("span", { class: "ccity-wf-item", style: `background:${tone(tint)}` }, octicon(oct, "#ffffff"));
+  const icon = key => { const { block } = blockOf(key); return item(block[1], block[2]); };
+
   const heading = h("h2", { id: `ccity-wf-title-${n}` });
   const meta = h("p", { class: "ccity-wf-meta" });
-  const close = h("button", { type: "button", class: "ccity-wf-x", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
-  const grid = h("div", { class: "ccity-wf-grid", role: "group", "aria-label": "Crafting grid: click or drag a block out to remove it" });
-  const result = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-key": "result" });
-  const name = h("p", { class: "ccity-wf-name", "aria-hidden": "true" });
-  const recipe = h("p", { class: "ccity-wf-recipe", role: "status", "aria-live": "polite" });
-  const chest = h("div", { class: "ccity-wf-chest", role: "group", "aria-label": "Inventory: click or drag a block into the crafting grid" });
-  const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
-  const book = h("div", { class: "ccity-wf-book", hidden: true }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt"), prompt);
-  const copy = h("button", { type: "button", title: "Copy the gh-aw workflow markdown", "aria-label": "Copy the gh-aw workflow markdown" }, octicon("copy", "currentColor"), "Copy gh-aw");
+  const closeButton = h("button", { type: "button", class: "ccity-wf-x", "data-act": "close", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
+  const tabs = h("div", { class: "ccity-wf-tabs", role: "tablist", "aria-label": "Crafting stations" });
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
-  // gh-aw cost guardrails in AI Credits: empty means the game default.
-  const cap = (key, text, about) => h("input", { type: "number", min: "1", step: "1", inputmode: "numeric", class: "ccity-wf-cap", "data-key": key, title: about, "aria-label": `${text}: ${about}` });
-  const maxAic = cap("max-ai-credits", "max-ai-credits", "AI Credits one run may spend before it fails");
-  const maxDailyAic = cap("max-daily-ai-credits", "max-daily-ai-credits", "AI Credits a game day of runs may spend before the factory stalls");
-  const caps = h("div", { class: "ccity-wf-caps" }, octicon("credit-card", "currentColor"),
-    h("label", {}, h("span", { class: "ccity-wf-key" }, "max-ai-credits:"), maxAic),
-    h("label", {}, h("span", { class: "ccity-wf-key" }, "max-daily-ai-credits:"), maxDailyAic));
+  const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
+  const cursor = h("div", { class: "ccity-wf-cursor", "aria-hidden": "true", hidden: true });
+
+  // Grid stations: a grid, the arrow and the result slot that runs the crafted workflow, then the inventory.
+  const grids = {}, invs = {}, lines = {}, results = {};
+  const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
+  const book = h("div", { class: "ccity-wf-book", hidden: true }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt \u00B7 markdown body"), prompt);
+  function gridPanel(st) {
+    grids[st.id] = h("div", { class: "ccity-wf-grid", role: "group", style: `--_wf-cols:${st.cols}`, "data-station": st.id,
+      "aria-label": `${st.title} grid: pick a block up, then choose a slot` });
+    results[st.id] = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-act": "run", "data-key": `result:${st.id}` });
+    lines[st.id] = h("p", { class: "ccity-wf-recipe" });
+    invs[st.id] = h("div", { class: "ccity-wf-chest", role: "group", "data-zone": "inv", "aria-label": "Inventory: pick up a block, or put the held block back" });
+    return [
+      h("div", { class: "ccity-wf-table" },
+        h("div", { class: "ccity-wf-craft" }, grids[st.id], h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), results[st.id]),
+        lines[st.id]),
+      ...(st.id === "craft" ? [book] : []),
+      h("div", { class: "ccity-wf-table ccity-wf-inv", "data-zone": "inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), invs[st.id]),
+    ];
+  }
+
+  // The Settings anvil: the frontmatter keys that are values rather than blocks.
+  const field = (key, input, about) => h("label", { class: "ccity-wf-field", title: about }, h("span", { class: "ccity-wf-key" }, `${key}:`), input, h("small", {}, about));
+  const reaction = h("select", { "data-key": "set:reaction", "aria-label": "on: reaction: the emoji added to the triggering item" },
+    h("option", { value: "" }, "none"), ...Object.entries(REACTIONS).map(([r, emoji]) => h("option", { value: r }, `${emoji} ${r}`)));
+  const stopAfter = h("input", { type: "text", "data-key": "set:stopAfter", placeholder: "+30d", spellcheck: false, "aria-label": "on: stop-after: stop triggering after this delta" });
+  const number = (key, max) => h("input", { type: "number", min: "1", ...(max ? { max: String(max) } : {}), step: "1", inputmode: "numeric", "data-key": `set:${key}` });
+  const timeout = number("timeoutMinutes", 360);
+  timeout.setAttribute("aria-label", "timeout-minutes: minutes before the agent job is cancelled");
+  const maxAic = number("maxAic"), maxDailyAic = number("maxDailyAic");
+  maxAic.setAttribute("aria-label", "max-ai-credits: AI Credits one run may spend before it fails");
+  maxDailyAic.setAttribute("aria-label", "max-daily-ai-credits: AI Credits a game day of runs may spend before the factory stalls");
+  const imports = h("textarea", { rows: 3, "data-key": "set:imports", spellcheck: false, placeholder: "shared/mcp/tavily.md\ngithubnext/agentics/shared/reporting.md@v1", "aria-label": "imports: one workflow path per line" });
+  const caps = h("div", { class: "ccity-wf-fields" },
+    field("max-ai-credits", maxAic, "AI Credits one run may spend"),
+    field("max-daily-ai-credits", maxDailyAic, "AI Credits a game day may spend"));
+  const settings = [
+    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("zap", "currentColor"), "on:"),
+      h("div", { class: "ccity-wf-fields" }, field("reaction", reaction, "emoji on the triggering item"), field("stop-after", stopAfter, "stop triggering after, such as +30d"))),
+    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("hourglass", "currentColor"), "Limits"),
+      h("div", { class: "ccity-wf-fields" }, field("timeout-minutes", timeout, "minutes before the job is cancelled, 1 to 360")), caps),
+    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("file-code", "currentColor"), "imports:"), imports),
+  ];
+
+  const recipeList = h("div", { class: "ccity-wf-recipes", role: "group", "aria-label": "Recipes" });
+  const search = h("input", { type: "search", class: "ccity-wf-search", "data-key": "search", placeholder: "Search blocks: trigger, tool, output, network, permission\u2026", "aria-label": "Search every block" });
+  const found = h("div", { class: "ccity-wf-row", role: "group", "aria-label": "Search results: click to add or remove, drag into a grid" });
   const markdown = h("pre", { class: "ccity-wf-md" });
+  const copy = h("button", { type: "button", "data-act": "copy", title: "Copy the gh-aw workflow markdown", "aria-label": "Copy the gh-aw workflow markdown" }, octicon("copy", "currentColor"), "Copy gh-aw");
+
+  const panels = Object.fromEntries(STATIONS.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
+    ...(st.groups ? gridPanel(st)
+      : st.id === "settings" ? settings
+      : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, "Pick a recipe to fill every station at once. Budgets stay as they are."), recipeList]
+      : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
+      : [h("div", { class: "ccity-wf-foot" }, copy), markdown]))]));
   const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, hidden: true },
-    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), close),
-    h("div", { class: "ccity-wf-table" },
-      h("h3", {}, octicon("workflow", "currentColor"), "Crafting"),
-      h("div", { class: "ccity-wf-craft" }, grid, h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), result),
-      name, recipe),
-    book,
-    h("div", { class: "ccity-wf-table ccity-wf-inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), chest),
-    caps,
-    h("div", { class: "ccity-wf-foot" }, copy, status),
-    h("details", { class: "ccity-wf-preview" }, h("summary", {}, "gh-aw markdown"), markdown));
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), closeButton),
+    tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status), tip, cursor);
 
   const agent = () => (id && world.model.byId.get(id)?.kind === "agent" ? world.model.byId.get(id) : null);
-  // The shapeless recipe: the trigger first, then ingredients, tools and safe outputs, in the grid's reading order.
-  const items = wf => [`on:${wf.on}`, ...(promptOpen || wf.prompt ? ["in:prompt"] : []), ...wf.tools.map(t => `do:${t}`), ...wf.outputs.map(o => `out:${o}`)];
-  // "safe-outputs: create-issue · Create issue"; the prompt is the markdown body rather than a frontmatter key.
-  const yaml = key => { const { prefix, id: block } = blockOf(key); return prefix === "in" ? "markdown body" : `${SECTION[prefix]}: ${block}`; };
-  const label = key => { const { block } = blockOf(key); return block ? `${yaml(key)} \u00B7 ${block[0]}` : key; };
-  const keyed = text => h("span", { class: "ccity-wf-key" }, text);
-
+  const station = sid => STATIONS.find(st => st.id === sid);
+  function layout(st, wf) {
+    const list = st.read(wf, promptOpen), size = Math.max(st.size, Math.ceil(list.length / st.cols) * st.cols);
+    const pos = (layouts.get(`${id}|${st.id}`) || []).slice(0, size).map(k => (list.includes(k) ? k : null));
+    while (pos.length < size) pos.push(null);
+    for (const k of list) if (!pos.includes(k)) pos[pos.indexOf(null)] = k;
+    layouts.set(`${id}|${st.id}`, pos);
+    return pos;
+  }
   function edit(patch) {
     const a = agent();
-    if (!a) return;
-    world.setWorkflow(a.id, { ...a.workflow, ...patch });
+    if (!a) return false;
+    try { world.setWorkflow(a.id, { ...a.workflow, ...patch }); }
+    catch (err) { note = cleanError(err); render(); return false; }
     env.onChange?.(agent());
+    return true;
   }
-  function place(key) {
+  // Writes a station's new slot positions back to the workflow; the positions stay even if the spec order is the same.
+  function commit(st, pos) {
     const a = agent();
     if (!a) return;
-    const wf = a.workflow, { prefix, id: block } = blockOf(key), has = items(wf).includes(key);
-    note = "";
-    if (prefix === "on") { if (!has) edit({ on: block }); else note = `on: ${block} is already the trigger`; render(); return; }
-    if (has) { remove(key); return; }
-    if (items(wf).length >= GRID) { note = "The crafting grid is full: take a block out first"; render(); return; }
-    if (prefix === "in") { promptOpen = true; render(); prompt.focus(); return; }
-    if (prefix === "do") edit({ tools: [...wf.tools, block] });
-    else edit({ outputs: [...wf.outputs, block] });
+    const list = pos.filter(Boolean);
+    if (st.id === "craft") promptOpen = list.includes("in:prompt");
+    layouts.set(`${a.id}|${st.id}`, pos);
+    const patch = st.write(list, a.workflow);
+    if (Object.entries(patch).every(([k, v]) => JSON.stringify(v) === JSON.stringify(a.workflow[k]))) { render(); return; }
+    edit(patch);
   }
-  function remove(key) {
+  const gone = (st, pos, key) => st.need && blockOf(key).prefix === st.need && pos.filter(k => k && blockOf(k).prefix === st.need).length === 1;
+  const needNote = st => `Every workflow needs an ${GROUPS[st.need][0]}: block: pick another one from the inventory to swap it`;
+
+  // Minecraft hand: held = { key, from } where from is the grid slot the block was lifted from, or null from the inventory.
+  function hold(key, from) {
+    held = { key, from };
+    note = `Holding ${label(key)}: choose a slot, or click the inventory or press Escape to put it back`;
+  }
+  function placeAt(st, i) {
     const a = agent();
-    if (!a) return;
-    const wf = a.workflow, { prefix, id: block } = blockOf(key);
+    if (!a || !held) return;
+    const pos = layout(st, a.workflow).slice(), occupant = pos[i], { key } = held, prefix = blockOf(key).prefix;
+    if (STATION_OF[prefix] !== st) { note = `${label(key)} belongs on the ${STATION_OF[prefix].title} tab`; render(); return; }
     note = "";
-    if (prefix === "on") { note = "Every workflow needs an on: trigger: pick another one from the inventory to swap it"; render(); return; }
-    if (prefix === "in") { promptOpen = false; if (wf.prompt) edit({ prompt: "" }); else render(); return; }
-    if (prefix === "do") edit({ tools: wf.tools.filter(t => t !== block) });
-    else edit({ outputs: wf.outputs.filter(o => o !== block) });
+    const at = pos.indexOf(key);
+    if (held.from != null || at >= 0) {
+      // Already crafted: move it, swapping with whatever sits in the target slot.
+      const from = held.from ?? at;
+      pos[from] = occupant; pos[i] = key; held = null;
+    } else {
+      if (st.one.includes(prefix)) { const j = pos.findIndex(k => k && blockOf(k).prefix === prefix); if (j >= 0 && j !== i) pos[j] = null; }
+      if (occupant && blockOf(occupant).prefix !== prefix && gone(st, pos, occupant)) { note = needNote(st); render(); return; }
+      pos[i] = key;
+      held = occupant && !st.one.includes(prefix) ? { key: occupant, from: null } : null;
+      if (held) note = `Swapped: now holding ${label(held.key)}`;
+    }
+    commit(st, pos);
+    if (key === "in:prompt" && !held) prompt.focus();
+  }
+  function putBack(st) {
+    const a = agent();
+    if (!a || !held) return;
+    const pos = layout(st, a.workflow).slice(), { key, from } = held;
+    held = null; note = "";
+    if (from == null) { render(); return; }
+    if (gone(st, pos, key)) { note = needNote(st); render(); return; }
+    pos[from] = null;
+    commit(st, pos);
+  }
+  // Shift-click: an inventory block goes to the first free slot (or comes out if it is crafted already); a grid block goes back.
+  function quickMove(key) {
+    const a = agent(), st = STATION_OF[blockOf(key).prefix];
+    if (!a || !st) return;
+    const pos = layout(st, a.workflow).slice(), at = pos.indexOf(key), prefix = blockOf(key).prefix;
+    held = null; note = "";
+    if (at >= 0) {
+      if (gone(st, pos, key)) { note = needNote(st); render(); return; }
+      pos[at] = null;
+    } else {
+      const j = st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : -1, free = j >= 0 ? j : pos.indexOf(null);
+      if (free < 0) { note = `The ${st.title} grid is full: take a block out first`; render(); return; }
+      pos[free] = key;
+      note = `Added ${label(key)}`;
+    }
+    commit(st, pos);
+    if (key === "in:prompt" && at < 0) prompt.focus();
+  }
+  function applyRecipe(i) {
+    const a = agent(), [name, , , spec] = RECIPES[i];
+    if (!a) return;
+    for (const st of STATIONS) layouts.delete(`${a.id}|${st.id}`);
+    promptOpen = false; held = null;
+    if (edit({ ...RESET, ...spec, maxAic: a.workflow.maxAic, maxDailyAic: a.workflow.maxDailyAic })) { note = `Crafted the ${name} recipe`; tab = "craft"; render(); grids.craft.querySelector("button")?.focus(); }
+  }
+  function run() {
+    const a = agent();
+    if (a) { note = world.dispatch(a.id) ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full"; render(); }
+  }
+  function select(next, focus) {
+    if (!station(next)) return;
+    if (held && held.from != null) held = null;
+    tab = next; render();
+    if (focus) tabs.querySelector(`[data-tab="${next}"]`)?.focus();
   }
 
-  // A block is an Octicon on its tone.
-  const item = (oct, tint) => h("span", { class: "ccity-wf-item", style: `background:${tone(tint)}` }, octicon(oct, "#ffffff"));
-  function slot(key, where, attrs, onClick) {
-    const { block } = blockOf(key);
-    const b = h("button", { type: "button", class: "ccity-wf-slot", "data-key": `${where}:${key}`, title: label(key), draggable: "true", ...attrs }, item(block[1], block[2]));
-    b.addEventListener("click", onClick);
-    b.addEventListener("dragstart", e => { e.dataTransfer.setData(DRAG, `${where}|${key}`); e.dataTransfer.effectAllowed = "move"; });
-    for (const event of ["mouseenter", "focus"]) b.addEventListener(event, () => { name.textContent = label(key); });
-    for (const event of ["mouseleave", "blur"]) b.addEventListener(event, () => { name.textContent = ""; });
-    return b;
+  // The Minecraft tooltip: the block name, then grey lore lines with its gh-aw key and section.
+  function showTip(key, target, x, y) {
+    const { prefix, block } = blockOf(key);
+    if (!block) return hideTip();
+    const about = GROUPS[prefix][1], st = STATION_OF[prefix];
+    tip.replaceChildren(h("strong", {}, block[0]), h("span", {}, yaml(key)), h("span", {}, prefix === "in" ? "the prompt below the frontmatter" : `${about} \u00B7 ${st.title} tab`),
+      h("em", {}, held ? "Click a slot to place" : `Click to pick up \u00B7 shift-click to ${tab === st?.id || tab === "search" ? "quick-move" : "add"}`));
+    tip.hidden = false;
+    const box = el.getBoundingClientRect(), r = target.getBoundingClientRect();
+    const left = (x ?? r.right) - box.left + el.scrollLeft + 12, top = (y ?? r.top) - box.top + el.scrollTop - 4;
+    tip.style.left = `${Math.min(left, el.scrollWidth - 220)}px`; tip.style.top = `${top}px`;
+    target.setAttribute("aria-describedby", tip.id);
   }
-  function dropZone(zone, where, fn) {
-    zone.addEventListener("dragover", e => { if (e.dataTransfer.types.includes(DRAG)) { e.preventDefault(); zone.classList.add("ccity-wf-over"); } });
-    zone.addEventListener("dragleave", () => zone.classList.remove("ccity-wf-over"));
-    zone.addEventListener("drop", e => {
-      zone.classList.remove("ccity-wf-over");
-      const [from, key] = (e.dataTransfer.getData(DRAG) || "").split(/\|(.*)/s);
-      if (!key || from === where) return;
-      e.preventDefault(); fn(key);
-    });
+  function hideTip() { tip.hidden = true; el.querySelector(`[aria-describedby="${tip.id}"]`)?.removeAttribute("aria-describedby"); }
+  function moveCursor(x, y) {
+    cursor.hidden = !held;
+    if (!held) return;
+    const box = el.getBoundingClientRect();
+    cursor.style.left = `${x - box.left + el.scrollLeft}px`; cursor.style.top = `${y - box.top + el.scrollTop}px`;
   }
-  dropZone(grid, "grid", key => { if (!items(agent()?.workflow || { tools: [], outputs: [] }).includes(key)) place(key); });
-  dropZone(chest, "inv", key => remove(key));
+
+  function slotButton(key, attrs) {
+    return h("button", { type: "button", class: "ccity-wf-slot", draggable: "true", ...attrs }, icon(key));
+  }
+  function renderGrid(st, wf) {
+    const pos = layout(st, wf);
+    grids[st.id].replaceChildren(...pos.map((key, i) => {
+      const lifted = held && held.from === i && tab === st.id;
+      if (!key) return h("button", { type: "button", class: "ccity-wf-slot ccity-wf-empty", "data-slot": String(i), "data-key": `grid:${st.id}:${i}`,
+        "aria-label": `Empty ${st.title.toLowerCase()} slot ${i + 1}${held ? `: place ${label(held.key)}` : ""}` });
+      return slotButton(key, { "data-slot": String(i), "data-block": key, "data-key": `grid:${st.id}:${i}`, "data-kind": blockOf(key).prefix,
+        class: `ccity-wf-slot${lifted ? " ccity-wf-lifted" : ""}`, "aria-label": `${label(key)}, slot ${i + 1}${held ? (lifted ? ": held" : `: swap with ${label(held.key)}`) : ": pick up"}` });
+    }));
+    const crafted = pos.filter(Boolean);
+    invs[st.id].replaceChildren(...st.groups.flatMap(prefix => {
+      const [section, about, blocks, oct] = GROUPS[prefix];
+      return [
+        h("h4", {}, octicon(oct, "currentColor"), ...(prefix === "in" ? [about] : [keyed(`${section}:`), ` \u00B7 ${about}`])),
+        h("div", { class: "ccity-wf-row" }, ...Object.keys(blocks).map(b => {
+          const key = `${prefix}:${b}`;
+          return slotButton(key, { "data-inv": key, "data-block": key, "data-key": `inv:${key}`, "aria-pressed": String(crafted.includes(key)), "aria-label": label(key) });
+        })),
+      ];
+    }));
+  }
+  function sentence(st, wf, a) {
+    if (st.id === "engine") return [keyed(`engine: ${wf.engine || a.engine}`), wf.engine ? "" : " \u00B7 the agent's default"];
+    if (st.id === "network") return [keyed(`network: allowed: ${wf.network.join(", ") || "none"}`), wf.network.length ? "" : " \u00B7 the firewall blocks egress"];
+    if (st.id === "permissions") return [keyed(`permissions: ${wf.permissions.map(p => `${p}: read`).join(", ") || "none"}`)];
+    const parts = [`on: ${wf.on}`];
+    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
+    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
+    if (wf.prompt) parts.push("markdown body");
+    return parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)]));
+  }
 
   function render() {
     const a = agent();
     if (!a) return;
     const wf = a.workflow, doc = el.ownerDocument, focusKey = el.contains(doc.activeElement) ? doc.activeElement.dataset?.key : null;
     heading.textContent = a.label;
-    meta.replaceChildren(`Agent factory \u00B7 `, keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`);
+    meta.replaceChildren("Agent factory \u00B7 ", keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`);
     meta.title = ENGINE_NAMES[a.engine];
-    const placed = items(wf);
-    grid.replaceChildren(...Array.from({ length: GRID }, (_, i) => placed[i]
-      ? slot(placed[i], "grid", { "data-kind": blockOf(placed[i]).prefix, "aria-label": blockOf(placed[i]).prefix === "on" ? label(placed[i]) : `Remove ${label(placed[i])}` }, () => remove(placed[i]))
-      : h("span", { class: "ccity-wf-slot ccity-wf-empty", "aria-hidden": "true" })));
-    chest.replaceChildren(...GROUPS.flatMap(([prefix, section, about, blocks, oct]) => [
-      h("h4", {}, octicon(oct, "currentColor"), ...(prefix === "in" ? [about] : [keyed(`${section}:`), ` \u00B7 ${about}`])),
-      h("div", { class: "ccity-wf-row" }, ...Object.keys(blocks).map(block => {
-        const key = `${prefix}:${block}`, on = placed.includes(key);
-        return slot(key, "inv", { "aria-pressed": String(on), "aria-label": label(key) }, () => place(key));
-      })),
-    ]));
-    // The recipe in frontmatter terms: on: issues · tools: github, edit · safe-outputs: create-issue (+ markdown body).
-    const s = world.workflowStatus(a.id), parts = [`on: ${wf.on}`];
-    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
-    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
-    if (wf.prompt) parts.push("markdown body");
-    const sentence = `${parts.join(" \u00B7 ")}.`;
-    recipe.replaceChildren(...parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)])));
-    result.replaceChildren(item("agent", "agent"), ...(s.queued ? [h("span", { class: "ccity-wf-count" }, String(s.queued))] : []));
-    result.classList.toggle("ccity-wf-running", s.running);
-    result.title = s.running ? "Running" : "Click to run the crafted workflow";
-    result.setAttribute("aria-label", `Crafted agent factory: ${sentence} ${s.running ? "Running." : "Run it now."}`);
+    const counts = { craft: wf.tools.length + wf.outputs.length + 1, engine: wf.engine ? 1 : 0, network: wf.network.length, permissions: wf.permissions.length,
+      settings: [wf.reaction, wf.stopAfter, wf.timeoutMinutes, wf.maxAic, wf.maxDailyAic].filter(v => v != null && v !== "").length + wf.imports.length };
+    tabs.replaceChildren(...STATIONS.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
+      "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
+    octicon(st.icon, "currentColor"), h("span", {}, st.tab || st.title), ...(counts[st.id] ? [h("span", { class: "ccity-wf-badge" }, String(counts[st.id]))] : []))));
+    for (const st of STATIONS) panels[st.id].hidden = st.id !== tab;
+    const s = world.workflowStatus(a.id), st = station(tab);
+    if (st.groups) {
+      renderGrid(st, wf);
+      lines[st.id].replaceChildren(...sentence(st, wf, a));
+      const result = results[st.id];
+      result.replaceChildren(item("agent", "agent"), ...(s.queued ? [h("span", { class: "ccity-wf-count" }, String(s.queued))] : []));
+      result.classList.toggle("ccity-wf-running", s.running);
+      result.title = s.running ? "Running" : "Click to run the crafted workflow";
+      result.setAttribute("aria-label", `Crafted agent factory: ${lines[st.id].textContent} ${s.running ? "Running." : "Run it now."}`);
+    }
     book.hidden = !(promptOpen || wf.prompt);
     if (doc.activeElement !== prompt) prompt.value = wf.prompt;
+    if (tab === "settings") {
+      for (const [input, value] of [[reaction, wf.reaction ?? ""], [stopAfter, wf.stopAfter], [timeout, wf.timeoutMinutes ?? ""], [maxAic, wf.maxAic ?? ""], [maxDailyAic, wf.maxDailyAic ?? ""], [imports, wf.imports.join("\n")]])
+        if (doc.activeElement !== input) input.value = String(value);
+      maxAic.placeholder = String(s.maxAic ?? ""); maxDailyAic.placeholder = String(s.maxDailyAic ?? "");
+      caps.hidden = s.maxDailyAic == null;
+    }
+    if (tab === "recipes") recipeList.replaceChildren(...RECIPES.map(([name, oct, tint, spec], i) => h("button", { type: "button", class: "ccity-wf-card", "data-recipe": String(i), "data-key": `recipe:${i}`,
+      "aria-label": `${name} recipe: on: ${spec.on}, tools: ${spec.tools.join(", ") || "none"}, safe-outputs: ${spec.outputs.join(", ")}` },
+    item(oct, tint), h("span", { class: "ccity-wf-card-text" }, h("strong", {}, name), keyed(`on: ${spec.on}`)),
+    h("span", { class: "ccity-wf-card-ings", "aria-hidden": "true" }, ...[...keys("do", spec.tools), ...keys("out", spec.outputs)].map(icon)))));
+    if (tab === "search") {
+      const q = query.trim().toLowerCase(), crafted = new Set(STATIONS.filter(x => x.groups).flatMap(x => x.read(wf, promptOpen)));
+      const hits = Object.entries(GROUPS).flatMap(([prefix, [, , blocks]]) => Object.keys(blocks).map(b => `${prefix}:${b}`))
+        .filter(key => !q || `${label(key)} ${GROUPS[blockOf(key).prefix][1]}`.toLowerCase().includes(q));
+      found.replaceChildren(...(hits.length ? hits.map(key => slotButton(key, { "data-inv": key, "data-block": key, "data-key": `find:${key}`, "aria-pressed": String(crafted.has(key)),
+        "aria-label": `${label(key)}: ${crafted.has(key) ? "remove" : "add"}` })) : [h("p", { class: "ccity-wf-hint" }, "No block matches")]));
+    }
+    if (tab === "md") markdown.textContent = toMarkdown(a, env.branch?.() || "main");
     const spend = s.maxDailyAic == null ? "" : ` \u00B7 ${s.today}/${s.maxDailyAic} AIC today`;
     status.textContent = note || ((s.broken ? "Broken: the monthly AI Credits budget ran out" : s.stalled ? "Stalled: max-daily-ai-credits reached, resumes tomorrow"
       : s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle") + spend);
-    caps.hidden = s.maxDailyAic == null;
-    for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) {
-      if (doc.activeElement !== input) input.value = wf[key] ?? "";
-      input.placeholder = String(s[key] ?? "");
-    }
-    markdown.textContent = toMarkdown(a, env.branch?.() || "main");
-    if (focusKey) (el.querySelector(`[data-key="${focusKey}"]`) || (focusKey.startsWith("grid:") ? el.querySelector(`[data-key="inv:${focusKey.slice(5)}"]`) : null))?.focus();
+    cursor.hidden = !held;
+    cursor.replaceChildren(...(held ? [icon(held.key)] : []));
+    el.classList.toggle("ccity-wf-holding", !!held);
+    if (focusKey && doc.activeElement?.dataset?.key !== focusKey) el.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
   }
 
-  close.addEventListener("click", () => api.close());
+  // One delegated handler for every slot, tab and card.
+  el.addEventListener("click", e => {
+    const t = e.target.closest?.("button,[data-zone]");
+    if (!t || !el.contains(t)) return;
+    const st = station(tab), keyboard = e.detail === 0;
+    hideTip();
+    if (t.dataset.act === "close") return api.close();
+    if (t.dataset.act === "run") return run();
+    if (t.dataset.act === "copy") return copyMarkdown();
+    if (t.dataset.tab) return select(t.dataset.tab);
+    if (t.dataset.recipe) return applyRecipe(Number(t.dataset.recipe));
+    if (t.dataset.slot != null && st?.groups) {
+      const i = Number(t.dataset.slot), key = t.dataset.block;
+      if (e.shiftKey && key) return quickMove(key);
+      if (held) return placeAt(st, i);
+      if (key) { hold(key, i); render(); moveCursor(e.clientX, e.clientY); if (keyboard) t.focus(); }
+      return;
+    }
+    if (t.dataset.inv) {
+      const key = t.dataset.inv;
+      if (e.shiftKey || tab === "search") return quickMove(key);
+      if (held) return putBack(st);
+      hold(key, null); render(); moveCursor(e.clientX, e.clientY);
+      // Keyboard: jump to the slot it would fill, as Minecraft controllers do.
+      if (keyboard) {
+        const pos = layout(st, agent().workflow), prefix = blockOf(key).prefix, j = pos.indexOf(key) >= 0 ? pos.indexOf(key)
+          : st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : pos.indexOf(null);
+        grids[st.id].children[Math.max(0, j)]?.focus();
+      }
+      return;
+    }
+    if (t.dataset.zone === "inv" && held && st?.groups) putBack(st);
+  });
+  el.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t.getAttribute?.("role") === "tab" && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+      e.preventDefault();
+      const i = STATIONS.findIndex(st => st.id === tab), last = STATIONS.length - 1;
+      return select(STATIONS[e.key === "Home" ? 0 : e.key === "End" ? last : (i + (e.key === "ArrowRight" ? 1 : last)) % STATIONS.length].id, true);
+    }
+    if (e.key === "Enter" && e.shiftKey && t.dataset?.block) { e.preventDefault(); return quickMove(t.dataset.block); }
+    const box = t.closest?.(".ccity-wf-grid,.ccity-wf-row");
+    if (!box || !t.matches?.("button") || !e.key.startsWith("Arrow")) return;
+    const all = [...box.querySelectorAll("button")], i = all.indexOf(t);
+    const cols = Math.max(1, el.ownerDocument.defaultView.getComputedStyle(box).gridTemplateColumns.split(" ").filter(Boolean).length);
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    const next = all[i + step];
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+  el.addEventListener("pointermove", e => {
+    moveCursor(e.clientX, e.clientY);
+    const t = e.target.closest?.("[data-block]");
+    if (t && el.contains(t)) showTip(t.dataset.block, t, e.clientX, e.clientY); else if (!tip.hidden) hideTip();
+  });
+  el.addEventListener("pointerleave", () => { hideTip(); cursor.hidden = true; });
+  el.addEventListener("focusin", e => {
+    const t = e.target.closest?.("[data-block]");
+    if (t) { showTip(t.dataset.block, t); const r = t.getBoundingClientRect(); moveCursor(r.left + r.width / 2, r.top + r.height / 2); }
+    else hideTip();
+  });
+  // HTML5 drag and drop: drag a block into a slot, between slots, or back to the inventory.
+  el.addEventListener("dragstart", e => {
+    const t = e.target.closest?.("[data-block]");
+    if (!t) return;
+    hideTip();
+    e.dataTransfer.setData(DRAG, `${t.dataset.slot ?? ""}|${t.dataset.block}`);
+    e.dataTransfer.effectAllowed = "move";
+  });
+  const dropTarget = e => e.target.closest?.("[data-slot],[data-zone=inv]");
+  el.addEventListener("dragover", e => {
+    if (!e.dataTransfer?.types?.includes(DRAG)) return;
+    const t = dropTarget(e);
+    for (const o of el.querySelectorAll(".ccity-wf-over")) if (o !== t) o.classList.remove("ccity-wf-over");
+    if (t) { e.preventDefault(); t.classList.add("ccity-wf-over"); }
+  });
+  el.addEventListener("drop", e => {
+    for (const o of el.querySelectorAll(".ccity-wf-over")) o.classList.remove("ccity-wf-over");
+    const t = dropTarget(e), [from, key] = (e.dataTransfer?.getData(DRAG) || "").split(/\|(.*)/s), st = STATION_OF[blockOf(key || "").prefix];
+    if (!t || !key || !st) return;
+    e.preventDefault();
+    if (st.id !== tab) { quickMove(key); return; }
+    held = { key, from: from === "" ? null : Number(from) };
+    if (t.dataset.slot != null) placeAt(st, Number(t.dataset.slot)); else putBack(st);
+  });
+
   prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
-  result.addEventListener("click", () => {
-    const a = agent();
-    if (a) { note = world.dispatch(a.id) ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full"; render(); }
-  });
-  for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) input.addEventListener("change", () => {
+  const settle = patch => { note = ""; if (edit(patch)) render(); };
+  reaction.addEventListener("change", () => settle({ reaction: reaction.value || null }));
+  stopAfter.addEventListener("change", () => settle({ stopAfter: stopAfter.value.trim() }));
+  imports.addEventListener("change", () => settle({ imports: imports.value.split("\n").map(x => x.trim()).filter(Boolean) }));
+  for (const [input, key, name] of [[timeout, "timeoutMinutes", "timeout-minutes"], [maxAic, "maxAic", "max-ai-credits"], [maxDailyAic, "maxDailyAic", "max-daily-ai-credits"]]) input.addEventListener("change", () => {
     const value = input.value.trim() === "" ? null : Number(input.value);
-    if (value != null && !(Number.isFinite(value) && value > 0)) { note = `${input.dataset.key} must be a positive number of AI Credits`; render(); return; }
-    note = ""; edit({ [key]: value });
+    if (value != null && !(Number.isFinite(value) && value > 0)) { note = `${name} must be a positive number`; render(); return; }
+    settle({ [key]: value });
   });
-  copy.addEventListener("click", () => {
+  search.addEventListener("input", () => { query = search.value; render(); });
+  function copyMarkdown() {
     const text = markdown.textContent, nav = el.ownerDocument.defaultView?.navigator;
-    const done = ok => { note = ok ? "Copied the gh-aw markdown" : "Copy failed: open the gh-aw markdown below"; render(); note = ""; };
+    const done = ok => { note = ok ? "Copied the gh-aw markdown" : "Copy failed: select the gh-aw markdown below"; render(); note = ""; };
     if (nav?.clipboard?.writeText) nav.clipboard.writeText(text).then(() => done(true), () => done(false));
     else done(false);
-  });
+  }
 
   const api = {
     el,
@@ -505,15 +814,21 @@ function createEditor(env) {
       const e = world.model.byId.get(String(next));
       if (e?.kind !== "agent") return false;
       if (el.hidden) returnFocus = el.ownerDocument.activeElement;
-      if (id !== e.id) promptOpen = false;
-      id = e.id; note = ""; el.hidden = false; render();
-      (grid.querySelector("button") || close).focus({ preventScroll: true });
+      if (id !== e.id) { promptOpen = false; tab = "craft"; }
+      id = e.id; note = ""; held = null; el.hidden = false; render();
+      (grids[tab]?.querySelector("[data-block]") || tabs.querySelector("[aria-selected=true]") || closeButton).focus({ preventScroll: true });
+      return true;
+    },
+    // Escape first drops the held block back where it came from, like closing a Minecraft inventory with an item in hand.
+    cancel() {
+      if (el.hidden || !held) return false;
+      held = null; note = ""; hideTip(); render();
       return true;
     },
     close() {
       if (el.hidden) return;
       if (el.ownerDocument.activeElement === prompt && agent() && prompt.value !== agent().workflow.prompt) edit({ prompt: prompt.value });
-      el.hidden = true; id = null; promptOpen = false;
+      el.hidden = true; id = null; promptOpen = false; held = null; hideTip();
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null; env.onClose?.();
     },
@@ -522,7 +837,7 @@ function createEditor(env) {
   return api;
 }
 
-module.exports = { createEditor, INGREDIENTS };
+module.exports = { createEditor, INGREDIENTS, RECIPES };
 };
 
 defs["./games.js"] = function (module, exports, require) {
@@ -979,9 +1294,11 @@ function normalize(input) {
   });
   list("agents").forEach((o, i) => {
     const id = idOf(o, `agents[${i}]`), where = `agent ${id}`;
-    add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: oneOf(o.engine, ENGINES, `${where} engine`),
+    // A workflow's engine: field picks the agent's engine.
+    const workflow = defineWorkflow(o.workflow, `${where} workflow`);
+    add({ id, kind: "agent", label: text(o.name, `${where} name`) || id, engine: workflow.engine ?? oneOf(o.engine, ENGINES, `${where} engine`),
       state: oneOf(o.status ?? "idle", STATES.agent, `${where} status`), for: o.for == null ? "" : String(o.for), url: link(o.url, `${where} url`),
-      workflow: defineWorkflow(o.workflow, `${where} workflow`), ...github(o, where) });
+      workflow, ...github(o, where) });
   });
   list("people").forEach((o, i) => {
     const id = idOf(o, `people[${i}]`), where = `person ${id}`;
@@ -2217,6 +2534,53 @@ const OCTICONS = {
   "calendar": [
     "M6.75 0a.75.75 0 0 1 .75.75V3h9V.75a.75.75 0 0 1 1.5 0V3h2.75c.966 0 1.75.784 1.75 1.75v16a1.75 1.75 0 0 1-1.75 1.75H3.25a1.75 1.75 0 0 1-1.75-1.75v-16C1.5 3.784 2.284 3 3.25 3H6V.75A.75.75 0 0 1 6.75 0ZM21 9.5H3v11.25c0 .138.112.25.25.25h17.5a.25.25 0 0 0 .25-.25Zm-17.75-5a.25.25 0 0 0-.25.25V8h18V4.75a.25.25 0 0 0-.25-.25Z",
   ],
+  "comment-discussion": [
+    "M1.75 1h12.5c.966 0 1.75.784 1.75 1.75v9.5A1.75 1.75 0 0 1 14.25 14H8.061l-2.574 2.573A1.458 1.458 0 0 1 3 15.543V14H1.75A1.75 1.75 0 0 1 0 12.25v-9.5C0 1.784.784 1 1.75 1ZM1.5 2.75v9.5c0 .138.112.25.25.25h2a.75.75 0 0 1 .75.75v2.19l2.72-2.72a.749.749 0 0 1 .53-.22h6.5a.25.25 0 0 0 .25-.25v-9.5a.25.25 0 0 0-.25-.25H1.75a.25.25 0 0 0-.25.25Z",
+    "M22.5 8.75a.25.25 0 0 0-.25-.25h-3.5a.75.75 0 0 1 0-1.5h3.5c.966 0 1.75.784 1.75 1.75v9.5A1.75 1.75 0 0 1 22.25 20H21v1.543a1.457 1.457 0 0 1-2.487 1.03L15.939 20H10.75A1.75 1.75 0 0 1 9 18.25v-1.465a.75.75 0 0 1 1.5 0v1.465c0 .138.112.25.25.25h5.5a.75.75 0 0 1 .53.22l2.72 2.72v-2.19a.75.75 0 0 1 .75-.75h2a.25.25 0 0 0 .25-.25v-9.5Z",
+  ],
+  "rocket": [
+    "M20.322.75h1.176a1.75 1.75 0 0 1 1.75 1.749v1.177a10.75 10.75 0 0 1-2.925 7.374l-1.228 1.304a23.699 23.699 0 0 1-1.596 1.542v5.038c0 .615-.323 1.184-.85 1.5l-4.514 2.709a.75.75 0 0 1-1.12-.488l-.963-4.572a1.305 1.305 0 0 1-.14-.129L8.04 15.96l-1.994-1.873a1.305 1.305 0 0 1-.129-.14l-4.571-.963a.75.75 0 0 1-.49-1.12l2.71-4.514c.316-.527.885-.85 1.5-.85h5.037a23.668 23.668 0 0 1 1.542-1.594l1.304-1.23A10.753 10.753 0 0 1 20.321.75Zm-6.344 4.018v-.001l-1.304 1.23a22.275 22.275 0 0 0-3.255 3.851l-2.193 3.29 1.859 1.744a.545.545 0 0 1 .034.034l1.743 1.858 3.288-2.192a22.263 22.263 0 0 0 3.854-3.257l1.228-1.303a9.251 9.251 0 0 0 2.517-6.346V2.5a.25.25 0 0 0-.25-.25h-1.177a9.252 9.252 0 0 0-6.344 2.518ZM6.5 21c-1.209 1.209-3.901 1.445-4.743 1.49a.236.236 0 0 1-.18-.067.236.236 0 0 1-.067-.18c.045-.842.281-3.534 1.49-4.743.9-.9 2.6-.9 3.5 0 .9.9.9 2.6 0 3.5Zm-.592-8.588L8.17 9.017c.23-.346.47-.685.717-1.017H5.066a.25.25 0 0 0-.214.121l-2.167 3.612ZM16 15.112c-.333.248-.672.487-1.018.718l-3.393 2.262.678 3.223 3.612-2.167a.25.25 0 0 0 .121-.214ZM17.5 8a1.5 1.5 0 1 1-3.001-.001A1.5 1.5 0 0 1 17.5 8Z",
+  ],
+  "eye": [
+    "M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z",
+    "M12 3.5c3.432 0 6.124 1.534 8.054 3.241 1.926 1.703 3.132 3.61 3.616 4.46a1.6 1.6 0 0 1 0 1.598c-.484.85-1.69 2.757-3.616 4.461-1.929 1.706-4.622 3.24-8.054 3.24-3.432 0-6.124-1.534-8.054-3.24C2.02 15.558.814 13.65.33 12.8a1.6 1.6 0 0 1 0-1.598c.484-.85 1.69-2.757 3.616-4.462C5.875 5.034 8.568 3.5 12 3.5ZM1.633 11.945a.115.115 0 0 0-.017.055c.001.02.006.039.017.056.441.774 1.551 2.527 3.307 4.08C6.691 17.685 9.045 19 12 19c2.955 0 5.31-1.315 7.06-2.864 1.756-1.553 2.866-3.306 3.307-4.08a.111.111 0 0 0 .017-.056.111.111 0 0 0-.017-.056c-.441-.773-1.551-2.527-3.307-4.08C17.309 6.315 14.955 5 12 5 9.045 5 6.69 6.314 4.94 7.865c-1.756 1.552-2.866 3.306-3.307 4.08Z",
+  ],
+  "shield": [
+    "M13 15.5a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm-.25-8.25a.75.75 0 0 0-1.5 0v4.5a.75.75 0 0 0 1.5 0v-4.5Z",
+    "M11.46.637a1.748 1.748 0 0 1 1.08 0l8.25 2.675A1.75 1.75 0 0 1 22 4.976V10c0 6.19-3.77 10.705-9.401 12.83a1.704 1.704 0 0 1-1.198 0C5.771 20.704 2 16.19 2 10V4.976c0-.76.49-1.43 1.21-1.664Zm.617 1.426a.253.253 0 0 0-.154 0L3.673 4.74a.25.25 0 0 0-.173.237V10c0 5.461 3.28 9.483 8.43 11.426a.199.199 0 0 0 .14 0C17.22 19.483 20.5 15.46 20.5 10V4.976a.25.25 0 0 0-.173-.237Z",
+  ],
+  "browser": [
+    "M0 3.75C0 2.784.784 2 1.75 2h20.5c.966 0 1.75.784 1.75 1.75v16.5A1.75 1.75 0 0 1 22.25 22H1.75A1.75 1.75 0 0 1 0 20.25ZM22.5 7h-21v13.25c0 .138.112.25.25.25h20.5a.25.25 0 0 0 .25-.25Zm-10-3.5v2h10V3.75a.25.25 0 0 0-.25-.25ZM7 3.5v2h4v-2Zm-5.25 0a.25.25 0 0 0-.25.25V5.5h4v-2Z",
+  ],
+  "container": [
+    "M13.152.682a2.251 2.251 0 0 1 2.269 0l.007.004 6.957 4.276a2.277 2.277 0 0 1 1.126 1.964v7.516c0 .81-.432 1.56-1.133 1.968l-.002.001-11.964 7.037-.004.003c-.706.41-1.578.41-2.284 0l-.026-.015-6.503-4.502a2.268 2.268 0 0 1-1.096-1.943V9.438c0-.392.1-.77.284-1.1l.003-.006.014-.026c.197-.342.48-.627.82-.827h.002L13.152.681Zm.757 1.295h-.001L2.648 8.616l6.248 4.247a.775.775 0 0 0 .758-.01h.001l11.633-6.804-6.629-4.074a.75.75 0 0 0-.75.003ZM8.517 14.33a2.286 2.286 0 0 1-.393-.18l-.023-.014-6.102-4.147v7.003c0 .275.145.528.379.664l.025.014 6.114 4.232V14.33ZM18 9.709l-3.25 1.9v7.548L18 17.245Zm-7.59 4.438-.002.002a2.296 2.296 0 0 1-.391.18v7.612l3.233-1.902v-7.552Zm9.09-5.316v7.532l2.124-1.25a.776.776 0 0 0 .387-.671V7.363Z",
+  ],
+  "command-palette": [
+    "M3.045 18.894 9.94 12 3.045 5.106a.75.75 0 0 1 1.06-1.061l7.425 7.425a.75.75 0 0 1 0 1.06l-7.424 7.425a.75.75 0 0 1-1.061-1.06Zm8.205.606a.75.75 0 0 0 0 1.5h9.5a.75.75 0 0 0 0-1.5h-9.5Z",
+  ],
+  "cpu": [
+    "M8.75 8h6.5a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-.75.75h-6.5a.75.75 0 0 1-.75-.75v-6.5A.75.75 0 0 1 8.75 8Zm.75 6.5h5v-5h-5Z",
+    "M15.25 1a.75.75 0 0 1 .75.75V4h2.25c.966 0 1.75.784 1.75 1.75V8h2.25a.75.75 0 0 1 0 1.5H20v5h2.25a.75.75 0 0 1 0 1.5H20v2.25A1.75 1.75 0 0 1 18.25 20H16v2.25a.75.75 0 0 1-1.5 0V20h-5v2.25a.75.75 0 0 1-1.5 0V20H5.75A1.75 1.75 0 0 1 4 18.25V16H1.75a.75.75 0 0 1 0-1.5H4v-5H1.75a.75.75 0 0 1 0-1.5H4V5.75C4 4.784 4.784 4 5.75 4H8V1.75a.75.75 0 0 1 1.5 0V4h5V1.75a.75.75 0 0 1 .75-.75Zm3 17.5a.25.25 0 0 0 .25-.25V5.75a.25.25 0 0 0-.25-.25H5.75a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25Z",
+  ],
+  "lock": [
+    "M6 9V7.25C6 3.845 8.503 1 12 1s6 2.845 6 6.25V9h.5a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 19.5v-8A2.5 2.5 0 0 1 5.5 9Zm-1.5 2.5v8a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-13a1 1 0 0 0-1 1Zm3-4.25V9h9V7.25c0-2.67-1.922-4.75-4.5-4.75-2.578 0-4.5 2.08-4.5 4.75Z",
+  ],
+  "gear": [
+    "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm-1.5 0a2.5 2.5 0 1 0-5 0 2.5 2.5 0 0 0 5 0Z",
+    "M12 1c.266 0 .532.009.797.028.763.055 1.345.617 1.512 1.304l.352 1.45c.019.078.09.171.225.221.247.089.49.19.728.302.13.061.246.044.315.002l1.275-.776c.603-.368 1.411-.353 1.99.147.402.349.78.726 1.128 1.129.501.578.515 1.386.147 1.99l-.776 1.274c-.042.069-.058.185.002.315.112.238.213.481.303.728.048.135.142.205.22.225l1.45.352c.687.167 1.249.749 1.303 1.512.038.531.038 1.063 0 1.594-.054.763-.616 1.345-1.303 1.512l-1.45.352c-.078.019-.171.09-.221.225-.089.248-.19.491-.302.728-.061.13-.044.246-.002.315l.776 1.275c.368.603.353 1.411-.147 1.99-.349.402-.726.78-1.129 1.128-.578.501-1.386.515-1.99.147l-1.274-.776c-.069-.042-.185-.058-.314.002a8.606 8.606 0 0 1-.729.303c-.135.048-.205.142-.225.22l-.352 1.45c-.167.687-.749 1.249-1.512 1.303-.531.038-1.063.038-1.594 0-.763-.054-1.345-.616-1.512-1.303l-.352-1.45c-.019-.078-.09-.171-.225-.221a8.138 8.138 0 0 1-.728-.302c-.13-.061-.246-.044-.315-.002l-1.275.776c-.603.368-1.411.353-1.99-.147-.402-.349-.78-.726-1.128-1.129-.501-.578-.515-1.386-.147-1.99l.776-1.274c.042-.069.058-.185-.002-.314a8.606 8.606 0 0 1-.303-.729c-.048-.135-.142-.205-.22-.225l-1.45-.352c-.687-.167-1.249-.749-1.304-1.512a11.158 11.158 0 0 1 0-1.594c.055-.763.617-1.345 1.304-1.512l1.45-.352c.078-.019.171-.09.221-.225.089-.248.19-.491.302-.728.061-.13.044-.246.002-.315l-.776-1.275c-.368-.603-.353-1.411.147-1.99.349-.402.726-.78 1.129-1.128.578-.501 1.386-.515 1.99-.147l1.274.776c.069.042.185.058.315-.002.238-.112.481-.213.728-.303.135-.048.205-.142.225-.22l.352-1.45c.167-.687.749-1.249 1.512-1.304C11.466 1.01 11.732 1 12 1Zm-.69 1.525c-.055.004-.135.05-.161.161l-.353 1.45a1.832 1.832 0 0 1-1.172 1.277 7.147 7.147 0 0 0-.6.249 1.833 1.833 0 0 1-1.734-.074l-1.274-.776c-.098-.06-.186-.036-.228 0a9.774 9.774 0 0 0-.976.976c-.036.042-.06.131 0 .228l.776 1.274c.314.529.342 1.18.074 1.734a7.147 7.147 0 0 0-.249.6 1.831 1.831 0 0 1-1.278 1.173l-1.45.351c-.11.027-.156.107-.16.162a9.63 9.63 0 0 0 0 1.38c.004.055.05.135.161.161l1.45.353a1.832 1.832 0 0 1 1.277 1.172c.074.204.157.404.249.6.268.553.24 1.204-.074 1.733l-.776 1.275c-.06.098-.036.186 0 .228.301.348.628.675.976.976.042.036.131.06.228 0l1.274-.776a1.83 1.83 0 0 1 1.734-.075c.196.093.396.176.6.25a1.831 1.831 0 0 1 1.173 1.278l.351 1.45c.027.11.107.156.162.16a9.63 9.63 0 0 0 1.38 0c.055-.004.135-.05.161-.161l.353-1.45a1.834 1.834 0 0 1 1.172-1.278 6.82 6.82 0 0 0 .6-.248 1.831 1.831 0 0 1 1.733.074l1.275.776c.098.06.186.036.228 0 .348-.301.675-.628.976-.976.036-.042.06-.131 0-.228l-.776-1.275a1.834 1.834 0 0 1-.075-1.733c.093-.196.176-.396.25-.6a1.831 1.831 0 0 1 1.278-1.173l1.45-.351c.11-.027.156-.107.16-.162a9.63 9.63 0 0 0 0-1.38c-.004-.055-.05-.135-.161-.161l-1.45-.353c-.626-.152-1.08-.625-1.278-1.172a6.576 6.576 0 0 0-.248-.6 1.833 1.833 0 0 1 .074-1.734l.776-1.274c.06-.098.036-.186 0-.228a9.774 9.774 0 0 0-.976-.976c-.042-.036-.131-.06-.228 0l-1.275.776a1.831 1.831 0 0 1-1.733.074 6.88 6.88 0 0 0-.6-.249 1.835 1.835 0 0 1-1.173-1.278l-.351-1.45c-.027-.11-.107-.156-.162-.16a9.63 9.63 0 0 0-1.38 0Z",
+  ],
+  "smiley": [
+    "M8.456 14.494a.75.75 0 0 1 1.068.17 3.08 3.08 0 0 0 .572.492A3.381 3.381 0 0 0 12 15.72c.855 0 1.487-.283 1.904-.562a3.081 3.081 0 0 0 .572-.492l.021-.026a.75.75 0 0 1 1.197.905l-.027.034c-.013.016-.03.038-.052.063-.044.05-.105.119-.184.198a4.569 4.569 0 0 1-.695.566A4.88 4.88 0 0 1 12 17.22a4.88 4.88 0 0 1-2.736-.814 4.57 4.57 0 0 1-.695-.566 3.253 3.253 0 0 1-.236-.261c-.259-.332-.223-.824.123-1.084Z",
+    "M12 1c6.075 0 11 4.925 11 11s-4.925 11-11 11S1 18.075 1 12 5.925 1 12 1ZM2.5 12a9.5 9.5 0 0 0 9.5 9.5 9.5 9.5 0 0 0 9.5-9.5A9.5 9.5 0 0 0 12 2.5 9.5 9.5 0 0 0 2.5 12Z",
+    "M9 10.75a1.25 1.25 0 1 1-2.5 0 1.25 1.25 0 0 1 2.5 0ZM16.25 12a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5Z",
+  ],
+  "hourglass": [
+    "M4.75 2h14.5a.75.75 0 0 1 0 1.5h-.75v2.982a4.75 4.75 0 0 1-2.215 4.017l-2.044 1.29a.25.25 0 0 0 0 .422l2.044 1.29a4.75 4.75 0 0 1 2.215 4.017V20.5h.75a.75.75 0 0 1 0 1.5H4.75a.75.75 0 0 1 0-1.5h.75v-2.982a4.75 4.75 0 0 1 2.215-4.017l2.044-1.29a.25.25 0 0 0 0-.422l-2.044-1.29A4.75 4.75 0 0 1 5.5 6.482V3.5h-.75a.75.75 0 0 1 0-1.5ZM17 3.5H7v2.982A3.25 3.25 0 0 0 8.516 9.23l2.044 1.29a1.75 1.75 0 0 1 0 2.96l-2.044 1.29A3.25 3.25 0 0 0 7 17.518V20.5h10v-2.982a3.25 3.25 0 0 0-1.516-2.748l-2.044-1.29a1.75 1.75 0 0 1 0-2.96l2.044-1.29A3.25 3.25 0 0 0 17 6.482Z",
+  ],
+  "file-code": [
+    "M3 3a2 2 0 0 1 2-2h9.982a2 2 0 0 1 1.414.586l4.018 4.018A2 2 0 0 1 21 7.018V21a2 2 0 0 1-2 2H4.75a.75.75 0 0 1 0-1.5H19a.5.5 0 0 0 .5-.5V8.5h-4a2 2 0 0 1-2-2v-4H5a.5.5 0 0 0-.5.5v6.25a.75.75 0 0 1-1.5 0Zm12-.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 0-.146-.336l-4.018-4.018A.5.5 0 0 0 15 2.5Z",
+    "M4.53 12.24a.75.75 0 0 1-.039 1.06l-2.639 2.45 2.64 2.45a.75.75 0 1 1-1.022 1.1l-3.23-3a.75.75 0 0 1 0-1.1l3.23-3a.75.75 0 0 1 1.06.04Zm3.979 1.06a.75.75 0 1 1 1.02-1.1l3.231 3a.75.75 0 0 1 0 1.1l-3.23 3a.75.75 0 1 1-1.021-1.1l2.639-2.45-2.64-2.45Z",
+  ],
 };
 
 module.exports = { OCTICONS };
@@ -2633,30 +2997,40 @@ const CSS = `
 .ccity-sr{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ccity-sr:focus-within,.ccity-nogl .ccity-sr{z-index:5;inset:auto 10px 10px;width:calc(100% - 20px);height:auto;max-height:55%;overflow:auto;clip-path:none;white-space:normal;padding:6px;background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:12px}
 .ccity-sr button{display:block;width:100%;text-align:left;margin:2px 0}.ccity-sr h3{margin:4px 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
-.ccity-wf{--_wf-slot:color-mix(in srgb,var(--_cc-fg) 6%,var(--_cc-bg));--_wf-well:color-mix(in srgb,var(--_cc-bg) 70%,#000);--_wf-s:clamp(44px,8vmin,64px);position:absolute;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);width:min(640px,calc(100% - 20px));max-height:calc(100% - 20px);display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--_cc-line);border-radius:14px;background:var(--_cc-panel);backdrop-filter:blur(16px);color:var(--_cc-fg);box-shadow:0 0 0 100vmax #0007,0 10px 40px #0008;overflow:auto;font-size:12px}
-.ccity-wf[hidden],.ccity-wf-book[hidden]{display:none}.ccity-wf h2{margin:0;font-size:15px}.ccity-wf h3,.ccity-wf h4,.ccity-wf-book label{display:block;margin:0 0 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf h4{margin-top:8px;font-size:10px}
+.ccity-wf{--_wf-slot:color-mix(in srgb,var(--_cc-bg) 78%,#000);--_wf-well:color-mix(in srgb,var(--_cc-fg) 5%,var(--_cc-bg));--_wf-hi:color-mix(in srgb,var(--_cc-fg) 22%,transparent);--_wf-lo:color-mix(in srgb,#000 55%,transparent);--_wf-s:clamp(40px,7vmin,56px);position:absolute;z-index:6;top:50%;left:50%;transform:translate(-50%,-50%);width:min(780px,calc(100% - 20px));max-height:calc(100% - 20px);display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:2px solid #000;border-radius:6px;background:var(--_cc-panel);backdrop-filter:blur(16px);color:var(--_cc-fg);box-shadow:inset 2px 2px 0 var(--_wf-hi),inset -2px -2px 0 var(--_wf-lo),0 0 0 100vmax #0007,0 10px 40px #0008;overflow:auto;font-size:12px}
+.ccity-wf[hidden],.ccity-wf-book[hidden],.ccity-wf-panel[hidden],.ccity-wf-fields[hidden],.ccity-wf-tip[hidden],.ccity-wf-cursor[hidden]{display:none}.ccity-wf h2{margin:0;font-size:15px}.ccity-wf h3,.ccity-wf h4,.ccity-wf-book label{display:block;margin:0 0 6px;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf h4{margin-top:8px;font-size:10px}
 .ccity-wf-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ccity-wf-meta{margin:2px 0 0;font:600 10px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}
 .ccity .ccity-wf .ccity-wf-x{padding:4px 8px}
-.ccity-wf-table{padding:12px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}.ccity-wf-craft{display:flex;align-items:center;justify-content:center;gap:20px}
-.ccity-wf-grid{display:grid;grid-template-columns:repeat(3,var(--_wf-s));gap:6px}.ccity-wf-row{display:grid;grid-template-columns:repeat(auto-fill,var(--_wf-s));gap:6px}
-.ccity .ccity-wf .ccity-wf-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--_wf-s);height:var(--_wf-s);min-width:0;min-height:0;padding:0;background:var(--_wf-slot);border:1px solid var(--_cc-line);border-radius:10px;cursor:pointer}
-.ccity .ccity-wf .ccity-wf-empty{cursor:default;background:transparent;border-style:dashed;box-shadow:none}
-.ccity .ccity-wf .ccity-wf-slot[aria-pressed=true]{border-color:var(--_cc-accent);background:color-mix(in srgb,var(--_cc-accent) 16%,var(--_cc-bg))}.ccity .ccity-wf .ccity-wf-slot[aria-pressed=true]::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--_cc-accent)}
-.ccity-wf-grid .ccity-wf-slot[data-kind=on]::before{content:"";position:absolute;inset:-1px;border:1px solid var(--city-attention,#d29922);border-radius:8px;box-shadow:0 0 0 1px color-mix(in srgb,var(--city-attention,#d29922) 35%,transparent);pointer-events:none}
-.ccity-wf-item{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--_wf-s) * .76);height:calc(var(--_wf-s) * .76);border-radius:8px}.ccity-wf-item svg{width:calc(var(--_wf-s) * .46);height:calc(var(--_wf-s) * .46)}
+.ccity-wf-tabs{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:-12px;padding:0 4px}
+.ccity .ccity-wf [role=tab]{display:inline-flex;align-items:center;gap:5px;padding:6px 8px 10px;border:2px solid #000;border-bottom:0;border-radius:6px 6px 0 0;background:var(--_wf-slot);color:var(--_cc-muted);box-shadow:inset 2px 2px 0 var(--_wf-hi);font:600 10.5px var(--mono,ui-monospace,monospace);cursor:pointer}
+.ccity .ccity-wf [role=tab][aria-selected=true]{position:relative;z-index:1;background:var(--_wf-well);color:var(--_cc-fg);padding-bottom:14px;margin-top:-4px}.ccity-wf [role=tab] .ccity-oct{margin:0;width:14px;height:14px}
+.ccity-wf-badge{min-width:16px;padding:0 4px;border-radius:999px;color:var(--_cc-bg);background:var(--_cc-accent);font:700 10px/16px var(--mono,ui-monospace,monospace);text-align:center}
+.ccity-wf-panel{display:flex;flex-direction:column;gap:10px;padding:12px;border:2px solid #000;border-radius:0 6px 6px 6px;background:var(--_wf-well);box-shadow:inset 2px 2px 0 var(--_wf-hi),inset -2px -2px 0 var(--_wf-lo)}
+.ccity-wf-table{padding:10px;border-radius:4px;background:color-mix(in srgb,var(--_cc-bg) 40%,transparent)}.ccity-wf-craft{display:flex;align-items:center;justify-content:center;gap:20px}
+.ccity-wf-grid{display:grid;grid-template-columns:repeat(var(--_wf-cols,3),var(--_wf-s));gap:2px}.ccity-wf-row{display:grid;grid-template-columns:repeat(auto-fill,var(--_wf-s));gap:2px}
+.ccity .ccity-wf .ccity-wf-slot{position:relative;display:inline-flex;align-items:center;justify-content:center;width:var(--_wf-s);height:var(--_wf-s);min-width:0;min-height:0;padding:0;background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset 2px 2px 0 var(--_wf-lo),inset -2px -2px 0 var(--_wf-hi);cursor:pointer}
+.ccity .ccity-wf .ccity-wf-slot:hover{background:color-mix(in srgb,var(--_wf-slot) 70%,#fff)}.ccity .ccity-wf .ccity-wf-slot:focus-visible{outline:2px solid var(--_cc-accent);outline-offset:1px}
+.ccity .ccity-wf .ccity-wf-empty{cursor:default}.ccity .ccity-wf-holding .ccity-wf-empty{cursor:pointer}.ccity-wf-lifted .ccity-wf-item{opacity:.3}
+.ccity .ccity-wf .ccity-wf-slot[aria-pressed=true]::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--_cc-accent);box-shadow:0 0 0 1px #000}
+.ccity-wf-grid .ccity-wf-slot[data-kind=on]::before{content:"";position:absolute;inset:0;border:2px solid var(--city-attention,#d29922);border-radius:2px;pointer-events:none}
+.ccity-wf-item{display:inline-flex;align-items:center;justify-content:center;width:calc(var(--_wf-s) * .72);height:calc(var(--_wf-s) * .72);border-radius:4px;box-shadow:inset 2px 2px 0 #fff4,inset -2px -2px 0 #0005}.ccity-wf-item svg{width:calc(var(--_wf-s) * .44);height:calc(var(--_wf-s) * .44);margin:0}
 .ccity-wf-arrow{display:inline-flex;color:var(--_cc-muted)}.ccity-wf-arrow .ccity-oct{width:calc(var(--_wf-s) * .6);height:calc(var(--_wf-s) * .6);margin:0}
 .ccity-wf h3 .ccity-oct,.ccity-wf h4 .ccity-oct,.ccity-wf-book label .ccity-oct{margin-right:6px;vertical-align:-3px}.ccity .ccity-wf-foot button,.ccity .ccity-wf .ccity-wf-x{display:inline-flex;align-items:center;gap:6px}.ccity-wf-foot button .ccity-oct,.ccity-wf-x .ccity-oct{margin:0;width:16px;height:16px}
-.ccity .ccity-wf .ccity-wf-result{width:calc(var(--_wf-s) * 1.45);height:calc(var(--_wf-s) * 1.45);border-radius:14px;border-color:var(--_cc-accent)}.ccity-wf-result .ccity-wf-item{width:calc(var(--_wf-s) * 1.1);height:calc(var(--_wf-s) * 1.1);border-radius:12px}.ccity-wf-result .ccity-wf-item svg{width:calc(var(--_wf-s) * .64);height:calc(var(--_wf-s) * .64)}
+.ccity .ccity-wf .ccity-wf-result{width:calc(var(--_wf-s) * 1.45);height:calc(var(--_wf-s) * 1.45)}.ccity-wf-result .ccity-wf-item{width:calc(var(--_wf-s) * 1.1);height:calc(var(--_wf-s) * 1.1)}.ccity-wf-result .ccity-wf-item svg{width:calc(var(--_wf-s) * .64);height:calc(var(--_wf-s) * .64)}
 .ccity-wf-count{position:absolute;right:-6px;bottom:-6px;min-width:18px;padding:0 5px;border-radius:999px;color:var(--_cc-bg);background:var(--_cc-accent);font:700 11px/18px var(--mono,ui-monospace,monospace)}
 .ccity-wf-running .ccity-wf-item{animation:ccity-wf-pulse 1.2s ease-in-out infinite}@keyframes ccity-wf-pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--_cc-accent) 35%,transparent)}}
 @media(prefers-reduced-motion:reduce){.ccity-wf-running .ccity-wf-item{animation:none;outline:2px solid var(--_cc-accent)}}
-.ccity-wf-name{min-height:1.6em;margin:10px auto 0;width:fit-content;max-width:100%;padding:2px 10px;border:1px solid var(--_cc-line);border-radius:999px;background:var(--_cc-bg);font:600 11px var(--mono,ui-monospace,monospace)}.ccity-wf-name:empty{visibility:hidden}
-.ccity-wf-recipe{margin:8px 0 0;line-height:1.45;text-align:center;color:var(--_cc-muted);font:11px/1.45 var(--mono,ui-monospace,monospace)}.ccity-wf-recipe b{color:var(--_cc-fg)}.ccity-wf .ccity-wf-key{text-transform:none;letter-spacing:0;color:var(--_cc-fg);font-family:var(--mono,ui-monospace,monospace)}.ccity-wf-recipe .ccity-wf-key{color:inherit;white-space:nowrap}
-.ccity-wf-over{outline:2px dashed var(--_cc-accent);outline-offset:3px;border-radius:12px}
-.ccity-wf-book{padding:10px;border:1px solid var(--_cc-line);border-radius:12px;background:var(--_wf-well)}
-.ccity-wf-prompt{width:100%;resize:vertical;min-height:58px;padding:8px 10px;font:12px/1.45 var(--mono,ui-monospace,monospace);color:var(--_cc-fg);background:var(--_cc-bg);border:1px solid var(--_cc-line);border-radius:8px}
-.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-caps{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}.ccity-wf-caps[hidden]{display:none}.ccity-wf-caps label{display:inline-flex;align-items:center;gap:6px}.ccity-wf-cap{width:6em;font:inherit;padding:2px 6px;color:inherit;background:transparent;border:1px solid var(--_cc-muted);border-radius:6px}.ccity-wf-status{color:var(--_cc-muted)}
-.ccity-wf-preview summary{cursor:pointer;font:600 11px var(--mono,ui-monospace,monospace);letter-spacing:.08em;text-transform:uppercase;color:var(--_cc-muted)}.ccity-wf-md{margin:6px 0 0;padding:10px;max-height:220px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-well);border:1px solid var(--_cc-line);border-radius:8px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
+.ccity-wf-recipe{margin:8px 0 0;text-align:center;color:var(--_cc-muted);font:11px/1.45 var(--mono,ui-monospace,monospace)}.ccity-wf .ccity-wf-key{text-transform:none;letter-spacing:0;color:var(--_cc-fg);font-family:var(--mono,ui-monospace,monospace)}.ccity-wf-recipe .ccity-wf-key{color:inherit;white-space:nowrap}
+.ccity-wf-over{outline:2px dashed var(--_cc-accent);outline-offset:2px}
+.ccity-wf-tip{position:absolute;z-index:3;max-width:260px;display:flex;flex-direction:column;gap:1px;padding:5px 8px;pointer-events:none;color:#aaa;background:#100010f0;border:2px solid #25015b;border-radius:3px;box-shadow:0 0 0 1px #100010;font:11px/1.4 var(--mono,ui-monospace,monospace)}.ccity-wf-tip strong{color:#fff;font-size:12px}.ccity-wf-tip em{color:#5555ff;font-style:normal}
+.ccity-wf-cursor{position:absolute;z-index:4;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 4px 6px #000a)}
+.ccity-wf-book{padding:10px;border-radius:4px;background:color-mix(in srgb,var(--_cc-bg) 40%,transparent)}
+.ccity-wf-prompt,.ccity-wf textarea,.ccity-wf input,.ccity-wf select{box-sizing:border-box;font:12px/1.45 var(--mono,ui-monospace,monospace);color:var(--_cc-fg);background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset 2px 2px 0 var(--_wf-lo),inset -2px -2px 0 var(--_wf-hi);padding:6px 8px}.ccity-wf textarea{width:100%;resize:vertical;min-height:58px}
+.ccity-wf-fields{display:flex;flex-wrap:wrap;gap:10px 16px}.ccity-wf-field{display:inline-flex;flex-direction:column;gap:4px}.ccity-wf-field input,.ccity-wf-field select{width:10em}.ccity-wf-field small,.ccity-wf-hint{color:var(--_cc-muted);font-size:11px;margin:0}.ccity-wf-search{width:100%}
+.ccity-wf-recipes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
+.ccity .ccity-wf .ccity-wf-card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;padding:8px;text-align:left;background:var(--_wf-slot);border:0;border-radius:2px;box-shadow:inset -2px -2px 0 var(--_wf-lo),inset 2px 2px 0 var(--_wf-hi);cursor:pointer}.ccity-wf-card>.ccity-wf-item{--_wf-s:40px;grid-row:span 2}.ccity-wf-card-text{display:flex;flex-direction:column}.ccity-wf-card-ings{display:flex;gap:2px}.ccity-wf-card-ings .ccity-wf-item{--_wf-s:24px}
+.ccity-wf-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.ccity-wf-status{color:var(--_cc-muted)}
+.ccity-wf-md{margin:0;padding:10px;max-height:300px;overflow:auto;color:var(--_cc-fg);background:var(--_wf-slot);box-shadow:inset 2px 2px 0 var(--_wf-lo);border-radius:2px;font:11px/1.45 var(--mono,ui-monospace,monospace);white-space:pre-wrap}
 .ccity-nogl-msg{position:absolute;inset:40% 10px auto;text-align:center;color:var(--_cc-muted)}
 .ccity button.ccity-full{font-size:17px;line-height:1;padding:0 6px}
 .ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
@@ -3686,10 +4060,11 @@ function view(container, input, options = {}) {
   on(host, "keydown", e => {
     e.stopPropagation();
     if (editor && editor.id && editor.el.contains(e.target)) {
-      // Inside the editor only Escape and Tab are handled, so typing a prompt never drives the camera.
-      if (e.key === "Escape") { e.preventDefault(); editor.close(); }
+      // Inside the editor only Escape and Tab are handled here, so typing a prompt never drives the camera.
+      // Escape first drops a block held on the cursor, then closes the dialog.
+      if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,summary")].filter(el => el.offsetParent !== null);
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -3842,12 +4217,16 @@ defs["./workflow.js"] = function (module, exports, require) {
 "use strict";
 
 const { fail, isObject, hash } = require("./util.js");
-const { TRIGGERS, TOOLS, OUTPUTS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, MAX_ENTITIES, MAX_EVENTS } = require("./catalog.js");
 const { guardrail, createEconomy } = require("./economy.js");
 
 const LISTS = Object.freeze({ issue: "issues", pull: "pulls", run: "runs", agent: "agents" });
-const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20;
-const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: Object.freeze([]), outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null });
+const MAX_PROMPT = 2000, MAX_QUEUE = 3, MAX_CREATED = 200, MAX_DEPTH = 3, SCHEDULE_EVERY = 20, MAX_IMPORTS = 8, MAX_TIMEOUT = 360;
+const NONE = Object.freeze([]);
+const DEFAULT = Object.freeze({ on: "workflow_dispatch", tools: NONE, outputs: Object.freeze(["add-comment"]), prompt: "", maxAic: null, maxDailyAic: null,
+  engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: NONE, permissions: NONE, imports: NONE });
+// gh-aw stop-after deltas such as +30d or +1d12h; imports are workflow paths such as shared/mcp/tavily.md or owner/repo/path.md@v1.
+const STOP_AFTER = /^\+(?=\d)(\d{1,4}d)?(\d{1,4}h)?$/, IMPORT = /^(?!.*\.\.)[A-Za-z0-9_][A-Za-z0-9_./-]{0,199}\.md(@[A-Za-z0-9_.-]{1,64})?$/;
 
 const blocks = (value, catalog, where) => {
   if (value == null) return [];
@@ -3861,10 +4240,13 @@ const blocks = (value, catalog, where) => {
 };
 
 /**
- * Validates a workflow spec { on, tools, outputs, prompt, maxAic, maxDailyAic } and returns it frozen. on is one
- * trigger, tools and outputs are lists of catalog ids (duplicates dropped) and prompt is the markdown body. maxAic
- * (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of runs, in AI Credits;
- * null keeps the game's defaults. A missing spec is the default: a manual run that adds a comment.
+ * Validates a workflow spec and returns it frozen: { on, tools, outputs, prompt, maxAic, maxDailyAic, engine,
+ * reaction, stopAfter, timeoutMinutes, network, permissions, imports }. on is one trigger; tools, outputs, network
+ * (allowed ecosystems) and permissions (read scopes) are lists of catalog ids (duplicates dropped) and prompt is the
+ * markdown body. maxAic (gh-aw max-ai-credits) caps one run and maxDailyAic (max-daily-ai-credits) one game day of
+ * runs, in AI Credits; null keeps the game's defaults. engine (null keeps the agent's), reaction (on: reaction:),
+ * stopAfter (on: stop-after:, such as "+30d"), timeoutMinutes and imports (workflow .md paths) are exported to gh-aw.
+ * A missing spec is the default: a manual run that adds a comment.
  */
 function defineWorkflow(input, where = "workflow") {
   if (input == null) return DEFAULT;
@@ -3872,6 +4254,14 @@ function defineWorkflow(input, where = "workflow") {
   const on = input.on ?? DEFAULT.on;
   if (!Object.hasOwn(TRIGGERS, on)) fail(`${where}.on is ${JSON.stringify(on)}; expected one of ${Object.keys(TRIGGERS).join(", ")}`);
   if (input.prompt != null && typeof input.prompt !== "string") fail(`${where}.prompt must be text`);
+  const engine = input.engine ?? null, reaction = input.reaction ?? null, stopAfter = input.stopAfter ?? "", timeout = input.timeoutMinutes ?? null;
+  if (engine != null && !ENGINES.includes(engine)) fail(`${where}.engine is ${JSON.stringify(engine)}; expected one of ${ENGINES.join(", ")}`);
+  if (reaction != null && !Object.hasOwn(REACTIONS, reaction)) fail(`${where}.reaction is ${JSON.stringify(reaction)}; expected one of ${Object.keys(REACTIONS).join(", ")}`);
+  if (typeof stopAfter !== "string" || (stopAfter && !STOP_AFTER.test(stopAfter))) fail(`${where}.stopAfter must be a delta such as +30d or +1d12h`);
+  if (timeout != null && !(Number.isInteger(timeout) && timeout >= 1 && timeout <= MAX_TIMEOUT)) fail(`${where}.timeoutMinutes must be a whole number of minutes from 1 to ${MAX_TIMEOUT}`);
+  const imports = input.imports == null ? [] : input.imports;
+  if (!Array.isArray(imports) || imports.length > MAX_IMPORTS) fail(`${where}.imports must be an array of at most ${MAX_IMPORTS} paths`);
+  for (const path of imports) if (typeof path !== "string" || !IMPORT.test(path)) fail(`${where}.imports has ${JSON.stringify(path)}; expected a workflow path such as shared/mcp/tavily.md`);
   return Object.freeze({
     on,
     tools: Object.freeze(blocks(input.tools, TOOLS, `${where}.tools`)),
@@ -3879,6 +4269,10 @@ function defineWorkflow(input, where = "workflow") {
     prompt: (input.prompt ?? "").replace(/\r\n?/g, "\n").trim().slice(0, MAX_PROMPT),
     maxAic: guardrail(input.maxAic, `${where}.maxAic`),
     maxDailyAic: guardrail(input.maxDailyAic, `${where}.maxDailyAic`),
+    engine, reaction, stopAfter, timeoutMinutes: timeout,
+    network: Object.freeze(blocks(input.network, NETWORK, `${where}.network`)),
+    permissions: Object.freeze(blocks(input.permissions, PERMISSIONS, `${where}.permissions`)),
+    imports: Object.freeze([...new Set(imports)]),
   });
 }
 
@@ -3886,17 +4280,29 @@ const TRIGGER_YAML = {
   issues: ["issues:", "  types: [opened]"], pull_request: ["pull_request:", "  types: [opened]"],
   issue_comment: ["issue_comment:", "  types: [created]"], schedule: ["schedule: daily"],
   workflow_dispatch: ["workflow_dispatch:"], push: ["push:", "  branches: [{branch}]"],
+  pull_request_review: ["pull_request_review:", "  types: [submitted]"], workflow_run: ["workflow_run:", "  workflows: [CI]", "  types: [completed]"],
+  slash_command: ["slash_command:", "  name: {command}"], discussion: ["discussion:", "  types: [created]"],
+  discussion_comment: ["discussion_comment:", "  types: [created]"], release: ["release:", "  types: [published]"],
 };
+// The slash command a workflow answers to: its name as a lowercase slug, such as /issue-triage.
+const command = name => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32).replace(/-+$/, "") || "agent";
 
 /** Exports an agent { label | name, engine, workflow } as a gh-aw workflow markdown file. */
 function toMarkdown(agent, branch = "main") {
   if (!isObject(agent)) fail("toMarkdown: expects an agent");
   const spec = defineWorkflow(agent.workflow);
   const name = String(agent.label ?? agent.name ?? "Agentic workflow").replace(/\s+/g, " ").trim() || "Agentic workflow";
-  const engine = ENGINES.includes(agent.engine) ? agent.engine : "copilot";
-  const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch)}`), `engine: ${engine}`];
+  const engine = spec.engine ?? (ENGINES.includes(agent.engine) ? agent.engine : "copilot");
+  const lines = ["---", "on:", ...TRIGGER_YAML[spec.on].map(l => `  ${l.replace("{branch}", branch).replace("{command}", command(name))}`)];
+  if (spec.reaction) lines.push(`  reaction: ${JSON.stringify(spec.reaction)}`);
+  if (spec.stopAfter) lines.push(`  stop-after: "${spec.stopAfter}"`);
+  if (spec.permissions.length) lines.push("permissions:", ...spec.permissions.map(p => `  ${p}: read`));
+  lines.push(`engine: ${engine}`);
+  if (spec.timeoutMinutes != null) lines.push(`timeout-minutes: ${spec.timeoutMinutes}`);
   if (spec.maxAic != null) lines.push(`max-ai-credits: ${spec.maxAic}`);
   if (spec.maxDailyAic != null) lines.push(`max-daily-ai-credits: ${spec.maxDailyAic}`);
+  if (spec.network.length) lines.push("network:", "  allowed:", ...spec.network.map(n => `    - ${n}`));
+  if (spec.imports.length) lines.push("imports:", ...spec.imports.map(p => `  - ${p}`));
   if (spec.tools.length) lines.push("tools:", ...spec.tools.map(t => `  ${t}:`));
   if (spec.outputs.length) lines.push("safe-outputs:", ...spec.outputs.map(o => `  ${o}:`));
   lines.push("---", "", `# ${name}`, "", spec.prompt || `When ${TRIGGERS[spec.on][0].toLowerCase()}, ${spec.outputs.map(o => OUTPUTS[o][0].toLowerCase()).join(", ") || "report back"}.`, "");
@@ -3953,7 +4359,12 @@ function createRunner(host) {
     if (e.kind === "issue") fire("issues", e.id);
     else if (e.kind === "pull") fire("pull_request", e.id);
   });
-  host.on("entity:changed", e => { if (e.kind === "pull" && e.changed.includes("state") && host.model.byId.get(e.id)?.state === "merged") fire("push", e.id); });
+  host.on("entity:changed", e => {
+    const now = host.model.byId.get(e.id);
+    if (e.kind === "pull" && e.changed.includes("state") && now?.state === "merged") fire("push", e.id);
+    if (e.kind === "pull" && e.changed.includes("review") && now?.review && now.review !== "pending") fire("pull_request_review", e.id);
+    if (e.kind === "run" && e.changed.includes("state") && ["success", "failure", "cancelled"].includes(now?.state)) fire("workflow_run", now.for && host.model.byId.has(now.for) ? now.for : e.id);
+  });
   host.on("comment:added", e => { if ((e.depth ?? 0) < MAX_DEPTH) fire("issue_comment", e.target, { agent: e.agent, depth: (e.depth ?? 0) + 1 }); });
 
   // Edits a copy of the repository state, then pushes it through the world's update so viewers and events follow.
@@ -3996,7 +4407,8 @@ function createRunner(host) {
   function apply(state, agent, target, depth) {
     const a = state.agents.find(o => o.id === agent.id);
     const issue = state.issues.find(o => o.id === (target || a.for));
-    const any = issue || state.pulls.find(o => o.id === (target || a.for));
+    const pull = state.pulls.find(o => o.id === (target || a.for));
+    const any = issue || pull;
     const results = [];
     const total = () => state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
     for (const out of agent.workflow.outputs) {
@@ -4017,6 +4429,14 @@ function createRunner(host) {
         to = issue.id;
       } else if (out === "close-issue" && issue) {
         issue.state = "closed"; to = issue.id;
+      } else if (out === "remove-labels" && issue) {
+        issue.labels = issue.labels.filter(l => l !== "agentic-workflow"); to = issue.id;
+      } else if ((out === "update-issue" || out === "assign-to-agent") && issue) {
+        to = issue.id;
+      } else if (out === "close-pull-request" && pull?.state === "open") {
+        pull.state = "closed"; to = pull.id;
+      } else if ((out === "add-reviewer" || out === "create-pull-request-review-comment" || out === "push-to-pull-request-branch") && pull) {
+        to = pull.id;
       }
       if (!to) continue;
       results.push({ output: out, target: to });
@@ -4103,7 +4523,8 @@ function createRunner(host) {
     const entities = model.entities.map(e => {
       if (e.kind !== "agent" || !overrides.has(e.id)) return e;
       touched = true;
-      return { ...e, workflow: overrides.get(e.id) };
+      const workflow = overrides.get(e.id);
+      return { ...e, workflow, engine: workflow.engine ?? e.engine };
     });
     if (!touched) return model;
     return { ...model, entities, byId: new Map([...model.byId].map(([id, e]) => [id, entities.find(x => x.id === id) || e])) };

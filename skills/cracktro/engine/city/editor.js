@@ -1,190 +1,474 @@
-// The agent factory editor, a crafting table in the GitHub / Cracktro style: Octicon blocks from an inventory go into
-// a shapeless 3x3 crafting grid (one on: trigger, tools:, the markdown body prompt, safe-outputs:) and craft the
-// agent factory in the result slot. Labels use the gh-aw frontmatter keys. Every change edits the workflow live.
+// The agent factory editor, a Minecraft crafting table in the GitHub / Cracktro style: a centered dialog whose tabs
+// are stations. Each grid station takes Octicon blocks from its inventory, one per slot, and crafts a part of the gh-aw
+// workflow: the Craft grid shapes the on: trigger, tools:, the markdown body prompt and safe-outputs:, the Engine slot
+// fuels it, and the Network and Permissions grids fill network: allowed: and permissions:. The Settings anvil names
+// the rest of the frontmatter, the Recipe book fills every station at once, Search finds any block and gh-aw shows the
+// exported markdown. Blocks follow the Minecraft hand: click picks a block up onto the cursor, click a slot to place or
+// swap it, click the inventory to put it back; shift-click quick-moves; drag and drop works too.
 "use strict";
 
-const { TRIGGERS, TOOLS, OUTPUTS, ENGINE_NAMES } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES, ENGINE_NAMES } = require("./catalog.js");
 const { toMarkdown } = require("./workflow.js");
 
 const GRID = 9;
 // Ingredients that shape the agent's body rather than its tools; richer ones (RAG, skills...) join here later.
 const INGREDIENTS = { prompt: ["Prompt", "book", "done"] };
-// Each group is [prefix, gh-aw section, description, blocks, octicon]; the section is the frontmatter key (the
-// prompt is the markdown body below the frontmatter) and block ids are the keys inside it.
-const GROUPS = [
-  ["on", "on", "trigger", TRIGGERS, "zap"],
-  ["do", "tools", "agent tools", TOOLS, "tools"],
-  ["in", "body", "markdown body", INGREDIENTS, "stack"],
-  ["out", "safe-outputs", "write actions", OUTPUTS, "check-circle"],
+const ENGINE_TONES = { copilot: "agent", claude: "warn", codex: "ok", pi: "info", agy: "open" };
+const ENGINE_BLOCKS = Object.fromEntries(ENGINES.map(e => [e, [ENGINE_NAMES[e], "cpu", ENGINE_TONES[e] || "idle"]]));
+// Each block prefix is [gh-aw section, description, blocks, octicon]: the section is the frontmatter key (the prompt is
+// the markdown body below the frontmatter) and block ids are the keys or values inside it.
+const GROUPS = {
+  on: ["on", "trigger", TRIGGERS, "zap"],
+  in: ["body", "markdown body", INGREDIENTS, "stack"],
+  do: ["tools", "agent tools", TOOLS, "tools"],
+  out: ["safe-outputs", "write actions", OUTPUTS, "check-circle"],
+  engine: ["engine", "AI engine", ENGINE_BLOCKS, "cpu"],
+  net: ["network", "allowed ecosystems", NETWORK, "globe"],
+  perm: ["permissions", "read scopes", PERMISSIONS, "lock"],
+};
+const keys = (prefix, ids) => ids.map(id => `${prefix}:${id}`);
+const ids = (prefix, list) => list.filter(k => k.startsWith(`${prefix}:`)).map(k => k.slice(prefix.length + 1));
+// Grid stations read their blocks from the workflow and write them back, in the grid's reading order.
+const STATIONS = [
+  { id: "craft", title: "Crafting", tab: "Craft", icon: "workflow", size: GRID, cols: 3, groups: ["on", "in", "do", "out"], one: ["on"], need: "on",
+    read: (wf, open) => [`on:${wf.on}`, ...(open || wf.prompt ? ["in:prompt"] : []), ...keys("do", wf.tools), ...keys("out", wf.outputs)],
+    write: (list, wf) => ({ on: ids("on", list)[0] || wf.on, tools: ids("do", list), outputs: ids("out", list), prompt: list.includes("in:prompt") ? wf.prompt : "" }) },
+  { id: "engine", title: "Engine", icon: "cpu", size: 1, cols: 1, groups: ["engine"], one: ["engine"],
+    read: wf => (wf.engine ? [`engine:${wf.engine}`] : []), write: list => ({ engine: ids("engine", list)[0] || null }) },
+  { id: "network", title: "Network", icon: "globe", size: 12, cols: 4, groups: ["net"], one: [],
+    read: wf => keys("net", wf.network), write: list => ({ network: ids("net", list) }) },
+  { id: "permissions", title: "Permissions", tab: "Perms", icon: "lock", size: GRID, cols: 3, groups: ["perm"], one: [],
+    read: wf => keys("perm", wf.permissions), write: list => ({ permissions: ids("perm", list) }) },
+  { id: "settings", title: "Settings", icon: "gear" },
+  { id: "recipes", title: "Recipe book", tab: "Recipes", icon: "book" },
+  { id: "search", title: "Search", icon: "search" },
+  { id: "md", title: "gh-aw", icon: "file-code" },
 ];
-const CATALOG = Object.fromEntries(GROUPS.map(([prefix, , , blocks]) => [prefix, blocks]));
-const SECTION = Object.fromEntries(GROUPS.map(([prefix, section]) => [prefix, section]));
+const STATION_OF = Object.fromEntries(STATIONS.flatMap(st => (st.groups || []).map(prefix => [prefix, st])));
+// The recipe book: whole gh-aw workflows that fill every station at once. Budgets stay as they were.
+const RECIPES = [
+  ["Issue triage", "issue-opened", "open", { on: "issues", reaction: "eyes", tools: ["github"], outputs: ["add-labels", "add-comment"], permissions: ["issues"],
+    prompt: "Triage the new issue: label it and ask for any missing details." }],
+  ["Daily status", "calendar", "run", { on: "schedule", tools: ["github", "web-search"], outputs: ["create-discussion"], permissions: ["issues", "pull-requests", "discussions"],
+    prompt: "Summarize yesterday's issues, pull requests and runs as a short status report." }],
+  ["CI doctor", "workflow", "fail", { on: "workflow_run", tools: ["github", "web-fetch"], outputs: ["create-issue", "add-comment"], permissions: ["actions", "checks"], network: ["defaults"],
+    timeoutMinutes: 20, prompt: "Investigate the failed run, find the root cause and report it." }],
+  ["PR reviewer", "eye", "info", { on: "pull_request", reaction: "eyes", tools: ["github"], outputs: ["create-pull-request-review-comment", "add-comment"], permissions: ["pull-requests", "contents"],
+    prompt: "Review the pull request and comment on bugs and risky changes." }],
+  ["/plan command", "command-palette", "agent", { on: "slash_command", reaction: "rocket", tools: ["github"], outputs: ["create-issue"], permissions: ["issues"],
+    prompt: "Break the request into a plan of sub-issues." }],
+  ["Docs updater", "book", "done", { on: "push", tools: ["github", "edit", "bash"], outputs: ["create-pull-request"], permissions: ["contents"], network: ["defaults", "node"],
+    prompt: "Update the documentation to match the pushed code changes." }],
+  ["Weekly research", "search", "agent", { on: "schedule", tools: ["web-search", "web-fetch", "cache-memory"], outputs: ["create-discussion"], network: ["defaults"],
+    stopAfter: "+30d", timeoutMinutes: 30, prompt: "Research the latest news about this project's ecosystem and write a digest." }],
+];
+const RESET = { engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [], tools: [], outputs: [], prompt: "" };
 const DRAG = "application/x-cracktro-block";
 let editors = 0;
 
-const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: CATALOG[prefix]?.[id] }; };
+const blockOf = key => { const [prefix, id] = key.split(/:(.*)/s); return { prefix, id, block: GROUPS[prefix]?.[2][id] }; };
+// "safe-outputs: create-issue"; the prompt is the markdown body rather than a frontmatter key.
+function yaml(key) {
+  const { prefix, id } = blockOf(key);
+  return prefix === "in" ? "markdown body" : prefix === "net" ? `network: allowed: ${id}` : prefix === "perm" ? `permissions: ${id}: read` : `${GROUPS[prefix][0]}: ${id}`;
+}
+const label = key => { const { block } = blockOf(key); return block ? `${yaml(key)} \u00B7 ${block[0]}` : key; };
+const cleanError = err => String(err?.message || err).replace(/^.*?\bworkflow\.?\s*/, "").trim();
 
 /**
  * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(agent), onClose() }.
- * Returns { el, open(id), close(), refresh(), get id() }.
+ * Returns { el, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env) {
   const { h, octicon, tone, world } = env;
   const n = ++editors;
-  let id = null, returnFocus = null, note = "", promptOpen = false;
+  let id = null, returnFocus = null, note = "", promptOpen = false, tab = "craft", held = null, query = "";
+  // Where each block sits in each station's grid, per agent, so blocks stay where they were placed.
+  const layouts = new Map();
+  const keyed = text => h("span", { class: "ccity-wf-key" }, text);
+  const item = (oct, tint) => h("span", { class: "ccity-wf-item", style: `background:${tone(tint)}` }, octicon(oct, "#ffffff"));
+  const icon = key => { const { block } = blockOf(key); return item(block[1], block[2]); };
+
   const heading = h("h2", { id: `ccity-wf-title-${n}` });
   const meta = h("p", { class: "ccity-wf-meta" });
-  const close = h("button", { type: "button", class: "ccity-wf-x", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
-  const grid = h("div", { class: "ccity-wf-grid", role: "group", "aria-label": "Crafting grid: click or drag a block out to remove it" });
-  const result = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-key": "result" });
-  const name = h("p", { class: "ccity-wf-name", "aria-hidden": "true" });
-  const recipe = h("p", { class: "ccity-wf-recipe", role: "status", "aria-live": "polite" });
-  const chest = h("div", { class: "ccity-wf-chest", role: "group", "aria-label": "Inventory: click or drag a block into the crafting grid" });
-  const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
-  const book = h("div", { class: "ccity-wf-book", hidden: true }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt"), prompt);
-  const copy = h("button", { type: "button", title: "Copy the gh-aw workflow markdown", "aria-label": "Copy the gh-aw workflow markdown" }, octicon("copy", "currentColor"), "Copy gh-aw");
+  const closeButton = h("button", { type: "button", class: "ccity-wf-x", "data-act": "close", title: "Close (Escape)", "aria-label": "Close the crafting table (Escape)" }, octicon("x", "currentColor"));
+  const tabs = h("div", { class: "ccity-wf-tabs", role: "tablist", "aria-label": "Crafting stations" });
   const status = h("span", { class: "ccity-wf-status", role: "status", "aria-live": "polite" });
-  // gh-aw cost guardrails in AI Credits: empty means the game default.
-  const cap = (key, text, about) => h("input", { type: "number", min: "1", step: "1", inputmode: "numeric", class: "ccity-wf-cap", "data-key": key, title: about, "aria-label": `${text}: ${about}` });
-  const maxAic = cap("max-ai-credits", "max-ai-credits", "AI Credits one run may spend before it fails");
-  const maxDailyAic = cap("max-daily-ai-credits", "max-daily-ai-credits", "AI Credits a game day of runs may spend before the factory stalls");
-  const caps = h("div", { class: "ccity-wf-caps" }, octicon("credit-card", "currentColor"),
-    h("label", {}, h("span", { class: "ccity-wf-key" }, "max-ai-credits:"), maxAic),
-    h("label", {}, h("span", { class: "ccity-wf-key" }, "max-daily-ai-credits:"), maxDailyAic));
+  const tip = h("div", { class: "ccity-wf-tip", role: "tooltip", id: `ccity-wf-tip-${n}`, hidden: true });
+  const cursor = h("div", { class: "ccity-wf-cursor", "aria-hidden": "true", hidden: true });
+
+  // Grid stations: a grid, the arrow and the result slot that runs the crafted workflow, then the inventory.
+  const grids = {}, invs = {}, lines = {}, results = {};
+  const prompt = h("textarea", { class: "ccity-wf-prompt", id: `ccity-wf-prompt-${n}`, rows: 3, placeholder: "Write the agent's instructions (the workflow markdown body)" });
+  const book = h("div", { class: "ccity-wf-book", hidden: true }, h("label", { for: prompt.id }, octicon("book", "currentColor"), "Prompt \u00B7 markdown body"), prompt);
+  function gridPanel(st) {
+    grids[st.id] = h("div", { class: "ccity-wf-grid", role: "group", style: `--_wf-cols:${st.cols}`, "data-station": st.id,
+      "aria-label": `${st.title} grid: pick a block up, then choose a slot` });
+    results[st.id] = h("button", { type: "button", class: "ccity-wf-slot ccity-wf-result", "data-act": "run", "data-key": `result:${st.id}` });
+    lines[st.id] = h("p", { class: "ccity-wf-recipe" });
+    invs[st.id] = h("div", { class: "ccity-wf-chest", role: "group", "data-zone": "inv", "aria-label": "Inventory: pick up a block, or put the held block back" });
+    return [
+      h("div", { class: "ccity-wf-table" },
+        h("div", { class: "ccity-wf-craft" }, grids[st.id], h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), results[st.id]),
+        lines[st.id]),
+      ...(st.id === "craft" ? [book] : []),
+      h("div", { class: "ccity-wf-table ccity-wf-inv", "data-zone": "inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), invs[st.id]),
+    ];
+  }
+
+  // The Settings anvil: the frontmatter keys that are values rather than blocks.
+  const field = (key, input, about) => h("label", { class: "ccity-wf-field", title: about }, h("span", { class: "ccity-wf-key" }, `${key}:`), input, h("small", {}, about));
+  const reaction = h("select", { "data-key": "set:reaction", "aria-label": "on: reaction: the emoji added to the triggering item" },
+    h("option", { value: "" }, "none"), ...Object.entries(REACTIONS).map(([r, emoji]) => h("option", { value: r }, `${emoji} ${r}`)));
+  const stopAfter = h("input", { type: "text", "data-key": "set:stopAfter", placeholder: "+30d", spellcheck: false, "aria-label": "on: stop-after: stop triggering after this delta" });
+  const number = (key, max) => h("input", { type: "number", min: "1", ...(max ? { max: String(max) } : {}), step: "1", inputmode: "numeric", "data-key": `set:${key}` });
+  const timeout = number("timeoutMinutes", 360);
+  timeout.setAttribute("aria-label", "timeout-minutes: minutes before the agent job is cancelled");
+  const maxAic = number("maxAic"), maxDailyAic = number("maxDailyAic");
+  maxAic.setAttribute("aria-label", "max-ai-credits: AI Credits one run may spend before it fails");
+  maxDailyAic.setAttribute("aria-label", "max-daily-ai-credits: AI Credits a game day of runs may spend before the factory stalls");
+  const imports = h("textarea", { rows: 3, "data-key": "set:imports", spellcheck: false, placeholder: "shared/mcp/tavily.md\ngithubnext/agentics/shared/reporting.md@v1", "aria-label": "imports: one workflow path per line" });
+  const caps = h("div", { class: "ccity-wf-fields" },
+    field("max-ai-credits", maxAic, "AI Credits one run may spend"),
+    field("max-daily-ai-credits", maxDailyAic, "AI Credits a game day may spend"));
+  const settings = [
+    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("zap", "currentColor"), "on:"),
+      h("div", { class: "ccity-wf-fields" }, field("reaction", reaction, "emoji on the triggering item"), field("stop-after", stopAfter, "stop triggering after, such as +30d"))),
+    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("hourglass", "currentColor"), "Limits"),
+      h("div", { class: "ccity-wf-fields" }, field("timeout-minutes", timeout, "minutes before the job is cancelled, 1 to 360")), caps),
+    h("div", { class: "ccity-wf-table" }, h("h3", {}, octicon("file-code", "currentColor"), "imports:"), imports),
+  ];
+
+  const recipeList = h("div", { class: "ccity-wf-recipes", role: "group", "aria-label": "Recipes" });
+  const search = h("input", { type: "search", class: "ccity-wf-search", "data-key": "search", placeholder: "Search blocks: trigger, tool, output, network, permission\u2026", "aria-label": "Search every block" });
+  const found = h("div", { class: "ccity-wf-row", role: "group", "aria-label": "Search results: click to add or remove, drag into a grid" });
   const markdown = h("pre", { class: "ccity-wf-md" });
+  const copy = h("button", { type: "button", "data-act": "copy", title: "Copy the gh-aw workflow markdown", "aria-label": "Copy the gh-aw workflow markdown" }, octicon("copy", "currentColor"), "Copy gh-aw");
+
+  const panels = Object.fromEntries(STATIONS.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
+    ...(st.groups ? gridPanel(st)
+      : st.id === "settings" ? settings
+      : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, "Pick a recipe to fill every station at once. Budgets stay as they are."), recipeList]
+      : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
+      : [h("div", { class: "ccity-wf-foot" }, copy), markdown]))]));
   const el = h("div", { class: "ccity-wf", role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, hidden: true },
-    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), close),
-    h("div", { class: "ccity-wf-table" },
-      h("h3", {}, octicon("workflow", "currentColor"), "Crafting"),
-      h("div", { class: "ccity-wf-craft" }, grid, h("span", { class: "ccity-wf-arrow", "aria-hidden": "true" }, octicon("arrow-right", "currentColor")), result),
-      name, recipe),
-    book,
-    h("div", { class: "ccity-wf-table ccity-wf-inv" }, h("h3", {}, octicon("package", "currentColor"), "Inventory"), chest),
-    caps,
-    h("div", { class: "ccity-wf-foot" }, copy, status),
-    h("details", { class: "ccity-wf-preview" }, h("summary", {}, "gh-aw markdown"), markdown));
+    h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta), closeButton),
+    tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status), tip, cursor);
 
   const agent = () => (id && world.model.byId.get(id)?.kind === "agent" ? world.model.byId.get(id) : null);
-  // The shapeless recipe: the trigger first, then ingredients, tools and safe outputs, in the grid's reading order.
-  const items = wf => [`on:${wf.on}`, ...(promptOpen || wf.prompt ? ["in:prompt"] : []), ...wf.tools.map(t => `do:${t}`), ...wf.outputs.map(o => `out:${o}`)];
-  // "safe-outputs: create-issue · Create issue"; the prompt is the markdown body rather than a frontmatter key.
-  const yaml = key => { const { prefix, id: block } = blockOf(key); return prefix === "in" ? "markdown body" : `${SECTION[prefix]}: ${block}`; };
-  const label = key => { const { block } = blockOf(key); return block ? `${yaml(key)} \u00B7 ${block[0]}` : key; };
-  const keyed = text => h("span", { class: "ccity-wf-key" }, text);
-
+  const station = sid => STATIONS.find(st => st.id === sid);
+  function layout(st, wf) {
+    const list = st.read(wf, promptOpen), size = Math.max(st.size, Math.ceil(list.length / st.cols) * st.cols);
+    const pos = (layouts.get(`${id}|${st.id}`) || []).slice(0, size).map(k => (list.includes(k) ? k : null));
+    while (pos.length < size) pos.push(null);
+    for (const k of list) if (!pos.includes(k)) pos[pos.indexOf(null)] = k;
+    layouts.set(`${id}|${st.id}`, pos);
+    return pos;
+  }
   function edit(patch) {
     const a = agent();
-    if (!a) return;
-    world.setWorkflow(a.id, { ...a.workflow, ...patch });
+    if (!a) return false;
+    try { world.setWorkflow(a.id, { ...a.workflow, ...patch }); }
+    catch (err) { note = cleanError(err); render(); return false; }
     env.onChange?.(agent());
+    return true;
   }
-  function place(key) {
+  // Writes a station's new slot positions back to the workflow; the positions stay even if the spec order is the same.
+  function commit(st, pos) {
     const a = agent();
     if (!a) return;
-    const wf = a.workflow, { prefix, id: block } = blockOf(key), has = items(wf).includes(key);
-    note = "";
-    if (prefix === "on") { if (!has) edit({ on: block }); else note = `on: ${block} is already the trigger`; render(); return; }
-    if (has) { remove(key); return; }
-    if (items(wf).length >= GRID) { note = "The crafting grid is full: take a block out first"; render(); return; }
-    if (prefix === "in") { promptOpen = true; render(); prompt.focus(); return; }
-    if (prefix === "do") edit({ tools: [...wf.tools, block] });
-    else edit({ outputs: [...wf.outputs, block] });
+    const list = pos.filter(Boolean);
+    if (st.id === "craft") promptOpen = list.includes("in:prompt");
+    layouts.set(`${a.id}|${st.id}`, pos);
+    const patch = st.write(list, a.workflow);
+    if (Object.entries(patch).every(([k, v]) => JSON.stringify(v) === JSON.stringify(a.workflow[k]))) { render(); return; }
+    edit(patch);
   }
-  function remove(key) {
+  const gone = (st, pos, key) => st.need && blockOf(key).prefix === st.need && pos.filter(k => k && blockOf(k).prefix === st.need).length === 1;
+  const needNote = st => `Every workflow needs an ${GROUPS[st.need][0]}: block: pick another one from the inventory to swap it`;
+
+  // Minecraft hand: held = { key, from } where from is the grid slot the block was lifted from, or null from the inventory.
+  function hold(key, from) {
+    held = { key, from };
+    note = `Holding ${label(key)}: choose a slot, or click the inventory or press Escape to put it back`;
+  }
+  function placeAt(st, i) {
     const a = agent();
-    if (!a) return;
-    const wf = a.workflow, { prefix, id: block } = blockOf(key);
+    if (!a || !held) return;
+    const pos = layout(st, a.workflow).slice(), occupant = pos[i], { key } = held, prefix = blockOf(key).prefix;
+    if (STATION_OF[prefix] !== st) { note = `${label(key)} belongs on the ${STATION_OF[prefix].title} tab`; render(); return; }
     note = "";
-    if (prefix === "on") { note = "Every workflow needs an on: trigger: pick another one from the inventory to swap it"; render(); return; }
-    if (prefix === "in") { promptOpen = false; if (wf.prompt) edit({ prompt: "" }); else render(); return; }
-    if (prefix === "do") edit({ tools: wf.tools.filter(t => t !== block) });
-    else edit({ outputs: wf.outputs.filter(o => o !== block) });
+    const at = pos.indexOf(key);
+    if (held.from != null || at >= 0) {
+      // Already crafted: move it, swapping with whatever sits in the target slot.
+      const from = held.from ?? at;
+      pos[from] = occupant; pos[i] = key; held = null;
+    } else {
+      if (st.one.includes(prefix)) { const j = pos.findIndex(k => k && blockOf(k).prefix === prefix); if (j >= 0 && j !== i) pos[j] = null; }
+      if (occupant && blockOf(occupant).prefix !== prefix && gone(st, pos, occupant)) { note = needNote(st); render(); return; }
+      pos[i] = key;
+      held = occupant && !st.one.includes(prefix) ? { key: occupant, from: null } : null;
+      if (held) note = `Swapped: now holding ${label(held.key)}`;
+    }
+    commit(st, pos);
+    if (key === "in:prompt" && !held) prompt.focus();
+  }
+  function putBack(st) {
+    const a = agent();
+    if (!a || !held) return;
+    const pos = layout(st, a.workflow).slice(), { key, from } = held;
+    held = null; note = "";
+    if (from == null) { render(); return; }
+    if (gone(st, pos, key)) { note = needNote(st); render(); return; }
+    pos[from] = null;
+    commit(st, pos);
+  }
+  // Shift-click: an inventory block goes to the first free slot (or comes out if it is crafted already); a grid block goes back.
+  function quickMove(key) {
+    const a = agent(), st = STATION_OF[blockOf(key).prefix];
+    if (!a || !st) return;
+    const pos = layout(st, a.workflow).slice(), at = pos.indexOf(key), prefix = blockOf(key).prefix;
+    held = null; note = "";
+    if (at >= 0) {
+      if (gone(st, pos, key)) { note = needNote(st); render(); return; }
+      pos[at] = null;
+    } else {
+      const j = st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : -1, free = j >= 0 ? j : pos.indexOf(null);
+      if (free < 0) { note = `The ${st.title} grid is full: take a block out first`; render(); return; }
+      pos[free] = key;
+      note = `Added ${label(key)}`;
+    }
+    commit(st, pos);
+    if (key === "in:prompt" && at < 0) prompt.focus();
+  }
+  function applyRecipe(i) {
+    const a = agent(), [name, , , spec] = RECIPES[i];
+    if (!a) return;
+    for (const st of STATIONS) layouts.delete(`${a.id}|${st.id}`);
+    promptOpen = false; held = null;
+    if (edit({ ...RESET, ...spec, maxAic: a.workflow.maxAic, maxDailyAic: a.workflow.maxDailyAic })) { note = `Crafted the ${name} recipe`; tab = "craft"; render(); grids.craft.querySelector("button")?.focus(); }
+  }
+  function run() {
+    const a = agent();
+    if (a) { note = world.dispatch(a.id) ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full"; render(); }
+  }
+  function select(next, focus) {
+    if (!station(next)) return;
+    if (held && held.from != null) held = null;
+    tab = next; render();
+    if (focus) tabs.querySelector(`[data-tab="${next}"]`)?.focus();
   }
 
-  // A block is an Octicon on its tone.
-  const item = (oct, tint) => h("span", { class: "ccity-wf-item", style: `background:${tone(tint)}` }, octicon(oct, "#ffffff"));
-  function slot(key, where, attrs, onClick) {
-    const { block } = blockOf(key);
-    const b = h("button", { type: "button", class: "ccity-wf-slot", "data-key": `${where}:${key}`, title: label(key), draggable: "true", ...attrs }, item(block[1], block[2]));
-    b.addEventListener("click", onClick);
-    b.addEventListener("dragstart", e => { e.dataTransfer.setData(DRAG, `${where}|${key}`); e.dataTransfer.effectAllowed = "move"; });
-    for (const event of ["mouseenter", "focus"]) b.addEventListener(event, () => { name.textContent = label(key); });
-    for (const event of ["mouseleave", "blur"]) b.addEventListener(event, () => { name.textContent = ""; });
-    return b;
+  // The Minecraft tooltip: the block name, then grey lore lines with its gh-aw key and section.
+  function showTip(key, target, x, y) {
+    const { prefix, block } = blockOf(key);
+    if (!block) return hideTip();
+    const about = GROUPS[prefix][1], st = STATION_OF[prefix];
+    tip.replaceChildren(h("strong", {}, block[0]), h("span", {}, yaml(key)), h("span", {}, prefix === "in" ? "the prompt below the frontmatter" : `${about} \u00B7 ${st.title} tab`),
+      h("em", {}, held ? "Click a slot to place" : `Click to pick up \u00B7 shift-click to ${tab === st?.id || tab === "search" ? "quick-move" : "add"}`));
+    tip.hidden = false;
+    const box = el.getBoundingClientRect(), r = target.getBoundingClientRect();
+    const left = (x ?? r.right) - box.left + el.scrollLeft + 12, top = (y ?? r.top) - box.top + el.scrollTop - 4;
+    tip.style.left = `${Math.min(left, el.scrollWidth - 220)}px`; tip.style.top = `${top}px`;
+    target.setAttribute("aria-describedby", tip.id);
   }
-  function dropZone(zone, where, fn) {
-    zone.addEventListener("dragover", e => { if (e.dataTransfer.types.includes(DRAG)) { e.preventDefault(); zone.classList.add("ccity-wf-over"); } });
-    zone.addEventListener("dragleave", () => zone.classList.remove("ccity-wf-over"));
-    zone.addEventListener("drop", e => {
-      zone.classList.remove("ccity-wf-over");
-      const [from, key] = (e.dataTransfer.getData(DRAG) || "").split(/\|(.*)/s);
-      if (!key || from === where) return;
-      e.preventDefault(); fn(key);
-    });
+  function hideTip() { tip.hidden = true; el.querySelector(`[aria-describedby="${tip.id}"]`)?.removeAttribute("aria-describedby"); }
+  function moveCursor(x, y) {
+    cursor.hidden = !held;
+    if (!held) return;
+    const box = el.getBoundingClientRect();
+    cursor.style.left = `${x - box.left + el.scrollLeft}px`; cursor.style.top = `${y - box.top + el.scrollTop}px`;
   }
-  dropZone(grid, "grid", key => { if (!items(agent()?.workflow || { tools: [], outputs: [] }).includes(key)) place(key); });
-  dropZone(chest, "inv", key => remove(key));
+
+  function slotButton(key, attrs) {
+    return h("button", { type: "button", class: "ccity-wf-slot", draggable: "true", ...attrs }, icon(key));
+  }
+  function renderGrid(st, wf) {
+    const pos = layout(st, wf);
+    grids[st.id].replaceChildren(...pos.map((key, i) => {
+      const lifted = held && held.from === i && tab === st.id;
+      if (!key) return h("button", { type: "button", class: "ccity-wf-slot ccity-wf-empty", "data-slot": String(i), "data-key": `grid:${st.id}:${i}`,
+        "aria-label": `Empty ${st.title.toLowerCase()} slot ${i + 1}${held ? `: place ${label(held.key)}` : ""}` });
+      return slotButton(key, { "data-slot": String(i), "data-block": key, "data-key": `grid:${st.id}:${i}`, "data-kind": blockOf(key).prefix,
+        class: `ccity-wf-slot${lifted ? " ccity-wf-lifted" : ""}`, "aria-label": `${label(key)}, slot ${i + 1}${held ? (lifted ? ": held" : `: swap with ${label(held.key)}`) : ": pick up"}` });
+    }));
+    const crafted = pos.filter(Boolean);
+    invs[st.id].replaceChildren(...st.groups.flatMap(prefix => {
+      const [section, about, blocks, oct] = GROUPS[prefix];
+      return [
+        h("h4", {}, octicon(oct, "currentColor"), ...(prefix === "in" ? [about] : [keyed(`${section}:`), ` \u00B7 ${about}`])),
+        h("div", { class: "ccity-wf-row" }, ...Object.keys(blocks).map(b => {
+          const key = `${prefix}:${b}`;
+          return slotButton(key, { "data-inv": key, "data-block": key, "data-key": `inv:${key}`, "aria-pressed": String(crafted.includes(key)), "aria-label": label(key) });
+        })),
+      ];
+    }));
+  }
+  function sentence(st, wf, a) {
+    if (st.id === "engine") return [keyed(`engine: ${wf.engine || a.engine}`), wf.engine ? "" : " \u00B7 the agent's default"];
+    if (st.id === "network") return [keyed(`network: allowed: ${wf.network.join(", ") || "none"}`), wf.network.length ? "" : " \u00B7 the firewall blocks egress"];
+    if (st.id === "permissions") return [keyed(`permissions: ${wf.permissions.map(p => `${p}: read`).join(", ") || "none"}`)];
+    const parts = [`on: ${wf.on}`];
+    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
+    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
+    if (wf.prompt) parts.push("markdown body");
+    return parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)]));
+  }
 
   function render() {
     const a = agent();
     if (!a) return;
     const wf = a.workflow, doc = el.ownerDocument, focusKey = el.contains(doc.activeElement) ? doc.activeElement.dataset?.key : null;
     heading.textContent = a.label;
-    meta.replaceChildren(`Agent factory \u00B7 `, keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`);
+    meta.replaceChildren("Agent factory \u00B7 ", keyed(`engine: ${a.engine}`), ` \u00B7 ${a.state}`);
     meta.title = ENGINE_NAMES[a.engine];
-    const placed = items(wf);
-    grid.replaceChildren(...Array.from({ length: GRID }, (_, i) => placed[i]
-      ? slot(placed[i], "grid", { "data-kind": blockOf(placed[i]).prefix, "aria-label": blockOf(placed[i]).prefix === "on" ? label(placed[i]) : `Remove ${label(placed[i])}` }, () => remove(placed[i]))
-      : h("span", { class: "ccity-wf-slot ccity-wf-empty", "aria-hidden": "true" })));
-    chest.replaceChildren(...GROUPS.flatMap(([prefix, section, about, blocks, oct]) => [
-      h("h4", {}, octicon(oct, "currentColor"), ...(prefix === "in" ? [about] : [keyed(`${section}:`), ` \u00B7 ${about}`])),
-      h("div", { class: "ccity-wf-row" }, ...Object.keys(blocks).map(block => {
-        const key = `${prefix}:${block}`, on = placed.includes(key);
-        return slot(key, "inv", { "aria-pressed": String(on), "aria-label": label(key) }, () => place(key));
-      })),
-    ]));
-    // The recipe in frontmatter terms: on: issues · tools: github, edit · safe-outputs: create-issue (+ markdown body).
-    const s = world.workflowStatus(a.id), parts = [`on: ${wf.on}`];
-    if (wf.tools.length) parts.push(`tools: ${wf.tools.join(", ")}`);
-    parts.push(`safe-outputs: ${wf.outputs.join(", ") || "none"}`);
-    if (wf.prompt) parts.push("markdown body");
-    const sentence = `${parts.join(" \u00B7 ")}.`;
-    recipe.replaceChildren(...parts.flatMap((part, i) => (i ? [" \u00B7 ", keyed(part)] : [keyed(part)])));
-    result.replaceChildren(item("agent", "agent"), ...(s.queued ? [h("span", { class: "ccity-wf-count" }, String(s.queued))] : []));
-    result.classList.toggle("ccity-wf-running", s.running);
-    result.title = s.running ? "Running" : "Click to run the crafted workflow";
-    result.setAttribute("aria-label", `Crafted agent factory: ${sentence} ${s.running ? "Running." : "Run it now."}`);
+    const counts = { craft: wf.tools.length + wf.outputs.length + 1, engine: wf.engine ? 1 : 0, network: wf.network.length, permissions: wf.permissions.length,
+      settings: [wf.reaction, wf.stopAfter, wf.timeoutMinutes, wf.maxAic, wf.maxDailyAic].filter(v => v != null && v !== "").length + wf.imports.length };
+    tabs.replaceChildren(...STATIONS.map(st => h("button", { type: "button", role: "tab", id: `ccity-wf-tab-${n}-${st.id}`, "data-tab": st.id, "data-key": `tab:${st.id}`,
+      "aria-selected": String(tab === st.id), "aria-controls": panels[st.id].id, tabindex: tab === st.id ? "0" : "-1", title: st.title },
+    octicon(st.icon, "currentColor"), h("span", {}, st.tab || st.title), ...(counts[st.id] ? [h("span", { class: "ccity-wf-badge" }, String(counts[st.id]))] : []))));
+    for (const st of STATIONS) panels[st.id].hidden = st.id !== tab;
+    const s = world.workflowStatus(a.id), st = station(tab);
+    if (st.groups) {
+      renderGrid(st, wf);
+      lines[st.id].replaceChildren(...sentence(st, wf, a));
+      const result = results[st.id];
+      result.replaceChildren(item("agent", "agent"), ...(s.queued ? [h("span", { class: "ccity-wf-count" }, String(s.queued))] : []));
+      result.classList.toggle("ccity-wf-running", s.running);
+      result.title = s.running ? "Running" : "Click to run the crafted workflow";
+      result.setAttribute("aria-label", `Crafted agent factory: ${lines[st.id].textContent} ${s.running ? "Running." : "Run it now."}`);
+    }
     book.hidden = !(promptOpen || wf.prompt);
     if (doc.activeElement !== prompt) prompt.value = wf.prompt;
+    if (tab === "settings") {
+      for (const [input, value] of [[reaction, wf.reaction ?? ""], [stopAfter, wf.stopAfter], [timeout, wf.timeoutMinutes ?? ""], [maxAic, wf.maxAic ?? ""], [maxDailyAic, wf.maxDailyAic ?? ""], [imports, wf.imports.join("\n")]])
+        if (doc.activeElement !== input) input.value = String(value);
+      maxAic.placeholder = String(s.maxAic ?? ""); maxDailyAic.placeholder = String(s.maxDailyAic ?? "");
+      caps.hidden = s.maxDailyAic == null;
+    }
+    if (tab === "recipes") recipeList.replaceChildren(...RECIPES.map(([name, oct, tint, spec], i) => h("button", { type: "button", class: "ccity-wf-card", "data-recipe": String(i), "data-key": `recipe:${i}`,
+      "aria-label": `${name} recipe: on: ${spec.on}, tools: ${spec.tools.join(", ") || "none"}, safe-outputs: ${spec.outputs.join(", ")}` },
+    item(oct, tint), h("span", { class: "ccity-wf-card-text" }, h("strong", {}, name), keyed(`on: ${spec.on}`)),
+    h("span", { class: "ccity-wf-card-ings", "aria-hidden": "true" }, ...[...keys("do", spec.tools), ...keys("out", spec.outputs)].map(icon)))));
+    if (tab === "search") {
+      const q = query.trim().toLowerCase(), crafted = new Set(STATIONS.filter(x => x.groups).flatMap(x => x.read(wf, promptOpen)));
+      const hits = Object.entries(GROUPS).flatMap(([prefix, [, , blocks]]) => Object.keys(blocks).map(b => `${prefix}:${b}`))
+        .filter(key => !q || `${label(key)} ${GROUPS[blockOf(key).prefix][1]}`.toLowerCase().includes(q));
+      found.replaceChildren(...(hits.length ? hits.map(key => slotButton(key, { "data-inv": key, "data-block": key, "data-key": `find:${key}`, "aria-pressed": String(crafted.has(key)),
+        "aria-label": `${label(key)}: ${crafted.has(key) ? "remove" : "add"}` })) : [h("p", { class: "ccity-wf-hint" }, "No block matches")]));
+    }
+    if (tab === "md") markdown.textContent = toMarkdown(a, env.branch?.() || "main");
     const spend = s.maxDailyAic == null ? "" : ` \u00B7 ${s.today}/${s.maxDailyAic} AIC today`;
     status.textContent = note || ((s.broken ? "Broken: the monthly AI Credits budget ran out" : s.stalled ? "Stalled: max-daily-ai-credits reached, resumes tomorrow"
       : s.running ? "Running" : s.queued ? `${s.queued} queued` : a.state === "success" ? "Last run succeeded" : a.state === "failure" ? "Last run failed" : "Idle") + spend);
-    caps.hidden = s.maxDailyAic == null;
-    for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) {
-      if (doc.activeElement !== input) input.value = wf[key] ?? "";
-      input.placeholder = String(s[key] ?? "");
-    }
-    markdown.textContent = toMarkdown(a, env.branch?.() || "main");
-    if (focusKey) (el.querySelector(`[data-key="${focusKey}"]`) || (focusKey.startsWith("grid:") ? el.querySelector(`[data-key="inv:${focusKey.slice(5)}"]`) : null))?.focus();
+    cursor.hidden = !held;
+    cursor.replaceChildren(...(held ? [icon(held.key)] : []));
+    el.classList.toggle("ccity-wf-holding", !!held);
+    if (focusKey && doc.activeElement?.dataset?.key !== focusKey) el.querySelector(`[data-key="${focusKey}"]`)?.focus({ preventScroll: true });
   }
 
-  close.addEventListener("click", () => api.close());
+  // One delegated handler for every slot, tab and card.
+  el.addEventListener("click", e => {
+    const t = e.target.closest?.("button,[data-zone]");
+    if (!t || !el.contains(t)) return;
+    const st = station(tab), keyboard = e.detail === 0;
+    hideTip();
+    if (t.dataset.act === "close") return api.close();
+    if (t.dataset.act === "run") return run();
+    if (t.dataset.act === "copy") return copyMarkdown();
+    if (t.dataset.tab) return select(t.dataset.tab);
+    if (t.dataset.recipe) return applyRecipe(Number(t.dataset.recipe));
+    if (t.dataset.slot != null && st?.groups) {
+      const i = Number(t.dataset.slot), key = t.dataset.block;
+      if (e.shiftKey && key) return quickMove(key);
+      if (held) return placeAt(st, i);
+      if (key) { hold(key, i); render(); moveCursor(e.clientX, e.clientY); if (keyboard) t.focus(); }
+      return;
+    }
+    if (t.dataset.inv) {
+      const key = t.dataset.inv;
+      if (e.shiftKey || tab === "search") return quickMove(key);
+      if (held) return putBack(st);
+      hold(key, null); render(); moveCursor(e.clientX, e.clientY);
+      // Keyboard: jump to the slot it would fill, as Minecraft controllers do.
+      if (keyboard) {
+        const pos = layout(st, agent().workflow), prefix = blockOf(key).prefix, j = pos.indexOf(key) >= 0 ? pos.indexOf(key)
+          : st.one.includes(prefix) ? pos.findIndex(k => k && blockOf(k).prefix === prefix) : pos.indexOf(null);
+        grids[st.id].children[Math.max(0, j)]?.focus();
+      }
+      return;
+    }
+    if (t.dataset.zone === "inv" && held && st?.groups) putBack(st);
+  });
+  el.addEventListener("keydown", e => {
+    const t = e.target;
+    if (t.getAttribute?.("role") === "tab" && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+      e.preventDefault();
+      const i = STATIONS.findIndex(st => st.id === tab), last = STATIONS.length - 1;
+      return select(STATIONS[e.key === "Home" ? 0 : e.key === "End" ? last : (i + (e.key === "ArrowRight" ? 1 : last)) % STATIONS.length].id, true);
+    }
+    if (e.key === "Enter" && e.shiftKey && t.dataset?.block) { e.preventDefault(); return quickMove(t.dataset.block); }
+    const box = t.closest?.(".ccity-wf-grid,.ccity-wf-row");
+    if (!box || !t.matches?.("button") || !e.key.startsWith("Arrow")) return;
+    const all = [...box.querySelectorAll("button")], i = all.indexOf(t);
+    const cols = Math.max(1, el.ownerDocument.defaultView.getComputedStyle(box).gridTemplateColumns.split(" ").filter(Boolean).length);
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[e.key];
+    const next = all[i + step];
+    if (next) { e.preventDefault(); next.focus(); }
+  });
+  el.addEventListener("pointermove", e => {
+    moveCursor(e.clientX, e.clientY);
+    const t = e.target.closest?.("[data-block]");
+    if (t && el.contains(t)) showTip(t.dataset.block, t, e.clientX, e.clientY); else if (!tip.hidden) hideTip();
+  });
+  el.addEventListener("pointerleave", () => { hideTip(); cursor.hidden = true; });
+  el.addEventListener("focusin", e => {
+    const t = e.target.closest?.("[data-block]");
+    if (t) { showTip(t.dataset.block, t); const r = t.getBoundingClientRect(); moveCursor(r.left + r.width / 2, r.top + r.height / 2); }
+    else hideTip();
+  });
+  // HTML5 drag and drop: drag a block into a slot, between slots, or back to the inventory.
+  el.addEventListener("dragstart", e => {
+    const t = e.target.closest?.("[data-block]");
+    if (!t) return;
+    hideTip();
+    e.dataTransfer.setData(DRAG, `${t.dataset.slot ?? ""}|${t.dataset.block}`);
+    e.dataTransfer.effectAllowed = "move";
+  });
+  const dropTarget = e => e.target.closest?.("[data-slot],[data-zone=inv]");
+  el.addEventListener("dragover", e => {
+    if (!e.dataTransfer?.types?.includes(DRAG)) return;
+    const t = dropTarget(e);
+    for (const o of el.querySelectorAll(".ccity-wf-over")) if (o !== t) o.classList.remove("ccity-wf-over");
+    if (t) { e.preventDefault(); t.classList.add("ccity-wf-over"); }
+  });
+  el.addEventListener("drop", e => {
+    for (const o of el.querySelectorAll(".ccity-wf-over")) o.classList.remove("ccity-wf-over");
+    const t = dropTarget(e), [from, key] = (e.dataTransfer?.getData(DRAG) || "").split(/\|(.*)/s), st = STATION_OF[blockOf(key || "").prefix];
+    if (!t || !key || !st) return;
+    e.preventDefault();
+    if (st.id !== tab) { quickMove(key); return; }
+    held = { key, from: from === "" ? null : Number(from) };
+    if (t.dataset.slot != null) placeAt(st, Number(t.dataset.slot)); else putBack(st);
+  });
+
   prompt.addEventListener("change", () => edit({ prompt: prompt.value }));
-  result.addEventListener("click", () => {
-    const a = agent();
-    if (a) { note = world.dispatch(a.id) ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full"; render(); }
-  });
-  for (const [input, key] of [[maxAic, "maxAic"], [maxDailyAic, "maxDailyAic"]]) input.addEventListener("change", () => {
+  const settle = patch => { note = ""; if (edit(patch)) render(); };
+  reaction.addEventListener("change", () => settle({ reaction: reaction.value || null }));
+  stopAfter.addEventListener("change", () => settle({ stopAfter: stopAfter.value.trim() }));
+  imports.addEventListener("change", () => settle({ imports: imports.value.split("\n").map(x => x.trim()).filter(Boolean) }));
+  for (const [input, key, name] of [[timeout, "timeoutMinutes", "timeout-minutes"], [maxAic, "maxAic", "max-ai-credits"], [maxDailyAic, "maxDailyAic", "max-daily-ai-credits"]]) input.addEventListener("change", () => {
     const value = input.value.trim() === "" ? null : Number(input.value);
-    if (value != null && !(Number.isFinite(value) && value > 0)) { note = `${input.dataset.key} must be a positive number of AI Credits`; render(); return; }
-    note = ""; edit({ [key]: value });
+    if (value != null && !(Number.isFinite(value) && value > 0)) { note = `${name} must be a positive number`; render(); return; }
+    settle({ [key]: value });
   });
-  copy.addEventListener("click", () => {
+  search.addEventListener("input", () => { query = search.value; render(); });
+  function copyMarkdown() {
     const text = markdown.textContent, nav = el.ownerDocument.defaultView?.navigator;
-    const done = ok => { note = ok ? "Copied the gh-aw markdown" : "Copy failed: open the gh-aw markdown below"; render(); note = ""; };
+    const done = ok => { note = ok ? "Copied the gh-aw markdown" : "Copy failed: select the gh-aw markdown below"; render(); note = ""; };
     if (nav?.clipboard?.writeText) nav.clipboard.writeText(text).then(() => done(true), () => done(false));
     else done(false);
-  });
+  }
 
   const api = {
     el,
@@ -193,15 +477,21 @@ function createEditor(env) {
       const e = world.model.byId.get(String(next));
       if (e?.kind !== "agent") return false;
       if (el.hidden) returnFocus = el.ownerDocument.activeElement;
-      if (id !== e.id) promptOpen = false;
-      id = e.id; note = ""; el.hidden = false; render();
-      (grid.querySelector("button") || close).focus({ preventScroll: true });
+      if (id !== e.id) { promptOpen = false; tab = "craft"; }
+      id = e.id; note = ""; held = null; el.hidden = false; render();
+      (grids[tab]?.querySelector("[data-block]") || tabs.querySelector("[aria-selected=true]") || closeButton).focus({ preventScroll: true });
+      return true;
+    },
+    // Escape first drops the held block back where it came from, like closing a Minecraft inventory with an item in hand.
+    cancel() {
+      if (el.hidden || !held) return false;
+      held = null; note = ""; hideTip(); render();
       return true;
     },
     close() {
       if (el.hidden) return;
       if (el.ownerDocument.activeElement === prompt && agent() && prompt.value !== agent().workflow.prompt) edit({ prompt: prompt.value });
-      el.hidden = true; id = null; promptOpen = false;
+      el.hidden = true; id = null; promptOpen = false; held = null; hideTip();
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
       returnFocus = null; env.onClose?.();
     },
@@ -210,4 +500,4 @@ function createEditor(env) {
   return api;
 }
 
-module.exports = { createEditor, INGREDIENTS };
+module.exports = { createEditor, INGREDIENTS, RECIPES };
