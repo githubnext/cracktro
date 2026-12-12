@@ -171,14 +171,24 @@ function createServer(data, gameInput, options = {}) {
       return server;
     },
     stop() { clearInterval(timer); clearTimeout(soon); timer = soon = 0; return server; },
-    /** Serves the City gRPC service (Transact, Watch) on one client endpoint; returns { close() }. */
-    serve(endpoint) {
+    /**
+     * Serves the City gRPC service (Transact, Watch) on one client endpoint; returns { close() }. options.clientId
+     * binds the endpoint to an id its transport authenticated (a room participant): requests with another id fail
+     * with PERMISSION_DENIED. close(quiet) ends its calls, without telling the client when quiet.
+     */
+    serve(endpoint, options = {}) {
+      const bound = options.clientId == null ? null : clientIdOf(options.clientId);
+      const as = request => {
+        if (!bound) return request;
+        if (request?.clientId !== undefined && request.clientId !== bound) throw new CityError(Code.PERMISSION_DENIED, `CracktroCity: this connection is client ${bound}`);
+        return { ...request, clientId: bound };
+      };
       const rpc = rpcServe(endpoint, {
-        [`/${SERVICE}/Transact`]: { handler: request => transact(request) },
+        [`/${SERVICE}/Transact`]: { handler: request => transact(as(request)) },
         [`/${SERVICE}/Watch`]: {
           stream: true,
           handler(request, ctx) {
-            const handle = watch(request, d => ctx.stream.send(d));
+            const handle = watch(as(request), d => ctx.stream.send(d));
             ctx.stream.onAck = n => handle.ack(n);
             ctx.onCancel(() => handle.close());
             return new Promise(() => {});
@@ -186,7 +196,7 @@ function createServer(data, gameInput, options = {}) {
         },
       });
       servers.add(rpc);
-      return { close() { servers.delete(rpc); rpc.close(); } };
+      return { close(quiet) { servers.delete(rpc); rpc.close(quiet); } };
     },
     close() { server.stop(); for (const s of servers) s.close(); servers.clear(); watchers.clear(); },
   };

@@ -270,6 +270,85 @@ test("the worker bootstrap serves clients over transferred ports", async () => {
   assert.equal(refused.connected, false);
   await assert.rejects(refused.transact([]), e => e.status === "UNAVAILABLE");
   refused.close(); bad.port1.close(); bad.port2.close();
+
+  // Ports served for a relay are bound to a client id, and drop frees that id in order with later ports.
+  const relay = new MessageChannel();
+  const bound = C.worker(null, relay.port2);
+  relay.port1.postMessage(frame({ k: "init", p: { data: state() } }));
+  const port = (clientId, n) => { const ch = new MessageChannel(); relay.port1.postMessage(frame({ k: "port", p: { clientId, n } }), [ch.port2]); return ch.port1; };
+  const spoof = C.connect(port("b", 1), { id: "a" });
+  await assert.rejects(spoof.ready, { status: "PERMISSION_DENIED" });
+  const first = C.connect(port("b", 2), { id: "b" });
+  await first.ready;
+  relay.port1.postMessage(frame({ k: "drop", p: { n: 2 } }));
+  const second = C.connect(port("b", 3), { id: "b" });
+  await second.ready;
+  assert.equal(bound.server.watchers, 1);
+  for (const c of [spoof, first, second]) c.close();
+  relay.port1.postMessage(frame({ k: "close" }));
+  await until(() => bound.server.watchers === 0, "the relay server to close");
+  relay.port1.close();
+});
+
+// A stand-in for CracktroRoom (engine/room.js): the pipe hands frames between hostRoom and per-participant endpoints.
+// endpoint(id) is that participant's newest stream; frames reach only it, as after a phone reconnects.
+function fakeRoom() {
+  let handlers = null;
+  const inbox = new Map(), later = fn => setTimeout(fn, 0);
+  return {
+    pipe(ch, h) {
+      assert.equal(ch, "city"); handlers = h;
+      return { send: (to, f) => later(() => inbox.get(to)?.(f)), close() { handlers = null; } };
+    },
+    endpoint(from) {
+      let fn = null;
+      inbox.set(from, d => fn?.(d));
+      return { post: d => later(() => handlers?.message(from, d)), listen(f) { fn = f; return () => { fn = null; }; } };
+    },
+    leave(from) { inbox.delete(from); handlers?.leave(from); },
+  };
+}
+
+test("hostRoom binds each room participant to its id, frees it on leave and lets a reconnect take over", async () => {
+  const server = C.createServer(state()), room = fakeRoom(), hosted = C.hostRoom(server, { room });
+  const open = [];
+  const join = (from, id = from) => { const c = C.connect(room.endpoint(from), { id }); open.push(c); return c; };
+  try {
+    const ada = join("p1");
+    await ada.ready;
+    assert.deepEqual(await ada.transact([{ op: "put", key: "issues/r1", value: {} }]), { seq: 1, revision: 2 });
+    assert.ok(ids(server).includes("r1"));
+    await assert.rejects(join("p2", "p1").ready, { status: "PERMISSION_DENIED" }, "a participant cannot act as another");
+    assert.equal(server.watchers, 1);
+
+    room.leave("p1");
+    assert.equal(server.watchers, 0, "leaving the channel frees the participant's watcher");
+    const back = join("p1");
+    await back.ready;
+    // A new Watch from the same participant (a reconnect whose old stream has not closed yet) replaces the old replica.
+    const again = join("p1");
+    await again.ready;
+    assert.equal(server.watchers, 1);
+    assert.deepEqual(await again.transact([{ op: "put", key: "issues/r2", value: {} }]), { seq: 1, revision: 3 });
+    hosted.close();
+    assert.equal(server.watchers, 0);
+    assert.throws(() => C.hostRoom(server, { room: {} }), { status: "FAILED_PRECONDITION" });
+  } finally { for (const c of open) c.close(); hosted.close(); server.close(); }
+});
+
+test("roomEndpoint fails with UNAVAILABLE when no presenter window hosts the channel", async () => {
+  const { startPreview } = await import("../serve.mjs");
+  const root = new URL("..", import.meta.url).pathname;
+  const preview = await startPreview({ cwd: root, dir: "room/examples", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  try {
+    const ada = preview.room.room.join({ key: preview.room.room.joinKey(), nick: "Ada" }, null);
+    const client = C.connect(C.roomEndpoint({ url: preview.room.join, token: ada.token }), { id: ada.id });
+    await assert.rejects(client.ready, e => e.status === "UNAVAILABLE" && /409/.test(e.message));
+    client.close();
+    const denied = C.connect(C.roomEndpoint({ url: preview.room.join, token: "x".repeat(32) }), { id: "p9" });
+    await assert.rejects(denied.ready, e => e.status === "UNAVAILABLE" && /401/.test(e.message));
+    denied.close();
+  } finally { preview.server.close(); }
 });
 
 test("maps round-trip through the wire format and city.proto matches the service", () => {

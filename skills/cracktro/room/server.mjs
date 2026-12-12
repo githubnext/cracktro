@@ -10,9 +10,12 @@ import { encodeQR, qrPath } from "./qr.mjs";
 export const LIMITS = Object.freeze({
   body: 1024, commandBody: 4096, nick: 24, question: 280, choice: 80, choices: 6, polls: 200,
   streamsPerParticipant: 2, presenterStreams: 8, maxParticipants: 5000, backlog: 64 * 1024,
+  // the pipe (see room.md): bodies and stream backlogs, frames per participant send, channels per stream
+  pipeBody: 1024 * 1024, pipeSend: 16 * 1024, pipeBacklog: 256 * 1024, pipeFrames: 64, pipeChannels: 4,
 });
 export const PRESENTER_PREFIX = "/.cracktro/room/api/";
 const POLL_ID = /^[A-Za-z0-9_.-]{1,64}$/;
+const PIPE = /^[a-z][a-z0-9_.-]{0,31}$/;
 /**
  * Short join code people can type: CODE.length characters from A-Z and 0-9, 36^6 ≈ 2.2e9 codes. It can only be
  * guessed online, and the room caps wrong guesses room-wide: after CODE.guesses misses the code rotates, and after
@@ -45,6 +48,19 @@ const digest = value => createHash("sha256").update(String(value)).digest();
 export const sameSecret = (given, expected) => typeof given === "string" && timingSafeEqual(digest(given), digest(expected));
 const fail = (status, message, headers) => Object.assign(new Error(message), { status, headers });
 const bearer = req => /^Bearer ([A-Za-z0-9_-]{16,128})$/.exec(req.headers.authorization || "")?.[1];
+const checkPipe = ch => {
+  if (typeof ch !== "string" || !PIPE.test(ch)) throw fail(400, "pipe channel must be 1-32 lowercase letters, digits, '_', '.' or '-', starting with a letter");
+  return ch;
+};
+/** The channels a stream subscribes to with ?pipe=a,b (none without the parameter). */
+function pipesOf(req) {
+  const value = new URL(req.url || "/", "http://room").searchParams.get("pipe");
+  if (value === null) return null;
+  const list = [...new Set(value.split(","))].map(checkPipe);
+  if (list.length > LIMITS.pipeChannels) throw fail(400, `a stream can subscribe to at most ${LIMITS.pipeChannels} pipe channels`);
+  return new Set(list);
+}
+const pipeEvent = data => `event: pipe\ndata: ${JSON.stringify(data)}\n\n`;
 
 /**
  * Normalizes a participant nickname: NFKC, no control/format/bidi/separator characters, collapsed whitespace,
@@ -130,6 +146,9 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
   let participantStreamCount = 0;
   const joinLimit = limiter(20, 2, now), globalJoin = bucket(200, 50, now);
   const voteLimit = limiter(8, 4, now);
+  // The pipe: opaque frames on named channels between one presenter stream per channel (its owner) and participants.
+  const owners = new Map(), subscribed = new WeakMap(), caps = new WeakMap();
+  const pipeLimit = limiter(40, 20, now), globalPipe = bucket(1000, 500, now);
 
   const joinURL = () => `${join}#k=${joinKey}`;
   const info = () => {
@@ -178,7 +197,7 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
   };
 
   const send = (res, data) => {
-    if (res.writableLength > LIMITS.backlog) return res.destroy();
+    if (res.writableLength > (caps.get(res) ?? LIMITS.backlog)) return res.destroy();
     res.write(data);
   };
   function flush() {
@@ -339,11 +358,60 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     return participantView(who);
   }
 
-  function stream(req, res, set, first, onClose) {
+  const listening = (who, ch) => [...who.streams].some(res => subscribed.get(res)?.has(ch));
+  /** A participant's frames to the presenter stream that owns the channel. */
+  function forward(who, { ch, data } = {}) {
+    const wait = pipeLimit(who.id) || globalPipe.take();
+    if (wait) throw fail(429, "Slow down", { "Retry-After": String(wait) });
+    checkPipe(ch);
+    if (!Array.isArray(data) || !data.length || data.length > LIMITS.pipeFrames || data.some(d => typeof d !== "string")) {
+      throw fail(400, `pipe data must be 1-${LIMITS.pipeFrames} strings`);
+    }
+    // Replies go to the participant's events stream, so it must be open first.
+    if (!listening(who, ch)) throw fail(409, `Open /api/events?pipe=${ch} before sending on it`);
+    const owner = owners.get(ch);
+    if (!owner) throw fail(409, `Nothing is listening on pipe channel ${ch}`);
+    send(owner, pipeEvent({ ch, from: who.id, data }));
+    return { ok: true };
+  }
+  /** The presenter's frames to participants: messages is [[participant id, frame], ...]. Reports who is gone. */
+  function deliver({ ch, messages } = {}) {
+    checkPipe(ch);
+    if (!Array.isArray(messages) || messages.some(m => !Array.isArray(m) || m.length !== 2 || typeof m[0] !== "string" || typeof m[1] !== "string")) {
+      throw fail(400, "pipe messages must be [participant id, string] pairs");
+    }
+    const byWho = new Map();
+    for (const [to, data] of messages) (byWho.get(to) || byWho.set(to, []).get(to)).push(data);
+    let sent = 0;
+    const gone = [];
+    for (const [to, data] of byWho) {
+      const who = participants.get(to), streams = who ? [...who.streams].filter(res => subscribed.get(res)?.has(ch)) : [];
+      if (!streams.length) gone.push(to);
+      const event = pipeEvent({ ch, data });
+      for (const res of streams) send(res, event);
+      sent += streams.length ? data.length : 0;
+    }
+    return { sent, gone };
+  }
+  /** A presenter stream ended: its channels have no owner, so participants on them learn the game is gone. */
+  function release(res) {
+    for (const [ch, owner] of owners) {
+      if (owner !== res) continue;
+      owners.delete(ch);
+      const event = pipeEvent({ ch, closed: true });
+      for (const who of participants.values()) for (const s of who.streams) if (subscribed.get(s)?.has(ch)) send(s, event);
+    }
+  }
+
+  function stream(req, res, set, first, onClose, pipes = null, cap = LIMITS.pipeBacklog) {
     res.writeHead(200, {
       "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no",
     });
     res.write(`retry: 2000\ndata: ${JSON.stringify(first)}\n\n`);
+    if (pipes) {
+      subscribed.set(res, pipes);
+      caps.set(res, cap);
+    }
     set.add(res);
     const done = () => {
       if (set.delete(res)) onClose?.();
@@ -364,10 +432,15 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
       if (path === "state" && req.method === "GET") return json(res, 200, presenterView());
       if (path === "events" && req.method === "GET") {
         if (presenterStreams.size >= LIMITS.presenterStreams) throw fail(429, "Too many presenter streams");
-        return stream(req, res, presenterStreams, presenterView());
+        const pipes = pipesOf(req);
+        for (const ch of pipes || []) if (owners.has(ch)) throw fail(409, `Another presenter window serves pipe channel ${ch}`);
+        stream(req, res, presenterStreams, presenterView(), () => release(res), pipes, LIMITS.pipeBody);
+        for (const ch of pipes || []) owners.set(ch, res);
+        return;
       }
       if (path === "command" && req.method === "POST") return json(res, 200, command(await body(req, LIMITS.commandBody)));
-      if (["state", "events", "command"].includes(path)) throw fail(405, "Method not allowed");
+      if (path === "pipe" && req.method === "POST") return json(res, 200, deliver(await body(req, LIMITS.pipeBody)));
+      if (["state", "events", "command", "pipe"].includes(path)) throw fail(405, "Method not allowed");
       throw fail(404, "Not found");
     } catch (error) {
       problem(res, error);
@@ -390,11 +463,14 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
           return res.end(req.method === "HEAD" ? undefined : data);
         }
         if (path === "/api/events" && req.method === "GET") {
-          const who = participantFor(req);
+          const who = participantFor(req), pipes = pipesOf(req);
           if (participantStreamCount >= max * LIMITS.streamsPerParticipant) throw fail(503, "Too many connections");
           if (who.streams.size >= LIMITS.streamsPerParticipant) [...who.streams][0].end();
           participantStreamCount++;
-          return stream(req, res, who.streams, participantView(who), () => { participantStreamCount--; });
+          return stream(req, res, who.streams, participantView(who), () => {
+            participantStreamCount--;
+            for (const ch of pipes || []) if (!listening(who, ch)) owners.get(ch) && send(owners.get(ch), pipeEvent({ ch, from: who.id, closed: true }));
+          }, pipes);
         }
         throw fail(404, "Not found");
       }
@@ -404,6 +480,10 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
       if (path === "/api/vote") {
         const who = participantFor(req);
         return json(res, 200, vote(who, await body(req, LIMITS.body)));
+      }
+      if (path === "/api/send") {
+        const who = participantFor(req);
+        return json(res, 200, forward(who, await body(req, LIMITS.pipeSend)));
       }
       if (path === "/api/leave") {
         removeParticipant(participantFor(req));
@@ -420,6 +500,7 @@ export function createRoom({ join, max = 500, now = Date.now } = {}) {
     clearTimeout(flushTimer);
     clearInterval(heartbeat);
     for (const p of polls.values()) clearTimeout(p.timer);
+    owners.clear();
     for (const res of presenterStreams) res.end();
     for (const who of participants.values()) for (const res of who.streams) res.end();
   }

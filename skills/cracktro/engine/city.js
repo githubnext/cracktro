@@ -74,8 +74,9 @@ module.exports = {
 
 defs["./index.js"] = function (module, exports, require) {
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
-// defineGame, createWorld) and the networked server and client (createServer, connect, worker) run in Node;
-// view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers.
+// defineGame, createWorld) and the networked server and client (createServer, connect, worker, and the room bridge
+// hostRoom and roomEndpoint) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and
+// spawn() needs Web Workers.
 "use strict";
 
 const { HALL, ENGINES, AVATARS } = require("./catalog.js");
@@ -91,11 +92,12 @@ const { Code, CityError, portEndpoint } = require("./net/rpc.js");
 const { createServer, SERVICE, METHODS } = require("./net/server.js");
 const { connect } = require("./net/client.js");
 const net = require("./net/worker.js");
+const { hostRoom, roomEndpoint } = require("./net/room.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
   defineMap, mapInput, defineGame, createWorld, parseRef, resolveRef,
-  createServer, connect, spawn: net.spawn, worker: (makeGame, scope) => net.worker(makeGame, scope, api),
+  createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: (makeGame, scope) => net.worker(makeGame, scope, api),
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
 };
@@ -734,6 +736,150 @@ function connect(endpoint, options = {}) {
 module.exports = { connect };
 };
 
+defs["./net/room.js"] = function (module, exports, require) {
+// Carries city RPC frames over a live room pipe (room.md "Pipe"), the same channel the room server already holds
+// open to every participant. The presenter page hosts the server with hostRoom(); a participant reaches it through
+// roomEndpoint(), an endpoint for connect(). The room relays frames untouched, and the server binds each
+// participant's connection to its room id, so a participant can only read and write as itself.
+"use strict";
+
+const { Code, CityError, frame, parseFrame, toStatus } = require("./rpc.js");
+const { SERVICE } = require("./server.js");
+
+const MAX_FRAMES = 64, MAX_BODY = 15 * 1024, WATCH = `/${SERVICE}/Watch`;
+
+/**
+ * Hosts target (a createServer() server or a spawn() handle) for the participants of the live room. options: room
+ * (defaults to window.CracktroRoom from engine/room.js), channel (pipe channel, default "city"), onError(err).
+ * Each participant gets its own endpoint, bound to its participant id, when its first frame arrives; it ends when the
+ * participant leaves the channel, and a participant's new Watch (a reconnect) replaces it, since the participant id
+ * names one replica. Returns { close() }.
+ */
+function hostRoom(target, options = {}) {
+  const room = options.room ?? globalThis.CracktroRoom;
+  if (typeof room?.pipe !== "function") throw new CityError(Code.FAILED_PRECONDITION, "CracktroCity: hostRoom needs CracktroRoom (engine/room.js) in a live room");
+  if (typeof target?.serve !== "function") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: hostRoom needs a server from createServer() or spawn()");
+  const links = new Map();
+  const drop = from => {
+    const link = links.get(from);
+    if (!link) return;
+    links.delete(from);
+    link.served?.close(true);
+  };
+  const pipe = room.pipe(options.channel ?? "city", {
+    message(from, data) {
+      let link = links.get(from);
+      const m = typeof data === "string" && data.includes(WATCH) ? parseFrame(data) : null;
+      if (m?.k === "call" && m.m === WATCH) {
+        if (link?.watching) { drop(from); link = null; }
+        if (link) link.watching = true;
+      }
+      if (!link) {
+        const listeners = new Set();
+        link = { watching: m?.k === "call" && m.m === WATCH, deliver: d => { for (const fn of [...listeners]) fn(d); } };
+        links.set(from, link);
+        const endpoint = { post: d => pipe.send(from, d), listen(fn) { listeners.add(fn); return () => listeners.delete(fn); } };
+        try { link.served = target.serve(endpoint, { clientId: from }); } catch (err) {
+          links.delete(from);
+          pipe.send(from, frame({ k: "fatal", s: toStatus(err) }));
+          return;
+        }
+      }
+      link.deliver(data);
+    },
+    leave: drop,
+    reset() { for (const from of [...links.keys()]) drop(from); },
+    error(err) { options.onError?.(err); },
+  });
+  return { close() { for (const from of [...links.keys()]) drop(from); pipe.close(); } };
+}
+
+/**
+ * Endpoint for connect() that reaches a hostRoom() server as a joined room participant. options: url (the room
+ * origin), token (from POST /api/join), channel (default "city"), fetch. Frames sent before the pipe stream opens
+ * wait for it; the connection fails with UNAVAILABLE when the stream or the host goes away.
+ */
+function roomEndpoint(options = {}) {
+  const doFetch = options.fetch ?? globalThis.fetch, channel = options.channel ?? "city";
+  if (typeof doFetch !== "function" || !options.url || !options.token) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: roomEndpoint needs url, token and fetch");
+  const base = String(options.url).replace(/\/+$/, ""), auth = { authorization: `Bearer ${options.token}` };
+  const listeners = new Set(), abort = new AbortController();
+  let queue = [], open = false, sending = false, closed = false;
+  const emit = d => { for (const fn of [...listeners]) fn(d); };
+  const fail = message => {
+    if (closed) return;
+    closed = true; queue = [];
+    abort.abort();
+    emit(frame({ k: "fatal", s: { code: Code.UNAVAILABLE, message: `CracktroCity: ${message}` } }));
+  };
+
+  async function flush() {
+    if (sending || !open || closed) return;
+    sending = true;
+    try {
+      while (queue.length && !closed) {
+        let size = 40, n = 0;
+        for (let len; n < queue.length && n < MAX_FRAMES && size + (len = JSON.stringify(queue[n]).length + 1) <= MAX_BODY; n++) size += len;
+        if (!n) {
+          // One frame over the pipe's body limit: fail that call locally instead of the whole connection.
+          const id = parseFrame(queue.shift())?.id;
+          if (typeof id === "number") emit(frame({ k: "end", id, s: { code: Code.INVALID_ARGUMENT, message: "CracktroCity: request too large for the room pipe" } }));
+          continue;
+        }
+        const res = await doFetch(`${base}/api/send`, { method: "POST", headers: { ...auth, "content-type": "application/json" },
+          body: JSON.stringify({ ch: channel, data: queue.slice(0, n) }), signal: abort.signal });
+        if (res.status === 429) {
+          await new Promise(r => setTimeout(r, 1000 * Math.min(5, Number(res.headers.get("retry-after")) || 1)));
+          continue;
+        }
+        if (!res.ok) return fail(`room pipe send failed (${res.status})`);
+        queue.splice(0, n);
+      }
+    } catch (err) { fail(`room pipe send failed (${err?.message || err})`); } finally { sending = false; }
+  }
+
+  (async () => {
+    const res = await doFetch(`${base}/api/events?pipe=${encodeURIComponent(channel)}`, { headers: { ...auth, accept: "text/event-stream" }, signal: abort.signal });
+    if (!res.ok || !res.body) return fail(`room pipe stream refused (${res.status})`);
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = "", type = "message", data = [];
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let nl;
+      while ((nl = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, nl).replace(/\r$/, "");
+        buffer = buffer.slice(nl + 1);
+        if (line.startsWith("event:")) type = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+        else if (!line) {
+          if (!open && data.length) { open = true; flush(); }
+          if (type === "pipe" && data.length) {
+            let event = null;
+            try { event = JSON.parse(data.join("\n")); } catch { /* ignore malformed events */ }
+            if (event?.ch === channel) {
+              if (event.closed) return fail("the room host left");
+              for (const d of Array.isArray(event.data) ? event.data : []) if (typeof d === "string") emit(d);
+            }
+          }
+          type = "message"; data = [];
+        }
+      }
+    }
+    fail("the room stream ended");
+  })().catch(err => fail(`room pipe stream failed (${err?.message || err})`));
+
+  return {
+    post(d) { if (!closed) { queue.push(String(d)); flush(); } },
+    listen(fn) { listeners.add(fn); return () => listeners.delete(fn); },
+    close() { closed = true; queue = []; abort.abort(); },
+  };
+}
+
+module.exports = { hostRoom, roomEndpoint };
+};
+
 defs["./net/rpc.js"] = function (module, exports, require) {
 // gRPC-style RPC over MessagePort-like endpoints, with the same JSON text frames as engine/sim.js:
 //   call   { m: "/pkg.Service/Method", t: timeoutMs, p }  request (HEADERS + DATA)        client -> server
@@ -746,7 +892,7 @@ defs["./net/rpc.js"] = function (module, exports, require) {
 "use strict";
 
 const Code = Object.freeze({ OK: 0, CANCELLED: 1, UNKNOWN: 2, INVALID_ARGUMENT: 3, DEADLINE_EXCEEDED: 4, NOT_FOUND: 5, ALREADY_EXISTS: 6,
-  FAILED_PRECONDITION: 9, ABORTED: 10, UNIMPLEMENTED: 12, INTERNAL: 13, UNAVAILABLE: 14 });
+  PERMISSION_DENIED: 7, FAILED_PRECONDITION: 9, ABORTED: 10, UNIMPLEMENTED: 12, INTERNAL: 13, UNAVAILABLE: 14 });
 const NAMES = Object.fromEntries(Object.entries(Code).map(([k, v]) => [v, k]));
 
 /** An RPC failure with a gRPC status code (err.code is the number, err.status its name). */
@@ -826,7 +972,8 @@ function serve(endpoint, methods) {
   });
   return {
     calls,
-    close() { unlisten(); for (const id of [...calls.keys()]) end(id, { code: Code.UNAVAILABLE, message: "server closed" }); },
+    /** Ends every call with UNAVAILABLE; quiet skips telling the client (its transport is gone or taken over). */
+    close(quiet = false) { unlisten(); for (const id of [...calls.keys()]) end(id, { code: Code.UNAVAILABLE, message: "server closed" }, undefined, !quiet); },
   };
 }
 
@@ -1058,14 +1205,24 @@ function createServer(data, gameInput, options = {}) {
       return server;
     },
     stop() { clearInterval(timer); clearTimeout(soon); timer = soon = 0; return server; },
-    /** Serves the City gRPC service (Transact, Watch) on one client endpoint; returns { close() }. */
-    serve(endpoint) {
+    /**
+     * Serves the City gRPC service (Transact, Watch) on one client endpoint; returns { close() }. options.clientId
+     * binds the endpoint to an id its transport authenticated (a room participant): requests with another id fail
+     * with PERMISSION_DENIED. close(quiet) ends its calls, without telling the client when quiet.
+     */
+    serve(endpoint, options = {}) {
+      const bound = options.clientId == null ? null : clientIdOf(options.clientId);
+      const as = request => {
+        if (!bound) return request;
+        if (request?.clientId !== undefined && request.clientId !== bound) throw new CityError(Code.PERMISSION_DENIED, `CracktroCity: this connection is client ${bound}`);
+        return { ...request, clientId: bound };
+      };
       const rpc = rpcServe(endpoint, {
-        [`/${SERVICE}/Transact`]: { handler: request => transact(request) },
+        [`/${SERVICE}/Transact`]: { handler: request => transact(as(request)) },
         [`/${SERVICE}/Watch`]: {
           stream: true,
           handler(request, ctx) {
-            const handle = watch(request, d => ctx.stream.send(d));
+            const handle = watch(as(request), d => ctx.stream.send(d));
             ctx.stream.onAck = n => handle.ack(n);
             ctx.onCancel(() => handle.close());
             return new Promise(() => {});
@@ -1073,7 +1230,7 @@ function createServer(data, gameInput, options = {}) {
         },
       });
       servers.add(rpc);
-      return { close() { servers.delete(rpc); rpc.close(); } };
+      return { close(quiet) { servers.delete(rpc); rpc.close(quiet); } };
     },
     close() { server.stop(); for (const s of servers) s.close(); servers.clear(); watchers.clear(); },
   };
@@ -1242,11 +1399,12 @@ module.exports = { COLLECTION, SINGLETONS, keyOf, parseKey, rowsOf, dataOf, appl
 defs["./net/worker.js"] = function (module, exports, require) {
 // Runs a city server in a Web Worker. The page calls spawn() to start a worker and connect() clients to it; the
 // worker calls worker() to host the server. Control frames on the Worker itself (same JSON envelope as rpc.js):
-//   init  { data, rate }   start the server                     page -> worker
-//   port  {}               serve one client on the transferred MessagePort   page -> worker
-//   close {}               stop the server and close the worker  page -> worker
-//   ready {}               the server is running                worker -> page
-//   fatal { s }            the server failed to start           worker -> page (and on every later client port)
+//   init  { data, rate }    start the server                                                         page -> worker
+//   port  { clientId?, n? } serve one client on the transferred MessagePort, bound to clientId       page -> worker
+//   drop  { n }             quietly end the calls of served port n (its relayed client left)         page -> worker
+//   close {}                stop the server and close the worker                                     page -> worker
+//   ready {}                the server is running                                                    worker -> page
+//   fatal { s }             the server failed to start, or refused a port (on the Worker and ports)  worker -> page
 "use strict";
 
 const { Code, CityError, toStatus, fromStatus, frame, parseFrame, portEndpoint } = require("./rpc.js");
@@ -1290,9 +1448,23 @@ function spawn(options = {}) {
   });
   host.post(frame({ k: "init", p: { data: options.data, rate: options.rate } }));
   const clients = new Set();
+  let served = 0;
   const handle = {
     ready,
     worker: w,
+    /**
+     * Serves the worker's server on another endpoint ({ post, listen }, such as a room pipe link) through a new
+     * MessageChannel; options.clientId binds it (see server.serve). close() quietly ends its calls on the server, in
+     * order with later serve() calls (so a returning client id is free again).
+     */
+    serve(endpoint, serveOptions = {}) {
+      endpoint = portEndpoint(endpoint);
+      const { port1, port2 } = new root.MessageChannel(), n = ++served;
+      host.post(frame({ k: "port", p: { clientId: serveOptions.clientId, n } }), [port2]);
+      port1.onmessage = e => endpoint.post(e.data);
+      const unlisten = endpoint.listen(d => port1.postMessage(d));
+      return { close() { unlisten(); port1.close(); host.post(frame({ k: "drop", p: { n } })); } };
+    },
     /** Connects a new client replica over its own MessageChannel; await client.ready before using it. */
     connect(clientOptions) {
       const { port1, port2 } = new root.MessageChannel();
@@ -1317,9 +1489,16 @@ function spawn(options = {}) {
  * scope is the worker global (or any MessagePort-like object, for tests); City is the CracktroCity API.
  */
 function worker(makeGame, scope = root, City = null) {
-  const host = portEndpoint(scope), queued = [];
+  const host = portEndpoint(scope), queued = [], served = new Map();
   let server = null, fatal = null;
-  const refuse = port => { port.postMessage(frame({ k: "fatal", s: fatal })); port.close?.(); };
+  const refuse = (port, s = fatal) => { port.postMessage(frame({ k: "fatal", s })); port.close?.(); };
+  // A bad clientId refuses only that port.
+  const serve = (port, opts) => {
+    try {
+      const s = server.serve(port, opts);
+      if (opts.n) served.set(opts.n, s);
+    } catch (err) { refuse(port, toStatus(err)); }
+  };
   const unlisten = host.listen((raw, event) => {
     const m = parseFrame(raw);
     if (!m) return;
@@ -1332,16 +1511,22 @@ function worker(makeGame, scope = root, City = null) {
         fatal = toStatus(err);
         host.post(frame({ k: "fatal", s: fatal }));
       }
-      for (const port of queued.splice(0)) (server ? server.serve(port) : refuse(port));
+      for (const [port, opts] of queued.splice(0)) (server ? serve(port, opts) : refuse(port));
     } else if (m.k === "port") {
       const port = event?.ports?.[0];
       if (!port) return;
-      if (server) server.serve(port);
+      const opts = { clientId: m.p?.clientId, n: Number.isInteger(m.p?.n) ? m.p.n : 0 };
+      if (server) serve(port, opts);
       else if (fatal) refuse(port);
-      else queued.push(port);
+      else queued.push([port, opts]);
+    } else if (m.k === "drop") {
+      served.get(m.p?.n)?.close(true);
+      served.delete(m.p?.n);
+      const i = queued.findIndex(([, opts]) => opts.n && opts.n === m.p?.n);
+      if (i >= 0) queued.splice(i, 1)[0][0].close?.();
     } else if (m.k === "close") {
       server?.close(); unlisten();
-      for (const port of queued.splice(0)) port.close?.();
+      for (const [port] of queued.splice(0)) port.close?.();
       scope.close?.();
     }
   });

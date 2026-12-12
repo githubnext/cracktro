@@ -9,7 +9,7 @@
 "use strict";
 
 const Code = Object.freeze({ OK: 0, CANCELLED: 1, UNKNOWN: 2, INVALID_ARGUMENT: 3, DEADLINE_EXCEEDED: 4, NOT_FOUND: 5, ALREADY_EXISTS: 6,
-  FAILED_PRECONDITION: 9, ABORTED: 10, UNIMPLEMENTED: 12, INTERNAL: 13, UNAVAILABLE: 14 });
+  PERMISSION_DENIED: 7, FAILED_PRECONDITION: 9, ABORTED: 10, UNIMPLEMENTED: 12, INTERNAL: 13, UNAVAILABLE: 14 });
 const NAMES = Object.fromEntries(Object.entries(Code).map(([k, v]) => [v, k]));
 
 /** An RPC failure with a gRPC status code (err.code is the number, err.status its name). */
@@ -89,7 +89,8 @@ function serve(endpoint, methods) {
   });
   return {
     calls,
-    close() { unlisten(); for (const id of [...calls.keys()]) end(id, { code: Code.UNAVAILABLE, message: "server closed" }); },
+    /** Ends every call with UNAVAILABLE; quiet skips telling the client (its transport is gone or taken over). */
+    close(quiet = false) { unlisten(); for (const id of [...calls.keys()]) end(id, { code: Code.UNAVAILABLE, message: "server closed" }, undefined, !quiet); },
   };
 }
 

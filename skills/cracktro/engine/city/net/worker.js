@@ -1,10 +1,11 @@
 // Runs a city server in a Web Worker. The page calls spawn() to start a worker and connect() clients to it; the
 // worker calls worker() to host the server. Control frames on the Worker itself (same JSON envelope as rpc.js):
-//   init  { data, rate }   start the server                     page -> worker
-//   port  {}               serve one client on the transferred MessagePort   page -> worker
-//   close {}               stop the server and close the worker  page -> worker
-//   ready {}               the server is running                worker -> page
-//   fatal { s }            the server failed to start           worker -> page (and on every later client port)
+//   init  { data, rate }    start the server                                                         page -> worker
+//   port  { clientId?, n? } serve one client on the transferred MessagePort, bound to clientId       page -> worker
+//   drop  { n }             quietly end the calls of served port n (its relayed client left)         page -> worker
+//   close {}                stop the server and close the worker                                     page -> worker
+//   ready {}                the server is running                                                    worker -> page
+//   fatal { s }             the server failed to start, or refused a port (on the Worker and ports)  worker -> page
 "use strict";
 
 const { Code, CityError, toStatus, fromStatus, frame, parseFrame, portEndpoint } = require("./rpc.js");
@@ -48,9 +49,23 @@ function spawn(options = {}) {
   });
   host.post(frame({ k: "init", p: { data: options.data, rate: options.rate } }));
   const clients = new Set();
+  let served = 0;
   const handle = {
     ready,
     worker: w,
+    /**
+     * Serves the worker's server on another endpoint ({ post, listen }, such as a room pipe link) through a new
+     * MessageChannel; options.clientId binds it (see server.serve). close() quietly ends its calls on the server, in
+     * order with later serve() calls (so a returning client id is free again).
+     */
+    serve(endpoint, serveOptions = {}) {
+      endpoint = portEndpoint(endpoint);
+      const { port1, port2 } = new root.MessageChannel(), n = ++served;
+      host.post(frame({ k: "port", p: { clientId: serveOptions.clientId, n } }), [port2]);
+      port1.onmessage = e => endpoint.post(e.data);
+      const unlisten = endpoint.listen(d => port1.postMessage(d));
+      return { close() { unlisten(); port1.close(); host.post(frame({ k: "drop", p: { n } })); } };
+    },
     /** Connects a new client replica over its own MessageChannel; await client.ready before using it. */
     connect(clientOptions) {
       const { port1, port2 } = new root.MessageChannel();
@@ -75,9 +90,16 @@ function spawn(options = {}) {
  * scope is the worker global (or any MessagePort-like object, for tests); City is the CracktroCity API.
  */
 function worker(makeGame, scope = root, City = null) {
-  const host = portEndpoint(scope), queued = [];
+  const host = portEndpoint(scope), queued = [], served = new Map();
   let server = null, fatal = null;
-  const refuse = port => { port.postMessage(frame({ k: "fatal", s: fatal })); port.close?.(); };
+  const refuse = (port, s = fatal) => { port.postMessage(frame({ k: "fatal", s })); port.close?.(); };
+  // A bad clientId refuses only that port.
+  const serve = (port, opts) => {
+    try {
+      const s = server.serve(port, opts);
+      if (opts.n) served.set(opts.n, s);
+    } catch (err) { refuse(port, toStatus(err)); }
+  };
   const unlisten = host.listen((raw, event) => {
     const m = parseFrame(raw);
     if (!m) return;
@@ -90,16 +112,22 @@ function worker(makeGame, scope = root, City = null) {
         fatal = toStatus(err);
         host.post(frame({ k: "fatal", s: fatal }));
       }
-      for (const port of queued.splice(0)) (server ? server.serve(port) : refuse(port));
+      for (const [port, opts] of queued.splice(0)) (server ? serve(port, opts) : refuse(port));
     } else if (m.k === "port") {
       const port = event?.ports?.[0];
       if (!port) return;
-      if (server) server.serve(port);
+      const opts = { clientId: m.p?.clientId, n: Number.isInteger(m.p?.n) ? m.p.n : 0 };
+      if (server) serve(port, opts);
       else if (fatal) refuse(port);
-      else queued.push(port);
+      else queued.push([port, opts]);
+    } else if (m.k === "drop") {
+      served.get(m.p?.n)?.close(true);
+      served.delete(m.p?.n);
+      const i = queued.findIndex(([, opts]) => opts.n && opts.n === m.p?.n);
+      if (i >= 0) queued.splice(i, 1)[0][0].close?.();
     } else if (m.k === "close") {
       server?.close(); unlisten();
-      for (const port of queued.splice(0)) port.close?.();
+      for (const [port] of queued.splice(0)) port.close?.();
       scope.close?.();
     }
   });

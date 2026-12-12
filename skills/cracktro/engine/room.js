@@ -6,7 +6,8 @@
 // count and recent nicknames. A linked presenter or audience window opens and closes the same dialog. A window on the
 // loopback preview without the token still shows the pill and count ("locked"); its dialog explains how to get the
 // presenter link. Elsewhere (Pages, PDF) nothing is shown and state() stays null. Nicknames are participant input:
-// they only ever reach the DOM as text.
+// they only ever reach the DOM as text. pipe(channel, handlers) relays opaque frames between this window and
+// participants over the same presenter stream (see "Pipe" in room.md); a game server uses it to reach phones.
 (function (root, factory) {
   const api = factory(root);
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -18,6 +19,8 @@
   const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
   const RECENT = 24;
   const LOCKED_POLL_MS = 3000;
+  const PIPE = /^[a-z][a-z0-9_.-]{0,31}$/;
+  const PIPE_BATCH = 768 * 1024; // characters per pipe POST, under the server's 1 MiB body limit
   const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$/;
   const SVG = "http://www.w3.org/2000/svg";
   const doc = root.document;
@@ -145,19 +148,45 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
   const auth = () => ({ authorization: `Bearer ${token}` });
 
   // The presenter stream: server-sent events read with fetch (EventSource cannot send the Authorization header).
+  // It also carries the pipe channels this window owns (?pipe=a,b); changing them reopens it at once.
   async function connect() {
-    let delay = 1000;
+    let delay = 1000, busy = 0, restart = false;
     while (token) {
-      status = state ? "offline" : "connecting";
-      emit();
+      if (!restart) {
+        status = state ? "offline" : "connecting";
+        emit();
+      }
+      restart = false;
+      const mine = (stream = new AbortController()), chans = [...pipes.keys()];
       try {
-        const res = await fetch(`${API}events`, { headers: auth(), cache: "no-store" });
+        const res = await fetch(`${API}events${chans.length ? `?pipe=${chans.join(",")}` : ""}`, { headers: auth(), cache: "no-store", signal: mine.signal });
         if (res.status === 401) {
           deny();
           return;
         }
+        if (res.status === 409 && chans.length) {
+          // A channel this window owned stays held by its previous stream until the server notices that it closed:
+          // retry briefly. Then another window owns a channel: refuse the pipes this window just asked for.
+          const fresh = chans.filter(ch => !pipes.get(ch).live);
+          const error = new Error(`CracktroRoom: ${(await res.json().catch(() => ({}))).error || "pipe channel in use"}`);
+          if (fresh.length < chans.length && busy++ < 8) {
+            await sleep(250);
+            restart = true;
+            continue;
+          }
+          busy = 0;
+          for (const ch of fresh) {
+            const p = pipes.get(ch);
+            pipes.delete(ch);
+            call(p.handlers.error, error);
+          }
+          if (fresh.length) continue;
+          throw error;
+        }
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+        for (const ch of chans) pipes.get(ch).live = true;
         delay = 1000;
+        busy = 0;
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = "";
         for (;;) {
@@ -167,15 +196,28 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
           for (let end; (end = buffer.indexOf("\n\n")) >= 0;) {
             const block = buffer.slice(0, end);
             buffer = buffer.slice(end + 2);
-            const data = block.split("\n").filter(l => l.startsWith("data:")).map(l => l.slice(5).replace(/^ /, "")).join("\n");
+            const lines = block.split("\n"), type = lines.find(l => l.startsWith("event:"))?.slice(6).trim() || "message";
+            const data = lines.filter(l => l.startsWith("data:")).map(l => l.slice(5).replace(/^ /, "")).join("\n");
             if (!data) continue;
+            if (type === "pipe") {
+              route(JSON.parse(data));
+              continue;
+            }
+            if (type !== "message") continue;
             accept(JSON.parse(data));
             status = "live";
             emit();
           }
         }
       } catch {}
+      // Frames in flight on the old stream are lost: every participant link on its channels starts over.
+      for (const ch of chans) if (pipes.has(ch)) call(pipes.get(ch).handlers.reset);
       if (!token) return;
+      // pipe() and close() abort the stream to reopen it with the new channel list
+      if (mine.signal.aborted) {
+        restart = true;
+        continue;
+      }
       status = "offline";
       emit();
       await sleep(delay);
@@ -184,6 +226,8 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
   }
   function deny() {
     token = null;
+    for (const p of pipes.values()) call(p.handlers.error, new Error("CracktroRoom: presenter token rejected"));
+    pipes.clear();
     state = null;
     status = "denied";
     try {
@@ -209,6 +253,77 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     accept(data);
     emit();
     return data;
+  }
+
+  // ---------- pipe ----------
+  /** @type {Map<string, { handlers: any, live: boolean, queue: [string, string][], busy: boolean }>} */
+  const pipes = new Map();
+  let stream = null;
+  function call(fn, ...args) {
+    try {
+      fn?.(...args);
+    } catch (error) {
+      root.console?.error(error);
+    }
+  }
+  function route(event) {
+    const p = event && typeof event.ch === "string" ? pipes.get(event.ch) : null;
+    if (!p || typeof event.from !== "string") return;
+    if (event.closed) call(p.handlers.leave, event.from);
+    else if (Array.isArray(event.data)) for (const frame of event.data) if (typeof frame === "string") call(p.handlers.message, event.from, frame);
+  }
+  // One POST in flight per channel keeps frames in order; everything queued meanwhile goes in the next one.
+  async function drain(ch, p) {
+    if (p.busy) return;
+    p.busy = true;
+    while (p.queue.length && pipes.get(ch) === p && token) {
+      let size = 0, n = 0;
+      while (n < p.queue.length && (n === 0 || size + p.queue[n][1].length < PIPE_BATCH)) size += p.queue[n++][1].length;
+      const messages = p.queue.splice(0, n);
+      let gone;
+      try {
+        const res = await fetch(`${API}pipe`, {
+          method: "POST", cache: "no-store", headers: { ...auth(), "content-type": "application/json" }, body: JSON.stringify({ ch, messages }),
+        });
+        if (res.status === 401) {
+          deny();
+          break;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        ({ gone } = await res.json());
+      } catch {
+        gone = messages.map(m => m[0]);
+      }
+      for (const id of new Set(gone)) call(p.handlers.leave, id);
+    }
+    p.busy = false;
+  }
+  /**
+   * Owns pipe channel `ch` for this window: handlers.message(from, frame) receives each participant frame,
+   * handlers.leave(from) says a participant's link is gone (it left, was removed or frames were lost),
+   * handlers.reset() says every link is gone (the stream reconnected) and handlers.error(err) that the channel was
+   * refused. Returns { send(to, frame), close() }. Frames are strings; the room never reads them.
+   */
+  function pipe(ch, handlers = {}) {
+    if (!token) throw new Error("CracktroRoom: no presenter token; open the presenter URL serve.mjs --room printed");
+    if (typeof ch !== "string" || !PIPE.test(ch)) throw new Error("CracktroRoom: pipe channel must be 1-32 lowercase letters, digits, '_', '.' or '-', starting with a letter");
+    if (pipes.has(ch)) throw new Error(`CracktroRoom: this window already pipes channel ${ch}`);
+    const p = { handlers, live: false, queue: [], busy: false };
+    pipes.set(ch, p);
+    stream?.abort();
+    return {
+      send(to, frame) {
+        if (pipes.get(ch) !== p || typeof to !== "string" || typeof frame !== "string") return false;
+        p.queue.push([to, frame]);
+        if (p.queue.length === 1) queueMicrotask(() => drain(ch, p));
+        return true;
+      },
+      close() {
+        if (pipes.get(ch) !== p) return;
+        pipes.delete(ch);
+        stream?.abort();
+      },
+    };
   }
 
   // ---------- presence pill and join dialog ----------
@@ -412,6 +527,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
     status: () => status,
     on,
     command,
+    pipe,
     openJoin,
     closeJoin,
     /** True while the join dialog is open in this window. */

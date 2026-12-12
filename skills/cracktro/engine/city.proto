@@ -1,6 +1,8 @@
 // The city server contract (engine/city/net/server.js). city/net.test.mjs checks the service and rpc names
 // against CracktroCity.protocol. Transport: JSON text frames over a Web Worker MessagePort (engine/city/net/rpc.js),
-// not HTTP/2; fields travel as the JSON names below. See city.md "Server and clients".
+// or relayed through the live room pipe (engine/city/net/room.js), not HTTP/2; fields travel as the JSON names below.
+// A connection bound to an authenticated client id (a room participant) fails requests that carry another client_id
+// with PERMISSION_DENIED. See city.md "Server and clients".
 syntax = "proto3";
 
 package cracktro.city.v1;

@@ -338,7 +338,7 @@ dangling reference, such as a flow to a deleted agent, is rejected.
 API:
 
 - `CracktroCity.spawn({ data, game, rate, city })` starts a server in a Web
-  Worker and returns `{ ready, worker, connect(options), terminate() }`.
+  Worker and returns `{ ready, worker, connect(options), serve(endpoint, options), terminate() }`.
   `game` is a self-contained function `City => definition` (its source is
   copied into the worker, so it must not use outer variables) or the URL of a
   classic script that calls `CracktroCity.worker(City => definition)`. `rate`
@@ -359,6 +359,40 @@ API:
   directly, or `start()` its loop and `serve(endpoint)` it.
   `CracktroCity.connect(endpoint, options)` connects a client to any endpoint:
   a `MessagePort`, a `Worker` or `{ post, listen }`.
+
+### Through the live room
+
+With a [live room](room.md), the presenter window can serve phones and other
+participants over the room's own connections, through the
+[pipe](room.md#pipe), with no extra server or port:
+
+```js
+// presenter window (engine/room.js, then engine/city.js)
+const server = CracktroCity.spawn({ data, game });
+await server.ready;
+const hosted = CracktroCity.hostRoom(server);   // { close() }
+
+// participant (Node or a custom page), after POST /api/join returned { id, token }
+const client = CracktroCity.connect(CracktroCity.roomEndpoint({ url: joinOrigin, token }), { id });
+```
+
+- `hostRoom(server, { room, channel, onError })` takes a `spawn()` handle or
+  a `createServer()` server. `room` defaults to `window.CracktroRoom` and
+  `channel` to `city`. Each participant gets its own connection, bound to its
+  room participant id: its client id must be that id, and any other fails with
+  `PERMISSION_DENIED`. When the participant leaves the channel, its calls end
+  and the id is free again. A new `Watch` from the same participant (a
+  reconnect) replaces its previous one, because one participant is one
+  replica.
+- `roomEndpoint({ url, token, channel, fetch })` is the participant side. It
+  opens `/api/events?pipe=city`, sends frames to `/api/send` in ordered
+  batches, and fails the client with `UNAVAILABLE` when the stream, the send
+  or the host goes away.
+- The built-in phone page does not load `city.js`; `roomEndpoint` is for
+  custom clients and tests.
+- `spawn().serve(endpoint, { clientId })` and
+  `createServer().serve(endpoint, { clientId })` are the building blocks:
+  they serve any `{ post, listen }` endpoint bound to an authenticated id.
 
 The wire protocol is the `cracktro.city.v1.City` gRPC service in
 `engine/city.proto`: unary `Transact` and server-streaming `Watch`. Messages
@@ -403,6 +437,7 @@ CommonJS with relative `require`s only:
 | `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
 | `net/server.js`, `net/client.js`, `net/worker.js` | Authoritative server, predicting client replica and Web Worker bootstrap |
+| `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
 | `view.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), slide wrapper and public API |
 
 ## Examples and tests
@@ -414,7 +449,9 @@ CommonJS with relative `require`s only:
   `skills/cracktro`.
 - `node --test city/city.test.mjs city/engine.test.mjs city/net.test.mjs`
   runs the data layer, maps, world loop, scripts, server and client
-  replication, and bundle freshness in Node.
+  replication, the room bridge, and bundle freshness in Node.
+- `node --test room/room.browser.test.mjs` serves participants from a Web
+  Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
   fallback, the GitHub link and `O` key, and a server in a Web Worker driving a
