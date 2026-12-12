@@ -170,7 +170,9 @@ const AGENT = {
  * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(entity), onOpen(entity), onDispatch(ok),
  *   onClose(), readOnly, link(entity) => url }. profile: the table's stations and blocks (AGENT, the default, or ACTIONS from
  *   actions-table.js). A readOnly table shows the workflow without changing or running it: no inventory, recipes or search,
- *   locked settings and an inert result slot; link(entity) points its "Read only" note at the real workflow.
+ *   locked settings and an inert result slot; link(entity) points its "Read only" note at the real workflow. A profile
+ *   that edits a real file (see live-table.js) also has exporter.kept(entity), the parts of the file kept as written, and
+ *   save: { label, title, dirty(entity), run(entity) => promise of a status line } for the Propose button.
  * Returns { el, kind, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env, profile = AGENT) {
@@ -231,17 +233,20 @@ function createEditor(env, profile = AGENT) {
   const found = h("div", { class: "ccity-wf-row", role: "group", "aria-label": "Search results: click to add or remove, drag into a grid" });
   const markdown = h("pre", { class: "ccity-wf-md" });
   const copy = h("button", { type: "button", "data-act": "copy", title: profile.exporter.title, "aria-label": profile.exporter.title }, octicon("copy", "currentColor"), profile.exporter.copy);
+  const kept = h("p", { class: "ccity-wf-hint ccity-wf-kept", hidden: true });
+  const saveButton = profile.save ? h("button", { type: "button", class: "ccity-wf-save", "data-act": "save", "data-key": "save", title: profile.save.title }, octicon("git-pull-request", "currentColor"), profile.save.label) : null;
+  let saving = false;
 
   const panels = Object.fromEntries(SHOWN.map(st => [st.id, h("div", { class: "ccity-wf-panel", role: "tabpanel", id: `ccity-wf-panel-${n}-${st.id}`, "aria-labelledby": `ccity-wf-tab-${n}-${st.id}`, hidden: true },
     ...(st.groups ? gridPanel(st)
       : st.id === "settings" ? custom.settings
       : st.id === "recipes" ? [h("p", { class: "ccity-wf-hint" }, profile.recipe.hint), recipeList]
       : st.id === "search" ? [search, h("div", { class: "ccity-wf-table ccity-wf-inv" }, found)]
-      : [h("div", { class: "ccity-wf-foot" }, copy), markdown]))]));
+      : [h("div", { class: "ccity-wf-foot" }, copy), kept, markdown]))]));
   const el = h("div", { class: `ccity-wf${readOnly ? " ccity-wf-readonly" : ""}`, role: "dialog", "aria-modal": "true", "aria-labelledby": heading.id, "data-table": profile.kind,
     ...(readOnly ? { "data-readonly": "true" } : {}), hidden: true },
     h("div", { class: "ccity-wf-head" }, h("div", {}, heading, meta, ...(lock ? [lock] : [])), closeButton),
-    tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status), tip, cursor);
+    tabs, ...Object.values(panels), h("div", { class: "ccity-wf-foot" }, status, ...(saveButton ? [saveButton] : [])), tip, cursor);
 
   const entity = () => (id && world.model.byId.get(id)?.kind === profile.kind ? world.model.byId.get(id) : null);
   const station = sid => SHOWN.find(st => st.id === sid);
@@ -348,6 +353,18 @@ function createEditor(env, profile = AGENT) {
     note = why;
     render(); env.onDispatch?.(ok);
   }
+  // Propose: sends the changed file to GitHub (the profile asks first and opens a pull request).
+  function save() {
+    const e = entity();
+    if (!e || saving || !profile.save) return;
+    const patch = custom.flush?.(profile.spec(e), el.ownerDocument);
+    if (patch && !edit(patch)) return;
+    if (!profile.save.dirty(e)) return;
+    saving = true; note = "Proposing your changes on GitHub\u2026"; render();
+    Promise.resolve().then(() => profile.save.run(e))
+      .then(line => { note = line || ""; }, err => { note = `GitHub said no: ${err?.message || err}`; })
+      .finally(() => { saving = false; render(); });
+  }
   function select(next, focus) {
     if (!station(next)) return;
     if (held && held.from != null) held = null;
@@ -440,7 +457,13 @@ function createEditor(env, profile = AGENT) {
       found.replaceChildren(...(hits.length ? hits.map(key => slotButton(key, { "data-inv": key, "data-block": key, "data-key": `find:${key}`, "aria-pressed": String(crafted.has(key)),
         "aria-label": `${label(key)}: ${crafted.has(key) ? "remove" : "add"}` })) : [h("p", { class: "ccity-wf-hint" }, "No block matches")]));
     }
-    if (st.export) markdown.textContent = profile.exporter.text(e, env.branch?.() || "main");
+    if (st.export) {
+      markdown.textContent = profile.exporter.text(e, env.branch?.() || "main");
+      const parts = profile.exporter.kept?.(e) || [];
+      kept.hidden = !parts.length;
+      kept.textContent = parts.length ? `Kept as written, not as blocks: ${parts.join(" \u00B7 ")}` : "";
+    }
+    if (saveButton) saveButton.disabled = saving || !profile.save.dirty(e);
     status.textContent = note || profile.statusText(e, s, readOnly);
     cursor.hidden = !held;
     cursor.replaceChildren(...(held ? [icon(held.key)] : []));
@@ -457,6 +480,7 @@ function createEditor(env, profile = AGENT) {
     if (t.dataset.act === "close") return api.close();
     if (t.dataset.act === "run") return run();
     if (t.dataset.act === "copy") return copyMarkdown();
+    if (t.dataset.act === "save") return save();
     if (t.dataset.tab) return select(t.dataset.tab);
     if (t.dataset.recipe) return applyRecipe(Number(t.dataset.recipe));
     if (t.dataset.job) { job = t.dataset.job; if (held && held.from != null) held = null; note = ""; return render(); }
