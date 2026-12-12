@@ -82,6 +82,12 @@ const CSS = `
 .ccity-crafting .ccity-hud,.ccity-crafting .ccity-foot{visibility:hidden}.ccity-screen{position:fixed;inset:0;display:grid}.ccity-screen .ccity-head,.ccity-screen .ccity-foot,.ccity-screen .ccity-full{display:none}.ccity-screen .ccity-hud{justify-content:flex-end}
 .ccity-screen .ccity-info{position:absolute;width:1px;height:1px;min-height:0;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
 .ccity-fs{position:fixed;inset:0;z-index:2147483000;background:var(--city-bg,var(--ui-bg,#0d1117))}
+.ccity-live{color:var(--city-ok,#3fb950);flex:none}.ccity-live.ccity-live-error{color:var(--city-fail,#f85149)}
+.ccity .ccity-bar .ccity-act{border-color:var(--city-warn,#d29922)}.ccity .ccity-bar .ccity-act:disabled{opacity:.6;cursor:progress}
+.ccity-real{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:color-mix(in srgb,#000 45%,transparent)}.ccity-real[hidden]{display:none}
+.ccity-real-box{width:min(420px,calc(100% - 20px));padding:18px 20px;border:2px solid var(--city-warn,#d29922);border-radius:14px;background:var(--_cc-bg);box-shadow:0 10px 40px #0008}
+.ccity-real h2{margin:0 0 8px;font-size:20px;color:var(--city-warn,#d29922)}.ccity-real p{margin:0 0 14px;line-height:1.45}
+.ccity-real-actions{display:flex;justify-content:flex-end;gap:8px}.ccity .ccity-real .ccity-real-yes{border-color:var(--city-warn,#d29922);background:color-mix(in srgb,var(--city-warn,#d29922) 24%,var(--_cc-bg))}
 @media(max-width:640px){.ccity-head{max-width:100%}.ccity-bar{max-width:100%}.ccity-hud{flex-direction:column}.ccity-legend{display:none}}
 @media(prefers-reduced-motion:reduce){.ccity *{transition:none!important}}
 `;

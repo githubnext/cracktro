@@ -2,7 +2,7 @@
 // defineGame, createWorld, defineWorkflow, toMarkdown, toState, defineEconomy, sampleRun, defineSound, composeBar,
 // cueEvents, definePlaylist; createSound plays them through WebAudio, play replays a history playlist into a viewer)
 // and the networked server and client (createServer, connect, worker, and the room bridge hostRoom and roomEndpoint)
-// run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
+// run in Node; live() follows the real repository served by serve.mjs --city-read or --city-write; view() and slide() need engine/runtime.js and a browser with WebGL, and spawn() needs Web Workers. Games are chosen by id (games): built in, or registered by a game file (registerGame);
 // the engine never runs code from strings, data or messages.
 "use strict";
 
@@ -26,6 +26,7 @@ const { createServer, SERVICE, METHODS } = require("./net/server.js");
 const { connect } = require("./net/client.js");
 const net = require("./net/worker.js");
 const { hostRoom, roomEndpoint } = require("./net/room.js");
+const { live } = require("./real.js");
 
 const api = {
   normalize, layout, route, summarize, view, slide,
@@ -34,6 +35,7 @@ const api = {
   defineSound, composeBar, cueEvents, createSound, sound: Object.freeze({ scales: Object.keys(SCALES), voices: VOICES, defaults: defineSound() }),
   definePlaylist, play, playlist: Object.freeze({ format: PLAYLIST }),
   defineEconomy, sampleRun, economy: Object.freeze({ cost: COST, value: VALUE, defaults: DEFAULTS, dayLength: DAY, days: DAYS }),
+  live,
   createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
   quality: QUALITY,

@@ -473,8 +473,9 @@ call `attach(world)` and then `active(true)`.
 
 ## API
 
-- `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading })`
-  returns `{ el, viewer, player, backdrop, playing, enter, leave, destroy }`. `data` is an object, or a
+- `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading, live })`
+  returns `{ el, viewer, player, backdrop, playing, live, enter, leave, destroy }`. `live`
+  is `true` or a `CracktroCity.live()` client (see [For real mode](#for-real-mode)). `data` is an object, or a
   function that is read again on every `enter`. `embed: true` returns a `div`
   to place inside your own slide. Without it, `slide` returns a full `section`.
 - `backdrop: true` runs the city full window, behind the slide's own content,
@@ -923,6 +924,75 @@ errors use gRPC status codes (`CracktroCity.Code`). Another transport, such as
 gRPC-Web, can carry the same service. Clients never run scripts; NPC state
 comes only from the server.
 
+## For real mode
+
+In for real mode the city is the repository on GitHub right now, not a
+simulation, on real clock time. The preview server polls GitHub with `gh` in
+the background, and with `--city-write` some city actions act on GitHub for
+real. It is single player only: `serve.mjs` refuses `--city-read` or
+`--city-write` with `--room`.
+
+```sh
+node <skill>/serve.mjs --city-read              # follow the repository, read only
+node <skill>/serve.mjs --city-write             # also file, edit, run and merge
+node <skill>/serve.mjs --city-read --city-repo octo/city --city-interval 60
+```
+
+- `--city-read` follows the repository read only. `--city-write` implies
+  read. The repository is the current checkout's GitHub repository (see
+  `refresh/repo.mjs`), or `--city-repo owner/name`. `gh` must be installed and
+  signed in, and writes run as that account.
+- `--city-interval <seconds>` (5 to 3600, default 30) sets how often the server
+  polls: issues and pull requests (the newest 50 and 40), Actions runs, workflows
+  and labels. It polls only while a browser asked for state in the last four
+  intervals. The browser asks the server every 5 seconds.
+- `serve.mjs` prints a `city:` URL. It is the preview URL with
+  `#city=<token>`, like the room's presenter URL, so do not share it. Open it
+  once. `engine/city/real.js` moves the token to the tab's `sessionStorage` and
+  removes it from the address bar. The API lives under `/.cracktro/city/api/`
+  on the loopback preview server. It checks the bearer token, and writes also
+  need same-origin JSON requests.
+- Only slides that opt in go live: `CracktroCity.slide({ id, live: true, ... })`
+  follows the repository when the deck was opened from the `city:` URL. Without
+  a token it falls back to the slide's `data`, `world` or `playlist`.
+  `CracktroCity.live()` returns the client (`null` without a token) for decks
+  that pick between real and simulated content. The examples deck's
+  `#repo-city` does this.
+
+The mapping follows the [data](#data) model, and logins never reach the page:
+
+- You (the `gh` account) are Mona and Copilot is the Copilot coding agent.
+  Everyone else is Ducky ("Contributors").
+- Issues and pull requests keep their numbers, states, labels and assignees.
+  Pull requests also keep their checks, review decision and the issue they
+  close. Each workflow's newest run is an Actions factory. Active agentic
+  workflows (gh-aw `.lock.yml` files) are agent factories. The default branch's
+  newest runs set the town hall.
+- Every issue, pull request, run, agent factory and the branch link to their
+  real github.com page (`O`, or the toolbar's GitHub link). The live chip in
+  the title shows the mode and the local time of the last poll.
+- Nothing is simulated: workflows never fire and assigned issues summon no
+  coding agent. Building on lots and the crafting table are off. People still
+  walk.
+
+With `--city-write`, and only then:
+
+- `I` opens the permit to file an issue in the issues district. Clicking an
+  issue's plot (or `Enter` on it) opens **Edit issue** for its title, labels,
+  assignee (Nobody, You or Copilot) and open or closed state. Labels are limited to the repository's existing labels.
+  Assigning Copilot hands the issue to the Copilot coding agent
+  (`--assignee @copilot`).
+- A selected open, ready pull request shows **Merge #N**, which squash-merges
+  it.
+- A selected Actions run or agent factory shows **Run workflow**, which
+  dispatches its workflow on the default branch.
+
+The first write in a browser tab asks first: an **It's for real!** dialog
+names the action and the repository. **Cancel** is focused, and Escape cancels.
+**Do it for real** goes ahead and is remembered for the tab. After each write the
+server polls again, so the city shows the result at once. GitHub's errors show
+as "GitHub said no: …".
+
 ## History playlists
 
 A playlist replays a repository's history in the city: issues open and close,
@@ -1059,6 +1129,7 @@ CommonJS with relative `require`s only:
 | `playlist.js` | History playlists: validation, replayed states and the timed player |
 | `view.js`, `editor.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), crafting-table workflow editor, slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
+| `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, writes and the per-tab confirmation) |
 
 ## Examples and tests
 
@@ -1074,6 +1145,10 @@ CommonJS with relative `require`s only:
   runs the data layer, maps, world loop, scripts, server and client
   replication, the room bridge, sound specs, the tune and cues, and bundle
   freshness in Node.
+- `city/real.mjs` is the for real mode's server side: the `gh` poller, the
+  mapping to city data, the write plans and the API (see
+  [For real mode](#for-real-mode)). `node --test city/real.test.mjs` covers it
+  with a fake `gh`, plus the browser client and the live world.
 - `city/history.mjs` is the history miner (see [History playlists](#history-playlists)).
   `node --test city/history.test.mjs` covers git and GitHub parsing, the
   compiler, a temporary git repository end to end, playlist validation and

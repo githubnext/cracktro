@@ -1,0 +1,340 @@
+// "For real" city mode: serve.mjs --city-read or --city-write polls a GitHub repository with gh in the background
+// and serves its live state as city data to the deck on loopback (see city.md, For real mode). With --city-write, the
+// city's permit, Run workflow and Merge buttons call the API below, which runs the matching gh command for real.
+//
+// The API lives under CITY_PREFIX on the loopback preview server. Every request carries the token printed in the
+// preview URL's #city= fragment as a bearer token; writes must also come from the same origin.
+//   GET  state   -> { mode, repo, url, version, updated, interval, error, labels, data }
+//   POST action  -> { ok, id, url, state } (write mode only): issue.create, issue.edit, workflow.dispatch, pull.merge
+// Only gh runs, with fixed subcommands and validated --flag=value arguments, never a shell.
+import { execFile } from "node:child_process";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { mascot } from "./history.mjs";
+
+export const CITY_PREFIX = "/.cracktro/city/api/";
+export const MODES = Object.freeze(["read", "write"]);
+export const LIMITS = Object.freeze({ issues: 50, pulls: 40, runs: 12, agents: 24, events: 12, visits: 4, title: 256, body: 4000, labels: 8, label: 50, bytes: 16 * 1024 });
+export const ISSUE_FIELDS = "number,title,state,assignees,labels,url,updatedAt,createdAt";
+export const PULL_FIELDS = "number,title,state,isDraft,additions,deletions,statusCheckRollup,reviewDecision,author,url,closingIssuesReferences,headRefName,updatedAt,mergedAt";
+export const RUN_FIELDS = "databaseId,workflowName,workflowDatabaseId,status,conclusion,headBranch,event,url,createdAt,updatedAt";
+export const WORKFLOW_FIELDS = "id,name,path,state";
+const MERGE_METHODS = ["squash", "merge", "rebase"];
+const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+const CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/;
+
+const fail = (status, message) => Object.assign(new Error(message), { status });
+const clip = (s, n) => { const t = String(s ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1)}\u2026` : t; };
+const digest = value => createHash("sha256").update(String(value)).digest();
+const sameSecret = (given, expected) => typeof given === "string" && timingSafeEqual(digest(given), digest(expected));
+const pad = n => String(n).padStart(2, "0");
+/** Real clock time for the ticker: local "YYYY-MM-DD HH:MM". */
+export const stamp = iso => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const byTime = (a, b) => (a.time < b.time ? -1 : a.time > b.time ? 1 : 0);
+
+/** Runs gh with fixed arguments (no shell) and resolves its stdout; rejects with gh's own error message. */
+export function ghRunner({ gh = "gh", timeout = 30000, env = process.env } = {}) {
+  return args => new Promise((resolve, reject) => {
+    execFile(gh, args, { timeout, maxBuffer: 32 * 1024 * 1024, windowsHide: true, env: { ...env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" } }, (error, stdout, stderr) => {
+      if (!error) return resolve(String(stdout));
+      const message = clip(String(stderr || error.message).split("\n").filter(Boolean).slice(-3).join(" "), 300);
+      reject(fail(502, `gh ${args[0]} ${args[1] || ""}: ${message || "failed"}`.replace(/\s+:/, ":")));
+    });
+  });
+}
+
+// ----- GitHub to city data -----------------------------------------------------------------------------------------
+
+const isAgentic = path => /\.lock\.ya?ml$/i.test(String(path || ""));
+const runState = r => {
+  const status = String(r?.status || "").toLowerCase(), conclusion = String(r?.conclusion || "").toLowerCase();
+  if (status === "in_progress") return "running";
+  if (status !== "completed") return "queued";
+  if (["success", "neutral", "skipped"].includes(conclusion)) return "success";
+  return conclusion === "cancelled" ? "cancelled" : "failure";
+};
+/** A pull request's statusCheckRollup as city checks: failure, running, pending, success, or "" with no checks. */
+export function checksOf(rollup) {
+  const items = Array.isArray(rollup) ? rollup : [];
+  if (!items.length) return "";
+  const states = items.map(c => {
+    if (c.__typename === "StatusContext") return { SUCCESS: "success", PENDING: "pending", EXPECTED: "pending" }[c.state] || "failure";
+    if (c.status && c.status !== "COMPLETED") return c.status === "IN_PROGRESS" ? "running" : "pending";
+    return ["SUCCESS", "NEUTRAL", "SKIPPED"].includes(c.conclusion) ? "success" : "failure";
+  });
+  return ["failure", "running", "pending"].find(s => states.includes(s)) || "success";
+}
+const REVIEW = { APPROVED: "approved", CHANGES_REQUESTED: "changes" };
+const who = (logins, me) => {
+  const team = new Set(me ? [me.toLowerCase()] : []);
+  const all = logins.map(l => mascot(l, team));
+  return ["copilot", "mona", "ducky"].find(m => all.includes(m)) || "";
+};
+/** The repository's labels for the permit: [{ name, color: "#rrggbb" }], at most 100. */
+export const labelsIn = list => (Array.isArray(list) ? list : []).slice(0, 100).map(l => ({ name: clip(l?.name, LIMITS.label), color: /^[0-9a-f]{6}$/i.test(l?.color || "") ? `#${l.color.toLowerCase()}` : "" })).filter(l => l.name);
+const workflowUrl = (base, path) => `${base}/actions/workflows/${encodeURIComponent(String(path).split("/").pop())}`;
+
+/**
+ * Turns one poll of gh results ({ repo: { nameWithOwner, url, defaultBranchRef }, login, issues, pulls, runs, workflows })
+ * into city data (see city.md, Data). Every building links to its github.com page. Logins never reach the data: you
+ * (the gh user) are Mona, Copilot is the copilot engine and everyone else is Ducky. Also returns the lookup tables
+ * writes need: issue and pull request numbers, and which workflow each run or agent factory dispatches.
+ */
+export function toCityData(raw, { limits = LIMITS } = {}) {
+  const repo = raw.repo?.nameWithOwner || "", base = raw.repo?.url || `https://github.com/${repo}`;
+  const host = new URL(base).origin, branch = raw.repo?.defaultBranchRef?.name || "main", me = raw.login || "";
+  const issues = (raw.issues || []).slice(0, limits.issues), pulls = (raw.pulls || []).slice(0, limits.pulls);
+  const runs = raw.runs || [], workflows = raw.workflows || [];
+  const issueIds = new Set(issues.map(i => `issue-${i.number}`));
+  const pullOfBranch = new Map(pulls.filter(p => p.state === "OPEN").map(p => [p.headRefName, `pull-${p.number}`]));
+  const dispatch = new Map(), timeline = [], mine = [], theirs = [], copilot = [];
+  const visit = (id, person, time) => (person === "mona" ? mine : person === "copilot" ? copilot : theirs).push({ id, time });
+
+  const cityIssues = issues.map(i => {
+    const id = `issue-${i.number}`, state = i.state === "CLOSED" ? "closed" : "open";
+    const assignee = who((i.assignees || []).map(a => a.login), me);
+    const labels = (i.labels || []).map(l => clip(l.name ?? l, 40)).filter(Boolean).slice(0, 8);
+    timeline.push({ time: i.updatedAt || i.createdAt, text: `Issue #${i.number} ${state === "closed" ? "closed" : i.updatedAt === i.createdAt ? "opened" : "updated"}: ${clip(i.title, 100)}` });
+    if (state === "open") visit(id, assignee || "ducky", i.updatedAt);
+    return { id, number: i.number, title: clip(i.title, 120) || `Issue #${i.number}`, state, labels, ...(assignee ? { assignee } : {}), url: i.url };
+  });
+  const cityPulls = pulls.map(p => {
+    const id = `pull-${p.number}`;
+    const state = p.state === "MERGED" ? "merged" : p.state === "CLOSED" ? "closed" : p.isDraft ? "draft" : "open";
+    const author = who([p.author?.login].filter(Boolean), me);
+    const closes = (p.closingIssuesReferences || []).map(r => `issue-${r.number}`).find(x => issueIds.has(x));
+    const checks = state === "merged" ? "success" : checksOf(p.statusCheckRollup);
+    const review = state === "merged" ? "approved" : REVIEW[p.reviewDecision] || "pending";
+    timeline.push({ time: p.mergedAt || p.updatedAt, text: `#${p.number} ${state === "open" ? "updated" : state}: ${clip(p.title, 100)}` });
+    if (state === "open" || state === "draft") visit(id, author || "ducky", p.updatedAt);
+    return { id, number: p.number, title: clip(p.title, 120) || `#${p.number}`, state, size: (p.additions || 0) + (p.deletions || 0),
+      ...(checks ? { checks } : {}), ...(state === "draft" || state === "closed" ? {} : { review }), ...(author ? { author } : {}), ...(closes ? { closes } : {}), url: p.url };
+  });
+
+  // Each workflow's newest run (gh lists newest first): agentic workflows (gh-aw .lock.yml) are agent factories and
+  // the others Actions runs; the default branch's newest runs set the town hall's status.
+  const latest = new Map();
+  for (const r of runs) if (!latest.has(r.workflowDatabaseId)) latest.set(r.workflowDatabaseId, r);
+  const agentic = workflows.filter(w => isAgentic(w.path) && w.state === "active").slice(0, limits.agents);
+  const agentIds = new Set(agentic.map(w => w.id));
+  const cityAgents = agentic.map(w => {
+    const id = `agent-${w.id}`, r = latest.get(w.id), s = r ? runState(r) : "";
+    dispatch.set(id, { workflow: w.id, name: w.name });
+    return { id, name: clip(w.name, 80) || id, engine: "copilot", status: s === "running" || s === "queued" ? "running" : s === "success" ? "success" : s === "failure" ? "failure" : "idle",
+      url: r?.url || workflowUrl(base, w.path) };
+  });
+  const cityRuns = [...latest.values()].filter(r => !agentIds.has(r.workflowDatabaseId)).slice(0, limits.runs).map(r => {
+    const id = `run-${r.databaseId}`, status = runState(r);
+    const target = r.headBranch === branch ? "branch" : pullOfBranch.get(r.headBranch) || "";
+    dispatch.set(id, { workflow: r.workflowDatabaseId, name: r.workflowName });
+    timeline.push({ time: r.updatedAt || r.createdAt, text: `${clip(r.workflowName, 60)} on ${clip(r.headBranch, 40)}: ${status}` });
+    return { id, number: r.databaseId, name: clip(r.workflowName, 80) || id, status, ...(target ? { for: target } : {}), url: r.url };
+  });
+  const onBranch = [...latest.values()].filter(r => r.headBranch === branch && !agentIds.has(r.workflowDatabaseId)).map(runState);
+  const hall = onBranch.some(s => s === "running" || s === "queued") ? "running" : onBranch.includes("failure") ? "failure" : onBranch.length ? "success" : "pending";
+
+  const recent = list => list.sort(byTime).slice(-limits.visits).reverse().map(v => v.id);
+  const people = [
+    { id: "mona", avatar: "mona", label: "You", visits: recent(mine) },
+    { id: "ducky", avatar: "ducky", label: "Contributors", visits: recent(theirs) },
+    ...(copilot.length ? [{ id: "copilot", avatar: "copilot", label: "Copilot coding agent", visits: recent(copilot) }] : []),
+  ];
+  const events = timeline.filter(e => e.time).sort(byTime).slice(-limits.events).map(e => ({ time: stamp(e.time), text: clip(e.text, 140) }));
+  const data = { name: repo, host, branch: { name: branch, status: hall, url: `${base}/tree/${encodeURIComponent(branch)}` },
+    issues: cityIssues, pulls: cityPulls, runs: cityRuns, agents: cityAgents, people, events };
+  return { data, dispatch, branch };
+}
+
+// ----- writes ------------------------------------------------------------------------------------------------------
+
+const line = (value, where, max) => {
+  if (typeof value !== "string") throw fail(400, `${where} must be a string`);
+  const v = value.trim();
+  if (!v) throw fail(400, `${where} is required`);
+  if (v.length > max || CONTROL.test(v) || /[\r\n]/.test(v)) throw fail(400, `${where} must be one line of at most ${max} characters`);
+  return v;
+};
+const labelsOf = value => {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > LIMITS.labels) throw fail(400, `labels must be an array of at most ${LIMITS.labels} labels`);
+  const out = value.map((l, i) => line(l, `labels[${i}]`, LIMITS.label));
+  if (out.some(l => l.includes(","))) throw fail(400, "labels must not contain commas");
+  return [...new Set(out)];
+};
+// gh fails on labels the repository does not have, so the city only offers and accepts the repository's own.
+const known = (labels, snapshot) => {
+  const names = snapshot.labels?.map(l => l.name);
+  const missing = names ? labels.find(l => !names.includes(l)) : undefined;
+  if (missing !== undefined) throw fail(400, `label "${missing}" does not exist in this repository`);
+  return labels;
+};
+const numberOf = (action, prefix) => {
+  const n = action.number ?? (typeof action.id === "string" && action.id.startsWith(`${prefix}-`) ? Number(action.id.slice(prefix.length + 1)) : NaN);
+  if (!Number.isSafeInteger(n) || n < 1) throw fail(400, `${prefix === "issue" ? "issue" : "pull request"} number must be a positive integer`);
+  return n;
+};
+// City assignees to gh: you are Mona (@me) and Copilot is @copilot; Ducky stands for everyone else, so it cannot be assigned.
+const ASSIGN = { mona: "@me", copilot: "@copilot" };
+const assigneeOf = value => {
+  if (value == null || value === "") return "";
+  if (!(value in ASSIGN)) throw fail(400, value === "ducky" ? "Ducky stands for other contributors: assign Mona (you), Copilot or nobody" : "assignee must be mona, copilot or empty");
+  return value;
+};
+
+/** Validates a write action and returns the gh argument lists that carry it out, in order. */
+export function planAction(action, { repo, snapshot }) {
+  if (!action || typeof action !== "object") throw fail(400, "action must be an object");
+  const R = `--repo=${repo}`;
+  switch (action.type) {
+    case "issue.create": {
+      const title = line(action.title, "title", LIMITS.title), labels = known(labelsOf(action.labels), snapshot), assignee = assigneeOf(action.assignee);
+      const body = action.body == null ? "" : String(action.body);
+      if (body.length > LIMITS.body || CONTROL.test(body)) throw fail(400, `body must be text of at most ${LIMITS.body} characters`);
+      return [["issue", "create", R, `--title=${title}`, `--body=${body}`, ...labels.map(l => `--label=${l}`), ...(assignee ? [`--assignee=${ASSIGN[assignee]}`] : [])]];
+    }
+    case "issue.edit": {
+      const n = numberOf(action, "issue"), was = snapshot.issues.get(n);
+      if (!was) throw fail(404, `issue #${n} is not in the city; wait for the next poll`);
+      const args = [];
+      if (action.title != null) { const title = line(action.title, "title", LIMITS.title); if (title !== was.title) args.push(`--title=${title}`); }
+      if (action.labels != null) {
+        const next = labelsOf(action.labels), old = was.labels;
+        known(next.filter(l => !old.includes(l)), snapshot);
+        args.push(...next.filter(l => !old.includes(l)).map(l => `--add-label=${l}`), ...old.filter(l => !next.includes(l)).map(l => `--remove-label=${l}`));
+      }
+      if (action.assignee !== undefined && (action.assignee || "") !== was.assignee) {
+        const next = assigneeOf(action.assignee);
+        args.push(...was.logins.map(l => `--remove-assignee=${/copilot/i.test(l) ? "@copilot" : l}`), ...(next ? [`--add-assignee=${ASSIGN[next]}`] : []));
+      }
+      const steps = args.length ? [["issue", "edit", String(n), R, ...args]] : [];
+      if (action.state != null) {
+        if (!["open", "closed"].includes(action.state)) throw fail(400, "state must be open or closed");
+        if (action.state !== was.state) steps.push(["issue", action.state === "closed" ? "close" : "reopen", String(n), R]);
+      }
+      return steps;
+    }
+    case "workflow.dispatch": {
+      const target = typeof action.id === "string" && snapshot.dispatch.get(action.id);
+      if (!target) throw fail(404, "only the city's agent factories and Actions runs can dispatch their workflow");
+      return [["workflow", "run", String(target.workflow), R, `--ref=${snapshot.branch}`]];
+    }
+    case "pull.merge": {
+      const n = numberOf(action, "pull"), was = snapshot.pulls.get(n);
+      if (!was) throw fail(404, `pull request #${n} is not in the city; wait for the next poll`);
+      if (was.state !== "OPEN" || was.isDraft) throw fail(409, `pull request #${n} is not open and ready for review`);
+      const method = action.method ?? "squash";
+      if (!MERGE_METHODS.includes(method)) throw fail(400, `method must be one of ${MERGE_METHODS.join(", ")}`);
+      return [["pr", "merge", String(n), R, `--${method}`]];
+    }
+    default: throw fail(400, "type must be issue.create, issue.edit, workflow.dispatch or pull.merge");
+  }
+}
+
+// ----- the poller and the API --------------------------------------------------------------------------------------
+
+/**
+ * Creates the for-real city for one repository. options: { mode: "read" | "write", repo: "owner/name", run (gh
+ * runner, see ghRunner), interval (ms between polls, default 30 s), now }. Returns { mode, repo, token, state(),
+ * poll(), act(action), start(), close(), handle(req, res) }. Polling pauses while no client asked for state in the
+ * last few intervals.
+ */
+export function createRealCity({ mode = "read", repo, run = ghRunner(), interval = 30000, now = Date.now, token = randomBytes(24).toString("base64url") } = {}) {
+  if (!MODES.includes(mode)) throw new Error(`city mode must be ${MODES.join(" or ")}`);
+  if (typeof repo !== "string" || !REPO.test(repo)) throw new Error("--city-repo must look like owner/name");
+  if (!(Number.isFinite(interval) && interval >= 1000)) throw new Error("city poll interval must be at least 1000 ms");
+  const json = async args => JSON.parse(await run(args));
+  let snapshot = null, version = 0, body = "", error = "", updated = "", timer = null, inflight = null, seen = now(), queue = Promise.resolve(), login = null;
+
+  async function fetchAll() {
+    const R = `--repo=${repo}`;
+    login ??= (await run(["api", "user", "--jq", ".login"])).trim();
+    const [info, issues, pulls, runs, workflows, labels] = await Promise.all([
+      json(["repo", "view", repo, "--json", "nameWithOwner,url,defaultBranchRef"]),
+      json(["issue", "list", R, "--state=all", `--limit=${LIMITS.issues}`, `--json=${ISSUE_FIELDS}`]),
+      json(["pr", "list", R, "--state=all", `--limit=${LIMITS.pulls}`, `--json=${PULL_FIELDS}`]),
+      json(["run", "list", R, "--limit=100", `--json=${RUN_FIELDS}`]),
+      json(["workflow", "list", R, "--all", "--limit=100", `--json=${WORKFLOW_FIELDS}`]),
+      json(["label", "list", R, "--limit=100", "--json=name,color"]),
+    ]);
+    return { repo: info, login, issues, pulls, runs, workflows, labels };
+  }
+  function poll() {
+    return (inflight ||= fetchAll().then(raw => {
+      const out = toCityData(raw), text = JSON.stringify([out.data, labelsIn(raw.labels)]);
+      if (text !== body) { body = text; version++; }
+      const me = (login || "").toLowerCase();
+      snapshot = { data: out.data, dispatch: out.dispatch, branch: out.branch, labels: labelsIn(raw.labels),
+        issues: new Map(raw.issues.map(i => [i.number, { title: i.title, state: i.state === "CLOSED" ? "closed" : "open", labels: (i.labels || []).map(l => l.name ?? l),
+          logins: (i.assignees || []).map(a => (a.login.toLowerCase() === me ? "@me" : a.login)), assignee: who((i.assignees || []).map(a => a.login), login) }])),
+        pulls: new Map(raw.pulls.map(p => [p.number, { state: p.state, isDraft: !!p.isDraft }])) };
+      error = ""; updated = new Date(now()).toISOString();
+    }).catch(e => { error = e.message; }).finally(() => { inflight = null; }));
+  }
+  const state = () => ({ mode, repo, url: snapshot?.data ? `${snapshot.data.host}/${repo}` : `https://github.com/${repo}`, version, updated, interval, error,
+    labels: snapshot?.labels ?? [], data: snapshot?.data ?? null });
+  // Writes run one at a time, each followed by a fresh poll so the city shows the result at once.
+  function act(action) {
+    if (mode !== "write") return Promise.reject(fail(403, "the city is read-only; restart serve with --city-write to act on GitHub"));
+    const job = queue.then(async () => {
+      if (!snapshot) await poll();
+      if (!snapshot) throw fail(503, error || "the city has not loaded GitHub yet");
+      const steps = planAction(action, { repo, snapshot });
+      let out = "";
+      for (const args of steps) out = await run(args);
+      await poll();
+      const url = /https:\/\/\S+/.exec(out)?.[0] || "";
+      const created = /\/issues\/(\d+)/.exec(url)?.[1];
+      const id = action.type === "issue.create" ? (created ? `issue-${created}` : "") : String(action.id ?? "");
+      return { ok: true, id, url, changed: steps.length > 0, state: state() };
+    });
+    queue = job.catch(() => {});
+    return job;
+  }
+  function start() {
+    if (timer) return;
+    poll();
+    timer = setInterval(() => { if (now() - seen < interval * 4) poll(); }, interval);
+    timer.unref?.();
+  }
+  function close() { clearInterval(timer); timer = null; }
+
+  const send = (res, status, data) => {
+    const text = JSON.stringify(data);
+    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(text),
+      "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'" });
+    res.end(text);
+  };
+  async function readBody(req) {
+    if (!/^application\/json(\s*;|$)/i.test(req.headers["content-type"] || "")) throw fail(415, "Content-Type must be application/json");
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) { size += chunk.length; if (size > LIMITS.bytes) throw fail(413, "Request body is too large"); chunks.push(chunk); }
+    try { return JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { throw fail(400, "Body must be JSON"); }
+  }
+  /** Serves CITY_PREFIX requests on the loopback preview server (which already checked the Host header). */
+  async function handle(req, res) {
+    try {
+      const path = (req.url || "").split("?")[0].slice(CITY_PREFIX.length);
+      const auth = /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || "")?.[1];
+      if (!sameSecret(auth, token)) throw fail(401, "Missing or wrong city token; open the URL serve printed");
+      if (path === "state" && req.method === "GET") {
+        seen = now();
+        if (!snapshot && !error) await poll();
+        return send(res, 200, state());
+      }
+      if (path === "action" && req.method === "POST") {
+        const site = req.headers["sec-fetch-site"], origin = req.headers.origin;
+        if ((site && site !== "same-origin") || (origin !== undefined && origin !== `http://${req.headers.host}`)) throw fail(403, "Cross-origin request rejected");
+        return send(res, 200, await act(await readBody(req)));
+      }
+      throw fail(path === "state" || path === "action" ? 405 : 404, path === "state" || path === "action" ? "Method not allowed" : "Not found");
+    } catch (e) {
+      const status = e.status || 500;
+      if (status === 500) console.error(`city: ${e.message}`);
+      if (!res.headersSent) send(res, status, { error: status === 500 ? "Internal error" : e.message });
+    }
+  }
+  return { mode, repo, token, interval, state, poll, act, start, close, handle };
+}

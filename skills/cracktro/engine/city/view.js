@@ -28,13 +28,18 @@ function ui() {
   return root.CracktroDeck;
 }
 
+// In a live city you are Mona: the permit assigns you (@me), Copilot or nobody; Ducky stands for everyone else.
+const LIVE_ASSIGNEES = [["", "Nobody"], ["mona", "You (Mona)"], ["copilot", "Copilot"]];
 let tooltipId = 0;
 function view(container, input, options = {}) {
   const deck = ui(), { h } = deck, doc = container.ownerDocument, win = doc.defaultView || root;
   if (options.game != null && options.map != null) fail("pass the map inside options.game, not both options.game and options.map");
   // options.world draws an existing world or a connected client replica (see net/client.js) instead of a new world.
   if (options.world != null && (input != null || options.game != null || options.map != null)) fail("pass either options.world or the data and game, not both");
-  const world = options.world ?? createWorld(input, options.game ?? (options.map != null ? { map: options.map } : undefined));
+  // options.live: a for-real client (see real.js) whose repository state the city follows; writes go to GitHub.
+  const live = options.live ?? null;
+  if (live && (options.world != null || typeof live.act !== "function" || typeof live.on !== "function" || !live.data)) fail("options.live must be a connected for-real client with data (await client.ready) and no options.world");
+  const world = options.world ?? createWorld(live ? live.data : input, options.game ?? (options.map != null ? { map: options.map } : undefined), live ? { live: true } : undefined);
   if (!world.model?.byId || typeof world.advance !== "function" || typeof world.on !== "function") fail("options.world must be a world or a connected client; await client.ready first");
   let model = world.model, plan = world.plan;
   // Declarative sound (sound.js): muted until the viewer turns it on; never in the deck's private presenter window.
@@ -70,7 +75,7 @@ function view(container, input, options = {}) {
     return svg;
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs).
-  const editing = options.editor !== false && typeof world.setWorkflow === "function";
+  const editing = !live && options.editor !== false && typeof world.setWorkflow === "function";
   const editor = editing ? createEditor({
     h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
@@ -83,29 +88,76 @@ function view(container, input, options = {}) {
   // Building on empty lots: hovering a free lot highlights it and clicking it opens the build menu (an issue or an agentic
   // workflow). An issue opens the permit (I opens it about the selection), filled in and a plot is zoned on that lot.
   // Clicking an issue's plot reopens the permit to edit it.
-  const filing = options.issues !== false && typeof world.fileIssue === "function";
-  const editingIssues = filing && typeof world.editIssue === "function";
+  const writing = live?.mode === "write";
+  const filing = options.issues !== false && (live ? writing : typeof world.fileIssue === "function");
+  const editingIssues = filing && (writing || typeof world.editIssue === "function");
   let hoverLot = null, menuLot = null, menuReturn = null;
   const permit = filing ? createIssueForm({
     h, octicon, world, links: options.links,
+    ...(live ? { assignees: LIVE_ASSIGNEES, labels: () => live.labels || [], submit: submitLive } : {}),
     onOpen: () => sound?.ui("editor"),
     onFile: (id, issue) => {
-      sync(); select(id, true); sound?.ui("issue", { id });
-      announceText(`Filed ${issue.label}: a new zoned plot in the issues district.`);
-      options.onIssue?.(issue);
+      sync(); if (issue) select(id, true); sound?.ui("issue", { id });
+      announceText(live ? `Filed ${issue?.ref || id} on GitHub.` : `Filed ${issue.label}: a new zoned plot in the issues district.`);
+      if (issue) options.onIssue?.(issue);
     },
     onEdit: (id, issue, changed) => {
       sync(); sound?.ui("issue", { id });
-      announceText(`Saved ${issue.label}.`);
-      options.onIssueEdit?.(issue, changed);
+      announceText(`Saved ${issue?.ref || issue?.label || id}${live ? " on GitHub" : ""}.`);
+      if (issue) options.onIssueEdit?.(issue, changed);
     },
     onClose: () => schedule(),
   }) : null;
+  // ----- for real: writes change the real repository, so the first one in a tab asks for confirmation -----
+  const liveChip = live ? h("span", { class: "ccity-pill ccity-live" }) : null;
+  const realHead = h("h2", { id: `cracktro-city-real-${tooltipId}` }, "It's for real!");
+  const realText = h("p", {});
+  const realYes = h("button", { type: "button", class: "ccity-real-yes" }, "Do it for real");
+  const realNo = h("button", { type: "button" }, "Cancel");
+  const realBox = h("div", { class: "ccity-real", role: "alertdialog", "aria-modal": "true", "aria-labelledby": realHead.id, "aria-describedby": `${realHead.id}-text`, hidden: true },
+    h("div", { class: "ccity-real-box" }, realHead, Object.assign(realText, { id: `${realHead.id}-text` }), h("div", { class: "ccity-real-actions" }, realNo, realYes)));
+  let realAnswer = null, realReturn = null;
+  function answerReal(ok) {
+    if (realBox.hidden) return;
+    realBox.hidden = true;
+    if (ok) live.confirm();
+    const done = realAnswer; realAnswer = null;
+    if (realReturn?.isConnected) realReturn.focus({ preventScroll: true });
+    realReturn = null; done?.(ok);
+  }
+  /** Resolves whether the player goes ahead with what (such as "merge #12"); asks only before the tab's first write. */
+  function confirmReal(what) {
+    if (!live || live.confirmed) return Promise.resolve(true);
+    answerReal(false);
+    realText.textContent = `This will ${what} in ${live.repo} on GitHub. It is not a simulation: the change is real and everyone watching the repository sees it.`;
+    realReturn = doc.activeElement; realBox.hidden = false;
+    realNo.focus({ preventScroll: true });
+    return new Promise(resolve => { realAnswer = resolve; });
+  }
+  /** Confirms, then sends a write action; resolves the server's result, or null when the player called it off. */
+  async function writeLive(what, action) {
+    if (!(await confirmReal(what))) return null;
+    return live.act(action);
+  }
+  function submitLive(kind, id, issue) {
+    const before = id && model.byId.get(id);
+    const about = issue.about && model.byId.get(issue.about);
+    const action = kind === "file"
+      ? { type: "issue.create", title: issue.title, labels: issue.labels, assignee: issue.assignee || "", body: about ? `About ${about.ref || about.label}${about.url ? `: ${about.url}` : ""}` : "" }
+      : { type: "issue.edit", id, title: issue.title, labels: issue.labels, assignee: issue.assignee || "", state: issue.state };
+    return writeLive(kind === "file" ? `open a new issue, "${short(issue.title.trim(), 60)}",` : `edit ${before?.ref || id}`, action).then(result => {
+      if (!result) return null;
+      if (kind === "file") return { id: result.id };
+      const after = model.byId.get(id);
+      const same = (a, b) => JSON.stringify(a ?? "") === JSON.stringify(b ?? "");
+      return { id, changed: after && before ? [["title", "label"], ["labels", "labels"], ["assignee", "assignee"], ["state", "state"]].filter(([, k]) => !same(before[k], after[k])).map(([n]) => n) : [] };
+    });
+  }
   const buildHead = h("p", { class: "ccity-build-head" });
   const buildMenu = h("div", { class: "ccity-build", role: "menu", "aria-label": "Build on this empty lot", hidden: true }, buildHead);
   const map = h("div", { class: "ccity-map" }, canvas, labels, buildMenu,
     h("div", { class: "ccity-hud" }, h("div", { class: "ccity-head" }, title, stats), bar),
-    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []));
+    h("div", { class: "ccity-foot" }, legend, ticker), tooltip, list, ...(editor ? [editor.el] : []), ...(permit ? [permit.el] : []), ...(live ? [realBox] : []));
   const host = h("div", { class: "ccity", role: "region", "aria-label": label }, map, info);
   // Keep an inherited-style probe in the slide so theme tokens still resolve after the viewer moves to full screen.
   const themeProbe = h("span", { class: "ccity", "aria-hidden": "true", style: "display:none" });
@@ -685,8 +737,9 @@ function view(container, input, options = {}) {
   }
   const chip = (icon, color, value, text, title) => h("span", { class: "ccity-chip", role: "listitem", ...(title ? { title } : {}) }, typeof icon === "string" ? octicon(icon, color) : icon, h("b", {}, String(value)), text);
   // The AI Credits economy: this month's budget left, the game calendar and the Value adopted outputs earned.
+  // A live city has no simulated economy, so it shows none.
   function economyChips(T) {
-    const e = world.economy?.();
+    const e = live ? null : world.economy?.();
     if (!e) return [];
     const low = e.broken || e.wallet < e.budget * 0.1, stalled = Object.values(e.factories).filter(f => f.stalled).length;
     return [
@@ -711,7 +764,7 @@ function view(container, input, options = {}) {
   }
   function refreshHud() {
     const T = theme || readTheme(), s = summarize(model), hall = model.branch;
-    title.replaceChildren(h("span", {}, model.name),
+    title.replaceChildren(h("span", {}, model.name), ...(liveChip ? [liveChip] : []),
       h("span", { class: "ccity-pill", style: `color:var(--city-${hall.state === "success" ? "ok" : hall.state === "failure" ? "fail" : hall.state === "running" ? "run" : "idle"},${hex(stateColor(hall))})` },
         `${hall.label} ${{ success: "\u2713", failure: "!", running: "\u25CF", pending: "\u25CB" }[hall.state]} ${STATE_TEXT[hall.state]}`));
     refreshStats(T, s);
@@ -808,6 +861,9 @@ function view(container, input, options = {}) {
     return model.url ? { url: model.url, text: model.repo, hint: `Open ${model.repo} on GitHub` } : null;
   }
   function refreshLink() {
+    const e = selected && model.byId.get(selected);
+    if (mergeButton) { mergeButton.hidden = e?.kind !== "pull" || e.state !== "open"; if (!mergeButton.hidden) mergeButton.textContent = `Merge ${e.ref}`; }
+    if (runButton) runButton.hidden = e?.kind !== "agent" && e?.kind !== "run";
     const t = linkTarget();
     ghLink.hidden = !t;
     if (!t) { ghLink.removeAttribute("href"); return; }
@@ -897,7 +953,8 @@ function view(container, input, options = {}) {
   button("Fit", "Fit the city (0)", () => fit());
   const pauseButton = button("Pause", "Pause the simulation (P)", () => pause(!paused));
   // ----- building on empty lots -----
-  const kindsHere = lot => lot.kinds.filter(k => (k === "issue" ? !!permit : !!editor));
+  // A live city files issues in the issues district (I), since GitHub has no lots.
+  const kindsHere = lot => (live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!editor)));
   /** The free lot under the screen point that something can be built on, or null. */
   function freeLot(x, y) {
     if (!permit && !editor) return null;
@@ -1000,6 +1057,28 @@ function view(container, input, options = {}) {
   if (sound) { on(win, "cracktro:sound", followDeck); sound.attach(world).hold(paused).active(active); }
   const fullButton = button("\u26F6", "Full screen (F)", () => fullscreen(!overlay));
   fullButton.classList.add("ccity-full"); fullButton.setAttribute("aria-pressed", "false");
+  // Write mode: merge the selected open pull request, or run the selected agent factory's or Actions run's workflow.
+  const liveButton = (text, hint, run) => {
+    const b = button(text, hint, async () => {
+      const e = selected && model.byId.get(selected);
+      if (!e || b.disabled) return;
+      b.disabled = true;
+      try { const r = await run(e); if (r) announceText(r); }
+      catch (err) { announceText(`GitHub said no: ${err.message}`); sound?.ui("dispatch", { ok: false }); }
+      finally { b.disabled = false; refreshLink(); }
+    });
+    b.hidden = true; b.classList.add("ccity-act");
+    return b;
+  };
+  const mergeButton = writing ? liveButton("Merge", "Merge the selected pull request on GitHub", async e => {
+    const r = await writeLive(`merge pull request ${e.ref} (${short(e.label, 60)})`, { type: "pull.merge", id: e.id });
+    return r && `Merged ${e.ref} on GitHub.`;
+  }) : null;
+  const runButton = writing ? liveButton("Run workflow", "Run the selected workflow on GitHub", async e => {
+    const r = await writeLive(`run the ${short(e.label, 60)} workflow`, { type: "workflow.dispatch", id: e.id });
+    if (r) sound?.ui("dispatch", { ok: true });
+    return r && `Started ${e.label} on GitHub; its run shows up within a poll or two.`;
+  }) : null;
   bar.appendChild(ghLink);
   function pause(value = true) {
     paused = !!value;
@@ -1030,8 +1109,17 @@ function view(container, input, options = {}) {
     fullButton.title = hint; fullButton.setAttribute("aria-label", hint);
     fullButton.setAttribute("aria-pressed", String(!!overlay)); sound?.ui("fullscreen", { on: !!overlay }); resize(); return !!overlay;
   }
+  on(realYes, "click", () => answerReal(true));
+  on(realNo, "click", () => answerReal(false));
   on(host, "keydown", e => {
     e.stopPropagation();
+    if (!realBox.hidden) {
+      // "It's for real!" stays until answered: Escape cancels, Tab moves between its two buttons, nothing else runs.
+      if (e.key === "Escape") { e.preventDefault(); answerReal(false); }
+      else if (e.key === "Tab") { e.preventDefault(); (doc.activeElement === realNo ? realYes : realNo).focus(); }
+      else if (!realBox.contains(e.target)) e.preventDefault();
+      return;
+    }
     if (editor && editor.id && editor.el.contains(e.target)) {
       // Inside the editor only Escape and Tab are handled here, so typing a prompt never drives the camera.
       // Escape first drops a block held on the cursor, then closes the dialog.
@@ -1157,6 +1245,23 @@ function view(container, input, options = {}) {
     return api;
   }
   const unsync = world.on("model:changed", sync);
+  // Following the real repository: every new poll updates the city and the live chip.
+  function refreshLive() {
+    if (!liveChip) return;
+    const at = live.updated ? new Date(live.updated) : null;
+    const time = at && !Number.isNaN(at.getTime()) ? at.toLocaleTimeString() : "";
+    liveChip.textContent = `${live.error ? "! " : "\u25CF "}Live \u00B7 ${writing ? "read & write" : "read only"}${time ? ` \u00B7 ${time}` : ""}`;
+    liveChip.title = live.error ? `GitHub: ${live.error}` : `Polling ${live.repo} on GitHub${writing ? "; Merge, Run workflow and the permit act on it for real" : ""}`;
+    liveChip.classList.toggle("ccity-live-error", !!live.error);
+  }
+  let liveVersion = live?.version;
+  const unlive = live?.on(() => {
+    if (destroyed) return;
+    try { if (live.data && live.version !== liveVersion) { liveVersion = live.version; update(live.data); } } catch (err) { announceText(`GitHub data rejected: ${err.message}`); }
+    refreshLive();
+  });
+  refreshLive();
+  if (active) live?.start();
   // Charges, refills and adoptions change the AI Credits chips without always changing the model.
   const unecon = ["economy:charged", "economy:value", "economy:day", "economy:month", "economy:stalled", "economy:broken"]
     .map(type => world.on(type, () => { if (!destroyed) refreshStats(); }));
@@ -1194,6 +1299,12 @@ function view(container, input, options = {}) {
     filingIssue: () => !!permit?.isOpen,
     /** The id of the agent whose workflow editor is open, or null. */
     editing: () => editor?.id ?? null,
+    /** The for-real client (options.live) or null. */
+    get live() { return live; },
+    /** Merges a pull request (id or reference) on GitHub in a live write city, after "It's for real!"; resolves whether it did. */
+    merge: async ref => { const e = resolveRef(model, ref); if (!writing || e?.kind !== "pull") return false; return !!(await writeLive(`merge pull request ${e.ref}`, { type: "pull.merge", id: e.id })); },
+    /** Runs an agent factory's or Actions run's workflow on GitHub in a live write city, after "It's for real!"; resolves whether it did. */
+    runWorkflow: async ref => { const e = resolveRef(model, ref); if (!writing || (e?.kind !== "agent" && e?.kind !== "run")) return false; return !!(await writeLive(`run the ${e.label} workflow`, { type: "workflow.dispatch", id: e.id })); },
     /** Opens the selected building's GitHub page in a new tab; returns false when it has no link. */
     open: () => openSelected(),
     locate(id) {
@@ -1213,10 +1324,11 @@ function view(container, input, options = {}) {
       const ctx = out.getContext("2d"); if (gl) ctx.drawImage(canvas, 0, 0); ctx.drawImage(labels, 0, 0);
       return out.toDataURL("image/png");
     },
-    resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); schedule(); },
-    cancel() { active = false; sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
+    resume() { active = true; lastTick = 0; followDeck(); sound?.active(true); live?.start(); schedule(); },
+    cancel() { active = false; answerReal(false); live?.stop(); sound?.active(false); hideTooltip(); win.cancelAnimationFrame(frame); frame = 0; motion = null; render(); win.cancelAnimationFrame(frame); frame = 0; },
     destroy() {
       if (destroyed) return;
+      answerReal(false); live?.stop(); unlive?.();
       editor?.close(); permit?.close(); fullscreen(false); destroyed = true; sound?.destroy(); unsync(); for (const off of unecon) off?.(); observer.disconnect(); themeObserver.disconnect();
       win.cancelAnimationFrame(frame); for (const remove of listeners) remove();
       pointers.clear(); gl?.getExtension("WEBGL_lose_context")?.loseContext(); host.remove(); themeProbe.remove();
