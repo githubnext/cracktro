@@ -76,7 +76,8 @@ const label = key => { const { block } = blockOf(key); return block ? `${yaml(ke
 const cleanError = err => String(err?.message || err).replace(/^.*?\bworkflow\.?\s*/, "").trim();
 
 /**
- * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(agent), onClose() }.
+ * env: { h, octicon(name, color), tone(name) => css colour, world, branch() => name, onChange(agent), onOpen(agent), onDispatch(ok),
+ *   onClose() }.
  * Returns { el, open(id), close(), cancel() => whether a held block was dropped, refresh(), get id() }.
  */
 function createEditor(env) {
@@ -250,7 +251,10 @@ function createEditor(env) {
   }
   function run() {
     const a = agent();
-    if (a) { note = world.dispatch(a.id) ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full"; render(); }
+    if (!a) return;
+    const ok = world.dispatch(a.id);
+    note = ok ? "" : world.workflowStatus(a.id).broken ? "Broken until next month: the AI Credits budget ran out" : "The run queue is full";
+    render(); env.onDispatch?.(ok);
   }
   function select(next, focus) {
     if (!station(next)) return;
@@ -476,9 +480,11 @@ function createEditor(env) {
     open(next) {
       const e = world.model.byId.get(String(next));
       if (e?.kind !== "agent") return false;
-      if (el.hidden) returnFocus = el.ownerDocument.activeElement;
+      const opening = el.hidden;
+      if (opening) returnFocus = el.ownerDocument.activeElement;
       if (id !== e.id) { promptOpen = false; tab = "craft"; }
       id = e.id; note = ""; held = null; el.hidden = false; render();
+      if (opening) env.onOpen?.(e);
       (grids[tab]?.querySelector("[data-block]") || tabs.querySelector("[aria-selected=true]") || closeButton).focus({ preventScroll: true });
       return true;
     },

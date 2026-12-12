@@ -241,6 +241,91 @@ has no crafting table. It uses the viewer's theme tokens. New blocks join the
 catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
 `engine/city/editor.js`.
 
+## Sound
+
+The city has a declarative sound system, `engine/city/sound.js`. It plays an
+endless background tune and short cues for world events and viewer
+interactions. Every note is synthesized with WebAudio oscillators, filters and
+noise: there are no samples or recordings, and the default score is original,
+so a deck ships no proprietary audio. The ♪ toolbar button or `M` turns it on.
+It starts muted, because browsers only allow audio after a gesture, and the
+choice persists in `localStorage` (`cracktro-city-sound`). It never plays in
+the deck's private presenter window. It is silent while the viewer is parked
+(`cancel()`), and pausing the simulation holds the music while interaction cues
+still play.
+
+The **tune** is composed bar by bar from a seed: a pad on the progression's
+chords, a bass line, an eighth-note arpeggio whose motif changes every two
+phrases, a bell lead, and kick, hat and snare. It never repeats one loop. The
+city's mood drives it. Running agents, runs and queued work raise its
+intensity, which brings in layers at their `from` threshold. Failing runs or a
+broken AI Credits budget switch the scale to `tense`.
+
+The **cues** map event types to notes. They cover:
+
+- Production of value: `economy:value` plays a rising coin, higher for a bigger
+  Value, when an output is adopted, and a soft thud when it is not.
+- Spending: `economy:charged`, `economy:day`, `economy:month`, `economy:stalled`
+  and `economy:broken`.
+- Workflows: `workflow:triggered`, `workflow:output`, `workflow:completed` (a
+  chord when it succeeds, a low fall when it fails) and `workflow:changed`.
+- Repository changes: `entity:added` and `entity:removed`, and `entity:changed`
+  when a pull request merges, an issue closes, or a run passes or fails.
+- People: `npc:arrived`, `npc:said` and `comment:added`.
+- Interactions: `ui:select`, `ui:rotate`, `ui:zoom`, `ui:fit`, `ui:pause`,
+  `ui:fullscreen`, `ui:editor`, `ui:dispatch` (the crafting table's run slot),
+  `ui:build` (**+ Workflow**) and `ui:sound`.
+
+Cues about a building pan towards where it stands on screen. A game's own
+events, such as `game:goal`, can have cues too.
+
+Pass `sound` to `view` or `slide`. `false` turns sound off and removes the
+button. An object is merged over the defaults: `music` keys, layers and cues
+merge by key, and a layer or cue set to `false` is removed. Specs are data
+only. Functions, unknown keys, voices and scales are rejected.
+
+```js
+CracktroCity.slide({ id: "city", data, sound: {
+  volume: 0.4,
+  music: { tempo: 84, key: 60, scale: "pentatonic", tense: "minorPentatonic", progression: [0, 3, 4, 0], seed: "my-talk",
+    layers: { snare: false, arp: { vol: 0.1, from: 0 } } },
+  cues: {
+    "npc:said": false,
+    "game:goal": { voice: "bell", notes: [0, 2, 4, 7], octave: 1, every: 0.08, dur: 0.6, vol: 0.3 },
+    "workflow:completed": [
+      { when: { failed: true }, voice: "bass", notes: [1, 0], every: 0.12, dur: 0.3 },
+      { voice: "pluck", notes: [0, 4, 7], octave: 1 },
+    ],
+  },
+} });
+```
+
+| Field | Meaning |
+| --- | --- |
+| `volume` | Master volume, 0-1 (default 0.5) |
+| `music.tempo`, `music.key` | Beats per minute (40-200) and the root as a MIDI note (default 96 and 57, A) |
+| `music.scale`, `music.tense` | Calm and tense scales: `major`, `minor`, `dorian`, `mixolydian`, `lydian`, `phrygian`, `pentatonic`, `minorPentatonic` |
+| `music.progression` | Chord roots as scale degrees, one per bar (default `[0, 5, 3, 4]`) |
+| `music.seed` | Number or text; the same seed replays the same tune |
+| `music.layers.<name>` | `pad`, `bass`, `arp`, `lead`, `kick`, `hat` or `snare`: `{ vol, from }`, where `from` is the intensity (0-1) at which it joins |
+| `cues["type"]` | A cue, or a list of cues where the first whose `when` matches plays |
+| `voice` | `pluck`, `bell`, `pad`, `bass`, `blip`, `kick`, `hat`, `snare` or `whoosh` |
+| `notes`, `octave` | Scale degrees from the key (0 is the root; negative and large degrees wrap octaves) and an octave shift |
+| `every`, `dur`, `vol` | Seconds between notes, note length in seconds, and volume 0-1 |
+| `when` | Event fields to match, for example `{ adopted: true }` or `{ kind: "pull", state: ["merged", "closed"] }` |
+| `rise` | A numeric event field that raises the pitch, up to an octave, as it grows (`economy:value` uses `value`) |
+| `gap` | Minimum seconds between two plays of the cue, so bursts do not pile up |
+| `pan` | Pan the cue towards the event's building (`id`, `agent` or `target`) |
+
+`viewer.sound` is the player: `muted`, `playing`, `mood`, `mute(on)`,
+`toggle()`, `ui(kind, detail)`, `cue(type, detail)` and `setMood({ intensity,
+tense })`. `viewer.setSound(on)` turns sound on or off; call it from a user
+gesture. `CracktroCity.defineSound`, `composeBar(music, bar, mood)` and
+`cueEvents(spec, type, detail)` are pure and run in Node, and
+`CracktroCity.sound` lists the scales, voices and validated defaults.
+`createSound(spec, options)` plays a spec for a world or client of your own:
+call `attach(world)` and then `active(true)`.
+
 ## API
 
 - `CracktroCity.slide({ id, data, title, embed, backdrop, inset, group, notes, reading })`
@@ -273,18 +358,21 @@ catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
   - `editWorkflow(ref)`, `closeEditor()` and `editing()` (the open agent id or
     `null`).
 
+  - `sound` (the [sound](#sound) player, or `null`) and `setSound(on)`.
+
   Its options are `label`, `motion: false`, `active`, `paused`, `assets`,
   `renderer: "none"`, `select`, `focus`, `screen`, `inset`, `onSelect`, `links`,
-  `editor: false` (no crafting table), `onWorkflow(agent, spec)`, `game`, `map`
-  and `world`. Pass a map either inside `game` or as `map`, not both. `viewer.world` is the running game world. Pass `world` (a connected
+  `editor: false` (no crafting table), `onWorkflow(agent, spec)`,
+  `sound` (a [sound spec](#sound), or `false`), `game`, `map` and `world`. Pass a map either inside `game` or as `map`, not both. `viewer.world` is the running game world. Pass `world` (a connected
   client, see [Server and clients](#server-and-clients)) with `data: null`
   instead of `game` or `map` to draw a replica; the viewer redraws on every
   `model:changed`.
-- `CracktroCity.slide` accepts `game`, `map` and `world` as well and passes
+- `CracktroCity.slide` accepts `game`, `map`, `sound` and `world` as well and passes
   them to the viewer. Give it either `data` or `world`.
 - Pure helpers run in Node: `normalize`, `layout`, `route`, `summarize`,
   `defineMap`, `defineGame`, `createWorld`, `parseRef`, `resolveRef`,
-  `defineWorkflow`, `toMarkdown`, `toState`, `defineEconomy` and `sampleRun`.
+  `defineWorkflow`, `toMarkdown`, `toState`, `defineEconomy`, `sampleRun`,
+  `defineSound`, `composeBar` and `cueEvents`.
   `CracktroCity.economy` holds the cost and value models and the defaults.
   `CracktroCity.games` lists the defined game ids, `registerGame` adds one
   from a [game file](#game-files), and
@@ -301,6 +389,7 @@ Keyboard, once the map has focus:
 | `O` | Open the selection on GitHub |
 | `P` | Pause |
 | `F` | Full screen (the ⛶ toolbar button) |
+| `M` | Sound on or off (the ♪ toolbar button) |
 | `Enter` | Focus the selection; on an agent factory, open its crafting table |
 | `Escape` | Drop the held block, else close the crafting table, else leave full screen |
 
@@ -679,6 +768,7 @@ CommonJS with relative `require`s only:
 | `world.js`, `scripts.js`, `games.js` | Game loop, events, systems, built-in NPC scripts, built-in games and the game-file registry (`registerGame`) |
 | `workflow.js` | Agentic workflow specs, gh-aw export and the workflow simulation |
 | `economy.js` | AI Credits economy: the gh-aw cost model, calendar, budget, guardrails and adoption Value |
+| `sound.js` | Declarative sound: spec validation, the seeded endless tune, event and interaction cues, and the WebAudio player |
 | `render/` | Theme tokens, mesh builders, shaders and sign atlas, and building prefabs |
 | `net/rpc.js` | gRPC-style unary and server-streaming calls over a port, status codes and credits |
 | `net/store.js` | Row keys, ops and merge patch shared by server and client |
@@ -694,12 +784,13 @@ CommonJS with relative `require`s only:
   (`#pr-review`). `game.js` is the example [game file](#game-files). Serve it with
   `node serve.mjs --dir city/examples --serve . --port 4329` from
   `skills/cracktro`.
-- `node --test city/city.test.mjs city/engine.test.mjs city/net.test.mjs`
+- `node --test city/city.test.mjs city/engine.test.mjs city/net.test.mjs city/sound.test.mjs`
   runs the data layer, maps, world loop, scripts, server and client
-  replication, the room bridge, and bundle freshness in Node.
+  replication, the room bridge, sound specs, the tune and cues, and bundle
+  freshness in Node.
 - `node --test room/room.browser.test.mjs` serves participants from a Web
   Worker server in the presenter window over a live room.
 - `node --test city/city.browser.test.mjs` needs Chrome or Chromium (see
   `perf.md`). It covers render, pick, rotate, theme, update and the no-WebGL
-  fallback, the GitHub link and `O` key, a server in a Web Worker driving a
+  fallback, the GitHub link and `O` key, the sound toggle, a server in a Web Worker driving a
   viewer through a client, and a game file running in that worker.
