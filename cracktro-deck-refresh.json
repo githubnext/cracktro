@@ -12,6 +12,51 @@
       ],
       "slides_touched": ["feature-simulation", "kiosk-captions-and-voice"],
       "outcome": "PR branch cracktro-deck-refresh-2026-12-11: slides.md only; scaffold and story tests pass; fast suite 569 pass, 12 Chromium tests blocked by sandbox; Rank for kiosk-captions-and-voice now stale (not re-ranked); voice clip for changed captions not rebuilt"
+    },
+    {
+      "date_utc": "2026-12-12",
+      "range": "3d85042baee082052e82f0a7e8dd58262b65bc3d..82140803374abeeb353af85c90673d190004938d (partial review only; 81 commit summaries retrieved through GitHub compare)",
+      "review_complete": false,
+      "classified": [
+        {
+          "item": "feature-city calls issues houses; current city.md and render/buildings.js draw zoned plots with stakes, cones and a trailer",
+          "class": "stale",
+          "commit": "4764dc06a41a23628e1284d9bf5c28d1932fb69d (#232)",
+          "action": "Corrected the opening legend, issue-filing beat, notes, Summary, Keywords and Captions; explicitly labelled the opening illustrative"
+        },
+        {
+          "item": "feature-city Summary/notes promise a visible town hall; current city.md and layout.js define an invisible default-branch routing anchor",
+          "class": "stale",
+          "commit": "Current source at 82140803374abeeb353af85c90673d190004938d; exact introducing commit not established",
+          "action": "Removed the town-hall claim from the comment and corrected Summary/notes"
+        },
+        {
+          "item": "Community layout and repository city already have starter feature slides",
+          "class": "none",
+          "commits": ["23ccf1bfa24d (#187)", "74510355a143 (#213)"],
+          "action": "No duplicate slide"
+        },
+        {
+          "item": "Room participation and live quiz/vote/leaderboard APIs are documented in SKILL.md and have no corresponding starter tutorial slide",
+          "class": "missing",
+          "commits": ["9dcd1a8cb9d8 (#214)", "877bcc9a6565 (#259)"],
+          "action": "Deferred in favour of stale copy; no missing feature added"
+        },
+        {
+          "item": "Simulation/kiosk claim correction is already merged as deck PR #188 (32730ac5b131)",
+          "class": "none",
+          "action": "Ignored starter-only change; gh pr list --state all --label deck --limit 30 returned only this merged PR"
+        }
+      ],
+      "slides_touched": ["feature-city"],
+      "validation": {
+        "passed": ["node skills/cracktro/scaffold.mjs", "node --check skills/cracktro/starter/deck/feature-city.js", "node --test skills/cracktro/starter/deck/feature-city.test.mjs skills/cracktro/scaffold.test.mjs: 51 passed (repeated after final metadata edit)", "git diff --check"],
+        "fast": "sh .github/scripts/test.sh fast exited 1 in its first batch: 798 tests, 788 pass, 5 fail at Chrome startup, 5 skipped; later serial browser/bench batch not reached",
+        "blocked_tests": ["reading.test.mjs keyboard reading view", "temporal-charts/demo.test.mjs playback", "verify/diagnose.test.mjs fixture diagnostics", "verify/diagnose.test.mjs City/WebMCP", "verify/overflow.test.mjs rendered overflow"],
+        "blocker": "Chrome aborted during Crashpad startup (--database is required); other optional checks skipped for missing Playwright or absent host slides",
+        "not_checked": ["Visual preview and screenshots", "Voice check or regeneration (recorded voice untouched as requested)", "Full per-commit stat/diff review"]
+      },
+      "outcome": "Incomplete; local uncommitted copy-only patch in starter/deck/feature-city.js and starter/slides.md, no test contract changed and no PR. Local log exposes only snapshot commit 8214080; saved baseline and selected older commits are absent. git fetch origin main is denied by the workflow allowlist, preventing mandatory pre-PR fetch/merge. GitHub compare supplied 81 summaries, but per-commit API stat reads failed and the sequential motivating-commit read timed out. Remaining changes are not fully classified; last_reviewed_commit deliberately unchanged for retry. Scaffold warned that existing feature-crew lacks a Reading equivalent. No demo, workflow, engine or recorded voice files in the patch."
     }
   ]
 }
