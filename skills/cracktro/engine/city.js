@@ -7007,11 +7007,11 @@ defs["./source.js"] = function (module, exports, require) {
 
 const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, ENGINES } = require("./catalog.js");
 const { ACTION_TRIGGERS, ACTION_PERMISSIONS, ACTION_TRIGGER_YAML, DEFAULT_CRON, DEFAULT_ACTIONS } = require("./actions.js");
-const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT } = require("./workflow.js");
+const { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS } = require("./workflow.js");
 
 const MAX_SOURCE = 64 * 1024;
 const KINDS = ["agent", "run"];
-const KEY = /^(\s*)("([^"]*)"|'([^']*)'|[A-Za-z0-9_$][\w$./-]*)[ \t]*:(?=[ \t]|$)(.*)$/;
+const KEY = /^(\s*)("((?:[^"\\]|\\.)*)"|'((?:[^']|'')*)'|[^\s#'":[\]{},-](?:[^:#]*[^\s:#])?)[ \t]*:(?=[ \t]|$)(.*)$/;
 const ITEM = /^(\s*)-(?:[ \t]+(.*)|[ \t]*)$/;
 const indentOf = line => /^ */.exec(line)[0].length;
 const blank = line => /^\s*(#.*)?$/.test(line);
@@ -7032,13 +7032,21 @@ function scalar(raw) {
   if (/^[|>[{&*!%@`]/.test(v)) return null;
   return v.replace(/\s+#.*$/, "");
 }
-/** A one-line flow sequence such as [push, pull_request] as its items; null otherwise. */
-function flow(raw) {
-  const v = String(raw ?? "").trim().replace(/\s+#.*$/, ""), m = /^\[(.*)\]$/.exec(v);
-  if (!m || /[[\]{}]/.test(m[1])) return null;
-  const items = m[1].split(",").map(x => x.trim()).filter(Boolean).map(scalar);
-  return items.includes(null) ? null : items;
+// The closing bracket and comment marker can also appear inside quotes.
+const FLOW = /^\s*\[((?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\]"'])*)\](?:\s+#.*)?\s*$/;
+// Keep the spelling of flow entries, including quoted commas and hashes.
+function flowTokens(raw) {
+  const m = FLOW.exec(raw);
+  if (!m) return null;
+  const inner = m[1].trim(), tokens = [], token = /("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,'"\[\]{}]+)\s*(?:,\s*|$)/y;
+  while (token.lastIndex < inner.length) {
+    const part = token.exec(inner);
+    if (!part || !part[1].trim() || scalar(part[1]) == null || (!/^['"]/.test(part[1]) && /(?:^|\s)#|:\s/.test(part[1]))) return null;
+    tokens.push(part[1].trim());
+  }
+  return tokens;
 }
+const flow = raw => flowTokens(raw)?.map(scalar) ?? null;
 const plain = value => (/^[A-Za-z0-9_][\w./@+-]*$/.test(value) && !/^(true|false|null|yes|no|on|off|~)$/i.test(value) ? value : JSON.stringify(value));
 const same = (a, b) => JSON.stringify(Array.isArray(a) ? [...a].sort() : a ?? null) === JSON.stringify(Array.isArray(b) ? [...b].sort() : b ?? null);
 
@@ -7081,7 +7089,22 @@ function shape(sec) {
 const single = item => item.lines.slice(1).every(blank);
 // Template lines nest by two spaces; they follow the file's own indent.
 const nest = (lines, ind) => lines.map(l => { const m = /^( *)(.*)$/.exec(l); return ind + ind.repeat(m[1].length / 2) + m[2]; });
-const header = (s, name) => (s && !s.inline ? s.head : `${s?.name ?? name}:`);
+// Replace only a scalar's value, retaining its key, spacing, quote style and trailing comment.
+function replaceValue(line, value) {
+  const raw = KEY.exec(line)[5], old = raw.trimStart();
+  const list = FLOW.exec(old);
+  const token = list ? `[${list[1]}]` : /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|.*?)(?=\s+#|\s*$)/.exec(old)[0];
+  const start = line.length - old.length;
+  if (value && /^['"]/.test(token)) value = token[0] + value + token[0];
+  else if (/^[+-]\d+$/.test(value)) value = JSON.stringify(value);
+  return line.slice(0, value ? start : line.length - raw.length) + value + old.slice(token.length);
+}
+const header = (s, name) => !s ? `${name}:` : s.inline ? replaceValue(s.head, "") : s.head;
+function trailing(lines) {
+  let end = lines.length;
+  while (end && blank(lines[end - 1])) end--;
+  return lines.slice(end);
+}
 
 // ----- reading -----------------------------------------------------------------------------------------------------
 
@@ -7113,8 +7136,9 @@ function listOf(inline, items) {
 // The nested list of one map entry (such as network: allowed:): its flow value, or its block items.
 function entryList(item) {
   const inline = String(item.value || "").trim().replace(/^#.*$/, "");
-  if (inline) return flow(inline);
-  return listOf("", shape({ lines: [`${item.key}:`, ...item.lines.slice(1)] }).items);
+  const s = shape(item);
+  if (s.bad || (inline && s.items.length)) return null;
+  return listOf(inline, s.items);
 }
 
 function readAgentOn(sec) {
@@ -7127,7 +7151,7 @@ function readAgentOn(sec) {
     items = s.items;
   } else {
     const names = s.inline ? flow(s.inline) ?? [scalar(s.inline)] : [];
-    if (names.includes(null)) return { ...base, on: { value: "workflow_dispatch", locked: `on: ${clip(s.inline)}` } };
+    if (names.includes(null) || new Set(names).size !== names.length) return { ...base, on: { value: "workflow_dispatch", locked: `on: ${clip(s.inline)}` } };
     items = names.map(key => ({ key, value: "", lines: [] }));
   }
   const out = { ...base, kept: [] };
@@ -7181,7 +7205,9 @@ function readScalar(sec, label, check) {
 function readImports(sec) {
   if (!sec) return { value: [], kept: [] };
   const s = shape(sec), list = listOf(s.inline, s.items);
-  return list && list.every(p => IMPORT.test(p)) ? { value: list, kept: [] } : { value: [], kept: [], locked: "imports: is not a list of workflow paths" };
+  if (!list || !list.every(p => IMPORT.test(p))) return { value: [], kept: [], locked: "imports: is not a list of workflow paths" };
+  if (list.length > MAX_IMPORTS || new Set(list).size !== list.length) return { value: [], kept: [], locked: "imports: too many or repeated paths" };
+  return { value: list, kept: [] };
 }
 function readActionsOn(sec) {
   if (!sec) return { value: [], kept: [], locked: "on: is missing" };
@@ -7224,12 +7250,15 @@ function parseSource(text, kind) {
   if (!KINDS.includes(kind)) throw error(`kind must be ${KINDS.join(" or ")}`);
   if (typeof text !== "string") throw error("the file must be text");
   if (text.length > MAX_SOURCE) throw error(`the file is larger than ${MAX_SOURCE / 1024} KB`);
-  const lines = text.split(/\r?\n/), eol = /\r\n/.test(text) ? "\r\n" : "\n";
-  let fm = lines, body = null, open = null, close = null;
+  const lines = text.split(/\r?\n/), endings = text.match(/\r?\n/g) || [], eol = endings[0] || "\n";
+  let fm = lines, body = null, open = null, close = null, suffix = "";
   if (kind === "agent") {
-    const end = lines[0].trim() === "---" ? lines.findIndex((l, i) => i > 0 && l.trim() === "---") : -1;
-    if (end > 0) { open = lines[0]; close = lines[end]; fm = lines.slice(1, end); body = lines.slice(end + 1).join("\n"); }
-    else { fm = []; body = lines.join("\n"); }
+    const end = /^\uFEFF?---[ \t]*$/.test(lines[0]) ? lines.findIndex((l, i) => i > 0 && /^---[ \t]*$/.test(l)) : -1;
+    if (end > 0) {
+      open = lines[0]; close = lines[end]; fm = lines.slice(1, end);
+      suffix = text.slice(lines.slice(0, end + 1).reduce((n, l, i) => n + l.length + (i < end ? endings[i].length : 0), 0));
+      body = lines.slice(end + 1).join("\n");
+    } else { fm = []; suffix = text; body = lines.join("\n"); }
   }
   const secs = split(fm), find = key => secs.find(s => s.key === key);
   const fields = {}, kept = [];
@@ -7249,17 +7278,38 @@ function parseSource(text, kind) {
     take("imports", readImports(find("imports")));
     fields.maxAic = { value: null, locked: "max-ai-credits is a simulation budget" };
     fields.maxDailyAic = { value: null, locked: "max-daily-ai-credits is a simulation budget" };
-    fields.prompt = { value: body };
+    fields.prompt = { value: body.replace(/\r/g, "\n") };
   } else {
     take("on", readActionsOn(find("on")));
     take("permissions", mapIds(find("permissions"), "permissions", CLASSIFY.actionsPerm));
   }
-  kept.unshift(...secs.filter(s => s.key != null && !OWNED[kind][s.key]).map(s => `${s.key}:`));
+  if (kind === "agent") {
+    let offset = 1;
+    const seen = new Set();
+    for (const sec of secs) {
+      sec.endings = endings.slice(offset, offset + sec.lines.length);
+      offset += sec.lines.length;
+      if (!Object.hasOwn(OWNED.agent, sec.key)) continue;
+      const s = shape(sec), keys = s.items.map(i => i.key).filter(k => k != null);
+      const name = sec.key === "timeout_minutes" ? "timeout-minutes" : sec.key;
+      let reason;
+      if (seen.has(name) || new Set(keys).size !== keys.length) reason = `${sec.key}: duplicate key`;
+      else if (s.bad || (s.inline && s.items.length) || (sec.key === "on" && fields.on.locked && !s.items.length))
+        reason = fields[OWNED.agent[sec.key][0]].locked || `${sec.key}: unsupported YAML`;
+      else if (sec.key === "on" && s.items.some(i => i.list)) reason = fields.on.locked;
+      seen.add(name);
+      if (reason) {
+        for (const field of OWNED.agent[sec.key]) fields[field].locked = reason;
+        kept.push(reason);
+      }
+    }
+  }
+  kept.unshift(...secs.filter(s => s.key != null && !Object.hasOwn(OWNED[kind], s.key)).map(s => `${s.key}:`));
   const spec = Object.fromEntries(Object.entries(fields).map(([k, f]) => [k, f.value]));
   const locked = Object.fromEntries(Object.entries(fields).filter(([, f]) => f.locked).map(([k, f]) => [k, f.locked]));
   const keptTriggers = kind === "run" ? kept.filter(k => k.startsWith("on: ")).length : 0;
   return { kind, text, spec: kind === "run" ? { ...DEFAULT_ACTIONS, jobs: [], ...spec } : spec, kept: [...new Set(kept)], locked,
-    doc: { secs, body, open, close, eol, keptTriggers, timeoutKey: secs.some(s => s.key === "timeout_minutes") && !secs.some(s => s.key === "timeout-minutes") ? "timeout_minutes" : "timeout-minutes" } };
+    doc: { secs, body, open, close, suffix, eol, keptTriggers, timeoutKey: secs.some(s => s.key === "timeout_minutes") && !secs.some(s => s.key === "timeout-minutes") ? "timeout_minutes" : "timeout-minutes" } };
 }
 
 // ----- validating and writing --------------------------------------------------------------------------------------
@@ -7274,6 +7324,16 @@ function checkSource(parsed, spec) {
     if (typeof spec.prompt !== "string") throw error("the prompt must be text");
     if (spec.prompt.length > MAX_SOURCE) throw error(`the prompt is larger than ${MAX_SOURCE / 1024} KB`);
     const wf = defineWorkflow({ ...spec, prompt: "", maxAic: null, maxDailyAic: null, stopAfter: spec.stopAfter ?? "" });
+    const entries = key => {
+      const section = parsed.doc.secs.find(s => s.key === key);
+      return section ? shape(section).items : [];
+    };
+    if (base.engine && !wf.engine && entries("engine").some(i => i.key !== "id"))
+      throw error("engine: remove its extra settings on GitHub before clearing the engine");
+    if (wf.permissions.some(id => !base.permissions.includes(id))) {
+      for (const it of entries("permissions")) if (wf.permissions.includes(it.key) && !base.permissions.includes(it.key))
+        throw error(`permissions: ${it.key}: kept as written, cannot add a second scope`);
+    }
     return { ...wf, stopAfter: wf.stopAfter || null, prompt: spec.prompt.replace(/\r\n?/g, "\n"), maxAic: base.maxAic, maxDailyAic: base.maxDailyAic };
   }
   const list = (value, catalog, where) => {
@@ -7295,11 +7355,11 @@ function writeMap(sec, ids, classify, make) {
   let others = 0;
   for (const it of s?.items || []) {
     const id = classify(it);
-    if (id != null && !seen.has(id)) { seen.add(id); if (ids.includes(id)) out.push(...it.lines); continue; }
+    if (id != null && !seen.has(id)) { seen.add(id); out.push(...(ids.includes(id) ? it.lines : trailing(it.lines))); continue; }
     out.push(...it.lines); others++;
   }
   for (const id of ids) if (!seen.has(id)) out.push(...nest(make(id), ind));
-  return { s, out, empty: !out.length, others };
+  return { s, out, empty: out.every(blank), others };
 }
 const assemble = (s, name, out) => [header(s, name), ...(s?.lead || []), ...out, ...(s?.trail || [])];
 
@@ -7307,25 +7367,52 @@ function writeAgentOn(sec, next, base, ctx) {
   const s = sec ? shape(sec) : null, ind = s?.ind || "  ";
   const fill = t => nest(TRIGGER_YAML[t].map(l => l.replace("{branch}", ctx.branch || "main").replace("{command}", command(ctx.name || "agent"))), ind);
   let items = s?.items.length ? s.items.map(i => ({ key: i.key, lines: i.lines }))
-    : (s?.inline ? flow(s.inline) ?? [scalar(s.inline)] : []).map(key => ({ key, lines: [`${ind}${key}:`] }));
+    : (s?.inline ? flowTokens(s.inline) ?? [s.inline.replace(/\s+#.*$/, "")] : []).map(token => ({ key: scalar(token), lines: [`${ind}${token}:`] }));
   if (next.on !== base.on || !s) {
     const primary = items.findIndex(i => Object.hasOwn(TRIGGERS, i.key)), other = items.findIndex((i, j) => j !== primary && i.key === next.on);
-    if (other >= 0) items = items.filter((_, j) => j !== primary);
-    else if (primary >= 0) items[primary] = { key: next.on, lines: fill(next.on) };
+    if (other >= 0) {
+      const [selected] = items.splice(other, 1);
+      items[primary] = { key: next.on, lines: [...selected.lines, ...trailing(items[primary].lines)] };
+    } else if (primary >= 0) items[primary] = { key: next.on, lines: [...fill(next.on), ...trailing(items[primary].lines)] };
     else items.unshift({ key: next.on, lines: fill(next.on) });
   }
   for (const [field, key] of [["reaction", "reaction"], ["stopAfter", "stop-after"]]) {
     if (next[field] === base[field]) continue;
     const at = items.findIndex(i => i.key === key), line = { key, lines: [`${ind}${key}: ${JSON.stringify(next[field])}`] };
-    if (!next[field]) { if (at >= 0) items.splice(at, 1); } else if (at >= 0) items[at] = line; else items.push(line);
+    if (at < 0) { if (next[field]) items.push(line); }
+    else if (!next[field]) items[at].lines = trailing(items[at].lines);
+    else items[at].lines = [replaceValue(items[at].lines[0], next[field]), ...items[at].lines.slice(1)];
   }
   return assemble(s, "on", items.flatMap(i => i.lines));
 }
 function writeEngine(sec, value) {
   if (value == null) return null;
   const s = sec ? shape(sec) : null;
-  if (!s?.items.length) return [`${s?.name ?? "engine"}: ${value}`, ...(s?.trail || [])];
-  return assemble(s, "engine", s.items.flatMap(i => (i.key === "id" ? [`${s.ind}id: ${value}`] : i.lines)));
+  if (!s?.items.length) return s ? [replaceValue(s.head, value), ...s.trail] : [`engine: ${value}`];
+  return assemble(s, "engine", s.items.flatMap(i => (i.key === "id" ? [replaceValue(i.lines[0], value), ...i.lines.slice(1)] : i.lines)));
+}
+
+// Edit lists in place: do not serialize retained domains or imports from their decoded values.
+function writeList(s, values, indent, ordered = false) {
+  if (s.inline) {
+    const tokens = flowTokens(s.inline), was = tokens.map(scalar);
+    const retained = new Set(values), existing = new Set(was);
+    const items = ordered ? values.map(v => tokens[was.indexOf(v)] ?? plain(v))
+      : [...tokens.filter((_, i) => retained.has(was[i])), ...values.filter(v => !existing.has(v)).map(plain)];
+    return [replaceValue(s.head, `[${items.join(", ")}]`), ...s.trail];
+  }
+  const was = s.items.map(i => scalar(i.value));
+  const added = v => `${s.ind ?? indent}- ${plain(v)}`;
+  const lines = [];
+  if (ordered) {
+    for (const v of values) lines.push(...(s.items[was.indexOf(v)]?.lines ?? [added(v)]));
+    for (const [i, it] of s.items.entries()) if (!values.includes(was[i])) lines.push(...trailing(it.lines));
+  } else {
+    const retained = new Set(values), existing = new Set(was);
+    for (const [i, it] of s.items.entries()) lines.push(...(retained.has(was[i]) ? it.lines : trailing(it.lines)));
+    for (const v of values) if (!existing.has(v)) lines.push(added(v));
+  }
+  return assemble(s, "", lines);
 }
 function writeNetwork(sec, ids) {
   const s = sec ? shape(sec) : null, ind = s?.ind || "  ";
@@ -7333,8 +7420,10 @@ function writeNetwork(sec, ids) {
   const was = allowedItem ? entryList(allowedItem) : s && !s.items.length && s.inline !== "{}" ? [scalar(s.inline)] : [];
   const allowed = [...was.filter(x => !Object.hasOwn(NETWORK, x) || ids.includes(x)), ...ids.filter(x => !was.includes(x))];
   const others = (s?.items || []).filter(i => i.key !== "allowed");
-  if (!allowed.length && !others.length) return [`${s?.name ?? "network"}: {}`, ...(s?.trail || [])];
-  const list = allowed.length ? [`${ind}allowed:`, ...allowed.map(x => `${ind}${ind}- ${plain(x)}`)] : [];
+  if (!allowed.length && !others.length) return [`${s?.name ?? "network"}: {}`, ...sec.lines.slice(1).filter(blank)];
+  const list = !allowed.length ? allowedItem.lines.slice(1).filter(blank)
+    : allowedItem ? writeList(shape(allowedItem), allowed, ind + ind)
+    : [`${ind}allowed:`, ...allowed.map(x => `${ind}${ind}- ${plain(x)}`)];
   const items = allowedItem ? s.items.flatMap(i => (i === allowedItem ? list : i.lines)) : [...list, ...others.flatMap(i => i.lines)];
   return assemble(s, "network", items);
 }
@@ -7364,11 +7453,10 @@ function writeSection(kind, key, sec, next, base, ctx) {
     case "safe-outputs": { const r = writeMap(sec, next.outputs, CLASSIFY.outputs, id => [`${id}:`]); return r.empty ? null : assemble(r.s, "safe-outputs", r.out); }
     case "timeout-minutes": case "timeout_minutes": {
       const s = sec ? shape(sec) : null;
-      return next.timeoutMinutes == null ? null : [`${s?.name ?? key}: ${next.timeoutMinutes}`, ...(s?.trail || [])];
+      return next.timeoutMinutes == null ? null : s ? [replaceValue(s.head, String(next.timeoutMinutes)), ...s.trail] : [`${key}: ${next.timeoutMinutes}`];
     }
     case "imports": {
-      const s = sec ? shape(sec) : null, ind = s?.ind ?? "  ";
-      return next.imports.length ? [`${s?.name ?? "imports"}:`, ...next.imports.map(p => `${ind}- ${plain(p)}`), ...(s?.trail || [])] : null;
+      return next.imports.length ? writeList(shape(sec || { lines: ["imports:"] }), next.imports, "  ", true) : null;
     }
     default: return null;
   }
@@ -7380,23 +7468,36 @@ function writeSection(kind, key, sec, next, base, ctx) {
  */
 function renderSource(parsed, spec, ctx = {}) {
   const next = checkSource(parsed, spec), base = parsed.spec, { kind, doc } = parsed;
-  const changed = Object.keys(next).filter(k => !same(next[k], base[k]));
+  const changed = Object.keys(next).filter(k => k === "imports" ? JSON.stringify(next[k]) !== JSON.stringify(base[k]) : !same(next[k], base[k]));
   if (!changed.length) return parsed.text;
   const secs = doc.secs.map(s => ({ ...s }));
   // timeout-minutes has two spellings: write the one the file uses.
   const groups = Object.entries(OWNED[kind]).filter(([key, fields]) => fields.some(f => changed.includes(f)) && !(key.startsWith("timeout") && key !== doc.timeoutKey));
   for (const [key] of groups) {
     const at = secs.findIndex(s => s.key === key), lines = writeSection(kind, key, at >= 0 ? secs[at] : null, next, base, ctx);
-    if (at >= 0) { if (lines) secs[at] = { key, lines }; else secs.splice(at, 1); continue; }
+    if (at >= 0) {
+      if (kind === "agent") {
+        const old = secs[at], retained = lines ?? old.lines.slice(1).filter(blank);
+        const endings = new Map();
+        old.lines.forEach((line, i) => {
+          if (!endings.has(line)) endings.set(line, []);
+          endings.get(line).push(old.endings[i]);
+        });
+        secs[at] = { key, lines: retained, endings: retained.map(line => endings.get(line)?.shift() ?? doc.eol) };
+      } else if (lines) secs[at] = { key, lines };
+      else secs.splice(at, 1);
+      continue;
+    }
     if (!lines) continue;
     const jobs = kind === "run" ? secs.findIndex(s => s.key === "jobs") : -1;
     secs.splice(jobs >= 0 ? jobs : secs.length, 0, { key, lines });
   }
-  const yaml = secs.flatMap(s => s.lines);
-  if (kind === "run") return yaml.join(doc.eol);
-  const body = (changed.includes("prompt") ? next.prompt : doc.body).replace(/\n/g, doc.eol);
-  if (doc.open == null && yaml.every(blank)) return body;
-  return `${[doc.open ?? "---", ...yaml, doc.close ?? "---"].join(doc.eol)}${doc.eol}${body}`;
+  if (kind === "run") return secs.flatMap(s => s.lines).join(doc.eol);
+  const yaml = secs.map(s => s.lines.map((line, i) => line + (s.endings?.[i] ?? doc.eol)).join("")).join("");
+  const body = changed.includes("prompt") ? next.prompt.replace(/\n/g, doc.eol) : doc.suffix;
+  if (doc.open == null && !yaml) return body;
+  const separator = doc.open == null ? doc.eol : changed.includes("prompt") ? /^\r?\n/.exec(doc.suffix)?.[0] ?? doc.eol : "";
+  return `${doc.open ?? "---"}${doc.eol}${yaml}${doc.close ?? "---"}${separator}${body}`;
 }
 
 module.exports = { parseSource, checkSource, renderSource, MAX_SOURCE };
@@ -9843,7 +9944,7 @@ function createRunner(host) {
   return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
-module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT };
+module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS };
 };
 
 defs["./world.js"] = function (module, exports, require) {

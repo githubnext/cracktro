@@ -1339,8 +1339,14 @@ write scope. A block that stays keeps its own lines, including nested
 settings such as `github: toolsets:`. A section the table can't read, such as
 `permissions: read-all`, is locked: its blocks show, but changing them says
 why. The gh-aw (or YAML) tab shows the file with your changes and lists what
-it keeps as written. Only the sections whose blocks changed are rewritten, and
-comments inside a rewritten section's header line are dropped.
+it keeps as written. Only sections whose blocks changed are rewritten.
+For gh-aw Markdown, changing a block leaves the original body, delimiters
+and unrelated line endings intact. Retained list entries keep their quoting;
+editing an engine ID, timeout or reaction keeps its inline comment. Imports
+follow the order in Settings. Ambiguous sections (such as duplicate keys)
+and imports outside the table's limits stay locked. The table also refuses
+to add a read scope over a preserved write scope or clear an engine with
+extra settings. Edit those settings directly on GitHub instead.
 
 Changes stay in a draft for the file until **Propose**. A changed draft
 survives closing the table, and an Actions run's next run finds it. The

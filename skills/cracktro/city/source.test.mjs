@@ -7,6 +7,8 @@ const { parseSource, renderSource } = require("../engine/city/source.js");
 const { createDrafts, liveProfile } = require("../engine/city/live-table.js");
 const { AGENT } = require("../engine/city/editor.js");
 const { ACTIONS } = require("../engine/city/actions-table.js");
+const { toMarkdown } = require("../engine/city/workflow.js");
+const { TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS } = require("../engine/city/catalog.js");
 
 const AGENTIC = `---
 # Triage new issues
@@ -147,4 +149,152 @@ test("drafts keep changes per workflow file across building ids, and the live pr
   drafts.saved("run-2");
   assert.equal(drafts.dirty("run-2"), false);
   assert.deepEqual(liveProfile(AGENT, drafts, {}).stations.map(st => st.id), ["craft", "engine", "network", "permissions", "settings", "search", "md"]);
+});
+
+function edit(text, patch, expected) {
+  const original = parseSource(text, "agent");
+  const spec = { ...original.spec, ...patch };
+  assert.equal(renderSource(original, structuredClone(original.spec)), text);
+  const result = renderSource(original, spec);
+  assert.equal(result, expected);
+  const again = parseSource(result, "agent");
+  assert.deepEqual(again.spec, spec);
+  assert.equal(renderSource(again, again.spec), expected);
+}
+
+for (const on of Object.keys(TRIGGERS)) {
+  test(`exported ${on} workflow survives a tile edit with every catalog entry`, () => {
+    const workflow = { on, tools: Object.keys(TOOLS), outputs: Object.keys(OUTPUTS), network: Object.keys(NETWORK),
+      permissions: Object.keys(PERMISSIONS), imports: ["shared/setup.md"], stopAfter: "+2d", reaction: "eyes" };
+    const text = toMarkdown({ name: "Example", workflow });
+    const { spec } = parseSource(text, "agent");
+    for (const [key, value] of Object.entries(workflow)) assert.deepEqual(spec[key], value);
+    edit(text, { engine: "claude" }, text.replace("engine: copilot", "engine: claude"));
+  });
+}
+
+for (const [name, text] of [
+  ["mixed line endings", "\uFEFF---  \r\nname: Example\ntools:\r\n  github:\n  future: true\r\n--- \n# Title\r\nEnd"],
+  ["no newline after the closing delimiter", "---\ntools:\n  github:\n---"],
+  ["literal delimiter inside YAML", "---\ndescription: |-\n  ---\n  tools: not a tile\ntools:\n  github:\n---\n\n---\n"],
+  ["long prompt with embedded fences", `---\ntools:\n  github:\n---\n\n${"abc ".repeat(1000)}\n---\n\`\`\`yaml\non: push\n\`\`\`\n`],
+]) {
+  test(`tile edits preserve ${name}`, () => {
+    const eol = text.includes("\r\n") ? "\r\n" : "\n";
+    edit(text, { tools: ["github", "bash"] }, text.replace(/(^  github:\r?\n(?:  future: true\r?\n)?)/m, `$1  bash:${eol}`));
+  });
+}
+
+test("prompt-only edits preserve the exact frontmatter, including mixed endings and unsupported YAML", () => {
+  const front = "---\r\non: {push: {branches: [dev]}}\ntools: &tools\r\n  custom: true\n---\n";
+  edit(front + "Before", { prompt: "After\n" }, front + "After\r\n");
+  edit("Just markdown\n", { tools: ["bash"] }, "---\ntools:\n  bash:\n---\nJust markdown\n");
+});
+
+for (const [name, yaml, field, change] of [
+  ["flow map trigger", "on: {issues: {types: [opened]}}", "reaction", "eyes"],
+  ["list trigger", "on:\n  - issues\n  - custom", "stopAfter", "+1d"],
+  ["aliased trigger", "on: *events", "reaction", "eyes"],
+  ["anchored tools", "tools: &shared\n  github:", "tools", ["bash"]],
+  ["duplicate section", "tools:\n  github:\n\"tools\":\n  bash:", "tools", []],
+  ["duplicate nested key", "engine:\n  id: copilot\n  id: claude", "engine", "claude"],
+  ["both timeout spellings", "timeout_minutes: 10\ntimeout-minutes: 15", "timeoutMinutes", 20],
+  ["duplicate imports", "imports: [a.md, a.md]", "imports", ["b.md"]],
+  ["too many imports", `imports: [${Array.from({ length: 9 }, (_, i) => `${i}.md`).join(", ")}]`, "imports", ["b.md"]],
+  ["structured imports", "imports:\n  - path: shared/example.md\n    inputs: {}", "imports", ["b.md"]],
+  ["custom reaction", "on:\n  issues:\n  reaction: future", "reaction", "eyes"],
+  ["complex allowed list", "network:\n  allowed: [defaults, {custom: true}]", "network", ["node"]],
+]) {
+  test(`${name} stays opaque without blocking independent edits`, () => {
+    const text = `---\n${yaml}\n---\nBefore`;
+    const p = parseSource(text, "agent");
+    assert.ok(p.locked[field]);
+    assert.throws(() => renderSource(p, { ...p.spec, [field]: change }), /kept as written/);
+    edit(text, { prompt: "After" }, text.replace("Before", "After"));
+    edit(text, { outputs: ["add-comment"] }, text.replace("---\nBefore", "safe-outputs:\n  add-comment:\n---\nBefore"));
+  });
+}
+
+test("map removals retain comments, unknown siblings, nested settings and following sections", () => {
+  const text = `---
+tools: # inventory
+    github:
+        toolsets: [issues]
+    bash:
+        - "echo hello"
+
+    # Keep the custom tool
+    custom tool:
+        script: |
+            echo hello
+safe-outputs:
+  add-comment:
+# Next section
+future key: [a, b]
+---
+Body`;
+  edit(text, { tools: ["github"], outputs: [] }, text.replace('    bash:\n        - "echo hello"\n', "").replace("safe-outputs:\n  add-comment:\n", ""));
+});
+
+test("network changes retain domain spelling, custom indent, comments and sibling settings", () => {
+  const text = `---
+network:
+  allowed: # keep
+      - 'node' # old
+      # Important
+      - '*.internal'  # DNS
+      - "github"
+  firewall: true
+---
+`;
+  edit(text, { network: ["github", "python"] }, text.replace("      - 'node' # old\n", "").replace("  firewall:", "      - python\n  firewall:"));
+  const flow = `---\nnetwork:\n  allowed: ["a,b # x", 'github', node] # keep\n---`;
+  edit(flow, { network: ["github", "go"] }, flow.replace(", node]", ", go]"));
+  const repeated = `---\nnetwork:\n  allowed: ['example.org', "example.org", "a] # b", node] # [keep]\n---`;
+  edit(repeated, { network: ["go"] }, repeated.replace(", node]", ", go]"));
+});
+
+test("editing imports preserves block and flow spellings and comments", () => {
+  const block = "---\nimports: # shared\n- 'a.md' # keep\n- b.md\n# next\n---\n";
+  edit(block, { imports: ["a.md", "c.md"] }, block.replace("b.md", "c.md"));
+  const flow = `---\nimports: ["a.md", b.md] # shared\n---`;
+  edit(flow, { imports: ["a.md", "c.md"] }, flow.replace("b.md", "c.md"));
+  edit(flow, { imports: ["b.md", "a.md"] }, flow.replace('"a.md", b.md', 'b.md, "a.md"'));
+  edit(block, { imports: ["b.md", "a.md"] }, block.replace("- 'a.md' # keep\n- b.md", "- b.md\n- 'a.md' # keep"));
+});
+
+test("selecting a third trigger promotes its original configuration without losing other triggers", () => {
+  const text = "---\non:\n  issues:\n  push:\n    branches: [release]\n  schedule: weekly\n  future: true\n---";
+  edit(text, { on: "schedule" }, text.replace("  schedule: weekly\n", "").replace("  issues:", "  schedule: weekly"));
+  const flow = `---\non: [issues, "future: event"]  # events\n---`;
+  edit(flow, { reaction: "eyes" }, `---\non:  # events\n  issues:\n  "future: event":\n  reaction: "eyes"\n---`);
+});
+
+test("changing settings preserves quoted keys, values and adjacent comments", () => {
+  const text = `---
+'on':
+  issues:
+  'reaction': 'eyes' # feedback
+  stop-after: "+1d" # limit
+engine:
+  "id" :  'copilot'  # provider
+  # untouched
+  model: custom
+timeout_minutes: 10  # deadline
+---`;
+  edit(text, { engine: "claude", reaction: "heart", stopAfter: "+2h", timeoutMinutes: 20 },
+    text.replace("copilot", "claude").replace("eyes", "heart").replace("+1d", "+2h").replace("10", "20"));
+});
+
+test("drafts reject destructive collisions and can still save an independent change", () => {
+  const drafts = createDrafts();
+  drafts.load("a", { path: "a.md", kind: "agent", content: AGENTIC });
+  const base = drafts.spec("a");
+  assert.throws(() => drafts.set("a", { ...base, permissions: ["actions"] }), /permissions: actions/);
+  assert.throws(() => drafts.set("a", { ...base, engine: null }), /extra settings/);
+  assert.equal(drafts.dirty("a"), false);
+  drafts.set("a", { ...base, prompt: "Updated" });
+  drafts.saved("a");
+  assert.equal(drafts.text("a"), AGENTIC.slice(0, -base.prompt.length) + "Updated");
+  assert.equal(drafts.dirty("a"), false);
 });
