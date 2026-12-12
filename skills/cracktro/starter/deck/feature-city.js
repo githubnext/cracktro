@@ -103,7 +103,7 @@
       const wait = h("p", { class: "ct-city-wait", role: "status" }, "Building the city…");
       const host = h("div", { class: "ct-city-host" }, wait);
       const beats = [
-        ["Issues are ", h("b", {}, "houses"), ", features ", h("b", {}, "buildings"), " with pull requests as ", h("b", {}, "floors"), ", agents ", h("b", {}, "agent factories"), "."],
+        ["Issues are ", h("b", {}, "houses"), ", features are ", h("b", {}, "buildings"), " with pull requests as ", h("b", {}, "floors"), ", and agents work in ", h("b", {}, "agent factories"), "."],
         ["Ducky files an issue: ", h("b", {}, "a house goes up"), "."],
         ["A Copilot agent factory picks it up and ", h("b", {}, "a draft floor goes up"), " on the Dark mode building", "."],
         ["Checks fail: ", h("b", {}, "the factory turns red"), " and a Claude agent factory investigates."],
