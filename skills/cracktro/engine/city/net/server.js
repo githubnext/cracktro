@@ -24,12 +24,14 @@ function clientIdOf(value) {
 }
 
 /**
- * Creates the authoritative server for a repository state and a game (see defineGame). options.rate is the
+ * Creates the authoritative server for a repository state and a game: a predefined game id or data options (see
+ * defineGame); an invalid game is INVALID_ARGUMENT. options.rate is the
  * snapshot rate in Hz for start() (default 20). The server is pure and runs in Node: call transact(), step() and
  * flush() directly, or start() its fixed-timestep loop and serve(endpoint) it to clients (in a Web Worker).
  */
 function createServer(data, gameInput, options = {}) {
-  const game = defineGame(gameInput ?? {});
+  let game;
+  try { game = defineGame(gameInput ?? {}); } catch (err) { throw new CityError(Code.INVALID_ARGUMENT, err.message); }
   const rate = options.rate ?? 20;
   if (typeof rate !== "number" || !(rate >= 1 && rate <= 120)) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: rate must be from 1 to 120 snapshots per second");
   const interval = 1 / rate, map = game.map ? mapInput(game.map) : null;
@@ -96,7 +98,7 @@ function createServer(data, gameInput, options = {}) {
   function delta(w, npcs) {
     const full = w.sent === 0, out = { revision, ack: clients.get(w.client)?.ack ?? 0, time: world.time, frame: world.frame };
     let changed = full || out.ack !== w.ack;
-    if (full) Object.assign(out, { full: true, map, step: game.step, interval });
+    if (full) Object.assign(out, { full: true, game: game.id, map, step: game.step, interval });
     if (full || revision > w.sent) {
       const list = [], removed = [];
       for (const [key, r] of rows) if (full || r.rev > w.sent) list.push({ key, ord: r.ord, rev: r.rev, value: r.value, lot: r.lot });

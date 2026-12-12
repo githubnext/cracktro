@@ -170,8 +170,10 @@
       dimmed: { title: "Dark dimmed", scheme: "dark", tokens: themeTokens("#212830", "#d1d7e0", "#9198a1", "#3d444d", "#478be6", { "--city-ground": "#262c36", "--city-road": "#3d444d" }) },
       contrast: { title: "High contrast", scheme: "dark", tokens: themeTokens("#010409", "#ffffff", "#b7bdc8", "#9ea7b3", "#71b7ff", { "--city-ok": "#26cd4d", "--city-open": "#26cd4d", "--city-fail": "#ff6a69", "--city-done": "#b780ff", "--city-run": "#f0b72f" }) },
     };
-    // The city as a small game: a hand-drawn map (one character per block) with pinned items and a scripted reviewer NPC.
+    // The city as a small game: the predefined town game on a hand-drawn map (one character per block) with pinned
+    // items and a reviewer NPC.
     const game = CracktroCity.defineGame({
+      game: "town",
       seed: "hello-city",
       map: {
         grid: `
@@ -186,30 +188,9 @@
         pins: { 1: "#101", 2: "#116" },
         districts: { pull: "Review row" },
       },
-      // Behaviour binds to people here, so the repository data stays portable.
+      // Behaviour binds to people here, so the repository data stays portable. Games and scripts are predefined in the
+      // engine and picked by name (CracktroCity.games, CracktroCity.scripts); decks never supply game code.
       cast: { mona: "reviewer", "ducky-1": "wander" },
-      scripts: {
-        reviewer: {
-          *run(npc, api) {
-            api.place("branch");
-            for (;;) {
-              const pr = api.pick(api.find({ kind: "pull", state: "open" }));
-              if (pr) {
-                yield api.walkTo(pr.id);
-                api.say(pr.checks === "failure" ? "Checks are red" : "LGTM");
-                yield 1.5;
-              }
-              yield api.walkTo("branch");
-              yield 1;
-            }
-          },
-          on: {
-            "entity:changed"(npc, e, api) {
-              if (e.kind === "pull" && e.changed.includes("state") && api.get(e.id)?.state === "merged") api.say("Shipped!");
-            },
-          },
-        },
-      },
     });
     let viewer = null, timer = 0;
     CracktroDeck.slide({

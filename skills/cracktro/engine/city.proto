@@ -81,4 +81,5 @@ message Delta {
   repeated string gone = 12;
   repeated google.protobuf.Struct events = 13;
   uint64 dropped = 14;                  // events lost to the server's 256-event ring
+  string game = 15;                     // full only: the predefined game id (see CracktroCity.games)
 }

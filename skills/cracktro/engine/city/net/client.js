@@ -28,7 +28,7 @@ function connect(endpoint, options = {}) {
   endpoint = portEndpoint(endpoint);
   const id = options.id ?? `c${Math.random().toString(36).slice(2, 12)}`, clock = options.clock ?? now;
   const ch = channel(endpoint), rows = new Map(), npcs = new Map(), listeners = new Map(), errors = [];
-  let pending = [], seq = 0, revision = 0, ack = 0, time = 0, frame = 0, interval = 0.05, map = null, closed = null;
+  let pending = [], seq = 0, revision = 0, ack = 0, time = 0, frame = 0, interval = 0.05, map = null, game = null, closed = null;
   let visible = new Map(), model = null, plan = null, recvAt = null, lastTime = 0, readyDone = false;
   let resolveReady, rejectReady;
   const ready = new Promise((res, rej) => { resolveReady = res; rejectReady = rej; });
@@ -69,6 +69,7 @@ function connect(endpoint, options = {}) {
     if (d.full) {
       rows.clear(); npcs.clear(); plan = null; dirty = true;
       map = d.map ? defineMap(d.map) : null;
+      game = typeof d.game === "string" ? d.game : null;
       if (d.interval > 0) interval = d.interval;
     }
     for (const r of d.rows || []) {
@@ -155,6 +156,8 @@ function connect(endpoint, options = {}) {
     id, ready,
     get model() { return model; },
     get plan() { return plan; },
+    /** The server's predefined game id, once ready. */
+    get game() { return game; },
     get time() { return time; },
     get frame() { return frame; },
     get alpha() { return 0; },

@@ -26,6 +26,40 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### City games are predefined ids; custom game code is refused
+
+**What broke and who is affected:** `CracktroCity.defineGame`, `createWorld`,
+`view` and `slide` no longer accept game code. The `scripts` option (custom
+generator or hooks NPC scripts) and the `systems` option now throw
+`game.scripts is not supported: Cracktro never runs game code`, and so do
+functions and unknown options. Cracktro never runs code supplied by a deck,
+the data, a client or a room participant. This affects city slides that
+defined their own scripts. Find usages with
+`grep -rnE "defineGame|scripts:|systems:" deck deck.js index.html`.
+
+**How to migrate:** pick a predefined game by id and assign built-in scripts by
+name. The games are `town` (everyone patrols, the default), `stroll`
+(everyone wanders) and `greet` (patrol and say hi on a `wave` event). The
+built-in scripts are `patrol`, `wander`, `idle`, `reviewer` (visits open pull
+requests and gives a verdict from their checks) and `greeter`. Remove
+`scripts` and `systems` and keep the data options `game`, `seed`, `step`,
+`speed`, `cast`, `defaultScript` and `map`:
+
+```js
+// before
+CracktroCity.defineGame({ cast: { mona: "reviewer" }, scripts: { *reviewer(npc, api) { … } } });
+// after
+CracktroCity.defineGame({ game: "town", cast: { mona: "reviewer" } });
+```
+
+If no built-in script matches the behavior, use the closest one; new behavior
+needs an engine change in `engine/city/scripts.js` or `engine/city/games.js`.
+Rerun the scaffold to copy the new `engine/city.js`.
+
+**How to verify:** the grep above finds no `scripts:` or `systems:` in city game
+options, and the city slide loads with no `CracktroCity:` error in the console.
+`CracktroCity.games` lists `["town", "stroll", "greet"]`.
+
 ## v0.3.2
 
 ### Scaffold copies optional engine modules only when the deck uses them

@@ -1,6 +1,6 @@
 // Runs a city server in a Web Worker. The page calls spawn() to start a worker and connect() clients to it; the
 // worker calls worker() to host the server. Control frames on the Worker itself (same JSON envelope as rpc.js):
-//   init  { data, rate }    start the server                                                         page -> worker
+//   init  { data, game, rate } start the server for a predefined game (an id or data options)        page -> worker
 //   port  { clientId?, n? } serve one client on the transferred MessagePort, bound to clientId       page -> worker
 //   drop  { n }             quietly end the calls of served port n (its relayed client left)         page -> worker
 //   close {}                stop the server and close the worker                                     page -> worker
@@ -11,27 +11,25 @@
 const { Code, CityError, toStatus, fromStatus, frame, parseFrame, portEndpoint } = require("./rpc.js");
 const { createServer } = require("./server.js");
 const { connect } = require("./client.js");
+const { defineGame } = require("../world.js");
 
 const root = globalThis;
-// Resolved while the bundle evaluates: the worker loads this same file with importScripts.
+// Resolved while the bundle evaluates: the worker loads this same file with importScripts, and nothing else.
 const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
 
 /**
- * Starts a city server in a Web Worker. options: data (repository state); game, either a self-contained function
- * City => game definition (its source is copied into the worker, as engine/sim.js does with models, so it must not
- * use outer variables) or the URL of a classic script that calls CracktroCity.worker(City => definition); rate
- * (snapshot Hz); city (URL of engine/city.js, defaulting to the script that loaded it).
- * Returns { ready, worker, connect(options), terminate() }.
+ * Starts a city server in a Web Worker. options: data (repository state); game, a predefined game id or data options
+ * (see defineGame; never code); rate (snapshot Hz). The worker runs only engine/city.js, loaded from the same URL as
+ * the page's <script src>. Returns { ready, worker, serve(endpoint, options), connect(options), terminate() }.
  */
 function spawn(options = {}) {
   if (typeof root.Worker !== "function" || typeof root.Blob !== "function" || typeof root.MessageChannel !== "function") throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs a browser with Web Workers");
-  const { game } = options;
-  if (game != null && typeof game !== "function" && typeof game !== "string") throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: spawn() takes game as a self-contained function City => definition or a script URL");
-  const base = root.document?.baseURI ?? root.location?.href ?? "about:blank";
-  const city = options.city ? new URL(options.city, base).href : SELF_URL;
-  if (!city) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: pass options.city, the URL of engine/city.js");
-  const start = typeof game === "string" ? `importScripts(${JSON.stringify(new URL(game, base).href)});` : `CracktroCity.worker(${game ? `(${game})` : "null"});`;
-  const source = `importScripts(${JSON.stringify(city)});\n${start}\n`;
+  const game = options.game ?? null;
+  let checked;
+  try { checked = defineGame(game ?? {}); } catch (err) { throw new CityError(Code.INVALID_ARGUMENT, err.message); }
+  if (checked === game) throw new CityError(Code.INVALID_ARGUMENT, "CracktroCity: pass spawn() a predefined game id or data options, not a defineGame() result");
+  if (!SELF_URL) throw new CityError(Code.UNIMPLEMENTED, "CracktroCity: spawn() needs engine/city.js loaded with a <script src>");
+  const source = `importScripts(${JSON.stringify(SELF_URL)});\nCracktroCity.worker();\n`;
   const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
   const w = new Worker(url), host = portEndpoint(w);
   URL.revokeObjectURL(url);
@@ -47,7 +45,7 @@ function spawn(options = {}) {
     failed = new CityError(Code.INTERNAL, `CracktroCity: worker failed: ${e.message || "could not load engine/city.js"}`);
     settle.reject(failed);
   });
-  host.post(frame({ k: "init", p: { data: options.data, rate: options.rate } }));
+  host.post(frame({ k: "init", p: { data: options.data, game, rate: options.rate } }));
   const clients = new Set();
   let served = 0;
   const handle = {
@@ -86,10 +84,10 @@ function spawn(options = {}) {
 }
 
 /**
- * The worker side: hosts one server for the page that spawned it. makeGame(City) returns the game definition;
- * scope is the worker global (or any MessagePort-like object, for tests); City is the CracktroCity API.
+ * The worker side: hosts one server for the page that spawned it, for the game named in the init frame. scope is the
+ * worker global (or any MessagePort-like object, for tests).
  */
-function worker(makeGame, scope = root, City = null) {
+function worker(scope = root) {
   const host = portEndpoint(scope), queued = [], served = new Map();
   let server = null, fatal = null;
   const refuse = (port, s = fatal) => { port.postMessage(frame({ k: "fatal", s })); port.close?.(); };
@@ -105,8 +103,7 @@ function worker(makeGame, scope = root, City = null) {
     if (!m) return;
     if (m.k === "init" && !server && !fatal) {
       try {
-        const game = typeof makeGame === "function" ? makeGame(City) : makeGame;
-        server = createServer(m.p?.data, game, { rate: m.p?.rate ?? undefined }).start();
+        server = createServer(m.p?.data, m.p?.game ?? null, { rate: m.p?.rate ?? undefined }).start();
         host.post(frame({ k: "ready" }));
       } catch (err) {
         fatal = toStatus(err);

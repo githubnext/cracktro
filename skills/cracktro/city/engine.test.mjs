@@ -4,7 +4,10 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 import { build, OUT } from "./build.mjs";
 
-const C = createRequire(import.meta.url)("../engine/city.js");
+const require = createRequire(import.meta.url);
+const C = require("../engine/city.js");
+// Engine-internal: compiles a game from engine code. Script runtime tests use it; the public API takes only game ids.
+const W = require("../engine/city/world.js");
 
 const state = (extra = {}) => ({
   name: "octo-org/engine",
@@ -59,7 +62,7 @@ test("worlds step deterministically from a seed", () => {
 
 test("generator and hook scripts walk, talk, wait for events and react to data changes", () => {
   const log = [];
-  const game = C.defineGame({
+  const game = W.compileGame({
     seed: 1,
     scripts: {
       *courier(npc, api) {
@@ -76,7 +79,7 @@ test("generator and hook scripts walk, talk, wait for events and react to data c
       },
     },
   });
-  const world = C.createWorld(state({ people: [{ id: "m", avatar: "mona", script: "courier" }, { id: "d", avatar: "ducky", script: "watcher" }] }), game);
+  const world = W.createWorld(state({ people: [{ id: "m", avatar: "mona", script: "courier" }, { id: "d", avatar: "ducky", script: "watcher" }] }), game);
   const events = [];
   world.on("*", e => events.push(e.type === "npc:said" ? `said ${e.text}` : e.type));
   const m = world.npc("m");
@@ -100,9 +103,9 @@ test("generator and hook scripts walk, talk, wait for events and react to data c
 });
 
 test("a failing script stops only its NPC and is reported", () => {
-  const world = C.createWorld(state({ people: [{ id: "m", avatar: "mona", script: "boom" }, { id: "d", avatar: "ducky" }] }), {
+  const world = W.createWorld(state({ people: [{ id: "m", avatar: "mona", script: "boom" }, { id: "d", avatar: "ducky" }] }), W.compileGame({
     scripts: { *boom(npc, api) { yield api.wait(0.1); throw new Error("kaboom"); } },
-  });
+  }));
   const errors = [];
   world.on("npc:error", e => errors.push(e));
   run(world, 3);
@@ -115,14 +118,41 @@ test("a failing script stops only its NPC and is reported", () => {
 
 test("games and people validate script names", () => {
   assert.throws(() => C.defineGame({ defaultScript: "nope" }), /game.defaultScript "nope" is not defined/);
-  assert.throws(() => C.defineGame({ scripts: { "bad name": function* () {} } }), /must be an identifier/);
+  assert.throws(() => W.compileGame({ scripts: { "bad name": function* () {} } }), /must be an identifier/);
   assert.throws(() => C.createWorld(state({ people: [{ id: "m", avatar: "mona", script: "nope" }] })), /person m script "nope" is not defined/);
   const world = C.createWorld(state());
   assert.throws(() => world.update(state({ people: [{ id: "m", avatar: "mona", script: "nope" }] })), /person m script "nope" is not defined/);
   assert.throws(() => C.defineGame({ cast: { m: "nope" } }), /game.cast.m script "nope" is not defined/);
   const cast = C.createWorld(state(), { defaultScript: "idle", cast: { m: "wander" } });
   assert.deepEqual(cast.npcs.map(n => [n.id, n.script]), [["m", "wander"], ["d", "idle"]]);
-  assert.deepEqual(C.scripts, ["patrol", "wander", "idle"]);
+  assert.deepEqual(C.scripts, ["patrol", "wander", "idle", "reviewer", "greeter"]);
+});
+
+test("games are predefined and picked by id; the public API never takes game code", () => {
+  assert.deepEqual(C.games, ["town", "stroll", "greet"]);
+  assert.equal(C.compileGame, undefined, "the engine-internal compiler is not public");
+  const town = C.createWorld(state());
+  assert.equal(town.game.id, "town");
+  assert.deepEqual(town.npcs.map(n => n.script), ["patrol", "patrol"]);
+  const stroll = C.createWorld(state(), "stroll");
+  assert.deepEqual(stroll.npcs.map(n => n.script), ["wander", "wander"]);
+  assert.equal(C.defineGame({ game: "greet", seed: 2, cast: { m: "idle" } }).defaultScript, "greeter");
+  for (const [input, error] of [
+    [{ scripts: { *mine() {} } }, /game.scripts is not supported: Cracktro never runs game code/],
+    [{ systems: [() => {}] }, /game.systems is not supported/],
+    ["https://example.com/game.js", /is not a predefined game/],
+    [{ game: "nope" }, /"nope" is not a predefined game/],
+    [{ cast: { m: () => {} } }, /game.cast.m script/],
+    [{ defaultScript: function* () {} }, /game.defaultScript/],
+    [{ onTick() {} }, /game.onTick is not a game option/],
+    [() => ({}), /must be a predefined game id/],
+    [new (class Game {})(), /must be a predefined game id/],
+  ]) assert.throws(() => C.defineGame(input), error);
+  // A validated game is read-only: there is no way to add a script after defineGame().
+  const game = C.defineGame("town");
+  assert.throws(() => { game.scripts.set = () => {}; }, TypeError);
+  assert.equal(game.scripts.has("toString"), false);
+  assert.equal(Object.isFrozen(game.cast), true);
 });
 
 const linked = () => ({
@@ -180,7 +210,7 @@ test("map pins reserve blocks for the GitHub items they name", () => {
 });
 
 test("scripts address buildings by GitHub reference", () => {
-  const world = C.createWorld(linked(), C.defineGame({ scripts: { *go(npc, api) { api.place("#12"); npc.memory.got = api.get("#13").id; yield api.walkTo("octo-org/docs#7"); api.say("there"); } }, defaultScript: "go" }));
+  const world = W.createWorld(linked(), W.compileGame({ scripts: { *go(npc, api) { api.place("#12"); npc.memory.got = api.get("#13").id; yield api.walkTo("octo-org/docs#7"); api.say("there"); } }, defaultScript: "go" }));
   assert.equal(world.npc("m").memory.got, "p1");
   run(world, 30);
   assert.equal(world.npc("m").lot, "i2");

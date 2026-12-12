@@ -1,5 +1,6 @@
 // Built-in NPC scripts. A script is a generator coroutine run(npc, api) or a hooks object { init, update, on, run };
-// see city.md "NPC scripts" for the api and the yield protocol. Decks can override any of these by name.
+// see city.md "NPC scripts" for the api and the yield protocol. These are the only scripts NPCs run: decks, data and
+// clients choose them by name and never supply code.
 "use strict";
 
 const { HALL } = require("./catalog.js");
@@ -31,4 +32,32 @@ function* wander(npc, api) {
 // Stand at the first visited lot (or the town hall).
 const idle = { init(npc, api) { api.place(npc.person.visits[0] || HALL); } };
 
-module.exports = { patrol, wander, idle };
+// Review open pull requests: walk to one, give a verdict from its checks, head back to the branch, repeat.
+const reviewer = {
+  *run(npc, api) {
+    api.place("branch");
+    for (;;) {
+      const pr = api.pick(api.find({ kind: "pull", state: "open" }));
+      if (pr) {
+        yield api.walkTo(pr.id);
+        api.say(pr.checks === "failure" ? "Checks are red" : "LGTM");
+        yield 1.5;
+      }
+      yield api.walkTo("branch");
+      yield 1;
+    }
+  },
+  on: {
+    "entity:changed"(npc, e, api) {
+      if (e.kind === "pull" && e.changed.includes("state") && api.get(e.id)?.state === "merged") api.say("Shipped!");
+    },
+  },
+};
+
+// Patrol, and greet whoever sends a "wave" event (a client's emit carries its client id).
+const greeter = {
+  run: patrol,
+  on: { wave(npc, e, api) { api.say(`hi ${String(e.client ?? "there").slice(0, 40)}`); } },
+};
+
+module.exports = { patrol, wander, idle, reviewer, greeter };

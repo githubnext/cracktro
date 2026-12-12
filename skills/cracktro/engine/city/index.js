@@ -1,7 +1,7 @@
 // CracktroCity public API. Pure data and simulation functions (normalize, layout, route, summarize, defineMap,
 // defineGame, createWorld) and the networked server and client (createServer, connect, worker, and the room bridge
 // hostRoom and roomEndpoint) run in Node; view() and slide() need engine/runtime.js and a browser with WebGL, and
-// spawn() needs Web Workers.
+// spawn() needs Web Workers. Games are predefined and chosen by id (games); the engine never runs caller code.
 "use strict";
 
 const { HALL, ENGINES, AVATARS } = require("./catalog.js");
@@ -11,6 +11,7 @@ const { defineMap, mapInput } = require("./map.js");
 const { parseRef, resolveRef } = require("./refs.js");
 const { createWorld, defineGame } = require("./world.js");
 const BUILTIN = require("./scripts.js");
+const { GAMES } = require("./games.js");
 const { view } = require("./view.js");
 const { slide } = require("./slide.js");
 const { Code, CityError, portEndpoint } = require("./net/rpc.js");
@@ -22,8 +23,8 @@ const { hostRoom, roomEndpoint } = require("./net/room.js");
 const api = {
   normalize, layout, route, summarize, view, slide,
   defineMap, mapInput, defineGame, createWorld, parseRef, resolveRef,
-  createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: (makeGame, scope) => net.worker(makeGame, scope, api),
+  createServer, connect, spawn: net.spawn, hostRoom, roomEndpoint, worker: net.worker,
   Code, CityError, portEndpoint, protocol: Object.freeze({ service: SERVICE, methods: METHODS }),
-  HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN),
+  HALL, engines: ENGINES, avatars: AVATARS, scripts: Object.keys(BUILTIN), games: Object.keys(GAMES),
 };
 module.exports = api;

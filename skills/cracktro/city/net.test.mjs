@@ -192,12 +192,8 @@ test("a second client with a connected client's id is refused", async () => {
   } finally { twin.close(); port1.close(); port2.close(); close(); }
 });
 
-test("NPCs and game scripts run on the server and stream to clients", async () => {
-  const game = {
-    seed: 3,
-    scripts: { *greeter(npc, api) { const e = yield api.waitFor("wave"); api.say(`hi ${e.client}`); } },
-    cast: { d: "greeter" },
-  };
+test("NPCs and predefined game scripts run on the server and stream to clients", async () => {
+  const game = { game: "greet", seed: 3 };
   const data = state({ people: [{ id: "m", avatar: "mona", visits: ["p1", "i1"] }, { id: "d", avatar: "ducky" }] });
   let ms = 0;
   const { server, clients: [a, b], sync, close } = await setup({ data, game, clock: () => ms, delay: 0.05 });
@@ -208,6 +204,7 @@ test("NPCs and game scripts run on the server and stream to clients", async () =
     await until(() => server.step().world.npc("d").speech, "the script to react");
     server.step(); // queued events dispatch on the next step
     await sync();
+    assert.equal(a.game, "greet");
     assert.equal(b.npc("d").speech.text, "hi a");
     assert.ok(events.includes("wave") && events.includes("npc:said"), JSON.stringify(events));
     // Snapshot interpolation: drawn 0.05 s in the past, between the last two server positions.
@@ -238,12 +235,12 @@ test("the worker bootstrap serves clients over transferred ports", async () => {
   const ctl = new MessageChannel(), got = [];
   ctl.port1.addEventListener("message", e => got.push(JSON.parse(e.data).k));
   ctl.port1.start();
-  const host = C.worker(City => ({ cast: { m: City.scripts[2] } }), ctl.port2);
+  const host = C.worker(ctl.port2);
   // A client may connect before the server exists; its port waits.
   const { port1, port2 } = new MessageChannel();
   ctl.port1.postMessage(frame({ k: "port" }), [port2]);
   const client = C.connect(port1, { id: "a" });
-  ctl.port1.postMessage(frame({ k: "init", p: { data: state(), rate: 30 } }));
+  ctl.port1.postMessage(frame({ k: "init", p: { data: state(), game: { cast: { m: "idle" } }, rate: 30 } }));
   await client.ready;
   assert.deepEqual(got, ["ready"]);
   assert.equal(client.npc("m").script, "idle");
@@ -259,7 +256,7 @@ test("the worker bootstrap serves clients over transferred ports", async () => {
   const bad = new MessageChannel(), errs = [];
   bad.port1.addEventListener("message", e => errs.push(JSON.parse(e.data)));
   bad.port1.start();
-  C.worker(null, bad.port2);
+  C.worker(bad.port2);
   bad.port1.postMessage(frame({ k: "init", p: { data: { issues: [{ id: "branch" }] } } }));
   const late = new MessageChannel();
   await until(() => errs.length, "the fatal frame");
@@ -273,7 +270,7 @@ test("the worker bootstrap serves clients over transferred ports", async () => {
 
   // Ports served for a relay are bound to a client id, and drop frees that id in order with later ports.
   const relay = new MessageChannel();
-  const bound = C.worker(null, relay.port2);
+  const bound = C.worker(relay.port2);
   relay.port1.postMessage(frame({ k: "init", p: { data: state() } }));
   const port = (clientId, n) => { const ch = new MessageChannel(); relay.port1.postMessage(frame({ k: "port", p: { clientId, n } }), [ch.port2]); return ch.port1; };
   const spoof = C.connect(port("b", 1), { id: "a" });
@@ -288,6 +285,23 @@ test("the worker bootstrap serves clients over transferred ports", async () => {
   relay.port1.postMessage(frame({ k: "close" }));
   await until(() => bound.server.watchers === 0, "the relay server to close");
   relay.port1.close();
+});
+
+test("servers and workers take only predefined game ids or data, never game code", async () => {
+  for (const game of ["../evil.js", { scripts: { *x() {} } }, { systems: [() => {}] }, { game: "nope" }]) {
+    assert.throws(() => C.createServer(state(), game), { status: "INVALID_ARGUMENT" }, JSON.stringify(game));
+  }
+  assert.equal(C.createServer(state(), "stroll").world.game.id, "stroll");
+  // A worker refuses an unknown game in its init frame and fails its clients.
+  const ctl = new MessageChannel(), got = [];
+  ctl.port1.addEventListener("message", e => got.push(JSON.parse(e.data)));
+  ctl.port1.start();
+  C.worker(ctl.port2);
+  ctl.port1.postMessage(frame({ k: "init", p: { data: state(), game: "https://example.com/game.js" } }));
+  await until(() => got.length, "the fatal frame");
+  assert.equal(got[0].k, "fatal");
+  assert.match(got[0].s.message, /not a predefined game/);
+  ctl.port1.close(); ctl.port2.close();
 });
 
 // A stand-in for CracktroRoom (engine/room.js): the pipe hands frames between hostRoom and per-participant endpoints.
