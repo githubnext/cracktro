@@ -23,7 +23,7 @@ const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
 const { taskDialog } = require("./task-dialog.js");
 const { createSound, defineSound } = require("./sound.js");
-const { TRIGGERS, TOOLS, OUTPUTS } = require("./catalog.js");
+const { TRIGGERS, TOOLS, OUTPUTS, MEMORY_TOOLS, MAX_MEMORY } = require("./catalog.js");
 
 const root = globalThis;
 // Resolved while the bundle evaluates, so mascot photos load relative to engine/city.js.
@@ -251,7 +251,7 @@ function view(container, input, options = {}) {
     return { id: e.id, x: at.x, z: at.z, p: clamp(p, 0, 1) };
   };
   const camera = { x: 0, z: 0, k: 40, yaw: Math.PI / 4, pitch: Math.PI / 6 };
-  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [];
+  let motion = null, tickerIndex = 0, tickerAt = 0, seenVersion = -1, deliveries = [], couriers = [];
   // Safe outputs travel from the agent factory to their target as a glowing crate carrying the output's sign.
   world.on("workflow:output", ({ agent, output, target }) => {
     const at = world.plan;
@@ -261,6 +261,18 @@ function view(container, input, options = {}) {
       if (length > 0) deliveries.push({ path, length, at: clock(), output });
       if (deliveries.length > 24) deliveries.shift();
     } catch { /* lots without a road between them skip the animation */ }
+  });
+  // A repo-memory run sends an NPC in its engine's likeness on foot, carrying a memory unit from the agent factory to
+  // its branch's data center; the center pulses when the unit is dropped off.
+  const COURIER_SPEED = 0.8, COURIER_DROP = 0.6;
+  world.on("workflow:memory", ({ agent, branch }) => {
+    const at = world.plan, a = world.model.byId.get(agent);
+    if (!a || reducedMotion() || !at.lots.has(agent) || !at.lots.has(branch)) return;
+    try {
+      const path = route(at, agent, branch), length = lengthOf(path);
+      if (length > 0) couriers.push({ path, length, at: clock(), walk: clamp(length / COURIER_SPEED, 2, 10), engine: a.engine, branch, seed: hash(agent) });
+      if (couriers.length > 12) couriers.shift();
+    } catch { /* lots without a road between them skip the walk */ }
   });
 
   // ----- theme -----
@@ -305,6 +317,7 @@ function view(container, input, options = {}) {
     if (s === "closed") return e.kind === "issue" ? theme.done : theme.fail;
     if (e.kind === "feature") return { planned: theme.idle, building: theme.run, blocked: theme.warn, shipped: theme.done }[s];
     if (e.kind === "dependency") return { healthy: theme.ok, outdated: theme.warn, alert: theme.fail }[s];
+    if (e.kind === "memory") return { empty: theme.idle, stored: theme.info, writing: theme.run }[s];
     return { success: theme.ok, merged: theme.done, failure: theme.fail, running: theme.run, queued: theme.idle, pending: theme.idle, cancelled: theme.idle, idle: theme.idle, open: theme.open, draft: theme.idle }[s] || theme.idle;
   };
   const failing = e => e.state === "failure" || (e.kind === "pull" && e.checks === "failure" && e.state !== "merged" && e.state !== "closed");
@@ -615,6 +628,29 @@ function view(container, input, options = {}) {
       box(dynSolid, p.x - s, 0.04, p.z - s, p.x + s, 0.04 + s * 2, p.z + s, c(T[tone] || T.agent, 1, 1), ALWAYS);
       addSprite(b, ATLAS_SLOTS.indexOf(`out:${d.output}`), p.x, 0.5, p.z, Math.max(0.2, 9 / camera.k), ALWAYS);
     }
+    couriers = couriers.filter(m => now - m.at < m.walk + COURIER_DROP);
+    for (const m of couriers) {
+      const p = (now - m.at) / m.walk;
+      if (p < 1) {
+        const d = m.length * clamp(p, 0, 0.999), here = pointAt(m.path, m.length, d), ahead = pointAt(m.path, m.length, Math.min(m.length, d + 0.05));
+        const dx = Math.sign(Math.round((ahead.x - here.x) * 100)), dz = Math.sign(Math.round((ahead.z - here.z) * 100));
+        const x = here.x + (dz ? 0.18 : 0), z = here.z + (dx ? 0.18 : 0), hop = still ? 0 : Math.abs(Math.sin(time * 7 + m.seed * 9)) * 0.03;
+        const size = Math.max(0.26, 11 / camera.k), s = 0.07, y = 0.3 + hop + size * 0.5;
+        flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c([0, 0, 0], 0.3), ALWAYS);
+        addSprite(b, ATLAS_SLOTS.indexOf(m.engine), x, 0.3 + hop, z, size, ALWAYS);
+        // The memory unit: a small rack module held overhead, its front LED in the info colour.
+        box(dynSolid, x - s, y, z - s, x + s, y + s * 1.4, z + s, c(mix(T.info, T.idle, 0.45), 1, 0.25), ALWAYS);
+        flat(dynSolid, x - s * 0.6, z + s - 0.01, x + s * 0.6, z + s, y + s * 1.4 + 0.002, c(T.info, 1, 1), ALWAYS);
+      } else {
+        const lot = plan.lots.get(m.branch);
+        if (!lot) continue;
+        const q = clamp((p - 1) * m.walk / COURIER_DROP, 0, 1), r = 0.3 + 0.25 * q, w = 0.05, col = c(T.info, 1 - q, 1);
+        flat(dynSolid, lot.x - r, lot.z - r, lot.x + r, lot.z - r + w, 0.03, col, ALWAYS);
+        flat(dynSolid, lot.x - r, lot.z + r - w, lot.x + r, lot.z + r, 0.03, col, ALWAYS);
+        flat(dynSolid, lot.x - r, lot.z - r, lot.x - r + w, lot.z + r, 0.03, col, ALWAYS);
+        flat(dynSolid, lot.x + r - w, lot.z - r, lot.x + r, lot.z + r, 0.03, col, ALWAYS);
+      }
+    }
     // NPCs: interpolate between the last two fixed simulation steps so motion stays smooth at any frame rate.
     npcAt.clear();
     const t = still ? 1 : world.alpha;
@@ -678,7 +714,7 @@ function view(container, input, options = {}) {
     draw(now, still);
     tickTicker(now, still);
     if (world.version !== seenVersion) sync();
-    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0);
+    const growing = !still && ([...born.values()].some(t => now - t < 1.6) || deliveries.length > 0 || couriers.length > 0);
     if (!destroyed && (motion || growing || (active && !paused && !still) || flash.size || (beacon && !still))) schedule();
   }
   // Snapshots redraw the WebGL buffer without advancing the world or scheduling another frame.
@@ -897,6 +933,8 @@ function view(container, input, options = {}) {
     if (e.kind === "feature") s += `, ${e.stack.merged} of ${e.stack.floors.length} floors occupied${e.stack.blocked ? `, ${e.stack.blocked} blocked` : ""}`;
     if (e.kind === "feature" && e.stack.health != null) s += `, health ${e.stack.health}`;
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
+    if (e.kind === "agent" && e.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) s += `, memory ${e.memory} of ${MAX_MEMORY}`;
+    if (e.kind === "memory") s += `, ${e.files.length} file${e.files.length === 1 ? "" : "s"}${e.agents.length ? `, written by ${e.agents.length} workflow${e.agents.length === 1 ? "" : "s"}` : ""}`;
     if (e.kind === "queue") s += `, ${e.count} items`;
     if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
@@ -912,6 +950,7 @@ function view(container, input, options = {}) {
     failing: { heading: "Failing builds", items: () => model.entities.filter(e => e.kind === "run" && e.state === "failure") },
     agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
     dependencies: { heading: "Dependencies", items: () => model.entities.filter(e => e.kind === "dependency") },
+    memories: { heading: "Repo memory", items: () => model.entities.filter(e => e.kind === "memory") },
     queues: { heading: "Work queues", items: () => model.entities.filter(e => e.kind === "queue") },
     alerts: { heading: "Dependabot alerts", items: () => model.entities.filter(e => e.kind === "dependency" && e.state === "alert") },
     people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
@@ -962,6 +1001,7 @@ function view(container, input, options = {}) {
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
       ...(pools.length ? [chip("stack", hex(T.warn), pools.reduce((n, q) => n + q.count, 0), "waiting", "Work queues", "queues")] : []),
       ...(s.dependencies ? [chip("package", hex(s.outdated ? T.warn : T.ok), s.dependencies, `dependencies${s.outdated ? ` (${s.outdated} outdated)` : ""}`, "Power towers: the repository's dependencies", "dependencies")] : []),
+      ...(s.memories ? [chip("database", hex(T.info), s.memories, "repo memory", "Data centers: the branches agentic workflows keep repo memory on", "memories")] : []),
       ...(s.alerts ? [chip("zap", hex(T.fail), s.alerts, "! Dependabot alerts", "Sparking towers: dependencies with a Dependabot alert", "alerts")] : []),
       chip(h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "", s.people, "people", "", "people"),
       ...economyChips(T)];
@@ -1057,7 +1097,13 @@ function view(container, input, options = {}) {
     else if (e.kind === "agent") {
       fields.push(["Engine", ENGINE_NAMES[e.engine]], ["Trigger", TRIGGERS[e.workflow.on][0]]);
       if (e.workflow.tools.length) fields.push(["Tools", e.workflow.tools.map(t => TOOLS[t][0]).join(", ")]);
+      const kept = e.workflow.tools.filter(t => MEMORY_TOOLS.includes(t));
+      if (kept.length) fields.push(["Memory", `${e.memory} of ${MAX_MEMORY} entries in ${kept.map(t => TOOLS[t][0].toLowerCase()).join(" and ")}`]);
       fields.push(["Outputs", e.workflow.outputs.map(o => OUTPUTS[o][0]).join(", ") || "none"]);
+    }
+    if (e.kind === "memory") {
+      fields.push(["Branch", e.branch], ["Files", String(e.files.length)]);
+      fields.push(["Written by", e.agents.map(id => model.byId.get(id)?.label || id).join(", ") || "no workflow in this city"]);
     }
     if (e.kind === "queue") fields.push(["Waiting", String(e.count)]);
     if (e.kind === "dependency") {
@@ -1077,6 +1123,12 @@ function view(container, input, options = {}) {
     return fields;
   }
   const fieldList = fields => h("dl", {}, ...fields.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
+  // A repo-memory branch's content pane: each file, the first open, its text as written (never parsed or run).
+  function memoryFiles(e) {
+    if (!e.files.length) return h("p", { class: "ccity-memory-empty" }, "No files yet: a successful run of a workflow using this branch commits one.");
+    return h("div", { class: "ccity-memory-files", role: "list", "aria-label": `Files on ${e.branch}` },
+      ...e.files.map((f, i) => h("details", { role: "listitem", open: i === 0 }, h("summary", {}, octicon("file-code", "currentColor"), f.path), h("pre", {}, f.content || "(empty)"))));
+  }
   function showDetails(e) {
     hideTooltip();
     const gh = itemLink(e), ref = e.ref || e.id;
@@ -1095,7 +1147,8 @@ function view(container, input, options = {}) {
       h("div", { class: "ccity-details-bar" }, pickIcon(e), KIND_NAMES[e.kind], status, close),
       h("h2", { id: `${tooltip.id}-title` }, e.label === ref ? "" : `${e.label} `, id, copy),
       ...(e.workflow?.prompt ? [h("p", {}, e.workflow.prompt)] : []),
-      fieldList(itemFields(e)));
+      fieldList(itemFields(e)),
+      ...(e.kind === "memory" ? [memoryFiles(e)] : []));
     details.showModal();
     details.scrollTop = 0;
   }
@@ -1409,9 +1462,11 @@ function view(container, input, options = {}) {
   }
   on(pickFilter, "input", () => renderPick());
   on(doc, "pointerdown", e => { if (!pickMenu.hidden && !pickMenu.contains(e.target) && !e.target.closest?.("[data-pick]")) closePick(false); }, true);
-  // Opens an entity's editor: the crafting table for an agent factory or an Actions run, the permit for an issue. Returns
-  // whether one opened.
+  // Opens an entity's editor: the crafting table for an agent factory or an Actions run, the permit for an issue, the
+  // content pane for a repo-memory data center. Returns whether one opened.
   function edit(e) {
+    // A data center has nothing to edit: clicking it opens its content pane.
+    if (e?.kind === "memory") { closePick(false); showDetails(e); return true; }
     if (chat && e?.lab) { closePick(false); editor?.close(); return chat.open(null, e.id); }
     const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable || e?.kind === "queue" && queueTable;
     if (crafted || e?.kind === "issue" && editingIssues) closePick(false);

@@ -8,6 +8,8 @@ const STATES = {
   agent: ["idle", "running", "success", "failure"],
   // A dependency's power tower: healthy, outdated (a newer version exists, the tower breaks down) or a Dependabot alert (sparks).
   dependency: ["healthy", "outdated", "alert"],
+  // A repo-memory branch's data center, derived: empty, stored (it holds files) or writing (a workflow using it runs).
+  memory: ["empty", "stored", "writing"],
   queue: ["waiting", "empty"],
   // Derived from a feature's floors (its pull requests), never set in data.
   feature: ["planned", "building", "blocked", "shipped"],
@@ -25,13 +27,13 @@ const AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/d
 const HALL = "branch";
 const KINDS = ["issue", "pull", "run", "agent", "dependency", "queue"];
 // Building kinds that take a lot in another kind's district: a feature building stands with the pull requests.
-const ZONE_OF = { feature: "pull" };
+const ZONE_OF = { feature: "pull", memory: "agent" };
 const zoneOf = kind => ZONE_OF[kind] || kind;
 // Each zone grows toward its own diagonal from the town hall: issues, pull requests, runs, agents; the dependencies'
 // power line runs straight south between runs and agents. Maps may override.
 const ZONES = { issue: [-1, -1], pull: [1, -1], run: [1, 1], agent: [-1, 1], dependency: [0, 1], queue: [-1, 0] };
-const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", queue: "Work queue", person: "Person" };
-const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", queue: "crate stack", person: "walker" };
+const KIND_NAMES = { hall: "Default branch", issue: "Issue", pull: "Pull request", feature: "Feature", run: "Actions run", agent: "Agentic workflow", dependency: "Dependency", memory: "Repo memory", queue: "Work queue", person: "Person" };
+const BUILDINGS = { hall: "routing anchor", issue: "zoned plot", pull: "construction", feature: "construction stack", run: "factory", agent: "agent factory", dependency: "power tower", memory: "data center", queue: "crate stack", person: "walker" };
 const DISTRICTS = { issue: "Issues", pull: "Pull requests", run: "Actions", agent: "Agents", dependency: "Dependencies", queue: "Work queues" };
 // Each sign is an Octicon on its GitHub state colour (theme token), the same pairing github.com uses.
 const SIGNS = {
@@ -46,6 +48,7 @@ const SIGNS = {
   "run:failure": ["x-circle", "fail"], "run:cancelled": ["circle-slash", "idle"],
   "agent:idle": ["agent", "idle"], "agent:running": ["agent", "agent"], "agent:success": ["check-circle", "ok"], "agent:failure": ["x-circle", "fail"],
   "dependency:healthy": ["package", "ok"], "dependency:outdated": ["hourglass", "warn"], "dependency:alert": ["zap", "fail"],
+  "memory:empty": ["database", "idle"], "memory:stored": ["database", "info"], "memory:writing": ["sync", "agent"],
   "queue:waiting": ["stack", "warn"], "queue:empty": ["stack", "idle"],
 };
 // Agentic workflow blocks, each [name, octicon, tone]: the WHEN trigger, the DO tools and the THEN safe outputs.
@@ -91,8 +94,13 @@ const PERMISSIONS = {
 const REACTIONS = { "+1": "\u{1F44D}", "-1": "\u{1F44E}", laugh: "\u{1F604}", confused: "\u{1F615}", heart: "\u2764\uFE0F", hooray: "\u{1F389}", rocket: "\u{1F680}", eyes: "\u{1F440}" };
 for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS]]) for (const [id, [, icon, tone]] of Object.entries(blocks)) SIGNS[`${prefix}:${id}`] = [icon, tone];
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
+// Agentic workflow memory: the tools that keep memory between runs, and the most entries a factory's memory shows.
+const MEMORY_TOOLS = ["cache-memory", "repo-memory"], MAX_MEMORY = 8;
+// gh-aw repo-memory: the branch a workflow keeps its files on (default memory/default), and a data center's limits.
+const MEMORY_BRANCH = "memory/default", MAX_MEMORY_FILES = 16, MAX_MEMORY_FILE = 4000;
 
 module.exports = {
   STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
   KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  MEMORY_TOOLS, MAX_MEMORY, MEMORY_BRANCH, MAX_MEMORY_FILES, MAX_MEMORY_FILE,
 };

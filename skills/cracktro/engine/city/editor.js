@@ -63,7 +63,7 @@ const RECIPES = [
   ["Weekly research", "search", "agent", { on: "schedule", tools: ["web-search", "web-fetch", "cache-memory"], outputs: ["create-discussion"], network: ["defaults"],
     stopAfter: "+30d", timeoutMinutes: 30, prompt: "Research the latest news about this project's ecosystem and write a digest." }],
 ];
-const RESET = { engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [], tools: [], outputs: [], prompt: "" };
+const RESET = { engine: null, reaction: null, stopAfter: "", timeoutMinutes: null, network: [], permissions: [], imports: [], memoryBranch: "", tools: [], outputs: [], prompt: "" };
 const DRAG = "application/x-cracktro-block";
 let editors = 0;
 

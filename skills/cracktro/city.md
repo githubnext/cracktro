@@ -73,11 +73,15 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
            workflow: { on, jobs, runsOn, permissions } }], // optional, see "Actions crafting table"
   agents: [{ id, number, repo, name, engine: "copilot" | "claude" | "codex" | "pi" | "agy",
              status: "idle" | "running" | "success" | "failure", for, url,
+             memory,                      // optional stored memory entries, 0 to 8
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
   queues: [{ id, name, agent, items: [{ id, title, target }] }], // see "Work queues"
   dependencies: [{ id, name, version, latest, ecosystem,   // power towers, see "Dependencies and power lines"
                    severity: "low" | "moderate" | "high" | "critical", number, repo, url, // Dependabot alert
                    state: "healthy" | "outdated" | "alert" }], // optional, derived when left out
+  memories: [{ id,                        // a repo-memory branch such as "memory/default": a data center
+               files: [{ path, content }], // up to 16 files, content up to 4,000 characters each
+               number, repo, url }],      // optional; see "Repo memory data centers"
   people: [{ id, avatar: "mona" | "ducky" | engine, label, visits: [entityId, …],
             script }],                    // optional NPC script name, see "Games and NPC scripts"
   flows: [{ from, to, label, active }],
@@ -259,11 +263,47 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 | `stopAfter` | gh-aw `on: stop-after:`, a delta such as `+30d` or `+1d12h` |
 | `timeoutMinutes` | gh-aw `timeout-minutes:`, 1 to 360 |
 | `imports` | gh-aw `imports:`, up to 8 workflow paths such as `shared/mcp/tavily.md` |
+| `memoryBranch` | gh-aw `tools: repo-memory: branch-name:`, such as `memory/triage`; `""` is `memory/default` |
 
 The factory's 3D model shows the workflow. The intake on its side carries the
 trigger's Octicon, one roof unit stands for each tool, and one loading dock
 per safe output carries that output's Octicon. When a run applies a safe
 output, a parcel travels along the road to the building it changed.
+
+A workflow with a memory tool gets a memory addon on the front of its
+factory. `cache-memory` is a storage tank at the front corner, filled with
+liquid up to its level, and `repo-memory` is an archive of commit slabs, one
+per entry, beside a git-branch rail with a node per commit. The empty part of
+the archive is staked out as a wireframe. The agent's `memory` (0 to 8,
+default 0) is how many entries the memory holds. Every successful run of a
+workflow with either tool stores one more entry, up to 8. While it runs, the
+tank glows and the archive's next slab pulses in. The tooltip and details show
+the count.
+
+#### Repo memory data centers
+
+Each repo-memory branch is a data center tile in the Agents district: a low
+server hall whose front shows two rows of rack bays, one lit per file, with
+rooftop chillers and a branch rail carrying a commit node per file. Its id is
+the branch name. A branch appears when `memories[]` lists it or when an agent's
+workflow uses `repo-memory`; agents without a `memoryBranch` share
+`memory/default`. Branch names must be namespaced (`prefix/name`), and
+`memory/adaptive-routing/` is reserved, as in gh-aw.
+
+A data center is `empty`, `stored` (it holds files) or `writing` (a workflow
+using it is running: its LEDs blink and the next bay pulses in). Every
+successful run of a repo-memory workflow commits a note: a line in
+`<agent id>.md` on its branch, oldest lines dropped past 4,000 characters.
+The world then emits `workflow:memory` (`{ agent, branch }`), and an NPC in
+the agent's engine likeness walks a memory unit from the factory to the data
+center, which pulses when the unit is dropped off (skipped with reduced motion).
+Clicking a data center, or pressing Enter on it, opens its content pane: the
+branch, the workflows writing to it and each file's text, shown as written.
+`toState` stores only data centers that `memories[]` declared or that hold
+files; the others re-derive from their agents. `toMarkdown` exports a
+`memoryBranch` as `branch-name:`, and a real workflow's `branch-name:` reads
+back into `memoryBranch` but stays as written in the crafting table.
+`summarize` counts `memories`.
 
 The world simulates the workflows; the semantics are kept simple for now:
 
@@ -319,7 +359,8 @@ The world adds:
   agent's `for`) as a new floor, with health drawn from the agent's engine.
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
-  (with the run's `aic` and `failed`), `workflow:changed`, `issue:filed`
+  (with the run's `aic` and `failed`), `workflow:memory` (`{ agent, branch }`,
+  after a successful repo-memory run), `workflow:changed`, `issue:filed`
   (`{ id, about, assignee, labels, by }`), `issue:edited` (`{ id, changed,
   title, labels, assignee, about, state, by }`), the coding agent events
   `agent:assigned` (`{ id, issue, engine }`) and `agent:left` (`{ id }`), and the economy
@@ -698,7 +739,7 @@ call `attach(world)` and then `active(true)`.
     opened.
   - `pickVital(key)` opens the picker for a vital sign (`"issues"`, `"pulls"`,
     `"merged"`, `"features"`, `"blocked"`, `"running"`, `"failing"`,
-    `"agents"`, `"queues"`, `"dependencies"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
+    `"agents"`, `"queues"`, `"dependencies"`, `"memories"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
     lists nothing). `closeVital()` closes it and `pickingVital()` returns the
     open key or `null`.
   - `glowing()` returns the id of the item whose locator glow is playing
@@ -1093,7 +1134,7 @@ in Quake and Source:
   `avatar` and `label` instead.
 
 Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
-`runs/<id>`, `agents/<id>`, `queues/<id>`, `dependencies/<id>`, `people/<id>` or `flows/<from>><to>`):
+`runs/<id>`, `agents/<id>`, `queues/<id>`, `dependencies/<id>`, `memories/<branch>`, `people/<id>` or `flows/<from>><to>`):
 
 | Op | Effect |
 | --- | --- |

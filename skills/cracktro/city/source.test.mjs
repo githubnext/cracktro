@@ -50,10 +50,18 @@ mcp-servers:
 Label the issue.
 `;
 
+test("parseSource reads the repo-memory branch-name and keeps it as written", () => {
+  const p = parseSource("---\ntools:\n  repo-memory:\n    branch-name: memory/triage\n  edit:\n---\nHi\n", "agent");
+  assert.equal(p.spec.memoryBranch, "memory/triage");
+  assert.match(renderSource(p, { ...p.spec, tools: ["repo-memory"] }), /  repo-memory:\n    branch-name: memory\/triage\n---/);
+  assert.throws(() => renderSource(p, { ...p.spec, memoryBranch: "memory/other" }), /kept as written/);
+  assert.equal(parseSource("---\ntools:\n  repo-memory:\n---\n", "agent").spec.memoryBranch, "");
+});
+
 test("parseSource reads gh-aw blocks and lists what stays as written; an unchanged spec gives the file back", () => {
   const p = parseSource(AGENTIC, "agent");
   assert.deepEqual({ ...p.spec, prompt: undefined }, { on: "issues", reaction: "eyes", stopAfter: null, engine: "copilot", network: ["defaults"], permissions: ["contents", "issues"],
-    tools: ["github"], outputs: ["add-labels", "add-comment"], timeoutMinutes: 15, imports: [], maxAic: null, maxDailyAic: null, prompt: undefined });
+    tools: ["github"], outputs: ["add-labels", "add-comment"], memoryBranch: "", timeoutMinutes: 15, imports: [], maxAic: null, maxDailyAic: null, prompt: undefined });
   assert.equal(p.spec.prompt, "\n# Issue triage\n\nLabel the issue.\n");
   assert.deepEqual(p.kept, ["mcp-servers:", "on: workflow_dispatch", "on: roles", "engine: model", "network: allowed: *.example.com", "network: firewall",
     "permissions: actions", "tools: serena", "safe-outputs: staged"]);
