@@ -242,6 +242,18 @@ const STRUCTURES = {
     }
     edges(lines, x + d.x0, d.y0, z + d.z0, x + d.x1, d.y1, z + d.z1, c(mix(T.line, T.bg, 0.3)), t0);
   },
+  queue(ctx, e, { x, z }, t0) {
+    const { T, solid: g, c } = ctx, strap = c(T.roof);
+    box(g, x - 0.4, 0, z - 0.4, x + 0.4, 0.14, z + 0.4, strap, t0);
+    for (let i = 0; i < Math.min(e.count, 6); i++) {
+      const y = 0.14 + i * 0.23, wood = c(mix(T.warn, T.building, i % 2 ? 0.4 : 0.15));
+      box(g, x - 0.33, y, z - 0.33, x + 0.33, y + 0.22, z + 0.33, wood, t0);
+      for (const d of [-0.21, 0.21]) {
+        box(g, x + d - 0.025, y, z - 0.34, x + d + 0.025, y + 0.23, z + 0.34, strap, t0);
+        box(g, x - 0.34, y, z + d - 0.025, x + 0.34, y + 0.225, z + d + 0.025, strap, t0);
+      }
+    }
+  },
   // A dependency is a lattice power tower: four tapering legs, X-braced faces and two cross arms carrying insulators.
   // Power lines string it to the next tower of its ecosystem. An outdated tower rusts, leans, loses an arm and lets its
   // lines sag; a tower with a Dependabot alert is reddened (EFFECTS adds its sparks).

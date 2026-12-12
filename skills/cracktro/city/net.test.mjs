@@ -64,6 +64,19 @@ test("clients predict their own transactions and converge on the server state", 
   } finally { close(); }
 });
 
+test("queue rows and server dispatches reach replicas", async () => {
+  const data = state({ queues: [{ id: "q", items: [{ id: "work", target: "i1" }] }] });
+  const { server, clients: [a], sync, close } = await setup({ clients: ["a"], data });
+  try {
+    assert.equal(a.model.byId.get("q").count, 1);
+    assert.ok(server.world.dispatchWork("q", "work", "a1"));
+    server.step();
+    await sync();
+    assert.equal(a.model.byId.get("q").state, "empty");
+    assert.deepEqual(a.data().queues, server.data().queues);
+  } finally { close(); }
+});
+
 test("clients mirror the server's AI Credits economy", async () => {
   const data = state({ agents: [{ id: "a1", engine: "copilot", workflow: { on: "workflow_dispatch", outputs: ["create-issue"] } }] });
   const { server, clients: [a], sync, close } = await setup({ clients: ["a"], data });

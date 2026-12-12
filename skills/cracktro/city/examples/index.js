@@ -148,6 +148,7 @@
     sim.runs = sim.runs.filter(r => r.status === "queued" || r.status === "running" || r.age < 8).slice(-12);
   }
 
+  let demoWorld;
   // The viewer's state: references to anything that has left town are dropped.
   function snapshot() {
     const ids = new Set(["branch", ...sim.issues.map(i => i.id), ...sim.pulls.map(p => p.id), ...sim.runs.map(r => r.id), ...sim.agents.map(a => a.id)]);
@@ -160,6 +161,7 @@
     for (const p of sim.pulls) if (p.state === "merged") flows.push({ from: p.id, to: "branch", label: "merged", active: active("branch") });
     const hot = sim.pulls.filter(p => p.state === "open").map(p => p.id).slice(-3);
     const filed = sim.issues.filter(i => i.state === "open").map(i => i.id).slice(-3);
+    const waiting = demoWorld?.model.byId.get("triage-pool")?.items ?? sim.issues.slice(-4).map(i => ({ id: i.id, title: i.title, target: i.id }));
     return {
       name: "octo-org/hello-city",
       // No host: the numbers are synthetic, so the city shows them without linking to github.com.
@@ -170,6 +172,7 @@
       runs: sim.runs.map(r => ({ id: r.id, number: num(r.id), name: r.name, status: r.status, for: has(r.for) })),
       agents: sim.agents.map(a => ({ id: a.id, name: a.name, engine: a.engine, status: a.status, for: has(a.for), memory: a.memory, workflow: WORKFLOWS[a.id] })),
       memories: [{ id: "memory/docs", files: [{ path: "notes.md", content: `${sim.notes.join("\n")}\n` }, { path: "style.md", content: "Use sentence case for headings.\nKeep examples runnable.\n" }] }],
+      queues: [{ id: "triage-pool", name: "Triage backlog", agent: "aw-triage", items: waiting.filter(item => has(item.target)) }],
       // Power towers strung by ecosystem: healthy, outdated (breaking down) and Dependabot alerts (sparking).
       dependencies: [
         { id: "dep-react", name: "react", version: "18.3.1", latest: "18.3.1", ecosystem: "npm" },
@@ -213,7 +216,7 @@
           ~~~~~~~~
           1iii*pp2
           .iii*pp.
-          **==H==*
+          *q==H==*
           .aa*rrr.
           .aa*rrr.
         `,
@@ -266,6 +269,7 @@
             // Keep player actions in the demo's source of truth across its periodic snapshots.
             if (!viewer) {
               const world = city.viewer.world;
+              demoWorld = world;
               world.on("pull:ready", e => {
                 const pull = sim.pulls.find(p => p.id === e.id && p.state === "draft");
                 if (pull) ready(pull);

@@ -17,6 +17,7 @@ const { STRUCTURES, EFFECTS } = require("./render/buildings.js");
 const { drawFreeLot } = require("./render/lots.js");
 const { architectureOf } = require("./architecture.js");
 const { createEditor, AGENT } = require("./editor.js");
+const { createQueueTable } = require("./queue-table.js");
 const { createDrafts, liveProfile } = require("./live-table.js");
 const { ACTIONS } = require("./actions-table.js");
 const { createIssueForm } = require("./issue-form.js");
@@ -96,7 +97,7 @@ function view(container, input, options = {}) {
   const drafts = live && writing && options.editor !== false && typeof live.source === "function" ? createDrafts() : null;
   const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const specOf = e => (drafts ? drafts.spec(e.id) : e.workflow);
-  const table = profile => createEditor({
+  const tableEnv = {
     h, world, octicon, readOnly: !!live && !drafts, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     link: e => itemLink(e),
@@ -106,10 +107,12 @@ function view(container, input, options = {}) {
     onOpen: () => { sound?.ui("editor"); host.classList.add("ccity-crafting"); options.onEditor?.(true); },
     onDispatch: ok => sound?.ui("dispatch", { ok }),
     onClose: () => { host.classList.remove("ccity-crafting"); options.onEditor?.(false); schedule(); },
-  }, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
+  };
+  const table = profile => createEditor(tableEnv, drafts ? liveProfile(profile, drafts, { run: e => runLive(e), save: e => proposeLive(e) }) : profile);
   const agentTable = editing ? table(AGENT) : null;
   const actionsTable = editing && (drafts || typeof world.setActions === "function") ? table(ACTIONS) : null;
-  const tables = [agentTable, actionsTable].filter(Boolean);
+  const queueTable = options.editor !== false ? createQueueTable({ ...tableEnv, readOnly: world.live || typeof world.dispatchWork !== "function" }) : null;
+  const tables = [agentTable, actionsTable, queueTable].filter(Boolean);
   // A live table opens once its workflow file arrived from GitHub; a draft with changes opens at once.
   let loading = null;
   function loadDraft(id, t) {
@@ -136,7 +139,8 @@ function view(container, input, options = {}) {
       const t = tables.find(x => x.kind === entity?.kind);
       if (!t) return false;
       for (const other of tables) if (other !== t) other.close();
-      if (drafts && !drafts.dirty(id)) return loadDraft(id, t);
+      if (drafts && t !== queueTable && !drafts.dirty(id)) return loadDraft(id, t);
+      loading = null;
       return t.open(id);
     },
     cancel: () => tables.some(t => t.cancel()),
@@ -896,6 +900,7 @@ function view(container, input, options = {}) {
     if (e.kind === "agent") s += `, ${ENGINE_NAMES[e.engine]}`;
     if (e.kind === "agent" && e.workflow.tools.some(t => MEMORY_TOOLS.includes(t))) s += `, memory ${e.memory} of ${MAX_MEMORY}`;
     if (e.kind === "memory") s += `, ${e.files.length} file${e.files.length === 1 ? "" : "s"}${e.agents.length ? `, written by ${e.agents.length} workflow${e.agents.length === 1 ? "" : "s"}` : ""}`;
+    if (e.kind === "queue") s += `, ${e.count} items`;
     if (e.kind === "dependency") s += `${e.version ? ` ${e.version}` : ""}${e.state === "outdated" && e.latest ? `, update to ${e.latest}` : ""}${e.severity ? `, ${e.severity} severity` : ""}`;
     return s;
   }
@@ -911,6 +916,7 @@ function view(container, input, options = {}) {
     agents: { heading: "Agentic workflows", items: () => model.entities.filter(e => e.kind === "agent").sort((a, b) => (b.state === "running") - (a.state === "running")) },
     dependencies: { heading: "Dependencies", items: () => model.entities.filter(e => e.kind === "dependency") },
     memories: { heading: "Repo memory", items: () => model.entities.filter(e => e.kind === "memory") },
+    queues: { heading: "Work queues", items: () => model.entities.filter(e => e.kind === "queue") },
     alerts: { heading: "Dependabot alerts", items: () => model.entities.filter(e => e.kind === "dependency" && e.state === "alert") },
     people: { heading: "People", items: () => model.people.filter(p => model.byId.has(p.id)) },
   };
@@ -948,6 +954,7 @@ function view(container, input, options = {}) {
   }
   function refreshStats(T = theme || readTheme(), s = summarize(model)) {
     const focused = stats.contains(doc.activeElement) ? doc.activeElement.dataset.pick : null;
+    const pools = VITALS.queues.items();
     const items = [
       chip("issue-opened", hex(T.open), s.openIssues, "open issues", "", "issues"),
       chip("git-pull-request", hex(T.open), s.openPulls + s.drafts, `PRs${s.drafts ? ` (${s.drafts} draft)` : ""}`, "", "pulls"),
@@ -957,6 +964,7 @@ function view(container, input, options = {}) {
       chip("sync", hex(T.run), s.running, "builds running", "", "running"),
       chip("x-circle", hex(T.fail), s.failing, `${s.failing ? "! " : ""}failing`, "", "failing"),
       chip("agent", hex(T.agent), `${s.activeAgents}/${s.agents}`, "agents active", "", "agents"),
+      ...(pools.length ? [chip("stack", hex(T.warn), pools.reduce((n, q) => n + q.count, 0), "waiting", "Work queues", "queues")] : []),
       ...(s.dependencies ? [chip("package", hex(s.outdated ? T.warn : T.ok), s.dependencies, `dependencies${s.outdated ? ` (${s.outdated} outdated)` : ""}`, "Power towers: the repository's dependencies", "dependencies")] : []),
       ...(s.memories ? [chip("database", hex(T.info), s.memories, "repo memory", "Data centers: the branches agentic workflows keep repo memory on", "memories")] : []),
       ...(s.alerts ? [chip("zap", hex(T.fail), s.alerts, "! Dependabot alerts", "Sparking towers: dependencies with a Dependabot alert", "alerts")] : []),
@@ -984,11 +992,12 @@ function view(container, input, options = {}) {
       row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
       row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (drafts ? " (click to edit its workflow file)" : live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
       row([["package", T.ok], ["hourglass", T.warn], ["zap", T.fail]], "Power tower: a dependency, strung to the rest of its ecosystem by power lines (rusting, leaning and sagging = outdated, sparks = Dependabot alert)"),
-      ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
+      ...(model.entities.some(e => e.kind === "queue") ? [row([["stack", T.warn]], "Crate stack: work queue, one crate per waiting item up to six")] : []),
+      ...(!live && (permit || agentTable) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       ...(chat ? [row([[null, T.agent]], "Empty lot: click or press B to start a Copilot cloud task. Click R&D to chat.")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
-    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["dependency", "Dependencies"], ["person", "People"]];
+    const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["queue", "Work queues"], ["dependency", "Dependencies"], ["person", "People"]];
     list.replaceChildren(...groups.flatMap(([kind, heading]) => {
       const items = kind === "person" ? model.people : model.entities.filter(e => e.kind === kind);
       if (!items.length) return [];
@@ -1061,6 +1070,7 @@ function view(container, input, options = {}) {
       fields.push(["Branch", e.branch], ["Files", String(e.files.length)]);
       fields.push(["Written by", e.agents.map(id => model.byId.get(id)?.label || id).join(", ") || "no workflow in this city"]);
     }
+    if (e.kind === "queue") fields.push(["Waiting", String(e.count)]);
     if (e.kind === "dependency") {
       if (e.ecosystem) fields.push(["Ecosystem", e.ecosystem]);
       if (e.version) fields.push(["Version", e.version]);
@@ -1282,7 +1292,7 @@ function view(container, input, options = {}) {
   const kindsHere = lot => chat ? ["task"] : live ? [] : lot.kinds.filter(k => (k === "issue" ? !!permit : !!agentTable));
   /** The free lot under the screen point that something can be built on, or null. */
   function freeLot(x, y) {
-    if (!permit && !editor && !chat) return null;
+    if (!permit && !agentTable && !chat) return null;
     const g = ground(basis(), x, y), lot = lotAt(plan, g.x, g.z);
     return lot && kindsHere(lot).length ? lot : null;
   }
@@ -1372,7 +1382,7 @@ function view(container, input, options = {}) {
     const shown = q && !pickFilter.hidden ? items.filter(e => `${pickText(e)} ${describe(e)}`.toLowerCase().includes(q)) : items;
     pickItems.replaceChildren(...shown.map(e => {
       const b = h("button", { type: "button", class: "ccity-build-item", "data-id": e.id, "aria-pressed": String(e.id === selected), title: describe(e) },
-        pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.state)]));
+        pickIcon(e), h("span", {}, pickText(e)), ...(e.kind === "person" ? [] : [h("small", {}, e.kind === "queue" ? `${e.count} waiting` : e.state)]));
       b.addEventListener("click", event => inspecting(event) ? showDetails(e) : choosePick(e.id));
       return b;
     }), ...(shown.length ? [] : [h("p", { class: "ccity-pick-empty" }, "No matches")]));
@@ -1423,7 +1433,7 @@ function view(container, input, options = {}) {
     // A data center has nothing to edit: clicking it opens its content pane.
     if (e?.kind === "memory") { closePick(false); showDetails(e); return true; }
     if (chat && e?.lab) { closePick(false); editor?.close(); return chat.open(null, e.id); }
-    const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable;
+    const crafted = e?.kind === "agent" && agentTable || e?.kind === "run" && actionsTable || e?.kind === "queue" && queueTable;
     if (crafted || e?.kind === "issue" && editingIssues) closePick(false);
     if (crafted) { permit?.close(false); return editor.open(e.id); }
     if (e?.kind === "issue" && editingIssues) { closeBuild(false); editor?.close(); return permit.edit(e.id); }
@@ -1535,7 +1545,7 @@ function view(container, input, options = {}) {
       // Escape first drops a block held on the cursor, then closes the dialog.
       if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => !el.disabled && el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }
@@ -1597,7 +1607,7 @@ function view(container, input, options = {}) {
     else if (e.key === "]") step(1);
     else if (e.key === "[") step(-1);
     else if (e.key.toLowerCase() === "i" && permit) fileAbout(selected);
-    else if (e.key.toLowerCase() === "b" && (permit || editor || chat)) handled = openBuild(nearestLot());
+    else if (e.key.toLowerCase() === "b" && (permit || agentTable || chat)) handled = openBuild(nearestLot());
     else if (e.key === "Enter" && selected) { edit(model.byId.get(selected)); focus(selected); }
     else if (e.key.toLowerCase() === "o") handled = openSelected();
     else if (e.key.startsWith("Arrow") && e.target === canvas) pan(e.key === "ArrowLeft" ? 60 : e.key === "ArrowRight" ? -60 : 0, e.key === "ArrowUp" ? 60 : e.key === "ArrowDown" ? -60 : 0);
@@ -1712,6 +1722,7 @@ function view(container, input, options = {}) {
     editWorkflow: id => { const e = resolveRef(model, id); return !!(e?.kind === "agent" && editor?.open(e.id)); },
     /** Opens the GitHub Actions crafting table for an Actions run; returns false for other buildings or without the table. */
     editActions: id => { const e = resolveRef(model, id); return !!(e?.kind === "run" && actionsTable && editor.open(e.id)); },
+    editQueue: id => { const e = resolveRef(model, id); return !!(e?.kind === "queue" && queueTable && editor.open(e.id)); },
     closeEditor: () => editor?.close(),
     /**
      * Opens the issue permit about ref (a building or person id or GitHub reference; omit for a general issue). Returns
@@ -1741,7 +1752,7 @@ function view(container, input, options = {}) {
     glowing: () => beaconState()?.id ?? null,
     /** Whether the issue permit is open. */
     filingIssue: () => !!permit?.isOpen,
-    /** The id of the agent or Actions run whose crafting table is open, or null. */
+    /** The id of the agent, Actions run or work queue whose crafting table is open, or null. */
     editing: () => editor?.id ?? null,
     /** The for-real client (options.live) or null. */
     get live() { return live; },

@@ -9,7 +9,8 @@ const { QUALITY, SHODDY, sampleHealth } = require("./quality.js");
 const { defineIssue, aboutOf } = require("./issues.js");
 const { createActions, DEFAULT_ACTIONS } = require("./actions.js");
 
-const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", memory: "memories", person: "people" });
+const LISTS = Object.freeze({ feature: "features", issue: "issues", pull: "pulls", run: "runs", agent: "agents", dependency: "dependencies", memory: "memories", queue: "queues", person: "people" });
+const buildingCount = state => 1 + Object.values(LISTS).reduce((n, key) => n + (key === "people" ? 0 : state[key].length), 0);
 // The built-in script a coding agent runs when an issue is assigned to its engine (see scripts.js coder).
 const CODER = "coder", NEAR = 3;
 const copilotTask = npc => npc?.person.avatar === "copilot" &&
@@ -112,7 +113,7 @@ function toMarkdown(agent, branch = "main") {
 function toState(model) {
   const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== "" && o[k] != null && o[k] !== 0).map(k => [k, o[k]]));
   const out = { name: model.name, host: model.host || false, branch: { name: model.branch.label, status: model.branch.state, ...(model.branch.url ? { url: model.branch.url } : {}) },
-    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], memories: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
+    features: [], issues: [], pulls: [], runs: [], agents: [], dependencies: [], memories: [], queues: [], people: [], flows: model.flows.map(f => ({ ...f })), events: model.events.map(e => ({ ...e })) };
   for (const e of model.entities) {
     const base = pick(e, ["number", "repo", "url"]);
     if (e.kind === "feature") out.features.push({ id: e.id, title: e.label, ...pick(e, ["url"]) });
@@ -122,6 +123,7 @@ function toState(model) {
     else if (e.kind === "agent") out.agents.push({ id: e.id, name: e.label, engine: e.engine, status: e.state, workflow: e.workflow, ...pick(e, ["for", "memory"]), ...base });
     // A data center only agents imply (no files) re-derives from them, so it is not stored.
     else if (e.kind === "memory") { if (e.declared || e.files.length) out.memories.push({ id: e.id, files: e.files.map(f => ({ ...f })), ...base }); }
+    else if (e.kind === "queue") out.queues.push({ id: e.id, name: e.label, ...pick(e, ["agent"]), items: e.items.map(item => ({ ...item })) });
     else if (e.kind === "dependency") out.dependencies.push({ id: e.id, name: e.label, state: e.state, ...pick(e, ["ecosystem", "version", "latest", "severity"]), ...base });
   }
   for (const p of model.people) out.people.push({ id: p.id, avatar: p.avatar, label: p.label, visits: [...p.visits], ...(p.script ? { script: p.script } : {}) });
@@ -218,7 +220,7 @@ function createRunner(host) {
     return out;
   }
   const uid = (state, prefix) => {
-    const used = new Set([...state.features, ...state.issues, ...state.pulls, ...state.runs, ...state.agents, ...(state.dependencies || []), ...state.people].map(o => o.id));
+    const used = new Set(Object.values(LISTS).flatMap(key => state[key].map(o => o.id)));
     let id;
     do id = `${prefix}-${++serial}`; while (used.has(id) || id === "branch");
     return id;
@@ -248,7 +250,7 @@ function createRunner(host) {
     const pull = state.pulls.find(o => o.id === (target || a.for));
     const any = issue || pull;
     const results = [];
-    const total = () => state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1;
+    const total = () => buildingCount(state);
     // A factory's pull request becomes a new floor of the feature it works on: its target's or its own.
     const feature = [target, a.for].map(id => state.features.find(f => f.id === id)?.id || state.pulls.find(o => o.id === id)?.feature).find(Boolean);
     for (const out of agent.workflow.outputs) {
@@ -396,7 +398,7 @@ function createRunner(host) {
     const workflow = defineWorkflow(spec);
     let id = "";
     edit(state => {
-      if (state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
+      if (buildingCount(state) >= MAX_ENTITIES) fail(`more than ${MAX_ENTITIES} buildings`);
       economy.pay(economy.settings?.build, "addWorkflow: building an agent factory");
       id = uid(state, "workflow");
       state.agents.push({ id, name: String(options.name ?? "").trim().slice(0, 160) || `New workflow ${serial}`, engine, status: "idle", workflow });
@@ -412,6 +414,17 @@ function createRunner(host) {
     if (agent?.kind !== "agent") fail(`dispatch: unknown agent ${id}`);
     const t = target == null ? agent.for : host.model.byId.get(String(target))?.id ?? "";
     return trigger(agent, t, 0, true);
+  }
+  function takeWork(id, itemId, agentId, cancel) {
+    const pool = host.model.byId.get(String(id));
+    if (pool?.kind !== "queue") fail(`unknown work queue ${id}`);
+    const index = pool.items.findIndex(item => item.id === String(itemId));
+    if (index < 0) return false;
+    const item = pool.items[index], agent = cancel ? "" : String(agentId ?? pool.agent);
+    if (!cancel && !dispatch(agent, item.target || null)) return false;
+    edit(state => { state.queues.find(q => q.id === pool.id).items.splice(index, 1); });
+    host.emit(cancel ? "queue:cancelled" : "queue:dispatched", { id: pool.id, item: item.id, agent, target: item.target });
+    return true;
   }
   const status = id => {
     const s = runs.get(String(id));
@@ -509,7 +522,7 @@ function createRunner(host) {
     if (created >= MAX_CREATED || (feature.stack?.floors.length ?? 0) >= MAX_FLOORS) return "";
     let id = "";
     edit(state => {
-      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      if (buildingCount(state) >= MAX_ENTITIES) return;
       id = uid(state, `${feature.id}-floor`);
       state.pulls.push({ id, title: `${feature.label}: part ${serial}`, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
         health: sampleHealth(quality, producer, rng), feature: feature.id });
@@ -554,7 +567,7 @@ function createRunner(host) {
       .find(f => f && (f.stack?.floors.length ?? 0) < MAX_FLOORS);
     let id = "";
     edit(state => {
-      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) return;
+      if (buildingCount(state) >= MAX_ENTITIES) return;
       id = uid(state, `${issue.id}-pr`);
       state.pulls.push({ id, title: issue.label, state: "draft", size: 20 + Math.floor(rng() * 180), author: producer,
         health: sampleHealth(quality, producer, rng), closes: issue.id, ...(feature ? { feature: feature.id } : {}) });
@@ -601,7 +614,7 @@ function createRunner(host) {
     const issue = defineIssue(input, host.model);
     let id = "";
     edit(state => {
-      if (state.features.length + state.issues.length + state.pulls.length + state.runs.length + state.agents.length + 1 >= MAX_ENTITIES) fail(`fileIssue: more than ${MAX_ENTITIES} buildings`);
+      if (buildingCount(state) >= MAX_ENTITIES) fail(`fileIssue: more than ${MAX_ENTITIES} buildings`);
       id = uid(state, "issue");
       state.issues.push({ id, title: issue.title, state: "open", labels: issue.labels, ...(issue.assignee ? { assignee: issue.assignee } : {}) });
       if (issue.about && state.flows.length < MAX_FLOWS) state.flows.push({ from: id, to: issue.about, label: "about", active: true });
@@ -650,10 +663,11 @@ function createRunner(host) {
       const reason = s.reason === "trigger" ? "trigger" : "";
       return { ...s, dispatchable: !reason, reason, until: null, failed: null, jobs: [] };
     };
-    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
+    return { tick, set: real("setWorkflow"), add: real("addWorkflow"), dispatch: real("dispatch"), dispatchWork: real("dispatchWork"), cancelWork: real("cancelWork"), status, setActions: real("setActions"), dispatchRun: real("dispatchRun"), runStatus,
       file: real("fileIssue"), editIssue: real("editIssue"), withOverrides, carry, economy: snapshot, review: no, repair: no, upgrade: no, merge: no, markReady: no, comment: no, steer: no, build: none, code: none, leave, summon, SHODDY };
   }
-  return { tick, set, add, dispatch, status, setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
+  return { tick, set, add, dispatch, status, dispatchWork: (id, item, agent) => takeWork(id, item, agent, false), cancelWork: (id, item) => takeWork(id, item, null, true),
+    setActions: actions.set, dispatchRun: actions.dispatch, runStatus: actions.status, file, editIssue, withOverrides, carry, economy: snapshot, review, repair, upgrade, merge, markReady, comment, steer, build, code, leave, summon, SHODDY };
 }
 
 module.exports = { defineWorkflow, toMarkdown, toState, createRunner, copilotTask, DEFAULT_WORKFLOW: DEFAULT, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS, MEMORY_BRANCH_NAME };

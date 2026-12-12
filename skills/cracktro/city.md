@@ -75,6 +75,7 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
              status: "idle" | "running" | "success" | "failure", for, url,
              memory,                      // optional stored memory entries, 0 to 8
              workflow: { on, tools, outputs, prompt } }], // optional, see "Agentic workflows"
+  queues: [{ id, name, agent, items: [{ id, title, target }] }], // see "Work queues"
   dependencies: [{ id, name, version, latest, ecosystem,   // power towers, see "Dependencies and power lines"
                    severity: "low" | "moderate" | "high" | "critical", number, repo, url, // Dependabot alert
                    state: "healthy" | "outdated" | "alert" }], // optional, derived when left out
@@ -157,6 +158,40 @@ A Dependabot alert `number` links to `security/dependabot/<number>`, and
 `world.upgrade(id, by)` updates a dependency to its `latest` version,
 clears its alert and repairs its tower. `summarize` counts `dependencies`,
 `outdated` and `alerts`, and the toolbar shows their chips when they are not 0.
+
+#### Work queues
+
+Each pool is a pallet of strapped crates, one per waiting item up to six.
+The **Waiting** vital sign counts all items, including those above the visual
+limit. Pick a pool there and press `Enter`, or click its stack to open the
+crafting table. Empty pallets stay on the map. Try **Triage backlog** in the
+City demo.
+
+```js
+{
+  issues: [{ id: "bug", number: 42, title: "Cache misses" }],
+  agents: [{ id: "triage", engine: "copilot" }],
+  queues: [{ id: "inbox", name: "Incoming", agent: "triage",
+    items: [{ id: "job-1", title: "Investigate cache misses", target: "#42" }] }]
+}
+```
+
+Items appear in input order; their ids must be unique within the pool.
+Select any crate to review its target (an issue, pull request or feature),
+then choose an agent factory and **Dispatch** or **Cancel work**. Dispatch
+queues a manual run of the factory's existing workflow, not the item's title
+as a prompt. Without a target it uses the factory's `for`. Cancellation
+removes only waiting work; it never closes the target or stops a run.
+
+On the simulation world, `dispatchWork(poolId, itemId, agentId)` defaults
+to the pool's `agent` if the caller omits the factory. It leaves the item
+waiting and returns `false` if the factory queue is full or the city is
+broken. Both it and `cancelWork(poolId, itemId)` return `false` for an
+already removed item. Success removes the item, returns `true` and emits
+`queue:dispatched` or `queue:cancelled` with `{ id, item, agent, target }`.
+As with other repository data, `update` replaces the pools; external feeds
+must reflect removals. Live GitHub views and client replicas are read only
+for queues; run simulation commands on the server world.
 
 ## GitHub references
 
@@ -683,7 +718,8 @@ call `attach(world)` and then `active(true)`.
     `{ id, health, x, y, width }` in the same pixels as `locate`.
   - `camera()`, `stats()`, `snapshot()`, `cancel()`, `resume()`, `destroy()`.
   - `editWorkflow(ref)` (an agent factory), `editActions(ref)` (an Actions
-    run, see [Actions crafting table](#actions-crafting-table)),
+    run, see [Actions crafting table](#actions-crafting-table)), `editQueue(ref)`
+    (a [work queue](#work-queues)),
     `closeEditor()` and `editing()` (the id whose crafting table is open, or
     `null`).
   - `newIssue(ref)` opens the [issue permit](#filing-issues) about `ref` (omit
@@ -699,7 +735,7 @@ call `attach(world)` and then `active(true)`.
     opened.
   - `pickVital(key)` opens the picker for a vital sign (`"issues"`, `"pulls"`,
     `"merged"`, `"features"`, `"blocked"`, `"running"`, `"failing"`,
-    `"agents"`, `"dependencies"`, `"memories"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
+    `"agents"`, `"queues"`, `"dependencies"`, `"memories"`, `"alerts"` or `"people"`) and returns whether it opened (`false` when it
     lists nothing). `closeVital()` closes it and `pickingVital()` returns the
     open key or `null`.
   - `glowing()` returns the id of the item whose locator glow is playing
@@ -752,7 +788,7 @@ Keyboard, once the map has focus:
 | `M` | Sound on or off (the deck's sound, in a deck with sound) |
 | `I` | File an issue about the selection |
 | `B` | Open the build menu on the free lot nearest the view's centre |
-| `Enter` | Focus the selection; on an agent factory, open its crafting table; on an issue, edit it |
+| `Enter` | Focus the selection; on an agent factory, Actions run or work queue, open its crafting table; on an issue, edit it |
 | `Escape` | Close a vital sign's picker, the build menu or the permit, else drop the held block, else close the crafting table, else leave full screen |
 
 Clicking a building or a person selects it and centres the view on it, zooming
@@ -891,6 +927,7 @@ The default legend is:
 | `r` | Actions runs |
 | `a` | Agentic workflows |
 | `d` | Dependencies |
+| `q` | Work queues (an existing `q` pin takes precedence) |
 | `*` | Park |
 | `~` | Water |
 | `=` | Plaza |
@@ -1093,7 +1130,7 @@ in Quake and Source:
   `avatar` and `label` instead.
 
 Ops, by row key (`repo`, `branch`, `events`, `issues/<id>`, `pulls/<id>`,
-`runs/<id>`, `agents/<id>`, `dependencies/<id>`, `memories/<branch>`, `people/<id>` or `flows/<from>><to>`):
+`runs/<id>`, `agents/<id>`, `queues/<id>`, `dependencies/<id>`, `memories/<branch>`, `people/<id>` or `flows/<from>><to>`):
 
 | Op | Effect |
 | --- | --- |
@@ -1663,7 +1700,7 @@ CommonJS with relative `require`s only:
 | `net/room.js` | Serving participants over the live room pipe (`hostRoom`, `roomEndpoint`) |
 | `net/play.js` | Participant-owned actors and validated phone commands for the presenter's simulation |
 | `playlist.js` | History playlists: validation, replayed states and the timed player |
-| `view.js`, `editor.js`, `actions-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), the crafting table (the agent profile and the Actions profile), slide wrapper and public API |
+| `view.js`, `editor.js`, `actions-table.js`, `queue-table.js`, `slide.js`, `index.js` | Viewer (WebGL, HUD and input), crafting tables for agents, Actions and work queues, slide wrapper and public API |
 | `issues.js`, `issue-form.js` | Filing and editing issues: validation, target suggestions and the GitHub new issue link; the permit form |
 | `real.js` | For real mode: the browser client for the `serve.mjs` city API (token, polling, workflow files, writes and the per-tab confirmation) |
 | `picker.js`, `github.js`, `saved.js` | The repo picker: the start screen, empty city and autosave; the anonymous read-only GitHub REST client and its mapping to city data; the deployment's IndexedDB store of saved cities |

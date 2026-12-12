@@ -8,7 +8,7 @@ const { KINDS, ZONES, DISTRICTS } = require("./catalog.js");
 
 const TERRAIN = ["park", "water", "plaza"];
 const TILES = ["hall", ...KINDS, ...TERRAIN, "open"];
-const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", d: "dependency", "*": "park", "~": "water", "=": "plaza", ".": "open" };
+const LEGEND = { H: "hall", i: "issue", p: "pull", r: "run", a: "agent", d: "dependency", q: "queue", "*": "park", "~": "water", "=": "plaza", ".": "open" };
 const MAX_SIDE = 64;
 const MAX_PINS = 4;
 const maps = new WeakSet();
@@ -29,6 +29,8 @@ function defineMap(input = {}) {
   if (maps.has(input)) return input;
   if (!isObject(input)) fail("map must be an object");
   const legend = { ...LEGEND };
+  // Older maps could pin a building with "q" before queues had a tile.
+  if (input.pins && Object.hasOwn(input.pins, "q")) delete legend.q;
   if (input.legend != null) {
     if (!isObject(input.legend)) fail("map.legend must be an object");
     for (const [ch, tile] of Object.entries(input.legend)) {
