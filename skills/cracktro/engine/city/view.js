@@ -508,11 +508,14 @@ function view(container, input, options = {}) {
     npcAt.clear();
     const t = still ? 1 : world.alpha;
     for (const n of world.npcs) {
-      const seed = hash(n.id), side = 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
+      // Walkers keep to their side of the road; a seated NPC (a coding agent on its issue's plot) sits in the middle
+      // of the tile, lower, on a cushion in the agent colour.
+      const seed = hash(n.id), side = n.seated ? 0 : 0.18, ox = n.dz ? side : 0, oz = n.dx ? side : 0;
       const x = n.px + (n.x - n.px) * t + ox, z = n.pz + (n.z - n.pz) * t + oz;
       const hop = still || !n.walking ? 0 : Math.abs(Math.sin(time * 7 + seed * 9)) * 0.03;
-      flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
-      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, 0.3 + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
+      if (n.seated && !n.error) flat(dynAlpha, x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.035, c(T.agent, 0.55), ALWAYS);
+      else flat(dynAlpha, x - 0.1, z - 0.1, x + 0.1, z + 0.1, 0.03, c(n.error ? T.fail : [0, 0, 0], 0.3), ALWAYS);
+      addSprite(b, ATLAS_SLOTS.indexOf(n.person.avatar), x, (n.seated ? 0.24 : 0.3) + hop, z, Math.max(0.26, 11 / camera.k), ALWAYS);
       npcAt.set(n.id, { x, z });
     }
   }
@@ -842,8 +845,17 @@ function view(container, input, options = {}) {
     if (e.kind === "person") { fields.push([ENGINE_NAMES[e.avatar] ? "Coding agent" : "Mascot", who(e.avatar)]); fields.push(["Visits", e.visits.map(v => model.byId.get(v)?.label || v).join(", ") || "Central plaza"]); }
     else fields.push([e.kind === "run" || e.kind === "agent" || e.kind === "hall" ? "Status" : "State", e.kind === "hall" ? STATE_TEXT[e.state] : e.state]);
     const npc = e.kind === "person" && world.npc(e.id);
-    if (npc) { fields.push(["Script", npc.script]); if (npc.error) fields.push(["Error", short(npc.error, 80)]); }
-    if (e.kind === "issue") { if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]); if (e.assignee) fields.push(["Assignee", who(e.assignee)]); }
+    if (npc) {
+      fields.push(["Script", npc.script]);
+      if (npc.seated) fields.push(["Sitting on", model.byId.get(npc.seated)?.label || npc.seated]);
+      if (npc.error) fields.push(["Error", short(npc.error, 80)]);
+    }
+    if (e.kind === "issue") {
+      if (e.labels.length) fields.push(["Labels", e.labels.join(", ")]);
+      if (e.assignee) fields.push(["Assignee", who(e.assignee)]);
+      const seated = world.npcs.filter(n => n.seated === e.id);
+      if (seated.length) fields.push(["Agent", seated.map(n => n.person.label).join(", ")]);
+    }
     if (e.kind === "pull") {
       if (e.checks) fields.push(["Checks", e.checks]);
       if (e.review) fields.push(["Review", e.review]);

@@ -65,6 +65,33 @@ test("githubEvents turns pull requests and issues into a lifecycle; compile repl
   assert.deepEqual(list.state(0).pulls, []);
 });
 
+const TASKS = [
+  { id: "t1", state: "completed", repository: "Octo/City", createdAt: "2026-01-31T09:00:00Z", completedAt: "2026-02-01T10:00:00Z", pullRequestNumber: 10, pullRequestTitle: "First feature" },
+  { id: "t2", state: "completed", repository: "octo/city", createdAt: "2026-02-02T09:00:00Z", completedAt: "2026-02-02T12:00:00Z", pullRequestNumber: 10 },
+  { id: "t3", state: "in_progress", repository: "octo/city", createdAt: "2026-02-05T09:30:00Z", pullRequestNumber: 12, pullRequestTitle: "Still open" },
+  { id: "t4", state: "in_progress", repository: "octo/other", createdAt: "2026-02-01T09:00:00Z", pullRequestNumber: 3 },
+  { id: "t5", state: "queued", repository: null, createdAt: "2026-02-01T09:00:00Z", pullRequestNumber: 0 },
+];
+
+test("Copilot agent tasks become coding agents sitting on the issue their pull request closes, or by the pull request", () => {
+  const events = githubEvents({ pulls: PULLS, issues: ISSUES, tasks: TASKS }, { repo: "octo/city" });
+  assert.deepEqual(events.filter(e => e.kind === "agent").map(e => [e.action, e.number, e.time]),
+    [["started", 10, "2026-01-31T09:00:00Z"], ["finished", 10, "2026-02-02T12:00:00Z"], ["started", 12, "2026-02-05T09:30:00Z"]],
+    "one agent per pull request of the repository, from its first session to its last");
+  const list = C.definePlaylist(compile(events, { repo: "octo/city", bucket: "event" }));
+  const agents = i => list.state(i).people.filter(p => p.avatar === "copilot");
+  const at = text => list.frames.findIndex(f => f.text.startsWith(text)) + 1;
+  assert.equal(list.frames[at("Copilot started on #10") - 1].text, "Copilot started on #10: First feature");
+  assert.deepEqual(agents(at("Copilot started on #10")), [{ id: "copilot-10", avatar: "copilot", label: "Copilot coding agent", visits: [], script: "agent" }],
+    "before its pull request opens it waits at the town hall");
+  assert.deepEqual(agents(at("#10 opened")).map(p => p.visits), [["issue-7"]], "it sits on the issue the pull request closes");
+  assert.deepEqual(agents(at("Copilot finished #10")), [], "it leaves when the task finishes");
+  assert.deepEqual(agents(list.length).map(p => [p.id, p.visits]), [["copilot-12", ["pull-12"]]], "with no issue it stands by its pull request");
+  const world = C.createWorld(list.state(list.length), { economy: false });
+  assert.equal(world.npc("copilot-12").script, "agent");
+  assert.deepEqual(world.errors, []);
+});
+
 test("compile folds history before since and beyond frames into the start, and keeps at most keep buildings", () => {
   const events = githubEvents({ pulls: PULLS, issues: ISSUES }, { repo: "octo/city" });
   const folded = C.definePlaylist(compile(events, { repo: "octo/city", since: "2026-02-03", bucket: "day" }));

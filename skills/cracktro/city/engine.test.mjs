@@ -125,7 +125,7 @@ test("games and people validate script names", () => {
   assert.throws(() => C.defineGame({ cast: { m: "nope" } }), /game.cast.m script "nope" is not defined/);
   const cast = C.createWorld(state(), { defaultScript: "idle", cast: { m: "wander" } });
   assert.deepEqual(cast.npcs.map(n => [n.id, n.script]), [["m", "wander"], ["d", "idle"]]);
-  assert.deepEqual(C.scripts, ["patrol", "wander", "idle", "reviewer", "greeter", "developer", "coder"]);
+  assert.deepEqual(C.scripts, ["patrol", "wander", "idle", "reviewer", "greeter", "developer", "coder", "agent"]);
 });
 
 test("games are picked by id; game options never carry game code", () => {
@@ -575,6 +575,43 @@ test("an issue assigned to a coding agent summons its NPC, who opens a draft pul
   assert.equal(world.model.byId.has(agent.id), false, "the agent left");
   assert.equal(world.npc(agent.id), null);
   assert.deepEqual(events.map(e => e.type), ["agent:assigned", "pull:built", "pull:ready", "agent:left"]);
+  assert.deepEqual(world.errors, []);
+});
+
+test("a coding agent sits on its issue's plot while it works, then stands up and walks home", () => {
+  const world = C.createWorld(state(), { seed: 4, economy: false });
+  const id = world.fileIssue({ title: "Add dark mode", assignee: "copilot" }, "Mona");
+  run(world, 0.1);
+  const agentId = world.model.people.find(p => p.script === "coder").id, npc = () => world.npc(agentId), plot = world.plan.lots.get(id);
+  let built = false;
+  world.on("pull:built", () => { built = true; assert.equal(npc().seated, id, "it opens the pull request from its seat"); });
+  for (let i = 0; i < 30 * 20 && !npc().seated; i++) world.step();
+  assert.equal(npc().seated, id, "it sits on the issue's plot");
+  assert.deepEqual([npc().x, npc().z, npc().lot, npc().walking], [plot.x, plot.z, id, false], "in the middle of the tile");
+  assert.equal(world.snapshot().npcs.find(n => n.id === agentId).seated, id);
+  world.on("pull:ready", () => assert.equal(npc().seated, id, "it stays seated until the pull request is ready"));
+  run(world, 8);
+  assert.ok(built);
+  assert.equal(world.model.entities.find(e => e.kind === "pull" && e.closes === id)?.state, "open");
+  assert.ok(!npc() || npc().seated === null, "it stood up to leave");
+  run(world, 40);
+  assert.equal(world.npc(agentId), null, "and left the city");
+  assert.deepEqual(world.errors, []);
+});
+
+test("the agent script sits on the first issue it visits, stands by other buildings and follows data updates", () => {
+  const data = state({ people: [{ id: "task-1", avatar: "copilot", visits: ["i1"], script: "agent" }] });
+  const world = C.createWorld(data, { seed: 5, economy: false });
+  run(world, 30);
+  const npc = world.npc("task-1"), plot = world.plan.lots.get("i1");
+  assert.deepEqual([npc.seated, npc.x, npc.z], ["i1", plot.x, plot.z]);
+  assert.equal(world.model.byId.get("task-1").label, "Copilot coding agent");
+  world.update(state({ pulls: [{ id: "p9", state: "open" }], people: [{ id: "task-1", avatar: "copilot", visits: ["p9"], script: "agent" }] }));
+  run(world, 30);
+  assert.deepEqual([npc.seated, npc.lot, npc.walking], [null, "p9", false], "a pull request is a building: it stands at the door");
+  world.update(state({ people: [{ id: "task-1", avatar: "copilot", visits: [], script: "agent" }] }));
+  run(world, 30);
+  assert.equal(npc.lot, C.HALL, "with nothing to visit it waits at the town hall");
   assert.deepEqual(world.errors, []);
 });
 
