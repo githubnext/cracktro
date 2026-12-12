@@ -371,6 +371,35 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     })()`);
     assert.ok(workflowLot, "a free lot in the agentic workflows district is on screen");
     assert.deepEqual(built, { keyed: true, escaped: true, opened: true, factory: true, placed: true });
+    // Clicking an issue's plot reopens the permit to edit it: prefilled, with a state, and saved in place.
+    const plot = await evaluate(`(() => {
+      const canvas = demoViewer.el.querySelector("canvas.ccity-gl"), r = canvas.getBoundingClientRect(), scale = r.width / canvas.clientWidth;
+      for (const e of demoViewer.model.entities.filter(e => e.kind === "issue" && e.state === "open")) {
+        const p = demoViewer.locate(e.id), at = { x: r.x + p.x * scale, y: r.y + p.y * scale };
+        if (demoViewer.pick(p.x, p.y) === e.id && document.elementFromPoint(at.x, at.y) === canvas) return { at, id: e.id };
+      }
+      return null;
+    })()`);
+    assert.ok(plot, "an open issue's plot is on screen");
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", ...plot.at });
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", ...plot.at, button: "left", clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", ...plot.at, button: "left", clickCount: 1 });
+    const edited = await evaluate(`(() => {
+      const permit = demoViewer.el.querySelector(".ccity-is"), title = permit.querySelector(".ccity-is-name"), id = ${JSON.stringify(plot.id)};
+      const issue = demoViewer.model.byId.get(id), chip = text => [...permit.querySelectorAll(".ccity-is-chip")].find(b => b.textContent === text);
+      const out = { editing: demoViewer.editingIssue() === id, heading: permit.querySelector("h2").textContent, prefilled: title.value === issue.label,
+        open: chip("Open")?.getAttribute("aria-pressed"), save: permit.querySelector(".ccity-is-file").textContent };
+      title.value = "Renamed plot"; title.dispatchEvent(new Event("input"));
+      chip("Closed").click();
+      permit.querySelector(".ccity-is-file").click();
+      const now = demoViewer.model.byId.get(id);
+      Object.assign(out, { closed: permit.hidden, label: now.label, state: now.state });
+      out.api = demoViewer.editIssue(id) && demoViewer.editingIssue() === id && chip("Closed").getAttribute("aria-pressed") === "true";
+      demoViewer.closeIssue();
+      out.notRun = demoViewer.editIssue(demoViewer.model.entities.find(e => e.kind === "run").id);
+      return out;
+    })()`);
+    assert.deepEqual(edited, { editing: true, heading: "Edit issue", prefilled: true, open: "true", save: "Save issue", closed: true, label: "Renamed plot", state: "closed", api: true, notRun: false });
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();
