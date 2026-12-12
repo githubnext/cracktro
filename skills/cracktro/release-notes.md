@@ -26,6 +26,34 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### City PRs are architectural constructions in dependency order
+
+**What broke and who is affected:** City PRs now use a seeded library of four
+distinctive models: house, apartment, high rise and Empire State Building,
+including when stacked on features. Feature PRs keep their order in `pulls[]`;
+they no longer sort by merged/open/draft state. An earlier draft therefore
+blocks an approved open PR above it instead of moving out of its way.
+`stack.conflict` identifies this simulated merge conflict, and `stack.blocked`
+and `summarize().blocked` now include open PRs waiting for earlier merges.
+Heights change to fit each design.
+
+The default branch no longer has a building, label, picking target or entry in
+the keyboard building list. Its metadata, status pill, reserved `"branch"` id,
+`CracktroCity.HALL`, map `H` origin and routing anchor remain compatible.
+
+**How to migrate:** Search consuming decks for `features`, `pulls`, `stack` and
+branch-building UI assertions. List each feature's PRs in dependency order,
+bottom first, and preserve that order on updates; do not sort by state.
+Remove expectations that the branch has a building or that `blocked` means
+only missing approval. Use `stack.conflict` to distinguish dependency conflicts.
+No new PR data fields are required; an id consistently chooses its architecture.
+
+**How to verify:** Rebuild the deck and preview the city. Distinct constructions
+should retain their designs on updates and stack on supporting platforms.
+An approved open PR above a draft must show a merge conflict and reject
+`world.merge(id)` until the draft is opened, approved and merged. The branch
+must remain absent from the city building list.
+
 ### City pull requests are floors that wait for a developer's approval
 
 **What broke and who is affected:** The city gains `features` (buildings) and

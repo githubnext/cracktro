@@ -4,53 +4,52 @@
 const { fail, text, oneOf, link } = require("./util.js");
 const { REPO, resolveRef, urlOf, refOf } = require("./refs.js");
 const { defineWorkflow } = require("./workflow.js");
+const { constructionHeight } = require("./architecture.js");
 const { STATES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, AVATARS, HALL, KINDS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS } = require("./catalog.js");
 
 // Floor heights: a feature building has a lobby, then one floor per pull request, slightly taller for bigger changes.
 const LOBBY = 0.1;
-// Height of a one-floor building: a pull request without a feature stands as a tower scaled by its changed lines.
-const towerHeight = size => 0.9 + Math.min(3.2, Math.log2(1 + size / 25) * 0.55);
-const floorHeight = size => 0.24 + Math.min(0.2, Math.log2(1 + size / 60) * 0.07);
 // A pull request may merge once it is approved and its checks are not failing or still going.
 const green = pull => pull.checks === "" || pull.checks === "success";
 
 /**
  * Stacks every feature's pull requests into floors and marks what blocks each building. Merged pull requests are
- * the occupied floors at the bottom, open ones are under construction above them and drafts are bare beams on top;
+ * occupied constructions, open ones are under construction and drafts are bare beams;
  * closed ones broke out of the building and lie beside it. An open pull request without an approving review is
  * blocked: its floor waits for a developer, and no floor above it can merge first. A pull request without a feature
- * is its own one-floor building (the classic tower). Sets pull.stack and feature.stack and each feature's state.
+ * is its own building. Source order is dependency order, never sorted by state.
+ * Sets pull.stack and feature.stack and each feature's state.
  */
 function stack(entities, byId) {
   const floors = new Map();
   for (const e of entities) if (e.kind === "feature") floors.set(e.id, []);
   for (const e of entities) if (e.kind === "pull" && e.feature) floors.get(e.feature).push(e);
-  const rank = { merged: 0, open: 1, draft: 2, closed: 3 };
   for (const e of entities) {
     if (e.kind !== "pull" || e.feature) continue;
     const blocked = e.state === "open" && e.review !== "approved";
-    e.stack = { feature: "", floor: e.state === "closed" ? -1 : 0, base: 0.05, top: e.state === "closed" ? 0.25 : towerHeight(e.size), blocked,
+    e.stack = { feature: "", floor: e.state === "closed" ? -1 : 0, base: 0.05, top: e.state === "closed" ? 0.25 : 0.05 + constructionHeight(e), blocked, conflict: false,
       ready: e.state === "open" && !blocked && green(e), last: true };
   }
   for (const [id, pulls] of floors) {
-    const feature = byId.get(id), sorted = pulls.slice().sort((a, b) => rank[a.state] - rank[b.state]);
+    const feature = byId.get(id);
     let y = LOBBY, floor = 0, below = true, broke = 0;
     const count = { merged: 0, open: 0, draft: 0, closed: 0, blocked: 0 };
-    for (const p of sorted) {
+    for (const p of pulls) {
       count[p.state]++;
-      if (p.state === "closed") { p.stack = { feature: id, floor: -1, base: 0, top: 0.2, blocked: false, ready: false, debris: broke++, last: false }; continue; }
-      const h = floorHeight(p.size), blocked = p.state === "open" && p.review !== "approved";
+      if (p.state === "closed") { p.stack = { feature: id, floor: -1, base: 0, top: 0.2, blocked: false, conflict: false, ready: false, debris: broke++, last: false }; continue; }
+      const h = constructionHeight(p) + 0.08, conflict = !below && p.state !== "merged";
+      const blocked = p.state === "open" && (p.review !== "approved" || conflict);
       if (blocked) count.blocked++;
-      p.stack = { feature: id, floor: floor++, base: y, top: y + h, blocked, ready: p.state === "open" && !blocked && green(p) && below, last: false };
+      p.stack = { feature: id, floor: floor++, base: y, top: y + h, blocked, conflict, ready: p.state === "open" && !blocked && green(p), last: false };
       if (p.state !== "merged") below = false;
       y += h;
     }
-    const roof = sorted.filter(p => p.state !== "closed").pop();
+    const roof = pulls.filter(p => p.state !== "closed").pop();
     if (roof) roof.stack.last = true;
     // A building's health is the mean health of its occupied (merged) floors that report one.
-    const rated = sorted.filter(p => p.state === "merged" && p.health != null);
+    const rated = pulls.filter(p => p.state === "merged" && p.health != null);
     const health = rated.length ? Math.round(rated.reduce((n, p) => n + p.health, 0) / rated.length) : null;
-    feature.stack = { floors: sorted.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
+    feature.stack = { floors: pulls.filter(p => p.state !== "closed").map(p => p.id), ...count, top: y, health };
     feature.state = count.blocked ? "blocked" : count.open + count.draft ? "building" : count.merged ? "shipped" : "planned";
   }
 }
@@ -198,4 +197,4 @@ function summarize(model) {
 }
 
 
-module.exports = { normalize, summarize, floorHeight, towerHeight, LOBBY };
+module.exports = { normalize, summarize, LOBBY };
