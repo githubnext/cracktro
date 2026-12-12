@@ -65,9 +65,10 @@ const TOOLS = {
   github: ["GitHub", "workflow", "idle"], edit: ["Edit files", "pencil", "idle"], bash: ["Bash", "terminal", "idle"],
   "web-fetch": ["Web fetch", "globe", "idle"], "web-search": ["Web search", "search", "idle"],
   "cache-memory": ["Cache memory", "database", "info"], "repo-memory": ["Repo memory", "git-branch", "info"],
+  "comment-memory": ["Comment memory", "comment", "info"],
   playwright: ["Playwright", "browser", "idle"], "agentic-workflows": ["Agentic workflows", "agent", "agent"],
 };
-const OUTPUTS = {
+const AW_OUTPUTS = {
   "create-issue": ["Create issue", "issue-opened", "open"], "add-comment": ["Add comment", "comment", "info"],
   "create-pull-request": ["Create pull request", "git-pull-request", "open"], "add-labels": ["Add labels", "tag", "warn"],
   "close-issue": ["Close issue", "issue-closed", "done"], "update-issue": ["Update issue", "pencil", "warn"],
@@ -78,6 +79,7 @@ const OUTPUTS = {
   "upload-asset": ["Upload asset", "package", "idle"], "missing-tool": ["Report missing tool", "tools", "warn"],
   noop: ["No-op", "circle-slash", "idle"],
 };
+const OUTPUTS = { ...AW_OUTPUTS, enqueue: ["Enqueue work (City only)", "stack", "warn"] };
 // network: allowed ecosystem identifiers and read-only permissions: scopes (gh-aw writes only through safe outputs).
 const NETWORK = {
   defaults: ["Defaults", "globe", "info"], github: ["GitHub", "workflow", "idle"], node: ["Node.js", "package", "ok"],
@@ -95,12 +97,12 @@ const REACTIONS = { "+1": "\u{1F44D}", "-1": "\u{1F44E}", laugh: "\u{1F604}", co
 for (const [prefix, blocks] of [["on", TRIGGERS], ["do", TOOLS], ["out", OUTPUTS]]) for (const [id, [, icon, tone]] of Object.entries(blocks)) SIGNS[`${prefix}:${id}`] = [icon, tone];
 const MAX_ENTITIES = 2000, MAX_PEOPLE = 64, MAX_FLOWS = 400, MAX_EVENTS = 50;
 // Agentic workflow memory: the tools that keep memory between runs, and the most entries a factory's memory shows.
-const MEMORY_TOOLS = ["cache-memory", "repo-memory"], MAX_MEMORY = 8;
+const MEMORY_TOOLS = ["cache-memory", "repo-memory", "comment-memory"], MAX_MEMORY = 8;
 // gh-aw repo-memory: the branch a workflow keeps its files on (default memory/default), and a data center's limits.
 const MEMORY_BRANCH = "memory/default", MAX_MEMORY_FILES = 16, MAX_MEMORY_FILE = 4000;
 
 module.exports = {
   STATES, SEVERITIES, CHECKS, REVIEWS, BRANCH_STATES, ENGINES, ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, ZONE_OF, zoneOf, ZONES,
-  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
+  KIND_NAMES, BUILDINGS, DISTRICTS, SIGNS, TRIGGERS, TOOLS, OUTPUTS, AW_OUTPUTS, NETWORK, PERMISSIONS, REACTIONS, MAX_ENTITIES, MAX_PEOPLE, MAX_FLOWS, MAX_EVENTS,
   MEMORY_TOOLS, MAX_MEMORY, MEMORY_BRANCH, MAX_MEMORY_FILES, MAX_MEMORY_FILE,
 };
