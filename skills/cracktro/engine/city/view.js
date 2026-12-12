@@ -79,10 +79,11 @@ function view(container, input, options = {}) {
   };
   // Clicking an agent factory opens its workflow editor (WHEN trigger, DO tools, THEN safe outputs); clicking an Actions run
   // opens its GitHub Actions crafting table (jobs, steps, needs, on, runs-on, permissions) whose result slot dispatches it.
-  // A live city has neither: its workflows change on GitHub, and Run workflow dispatches them there.
-  const editing = !live && options.editor !== false && typeof world.setWorkflow === "function";
+  // A live city opens both read only: its workflows change on GitHub (Run workflow dispatches them there), so the tables
+  // show the city's view of each workflow and link to the real one.
+  const editing = options.editor !== false && typeof world.setWorkflow === "function";
   const table = profile => createEditor({
-    h, world, octicon, tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
+    h, world, octicon, readOnly: !!live, link: e => (links && e?.url) || "", tone: name => `var(--city-${name}, ${hex(theme?.[name] || [0.5, 0.5, 0.5])})`,
     branch: () => model.branch.label,
     onChange: e => { sync(); if (e?.kind === "agent") options.onWorkflow?.(e, e.workflow); else if (e?.kind === "run") options.onActions?.(e, e.workflow); },
     // While the crafting table is open only it and the city show: the HUD hides here and the host slide hides the rest.
@@ -861,9 +862,9 @@ function view(container, input, options = {}) {
       row([["circle-slash", T.warn]], "Barrier tape: an open pull request awaiting a developer's approval blocks its building"),
       row([["x-circle", T.fail]], "Red cross: merge conflict; merge the constructions below first"),
       row([[null, T.ok], [null, T.warn], [null, T.fail]], "Health: a bar over each building fills with its health; a shoddy floor's walls redden, its windows go dark and it cracks"),
-      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? " (click to craft and dispatch its workflow)" : ""}`),
-      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${editing ? " (click to edit)" : ""}`),
-      ...(permit || editor ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
+      row([["clock", T.idle], ["sync", T.run], ["check-circle", T.ok], ["x-circle", T.fail]], `Factory: Actions run (smoke = in progress)${actionsTable ? (live ? " (click to view its workflow)" : " (click to craft and dispatch its workflow)") : ""}`),
+      row([["agent", T.agent]], `Agent factory: agentic workflow with its engine mark; the intake shows the trigger, roof units the tools and docks the safe outputs${agentTable ? (live ? " (click to view its workflow)" : " (click to edit)") : ""}`),
+      ...(!live && (permit || editor) ? [row([[null, T.accent]], "Empty lot: hover to highlight it, click (or B) to build an issue or an agentic workflow on it")] : []),
       row([[null, T.accent]], "Packets: process flows between lots"),
       h("li", {}, h("span", { class: "ccity-icons" }, face("mona"), face("ducky")), "Mona and Ducky: people (mascots, not real users)")));
     const groups = [["feature", "Features"], ["issue", "Issues"], ["pull", "Pull requests"], ["run", "Actions runs"], ["agent", "Agentic workflows"], ["person", "People"]];
@@ -1294,7 +1295,7 @@ function view(container, input, options = {}) {
       // Escape first drops a block held on the cursor, then closes the dialog.
       if (e.key === "Escape") { e.preventDefault(); if (!editor.cancel()) editor.close(); }
       else if (e.key === "Tab") {
-        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
+        const all = [...editor.el.querySelectorAll("button,textarea,input,select,summary,a[href]")].filter(el => el.offsetParent !== null && el.tabIndex >= 0);
         const first = all[0], last = all[all.length - 1];
         if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
         else if (!e.shiftKey && doc.activeElement === last) { e.preventDefault(); first.focus(); }

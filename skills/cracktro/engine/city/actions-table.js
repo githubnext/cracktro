@@ -100,11 +100,12 @@ const ACTIONS = {
     const ok = world.dispatchRun(run.id), s = world.runStatus(run.id);
     return { ok, note: ok ? "Dispatched: the run is queued" : s.reason === "trigger" ? "Add the Manual dispatch (workflow_dispatch) trigger on the on tab to dispatch it" : "The run is already in progress" };
   },
-  statusText(run, s) {
+  statusText(run, s, readOnly) {
     const jobs = jobsLine(s);
     if (s.queued) return "Queued: waiting for a runner";
     if (s.running) return `Running${jobs ? ` \u00B7 ${jobs}` : ""}`;
     const last = run.state === "success" ? "Last run succeeded" : run.state === "failure" ? `Last run failed${s.failed ? ` in ${s.failed}` : ""}` : run.state === "cancelled" ? "Last run was cancelled" : "Idle";
+    if (readOnly) return last;
     return s.dispatchable ? `${last} \u00B7 click the result slot to dispatch` : `${last} \u00B7 add workflow_dispatch to dispatch it`;
   },
   recipe: {

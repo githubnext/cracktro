@@ -313,7 +313,8 @@ note instead of changing the workflow. The status shows today's spend and
 whether the factory is stalled or broken. The result slot runs the workflow.
 
 The table edits a local world, so a viewer drawing a connected client replica
-has no crafting table. It uses the viewer's theme tokens. New blocks join the
+has no crafting table, and a [for real](#for-real-mode) city opens it read
+only. It uses the viewer's theme tokens. New blocks join the
 catalog in `engine/city/catalog.js`, and new recipes the `RECIPES` list in
 `engine/city/editor.js`.
 
@@ -1055,8 +1056,15 @@ The mapping follows the [data](#data) model, and logins never reach the page:
   real github.com page (`O`, or the toolbar's GitHub link). The live chip in
   the title shows the mode and the local time of the last poll.
 - Nothing is simulated: workflows never fire and assigned issues summon no
-  coding agent. Building on lots and both crafting tables (agentic workflows and
-  Actions) are off. People still walk.
+  coding agent. Building on lots is off. People still walk.
+- Clicking an agent factory or an Actions run opens its crafting table read
+  only, in both modes. The table shows the city's view of the workflow, which
+  is the real triggers on a default workflow, not the real file. It says so,
+  and links to the real workflow on GitHub. Its blocks, recipe lines and YAML
+  or gh-aw export (with Copy) still show. It has no Inventory, Recipes or
+  Search tab, its settings are locked, blocks can't be picked up or dragged,
+  and the result slot does nothing. The workflow is changed and dispatched on
+  GitHub (Run workflow in write mode).
 - The world's Actions operators follow GitHub. `runStatus(id)` reports the real
   run's state. It is `dispatchable` exactly when the real workflow has the
   `workflow_dispatch` trigger (`reason: "trigger"` otherwise), because GitHub
