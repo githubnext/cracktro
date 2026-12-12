@@ -4,7 +4,7 @@
 WebGL "sim city": issues are zoned plots (planned work, nothing built yet: the
 issue Octicon laid out on the ground, with survey stakes while open and cones
 and a site trailer once assigned), pull requests are distinctive architectural
-constructions, Actions runs are factories, and agentic workflows are agent factories.
+constructions, Actions runs are factories, and agentic workflows are farms or agent factories.
 The default branch is metadata, not a building.
 Mona (maintainer) and Ducky (contributor) walk between the lots they work on.
 Human and agent hand-offs glide along the roads as packets.
@@ -62,11 +62,11 @@ Unknown states, engines, avatars or flow ends throw with a message that names th
   name: "octo-org/repo",
   host: "https://github.com",             // optional GitHub Enterprise host, or false for no links
   branch: { name: "main", status: "success" | "failure" | "running" | "pending" },
-  issues: [{ id, number, repo, title, state: "open" | "closed", assignee, labels, url }],
+  issues: [{ id, number, repo, title, state: "open" | "closed", assignee, labels, url, commentMemory }],
   features: [{ id, title, url }],         // platforms for stacking PR constructions
   pulls: [{ id, number, repo, title, state: "draft" | "open" | "merged" | "closed", size, // lines changed: construction scale
             checks: "success" | "failure" | "running" | "pending",
-            review: "approved" | "changes" | "pending", author, closes, url,
+            review: "approved" | "changes" | "pending", author, closes, url, commentMemory,
             feature,                      // optional feature id: stack in pulls[] dependency order
             health }],                    // optional floor quality, 0 to 100
   runs: [{ id, number, repo, name, status: "queued" | "running" | "success" | "failure" | "cancelled", for, url,
@@ -162,6 +162,15 @@ clears its alert and repairs its tower. `summarize` counts `dependencies`,
 #### Work queues
 
 Each pool is a pallet of strapped crates, one per waiting item up to six.
+
+In a simulation, `outputs: ["enqueue"]` sends one new work item to the
+queue named by `world.dispatch(factoryId, queueId)`, or otherwise the first
+queue whose `agent` is that factory. With no matching queue it produces
+nothing. An issue, pull request or feature the factory is working on becomes
+the item's target. The crate enters `items` and can be dispatched or
+cancelled only after delivery. `enqueue` is City-only: it is not offered
+for live edits or written as a gh-aw safe-output key.
+
 The **Waiting** vital sign counts all items, including those above the visual
 limit. Pick a pool there and press `Enter`, or click its stack to open the
 crafting table. Empty pallets stay on the map. Try **Triage backlog** in the
@@ -244,15 +253,15 @@ appear with their own GitHub avatars, never people imported from a repository.
 
 ## Agentic workflows
 
-Every agent is an agent factory that runs one agentic workflow. Its optional
+Each agent runs one agentic workflow. Its optional
 `workflow` describes that workflow; the default is a manual run that adds a
 comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 
 | Field | Values |
 | --- | --- |
 | `on` (one trigger) | `issues`, `pull_request`, `issue_comment`, `schedule`, `workflow_dispatch`, `push`, `pull_request_review`, `workflow_run`, `slash_command`, `discussion`, `discussion_comment`, `release` |
-| `tools` | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory`, `repo-memory`, `playwright`, `agentic-workflows` |
-| `outputs` (safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue`, `update-issue`, `remove-labels`, `assign-to-agent`, `add-reviewer`, `create-pull-request-review-comment`, `push-to-pull-request-branch`, `close-pull-request`, `create-discussion`, `create-code-scanning-alert`, `upload-asset`, `missing-tool`, `noop` |
+| `tools` | `github`, `edit`, `bash`, `web-fetch`, `web-search`, `cache-memory`, `comment-memory`, `repo-memory`, `playwright`, `agentic-workflows` |
+| `outputs` (safe outputs) | `create-issue`, `add-comment`, `create-pull-request`, `add-labels`, `close-issue`, `update-issue`, `remove-labels`, `assign-to-agent`, `add-reviewer`, `create-pull-request-review-comment`, `push-to-pull-request-branch`, `close-pull-request`, `create-discussion`, `create-code-scanning-alert`, `upload-asset`, `missing-tool`, `noop`, `enqueue` ([City only](#work-queues)) |
 | `prompt` | The markdown body, up to 2,000 characters |
 | `maxAic` | gh-aw `max-ai-credits`: the AI Credits one run may spend (default: the game's) |
 | `maxDailyAic` | gh-aw `max-daily-ai-credits`: the AI Credits one game day of runs may spend (default: the game's) |
@@ -265,12 +274,30 @@ comment. The blocks match [gh-aw](https://github.github.com/gh-aw/):
 | `imports` | gh-aw `imports:`, up to 8 workflow paths such as `shared/mcp/tavily.md` |
 | `memoryBranch` | gh-aw `tools: repo-memory: branch-name:`, such as `memory/triage`; `""` is `memory/default` |
 
-The factory's 3D model shows the workflow. The intake on its side carries the
-trigger's Octicon, one roof unit stands for each tool, and one loading dock
-per safe output carries that output's Octicon. When a run applies a safe
-output, a parcel travels along the road to the building it changed.
+City draws a **farm** when `on: "schedule"` (daily) has `create-issue` or
+`create-pull-request` among its safe outputs. A red barn, grain silo and crop
+rows replace the factory hall and clock tower. Editing the trigger or outputs
+changes the building automatically without changing how the agent runs.
 
-A workflow with a memory tool gets a memory addon on the front of its
+The building's 3D model shows the workflow. The intake or silo carries the
+trigger's Octicon, one roof unit stands for each tool, and one loading dock
+per safe output carries that output's Octicon. Each simulated output leaves
+the factory with its own agent NPC, wearing the engine mark and carrying a
+crate with the output's sign. Couriers leave a quarter game second apart
+and normally take 1.6 game seconds to walk the roads to their destinations.
+
+`workflow:output` marks departure, not arrival. While in transit, the
+courier in `world.npcs` and `world.snapshot().npcs` has
+`carrying: { agent, output, target, item? }`. `item` holds the new issue,
+pull request or queue entry, including its stable id. The simulation
+reserves a new building's lot in `world.plan`, but the building is not yet
+in `world.model`. On `workflow:delivered` the change is visible, downstream
+triggers can fire and adoption timing begins. If a destination disappears
+or an external update takes a new building's id, `workflow:cancelled`
+reports the dropped delivery. All three events include the cargo fields
+and `carrier` (the NPC id).
+
+A workflow with cache or repo memory gets a memory addon on the front of its
 factory. `cache-memory` is a storage tank at the front corner, filled with
 liquid up to its level, and `repo-memory` is an archive of commit slabs, one
 per entry, beside a git-branch rail with a node per commit. The empty part of
@@ -279,6 +306,18 @@ default 0) is how many entries the memory holds. Every successful run of a
 workflow with either tool stores one more entry, up to 8. While it runs, the
 tank glows and the archive's next slab pulses in. The tooltip and details show
 the count.
+
+`comment-memory` sends a note to the target PR's tile (its feature building
+for a stacked PR). If the run isn't targeting a PR, the courier follows the
+PR it created, or goes to the target issue when there is no new PR. Without
+either destination there is no comment delivery. The details pane shows
+the managed comment (`commentMemory`, up to 4,000 characters) after drop-off.
+It is not a new `issue_comment` trigger.
+
+Both comment and repo memory travel as NPC cargo. `workflow:memory-dispatched`
+marks departure; `workflow:memory` marks a successful write on arrival.
+Both include `agent`, `carrier`, `output`, `target` and `item`. Repo memory
+also includes `branch` on arrival. `cache-memory` stays at the factory.
 
 #### Repo memory data centers
 
@@ -294,9 +333,9 @@ A data center is `empty`, `stored` (it holds files) or `writing` (a workflow
 using it is running: its LEDs blink and the next bay pulses in). Every
 successful run of a repo-memory workflow commits a note: a line in
 `<agent id>.md` on its branch, oldest lines dropped past 4,000 characters.
-The world then emits `workflow:memory` (`{ agent, branch }`), and an NPC in
-the agent's engine likeness walks a memory unit from the factory to the data
-center, which pulses when the unit is dropped off (skipped with reduced motion).
+An NPC in the agent's engine likeness carries the memory unit from the
+factory to the data center. Only on arrival is the line appended to the
+latest file contents and the center highlighted (unless motion is reduced).
 Clicking a data center, or pressing Enter on it, opens its content pane: the
 branch, the workflows writing to it and each file's text, shown as written.
 `toState` stores only data centers that `memories[]` declared or that hold
@@ -313,8 +352,8 @@ The world simulates the workflows; the semantics are kept simple for now:
   `pull_request_review`, a finished CI run fires `workflow_run`, and
   `schedule` fires about every 20 seconds of world time. `slash_command`,
   `discussion`, `discussion_comment` and `release` only run when dispatched.
-- A run takes a few seconds, longer with more tools. It then applies its safe
-  outputs to the target issue or pull request: it opens issues or pull requests,
+- A run takes a few seconds, longer with more tools. It then ships its safe
+  outputs: on arrival it opens issues or pull requests, enqueues work,
   adds the `agentic-workflow` label or a comment, or closes the issue or
   pull request. Other safe outputs are exported but change nothing in the city.
 - Issues and pull requests that a workflow created, factories added with
@@ -359,8 +398,8 @@ The world adds:
   agent's `for`) as a new floor, with health drawn from the agent's engine.
 - `version`, which increments on every data change.
 - The events `workflow:triggered`, `workflow:output`, `workflow:completed`
-  (with the run's `aic` and `failed`), `workflow:memory` (`{ agent, branch }`,
-  after a successful repo-memory run), `workflow:changed`, `issue:filed`
+  (with the run's `aic` and `failed`), `workflow:memory-dispatched`,
+  `workflow:memory`, `workflow:changed`, `issue:filed`
   (`{ id, about, assignee, labels, by }`), `issue:edited` (`{ id, changed,
   title, labels, assignee, about, state, by }`), the coding agent events
   `agent:assigned` (`{ id, issue, engine }`) and `agent:left` (`{ id }`), and the economy

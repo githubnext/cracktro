@@ -15,6 +15,23 @@ const { ATLAS_SLOTS, signOf } = require("./atlas.js");
 // Output docks share the east edge: dock i of n spans this z range.
 const dockSpan = (i, n, z) => { const w = 0.8 / Math.max(n, 1); return [z - 0.4 + i * w + 0.015, z - 0.4 + (i + 1) * w - 0.015]; };
 
+// The barn ridge supports the usual tool units; the schedule clock sits over the grain silo.
+function farm({ T, solid: g, c }, x, z, t0) {
+  const trim = c([0.97, 0.91, 0.76]), barn = c([0.76, 0.19, 0.12]);
+  box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.park, T.ok, 0.32)), t0);
+  box(g, x - 0.21, 0.06, z - 0.26, x + 0.21, 0.32, z + 0.12, barn, t0);
+  gable(g, x - 0.23, z - 0.28, x + 0.23, z + 0.14, 0.32, 0.44, c(T.roof), t0);
+  box(g, x - 0.11, 0.06, z + 0.12, x + 0.11, 0.29, z + 0.13, trim, t0);
+  box(g, x - 0.09, 0.06, z + 0.13, x + 0.09, 0.27, z + 0.14, barn, t0);
+  for (const dx of [-0.09, 0.09]) beam(g, [x - dx, 0.07, z + 0.145], [x + dx, 0.26, z + 0.145], 0.022, trim, t0);
+  ring(g, x - 0.31, z, 0, 0.1, 0.06, 0.74, trim, t0, 12);
+  pyramid(g, x - 0.31, z, 0.105, 0.74, 0.89, barn, t0);
+  for (let i = 0; i < 5; i++) {
+    const px = x - 0.18 + i * 0.09;
+    box(g, px - 0.032, 0.06, z + 0.17, px + 0.032, 0.12, z + 0.4, c(i % 2 ? T.ok : T.warn), t0);
+  }
+}
+
 // Agentic workflow memory, an addon on the factory's front (+z) side, which the default view faces. cache-memory is
 // a storage tank at the front-west corner whose liquid level is the stored entries; repo-memory is an archive of
 // commit slabs, one per entry, beside a git-branch rail. Both fill with e.memory, up to MAX_MEMORY.
@@ -179,16 +196,21 @@ const STRUCTURES = {
       return;
     }
     const wall = e.state === "idle" ? mix(T.building, T.bg, 0.2) : T.building, tone = TRIGGERS[wf.on][2];
-    box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
-    box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
-    box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
-    // Conveyor from the intake through the hall to the docks.
-    box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    if (e.farm) farm(ctx, x, z, t0);
+    else {
+      box(g, x - 0.42, 0, z - 0.42, x + 0.42, 0.06, z + 0.42, c(mix(T.road, T.fg, 0.08)), t0);
+      box(g, x - 0.22, 0.06, z - 0.3, x + 0.22, 0.42, z + 0.3, c(wall), t0, c(T.roof));
+      box(g, x - 0.221, 0.3, z - 0.301, x + 0.221, 0.35, z + 0.301, c(T.agent, 1, e.state === "running" ? 0.9 : 0.35), t0);
+      // Conveyor from the intake through the hall to the docks.
+      box(g, x - 0.4, 0.06, z - 0.05, x + 0.4, 0.09, z + 0.05, c(mix(T.road, T.fg, 0.25)), t0);
+    }
     const intake = c(mix(T[tone], wall, 0.35)), glow = c(T[tone], 1, 0.6);
     if (wf.on === "schedule") {
-      box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
-      box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
-      pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+      if (!e.farm) {
+        box(g, x - 0.38, 0.06, z - 0.1, x - 0.24, 0.86, z + 0.1, intake, t0, c(T.roof));
+        box(g, x - 0.381, 0.62, z - 0.07, x - 0.379, 0.78, z + 0.07, glow, t0);
+        pyramid(g, x - 0.31, z, 0.09, 0.86, 1.0, c(T.roof), t0);
+      }
     } else if (wf.on === "workflow_dispatch") {
       box(g, x - 0.4, 0.06, z - 0.14, x - 0.24, 0.2, z + 0.14, intake, t0);
       box(g, x - 0.36, 0.2, z - 0.08, x - 0.28, 0.27, z + 0.08, glow, t0);
@@ -211,7 +233,7 @@ const STRUCTURES = {
       box(g, x + 0.22, 0.06, sz0, x + 0.42, 0.14, sz1, c(mix(T.road, T.fg, 0.18)), t0);
       box(g, x + 0.3, 0.14, (sz0 + sz1) / 2 - 0.04, x + 0.38, 0.22, (sz0 + sz1) / 2 + 0.04, c(mix(T[OUTPUTS[out][2]], wall, 0.25), 1, 0.3), t0);
     });
-    box(g, x - 0.015, 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
+    box(g, x - 0.015, e.farm ? 0.32 : 0.42, z + 0.1, x + 0.015, 0.95, z + 0.13, c(mix(T.fg, T.bg, 0.3)), t0);
     memory(ctx, e, lot, wf, wall, t0);
   },
   memory(ctx, e, lot, t0) {
@@ -457,10 +479,11 @@ const EFFECTS = {
     }
     box(solid, x - 0.035, 0.95, z + 0.08, x + 0.035, 1.0, z + 0.15, c(stateColor(e), 1, 0.9), t0);
     if (running && !still) {
-      // Work items ride the conveyor from the intake to the docks while the workflow runs.
+      // Work items cross the conveyor or the crop rows on their way to the docks.
       for (let i = 0; i < 3; i++) {
         const p = (time * 0.35 + i / 3 + seed) % 1, px = x - 0.36 + p * 0.72;
-        box(solid, px - 0.035, 0.09, z - 0.035, px + 0.035, 0.16, z + 0.035, c(T.agent, 1, 0.7), t0);
+        const py = e.farm ? 0.14 : 0.09, pz = e.farm ? z + 0.2 : z;
+        box(solid, px - 0.035, py, pz - 0.035, px + 0.035, py + 0.07, pz + 0.035, c(e.farm ? T.warn : T.agent, 1, 0.7), t0);
       }
       const p = (time * 0.6 + seed) % 1, r = 0.35 + p * 0.5;
       for (const [x0, z0, x1, z1] of [[x - r, z - r, x + r, z - r + 0.04], [x - r, z + r - 0.04, x + r, z + r], [x - r, z - r, x - r + 0.04, z + r], [x + r - 0.04, z - r, x + r, z + r]]) flat(alpha, x0, z0, x1, z1, 0.03, c(T.agent, 0.5 * (1 - p), 1), ALWAYS);
