@@ -101,6 +101,25 @@ test("repo city renders GitHub-branded WebGL, picks, rotates, themes, updates an
     assert.equal(fallback.renderer, "none");
     assert.ok(fallback.buttons > 10, "building list stays navigable without WebGL");
     assert.equal(fallback.removed, true);
+
+    const linked = await evaluate(`(() => {
+      const div = document.createElement("div"); div.style.cssText = "width:400px;height:300px"; document.body.append(div);
+      const v = CracktroCity.view(div, { name: "octo-org/linked", issues: [{ id: "i", number: 12 }], pulls: [{ id: "p", number: 13, closes: "#12" }] }, { renderer: "none" });
+      const a = v.el.querySelector("a.ccity-gh"), opened = [], open = window.open;
+      const link = () => ({ hidden: a.hidden, href: a.href, text: a.textContent, rel: a.rel, target: a.target });
+      const repo = link();
+      v.select("#13");
+      const pull = link();
+      window.open = (...args) => { opened.push(args); return null; };
+      v.el.querySelector(".ccity-gl").dispatchEvent(new KeyboardEvent("keydown", { key: "o", bubbles: true }));
+      window.open = open;
+      v.destroy(); div.remove();
+      return { repo, pull, opened };
+    })()`);
+    assert.deepEqual(linked.repo, { hidden: false, href: "https://github.com/octo-org/linked", text: "octo-org/linked \u2197", rel: "noopener noreferrer", target: "_blank" });
+    assert.equal(linked.pull.href, "https://github.com/octo-org/linked/pull/13");
+    assert.equal(linked.pull.text, "#13 \u2197");
+    assert.deepEqual(linked.opened, [["https://github.com/octo-org/linked/pull/13", "_blank", "noopener,noreferrer"]]);
     assert.deepEqual(await evaluate(`window.errors`), []);
   } finally {
     browser.close();
