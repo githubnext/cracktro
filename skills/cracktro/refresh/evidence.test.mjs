@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -144,4 +144,17 @@ test("evidence accepts a shared helper forwarding stage.evidence and still check
   const drift = f.run();
   assert.equal(drift.status, 1, drift.stdout + drift.stderr);
   assert.match(drift.stdout, /0 passed, 1 failed, 1 checked/);
+});
+
+test("evidence reads excerpt literals as data and never executes deck code", t => {
+  const f = fixture(t);
+  const marker = join(f.root, "executed.txt");
+  writeFileSync(join(f.root, "public", "talk", "deck.js"), `const slide = { evidence: {
+    kind: "markdown", title: (process.getBuiltinModule("fs").writeFileSync(${JSON.stringify(marker)}, "x"), "Claim"), file: "source.md", first: 1,
+    lines: ["A reproducible claim."], href: ${JSON.stringify(f.href)}
+  } };`);
+  const result = f.run();
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /not plain data/);
+  assert.equal(existsSync(marker), false, "deck code must not run");
 });
