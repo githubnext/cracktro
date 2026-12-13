@@ -3,16 +3,28 @@
     {
       "date": "2025-12-12",
       "areas": ["top-level *.mjs (serve.mjs)", "room/server.mjs", "perf/", "story/receive.mjs", "verify/gallery.mjs", "engine/ sinks (innerHTML, postMessage, hash/query)", "child_process usage survey"],
-      "commit": "security/perf-serve-sibling-traversal (local branch)",
+      "commit": "security/perf-serve-sibling-traversal",
       "findings": [
-        {"status": "confirmed", "where": "perf/perf.mjs:66 serve()", "category": "path traversal (startsWith(root) sibling-prefix, %2f decoded after URL normalisation)", "outcome": "fixed + regression test in perf/unit.test.mjs; PR opened"},
-        {"status": "dismissed", "where": "verify/gallery.mjs:~106 serve()", "category": "same startsWith pattern but uses dir + sep; loopback; decode after normalisation could still allow ..%2f (low, follow-up candidate)"},
-        {"status": "dismissed", "where": "serve.mjs, room/server.mjs", "category": "hardened (realpath, host check, origin check, CSP)"},
-        {"status": "dismissed", "where": "story/receive.mjs", "category": "file name allowlist regex; CORS * on loopback POST, low"},
-        {"status": "dismissed", "where": "engine/ innerHTML", "category": "only clearing writes; populateElement rejects non-empty innerHTML"}
+        {"status": "confirmed", "where": "perf/perf.mjs:66 serve()", "category": "path traversal (startsWith sibling prefix)", "outcome": "fixed + test in perf/unit.test.mjs; PR merged"},
+        {"status": "dismissed", "where": "serve.mjs, room/server.mjs", "category": "hardened"},
+        {"status": "dismissed", "where": "story/receive.mjs", "category": "name allowlist; CORS * on loopback, low"},
+        {"status": "dismissed", "where": "engine/ innerHTML", "category": "only clearing writes"}
+      ],
+      "outcome": "PR created"
+    },
+    {
+      "date": "2026-12-13",
+      "areas": ["refresh/", "tts/", "build/", "a11y/", "starter/ (sink greps)", "verify/gallery.mjs serve follow-up"],
+      "commit": "security/evidence-no-function-eval b132119",
+      "findings": [
+        {"status": "confirmed", "where": "refresh/evidence.mjs:129", "category": "code execution: Function() on deck.js evidence literal text (violates AGENTS.md no-eval rule)", "outcome": "replaced by data-only parseLiteral + regression test in refresh/evidence.test.mjs; PR opened"},
+        {"status": "dismissed", "where": "tts/voice.mjs, tts/bootstrap.mjs, refresh/*.mjs, room/github.mjs, lsp/lsp.mjs", "category": "execFile/spawn with argv arrays, no shell"},
+        {"status": "dismissed", "where": "verify/gallery.mjs:90 serve()", "category": "decode then resolve() then dir+sep check: safe; loopback only (prior follow-up closed)"},
+        {"status": "dismissed", "where": "build/slides.js serializeJsonLd, build/index.js, build/integration.js", "category": "escaped JSON-LD, constant paths"},
+        {"status": "dismissed", "where": "tts/voice.mjs readTable", "category": "parsed as JSON, not executed"}
       ],
       "outcome": "PR created"
     }
   ],
-  "notes": "Not yet scanned: build/, tts/, refresh/ (execFile use only, no shell:true found), verify/ rest, story/ rest, a11y/, starter/. Follow-up: verify/gallery.mjs serve() decodeURIComponent after new URL() normalisation allows ..%2f; check file against dir + sep."
+  "notes": "Scanned: serve/perf/room/story receive/engine sinks (run1); refresh, tts, build, a11y, starter sink greps (run2). Not yet: story/ rest, verify/ rest (smoke/shoot/diagnose), engine/runtime.js deeper, graph/, treemap/, repotown/, linkedin/, brand-grid/. Chrome-based tests crash in this sandbox (crashpad), env issue not code."
 }
