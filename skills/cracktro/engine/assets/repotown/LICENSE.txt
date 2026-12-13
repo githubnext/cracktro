@@ -1,0 +1,18 @@
+Network ecosystem marks, from Simple Icons (https://simpleicons.org/).
+SVGs are unchanged except for filenames and displayed in theme colors.
+The collection is CC0-1.0; individual marks remain the property of their
+respective owners.
+https://github.com/simple-icons/simple-icons/blob/11.15.0/DISCLAIMER.md
+
+Source: https://github.com/simple-icons/simple-icons/tree/11.15.0/icons
+  github, python, go, dotnet, ruby, rust, playwright
+  node = nodedotjs, containers = docker, linux-distros = linux
+Java: https://github.com/simple-icons/simple-icons/blob/6.23.0/icons/java.svg
+
+Ruby logo copyright (c) 2006 Yukihiro Matsumoto:
+https://www.ruby-lang.org/en/about/logo/
+https://creativecommons.org/licenses/by-sa/2.5/
+
+Rust logo, Rust Foundation:
+https://rustfoundation.org/policy/rust-trademark-policy/
+https://creativecommons.org/licenses/by/4.0/

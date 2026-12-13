@@ -13,6 +13,12 @@ accepts `--with repotown`. It copies the adapter, upstream browser modules,
 worker, assets, license, release manifest and Cracktro room client. All assets are served locally;
 viewers never download executable code from GitHub or a CDN.
 
+In `CracktroRepotown.slide`, the workflow editor uses local ecosystem logos
+for network domain sets in the inventory, grid and search results. **Defaults**
+keeps its globe. The adapter applies the slide theme's colors to the marks;
+forced-colors mode keeps the original icons. The SVGs and their credits live
+in `engine/assets/repotown/`, separate from the verified game release.
+
 Load `repotown.js` beside `runtime.js`, then register a slide in a deck file:
 
 ```js

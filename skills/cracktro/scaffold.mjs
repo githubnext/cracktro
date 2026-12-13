@@ -139,6 +139,8 @@ export const CORE_ENGINE = [
 // Keep the complete release module graph, including the module worker, out of decks that don't use RepoTown.
 const repotown = JSON.parse(readFileSync(join(ENGINE_DIR, "repotown/release.json"), "utf8"));
 const repotownFiles = Object.keys(repotown.files).filter(name => !name.startsWith("phone.")).map(name => `repotown/${name}`);
+const repotownLogos = readdirSync(join(ENGINE_DIR, "assets/repotown")).sort()
+  .filter(name => name.endsWith(".svg") || name === "LICENSE.txt").map(name => `assets/repotown/${name}`);
 
 // Optional engine modules and demo assets, copied only when the deck's index.html, deck.js or deck/<id>.js mention
 // one of `uses` (a global or file name) or `--with <name>` asks for them; `needs` names modules they depend on.
@@ -152,7 +154,7 @@ export const OPTIONAL_ENGINE = {
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
   // Deck lifecycle adapter and immutable upstream release, never rebuilt from local game sources.
-  repotown: { files: ["repotown.js", "repotown/release.json", ...repotownFiles],
+  repotown: { files: ["repotown.js", "repotown/release.json", ...repotownFiles, ...repotownLogos],
     uses: ["CracktroRepotown", "RepoTown", "repotown.js"], needs: ["room"] },
   // Graphs (window.CracktroGraph, graph.md): graph.js is loaded by a slide that shows a graph; its dedicated layout
   // worker imports the vendored MSAGL layout core (msagl.js, written by graph/vendor.mjs) from beside it.

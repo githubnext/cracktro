@@ -7,6 +7,22 @@
   "use strict";
   const script = root.document?.currentScript?.src;
   const backdrops = new WeakMap();
+  // Style the release's existing decorative SVGs, keeping its slot colors, labels and selection states.
+  const ecosystems = ["github", "node", "python", "go", "java", "dotnet", "ruby", "rust", "containers", "playwright", "linux-distros"];
+  function ensureStyles() {
+    if (root.document.getElementById("cr-repotown-css")) return;
+    const style = root.document.createElement("style");
+    style.id = "cr-repotown-css";
+    style.textContent = ".cr-repotown-hidden,.cr-repotown-hidden *{visibility:hidden!important}";
+    if (script) {
+      const logos = ecosystems.map(id => {
+        const url = new URL(`assets/repotown/${id}.svg`, script);
+        return `.cr-repotown [data-block="net:${id}"] .ccity-wf-item svg{background:currentColor;mask:url("${url}") center/contain no-repeat}`;
+      });
+      style.textContent += `\n@supports (mask-size:contain){@media (forced-colors:none){\n${logos.join("\n")}\n}}`;
+    }
+    root.document.head.appendChild(style);
+  }
   let loading = null;
   function load() {
     if (root.RepoTown) return Promise.resolve(root.RepoTown);
@@ -27,14 +43,7 @@
     el.style.cssText = "position:relative;width:100%;height:100%;";
     let active = false, destroyed = false, mounted = null, pending = null, error = null, layer = null, marker = null, stage = null, pointerEvents = "", playing = false, editing = false;
     function conceal() {
-      if (!stage) return;
-      if (!root.document.getElementById("cr-repotown-css")) {
-        const style = root.document.createElement("style");
-        style.id = "cr-repotown-css";
-        style.textContent = ".cr-repotown-hidden,.cr-repotown-hidden *{visibility:hidden!important}";
-        root.document.head.appendChild(style);
-      }
-      stage.classList.toggle("cr-repotown-hidden", playing || editing);
+      if (stage) stage.classList.toggle("cr-repotown-hidden", playing || editing);
     }
     for (const type of ["pointerdown", "wheel", "keydown"]) el.addEventListener(type, event => {
       if (!active || (event.type === "keydown" && (["Tab", "Shift", "Control", "Alt", "Meta"].includes(event.key) || event.ctrlKey || event.metaKey || event.altKey))) return;
@@ -89,6 +98,7 @@
         pending = load().then(api => {
           if (!active || destroyed) return;
           el.replaceChildren();
+          ensureStyles();
           toBackdrop();
           mounted = api.mount(el, { ...options, room: options.room ?? root.CracktroRoom,
             onEditor(open) { editing = open; conceal(); options.onEditor?.(open); } });
