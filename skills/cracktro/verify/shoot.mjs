@@ -6,6 +6,9 @@ import { createRequire } from "node:module";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import createDebug from "../debug.mjs";
+
+const dbg = createDebug("cracktro:shoot");
 
 export const HELP = `Usage: node <skill-dir>/verify/shoot.mjs <url> [ids] [options]
 
@@ -59,14 +62,20 @@ export async function loadPlaywright(cwd = process.cwd(), globalRoot = npmGlobal
       try { entry = require.resolve(name); } catch { continue; }
       const mod = await import(pathToFileURL(entry).href);
       const chromium = mod.chromium || mod.default?.chromium;
-      if (chromium) return chromium;
+      if (chromium) {
+        dbg("playwright resolved: %s from %s", name, entry);
+        return chromium;
+      }
+      dbg("%s at %s exports no chromium", name, entry);
     }
   }
+  dbg("playwright not found; searched %d resolution bases", bases.length);
   throw new Error("Playwright is not available. Run from a project with an existing playwright, @playwright/test or playwright-core installation, or install one globally. Install its Chromium browser separately (`npx playwright install chromium`), or set CHROME_PATH to an existing browser. No packages were installed.");
 }
 
 export function selectSlides(slides, ids = []) {
   if (!ids.length) return slides;
+  dbg("selecting %d requested ids from %d slides", ids.length, slides.length);
   return [...new Set(ids)].map(id => {
     const slide = slides.find(s => s.id === id);
     if (!slide) throw new Error(`Unknown slide id "${id}". Known: ${slides.map(s => s.id).join(", ")}`);
@@ -103,10 +112,14 @@ export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 100
       count++;
       const consumed = await page.evaluate(() => window.CracktroDeck.deck().step(1));
       if (!consumed) {
+        dbg("slide %s settled after %d steps", slide.id, step);
         await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
         break;
       }
-      if (++step > maxSteps) throw new Error(`Slide "${slide.id}" exceeded --max-steps=${maxSteps}; check onNext()/steps().`);
+      if (++step > maxSteps) {
+        dbg("slide %s exceeded max-steps %d", slide.id, maxSteps);
+        throw new Error(`Slide "${slide.id}" exceeded --max-steps=${maxSteps}; check onNext()/steps().`);
+      }
       await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
     }
   }
@@ -123,6 +136,7 @@ export async function captureSlides(page, slides, { outDir, timeout = 10000, max
 
 export async function launchBrowser(chromium, env = process.env) {
   const args = (env.CRACKTRO_SHOOT_CHROME_ARGS || "").split(/\s+/).filter(Boolean);
+  dbg("launching chromium: %d extra args, CHROME_PATH %s", args.length, env.CHROME_PATH ? "set" : "unset");
   if (args.some(arg => arg.startsWith("--user-data-dir"))) {
     throw new Error("Do not set --user-data-dir in CRACKTRO_SHOOT_CHROME_ARGS. Playwright creates and cleans up a separate temporary profile for each launch, including CHROME_PATH Chrome/Edge overrides.");
   }
@@ -135,14 +149,17 @@ export async function launchBrowser(chromium, env = process.env) {
     });
   } catch (error) {
     if (!env.CHROME_PATH && /Executable doesn't exist|`?executablePath`? or `?channel`? must be specified/i.test(error.message)) {
+      dbg("bundled chromium missing; falling back to installed Chrome channel");
       try {
         const browser = await chromium.launch({ headless: true, channel: "chrome", args });
         console.error("Playwright Chromium is missing; using installed Google Chrome (channel: chrome).");
         return browser;
       } catch (fallbackError) {
+        dbg("Chrome channel fallback failed: %s", fallbackError.message);
         throw new Error(`Cannot launch Chromium: ${error.message}\nGoogle Chrome fallback failed: ${fallbackError.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
       }
     }
+    dbg("chromium launch failed: %s", error.message);
     throw new Error(`Cannot launch Chromium: ${error.message}\nUse the existing Playwright browser install (\`npx playwright install chromium\`) or set CHROME_PATH.`);
   }
 }
@@ -156,16 +173,23 @@ export async function withBrowserPage({ url, timeout = 10000, chromium, viewport
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     page.setDefaultTimeout(timeout);
+    const started = Date.now();
+    dbg(() => ["navigating to %s%s (timeout %dms, theme %s)", new URL(url).host + new URL(url).pathname, timeout, theme]);
     const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout });
+    dbg("loaded in %dms: response ok %s", Date.now() - started, response ? response.ok() : "n/a");
     if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
     let result;
     try {
       result = await visit(page);
     } catch (error) {
+      dbg("visit failed with %d browser errors: %s", errors.length, error.message);
       if (errors.length) error.message = `Browser errors:\n${errors.join("\n")}\n${error.message}`;
       throw error;
     }
-    if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
+    if (errors.length) {
+      dbg("visit succeeded but page reported %d browser errors", errors.length);
+      throw new Error(`Browser errors:\n${errors.join("\n")}`);
+    }
     return result;
   } finally {
     await browser.close();
@@ -184,6 +208,7 @@ export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, t
       deck.setView?.("stage");
       return deck.list();
     });
+    dbg("deck exposes %d slides", slides.length);
     const selected = selectSlides(slides, ids);
     const result = await visit(page, selected);
     return result;
