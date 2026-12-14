@@ -1,5 +1,5 @@
 {
-  "last_reviewed_commit": "a154bd0bcd56b4d8c6df70fd719814af41ebe2a2",
+  "last_reviewed_commit": "42be46c0e90bb3ed3879c24e730190424935e0fd",
   "entries": [
     {
       "date_utc": "2026-12-11",
@@ -11,7 +11,7 @@
         {"item": "release, timer, caption, keyboard and share claims checked against runtime.js and release.yml", "class": "none"}
       ],
       "slides_touched": ["feature-simulation", "kiosk-captions-and-voice"],
-      "outcome": "PR branch cracktro-deck-refresh-2026-12-11: slides.md only; scaffold and story tests pass; fast suite 569 pass, 12 Chromium tests blocked by sandbox; Rank for kiosk-captions-and-voice now stale (not re-ranked); voice clip for changed captions not rebuilt"
+      "outcome": "PR #188 merged: slides.md only; Rank for kiosk-captions-and-voice now stale (not re-ranked); voice clip for changed captions not rebuilt"
     },
     {
       "date_utc": "2026-12-12",
@@ -37,12 +37,27 @@
         {"item": "runtime.js and runtime.d.ts show no change in the range (both +0 -0 in compare)", "class": "none"}
       ],
       "slides_touched": ["feature-city"],
+      "outcome": "Earlier run recorded branch cracktro-deck-refresh-2026-12-13 and commit e2b2fb6; neither verifiable in the 12-14 checkout and no matching [deck] PR exists. Superseded by the 12-14 entry."
+    },
+    {
+      "date_utc": "2026-12-14",
+      "range": "a154bd0..42be46c (main; 6 commits under skills/cracktro: #280, #283, #286, #288, #290, #291)",
+      "review_complete": "all six classified; full diffs read for 42be46c and 8931866 (runtime.d.ts, mechanics.md); 52d344a, 38d875e, 0f63870 and 1dc5e0d classified from file stats and messages (process docs and tooling; no starter slide references child sessions, handoffs, PR screenshots or shoot logging)",
+      "classified": [
+        {"item": "feature-city still calls issues houses and the default branch a town hall; view.js/catalog.js show zoned plots and a central plaza", "class": "stale", "commits": ["4764dc06a41a (#232)", "8e58479beef8 (#278)"]},
+        {"item": "feature-city notes say a plain click gives details; a plain click selects and Ctrl/Cmd-click opens details", "class": "stale", "commits": ["0d84ba6946f8 (#260)"]},
+        {"item": "feature-city claims the first drag, scroll or key hides the header and caption; no code in the city or adapter does this", "class": "stale", "commits": []},
+        {"item": "interactiveFrame (same-origin iframe pages, step commands, stage visibility) has no starter slide", "class": "missing", "commits": ["8931866 (#288)", "52d344a (#290)"], "action": "deferred: one fix per run; a candidate for the next run"},
+        {"item": "presenter steps for successive states of one object (sequential chart, one-box update)", "class": "none", "commits": ["42be46c (#291)"], "note": "slide-patterns and visual-language guidance only; existing starter steps already follow it"},
+        {"item": "screenshots in PR descriptions, child-session preloads, slide producers, handoff reconciler, debug logging in shoot.mjs", "class": "none", "commits": ["0f63870 (#286)", "38d875e (#283)", "52d344a (#290)", "1dc5e0d (#280)"]}
+      ],
+      "slides_touched": ["feature-city"],
       "validation": {
-        "passed": ["node --check feature-city.js", "node --test feature-city.test.mjs (1 pass)", "node skills/cracktro/scaffold.mjs --dir /tmp (37 slides)", "node --test scaffold.test.mjs (50 pass)", "git diff only two starter files"],
-        "fast": "sh .github/scripts/test.sh fast: 625 pass, 4 fail, 5 skipped; all 4 failures are Chrome aborting at Crashpad startup (--database is required) in reading, temporal-charts/demo, verify/diagnose and verify/overflow",
-        "not_checked": ["visual preview and screenshots", "voice: feature-city has no voice clip or index entry, so changed captions fall back to browser speech; voice.mjs not run"]
+        "passed": ["node --check feature-city.js", "node --test feature-city.test.mjs (1 pass)", "node skills/cracktro/scaffold.mjs (37 slides)", "node --test scaffold.test.mjs (50 pass)"],
+        "fast": "sh .github/scripts/test.sh fast: 636 pass, 4 fail, 5 skipped; all 4 failures are Chrome aborting at Crashpad startup (--database is required) in reading, temporal-charts/demo, verify/diagnose and verify/overflow; a launch failure before any page loads, so environment-blocked rather than content-related",
+        "not_checked": ["visual preview and screenshots", "voice: feature-city has no voice clip or index entry, so changed captions fall back to browser speech; voice.mjs not run", "origin/main fetch and merge: no git credentials; the local origin/main ref equalled the base 42be46c"]
       },
-      "outcome": "PR branch cracktro-deck-refresh-2026-12-13, commit e2b2fb6: feature-city/slides.md copy only; no test contract changed; fast suite blocked by Chrome Crashpad in 4 browser tests"
+      "outcome": "Branch cracktro-deck-refresh-2026-12-14, commit 12e3fe1: feature-city slides.md and deck/feature-city.js only; draft PR requested via create_pull_request. push_repo_memory failed twice with 'Unable to inspect staged Git blobs' (not a size error)."
     }
   ]
 }
