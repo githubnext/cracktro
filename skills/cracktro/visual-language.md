@@ -253,9 +253,9 @@ comic-style layout (Bach et al. 2018 [H]); `dashboard` is several coordinated ch
 | Id | Use when | Avoid when |
 |---|---|---|
 | `single` | one chart answers the takeaway | the message is a comparison of states |
-| `juxtaposed` | states must be compared precisely | panels need different scales |
+| `juxtaposed` | states must be compared precisely | the point is to follow a change, or panels need different scales |
 | `superposed` | few series share an axis; differences are small | more than ~4 overlapping series |
-| `sequential` | states replace each other on presenter steps | the audience must compare non-adjacent steps |
+| `sequential` | one object changes state: show the first state on entry, then replace it in place on each presenter step | the audience must compare non-adjacent steps |
 | `nested` | detail inside an overview (inset, lens) | the inset hides the context it explains |
 | `panels` | a data comic: question, evidence, answer | reading order is unclear without flow marks |
 | `dashboard` | the message is that several measures move together | any one chart must be read precisely |

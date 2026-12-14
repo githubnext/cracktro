@@ -17,6 +17,7 @@ Every reference slide, prefix and helper below comes from the **GitHub Agentic W
 - **The artefact is on screen.** Real-looking YAML, Markdown, terminals, PRs, issues and diffs beat boxes labelled "workflow". The audience connects config to consequence.
 - **Motion carries meaning.** A moving dot is a hand-off, a lit node is "active now", a dimmed line is "not this step", a strike-out is "rejected". Nothing moves for decoration.
 - **Stepped, then looping.** Presenter steps (→/Space) for the argument; an idle loop so a parked slide is still alive. `enter(dir)` resets everything; going back (`dir < 0`) lands on the last step.
+- **One step per state.** If several boxes show the same thing changing (queued → running → complete), show the first state on entry and update one box in place on each advance. Back restores the previous state. Use `onNext`, `onPrev` and `steps()` (`mechanics.md`), not a timer. Keep boxes side by side only when the point is a direct comparison.
 - **Honest labels.** A mono caption or tag says `ILLUSTRATIVE · …` or `MEASURED · snapshot …`; a flow node carrying `evidence` opens the real file it represents (`refresh/evidence.md`).
 - **Fixed geometry.** Everything is absolutely positioned on the 1920×1080 stage: titles from `left: 110px; top: 80px` (gh-aw `.slide-head`), content between ~`top: 300px` and ~`960px`, captions near `top: 972–1006px`, `110px` side margins.
 
@@ -70,7 +71,7 @@ return { group: "story", el, ...reveal(el, LAST) };
 
 ### Transform pipeline
 
-- **Layout:** 3–4 stages left → right (prompt → Markdown → lock file → result) or authored vs compiled files side by side (`nz`), with chips naming each fix.
+- **Layout:** Step through prompt → Markdown → lock file → result in one stable area. For a line-by-line comparison, place authored and compiled files side by side (`nz`), with chips naming each fix.
 - **Mechanics:** a fix table (`FIXES`: source line, output line, chip) drives synchronized highlights; typed text for the input stage; a phase table for timing.
 - **Why:** shows the compiler or agent as a visible transformation, not a black box.
 
