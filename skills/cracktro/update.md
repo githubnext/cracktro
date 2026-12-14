@@ -166,7 +166,7 @@ Plus:
 2. Apply **adopt** rows, product slide changes, data refresh.
    - Keep in sync: canonical slide list, deferred script tags, notes, captions, evidence
      (`SKILL.md` §Agent navigation and maintenance).
-   - One child session per slide, max two at a time: `child-sessions.md` +
+   - One child session per slide, one at a time: `child-sessions.md` +
      `story-rank.md` §Remaking the selected slides. Keep slide id, `<slides>` section, voice,
      verified evidence.
 3. Merge each child → regenerate captions (`node <skill-dir>/scaffold.mjs --reading` or host build) →

@@ -31,9 +31,13 @@ overrides those rules with serialized Git writes and coordinator integration of 
   order in one session and state that limitation at handoff. Never skip a role's checks.
 - Wait for children by ending your turn: the host wakes the coordinator with an idle notification when a
   child finishes. Never poll output files with `sleep`; `read_agent` does not read child sessions.
-- Concurrency: up to four research or story children (no browser) at a time; at most **two** children that
-  open a browser, build voice or load the deck (theme designer, shell, slide producers, rank runner, verifier). Start the
-  next child when one finishes. In a shared `.git`, start the first child and wait until its branch is initialized
+- Concurrency: up to four research or story children (no browser) at a time; at most **two** children
+  that open a browser, build voice or load the deck (theme designer, shell, slide producer, rank runner,
+  verifier). Within that limit, run one slide producer at a time for every deck layout, including remakes.
+  Finish it, merge its branch,
+  regenerate captions and commit them, then archive it before starting the next producer from the updated
+  deck branch. In a shared checkout, integrate its output instead of merging its branch. In a shared `.git`,
+  start the first child and wait until its branch is initialized
   before creating the second, so concurrent branch renames do not contend on shared refs. If the audience
   is missing, get the Layout scout's mined profile and record it before launching audience-dependent
   research or authoring.
@@ -48,7 +52,7 @@ overrides those rules with serialized Git writes and coordinator integration of 
   voice clips; they may regenerate captions locally to preview but never stage them, and never run
   `rank.mjs store`. After merging a child, regenerate once (`node <skill-dir>/scaffold.mjs --reading` or
   the host build), check it exits 0 and commit the result with the merge.
-- Merge each finished child branch before starting a child whose slide neighbours it. When `slides.md`
+- Merge each finished slide producer before starting the next. When `slides.md`
   conflicts (or already diverged, such as a Rank-only `store` on the deck branch against a child's
   caption edits), merge it with `story/merge-slides.mjs` (`story-rank.md` §Parallel sessions), never by
   taking a side: it keeps untouched sections and their ranks, takes the child's changed sections, drops
@@ -58,7 +62,7 @@ overrides those rules with serialized Git writes and coordinator integration of 
 - Close each child once it is done: after its branch has merged (or its reply was integrated) and no
   follow-up is pending, archive the child session (`archive_session` or the host's equivalent) before
   starting the next one. Finished children left open keep their worktree, browser and voice model and
-  count against the two-at-a-time limit when updating or remaking slides. Never archive a child with
+  count against the applicable concurrency limit. Never archive a child with
   unmerged commits, an open pull request or work still running.
 - After a child replies, check its stop condition (output file exists, check command exit 0, commit SHA),
   update the plan, and move on. Ask the child a follow-up only for a concrete defect; two round-trips at
@@ -119,12 +123,13 @@ Use fresh `task` subagents (or the host's equivalent) sharing the coordinator's 
 children cannot bootstrap. Keep the same role boundaries, self-contained briefs, preloads and checks;
 state this fallback in the handoff. These agents share files, the index and HEAD: there are no child
 branches to merge. Use at most **two** active subagents, including research-only roles, and run dependent
-roles only after their inputs are complete. Single-file decks still have one producer at a time.
+roles only after their inputs are complete. Run slide producers one at a time for every deck layout.
 
 - Assign disjoint output paths. Producers write only their slide module and assigned refresh/voice
   files; return their canonical slide fields as a separate ignored per-slide text fragment or inline
-  reply. During parallel slide production, the coordinator alone integrates these into `slides.md`,
-  handles shared-shell changes and regenerates captions or stores ranks, after producers finish.
+  reply. After each producer finishes, the coordinator alone integrates these into `slides.md`,
+  handles shared-shell changes, regenerates and commits captions, and archives the producer before
+  starting the next. The coordinator stores ranks only after the changed slides are re-judged.
   The Shell builder still owns shell setup in its earlier, sequential phase. Never let concurrent agents edit
   separate sections of the same file. No brief-generator or splice helper is required.
 - Default to subagents making no commits: the coordinator reviews and commits each completed ownership
@@ -185,7 +190,8 @@ order. Reading other guides is allowed only when the brief or a preload points t
   it needs a shared helper, it defines it locally in its slide file and names it in its reply; the
   coordinator decides whether a shell child promotes it. A remake never deletes or edits the hero/title
   slide or band-title slides; these structural slides are outside the selected content slide's ownership.
-- In a single-file deck (`deck.js` only), run slide producers one at a time, each rebasing on the last.
+- For single-file and split decks alike, each slide producer starts from the deck branch after the
+  previous producer's work and regenerated captions are committed.
 
 ## Brief template
 
@@ -283,7 +289,7 @@ flowchart LR
   I[Inventory] --> R
   R --> A[Story architect] --> G{Phase 4 gate}
   L --> G
-  G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, 2 at a time]
+  G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, one at a time]
   P --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Rank runner: store] --> V[Verifier]
   N2 -->|below 80| P
 ```

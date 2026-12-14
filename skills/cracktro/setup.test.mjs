@@ -69,6 +69,23 @@ test("audience guidance reaches authoring, child handoffs and review", () => {
   assert.match(rank, /audience changes, run `signals --fresh`/, "do not reuse ranks for a different audience");
 });
 
+test("slide producers hand off sequentially across deck workflows", () => {
+  const children = readFileSync(new URL("./child-sessions.md", import.meta.url), "utf8");
+  const rank = readFileSync(new URL("./story-rank.md", import.meta.url), "utf8");
+  const deck = readFileSync(new URL("./default-deck.md", import.meta.url), "utf8");
+  const update = readFileSync(new URL("./update.md", import.meta.url), "utf8");
+  assert.match(children, /up to four research or story children \(no browser\)/);
+  assert.match(children, /at most \*\*two\*\* children\s+that open a browser/);
+  assert.match(children, /one slide producer at a time for every deck layout/);
+  assert.match(children, /merge.*regenerate captions.*archive.*before starting the next producer/is);
+  assert.match(children, /Slide producers, one at a time/);
+  assert.match(rank, /one remake child at a time for every deck layout/);
+  assert.match(rank, /merge.*regenerate captions.*archive.*before starting the next remake/is);
+  assert.match(rank, /band context from the merged slide fields so it sees updated neighbours/i);
+  assert.match(deck, /one Slide producer per slide, one at a time/);
+  assert.match(update, /one child session per slide, one at a time/i);
+});
+
 test("the router table sends analysis-only GitHub mining past deck setup", () => {
   const router = new URL("./SKILL.md", import.meta.url);
   const row = readFileSync(router, "utf8").match(/^\| `(github-usage-mining\.md)` \|(.*)\|\r?$/m);
