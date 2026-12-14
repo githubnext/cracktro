@@ -38,6 +38,17 @@ test("fast CI and main-only performance tests use separate workflows", () => {
   assert.match(perf, /run: sh \.github\/scripts\/test\.sh perf/);
 });
 
+test("daily deck refresh prepares history and the Chromium sandbox", () => {
+  const workflow = readFileSync(new URL("../workflows/daily-cracktro-deck-refresh.md", import.meta.url), "utf8");
+  const lock = readFileSync(new URL("../workflows/daily-cracktro-deck-refresh.lock.yml", import.meta.url), "utf8");
+  assert.match(workflow, /^checkout:\n  fetch-depth: 0$/m);
+  assert.match(workflow, /run: sudo sysctl -w kernel\.apparmor_restrict_unprivileged_userns=0/);
+  assert.match(workflow, /sh \.github\/scripts\/test\.sh fast/);
+  assert.match(workflow, /Repo memory\s+is persisted by a later workflow job/);
+  assert.match(lock, /name: Checkout repository \(gh-aw default\)[\s\S]*?persist-credentials: false\n          fetch-depth: 0/);
+  assert.match(lock, /name: Allow Chromium sandbox\n        run: sudo sysctl -w kernel\.apparmor_restrict_unprivileged_userns=0[\s\S]*?name: Configure Git credentials/);
+});
+
 test("CI test runner selects suites, generates the demo, and propagates failures", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-ci-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
