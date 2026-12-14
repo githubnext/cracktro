@@ -6,7 +6,7 @@ description: "Cracktro update playbook: new release, product changes, data refre
 
 Use for: update, upgrade or refresh a deck; pick up new release/runtime; check deck uses Cracktro well.
 Update = upgrade = one pass. Pin already current: still run usage scan, product review, data refresh,
-checks, Story Rank, captures.
+checks and Story Rank.
 
 Terms: `<skill-dir>` = installed skill (usually `.agents/skills/cracktro`). `<deck>`, `<slides>`,
 `release` = from `.github/cracktro.md`. `<deck-url>` = served preview URL.
@@ -67,7 +67,9 @@ voice); host build/test/CI hooks. Search deck, scripts, CI for each API/command 
 
 Write `.cracktro-work/update/usage.md`: each diff row → **affects deck** | **unused** | **unclear**.
 
-Before any change, old runtime still in place, capture **before** of every slide (changed set unknown yet):
+If no PR is planned or GitHub user attachment uploads are unavailable, skip
+both PR capture passes. Otherwise capture **before** from the PR base with the old runtime.
+Capture all slides (changed set unknown):
 
 ```sh
 node <skill-dir>/verify/shoot.mjs <deck-url> --out .cracktro-work/update/before
@@ -198,19 +200,18 @@ last merge. Preview or rank prereqs missing: report blocker; no guessed scores, 
 
 ## 8. After captures + report
 
-Capture **after** of every slide whose code, data, runtime rendering or remake changed. Same command +
-viewport; pass changed ids:
+Skipped PR captures in §2? Go straight to **Report**.
+Otherwise capture **after** for slides changed by code, data,
+runtime or remake. Same viewport and theme; pass changed IDs:
 
 ```sh
 node <skill-dir>/verify/shoot.mjs <deck-url> <changed-ids> --out .cracktro-work/update/after
 ```
 
-Pair by slide + message step with `before/`. New slide: no before. Removed slide: no after.
+Embed the **Before / after** table in the PR description.
+Follow [PR screenshots](readme-gallery.md#pr-screenshots).
 
-PR gets **Before / after** table: `slide id | before | after | one-line reason`. Upload + embed images
-inline as PR attachments. Upload unavailable: say so in PR, list local capture paths.
-
-Report:
+**Report**:
 
 - old → new release (or "stayed pinned")
 - each migration + verify result

@@ -13,6 +13,16 @@ const workflow = setup.match(/```yaml\n(name: Publish cracktro to Pages[\s\S]*?)
 const preparation = setup.match(/- name: Prepare cracktro\n\s+run: \|\n((?: {10}.+\n)+)/)?.[1]
   .replace(/^ {10}/gm, "");
 
+test("slide PR guides agree on inline screenshots and the no-upload fallback", () => {
+  for (const path of ["SKILL.md", "update.md", "readme-gallery.md"]) {
+    const text = readFileSync(join(SKILL, path), "utf8").replace(/\s+/g, " ");
+    assert.match(text, /PR description/i, path);
+    assert.match(text, /before (?:and|\/|\|) after/i, path);
+    assert.match(text, /unavailable, (?:skip|omit)/i, path);
+    assert.doesNotMatch(text, /gh pr comment .*--attach|list local capture paths/i, path);
+  }
+});
+
 test("documented skill installs close stdin in agent shells", () => {
   for (const path of [
     "../../README.md", "README.md", "../cracktro-setup/SKILL.md",

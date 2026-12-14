@@ -1,14 +1,4 @@
-# Optional: README slide gallery and slide snapshots
-
-Do this only when the user asks to show the deck in the README, refresh that
-gallery, or snap slides for a pull request. It is not part of building or
-publishing a deck.
-
-`verify/gallery.mjs` serves the layout's `serve` directory, opens its `page`,
-steps 5 slides to their final build and captures each `.stage` as a
-chrome-free 1920×1080 PNG (reduced motion). It then uploads each PNG as a
-GitHub user attachment and rewrites the README between two markers: the first
-slide full width, the other four two per row, each linking to `<url>#<id>`.
+# PR screenshots and optional README slide gallery
 
 ## Prerequisites
 
@@ -21,7 +11,28 @@ slide full width, the other four two per row, each linking to `<url>#<id>`.
   OAuth token or personal access token. GitHub App tokens are rejected.
   GitHub Enterprise Server has no attachment upload endpoint.
 
+## PR screenshots
+
+1. **Check uploads** for the target repo and current credentials. If unavailable,
+   skip screenshots. Proceed with the PR. No placeholders or local paths.
+2. **Capture** each changed slide's settled 16:9 `.stage` at its message step.
+   Before = PR base. After = PR head. Match ID, step, viewport and theme.
+   Check readability and privacy. Never commit PNGs.
+3. **Embed** in the **PR description**, not a comment. Add alt text.
+   New: after only. Removed: before only. Updated: `Slide | Before | After | Reason`.
+   On refresh, replace only the screenshot section.
+4. **Upload** via `github-pr-media` when available. With `gh`, match each
+   Markdown image path to one `--attach` flag.
+5. **Verify** the saved body: each image uses a `user-attachments/assets/` URL.
+   Partial upload: keep complete pairs, drop broken references. Fix the same PR.
+
 ## Refresh the README gallery
+
+Only on request. `verify/gallery.mjs` serves the layout's `serve` directory, opens its `page`,
+steps 5 slides to their final build and captures each `.stage` as a
+chrome-free 1920×1080 PNG (reduced motion). It then uploads each PNG as a
+GitHub user attachment and rewrites the README between two markers: the first
+slide full width, the other four two per row, each linking to `<url>#<id>`.
 
 1. Add the markers once where the gallery belongs, usually after the intro:
 
@@ -67,5 +78,4 @@ The block says it is generated; rerun the command rather than editing it.
   (see [mechanics.md](mechanics.md#settled-state-and-screenshot-automation);
   these are viewport PNGs, including chrome).
 - Final, chrome-free frames of any 5 slides: `gallery.mjs ... --dry-run --out <dir>`.
-- View each PNG before using it. To show captures in a pull request, attach
-  them (`gh pr comment <pr> --attach <file>`) rather than committing them.
+- For pull requests, follow [PR screenshots](#pr-screenshots).
