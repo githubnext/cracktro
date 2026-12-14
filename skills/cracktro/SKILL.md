@@ -11,8 +11,10 @@ Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents.
 Creating a deck, remaking slides or a multi-slide update runs as a coordinator
 with child sessions: discovery, research, story, skin, each slide and each
 review run in their own child session that preloads only its role's files
-(`child-sessions.md`). The coordinator plans, gates, merges and reports; it
-never produces slides inline when children or fresh subagents are available.
+(`child-sessions.md`). That guide also defines portable checkpoint/restart
+handoffs and the read-only `story/handoff.mjs` reconciler. The coordinator
+plans, gates, merges and reports; it never produces slides inline when children
+or fresh subagents are available.
 
 Delegate research, graph/layout precomputation and verification early, before
 large outputs fill the coordinator's context; do not wait for compaction to
@@ -212,7 +214,7 @@ Before calling a deck complete, run these gates in order:
 | File | Load when |
 |---|---|
 | `setup.md` | Discovering or changing layout, docs hosting, preview or deployment. |
-| `child-sessions.md` | Creating a deck, remaking slides or a multi-slide update: coordinator rules, child roles, preload lists and brief template. |
+| `child-sessions.md` | Creating a deck, remaking slides or a multi-slide update: coordinator rules, checkpoint/restart, child roles, preload lists and brief template. |
 | `update.md` | Updating or upgrading an existing deck end to end: release-notes differential, usage scan, product changes, opportunities, new runtime, checks, migrations, data refresh and Story Rank. Default decks install it as `.github/instructions/cracktro-update.instructions.md`. |
 | `default-deck.md` | Researching and producing a repository's default talk: its agentic workflows, or its GitHub Actions CI/CD when it has none. |
 | `github-actions.md` | Understanding and explaining GitHub Actions CI/CD: Actions-only decks, pipeline, release or deploy slides. |

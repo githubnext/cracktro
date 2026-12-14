@@ -68,6 +68,75 @@ overrides those rules with serialized Git writes and coordinator integration of 
   update the plan, and move on. Ask the child a follow-up only for a concrete defect; two round-trips at
   most, then fix it in a new child.
 
+## Checkpoint and restart
+
+At a requested checkpoint, record a portable handoff in an authorized draft update or in user-visible
+output the user can preserve. Do not rely on the conversation transcript, ignored `.cracktro-work/`
+files, or the branch name. Do not automatically push. Record the current integrated revision only after
+the coordinator has integrated the completed ownership set; record a pushed revision only after
+confirming that exact commit was pushed. Keep uncommitted local work separate from both revisions.
+
+The handoff is JSON with this shape:
+
+```json
+{
+  "version": 1,
+  "lastIntegratedRevision": "<full commit SHA>",
+  "lastPushedRevision": null,
+  "plannedSlides": ["slide-a", "slide-b", "slide-c"],
+  "activeSlide": "slide-b",
+  "unfinished": ["Add slide-b's required Reading equivalent, then verify it."],
+  "checksOwed": ["Run the story and build checks on the integrated revision."],
+  "partialSave": false,
+  "verified": {
+    "slide-a": {
+      "revision": "<full commit SHA>",
+      "result": "pass",
+      "checks": ["story check", "reading check"]
+    }
+  }
+}
+```
+
+`plannedSlides` comes from the explicit plan, not from the slides currently loaded. List the active ID,
+unfinished work and checks still owed. Record per-slide checks with their exact commit SHA; a pass from
+another revision is not current verification. `partialSave` describes whether the checkpoint record
+itself is incomplete, not whether slide work remains: an explicit partial save stays incomplete and
+cannot claim any slide verified. Scratch and raw evidence stay out of Git.
+
+On restart, first reconcile the handoff against the checkout; do not infer recovery from the draft
+branch or an earlier successful check. Save the handoff JSON as a local input file, then run:
+
+```bash
+node <skill-dir>/story/handoff.mjs --handoff <handoff.json>
+```
+
+This read-only command compares planned IDs with the canonical `slides.md`, per-slide source files,
+`index.html` registrations and required Reading equivalents. It reuses the slide parser, missing-reading
+check, deck diagnostics and script-registration check; it never edits deck files. It reports whether
+the checkout matches the integrated revision, whether that revision is confirmed pushed, and whether
+uncommitted local changes are invisible to a fresh checkout. A single-file deck cannot be attributed
+per slide statically, so its implementation status requires manual inspection.
+
+Use the report as a routing gate:
+
+- `planned-only`: absent from the current canonical list and without slide-module artifacts. Do not
+  describe it as recovered.
+- `partially-integrated`: some of its canonical section, code, registration or required Reading work
+  exists, but the report lists missing pieces. Route only those missing pieces to its one producer.
+- `integrated-but-unverified`: canonical section, implementation, registration and required Reading
+  equivalent are present, but no current pass is established. Re-run the owed checks before proceeding.
+- `integrated-and-verified`: all of the above is present, the handoff is not partial, the checkout is
+  clean at the integrated SHA, source captions are current, and the recorded pass is for that exact
+  SHA.
+
+For example, after a restart with A integrated and verified, B registered with code but missing
+Reading, and C planned only, preserve A, send only B's missing Reading work to one producer, integrate
+and re-run reconciliation and checks, then start C. Reconciliation is read-only and repeatable: it
+does not append registrations or Reading sections. If the draft is older than the integrated revision,
+report the revision mismatch and missing work as-is; do not claim local edits were recovered. Always
+distinguish local-only changes from what the last confirmed pushed revision exposes.
+
 ## Isolated child handoff
 
 Children may be sandboxed to their own worktree. Neither an absolute coordinator path nor a sibling
