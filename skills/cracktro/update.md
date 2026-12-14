@@ -6,7 +6,7 @@ description: "Cracktro update playbook: new release, product changes, data refre
 
 Use for: update, upgrade or refresh a deck; pick up new release/runtime; check deck uses Cracktro well.
 Update = upgrade = one pass. Pin already current: still run usage scan, product review, data refresh,
-checks, Story Rank, captures.
+checks, Story Rank and, when user attachment uploads are available, PR captures.
 
 Terms: `<skill-dir>` = installed skill (usually `.agents/skills/cracktro`). `<deck>`, `<slides>`,
 `release` = from `.github/cracktro.md`. `<deck-url>` = served preview URL.
@@ -67,7 +67,9 @@ voice); host build/test/CI hooks. Search deck, scripts, CI for each API/command 
 
 Write `.cracktro-work/update/usage.md`: each diff row → **affects deck** | **unused** | **unclear**.
 
-Before any change, old runtime still in place, capture **before** of every slide (changed set unknown yet):
+For [PR screenshots](readme-gallery.md#pr-screenshots), skip both capture passes
+if GitHub user attachment uploads are unavailable. Otherwise, before any change,
+with the old runtime still in place, capture **before** of every slide (changed set unknown yet):
 
 ```sh
 node <skill-dir>/verify/shoot.mjs <deck-url> --out .cracktro-work/update/before
@@ -198,7 +200,7 @@ last merge. Preview or rank prereqs missing: report blocker; no guessed scores, 
 
 ## 8. After captures + report
 
-Capture **after** of every slide whose code, data, runtime rendering or remake changed. Same command +
+When preparing PR screenshots, capture **after** of every slide whose code, data, runtime rendering or remake changed. Same command +
 viewport; pass changed ids:
 
 ```sh
@@ -207,8 +209,9 @@ node <skill-dir>/verify/shoot.mjs <deck-url> <changed-ids> --out .cracktro-work/
 
 Pair by slide + message step with `before/`. New slide: no before. Removed slide: no after.
 
-PR gets **Before / after** table: `slide id | before | after | one-line reason`. Upload + embed images
-inline as PR attachments. Upload unavailable: say so in PR, list local capture paths.
+Embed the **Before / after** table in the PR description per
+[PR screenshots](readme-gallery.md#pr-screenshots). If uploads are unavailable,
+omit the table and continue with the report.
 
 Report:
 

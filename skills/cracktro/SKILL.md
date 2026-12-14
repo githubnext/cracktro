@@ -255,7 +255,7 @@ Before calling a deck complete, run these gates in order:
 | `diagram-layout.md` | Static diagrams and connectors between already-positioned SVG artwork. Use `graph/diagram.mjs` at design time: for existing artwork, turn its bounds and any obstacles into fixed nodes, preview and refine the bundled paths, then bake the routes into plain slide SVG. No viewer or worker at runtime. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 | `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
-| `readme-gallery.md` | Optional, on request: a README gallery of 5 uploaded slide screenshots, or snapping slides for a PR. |
+| `readme-gallery.md` | Screenshots for slide PR descriptions; optional README gallery of 5 slides on request. |
 
 ## People, content and colour
 
@@ -348,12 +348,13 @@ documented runner against that spec and its integrated build; no universal
 Missing dependencies, layout, browser or voice assets are blocked checks, not
 passes. The separate performance guard needs Node and Chrome (`perf.md`).
 
-A PR changing a slide should show a 16:9 `.stage` capture of each changed
-slide at the step carrying its message. A PR that updates existing slides shows
-before and after captures of each changed slide side by side (`update.md`
-§8). Upload and embed captures inline;
-do not commit screenshots. If attachment upload is unavailable, state that
-clearly. Follow the host's publishing instructions, not a reference deck's.
+When creating or updating a slide PR, generate screenshots and embed them in
+the **PR description** without waiting for a separate request. Show each new
+slide once and each updated slide **before and after** side by side. Follow
+[PR screenshots](readme-gallery.md#pr-screenshots). If GitHub user attachment
+uploads are unavailable, skip this rule and proceed with the PR normally.
+Never commit screenshots. Follow the host's publishing instructions, not a
+reference deck's.
 
 ## Slide object and runtime reference
 
