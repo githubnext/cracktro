@@ -61,7 +61,8 @@ const frameController=frameMode?CracktroDeck.interactiveFrame(frameHost,{src:new
 window.frameController=frameController;
 const frameSlide=frameMode?{
   id:"frame",group:"dark",el:h("section",{class:"slide"},h("h1",{},"Interactive frame"),frameHost),
-  enter(){frameController.enter()},leave(){frameController.leave()}
+  enter(){frameController.enter()},leave(){frameController.leave()},
+  onNext:()=>frameController.send("next-step"),onPrev:()=>frameController.send("previous-step")
 }:null;
 window.uiSounds=[];
 const revealSlides = ({h,reveal}) => {
@@ -175,8 +176,15 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         <script>
           let visible=true;
           window.counter=0;
+          window.step=0;
           const timer=setInterval(()=>{if(visible)window.counter++},20);
           addEventListener("cracktro:stage-visibility",e=>{visible=e.detail.visible;parent.frameEvents.push(visible)});
+          addEventListener("cracktro:frame-command",e=>{
+            const next=step+(e.detail.command==="next-step"?1:-1);
+            if(next<0||next>1)return;
+            step=next;
+            e.preventDefault();
+          });
           window.cracktroDispose=reason=>{parent.frameDisposals.push({connected:frameElement.isConnected,reason});clearInterval(timer)};
         </script>`;
       return req.url.endsWith("?slow") ? setTimeout(() => res.end(body), 150) : res.end(body);
@@ -259,9 +267,10 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       const repeated = await p.evaluate(() => {
         const frame = document.querySelector(".cr-interactive-frame-window");
         window.frameController.enter();
-        return { count: document.querySelectorAll(".cr-interactive-frame-window").length, focused: document.activeElement === frame };
+        return { count: document.querySelectorAll(".cr-interactive-frame-window").length, focused: document.activeElement === frame,
+          consumed: window.frameController.send("next-step") };
       });
-      assert.deepEqual(repeated, { count: 1, focused: false }, "re-entry neither duplicates nor focuses an autofocus child");
+      assert.deepEqual(repeated, { count: 1, focused: false, consumed: false }, "re-entry neither duplicates nor activates the child");
       await p.evaluate(() => document.querySelector(".cr-interactive-frame-activate").click());
       await p.evaluate(() => new Promise(resolve => {
         const frame = document.querySelector(".cr-interactive-frame-window");
@@ -293,15 +302,17 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         const child = document.querySelector(".cr-interactive-frame-window").contentWindow;
         const before = child.counter;
         deck.setView("reading");
+        const hiddenCommand = window.frameController.send("next-step");
         await new Promise(resolve => setTimeout(resolve, 120));
         const hidden = child.counter;
         deck.setView("stage");
         await new Promise(resolve => setTimeout(resolve, 100));
-        return { before, hidden, after: child.counter, events: window.frameEvents };
+        return { before, hidden, after: child.counter, events: window.frameEvents, hiddenCommand };
       });
       assert.ok(visibility.hidden - visibility.before <= 1, "child clock pauses when the stage is hidden");
       assert.ok(visibility.after > visibility.hidden, "child clock resumes from its saved state");
       assert.ok(visibility.events.includes(false) && visibility.events.at(-1) === true);
+      assert.equal(visibility.hiddenCommand, false);
       assert.equal(await p.evaluate(() => document.querySelectorAll(".cr-interactive-frame-window").length), 1);
 
       const focus = await p.evaluate(() => {
@@ -313,6 +324,12 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         return { entered, returned: document.activeElement === button, inert: frame.inert };
       });
       assert.deepEqual(focus, { entered: true, returned: true, inert: true });
+      assert.deepEqual(await p.evaluate(() => {
+        const deck = CracktroDeck.deck(), child = document.querySelector(".cr-interactive-frame-window").contentWindow;
+        return [child.step, deck.step(1), child.step, window.frameController.send("next-step"),
+          deck.step(-1), child.step, deck.step(1), child.step, document.activeElement.className];
+      }), [0, true, 1, false, true, 0, true, 1, "cr-interactive-frame-activate"],
+      "commands consume both directions, respect step limits, and leave deck focus alone");
       for (let i = 0; i < 2; i++) {
         await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
         await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });

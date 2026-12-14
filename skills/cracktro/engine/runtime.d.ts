@@ -6,6 +6,7 @@ interface Window {
 
 interface WindowEventMap {
   "cracktro:stage-visibility": CustomEvent<CracktroDeck.StageVisibility>;
+  "cracktro:frame-command": CustomEvent<{ command: CracktroDeck.InteractiveFrameCommand }>;
 }
 
 declare namespace CracktroDeck {
@@ -44,7 +45,13 @@ declare namespace CracktroDeck {
   type ReadingIndex = Record<string, ReadingSlide & { heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[] }>;
   interface StageVisibility { visible: boolean }
   interface InteractiveFrameOptions { src: string; title: string; label?: string }
-  interface InteractiveFrame { enter(): void; leave(): void }
+  type InteractiveFrameCommand = "next-step" | "previous-step";
+  interface InteractiveFrame {
+    enter(): void;
+    leave(): void;
+    /** Send a command to the loaded child while the stage is visible. Returns true if the child consumed it with preventDefault(). Commands are not queued. */
+    send(command: InteractiveFrameCommand): boolean;
+  }
 
   /** A presentation gate, not access control. When both fields are set, both must be satisfied. */
   type SlideLock = { tour?: string; notBefore?: string; afterSlides?: readonly string[] } &

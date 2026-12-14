@@ -966,7 +966,7 @@
    * @returns {CracktroDeck.InteractiveFrame}
    */
   const interactiveFrame = (host, options) => {
-     if (!(host instanceof HTMLElement)) throw new Error("CracktroDeck.interactiveFrame: host must be an HTMLElement");
+    if (!(host instanceof HTMLElement)) throw new Error("CracktroDeck.interactiveFrame: host must be an HTMLElement");
     if (!options || typeof options.src !== "string" || !options.src.trim() || typeof options.title !== "string" || !options.title.trim()) {
       throw new Error("CracktroDeck.interactiveFrame: src and title are required");
     }
@@ -1031,6 +1031,17 @@
       }
     };
     return Object.freeze({
+      /** @param {CracktroDeck.InteractiveFrameCommand} command */
+      send(command) {
+        if (command !== "next-step" && command !== "previous-step") {
+          throw new Error(`CracktroDeck.interactiveFrame: unknown command "${command}"`);
+        }
+        if (!frame || !stageVisible || !childDocument || frame.contentDocument !== childDocument) return false;
+        const child = childDocument.defaultView;
+        return !!child && !child.dispatchEvent(new CustomEvent("cracktro:frame-command", {
+          detail: { command }, cancelable: true,
+        }));
+      },
       enter() {
         if (active || disposing) return;
         active = true;

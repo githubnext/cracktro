@@ -381,8 +381,30 @@ slides.push({
   el: h("section", { class: "slide" }, frameHost),
   enter: frame.enter,
   leave: frame.leave,
+  onNext: () => frame.send("next-step"),
+  onPrev: () => frame.send("previous-step"),
 });
 ```
+
+`frame.send(command)` dispatches a synchronous, cancelable
+`cracktro:frame-command` event on the loaded child window with
+`event.detail.command` set to `"next-step"` or `"previous-step"`. In the
+child's JavaScript source, call `preventDefault()` only if the child consumed
+the command. At a step boundary, leave the event uncanceled so the slide hook
+returns `false` and the deck navigates normally. For example, if the child's
+`moveStep(direction)` returns whether it moved:
+
+```js
+window.addEventListener("cracktro:frame-command", event => {
+  const direction = event.detail.command === "next-step" ? 1 : -1;
+  if (moveStep(direction)) event.preventDefault();
+});
+```
+
+Commands aren't queued: before activation or load, in reading view, or after
+leave, `send` returns `false` without delivery. Sending a command does not move
+focus. The optional slide hooks above handle deck keys while focus is in the
+deck; once focus moves into the frame, the child owns its own keys.
 
 Slide animations loop at most **eight times** per visit by default, then hold
 their finished frame. The runtime enforces this for CSS and Web Animations:
