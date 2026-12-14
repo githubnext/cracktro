@@ -364,10 +364,11 @@ scripts are not supported.
 The frame stays inert and out of keyboard focus until its **Activate** button
 is used, so child autofocus cannot steal focus during deck navigation. In the
 child, listen for `cracktro:stage-visibility` and pause/resume its own clock
-from `event.detail.visible`; the helper forwards the runtime event to the
-same-origin child window. Shift+Esc returns focus to the activation button so
-deck arrow keys work again. Reading view pauses the frame without destroying
-its state; leaving the slide or restarting it creates a fresh instance.
+from `event.detail.visible`; the helper forwards the detail
+`{ source: "cracktro", visible }` to the same-origin child window.
+Shift+Esc returns focus to the activation button so deck arrow keys work again.
+Reading view pauses the frame without destroying its state; leaving the slide
+or restarting it creates a fresh instance.
 
 ```js
 const frameHost = h("div", { class: "interactive-frame" });
@@ -387,15 +388,17 @@ slides.push({
 ```
 
 `frame.send(command)` dispatches a synchronous, cancelable
-`cracktro:frame-command` event on the loaded child window with
-`event.detail.command` set to `"next-step"` or `"previous-step"`. In the
-child's JavaScript source, call `preventDefault()` only if the child consumed
-the command. At a step boundary, leave the event uncanceled so the slide hook
-returns `false` and the deck navigates normally. For example, if the child's
-`moveStep(direction)` returns whether it moved:
+`cracktro:frame-command` event on the loaded child window with detail
+`{ source: "cracktro", command }`, where `command` is `"next-step"` or
+`"previous-step"`. The source tag identifies the protocol; it does not
+authenticate the sender. Call `preventDefault()` in the child only if it
+consumed the command. At a step boundary, leave the event uncanceled so the
+slide hook returns `false` and the deck navigates normally. For example, if
+the child's `moveStep(direction)` returns whether it moved:
 
 ```js
 window.addEventListener("cracktro:frame-command", event => {
+  if (event.detail?.source !== "cracktro") return;
   const direction = event.detail.command === "next-step" ? 1 : -1;
   if (moveStep(direction)) event.preventDefault();
 });

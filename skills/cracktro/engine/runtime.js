@@ -1007,7 +1007,7 @@
     const sendVisibility = visible => {
       if (!frame) return;
       const child = childWindow(frame);
-      if (child) child.dispatchEvent(new CustomEvent("cracktro:stage-visibility", { detail: { visible } }));
+      if (child) child.dispatchEvent(new CustomEvent("cracktro:stage-visibility", { detail: { source: "cracktro", visible } }));
     };
     /** @param {HTMLIFrameElement} target @param {number} token */
     const focusFrame = (target, token) => {
@@ -1039,7 +1039,7 @@
         if (!frame || !stageVisible || !childDocument || frame.contentDocument !== childDocument) return false;
         const child = childDocument.defaultView;
         return !!child && !child.dispatchEvent(new CustomEvent("cracktro:frame-command", {
-          detail: { command }, cancelable: true,
+          detail: { source: "cracktro", command }, cancelable: true,
         }));
       },
       enter() {
@@ -11022,7 +11022,7 @@
       }
       reader.hidden = !on;
       for (const element of [document.documentElement, document.body]) element.classList.toggle("cracktro-reading", on);
-      window.dispatchEvent(new CustomEvent("cracktro:stage-visibility", { detail: { visible: !on } }));
+      window.dispatchEvent(new CustomEvent("cracktro:stage-visibility", { detail: { source: "cracktro", visible: !on } }));
       settlement.invalidate();
       if (on) {
         readCurrent = -1;

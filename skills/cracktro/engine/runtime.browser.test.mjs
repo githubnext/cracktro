@@ -178,8 +178,9 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
           window.counter=0;
           window.step=0;
           const timer=setInterval(()=>{if(visible)window.counter++},20);
-          addEventListener("cracktro:stage-visibility",e=>{visible=e.detail.visible;parent.frameEvents.push(visible)});
+          addEventListener("cracktro:stage-visibility",e=>{visible=e.detail.visible;parent.frameEvents.push(e.detail)});
           addEventListener("cracktro:frame-command",e=>{
+            if(e.detail.source!=="cracktro")return;
             const next=step+(e.detail.command==="next-step"?1:-1);
             if(next<0||next>1)return;
             step=next;
@@ -311,7 +312,10 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       });
       assert.ok(visibility.hidden - visibility.before <= 1, "child clock pauses when the stage is hidden");
       assert.ok(visibility.after > visibility.hidden, "child clock resumes from its saved state");
-      assert.ok(visibility.events.includes(false) && visibility.events.at(-1) === true);
+      assert.deepEqual(visibility.events.slice(-2), [
+        { source: "cracktro", visible: false },
+        { source: "cracktro", visible: true },
+      ]);
       assert.equal(visibility.hiddenCommand, false);
       assert.equal(await p.evaluate(() => document.querySelectorAll(".cr-interactive-frame-window").length), 1);
 

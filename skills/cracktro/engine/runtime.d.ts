@@ -6,7 +6,7 @@ interface Window {
 
 interface WindowEventMap {
   "cracktro:stage-visibility": CustomEvent<CracktroDeck.StageVisibility>;
-  "cracktro:frame-command": CustomEvent<{ command: CracktroDeck.InteractiveFrameCommand }>;
+  "cracktro:frame-command": CustomEvent<{ source: "cracktro"; command: CracktroDeck.InteractiveFrameCommand }>;
 }
 
 declare namespace CracktroDeck {
@@ -43,7 +43,7 @@ declare namespace CracktroDeck {
   }
   /** `steps[k - 1]` describes in-slide step k (slides.md `#### Steps`), announced when the step settles. */
   type ReadingIndex = Record<string, ReadingSlide & { heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[] }>;
-  interface StageVisibility { visible: boolean }
+  interface StageVisibility { source: "cracktro"; visible: boolean }
   interface InteractiveFrameOptions { src: string; title: string; label?: string }
   type InteractiveFrameCommand = "next-step" | "previous-step";
   interface InteractiveFrame {
