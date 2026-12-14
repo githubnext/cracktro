@@ -18,6 +18,8 @@ permissions:
 engine: pi
 model: router
 timeout-minutes: 30
+checkout:
+  fetch-depth: 0
 network:
   allowed: [defaults, node]
 tools:
@@ -40,6 +42,9 @@ tools:
     branch-name: memory/cracktro-deck-refresh
     allowed-extensions: [".json"]
     max-file-size: 16384
+steps:
+  - name: Allow Chromium sandbox
+    run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 safe-outputs:
   create-pull-request:
     max: 1
@@ -94,7 +99,10 @@ starter deck so it accurately shows what Cracktro can do today.
    `sh .github/scripts/test.sh fast`. Add or adjust a focused test only when a starter contract
    changed. Do not include memory, `demo/` or workflow files in the patch.
 6. Update only the memory file above: the reviewed commit range, UTC date, changes classified,
-   slides touched and outcome, keeping the latest 30 entries and staying under 16 KiB.
+   slides touched and outcome, keeping the latest 30 entries and staying under 16 KiB. Advance
+   the reviewed commit only after the full review and required validation succeed. Repo memory
+   is persisted by a later workflow job; do not try to push it or verify its remote persistence
+   from the agent session.
 
 Use `create_pull_request` only when tests pass. Describe the reviewed commit range, each stale
 or missing item with the commit that motivated it, the slides changed, and what was not
