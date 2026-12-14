@@ -338,13 +338,51 @@ final visual frame from a 200 ms transform sample or a fixed 1 s sleep.
 Reduced-motion behavior can bypass staging.
 
 `enter(dir)` resets a slide, `tick(t)` runs only for the current unparked
-slide, and `still()` optionally paints its finished export frame. Use
+slide, and `still()` optionally paints its finished export frame. Entry is not
+always paired with exit: a linked peer reconnect or lobby replay can call
+`enter` again directly. Keep it idempotent; `leave` runs on slide changes and
+same-slide restarts. Use
 `CracktroDeck.now()` or `tick`'s `t`, never wall time, for timed state: tour
 jumps park the slide without re-entering it and stop its clock until return.
 Evidence dialogs also hold its clock and animations.
 `t` is an absolute monotonic timestamp in **milliseconds**, not time since entry
 or a frame delta. Capture `start = CracktroDeck.now()` in `enter` and use
 `t - start` for elapsed time; keep all timestamps on this same clock.
+
+### Same-origin interactive frames
+
+Use `CracktroDeck.interactiveFrame(host, { src, title, label })` for trusted
+same-origin content that needs its own document. Wire its `enter` and `leave`
+methods to the slide. It creates no frame before entry, reuses one instance
+across consecutive entries, and disposes that instance before removing it on
+leave or restart. It loads the child URL only when the viewer explicitly
+activates the frame. The child page can release timers and listeners from its
+source file by defining `window.cracktroDispose`; the helper calls it once
+while the frame is still connected. Remote URLs, `data:` URLs and inline child
+scripts are not supported.
+
+The frame stays inert and out of keyboard focus until its **Activate** button
+is used, so child autofocus cannot steal focus during deck navigation. In the
+child, listen for `cracktro:stage-visibility` and pause/resume its own clock
+from `event.detail.visible`; the helper forwards the runtime event to the
+same-origin child window. Shift+Esc returns focus to the activation button so
+deck arrow keys work again. Reading view pauses the frame without destroying
+its state; leaving the slide or restarting it creates a fresh instance.
+
+```js
+const frameHost = h("div", { class: "interactive-frame" });
+const frame = CracktroDeck.interactiveFrame(frameHost, {
+  src: "./interactive/counter.html",
+  title: "Interactive counter",
+});
+slides.push({
+  id: "counter",
+  group: "demo",
+  el: h("section", { class: "slide" }, frameHost),
+  enter: frame.enter,
+  leave: frame.leave,
+});
+```
 
 Slide animations loop at most **eight times** per visit by default, then hold
 their finished frame. The runtime enforces this for CSS and Web Animations:
