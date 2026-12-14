@@ -15,7 +15,7 @@ const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
 const html = `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
 <div id="cracktro-loader">Loading</div>
-<script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));window.warns=[];const warn=console.warn;console.warn=(...a)=>{warns.push(a.join(" "));warn(...a)};</script>
+<script>window.errors=[];addEventListener("error",e=>errors.push(e.message));window.settledEvents=[];addEventListener("cracktro:settled",e=>settledEvents.push(e.detail));window.warns=[];window.frameEvents=[];window.frameDisposals=[];const warn=console.warn;console.warn=(...a)=>{warns.push(a.join(" "));warn(...a)};</script>
 <script>
 const mockWebMcp = new URLSearchParams(location.search).get("webmcp");
 if (mockWebMcp) {
@@ -55,6 +55,15 @@ const light={
   id:"light",group:"light",el:h("section",{class:"slide"},h("h1",{},"Light"),code),
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
+const frameMode=new URLSearchParams(location.search).has("frame");
+const frameHost=h("div",{class:"frame-host"});
+const frameController=frameMode?CracktroDeck.interactiveFrame(frameHost,{src:new URLSearchParams(location.search).has("slowFrame")?"/frame-child.html?slow":"/frame-child.html",title:"Interactive frame"}):null;
+window.frameController=frameController;
+const frameSlide=frameMode?{
+  id:"frame",group:"dark",el:h("section",{class:"slide"},h("h1",{},"Interactive frame"),frameHost),
+  enter(){frameController.enter()},leave(){frameController.leave()},
+  onNext:()=>frameController.send("next-step"),onPrev:()=>frameController.send("previous-step")
+}:null;
 window.uiSounds=[];
 const revealSlides = ({h,reveal}) => {
   if(reveal!==CracktroDeck.reveal)throw Error("Missing reveal service");
@@ -84,7 +93,7 @@ CracktroDeck.create({
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle(){return this.muted=!this.muted},ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
+  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,...(frameSlide?[frameSlide]:[]),light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
   captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:
     new URLSearchParams(location.search).has("learning")?{reading:{
       first:{heading:"Fixture",learning:{teaches:["basics"]}},
@@ -161,6 +170,26 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   ]);
   const server = createServer((req, res) => {
     if (req.url === "/stamped") return res.setHeader("Content-Type", "text/html"), res.end(html.replace('src="/runtime.js"', 'src="/stamped.js"'));
+    if (req.url === "/frame-child.html" || req.url === "/frame-child.html?slow") {
+      res.setHeader("Content-Type", "text/html");
+      const body = `<!doctype html><meta charset="utf-8"><input id="autofocus" autofocus>
+        <script>
+          let visible=true;
+          window.counter=0;
+          window.step=0;
+          const timer=setInterval(()=>{if(visible)window.counter++},20);
+          addEventListener("cracktro:stage-visibility",e=>{visible=e.detail.visible;parent.frameEvents.push(e.detail)});
+          addEventListener("cracktro:frame-command",e=>{
+            if(e.detail.source!=="cracktro")return;
+            const next=step+(e.detail.command==="next-step"?1:-1);
+            if(next<0||next>1)return;
+            step=next;
+            e.preventDefault();
+          });
+          window.cracktroDispose=reason=>{parent.frameDisposals.push({connected:frameElement.isConnected,reason});clearInterval(timer)};
+        </script>`;
+      return req.url.endsWith("?slow") ? setTimeout(() => res.end(body), 150) : res.end(body);
+    }
     const script = req.url === "/runtime.js" ? runtime : req.url === "/stamped.js" ? stampRuntime(runtime, "v1.2.3") : req.url === "/pdf.js" ? pdf : starter.get(req.url);
     res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
     res.end(script || (req.url.startsWith("/tutorial?") ? `<!doctype html><meta charset="utf-8">
@@ -220,6 +249,115 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     assert.equal(heading, expected);
   }
   try {
+    await t.test("interactive frames pause with stage visibility and survive repeated entry without duplication", async () => {
+      const p = await page("interactive?frame&motion=0#first");
+      assert.deepEqual(await p.evaluate(() => ["https://example.com/frame.html", `blob:${location.origin}/frame`].map(src => {
+        try {
+          CracktroDeck.interactiveFrame(document.createElement("div"), { src, title: "Rejected frame" });
+          return false;
+        } catch {
+          return true;
+        }
+      })), [true, true], "interactive frames reject remote and non-HTTP sources");
+      assert.equal(await p.evaluate(() => document.querySelectorAll(".cr-interactive-frame-window").length), 0);
+      await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        deck.go("frame");
+        await deck.whenSettled();
+      });
+      const repeated = await p.evaluate(() => {
+        const frame = document.querySelector(".cr-interactive-frame-window");
+        window.frameController.enter();
+        return { count: document.querySelectorAll(".cr-interactive-frame-window").length, focused: document.activeElement === frame,
+          consumed: window.frameController.send("next-step") };
+      });
+      assert.deepEqual(repeated, { count: 1, focused: false, consumed: false }, "re-entry neither duplicates nor activates the child");
+      await p.evaluate(() => document.querySelector(".cr-interactive-frame-activate").click());
+      await p.evaluate(() => new Promise(resolve => {
+        const frame = document.querySelector(".cr-interactive-frame-window");
+        if (frame.contentWindow.counter !== undefined) resolve();
+        else frame.addEventListener("load", resolve, { once: true });
+      }));
+
+      await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        deck.go("frame", { restart: true });
+        await deck.whenSettled();
+      });
+      assert.deepEqual(await p.evaluate(() => ({
+        count: document.querySelectorAll(".cr-interactive-frame-window").length,
+        disposals: window.frameDisposals,
+      })), {
+        count: 1,
+        disposals: [{ connected: true, reason: "leave" }],
+      }, "restart disposes the connected frame once and mounts one fresh instance");
+      await p.evaluate(() => document.querySelector(".cr-interactive-frame-activate").click());
+      await p.evaluate(() => new Promise(resolve => {
+        const frame = document.querySelector(".cr-interactive-frame-window");
+        if (frame.contentWindow.counter !== undefined) resolve();
+        else frame.addEventListener("load", resolve, { once: true });
+      }));
+
+      const visibility = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const child = document.querySelector(".cr-interactive-frame-window").contentWindow;
+        const before = child.counter;
+        deck.setView("reading");
+        const hiddenCommand = window.frameController.send("next-step");
+        await new Promise(resolve => setTimeout(resolve, 120));
+        const hidden = child.counter;
+        deck.setView("stage");
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return { before, hidden, after: child.counter, events: window.frameEvents, hiddenCommand };
+      });
+      assert.ok(visibility.hidden - visibility.before <= 1, "child clock pauses when the stage is hidden");
+      assert.ok(visibility.after > visibility.hidden, "child clock resumes from its saved state");
+      assert.deepEqual(visibility.events.slice(-2), [
+        { source: "cracktro", visible: false },
+        { source: "cracktro", visible: true },
+      ]);
+      assert.equal(visibility.hiddenCommand, false);
+      assert.equal(await p.evaluate(() => document.querySelectorAll(".cr-interactive-frame-window").length), 1);
+
+      const focus = await p.evaluate(() => {
+        const frame = document.querySelector(".cr-interactive-frame-window");
+        const button = document.querySelector(".cr-interactive-frame-activate");
+        button.click();
+        const entered = document.activeElement === frame;
+        frame.contentDocument.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", shiftKey: true, bubbles: true, cancelable: true }));
+        return { entered, returned: document.activeElement === button, inert: frame.inert };
+      });
+      assert.deepEqual(focus, { entered: true, returned: true, inert: true });
+      assert.deepEqual(await p.evaluate(() => {
+        const deck = CracktroDeck.deck(), child = document.querySelector(".cr-interactive-frame-window").contentWindow;
+        return [child.step, deck.step(1), child.step, window.frameController.send("next-step"),
+          deck.step(-1), child.step, deck.step(1), child.step, document.activeElement.className];
+      }), [0, true, 1, false, true, 0, true, 1, "cr-interactive-frame-activate"],
+      "commands consume both directions, respect step limits, and leave deck focus alone");
+      for (let i = 0; i < 2; i++) {
+        await p.send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+        await p.send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+      }
+      assert.equal(await p.evaluate(() => CracktroDeck.deck().state().id), "light", "deck arrow navigation works after Shift+Esc");
+      assert.deepEqual(await p.evaluate(() => ({
+        count: document.querySelectorAll(".cr-interactive-frame-window").length,
+        disposals: window.frameDisposals,
+      })), {
+        count: 0,
+        disposals: [{ connected: true, reason: "leave" }, { connected: true, reason: "leave" }],
+      });
+
+      const slow = await page("interactive?frame&slowFrame&motion=0#first");
+      await slow.evaluate(() => {
+        const deck = CracktroDeck.deck();
+        deck.go("frame");
+        document.querySelector(".cr-interactive-frame-activate").click();
+        deck.go("light");
+      });
+      await new Promise(resolve => setTimeout(resolve, 220));
+      assert.equal(await slow.evaluate(() => document.querySelectorAll(".cr-interactive-frame-window").length), 0,
+        "a late child load cannot remount or refocus a frame after leaving");
+    });
     await t.test("learner progress follows real slide visits and persists separately from outcomes", async () => {
       const p = await page("learn?learning&motion=off#first");
       assert.deepEqual(await p.evaluate(() => CracktroDeck.deck().learning.state()), { visited: ["first"], completed: [], competencies: [] });

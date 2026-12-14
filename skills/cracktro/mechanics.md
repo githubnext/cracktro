@@ -338,13 +338,76 @@ final visual frame from a 200 ms transform sample or a fixed 1 s sleep.
 Reduced-motion behavior can bypass staging.
 
 `enter(dir)` resets a slide, `tick(t)` runs only for the current unparked
-slide, and `still()` optionally paints its finished export frame. Use
+slide, and `still()` optionally paints its finished export frame. Entry is not
+always paired with exit: a linked peer reconnect or lobby replay can call
+`enter` again directly. Keep it idempotent; `leave` runs on slide changes and
+same-slide restarts. Use
 `CracktroDeck.now()` or `tick`'s `t`, never wall time, for timed state: tour
 jumps park the slide without re-entering it and stop its clock until return.
 Evidence dialogs also hold its clock and animations.
 `t` is an absolute monotonic timestamp in **milliseconds**, not time since entry
 or a frame delta. Capture `start = CracktroDeck.now()` in `enter` and use
 `t - start` for elapsed time; keep all timestamps on this same clock.
+
+### Same-origin interactive frames
+
+Use `CracktroDeck.interactiveFrame(host, { src, title, label })` for trusted
+same-origin content that needs its own document. Wire its `enter` and `leave`
+methods to the slide. It creates no frame before entry, reuses one instance
+across consecutive entries, and disposes that instance before removing it on
+leave or restart. It loads the child URL only when the viewer explicitly
+activates the frame. The child page can release timers and listeners from its
+source file by defining `window.cracktroDispose`; the helper calls it once
+while the frame is still connected. Remote URLs, `data:` URLs and inline child
+scripts are not supported.
+
+The frame stays inert and out of keyboard focus until its **Activate** button
+is used, so child autofocus cannot steal focus during deck navigation. In the
+child, listen for `cracktro:stage-visibility` and pause/resume its own clock
+from `event.detail.visible`; the helper forwards the detail
+`{ source: "cracktro", visible }` to the same-origin child window.
+Shift+Esc returns focus to the activation button so deck arrow keys work again.
+Reading view pauses the frame without destroying its state; leaving the slide
+or restarting it creates a fresh instance.
+
+```js
+const frameHost = h("div", { class: "interactive-frame" });
+const frame = CracktroDeck.interactiveFrame(frameHost, {
+  src: "./interactive/counter.html",
+  title: "Interactive counter",
+});
+slides.push({
+  id: "counter",
+  group: "demo",
+  el: h("section", { class: "slide" }, frameHost),
+  enter: frame.enter,
+  leave: frame.leave,
+  onNext: () => frame.send("next-step"),
+  onPrev: () => frame.send("previous-step"),
+});
+```
+
+`frame.send(command)` dispatches a synchronous, cancelable
+`cracktro:frame-command` event on the loaded child window with detail
+`{ source: "cracktro", command }`, where `command` is `"next-step"` or
+`"previous-step"`. The source tag identifies the protocol; it does not
+authenticate the sender. Call `preventDefault()` in the child only if it
+consumed the command. At a step boundary, leave the event uncanceled so the
+slide hook returns `false` and the deck navigates normally. For example, if
+the child's `moveStep(direction)` returns whether it moved:
+
+```js
+window.addEventListener("cracktro:frame-command", event => {
+  if (event.detail?.source !== "cracktro") return;
+  const direction = event.detail.command === "next-step" ? 1 : -1;
+  if (moveStep(direction)) event.preventDefault();
+});
+```
+
+Commands aren't queued: before activation or load, in reading view, or after
+leave, `send` returns `false` without delivery. Sending a command does not move
+focus. The optional slide hooks above handle deck keys while focus is in the
+deck; once focus moves into the frame, the child owns its own keys.
 
 Slide animations loop at most **eight times** per visit by default, then hold
 their finished frame. The runtime enforces this for CSS and Web Animations:
