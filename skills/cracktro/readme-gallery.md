@@ -1,15 +1,5 @@
 # PR screenshots and optional README slide gallery
 
-Include screenshots in slide PR descriptions by default. Only create or
-refresh the README gallery on request. Neither is part of building or
-publishing a deck.
-
-`verify/gallery.mjs` serves the layout's `serve` directory, opens its `page`,
-steps 5 slides to their final build and captures each `.stage` as a
-chrome-free 1920×1080 PNG (reduced motion). It then uploads each PNG as a
-GitHub user attachment and rewrites the README between two markers: the first
-slide full width, the other four two per row, each linking to `<url>#<id>`.
-
 ## Prerequisites
 
 - A layout (`.github/cracktro.md`) and a built deck at its `serve`/`page`.
@@ -23,26 +13,26 @@ slide full width, the other four two per row, each linking to `<url>#<id>`.
 
 ## PR screenshots
 
-1. Check whether the target repository supports GitHub user attachment uploads
-   with the current credentials (see prerequisites above). If unavailable,
-   skip PR screenshots without a placeholder, local paths or a blocker.
-2. Capture the settled 16:9 `.stage` at each changed slide's message step.
-   For updates, capture the original before editing or preview the PR base
-   separately. Match slide ID, message step, viewport and theme across builds.
-   Review each PNG for readability and private content before uploading.
-3. Embed the images in the **PR description**, not a comment. Show new slides
-   once. For updates use a `Slide | Before | After | Reason` table with
-   descriptive image alt text. For removals show only the original.
-4. Use `github-pr-media` when available. With `gh pr create --attach`, reference
-   each PNG in the Markdown body and repeat `--attach` for each matching path
-   so GitHub CLI replaces it with a hosted URL. For an existing PR, preserve
-   the current description and replace only the screenshot section.
-5. Read back the saved description and verify each image points to a hosted
-   `user-attachments/assets/` URL. Uploads can partially succeed: keep complete
-   comparisons, remove broken references and never create a second PR on retry.
-   Never commit the PNGs.
+1. **Check uploads** for the target repo and current credentials. If unavailable,
+   skip screenshots. Proceed with the PR. No placeholders or local paths.
+2. **Capture** each changed slide's settled 16:9 `.stage` at its message step.
+   Before = PR base. After = PR head. Match ID, step, viewport and theme.
+   Check readability and privacy. Never commit PNGs.
+3. **Embed** in the **PR description**, not a comment. Add alt text.
+   New: after only. Removed: before only. Updated: `Slide | Before | After | Reason`.
+   On refresh, replace only the screenshot section.
+4. **Upload** via `github-pr-media` when available. With `gh`, match each
+   Markdown image path to one `--attach` flag.
+5. **Verify** the saved body: each image uses a `user-attachments/assets/` URL.
+   Partial upload: keep complete pairs, drop broken references. Fix the same PR.
 
 ## Refresh the README gallery
+
+Only on request. `verify/gallery.mjs` serves the layout's `serve` directory, opens its `page`,
+steps 5 slides to their final build and captures each `.stage` as a
+chrome-free 1920×1080 PNG (reduced motion). It then uploads each PNG as a
+GitHub user attachment and rewrites the README between two markers: the first
+slide full width, the other four two per row, each linking to `<url>#<id>`.
 
 1. Add the markers once where the gallery belongs, usually after the intro:
 

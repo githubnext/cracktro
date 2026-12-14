@@ -255,7 +255,7 @@ Before calling a deck complete, run these gates in order:
 | `diagram-layout.md` | Static diagrams and connectors between already-positioned SVG artwork. Use `graph/diagram.mjs` at design time: for existing artwork, turn its bounds and any obstacles into fixed nodes, preview and refine the bundled paths, then bake the routes into plain slide SVG. No viewer or worker at runtime. |
 | `perf.md` | Runtime rendering, animations, timers or tick work; browser prerequisites and budgets. |
 | `pdf.md` | Creating and checking PDF exports or LinkedIn document carousels. |
-| `readme-gallery.md` | Screenshots for slide PR descriptions; optional README gallery of 5 slides on request. |
+| `readme-gallery.md` | Slide PR screenshots by default. README gallery only on request. |
 
 ## People, content and colour
 
@@ -348,13 +348,10 @@ documented runner against that spec and its integrated build; no universal
 Missing dependencies, layout, browser or voice assets are blocked checks, not
 passes. The separate performance guard needs Node and Chrome (`perf.md`).
 
-When creating or updating a slide PR, generate screenshots and embed them in
-the **PR description** without waiting for a separate request. Show each new
-slide once and each updated slide **before and after** side by side. Follow
-[PR screenshots](readme-gallery.md#pr-screenshots). If GitHub user attachment
-uploads are unavailable, skip this rule and proceed with the PR normally.
-Never commit screenshots. Follow the host's publishing instructions, not a
-reference deck's.
+Slide PRs (create or update): if GitHub user attachment uploads are unavailable,
+skip screenshots. Otherwise embed [screenshots](readme-gallery.md#pr-screenshots)
+in the **PR description**. New slide: one image. Updated: **before and after**
+side by side. Never commit screenshots. Follow the host's publishing instructions.
 
 ## Slide object and runtime reference
 
