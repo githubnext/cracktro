@@ -109,7 +109,7 @@ coordinator when children or subagents are available.
 | 3 | Intent and Evidence researchers, batched by cluster or about five AWs (Actions-only: per pipeline, with `github-actions.md`) |
 | 4 | Story architect (the coordinator holds the gate) |
 | 5 | Theme designer (always its own child: brand research, palette, pattern, skin), then Synth designer |
-| 6 | Shell builder, then one Slide producer per slide, at most two at a time |
+| 6 | Shell builder, then one Slide producer per slide, one at a time |
 | 7 | Editor per band, Rank runner and Rank reviewers per band, remake producers for change requests and sub-80 slides, then the Verifier |
 
 When history or team composition supports the thesis, research public dated milestones and aggregate roles
