@@ -67,8 +67,11 @@ If unavailable, record exact queries in evidence `source`. The editor must use a
 
 ## Dossier (one per workflow slide)
 
-JSON, validated by `node <skill-dir>/story/check.mjs [--deck <deck>] <dir-or-file>…`. Examples:
-`story/examples/*.json` (field reference by example; read one, not all).
+JSON, validated by `node <skill-dir>/story/check.mjs [--deck <deck>] <dir-or-file>…`.
+For exact allowed values and one filled example, run `node <skill-dir>/story/check.mjs --print-schema`
+instead of reading validator source or mining example files. This standalone command needs no layout,
+does not validate a deck and prints `{dossier, visualization, customKeys, example}`. The example is
+synthetic, not evidence. Producers use `remake-card.md` and their assigned dossier first.
 
 - Default deck: scratch `.cracktro-work/stories/<slide-id>.json`, plus
   `.cracktro-work/stories/deck.json` (deck thesis, motifs, bands with arcs and ordered slide ids).

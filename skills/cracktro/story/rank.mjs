@@ -5,14 +5,15 @@ import { isMain } from "../is-main.mjs";
 //   node rank.mjs signals --extract extract.json [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
 //   node rank.mjs signals --url <deck> [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
 //   node rank.mjs total <slide-id> [--scores scores.json] [--slides FILE]
+//   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
 //   node rank.mjs rank --records records.json [--scores scores.json] [--worst 10] [--all] [--json out.json] [--slides FILE]
 //   node rank.mjs store --records records.json --scores scores.json [--date YYYY-MM-DD] [--slides FILE]
 // Exit 0 ok, 1 invalid input, 2 tool error.
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { basename, join, relative } from "node:path";
 import { deckSource, loadLayout } from "../build/layout.js";
 import { parseSlides } from "../build/slides.js";
 import { CRITERIA, RUBRIC, formatRank, total } from "../build/rank.js";
@@ -112,7 +113,7 @@ export function extractErrors(extract) {
 // a slides builder or one per deck/<id>.js file (starter). Shared helpers outside
 // these blocks (repoWidget, kpi) are not hashed (story-rank.md "Stored ranks").
 const OPEN = /^(\s*)(?:\{|[\w$.]+\.(?:push|slide)\(\{)$/;
-export function deckBlocks(deck) {
+function blocksWithRanges(deck) {
   const blocks = [];
   let start = -1,
     indent = "";
@@ -124,11 +125,15 @@ export function deckBlocks(deck) {
       start = i;
       indent = open[1];
     } else if (start >= 0 && /^\s*\}(?:\);?|,)?$/.test(line) && line.length - line.trimStart().length === indent.length) {
-      blocks.push(lines.slice(start, i + 1).join("\n"));
+      blocks.push({ code: lines.slice(start, i + 1).join("\n"), range: [start + 1, i + 1] });
       start = -1;
     }
   });
   return blocks;
+}
+
+export function deckBlocks(deck) {
+  return blocksWithRanges(deck).map(b => b.code);
 }
 
 // The deck block holding a slide's code. The unique block declaring the slide's id literal wins: it also covers static
@@ -293,6 +298,40 @@ export function table(rows) {
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));
 
+// Return coordinates, not source, so the coordinator can hand off one slide without reading the deck.
+function locate(id, options) {
+  const file = options.slides ?? loadLayout().slides;
+  const text = readFileSync(file, "utf8");
+  const slides = parseSlides(text, file);
+  const index = slides.findIndex(s => s.id === id);
+  if (index < 0) throw new Error(`unknown slide id "${id}" in ${file}`);
+  let js = options.deck;
+  if (!js) {
+    const { deck } = loadLayout();
+    const module = join(deck, "deck", `${id}.js`);
+    js = existsSync(module) ? module : join(deck, "deck.js");
+  }
+  const source = readFileSync(js, "utf8").replace(/\r\n/g, "\n");
+  const blocks = blocksWithRanges(source);
+  const probe = options.extract && read(options.extract).find(r => r.id === id)?.source;
+  const code = sourceOf(blocks.map(b => b.code), probe, id);
+  let range = blocks.find(b => b.code === code)?.range;
+  // A standalone registration can contain flush-left generated layout data that splits the indent scan.
+  if (!range && basename(js) === `${id}.js`) {
+    const registrations = [...source.matchAll(/^(?:window\.)?CracktroDeck\.slide\(\{\s*id:\s*(["'`])([^"'`]+)\1/gm)];
+    if (registrations.length === 1 && registrations[0][2] === id && /\n\}\);?\s*$/.test(source)) {
+      range = [source.slice(0, registrations[0].index).split("\n").length, source.trimEnd().split("\n").length];
+    }
+  }
+  if (!range) throw new Error(`no unique block for "${id}" in ${js}; check the source anchors or supply a current --extract`);
+  const next = slides[index + 1];
+  const last = next ? next.line - 1 : text.replace(/\n$/, "").split("\n").length;
+  return {
+    slides: { file: relative(process.cwd(), file), range: [slides[index].line, last] },
+    js: { file: relative(process.cwd(), js), range },
+  };
+}
+
 export async function main(argv = process.argv.slice(2), log = console.log) {
   const [cmd, ...rest] = argv;
   const { values: o, positionals } = parseArgs({
@@ -305,6 +344,11 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     file ??= loadLayout().slides;
     return parseSlides(readFileSync(file, "utf8"), String(file));
   };
+  if (cmd === "locate") {
+    if (positionals.length !== 1) throw new Error("locate needs exactly one slide id");
+    log(JSON.stringify(locate(positionals[0], o)));
+    return 0;
+  }
   if (cmd === "total") {
     if (positionals.length !== 1) throw new Error("total needs exactly one slide id");
     if (o.scores) {
@@ -378,6 +422,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     return 0;
   }
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE] [--slides FILE] | rank --records FILE [--scores FILE] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE [--date YYYY-MM-DD] [--slides FILE]");
+  log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   return cmd ? 1 : 0;
 }
 

@@ -192,7 +192,8 @@ Remake, worst first, guide's per-pass limits, one child session per slide:
 
 Not: slide ranked last with sound scores.
 
-Child gets: complete brief, same reviewed release for child-local install, inputs per `child-sessions.md`
+Child gets: compact inline brief, same reviewed release for child-local install, `remake-card.md`
+as its only skill preload, current source ranges and inputs per `child-sessions.md`
 (incl. shared-checkout fallback). Ranking session alone: merges, regenerates captions, runs
 `rank.mjs store` (`story-rank.md` §Parallel sessions). Archive each child session once merged and done
 (`child-sessions.md`). Re-rank remade slides, store, rerun step 5 after
