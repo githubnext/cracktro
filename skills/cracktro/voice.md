@@ -142,6 +142,7 @@ both are part of the fingerprint, so `check` reports the affected clips stale.
 - `--jobs N` sets the number of `voice.py` workers (each loads the model, about 8 GB RAM); `--threads N` sets torch threads per worker.
   On CPU, an 18-core Apple M-series laptop takes about 45 min with 3 jobs for a full rebuild; a single slide takes under a minute.
 - `--device mps` (Apple GPU) or `--device cuda` is much faster where the GPU is reachable; the command sandbox blocks Metal, so the default is `cpu`.
+- During synthesis, the build reports cached and pending turns, model loading, overall completed turns, rate and ETA; TTY output updates in place, while piped output stays line-oriented. Slide assembly is reported as each recording is encoded.
 - `--python PATH` is required for `build` and `voices`: pass the absolute path of a trusted venv interpreter. There is no default or PATH lookup. Setup creates a private venv; keep `VOICE_VENV` in the same shell or set it to an existing trusted venv. `check` needs no interpreter.
 - `--deps DIR` (default `$TMPDIR/voicegen`) holds ffmpeg-static, or pass `--ffmpeg PATH`.
   Bootstrap keeps it private at `<printed venv>/ffmpeg`; use its printed `--deps` argument.

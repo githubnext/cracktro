@@ -32,6 +32,18 @@ test("generation does not resolve an explicit interpreter through PATH", () => {
   }
 });
 
+test("overall synthesis progress includes a rounded percentage, rate, ETA and active slide", async () => {
+  const { formatProgress } = await import("./voice.mjs");
+  assert.equal(
+    formatProgress({ done: 57, total: 412, elapsedMs: 1_100_000, active: "#work-queue-modeled (host)" }),
+    "[57/412] 14% · 3.1 turns/min · ETA 1h54m · #work-queue-modeled (host)"
+  );
+  assert.equal(
+    formatProgress({ done: 0, total: 412, elapsedMs: 0, active: "loading model" }),
+    "[0/412] 0% · calculating rate · ETA calculating · loading model"
+  );
+});
+
 test("an absolute interpreter reaches command validation", () => {
   const result = run(["voices", "--python", process.execPath, "--personas", "unknown-persona"]);
   assert.equal(result.status, 1, result.stderr);
