@@ -167,6 +167,10 @@ Plus:
    - Monolithic `deck.js` or multi-slide `deck/*.js` flagged by `deck/one-file-per-slide`: run
      `node <skill-dir>/split-deck.mjs` (preview with `--dry-run`) to split into `<deck>/deck/<id>.js`,
      lift shared helpers into `kit`, and update `index.html` `<script>` tags (`release-notes.md`).
+     Review the generated files and compare navigation, steps, and styling in the browser.
+     The split preserves existing slide order, not a conflicting `<slides>` order.
+     `scope: true` does not scope styles inserted inside a builder or shared CSS;
+     review those styles for collisions. `--check` alone does not establish behavioral equivalence.
    - Deck composing SVG markup strings or passing `innerHTML`/`outerHTML` to `h()`/`s()`: the runtime
      throws at startup (`Pass DOM children instead of innerHTML` or `Pass SVG DOM children built with
      s() instead of markup strings`). Migrate per [release notes](release-notes.md) §v0.1.15 (search commands,

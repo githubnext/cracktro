@@ -1145,9 +1145,27 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
 
     if (existingKit && (orderedShared.length || parsed.preambleSource)) {
       const origKitExpr = source.slice(existingKit.tokens[0].start, existingKit.tokens.at(-1).end);
+      const identifiers = new Set(list.map(token => token.text));
+      const freshName = base => {
+        let name = base;
+        while (identifiers.has(name)) name += "_";
+        identifiers.add(name);
+        return name;
+      };
+      const servicesName = freshName("__splitServices");
+      const baseKitName = freshName("__splitBaseKit");
+      const mergedServices = `{ ...${servicesName}, ...${baseKitName} }`;
+      const shared = orderedShared.map(name =>
+        parsed.rawParamIdent && name === `${parsed.rawParamIdent}: services`
+          ? `${parsed.rawParamIdent}: ${mergedServices}`
+          : name
+      );
+      const paramBinding = parsed.paramSource
+        ? `  const ${parsed.paramSource} = ${mergedServices};\n`
+        : "";
       const kitReplacement = parsed.preambleSource
-        ? `kit: services => {\n  const baseKit = (${origKitExpr})(services);\n  ${parsed.preambleSource}\n  return { ...baseKit, ${orderedShared.join(", ")} };\n},`
-        : `kit: services => ({ ...(${origKitExpr})(services), ${orderedShared.join(", ")} }),`;
+        ? `kit: ${servicesName} => {\n  const ${baseKitName} = (${origKitExpr})(${servicesName});\n${paramBinding}  ${parsed.preambleSource}\n  return { ...${baseKitName}, ${shared.join(", ")} };\n},`
+        : `kit: ${servicesName} => {\n  const ${baseKitName} = (${origKitExpr})(${servicesName});\n  return { ...${baseKitName}, ${shared.join(", ")} };\n},`;
       // Replace the later entry in source first so offsets stay valid
       if (existingKit.keyStart > slidesEntry.keyStart) {
         updatedDeckJs = replaceObjectPropertyText(updatedDeckJs, existingKit, kitReplacement);
@@ -1344,7 +1362,7 @@ function planMultiSlideModuleSplit(source, fileName) {
   };
 }
 
-function updateIndexHtmlScripts(html, { deckJsSlides = [], splitModules = new Map(), canonicalIds = [] }) {
+function updateIndexHtmlScripts(html, { deckJsSlides = [], splitModules = new Map() }) {
   let updated = html;
 
   // 1. Replace any split multi-slide `<script ... src="...deck/<old>.js"></script>` in place
@@ -1356,6 +1374,8 @@ function updateIndexHtmlScripts(html, { deckJsSlides = [], splitModules = new Ma
         const lineEnd = nl || "\n";
         return newIds.map(id => `${indent}${open}${dotSlash}deck/${id}.js${close}${lineEnd}`).join("");
       });
+    } else {
+      throw new Error(`cannot update index.html: script tag for deck/${oldBaseName} not found on its own line`);
     }
   }
 
@@ -1364,11 +1384,7 @@ function updateIndexHtmlScripts(html, { deckJsSlides = [], splitModules = new Ma
     const existingTagged = new Set(
       [...updated.matchAll(/<script\b[^>]*\bsrc=["'](?:\.\/)?deck\/([^"'?#]+)\.js["']/gi)].map(m => m[1])
     );
-    let orderedIds = deckJsSlides.map(s => s.id).filter(id => !existingTagged.has(id));
-    if (canonicalIds.length > 0) {
-      const rank = id => (canonicalIds.includes(id) ? canonicalIds.indexOf(id) : canonicalIds.length);
-      orderedIds = [...orderedIds].sort((a, b) => rank(a) - rank(b));
-    }
+    const orderedIds = deckJsSlides.map(s => s.id).filter(id => !existingTagged.has(id));
     if (orderedIds.length > 0) {
       const deckAnchor = /^([ \t]*)(<script\b([^>]*)\bsrc=(["'])(\.\/)?deck\.js\4[^>]*><\/script>)(\r?\n|$)/m;
       if (deckAnchor.test(updated)) {
@@ -1382,6 +1398,8 @@ function updateIndexHtmlScripts(html, { deckJsSlides = [], splitModules = new Ma
             .join("");
           return `${injected}${indent}${fullDeckTag}${nl}`;
         });
+      } else {
+        throw new Error("cannot update index.html: script tag for deck.js not found on its own line");
       }
     }
   }
@@ -1444,20 +1462,24 @@ export function splitDeck(deckOrOptions = {}, extraOptions = {}) {
       const plan = planMultiSlideModuleSplit(readFileSync(fullPath, "utf8"), fileName);
       if (!plan.changed) continue;
       splitModules.set(fileName, plan.slideFiles.map(s => s.id));
-      moduleSlideFiles.push(...plan.slideFiles);
+      moduleSlideFiles.push(...plan.slideFiles.map(slide => ({ ...slide, sourceFile: fullPath })));
       if (plan.removeOriginal) moduleRemovals.push(fullPath);
     }
   }
 
   const allNewSlideFiles = [...deckJsPlan.slideFiles, ...moduleSlideFiles];
   // Check for collisions against pre-existing unrelated files
-  const removingSet = new Set(moduleRemovals.map(p => resolve(p)));
-  const overwritingMultiSet = new Set(
-    [...splitModules.keys()].map(name => resolve(join(slidesDir, name)))
-  );
+  const targets = new Set();
   for (const sf of allNewSlideFiles) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(sf.id)) {
+      throw new Error(`cannot split slide with invalid id "${sf.id}": expected lowercase kebab-case`);
+    }
     const target = resolve(join(deckDir, sf.relPath));
-    if (existsSync(target) && !removingSet.has(target) && !overwritingMultiSet.has(target)) {
+    if (targets.has(target)) {
+      throw new Error(`cannot split: multiple slides target ${relative(root, target)}`);
+    }
+    targets.add(target);
+    if (existsSync(target) && target !== sf.sourceFile) {
       throw new Error(`refusing to overwrite existing slide file ${relative(root, target) || sf.relPath}`);
     }
   }
@@ -1469,7 +1491,6 @@ export function splitDeck(deckOrOptions = {}, extraOptions = {}) {
     const synced = updateIndexHtmlScripts(currentHtml, {
       deckJsSlides: deckJsPlan.slideFiles,
       splitModules,
-      canonicalIds,
     });
     if (synced !== currentHtml) nextIndexHtml = synced;
   }

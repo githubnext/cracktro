@@ -33,10 +33,18 @@ window.CracktroDeck.slide({
   enforces one slide per file (`deck/one-file-per-slide`), and
   `node <skill-dir>/split-deck.mjs` (or `build/cli.mjs --split`) breaks an
   existing monolithic `deck.js` or multi-slide `deck/*.js` into `deck/<id>.js`.
+  Preview with `--dry-run`, review the diff, and run the deck's lint and
+  browser/navigation checks afterward. The split preserves registration order,
+  even if `<slides>` has a different order; reconcile the two deliberately.
+  `--check` checks whether a split is needed, not whether the generated deck
+  behaves the same. The splitter refuses unsafe IDs, conflicting output files,
+  and missing script anchors rather than writing a partial migration.
 - `scope: true` rewrites each selector in `css` under `#slide-<id>` (keeping
   root/ancestor theme selectors such as `body.light` or `.still` outside
   `#slide-<id>`) and prefixes `@keyframes` names plus matching `animation` /
-  `animation-name` declarations so co-mounted slides cannot collide.
+  `animation-name` declarations so co-mounted slides cannot collide. It only
+  applies to the module's `css` property: styles inserted by a slide builder
+  or retained in shared deck CSS are not scoped by the splitter.
 - Slide builders receive `uid(suffix)` (`"slide-<id>-<suffix>"`) and
   `url(suffix)` (`"url(#slide-<id>-<suffix>)"`) for collision-free SVG
   `<marker>`, `<clipPath>`, `<linearGradient>`, `<mask>` and `<filter>` ids.

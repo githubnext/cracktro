@@ -73,7 +73,16 @@ caption hashes, and browser playback fallback retain the same format.
   with `node <skill-dir>/scaffold.mjs --sync-scripts`.
 - **How to verify:** Run `node <skill-dir>/split-deck.mjs --check` and
   `node <skill-dir>/build/cli.mjs --lint`; both must exit 0 with zero
-  `deck/one-file-per-slide` errors.
+  `deck/one-file-per-slide` errors. Review the generated diff and exercise
+  navigation, steps and styling in a browser: `--check` does not verify
+  behavioral equivalence, and `scope: true` does not scope styles inserted by
+  builders or kept in shared CSS. Reconcile any mismatch between the preserved
+  slide registration order and `<slides>`.
+
+  The splitter now refuses invalid (non-kebab-case) IDs, conflicting output
+  paths, and an existing `index.html` without the script anchors it must
+  replace. Fix the IDs or conflicts and put each relevant script tag on its
+  own line before rerunning; use `--dry-run` to inspect the plan.
 
 ## v0.5.1
 
