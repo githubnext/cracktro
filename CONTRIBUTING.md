@@ -139,7 +139,7 @@ node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser
 | Build integration | `skills/cracktro/build/` | Layout parsing, slide metadata, static deck/CSS/test linting (`lint.js`, `cli.mjs --lint`), generated captions and slide index |
 | Verification CLIs | `skills/cracktro/verify/` (`slide.mjs`, `ci.mjs`, `smoke.mjs`, `overflow.mjs`, `diagnose.mjs`, `shoot.mjs`, `walk.mjs`, `arrows.mjs`, `social.mjs`) | Single-browser per-slide authoring checks (`slide.mjs`), consumer-deck CI gating (`ci.mjs`), stepped smoke/overflow/sub-step diagnostics and captures |
 | Story and dossier validation | `skills/cracktro/story/` (`check.mjs`, `dossier.mjs`, `rank.mjs`, `handoff.mjs`, `merge-slides.mjs`) | Dossier vocabulary/starter/slide-list generators (`dossier.mjs`), schema/deck validation (`check.mjs`), Story Rank signal extraction and scoring (`rank.mjs`) |
-| Voice generation and checking | `skills/cracktro/tts/` and `skills/cracktro/voice.md` | Python interpreter selection, generated audio, caption synchronization |
+| Voice generation and checking | `skills/cracktro/tts/` and `skills/cracktro/voice.md` | Shared WebGPU dependencies, generated audio, caption synchronization |
 | Accessibility scan | `skills/cracktro/a11y/` and `skills/cracktro/a11y.md` | Rendered slide and dialog checks, axe and contrast lints, focus order and manual WCAG review |
 | Performance guard | `skills/cracktro/perf/` and `skills/cracktro/perf.md` | Browser startup, measurements, and performance budgets |
 | Slide staleness | `skills/cracktro/build/staleness.js`, `skills/cracktro/staleness/` and `skills/cracktro/staleness.md` | Evidence field parsing, Git drift collection, score bounds, verification baselines, freshness workflow template |

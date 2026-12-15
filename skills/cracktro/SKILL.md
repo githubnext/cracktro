@@ -173,8 +173,10 @@ Before calling a deck complete, run these gates in order:
   update too (`voice.md`). Remove/rename matching clips with their slides;
   run the voice check and report a blocked build explicitly. Check free disk
   space first (`voice.md` "Disk space"); when it is short, or a voice script
-  exits 2 with `voice skipped`, skip voice and tell the author why. No voice
-  integration means no mandatory voice generation.
+  exits 2 with `voice skipped`, skip voice and tell the author why. If the
+  sandbox cannot access the GPU, give the author the exact command to run in
+  their own terminal ([GPU fallback](voice.md#gpu-unavailable-in-the-sandbox)).
+  No voice integration means no mandatory voice generation.
 - When build metadata is wired, `<slides>` generates JSON-LD `hasPart`, the
   `AGENT GUIDE` slide index and `captions.js`; do not maintain a second list
   in `index.html`. Invalid metadata must fail the integrated build.
