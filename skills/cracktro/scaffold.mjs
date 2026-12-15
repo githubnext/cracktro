@@ -326,9 +326,10 @@ const validatePreviewUrl = (value, key) => {
 
 export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
-  const { "social-title": socialTitle = title, "social-description": description = `An interactive presentation: ${title}.`, "social-image": image = "", "social-image-alt": imageAlt = "" } = social;
+  const { "social-title": socialTitle = title, "social-description": description = `An interactive presentation: ${title}.`, "social-image": image = "", "social-image-alt": imageAlt = "", "short-url": shortUrl = "" } = social;
   validatePreviewUrl(url, "url");
   validatePreviewUrl(image, "social-image");
+  validatePreviewUrl(shortUrl, "short-url");
   const document = {
     "@context": "https://schema.org",
     "@type": "PresentationDigitalDocument",
@@ -336,6 +337,7 @@ export const starterIndex = (title, people = "mascots", engines = "workflow", ur
     description,
     inLanguage: "en",
     url: String(url),
+    ...(shortUrl ? { sameAs: shortUrl } : {}),
     hasPart: [],
   };
   return `<!doctype html>
@@ -362,6 +364,7 @@ ${imageAlt ? `    <meta property="og:image:alt" content="${esc(imageAlt)}">
 ` : ""}` : ""}${url ? `    <link rel="canonical" href="${esc(url)}">
     <meta property="og:url" content="${esc(url)}">
     <meta name="twitter:url" content="${esc(url)}">
+` : ""}${shortUrl ? `    <link rel="shortlink" href="${esc(shortUrl)}">
 ` : ""}    <script type="application/ld+json">${serializeJsonLd(document)}</script>
 ${loaderHead}
 ${scheme === "dark" ? "" : `${scheme === "light" ? loaderLight : loaderAuto}
@@ -774,6 +777,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (!existsSync(index)) {
     validatePreviewUrl(layout.url, "url");
     validatePreviewUrl(layout["social-image"], "social-image");
+    validatePreviewUrl(layout["short-url"], "short-url");
   }
 
   const wrote = [];

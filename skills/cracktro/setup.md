@@ -291,6 +291,13 @@ without the installed skill. Record:
   Scaffold writes the tags into new `index.html` files. It preserves existing deck
   HTML, so update the `<head>` on existing decks rather than rerunning scaffold
   to change their preview.
+- Short link (optional): `short-url: <absolute HTTP(S) URL>` records an external short link that
+  redirects to `url` (e.g. a `gh.io`, `aka.ms` or `bit.ly` link). Create and own it with that service;
+  Cracktro never creates or checks the redirect. Scaffold writes `<link rel="shortlink" href="…">` and
+  JSON-LD `sameAs` into new `index.html` files. The build (CLI, API, Vite, Astro, `--stage`) adds both
+  to served and built pages of existing decks too, replacing any older `shortlink` tag and keeping other
+  `sameAs` entries; source HTML is unchanged. Override per build with `--short-url URL` (API
+  `shortUrl`). No credentials or fragments; use only public URLs.
 
 `scaffold.mjs` and `build/layout.js` read front matter for docs build, voice and performance. One `key: value`
 per line; filesystem paths relative to repository root.
@@ -306,6 +313,7 @@ social-title: "Project: An interactive tour"
 social-description: Explore how the project works in an interactive talk deck.
 social-image: https://OWNER.github.io/REPO/cracktro/cover.png
 social-image-alt: Title slide of the project tour
+short-url: https://gh.io/project-tour
 people: mascots
 engines: workflow
 visualization: editorial

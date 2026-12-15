@@ -268,6 +268,33 @@ test("publishes a deck at the site root through the API, CLI and dev middleware"
   assert.equal(await (await fetch(`${origin}/repo/other.js`)).text(), "host fallback");
 });
 
+test("adds a layout or CLI short link to output JSON-LD sameAs and a shortlink tag", async t => {
+  const f = fixture(t);
+  const layout = join(f.root, ".github/cracktro.md");
+  writeFileSync(layout, readFileSync(layout, "utf8").replace("---\n", "---\nshort-url: https://gh.io/demo\n").replace(/\n---\n$/, "\n---\n"));
+  const linkOf = html => [...html.matchAll(/<link rel="shortlink" href="([^"]+)">/g)].map(m => m[1]);
+  const ldOf = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])).find(d => d["@type"] === "PresentationDigitalDocument");
+
+  const built = await buildDeck(f.options);
+  let html = readFileSync(built.indexFile, "utf8");
+  assert.deepEqual(linkOf(html), ["https://gh.io/demo"]);
+  assert.match(html, /<link rel="canonical"[^>]*>\n<link rel="shortlink"/);
+  assert.equal(ldOf(html).sameAs, "https://gh.io/demo");
+  await buildDeck(f.options);
+  assert.equal(readFileSync(built.indexFile, "utf8"), html, "idempotent");
+  assert.doesNotMatch(readFileSync(f.deck, "utf8"), /shortlink/);
+
+  const cli = spawnSync(process.execPath, [join(HERE, "cli.mjs"), "--root", f.root, "--out-dir", "web/output", "--base", "/project/", "--short-url", "https://gh.io/other"], { encoding: "utf8" });
+  assert.equal(cli.status, 0, cli.stderr);
+  html = readFileSync(built.indexFile, "utf8");
+  assert.deepEqual(linkOf(html), ["https://gh.io/other"]);
+  assert.deepEqual(ldOf(html).sameAs, ["https://gh.io/demo", "https://gh.io/other"]);
+
+  for (const shortUrl of ["gh.io/demo", "ftp://gh.io/demo", "https://u:p@gh.io/demo", "https://gh.io/demo#x"]) {
+    assert.throws(() => resolveBuildOptions({ ...f.options, shortUrl }), /short-url .* must be an absolute HTTP\(S\) URL/, shortUrl);
+  }
+});
+
 test("normalizes long slash runs in linear time and preserves root base semantics", t => {
   const f = fixture(t);
   const options = { ...f.options, publicDir: "web/static", deck: `web/static/${PAGE}`, slides: "content/talk.md", pageUrl: PAGE_URL };

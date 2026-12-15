@@ -18,6 +18,7 @@ Run after your site's build, which must copy the deck into outDir/<page>/
   --base PATH        Deployment base, e.g. /project/ (default: /)
   --page-url URL     Exact canonical deck URL (default: layout url)
   --site URL         Site origin, used with base and page if no canonical URL
+  --short-url URL    External short link to the deck (default: layout short-url)
   --check            Validate source slides/index and report deck diagnostics; write nothing
   --lint             Statically lint deck JS, CSS, slides.md parity, and optional --tests
   --tests PATH       Test file or directory to lint with --lint (repeatable)
@@ -28,7 +29,7 @@ Run after your site's build, which must copy the deck into outDir/<page>/
 const flags = new Map([
   ["--root", "root"], ["--deck", "deck"], ["--slides", "slides"],
   ["--public-dir", "publicDir"], ["--out-dir", "outDir"], ["--page", "page"],
-  ["--base", "base"], ["--page-url", "pageUrl"], ["--site", "site"],
+  ["--base", "base"], ["--page-url", "pageUrl"], ["--site", "site"], ["--short-url", "shortUrl"],
 ]);
 
 try {

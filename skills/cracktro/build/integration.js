@@ -8,14 +8,16 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
 import { inspectDeck } from "./deck.js";
-import { injectSlideMetadata, loadSlides, missingReading, renderCaptions } from "./slides.js";
+import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, shortLink } from "./slides.js";
 
 /**
- * @param {{ page?: string }} [options] `page`: deck path under the site root with a trailing slash; defaults to the layout's.
+ * @param {{ page?: string, shortUrl?: string }} [options] `page`: deck path under the site root with a trailing slash;
+ * `shortUrl`: external short link to the deck. Both default to the layout's.
  * @returns {import("astro").AstroIntegration}
  */
-export default function cracktroMetadata({ page } = {}) {
+export default function cracktroMetadata({ page, shortUrl } = {}) {
   const PAGE = page || loadLayout().page;
+  const SHORT = shortLink(shortUrl ?? loadLayout().shortUrl);
   const CAPTIONS = `${PAGE}captions.js`;
   /** @type {URL} */
   let publicDir;
@@ -52,7 +54,7 @@ export default function cracktroMetadata({ page } = {}) {
                     const captions = captionPaths.has(path);
                     if ((req.method !== "GET" && req.method !== "HEAD") || !(captions || paths.has(path))) return next();
                     try {
-                      const body = captions ? renderCaptions(loadSlides()) : injectSlideMetadata(await readFile(new URL(`${PAGE}index.html`, publicDir), "utf8"), loadSlides(), pageUrl);
+                      const body = captions ? renderCaptions(loadSlides()) : injectSlideMetadata(await readFile(new URL(`${PAGE}index.html`, publicDir), "utf8"), loadSlides(), pageUrl, SHORT);
                       res.setHeader("Content-Type", captions ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
                       res.setHeader("Content-Length", Buffer.byteLength(body));
                       res.setHeader("Cache-Control", "no-cache");
@@ -74,7 +76,7 @@ export default function cracktroMetadata({ page } = {}) {
         for (const { id, line } of missingReading(slides)) {
           logger.warn(`slides.md:${line}: #${id} needs a Reading equivalent for its visualization`);
         }
-        await writeFile(file, injectSlideMetadata(await readFile(file, "utf8"), slides, pageUrl));
+        await writeFile(file, injectSlideMetadata(await readFile(file, "utf8"), slides, pageUrl, SHORT));
         logger.info(`added ${slides.length} slides to ${fileURLToPath(file)} JSON-LD and slide index`);
         const captions = new URL(CAPTIONS, dir);
         await writeFile(captions, renderCaptions(slides));

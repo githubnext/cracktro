@@ -3,11 +3,11 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
-import { injectSlideMetadata, loadSlides, renderCaptions } from "./slides.js";
+import { injectSlideMetadata, loadSlides, renderCaptions, shortLink } from "./slides.js";
 import { inspectDeck } from "./deck.js";
 
 export { findLayoutRoot, loadLayout, readLayout } from "./layout.js";
-export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptions, renderSlideIndex, serializeJsonLd, slideParts } from "./slides.js";
+export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptions, renderSlideIndex, serializeJsonLd, shortLink, slideParts } from "./slides.js";
 export { inspectDeck, parseDeckMetadata } from "./deck.js";
 export { formatFinding, lintDeck, lintDeckTests, runLint } from "./lint.js";
 
@@ -22,6 +22,7 @@ export { formatFinding, lintDeck, lintDeckTests, runLint } from "./lint.js";
  * @property {string} [outDir] Static build output, relative to root; defaults to "dist".
  * @property {string} [site] HTTP(S) site origin used with base and page when pageUrl/layout.url is absent.
  * @property {string} [pageUrl] Exact canonical deck URL; defaults to layout.url.
+ * @property {string} [shortUrl] External short link redirecting to the deck; defaults to layout short-url.
  * @property {(message: string) => void} [warn] Diagnostic sink; defaults to console.warn.
  */
 
@@ -88,6 +89,7 @@ export function resolveBuildOptions(options = {}) {
     page,
     base,
     pageUrl,
+    shortUrl: shortLink(options.shortUrl ?? layout?.shortUrl ?? ""),
     slidesFile: resolve(root, options.slides ?? layout?.slides ?? join(deck, "slides.md")),
     indexFile: join(deck, "index.html"),
     outDir: resolve(root, options.outDir ?? "dist"),
@@ -106,7 +108,7 @@ export function createBuild(options = {}) {
     const diagnostics = inspectDeck(config.deck, slides, config.slidesFile);
     for (const warning of diagnostics.warnings) if (!reported.has(warning)) (options.warn ?? console.warn)(`cracktro: ${warning}`);
     reported = new Set(diagnostics.warnings);
-    return { html: injectSlideMetadata(html, slides, config.pageUrl), captions: renderCaptions(slides), slides, ...diagnostics };
+    return { html: injectSlideMetadata(html, slides, config.pageUrl, config.shortUrl), captions: renderCaptions(slides), slides, ...diagnostics };
   };
   const validate = async () => render(await readFile(config.indexFile, "utf8"));
   const write = async (outDir = config.outDir) => {
