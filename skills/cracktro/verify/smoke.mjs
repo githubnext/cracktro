@@ -5,9 +5,12 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { withDeckPage } from "./shoot.mjs";
 
-export const HELP = `Usage: node <skill-dir>/verify/smoke.mjs <url> [--timeout <ms>]
+export const HELP = `Usage: node <skill-dir>/verify/smoke.mjs <url> [ids...] [--timeout <ms>]
 
-Load a static deck and resolve every runtime slide id through its hash link.
+Load a static deck and resolve runtime slide ids through their hash links.
+ids is an optional comma-separated list of stable slide ids (or more arguments);
+when omitted, every slide in the deck is checked. Deck-wide empty/duplicate id
+checks always run.
 Fail on empty/duplicate ids, unresolved slides, malformed SVG namespaces,
 stringified DOM nodes, broken stepped-slide contracts, console errors or page errors.
 No layout file, docs build, screenshot output or recorded voice is required.
@@ -28,15 +31,16 @@ export function parseCLI(args) {
     options: { help: { type: "boolean" }, timeout: { type: "string", default: "10000" } },
   });
   if (values.help) return { help: true };
-  if (positionals.length !== 1) throw new Error("Exactly one deck URL is required. Use --help for usage.");
+  if (!positionals.length) throw new Error("A deck URL is required. Use --help for usage.");
   const url = new URL(positionals[0]);
   if (!["http:", "https:"].includes(url.protocol)) throw new Error("Deck URL must use http: or https:; serve the static deck first.");
   const timeout = Number(values.timeout);
   if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
-  return { url: url.href, timeout };
+  const ids = positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean);
+  return { url: url.href, ...(ids.length ? { ids } : {}), timeout };
 }
 
-export async function checkSlides(page, slides, { timeout = 10000 } = {}) {
+export function validateSlideIds(slides) {
   if (!slides.length) throw new Error("The deck has no slides.");
   const ids = new Set();
   for (const { id } of slides) {
@@ -44,6 +48,11 @@ export async function checkSlides(page, slides, { timeout = 10000 } = {}) {
     if (ids.has(id)) throw new Error(`Duplicate slide id "${id}".`);
     ids.add(id);
   }
+}
+
+export async function checkSlides(page, slides, { timeout = 10000, allSlides = slides } = {}) {
+  validateSlideIds(allSlides);
+  validateSlideIds(slides);
   for (const { id, index } of slides) {
     try {
       await page.evaluate(id => { location.hash = encodeURIComponent(id); }, id);
@@ -89,7 +98,7 @@ export async function checkSlides(page, slides, { timeout = 10000 } = {}) {
 }
 
 export async function smoke({ log = console.log, timeout = 10000, ...options }) {
-  const result = await withDeckPage({ ...options, timeout }, (page, slides) => checkSlides(page, slides, { timeout }));
+  const result = await withDeckPage({ ...options, timeout }, (page, selected, allSlides) => checkSlides(page, selected, { timeout, allSlides }));
   log(`Smoke passed: ${result.slides} slide ids resolve; no malformed SVG, console errors or page errors.`);
   return result;
 }

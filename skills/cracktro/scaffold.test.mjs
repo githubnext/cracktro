@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
+import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
@@ -1191,4 +1191,109 @@ test("sound demo reopens its cue window before playing a reveal", () => {
   slide.enter(1);
   assert.equal(slide.onNext(), true);
   assert.deepEqual(calls, ["touch", "chime"]);
+});
+
+test("--modular splits minimal and light skeletons into deck/<id>.js modules", t => {
+  for (const [name, flags, expectedScheme] of [
+    ["minimal", ["--minimal", "--modular"], "auto"],
+    ["light", ["--scheme", "light", "--modular"], "light"],
+  ]) {
+    const dir = fixture(t);
+    const out = spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", `Modular ${name}`, ...flags], { cwd: dir, encoding: "utf8" });
+    assert.equal(out.status, 0, out.stderr);
+    assert.equal(out.stderr, "");
+    const files = readdirSync(join(dir, "talk/deck")).sort();
+    assert.deepEqual(files, ["first-idea.js", "next-step.js", "title.js"]);
+    const html = readFileSync(join(dir, "talk/index.html"), "utf8");
+    const slideSrcs = [...html.matchAll(/<script defer src="(\.\/deck\/[^"]+)"><\/script>/g)].map(m => m[1]);
+    assert.deepEqual(slideSrcs, ["./deck/title.js", "./deck/first-idea.js", "./deck/next-step.js"]);
+    assert.deepEqual(unloadedSlides(html, ["title", "first-idea", "next-step"]), []);
+
+    let config;
+    const modules = [];
+    const context = {
+      window: {
+        CracktroDeck: {
+          slide: mod => modules.push(mod),
+          create: value => (config = value),
+        },
+      },
+    };
+    for (const file of ["title.js", "first-idea.js", "next-step.js"]) {
+      runInNewContext(readFileSync(join(dir, "talk/deck", file), "utf8"), context);
+    }
+    runInNewContext(readFileSync(join(dir, "talk/deck.js"), "utf8"), context);
+    assert.equal(config.scheme, expectedScheme);
+    assert.equal(config.slides, undefined);
+    const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
+    const kit = { h, ...config.kit({ h }) };
+    const built = modules.map(mod => ({ id: mod.id, scope: mod.scope, ...mod.build(kit) }));
+    assert.deepEqual(built.map(s => s.id), ["title", "first-idea", "next-step"]);
+    assert.ok(built.every(s => s.scope === true));
+    assert.equal(built[0].el.textContent, `Modular ${name}Your audience. Your story.`);
+  }
+  assert.equal(modularStarterSlideFiles().length, 3);
+  assert.equal(modularStarterDeck("Tutorial", false, "auto"), starterDeck("Tutorial", false, "auto"));
+});
+
+test("--sync-scripts rewrites slide script tags in slides.md order and combines with --reading", t => {
+  const dir = fixture(t);
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Sync", "--minimal", "--modular"], { cwd: dir, encoding: "utf8" });
+  writeFileSync(join(dir, "talk/deck/middle-point.js"), 'window.CracktroDeck.slide({ id: "middle-point", build: ({ h }) => ({ group: "story", el: h("section") }) });\n');
+  rmSync(join(dir, "talk/deck/first-idea.js"));
+  const slidesPath = join(dir, "talk/slides.md");
+  writeFileSync(slidesPath, readFileSync(slidesPath, "utf8").replace("{#first-idea}", "{#middle-point}").replace("Replace this with the first point", "Updated middle caption"));
+  const indexPath = join(dir, "talk/index.html");
+  writeFileSync(indexPath, readFileSync(indexPath, "utf8").replace("./deck/first-idea.js", "./deck/stale.js"));
+
+  const res = spawnSync("node", [SCAFFOLD, "--dir", "talk", "--sync-scripts", "--reading"], { cwd: dir, encoding: "utf8" });
+  assert.equal(res.status, 0, res.stderr);
+  const html = readFileSync(indexPath, "utf8");
+  const scripts = [...html.matchAll(/<script defer src="(\.\/deck\/[^"]+)"><\/script>/g)].map(m => m[1]);
+  assert.deepEqual(scripts, ["./deck/title.js", "./deck/middle-point.js", "./deck/next-step.js"]);
+  assert.deepEqual(unloadedSlides(html, ["title", "middle-point", "next-step"]), []);
+  assert.match(readFileSync(join(dir, "talk/captions.js"), "utf8"), /middle-point/);
+  assert.equal(syncSlideScripts(html, ["title", "middle-point", "next-step"]), html, "idempotent");
+});
+
+test("--stage validates, refreshes engine/meta, and builds into an isolated staging directory without mutating source files", async t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"), { recursive: true });
+  const url = "https://example.github.io/project/cracktro/";
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: website/static/cracktro\nslides: website/static/cracktro/slides.md\nserve: website/static\nurl: ${url}\npeople: github\n---\n`);
+  execFileSync("node", [SCAFFOLD, "--minimal", "--modular", "--title", "Staged Talk"], { cwd: dir, encoding: "utf8" });
+  const deck = join(dir, "website/static/cracktro");
+  writeFileSync(join(deck, "runtime.js"), "// outdated engine\n");
+  writeFileSync(join(deck, "captions.js"), "// stale captions\n");
+  const rawHtml = readFileSync(join(deck, "index.html"), "utf8").replace('content="github"', 'content="mascots"');
+  writeFileSync(join(deck, "index.html"), rawHtml);
+
+  const res = spawnSync("node", [SCAFFOLD, "--stage", "_cracktro-site"], { cwd: dir, encoding: "utf8" });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /staged _cracktro-site\/cracktro\//);
+
+  // Source tree stays untouched.
+  assert.equal(readFileSync(join(deck, "runtime.js"), "utf8"), "// outdated engine\n");
+  assert.equal(readFileSync(join(deck, "captions.js"), "utf8"), "// stale captions\n");
+  assert.equal(readFileSync(join(deck, "index.html"), "utf8"), rawHtml);
+
+  // Staged output has refreshed runtime, people meta, captions, and JSON-LD slide metadata.
+  const published = join(dir, "_cracktro-site/cracktro");
+  assert.deepEqual(readdirSync(join(dir, "_cracktro-site")), ["cracktro"]);
+  assert.equal(readFileSync(join(published, "runtime.js"), "utf8"), readFileSync(join(ENGINE_DIR, "runtime.js"), "utf8"));
+  assert.doesNotMatch(readFileSync(join(published, "captions.js"), "utf8"), /stale captions/);
+  const publishedHtml = readFileSync(join(published, "index.html"), "utf8");
+  assert.match(publishedHtml, /<meta name="cracktro-people" content="github">/);
+  const ld = JSON.parse(publishedHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(ld.url, url);
+  assert.ok(ld.hasPart.length >= 4);
+
+  // Refuses a pre-existing staging path.
+  const duplicate = spawnSync("node", [SCAFFOLD, "--stage", "_cracktro-site"], { cwd: dir, encoding: "utf8" });
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.stderr, /Cracktro staging path already exists/);
+  await assert.rejects(
+    stageDeck({ root: dir, dir: deck, slidesFile: join(deck, "slides.md"), stageDir: "_cracktro-site", layout: { url } }),
+    /Cracktro staging path already exists/,
+  );
 });

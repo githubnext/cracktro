@@ -213,10 +213,13 @@ Optional; mark available only with evidence.
   Replace the placeholder descriptions and captions to match the deck, then remove the marker.
 - Voice track: needs `voice.md` and its parser import.
 - Deck tests: optional `tests` points to an existing host browser spec. Record runner and prerequisites;
-  never assume `docs/tests/talk.spec.ts` exists.
-  Without a host suite or docs build, use the generic [static smoke check](verify/smoke.md):
-  `node <skill-dir>/verify/smoke.mjs <preview-or-published-deck-url>`.
-  It requires an existing browser harness, never installs dependencies, and does not replace recorded-voice sync.
+  never assume `docs/tests/talk.spec.ts` exists, and never copy Cracktro engine unit tests into the host
+  spec (`build/cli.mjs --lint --tests` flags anti-patterns such as positional `#3` navigation and
+  `new Function` deck evals). Run `node <skill-dir>/verify/ci.mjs --serve --tests` to gate source hygiene,
+  metadata/deck parity, static deck/CSS/test lint, recorded voice sync, and single-browser smoke + overflow
+  in one command (omit `--serve` when no browser harness is installed, or pass `--url <deck-url>` against
+  an integrated build; standalone `verify/smoke.mjs <url>` is also available in [verify/smoke.md](verify/smoke.md)).
+  Browser checks require an existing browser harness and never install dependencies.
 - Story dossiers: optional `stories` points to the host's file or directory. A file such as
   `research/sample.json` can use sibling `deck.json`; without it, dossier-only validation works and reports
   skipped band/deck checks. Discovery tries configured `stories`, `<deck>/stories`, then
@@ -357,11 +360,14 @@ Template paths and audience are examples; replace the audience with mined findin
 `tests` and `stories`. From repository root, run `node <skill-dir>/scaffold.mjs`: it creates a tutorial
 at `deck` without replacing talk content. `--dir DIR` overrides `deck`; relative paths resolve from the
 repository root, and the scaffold refuses any directory outside that root or the OS temp folder. `--minimal` creates a title, generated band header, one content
-slide and finale instead; by default both follow the viewer's colour preference (`--scheme auto`);
+slide and finale instead (`--modular` writes each starter slide as `<deck>/deck/<id>.js` with `scope: true`
+instead of inline in `deck.js`); by default both follow the viewer's colour preference (`--scheme auto`);
 `--scheme dark` keeps them dark and `--scheme light` creates the skeleton as a light deck (see `theme.md` Light
 decks and colour schemes). All modes seed missing captions once; host builds refresh served/emitted metadata,
 not that source file. For static preview after edits, run `node <skill-dir>/scaffold.mjs --reading`
-(see [slide metadata](slides.md#format)).
+(see [slide metadata](slides.md#format)), `--sync-scripts` to sync `<script defer src="./deck/<id>.js">`
+tags in `index.html` to `<slides>` order, or `--stage <out-dir>` to copy and refresh the deck into an
+empty staging tree without touching tracked source files.
 
 ### Favicon and social card
 

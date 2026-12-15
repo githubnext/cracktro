@@ -89,6 +89,11 @@ test("signals join slides.md fields and mark the title and band headers", () => 
     [false, false, false, true]
   );
   assert.deepEqual(missing, ["gone"]);
+  const scoped = signals([rec({ id: "title", index: 0 }), rec(), rec({ id: "ice" })], slides, "", { ids: ["s"] });
+  assert.deepEqual(scoped.records.map(r => r.id), ["s"]);
+  assert.equal(scoped.records[0].kind, "slide");
+  assert.deepEqual(scoped.missing, []);
+  assert.throws(() => signals([rec()], slides, "", { ids: ["nope"] }), /unknown slide id\(s\): nope/);
 });
 
 test("validate rejects unknown ids, bad scores, nulls outside evidence and unexplained low scores", () => {

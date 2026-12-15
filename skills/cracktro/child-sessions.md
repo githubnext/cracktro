@@ -20,12 +20,15 @@ overrides those rules with serialized Git writes and coordinator integration of 
   (`coordinator-card.md`). Never load images, child transcripts or raw API output. Open slide code
   only for a merge conflict.
 - The coordinator also writes `.github/cracktro.md` from the Layout scout's proposal and runs
-  `node <skill-dir>/scaffold.mjs --minimal` itself (setup, not slide work), then commits both on the deck
-  branch. The Shell builder replaces the minimal skeleton's slides; never scaffold the tutorial for a
+  `node <skill-dir>/scaffold.mjs --minimal --modular` itself (setup, not slide work), then commits both on the deck
+  branch. The Shell builder replaces the minimal skeleton's slides and syncs `index.html` script order with
+  `node <skill-dir>/scaffold.mjs --sync-scripts`; never scaffold the tutorial for a
   default deck.
 - Create children with `create_session` (one task each, coordinated with the creator). Leave the model,
   reasoning effort and context tier unset so children inherit the coordinator's, unless the user chose
-  one for children. Set `base_branch` to the deck branch for every child, and create a committing child
+  one for children (if the user opts into tiered cost routing, keep Opus-class reasoning on Story architect,
+  Theme designer, Slide producer, Editor and Rank reviewer, and use a fast/standard tier only for mechanical
+  scouts or deterministic verifiers). Set `base_branch` to the deck branch for every child, and create a committing child
   only after merging every commit it builds on; a worktree from the default branch misses the layout, skin
   and shell. If isolated children cannot obtain their inputs or install the skill, or `create_session`
   is unavailable, use the shared-checkout fallback below; without subagents either, run the roles in
@@ -285,8 +288,9 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 - Deliver only the assigned record, dossier, evidence and visual findings, not an entire extract,
   research cache, skill, band dossiers or check logs. Condense neighbours to one line each, in order.
   Include relevant layout and host policy decisions, not a chain of guides to read. The card contains
-  the checklist; `story/check.mjs --print-schema` supplies the current vocabulary and a valid filled
-  example on demand. Do not paste either into the kickoff or ask the child to read validator source.
+  the checklist; `story/dossier.mjs` (`vocab`, `init`, `slide-md`) and `story/check.mjs --print-schema`
+  supply the current vocabulary, valid starter JSON and canonical `slides.md` section skeleton on demand.
+  Do not paste either into the kickoff or ask the child to read validator source.
 
 ## Visual handoff
 

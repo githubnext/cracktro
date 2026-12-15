@@ -19,14 +19,14 @@ Read only the relevant section at each gate; keep all required phases and checks
    to the existing read-only rank reviewer (`cracktro-review` when registered), not a session
    per image. Across worktrees transfer files first. Reviewers inspect images and return text;
    do not reopen them. See `child-sessions.md` §Visual handoff. Keep editorial review separate.
-4. **Integrate.** Confirm the SHA, owned files, checks and returned artifacts. Merge, regenerate
-   and commit captions, then archive the finished child before starting the next. Refresh ranges
-   and neighbours. For conflicts use `story-rank.md` §Parallel sessions. Re-extract with full
-   motion and use a fresh reviewer on the merged revision. Only the coordinator stores ranks.
-5. **Report.** Check every non-frozen slide including title and headers. Missing, stale or sub-80
-   ranks do not pass. Keep story, evidence, voice, browser and host gates; report blocked checks,
-   skips and zero evidence separately. Follow `SKILL.md` §Tests and pull requests and host
-   publishing rules. Use `child-sessions.md` §Checkpoint and restart if needed.
+4. **Integrate.** Confirm SHA, owned files, checks and artifacts. Merge, sync scripts if reordered
+   (`scaffold.mjs --sync-scripts`), regenerate and commit captions, then archive the child before
+   starting the next. Refresh ranges and neighbours. Use `story-rank.md` §Parallel sessions for
+   conflicts. Re-extract with full motion and use a fresh reviewer on the merged revision. Only the
+   coordinator stores ranks.
+5. **Report.** Gate non-frozen slides including title and headers (`verify/ci.mjs --serve --tests`).
+   Missing, stale or sub-80 ranks fail. Keep story, evidence, voice, browser and host gates; report
+   blocked checks, skips and zero evidence separately (`SKILL.md` §Tests and pull requests).
 
 ## Compact output
 

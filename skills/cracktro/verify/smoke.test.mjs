@@ -8,12 +8,17 @@ import { checkSlides, parseCLI, smoke } from "./smoke.mjs";
 import { loadPlaywright } from "./shoot.mjs";
 import { findChrome } from "../perf/perf.mjs";
 
-test("smoke CLI requires one static host URL and validates timeout without a browser", () => {
+test("smoke CLI parses deck URL, optional slide ids, and timeout without a browser", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./smoke.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /No packages are installed/);
   assert.equal(parseCLI(["https://example.test/talk/", "--timeout", "123"]).timeout, 123);
-  for (const args of [[], ["https://example.test", "intro"], ["file:///deck/index.html"], ["https://example.test", "--timeout", "0"]]) {
+  assert.deepEqual(parseCLI(["https://example.test/talk/", "intro,outro", "bonus"]), {
+    url: "https://example.test/talk/",
+    ids: ["intro", "outro", "bonus"],
+    timeout: 10000,
+  });
+  for (const args of [[], ["file:///deck/index.html"], ["https://example.test", "--timeout", "0"]]) {
     assert.throws(() => parseCLI(args));
   }
 });
@@ -85,6 +90,9 @@ ${mode === "broken" ? 'addEventListener("hashchange", () => { if (location.hash.
   const url = `http://127.0.0.1:${server.address().port}/talk/`;
   const run = suffix => smoke({ url: url + suffix, timeout: 5000, chromium, log() {} });
   assert.deepEqual(await run(""), { slides: 2 });
+  assert.deepEqual(await smoke({ url: `${url}?mode=enter`, ids: ["intro"], timeout: 5000, chromium, log() {} }), { slides: 1 });
+  await assert.rejects(smoke({ url: `${url}?mode=enter`, ids: ["last slide"], timeout: 5000, chromium, log() {} }), /slide entry failure/);
+  await assert.rejects(smoke({ url, ids: ["missing"], timeout: 5000, chromium, log() {} }), /Unknown slide id "missing"/);
   for (const [mode, message] of [
     ["console", /startup console failure/],
     ["exception", /uncaught startup failure/],

@@ -121,11 +121,15 @@ const keep = (filter, item) => !filter || new RegExp(filter, "i").test([item.ele
 const slim = (findings, o) => findings.filter(f => (!o.errorsOnly || f.severity === "error") && keep(o.filter, f));
 
 /** Opens the deck with ?diagnose, waits for it to settle and passes `call(method, ...args)` into diagnose.js. */
-export async function withDiagnostics({ url, timeout = 15000, axe, chromium, viewport = { width: 1280, height: 720 } }, visit) {
-  chromium ||= await loadPlaywright();
-  const browser = await launchBrowser(chromium);
+export async function withDiagnostics({ url, timeout = 15000, axe, chromium, browser, viewport = { width: 1280, height: 720 } }, visit) {
+  const ownBrowser = !browser;
+  if (ownBrowser) {
+    chromium ||= await loadPlaywright();
+    browser = await launchBrowser(chromium);
+  }
+  let page;
   try {
-    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+    page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "no-preference" });
     page.setDefaultTimeout(timeout);
     const response = await page.goto(url, { waitUntil: "load", timeout });
     if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
@@ -143,13 +147,14 @@ export async function withDiagnostics({ url, timeout = 15000, axe, chromium, vie
     const call = (method, ...args) => page.evaluate(async ([method, args]) => (await window.CracktroDeck.deck().diagnose())[method](...args), [method, args]);
     return await visit({ page, call });
   } finally {
-    await browser.close();
+    if (ownBrowser) await browser.close();
+    else await page?.close?.();
   }
 }
 
 /** Runs one command; returns { output, exitCode }. */
-export async function run(o, { chromium } = {}) {
-  return withDiagnostics({ ...o, chromium }, async ({ page, call }) => {
+export async function run(o, { chromium, browser } = {}) {
+  return withDiagnostics({ ...o, chromium, browser }, async ({ page, call }) => {
     const [a, b] = o.args;
     const pngPath = () => o.out || resolve(`${a.replace(/[^\w.@+-]+/g, "-")}.png`);
     let output, bad = 0, warn = 0;

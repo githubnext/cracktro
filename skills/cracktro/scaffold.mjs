@@ -28,11 +28,12 @@ import { isMain } from "./is-main.mjs";
 // run per setup.md; --dir overrides `deck` (slides.md then sits beside it) and, like `deck`, must stay inside the
 // repository root or the OS temp folder. No layout and no --dir is an error:
 // the layout differs per repository, so it is discovered, never assumed.
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { buildDeck, resolveBuildOptions } from "./build/index.js";
 import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { loadSlides, missingReading, parseSlides, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
@@ -445,6 +446,30 @@ const fill = (file, value, minimal, scheme) => {
 
 export const starterDeck = (title, minimal = false, scheme = "auto") => fill("deck.js", JSON.stringify(String(title)), minimal, scheme);
 
+const INLINE_SLIDES = /\n    slides: \(\{ h \}\) => \[\r?\n[\s\S]*?\r?\n    \],/;
+
+export const modularStarterDeck = (title, minimal = true, scheme = "auto") => {
+  const text = starterDeck(title, minimal, scheme);
+  if (!minimal && scheme !== "light") return text;
+  if (!INLINE_SLIDES.test(text)) throw new Error("cracktro: skeleton deck.js has no inline slides array to modularize");
+  return text.replace(INLINE_SLIDES, "\n    kit: () => ({ TITLE }),");
+};
+
+export const modularStarterSlideFiles = () => [
+  [
+    "title",
+    `window.CracktroDeck.slide({\n  id: "title",\n  scope: true,\n  build: ({ h, TITLE }) => ({\n    group: "intro",\n    notes: "What: The title of this talk.\\nWhy: Give the audience a clear starting point.\\nWhen: Open your presentation here.",\n    el: h("section", { class: "slide minimal" }, h("h1", {}, TITLE), h("p", {}, "Your audience. Your story.")),\n  }),\n});\n`,
+  ],
+  [
+    "first-idea",
+    `window.CracktroDeck.slide({\n  id: "first-idea",\n  scope: true,\n  build: ({ h }) => ({\n    group: "story",\n    notes: "What: Your first idea.\\nWhy: Every slide should make one useful point.\\nWhen: Replace this placeholder with your own content.",\n    el: h("section", { class: "slide minimal" }, h("h2", {}, "One clear idea"), h("p", {}, "Replace this with the first point you want your audience to remember.")),\n  }),\n});\n`,
+  ],
+  [
+    "next-step",
+    `window.CracktroDeck.slide({\n  id: "next-step",\n  scope: true,\n  build: ({ h }) => ({\n    group: "finale",\n    notes: "What: The audience's next step.\\nWhy: End with a concrete action.\\nWhen: Close the talk with your invitation.",\n    el: h("section", { class: "slide minimal" }, h("h2", {}, "What happens next?"), h("p", {}, "Give your audience one action to take.")),\n  }),\n});\n`,
+  ],
+];
+
 export const starterSlides = (title, minimal = false, scheme = "auto") => fill("slides.md", String(title).replace(/\s+/g, " ").trim(), minimal, scheme);
 
 // Slide file ids (deck/<id>.js) in slide-list order; files the list does not name follow alphabetically.
@@ -471,22 +496,172 @@ export const unloadedSlides = (html, ids) => {
   ];
 };
 
+// Rewrites ./deck/<id>.js script tags immediately before ./deck.js in exact slide-list order.
+export const syncSlideScripts = (html, ids) => {
+  const cleaned = html.replace(/^[ \t]*<script\b[^>]*\bsrc="\.\/deck\/[^"]+\.js"[^>]*><\/script>\r?\n?/gm, "");
+  const anchor = /^([ \t]*)(<script\b[^>]*\bsrc="\.\/deck\.js"[^>]*><\/script>)(\r?\n|$)/m;
+  if (!anchor.test(cleaned)) throw new Error('cracktro: index.html has no <script src="./deck.js"> tag');
+  return cleaned.replace(anchor, (_, indent, deckTag, nl) => {
+    const lineEnd = nl || "\n";
+    const scripts = ids.map(id => `${indent}<script defer src="./deck/${esc(id)}.js"></script>${lineEnd}`).join("");
+    return `${scripts}${indent}${deckTag}${nl}`;
+  });
+};
+
+const pathExistsOrLink = target => {
+  try {
+    lstatSync(target);
+    return true;
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return false;
+    throw error;
+  }
+};
+
+const checkNoSymlinkAncestors = (base, target) => {
+  const rel = relative(base, target);
+  if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) return;
+  let current = base;
+  for (const part of rel.split(sep).filter(Boolean)) {
+    current = join(current, part);
+    try {
+      if (lstatSync(current).isSymbolicLink()) {
+        throw new Error(`Cracktro staging path contains symbolic links: ${relative(base, current)}`);
+      }
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return;
+      throw error;
+    }
+  }
+};
+
+/**
+ * Validate source talk files, copy the deck into a fresh staging directory, refresh engine/meta/voice assets there
+ * without mutating the source tree, and enhance the staged HTML + captions via buildDeck.
+ */
+export async function stageDeck({
+  root,
+  dir,
+  slidesFile,
+  stageDir,
+  layout = {},
+  selected = [],
+  voice,
+  syncScripts = false,
+  base,
+  page,
+  pageUrl,
+  site,
+  warn = console.warn,
+}) {
+  const repo = resolve(root);
+  const outDir = deckDirIn(repo, stageDir);
+  checkNoSymlinkAncestors(repo, outDir);
+  if (pathExistsOrLink(outDir)) {
+    throw new Error("Cracktro staging path already exists; choose an empty path.");
+  }
+  validateDeckSources(repo, dir, slidesFile);
+  const explicitDir = !layout.deck || resolve(repo, layout.deck) !== resolve(dir);
+  const publicDir = explicitDir ? dirname(dir) : layout.serve ? resolve(repo, layout.serve) : dirname(dir);
+  const buildOpts = {
+    root: repo,
+    deck: dir,
+    slides: slidesFile,
+    publicDir,
+    outDir,
+    ...(page ? { page } : explicitDir ? { page: basename(dir) } : {}),
+    ...(base ? { base } : {}),
+    ...(pageUrl ? { pageUrl } : {}),
+    ...(site ? { site } : {}),
+    warn,
+  };
+  const config = resolveBuildOptions(buildOpts);
+  const stagedDeck = join(config.outDir, config.page);
+  mkdirSync(dirname(stagedDeck), { recursive: true });
+  cpSync(dir, stagedDeck, { recursive: true });
+
+  const voiceSource = voice ? resolve(repo, voice) : layout.voice ? resolve(repo, layout.voice) : "";
+  const voiceDir = join(stagedDeck, "voice");
+  const voiceFiles = voiceSource && resolve(voiceSource) !== resolve(join(dir, "voice")) ? voiceTrackFiles(voiceSource) : [];
+  if (voice && !voiceFiles.length && resolve(voiceSource) !== resolve(join(dir, "voice"))) {
+    throw new Error(`--voice ${voice} has no index.js; build it with tts/voice.mjs (see voice.md)`);
+  }
+  for (const file of voiceFiles) {
+    mkdirSync(voiceDir, { recursive: true });
+    copyFileSync(join(voiceSource, file), join(voiceDir, file));
+  }
+
+  const release = installedRelease();
+  const sources = deckSources(stagedDeck);
+  const modules = optionalModules(sources, selected);
+  for (const file of engineFiles(sources, selected)) {
+    mkdirSync(dirname(join(stagedDeck, file)), { recursive: true });
+    if (file === "runtime.js" && release.tag) {
+      writeFileSync(join(stagedDeck, file), stampRuntime(readFileSync(join(ENGINE_DIR, file), "utf8"), release.tag));
+    } else {
+      copyFileSync(join(ENGINE_DIR, file), join(stagedDeck, file));
+    }
+  }
+  if (!existsSync(join(stagedDeck, "README.md"))) {
+    writeFileSync(join(stagedDeck, "README.md"), deckReadme());
+  }
+
+  const people = peopleMode(layout.people);
+  const engines = enginesMode(layout.engines);
+  const stagedIndex = join(stagedDeck, "index.html");
+  let html = syncMeta(syncPeopleMeta(readFileSync(stagedIndex, "utf8"), people), "engines", engines);
+  const ids = slideFiles(stagedDeck, readFileSync(slidesFile, "utf8"));
+  if (syncScripts) html = syncSlideScripts(html, ids);
+  writeFileSync(stagedIndex, html);
+  for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, stagedIndex)}: ${warning}`);
+
+  const result = await buildDeck(buildOpts);
+  if (html.includes('src="./reading.js"')) {
+    writeFileSync(join(stagedDeck, "reading.js"), renderReading(result.slides));
+  }
+  return { ...result, outDir: config.outDir, stagedDeck, modules, release };
+}
+
 if (isMain(import.meta.url)) {
-  const { values: o } = parseArgs({ options: { help: { type: "boolean", short: "h" }, dir: { type: "string" }, title: { type: "string" }, voice: { type: "string" }, minimal: { type: "boolean", default: false }, scheme: { type: "string", default: "auto" }, reading: { type: "boolean" }, "validate-sources": { type: "boolean", default: false }, with: { type: "string", default: "" }, version: { type: "boolean", default: false } } });
+  const { values: o } = parseArgs({
+    options: {
+      help: { type: "boolean", short: "h" },
+      dir: { type: "string" },
+      title: { type: "string" },
+      voice: { type: "string" },
+      minimal: { type: "boolean", default: false },
+      modular: { type: "boolean", default: false },
+      scheme: { type: "string", default: "auto" },
+      reading: { type: "boolean", default: false },
+      "sync-scripts": { type: "boolean", default: false },
+      "validate-sources": { type: "boolean", default: false },
+      stage: { type: "string" },
+      base: { type: "string" },
+      page: { type: "string" },
+      "page-url": { type: "string" },
+      site: { type: "string" },
+      with: { type: "string", default: "" },
+      version: { type: "boolean", default: false },
+    },
+  });
   if (o.help) {
     console.log(`Usage: node <skill-dir>/scaffold.mjs [options]
 
-Create or update a Cracktro deck; existing talk files are preserved.
+Create, sync, or stage a Cracktro deck; existing talk files are preserved.
 
   --dir DIR           Deck directory (default: the repository layout's deck)
   --title TEXT        Title for a new deck
   --voice DIR         Recorded voice track (default: the layout's voice)
   --minimal           Start with a minimal authoring skeleton
+  --modular           Split minimal or light skeletons into deck/<id>.js modules
   --scheme MODE       auto (default), dark or light
   --with LIST         Also copy optional engine modules (comma-separated: ${Object.keys(OPTIONAL_ENGINE).join(", ")});
                       otherwise only those the deck's sources reference are copied
   --reading           Refresh captions.js (or legacy reading.js) from slides.md
+  --sync-scripts      Rewrite ./deck/<id>.js script tags in index.html in slides.md order
   --validate-sources  Validate existing talk files without scaffolding
+  --stage OUT_DIR     Validate, refresh engine/meta, and build into a fresh staging directory
+                      (optional: --base PATH, --page PATH, --page-url URL, --site ORIGIN)
   --version           Print the installed release identity
   -h, --help          Show this help without reading a deck layout
 
@@ -524,6 +699,29 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
   const slidesFile = o.dir || !layout.slides ? join(dir, "slides.md") : join(root, layout.slides);
   const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
+  if (o.stage !== undefined) {
+    try {
+      const staged = await stageDeck({
+        root,
+        dir,
+        slidesFile,
+        stageDir: o.stage,
+        layout,
+        selected,
+        voice: o.voice,
+        syncScripts: o["sync-scripts"],
+        base: o.base,
+        page: o.page,
+        pageUrl: o["page-url"],
+        site: o.site,
+      });
+      console.log(`cracktro: staged ${relative(root, staged.stagedDeck) || staged.stagedDeck}/ (${staged.slides.length} slides; optional: ${staged.modules.join(", ") || "none"})`);
+      process.exit(0);
+    } catch (error) {
+      console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
+      process.exit(1);
+    }
+  }
   if (o["validate-sources"]) {
     try {
       validateDeckSources(root, dir, slidesFile);
@@ -539,14 +737,27 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     for (const { id, line } of missingReading(slides)) console.warn(`${relative(root, slidesFile)}:${line}: #${id} needs a Reading equivalent for its visualization`);
     return slides;
   };
-  if (o.reading) {
-    if (/^Minimal authoring skeleton:/m.test(readFileSync(slidesFile, "utf8"))) {
-      console.warn(`${relative(root, slidesFile)}: still contains the minimal authoring skeleton; update the canonical slide descriptions and captions to match the deck, then remove the "Minimal authoring skeleton:" marker`);
+  if (o["sync-scripts"] || o.reading) {
+    if (o["sync-scripts"]) {
+      if (!existsSync(index)) {
+        console.error(`scaffold: missing ${relative(root, index)}; run scaffold.mjs first`);
+        process.exit(1);
+      }
+      const ids = slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : "");
+      const html = readFileSync(index, "utf8");
+      const synced = syncSlideScripts(html, ids);
+      if (synced !== html) writeFileSync(index, synced);
+      console.log(`cracktro: synced ${ids.length} slide script(s) in ${relative(root, index)}`);
     }
-    const legacy = existsSync(index) && readFileSync(index, "utf8").includes('src="./reading.js"');
-    const file = legacy ? join(dir, "reading.js") : captionsFile;
-    writeFileSync(file, (legacy ? renderReading : renderCaptions)(loadReadingSlides()));
-    console.log(`cracktro: generated ${relative(root, file)}`);
+    if (o.reading) {
+      if (/^Minimal authoring skeleton:/m.test(readFileSync(slidesFile, "utf8"))) {
+        console.warn(`${relative(root, slidesFile)}: still contains the minimal authoring skeleton; update the canonical slide descriptions and captions to match the deck, then remove the "Minimal authoring skeleton:" marker`);
+      }
+      const legacy = existsSync(index) && readFileSync(index, "utf8").includes('src="./reading.js"');
+      const file = legacy ? join(dir, "reading.js") : captionsFile;
+      writeFileSync(file, (legacy ? renderReading : renderCaptions)(loadReadingSlides()));
+      console.log(`cracktro: generated ${relative(root, file)}`);
+    }
     process.exit(0);
   }
   const people = peopleMode(layout.people);
@@ -574,10 +785,11 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     return true;
   };
   const deckFile = join(dir, "deck.js");
-  // The tutorial's slide files come only with a fresh tutorial deck.js; --minimal and --scheme light stay a single file.
+  // The tutorial's slide files come with a fresh tutorial deck.js; --minimal and --scheme light stay single-file unless --modular is passed.
   const tutorial = !o.minimal && o.scheme !== "light";
-  const fresh = tutorial && !existsSync(deckFile);
-  const slideCount = fresh ? starterSlideFiles().filter(([id, text]) => write(join(dir, "deck", `${id}.js`), text)).length : 0;
+  const freshDeck = !existsSync(deckFile);
+  const seedSlides = tutorial ? starterSlideFiles() : o.modular ? modularStarterSlideFiles() : [];
+  const slideCount = freshDeck && seedSlides.length ? seedSlides.filter(([id, text]) => write(join(dir, "deck", `${id}.js`), text)).length : 0;
   // A voice track kept outside the deck is the source of truth: copy its new or changed files into <deck>/voice/.
   const voiceSource = o.voice ? resolve(root, o.voice) : layout.voice ? resolve(root, layout.voice) : "";
   const voiceDir = join(dir, "voice");
@@ -593,10 +805,10 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     writeFileSync(to, from);
     return true;
   }).length;
+  const deckWritten = write(deckFile, o.modular ? modularStarterDeck(title, o.minimal, o.scheme) : starterDeck(title, o.minimal, o.scheme));
+  const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
   const indexText = () =>
     starterIndex(title, people, engines, layout.url, slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme, existsSync(join(dir, "voice", "index.js")), layout, optionalModules(deckSources(dir), selected).includes("sim"));
-  const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
-  const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
   const indexWritten = write(index, indexText());
   if (indexWritten) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));

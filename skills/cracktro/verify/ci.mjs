@@ -1,0 +1,253 @@
+#!/usr/bin/env node
+import { isMain } from "../is-main.mjs";
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import {
+  findLayoutRoot,
+  formatFinding,
+  injectSlideMetadata,
+  inspectDeck,
+  loadLayout,
+  loadSlides,
+  renderCaptions,
+  runLint,
+} from "../build/index.js";
+import { validateDeckSources } from "../scaffold.mjs";
+import { startPreview } from "../serve.mjs";
+import { verifyOverflow } from "./overflow.mjs";
+import { launchBrowser, loadPlaywright } from "./shoot.mjs";
+import { smoke } from "./smoke.mjs";
+
+export const HELP = `Usage: node <skill-dir>/verify/ci.mjs [options]
+
+Run Cracktro's deterministic consumer-deck CI gate from .github/cracktro.md:
+  1. Source layout & symlink hygiene (scaffold --validate-sources)
+  2. Canonical slides.md + index.html metadata + deck parity check
+  3. Static JS, CSS, slides.md hygiene/step-sync, and test-suite linter
+  4. Recorded voice sync check when <voice>/index.js is present
+  5. Optional single-browser headless smoke + overflow gate (--serve or --url)
+
+Replaces hand-rolled engine re-tests in consumer Playwright suites.
+
+  --root <dir>         Repository root (default: nearest .github/cracktro.md above cwd)
+  --tests <path>       Consumer test file or directory to lint (repeatable)
+  --serve              Start an ephemeral loopback preview and run browser smoke + overflow
+  --url <url>          Run browser smoke + overflow against an already-running deck URL
+  --no-overflow        Skip stage overflow check when --serve or --url is used
+  --tolerance <px>     Allowed stage overflow in px (default: 1)
+  --strict             Fail on lint or deck-parity warnings too
+  --json               Print structured JSON report to stdout
+  --timeout <ms>       Browser load/settle timeout (default: 10000)
+  --help               Show help without requiring a browser
+
+Exit 0: clean; 1: validation, lint, voice, smoke or overflow failure; 2: usage or setup error.
+`;
+
+export function parseCLI(args) {
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      help: { type: "boolean" },
+      root: { type: "string" },
+      tests: { type: "string", multiple: true },
+      serve: { type: "boolean" },
+      url: { type: "string" },
+      "no-overflow": { type: "boolean" },
+      tolerance: { type: "string", default: "1" },
+      strict: { type: "boolean" },
+      json: { type: "boolean" },
+      timeout: { type: "string", default: "10000" },
+    },
+  });
+  if (values.help) return { help: true };
+  if (positionals.length) throw new Error("Unexpected positional argument. Use --help for usage.");
+  if (values.serve && values.url) throw new Error("Pass either --serve or --url, not both.");
+  let url = null;
+  if (values.url) {
+    const parsed = new URL(values.url);
+    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("--url must use http: or https:.");
+    url = parsed.href;
+  }
+  const timeout = Number(values.timeout);
+  const tolerance = Number(values.tolerance);
+  if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
+  if (!values.tolerance.trim() || !Number.isFinite(tolerance) || tolerance < 0) {
+    throw new Error("--tolerance must be a finite nonnegative number.");
+  }
+  return {
+    root: resolve(values.root ?? (findLayoutRoot(process.cwd()) || process.cwd())),
+    tests: values.tests ?? [],
+    serve: !!values.serve,
+    url,
+    overflow: !values["no-overflow"],
+    tolerance,
+    strict: !!values.strict,
+    json: !!values.json,
+    timeout,
+  };
+}
+
+export async function runCiGate(options, { chromium, browser: externalBrowser, log = console.log } = {}) {
+  const {
+    root = resolve(findLayoutRoot(process.cwd()) || process.cwd()),
+    tests = [],
+    serve = false,
+    url: explicitUrl = null,
+    overflow = true,
+    tolerance = 1,
+    strict = false,
+    timeout = 10000,
+  } = options;
+
+  const layoutRoot = findLayoutRoot(root) || root;
+  const layout = loadLayout(layoutRoot);
+  const report = {
+    ok: true,
+    root: layoutRoot,
+    sources: null,
+    build: null,
+    lint: null,
+    voice: null,
+    smoke: null,
+    overflow: null,
+    errors: [],
+  };
+
+  // 1. Source hygiene & layout validation
+  validateDeckSources(layoutRoot, relative(layoutRoot, layout.deck), relative(layoutRoot, layout.slides));
+  report.sources = {
+    deck: relative(layoutRoot, layout.deck),
+    slides: relative(layoutRoot, layout.slides),
+  };
+
+  // 2. Build metadata & deck inspection
+  const slides = loadSlides(layout.slides);
+  const indexHtml = await readFile(join(layout.deck, "index.html"), "utf8");
+  const pageUrl = layout.url || "https://cracktro.local/deck/";
+  injectSlideMetadata(indexHtml, slides, pageUrl);
+  renderCaptions(slides);
+  const deckDiagnostics = inspectDeck(layout.deck, slides, layout.slides);
+  report.build = {
+    slides: slides.length,
+    bands: deckDiagnostics.order.length,
+    warnings: deckDiagnostics.warnings,
+  };
+  if (strict && deckDiagnostics.warnings.length) {
+    report.ok = false;
+    for (const w of deckDiagnostics.warnings) report.errors.push(`build warning: ${w}`);
+  }
+
+  // 3. Static deck + test linter
+  const lintReport = runLint({ root: layoutRoot, tests });
+  report.lint = {
+    slides: lintReport.slides.length,
+    testFiles: lintReport.testFiles.length,
+    errors: lintReport.errors.length,
+    warnings: lintReport.warnings.length,
+    findings: lintReport.findings,
+  };
+  if (lintReport.errors.length || (strict && lintReport.warnings.length)) {
+    report.ok = false;
+  }
+
+  // 4. Recorded voice sync check when voice/index.js exists
+  const voiceIndex = join(layout.voice, "index.js");
+  if (existsSync(voiceIndex)) {
+    const voiceScript = fileURLToPath(new URL("../tts/voice.mjs", import.meta.url));
+    const res = spawnSync(process.execPath, [voiceScript, "check"], { cwd: layoutRoot, encoding: "utf8" });
+    report.voice = {
+      checked: true,
+      ok: res.status === 0,
+      output: (res.stdout || res.stderr || "").trim(),
+    };
+    if (res.status !== 0) {
+      report.ok = false;
+      report.errors.push(`voice check failed: ${report.voice.output}`);
+    }
+  } else {
+    report.voice = { checked: false, ok: true };
+  }
+
+  // 5. Optional single-browser runtime gate (--serve or --url)
+  if (serve || explicitUrl) {
+    let preview = null;
+    let browser = externalBrowser || null;
+    const ownBrowser = !browser;
+    try {
+      let targetUrl = explicitUrl;
+      if (serve) {
+        preview = await startPreview({ cwd: layoutRoot, port: 0 });
+        targetUrl = preview.url;
+      }
+      if (ownBrowser) {
+        chromium ||= await loadPlaywright();
+        browser = await launchBrowser(chromium);
+      }
+      try {
+        report.smoke = await smoke({ url: targetUrl, timeout, browser, log: () => {} });
+      } catch (err) {
+        report.smoke = { ok: false, error: err.message };
+        report.ok = false;
+        report.errors.push(`smoke: ${err.message}`);
+      }
+      if (overflow && report.smoke?.slides) {
+        const ov = await verifyOverflow({ url: targetUrl, timeout, tolerance, browser, log: () => {} });
+        report.overflow = {
+          slides: ov.slides,
+          frames: ov.frames,
+          findings: ov.findings,
+          overlaps: ov.overlaps,
+          bleeds: ov.bleeds,
+        };
+        if (ov.findings.length || ov.overlaps.length || ov.bleeds.length) {
+          report.ok = false;
+          report.errors.push(`overflow: ${ov.findings.length} overflow, ${ov.overlaps.length} overlap, ${ov.bleeds.length} bleed`);
+        }
+      }
+    } finally {
+      if (ownBrowser && browser) await browser.close();
+      if (preview) await new Promise(res => preview.server.close(res));
+    }
+  }
+
+  if (!options.json) {
+    log(`sources: ${report.sources.deck} + ${report.sources.slides}`);
+    log(`build: ${report.build.slides} slide(s) across ${report.build.bands} band(s)${report.build.warnings.length ? ` (${report.build.warnings.length} warning(s))` : ""}`);
+    for (const w of report.build.warnings) log(`  warning: ${w}`);
+    for (const f of report.lint.findings) log(`lint: ${formatFinding(f)}`);
+    log(`lint: ${report.lint.errors} error(s), ${report.lint.warnings} warning(s)${report.lint.testFiles ? ` across ${report.lint.testFiles} test file(s)` : ""}`);
+    if (report.voice.checked) log(`voice: ${report.voice.ok ? "in sync" : "STALE"}`);
+    if (report.smoke) {
+      log(`smoke: ${report.smoke.slides ? `${report.smoke.slides} slide(s) resolved` : `FAIL (${report.smoke.error})`}`);
+    }
+    if (report.overflow) {
+      const totalIssues = report.overflow.findings.length + report.overflow.overlaps.length + report.overflow.bleeds.length;
+      log(`overflow: ${totalIssues === 0 ? "PASS" : `FAIL (${totalIssues} finding(s))`} across ${report.overflow.frames} frame(s)`);
+    }
+    log(`${report.ok ? "PASS" : "FAIL"}: cracktro CI gate`);
+  } else {
+    log(JSON.stringify(report, null, 2));
+  }
+
+  return report;
+}
+
+if (isMain(import.meta.url)) {
+  try {
+    const options = parseCLI(process.argv.slice(2));
+    if (options.help) {
+      console.log(HELP);
+    } else {
+      const report = await runCiGate(options);
+      process.exitCode = report.ok ? 0 : 1;
+    }
+  } catch (error) {
+    console.error(`cracktro ci: ${error.message}`);
+    process.exitCode = 2;
+  }
+}
