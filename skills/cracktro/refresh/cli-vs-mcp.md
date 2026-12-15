@@ -21,8 +21,8 @@ Same-workflow before/after natural experiments: commits that flip `tools.github.
 
 ## 1. Slide
 
-- Marker: `// CLI vs MCP:` (`grep -n "// CLI vs MCP:" "$DECK_DIR/deck.js"`). CSS prefix `cvm-`. Group `cost`. `#cli-vs-mcp` in `slides.md` (Notes `illustrative`: the flow is synthetic).
-- The flow (fat `list_code_scanning_alerts` response vs `--help` → `> alerts.json` → `jq | sort | uniq -c | head`) and its `IN CONTEXT` boxes are synthetic and qualitative: no measured numbers there.
+- Marker: `// CLI vs MCP:` (`grep -n "// CLI vs MCP:" "$DECK_DIR/deck.js"`). CSS prefix `cvm-`. Group `cost`. `#cli-vs-mcp` in `slides.md`; omit the Notes `illustrative` marker because the flow is conceptual.
+- The flow (fat `list_code_scanning_alerts` response vs `--help` → `> alerts.json` → `jq | sort | uniq -c | head`) and its `IN CONTEXT` boxes are conceptual and qualitative: no measured numbers there, so leave them unlabelled.
 - Data lives inside that block only:
   1. The `.cvm-cap` caption: `MEASURED, schemas only`, workflow count, runs per side, window, first-request medians (16.7k → 12.8k), whole-run verdict, snapshot.
   2. `notes:` string: repeats every number, the window, the snapshot, the bulk result and its confound.
@@ -65,7 +65,7 @@ Baseline (snapshot 2026-11-17):
 ## 5. Update steps
 
 1. Update the `.cvm-cap` caption (medians, window, runs per side, snapshot); the `ctx(...)` boxes stay qualitative.
-2. Update the notes: every number, window, snapshot, the bulk range and confound. Keep `illustrative and synthetic` for the flow.
+2. Update the notes: every number, window, snapshot, the bulk range and confound. Leave the conceptual flow unlabelled; label only visualizations derived from synthetic data `SYNTHETIC`.
 3. Update the `content-rules.md` Exception bullet. The `slides.md` entry stays free of numbers and dates.
 4. If a newer clean switch (one workflow, same model, no runtime change) exists, prefer it for the boxes and say which in the notes.
 

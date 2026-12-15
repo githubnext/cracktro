@@ -38,7 +38,7 @@ Choose measures from [assessment](assessment.md#metric-reference).
 - **Goal / fit:** connect controllable cause to dynamic process/threshold.
 - **Do / evidence:** predict -> change parameter -> step/replay -> explain first divergence; [simulation guide](../simulation/SKILL.md).
 - **Tune / respond:** mechanism count, initial condition, noise separately; misconception -> visible state/cue or simpler condition.
-- **Check / risk:** novel setting plus independent problem; label illustrative models/randomness; avoid decorative controls or simulated-impact claims.
+- **Check / risk:** novel setting plus independent problem; label synthetic data visualizations, not conceptual models; avoid decorative controls or simulated-impact claims.
 - **Sources:** [R22-R24].
 
 ## 5. Debugging challenge

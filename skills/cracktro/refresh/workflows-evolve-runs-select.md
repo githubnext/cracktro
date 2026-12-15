@@ -55,7 +55,7 @@ Sanity baseline at the 2026-12-02 snapshot: total 42, first 2025-11-29, last 202
 2. **Lineage:** keep eight rows. If a newer commit changes behaviour (not formatting or recompiles), drop the least instructive row and add it with a biology tag (selection, immunity, gene transfer, repair, mutation, adaptation, variants, metabolism, ...) and a matching `GENES` line. Keep `MUT` and `GENES` the same length and order.
 3. **Fitness list:** match the current `graders`, `evals` and `experiments` frontmatter.
 4. **Caption:** snapshot date and window. Keep "MEASURED ·" and "prompt and loop illustrative".
-5. **Notes:** every number and date; keep "illustrative" so they match `/illustrative|synthetic|simulated/i`.
+5. **Notes:** every number and date; leave the conceptual prompt and loop unlabelled. Label only visualizations derived from synthetic data `SYNTHETIC`.
 6. **`"$SKILL_DIR/content-rules.md"`:** update the "Workflows evolve. Runs select. slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation

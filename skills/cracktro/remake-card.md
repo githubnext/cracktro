@@ -26,8 +26,9 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
 2. For workflow slides, keep intent and evidence ahead of the thesis. Distinguish mechanism,
    activity, outcome and impact. Give measured values a source, population, window, snapshot,
    baseline, limits and reproducible refresh plan. Causal claims need attributed impact evidence.
-   Attach Show evidence to the relevant node (`refresh/evidence.md`). Mark synthetic material
-   **ILLUSTRATIVE** visibly and in dialogue; in the slide list Notes is `illustrative` or omitted.
+   Attach Show evidence to the relevant node (`refresh/evidence.md`). Label a visualization
+   **SYNTHETIC** only when it is derived from synthetic data; leave conceptual material unlabelled.
+   In the slide list, Notes is `illustrative` only when notes disclose that synthetic data, otherwise omit it.
 3. State a finding in a unique heading, never prefixed by the band's title. Plan 2–5 beats, each
    an assertion, supporting evidence ids and a visual. Answer the incoming question, build to
    one Peak, release into the next question. No interaction or audio required to get the point.

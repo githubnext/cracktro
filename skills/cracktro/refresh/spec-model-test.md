@@ -67,7 +67,7 @@ Baseline (14 Nov 2026): FairDAGGitHub passed, exhausted, 1,055,182 distinct, dep
 2. Cards: Safety state count, date, depth, `elapsed_seconds` as `M min S s`; mutant count and record date.
 3. `tick()`: replace `1055182`, depth cap, `735`, `756`.
 4. Caption `smt-cap`: record date and daily run date.
-5. Notes: update every number and date; keep the "Illustrative:" sentence (must match `/illustrative|synthetic|simulated/i`).
+5. Notes: update every number and date; leave the conceptual example unlabelled. Label only visualizations derived from synthetic data `SYNTHETIC`.
 6. `"$SKILL_DIR/content-rules.md"`: update the Spec · Model · Test "Exception:" bullet numbers and window.
 7. Keep invariant/mutant names in sync with `WorkQueue.tla` if renamed.
 

@@ -66,7 +66,7 @@ The monthly sum must equal `total`. If it is lower, a file arrived by rename or 
 1. **KPIs:** `total`, `last30`, `agentFooter`, and `round(100 * status.draft / total)`%.
 2. **Bars:** replace `MONTHS` with `monthly` (short month names; keep about 8 bars, dropping the oldest) and update the title count.
 3. **Caption:** snapshot date, window end and day count. Keep "MEASURED ·" and "flow illustrative".
-4. **Notes:** every number and date in the measured sentences. Keep "…illustrative, simplified example…" so the notes still match `/illustrative|synthetic|simulated/i`.
+4. **Notes:** every number and date in the measured sentences. Leave conceptual content unlabelled; label only visualizations derived from synthetic data `SYNTHETIC`.
 5. **`"$SKILL_DIR/content-rules.md"`:** update the "Decide · Draft · Record slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation

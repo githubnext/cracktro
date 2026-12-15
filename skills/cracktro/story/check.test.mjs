@@ -675,7 +675,7 @@ test("one-slide preloads stay bounded without dropping verification or duplicati
   assert.equal(preload("Rank reviewer"), "`story-rank.md` §Rubric, §Flags");
   const card = readFileSync(here("../remake-card.md"), "utf8");
   assert.ok(Buffer.byteLength(card) <= 10 * 1024, "keep the producer preload within 10 KiB");
-  assert.match(card, /Notes is `illustrative` or omitted/);
+  assert.match(card, /Notes is `illustrative` only when notes disclose that synthetic data, otherwise omit it/);
   assert.match(card, /story\/check\.mjs" --print-schema/);
   for (const check of ["rank-total", "node-check", "story-check", "evidence", "walk", "smoke", "overflow", "diagnose", "shoot-light", "shoot-dark"])
     assert.ok(card.includes(check), `${check} checklist item`);

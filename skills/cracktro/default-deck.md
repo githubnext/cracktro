@@ -37,10 +37,10 @@ Phase 2 decides mode from inventory; record `inventory.json` `mode`.
   and synthetic examples, with no private repository data. Respect an explicit
   consent-based host `people: github` choice, never gh-aw-only exceptions.
   Visibility gate: `gh repo view "$REPO" --json visibility --jq .visibility`. Not `PUBLIC`:
-  build every data strip as illustrative and say so, unless the user confirms the deck stays private.
+  build every data strip from synthetic data and label those visualizations `SYNTHETIC`, unless the user confirms the deck stays private. Do not label conceptual diagrams, scenarios or metaphors.
 - Never invent a number. A figure on a slide comes from a query recorded in a `refresh/<slug>.md`
-  (`data-refresh.md`); anything else is labelled `ILLUSTRATIVE` and its notes match
-  `/illustrative|synthetic|simulated/i`.
+  (`data-refresh.md`); a synthetic data-derived visualization is labelled `SYNTHETIC` and its notes match
+  `/synthetic|simulated/i`.
 - Scratch goes to an ignored project-local `.cracktro-work/` (never committed): `context.md`, `inventory.json`,
   `clusters.json`, `kickoffs/` (optional brief records), `raw/` (cached API output delivered to children
   as needed, not a shared cross-worktree path), `brand/` (downloaded social preview,
@@ -119,7 +119,7 @@ with sources, windows and snapshots. Daily activity needs reproducible counts in
 infer causation, individual identities or unmeasured team size. Apply the layout's people mode and content
 rules. Measured values need a refresh plan and a host-owned policy/exception
 record where required; never append a new host's claims to gh-aw's historical
-exception list. Label synthetic parts illustrative.
+exception list. Label visualizations derived from synthetic data `SYNTHETIC`; leave conceptual visuals unlabelled.
 
 Keep the title slide first and alone in a header-less group, separate from
 the product band and `intro`; omit that group from `BANDS`, optionally label it in `SOLO`, give it
@@ -448,8 +448,8 @@ holds 3 to 7 main-line slides; the title, inspiration and finale are `solo: true
    Features band:
    - What it is: the product in one picture, for whom and the job it does, from the README's first screen.
    - One slide per headline feature from the context brief, shown in action (a live demo, an animated
-     illustration or a moving diagram of the feature working), each a different archetype; label synthetic
-     data illustrative.
+     illustration or a moving diagram of the feature working), each a different archetype; label a visualization
+     `SYNTHETIC` only if it is derived from synthetic data.
    - The payoff: where the product fits (a typical user journey or the ecosystem around it), ending on why it
      needs care that the automation provides.
    No workflow names or AW metrics here; this band is about the product, not its automation.
@@ -493,8 +493,8 @@ kicker. Band order and transitions follow the band arcs, not just the pipeline.
 
 Where they support the arc, add a project-history slide and a team slide near Context. Choose evidence-backed
 milestones, not a mandatory list of releases; show team roles and agents without implying an unmeasured team
-size, ownership or contribution. If the evidence is insufficient, omit the slide or label a synthetic
-visualization illustrative.
+size, ownership or contribution. If the evidence is insufficient, omit the slide or use a visualization derived from
+synthetic data and label it `SYNTHETIC`; a conceptual illustration needs no label.
 
 ## 5. Build the branded theme and synth
 
@@ -612,7 +612,7 @@ Every AW slide carries:
    kicker holds the exact workflow or feature name as users would search for it (`data-stories.md` "Kicker
    names the feature").
 2. Its selected concept's body (archetype from the dossier `layout`), in the AW's cluster accent.
-3. Measured strip: `MEASURED · <WINDOW> · snapshot <date>` plus 2 to 4 numbers, or an `ILLUSTRATIVE` label.
+3. Measured strip: `MEASURED · <WINDOW> · snapshot <date>` plus 2 to 4 numbers, or label a strip derived from synthetic data `SYNTHETIC`.
    When the snapshot is the window's end, shorten it to `MEASURED · <start> → <end> (snapshot)` and keep the
    tag on one line (`white-space: nowrap`); a date split across lines reads as two facts.
 4. Pinned `evidence:` configs on the flow nodes that represent their sources (the agent, the safe output it
@@ -641,11 +641,11 @@ clusters": `aw.history` for dated milestones, optionally synchronized with `aw.a
 and `aw.crew` for grouped roles and engines. Choose them only when they clarify the thesis. Follow the
 layout's people mode and `content-rules.md`; for gh-aw, use mascots and never real identities. Measured
 timelines, activity counts and crew sizes need reproducible sources, windows, snapshot, refresh plan and
-content exception; otherwise label the corresponding part illustrative.
+content exception; otherwise label a data-derived visualization `SYNTHETIC`. Do not label conceptual diagrams, scenarios or flows.
 
 For every slide, in the same change:
 
-- `slides` section: Heading `{#id}`, Notes (`illustrative` or empty), Summary, Keywords (workflow id,
+- `slides` section: Heading `{#id}`, Notes (`illustrative` only when notes disclose synthetic data-derived visuals, otherwise empty), Summary, Keywords (workflow id,
   trigger, safe outputs, cluster, `show evidence`), Captions.
 - Speaker notes per `speaker-notes.md`; a "Measured:" sentence names the window.
 - `refresh/<slug>.md` (and optional read-only helper) for each measured strip, with the dossier in its
@@ -713,7 +713,7 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - Update instructions installed per construction gate 5.
 - PR per `SKILL.md` Pull requests: inline captures of the title, inventory, one slide per band and the
   finale; list the context brief, cluster table, deck arc and story inventory in the description; name every
-  illustrative strip.
+  strip derived from synthetic data.
 
 ## Deck about another repository
 
@@ -732,9 +732,12 @@ The remainder preserves the gh-aw deck's editorial record. Its browser spec
 (`docs/tests/talk.spec.ts` in that consuming repository) enforces these
 allowlists and slide-specific exceptions. These paths, measurements, people
 restrictions and permitted URLs do not apply to other hosts. Do not copy
-these historical figures into a new deck as current evidence.
+these historical figures into a new deck as current evidence. Some notes below
+describe labels on the existing reference deck; they are historical
+facts, not a request to label conceptual visuals. For new visuals, use
+`SYNTHETIC` only for visualizations derived from synthetic data.
 
-- Everything in that deck is public. Use synthetic examples and role icons
+- Everything in that deck is public. Use synthetic data examples and role icons
   unless an exception below authorizes a measured strip. Do not include
   private repositories, unapproved `github/<repo>` references, full SHAs
   outside evidence permalinks, or `who:` fields.
@@ -1232,9 +1235,10 @@ these historical figures into a new deck as current evidence.
   with `api.openai.com` removed from the allowlist. The cards are tagged
   MEASURED and VERIFIED and name no person; the notes credit GitHub Next's
   "Token efficiency is security" (November 2026) for the idea, with no URL,
-  and explain why its published figures are not shown. The U-shaped curve,
-  its zones, the loop and its findings are illustrative, labelled
-  "ILLUSTRATIVE CURVE · NOT MEASURED" on the slide, and its notes say so.
+  and explain why its published figures are not shown. The U-shaped curve is a
+  synthetic-data visualization, labelled `SYNTHETIC CURVE · NOT MEASURED`;
+  leave its conceptual zones, loop and findings unlabelled. Notes disclose
+  the synthetic curve data.
   Refresh with `refresh/token-efficiency-is-security.md`.
 - The only URLs allowed in `deck.js` are
   `https://github.github.com/gh-aw/introduction/overview/`, the For PMs
@@ -1270,7 +1274,8 @@ these historical figures into a new deck as current evidence.
   archetype. Keep `wizard.js` itself free of URLs, people and avatars,
   and engine names faithful to the upstream data.
 - Speaker notes of every slide marked `illustrative` in `slides.md` must
-  match `/illustrative|synthetic|simulated/i`.
+  explicitly disclose the synthetic data visualized (`synthetic` or
+  `simulated`); the metadata marker alone is not disclosure.
 - Never write slide numbers or slide counts outside `slides.md`; refer to
   slides by heading, `slides.md` Id (`#<id>`) and CSS prefix.
 - No external requests and no page errors.

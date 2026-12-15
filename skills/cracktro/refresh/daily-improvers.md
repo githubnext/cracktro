@@ -81,7 +81,7 @@ Run it once on an unchanged window first; if it does not reproduce the baseline 
 2. `DU_MONTHS`: replace pairs with `months[i][1..2]`, keeping 7 pairs per line style.
 3. Stat array: `filed`, `assignedToCopilot`, `closedByMergedPR`, `"<median> h"`.
 4. Panel header: `D Mon YYYY – D Mon YYYY (N days) · snapshot D Mon YYYY` (en dash, middle dot); axis labels to first/last month; update the `// Measured:` comment window.
-5. `notes:`: update every number, "112 of them opened by Copilot", both window mentions, "385 days", and "Snapshot taken ...". Keep the sentences "The flow is illustrative, with synthetic files" (must still match `/illustrative|synthetic|simulated/i`) and the 27 October switch sentence.
+5. `notes:`: update every number, "112 of them opened by Copilot", both window mentions, "385 days", and "Snapshot taken ...". Leave the conceptual flow unlabelled; label only visualizations derived from synthetic data `SYNTHETIC`.
 6. `"$SKILL_DIR/content-rules.md"`: update the Daily Improvers Exception bullet (window, 211/144/115/3.8 h, snapshot month).
 7. Keep `docs/README.md` in sync only if it states these numbers (`grep -n "duplicate-code" docs/README.md`).
 
@@ -238,7 +238,7 @@ Story dossier (`storytelling.md`); validate with `node "$SKILL_DIR/story/check.m
     "stage": "slide",
     "reviewer": "self",
     "scores": {"intent": 3, "mechanism": 3, "grounding": 3, "significance": 2, "metaphor": 2, "delight": 2, "visual": 2, "originality": 2, "honesty": 3, "coherence": 3},
-    "notes": "Self review after preview screenshots of both steps; no separate editor context. The second step adds the slide's missing turn (evolution) while keeping the illustrative flow and both measured windows labelled.",
+    "notes": "Self review after preview screenshots of both steps; no separate editor context. The second step adds the slide's missing turn (evolution) while keeping the conceptual flow unlabelled and both measured windows labelled.",
     "tests": {
       "removal": "Without step 2 the slide shows a retired mechanism as current; without step 1 the year-one evidence is lost.",
       "substitution": "Applied to another improver (test or perf) the reroute would only fit if it also switched to direct pull requests, so the step is specific to this detector.",

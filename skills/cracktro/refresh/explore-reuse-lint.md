@@ -29,7 +29,7 @@ Recompute → compare with the baseline → edit constants → validate. Never r
     - `FINDINGS PER RUN · 6 MAY – 14 NOV`
     - The vein title `ONE CACHED VEIN · paren_unwrap_gap` with axis labels `28 Oct`/`14 Nov`
     - The legend `● 13 merged from the vein  ● 4 other  ○ closed`
-    - The caption `MEASURED · Sergo repo memory + gh-aw issues/PRs labelled sergo · 16 Apr – 14 Nov 2026 (213 days), snapshot 14 Nov 2026 · grid is illustrative`
+    - The caption `MEASURED · Sergo repo memory + gh-aw issues/PRs labelled sergo · 16 Apr – 14 Nov 2026 (213 days), snapshot 14 Nov 2026`
   - The `meas` `aria-label` and the slide `notes` repeat these numbers and windows.
 
 ## 2. Window & snapshot
@@ -106,7 +106,7 @@ Sanity baseline (2026-11-14):
    - Refresh `CACHE` from the `cached:`/`new:` parts of `latest_cache_entries[].strategy`, shortened to ≤ 24 chars each.
 4. Caption: set the overall window, the day count and the snapshot date. Keep the `MEASURED ·` prefix and `· grid is illustrative`.
 5. `meas` `aria-label`: update the numbers and dates.
-6. Notes: update the numbers, the overall window and the per-stat windows. Keep the sentence saying the grid/loop is illustrative, so the notes still match `/illustrative|synthetic|simulated/i`.
+6. Notes: update the numbers, the overall window and the per-stat windows. Leave the conceptual grid/loop unlabelled; label only visualizations derived from synthetic data `SYNTHETIC`.
 7. `"$SKILL_DIR/content-rules.md"`: update the Explore · Reuse · Lint Exception bullet (numbers and window).
 
 ## 6. Validation

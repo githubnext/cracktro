@@ -90,8 +90,8 @@ Baseline (`END=2026-11-14`, 30 days), slide value vs helper:
    - ReviewOps: `reviewops.distinct_branches` and `"1 of ${triggers.ready_for_review} review workflows"`.
    - LabelOps: `labelops.distinct_branches` and `"1 of ${triggers.label} label workflows"`.
 2. If the run count changes, update the header tspan (`30 DAYS`).
-3. Caption: set the dates as `D Mon – D Mon YYYY (N days)` and `snapshot D Mon YYYY`, keeping `flows illustrative`.
-4. Notes: update every number, the window and the snapshot date. Keep the sentence "The flows are illustrative patterns with synthetic labels…" so the notes still match `/illustrative|synthetic|simulated/i`.
+3. Caption: set the dates as `D Mon – D Mon YYYY (N days)` and `snapshot D Mon YYYY`; leave the conceptual flows unlabelled.
+4. Notes: update every number, the window and the snapshot date. Label only visualizations derived from synthetic data `SYNTHETIC`; do not label conceptual flows.
 5. In `../content-rules.md`: update the "Human Agent Processes slide (`hap-` classes)" Exception bullet with the new numbers and dates. Slide numbers shift, so find it by the `hap-` text.
 6. If the chosen workflow is renamed, removed, or idle (0 in the window), pick another one with the same trigger. Update `HAP`, the notes, the content-rules.md bullet, the source table above, and the helper.
 

@@ -26,7 +26,7 @@ Never name the author of the external `ponytail-review` skill (a personal handle
   2. `AICM`: `[month, median AIC per review]` from review footers.
   3. The `kpi(...)` calls in `strip`: reviews / PRs, findings, noop share (`run sample`), acted share, lines claimed / median.
   4. Caption `MEASURED · snapshot 17 Nov 2026 · reviews 8 Aug–16 Nov 2026 (101 d) · run sample 19 Aug–16 Nov · diff and findings illustrative`.
-  5. `notes:` from `The bottom strip is measured on gh-aw`: repeats every number and date and ends saying the animation is illustrative.
+  5. `notes:` from `The bottom strip is measured on gh-aw`: repeats every number and date; leave the conceptual animation unlabelled.
 - Elsewhere: the `content-rules.md` Exception bullet "the Ponytail Reviewer slide (`pnt-` classes)".
 
 ## 2. Window & snapshot

@@ -79,5 +79,5 @@ not adoption; adoption is not value.
 
 Required: `id`, `level`, `claim`, `source`; `window` and `snapshot` for any count; `uncertainty` whenever n is
 small, a cap or fuzzy filter applied, or attribution is partial. Keep contradicting evidence in the ledger: it
-feeds `narrative.limits` and the Irony and Trade-off patterns. Illustrative dossiers keep `mechanism` evidence
-and label every invented quantity `ILLUSTRATIVE` on the slide.
+feeds `narrative.limits` and the Irony and Trade-off patterns. Synthetic dossiers keep `mechanism` evidence
+and label every invented quantity `SYNTHETIC` on the slide.
