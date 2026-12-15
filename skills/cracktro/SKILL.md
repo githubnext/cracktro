@@ -116,7 +116,8 @@ Before calling a deck complete, run these gates in order:
 - Installed skill paths vary by agent. The examples below use
   `.agents/skills/cracktro`; do not assume `.github/skills/cracktro` exists.
   If it is missing, rerun the pinned command in the layout's Skill section or
-  use the same tag with the [Git install](setup.md#install-with-git).
+  use the same tag with the [release tarball](setup.md#fast-install-from-a-release-tarball)
+  or [Git install](setup.md#install-with-git).
 - Published URLs come from layout `url` and the host's deployment settings.
   A reference-deck example is not evidence for the current host's layout.
 

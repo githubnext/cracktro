@@ -8,7 +8,11 @@ an existing publisher.
 ## Install
 
 Install a reviewed immutable [release](https://github.com/githubnext/cracktro/releases);
-keep `.agents/skills/cracktro/` out of Git:
+keep `.agents/skills/cracktro/` out of Git. Prefer the
+[release tarball](#fast-install-from-a-release-tarball) install below: it
+resolves the release tag to its commit SHA, downloads that commit's tarball and
+unpacks the skill, with no `gh` API calls. If its tool check fails, install
+with `gh` instead:
 
 ```bash
 gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force </dev/null
@@ -30,6 +34,84 @@ Brand Grid research:
 ```bash
 gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main </dev/null
 ```
+
+### Fast install from a release tarball
+
+Run this from the consuming repository root in a POSIX shell, replacing
+`vX.Y.Z` with the reviewed tag (the layout's `release` for a reinstall). It
+first checks that `git`, `curl`, `tar` and `awk` are available and stops with
+exit code 127 if one is missing; then use the `gh skill install` command above.
+It resolves the tag to its commit SHA with `git ls-remote` (ignoring inherited
+Git configuration), downloads `archive/<sha>.tar.gz` with timeouts and checks
+the archive, retrying each network step up to three times with backoff. It
+unpacks only `skills/cracktro`, stages it beside `.agents/skills/cracktro/`
+and swaps it in only after a complete copy, and records `github-repo`, `github-ref`,
+`github-path` and `github-tree-sha` (computed locally with `git write-tree`)
+metadata, as `gh skill install` does, so `node .agents/skills/cracktro/scaffold.mjs --version`
+reports the tag. If the tag is missing or retries are exhausted, stop and report the error;
+don't substitute a branch or an unverified source.
+
+```sh
+(
+  set -eu
+  release=vX.Y.Z
+  for tool in git curl tar awk; do
+    command -v "$tool" >/dev/null || { echo "cracktro: missing $tool" >&2; exit 127; }
+  done
+  repo=https://github.com/githubnext/cracktro
+  retry() {
+    n=1
+    until "$@"; do
+      [ "$n" -lt 4 ] || { echo "cracktro: $1 failed after $n attempts" >&2; return 1; }
+      echo "cracktro: $1 failed; retry $n/3" >&2
+      sleep "$n"
+      n=$((n + 1))
+    done
+  }
+  tmp=$(mktemp -d)
+  trap 'rm -rf -- "$tmp"' EXIT
+  gitx() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git "$@"; }
+  refs() { gitx ls-remote "$repo.git" "refs/tags/$release" "refs/tags/$release^{}" > "$tmp/refs"; }
+  retry refs
+  sha=$(sort -k2 "$tmp/refs" | tail -n1 | cut -f1)
+  case "$sha" in *[!0-9a-f]* | "") echo "cracktro: no tag $release" >&2; exit 1 ;; esac
+  [ ${#sha} -eq 40 ] || { echo "cracktro: bad SHA for $release" >&2; exit 1; }
+  download() {
+    curl -fsSL --connect-timeout 20 --max-time 300 -o "$tmp/release.tar.gz" "$repo/archive/$sha.tar.gz" &&
+      tar -tzf "$tmp/release.tar.gz" "cracktro-$sha/skills/cracktro/SKILL.md" >/dev/null
+  }
+  retry download
+  mkdir "$tmp/src"
+  tar -xzf "$tmp/release.tar.gz" -C "$tmp/src" --strip-components=1 "cracktro-$sha/skills/cracktro"
+  export GIT_DIR="$tmp/git" GIT_WORK_TREE="$tmp/src"
+  gitx init -q && gitx add -A skills/cracktro
+  tree=$(gitx write-tree --prefix=skills/cracktro/)
+  unset GIT_DIR GIT_WORK_TREE
+  case "$tree" in *[!0-9a-f]* | "") echo "cracktro: cannot hash skills/cracktro" >&2; exit 1 ;; esac
+  awk -v ref="refs/tags/$release" -v tree="$tree" '
+    function stamp() {
+      print "    github-repo: githubnext/cracktro"; print "    github-ref: " ref
+      print "    github-path: skills/cracktro"; print "    github-tree-sha: " tree
+    }
+    NR > 1 && !done && /^metadata:[[:space:]]*$/ { print; stamp(); meta = 1; next }
+    NR > 1 && !done && /^---[[:space:]]*$/ { if (!meta) { print "metadata:"; stamp() } done = 1 }
+    { print }
+  ' "$tmp/src/skills/cracktro/SKILL.md" > "$tmp/SKILL.md"
+  grep -qx "    github-ref: refs/tags/$release" "$tmp/SKILL.md" || { echo "cracktro: cannot stamp SKILL.md" >&2; exit 1; }
+  mv "$tmp/SKILL.md" "$tmp/src/skills/cracktro/SKILL.md"
+  mkdir -p .agents/skills
+  stage=.agents/skills/.cracktro-install.$$
+  rm -rf "$stage"
+  trap 'rm -rf -- "$tmp" "$stage"' EXIT
+  cp -R "$tmp/src/skills/cracktro" "$stage"
+  rm -rf .agents/skills/cracktro
+  mv "$stage" .agents/skills/cracktro
+)
+node .agents/skills/cracktro/scaffold.mjs --version
+```
+
+Check that `--version` prints the expected tag before continuing, and keep
+`.agents/skills/cracktro/` gitignored as above.
 
 ### Install with GitHub Actions
 

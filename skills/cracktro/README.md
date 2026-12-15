@@ -21,6 +21,11 @@ This installs the skill in the agent-neutral `.agents/skills/cracktro/`.
 release; [githubnext/cracktro](https://github.com/githubnext/cracktro) is the
 canonical source, and other copies may lag behind it.
 
+For a faster pinned install, use the
+[release tarball script](setup.md#fast-install-from-a-release-tarball): it
+checks for `git`, `curl`, `tar` and `awk`, then unpacks the release commit's
+tarball without `gh` API calls.
+
 If `gh skill install` gets HTTP 403 because your enterprise SAML token cannot
 read the public repository, see [Install with Git](setup.md#install-with-git).
 

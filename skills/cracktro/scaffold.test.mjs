@@ -120,6 +120,53 @@ test("setup skill installs the release for the universal agent", () => {
   assert.match(setup, /gh skill install githubnext\/cracktro "skills\/cracktro@\$release" --agent universal/);
 });
 
+const tarballScript = text => {
+  const m = /^( *)\(\n\1  set -eu\n\1  release=vX\.Y\.Z\n\1  for tool in git curl tar awk;[\s\S]*?\n\1\)$/m.exec(text);
+  return m?.[0].replace(new RegExp(`^${m[1]}`, "gm"), "");
+};
+
+test("setup guide and setup skill share the tool-checked release tarball install", t => {
+  const guide = tarballScript(readFileSync(join(ROOT, "skills/cracktro/setup.md"), "utf8"));
+  const skill = tarballScript(readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8"));
+  assert.ok(guide && skill, "both documents include the tarball script");
+  assert.equal(skill, guide);
+  assert.ok(guide.indexOf("command -v") < guide.indexOf("curl -fsSL"), "check tools before downloading");
+  if (process.platform === "win32") return t.skip("POSIX shell script");
+
+  const sha = "0123456789abcdef0123456789abcdef01234567";
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-tarball-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const src = join(dir, "src", `cracktro-${sha}`, "skills");
+  mkdirSync(src, { recursive: true });
+  symlinkSync(join(ROOT, "skills/cracktro"), join(src, "cracktro"));
+  const tarball = join(dir, "release.tar.gz");
+  execFileSync("tar", ["-czhf", tarball, "-C", join(dir, "src"), `cracktro-${sha}/skills/cracktro/SKILL.md`, `cracktro-${sha}/skills/cracktro/scaffold.mjs`, `cracktro-${sha}/skills/cracktro/release.mjs`]);
+  const bin = join(dir, "bin");
+  mkdirSync(bin);
+  const git = execFileSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
+  writeFileSync(join(bin, "git"), `#!/bin/sh\n[ "$1" = ls-remote ] || exec ${shellQuote(git)} "$@"\nprintf '%s\\trefs/tags/v1.2.3\\n' ffffffffffffffffffffffffffffffffffffffff\nprintf '%s\\trefs/tags/v1.2.3^{}\\n' ${sha}\n`, { mode: 0o755 });
+  const flaky = join(dir, "curl-failed-once");
+  writeFileSync(join(bin, "curl"), `#!/bin/sh
+out= url=
+while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift ;; https://*) url=$1 ;; esac; shift; done
+[ -e ${shellQuote(flaky)} ] || { : > ${shellQuote(flaky)}; echo partial > "$out"; exit 56; }
+case "$url" in *archive/${sha}.tar.gz) cp ${shellQuote(tarball)} "$out" ;; *) exit 22 ;; esac
+`, { mode: 0o755 });
+  const repo = join(dir, "repo");
+  mkdirSync(repo);
+  const script = guide.replace("release=vX.Y.Z", "release=v1.2.3");
+  const run = spawnSync("/bin/sh", ["-c", script], { cwd: repo, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stderr, /cracktro: download failed; retry 1\/3/);
+  assert.deepEqual(readdirSync(join(repo, ".agents/skills")), ["cracktro"]);
+  const installed = readFileSync(join(repo, ".agents/skills/cracktro/SKILL.md"), "utf8");
+  assert.match(installed, /^metadata:\n    github-repo: githubnext\/cracktro\n    github-ref: refs\/tags\/v1\.2\.3\n    github-path: skills\/cracktro\n    github-tree-sha: [0-9a-f]{40}\n---$/m);
+
+  const missing = spawnSync("/bin/sh", ["-c", script], { cwd: repo, encoding: "utf8", env: { ...process.env, PATH: join(dir, "empty") } });
+  assert.equal(missing.status, 127);
+  assert.match(missing.stderr, /cracktro: missing git/);
+});
+
 test("update playbook is an installable instructions file whose skill paths exist", () => {
   const skill = fileURLToPath(new URL("./", import.meta.url));
   const text = readFileSync(join(skill, "update.md"), "utf8");
