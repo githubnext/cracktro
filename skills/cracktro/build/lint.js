@@ -1,0 +1,1362 @@
+// Dependency-free static linter for Cracktro decks, canonical slides, and consuming deck tests.
+// Never imports or evaluates deck or test code.
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
+import { loadSlides } from "./slides.js";
+
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+const DOM_PROPS = new Set(["innerHTML", "outerHTML"]);
+const TIMERS = new Set(["setTimeout", "setInterval", "setImmediate"]);
+const DOM_BUILDERS = new Set(["h", "s", "evidence"]);
+const AW_DOM_BUILDERS = new Set(["svg", "arrows", "box", "wire", "agent", "badge", "edges", "lanes", "who", "crew"]);
+const SVG_DEF_TAGS = new Set(["marker", "clipPath", "linearGradient", "radialGradient", "pattern", "filter", "mask", "symbol"]);
+const GLOBAL_ONLY_CLASSES = new Set(["slide", "active", "still", "light", "kiosk", "pdf", "motion-off"]);
+const GLOBAL_DATA_ATTRS = new Set(["data-step", "data-band", "data-skin", "data-mode", "data-theme"]);
+const ENGINE_SCRIPTS = new Set([
+  "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
+  "graph.js", "msagl.js", "kinetic.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js",
+]);
+const ALLOWED_AT_TOKENS = new Set([
+  "media", "keyframes", "supports", "layer", "container", "property", "font-face", "page", "scope",
+  "starting-style", "import", "charset", "namespace", "type", "context", "id", "slide-index",
+  "slide-index-end", "param", "returns", "typedef", "property", "example",
+]);
+
+function lineStarts(source) {
+  const starts = [0];
+  for (let i = 0; i < source.length; i++) if (source.charCodeAt(i) === 10) starts.push(i + 1);
+  return starts;
+}
+
+function lineAt(starts, offset) {
+  let lo = 0, hi = starts.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (starts[mid] <= offset) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return hi + 1;
+}
+
+function readQuoted(source, start) {
+  const quote = source[start];
+  let i = start + 1;
+  let value = "";
+  let staticText = "";
+  let dynamic = false;
+  const expressions = [];
+  while (i < source.length && source[i] !== quote) {
+    if (quote === "`" && source.startsWith("${", i)) {
+      dynamic = true;
+      staticText += "ck_dyn";
+      const exprStart = i + 2;
+      i += 2;
+      let depth = 1;
+      while (i < source.length && depth > 0) {
+        if (source[i] === '"' || source[i] === "'" || source[i] === "`") i = readQuoted(source, i).end;
+        else if (source.startsWith("//", i)) {
+          const nl = source.indexOf("\n", i + 2);
+          i = nl < 0 ? source.length : nl + 1;
+        } else if (source.startsWith("/*", i)) {
+          const end = source.indexOf("*/", i + 2);
+          i = end < 0 ? source.length : end + 2;
+        } else {
+          if (source[i] === "{") depth++;
+          else if (source[i] === "}") depth--;
+          i++;
+        }
+      }
+      expressions.push({ offset: exprStart, source: source.slice(exprStart, Math.max(exprStart, i - 1)) });
+    } else if (source[i] === "\\") {
+      const esc = source[++i] ?? "";
+      const decoded = ({ n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", "0": "\0", "\n": "" })[esc] ?? esc;
+      value += decoded;
+      staticText += decoded;
+      i++;
+    } else {
+      value += source[i];
+      staticText += source[i];
+      i++;
+    }
+  }
+  return {
+    end: Math.min(i + 1, source.length),
+    value: dynamic ? null : value,
+    staticText,
+    dynamic,
+    expressions,
+  };
+}
+
+/** Tokenize JS source with 1-based line numbers and template-expression slices. */
+export function tokenizeJS(source) {
+  const starts = lineStarts(source);
+  const out = [];
+  for (let i = 0; i < source.length;) {
+    const c = source[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (source.startsWith("//", i)) {
+      const nl = source.indexOf("\n", i + 2);
+      i = nl < 0 ? source.length : nl + 1;
+    } else if (source.startsWith("/*", i)) {
+      const end = source.indexOf("*/", i + 2);
+      i = end < 0 ? source.length : end + 2;
+    } else if (c === '"' || c === "'" || c === "`") {
+      const q = readQuoted(source, i);
+      out.push({
+        text: source.slice(i, q.end),
+        value: q.value,
+        staticText: q.staticText,
+        dynamic: q.dynamic,
+        expressions: q.expressions,
+        string: true,
+        offset: i,
+        line: lineAt(starts, i),
+      });
+      i = q.end;
+    } else if (c === "/" && (!out.length || ["=", "(", "[", "{", ",", ":", "!", "?", ";", "return", "throw", "case", "=>", "&&", "||", "??", "+"].includes(out.at(-1).text))) {
+      const start = i++;
+      let bracket = false;
+      while (i < source.length) {
+        const ch = source[i++];
+        if (ch === "\\") i++;
+        else if (ch === "[") bracket = true;
+        else if (ch === "]") bracket = false;
+        else if (ch === "/" && !bracket) break;
+      }
+      while (i < source.length && /[a-z]/i.test(source[i])) i++;
+      out.push({ text: source.slice(start, i), regex: true, offset: start, line: lineAt(starts, start) });
+    } else {
+      const multi = ["===", "!==", ">>>", "<<=", ">>=", "**=", "&&=", "||=", "??=", "=>", "+=", "-=", "*=", "/=", "%=", "==", "!=", "<=", ">=", "&&", "||", "??", "?.", "++", "--", "**", "<<", ">>", "..."]
+        .find(op => source.startsWith(op, i));
+      if (multi) {
+        out.push({ text: multi, offset: i, line: lineAt(starts, i) });
+        i += multi.length;
+        continue;
+      }
+      const word = /^[\w$]+/.exec(source.slice(i))?.[0] ?? c;
+      out.push({ text: word, offset: i, line: lineAt(starts, i) });
+      i += word.length;
+    }
+  }
+  return out;
+}
+
+function addFinding(findings, { rule, severity = "error", file, line = 1, slideId, message }) {
+  findings.push({ rule, severity, file, line, ...(slideId ? { slideId } : {}), message });
+}
+
+export function formatFinding(f) {
+  const prefix = f.slideId ? `[${f.rule} #${f.slideId}]` : `[${f.rule}]`;
+  return `${f.file}:${f.line}: ${f.severity}: ${prefix} ${f.message}`;
+}
+
+function matchingClose(list, openIndex) {
+  const open = list[openIndex]?.text;
+  const close = open === "(" ? ")" : open === "{" ? "}" : open === "[" ? "]" : "";
+  if (!close) return -1;
+  let depth = 1;
+  for (let i = openIndex + 1; i < list.length; i++) {
+    if (list[i].text === open) depth++;
+    else if (list[i].text === close && --depth === 0) return i;
+  }
+  return -1;
+}
+
+function isDomCallAt(list, i) {
+  const t0 = list[i], t1 = list[i + 1], t2 = list[i + 2], t3 = list[i + 3];
+  if (!t0) return null;
+  if (DOM_BUILDERS.has(t0.text) && t1?.text === "(" && list[i - 1]?.text !== "." && list[i - 1]?.text !== "?.") {
+    return { name: `${t0.text}()`, end: matchingClose(list, i + 1) };
+  }
+  if (t0.text === "aw" && t1?.text === "." && AW_DOM_BUILDERS.has(t2?.text) && t3?.text === "(") {
+    return { name: `aw.${t2.text}()`, end: matchingClose(list, i + 3) };
+  }
+  if (t0.text === "CracktroDeck" && t1?.text === "." && t2?.text === "aw" && t3?.text === "." && AW_DOM_BUILDERS.has(list[i + 4]?.text) && list[i + 5]?.text === "(") {
+    return { name: `CracktroDeck.aw.${list[i + 4].text}()`, end: matchingClose(list, i + 5) };
+  }
+  return null;
+}
+
+function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest = false, deckLightScheme = false, svgDefIds, arrowPrefixes } = {}) {
+  const list = tokenizeJS(source);
+  const domRule = isTest ? "test/no-unsafe-dom" : "deck/no-unsafe-dom";
+  const evalRule = isTest ? "test/no-eval" : "deck/no-eval";
+
+  let hasSetInterval = false, hasClearInterval = false;
+  let hasRaf = false, hasCancelRaf = false;
+
+  for (let i = 0; i < list.length; i++) {
+    const tok = list[i];
+    const line = tok.line + lineOffset;
+    const prev = list[i - 1];
+    const next = list[i + 1];
+
+    // Recurse into template expressions so interpolated code cannot hide violations.
+    if (tok.string && tok.expressions?.length) {
+      const exprStarts = lineStarts(source);
+      for (const expr of tok.expressions) {
+        const exprLine = lineAt(exprStarts, expr.offset) - 1 + lineOffset;
+        scanJsSafety(expr.source, file, findings, { slideId, lineOffset: exprLine, isTest, deckLightScheme, svgDefIds, arrowPrefixes });
+        if (!isTest) {
+          const exprTokens = tokenizeJS(expr.source);
+          const domCall = isDomCallAt(exprTokens, 0);
+          if (domCall && domCall.end === exprTokens.length - 1) {
+            addFinding(findings, {
+              rule: "deck/no-dom-stringification",
+              file,
+              line: exprLine + 1,
+              slideId,
+              message: `template literal interpolates DOM node helper ${domCall.name}, producing "[object ...Element]"; append nodes directly instead`,
+            });
+          }
+        }
+      }
+    }
+
+    // 1. Forbidden DOM markup sinks: .innerHTML, .outerHTML (except = ""), insertAdjacentHTML, document.write(ln)
+    const propName = (tok.text === "." || tok.text === "?.") && IDENT.test(next?.text ?? "") ? next.text
+      : tok.text === "[" && typeof next?.value === "string" && list[i + 2]?.text === "]" ? next.value
+      : null;
+    const propEnd = (tok.text === "." || tok.text === "?.") ? i + 1 : i + 2;
+    if (propName && DOM_PROPS.has(propName)) {
+      const assignOp = list[propEnd + 1]?.text;
+      const rhs = list[propEnd + 2];
+      const emptyClear = assignOp === "=" && rhs?.string && rhs.value === "" && ![".", "+", "?"].includes(list[propEnd + 3]?.text);
+      if (!emptyClear) {
+        addFinding(findings, {
+          rule: domRule,
+          file,
+          line,
+          slideId,
+          message: `use DOM/SVG node builders instead of ${propName} (only clearing with = "" is allowed)`,
+        });
+      }
+    }
+    if (propName === "insertAdjacentHTML") {
+      addFinding(findings, {
+        rule: domRule,
+        file,
+        line,
+        slideId,
+        message: "use DOM node operations instead of insertAdjacentHTML()",
+      });
+    }
+    if (tok.text === "document" && next?.text === "." && (list[i + 2]?.text === "write" || list[i + 2]?.text === "writeln") && list[i + 3]?.text === "(") {
+      addFinding(findings, {
+        rule: domRule,
+        file,
+        line,
+        slideId,
+        message: `do not call document.${list[i + 2].text}()`,
+      });
+    }
+
+    // 2. Dynamic code evaluation: eval, Function, string timers, node:vm, non-literal import(), Blob/data: Worker
+    if (tok.text === "eval" && next?.text === "(" && prev?.text !== ":") {
+      addFinding(findings, { rule: evalRule, file, line, slideId, message: "do not evaluate code with eval()" });
+    }
+    if (tok.text === "Function" && (prev?.text === "new" || next?.text === "(") && prev?.text !== ":") {
+      addFinding(findings, { rule: evalRule, file, line, slideId, message: "do not construct dynamic code with Function()" });
+    }
+    if (TIMERS.has(tok.text) && next?.text === "(" && list[i + 2]?.string) {
+      addFinding(findings, { rule: evalRule, file, line, slideId, message: `do not pass source strings to ${tok.text}()` });
+    }
+    if (tok.string && /^(?:node:)?vm$/.test(tok.value ?? "")) {
+      addFinding(findings, { rule: evalRule, file, line, slideId, message: "do not load node:vm in decks or tests" });
+    }
+    if (tok.text === "import" && next?.text === "(" && prev?.text !== ".") {
+      const arg = list[i + 2];
+      if (!arg?.string || arg.dynamic || !["", ")"].includes(list[i + 3]?.text ?? "")) {
+        addFinding(findings, {
+          rule: evalRule,
+          file,
+          line,
+          slideId,
+          message: "dynamic import() must use a static file string literal, never runtime data",
+        });
+      }
+    }
+    if (tok.text === "new") {
+      let calleeIdx = i + 1;
+      while (list[calleeIdx + 1]?.text === "." && IDENT.test(list[calleeIdx + 2]?.text ?? "")) calleeIdx += 2;
+      if (list[calleeIdx]?.text === "Worker" && list[calleeIdx + 1]?.text === "(") {
+        const close = matchingClose(list, calleeIdx + 1);
+        const argSlice = list.slice(calleeIdx + 2, close > 0 ? close : calleeIdx + 8);
+        const badWorker = argSlice.some(t =>
+          t.text === "createObjectURL" || t.text === "Blob" ||
+          (t.string && /^(?:blob:|data:)/i.test(t.staticText ?? "")));
+        if (badWorker) {
+          addFinding(findings, {
+            rule: evalRule,
+            file,
+            line,
+            slideId,
+            message: "start Workers from engine source files, never from a Blob, createObjectURL(), or data: URL",
+          });
+        }
+      }
+    }
+
+    if (isTest) {
+      // Browser-driver string evaluation in tests: page.evaluate("..."), addInitScript("...")
+      if ((tok.text === "." || tok.text === "?.") && ["evaluate", "evaluateHandle", "$eval", "$$eval", "addInitScript"].includes(next?.text ?? "") && list[i + 2]?.text === "(" && list[i + 3]?.string) {
+        addFinding(findings, {
+          rule: "test/no-eval",
+          file,
+          line,
+          message: `pass a function to .${next.text}(), never a string of source text`,
+        });
+      }
+      if ((tok.text === "." || tok.text === "?.") && next?.text === "waitForTimeout" && list[i + 2]?.text === "(") {
+        addFinding(findings, {
+          rule: "test/no-wall-clock-waits",
+          severity: "warning",
+          file,
+          line,
+          message: "avoid wall-clock waitForTimeout() in deck tests; await CracktroDeck.deck().whenSettled(), reducedMotion, or page.clock instead",
+        });
+      }
+      continue;
+    }
+
+    // 3. Removed aw.esc() and DOM-node string concatenation (m += aw.box(...), "" + h(...))
+    if (tok.text === "aw" && next?.text === "." && list[i + 2]?.text === "esc" && list[i + 3]?.text === "(") {
+      addFinding(findings, {
+        rule: "deck/no-dom-stringification",
+        file,
+        line,
+        slideId,
+        message: "aw.esc() does not exist on runtime aw helpers; pass plain strings directly to DOM/SVG builders h() and s()",
+      });
+    }
+    const domCall = isDomCallAt(list, i);
+    if (domCall) {
+      const beforeOp = prev?.text;
+      const afterOp = domCall.end > 0 ? list[domCall.end + 1]?.text : "";
+      if (beforeOp === "+=" || (beforeOp === "+" && list[i - 2]?.string) || (afterOp === "+" && list[domCall.end + 2]?.string)) {
+        addFinding(findings, {
+          rule: "deck/no-dom-stringification",
+          file,
+          line,
+          slideId,
+          message: `${domCall.name} returns a DOM/SVG Node, not markup text; concatenating it with "${beforeOp === "+=" ? "+=" : "+"}" produces "[object ...Element]"`,
+        });
+      }
+    }
+
+    // 4. Track timers/rAF inside slide modules and pale inline .style.color in light-scheme decks
+    if (deckLightScheme && tok.text === "style" && next?.text === "." && list[i + 2]?.text === "color" && list[i + 3]?.text === "=" && typeof list[i + 4]?.value === "string") {
+      const hex = /^#[0-9a-fA-F]{3,8}$/.exec(list[i + 4].value.trim())?.[0];
+      const lum = hex ? hexLuminance(hex) : null;
+      if (lum !== null && lum > 0.72) {
+        addFinding(findings, {
+          rule: "css/light-scheme-contrast",
+          file,
+          line: list[i + 4].line + lineOffset,
+          slideId,
+          message: `inline style.color = "${hex}" (${(lum * 100).toFixed(0)}% luminance) is pale in a scheme: "light" deck and is not mirrored by runtime CSS`,
+        });
+      }
+    }
+    if (tok.text === "setInterval" && next?.text === "(") hasSetInterval = true;
+    if (tok.text === "clearInterval" && next?.text === "(") hasClearInterval = true;
+    if (tok.text === "requestAnimationFrame" && next?.text === "(") hasRaf = true;
+    if (tok.text === "cancelAnimationFrame" && next?.text === "(") hasCancelRaf = true;
+
+    // 5. Collect SVG <defs> element IDs and aw.arrows(prefix) across the deck
+    if (svgDefIds && tok.text === "s" && next?.text === "(" && typeof list[i + 2]?.value === "string" && SVG_DEF_TAGS.has(list[i + 2].value) && list[i + 3]?.text === "," && list[i + 4]?.text === "{") {
+      const close = matchingClose(list, i + 4);
+      for (let j = i + 5; j > 0 && j < close; j++) {
+        const k = list[j].string ? list[j].value : list[j].text;
+        if (k === "id" && list[j + 1]?.text === ":" && typeof list[j + 2]?.value === "string") {
+          const defId = list[j + 2].value;
+          const prevDef = svgDefIds.get(defId);
+          if (prevDef && prevDef.file !== file) {
+            addFinding(findings, {
+              rule: "deck/unique-dom-ids",
+              file,
+              line: list[j + 2].line + lineOffset,
+              slideId,
+              message: `SVG <${list[i + 2].value} id="${defId}"> collides with ${prevDef.file}:${prevDef.line}; co-mounted slides share one document so url(#${defId}) will resolve to the first slide`,
+            });
+          } else if (!prevDef) {
+            svgDefIds.set(defId, { file, line: list[j + 2].line + lineOffset });
+          }
+          break;
+        }
+      }
+    }
+    if (arrowPrefixes && tok.text === "aw" && next?.text === "." && list[i + 2]?.text === "arrows" && list[i + 3]?.text === "(" && typeof list[i + 4]?.value === "string") {
+      const prefix = list[i + 4].value;
+      const prevArrow = arrowPrefixes.get(prefix);
+      if (prevArrow && prevArrow.file !== file) {
+        addFinding(findings, {
+          rule: "deck/unique-dom-ids",
+          file,
+          line: list[i + 4].line + lineOffset,
+          slideId,
+          message: `aw.arrows("${prefix}") reuses marker prefix "${prefix}" from ${prevArrow.file}:${prevArrow.line}; give each slide a distinct prefix`,
+        });
+      } else if (!prevArrow) {
+        arrowPrefixes.set(prefix, { file, line: list[i + 4].line + lineOffset });
+      }
+    }
+    // Flag <radialGradient> on SVG definitions in slides (flat brand discs, no 3D sphere shading)
+    if (tok.text === "s" && next?.text === "(" && list[i + 2]?.value === "radialGradient") {
+      addFinding(findings, {
+        rule: "css/no-3d-sphere-gradients",
+        severity: "warning",
+        file,
+        line,
+        slideId,
+        message: 'avoid SVG <radialGradient> shading on slide nodes/avatars; use flat fills and strokes per Cracktro brand rules',
+      });
+    }
+  }
+
+  if (!isTest && slideId) {
+    if (hasSetInterval && !hasClearInterval) {
+      addFinding(findings, {
+        rule: "deck/no-unmanaged-timers",
+        severity: "warning",
+        file,
+        line: 1,
+        slideId,
+        message: "setInterval() in a slide without clearInterval() leaks across navigation; prefer slide tick(t) with CracktroDeck.now()",
+      });
+    }
+    if (hasRaf && !hasCancelRaf) {
+      addFinding(findings, {
+        rule: "deck/no-unmanaged-timers",
+        severity: "warning",
+        file,
+        line: 1,
+        slideId,
+        message: "requestAnimationFrame() without cancelAnimationFrame() runs continuously; prefer slide tick(t) or cancel pending frames",
+      });
+    }
+  }
+}
+
+/** Extract top-level property map from an object literal starting at `{` token index `openBrace`. */
+function objectProperties(list, openBrace) {
+  const close = matchingClose(list, openBrace);
+  if (close < 0) return null;
+  const props = new Map();
+  let i = openBrace + 1;
+  while (i < close) {
+    if (list[i].text === ",") { i++; continue; }
+    if (list[i].text === "...") {
+      i++;
+      while (i < close && list[i].text !== ",") {
+        const sub = matchingClose(list, i);
+        i = sub > 0 ? sub + 1 : i + 1;
+      }
+      continue;
+    }
+    const keyTok = list[i];
+    const key = keyTok.string ? keyTok.value : IDENT.test(keyTok.text) ? keyTok.text : null;
+    if (!key) {
+      while (i < close && list[i].text !== ",") {
+        const sub = matchingClose(list, i);
+        i = sub > 0 ? sub + 1 : i + 1;
+      }
+      continue;
+    }
+    if (list[i + 1]?.text === "(") {
+      // Method shorthand: onNext(a) { ... }
+      const paramClose = matchingClose(list, i + 1);
+      const bodyClose = paramClose > 0 && list[paramClose + 1]?.text === "{" ? matchingClose(list, paramClose + 1) : -1;
+      const params = paramClose > i + 1 ? list.slice(i + 2, paramClose).filter(t => IDENT.test(t.text)) : [];
+      props.set(key, { kind: "method", line: keyTok.line, params, start: i + 1, end: bodyClose > 0 ? bodyClose : paramClose });
+      i = (bodyClose > 0 ? bodyClose : Math.max(paramClose, i)) + 1;
+      continue;
+    }
+    if (list[i + 1]?.text === ":" ) {
+      const valStart = i + 2;
+      let j = valStart;
+      while (j < close && list[j].text !== ",") {
+        const sub = matchingClose(list, j);
+        j = sub > 0 ? sub + 1 : j + 1;
+      }
+      props.set(key, { kind: "prop", line: keyTok.line, tokens: list.slice(valStart, j) });
+      i = j + 1;
+      continue;
+    }
+    // Shorthand property: { id, el, enter }
+    if (list[i + 1]?.text === "," || i + 1 === close) {
+      props.set(key, { kind: "shorthand", line: keyTok.line, tokens: [keyTok] });
+      i += 2;
+      continue;
+    }
+    while (i < close && list[i].text !== ",") {
+      const sub = matchingClose(list, i);
+      i = sub > 0 ? sub + 1 : i + 1;
+    }
+  }
+  return { props, close };
+}
+
+function staticStringFromTokens(tokens) {
+  if (!tokens?.length) return null;
+  if (tokens.length === 1 && tokens[0].string && !tokens[0].dynamic) return tokens[0].value;
+  // Concatenated string literals: "What: ...\n" + "Why: ..."
+  let out = "";
+  for (let i = 0; i < tokens.length; i++) {
+    if (i % 2 === 1) {
+      if (tokens[i].text !== "+") return null;
+      continue;
+    }
+    if (!tokens[i].string || tokens[i].dynamic) return null;
+    out += tokens[i].value ?? "";
+  }
+  return out;
+}
+
+function extractStepTotalFromSource(source, list) {
+  // Pattern 1: steps(el, N) or reveal(el, N)
+  for (let i = 0; i < list.length; i++) {
+    if ((list[i].text === "steps" || list[i].text === "reveal") && list[i + 1]?.text === "(" && list[i - 1]?.text !== ".") {
+      const close = matchingClose(list, i + 1);
+      if (close > 0) {
+        // Find second top-level argument
+        let arg = 0, j = i + 2;
+        while (j < close) {
+          if (list[j].text === ",") {
+            arg++;
+            if (arg === 1 && /^\d+$/.test(list[j + 1]?.text ?? "") && [",", ")"].includes(list[j + 2]?.text ?? "")) {
+              return Number(list[j + 1].text);
+            }
+          }
+          const sub = matchingClose(list, j);
+          j = sub > 0 ? sub + 1 : j + 1;
+        }
+      }
+    }
+  }
+  // Pattern 2: steps: () => [..., N] where N is an integer literal or const IDENT = N
+  const constInts = new Map();
+  for (let i = 0; i < list.length - 3; i++) {
+    if (["const", "let", "var"].includes(list[i].text) && IDENT.test(list[i + 1]?.text ?? "") && list[i + 2]?.text === "=" && /^\d+$/.test(list[i + 3]?.text ?? "")) {
+      constInts.set(list[i + 1].text, Number(list[i + 3].text));
+    }
+  }
+  const match = /\bsteps\s*:\s*\([^)]*\)\s*=>\s*\[\s*[^,\]]+\s*,\s*([A-Za-z_$][\w$]*|\d+)\s*\]/.exec(source);
+  if (match) {
+    if (/^\d+$/.test(match[1])) return Number(match[1]);
+    if (constInts.has(match[1])) return constInts.get(match[1]);
+  }
+  return null;
+}
+
+/** Parse CSS text into lightweight blocks without regex backtracking. */
+export function parseCssBlocks(cssText) {
+  // Strip CSS comments preserving newlines for line numbers.
+  let clean = "";
+  for (let i = 0; i < cssText.length;) {
+    if (cssText.startsWith("/*", i)) {
+      const end = cssText.indexOf("*/", i + 2);
+      const slice = cssText.slice(i, end < 0 ? cssText.length : end + 2);
+      for (let k = 0; k < slice.length; k++) if (slice[k] === "\n") clean += "\n";
+      i = end < 0 ? cssText.length : end + 2;
+    } else {
+      clean += cssText[i++];
+    }
+  }
+  const starts = lineStarts(clean);
+  const rules = [];
+  const keyframes = [];
+  let reducedMotionCss = "";
+
+  function walk(text, baseOffset, mediaContext = "") {
+    let i = 0;
+    while (i < text.length) {
+      while (i < text.length && /\s/.test(text[i])) i++;
+      if (i >= text.length) break;
+      const headerStart = i;
+      let depth = 0;
+      while (i < text.length && !(text[i] === "{" && depth === 0) && !(text[i] === ";" && depth === 0)) {
+        if (text[i] === "(" || text[i] === "[") depth++;
+        else if (text[i] === ")" || text[i] === "]") depth = Math.max(0, depth - 1);
+        i++;
+      }
+      if (i >= text.length || text[i] === ";") { i++; continue; }
+      const selector = text.slice(headerStart, i).trim();
+      const bodyStart = ++i;
+      let brace = 1;
+      while (i < text.length && brace > 0) {
+        if (text[i] === "{") brace++;
+        else if (text[i] === "}") brace--;
+        i++;
+      }
+      const body = text.slice(bodyStart, Math.max(bodyStart, i - 1));
+      const line = lineAt(starts, baseOffset + headerStart);
+      if (/^@keyframes\b/i.test(selector)) {
+        const name = /^@(?:-webkit-)?keyframes\s+([\w-]+)/i.exec(selector)?.[1];
+        if (name) keyframes.push({ name, line });
+      } else if (/^@media\b/i.test(selector)) {
+        if (/prefers-reduced-motion\s*:\s*reduce/i.test(selector)) reducedMotionCss += `\n${body}`;
+        walk(body, baseOffset + bodyStart, selector);
+      } else if (/^@(?:supports|layer|container|scope)\b/i.test(selector)) {
+        walk(body, baseOffset + bodyStart, mediaContext);
+      } else if (!selector.startsWith("@")) {
+        rules.push({ selector, body, line, media: mediaContext });
+      }
+    }
+  }
+  walk(clean, 0);
+  return { rules, keyframes, reducedMotionCss };
+}
+
+function splitSelectors(selectorText) {
+  const out = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < selectorText.length; i++) {
+    const c = selectorText[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth = Math.max(0, depth - 1);
+    else if (c === "," && depth === 0) {
+      if (selectorText.slice(start, i).trim()) out.push(selectorText.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  if (selectorText.slice(start).trim()) out.push(selectorText.slice(start).trim());
+  return out;
+}
+
+function hasScopedClassOrId(sel) {
+  if (sel.includes("ck_dyn")) return true;
+  const classes = [...sel.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map(m => m[1]);
+  if (classes.some(cls => !GLOBAL_ONLY_CLASSES.has(cls))) return true;
+  const ids = [...sel.matchAll(/#([A-Za-z_-][\w-]*)/g)].map(m => m[1]);
+  if (ids.length > 0) return true;
+  const dataAttrs = [...sel.matchAll(/\[\s*(data-[A-Za-z_-][\w-]*)/g)].map(m => m[1].toLowerCase());
+  return dataAttrs.some(attr => !GLOBAL_DATA_ATTRS.has(attr));
+}
+
+function hexLuminance(hex) {
+  const raw = hex.slice(1);
+  let r, g, b;
+  if (raw.length === 3 || raw.length === 4) {
+    r = parseInt(raw[0] + raw[0], 16);
+    g = parseInt(raw[1] + raw[1], 16);
+    b = parseInt(raw[2] + raw[2], 16);
+  } else if (raw.length === 6 || raw.length === 8) {
+    r = parseInt(raw.slice(0, 2), 16);
+    g = parseInt(raw.slice(2, 4), 16);
+    b = parseInt(raw.slice(4, 6), 16);
+  } else return null;
+  const lin = c => {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function parseDeclarations(body) {
+  const map = new Map();
+  for (const part of body.split(";")) {
+    const colon = part.indexOf(":");
+    if (colon < 0) continue;
+    const prop = part.slice(0, colon).trim().toLowerCase();
+    const val = part.slice(colon + 1).trim();
+    if (prop && val) map.set(prop, val);
+  }
+  return map;
+}
+
+function hasDarkSurface(decls) {
+  if (/dark/i.test(decls.get("color-scheme") ?? "")) return true;
+  const bg = `${decls.get("background") ?? ""} ${decls.get("background-color") ?? ""} ${decls.get("fill") ?? ""}`;
+  for (const m of bg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+    const lum = hexLuminance(m[0]);
+    if (lum !== null && lum < 0.25) return true;
+  }
+  return false;
+}
+
+function lintCssBlock(cssText, {
+  file,
+  lineOffset = 0,
+  slideId,
+  isPerSlide = false,
+  deckLightScheme = false,
+  sharedReducedMotion = "",
+  keyframeRegistry,
+  findings,
+}) {
+  const { rules, keyframes, reducedMotionCss } = parseCssBlocks(cssText);
+  const combinedReduced = `${sharedReducedMotion}\n${reducedMotionCss}`;
+  const hasReducedBlock = /animation\s*:\s*none/i.test(combinedReduced);
+
+  if (keyframeRegistry) {
+    for (const kf of keyframes) {
+      const prev = keyframeRegistry.get(kf.name);
+      if (prev && prev.file !== file) {
+        addFinding(findings, {
+          rule: "css/scoped-selectors",
+          file,
+          line: kf.line + lineOffset,
+          slideId,
+          message: `@keyframes "${kf.name}" collides with ${prev.file}:${prev.line}; prefix slide keyframes with the slide's CSS namespace`,
+        });
+      } else if (!prev) {
+        keyframeRegistry.set(kf.name, { file, line: kf.line + lineOffset });
+      }
+    }
+  }
+
+  // Track dark surface classes so descendant rules inside a dark card/code block in light mode don't false-positive.
+  const darkSurfaceClasses = new Set();
+  const stillTransitionRules = [];
+  const activeTransitionRules = [];
+
+  for (const rule of rules) {
+    const decls = parseDeclarations(rule.body);
+    if (hasDarkSurface(decls)) {
+      for (const m of rule.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)) darkSurfaceClasses.add(m[1]);
+    }
+  }
+
+  for (const rule of rules) {
+    const line = rule.line + lineOffset;
+    const decls = parseDeclarations(rule.body);
+    const selectors = splitSelectors(rule.selector);
+
+    // 1. Scoped per-slide selectors
+    if (isPerSlide && !selectors.every(hasScopedClassOrId)) {
+      const bare = selectors.find(s => !hasScopedClassOrId(s));
+      addFinding(findings, {
+        rule: "css/scoped-selectors",
+        file,
+        line,
+        slideId,
+        message: `selector "${bare}" in slide CSS is not scoped to a slide class or id and will bleed into other slides`,
+      });
+    }
+
+    // 2. Infinite animations require prefers-reduced-motion handling
+    const anim = decls.get("animation") ?? "";
+    if (isPerSlide && /\binfinite\b/i.test(anim) && !rule.media.includes("prefers-reduced-motion")) {
+      const classes = [...rule.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)].map(m => m[1]).filter(c => !GLOBAL_ONLY_CLASSES.has(c));
+      const covered = hasReducedBlock && (classes.length === 0 || classes.some(c => combinedReduced.includes(`.${c}`)));
+      if (!covered) {
+        addFinding(findings, {
+          rule: "css/reduced-motion",
+          severity: "warning",
+          file,
+          line,
+          slideId,
+          message: `infinite CSS animation "${anim}" has no matching @media (prefers-reduced-motion: reduce) override`,
+        });
+      }
+    }
+
+    // 3. Collect .still transition-disabling rules vs transitioned selectors in the same slide
+    const trans = decls.get("transition") ?? decls.get("transition-duration") ?? "";
+    if (isPerSlide && !rule.media.includes("prefers-reduced-motion")) {
+      if (/\.(?:still|pdf)\b/.test(rule.selector) && /\bnone\b|^0s?$/.test((decls.get("transition") ?? "").trim())) {
+        stillTransitionRules.push(rule.selector);
+      } else if (trans && !/^(?:none|0s?)$/i.test(trans.trim()) && /[1-9]/.test(trans)) {
+        activeTransitionRules.push({ selector: rule.selector, line, trans });
+      }
+    }
+
+    // 4. Light-scheme / explicit .light / reversed light-dark() pale-on-light contrast guard
+    const fg = decls.get("color") ?? "";
+    const lightDarkFirst = !hasDarkSurface(decls) ? /light-dark\(\s*(#[0-9a-fA-F]{3,8})\b/i.exec(fg)?.[1] : null;
+    if (lightDarkFirst) {
+      const lum = hexLuminance(lightDarkFirst);
+      if (lum !== null && lum > 0.72) {
+        addFinding(findings, {
+          rule: "css/light-scheme-contrast",
+          file,
+          line,
+          slideId,
+          message: `light-dark() first argument "${lightDarkFirst}" is the light-mode value (${(lum * 100).toFixed(0)}% luminance); put dark ink first: light-dark(<light>, <dark>)`,
+        });
+      }
+    }
+    const isExplicitLightRule = /(?:^|[\s>+~:(])(?:body)?\.light\b/.test(rule.selector);
+    if ((deckLightScheme || isExplicitLightRule) && !hasDarkSurface(decls)) {
+      const inDarkAncestor = [...rule.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)].some(m => darkSurfaceClasses.has(m[1]));
+      if (!inDarkAncestor && fg && !/light-dark\(|var\(/i.test(fg)) {
+        const hex = /^#[0-9a-fA-F]{3,8}$/.exec(fg.trim())?.[0];
+        const lum = hex ? hexLuminance(hex) : null;
+        if (lum !== null && lum > 0.72) {
+          addFinding(findings, {
+            rule: "css/light-scheme-contrast",
+            file,
+            line,
+            slideId,
+            message: `pale foreground color "${fg}" (${(lum * 100).toFixed(0)}% luminance) on a light canvas without a dark surface background; use dark ink or light-dark()`,
+          });
+        }
+      }
+    }
+
+    // 5. Minimum stage font size (ignore sr-only 1px/0 rules and non-text greeking bars)
+    const srOnly = decls.get("clip-path")?.includes("inset") || (decls.get("width") === "1px" && decls.get("height") === "1px") || decls.has("--gw");
+    if (!srOnly) {
+      const fontSpec = decls.get("font-size") ?? decls.get("font") ?? "";
+      const pxMatch = /(?:^|\s)(\d+(?:\.\d+)?)px(?:\s|\/|$)/.exec(fontSpec);
+      if (pxMatch) {
+        const px = Number(pxMatch[1]);
+        if (px > 0 && px < 12) {
+          addFinding(findings, {
+            rule: "css/min-stage-font-size",
+            severity: "warning",
+            file,
+            line,
+            slideId,
+            message: `stage font-size ${px}px is below 12px on the 1920x1080 canvas and will be illegible in embeds and rooms`,
+          });
+        }
+      }
+    }
+
+    // 6. 3D radial-gradient sphere badges (border-radius: 50% + radial-gradient)
+    const radius = decls.get("border-radius") ?? "";
+    const bg = `${decls.get("background") ?? ""} ${decls.get("background-image") ?? ""}`;
+    if (/(?:50%|999px)/.test(radius) && /radial-gradient\(/i.test(bg)) {
+      addFinding(findings, {
+        rule: "css/no-3d-sphere-gradients",
+        severity: "warning",
+        file,
+        line,
+        slideId,
+        message: "avoid radial-gradient() on circular badges/avatars; use flat fills and strokes per Cracktro brand rules",
+      });
+    }
+  }
+
+  // Check incomplete .still transition suppression (e.g. cao-evidence-not-run-success.js)
+  if (isPerSlide && stillTransitionRules.length > 0 && activeTransitionRules.length > 0) {
+    const wildcardRoot = stillTransitionRules.some(sel => {
+      for (const part of splitSelectors(sel)) {
+        const trimmed = part.trim();
+        // e.g. `.ens.still *` or `.ens.still, .ens.still *` where `.still` is followed only by ` *`
+        if (/\.still\s+\*$/.test(trimmed) && !/\.still\s+\.[A-Za-z_-]/.test(trimmed)) return true;
+      }
+      return false;
+    });
+    if (!wildcardRoot) {
+      const coveredClasses = new Set();
+      for (const sel of stillTransitionRules) {
+        for (const m of sel.matchAll(/\.([A-Za-z_-][\w-]*)/g)) {
+          if (m[1] !== "still" && m[1] !== "pdf") coveredClasses.add(m[1]);
+        }
+      }
+      for (const active of activeTransitionRules) {
+        const classes = [...active.selector.matchAll(/\.([A-Za-z_-][\w-]*)/g)]
+          .map(m => m[1])
+          .filter(c => !GLOBAL_ONLY_CLASSES.has(c));
+        const leaf = classes.at(-1);
+        if (leaf && !coveredClasses.has(leaf)) {
+          addFinding(findings, {
+            rule: "css/still-transitions",
+            file,
+            line: active.line,
+            slideId,
+            message: `selector "${active.selector}" declares transition "${active.trans}" but is omitted from this slide's .still transition-reset rule, risking blank/mid-transition PDF snapshots`,
+          });
+        }
+      }
+    }
+  }
+
+  return { reducedMotionCss };
+}
+
+function inspectSlideObject(props, list, { file, slideId, findings, slideRecords }) {
+  const idProp = props.get("id");
+  const resolvedId = slideId || staticStringFromTokens(idProp?.tokens);
+  if (!resolvedId) return;
+
+  const record = slideRecords.get(resolvedId) ?? { id: resolvedId, file, line: idProp?.line ?? 1 };
+  const notesProp = props.get("notes");
+  if (notesProp?.kind === "prop") {
+    const notes = staticStringFromTokens(notesProp.tokens);
+    if (typeof notes === "string") {
+      record.notes = notes;
+      record.notesLine = notesProp.line;
+      const whatIdx = notes.indexOf("What:");
+      const whyIdx = notes.indexOf("Why:");
+      const whenIdx = notes.indexOf("When:");
+      if (whatIdx < 0 || whyIdx < 0 || whenIdx < 0 || !(whatIdx < whyIdx && whyIdx < whenIdx)) {
+        addFinding(findings, {
+          rule: "slides/speaker-notes-cues",
+          file,
+          line: notesProp.line,
+          slideId: resolvedId,
+          message: 'speaker notes must include "What:", "Why:", and "When:" cues in order (speaker-notes.md)',
+        });
+      } else {
+        const parts = [
+          notes.slice(whatIdx + 5, whyIdx).trim(),
+          notes.slice(whyIdx + 4, whenIdx).trim(),
+          notes.slice(whenIdx + 5).trim(),
+        ];
+        if (parts.some(p => !p)) {
+          addFinding(findings, {
+            rule: "slides/speaker-notes-cues",
+            file,
+            line: notesProp.line,
+            slideId: resolvedId,
+            message: 'speaker notes "What:", "Why:", and "When:" cues must each be non-empty',
+          });
+        }
+      }
+    }
+  }
+
+  // Stepped slide lifecycle completeness: onNext / onPrev require steps + enter + both directions
+  const hasOnNext = props.has("onNext");
+  const hasOnPrev = props.has("onPrev");
+  if (hasOnNext || hasOnPrev) {
+    const missing = ["onNext", "onPrev", "steps", "enter"].filter(k => !props.has(k));
+    if (missing.length) {
+      const anchor = props.get("onNext") ?? props.get("onPrev");
+      addFinding(findings, {
+        rule: "deck/stepped-slide-contract",
+        file,
+        line: anchor.line,
+        slideId: resolvedId,
+        message: `stepped slide defines ${hasOnNext ? "onNext" : "onPrev"} without ${missing.join(", ")}; implement enter(dir), steps(), onNext(), and onPrev() together`,
+      });
+    } else {
+      const enterProp = props.get("enter");
+      // Warn if inline enter() takes 0 args AND resets step state to 0 unconditionally (backward entry dir < 0 won't land at final step).
+      const zeroArgMethod = enterProp.kind === "method" && enterProp.params.length === 0;
+      const zeroArgArrow = enterProp.kind === "prop" && enterProp.tokens[0]?.text === "(" && enterProp.tokens[1]?.text === ")" && enterProp.tokens[2]?.text === "=>";
+      if (zeroArgMethod || zeroArgArrow) {
+        const bodyTokens = enterProp.kind === "method"
+          ? list.slice(enterProp.start, enterProp.end + 1)
+          : enterProp.tokens.slice(3);
+        const resetsZero = bodyTokens.some((t, idx) => t.text === "=" && bodyTokens[idx + 1]?.text === "0") &&
+          !bodyTokens.some(t => t.text === "arguments");
+        if (resetsZero) {
+          addFinding(findings, {
+            rule: "deck/stepped-slide-contract",
+            severity: "warning",
+            file,
+            line: enterProp.line,
+            slideId: resolvedId,
+            message: "stepped slide's enter() resets step to 0 while ignoring `dir`; handle `dir < 0` so navigating backward lands on the final step",
+          });
+        }
+      }
+    }
+  }
+
+  slideRecords.set(resolvedId, record);
+}
+
+function scanDeckJsFile(source, file, {
+  findings,
+  isSlideModule = false,
+  deckLightScheme = false,
+  sharedReducedMotion = "",
+  keyframeRegistry,
+  svgDefIds,
+  arrowPrefixes,
+  slideRecords,
+}) {
+  const list = tokenizeJS(source);
+  let moduleSlideId;
+
+  // Detect CracktroDeck.slide({ id, css, build }) or inline slides: () => [{ id, el, ... }]
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].text === "CracktroDeck" && list[i + 1]?.text === "." && list[i + 2]?.text === "slide" && list[i + 3]?.text === "(" && list[i + 4]?.text === "{") {
+      const spec = objectProperties(list, i + 4);
+      if (!spec) continue;
+      const slideId = staticStringFromTokens(spec.props.get("id")?.tokens) ?? undefined;
+      if (slideId) {
+        moduleSlideId = slideId;
+        if (!slideRecords.has(slideId)) slideRecords.set(slideId, { id: slideId, file, line: spec.props.get("id")?.line ?? list[i].line });
+      }
+      const cssTok = spec.props.get("css")?.tokens?.[0];
+      if (cssTok?.string) {
+        lintCssBlock(cssTok.staticText, {
+          file,
+          lineOffset: cssTok.line - 1,
+          slideId,
+          isPerSlide: true,
+          deckLightScheme,
+          sharedReducedMotion,
+          keyframeRegistry,
+          findings,
+        });
+      }
+      // Inspect returned slide object(s) inside build
+      const buildProp = spec.props.get("build");
+      if (buildProp) {
+        const start = buildProp.kind === "method" ? buildProp.start : list.indexOf(buildProp.tokens[0]);
+        const end = buildProp.kind === "method" ? buildProp.end : list.indexOf(buildProp.tokens.at(-1)) + 1;
+        for (let j = Math.max(0, start); j < end; j++) {
+          if (list[j].text === "return" && list[j + 1]?.text === "{") {
+            const ret = objectProperties(list, j + 1);
+            if (ret) inspectSlideObject(ret.props, list, { file, slideId, findings, slideRecords });
+          } else if (list[j].text === "=>" && list[j + 1]?.text === "(" && list[j + 2]?.text === "{") {
+            const ret = objectProperties(list, j + 2);
+            if (ret && (ret.props.has("el") || ret.props.has("group"))) {
+              inspectSlideObject(ret.props, list, { file, slideId, findings, slideRecords });
+            }
+          }
+        }
+      }
+    }
+
+    // Inline slide objects in single-file decks ({ id: "...", group: "...", el: ... })
+    if (!isSlideModule && list[i].text === "{") {
+      const obj = objectProperties(list, i);
+      if (obj && obj.props.has("id") && obj.props.has("el") && (obj.props.has("group") || obj.props.has("notes"))) {
+        inspectSlideObject(obj.props, list, { file, slideId: undefined, findings, slideRecords });
+      }
+    }
+
+    // Detect leftover stub({...}) placeholder slides
+    if ((list[i].text === "stub" && list[i + 1]?.text === "(" && list[i + 2]?.text === "{") ||
+        (list[i].string && /\bck-stub\b/.test(list[i].staticText ?? "") && isSlideModule)) {
+      addFinding(findings, {
+        rule: "slides/no-shipped-stubs",
+        severity: "warning",
+        file,
+        line: list[i].line,
+        slideId: moduleSlideId,
+        message: "placeholder stub slide found; replace stub content before publishing",
+      });
+    }
+  }
+
+  if (moduleSlideId) {
+    const rec = slideRecords.get(moduleSlideId);
+    if (rec) {
+      rec.stepTotal = extractStepTotalFromSource(source, list);
+      rec.hasIllustrativeStage = /\billustrative\b|\bsynthetic\b|\bsimulated\b|\bfictional\b/i.test(source);
+      rec.hasMeasuredBadge = /["'`]\s*MEASURED(?:\s|[·•:—-]|["'`])/.test(source);
+    }
+  }
+
+  scanJsSafety(source, file, findings, { slideId: moduleSlideId, deckLightScheme, svgDefIds, arrowPrefixes });
+}
+
+function scanIndexHtml(html, file, findings) {
+  const starts = lineStarts(html);
+  // Check inline event handlers (onclick=, onload=, ...) and inline <script> blocks without src=
+  for (const m of html.matchAll(/<([A-Za-z][\w:-]*)(\s[^>]*?)?>/g)) {
+    const tag = m[1].toLowerCase();
+    const attrs = m[2] ?? "";
+    const tagLine = lineAt(starts, m.index);
+    for (const attr of attrs.matchAll(/\s(on[a-z]+)\s*=/gi)) {
+      addFinding(findings, {
+        rule: "deck/no-eval",
+        file,
+        line: tagLine,
+        message: `do not use inline HTML event attribute "${attr[1]}"; attach listeners in source JS files`,
+      });
+    }
+    if (tag === "script" && !/\bsrc\s*=/i.test(attrs)) {
+      const type = /\btype\s*=\s*["']([^"']+)["']/i.exec(attrs)?.[1]?.trim().toLowerCase() ?? "";
+      if (!type || type === "module" || /^(?:text|application)\/(?:java|ecma)script$/.test(type)) {
+        const bodyStart = m.index + m[0].length;
+        const closeIdx = html.indexOf("</script>", bodyStart);
+        if (closeIdx >= 0) {
+          scanJsSafety(html.slice(bodyStart, closeIdx), file, findings, { lineOffset: lineAt(starts, bodyStart) - 1 });
+        }
+      }
+    }
+  }
+}
+
+function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecords, findings }) {
+  const headerIds = new Set();
+  for (const slide of slides) {
+    if (/^Band header \([^)]*\):/.test(slide.summary)) headerIds.add(slide.id);
+    const line = slide.line ?? 1;
+
+    // 1. Public-copy hygiene in Summary, Keywords, Captions (slides.md §Format & content-rules.md)
+    const fields = [
+      ["Summary", slide.summary],
+      ["Keywords", (slide.keywords ?? []).join(", ")],
+      ["Captions", (slide.captions ?? []).join(" ")],
+    ];
+    for (const [fieldName, text] of fields) {
+      if (!text) continue;
+      if (/https?:\/\//i.test(text)) {
+        addFinding(findings, {
+          rule: "slides/public-copy-hygiene",
+          file: slidesFile,
+          line,
+          slideId: slide.id,
+          message: `${fieldName} contains a raw URL; keep URLs out of Summary, Keywords, and spoken Captions`,
+        });
+      }
+      if (/\b[0-9a-f]{40}\b/i.test(text)) {
+        addFinding(findings, {
+          rule: "slides/public-copy-hygiene",
+          file: slidesFile,
+          line,
+          slideId: slide.id,
+          message: `${fieldName} contains a 40-char commit SHA; keep full SHAs in pinned evidence links, not slide copy`,
+        });
+      }
+      if (people === "mascots") {
+        for (const m of text.matchAll(/(?:^|[\s(,"'])@([A-Za-z0-9_][A-Za-z0-9_-]{1,38})\b/g)) {
+          const handle = m[1];
+          if (!ALLOWED_AT_TOKENS.has(handle.toLowerCase())) {
+            addFinding(findings, {
+              rule: "slides/public-copy-hygiene",
+              file: slidesFile,
+              line,
+              slideId: slide.id,
+              message: `${fieldName} mentions "@${handle}" while layout people mode is "mascots" (content-rules.md)`,
+            });
+          }
+        }
+      }
+    }
+
+    const captionsText = (slide.captions ?? []).join(" ");
+    if (/\bslide\s+#?\d+\b/i.test(captionsText)) {
+      addFinding(findings, {
+        rule: "slides/public-copy-hygiene",
+        file: slidesFile,
+        line,
+        slideId: slide.id,
+        message: "Captions refer to a slide by number; refer to ideas or stable names instead of fragile positions",
+      });
+    }
+
+    // 2. Cross-check against JS slide implementation when present
+    const rec = slideRecords.get(slide.id);
+    if (!rec) continue;
+
+    if (slide.illustrative) {
+      if (typeof rec.notes === "string" && !/\b(illustrative|synthetic|simulated|fictional)\b/i.test(rec.notes)) {
+        addFinding(findings, {
+          rule: "slides/illustrative-parity",
+          file: rec.file,
+          line: rec.notesLine ?? rec.line,
+          slideId: slide.id,
+          message: 'slides.md marks this slide "illustrative", so speaker notes must include "illustrative", "synthetic", or "simulated" (content-rules.md)',
+        });
+      }
+      if (rec.hasMeasuredBadge && !rec.hasIllustrativeStage) {
+        addFinding(findings, {
+          rule: "slides/illustrative-parity",
+          file: rec.file,
+          line: rec.line,
+          slideId: slide.id,
+          message: 'slides.md marks this slide "illustrative", but stage source renders a "MEASURED" label without an illustrative caveat',
+        });
+      }
+    }
+
+    if (Array.isArray(slide.steps) && Number.isInteger(rec.stepTotal) && slide.steps.length !== rec.stepTotal) {
+      addFinding(findings, {
+        rule: "slides/step-count-sync",
+        file: slidesFile,
+        line,
+        slideId: slide.id,
+        message: `slides.md "#### Steps" lists ${slide.steps.length} item(s), but ${basename(rec.file)} declares ${rec.stepTotal} step(s)`,
+      });
+    }
+  }
+
+  // 3. Check CracktroDeck.slide({ id }) registrations missing from slides.md
+  if (slideRecords.size > 0) {
+    const canonicalIds = new Set(slides.map(s => s.id));
+    for (const [id, rec] of slideRecords) {
+      if (!canonicalIds.has(id)) {
+        addFinding(findings, {
+          rule: "slides/deck-id-parity",
+          severity: "warning",
+          file: rec.file,
+          line: rec.line,
+          slideId: id,
+          message: `slide "#${id}" is registered in ${basename(rec.file)} but missing from ${basename(slidesFile)}`,
+        });
+      }
+    }
+  }
+}
+
+/**
+ * Statically lint a Cracktro deck directory and canonical slides list without evaluating deck code.
+ * @param {string} deck Deck directory path
+ * @param {import("./slides.js").Slide[]} [slides] Parsed canonical slides (loaded from slidesFile if omitted)
+ * @param {{ slidesFile?: string, people?: "mascots" | "github" }} [options]
+ */
+export function lintDeck(deck, slides, options = {}) {
+  const deckDir = resolve(deck);
+  const slidesFile = options.slidesFile ? resolve(options.slidesFile) : join(deckDir, "slides.md");
+  const resolvedSlides = slides ?? (existsSync(slidesFile) ? loadSlides(slidesFile) : []);
+  const people = options.people ?? "mascots";
+
+  const findings = [];
+  const keyframeRegistry = new Map();
+  const svgDefIds = new Map();
+  const arrowPrefixes = new Map();
+  const slideRecords = new Map();
+
+  const indexFile = join(deckDir, "index.html");
+  const extraScripts = [];
+  if (existsSync(indexFile)) {
+    const html = readFileSync(indexFile, "utf8");
+    scanIndexHtml(html, indexFile, findings);
+    for (const m of html.matchAll(/<script\b[^>]*\bsrc=["']\.\/([^"'?#]+)["']/gi)) {
+      const rel = m[1];
+      if (!rel.startsWith("deck/") && rel !== "deck.js" && !ENGINE_SCRIPTS.has(basename(rel))) {
+        const full = join(deckDir, rel);
+        if (existsSync(full)) extraScripts.push(full);
+      }
+    }
+  }
+
+  const mainDeckFile = join(deckDir, "deck.js");
+  let deckLightScheme = false;
+  let sharedReducedMotion = "";
+  if (existsSync(mainDeckFile)) {
+    const mainSource = readFileSync(mainDeckFile, "utf8");
+    const mainTokens = tokenizeJS(mainSource);
+    for (let i = 0; i < mainTokens.length - 4; i++) {
+      if (mainTokens[i].text === "CracktroDeck" && mainTokens[i + 1]?.text === "." && mainTokens[i + 2]?.text === "create" && mainTokens[i + 3]?.text === "(" && mainTokens[i + 4]?.text === "{") {
+        const createObj = objectProperties(mainTokens, i + 4);
+        const schemeVal = staticStringFromTokens(createObj?.props.get("scheme")?.tokens);
+        if (schemeVal === "light") deckLightScheme = true;
+      }
+    }
+    // Lint top-level shared CSS in deck.js (`const css = \`...\`` or `css: \`...\``)
+    for (let i = 0; i < mainTokens.length - 2; i++) {
+      if (mainTokens[i].text === "css" && (mainTokens[i + 1]?.text === "=" || mainTokens[i + 1]?.text === ":") && mainTokens[i + 2]?.string) {
+        const res = lintCssBlock(mainTokens[i + 2].staticText, {
+          file: mainDeckFile,
+          lineOffset: mainTokens[i + 2].line - 1,
+          isPerSlide: false,
+          deckLightScheme,
+          keyframeRegistry,
+          findings,
+        });
+        sharedReducedMotion += `\n${res.reducedMotionCss}`;
+      }
+    }
+    scanDeckJsFile(mainSource, mainDeckFile, {
+      findings,
+      isSlideModule: false,
+      deckLightScheme,
+      sharedReducedMotion,
+      keyframeRegistry,
+      svgDefIds,
+      arrowPrefixes,
+      slideRecords,
+    });
+  }
+
+  for (const helperFile of extraScripts) {
+    scanJsSafety(readFileSync(helperFile, "utf8"), helperFile, findings, { deckLightScheme, svgDefIds, arrowPrefixes });
+  }
+
+  const slidesDir = join(deckDir, "deck");
+  if (existsSync(slidesDir)) {
+    const files = readdirSync(slidesDir).filter(f => f.endsWith(".js")).sort();
+    for (const name of files) {
+      const file = join(slidesDir, name);
+      scanDeckJsFile(readFileSync(file, "utf8"), file, {
+        findings,
+        isSlideModule: true,
+        deckLightScheme,
+        sharedReducedMotion,
+        keyframeRegistry,
+        svgDefIds,
+        arrowPrefixes,
+        slideRecords,
+      });
+    }
+  }
+
+  if (resolvedSlides.length) {
+    lintSlidesMetadata(resolvedSlides, slidesFile, { people, slideRecords, findings });
+  }
+
+  const errors = findings.filter(f => f.severity === "error");
+  const warnings = findings.filter(f => f.severity === "warning");
+  return { findings, errors, warnings };
+}
+
+function collectTestFiles(target) {
+  const full = resolve(target);
+  if (!existsSync(full)) return [];
+  const st = statSync(full);
+  if (st.isFile()) return [full];
+  const out = [];
+  for (const entry of readdirSync(full, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+    const child = join(full, entry.name);
+    if (entry.isDirectory()) out.push(...collectTestFiles(child));
+    else if (/\.(?:test|spec)\.(?:m?js|ts)$/.test(entry.name)) out.push(child);
+  }
+  return out.sort();
+}
+
+/**
+ * Statically lint consuming deck test suites for fragile positional slide hashes, dynamic code evaluation, and wall-clock sleeps.
+ * @param {string | string[]} targets File or directory path(s)
+ */
+export function lintDeckTests(targets) {
+  const list = (Array.isArray(targets) ? targets : [targets]).flatMap(collectTestFiles);
+  const findings = [];
+  for (const file of list) {
+    const source = readFileSync(file, "utf8");
+    scanJsSafety(source, file, findings, { isTest: true });
+    const lines = source.split(/\r?\n/);
+    let currentTestTitle = "";
+    for (let idx = 0; idx < lines.length; idx++) {
+      const lineText = lines[idx];
+      const testDecl = /\b(?:test|it|describe)\s*\(\s*(['"`])((?:\\.|(?!\1).)*)\1/.exec(lineText);
+      if (testDecl) currentTestTitle = testDecl[2];
+      // Flag fragile positional slide links (#0, #1, #3) in goto / toHaveURL / location.hash unless testing legacy numeric redirect behavior
+      const allowNumeric = /\b(?:numeric|legacy|position|redirect|rewrite|hash\s+number|index)\b/i.test(`${currentTestTitle} ${lineText}`);
+      if (!allowNumeric) {
+        const navPositional = /(?:\b(?:goto|toHaveURL)\s*\([^)\n]*?\/#\d+(?=[&?'"`)$\\/\s]|$)|\blocation\.hash\s*=\s*['"`]#?\d+['"`])/.exec(lineText);
+        if (navPositional) {
+          addFinding(findings, {
+            rule: "test/no-positional-slide-hashes",
+            file,
+            line: idx + 1,
+            message: "navigate and assert slides by stable #<id>, never by fragile positional #<number> (content-rules.md)",
+          });
+        }
+      }
+    }
+  }
+  const errors = findings.filter(f => f.severity === "error");
+  const warnings = findings.filter(f => f.severity === "warning");
+  return { files: list, findings, errors, warnings };
+}
+
+/** Resolve layout-aware deck + optional tests and lint them together. */
+export function runLint({ root, deck, slides, tests } = {}) {
+  const explicitPaths = Boolean(deck || slides || tests?.length);
+  const resolvedRoot = resolve(root ?? ((!explicitPaths && findLayoutRoot(process.cwd())) || process.cwd()));
+  const layout = !explicitPaths && existsSync(join(resolvedRoot, LAYOUT)) ? loadLayout(resolvedRoot) : (root && existsSync(join(resolvedRoot, LAYOUT)) ? loadLayout(resolvedRoot) : undefined);
+  const deckDir = resolve(resolvedRoot, deck ?? layout?.deck ?? "public/cracktro");
+  const defaultSlides = deck ? join(deckDir, "slides.md") : (layout?.slides ?? join(deckDir, "slides.md"));
+  const slidesFile = resolve(resolvedRoot, slides ?? defaultSlides);
+  const parsedSlides = existsSync(slidesFile) ? loadSlides(slidesFile) : [];
+  const deckResult = lintDeck(deckDir, parsedSlides, { slidesFile, people: layout?.people ?? "mascots" });
+  const testTargets = tests ? (Array.isArray(tests) ? tests : [tests]).map(t => resolve(resolvedRoot, t)) : [];
+  const testResult = testTargets.length ? lintDeckTests(testTargets) : { files: [], findings: [], errors: [], warnings: [] };
+  const findings = [...deckResult.findings, ...testResult.findings];
+  return {
+    deck: deckDir,
+    slidesFile,
+    slides: parsedSlides,
+    testFiles: testResult.files,
+    findings,
+    errors: findings.filter(f => f.severity === "error"),
+    warnings: findings.filter(f => f.severity === "warning"),
+  };
+}

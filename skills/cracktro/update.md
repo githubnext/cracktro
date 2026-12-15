@@ -142,7 +142,7 @@ except guide-documented opt-out for intentional decoration.
 node <skill-dir>/scaffold.mjs --reading   # static deck; host build regenerates captions itself
 for f in <deck>/*.js <deck>/deck/*.js; do node --check "$f"; done
 node <skill-dir>/scaffold.mjs --validate-sources
-node <skill-dir>/build/cli.mjs --check
+node <skill-dir>/build/cli.mjs --check --lint
 node <skill-dir>/story/check.mjs
 node <skill-dir>/refresh/evidence.mjs
 node <skill-dir>/verify/arrows.mjs <deck>
