@@ -95,9 +95,11 @@ built-in Node tests do not depend on the linter.
 ## GitHub Actions lint
 
 The CI workflow runs actionlint, zizmor, and poutine on pull requests and pushes
-to `main`. To check workflow or composite action changes locally, install the
-versions pinned in [CI](.github/workflows/ci.yml) and put ShellCheck on `PATH`.
-Run the same checks from the repository root:
+to `main`. If a tool download is unavailable, CI warns and runs the remaining
+checks; checksum mismatches and failed checks still fail CI. To check changes
+locally, use the versions pinned in [CI](.github/workflows/ci.yml) and put
+ShellCheck on `PATH` when available. Run each available check from the
+repository root and report any that were skipped:
 
 ```bash
 actionlint

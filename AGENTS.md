@@ -11,9 +11,9 @@ For this repository, Cracktro itself means the skill implementation in
 - Find the smallest relevant `*.test.mjs` and run it with `node --test`; use
   `node --test` from the repository root for the broader suite.
 - When adding or changing GitHub Actions workflows or composite actions, run
-  [actionlint, zizmor, and poutine](CONTRIBUTING.md#github-actions-lint) and fix
-  findings before handing off. Edit agentic workflow sources and regenerate
-  their locks; do not broaden linter exceptions to make a check pass.
+  the available [actionlint, zizmor, and poutine checks](CONTRIBUTING.md#github-actions-lint).
+  Fix findings and report any unavailable tools. Edit agentic workflow sources
+  and regenerate their locks; do not broaden exceptions to make a check pass.
 - Do not install dependencies just to run the built-in Node tests. The
   performance guard has separate browser requirements documented in
   `skills/cracktro/perf.md`.

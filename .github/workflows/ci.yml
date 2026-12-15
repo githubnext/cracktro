@@ -22,11 +22,17 @@ jobs:
         shell: bash
         run: |
           tools=$(mktemp -d "$RUNNER_TEMP/workflow-lint.XXXXXX")
+          printf '%s\n' "$tools" >> "$GITHUB_PATH"
           install_linter() {
             local name=$1 url=$2 sha256=$3 archive="$tools/$1.tar.gz"
-            curl --fail --silent --show-error --location --retry 3 "$url" --output "$archive"
+            if ! curl --fail --silent --show-error --location --connect-timeout 10 \
+                --max-time 60 --retry 3 --retry-max-time 90 "$url" --output "$archive"; then
+              printf '::warning::%s download unavailable; skipping that check.\n' "$name"
+              return 0
+            fi
             printf '%s  %s\n' "$sha256" "$archive" | sha256sum -c -
             tar -xzf "$archive" -C "$tools" "$name"
+            printf '%s=true\n' "$name" >> "$GITHUB_OUTPUT"
           }
           install_linter actionlint \
             https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
@@ -37,16 +43,18 @@ jobs:
           install_linter zizmor \
             https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
             3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
-          printf '%s\n' "$tools" >> "$GITHUB_PATH"
       - name: Check workflow syntax with actionlint
+        if: ${{ !cancelled() && steps.install.outputs.actionlint == 'true' }}
         run: |
-          shellcheck --version
+          if ! command -v shellcheck > /dev/null; then
+            echo '::warning::ShellCheck unavailable; running actionlint without it.'
+          fi
           actionlint -color
       - name: Audit workflows and actions with zizmor
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outputs.zizmor == 'true' }}
         run: zizmor --offline --strict-collection --format github .
       - name: Audit workflows with poutine
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outputs.poutine == 'true' }}
         run: poutine --disable-version-check --quiet --fail-on-violation analyze_local .
 
   test:

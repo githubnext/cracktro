@@ -9,11 +9,17 @@ Use this skill when a user asks to design, create, update, debug, or upgrade Git
 
 Load and follow the matching prompt or skill. Keep responses concise; ask if the route is unclear.
 
-For Actions changes in Cracktro, regenerate any changed agentic workflow lock
-with `gh aw compile <workflow-id>`, then run actionlint, zizmor, and poutine
-from the repository root using the [CI commands](../../../CONTRIBUTING.md#github-actions-lint).
-Fix findings before handoff and report any check that could not run. Do not
-hand-edit locks or broaden linter exceptions.
+After Actions edits in Cracktro, run `gh aw compile <workflow-id>` for changed
+agentic sources, then check from the repository root:
+
+```bash
+actionlint
+zizmor --offline --strict-collection .
+poutine --disable-version-check --quiet --fail-on-violation analyze_local .
+```
+
+Fix findings; report unavailable tools and run the rest. Never hand-edit locks
+or broaden linter exceptions.
 
 For debugging sessions needing CLI setup or run-URL scoping, first load
 `https://raw.githubusercontent.com/github/gh-aw/main/.github/aw/debug-bootstrap.md`; it bootstraps
