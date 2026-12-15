@@ -248,7 +248,7 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   const image = 'https://example.com/cover.png?q="&size=large';
   const description = 'A #preview & </script> "card"';
   mkdirSync(join(dir, ".github"));
-  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: '${url}'\nsocial-title: 'Share "<tag>"'\nsocial-description: '${description}' # public summary\nsocial-image: '${image}'\nsocial-image-alt: 'Cover "<tag>"'\n---\n`);
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: deck\nurl: '${url}'\nsocial-title: 'Share "<tag>"'\nsocial-description: '${description}' # public summary\nsocial-image: '${image}'\nsocial-image-alt: 'Cover "<tag>"'\nshort-url: https://gh.io/talk?a=1&b=2\n---\n`);
   execFileSync("node", [SCAFFOLD, "--title", title], { cwd: dir, encoding: "utf8" });
   const html = readFileSync(join(dir, "deck/index.html"), "utf8");
   assert.equal(existsSync(join(dir, "deck/og.png")), false);
@@ -263,6 +263,8 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   assert.equal(metadata.url, url);
   assert.equal(metadata.inLanguage, "en");
   assert.deepEqual(metadata.hasPart, []);
+  assert.equal(metadata.sameAs, "https://gh.io/talk?a=1&b=2");
+  assert.ok(html.includes('<link rel="shortlink" href="https://gh.io/talk?a=1&amp;b=2">'));
   assert.match(html, /<!-- AGENT GUIDE/);
   assert.equal(html.match(/@slide-index-begin/g).length, 1);
   assert.equal(html.match(/@slide-index-end/g).length, 1);
@@ -296,6 +298,7 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
+  assert.equal(injectSlideMetadata(enhanced, slides, url, "https://gh.io/talk?a=1&b=2"), enhanced);
   assert.ok(enhanced.includes("#feature-stage"));
   assert.ok(enhanced.includes('<meta property="og:title" content="Share &quot;&lt;tag&gt;&quot;">'));
   assert.equal(readFileSync(join(dir, "deck/captions.js"), "utf8"), renderCaptions(slides));
@@ -741,6 +744,8 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
   assert.throws(() => loadLayout(dir), /people "logins" is not one of mascots, github/);
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nserve: site\n---\n");
   assert.throws(() => loadLayout(dir), /not inside serve/);
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: cracktro\nserve: cracktro\n---\n");
+  assert.equal(loadLayout(dir).page, "");
 });
 
 // The layout's people mode reaches the runtime (aw.people, aw.who) through the deck page's cracktro-people meta.
@@ -1234,6 +1239,23 @@ test("--modular splits minimal and light skeletons into deck/<id>.js modules", t
   }
   assert.equal(modularStarterSlideFiles().length, 3);
   assert.equal(modularStarterDeck("Tutorial", false, "auto"), starterDeck("Tutorial", false, "auto"));
+});
+
+test("--stage publishes a deck whose layout serve is the deck itself at the staging root", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"), { recursive: true });
+  const url = "https://example.github.io/project/";
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: cracktro\nserve: cracktro\nurl: ${url}\n---\n`);
+  execFileSync("node", [SCAFFOLD, "--minimal", "--title", "Root Talk"], { cwd: dir, encoding: "utf8" });
+
+  const res = spawnSync("node", [SCAFFOLD, "--stage", "_site"], { cwd: dir, encoding: "utf8" });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /staged _site\//);
+  const html = readFileSync(join(dir, "_site/index.html"), "utf8");
+  assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).url, url);
+  assert.ok(existsSync(join(dir, "_site/runtime.js")));
+  assert.ok(existsSync(join(dir, "_site/captions.js")));
+  assert.ok(!existsSync(join(dir, "_site/cracktro")));
 });
 
 test("--sync-scripts rewrites slide script tags in slides.md order and combines with --reading", t => {

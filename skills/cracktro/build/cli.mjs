@@ -5,17 +5,20 @@ import { formatSummary, verificationSummary } from "./staleness.js";
 const HELP = `Usage: node <build>/cli.mjs [options]
 
 Enhance an existing static build: JSON-LD, agent slide index and captions.js.
-Run after your site's build, which must copy the deck into outDir/<page>/.
+Run after your site's build, which must copy the deck into outDir/<page>/
+(outDir itself for a deck published at the site root).
 
   --root DIR         Repository root (default: nearest layout above cwd)
   --deck DIR         Source deck directory, relative to root
   --slides FILE      Canonical slides file, relative to root
   --public-dir DIR   Static source directory (default: layout serve or public)
   --out-dir DIR      Static build output (default: dist), relative to root
-  --page PATH        Deck directory under the output root (default: layout)
+  --page PATH        Deck directory under the output root, or / for the
+                     site root (default: layout)
   --base PATH        Deployment base, e.g. /project/ (default: /)
   --page-url URL     Exact canonical deck URL (default: layout url)
   --site URL         Site origin, used with base and page if no canonical URL
+  --short-url URL    External short link to the deck (default: layout short-url)
   --check            Validate source slides/index and report deck diagnostics; write nothing
   --lint             Statically lint deck JS, CSS, slides.md parity, and optional --tests
   --tests PATH       Test file or directory to lint with --lint (repeatable)
@@ -26,7 +29,7 @@ Run after your site's build, which must copy the deck into outDir/<page>/.
 const flags = new Map([
   ["--root", "root"], ["--deck", "deck"], ["--slides", "slides"],
   ["--public-dir", "publicDir"], ["--out-dir", "outDir"], ["--page", "page"],
-  ["--base", "base"], ["--page-url", "pageUrl"], ["--site", "site"],
+  ["--base", "base"], ["--page-url", "pageUrl"], ["--site", "site"], ["--short-url", "shortUrl"],
 ]);
 
 try {

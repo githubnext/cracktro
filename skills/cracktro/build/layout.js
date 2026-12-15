@@ -3,7 +3,7 @@
 // on first run per setup.md; paths resolve against the repository root, never against this skill's install location.
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { VISUALIZATION_MODES, visualizationMode } from "./visualization.js";
 
@@ -74,8 +74,10 @@ export function deckSource(dir) {
 /**
  * Absolute layout paths for the working repository, falling back to the repository holding this skill
  * (`.github/skills/cracktro` or `.agents/skills/cracktro`). `slides` defaults to `<deck>/slides.md`, `serve` to the deck's parent and `page` is
- * the deck folder relative to `serve`, with a trailing slash (`cracktro/`). `voice` is the recorded voice track's folder,
+ * the deck folder relative to `serve`, with a trailing slash (`cracktro/`), or `""` for a deck published at the site root
+ * (`deck` equal to `serve`). `voice` is the recorded voice track's folder,
  * `<deck>/voice` by default; a folder elsewhere is the source that scaffold.mjs copies into `<deck>/voice/`.
+ * `shortUrl`, present only when set, is the `short-url`: an external short link (e.g. `https://gh.io/talk`) that redirects to `url`.
  * `staleness`, present only when set, is the slide staleness JSON configuration (../staleness.md "Configuration").
  * @param {string} [root]
  */
@@ -86,6 +88,6 @@ export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoo
   const deck = resolve(root, fm.deck);
   const serve = fm.serve ? resolve(root, fm.serve) : dirname(deck);
   const page = relative(serve, deck).split(sep).join("/");
-  if (!page || page.startsWith("..")) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
-  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: `${page}/`, url: fm.url || "", release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), visualization: visualizationMode(fm.visualization), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
+  if (page.startsWith("..") || isAbsolute(page)) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
+  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), visualization: visualizationMode(fm.visualization), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
 }
