@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.5.1
+
 ### Content headings must not start with the band title
 
 `story/check.mjs` now fails on repeated band-title prefixes, even with `--no-rank`.
