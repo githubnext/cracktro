@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -33,7 +33,10 @@ test("dependency-free check gives a shell-safe WebGPU build command for an insta
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const skill = join(root, "active skill's $files", "cracktro");
   for (const dir of ["tts", "build", "perf"]) {
-    cpSync(new URL(`../${dir}/`, import.meta.url), join(skill, dir), { recursive: true });
+    cpSync(new URL(`../${dir}/`, import.meta.url), join(skill, dir), {
+      recursive: true,
+      filter: source => basename(source) !== "fixtures",
+    });
   }
   cpSync(new URL("../is-main.mjs", import.meta.url), join(skill, "is-main.mjs"));
   cpSync(new URL("../debug.mjs", import.meta.url), join(skill, "debug.mjs"));
