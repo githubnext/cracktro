@@ -27,6 +27,22 @@ test("CLI help works without a repository or deck and writes nothing", t => {
   }
 });
 
+test("the standalone producer schema supplies a valid dossier and the slide vocabulary without a layout", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-story-schema-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const run = (...args) => spawnSync(process.execPath, [here("./check.mjs"), "--print-schema", ...args], { cwd: root, encoding: "utf8" });
+  const result = run();
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(Buffer.byteLength(result.stdout) <= 10 * 1024, "keep the optional schema smaller than a guide");
+  const { example, dossier, visualization } = JSON.parse(result.stdout);
+  assert.equal(example.status, "illustrative");
+  assert.deepEqual(checkDossier(example), []);
+  assert.ok(dossier.layout.some(name => example.layout.startsWith(name)));
+  assert.deepEqual(visualization, VOCABULARY);
+  assert.deepEqual(readdirSync(root), []);
+  assert.notEqual(run("--publish").status, 0, "schema output cannot stand in for validation");
+});
+
 test("CLI entry points run through a symlinked skill directory", t => {
   const root = mkdtempSync(join(tmpdir(), "cracktro-symlink-cli-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -648,16 +664,24 @@ test("child-sessions.md preloads name existing guides and sections", () => {
         assert.ok(headings.some(h => h.includes(s)), `${m[1]} §${s}`);
     }
   }
-  assert.match(guide, /Notes is `illustrative` or omitted/);
-  const normalizedGuide = guide.replace(/\s+/g, " ");
-  for (const [key, ids] of Object.entries(VOCABULARY)) {
-    const literalIds = ids.map(id => `\`${id}\``).join(", ");
-    assert.ok(normalizedGuide.includes(`- \`${key}\`: ${literalIds}`), `${key} vocabulary`);
-  }
-  for (const check of ["node-check", "story-check", "evidence", "smoke", "overflow", "diagnose", "shoot-light", "shoot-dark"])
-    assert.ok(guide.includes(check), `${check} checklist item`);
   assert.match(guide, /Preserve the hero\/title slide and every band-title slide/);
   assert.match(guide, /verify it against the delivered data plan/);
+});
+
+test("one-slide preloads stay bounded without dropping verification or duplicating the vocabulary", () => {
+  const guide = readFileSync(here("../child-sessions.md"), "utf8");
+  const preload = role => guide.split("\n").find(line => line.startsWith(`| ${role} |`)).split(" | ")[2];
+  assert.equal(preload("Slide producer"), "`remake-card.md`");
+  assert.equal(preload("Rank reviewer"), "`story-rank.md` §Rubric, §Flags");
+  const card = readFileSync(here("../remake-card.md"), "utf8");
+  assert.ok(Buffer.byteLength(card) <= 10 * 1024, "keep the producer preload within 10 KiB");
+  assert.match(card, /Notes is `illustrative` or omitted/);
+  assert.match(card, /story\/check\.mjs" --print-schema/);
+  for (const check of ["rank-total", "node-check", "story-check", "evidence", "walk", "smoke", "overflow", "diagnose", "shoot-light", "shoot-dark"])
+    assert.ok(card.includes(check), `${check} checklist item`);
+  const template = guide.split("## Brief template\n")[1].split("## Pipeline\n")[0];
+  assert.ok(Buffer.byteLength(template) <= 3 * 1024, "keep reusable material out of the kickoff");
+  assert.doesNotMatch(template, /quantile-dotplot|verify\/shoot\.mjs/);
 });
 
 const scores = (v = 2) => ({ perception: v, accuracy: v, memorability: v, accessibility: v, originality: v, performance: v });

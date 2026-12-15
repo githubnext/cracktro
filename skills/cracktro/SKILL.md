@@ -8,6 +8,11 @@ license: MIT
 
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents.
 
+Already assigned one slide by a coordinator? After the brief's version check, use
+`remake-card.md` as your only skill preload and the supplied layout and audience.
+Rank reviewers need only `story-rank.md` §Rubric and §Flags plus judging inputs.
+Neither role should restart this guide or load the coordinator's references.
+
 Creating a deck, remaking slides or a multi-slide update runs as a coordinator
 with child sessions: discovery, research, story, skin, each slide and each
 review run in their own child session that preloads only its role's files
@@ -218,6 +223,7 @@ Before calling a deck complete, run these gates in order:
 |---|---|
 | `setup.md` | Discovering or changing layout, docs hosting, preview or deployment. |
 | `child-sessions.md` | Creating a deck, remaking slides or a multi-slide update: coordinator rules, checkpoint/restart, child roles, preload lists and brief template. |
+| `remake-card.md` | Slide producer: one assigned slide, from evidence and design through verification and handoff. |
 | `update.md` | Updating or upgrading an existing deck end to end: release-notes differential, usage scan, product changes, opportunities, new runtime, checks, migrations, data refresh and Story Rank. Default decks install it as `.github/instructions/cracktro-update.instructions.md`. |
 | `default-deck.md` | Researching and producing a repository's default talk: its agentic workflows, or its GitHub Actions CI/CD when it has none. |
 | `github-actions.md` | Understanding and explaining GitHub Actions CI/CD: Actions-only decks, pipeline, release or deploy slides. |

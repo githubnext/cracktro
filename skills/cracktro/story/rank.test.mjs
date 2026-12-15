@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
@@ -228,6 +230,45 @@ test("store writes a parseable Rank field; rank reuses only current stored ranks
     ]
   );
   assert.deepEqual(merge([{ ...records[0], cached: false }], [], [slide]), []);
+});
+
+test("locate emits only current slide coordinates for single-file and split layouts", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-locate-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, ".github"));
+  mkdirSync(join(dir, "talk", "deck"), { recursive: true });
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: talk\nslides: script.md\n---\n");
+  const second = MD.slice(MD.indexOf("### S")).replace("S {#s}", "Second {#second}").replace("One.", "Two.");
+  writeFileSync(join(dir, "script.md"), (MD + second).replaceAll("\n", "\r\n"));
+  writeFileSync(join(dir, "talk", "deck.js"), DECK.replace("enter()", 'id: "s", enter()').replaceAll("\n", "\r\n"));
+  writeFileSync(join(dir, "talk", "deck", "second.js"), '// local\nCracktroDeck.slide({\n  id: "second",\n  data:\n{\n  x: 1\n}\n});\n');
+  const locate = id => {
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL("./rank.mjs", import.meta.url)), "locate", id], { cwd: dir, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  assert.deepEqual(locate("s"), {
+    slides: { file: "script.md", range: [5, 18] },
+    js: { file: join("talk", "deck.js"), range: [3, 5] },
+  });
+  assert.deepEqual(locate("second"), {
+    slides: { file: "script.md", range: [19, 32] },
+    js: { file: join("talk", "deck", "second.js"), range: [2, 8] },
+  });
+});
+
+test("locate refuses to guess a helper block without a unique source probe", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-helper-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "slides.md"), deck = join(dir, "deck.js"), extract = join(dir, "extract.json");
+  writeFileSync(file, MD);
+  writeFileSync(deck, DECK);
+  const args = ["locate", "s", "--slides", file, "--deck", deck];
+  await assert.rejects(main(args), /no unique block/);
+  writeFileSync(extract, JSON.stringify([{ id: "s", source: { methods: ["enter() { b(); }"] } }]));
+  const output = [];
+  assert.equal(await main([...args, "--extract", extract], line => output.push(JSON.parse(line))), 0);
+  assert.deepEqual(output[0].js.range, [7, 9]);
 });
 
 test("total prints one slide's stored rank without modifying slides.md", async t => {

@@ -23,10 +23,12 @@ import { isMain } from "../is-main.mjs";
 import { inventory as staleInventory, loadConfig as loadStalenessConfig, table as stalenessTable } from "../staleness/staleness.mjs";
 import {
   ANALYTICAL_INTENTS,
+  CUSTOM_KEYS,
   NARRATIVE_PATTERNS,
   TECHNIQUES as VISUAL_TECHNIQUES,
   VISUAL_SCORES,
   VISUALIZATION_MODES,
+  VOCABULARY,
   renderVisualInventory,
   visualInventory,
   vocabularyError,
@@ -52,6 +54,10 @@ const IMPLIED_CAUSAL = [
 ];
 const causal = text => CAUSAL.test(text) || IMPLIED_CAUSAL.some(pattern => pattern.test(text));
 const STARS = [5, 7, 9, 11];
+const STATUSES = ["measured", "illustrative"];
+const INTENT_SOURCES = ["frontmatter", "prompt", "inferred"];
+const REVIEW_STAGES = ["plan", "slide"];
+const REVIEWERS = ["editor", "self"];
 // Layout vocabulary: slide-patterns.md "## Archetypes" headings, the two house styles, or "custom".
 export const ARCHETYPES = (() => {
   const md = readFileSync(fileURLToPath(new URL("../slide-patterns.md", import.meta.url)), "utf8");
@@ -130,10 +136,10 @@ export function checkDossier(d, where = d?.id ?? "?", { persisted = false, publi
   if (!d || typeof d !== "object" || Array.isArray(d)) return [`${where}: dossier must be an object`];
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(d.id ?? "")) err("id must be a kebab-case slide id");
   if (!arr(d.workflows) || !d.workflows.every(str)) err("workflows[] must list workflow ids");
-  if (!["measured", "illustrative"].includes(d.status)) err('status must be "measured" or "illustrative"');
+  if (!STATUSES.includes(d.status)) err('status must be "measured" or "illustrative"');
 
   const it = d.intent ?? {};
-  if (!["frontmatter", "prompt", "inferred"].includes(it.source)) err('intent.source must be "frontmatter", "prompt" or "inferred"');
+  if (!INTENT_SOURCES.includes(it.source)) err('intent.source must be "frontmatter", "prompt" or "inferred"');
   if (!(str(it.provenance) || (arr(it.provenance) && it.provenance.every(str)))) err("intent.provenance must name the sources used");
   for (const k of ["problem", "outcome", "mechanism", "beneficiaries"]) if (!str(it[k])) err(`intent.${k} is required`);
   if (!arr(it.success)) err("intent.success[] needs at least one criterion");
@@ -218,9 +224,9 @@ export function checkDossier(d, where = d?.id ?? "?", { persisted = false, publi
   if (REVIEW_SCORES.some(k => r.scores?.[k] === 0)) err("review blocks publication: a criterion scored 0");
   for (const k of ["honesty", "grounding"]) if (score(r.scores?.[k]) && r.scores[k] < 2) err(`review.scores.${k} must be at least 2`);
   for (const k of ["removal", "substitution", "causality"]) if (!str(r.tests?.[k])) err(`review.tests.${k} must record the check and verdict`);
-  if (!["plan", "slide"].includes(r.stage)) err('review.stage must be "plan" (before production) or "slide" (reviewed on captures)');
+  if (!REVIEW_STAGES.includes(r.stage)) err('review.stage must be "plan" (before production) or "slide" (reviewed on captures)');
   else if (publish && r.stage !== "slide") err('publication needs review.stage "slide" (reviewed on the shipped slide)');
-  if (!["editor", "self"].includes(r.reviewer)) err('review.reviewer must be "editor" (fresh context) or "self"');
+  if (!REVIEWERS.includes(r.reviewer)) err('review.reviewer must be "editor" (fresh context) or "self"');
   checkVisualization(d, err);
   return errors;
 }
@@ -575,6 +581,22 @@ function printVisuals(source, opts) {
 function main(argv) {
   let opts;
   try {
+    if (argv.includes("--print-schema")) {
+      if (argv.length !== 1) throw new Error("--print-schema must be used alone; it does not validate a deck");
+      console.log(JSON.stringify({
+        dossier: {
+          status: STATUSES, "intent.source": INTENT_SOURCES, "evidence[].level": LEVELS,
+          "narrative.patterns": PATTERNS, "narrative.structure": STRUCTURES, "narrative.techniques": TECHNIQUES,
+          "concepts[].stars": STARS, "concepts[].scores": CONCEPT_SCORES, "concepts[].visual.scores": VISUAL_SCORES,
+          "metaphor.mechanics": MECHANICS, layout: ARCHETYPES,
+          "review.stage": REVIEW_STAGES, "review.reviewer": REVIEWERS, "review.scores": REVIEW_SCORES,
+        },
+        visualization: VOCABULARY,
+        customKeys: CUSTOM_KEYS,
+        example: JSON.parse(readFileSync(new URL("./examples/visual-exploration.json", import.meta.url), "utf8")),
+      }));
+      return 0;
+    }
     opts = parseArgs(argv);
   } catch (e) {
     console.error(`error: ${e.message}`);
@@ -587,6 +609,7 @@ Validate story dossiers; include deck.json for deck-wide checks.
 Without paths, discover host dossiers from the layout, deck/stories or scratch stories.
 
   --deck DIR       Deck directory (default: the host layout's deck)
+  --print-schema   Print compact JSON vocabularies and a filled illustrative dossier; use alone
   --inventory      Print dossier, visualization and slide staleness inventories
   --visuals        Print only the visualization inventory (no dossiers loaded)
   --slides FILE    Visualization slides file (default: the layout's slides)

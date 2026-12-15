@@ -163,8 +163,10 @@ Before launching each child:
    ```
 
    Run from the child's repository root, keep the installation ignored, and require the printed tag to
-   match before loading `SKILL.md` and the role preloads. If that path differs, resolve the child-local
-   installed directory. On an install failure, report it; use `setup.md`'s Git install at the same tag
+   match before loading the role preloads. Reuse an existing child-local installation only if its
+   reviewed tag and version already match. If that path differs, resolve the child-local
+   installed directory. If installation stalls at preview, stop that install and report the blocker
+   rather than retrying the same prompt. On failure use `setup.md`'s Git install at the same tag
    only when permitted, or return to the coordinator for the fallback. Do not copy the parent's install.
 3. Inventory the role-specific inputs in the table: inline small text/JSON (for example its dossier,
    band context and inventory batch); transfer larger files, brand assets, records and captures through
@@ -217,12 +219,13 @@ roles only after their inputs are complete. Run slide producers one at a time fo
 
 ## Roles and preloads
 
-Every child receives its brief inline, bootstraps the same skill release locally, then reads
-`<skill-dir>/SKILL.md` and **only** the preload files below, in
-order. Reading other guides is allowed only when the brief or a preload points there for the task at hand.
-`§` names a section heading to read; the rest of that file is skipped.
+Every child receives its brief inline and bootstraps the same skill release locally. **Slide producer
+and Rank reviewer start directly at their row**, not `SKILL.md`, this guide or the coordinator's
+reading list. Other roles start with `SKILL.md` once, then their row. Do not reread auto-loaded
+instructions. `§` means read just that section (locate headings, then use `view_range`).
+Follow a reference only to answer a specific outstanding question, not as another preload.
 
-| Role | Phase | Preload (after `SKILL.md`) | Inputs | Writes, then stops |
+| Role | Phase | Preload | Inputs | Writes, then stops |
 |---|---|---|---|---|
 | Layout scout | setup | `setup.md` | repository | proposed `.github/cracktro.md` and open questions in its reply; read-only |
 | Context researcher | 1 | `default-deck.md` §Rules, §1; `repo-analysis.md` §Frame the questions, §Qualify the repository first; `content-rules.md`; `brand.md` | repository, landing page | `context.md`, `brand.json`, `brand/` |
@@ -233,10 +236,10 @@ order. Reading other guides is allowed only when the brief or a preload points t
 | Theme designer | 5 | `default-deck.md` §5. Build the branded theme, §Theme designer; `brand.md`; `theme.md`; `mechanics.md` §Themes | `context.md`, `brand.json`, `brand/`, band list from `stories/deck.json` | its own brand research in `brand/`, moodboard `theme.md`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, captures; commit |
 | Synth designer | 5 | `default-deck.md` §Synth designer; `mechanics.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | `MUSIC`, `THEME.prog` and `sound` sections of `deck.js`; commit |
 | Shell builder | 6 | `default-deck.md` §Execution contract, §6; `mechanics.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
-| Slide producer | 5–6 | `storytelling.md`; `story-delight.md`; `story-craft.md` §5; `data-stories.md`; `visual-language.md`; `slide-patterns.md`; `mechanics.md`; `content-rules.md`; `speaker-notes.md`; `arrows.md` when it draws arrows; `voice.md` when voice is configured | its dossier, its band from `stories/deck.json`, `context.md` | its `deck/<id>.js`, its `slides.md` section (with Visualization), its `refresh/<slug>.md` with `review.stage: plan`, its voice clip, dossier `concepts[]`, `layout`; commit |
+| Slide producer | 5–6 | `remake-card.md` | its dossier, band and relevant audience, policy and evidence excerpts, source ranges | its slide block or module, its slide-list section (with Visualization), assigned refresh plan with `review.stage: plan`, recorded clip and voice index, dossier `concepts[]`, `layout`; commit |
 | Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code |
 | Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | before the reviewers: `extract.json`, `records.json` and last-step captures of the slides to judge (steps 1, 2); after: rank, confirm, select and store (steps 4 to 7); commits only the Rank fields, after every child it judged has merged |
-| Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | one band's records and captures, the anchor ids the brief names | JSON scores file; read-only |
+| Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, one band's compact records and relevant captures, calibration anchors | JSON scores; read-only |
 | Verifier | 7 | `SKILL.md` §Preview loop; `default-deck.md` §7; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
 
 - No AWs (Actions-only, `default-deck.md` "Repository modes"): batch Intent + Evidence researchers per
@@ -254,99 +257,69 @@ order. Reading other guides is allowed only when the brief or a preload points t
   web access for the landing page, docs and brand pages, and count it as a browser child.
 - Batch research children by cluster or by about five AWs each; deliver relevant `raw/` cache entries
   using the handoff above and coordinate queries so children do not repeat delivered cached work.
-- One slide producer per slide. It owns exactly its `deck/<id>.js` file and its `slides.md` section; it
-  never edits `deck.js`, `index.html`, other slides or Rank fields, and never commits `captions.js`. When
+- One slide producer per slide. It owns its `deck/<id>.js` file (single-file deck: only its assigned
+  block and slide-specific CSS in `deck.js`) and its `<slides>` section; it never edits shared shell
+  code, `index.html`, other slides or Rank fields, and never commits `captions.js`. When
   it needs a shared helper, it defines it locally in its slide file and names it in its reply; the
   coordinator decides whether a shell child promotes it. A remake never deletes or edits the hero/title
   slide or band-title slides; these structural slides are outside the selected content slide's ownership.
 - For single-file and split decks alike, each slide producer starts from the deck branch after the
   previous producer's work and regenerated captions are committed.
 
+## Small slide handoffs
+
+- Prefer `kickoff.agent: "cracktro-slide"` when that **registered** profile is available, the user
+  has not chosen another agent and the host supports its required tools. The optional template
+  `agents/cracktro-slide.agent.md` can be installed by the host owner in `.github/agents/` before
+  the session; installing the skill alone does not register it. Do not modify host configuration
+  during a remake. Trial one slide: check the tool set,
+  handoff, browser and reviewer work before reusing it. Hosts may ignore tool filters; never assume
+  context savings or skip checks. Otherwise use the default agent with the same small brief.
+- On the integrated base run `node <skill-dir>/story/rank.mjs locate <id>` from the host root.
+  Pass its repository-relative `slides` and `js` files and inclusive line ranges, **not** their
+  contents. Have the rank runner or shell builder pin the local CSS selector/range and relevant
+  helper names, e.g. `rg -n -F -o -- "$SELECTOR" "$JS_FILE"` for selector lines, not source dumps. If a block
+  is ambiguous, retry with a current `--extract <file>` or have the owning role confirm boundaries
+  before editing. A range is a navigation hint, not permission to edit neighbouring slides.
+- Deliver only the assigned record, dossier and required evidence/captures, not an entire extract,
+  research cache, skill, band dossiers or check logs. Condense neighbours to one line each, in order.
+  Include relevant layout and host policy decisions, not a chain of guides to read. The card contains
+  the checklist; `story/check.mjs --print-schema` supplies the current vocabulary and a valid filled
+  example on demand. Do not paste either into the kickoff or ask the child to read validator source.
+- Fresh rank reviewers get only the two listed sections (or their inline excerpts), audience,
+  anchors and judging inputs. Send final-frame text with steps, flags, Summary, Captions and visual
+  evidence, not method source, implementation files, full records dumps or the producer's reasoning.
+  If text cannot establish a score, supply the relevant capture. Return `{id, scores, why, fix}` only.
+
 ## Brief template
 
-Inline the complete brief in the kickoff. Aim for about 120 lines before input payloads; inline small
-inputs and deliver larger ones as described above, never replace required context with a parent path.
+Inline the complete brief in the kickoff. Aim for ≤30 lines before input payloads. Omit unused
+placeholders and sections. Deliver larger inputs as above; never substitute a parent path.
 
 ```markdown
-<Role> for the <product> cracktro deck. The user asked: "<verbatim request>".
-You own: <files or dossier fields>, in YOUR worktree. Do not edit anything else.
-
-## Bootstrap
-Reviewed Cracktro release: <exact tag>. Base branch/prerequisite commit: <branch, SHA>.
-<child-local install command and version check from Isolated child handoff>
-Shared-checkout fallback: <if applicable, existing local skill path, output ownership and Git writer>.
-
-## Preload (read in this order, nothing else unless a preload points there)
-1. <child-local skill-dir>/SKILL.md
-2. <child-local skill-dir>/<guide>.md §<section>
-...
-
-## Inputs
-- <inline content, or confirmed child-local destination>: <what it holds and how it was delivered>
+<Role> for <deck>. Request: <relevant verbatim request>. Own only <paths or fields>.
+Base: <branch, SHA>. Reviewed release: <tag>. <child-local install command and version check>
+Preload: <only this role's list; producer: remake-card.md alone; rank reviewer: Rubric and Flags alone>.
+Inputs: <inline or verified child-local destinations, delivery and return route>.
+Producer: <SKILL_DIR, DECK_DIR, SLIDE_ID, STORY_FILE, SLIDES_FILE and JS_FILE with ranges,
+CSS anchor, helper names, caption/voice commands and host checks>.
 
 ## Context
-Audience: <layout audience summary, prior knowledge, goal, tone, depth, evidence and assumptions;
-distinguish deck readers from product users; do not re-infer it independently>.
-<For a slide: its id, dossier path, band thesis and question, its role (Establisher, build, Peak,
-Release), incoming and outgoing transition questions, and the other slides of its band in order
-(id, heading, Summary, archetype). Never slides from other bands.>
+Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.
+<Repository mode, layout, people, visibility, host rules, phase decisions and frozen slides>.
+<Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
+same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
 
-## Rules
-- Never invent data; label illustrative numbers. Keep the slide id. Headings stay unique deck-wide.
-- Preserve the hero/title slide and every band-title slide; a remake owns only its assigned content slide.
-- Use only the canonical slide-list vocabulary: Notes is `illustrative` or omitted. Visualization keys and ids:
-  - `slide-type`: `data`, `diagram`, `concept`, `guide`, `code`, `header`, `title`
-  - `analytical-intent`: `comparison`, `ranking`, `distribution`, `correlation`, `part-to-whole`, `temporal`, `flow`, `hierarchy`, `uncertainty`, `spatial`
-  - `narrative-pattern`: `contrast`, `reveal`, `accumulation`, `transformation`, `journey`, `anomaly`, `contextualization`, `rhythm`, `overview-to-detail`
-  - `techniques`: `bar-chart`, `dot-plot`, `slope-chart`, `dumbbell`, `bump-chart`, `histogram`, `strip-plot`,
-    `beeswarm`, `box-plot`, `quantile-dotplot`, `hops`, `interval-plot`, `scatter-plot`, `connected-scatter`,
-    `line-chart`, `area-chart`, `sparkline`, `timeline`, `calendar-heatmap`, `heatmap`, `stacked-bar`,
-    `waterfall`, `treemap`, `pie-chart`, `unit-chart`, `sankey`, `funnel`, `flow-diagram`, `swimlane`,
-    `network-graph`, `tree-diagram`, `map`, `small-multiples`, `big-number`, `table`, `data-comic`,
-    `code-listing`, `illustration`
-  - `composition`: `single`, `juxtaposed`, `superposed`, `sequential`, `nested`, `panels`, `dashboard`
-  - `animation`: `none`, `progressive-reveal`, `staged-transition`, `morph`, `playhead`, `semantic-zoom`, `outcome-loop`, `ambient`
-  - `devices`: `annotation`, `highlight`, `direct-labels`, `reference-line`, `pictograms`, `perspective`, `predict-reveal`, `evidence-drill`
-  - `continuity` is free text. `custom:<kebab-name>` is accepted for `techniques`, `composition` and `animation`.
-- Before including a suggested key point, verify it against the delivered data plan; omit it or flag the
-  discrepancy instead of repeating an unverified figure.
-- <role-specific rules: archetype to avoid, frozen slides, people mode, visibility gate>
-
-## Verify
-Run from the repository root. Set `SKILL_DIR`, `DECK_DIR`, `JS_FILE`, `SLIDE_ID`, `STORY_FILE`,
-`SCORES_FILE` and `PREVIEW_URL` to the confirmed child-local paths and printed URL. `JS_FILE` is the
-owned slide module, whether the deck is split or single-file; `SCORES_FILE` is a temporary JSON array
-with this slide's current `{ "id": "<slide-id>", "scores": { ... } }` rubric entry.
-Use the editor rather than Python or heredoc string replacement for JS changes; after each edit run
-`node --check "$JS_FILE"`. Then run:
-
-```bash
-node "$SKILL_DIR/story/rank.mjs" total "$SLIDE_ID" --scores "$SCORES_FILE" --slides "$DECK_DIR/slides.md"
-node "$SKILL_DIR/story/check.mjs" --deck "$DECK_DIR" --slides "$DECK_DIR/slides.md" --no-rank "$STORY_FILE"
-node "$SKILL_DIR/refresh/evidence.mjs"
-# Run only if the repository root is safe to expose to local clients; start async and use its URL as PREVIEW_URL.
-node "$SKILL_DIR/serve.mjs" --dir "$DECK_DIR" --serve . --port 0
-node "$SKILL_DIR/verify/smoke.mjs" "$PREVIEW_URL"
-node "$SKILL_DIR/verify/overflow.mjs" "$PREVIEW_URL" "$SLIDE_ID"
-node "$SKILL_DIR/verify/diagnose.mjs" "$PREVIEW_URL" scan "$SLIDE_ID"
-node "$SKILL_DIR/verify/shoot.mjs" "$PREVIEW_URL" "$SLIDE_ID" --theme light --out "$TMPDIR/shoot-light"
-node "$SKILL_DIR/verify/shoot.mjs" "$PREVIEW_URL" "$SLIDE_ID" --theme dark --out "$TMPDIR/shoot-dark"
-```
-
-In the reply, list each check as `pass`, `skip` or `fail`, with a reason for every skip. Record
-`rank-total`, `node-check`, `story-check`, `evidence`, `smoke`, `overflow`, `diagnose`, `shoot-light` and
-`shoot-dark` separately. If the evidence check finds zero panels, report `skip` rather than `pass`.
-Stop your preview server afterwards.
+Keep the id. Preserve the hero/title slide and every band-title slide. Label illustrative data.
+Before using a suggested point, verify it against the delivered data plan; flag discrepancies.
+<Role checks and stop condition. Producer: card checklist plus host checks; SCORES_FILE is
+the temporary JSON score array from a fresh reviewer.>
 
 ## Finish
-Commit only <paths> with the trailer the host requires<, using `git -c user.name=… -c user.email=… commit`
-when the coordinator found no identity>. Do not push or open a PR. Read-only roles: make no commits.
-Shared-checkout fallback: no commits unless the coordinator grants the serialized Git writer slot;
-then use a pathspec-only commit. Return ignored outputs via <host transfer or inline reply>.
-Reply in at most 10 lines: commit SHA, files changed, one-line description of the result,
-checks run and their results, delivered capture location, blockers and helpers you added. Small inline
-output payloads are separate from this summary. Add up to 3 lines on anything
-unclear or wrong in your preloads.
+<Commit only owned paths with confirmed identity and required trailer, or no commit for read-only
+and shared checkout unless granted the serialized Git writer slot.> Do not push or open a PR.
+Reply in ≤10 lines: SHA, files, result, check outcomes with skip reasons, delivered captures,
+blockers and added helpers. Return any required small inline outputs separately.
 ```
 
 ## Pipeline
