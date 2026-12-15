@@ -35,7 +35,8 @@ const {h,s,aw,evidence}=CracktroDeck;
 let step=0,until=0;
 const first={
   id:"first",group:"dark",el:h("section",{class:"slide fixture"},
-    h("h1",{},"Fixture"),h("div",{class:"dots"},"Deck dots"),
+    h("h1",{},location.search.includes("band=")?"A long slide heading tells you what the slide demonstrates":"Fixture"),
+    h("div",{class:"kicker"},"Generic topic"),h("div",{class:"dots"},"Deck dots"),
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
     h("div",{class:"snapshot-patch",style:{position:"absolute",left:"1200px",top:"650px",width:"150px",height:"150px",background:"rgb(0, 0, 255)"}}),
     h("div",{class:"viewport-probe"},"Viewport"),
@@ -488,6 +489,52 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(await step(-1), [0, 4]);
       assert.deepEqual(await arrow(), ["0", "1px"]);
       assert.deepEqual(await p.evaluate(() => window.errors), []);
+    });
+    await t.test("starter title reveals a copyable install command and restores its steps", async () => {
+      const p = await page("tutorial?motion=off", 1600, 900);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const button = document.querySelector(".ct-title-copy");
+        const shown = () => [...document.querySelectorAll(".ct-title-shown dt")].map(e => e.textContent);
+        let copied;
+        Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async text => { copied = text; } } });
+        const initial = getComputedStyle(button).visibility;
+        deck.step(1);
+        const first = shown();
+        button.click();
+        await Promise.resolve();
+        const feedback = button.textContent;
+        deck.step(1);
+        deck.step(1);
+        const last = shown(), steps = deck.state().steps;
+        deck.step(-1);
+        return { initial, first, copied, feedback, last, steps, back: shown() };
+      });
+      assert.deepEqual(result, {
+        initial: "hidden", first: ["01 / Install"], copied: "gh skill install githubnext/cracktro skills/cracktro --agent universal",
+        feedback: "Copied", last: ["01 / Install", "02 / Generate", "03 / Present"], steps: [3, 3], back: ["01 / Install", "02 / Generate"],
+      });
+    });
+    await t.test("an opt-in band agenda reveals chapters and restores them when walking backwards", async () => {
+      const p = await page("tutorial?motion=off", 1600, 900);
+      const r = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        deck.go("navigate", { restart: true });
+        await deck.whenSettled();
+        const read = () => [...document.querySelectorAll(".active .bh-chapter")].map(e =>
+          getComputedStyle(e.querySelector("ol")).visibility === "visible");
+        const first = read();
+        deck.step(1);
+        const second = read();
+        deck.step(1);
+        const last = read(), steps = deck.state().steps;
+        deck.step(-1);
+        return { first, second, last, steps, back: read() };
+      });
+      assert.deepEqual(r, {
+        first: [true, false, false], second: [true, true, false], last: [true, true, true],
+        steps: [2, 2], back: [true, true, false],
+      });
     });
     await t.test("↓ on a column's last example wiggles the dock button once before leaving the band", async () => {
       const p = await page("tutorial?motion=off", 1600, 900);
@@ -1146,6 +1193,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
           shrunk: parseFloat(h2.style.fontSize) < 150,
           fitsWidth: h2.scrollWidth <= head.clientWidth + 1,
           aboveTiles: head.offsetTop + head.offsetHeight <= el.querySelector(".bh-row").offsetTop,
+          tile: el.querySelector(".bh-t").textContent,
           tuple: [...document.querySelectorAll(".bh .bh-q")].length,
           notes: deck.slides[list.find(s => s.id === "dark-band").index].notes,
           thrown,
@@ -1157,9 +1205,19 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.equal(r.sub, "Design every workflow as if the agent is already compromised, then prove the walls hold");
       assert.equal(r.question, "What can a compromised agent still reach?");
       assert.ok(r.shrunk && r.fitsWidth && r.aboveTiles, JSON.stringify(r));
+      assert.equal(r.tile, "A long slide heading tells you what the slide demonstrates");
       assert.equal(r.tuple, 1, "the tuple form renders no question");
       assert.match(r.notes, /Why: Design every workflow .* walls hold\. What can a compromised agent still reach\?\n/);
       assert.match(r.thrown, /bands\.x has unknown key\(s\) colour/);
+    });
+
+    await t.test("flow output boxes pair their default icon and surface in both schemes", async () => {
+      const fills = async scheme => (await page(`?scheme=${scheme}&motion=off`, 1280, 720)).evaluate(() => {
+        const box = document.querySelector("#tipBox");
+        return [...new Set([...box.querySelectorAll(":scope > rect:not(.fm-halo), :scope > g path")].map(el => getComputedStyle(el).fill))];
+      });
+      assert.deepEqual(await fills("dark"), ["rgb(13, 17, 23)", "rgb(240, 246, 252)"]);
+      assert.deepEqual(await fills("light"), ["rgb(246, 248, 250)", "rgb(31, 35, 40)"]);
     });
 
     await t.test("the author's scheme picks light or dark bands; the viewer's preference and skins never switch it", async () => {

@@ -177,8 +177,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     resetIndex: () => {},
     TITLE: "My <talk>",
   });
-  assert.equal(title.el.descendants().some(element => element.tag === "code"), false);
-  assert.equal(title.el.descendants().find(element => element.tag === "p").textContent, "A skill to generate an interactive tour of your Agentic Workflows factory rooted in data.");
+  assert.equal(title.el.descendants().find(element => element.tag === "h1").textContent, "My <talk>");
+  assert.match(title.el.descendants().find(element => element.tag === "code").textContent, /^gh skill install githubnext\/cracktro /);
   const repo = title.el.descendants().find(element => element.tag === "a");
   assert.equal(repo.attrs.href, "https://github.com/githubnext/cracktro");
   const [icon] = repo.children;
@@ -879,6 +879,7 @@ class TestElement {
   getAttribute(name) {
     return this.attrs[name] === undefined ? undefined : String(this.attrs[name]);
   }
+  addEventListener() {}
   descendants() {
     return this.children.flatMap(child => (child instanceof TestElement ? [child, ...child.descendants()] : []));
   }
@@ -981,7 +982,8 @@ test("starter captions are a two-host conversation, not a reading of the slide",
     assert.doesNotMatch(slide.captions.join(" "), /\b(?:Mona|Ducky)\b/, `${slide.id} names a mascot`);
     // the Builder (even turns) answers; a question belongs on a Host turn
     slide.captions.forEach((turn, i) => i % 2 && assert.ok(!turn.trim().endsWith("?"), `${slide.id} turn ${i + 1}: the Builder asks instead of answering`));
-    if (slide.summary.startsWith("Band header (")) assert.match(slide.captions[0], new RegExp(`^Up next, the ${slide.heading} section\\.`), slide.id);
+    const band = /^Band header \(([^)]+)\):/.exec(slide.summary)?.[1];
+    if (band) assert.ok(slide.captions[0].startsWith(`Up next, the ${band} section.`), slide.id);
   }
   assert.equal(slides.at(-1).captions.at(-1), "Thanks for joining us, and happy building!");
 });
