@@ -50,6 +50,7 @@ building strings, and wrap costly values in a function or `log.enabled`.
 | `cracktro:perf` | `perf/perf.mjs` | Chrome lookup and launch/exit/close, CDP command timeouts, deck layout or `--root` bypass, preview server port, deck startup polling, slide count and measurement settings, slow slide navigation, per-revisit tour state and each budget violation |
 | `cracktro:voice` | `tts/voice.mjs` | Voice config fingerprint, stale personas and slides, ffmpeg lookup, `voice.py` worker spawn/exit/warnings, per-slide encode timing and orphan removal |
 | `cracktro:shoot` | `verify/shoot.mjs` | Playwright resolution, Chromium launch and Chrome-channel fallback, deck page load time and response ok flag, slide selection, per-slide step settling, `--max-steps` overruns and browser errors (also used by tools that share `withDeckPage`) |
+| `cracktro:axe` | `a11y/lint-axe.mjs` | Lint URL and options, axe-core injection, each axe run's violation rule ids, incomplete count and timing, dialogs and reading view checked or skipped, per-width focus-order findings, Tab sequence end reason or stop limit, result totals and failures |
 
 The [daily debug instrumentation workflow](../../.github/workflows/daily-cracktro-debug.md)
 adds logging to one area at a time and extends this table.

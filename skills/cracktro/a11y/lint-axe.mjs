@@ -4,7 +4,10 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import createDebug from "../debug.mjs";
 import { walkSlides, withDeckPage } from "../verify/shoot.mjs";
+
+const log = createDebug("cracktro:axe");
 
 const HELP = `Usage: node <skill-dir>/a11y/lint-axe.mjs <deck-url> [--aaa] [--best-practice] [--json]
 
@@ -89,16 +92,28 @@ async function tabStops(page, limit = 400) {
       const label = el.getAttribute("aria-label") || el.textContent.trim().replace(/\s+/g, " ").slice(0, 60) || el.tagName.toLowerCase();
       return { label, inStage: !!el.closest(".stage"), top: r.top, bottom: r.bottom, left: r.left, key: `${label}@${r.left},${r.top}` };
     });
-    if (!stop || stops[0]?.key === stop.key) break;
+    if (!stop || stops[0]?.key === stop.key) {
+      log("tab sequence ended after %d stop(s): %s", stops.length, !stop ? "focus left the page" : "focus wrapped");
+      break;
+    }
     stops.push(stop);
+    if (i === limit - 1) log("tab sequence hit the %d stop limit without wrapping", limit);
   }
   return stops;
 }
 
 export async function lintAxe(page, slides, { axePath, tags, timeout = 10000, maxSteps = 1000 }) {
   await page.evaluate(() => document.fonts.ready.then(() => true));
+  log("injecting axe-core from %s, %d tag(s), maxSteps %d", axePath, tags.length, maxSteps);
   await page.addScriptTag({ path: axePath });
-  const run = (context, rules) => page.evaluate(async ({ context, tags, rules }) => {
+  const run = async (context, rules) => {
+    const started = Date.now();
+    const results = await runAxe(context, rules);
+    log(() => ["axe run %s: %d violation(s) [%s], %d incomplete in %dms", context || "page",
+      results.violations.length, results.violations.map(v => v.id).join(","), results.incomplete.length, Date.now() - started]);
+    return results;
+  };
+  const runAxe = (context, rules) => page.evaluate(async ({ context, tags, rules }) => {
     const root = context ? document.querySelector(context) : document;
     const { violations, incomplete } = await window.axe.run(root, {
       runOnly: { type: "tag", values: tags },
@@ -134,7 +149,11 @@ export async function lintAxe(page, slides, { axePath, tags, timeout = 10000, ma
 
   for (const [state, buttonName, dialogName] of DIALOGS) {
     const button = page.getByRole("button", { name: buttonName, exact: true });
-    if (!await button.count()) continue;
+    if (!await button.count()) {
+      log("skipping %s dialog: no %s button", state, buttonName);
+      continue;
+    }
+    log("checking %s dialog", state);
     // The accessibility launcher is a skip-link style control, shown only while focused.
     await button.evaluate(el => el.click());
     const panel = page.getByRole("dialog", { name: dialogName, exact: true });
@@ -148,15 +167,18 @@ export async function lintAxe(page, slides, { axePath, tags, timeout = 10000, ma
   }
 
   if (await page.evaluate(() => window.CracktroDeck.deck().setView?.("reading") === "reading")) {
+    log("checking reading view");
     record("reading", await run("main.cracktro-reader"));
     await page.evaluate(() => window.CracktroDeck.deck().setView("stage"));
-  }
+  } else log("skipping reading view: it is unavailable");
 
   const viewport = page.viewportSize();
   for (const width of FOCUS_WIDTHS) {
+    log("focus-order check at %dpx", width);
     await page.setViewportSize({ width, height: 720 });
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     const nodes = focusOrderFindings(await tabStops(page), width);
+    log("focus-order at %dpx: %d backwards jump(s)", width, nodes.length);
     if (nodes.length) record("focus-order", { violations: [{
       id: "cracktro-focus-order", impact: "moderate", tags: ["wcag2a", "wcag243"],
       help: "Tab order through the deck controls should follow their visible layout", nodes,
@@ -201,11 +223,15 @@ if (isMain(import.meta.url)) {
       if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
       const axePath = createRequire(resolve("package.json")).resolve("axe-core/axe.min.js");
       const tags = axeTags({ aaa: values.aaa, bestPractice: values["best-practice"] });
+      log("linting %s timeout %dms, aaa %s, best-practice %s", url.href, timeout, !!values.aaa, !!values["best-practice"]);
       const report = await withDeckPage({ url: url.href, timeout }, (page, slides) => lintAxe(page, slides, { axePath, tags, timeout }));
+      log(() => ["axe-core %s finished: %d state(s) with findings, %d violation(s)", report.axe, report.states.length,
+        report.states.reduce((n, s) => n + s.violations.length, 0)]);
       console.log(values.json ? JSON.stringify(report, null, 2) : formatReport(report));
       if (report.states.some(s => s.violations.length)) process.exitCode = 1;
     }
   } catch (error) {
+    log("lint failed: %s", error.stack || error.message);
     console.error(`cracktro axe: ${error.message}`);
     process.exitCode = 2;
   }
