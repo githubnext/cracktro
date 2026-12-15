@@ -10,6 +10,7 @@ export { findLayoutRoot, loadLayout, readLayout } from "./layout.js";
 export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptions, renderSlideIndex, serializeJsonLd, slideParts } from "./slides.js";
 export { inspectDeck, parseDeckMetadata } from "./deck.js";
 export { formatFinding, lintDeck, lintDeckTests, runLint } from "./lint.js";
+export { splitDeck } from "./split.js";
 
 /**
  * @typedef {object} BuildOptions

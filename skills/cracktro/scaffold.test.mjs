@@ -385,7 +385,7 @@ test("starter without a public URL does not invent canonical or social URLs", ()
   assert.doesNotThrow(() => injectSlideMetadata(html, parseSlides(starterSlides("Local talk")), ""));
 });
 
-test("minimal starter has a title, one generated band, content and finale", t => {
+test("minimal starter has a title, one generated band, content and finale in per-slide modules", t => {
   const dir = fixture(t);
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", 'Small "talk"', "--minimal"], { cwd: dir, encoding: "utf8" });
   const read = file => readFileSync(join(dir, "talk", file), "utf8");
@@ -395,8 +395,23 @@ test("minimal starter has a title, one generated band, content and finale", t =>
   assert.equal(slides[0].heading, 'Small "talk"');
   assert.equal(slides[1].summary.startsWith("Band header (Your story):"), true);
   let config;
-  runInNewContext(deck, { window: { CracktroDeck: { create: value => (config = value) } } });
-  const rendered = config.slides({ h: (tag, attrs, ...children) => new TestElement(tag, attrs, children) });
+  const modules = [];
+  const sandbox = {
+    window: {
+      CracktroDeck: {
+        slide: mod => modules.push(mod),
+        create: value => (config = value),
+      },
+    },
+  };
+  for (const id of ["title", "first-idea", "next-step"]) {
+    assert.equal(existsSync(join(dir, "talk/deck", `${id}.js`)), true, `deck/${id}.js exists`);
+    execFileSync("node", ["--check", join(dir, "talk/deck", `${id}.js`)]);
+    runInNewContext(read(`deck/${id}.js`), sandbox);
+  }
+  runInNewContext(deck, sandbox);
+  const kit = { h: (tag, attrs, ...children) => new TestElement(tag, attrs, children), ...config.kit() };
+  const rendered = modules.map(mod => ({ id: mod.id, ...mod.build(kit) }));
   assert.deepEqual(Array.from(rendered, slide => slide.id), ["title", "first-idea", "next-step"]);
   assert.deepEqual(Array.from(config.bands.story), ["Your story", "Replace this band with your first chapter", "your-story"]);
   assert.equal(rendered[0].el.textContent, 'Small "talk"Your audience. Your story.');
@@ -404,11 +419,13 @@ test("minimal starter has a title, one generated band, content and finale", t =>
   assert.ok(rendered.every(slide => /What:.*\nWhy:.*\nWhen:/.test(slide.notes)));
   execFileSync("node", ["--check", join(dir, "talk/deck.js")]);
   assert.doesNotMatch(deck, /feature-stage|gh skill install|const TOURS/);
-  assert.equal(existsSync(join(dir, "talk/deck")), false);
-  assert.doesNotMatch(read("index.html"), /src="\.\/deck\//);
+  assert.match(
+    read("index.html"),
+    /src="\.\/deck\/title\.js"><\/script>\n    <script defer src="\.\/deck\/first-idea\.js"><\/script>\n    <script defer src="\.\/deck\/next-step\.js"><\/script>\n    <script defer src="\.\/deck\.js"/,
+  );
   assert.deepEqual(parseSlides(starterSlides("Small talk", true)).map(slide => slide.id), slides.map(slide => slide.id));
   assert.equal(read("captions.js"), renderCaptions(slides));
-  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js"].map(file => [file, read(file)]));
+  const before = Object.fromEntries(["index.html", "deck.js", "slides.md", "captions.js", "deck/title.js", "deck/first-idea.js", "deck/next-step.js"].map(file => [file, read(file)]));
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Replacement tutorial"], { cwd: dir, encoding: "utf8" });
   for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved when minimal is omitted`);
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Replacement skeleton", "--minimal"], { cwd: dir, encoding: "utf8" });
@@ -437,9 +454,11 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   assert.equal(config.scheme, "light");
   assert.ok(Object.values(config.themes).every(theme => theme.light === undefined), "bands inherit light from the scheme");
   assert.deepEqual(parseSlides(read("slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
-  assert.equal(existsSync(join(dir, "talk/deck")), false, "no tutorial slide files");
+  assert.deepEqual(["title", "first-idea", "next-step"].map(id => existsSync(join(dir, "talk/deck", `${id}.js`))), [true, true, true]);
+  assert.equal(existsSync(join(dir, "talk/deck/feature-stage.js")), false, "no tutorial slide files");
   const html = read("index.html");
   assert.match(html, /<meta name="color-scheme" content="light">/);
+  assert.match(html, /src="\.\/deck\/title\.js"/);
   assert.ok(html.includes(`${loaderHead}\n${loaderLight}\n  </head>`), "light loader overrides follow the shared loader block");
   assert.equal(starterIndex("Bright", "mascots", "workflow", "", [], "dark").includes(loaderLight), false);
   assert.equal(starterDeck("Bright", true, "light"), starterDeck("Bright", false, "light"));

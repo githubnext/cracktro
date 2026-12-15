@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { buildDeck, createBuild, formatFinding, runLint } from "./index.js";
+import { relative } from "node:path";
+import { buildDeck, createBuild, formatFinding, runLint, splitDeck } from "./index.js";
 import { formatSummary, verificationSummary } from "./staleness.js";
 
 const HELP = `Usage: node <build>/cli.mjs [options]
@@ -20,6 +21,9 @@ Run after your site's build, which must copy the deck into outDir/<page>/.
   --lint             Statically lint deck JS, CSS, slides.md parity, and optional --tests
   --tests PATH       Test file or directory to lint with --lint (repeatable)
   --strict           Treat --lint warnings as non-zero exit errors
+  --split            Break monolithic deck.js / multi-slide deck/*.js into one file per slide
+  --dry-run          Preview --split changes without writing files
+  --no-scope         Omit scope: true on slide modules extracted by --split
   --help             Show this help
 `;
 
@@ -35,6 +39,9 @@ try {
   let check = false;
   let lint = false;
   let strict = false;
+  let split = false;
+  let dryRun = false;
+  let scope = true;
   const args = process.argv.slice(2);
   if (args.includes("--help")) {
     console.log(HELP);
@@ -44,6 +51,9 @@ try {
       if (flag === "--check") { check = true; continue; }
       if (flag === "--lint") { lint = true; continue; }
       if (flag === "--strict") { strict = true; continue; }
+      if (flag === "--split") { split = true; continue; }
+      if (flag === "--dry-run") { dryRun = true; continue; }
+      if (flag === "--no-scope") { scope = false; continue; }
       if (flag === "--tests") {
         const value = args[++i];
         if (!value || value.startsWith("--")) throw new Error("--tests needs a value");
@@ -56,7 +66,21 @@ try {
       if (!value || value.startsWith("--")) throw new Error(`${flag} needs a value`);
       options[key] = value;
     }
-    if (lint && !check) {
+    if (split) {
+      const effectiveDryRun = dryRun || check;
+      const res = splitDeck({ root: options.root, deck: options.deck, slides: options.slides, scope, dryRun: effectiveDryRun });
+      const rel = p => relative(res.root, p) || p;
+      if (!res.changed) {
+        console.log(`cracktro: ${rel(res.deckDir)} is already split into one file per slide`);
+      } else {
+        const modePrefix = check ? "needs split" : effectiveDryRun ? "dry-run" : "split";
+        console.log(`cracktro: ${modePrefix} ${rel(res.deckDir)} (${res.slidesCreated.length} slide file(s))`);
+        for (const f of res.written) console.log(`  create ${rel(f)}`);
+        for (const f of res.updated) console.log(`  update ${rel(f)}`);
+        for (const f of res.removed) console.log(`  remove ${rel(f)}`);
+        if (check) process.exitCode = 1;
+      }
+    } else if (lint && !check) {
       const report = runLint({ root: options.root, deck: options.deck, slides: options.slides, tests });
       for (const finding of report.findings) console.error(`cracktro: ${formatFinding(finding)}`);
       const summary = `linted ${report.slides.length} slides${report.testFiles.length ? ` + ${report.testFiles.length} test file(s)` : ""}: ${report.errors.length} error(s), ${report.warnings.length} warning(s)`;

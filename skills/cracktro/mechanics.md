@@ -28,8 +28,11 @@ window.CracktroDeck.slide({
   tags naming missing files on every run. Run
   `node <skill-dir>/scaffold.mjs --sync-scripts` after reordering or adding
   slides in `<slides>` to rewrite the `./deck/<id>.js` tags in canonical order.
-  `scaffold.mjs --minimal --modular` scaffolds new decks in per-slide `deck/<id>.js`
-  layout from the start.
+  `scaffold.mjs` (including `--minimal` and `--scheme light`) scaffolds new
+  decks in per-slide `deck/<id>.js` layout by default, `build/cli.mjs --lint`
+  enforces one slide per file (`deck/one-file-per-slide`), and
+  `node <skill-dir>/split-deck.mjs` (or `build/cli.mjs --split`) breaks an
+  existing monolithic `deck.js` or multi-slide `deck/*.js` into `deck/<id>.js`.
 - `scope: true` rewrites each selector in `css` under `#slide-<id>` (keeping
   root/ancestor theme selectors such as `body.light` or `.still` outside
   `#slide-<id>`) and prefixes `@keyframes` names plus matching `animation` /

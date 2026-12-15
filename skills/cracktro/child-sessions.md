@@ -20,7 +20,7 @@ overrides those rules with serialized Git writes and coordinator integration of 
   (`coordinator-card.md`). Never load images, child transcripts or raw API output. Open slide code
   only for a merge conflict.
 - The coordinator also writes `.github/cracktro.md` from the Layout scout's proposal and runs
-  `node <skill-dir>/scaffold.mjs --minimal --modular` itself (setup, not slide work), then commits both on the deck
+  `node <skill-dir>/scaffold.mjs --minimal` itself (setup, not slide work; per-slide `deck/<id>.js` is the default), then commits both on the deck
   branch. The Shell builder replaces the minimal skeleton's slides and syncs `index.html` script order with
   `node <skill-dir>/scaffold.mjs --sync-scripts`; never scaffold the tutorial for a
   default deck.
