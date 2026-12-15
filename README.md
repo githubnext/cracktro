@@ -33,6 +33,9 @@ use, bare `gh skill install githubnext/cracktro` only lists skills; it does not
 install one. Without `@version`, the CLI selects the latest tagged release
 (default-branch HEAD if no release exists). Pin a reviewed release for CI;
 see [setup](skills/cracktro/setup.md#install).
+For a faster pinned install that skips the `gh` API, download the release
+commit's tarball with the
+[tool-checked tarball script](skills/cracktro/setup.md#fast-install-from-a-release-tarball).
 
 If your enterprise SAML token cannot access the public repository, use the
 [Git-based installation](skills/cracktro/setup.md#install-with-git).
