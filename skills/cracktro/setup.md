@@ -296,8 +296,8 @@ without the installed skill. Record:
   Cracktro never creates or checks the redirect. Scaffold writes `<link rel="shortlink" href="…">` and
   JSON-LD `sameAs` into new `index.html` files. The build (CLI, API, Vite, Astro, `--stage`) adds both
   to served and built pages of existing decks too, replacing any older `shortlink` tag and keeping other
-  `sameAs` entries; source HTML is unchanged. Override per build with `--short-url URL` (API
-  `shortUrl`). No credentials or fragments; use only public URLs.
+  `sameAs` entries. The inserted tag follows the page's line endings, and source HTML is unchanged.
+  Override per build with `--short-url URL` (API `shortUrl`). No credentials or fragments; use only public URLs.
 
 `scaffold.mjs` and `build/layout.js` read front matter for docs build, voice and performance. One `key: value`
 per line; filesystem paths relative to repository root.

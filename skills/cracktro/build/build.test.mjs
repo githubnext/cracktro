@@ -47,7 +47,7 @@ build, metadata
 `;
 
 // Project-local fixtures never rely on the source checkout's demo or OS scratch directories.
-function fixture(t, { layout = true } = {}) {
+function fixture(t, { layout = true, html = HTML } = {}) {
   const root = join(HERE, "fixtures", `.host-${randomUUID()}`);
   const put = (path, body) => {
     const file = join(root, path);
@@ -56,9 +56,9 @@ function fixture(t, { layout = true } = {}) {
     return file;
   };
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const deck = put(`web/static/${PAGE}index.html`, HTML);
+  const deck = put(`web/static/${PAGE}index.html`, html);
   const slides = put("content/talk.md", SLIDES);
-  const output = put(`web/output/${PAGE}index.html`, HTML.replace("<body>", "<body data-built>"));
+  const output = put(`web/output/${PAGE}index.html`, html.replace("<body>", "<body data-built>"));
   if (layout) put(".github/cracktro.md", `---\ndeck: web/static/${PAGE.slice(0, -1)}\nslides: content/talk.md\nserve: web/static\nurl: ${PAGE_URL}\n---\n`);
   return { root, put, deck, slides, output, options: { root, outDir: "web/output", base: "/project/" } };
 }
@@ -278,7 +278,7 @@ test("adds a layout or CLI short link to output JSON-LD sameAs and a shortlink t
   const built = await buildDeck(f.options);
   let html = readFileSync(built.indexFile, "utf8");
   assert.deepEqual(linkOf(html), ["https://gh.io/demo"]);
-  assert.match(html, /<link rel="canonical"[^>]*>\n<link rel="shortlink"/);
+  assert.match(html, /<link rel="canonical"[^>]*>\r?\n<link rel="shortlink"/);
   assert.equal(ldOf(html).sameAs, "https://gh.io/demo");
   await buildDeck(f.options);
   assert.equal(readFileSync(built.indexFile, "utf8"), html, "idempotent");
@@ -292,6 +292,26 @@ test("adds a layout or CLI short link to output JSON-LD sameAs and a shortlink t
 
   for (const shortUrl of ["gh.io/demo", "ftp://gh.io/demo", "https://u:p@gh.io/demo", "https://gh.io/demo#x"]) {
     assert.throws(() => resolveBuildOptions({ ...f.options, shortUrl }), /short-url .* must be an absolute HTTP\(S\) URL/, shortUrl);
+  }
+});
+
+test("inserts short links using the page line endings", async t => {
+  for (const [name, eol] of [["LF", "\n"], ["CRLF", "\r\n"]]) {
+    await t.test(`${name} after canonical or before closing head`, async t => {
+      const source = HTML.replace(/\r?\n/g, eol);
+      const f = fixture(t, { html: source });
+      const canonical = `<link rel="canonical" href="${PAGE_URL}">`;
+      const short = '<link rel="shortlink" href="https://gh.io/demo">';
+      const options = { ...f.options, shortUrl: "https://gh.io/demo" };
+      const { html } = await buildDeck(options);
+      assert.ok(html.includes(`${canonical}${eol}${short}${eol}`));
+
+      const withoutCanonical = source.replace(canonical + eol, "");
+      writeFileSync(f.deck, withoutCanonical);
+      writeFileSync(f.output, withoutCanonical);
+      const fallback = await buildDeck(options);
+      assert.ok(fallback.html.includes(`  ${short}${eol}</head>`));
+    });
   }
 });
 
