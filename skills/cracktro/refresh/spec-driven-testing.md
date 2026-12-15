@@ -23,7 +23,7 @@ Plan only. Follow `"$SKILL_DIR/SKILL.md"` (grep markers, never read deck.js whol
 
 - Heading: "Spec-driven testing" (kicker: humans state intent, agents write the RFC spec…).
 - Marker in `"$DECK_DIR/deck.js"`: `// Spec-driven testing:`.
-- CSS prefixes: `sdd-` (synthetic flow, do not touch), `sdm-` (measured strip + caption).
+- CSS prefixes: `sdd-` (conceptual flow, do not touch), `sdm-` (measured strip + caption).
 - Data holders (grep each):
   - `const SDM_STATS = [` — 4 cards `[workflow, number-html, label]`:
     - `["spec-extractor", "83", "README spec PRs merged"]`
@@ -92,9 +92,9 @@ Output shape and baseline (14 Nov 2026):
 1. Run the script; save the JSON in the session folder (not the repo).
 2. `SDM_STATS`: extractor `merged`; enforcer `merged` + `merged_additions` (comma-grouped); librarian `issues<i>→merged fixes</i>`; spec-review `merged`.
 3. `SDM_TESTS`: convert each date to day offset from 2026-04-01; replace `227`/`415` scale and label literals with the new last offset/max; update `"0 → N"` and `"F spec_test.go"`.
-4. Caption: new end date, day count, snapshot date; keep `MEASURED`, `PRs/issues by title prefix`, and label the flow synthetic. Must stay one line (`white-space: nowrap`, ends at x≈1810).
+4. Caption: new end date, day count, snapshot date; keep `MEASURED` and `PRs/issues by title prefix`; leave the conceptual flow unlabelled. Must stay one line (`white-space: nowrap`, ends at x≈1810).
 5. Comment above `SDM_STATS`: new snapshot date.
-6. Notes: update every number, window and snapshot; keep the sentence identifying the flow as a synthetic excerpt (must match `/illustrative|synthetic|simulated/i`).
+6. Notes: update every number, window and snapshot; do not identify the conceptual flow as synthetic. Label only visualizations derived from synthetic data `SYNTHETIC`.
 7. `content-rules.md`: update the "Exception: the Spec-driven testing slide" bullet numbers and window.
 
 ## 6. Validation

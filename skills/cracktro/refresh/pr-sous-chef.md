@@ -65,7 +65,7 @@ Sanity baseline (window 2026-05-13..2026-11-16, run 17 Nov 2026):
 1. **KPIs:** `nudges`, `nudgedPRs`, `round(100 * answered / nudges)`%, `round(100 * merged / nudgedPRs)`% and `nudgeToMergeHours.median`.
 2. **Bars:** replace `MONTHS` with `months[*].nudges` (short month names; keep about 7 bars, dropping the oldest).
 3. **Caption:** snapshot date, window end and day count. Keep "MEASURED ·" and "flow illustrative".
-4. **Notes:** every number and date in the measured sentences (prep lists use `prepLists`, `prepItems.review`, `prepItems.check`). Identify the example as synthetic so the notes still match `/illustrative|synthetic|simulated/i`.
+4. **Notes:** every number and date in the measured sentences (prep lists use `prepLists`, `prepItems.review`, `prepItems.check`). Leave conceptual examples unlabelled; label only visualizations derived from synthetic data `SYNTHETIC`.
 5. **`"$SKILL_DIR/content-rules.md"`:** update the "PR Sous Chef slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation

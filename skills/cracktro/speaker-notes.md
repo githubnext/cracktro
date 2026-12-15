@@ -34,8 +34,8 @@ in order:
    or a decision it informs. For section maps, explain how to choose a topic;
    for measured examples, describe the reusable pattern, not a universal result.
 
-Complement the visual rather than reading it aloud. Preserve synthetic or
-synthetic labels, measurement windows, attribution caveats, prototype status,
+Complement the visual rather than reading it aloud. Preserve labels for
+synthetic data, measurement windows, attribution caveats, prototype status,
 experimental status and security boundaries. Distinguish measured results from
 animated examples; observed association is not sole causation.
 

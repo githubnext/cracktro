@@ -53,7 +53,7 @@ Worked example: `../starter/deck/feature-simulation.js`.
 - Remove irrelevant detail.
 - Randomness matters → fixed `seed`. Same story every rehearsal.
 - Reset, replay, pause, step when useful: built in (`Reset`, `Pause`, `Step`, `Seek`).
-- State assumptions. Mark **synthetic** or **faithful** in the header comment, notes and on-slide label. Cite sources for faithful models and measured rates.
+- State model assumptions and cite sources for faithful behavior and measured rates. Conceptual simulations need no synthetic label; label visualizations derived from synthetic data `SYNTHETIC`.
 - Reuse Cracktro: `CracktroSim.attach`, `bind`, `onFrame`, slide steps, deck CSS. No new framework, library or render engine.
 - Never encode states by red/green alone. Pair hue with label or icon.
 
@@ -73,7 +73,7 @@ of the talk and make the cause and consequence legible.
   then how that permits less work per tick (Friday Facts no. 176).
   Treat its reported performance figures as that example's results, not
   general benchmarks.
-- Keep any model faithful to cited behavior or clearly mark it synthetic; do not imply a synthetic model reproduces Factorio.
+- Keep any model faithful to cited behavior or explain its limits; do not imply a conceptual model reproduces Factorio.
   Build the model and its data from original work; don't imply an illustrative
   model reproduces Factorio.
 - Use Factorio only as a written reference. Do not reuse or extract its code,

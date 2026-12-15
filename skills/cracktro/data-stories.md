@@ -92,7 +92,7 @@ For temporal charts, see the [research summary and offline demo](temporal-charts
 
 ## 5. Honesty and uncertainty
 
-- **Every number says what it is.** Label it measured or synthetic.
+- **Every data value says what it is.** Label measured data as measured and data derived from synthetic inputs `SYNTHETIC`. Conceptual numbers used only to explain a mechanism are not data and need no label.
   - Measured: show n, period and source on the slide, add a Show evidence excerpt (`refresh/evidence.md`), and register the refresh (`data-refresh.md`).
   - Synthetic: keep the label visible at every step, and give it a distinct mark style (outlined or dashed) when it shares a frame with measured data.
 
@@ -157,7 +157,7 @@ For source-code evolution, use the [Git history build recipe](git-history-visual
 4. There is one accent, context is grey, highlights pop out on one feature, and each step adds at most about four new things.
 5. Layers are revealed in order: data → reference → statistic → highlight → annotation.
 6. Animation has a named role; marks keep their identity across steps; compound changes are staged; every step ends on a readable static frame.
-7. Each number is labelled measured (n, period, source, evidence, refresh) or synthetic (a persistent label); big numbers have a perspective. Unknown is not zero: a count no query measured shows as a bound (`≤ 2`) or `?`, with the reason in the notes, never as 0.
+7. Each data value is labelled measured (n, period, source, evidence, refresh) or, when derived from synthetic inputs, `SYNTHETIC` (a persistent label); big numbers have a perspective. Conceptual numbers are not data and need no label. Unknown is not zero: a count no query measured shows as a bound (`≤ 2`) or `?`, with the reason in the notes, never as 0.
 8. The scale kind matches the data (sequential, diverging or categorical), is uniform and colour-blind safe, and status is never colour-only.
 9. Each chart state has a four-level `aria-label`; reduced motion shows each step's final state, starting from the first step; nothing flashes; sound is redundant.
 10. The voice captions name the Peak number at the step that reveals it.

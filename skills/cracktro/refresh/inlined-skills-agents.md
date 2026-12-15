@@ -75,7 +75,7 @@ Baseline:
 
 1. Replace `EXAMPLES` and inventory text from helper output.
 2. Update the caption, speaker notes and this baseline with the window,
-   snapshot and source revision. Keep notes explicit that the content is synthetic.
+   snapshot and source revision. Leave conceptual content unlabelled; label only visualizations derived from synthetic data `SYNTHETIC`.
 3. Update this slide's Exception bullet in `content-rules.md`.
 4. Update its `slides.md` summary only if the message changes.
 5. Keep `data-refresh.md` linked to this mini skill.

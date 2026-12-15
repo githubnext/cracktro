@@ -70,7 +70,7 @@ Baseline (end 2026-12-03, snapshot 3 Dec 2026):
 ## 5. Update steps
 
 1. **Data:** set `FILES`, `RUN`, `MONTH`, `MS` and `TOT`. Format numbers with commas.
-2. **Caption and notes:** update the window, latest run date, snapshot and numbers. Label the daily loop synthetic in the caption and notes so they still match `/illustrative|synthetic|simulated/i`.
+2. **Caption and notes:** update the window, latest run date, snapshot and numbers. Leave the conceptual daily loop unlabelled; label only visualizations derived from synthetic data `SYNTHETIC`.
 3. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Instructions Janitor slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation

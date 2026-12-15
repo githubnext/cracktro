@@ -29,10 +29,10 @@ Load `"$SKILL_DIR/SKILL.md"` first. Never read `"$DECK_DIR/deck.js"` whole; `gre
      - `"1,337"` agentic reviews · `"1,612"` inline review threads
      - `"517"`, `"on 336 PRs"` · `"965"`, `"on 305 PRs"` · `"1.8 h"` median ready → merge
      - Comment above it: `// measured on gh-aw merged PRs, 15 Oct to 13 Nov 2026; ...`
-  2. Caption `<text class="prq-cap" ...>MEASURED · only PRs merged 15 Oct – 13 Nov 2026 (30 days), snapshot 14 Nov · flow above is illustrative</text>`.
+  2. Caption `<text class="prq-cap" ...>MEASURED · only PRs merged 15 Oct – 13 Nov 2026 (30 days), snapshot 14 Nov</text>`. The conceptual flow is unlabelled.
   3. `notes:` string starting `"Pull Request Review squared.`: repeats every number plus `660 of the 682 reviewed pull requests` (single round) and the window/snapshot dates.
 - Elsewhere: `"$SKILL_DIR/content-rules.md"` Exception bullet "the Pull Request Review² slide (`prq-` classes)". `1,263` also appears on the "Merge fast, unslop daily" slide (`mfu-big`); keep both consistent if the windows match.
-- The open-thread counter in the flow is synthetic; do not touch it.
+- The open-thread counter uses generated data; label the counter `SYNTHETIC`, but leave the conceptual flow unlabelled. Do not change the counter data.
 
 ## 2. Window & snapshot
 
@@ -81,8 +81,8 @@ Output shape → slide field:
 
 1. Run the query for the new window; save `/tmp/prq.json`.
 2. Edit `STATS` values and label numbers (`of N PRs merged`, `on N PRs`). Format: thousands comma (`1,337`), hours one decimal + ` h`.
-3. Edit the `STATS` comment dates and the `prq-cap` caption: `MEASURED · only PRs merged D Mon – D Mon YYYY (30 days), snapshot D Mon · flow above is synthetic`. Keep it on one line; it must fit the 1700-wide card.
-4. Rewrite every number and date in `notes`. Identify the flow as synthetic (must match `/illustrative|synthetic|simulated/i`). Keep the method sentence (footers, workflow marker).
+3. Edit the `STATS` comment dates and the `prq-cap` caption: `MEASURED · only PRs merged D Mon – D Mon YYYY (30 days), snapshot D Mon`. Leave the conceptual flow unlabelled; keep the caption on one line so it fits the 1700-wide card.
+4. Rewrite every number and date in `notes`. Label only any visualization derived from synthetic data `SYNTHETIC`. Keep the method sentence (footers, workflow marker).
 5. Update the content-rules.md Exception bullet for this slide (window and all six counts).
 6. If the "Merge fast, unslop daily" slide uses the same window, sync its `1,263` / per-day figures or note the mismatch.
 

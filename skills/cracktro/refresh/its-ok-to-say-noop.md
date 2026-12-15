@@ -19,7 +19,7 @@ Recompute with `its-ok-to-say-noop.sh` (wraps `gh aw audit`), then patch `deck.j
 
 - Heading: **It’s ok to say no(op)** (`group: "engineering"`, after Don’t Run the Agent, before Fuzzy schedules). Id `its-ok-to-noop`.
 - Marker: `grep -n "// It’s ok to say no(op):" "$DECK_DIR/deck.js"`, then `view_range`. Never read deck.js whole.
-- CSS prefix `nop-`. The four run scenarios (`RUNS`) are synthetic; only the side rows and caption are measured.
+- CSS prefix `nop-`. The four run scenarios (`RUNS`) are conceptual, not synthetic data; only the side rows and caption are measured.
 - Data lives in the slide block:
   - `const ROWS = [[type, where it lands, runs]]`: `runs` is `runs_with.<type>` (rendered right-aligned as `.nop-row em`).
   - `const M = { agent, start, end, snap }`: `agent` is `agent_runs`; dates feed the caption.
@@ -74,7 +74,7 @@ The published baseline audited the first 1,747 listed runs (109 workflows) befor
 ## 5. Update steps
 
 1. **Data:** set `M` and the `runs` column of `ROWS` from `agent_runs` and `runs_with`. Format with `toLocaleString("en-US")`-style commas in the source strings.
-2. **Caption and notes:** update the window, snapshot and numbers. Label the scenarios synthetic in the caption and notes so they still match `/illustrative|synthetic|simulated/i`.
+2. **Caption and notes:** update the window, snapshot and numbers. Leave the conceptual scenarios unlabelled; label only visualizations derived from synthetic data `SYNTHETIC`.
 3. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "It’s ok to say no(op) slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation

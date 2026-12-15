@@ -39,7 +39,7 @@ Never commit raw logs or expose private content on a public slide.
   - `## 2. Window & snapshot`: the window dates, the snapshot date, and how to roll them forward.
   - `## 3. Sources`
   - `## 4. Queries`: exact copy-paste commands with their filters, the output shape, and the current values as a baseline.
-  - `## 5. Update steps`: numbers, the window label on the slide, the speaker notes (they must still match `/illustrative|synthetic|simulated/i`), the slide's Exception bullet in `content-rules.md`, and the baselines in the companion Lean file.
+  - `## 5. Update steps`: numbers, the window label on the slide, speaker notes that disclose synthetic data only when visualized, the slide's Exception bullet in `content-rules.md`, and the baselines in the companion Lean file.
   - `## 6. Validation`: `node --check`, a preview screenshot, the content rules, and `lean <slide-id>.lean` plus the intent/math review ("Formalize refresh math in Lean" below).
   - `## 7. Pitfalls`: result caps (for example gh search stops at 1,000), fuzzy title search (filter with `startswith`), and any number that does not reproduce, with the reason.
   - `## Lean` (required when the slide shows any formula, threshold or derived figure; omit for pure counts): the companion `.lean` path and a table `Claim on slide | Lean theorem | Code (path:line)` with one row per derived figure or formula.

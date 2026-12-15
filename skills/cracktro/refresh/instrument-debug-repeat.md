@@ -20,7 +20,7 @@ Recompute with `instrument-debug-repeat.mjs`, then patch `deck.js`. Read-only on
 - Marker `// Instrument · Debug · Repeat` (`group: "process"`, `under: "improvers"`), CSS prefix `idr-`.
 - `const D = {...}`: `codes` (one char per non-test Go file under `pkg/`, grid order: `a` no `logger.New`, `b` named logger, `c` literal `var log = logger.New`; upper case = touched by a cohort PR), `dirs` (directory runs for the hover), `sections`, `latest` (grid indices of the latest PR's files), `files` (changed files per session, cohort order).
 - Card text: SESSION (latest date, files, lines, log calls, logger declarations), LOGBOOK (window, merged, touches, unique files, lines), REGISTER (flagged, misread), RECOVERY (illustrative DEBUG rerun; "unknown, not 0").
-- Bottom caption `.idr-cap` (snapshot and window) and the notes sentence starting "Measured" (identify the data as synthetic).
+- Bottom caption `.idr-cap` (snapshot and window) and the notes sentence starting "Measured"; leave the conceptual DEBUG rerun unlabelled.
 
 ## 2. Window & snapshot
 

@@ -90,8 +90,8 @@ If the new numbers are lower than the baseline, suspect the query first: the tit
 
 1. **KPIs:** set `fixed + related` (and whether `copilotFixes` still equals it: "all by Copilot" or "N by Copilot"), `medianHoursToMerge`, the top CWE and its count, and `runs.success/runs.total` with `runs.streak`.
 2. **Grid:** set `DAYS`, rebuild `FIND` from `detail` (day offset from `D0`, kind, first CWE number; add a class for `n`) and `FAIL` from the FAIL-days query. Check the grid total equals `reports`.
-3. **Caption:** update the snapshot date, the window end and its day count. Keep "MEASURED ·" and label the loop synthetic, and keep it left of the sound button.
-4. **Notes:** update the snapshot, window and every number in the measured sentences. Identify the loop as synthetic and simplified so the notes still match `/illustrative|synthetic|simulated/i`.
+3. **Caption:** update the snapshot date, the window end and its day count. Keep "MEASURED ·"; leave the conceptual loop unlabelled and keep the caption left of the sound button.
+4. **Notes:** update the snapshot, window and every number in the measured sentences. Label synthetic data-derived visualizations `SYNTHETIC`, not the conceptual loop.
 5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Hunt · Falsify · Fix slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation
@@ -307,7 +307,7 @@ git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-
           "e8",
           "e4"
         ],
-        "visual": "The loop's candidates are labelled 'synthetic leads · real rejected leads stay in the sandbox, not observable'; Show evidence opens the scoping YAML."
+        "visual": "Synthetic candidate data is labelled 'SYNTHETIC · real rejected leads stay in the sandbox, not observable'; the conceptual loop is unlabelled; Show evidence opens the scoping YAML."
       }
     ]
   },
@@ -417,7 +417,7 @@ git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-
     "mechanics": [
       "composition: 20 fixed lanes beside 20 rotating lanes, booth in the middle, one exit gate on the right",
       "animation: on each step the rotating lanes shift by one window while the fixed lanes stay put, showing scope rotation",
-      "revelation: the booth strikes cleared flags and passes at most one survivor, labelled synthetic because rejected counts are not observable",
+      "revelation: the booth strikes cleared flags and passes at most one survivor; label the synthetic candidate data, not the conceptual booth",
       "visualization: the measured strip is the shift ledger, an aw.activity grid with one square per day, failure days dashed, 12 report squares closed (blue) or replaced (orange outline), CWE-88 dotted",
       "evidence: Show evidence opens the vulnhunter_bundle scoping YAML and safe-outputs block",
       "interaction: after the stepped story, hovering a stamped cell shows its date, first CWE id and outcome"
@@ -451,7 +451,7 @@ git diff -U0 "$DECK_DIR/deck.js" | grep '^+' | grep -nE '[0-9a-f]{40}|github/[a-
       "honesty": 3,
       "coherence": 2
     },
-    "notes": "Slide-stage review by the producing session (no separate editor context), on .stage captures of the 5 Dec 2026 refresh. The plain 12-bar timeline was replaced by the planned shift ledger: an aw.activity grid with one square per day, so the many quiet days are visible as grey and carry the thesis that most days nothing survives. Visual 3: blue vs hollow-orange outcomes plus a dashed failure cue (no red/green), CWE-88 dots and hover titles; the grid and legend clear the Maintainer pill and the dock. Delight 2: the memorable moment is the grid filling mostly grey with sparse blue squares. Coherence 2: no deck-level band arc review. The plan-stage change request was honoured: candidates are labelled synthetic and the not-observable caption is on the slide. The scope-change marker from the plan was dropped as a correlational detail (e7) that would crowd the strip.",
+    "notes": "Slide-stage review by the producing session (no separate editor context), on .stage captures of the 5 Dec 2026 refresh. The plain 12-bar timeline was replaced by the planned shift ledger: an aw.activity grid with one square per day, so the many quiet days are visible as grey and carry the thesis that most days nothing survives. Visual 3: blue vs hollow-orange outcomes plus a dashed failure cue (no red/green), CWE-88 dots and hover titles; the grid and legend clear the Maintainer pill and the dock. Delight 2: the memorable moment is the grid filling mostly grey with sparse blue squares. Coherence 2: no deck-level band arc review. The plan-stage change request was honoured: synthetic candidate data is labelled, the conceptual loop is not, and the not-observable caption is on the slide. The scope-change marker from the plan was dropped as a correlational detail (e7) that would crowd the strip.",
     "tests": {
       "removal": "Without the checkpoint the story still stands: 12 reports in 141 runs, 10 fixed by merged Copilot PRs in a 9.6 h median, half CWE-88 recurring from the first week to the latest report, rejected leads unobservable. Pass.",
       "substitution": "Applied to a generic scanner (e.g. a code-scanning alert triage) the fixed/rotating lane split, the disproof booth and the one-report-per-shift cap with replacement would be false; the mapping depends on CORE/ROTATING, phase2b and close-older-issues. Pass.",

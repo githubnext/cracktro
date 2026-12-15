@@ -83,7 +83,7 @@ If the new numbers are lower than the baseline, suspect the query first: the com
 1. **KPIs:** set `picked`, `copilotMerged` and `pct`, `medianHoursToMerge`, `within24h`, and the runs share `agentSkipped/total` (rounded %).
 2. **Months:** replace `MONTHS` (short month names), rescale `BH` to the largest `picked`, and move or drop the token bracket.
 3. **Sources:** if the top prefixes change, update the five pill labels.
-4. **Caption and notes:** update the snapshot, both windows and every measured number. Keep "MEASURED ·", identify the loop as synthetic, and say it is a simplified synthetic example so the notes still match `/illustrative|synthetic|simulated/i`.
+4. **Caption and notes:** update the snapshot, both windows and every measured number. Keep "MEASURED ·"; leave the conceptual loop unlabelled. Label only visualizations derived from synthetic data `SYNTHETIC`.
 5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Issue Monster slide" Exception bullet. Do not change other bullets.
 
 ## 6. Validation

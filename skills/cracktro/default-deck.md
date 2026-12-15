@@ -37,9 +37,9 @@ Phase 2 decides mode from inventory; record `inventory.json` `mode`.
   and synthetic examples, with no private repository data. Respect an explicit
   consent-based host `people: github` choice, never gh-aw-only exceptions.
   Visibility gate: `gh repo view "$REPO" --json visibility --jq .visibility`. Not `PUBLIC`:
-  build every data strip from synthetic data and say so, unless the user confirms the deck stays private.
+  build every data strip from synthetic data and label those visualizations `SYNTHETIC`, unless the user confirms the deck stays private. Do not label conceptual diagrams, scenarios or metaphors.
 - Never invent a number. A figure on a slide comes from a query recorded in a `refresh/<slug>.md`
-  (`data-refresh.md`); anything else is labelled `SYNTHETIC` and its notes match
+  (`data-refresh.md`); a synthetic data-derived visualization is labelled `SYNTHETIC` and its notes match
   `/synthetic|simulated/i`.
 - Scratch goes to an ignored project-local `.cracktro-work/` (never committed): `context.md`, `inventory.json`,
   `clusters.json`, `kickoffs/` (optional brief records), `raw/` (cached API output delivered to children
@@ -119,7 +119,7 @@ with sources, windows and snapshots. Daily activity needs reproducible counts in
 infer causation, individual identities or unmeasured team size. Apply the layout's people mode and content
 rules. Measured values need a refresh plan and a host-owned policy/exception
 record where required; never append a new host's claims to gh-aw's historical
-exception list. Label synthetic parts `SYNTHETIC`.
+exception list. Label visualizations derived from synthetic data `SYNTHETIC`; leave conceptual visuals unlabelled.
 
 Keep the title slide first and alone in a header-less group, separate from
 the product band and `intro`; omit that group from `BANDS`, optionally label it in `SOLO`, give it
@@ -448,8 +448,8 @@ holds 3 to 7 main-line slides; the title, inspiration and finale are `solo: true
    Features band:
    - What it is: the product in one picture, for whom and the job it does, from the README's first screen.
    - One slide per headline feature from the context brief, shown in action (a live demo, an animated
-     illustration or a moving diagram of the feature working), each a different archetype; label synthetic
-     data synthetic.
+     illustration or a moving diagram of the feature working), each a different archetype; label a visualization
+     `SYNTHETIC` only if it is derived from synthetic data.
    - The payoff: where the product fits (a typical user journey or the ecosystem around it), ending on why it
      needs care that the automation provides.
    No workflow names or AW metrics here; this band is about the product, not its automation.
@@ -493,8 +493,8 @@ kicker. Band order and transitions follow the band arcs, not just the pipeline.
 
 Where they support the arc, add a project-history slide and a team slide near Context. Choose evidence-backed
 milestones, not a mandatory list of releases; show team roles and agents without implying an unmeasured team
-size, ownership or contribution. If the evidence is insufficient, omit the slide or label a synthetic
-visualization synthetic.
+size, ownership or contribution. If the evidence is insufficient, omit the slide or use a visualization derived from
+synthetic data and label it `SYNTHETIC`; a conceptual illustration needs no label.
 
 ## 5. Build the branded theme and synth
 
@@ -612,7 +612,7 @@ Every AW slide carries:
    kicker holds the exact workflow or feature name as users would search for it (`data-stories.md` "Kicker
    names the feature").
 2. Its selected concept's body (archetype from the dossier `layout`), in the AW's cluster accent.
-3. Measured strip: `MEASURED · <WINDOW> · snapshot <date>` plus 2 to 4 numbers, or a `SYNTHETIC` label.
+3. Measured strip: `MEASURED · <WINDOW> · snapshot <date>` plus 2 to 4 numbers, or label a strip derived from synthetic data `SYNTHETIC`.
    When the snapshot is the window's end, shorten it to `MEASURED · <start> → <end> (snapshot)` and keep the
    tag on one line (`white-space: nowrap`); a date split across lines reads as two facts.
 4. Pinned `evidence:` configs on the flow nodes that represent their sources (the agent, the safe output it
@@ -641,11 +641,11 @@ clusters": `aw.history` for dated milestones, optionally synchronized with `aw.a
 and `aw.crew` for grouped roles and engines. Choose them only when they clarify the thesis. Follow the
 layout's people mode and `content-rules.md`; for gh-aw, use mascots and never real identities. Measured
 timelines, activity counts and crew sizes need reproducible sources, windows, snapshot, refresh plan and
-content exception; otherwise label the corresponding part synthetic.
+content exception; otherwise label a data-derived visualization `SYNTHETIC`. Do not label conceptual diagrams, scenarios or flows.
 
 For every slide, in the same change:
 
-- `slides` section: Heading `{#id}`, Notes (`illustrative` or empty), Summary, Keywords (workflow id,
+- `slides` section: Heading `{#id}`, Notes (`illustrative` only when notes disclose synthetic data-derived visuals, otherwise empty), Summary, Keywords (workflow id,
   trigger, safe outputs, cluster, `show evidence`), Captions.
 - Speaker notes per `speaker-notes.md`; a "Measured:" sentence names the window.
 - `refresh/<slug>.md` (and optional read-only helper) for each measured strip, with the dossier in its
@@ -713,7 +713,7 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - Update instructions installed per construction gate 5.
 - PR per `SKILL.md` Pull requests: inline captures of the title, inventory, one slide per band and the
   finale; list the context brief, cluster table, deck arc and story inventory in the description; name every
-  synthetic strip.
+  strip derived from synthetic data.
 
 ## Deck about another repository
 
@@ -732,9 +732,12 @@ The remainder preserves the gh-aw deck's editorial record. Its browser spec
 (`docs/tests/talk.spec.ts` in that consuming repository) enforces these
 allowlists and slide-specific exceptions. These paths, measurements, people
 restrictions and permitted URLs do not apply to other hosts. Do not copy
-these historical figures into a new deck as current evidence.
+these historical figures into a new deck as current evidence. Some notes below
+describe labels on the existing reference deck; they are historical
+facts, not a request to label conceptual visuals. For new visuals, use
+`SYNTHETIC` only for visualizations derived from synthetic data.
 
-- Everything in that deck is public. Use synthetic examples and role icons
+- Everything in that deck is public. Use synthetic data examples and role icons
   unless an exception below authorizes a measured strip. Do not include
   private repositories, unapproved `github/<repo>` references, full SHAs
   outside evidence permalinks, or `who:` fields.
@@ -755,7 +758,7 @@ these historical figures into a new deck as current evidence.
   948/1,093 and 6/6 in the 30 complete UTC days from 18 Oct to 16 Nov 2026.
   The caption and notes state the window, snapshot and exclusions;
   whole-workflow success is not invocation evidence or measured savings.
-  The prompt, turns and instruction-context bars above are synthetic,
+  The prompt, turns and instruction-context bars above are illustrative,
   and its notes say so.
 - Exception: the Grade the session, not just the answer slide (`gcat-`
   classes) shows a historical snapshot from 6 Dec 2026: 77 built-in graders,
@@ -768,7 +771,7 @@ these historical figures into a new deck as current evidence.
   counts and dates from The Great Escapi (`firewall-escape` workflow) repo
   memory (426 escape techniques, 15 Feb to 22 Sep 2026; #401 was the first
   escape) and the AWF firewall SNI-allowlist fix; the attack diagram is
-  synthetic and its notes say so.
+  illustrative and its notes say so.
 - Exception: the Event-driven Hand-offs slide (`hap-` classes) has a MEASURED
   column with gh-aw's own counts, 15 Oct to 14 Nov 2026: successful Actions
   runs of `auto-triage-issues` on issue events (366), `[cli-tools-test]` issues
@@ -777,7 +780,7 @@ these historical figures into a new deck as current evidence.
   `changeset` (9), plus workflow counts per trigger from `.github/workflows`
   as a 14 Nov 2026 snapshot (3 issues opened, 194 schedule, 8 ready for review,
   6 label; smoke tests excluded). The column header says "30 DAYS" and the
-  caption gives both windows; the flows are synthetic and its notes and
+  caption gives both windows; the flows are illustrative and its notes and
   caption say so.
 - Exception: the Pull Request Review² slide (`prq-` classes) has a bottom
   strip of measured counts for gh-aw merged PRs, 15 Oct to 13 Nov 2026: 938 of
@@ -785,7 +788,7 @@ these historical figures into a new deck as current evidence.
   or Test Quality Sentinel workflows, 1,337 agentic reviews, 1,612 inline
   threads, 517 PR Sous Chef `@copilot` nudges on 336 PRs, 965 Copilot fix commits
   on 305 PRs, 1.8 h median ready-for-review to merge. The flow and its
-  open-thread counter are synthetic; its notes and caption say so.
+  open-thread counter are illustrative; its notes and caption say so.
 - Exception: the Issues as intent slide shows real counts for gh-aw issues
   labelled `community` and the merged PRs that closed them (November 2026
   snapshot); its notes and caption say so.
@@ -796,7 +799,7 @@ these historical figures into a new deck as current evidence.
   step, the detector's own `[duplicate-code]` draft PRs (27 Oct to 4 Dec 2026:
   15 opened, 11 merged, 2 closed, 2 open, 5 refined before merge, 3.6 h median
   PR to merge, one square per PR); December 2026 snapshot. The flow and files
-  are synthetic and its notes say so.
+  are illustrative and its notes say so.
 - Exception: the Merge fast, unslop daily slide (`mfu-` panel plus `us-` lanes)
   shows gh-aw's measured merge cadence for 15 Oct to 13 Nov 2026 (1,263 merged
   PRs, 42/day, median 166 lines and 1h54m to merge, per-day bars, improver PRs
@@ -804,7 +807,7 @@ these historical figures into a new deck as current evidence.
   dead-code-remover, code-simplifier, tidy, daily-file-diet and
   duplicate-code-detector (427 PRs, +34,691 −44,700 lines, 261 days, 26 Sep
   2025 to 12 Nov 2026; 14 Nov 2026 snapshot). The panel label and caption
-  state each data window; the two lanes are synthetic and notes and
+  state each data window; the two lanes are illustrative and notes and
   caption say so.
 - Exception: the Issue Monster slide (`qga-` classes) has a bottom strip of
   measured gh-aw data (16 Nov 2026 snapshot): 2,630 issues picked by Issue
@@ -814,7 +817,7 @@ these historical figures into a new deck as current evidence.
   runs (92%) on 9–15 Nov that stopped before the agent job. A bracket and
   the notes attribute the September–October dip to an expired assign-to-agent
   token that was not refreshed (stated by the maintainer). The queue rows,
-  scores, gate values and PRs in the loop are synthetic, and its notes
+  scores, gate values and PRs in the loop are illustrative, and its notes
   and caption say so.
 - Exception: the Research · Assign · Observe slide (`rob-` classes) has a
   measured panel of gh-aw's `daily-cli-performance` `[performance] Regression
@@ -826,19 +829,19 @@ these historical figures into a new deck as current evidence.
 - Exception: the Query · Ask · Grow slide (`otg-` classes) has a bottom
   timeline of gh-aw's measured `[otel-advisor]`/`[grafana-otel-advisor]`
   issues (5 Apr to 9 Jun 2026, day offsets in `DAYS`); the loop above it
-  is synthetic and its notes say so.
+  is illustrative and its notes say so.
 - Exception: the Instrument · Debug · Repeat slide (`idr-` classes) draws
   gh-aw's measured non-test Go files under `pkg/` (snapshot 5 Dec 2026: 2,161
   files, 863 declare a logger, the `go-logger` manifest predicate flags 2,159,
   including 861 misread) and its `[log] ` PRs created 20 Oct to 4 Dec 2026 (17
   opened, 17 merged, 61 file touches over 57 files, +324 lines; latest 2 files,
   +17 lines, 5 log calls, loggers `bom:export` and `bom:validate`); the RECOVERY
-  card's DEBUG rerun is synthetic and its notes say so.
+  card's DEBUG rerun is illustrative and its notes say so.
 - Exception: the Mine · Refine · Apply slide (`mra-` classes) shows real gh-aw
   data, 15 May to 11 Nov 2026: a dated feed of merged `[linter-miner]` analyzers
   (with their ordinal of 65), `[lint-monster]` issues and Copilot cleanup PRs,
   plus counts (73 analyzer PRs, 65 merged, 376 reviews, 235 LintMonster issues,
-  92 merged cleanup PRs, 54,128 lines). The loop is synthetic; notes and
+  92 merged cleanup PRs, 54,128 lines). The loop is illustrative; notes and
   caption say so. Feed authors are agents only (`linter miner`, `lintmonster`,
   `copilot`).
 - Exception: the Explore · Reuse · Lint slide (`exr-` grid, `exm-` measured
@@ -849,11 +852,11 @@ these historical figures into a new deck as current evidence.
   among Sergo's 17 merged own PRs, three shortened real cache entries, and
   counts (128 runs, 667 findings, 287 issues, 164 merged fix PRs). Each panel
   labels its own window and the caption gives the overall window and snapshot
-  date. The pattern grid above is synthetic; notes and caption say so.
+  date. The pattern grid above is illustrative; notes and caption say so.
 - Exception: the Semantic clustering slide (`sd-` classes) shows the real
   functions, files and counts from gh-aw's Semantic Function Refactoring
   report of 7 May 2026 (issue 30711) and the merged PR 30770 that closed it;
-  the scan, beams and chip animation are synthetic. Its notes and
+  the scan, beams and chip animation are illustrative. Its notes and
   caption say so.
 - Exception: the Spec · Model · Test slide (`fv-`/`smt-` classes) shows
   measured gh-aw `specs/work-queue` counts (16 TLA+ modules, 218 TLC configs,
@@ -861,7 +864,7 @@ these historical figures into a new deck as current evidence.
   verification run of 11 Nov 2026 (FairDAGGitHub 1,055,182 distinct states;
   QueueOrdering open after 4 h 40 m) and the 7 Oct 2026 record (BrokenCAS 735
   states, NoOutOfOrderClaim witness 756 states); invariant names are real,
-  the excerpt is abridged and the flow is synthetic. The ledger header
+  the excerpt is abridged and the flow is illustrative. The ledger header
   states the 2 Oct – 14 Nov 2026 (43 days) window and each run line its date;
   its notes and caption say so.
 - Exception: the Go Fan slide (`gf-` classes) shows real counts of gh-aw
@@ -905,7 +908,7 @@ these historical figures into a new deck as current evidence.
   struck-through plain line and its styled replacement drawn with the
   `pkg/console` glyphs and colours (✓, ⚠, `•`, underlined header), with the
   PR's shortened title and line counts; no issue or PR numbers. The loop and
-  the Maintainer (Mona) are synthetic; notes and caption say so.
+  the Maintainer (Mona) are illustrative; notes and caption say so.
 - Exception: the Road to GA slide (`rtg-` classes, runtime `aw.history`) shows
   measured gh-aw milestone dates from git (first commit 12 Aug 2025, docs site,
   `v0.0.21` to `v1.0.0` version tag dates, 549 `v*` tags) and the technical
@@ -923,14 +926,14 @@ these historical figures into a new deck as current evidence.
   and no task issues; since 29 Nov 2026, 5 `[delight]` cookie issues, 4 closed
   by merged Copilot PRs (3–10 h from issue to merge, median 7 h, each PR
   touching 2–5 files, titles and line counts shown on the cracked slip) and
-  1 still open. No issue or PR numbers, no people; the slide contains no synthetic content.
+  1 still open. No issue or PR numbers, no people; the slide is not illustrative.
 - Exception: the Decide · Draft · Record slide (`ddr-`/`ddm-` classes) has a
   bottom strip of measured gh-aw data from `docs/adr` on main (16 Nov 2026
   snapshot): 980 ADR files since 11 Apr 2026 (219 days; caption states the
   window), ADRs per month by first-add date, 163 added in the last 30 days,
   582 with the adr-writer agent footer and 82% (799) still `Status: Draft`.
   The pull request, ADR, Maintainer (Mona) review and the next agent reading
-  it back in the flow are synthetic; notes and caption say so.
+  it back in the flow are illustrative; notes and caption say so.
 - Exception: the PR Sous Chef slide (`psc-` classes) has a bottom strip of
   measured gh-aw data from pull request comments carrying the `pr-sous-chef`
   marker, 13 May to 16 Nov 2026 (17 Nov 2026 snapshot; caption states the
@@ -939,14 +942,14 @@ these historical figures into a new deck as current evidence.
   merged (median 1.8 h after the first nudge) and nudges per month; the notes
   add 550 prep lists naming 2,105 review threads and 580 failing checks since
   4 Nov 2026. The open pull requests, rule card and nudge comment in the flow
-  are synthetic; notes and caption say so.
+  are illustrative; notes and caption say so.
 - Exception: the Spec-driven testing slide (`sdd-`/`sdm-` classes) has a bottom
   strip of measured gh-aw counts, 30 Mar to 14 Nov 2026: merged PRs by title
   prefix (83 `[spec-extractor]`, 69 `[spec-enforcer]` adding 12,731 lines,
   22 `[spec-review]`), 68 `[spec-librarian]` audit issues and 38 merged Copilot
   fix PRs, and `TestSpec_` functions in `pkg/` on main growing from 0 to 415
   (48 `spec_test.go` files). The `pkg/ctxutil` change, README spec and spec tests
-  in the flow are a synthetic excerpt; its notes and caption say so.
+  in the flow are an illustrative excerpt; its notes and caption say so.
 - Exception: the Docs that heal slide (`dh-`/`dhm-` classes) has a bottom
   strip of measured gh-aw data (5 Dec 2026 snapshot): merged `[docs]` PRs
   per agent attributed by workflow marker, footer or title (197
@@ -957,14 +960,14 @@ these historical figures into a new deck as current evidence.
   updater's prompt; 10 of the first 11 merged by May, 3 of 18 from June;
   the 15 others closed by the bot at their 3-day expiry, labelled lapsed
   or expired, never declined). The workflow, page and noob tester report
-  in the loop are synthetic; notes and caption say so.
+  in the loop are illustrative; notes and caption say so.
 - Exception: the Multi-device tester slide (`mdt-`/`mdm-` classes) has a
   bottom strip of measured gh-aw data (15 Nov 2026 snapshot): all 61
   `🔍 Multi-Device Doc…` report issues (7 Dec 2025 to 15 Nov 2026, 343 days;
   caption states the window), 39 closed by merged PRs (35 by Copilot;
   28 changing the docs site, 9 the tester workflow, 2 other), median 6.5 h
   from report to merge. The devices, report, fix and Developer (Ducky)
-  review in the loop are synthetic; notes and caption say so.
+  review in the loop are illustrative; notes and caption say so.
 - Exception: the Continuous Web Accessibility slide (`a11y-` classes) has a
   timeline of measured gh-aw data (4 Dec 2026 snapshot): the 17 merged PRs
   that closed a `🔍 Multi-Device Docs Testing Report` issue with an
@@ -977,7 +980,7 @@ these historical figures into a new deck as current evidence.
   0 critical, 1 warning). The reports are agent checklists without axe or
   Lighthouse scores, so no score trend is shown, and the slide states that
   formal conformance is not claimed. At the coordinator's request it shows
-  PR numbers as plain, unlinked text. The daily loop is synthetic; notes
+  PR numbers as plain, unlinked text. The daily loop is illustrative; notes
   and caption say so.
 - Exception: the Findings that land slide (`ftl-` classes) has a table and
   KPI strip of measured gh-aw data (15 Nov 2026 snapshot): every issue filed
@@ -986,7 +989,7 @@ these historical figures into a new deck as current evidence.
   window): 583 filed, 273 closed by merged PRs (255 by Copilot); 256 of the
   323 assigned to Copilot were fixed (79%) against 17 of the 260 unassigned
   (7%). Workflow names are shown; no issue or PR numbers. The two issue
-  cards are synthetic; notes and caption say so.
+  cards are illustrative; notes and caption say so.
 - Exception: the Hunt · Falsify · Fix slide (`hff-` classes) credits the
   public `capitalone/VulnHunter` project by slug (no URL) and has a bottom
   strip of measured gh-aw data (5 Dec 2026 snapshot): a one-square-per-day
@@ -997,7 +1000,7 @@ these historical figures into a new deck as current evidence.
   fixed by merged PRs (all by the Copilot coding agent; one via a related
   PR), 2 superseded, median 9.6 h from issue to merge, 6 CWE-88, and 126 of
   141 workflow runs succeeded (last 15 in a row). The files, candidates,
-  gates' verdicts, finding and fix in the loop are synthetic, the slide
+  gates' verdicts, finding and fix in the loop are illustrative, the slide
   says rejected leads are not observable, and its notes say so. By the
   user's choice, the Maintainer is Mona, an exception to the
   no-mascots-on-security rule above.
@@ -1010,7 +1013,7 @@ these historical figures into a new deck as current evidence.
   `.github/skills/agentic-workflows/`, 2 other), and the 17,035-byte
   `agentic-workflows` agent file against the 8,000-byte probe prefix.
   The personas, scorecard, `triggers.md` rule position and fix, and the
-  Maintainer (Mona) review in the loop are synthetic; notes and caption
+  Maintainer (Mona) review in the loop are illustrative; notes and caption
   say so.
 - Exception: the Personas test the guide slide (`gdp-` classes, id
   `persona-optimization`) shows the same measured gh-aw data as Personas ·
@@ -1019,7 +1022,7 @@ these historical figures into a new deck as current evidence.
   Copilot), 23 changing agent guidance, 9 personas × 5 score dimensions,
   and the first 8,000 bytes probed of the 17,035-byte `agentic-workflows`
   agent file. The persona chips' highlight order and the loop steps are
-  synthetic; notes and caption say so.
+  illustrative; notes and caption say so.
 - Exception: the Workflows evolve. Runs select. slide (`gde-` classes, id
   `workflows-evolve`) shows measured gh-aw git history of
   `.github/workflows/go-fan.md` (2 Dec 2026 snapshot; caption states the
@@ -1029,7 +1032,7 @@ these historical figures into a new deck as current evidence.
   mode, imports, cache path, issue output, network fallback, experiment
   with graders and eval, `router/economy` model). No commit SHAs, PR numbers
   or authors. The G0 prompt wording, the biology tags and the Run → Audit
-  → Mutate loop are synthetic; notes and caption say so.
+  → Mutate loop are illustrative; notes and caption say so.
 - Exception: the Chaos PR Bundle Fuzzer slide (`cpf-` classes, id
   `chaos-pr-bundle-fuzzer`) has a bottom strip of measured gh-aw data
   (4 Dec 2026 snapshot): all 507 pull requests the `chaos-pr-bundle-fuzzer`
@@ -1039,7 +1042,7 @@ these historical figures into a new deck as current evidence.
   after it became weekly (2 Jun 2026), and strategy mentions in each PR
   title or branch name (a PR can name several). Its personas, strategies,
   branches, files, commit graphs and ledger counts in the loop are
-  synthetic, and its notes say so.
+  illustrative, and its notes say so.
 - Exception: the Speech To Agent slide (`dg-` classes) shows spoken forms
   from gh-aw's real `DICTATION.md` and names its dictation and function-namer
   workflows; grep counts and renames are synthetic, the maintainer is the
@@ -1087,7 +1090,7 @@ these historical figures into a new deck as current evidence.
   30 Nov 2026 run's contract-end bytes for the eight largest `.github/aw`
   files (from its pull request body), 27 → 0 files past 7,500 bytes, 2 → 0
   files over 400 lines and 106 of 106 files passing
-  `check-instruction-prefixes`. The six-step daily loop is synthetic;
+  `check-instruction-prefixes`. The six-step daily loop is illustrative;
   caption and notes say so. No PR numbers, logins or URLs. Refresh with
   `refresh/instructions-janitor.md`.
 - Exception: the Turn Intent into Value slide (`tiv-` classes on Turn Intent
@@ -1098,7 +1101,7 @@ these historical figures into a new deck as current evidence.
   and its `grep -rl "^${field}:"` check), the `/add-operational-value` skill
   name from gh cao (a research prototype) and a value function that mirrors
   the check the measured value slides replay. The skill run and the
-  function's helper names are synthetic; caption and notes say so.
+  function's helper names are illustrative; caption and notes say so.
   Keep the excerpt consistent with the workflow source.
 - Exception: the Deliver · Accept · Attribute slide (`daa-` classes with
   the shared `vg-` GitHub-style parts) follows one real Schema Feature
@@ -1166,7 +1169,7 @@ these historical figures into a new deck as current evidence.
   (`rw` class, `pnt-rw`) labels the skill's repo `ponytail` (never the owner
   handle) with its star count (snapshot default 192k on 17 Nov 2026),
   refreshed live as described in the URL rule below. The diff, findings
-  and verdict animation are synthetic and its notes say so.
+  and verdict animation are illustrative and its notes say so.
 - Exception: the For PMs slide (`pm-` classes) shows two clickable processes
   (feature intake, launch readiness) whose workflow names, inputs, outputs
   and ideas come from the public, MIT-licensed `chrizbo/agentics-beyond-code`
@@ -1180,7 +1183,7 @@ these historical figures into a new deck as current evidence.
   14 Nov 2026, 193 days, labelled on the panel: 305 `[ci-scan]` issues,
   270 closed; 22 `[ci-fix]` PRs, 5 merged; 12 merged `[ci-scan-feedback]`
   prompt-edit PRs; 882 runs; issues per month). The loop below it is
-  synthetic; its notes and caption say so.
+  illustrative; its notes and caption say so.
 - Exception: the data slides before the finale. "First commit to GA"
   (`hist-` classes), shows gh-aw's measured public history (git on main
   plus GitHub search counts, 12 Aug 2025 to GA on 28 Oct 2026); its speaker
@@ -1207,14 +1210,14 @@ these historical figures into a new deck as current evidence.
   agent runs from 15 to 21 Nov 2026, 168 called noop, 37 reported a missing
   tool, 4 missing data and 266 ended with report_incomplete. The caption
   states the window, snapshot and sample; the four run scenarios are
-  synthetic and its notes and caption say so.
+  illustrative and its notes and caption say so.
 - Exception: the Fuzzy schedules slide (`fzs-` classes) shows measured gh-aw
   data (17 Nov 2026 snapshot): the compiled UTC hour and minute of the
   111 workflows whose source says `daily` or `daily on weekdays` (45 in
   02–05 UTC, none in 00–01, none within three minutes of a quarter hour,
   98 distinct times) and a "more syntax → compiled" table whose crons are
   copied from real gh-aw lock files; its caption states the snapshot and
-  that the 00:00 spike and the All You Can Eat plates are synthetic,
+  that the 00:00 spike and the All You Can Eat plates are illustrative,
   and its speaker notes say so. Mona is the maintainer who closes the
   plates. Refresh with `refresh/fuzzy-schedules.md`.
 - Exception: the Week of daily runs slide (`fzw-` classes) shows measured
@@ -1232,9 +1235,10 @@ these historical figures into a new deck as current evidence.
   with `api.openai.com` removed from the allowlist. The cards are tagged
   MEASURED and VERIFIED and name no person; the notes credit GitHub Next's
   "Token efficiency is security" (November 2026) for the idea, with no URL,
-  and explain why its published figures are not shown. The U-shaped curve,
-  its zones, the loop and its findings are synthetic, labelled
-  "SYNTHETIC CURVE · NOT MEASURED" on the slide, and its notes say so.
+  and explain why its published figures are not shown. The U-shaped curve is a
+  synthetic-data visualization, labelled `SYNTHETIC CURVE · NOT MEASURED`;
+  leave its conceptual zones, loop and findings unlabelled. Notes disclose
+  the synthetic curve data.
   Refresh with `refresh/token-efficiency-is-security.md`.
 - The only URLs allowed in `deck.js` are
   `https://github.github.com/gh-aw/introduction/overview/`, the For PMs
@@ -1270,7 +1274,8 @@ these historical figures into a new deck as current evidence.
   archetype. Keep `wizard.js` itself free of URLs, people and avatars,
   and engine names faithful to the upstream data.
 - Speaker notes of every slide marked `illustrative` in `slides.md` must
-  match `/illustrative|synthetic|simulated/i`.
+  explicitly disclose the synthetic data visualized (`synthetic` or
+  `simulated`); the metadata marker alone is not disclosure.
 - Never write slide numbers or slide counts outside `slides.md`; refer to
   slides by heading, `slides.md` Id (`#<id>`) and CSS prefix.
 - No external requests and no page errors.
