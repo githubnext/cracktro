@@ -237,6 +237,37 @@ test("validates deployment paths and requires a canonical URL", t => {
   assert.equal(resolveBuildOptions({ ...options, base: "https://assets.test/project/" }).base, "/project/");
 });
 
+test("publishes a deck at the site root through the API, CLI and dev middleware", async t => {
+  const f = fixture(t, { layout: false });
+  const url = "https://owner.github.io/repo/";
+  const html = HTML.replaceAll(PAGE_URL, url);
+  f.put("site/index.html", html);
+  f.put("_site/index.html", html.replace("<body>", "<body data-built>"));
+  f.put(".github/cracktro.md", `---\ndeck: site\nslides: content/talk.md\nserve: site\nurl: ${url}\n---\n`);
+  const build = createBuild({ root: f.root, outDir: "_site", base: "/repo/" });
+  assert.equal(build.config.page, "");
+  assert.equal(build.config.deck, join(f.root, "site"));
+  assert.equal(resolveBuildOptions({ root: f.root, page: "/" }).page, "");
+  assert.equal(resolveBuildOptions({ root: f.root, deck: "site", publicDir: "site", pageUrl: url }).page, "");
+  await assert.rejects(build.write("site"), /must not overwrite the source deck/);
+
+  const cli = spawnSync(process.execPath, [join(HERE, "cli.mjs"), "--root", f.root, "--out-dir", "_site"], { encoding: "utf8" });
+  assert.equal(cli.status, 0, cli.stderr);
+  const built = readFileSync(join(f.root, "_site/index.html"), "utf8");
+  assert.match(built, /<body data-built>/);
+  assert.match(built, /"url":"https:\/\/owner.github.io\/repo\/#ending"/);
+  assert.match(readFileSync(join(f.root, "_site/captions.js"), "utf8"), /Copy the public files/);
+  assert.equal(readFileSync(join(f.root, "site/index.html"), "utf8"), html);
+
+  const origin = await serve(t, build.middleware);
+  const redirect = await fetch(`${origin}/repo?x=1`, { redirect: "manual" });
+  assert.equal(redirect.status, 308);
+  assert.equal(redirect.headers.get("location"), "/repo/?x=1");
+  assert.match(await (await fetch(`${origin}/repo/`)).text(), /#opening  A portable opening/);
+  assert.match(await (await fetch(`${origin}/repo/captions.js`)).text(), /Copy the public files/);
+  assert.equal(await (await fetch(`${origin}/repo/other.js`)).text(), "host fallback");
+});
+
 test("normalizes long slash runs in linear time and preserves root base semantics", t => {
   const f = fixture(t);
   const options = { ...f.options, publicDir: "web/static", deck: `web/static/${PAGE}`, slides: "content/talk.md", pageUrl: PAGE_URL };

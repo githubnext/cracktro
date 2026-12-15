@@ -741,6 +741,8 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
   assert.throws(() => loadLayout(dir), /people "logins" is not one of mascots, github/);
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nserve: site\n---\n");
   assert.throws(() => loadLayout(dir), /not inside serve/);
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: cracktro\nserve: cracktro\n---\n");
+  assert.equal(loadLayout(dir).page, "");
 });
 
 // The layout's people mode reaches the runtime (aw.people, aw.who) through the deck page's cracktro-people meta.
@@ -1234,6 +1236,23 @@ test("--modular splits minimal and light skeletons into deck/<id>.js modules", t
   }
   assert.equal(modularStarterSlideFiles().length, 3);
   assert.equal(modularStarterDeck("Tutorial", false, "auto"), starterDeck("Tutorial", false, "auto"));
+});
+
+test("--stage publishes a deck whose layout serve is the deck itself at the staging root", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, ".github"), { recursive: true });
+  const url = "https://example.github.io/project/";
+  writeFileSync(join(dir, LAYOUT), `---\ndeck: cracktro\nserve: cracktro\nurl: ${url}\n---\n`);
+  execFileSync("node", [SCAFFOLD, "--minimal", "--title", "Root Talk"], { cwd: dir, encoding: "utf8" });
+
+  const res = spawnSync("node", [SCAFFOLD, "--stage", "_site"], { cwd: dir, encoding: "utf8" });
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /staged _site\//);
+  const html = readFileSync(join(dir, "_site/index.html"), "utf8");
+  assert.equal(JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]).url, url);
+  assert.ok(existsSync(join(dir, "_site/runtime.js")));
+  assert.ok(existsSync(join(dir, "_site/captions.js")));
+  assert.ok(!existsSync(join(dir, "_site/cracktro")));
 });
 
 test("--sync-scripts rewrites slide script tags in slides.md order and combines with --reading", t => {

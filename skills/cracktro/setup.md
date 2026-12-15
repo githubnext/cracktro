@@ -126,7 +126,8 @@ Inspect the root and common docs folders (`docs/`, `website/`, `site/`, `www/`).
 | none | no docs site | a new top-level folder | Pages or none |
 
 Multiple sites or monorepo: ask which hosts the deck. No docs site: propose standalone `cracktro/` on
-GitHub Pages. Respect a choice not to publish.
+GitHub Pages, either under `/cracktro/` or as the whole site ([Deck at the site root](#deck-at-the-site-root)).
+Respect a choice not to publish.
 
 ## 2. Find the deployment
 
@@ -150,7 +151,8 @@ GitHub Pages. Respect a choice not to publish.
   the generator renders or rewrites (Markdown pipelines, `_`-prefixed Jekyll folders).
 - `slides`: `<deck>/slides.md`, unless the generator publishes or renders it (MkDocs, Jekyll, Hugo content).
   Otherwise place it outside the published tree, e.g. `.github/cracktro/slides.md`.
-- `serve`: static preview root; deck URL is `/<deck relative to serve>/`.
+- `serve`: static preview root; deck URL is `/<deck relative to serve>/`. `serve` equal to `deck` publishes
+  the deck at the site root (`/`).
 - Preview: from the consuming checkout, run `node <skill-dir>/serve.mjs`. It needs only Node,
   reads this layout, binds `127.0.0.1:4329`, and prints the deck URL. Every response sends
   `Cache-Control: no-store` so reloads fetch edited scripts rather than stale cached bytes.
@@ -491,11 +493,11 @@ Only if no Pages publisher exists, create `.github/workflows/cracktro-pages.yml`
 skill `.agents/skills/cracktro`, default branch `main`. **Replace the pin, paths and branch** from
 discovery. Require source `index.html`, `deck.js` and slides before scaffolding; otherwise it may publish
 a tutorial. The staging path must not already exist. For standalone `deck: cracktro`, use `serve: .`;
-still stage at `_cracktro-site/cracktro`.
+still stage at `_cracktro-site/cracktro`. To publish the deck itself as the Pages site root
+(`https://OWNER.github.io/REPO/`), see [Deck at the site root](#deck-at-the-site-root).
 
-Build CLI requires the deck strictly inside `serve` with a nonempty relative page path; it cannot enhance
-`/`. Choose a subdirectory or a separately designed static-only root publisher. Never publish repository
-root or installed skill. Preserve any non-Pages host site; this workflow publishes only the static deck.
+The deck must be inside `serve`, or equal to it for a site-root deck. Never publish the repository root or
+installed skill. Preserve any non-Pages host site; this workflow publishes only the static deck.
 `ubuntu-slim` is a container runner with a 15-minute job limit; keep heavy host builds on existing runners.
 
 If Pages serves a branch directly without a workflow, do not replace the site with a deck-only artifact or
@@ -588,6 +590,44 @@ captions/JSON-LD and relative assets. Run host workflow checks (e.g. actionlint)
 deck-only push matches filters and reaches publishing. Record workflow, jobs, filters, Pages settings and
 final URL in layout Deployment and Before publishing. Report unavailable settings/checks; a workflow alone
 does not prove deployment.
+
+### Deck at the site root
+
+When the repository has no other Pages site and the deck should be the whole site, publish the deck
+folder as the artifact's top level so `index.html` sits at the Pages root. Set `serve` equal to `deck`
+(the layout `page` is then empty), and `url` to the site root:
+
+```markdown
+---
+deck: cracktro
+slides: cracktro/slides.md
+serve: cracktro
+url: https://OWNER.github.io/REPO/
+---
+```
+
+Keep the deck in its own folder (`cracktro/`, `docs/`), never the repository root: everything under
+`serve` is uploaded. A root deck replaces any existing Pages site, so use it only with the no-publisher
+workflow above, or with approval to migrate a branch-published site. Preview with
+`node <skill-dir>/serve.mjs`; it opens the deck at `/`.
+
+In the workflow above, change the push `paths` to the deck folder and replace the **Prepare cracktro**
+step with a site-root staging step. `--stage` copies the deck, refreshes engine files and metadata, and
+builds into the empty staging folder with `index.html` at its top level:
+
+```yaml
+      - name: Prepare cracktro
+        run: |
+          node .agents/skills/cracktro/scaffold.mjs --validate-sources
+          # Stages the deck itself as the site root: _cracktro-site/index.html.
+          node .agents/skills/cracktro/scaffold.mjs --stage _cracktro-site
+```
+
+Keep `upload-pages-artifact` at `path: _cracktro-site`. The equivalent manual steps are
+`cp -R cracktro/. _cracktro-site/` then `build/cli.mjs --root . --out-dir _cracktro-site`; the build CLI
+and API also accept `--page /` (`page: "/"`) to enhance `<out-dir>/index.html` without a layout. A custom
+domain's `CNAME` belongs in the deck folder so it reaches the artifact root. Relative engine, font and
+voice URLs need no change; the deployment base (`/REPO/`) comes from `url`.
 
 ## Build integration
 
