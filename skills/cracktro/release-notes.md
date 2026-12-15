@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.5.5
+
 ### Recorded voice generation requires Chromium WebGPU
 
 `tts/voice.mjs build` now uses local Kokoro speech presets on hardware WebGPU.
