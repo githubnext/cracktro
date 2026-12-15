@@ -142,8 +142,7 @@ Before calling a deck complete, run these gates in order:
 ## Agent navigation and maintenance
 
 - Find slides in `<slides>` by Id and read their Summary before opening the
-  slide's `<deck>/deck/<id>.js` file (or, in a single-file deck, its section
-  of `<deck>/deck.js`). Link as `#<id>`, never `#N`.
+  slide's `<deck>/deck/<id>.js` file. Link as `#<id>`, never `#N`.
 - `#### Frozen` locks a slide against automatic ranking/remakes/reordering;
   only an explicit request naming that slide unlocks work on it.
 - `#### Rank` is agent-only cached story scoring with a fingerprint.
@@ -200,17 +199,17 @@ Before calling a deck complete, run these gates in order:
 - `<deck>/runtime.js` and `runtime.d.ts`: copies of canonical
   `<skill-dir>/engine/` files. Keep runtime defects in the reusable engine,
   then refresh the copy with the scaffold; never hide a fix only in a talk.
-- `<deck>/deck/<id>.js`: one slide per file, registered with
+- `<deck>/deck/<id>.js`: one slide per file (enforced by lint rule
+  `deck/one-file-per-slide`), registered with
   `CracktroDeck.slide({ id, scope: true, css, build })` and loaded by a
   `<script defer src="./deck/<id>.js">` tag in `index.html` before `deck.js`,
-  in slide-list order (`mechanics.md` "Slide files"). The scaffold warns when
-  a file is not loaded or a tag names a missing file; `--modular` scaffolds
-  per-slide files from the start and `--sync-scripts` rewrites the `<script>`
-  tags in `<slides>` order.
+  in slide-list order (`mechanics.md` "Slide files"). The scaffold seeds
+  per-slide files by default, warns when a file is not loaded or a tag names a
+  missing file, and `--sync-scripts` rewrites `<script>` tags in `<slides>`
+  order. Run `node <skill-dir>/split-deck.mjs` (or `build/cli.mjs --split`) to
+  break a legacy monolithic `deck.js` or multi-slide module into `deck/<id>.js`.
 - `<deck>/deck.js`: shared deck CSS, the `kit` of helpers the slide files
-  use, band themes, tours, skins and sound. It can
-  be large: search `// ---------- <section> ----------` and slide-title
-  comments, then read a bounded range, not the whole file.
+  use, band themes, tours, skins and sound (never inline slide definitions).
 - `<slides>`: the canonical ordered slide metadata, including generated band
   headers; optional public Learning metadata for interactive tutorials
   (`slides.md`), and agent-only Frozen, Visualization, Evidence and Rank fields.

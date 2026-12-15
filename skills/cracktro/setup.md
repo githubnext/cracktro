@@ -296,8 +296,8 @@ without the installed skill. Record:
   Cracktro never creates or checks the redirect. Scaffold writes `<link rel="shortlink" href="…">` and
   JSON-LD `sameAs` into new `index.html` files. The build (CLI, API, Vite, Astro, `--stage`) adds both
   to served and built pages of existing decks too, replacing any older `shortlink` tag and keeping other
-  `sameAs` entries; source HTML is unchanged. Override per build with `--short-url URL` (API
-  `shortUrl`). No credentials or fragments; use only public URLs.
+  `sameAs` entries. The inserted tag follows the page's line endings, and source HTML is unchanged.
+  Override per build with `--short-url URL` (API `shortUrl`). No credentials or fragments; use only public URLs.
 
 `scaffold.mjs` and `build/layout.js` read front matter for docs build, voice and performance. One `key: value`
 per line; filesystem paths relative to repository root.
@@ -370,8 +370,9 @@ Template paths and audience are examples; replace the audience with mined findin
 `tests` and `stories`. From repository root, run `node <skill-dir>/scaffold.mjs`: it creates a tutorial
 at `deck` without replacing talk content. `--dir DIR` overrides `deck`; relative paths resolve from the
 repository root, and the scaffold refuses any directory outside that root or the OS temp folder. `--minimal` creates a title, generated band header, one content
-slide and finale instead (`--modular` writes each starter slide as `<deck>/deck/<id>.js` with `scope: true`
-instead of inline in `deck.js`); by default both follow the viewer's colour preference (`--scheme auto`);
+slide and finale instead; all scaffold modes write each starter slide as `<deck>/deck/<id>.js` with `scope: true`
+(`--modular` remains accepted for compatibility, and `node <skill-dir>/split-deck.mjs` splits legacy monolithic
+`deck.js` files into `<deck>/deck/<id>.js`); by default starters follow the viewer's colour preference (`--scheme auto`);
 `--scheme dark` keeps them dark and `--scheme light` creates the skeleton as a light deck (see `theme.md` Light
 decks and colour schemes). All modes seed missing captions once; host builds refresh served/emitted metadata,
 not that source file. For static preview after edits, run `node <skill-dir>/scaffold.mjs --reading`

@@ -15,6 +15,7 @@
     "layout.js",
     "deck.js",
     "lint.js",
+    "split.js",
     "slides.js",
     "visualization.js",
     "rank.js",
@@ -27,7 +28,8 @@
     "./astro": "./integration.js",
     "./slides": "./slides.js",
     "./layout": "./layout.js",
-    "./lint": "./lint.js"
+    "./lint": "./lint.js",
+    "./split": "./split.js"
   },
   "bin": {
     "cracktro-build": "./cli.mjs"

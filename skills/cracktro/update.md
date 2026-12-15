@@ -163,6 +163,9 @@ Plus:
    its verify check, record result in `diff.md`.
    - **unclear** row: read code to resolve; never assume unused.
    - Target guides/starter = reference, never replacement for talk.
+   - Monolithic `deck.js` or multi-slide `deck/*.js` flagged by `deck/one-file-per-slide`: run
+     `node <skill-dir>/split-deck.mjs` (preview with `--dry-run`) to split into `<deck>/deck/<id>.js`,
+     lift shared helpers into `kit`, and update `index.html` `<script>` tags (`release-notes.md`).
    - Deck composing SVG markup strings or passing `innerHTML`/`outerHTML` to `h()`/`s()`: the runtime
      throws at startup (`Pass DOM children instead of innerHTML` or `Pass SVG DOM children built with
      s() instead of markup strings`). Migrate per [release notes](release-notes.md) §v0.1.15 (search commands,

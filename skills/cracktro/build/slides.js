@@ -349,14 +349,15 @@ function setShortLink(html, shortUrl) {
   let first = true;
   const replaced = html.replace(SHORTLINK, () => (first ? ((first = false), tag) : ""));
   if (!first) return replaced;
-  const canonical = /^([ \t]*)<link\b(?=[^>]*\brel=["']?canonical\b)[^>]*>[^\S\n]*\n?/im.exec(html);
+  const canonical = /^([ \t]*)<link\b(?=[^>]*\brel=["']?canonical\b)[^>]*>[ \t]*(\r?\n)?/im.exec(html);
+  const eol = canonical?.[2] ?? /\r?\n/.exec(html)?.[0] ?? "\n";
   if (canonical) {
     const at = canonical.index + canonical[0].length;
-    return `${html.slice(0, at)}${canonical[0].endsWith("\n") ? "" : "\n"}${canonical[1]}${tag}\n${html.slice(at)}`;
+    return `${html.slice(0, at)}${canonical[2] ? "" : eol}${canonical[1]}${tag}${eol}${html.slice(at)}`;
   }
   const head = /^([ \t]*)<\/head\s*>/im.exec(html);
   if (!head) throw new Error("talk page needs a </head> to add its short link");
-  return `${html.slice(0, head.index)}${head[1]}  ${tag}\n${html.slice(head.index)}`;
+  return `${html.slice(0, head.index)}${head[1]}  ${tag}${eol}${html.slice(head.index)}`;
 }
 
 const JSON_LD = /(<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script\s*>)/gi;
