@@ -57,25 +57,6 @@
     },
     captions: window.CracktroCaptions,
     voice: window.CracktroVoice,
-    slides: ({ h }) => [
-      {
-        id: "title",
-        group: "intro",
-        notes: "What: The title of this talk.\nWhy: Give the audience a clear starting point.\nWhen: Open your presentation here.",
-        el: h("section", { class: "slide minimal" }, h("h1", {}, TITLE), h("p", {}, "Your audience. Your story.")),
-      },
-      {
-        id: "first-idea",
-        group: "story",
-        notes: "What: Your first idea.\nWhy: Every slide should make one useful point.\nWhen: Replace this placeholder with your own content.",
-        el: h("section", { class: "slide minimal" }, h("h2", {}, "One clear idea"), h("p", {}, "Replace this with the first point you want your audience to remember.")),
-      },
-      {
-        id: "next-step",
-        group: "finale",
-        notes: "What: The audience's next step.\nWhy: End with a concrete action.\nWhen: Close the talk with your invitation.",
-        el: h("section", { class: "slide minimal" }, h("h2", {}, "What happens next?"), h("p", {}, "Give your audience one action to take.")),
-      },
-    ],
+    kit: () => ({ TITLE }),
   });
 })();

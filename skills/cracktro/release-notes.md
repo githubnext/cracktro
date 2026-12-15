@@ -26,6 +26,31 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### One file per slide (`deck/one-file-per-slide`)
+
+- **What broke and who is affected:** `build/cli.mjs --lint` (and `lintDeck` /
+  `verify/ci.mjs`) now enforces `deck/one-file-per-slide` as an error. Decks
+  that pass `slides` to `CracktroDeck.create({ slides })`, register slides
+  directly inside `<deck>/deck.js`, or register more than one slide in a single
+  `<deck>/deck/*.js` module (`CracktroDeck.slide`, `CracktroKinetic.slide`,
+  `CracktroQuiz.slide`, `CracktroQuiz.vote`, `CracktroQuiz.leaderboard`) fail
+  static lint. `scaffold.mjs` now scaffolds per-slide `<deck>/deck/<id>.js`
+  modules by default in `--minimal` and `--scheme light` as well as the
+  tutorial (`--modular` remains accepted for compatibility).
+- **How to migrate:** Run `node <skill-dir>/split-deck.mjs` (or
+  `node <skill-dir>/build/cli.mjs --split`; preview first with `--dry-run`) to
+  split declarative `deck.js` `slides` arrays/factories and multi-slide
+  `deck/*.js` modules into `<deck>/deck/<id>.js`, lift shared `deck.js` helpers
+  into `kit`, and rewrite `<script>` tags in `<deck>/index.html`. Scaffolding
+  does not rewrite existing authored decks automatically. If `deck.js` builds
+  `slides` imperatively with loops (`slides.push(...)`), move shared builders
+  into `kit` in `<deck>/deck.js`, create one `<deck>/deck/<id>.js` module per
+  slide calling `CracktroDeck.slide({ id, build })`, and sync `<script>` tags
+  with `node <skill-dir>/scaffold.mjs --sync-scripts`.
+- **How to verify:** Run `node <skill-dir>/split-deck.mjs --check` and
+  `node <skill-dir>/build/cli.mjs --lint`; both must exit 0 with zero
+  `deck/one-file-per-slide` errors.
+
 ## v0.5.1
 
 ### Content headings must not start with the band title

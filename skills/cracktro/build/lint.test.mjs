@@ -23,11 +23,20 @@ function makeWorkspace(t) {
   return { root, write };
 }
 
-test("all shipped starter decks pass lintDeck with zero errors and zero warnings", () => {
-  for (const rel of ["starter", "starter/light", "starter/minimal"]) {
+test("all shipped starter and reference decks pass lintDeck with zero one-file-per-slide findings", () => {
+  for (const rel of ["starter", "starter/light", "starter/minimal", "brand-grid/reference"]) {
     const deckDir = join(SKILL_DIR, rel);
     const result = lintDeck(deckDir);
     assert.deepEqual(result.findings, [], `unexpected findings in ${rel}`);
+  }
+  for (const rel of ["kinetic/examples", "room/examples", "room/examples/quiz"]) {
+    const deckDir = join(SKILL_DIR, rel);
+    const result = lintDeck(deckDir);
+    assert.deepEqual(
+      result.findings.filter(f => f.rule === "deck/one-file-per-slide"),
+      [],
+      `unexpected one-file-per-slide findings in ${rel}`,
+    );
   }
 });
 
@@ -41,7 +50,7 @@ test("lintDeck catches unsafe DOM sinks, dynamic code evaluation, and DOM string
   <script src="./deck.js"></script>
   <script>eval("1 + 1");</script>
 </body></html>`);
-  ws.write("deck/deck.js", `CracktroDeck.create({ slides: () => [] });`);
+  ws.write("deck/deck.js", `CracktroDeck.create({});`);
   ws.write("deck/deck/bad.js", `
 CracktroDeck.slide({
   id: "bad",
@@ -76,7 +85,7 @@ CracktroDeck.slide({
 
 test("lintDeck enforces stepped-slide contracts, managed timers, and unique SVG <defs> IDs across slides", t => {
   const ws = makeWorkspace(t);
-  ws.write("deck/deck.js", `CracktroDeck.create({ slides: () => [] });`);
+  ws.write("deck/deck.js", `CracktroDeck.create({});`);
   ws.write("deck/deck/s1.js", `
 CracktroDeck.slide({
   id: "s1",
@@ -131,7 +140,6 @@ test("lintDeck checks CSS scoping, .still transition resets, reduced-motion, lig
 CracktroDeck.create({
   scheme: "light",
   css: ".shared { color: #1f2328; }",
-  slides: () => [],
 });
 `);
   ws.write("deck/deck/visual.js", `
@@ -173,7 +181,7 @@ CracktroDeck.slide({
 
 test("lintDeck validates slides.md speaker-note cues, illustrative parity, step counts, copy hygiene, and stubs", t => {
   const ws = makeWorkspace(t);
-  ws.write("deck/deck.js", `CracktroDeck.create({ slides: () => [] });`);
+  ws.write("deck/deck.js", `CracktroDeck.create({});`);
   ws.write("deck/deck/chart.js", `
 CracktroDeck.slide({
   id: "chart",
@@ -282,7 +290,18 @@ test("vendored cli.mjs --lint exits non-zero on errors and honors --strict on wa
   for (const name of [...pkg.files, "package.json"]) {
     copyFileSync(join(HERE, name), join(vendorDir, name));
   }
-  ws.write("public/cracktro/deck.js", `CracktroDeck.create({ slides: () => [] });`);
+  ws.write("public/cracktro/deck.js", `CracktroDeck.create({});`);
+  ws.write("public/cracktro/deck/intro.js", `
+CracktroDeck.slide({
+  id: "intro",
+  scope: true,
+  build: ({ h }) => ({
+    group: "intro",
+    notes: "What: Intro.\\nWhy: Setup.\\nWhen: Opening.",
+    el: h("section", { class: "slide" }, h("h1", {}, "Intro")),
+  }),
+});
+`);
   ws.write("public/cracktro/slides.md", `# Talk\n\n### Intro {#intro}\n\n#### Summary\n\nClean.\n\n#### Keywords\n\nintro\n\n#### Captions\n\n- Hello.\n- Welcome.\n`);
   ws.write("tests/smoke.test.mjs", `
 import { test } from "node:test";
@@ -398,4 +417,45 @@ beta
   const stepSync = report.findings.filter(f => f.rule === "slides/step-count-sync");
   assert.equal(stepSync.length, 1);
   assert.equal(stepSync[0].slideId, "beta");
+});
+
+test("lintDeck enforces deck/one-file-per-slide on monolithic deck.js and multi-slide deck/*.js modules", t => {
+  const ws = makeWorkspace(t);
+  ws.write("monolith/deck.js", `
+const K = window.CracktroKinetic;
+K.slide({ id: "direct", build: () => ({}) });
+window.CracktroDeck.create({
+  slides: ({ h }) => [
+    { id: "one", group: "intro", notes: "What: One.\\nWhy: Test.\\nWhen: First.", el: h("section", { class: "slide" }) },
+    { id: "two", group: "intro", notes: "What: Two.\\nWhy: Test.\\nWhen: Second.", el: h("section", { class: "slide" }) },
+  ],
+});
+`);
+  const monoFindings = lintDeck(join(ws.root, "monolith")).findings.filter(f => f.rule === "deck/one-file-per-slide");
+  assert.equal(monoFindings.length, 2, "flags both direct slide registration in deck.js and inline slides in CracktroDeck.create");
+  assert.ok(monoFindings.every(f => f.severity === "error" && f.message.includes("split-deck.mjs")));
+
+  ws.write("multi/deck.js", `window.CracktroDeck.create({});`);
+  ws.write("multi/deck/shared-helper.js", `window.DeckHelpers = { answer: 42 };`);
+  ws.write("multi/deck/single-brand.js", `
+window.CracktroDeck.slide({
+  id: "single-brand",
+  build: () => window.CracktroBrandGrid.slide({
+    brands: [],
+    group: "intro",
+    notes: "What: Brand grid.\\nWhy: Slide builder inside build() is allowed.\\nWhen: Opening.",
+  }),
+});
+`);
+  ws.write("multi/deck/bundled-quiz.js", `
+(() => {
+  const Q = window.CracktroQuiz;
+  Q.slide({ id: "q1", prompt: "First?", choices: ["A", "B"], correct: 0, notes: "What: Q1.\\nWhy: Check.\\nWhen: Now." });
+  Q.vote({ id: "q2", prompt: "Second?", choices: ["A", "B"], notes: "What: Q2.\\nWhy: Check.\\nWhen: Next." });
+  Q.leaderboard({ notes: "What: Board.\\nWhy: Scores.\\nWhen: End." });
+})();
+`);
+  const multiFindings = lintDeck(join(ws.root, "multi")).findings.filter(f => f.rule === "deck/one-file-per-slide");
+  assert.equal(multiFindings.length, 2, "flags the 2nd and 3rd slide registrations in bundled-quiz.js while allowing 0-slide helpers and 1-slide builders");
+  assert.ok(multiFindings.every(f => f.file.endsWith("bundled-quiz.js") && f.severity === "error"));
 });

@@ -971,6 +971,108 @@ function inspectSlideObject(props, list, { file, slideId, hasSpread = false, fin
   slideRecords.set(resolvedId, record);
 }
 
+const DECK_GLOBAL_ROOTS = new Set(["window", "globalThis", "self", "root"]);
+
+function readApiTargetAt(list, idx, aliases) {
+  let cur = idx;
+  if (DECK_GLOBAL_ROOTS.has(list[cur]?.text) && list[cur + 1]?.text === ".") cur += 2;
+  const name = list[cur]?.text;
+  if (!name || !aliases.has(name)) return null;
+  if (list[cur + 1]?.text === ".") return null;
+  return aliases.get(name);
+}
+
+function resolveDeckApiAliases(list) {
+  const aliases = new Map([
+    ["CracktroDeck", "CracktroDeck"],
+    ["CracktroKinetic", "CracktroKinetic"],
+    ["CracktroQuiz", "CracktroQuiz"],
+  ]);
+  const fnAliases = new Map();
+  const constStrings = new Map();
+  const objectDefs = new Map();
+  let depth = 0;
+
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i].text;
+    if (t === "{" || t === "(" || t === "[") { depth++; continue; }
+    if (t === "}" || t === ")" || t === "]") { depth = Math.max(0, depth - 1); continue; }
+
+    if (t === "const" || t === "let" || t === "var") {
+      const lhs = list[i + 1];
+      if (!lhs) continue;
+      if (lhs.text === "{") {
+        const destructured = objectProperties(list, i + 1);
+        if (destructured && list[destructured.end + 1]?.text === "=") {
+          const api = readApiTargetAt(list, destructured.end + 2, aliases);
+          if (api) {
+            for (const [propName, info] of destructured.props) {
+              const localName = info.kind === "shorthand" ? propName : info.tokens[0]?.text;
+              if (localName && /^[\w$]+$/.test(localName)) fnAliases.set(localName, { api, method: propName });
+            }
+          }
+        }
+        continue;
+      }
+      if (/^[\w$]+$/.test(lhs.text) && list[i + 2]?.text === "=") {
+        const api = readApiTargetAt(list, i + 3, aliases);
+        if (api) {
+          aliases.set(lhs.text, api);
+          continue;
+        }
+        if (depth === 0 && t === "const") {
+          if (list[i + 3]?.string && list[i + 3].staticText !== null) {
+            const after = list[i + 4]?.text;
+            if (!after || after === ";" || after === ",") constStrings.set(lhs.text, list[i + 3].staticText);
+          } else if (list[i + 3]?.text === "{") {
+            const obj = objectProperties(list, i + 3);
+            if (obj) objectDefs.set(lhs.text, obj);
+          }
+        }
+      }
+    }
+  }
+  return { aliases, fnAliases, constStrings, objectDefs };
+}
+
+function matchDeckApiCall(list, i, apiCtx) {
+  const tok = list[i];
+  if (!tok) return null;
+  if (apiCtx.aliases.has(tok.text) && list[i + 1]?.text === "." && list[i + 3]?.text === "(") {
+    const prev = list[i - 1]?.text;
+    if (prev === "." && (!DECK_GLOBAL_ROOTS.has(list[i - 2]?.text) || list[i - 3]?.text === ".")) return null;
+    return {
+      api: apiCtx.aliases.get(tok.text),
+      method: list[i + 2].text,
+      line: tok.line,
+      argOpen: i + 3,
+    };
+  }
+  if (apiCtx.fnAliases.has(tok.text) && list[i + 1]?.text === "(" && list[i - 1]?.text !== "." && list[i - 1]?.text !== "function") {
+    const { api, method } = apiCtx.fnAliases.get(tok.text);
+    return { api, method, line: tok.line, argOpen: i + 1 };
+  }
+  return null;
+}
+
+function isSlideRegistrationCall(call) {
+  if (!call) return false;
+  if (call.api === "CracktroDeck" && call.method === "slide") return true;
+  if (call.api === "CracktroKinetic" && call.method === "slide") return true;
+  if (call.api === "CracktroQuiz" && (call.method === "slide" || call.method === "vote" || call.method === "leaderboard")) return true;
+  return false;
+}
+
+function resolveSlideIdToken(idProp, constStrings) {
+  if (!idProp) return undefined;
+  const direct = staticStringFromTokens(idProp.tokens);
+  if (direct !== null && direct !== undefined) return direct;
+  if (idProp.tokens?.length === 1 && constStrings.has(idProp.tokens[0].text)) {
+    return constStrings.get(idProp.tokens[0].text);
+  }
+  return undefined;
+}
+
 function scanDeckJsFile(source, file, {
   findings,
   isSlideModule = false,
@@ -982,57 +1084,91 @@ function scanDeckJsFile(source, file, {
   slideRecords,
 }) {
   const list = tokenizeJS(source);
+  const apiCtx = resolveDeckApiAliases(list);
   let moduleSlideId;
+  const createSlidesLines = [];
+  const registrations = [];
+  const inlineSlides = [];
 
-  // Detect CracktroDeck.slide({ id, css, build }) or inline slides: () => [{ id, el, ... }]
+  // Detect slide registrations, CracktroDeck.create({ slides }), and inline slide objects
   for (let i = 0; i < list.length; i++) {
-    if (list[i].text === "CracktroDeck" && list[i + 1]?.text === "." && list[i + 2]?.text === "slide" && list[i + 3]?.text === "(" && list[i + 4]?.text === "{") {
-      const spec = objectProperties(list, i + 4);
-      if (!spec) continue;
-      const slideId = staticStringFromTokens(spec.props.get("id")?.tokens) ?? undefined;
+    const call = matchDeckApiCall(list, i, apiCtx);
+
+    if (!isSlideModule && call?.api === "CracktroDeck" && call.method === "create") {
+      const firstArg = list[call.argOpen + 1];
+      const createObj = firstArg?.text === "{"
+        ? objectProperties(list, call.argOpen + 1)
+        : (firstArg && apiCtx.objectDefs.get(firstArg.text)) ?? null;
+      const slidesProp = createObj?.props.get("slides");
+      if (slidesProp) createSlidesLines.push(slidesProp.line);
+    }
+
+    if (isSlideRegistrationCall(call)) {
+      const firstArg = list[call.argOpen + 1];
+      const spec = firstArg?.text === "{" ? objectProperties(list, call.argOpen + 1) : null;
+      const idProp = spec?.props.get("id");
+      let slideId = resolveSlideIdToken(idProp, apiCtx.constStrings);
+      let hasStaticId = Boolean(slideId);
+      if (!slideId && call.api === "CracktroQuiz" && call.method === "leaderboard" && (firstArg?.text === ")" || (spec && !idProp))) {
+        slideId = "leaderboard";
+        hasStaticId = true;
+      }
+
+      registrations.push({
+        id: slideId,
+        line: idProp?.line ?? call.line,
+        callLine: call.line,
+        hasStaticId,
+      });
+
       if (slideId) {
-        moduleSlideId = slideId;
-        if (!slideRecords.has(slideId)) slideRecords.set(slideId, { id: slideId, file, line: spec.props.get("id")?.line ?? list[i].line });
+        if (!moduleSlideId) moduleSlideId = slideId;
+        if (!slideRecords.has(slideId)) slideRecords.set(slideId, { id: slideId, file, line: idProp?.line ?? call.line });
       }
-      const autoScoped = Boolean(slideId && spec.props.get("scope")?.tokens?.[0]?.text === "true");
-      const cssTok = spec.props.get("css")?.tokens?.[0];
-      if (cssTok?.string) {
-        lintCssBlock(cssTok.staticText, {
-          file,
-          lineOffset: cssTok.line - 1,
-          slideId,
-          isPerSlide: true,
-          autoScoped,
-          deckLightScheme,
-          sharedReducedMotion,
-          keyframeRegistry,
-          findings,
-        });
-      }
-      // Inspect returned slide object(s) inside build
-      const buildProp = spec.props.get("build");
-      if (buildProp) {
-        const start = buildProp.kind === "method" ? buildProp.start : list.indexOf(buildProp.tokens[0]);
-        const end = buildProp.kind === "method" ? buildProp.end : list.indexOf(buildProp.tokens.at(-1)) + 1;
-        for (let j = Math.max(0, start); j < end; j++) {
-          if (list[j].text === "return" && list[j + 1]?.text === "{") {
-            const ret = objectProperties(list, j + 1);
-            if (ret) inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
-          } else if (list[j].text === "=>" && list[j + 1]?.text === "(" && list[j + 2]?.text === "{") {
-            const ret = objectProperties(list, j + 2);
-            if (ret && (ret.props.has("el") || ret.props.has("group"))) {
-              inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
+
+      if (spec) {
+        const autoScoped = Boolean(slideId && spec.props.get("scope")?.tokens?.[0]?.text === "true");
+        const cssTok = spec.props.get("css")?.tokens?.[0];
+        if (cssTok?.string) {
+          lintCssBlock(cssTok.staticText, {
+            file,
+            lineOffset: cssTok.line - 1,
+            slideId,
+            isPerSlide: true,
+            autoScoped,
+            deckLightScheme,
+            sharedReducedMotion,
+            keyframeRegistry,
+            findings,
+          });
+        }
+        // Inspect returned slide object(s) inside build
+        const buildProp = spec.props.get("build");
+        if (buildProp) {
+          const start = buildProp.kind === "method" ? buildProp.start : list.indexOf(buildProp.tokens[0]);
+          const end = buildProp.kind === "method" ? buildProp.end : list.indexOf(buildProp.tokens.at(-1)) + 1;
+          for (let j = Math.max(0, start); j < end; j++) {
+            if (list[j].text === "return" && list[j + 1]?.text === "{") {
+              const ret = objectProperties(list, j + 1);
+              if (ret) inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
+            } else if (list[j].text === "=>" && list[j + 1]?.text === "(" && list[j + 2]?.text === "{") {
+              const ret = objectProperties(list, j + 2);
+              if (ret && (ret.props.has("el") || ret.props.has("group"))) {
+                inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
+              }
             }
           }
         }
       }
     }
 
-    // Inline slide objects in single-file decks ({ id: "...", group: "...", el: ... })
+    // Inline slide objects in single-file decks ({ id?: "...", group: "...", el: ... })
     if (!isSlideModule && list[i].text === "{") {
       const obj = objectProperties(list, i);
-      if (obj && obj.props.has("id") && obj.props.has("el") && (obj.props.has("group") || obj.props.has("notes"))) {
-        inspectSlideObject(obj.props, list, { file, slideId: undefined, hasSpread: obj.hasSpread, findings, slideRecords });
+      if (obj && obj.props.has("el") && (obj.props.has("group") || obj.props.has("notes"))) {
+        const inlineId = resolveSlideIdToken(obj.props.get("id"), apiCtx.constStrings);
+        inlineSlides.push({ id: inlineId, line: obj.props.get("id")?.line ?? list[i].line });
+        inspectSlideObject(obj.props, list, { file, slideId: inlineId, hasSpread: obj.hasSpread, findings, slideRecords });
       }
     }
 
@@ -1047,6 +1183,63 @@ function scanDeckJsFile(source, file, {
         slideId: moduleSlideId,
         message: "placeholder stub slide found; replace stub content before publishing",
       });
+    }
+  }
+
+  if (!isSlideModule) {
+    const inlineIds = [...new Set(inlineSlides.map(s => s.id).filter(Boolean))];
+    const idSummary = inlineIds.length ? ` (${inlineIds.map(id => `#${id}`).join(", ")})` : "";
+    for (const line of createSlidesLines) {
+      addFinding(findings, {
+        rule: "deck/one-file-per-slide",
+        file,
+        line,
+        message: `monolithic deck.js passes "slides" to CracktroDeck.create${idSummary}; move each slide into its own deck/<id>.js module (run "node <skill-dir>/split-deck.mjs" or "scaffold.mjs --sync-scripts" after splitting)`,
+      });
+    }
+    for (const reg of registrations) {
+      addFinding(findings, {
+        rule: "deck/one-file-per-slide",
+        file,
+        line: reg.callLine,
+        slideId: reg.id,
+        message: `slide ${reg.id ? `"#${reg.id}" ` : ""}is registered in deck.js; move each slide into its own deck/${reg.id ?? "<id>"}.js module (run "node <skill-dir>/split-deck.mjs")`,
+      });
+    }
+    if (!createSlidesLines.length && !registrations.length) {
+      for (const s of inlineSlides) {
+        addFinding(findings, {
+          rule: "deck/one-file-per-slide",
+          file,
+          line: s.line,
+          slideId: s.id,
+          message: `inline slide ${s.id ? `"#${s.id}" ` : ""}is defined in deck.js; move each slide into its own deck/${s.id ?? "<id>"}.js module calling CracktroDeck.slide({ id, scope: true, build })`,
+        });
+      }
+    }
+  } else {
+    for (const reg of registrations) {
+      if (!reg.hasStaticId) {
+        addFinding(findings, {
+          rule: "deck/one-file-per-slide",
+          file,
+          line: reg.callLine,
+          message: `slide registration in ${basename(file)} must declare a static string "id"; do not generate slides dynamically in one file — create one deck/<id>.js file per slide`,
+        });
+      }
+    }
+    if (registrations.length > 1) {
+      const first = registrations[0];
+      const firstLabel = first.id ? `"#${first.id}"` : `line ${first.callLine}`;
+      for (const reg of registrations.slice(1)) {
+        addFinding(findings, {
+          rule: "deck/one-file-per-slide",
+          file,
+          line: reg.callLine,
+          slideId: reg.id,
+          message: `${basename(file)} registers ${registrations.length} slides (first is ${firstLabel}); move ${reg.id ? `"#${reg.id}"` : "each additional slide"} into its own deck/${reg.id ?? "<id>"}.js file (run "node <skill-dir>/split-deck.mjs")`,
+        });
+      }
     }
   }
 
@@ -1241,9 +1434,14 @@ export function lintDeck(deck, slides, options = {}) {
   if (existsSync(mainDeckFile)) {
     const mainSource = readFileSync(mainDeckFile, "utf8");
     const mainTokens = tokenizeJS(mainSource);
-    for (let i = 0; i < mainTokens.length - 4; i++) {
-      if (mainTokens[i].text === "CracktroDeck" && mainTokens[i + 1]?.text === "." && mainTokens[i + 2]?.text === "create" && mainTokens[i + 3]?.text === "(" && mainTokens[i + 4]?.text === "{") {
-        const createObj = objectProperties(mainTokens, i + 4);
+    const mainApiCtx = resolveDeckApiAliases(mainTokens);
+    for (let i = 0; i < mainTokens.length; i++) {
+      const call = matchDeckApiCall(mainTokens, i, mainApiCtx);
+      if (call?.api === "CracktroDeck" && call.method === "create") {
+        const firstArg = mainTokens[call.argOpen + 1];
+        const createObj = firstArg?.text === "{"
+          ? objectProperties(mainTokens, call.argOpen + 1)
+          : (firstArg && mainApiCtx.objectDefs.get(firstArg.text)) ?? null;
         const schemeVal = staticStringFromTokens(createObj?.props.get("scheme")?.tokens);
         if (schemeVal === "light") deckLightScheme = true;
       }
