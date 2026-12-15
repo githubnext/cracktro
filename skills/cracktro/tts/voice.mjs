@@ -174,6 +174,23 @@ function clips(slides) {
   return slides.flatMap(s => s.captions.map((line, turn) => [spoken(line), CONFIG.personas[turn % CONFIG.personas.length]]));
 }
 
+function formatEta(seconds) {
+  const total = Math.max(0, Math.round(seconds));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const remainder = total % 60;
+  if (hours) return `${hours}h${minutes}m`;
+  if (minutes) return `${minutes}m${remainder}s`;
+  return `${remainder}s`;
+}
+
+export function formatProgress({ done, total, elapsedMs, active }) {
+  const percent = total ? Math.round((done / total) * 100) : 100;
+  const rate = elapsedMs > 0 && done > 0 ? (done * 60_000) / elapsedMs : 0;
+  const eta = rate ? formatEta(((total - done) / rate) * 60) : "calculating";
+  return `[${done}/${total}] ${percent}% · ${rate ? `${rate.toFixed(1)} turns/min` : "calculating rate"} · ETA ${eta} · ${active}`;
+}
+
 // Fill the clip cache with N Qwen3-TTS worker processes (voice.py), each with its own model and a slice of the cores.
 async function synthesize(o, slides) {
   const seen = new Set();
@@ -182,6 +199,7 @@ async function synthesize(o, slides) {
     return !seen.has(k) && seen.add(k) && !existsSync(clipFile(o, t, p));
   });
   log("clips: %d unique for %d slides, %d to synthesize", seen.size, slides.length, todo.length);
+  console.log(`${seen.size - todo.length} turns cached, ${todo.length} to synthesize`);
   if (!todo.length) return;
   const missing = CONFIG.personas.filter(p => REFS[p.id].sha === "missing").map(p => p.ref);
   if (missing.length) throw new Error(`missing persona reference clips: ${missing.join(", ")}`);
@@ -194,11 +212,79 @@ async function synthesize(o, slides) {
   const t0 = Date.now();
   log("synthesize: %d jobs x %s threads on %s, python %s, cache %s", jobs, threads, o.device, o.python, cache);
   console.log(`synthesizing ${todo.length} turns with ${jobs} workers x ${threads} threads (${o.device})`);
+  const labels = new Map();
+  for (const s of slides) {
+    for (const [turn, line] of s.captions.entries()) {
+      const persona = CONFIG.personas[turn % CONFIG.personas.length];
+      const key = clipKey(spoken(line), persona);
+      if (!labels.has(key)) labels.set(key, `#${s.id} (${persona.id})`);
+    }
+  }
+  const active = new Map();
+  let lastLabel = "starting";
+  let workStartedAt;
+  let done = 0;
+  let ttyProgress = false;
+  const clearProgress = () => {
+    if (process.stdout.isTTY && ttyProgress) {
+      process.stdout.write("\r\x1b[2K");
+      ttyProgress = false;
+    }
+  };
+  const announce = message => {
+    clearProgress();
+    console.log(message);
+  };
+  const render = () => {
+    const current = [...active.values()][0] || lastLabel;
+    const elapsedMs = workStartedAt ? Date.now() - workStartedAt : 0;
+    const line = formatProgress({ done, total: todo.length, elapsedMs, active: current });
+    if (process.stdout.isTTY) {
+      process.stdout.write(`\r\x1b[2K${line}`);
+      ttyProgress = true;
+    } else {
+      console.log(line);
+    }
+  };
+  const handleWorkerLine = (line, worker) => {
+    const fields = line.split("\t");
+    if (fields[0] === "phase" && fields[1] === "loading") {
+      const message = `loading model ${fields[2]} on ${fields[3]} (worker ${worker + 1}/${jobs})...`;
+      active.set(worker, message);
+      announce(message);
+    } else if (fields[0] === "phase" && fields[1] === "ready") {
+      active.delete(worker);
+      announce(`worker ${worker + 1}/${jobs} model ready in ${fields[2]}s`);
+    } else if (fields[0] === "started" && fields[1]) {
+      workStartedAt ??= Date.now();
+      lastLabel = labels.get(fields[1]) || fields[1];
+      active.set(worker, lastLabel);
+    } else if (fields[0] === "progress" && fields[1]) {
+      lastLabel = labels.get(fields[1]) || fields[1];
+      active.delete(worker);
+      done++;
+      render();
+    } else if (line && !suppressFlashWarning(line)) {
+      announce(line);
+    }
+  };
   // Job specs go in a private 0700 directory, never the shared cache, so a pre-planted path cannot redirect the write.
   const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "cracktro-voice-jobs-"));
   const children = [];
   const runs = [];
+  const warnings = new Set();
+  let benignWarningShown = false;
+  const suppressFlashWarning = line => {
+    if (o.device === "cuda" || !/flash[-_]attn/i.test(line)) return false;
+    if (!benignWarningShown) {
+      benignWarningShown = true;
+      announce(`optional flash-attn warning suppressed on ${o.device}`);
+    }
+    return true;
+  };
   let failure;
+  const heartbeat = setInterval(render, 5000);
+  heartbeat.unref();
   // The first failure stops the surviving workers; it is reported only after all of them have exited.
   const fail = e => {
     failure ??= e;
@@ -209,14 +295,30 @@ async function synthesize(o, slides) {
       const spec = join(dir, `${k}.json`);
       const mine = todo.filter((_, i) => i % jobs === k).map(([text, p]) => ({ key: clipKey(text, p), text, persona: p.id }));
       writeFileSync(spec, JSON.stringify({ engine: CONFIG.engine, cache, personas, clips: mine }), { flag: "wx", mode: 0o600 });
-      const child = spawn(o.python, [fileURLToPath(new URL("./voice.py", import.meta.url)), "synth", spec, `--threads=${threads}`, `--device=${o.device}`], { stdio: ["ignore", "inherit", "pipe"] });
+      const child = spawn(o.python, [fileURLToPath(new URL("./voice.py", import.meta.url)), "synth", spec, `--threads=${threads}`, `--device=${o.device}`], { stdio: ["ignore", "pipe", "pipe"] });
       children.push(child);
       log("worker %d spawned (pid %s) with %d clips", k, child.pid, mine.length);
+      let out = "";
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", chunk => {
+        out += chunk;
+        const lines = out.split("\n");
+        out = lines.pop();
+        for (const line of lines) handleWorkerLine(line, k);
+      });
+      child.stdout.on("end", () => {
+        if (out) handleWorkerLine(out, k);
+      });
       let err = "";
       child.stderr.on("data", d => {
         err = (err + d).slice(-4000);
-        for (const line of String(d).split("\n")) if (line.startsWith("warning:")) {
+        for (const line of String(d).split("\n")) {
+          if (!/^warning:/i.test(line)) continue;
+          if (suppressFlashWarning(line)) continue;
+          if (warnings.has(line)) continue;
+          warnings.add(line);
           log("worker %d %s", k, line);
+          clearProgress();
           console.warn(line);
         }
       });
@@ -237,7 +339,9 @@ async function synthesize(o, slides) {
   } catch (e) {
     fail(e);
   } finally {
+    clearInterval(heartbeat);
     await Promise.all(runs);
+    clearProgress();
     rmSync(dir, { recursive: true, force: true });
   }
   if (failure) throw failure;
@@ -338,6 +442,7 @@ async function build(o) {
       return a.subarray(Math.max(0, i - Math.round(0.02 * rate)), Math.min(a.length, j + Math.round(0.05 * rate)));
     };
     for (const s of stale) {
+      console.log(`assembling #${s.id}`);
       const t1 = Date.now();
       const parts = [silence(timing.lead)];
       for (const [turn, line] of s.captions.entries()) {
