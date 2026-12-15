@@ -1,34 +1,20 @@
 {
   "version": 1,
   "engine": {
-    "runtime": "qwen-tts==0.1.1",
-    "model": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
-    "designModel": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign",
-    "revisions": {
-      "Qwen/Qwen3-TTS-12Hz-1.7B-Base": "fd4b254389122332181a7c3db7f27e918eec64e3",
-      "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign": "5ecdb67327fd37bb2e042aab12ff7391903235d3"
-    },
-    "dtype": "float32",
-    "sampleRate": 24000,
-    "language": "English",
-    "seed": 1,
-    "attempts": 4,
-    "secondsPerWord": [0.2, 0.7]
+    "runtime": "webgpu-1",
+    "model": "onnx-community/Kokoro-82M-v1.0-ONNX",
+    "revision": "1939ad2a8e416c0acfeecc08a694d14ef25f2231",
+    "dtype": "fp32",
+    "sampleRate": 24000
   },
   "personas": [
     {
       "id": "host",
-      "ref": "voices/host.flac",
-      "refText": "Hi everyone, and welcome back! We have got a huge lineup for you today, so let's get right to the action!",
-      "description": "Male, early thirties, warm baritone, General American English accent. Upbeat broadcast sports presenter: lively, enthusiastic and confident with energetic pacing and expressive emphasis, still friendly, clear and easy to follow.",
-      "designSeed": 2
+      "voice": "am_fenrir"
     },
     {
       "id": "builder",
-      "ref": "voices/builder.flac",
-      "refText": "It works like this. You describe the task in plain language, the compiler locks it down, and the agent does the rest inside a sandbox.",
-      "description": "A female software engineer in her early thirties with a clear, confident mid-range voice and a General American accent. Calm, practical and precise with a hint of dry humour, like a senior engineer giving a conference demo. Natural conversational pace, crisp articulation.",
-      "designSeed": 3
+      "voice": "af_heart"
     }
   ],
   "timing": { "lead": 0.15, "turn": 0.35, "tail": 0.4 },

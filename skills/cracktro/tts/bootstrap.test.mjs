@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { captionHash } from "../build/slides.js";
 import { voiceFingerprint } from "../build/voiceFingerprint.js";
-import { bootstrap, parseCLI } from "./bootstrap.mjs";
+import { bootstrap, voiceDeps } from "./bootstrap.mjs";
 import { GB, VoiceSkipped } from "./disk.mjs";
 
 const disk = free => ({ statfs: () => ({ bavail: BigInt(free), bsize: 1n }), device: () => 1 });
@@ -16,59 +16,76 @@ test("bootstrap help and argument errors never install dependencies", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./bootstrap.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Does not download model weights or generate any voice/);
-  assert.deepEqual(parseCLI([]), { python: "python3.12" });
-  assert.deepEqual(parseCLI(["--python", "/trusted Python/python3.12"]), { python: "/trusted Python/python3.12" });
-  assert.throws(() => parseCLI(["build"]));
-  assert.throws(() => parseCLI(["--python", " "]));
+  const legacy = spawnSync(process.execPath, [fileURLToPath(new URL("./bootstrap.mjs", import.meta.url)), "--python", "/python"], { encoding: "utf8" });
+  assert.equal(legacy.status, 1, legacy.stderr);
+  assert.match(legacy.stderr, /Usage:/);
 });
 
-test("explicit bootstrap installs only into a new private environment and prints an explicit build", {
-  skip: process.platform === "win32" && "The existing voice recipe requires a POSIX host or WSL",
+test("bootstrap reuses the same private environment and prints an explicit build", {
+  skip: process.platform === "win32" && "Shell quoting fixture uses POSIX sh",
 }, t => {
   const tempDir = mkdtempSync(join(tmpdir(), "cracktro bootstrap ' "));
   t.after(() => rmSync(tempDir, { recursive: true, force: true }));
   const calls = [], output = [];
-  const options = { tempDir, run: (...args) => calls.push(args), log: line => output.push(line), ...disk(100 * GB) };
-  const result = bootstrap({ ...options, python: "/trusted Python/python3.12" });
-  assert.ok(isAbsolute(result.python));
-  assert.equal(statSync(result.venv).mode & 0o777, 0o700);
-  assert.deepEqual(calls.map(([command, args]) => [command, args]), [
-    ["/trusted Python/python3.12", ["-m", "venv", result.venv]],
-    [result.python, ["-m", "pip", "install", "qwen-tts==0.1.1", "soundfile"]],
-    ["npm", ["install", "--prefix", result.deps, "--no-audit", "--no-fund", "ffmpeg-static@5.3.0"]],
-  ]);
-  assert.ok(calls.every(([, , options]) => options.stdio === "inherit"));
+  const options = {
+    home: tempDir, log: line => output.push(line), ...disk(100 * GB),
+    run: (...args) => calls.push(args),
+    bundle: dir => writeFileSync(join(dir, "transformers.web.js"), ""),
+  };
+  const result = bootstrap(options);
+  assert.ok(isAbsolute(result.deps));
+  assert.equal(statSync(result.deps).mode & 0o777, 0o700);
+  assert.deepEqual(calls.map(([command]) => command), ["npm"]);
+  assert.ok(calls.every(([, , options]) => options.stdio === "inherit" && options.cwd === result.deps));
   const command = output.at(-1).split("\n")[1];
   const parsed = spawnSync("sh", ["-c", `set -- ${command}; printf '%s\\n' "$@"`], { encoding: "utf8" });
   assert.equal(parsed.status, 0, parsed.stderr);
-  assert.deepEqual(parsed.stdout.trim().split("\n").slice(2), ["build", "--python", result.python, "--deps", result.deps, "--jobs", "3"]);
-  const second = bootstrap(options);
-  assert.notEqual(result.venv, second.venv, "Never reuse a predictable or preexisting venv");
+  assert.deepEqual(parsed.stdout.trim().split("\n").slice(2), ["build"]);
+  assert.deepEqual(bootstrap({ ...options, ...disk(1 * GB) }), result);
+  assert.equal(calls.length, 1, "Reuse does not start another installer");
+  assert.match(output.at(-2), /Reusing shared WebGPU voice tools/);
 });
 
 test("bootstrap stops and reports the partial environment on a failed install", {
-  skip: process.platform === "win32" && "The existing voice recipe requires a POSIX host or WSL",
+  skip: process.platform === "win32",
 }, t => {
   const tempDir = mkdtempSync(join(tmpdir(), "cracktro-bootstrap-fail-"));
   t.after(() => rmSync(tempDir, { recursive: true, force: true }));
   const calls = [];
-  assert.throws(() => bootstrap({
-    tempDir, log() {}, ...disk(100 * GB),
+  const options = {
+    home: tempDir, log() {}, ...disk(100 * GB),
     run(command, args) {
       calls.push([command, args]);
-      if (calls.length === 2) throw new Error("pip unavailable");
+      throw new Error("npm unavailable");
     },
-  }), /partial environment was retained.*pip unavailable/);
-  assert.equal(calls.length, 2, "Must not continue to npm after pip failed");
-  assert.ok(existsSync(calls[0][1].at(-1)));
+  };
+  assert.throws(() => bootstrap(options), /partial install was retained.*npm unavailable/);
+  assert.equal(calls.length, 1, "Must not bundle after npm failed");
+  assert.ok(existsSync(voiceDeps(tempDir)));
+  assert.throws(() => bootstrap(options), /running or incomplete/);
+  assert.equal(calls.length, 1, "Incomplete installs are not reused or overwritten");
 });
 
-test("bootstrap skips voice without installing when the disk is too full", t => {
+test("bootstrap refuses a symlink at the shared environment root", {
+  skip: process.platform === "win32",
+}, t => {
+  const home = mkdtempSync(join(tmpdir(), "cracktro-bootstrap-symlink-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const target = join(home, "redirect");
+  mkdirSync(target, { mode: 0o700 });
+  symlinkSync(target, join(home, ".cracktro-voice"));
+  assert.throws(() => bootstrap({ home, run: assert.fail }), /Not a private voice directory/);
+  assert.deepEqual(readdirSync(target), []);
+});
+
+test("bootstrap skips voice without installing when the disk is too full", {
+  skip: process.platform === "win32",
+}, t => {
   const tempDir = mkdtempSync(join(tmpdir(), "cracktro-bootstrap-disk-"));
   t.after(() => rmSync(tempDir, { recursive: true, force: true }));
   const calls = [];
-  assert.throws(() => bootstrap({ tempDir, log() {}, run: (...args) => calls.push(args), ...disk(5 * GB) }),
-    error => error instanceof VoiceSkipped && /voice skipped: not enough disk space \(5\.0 GB free.*need 8\.0 GB/.test(error.message));
+  assert.throws(() => bootstrap({ home: tempDir, log() {}, run: (...args) => calls.push(args), ...disk(3 * GB) }),
+    error => error instanceof VoiceSkipped && /voice skipped: not enough disk space \(3\.0 GB free.*need 4\.0 GB/.test(error.message));
   assert.deepEqual(calls, []);
   assert.deepEqual(readdirSync(tempDir), [], "No venv is created");
 });

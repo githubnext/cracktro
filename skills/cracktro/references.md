@@ -78,7 +78,7 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 | Demoscene crack intros; [Microsoft ZoomIt](https://learn.microsoft.com/en-us/sysinternals/downloads/zoomit) | Demoscene intros inspired [title openings](slide-patterns.md#title-slide-a-demo-opening); ZoomIt is the precedent for [clearing slide ink when leaving zoom](mechanics.md#tours-presentation-and-overlays). |
 | [Git branch graphs](https://git-scm.com/docs/git-log#Documentation/git-log.txt---graph); gh-aw Unified Agent Session recordings | Branch/fork marks inspired the [explorer's lanes](uas-explorer.md). UAS provides the replay data; the [recording guide](refresh/uas-recordings.md) documents `gh aw logs --format jsonl`. |
 | [`debug`](https://github.com/debug-js/debug) | Model for the [namespace logging API](debug.md); not a runtime dependency. |
-| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) | Upstream implementation used for [voice generation](voice.md). |
+| [Kokoro-82M](https://github.com/hexgrad/kokoro) | Local [WebGPU voice generation](voice.md) uses its pinned ONNX export. |
 | Microsoft's [MSAGL for JavaScript](https://github.com/microsoft/msagljs) | Supplies [layout for the graph viewer and static diagrams](graph.md). The [companion MSAGL skill](../msagljs/SKILL.md) documents where the engine's defaults need care. |
 | Landon Cox, [*Token Efficiency Is Security*](https://githubnext.com/posts/token-efficiency-is-security/) | Source for a [reference slide's subject](refresh/token-efficiency-is-security.md), not a runtime design source. |
 

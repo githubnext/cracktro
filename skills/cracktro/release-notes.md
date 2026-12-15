@@ -26,6 +26,17 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Recorded voice generation requires Chromium WebGPU
+
+`tts/voice.mjs build` now uses local Kokoro speech presets on hardware WebGPU.
+Remove `--python`, `--device`, `--jobs`, `--threads` and legacy venv settings
+from scripts. Replace `tts/voice.mjs voices` and custom Qwen reference clips
+with `voice` preset IDs in `tts/voice.json`. Run `node "$SKILL_DIR/tts/bootstrap.mjs"`
+once on the GPU-enabled host, then `node "$SKILL_DIR/tts/voice.mjs" build` and
+`node "$SKILL_DIR/tts/voice.mjs" check` from the deck checkout. The new voices
+invalidate the old fingerprint, so rebuild the whole track. The WebM/Opus files,
+caption hashes, and browser playback fallback retain the same format.
+
 ### One file per slide (`deck/one-file-per-slide`)
 
 - **What broke and who is affected:** `build/cli.mjs --lint` (and `lintDeck` /

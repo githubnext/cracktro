@@ -28,12 +28,12 @@ export function personaRefFile(dir, ref) {
 /**
  * Hashes each persona reference clip (sha "missing" when absent) and the 12-character fingerprint of the parsed
  * voice.json plus those clip hashes: any change to voices, reference clips, timing, encoding or lexicon changes it.
- * @param {{ personas: { id: string, ref: string }[] }} config parsed voice.json
+ * @param {{ personas: { id: string, ref?: string }[] }} config parsed voice.json
  * @param {string} dir directory containing voice.json; persona `ref` paths are relative to it
  * @returns {{ refs: Record<string, { file: string, sha: string }>, fingerprint: string }}
  */
 export function voiceFingerprint(config, dir) {
-  const refs = config.personas.map(p => {
+  const refs = config.personas.filter(p => p.ref !== undefined).map(p => {
     const file = personaRefFile(dir, p.ref);
     return [p.id, { file, sha: existsSync(file) ? sha256(readFileSync(file)) : "missing" }];
   });
