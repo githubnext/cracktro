@@ -93,6 +93,7 @@ for the branded theme and isolated sound, [phase 6](#6-generate-slides) for prod
 [phase 7](#7-review-verify-and-publish) for editorial review, evidence, preview, tests and PR requirements.
 Follow all seven phases. For active trials, use [gh-aw-experiments.md](gh-aw-experiments.md).
 
+Start with [the coordinator card](coordinator-card.md) and load each phase as needed.
 Run the phases as a coordinator with child sessions ([child-sessions.md](child-sessions.md)): this session
 keeps the layout, gate, `deck.json`, merges and report; each phase's work runs in the child role the table
 below names, with that role's preload list and a complete inline kickoff. Follow `child-sessions.md` for
@@ -663,6 +664,8 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 
 ## 7. Review, verify and publish
 
+- Keep captures on disk. Editors inspect every step and compare slides within their band;
+  rank reviewers confirm scores on rendered frames. Return text findings and paths, not images.
 - Editorial review (`story-review.md`) per slide in a fresh Editor session, then the deck pass; apply its
   change requests. `node <skill-dir>/story/check.mjs ".cracktro-work/stories"`
   and `node <skill-dir>/story/check.mjs` (host dossiers and persisted `refresh/`

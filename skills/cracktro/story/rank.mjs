@@ -6,7 +6,7 @@ import { isMain } from "../is-main.mjs";
 //   node rank.mjs signals --url <deck> [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
 //   node rank.mjs total <slide-id> [--scores scores.json] [--slides FILE]
 //   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
-//   node rank.mjs rank --records records.json [--scores scores.json] [--worst 10] [--all] [--json out.json] [--slides FILE]
+//   node rank.mjs rank --records records.json [--scores scores.json] [--worst 10] [--all] [--summary] [--json out.json] [--slides FILE]
 //   node rank.mjs store --records records.json --scores scores.json [--date YYYY-MM-DD] [--slides FILE]
 // Exit 0 ok, 1 invalid input, 2 tool error.
 import { createHash } from "node:crypto";
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { basename, join, relative } from "node:path";
 import { deckSource, loadLayout } from "../build/layout.js";
 import { parseSlides } from "../build/slides.js";
-import { CRITERIA, RUBRIC, formatRank, total } from "../build/rank.js";
+import { CRITERIA, RUBRIC, formatRank, summarizeRanks, total } from "../build/rank.js";
 
 export { CRITERIA, RUBRIC, total };
 
@@ -337,8 +337,10 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { extract: { type: "string" }, url: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
+    options: { extract: { type: "string" }, url: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
   });
+  if (o.summary && cmd !== "rank") throw new Error("--summary is only available for rank");
+  if (o.summary && o.worst !== undefined) throw new Error("--summary covers the deck; use --worst separately");
   let file = o.slides;
   const load = () => {
     file ??= loadLayout().slides;
@@ -396,7 +398,8 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const slides = load();
     const scores = cmd === "rank" ? merge(records, fresh, slides) : fresh;
     if (cmd === "rank") {
-      const unscored = records.filter(r => r.kind === "slide" && !scores.some(s => s.id === r.id)).map(r => r.id);
+      const scored = new Set(scores.map(s => s.id));
+      const unscored = records.filter(r => r.kind === "slide" && !(o.summary && r.frozen) && !scored.has(r.id)).map(r => r.id);
       if (unscored.length) errors.push(`unscored slides (no score and no current stored Rank): ${unscored.join(", ")}`);
     }
     if (errors.length) {
@@ -416,12 +419,18 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       return 0;
     }
     const ranked = rank(records, scores);
-    const rows = o.worst ? worst(ranked, Number(o.worst)) : o.all ? ranked : ranked.filter(r => r.kind === "slide");
-    log(table(rows));
+    const rows = o.worst ? worst(ranked, Number(o.worst)) : (o.all || o.summary) ? ranked : ranked.filter(r => r.kind === "slide");
     if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
+    if (o.summary) {
+      const current = rows.filter(r => !r.frozen);
+      const scored = new Set(current.map(r => r.id));
+      const missing = slides.filter(s => !s.frozen && !scored.has(s.id)).map(s => s.id);
+      log(JSON.stringify({ ranked: current.length, ...summarizeRanks(current), missing, path: o.json }));
+    } else log(table(rows));
     return 0;
   }
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE] [--slides FILE] | rank --records FILE [--scores FILE] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE [--date YYYY-MM-DD] [--slides FILE]");
+  log("       rank.mjs rank --records FILE [--scores FILE] --summary [--json FILE] [--slides FILE]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   return cmd ? 1 : 0;
 }

@@ -16,8 +16,9 @@ overrides those rules with serialized Git writes and coordinator integration of 
   retrospective window rule (`default-deck.md` §1) in every research brief.
 - The coordinator owns the user conversation, the layout, the phase 4 gate, `stories/deck.json`, the merge
   order and the final report. It reads files under `.cracktro-work/` (briefs, `inventory.json`,
-  `clusters.json`, `stories/deck.json`), child replies and one capture per finished slide; never child
-  transcripts, raw API output, `deck.js` or `deck/<id>.js`, except to resolve a merge conflict.
+  `clusters.json`, `stories/deck.json`), short child replies, check summaries and capture paths only
+  (`coordinator-card.md`). Never load images, child transcripts or raw API output. Open slide code
+  only for a merge conflict.
 - The coordinator also writes `.github/cracktro.md` from the Layout scout's proposal and runs
   `node <skill-dir>/scaffold.mjs --minimal` itself (setup, not slide work), then commits both on the deck
   branch. The Shell builder replaces the minimal skeleton's slides; never scaffold the tutorial for a
@@ -155,7 +156,8 @@ Before launching each child:
    `SKILL.md` `metadata.github-ref` and confirm with `node <skill-dir>/scaffold.mjs --version`;
    use the layout's pinned release only if it agrees. Never choose latest independently in each child,
    substitute a branch or SHA, or use `--pin`. Resolve an unversioned install or mismatch before launch.
-   Include this bootstrap in the kickoff, replacing `vX.Y.Z` with that exact tag:
+   For a read-only rank reviewer, the caller verifies the release and delivers the two sections
+   instead of requiring shell access. Otherwise include this bootstrap with the exact tag:
 
    ```bash
    gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force </dev/null
@@ -179,7 +181,7 @@ Before launching each child:
    Keep scratch ignored: never force-add `.cracktro-work/` or commit raw/private evidence to transport it.
    Reference paths only after delivery is confirmed, and expand repository-relative paths in the child.
 4. Specify the return route too. Tracked outputs arrive through the child's commit; ignored dossiers,
-   research, caches and captures need a host transfer back or inline contents in the reply when small.
+   research, caches and captures need a host transfer back. Only small text may be returned inline.
    A reply naming an inaccessible path is not a handoff. The coordinator verifies received files before
    starting dependent roles. If no supported transfer exists, choose the shared-checkout fallback.
 
@@ -219,8 +221,8 @@ roles only after their inputs are complete. Run slide producers one at a time fo
 
 ## Roles and preloads
 
-Every child receives its brief inline and bootstraps the same skill release locally. **Slide producer
-and Rank reviewer start directly at their row**, not `SKILL.md`, this guide or the coordinator's
+Every child receives its brief inline and uses the same skill release. **Slide producer and Rank
+reviewer start directly at their row**, not `SKILL.md`, this guide or the coordinator's
 reading list. Other roles start with `SKILL.md` once, then their row. Do not reread auto-loaded
 instructions. `§` means read just that section (locate headings, then use `view_range`).
 Follow a reference only to answer a specific outstanding question, not as another preload.
@@ -238,8 +240,8 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 | Shell builder | 6 | `default-deck.md` §Execution contract, §6; `mechanics.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
 | Slide producer | 5–6 | `remake-card.md` | its dossier, band and relevant audience, policy and evidence excerpts, source ranges | its slide block or module, its slide-list section (with Visualization), assigned refresh plan with `review.stage: plan`, recorded clip and voice index, dossier `concepts[]`, `layout`; commit |
 | Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code |
-| Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | before the reviewers: `extract.json`, `records.json` and last-step captures of the slides to judge (steps 1, 2); after: rank, confirm, select and store (steps 4 to 7); commits only the Rank fields, after every child it judged has merged |
-| Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, one band's compact records and relevant captures, calibration anchors | JSON scores; read-only |
+| Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks |
+| Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, compact records, calibration anchors and accessible capture paths | read-only; return scores and visual defects as text, never images or files |
 | Verifier | 7 | `SKILL.md` §Preview loop; `default-deck.md` §7; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
 
 - No AWs (Actions-only, `default-deck.md` "Repository modes"): batch Intent + Evidence researchers per
@@ -268,28 +270,46 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 
 ## Small slide handoffs
 
-- Prefer `kickoff.agent: "cracktro-slide"` when that **registered** profile is available, the user
-  has not chosen another agent and the host supports its required tools. The optional template
-  `agents/cracktro-slide.agent.md` can be installed by the host owner in `.github/agents/` before
-  the session; installing the skill alone does not register it. Do not modify host configuration
-  during a remake. Trial one slide: check the tool set,
-  handoff, browser and reviewer work before reusing it. Hosts may ignore tool filters; never assume
-  context savings or skip checks. Otherwise use the default agent with the same small brief.
+- Prefer `kickoff.agent: "cracktro-slide"` for producers and `cracktro-review` for rank reviewers
+  when registered, supported and not overridden by the user. The host owner can install
+  `agents/cracktro-slide.agent.md` and `agents/cracktro-review.agent.md` in `.github/agents/`
+  before starting. Installing the skill alone does not register profiles. Do not change host
+  configuration during a remake. If tool filtering prevents required checks, use the default
+  agent with the same brief and role restrictions. Verify image access before assigning review.
 - On the integrated base run `node <skill-dir>/story/rank.mjs locate <id>` from the host root.
   Pass its repository-relative `slides` and `js` files and inclusive line ranges, **not** their
   contents. Have the rank runner or shell builder pin the local CSS selector/range and relevant
   helper names, e.g. `rg -n -F -o -- "$SELECTOR" "$JS_FILE"` for selector lines, not source dumps. If a block
   is ambiguous, retry with a current `--extract <file>` or have the owning role confirm boundaries
   before editing. A range is a navigation hint, not permission to edit neighbouring slides.
-- Deliver only the assigned record, dossier and required evidence/captures, not an entire extract,
+- Deliver only the assigned record, dossier, evidence and visual findings, not an entire extract,
   research cache, skill, band dossiers or check logs. Condense neighbours to one line each, in order.
   Include relevant layout and host policy decisions, not a chain of guides to read. The card contains
   the checklist; `story/check.mjs --print-schema` supplies the current vocabulary and a valid filled
   example on demand. Do not paste either into the kickoff or ask the child to read validator source.
-- Fresh rank reviewers get only the two listed sections (or their inline excerpts), audience,
-  anchors and judging inputs. Send final-frame text with steps, flags, Summary, Captions and visual
-  evidence, not method source, implementation files, full records dumps or the producer's reasoning.
-  If text cannot establish a score, supply the relevant capture. Return `{id, scores, why, fix}` only.
+
+## Visual handoff
+
+- Keep screenshots out of coordinator and producer context. The capturing role writes files to
+  private scratch, grouped by revision, slide id, step and theme. Reuse existing captures only for
+  the same revision and rendering settings. Give the **existing** reviewer exact readable paths,
+  never a directory to explore, inline images or base64. Prefer a same-worktree `task` reviewer.
+  For isolated sessions use the verified transfer above; never reference another worktree.
+- Brief the reviewer with §Rubric and §Flags from `story-rank.md` inline or by exact ranges, audience,
+  anchors and compact judging records. No transcript, methods, source or prior author reasoning.
+  Batch both final themes and flagged steps together for producer review; one reviewer per band
+  for ranking, never per image. Include full-motion evidence for ranking; reduced-motion PNGs
+  alone cannot establish animation quality. Keep the Editor's all-step review separate.
+- Report inspected ids, steps and themes with `clean`, `{slide,step,theme,defect,suggestedFix}`
+  entries or `blocked` with reasons. For ranking return a separate JSON array of `{id,scores,why,fix}`
+  as text. The caller checks coverage and saves the array; send only the relevant defects to the
+  producer. Only for an ambiguous finding may the producer inspect one targeted crop.
+  Recheck changed frames; a fresh reviewer independently
+  scores the merged slide. No image-capable reviewer or missing required evidence: report blocked,
+  never guess, skip review or silently pass it.
+- For a profile trial compare the same slide, revision and model. Check actual `toolTokenCount`
+  (not just tool count), peak context, compactions, total input including reviewers and missed
+  defects. Hosts may ignore filters. Report unavailable metrics rather than claiming savings.
 
 ## Brief template
 
@@ -312,13 +332,13 @@ same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
 
 Keep the id. Preserve the hero/title slide and every band-title slide. Label illustrative data.
 Before using a suggested point, verify it against the delivered data plan; flag discrepancies.
-<Role checks and stop condition. Producer: card checklist plus host checks; SCORES_FILE is
-the temporary JSON score array from a fresh reviewer.>
+<Role checks and stop condition. Producer: card checklist plus host checks; save the fresh
+reviewer's text score array at SCORES_FILE. Reviewer: inspect assigned paths, reply per Visual handoff.>
 
 ## Finish
 <Commit only owned paths with confirmed identity and required trailer, or no commit for read-only
 and shared checkout unless granted the serialized Git writer slot.> Do not push or open a PR.
-Reply in ≤10 lines: SHA, files, result, check outcomes with skip reasons, delivered captures,
+Reply in ≤10 lines: SHA, files, result, check outcomes with skip reasons, delivered capture paths,
 blockers and added helpers. Return any required small inline outputs separately.
 ```
 
@@ -332,7 +352,7 @@ flowchart LR
   R --> A[Story architect] --> G{Phase 4 gate}
   L --> G
   G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, one at a time]
-  P --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Rank runner: store] --> V[Verifier]
+  P --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
   N2 -->|below 80| P
 ```
 
