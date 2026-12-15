@@ -13,23 +13,35 @@ existing talk files; it seeds captions.js once, and the docs build refreshes cap
 
 #### Summary
 
-The title and install prompt for a starter deck that opens with a visual showcase, then teaches the controls and skill.
-Each command has a copy button.
+Turn a repository into a talk your agent can keep current. The opening reveals three steps: copy the skill install command, invoke Cracktro in your agent, then open the generated deck in a browser. The slides that follow demonstrate what that deck can do.
 
 #### Keywords
 
-cracktro, tutorial, starter, getting started, keyboard, demo scene
+cracktro, tutorial, starter, getting started, gh skill install, copy command, generate, present
 
 #### Captions
 
-- Welcome to Cracktro! So what exactly are we looking at?
-- A talk deck your agent writes and keeps up to date. Install the skill, invoke Cracktro in your agent, and you land right here.
+- Welcome to Cracktro! Is this a talk I'd have to build and maintain by hand?
+- No. Start with the GitHub CLI command on screen: it gives your agent the skill, not a finished talk.
+- So where does my own deck come from?
+- Invoke Cracktro in your agent and tell it what your audience should learn. Open the generated deck in a browser. You're already looking at what that can become.
 
-### Features {#features}
+#### Reading
+
+[{"type":"text","text":"Install: run `gh skill install githubnext/cracktro skills/cracktro --agent universal` in your repository. Generate: invoke Cracktro in your agent and ask for a talk about your repo. Present: open the generated deck in a browser. This tutorial shows what an interactive deck can do."}]
+
+#### Visualization
+
+slide-type: guide
+techniques: custom:command-chip
+composition: custom:three-stage-path
+animation: custom:staged-reveal
+
+### Slides can answer back {#features}
 
 #### Summary
 
-Band header (Features): animated illustrations, moving diagrams, interactive scenes and synthetic data.
+Band header (Features): watch a system run, look closer at the evidence, then try a scene that responds. Each press uncovers a chapter of clickable demos; the map marks where they sit in the deck.
 
 #### Keywords
 
@@ -37,8 +49,21 @@ features, showcase, stage, visuals, diagrams, interaction, data, demo
 
 #### Captions
 
-- Up next, the Features section. What can a slide actually do on this stage?
-- Quite a lot: animated worlds, diagrams that move, scenes you can click, and charts drawn from data.
+- Up next, the Features section. Does motion just make a slide look busier?
+- Start with the checks around a workflow run: motion lets you follow one packet through them. Then compare runs and look for what you'd miss at a glance.
+- When do I get to try something myself?
+- Open the city or the queue simulation. You go from watching what a system does to changing what happens next.
+
+#### Reading
+
+[{"type":"text","text":"The highlighted band in the map leads from animated workflow checks and data stories through click-to-inspect nodes and interactive worlds to moving diagrams and code. The tiles are shortcuts to the demos."}]
+
+#### Visualization
+
+slide-type: guide
+techniques: custom:band-map, custom:action-tiles
+composition: custom:agenda-divider
+animation: custom:chapter-reveal
 
 ### Three checks wrap every workflow run {#feature-stage}
 
@@ -633,11 +658,11 @@ animation: progressive-reveal, staged-transition
 devices: highlight, annotation
 continuity: #feature-diagram drew a flow as boxes; this slide draws the same kind of connectors between lines of code
 
-### Build with the skill {#build-with-the-skill}
+### Prompt it, ship the folder {#build-with-the-skill}
 
 #### Summary
 
-Band header (Build with the skill): prompting the agent skill to write slides and data stories, voices, themes and sound, then publishing.
+Band header (Build with the skill): reveal the authoring process in three chapters: ask for a story, refine what the audience sees, and ship the same folder you preview.
 
 #### Keywords
 
@@ -645,8 +670,21 @@ authoring, agent skill, editing, workflow
 
 #### Captions
 
-- Up next, the Build with the skill section. So how do we get from an idea to a deck?
-- One piece at a time: what to prompt, how data becomes a story, what a slide is made of, then the voice, themes, sound and publishing.
+- Up next, the Build with the skill section. Do I need to specify every slide before asking the agent to start?
+- Start with what the audience should learn. Once the story takes shape, you can refine the proof, narration and look without starting again.
+- Is publishing a separate rebuild?
+- No. Open the preview, check what your audience will see, then publish that same deck folder.
+
+#### Reading
+
+[{"type":"text","text":"The highlighted band in the map follows the work from prompting, shaping a data story and editing slides, through evidence, voice, theme and sound, to previewing, publishing and checking the release."}]
+
+#### Visualization
+
+slide-type: guide
+techniques: custom:band-map, custom:action-tiles
+composition: custom:agenda-divider
+animation: custom:chapter-reveal
 
 ### One prompt loads only the guides it needs {#prompt-the-skill}
 
@@ -1101,11 +1139,11 @@ composition: juxtaposed
 animation: progressive-reveal
 devices: highlight, annotation
 
-### Navigate {#navigate}
+### Read, skip or jump {#navigate}
 
 #### Summary
 
-Band header (Navigate): moving through bands, steps and columns, and finding any slide by search, map or link.
+Band header (Navigate): start with Right to follow the talk, then reveal Down for an example detour and G for the map that jumps to a named slide.
 
 #### Keywords
 
@@ -1113,8 +1151,21 @@ navigation, keys, arrows, shortcuts, movement
 
 #### Captions
 
-- Up next, the Navigate section. How do you find your way around a deck like this?
-- Bands, in-slide steps, columns, search and the slide map. Let's take them one at a time.
+- Up next, the Navigate section. Should I keep pressing Right until I find the slide I want?
+- Right is for reading in order. Down can take you into an example from its parent slide, without mixing the example into the main talk.
+- What if I already know which slide I want?
+- Press G. The map lets you jump by name instead of counting slides or retracing steps.
+
+#### Reading
+
+[{"type":"text","text":"The highlighted band explains three ways to get around: read through bands and steps, detour down a column into examples, or use search, the map and links to jump to a named slide."}]
+
+#### Visualization
+
+slide-type: guide
+techniques: custom:band-map, custom:action-tiles
+composition: custom:agenda-divider
+animation: custom:chapter-reveal
 
 ### → reads a band, ↓ skips to the next {#bands-lines-and-columns}
 
@@ -1340,11 +1391,11 @@ ranked: 2026-12-08
 why: Voice: captions mostly recite the slide's printed steps (search with slash, share with S, #24 opens the wrong slide) instead of adding perspective; the simulated insertion also lacks a visible illustrative label.
 fix: data-stories.md Predict, then reveal: ask 'where does #24 go after an insert?', reveal the renumbering with a visible SIMULATED INSERT label, and let captions say why ids matter for shared links; "A number link breaks on the next insert; an id link never does"
 
-### Present {#present}
+### Present with or without a host {#present}
 
 #### Summary
 
-Band header (Present): running the deck unattended or live, with captions, voice and pointing tools.
+Band header (Present): compare three ways to share one deck: let it run at a booth, jump and point live, or give readers a still view to explore at their own pace.
 
 #### Keywords
 
@@ -1352,8 +1403,21 @@ presenting, booth, live talk, speaker tools
 
 #### Captions
 
-- Up next, the Present section. What changes once you're in front of a room?
-- Kiosk mode, captions and voice for when nobody is driving, then drawing and zoom for when you are.
+- Up next, the Present section. Does this deck still work if I'm not there?
+- At a booth it can advance with captions or voice. In a live room, you can draw or jump and still return to your place.
+- And if they're reading on their own later?
+- They can switch to still text. The same deck works for a booth, a live room, and someone reading at their own pace.
+
+#### Reading
+
+[{"type":"text","text":"The highlighted band covers unattended kiosk playback, live ink and zoom, the slide map and break timer, and the reading and accessibility settings that let someone follow the deck at their own pace."}]
+
+#### Visualization
+
+slide-type: guide
+techniques: custom:band-map, custom:action-tiles
+composition: custom:agenda-divider
+animation: custom:chapter-reveal
 
 ### The screen waits for the last word, not the clock {#kiosk-captions-and-voice}
 

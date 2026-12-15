@@ -141,6 +141,7 @@ const BANDS = {
     kicker: "Threat model",                // optional short theme label after "Part NN / NN"
     question: "What can a compromised agent still reach?", // optional dramatic question
     icon: "lock",                          // optional AW icon name (copilot, pr, issue, lock, shieldCheck, ...) or 24x24 SVG path strings
+    chapters: [["guard-intent", "Read the policy"], ["guard-proof", "See it hold"]], // optional progressive agenda
   },
 };
 ```
@@ -164,9 +165,16 @@ participate in numbering and `<slides>` metadata, so positions shift after
 insertions; always link by stable `#id`. Keep `<slides>` in runtime order,
 including headers and column examples.
 
-Headers show tiles for main-line slides, not each example. A column head
-shows its example count; header titles should be short enough for the large
-display type. `prototypes: { group: "Product name" }` marks every slide in
+Headers label tiles with their main-line slide headings, not their kickers.
+A column head shows its example count, but examples do not get their own
+tiles. The miniature band map uses the band's kicker when supplied, so it
+can stay compact beside an action title. To break up a busy agenda, add 2 or
+more `chapters` as `[firstSlideId, label]` pairs. Start at the band's first
+main-line slide and list the later chapter starts in deck order. Each chapter
+contains the tiles up to the next start. The header opens with the first
+chapter's tiles and Right reveals one additional chapter at a time; all
+tiles remain available once revealed. Without `chapters`, the header has no
+in-slide steps. `prototypes: { group: "Product name" }` marks every slide in
 that band, including its header, as a research prototype.
 
 For a produced default talk, plan headed bands as 3–7 main-line slides around

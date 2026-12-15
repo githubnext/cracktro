@@ -515,6 +515,8 @@ declare namespace CracktroDeck {
     question?: string;
     /** A `CracktroDeck.aw.icons` name, or SVG path strings on a 24 grid, drawn in the band's accent beside the kicker. */
     icon?: string | string[];
+    /** Optional ordered [first main-line slide id, label] pairs that reveal the agenda one chapter at a time. */
+    chapters?: readonly (readonly [start: string, label: string])[];
   }
 
   interface Row {

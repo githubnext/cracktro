@@ -216,12 +216,24 @@
   };
 
   // ---------- bands ----------
-  // group -> [header title, subtitle, pinned header id]; groups without an entry (intro, finale) get no header slide.
+  // Groups without an entry (intro, finale) get no header slide.
   const BANDS = {
-    features: ["Features", "Animated worlds, moving diagrams and interactive stories", "features"],
-    build: ["Build with the skill", "Prompts, data stories, slides, voices, themes, sound and publishing", "build-with-the-skill"],
-    move: ["Navigate", "Bands, steps, columns, search and the map", "navigate"],
-    show: ["Present", "Kiosk, captions, voice and pointing tools", "present"],
+    features: {
+      title: "Slides can answer back", subtitle: "Watch an idea take shape, then try a scene that responds to you.", id: "features", kicker: "Features",
+      chapters: [["feature-stage", "Watch a system run"], ["feature-data-story", "Look closer at the evidence"], ["feature-city", "Try a scene yourself"]],
+    },
+    build: {
+      title: "Prompt it, ship the folder", subtitle: "Start with a question, refine the slides, then publish the same deck you preview.", id: "build-with-the-skill", kicker: "Build with the skill",
+      chapters: [["prompt-the-skill", "Ask for a story"], ["data-driven-augmentation", "Refine what the audience sees"], ["preview-and-publish", "Ship what you preview"]],
+    },
+    move: {
+      title: "Read, skip or jump", subtitle: "Walk the story with the arrows, or go straight to a slide by name.", id: "navigate", kicker: "Navigate",
+      chapters: [["bands-lines-and-columns", "→  Follow the talk"], ["columns-hold-examples", "↓  Detour into examples"], ["search-map-and-links", "G  Jump by name"]],
+    },
+    show: {
+      title: "Present with or without a host", subtitle: "Let the deck run, jump and point live, or switch to a reading view.", id: "present", kicker: "Present",
+      chapters: [["kiosk-captions-and-voice", "Unattended booth"], ["draw-and-zoom", "Live room"], ["accessibility-reading-and-voice", "At your own pace"]],
+    },
   };
   // name -> { title, summary, bands?, slides? }; open with #<id>&tour=<name>
   const TOURS = {

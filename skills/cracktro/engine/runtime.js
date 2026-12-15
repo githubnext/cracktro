@@ -1373,7 +1373,7 @@
   /** @param {CracktroDeck.AwNode & { icon: string, fill?: string }} o */
   const awBox = ({ id, x, y, icon, fill, cls, tooltip, evidence: ev }) =>
     awNode("fm-out", { id, cls, tooltip, evidence: ev }, svgElement("rect", { class: "fm-halo", x: x - 50, y: y - 48, width: 100, height: 96, rx: 26 }),
-      svgElement("rect", { x: x - 36, y: y - 34, width: 72, height: 68, rx: 14 }), awIcon(icon, x, y, 34, fill));
+      svgElement("rect", { x: x - 36, y: y - 34, width: 72, height: 68, rx: 14 }), awIcon(icon, x, y, 34, fill === undefined ? "var(--fm-out-ink)" : fill));
   /** @param {{ cx: number, y: number, w: number, icon: string, label: string }} o */
   const awChip = ({ cx, y, w, icon, label }) => fragment(svgElement("rect", { x: cx - w / 2, y: y - 26, width: w, height: 52, rx: 14 }),
     awIcon(icon, cx - w / 2 + 26, y, 24), svgElement("text", { x: cx - w / 2 + 46, y: y + 7 }, label));
@@ -3577,11 +3577,11 @@
   .bh-mrow i.hd { background: transparent; box-shadow: inset 0 0 0 2px #ffffff60; }
   .bh-mrow.on i { background: var(--bh); box-shadow: 0 0 14px var(--bh); }
   .bh-mrow.on i.hd { background: transparent; box-shadow: inset 0 0 0 2px var(--bh2); }
-  .bh-row { position: absolute; left: 140px; right: 140px; bottom: 190px; margin: 0; padding: 0; list-style: none; display: flex; gap: 22px; }
+  .bh-row { position: absolute; left: 140px; right: 140px; bottom: calc(190px + var(--bh-lift, 0px)); margin: 0; padding: 0; list-style: none; display: flex; gap: 22px; }
   .bh-row li { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; flex: 1; min-width: 0; height: 170px; padding: 26px 28px; border: 1px solid #3d444d; border-top: 4px solid var(--bh); border-radius: 14px;
     background: #151b23cc; display: flex; flex-direction: column; justify-content: space-between; }
   .bh-row li:hover { border-color: var(--bh2); background: #1f2630cc; }
-  .active .bh-row li { animation: rowin .8s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 90ms + .5s); }
+  .active .bh-row li { animation: rowin .8s cubic-bezier(.2,.9,.2,1) both calc(var(--i) * 75ms + .9s); }
   @keyframes rowin { from { opacity: 0; transform: translateX(120px); } to { opacity: 1; transform: none; } }
   .bh-n { font: 600 22px/1 var(--mono); color: var(--bh2); letter-spacing: .1em; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .bh-k { font-size: .8em; letter-spacing: .02em; padding: 3px 8px; border-radius: 999px; color: #0d1117; background: var(--bh2); }
@@ -3592,6 +3592,22 @@
   .bh-row.many li { height: 150px; padding: 18px 22px; }
   .bh-row.many .bh-t { font-size: 25px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: .2em; margin-bottom: -.2em; }
   .bh-t { font-size: 28px; line-height: 1.15; font-variation-settings: "wght" 600, "wdth" var(--wdth); }
+  .bh-row.chapters { bottom: calc(165px + var(--bh-lift, 0px)); align-items: start; gap: 26px; }
+  .bh-chapter { flex: 1; min-width: 0; padding-top: 12px; border-top: 3px solid #3d444d; }
+  .bh-chapter.cr-reveal-item { opacity: 1; transform: none; outline: none; }
+  .bh-chapter.cr-reveal-current { border-color: var(--bh); }
+  .bh-chapter h3 { margin: 0 0 12px; color: #9198a1; font: 650 30px/1.2 var(--sans); }
+  .bh-chapter.cr-reveal-current h3 { color: var(--bh2); }
+  .bh-chapter.cr-reveal-future ol { visibility: hidden; }
+  .bh-chapter ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .bh-chapter li { flex-direction: row; justify-content: start; align-items: center; gap: 12px; height: auto; min-height: 48px; padding: 8px 12px; border-radius: 8px; border-top-width: 1px; }
+  .active .bh-chapter li { animation: none; }
+  .active .bh-chapter.cr-reveal-current li { animation: rise .35s ease-out both calc(var(--i) * 45ms); }
+  html.motion-off .active .bh-chapter.cr-reveal-current li { animation: none; }
+  @media (prefers-reduced-motion: reduce) { html .active .bh-chapter.cr-reveal-current li { animation: none; } }
+  .bh-chapter .bh-n { flex: none; }
+  .bh-chapter .bh-t { font-size: 23px; }
+  .bh-step-cue { position: absolute; right: 0; top: calc(100% + 16px); margin: 0; color: var(--bh2); font: 500 20px/1.2 var(--mono); }
   /* light bands: dark ink, pale cards; --bh2 (accent[2]) is text there, so a light band's accent[2] must be dark */
   body.light .bh .l-grad .ch { background-image: linear-gradient(90deg, var(--bh), var(--bh2), #1f2328, var(--bh2), var(--bh)); }
   body.light .bh-sub { color: #424a53; }
@@ -3605,6 +3621,8 @@
   body.light .bh-row li { border-color: #d1d9e0; border-top-color: var(--bh); background: #ffffffcc; color: #1f2328; }
   body.light .bh-row li:hover { border-color: var(--bh2); background: #ffffff; }
   body.light .bh-k { color: #ffffff; }
+  body.light .bh-chapter:not(.cr-reveal-current) { border-color: #afb8c1; }
+  body.light .bh-chapter:not(.cr-reveal-current) h3 { color: #59636e; }
   .arrows { position: fixed; left: calc(12px + var(--sl)); bottom: calc(10px + var(--sb)); display: none; gap: 6px; z-index: 5; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
   .arrows button { width: 34px; height: 34px; padding: 7px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-bg);
     color: var(--ui-fg); cursor: pointer; transition: color .2s, border-color .2s; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -4301,8 +4319,8 @@
   .fm-task { opacity: .45; } .fm-task.on { opacity: 1; }
   .fm-task.on rect, .fm-sched.on rect { stroke: var(--c); fill: #161b22; filter: drop-shadow(0 0 18px var(--c)); }
   .fm-maint.on circle { filter: drop-shadow(0 0 18px #4493f8); }
-  .fm-out rect { fill: #0d1117; stroke: #9198a1; stroke-width: 2; }
-  .fm-out { opacity: .35; transform-box: fill-box; transform-origin: center; transition: opacity .3s; }
+  .fm-out rect { fill: light-dark(#f6f8fa, #0d1117); stroke: #9198a1; stroke-width: 2; }
+  .fm-out { --fm-out-ink: light-dark(#1f2328, #f0f6fc); opacity: .35; transform-box: fill-box; transform-origin: center; transition: opacity .3s; }
   .fm-out.on { opacity: 1; animation: fm-pop .5s cubic-bezier(.3,1.6,.4,1); }
   .fm-out.on rect { stroke: var(--c); filter: drop-shadow(0 0 14px var(--c)); }
   .fm-pill.g rect { stroke: #9198a1; filter: none; }
@@ -4773,8 +4791,8 @@
   /** @type {CracktroDeck.Controller | null} the deck the last create() built, for scripts and tests */
   let DECK = null;
   // Band header templates: `bands[group]` is a [title, subtitle, id?] tuple or an object { title, subtitle?, id?, kicker?,
-  // question?, icon? } the runtime renders as the band's title slide. Both normalise to the object form; bad entries throw.
-  const BAND_KEYS = ["title", "subtitle", "id", "kicker", "question", "icon"];
+  // question?, icon?, chapters? } the runtime renders as the band's title slide. Both normalise to the object form; bad entries throw.
+  const BAND_KEYS = ["title", "subtitle", "id", "kicker", "question", "icon", "chapters"];
   const bandSpecs = bands => {
     const out = {};
     for (const [group, b] of Object.entries(bands || {})) {
@@ -4789,7 +4807,11 @@
       const icon = spec.icon;
       if (icon !== undefined && !(typeof icon === "string" && Object.hasOwn(AW_ICONS, icon)) && !(Array.isArray(icon) && icon.length && icon.every(d => typeof d === "string")))
         throw new TypeError(`${where}.icon must be a CracktroDeck.aw.icons name (${Object.keys(AW_ICONS).join(", ")}) or a list of 24-grid SVG path strings`);
-      out[group] = { title: spec.title.trim(), subtitle: (spec.subtitle || "").trim(), id: spec.id, kicker: spec.kicker?.trim() || "", question: spec.question?.trim() || "", icon };
+      const chapters = spec.chapters;
+      if (chapters !== undefined && (!Array.isArray(chapters) || chapters.length < 2 ||
+        !chapters.every(c => Array.isArray(c) && c.length === 2 && c.every(t => typeof t === "string" && t.trim()))))
+        throw new TypeError(`${where}.chapters must contain at least two [start slide id, label] pairs`);
+      out[group] = { title: spec.title.trim(), subtitle: (spec.subtitle || "").trim(), id: spec.id, kicker: spec.kicker?.trim() || "", question: spec.question?.trim() || "", icon, chapters };
     }
     return out;
   };
@@ -5174,7 +5196,7 @@
         .replace(/ ([,.])/g, "$1")
         .trim();
     };
-    // A short tile label: the heading, or the kicker when the heading is long; band headers and the slide map reuse it.
+    // Compact labels for the slide map and share picker.
     const label = s => {
       const t = headingText(s);
       const k = s.el.querySelector(".kicker")?.textContent.trim();
@@ -5190,7 +5212,7 @@
       }
       for (const r of parts) {
         resetIndex();
-        const { title, subtitle: sub, kicker, question, icon } = BANDS[r.group],
+        const { title, subtitle: sub, kicker, question, icon, chapters } = BANDS[r.group],
           part = parts.indexOf(r) + 1,
           c = THEME[r.group].accent,
           tops = r.items.filter(s => !s.parent);
@@ -5201,12 +5223,31 @@
             h(
               "div",
               { class: `bh-mrow${o === r ? " on" : ""}`, "--i": i },
-              h("span", { class: "bh-ml" }, rowName(o.group)),
+              h("span", { class: "bh-ml" }, BANDS[o.group]?.kicker || rowName(o.group)),
               BANDS[o.group] ? h("i", { class: "hd" }) : null,
               o.items.filter(s => !s.parent).map(() => h("i"))
             )
           )
         );
+        const tile = (s, i) => {
+          const n = r.first + r.items.indexOf(s);
+          const heading = headingText(s) || s.el.querySelector(".kicker")?.textContent.trim() || "";
+          return h(
+            "li",
+            { "--i": i, "data-go": n - 1, title: `${heading} (type ${n}, Enter)` },
+            h("span", { class: "bh-n" }, String(n).padStart(2, "0"), s.kids ? h("span", { class: "bh-k", title: `${s.kids.length} examples below` }, `↓ ${s.kids.length}`) : null),
+            h("span", { class: "bh-t" }, heading)
+          );
+        };
+        const starts = chapters?.map(([id]) => tops.findIndex(s => s.id === id)) ?? [];
+        if (chapters && (starts[0] !== 0 || starts.some((at, i) => i > 0 && at <= starts[i - 1])))
+          throw new Error(`CracktroDeck.create: bands.${r.group}.chapters must start at the first main-line slide and follow slide order`);
+        const cue = chapters ? h("p", { class: "bh-step-cue" }) : null;
+        const agenda = chapters
+          ? h("div", { class: "bh-row chapters" }, chapters.map(([, caption], i) =>
+              h("section", { class: "bh-chapter", "data-step": i }, h("h3", {}, caption),
+                h("ol", {}, tops.slice(starts[i], starts[i + 1]).map(tile)))), cue)
+          : h("ol", { class: `bh-row${tops.length > 8 ? " many" : ""}${tops.length > 14 ? " lots" : ""}` }, tops.map(tile));
         r.header = {
           group: r.group,
           id: BANDS[r.group].id,
@@ -5233,22 +5274,15 @@
               sub ? h("p", { class: "bh-sub" }, sub) : null,
               question ? h("p", { class: "bh-q" }, question) : null
             ),
-            map,
-            h(
-              "ol",
-              { class: `bh-row${tops.length > 8 ? " many" : ""}${tops.length > 14 ? " lots" : ""}` },
-              tops.map((s, i) => {
-                const n = r.first + r.items.indexOf(s);
-                return h(
-                  "li",
-                  { "--i": i, "data-go": n - 1, title: `${label(s)} (type ${n}, Enter)` },
-                  h("span", { class: "bh-n" }, String(n).padStart(2, "0"), s.kids ? h("span", { class: "bh-k", title: `${s.kids.length} examples below` }, `↓ ${s.kids.length}`) : null),
-                  h("span", { class: "bh-t" }, label(s))
-                );
-              })
-            )
+            map, agenda
           ),
         };
+        if (chapters && cue) {
+          const controls = reveal(agenda, chapters.length - 1, {
+            onStep: i => { cue.textContent = chapters[i + 1] ? `→ ${chapters[i + 1][1]}` : "→ Enter this band"; },
+          });
+          Object.assign(r.header, controls, { still: () => controls.reset(-1) });
+        }
       }
       slides.length = 0;
       rows.forEach((r, ri) => {
@@ -6117,6 +6151,7 @@
           row = head.parentElement?.querySelector(".bh-row"),
           small = [...head.querySelectorAll(".bh-sub, .bh-q")];
         [h2, ...small].forEach(e => e?.style.removeProperty("font-size"));
+        if (row instanceof HTMLElement) row.style.removeProperty("--bh-lift");
         if (!h2 || !row || !head.clientHeight) continue;
         const fits = () => h2.scrollWidth <= head.clientWidth + 1 && head.offsetTop + head.offsetHeight <= row.offsetTop - 24;
         const base = parseFloat(getComputedStyle(h2).fontSize);
@@ -6125,6 +6160,10 @@
         for (let k = 1; !fits() && k > 0.75;) {
           k -= 0.05;
           small.forEach((e, i) => (e.style.fontSize = `${bases[i] * k}px`));
+        }
+        if (row instanceof HTMLElement && !row.classList.contains("many")) {
+          const gap = row.offsetTop - head.offsetTop - head.offsetHeight;
+          row.style.setProperty("--bh-lift", `${Math.min(row.classList.contains("chapters") ? 145 : 70, Math.max(0, gap - 48))}px`);
         }
       }
     };
