@@ -1,5 +1,5 @@
 {
-  "last_reviewed_commit": "42be46c0e90bb3ed3879c24e730190424935e0fd",
+  "last_reviewed_commit": "4ce0e89",
   "entries": [
     {
       "date_utc": "2026-12-11",
@@ -58,6 +58,18 @@
         "not_checked": ["visual preview and screenshots", "voice: feature-city has no voice clip or index entry, so changed captions fall back to browser speech; voice.mjs not run", "origin/main fetch and merge: no git credentials; the local origin/main ref equalled the base 42be46c"]
       },
       "outcome": "Branch cracktro-deck-refresh-2026-12-14, commit 12e3fe1: feature-city slides.md and deck/feature-city.js only; draft PR requested via create_pull_request. push_repo_memory failed twice with 'Unable to inspect staged Git blobs' (not a size error)."
+    },
+    {
+      "date_utc": "2026-12-15",
+      "range": "42be46c..4ce0e89 (8 commits under skills/cracktro: #279, #292, #293, #294, #295, #296, v0.5.1 notes, #297)",
+      "review_complete": true,
+      "classified": [
+        {"item": "#297 band chapters and title/agenda refresh: starter deck.js BANDS and slides.md already use chapters; the commit itself edited the starter", "class": "none", "commit": "4ce0e89"},
+        {"item": "#294 content headings must not start with the band title: no starter content heading repeats a band title", "class": "none", "commit": "12228f4"},
+        {"item": "#292 city tutorial already merged; #279, #293, #295, #296 are evidence parsing, debug logging and process docs", "class": "none"}
+      ],
+      "slides_touched": [],
+      "outcome": "noop: nothing stale or missing. scaffold.test.mjs 50/50; test.sh fast 645 pass, 4 fail, 5 skipped; all 4 failures are Chrome Crashpad SIGABRT in the sandbox (reading, temporal-charts demo, diagnose, overflow browser tests)."
     }
   ]
 }
