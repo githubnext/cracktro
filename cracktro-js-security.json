@@ -17,14 +17,30 @@
       "areas": ["refresh/", "tts/", "build/", "a11y/", "starter/ (sink greps)", "verify/gallery.mjs serve follow-up"],
       "commit": "security/evidence-no-function-eval b132119",
       "findings": [
-        {"status": "confirmed", "where": "refresh/evidence.mjs:129", "category": "code execution: Function() on deck.js evidence literal text (violates AGENTS.md no-eval rule)", "outcome": "replaced by data-only parseLiteral + regression test in refresh/evidence.test.mjs; PR opened"},
+        {"status": "confirmed", "where": "refresh/evidence.mjs:129", "category": "code execution: Function() on deck.js evidence literal text (violates AGENTS.md no-eval rule)", "outcome": "replaced by data-only parseLiteral + regression test in refresh/evidence.test.mjs; PR merged"},
         {"status": "dismissed", "where": "tts/voice.mjs, tts/bootstrap.mjs, refresh/*.mjs, room/github.mjs, lsp/lsp.mjs", "category": "execFile/spawn with argv arrays, no shell"},
-        {"status": "dismissed", "where": "verify/gallery.mjs:90 serve()", "category": "decode then resolve() then dir+sep check: safe; loopback only (prior follow-up closed)"},
+        {"status": "dismissed", "where": "verify/gallery.mjs:90 serve()", "category": "decode then resolve() then dir+sep check: safe; loopback only"},
         {"status": "dismissed", "where": "build/slides.js serializeJsonLd, build/index.js, build/integration.js", "category": "escaped JSON-LD, constant paths"},
         {"status": "dismissed", "where": "tts/voice.mjs readTable", "category": "parsed as JSON, not executed"}
       ],
       "outcome": "PR created"
+    },
+    {
+      "date": "2026-12-15",
+      "areas": ["graph/", "treemap/", "repotown/", "linkedin/", "brand-grid/", "uas/", "staleness/", "story/ rest", "verify/ rest", "release.mjs", "engine/sim.js model loading", "engine/repotown link handling"],
+      "commit": "main HEAD, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "engine/sim.js:1212 modelFile, :1246 importScripts", "category": "same-origin .js allowlist, tested"},
+        {"status": "dismissed", "where": "engine/runtime.js:974 interactiveFrame", "category": "same-origin http(s) enforced"},
+        {"status": "dismissed", "where": "engine/repotown/modules/util.js:13 link(), task-dialog.js:37, view.js:1145", "category": "http(s) scheme validated before href"},
+        {"status": "dismissed", "where": "repotown/vendor.mjs, brand-grid/catalog.mjs, graph/vendor.mjs", "category": "execFile argv arrays, SHA-pinned archives"},
+        {"status": "dismissed", "where": "staleness/staleness.mjs git()", "category": "execFileSync argv, no shell"},
+        {"status": "dismissed", "where": "verify/gallery.mjs:90, graph/bench.mjs:58, story/receive.mjs:19", "category": "resolve+prefix check / map lookup / name allowlist; loopback"},
+        {"status": "dismissed", "where": "verify/diagnose.mjs:154,194; verify/social.mjs:57", "category": "operator-chosen output path; wx flag"},
+        {"status": "dismissed", "where": "innerHTML/outerHTML/document.write/srcdoc, new Function/eval", "category": "only clearing writes; Function only in *.test.mjs"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
-  "notes": "Scanned: serve/perf/room/story receive/engine sinks (run1); refresh, tts, build, a11y, starter sink greps (run2). Not yet: story/ rest, verify/ rest (smoke/shoot/diagnose), engine/runtime.js deeper, graph/, treemap/, repotown/, linkedin/, brand-grid/. Chrome-based tests crash in this sandbox (crashpad), env issue not code."
+  "notes": "Scanned: run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
 }
