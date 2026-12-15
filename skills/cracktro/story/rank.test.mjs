@@ -232,6 +232,36 @@ test("store writes a parseable Rank field; rank reuses only current stored ranks
   assert.deepEqual(merge([{ ...records[0], cached: false }], [], [slide]), []);
 });
 
+test("rank --summary keeps detailed scores on disk and reports deck coverage, not just remake candidates", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-summary-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slides = join(dir, "slides.md"), records = join(dir, "records.json"), scores = join(dir, "scores.json"), out = join(dir, "ranked.json");
+  const section = id => MD.slice(MD.indexOf("### S")).replace("S {#s}", `${id} {#${id}}`).replace("One.", `Summary for ${id}.`);
+  const text = MD + section("body") + section("header") + section("absent") +
+    section("ice").replace("#### Summary", "#### Frozen\n\nArchive.\n\n#### Summary");
+  writeFileSync(slides, writeRanks(text, new Map([["body", { scores: full, ranked: "2026-12-07", fingerprint: "0123456789ab", rubric: RUBRIC }]])));
+  writeFileSync(records, JSON.stringify([
+    { id: "s", kind: "title" }, { id: "header", kind: "header" },
+    { id: "body", kind: "slide", cached: true }, { id: "ice", kind: "slide", frozen: true },
+  ]));
+  const title = { id: "s", scores: { ...full, thesis: 0, arc: 0 }, why: "Missing thesis and arc." };
+  writeFileSync(scores, JSON.stringify([title, { id: "ice", scores: title.scores, why: "Locked." }]));
+  const args = ["rank", "--records", records, "--slides", slides, "--scores", scores, "--summary", "--json", out];
+  const lines = [];
+  assert.equal(await main(args, line => lines.push(line)), 0);
+  assert.deepEqual(lines.map(line => JSON.parse(line)), [
+    { ranked: 2, min: 63.6, median: 81.8, below: ["s"], missing: ["header", "absent"], path: out },
+  ]);
+  const rows = JSON.parse(readFileSync(out, "utf8"));
+  assert.equal(rows.length, 3);
+  assert.equal(rows.find(row => row.id === "s").why, title.why);
+  assert.equal(rows.at(-1).cached, "2026-12-07");
+  await assert.rejects(main([...args, "--worst", "1"]), /--worst separately/);
+  writeFileSync(scores, JSON.stringify([title, title]));
+  assert.equal(await main(args, line => lines.push(line)), 1);
+  assert.match(lines.at(-1), /scored twice/);
+});
+
 test("locate emits only current slide coordinates for single-file and split layouts", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-locate-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

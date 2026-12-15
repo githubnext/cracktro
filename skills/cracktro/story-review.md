@@ -5,7 +5,8 @@ did not create the concept (Editor role). Inputs: the dossier, the deck and visu
 inventories (`story/check.mjs --inventory`, with `--tours FILE` when the deck has tours), `deck.json`, the
 slide's `slides.md` Visualization field, and a `.stage` capture of every step (`SKILL.md` Preview loop).
 Also read the layout's `audience` summary and Audience section (or their delivered brief).
-Output: the dossier `review` object and concrete change requests.
+Inspect every supplied step directly from accessible files. Report missing captures as blocked.
+Output: the dossier `review` object and concrete text change requests, not images.
 
 `review.stage`: `plan` when reviewing the dossier before production (score `visual` on the planned motion,
 at most 2), `slide` once reviewed on captures. A producer may persist the plan-stage dossier in

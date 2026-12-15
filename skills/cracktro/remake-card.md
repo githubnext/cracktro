@@ -98,17 +98,14 @@ node "$SKILL_DIR/serve.mjs" --port 0
 ```
 
 Start the server asynchronously; use its printed deck URL as `PREVIEW_URL`. Check console and
-network failures. Walk all steps, including back, and confirm the id. Keep logs on disk; report
-steps, exit codes and failures, not page dumps. Browser canvas: `open_canvas` with `canvasId: "browser"`,
-a stable `instanceId` and `input: {url: "<printed-url>#<id>"}`. Reuse that instance with
-`invoke_canvas_action`: `navigate_page` `{action:"reload"}`, `screenshot_page` `{selector:".stage"}`.
-Discover capabilities once if required, not on every reload. At most **one** scoped screenshot
-per iteration. Save all step captures to disk; open only the final light/dark pair in context.
+network failures. Walk all steps, including back, and confirm the id. Keep logs and all step
+captures on disk per revision. Report counts, exit codes, failing ids, first cause and paths.
+Do not open screenshots; inspect one targeted crop only to resolve an ambiguous finding.
 
 ```bash
 node "$SKILL_DIR/verify/walk.mjs" "$PREVIEW_URL" "$SLIDE_ID"
 node "$SKILL_DIR/verify/smoke.mjs" "$PREVIEW_URL"
-node "$SKILL_DIR/verify/overflow.mjs" "$PREVIEW_URL" "$SLIDE_ID"
+node "$SKILL_DIR/verify/overflow.mjs" "$PREVIEW_URL" "$SLIDE_ID" --json "$TMPDIR/overflow.json"
 node "$SKILL_DIR/verify/diagnose.mjs" "$PREVIEW_URL" scan "$SLIDE_ID" --errors
 node "$SKILL_DIR/verify/shoot.mjs" "$PREVIEW_URL" "$SLIDE_ID" --theme light --out "$TMPDIR/shoot-light"
 node "$SKILL_DIR/verify/shoot.mjs" "$PREVIEW_URL" "$SLIDE_ID" --theme dark --out "$TMPDIR/shoot-dark"
@@ -130,9 +127,13 @@ over 170 words, `bullet-list` list dominates, `unlabelled-numbers` missing prove
 `illustrative-label-hidden` caveat missing on stage, `captions-read-slide` high overlap,
 `unclassified-visual` missing field, `unverified-final` inspect the ended animation before judging.
 
-Give a fresh reviewer only `story-rank.md` §Rubric and §Flags, audience, compact band context,
-anchors and updated full-motion record/capture, never the deck or transcript. With its temporary JSON array
-of `{id,scores,why,fix}` run `node "$SKILL_DIR/story/rank.mjs" total "$SLIDE_ID" --scores "$SCORES_FILE"`.
+Give one fresh read-only subagent in this checkout (`cracktro-review` if registered, otherwise
+default) only `story-rank.md` §Rubric and §Flags, audience, compact band context, anchors,
+full-motion record and exact paths. Have it inspect both final themes and flagged steps together,
+return text only (coverage plus `clean`, `blocked` with reason or `{slide,step,theme,defect,suggestedFix}`
+findings, separate from scores) and recheck fixes. No image access or delegation? Request a reviewer through
+the coordinator; if unavailable, report blocked. Save its `{id,scores,why,fix}` array and run
+`node "$SKILL_DIR/story/rank.mjs" total "$SLIDE_ID" --scores "$SCORES_FILE"`.
 Revise sub-80 work. Only the coordinator stores scores from the merged deck. Report `rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,
 `walk`, `smoke`, `overflow`, `diagnose`, `shoot-light`, `shoot-dark` and host checks separately

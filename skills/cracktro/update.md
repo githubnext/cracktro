@@ -13,6 +13,8 @@ Terms: `<skill-dir>` = installed skill (usually `.agents/skills/cracktro`). `<de
 
 Rules:
 
+- Coordinate from `<skill-dir>/coordinator-card.md`. Keep logs and captures on disk; send
+  reviewers verified paths and collect text only. PR media is separate from required visual review.
 - Work from repo root. Scratch → ignored `.cracktro-work/update/`.
 - Never commit installed skill, scratch or screenshots.
 - Preserve existing worktree changes.
@@ -179,7 +181,7 @@ Plus:
 Always, even data-only refresh. Procedure: `<skill-dir>/story-rank.md`.
 
 - Fresh full-motion extract (`?motion=1`). Preview serves stale metadata → regenerate first.
-- Low score = rubric + rendered capture confirm. Flags ≠ scores.
+- Have the band reviewer confirm low scores against rendered captures. Flags ≠ scores.
 - `signals --fresh` if diff changed runtime, extractor or rubric, or stored ranks predate target.
   Else judge `signals` list (includes every step-6 slide).
 

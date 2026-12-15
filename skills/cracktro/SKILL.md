@@ -13,6 +13,13 @@ Already assigned one slide by a coordinator? After the brief's version check, us
 Rank reviewers need only `story-rank.md` §Rubric and §Flags plus judging inputs.
 Neither role should restart this guide or load the coordinator's references.
 
+Coordinating a deck? Use this kickoff yourself or include it inline when launching a coordinator:
+
+> Read §Deck layout and §Audience, then `coordinator-card.md` before any phase guide.
+> Load only the current gate's sections, never the producer card or whole playbooks.
+> Keep logs and images on disk. Reuse each band reviewer for confirmation on the same
+> revision; collect text only. Re-extract and use fresh reviewers after merging changes.
+
 Creating a deck, remaking slides or a multi-slide update runs as a coordinator
 with child sessions: discovery, research, story, skin, each slide and each
 review run in their own child session that preloads only its role's files
@@ -222,6 +229,7 @@ Before calling a deck complete, run these gates in order:
 | File | Load when |
 |---|---|
 | `setup.md` | Discovering or changing layout, docs hosting, preview or deployment. |
+| `coordinator-card.md` | Start here for deck coordination: dispatch, text-only review, integration and compact reports. |
 | `child-sessions.md` | Creating a deck, remaking slides or a multi-slide update: coordinator rules, checkpoint/restart, child roles, preload lists and brief template. |
 | `remake-card.md` | Slide producer: one assigned slide, from evidence and design through verification and handoff. |
 | `update.md` | Updating or upgrading an existing deck end to end: release-notes differential, usage scan, product changes, opportunities, new runtime, checks, migrations, data refresh and Story Rank. Default decks install it as `.github/instructions/cracktro-update.instructions.md`. |

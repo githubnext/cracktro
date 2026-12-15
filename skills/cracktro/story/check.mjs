@@ -16,7 +16,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
-import { RUBRIC, total as rankTotal } from "../build/rank.js";
+import { RUBRIC, summarizeRanks, total as rankTotal } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { inspectBands } from "../build/deck.js";
 import { isMain } from "../is-main.mjs";
@@ -550,14 +550,8 @@ function refreshPlans(root) {
 }
 
 export function rankSummary(slides) {
-  const scores = slides.filter(slide => !slide.frozen && slide.rank?.rubric === RUBRIC).map(slide => rankTotal(slide.rank.scores)).sort((a, b) => a - b);
-  const median = scores.length
-    ? scores.length % 2
-      ? scores[(scores.length - 1) / 2]
-      : Math.round(((scores[scores.length / 2 - 1] + scores[scores.length / 2]) / 2) * 10) / 10
-    : null;
-  const below = slides.filter(slide => !slide.frozen && slide.rank?.rubric === RUBRIC && rankTotal(slide.rank.scores) < 80).map(slide => slide.id);
-  return { min: scores.length ? scores[0] : null, median, below };
+  return summarizeRanks(slides.filter(slide => !slide.frozen && slide.rank?.rubric === RUBRIC)
+    .map(slide => ({ id: slide.id, total: rankTotal(slide.rank.scores) })));
 }
 
 // Slide staleness inventory (../staleness.md): stalest first, independent of Story Rank. Never fails the run.

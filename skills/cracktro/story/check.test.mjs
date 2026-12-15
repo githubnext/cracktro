@@ -684,6 +684,33 @@ test("one-slide preloads stay bounded without dropping verification or duplicati
   assert.doesNotMatch(template, /quantile-dotplot|verify\/shoot\.mjs/);
 });
 
+test("deck coordination stays text-only and delegates capture batches to a read-only reviewer", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8");
+  const intro = read("SKILL.md").split("## Deck layout")[0];
+  assert.match(intro, /coordinator-card\.md` before any phase guide/);
+  const card = read("coordinator-card.md");
+  assert.ok(Buffer.byteLength(card) <= 3 * 1024, "keep the coordinator checklist within 3 KiB");
+  assert.match(card, /--summary --json/);
+  assert.match(card, /fresh reviewer on the merged revision/);
+  const reviewer = read("agents/cracktro-review.agent.md");
+  assert.match(reviewer, /^tools: \[read\]$/m);
+  assert.doesNotMatch(read("agents/cracktro-slide.agent.md"), /canvas/);
+  const producer = read("remake-card.md");
+  assert.match(producer, /inspect both final themes and flagged steps together/);
+  assert.doesNotMatch(producer, /screenshot_page|open only the final/);
+  const guide = read("child-sessions.md");
+  assert.doesNotMatch(guide, /one capture per finished slide/);
+  const brief = guide.split("## Brief template\n")[1].split("```markdown")[1].split("```")[0];
+  assert.match(brief, /No shell, file writes/);
+  assert.match(brief, /I will validate and save the scores/);
+  const handoff = guide.split("## Visual handoff\n")[1].split("## Brief template")[0];
+  assert.match(handoff, /never per image/);
+  assert.match(handoff, /returned agent id per band/);
+  assert.match(handoff, /report blocked/);
+  for (const contract of ["{id,scores,why,fix}", "{slide,step,theme,defect,suggestedFix}"])
+    assert.ok([reviewer, handoff].every(text => text.includes(contract)), contract);
+});
+
 const scores = (v = 2) => ({ perception: v, accuracy: v, memorability: v, accessibility: v, originality: v, performance: v });
 const visual = () => {
   const d = valid();

@@ -41,6 +41,14 @@ export function total(/** @type {Record<string, number | null | undefined>} */ s
   return max ? Math.round((got / max) * 1000) / 10 : 0;
 }
 
+/** @param {{ id: string, total: number }[]} rows Non-frozen slides with current scores. */
+export function summarizeRanks(rows) {
+  const scores = rows.map(row => row.total).sort((a, b) => a - b);
+  const mid = Math.floor(scores.length / 2);
+  const median = !scores.length ? null : scores.length % 2 ? scores[mid] : Math.round((scores[mid - 1] + scores[mid]) * 5) / 10;
+  return { min: scores[0] ?? null, median, below: rows.filter(row => row.total < 80).map(row => row.id) };
+}
+
 /**
  * Parses a `#### Rank` field: `key: value` lines (RANK_KEYS); an indented line continues the previous key.
  * `scores` lists every criterion as `name value` (0–3, or `-` for a null `evidence`).
