@@ -110,6 +110,85 @@ const filePin = (cfg, title) => {
   return { owner, repo, sha, path };
 };
 
+// Data-only reader for an evidence object literal: strings (no `${}`), numbers, booleans, null, arrays, objects,
+// comments and trailing commas. Deck text is never executed (no eval or Function); anything else throws.
+const ESCAPES = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", 0: "\0" };
+const parseLiteral = text => {
+  let i = 0;
+  const fail = why => {
+    throw new Error(`evidence literal is not plain data (${why} at offset ${i}); use only strings, numbers, booleans, null, arrays and objects`);
+  };
+  const skip = () => {
+    for (;;) {
+      if (/\s/.test(text[i] ?? "")) i++;
+      else if (text.startsWith("//", i)) i = text.indexOf("\n", i) < 0 ? text.length : text.indexOf("\n", i) + 1;
+      else if (text.startsWith("/*", i)) i = text.indexOf("*/", i) < 0 ? text.length : text.indexOf("*/", i) + 2;
+      else return;
+    }
+  };
+  const string = () => {
+    const quote = text[i++];
+    let out = "";
+    while (i < text.length && text[i] !== quote) {
+      if (quote === "`" && text.startsWith("${", i)) fail("template expression");
+      if (text[i] !== "\\") {
+        out += text[i++];
+        continue;
+      }
+      const e = text[++i];
+      const hex = e === "u" ? /^[0-9a-f]{4}/i.exec(text.slice(i + 1, i + 5))?.[0] : e === "x" ? /^[0-9a-f]{2}/i.exec(text.slice(i + 1, i + 3))?.[0] : undefined;
+      if (hex) {
+        out += String.fromCharCode(parseInt(hex, 16));
+        i += hex.length + 1;
+      } else if (e === "\n") i++;
+      else {
+        out += ESCAPES[e] ?? e ?? "";
+        i++;
+      }
+    }
+    if (text[i] !== quote) fail("unterminated string");
+    i++;
+    return out;
+  };
+  const value = () => {
+    skip();
+    const c = text[i];
+    if (c === '"' || c === "'" || c === "`") return string();
+    if (c === "[" || c === "{") {
+      const close = c === "[" ? "]" : "}";
+      const items = c === "[" ? [] : {};
+      i++;
+      for (skip(); text[i] !== close; skip()) {
+        if (i >= text.length) fail("unterminated literal");
+        if (c === "[") items.push(value());
+        else {
+          const quoted = /["'`]/.test(text[i]);
+          const key = quoted ? string() : /^[A-Za-z_$][\w$]*/.exec(text.slice(i))?.[0];
+          if (key === undefined) fail("unsupported key");
+          if (!quoted) i += key.length;
+          skip();
+          if (text[i++] !== ":") fail("expected ':'");
+          const v = value();
+          if (key !== "__proto__") items[key] = v;
+        }
+        skip();
+        if (text[i] === ",") i++;
+        else if (text[i] !== close) fail("expected ',' or closing bracket");
+      }
+      i++;
+      return items;
+    }
+    const word = /^(?:true|false|null|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)(?![\w$.])/i.exec(text.slice(i))?.[0];
+    if (word === undefined) fail("expression");
+    i += word.length;
+    return word === "true" ? true : word === "false" ? false : word === "null" ? null : Number(word);
+  };
+  const result = value();
+  skip();
+  if (i < text.length) fail("trailing code");
+  return result;
+};
+
 const findConfigs = (src, file) => {
   const out = [];
   const code = maskNonCode(src);
@@ -126,7 +205,7 @@ const findConfigs = (src, file) => {
     const start = m.index + m[0].length - 1,
       end = literalEnd(src, start),
       text = src.slice(start, end);
-    const cfg = Function(`"use strict"; return (${text});`)();
+    const cfg = parseLiteral(text);
     const line = src.slice(0, start).split("\n").length,
       call = m[0].startsWith("CracktroDeck");
     if (ITEM[cfg.kind]) {
