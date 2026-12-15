@@ -28,6 +28,17 @@ test("overall synthesis progress includes a rounded percentage, rate, ETA and ac
   );
 });
 
+test("phonemization preserves punctuation and spacing while leaving words to the phonemizer", async () => {
+  const { phonemizeWithPunctuation } = await import("./phonemes.mjs");
+  const calls = [];
+  const result = await phonemizeWithPunctuation("Wait, really? Yes—really! Don't re-check. It costs 3.14, not 4,000.", async text => {
+    calls.push(text);
+    return [text.toUpperCase()];
+  });
+  assert.equal(result, "WAIT, REALLY? YES—REALLY! DON'T RE-CHECK. IT COSTS 3.14, NOT 4,000.");
+  assert.deepEqual(calls, ["Wait", "really", "Yes", "really", "Don't re-check", "It costs 3.14", "not 4,000"]);
+});
+
 test("dependency-free check gives a shell-safe WebGPU build command for an installed skill", t => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "cracktro-voice-paths-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));

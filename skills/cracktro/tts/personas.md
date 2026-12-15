@@ -45,6 +45,7 @@ Conversation (write):
 - One or two short sentences per turn, under about 30 words. Each turn is synthesized as one utterance, so punctuation sets the pauses inside it; `timing.turn` sets the hand-off between turns.
 - Spell out symbols a voice can't read: write "versus", not "vs."; "and", not "&"; avoid parentheses, slashes and emoji.
 - Product names and acronyms stay as written; the generator rewrites them for speech through `voice.json` `lexicon` (for example `gh-aw` → "G H A W", `YAML` → "yammel"). Add a lexicon entry, not a respelling in the caption, when a new term reads wrong.
+- Keep natural punctuation in captions: commas and sentence-ending punctuation guide spoken pauses and intonation.
 - Numbers in words when they are short ("two rounds"); keep figures that age out of captions, as for Summaries.
 
 ## Audio identity (`voice.json`)
