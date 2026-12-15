@@ -57,7 +57,7 @@ test("splitDeck splits monolithic slides() deck.js, lifts shared helpers into ki
     height: 1080,
     kit: ({ h }) => ({ badge: text => h("em", {}, text) }),
     slides: ({ h, badge }) => {
-      const TAGLINE = "Modular by default";
+      const TAGLINE = badge("Modular by default").textContent;
       return [
         {
           id: "opening",
@@ -167,6 +167,33 @@ window.CracktroDeck.create({
   assert.deepEqual(lintDeck(join(ws.root, "varref")).findings, []);
 });
 
+test("splitDeck preserves the merged services argument for an existing kit", t => {
+  const ws = makeWorkspace(t);
+  ws.write("talk/deck.js", `(() => {
+  const TITLE = "Hello ";
+  window.CracktroDeck.create({
+    kit: () => ({ suffix: "world" }),
+    slides: services => {
+      const greeting = TITLE + services.suffix;
+      return [{ id: "opening", el: services.h("div", {}, greeting) }];
+    },
+  });
+})();\n`);
+  const dir = join(ws.root, "talk");
+  splitDeck(dir);
+  let config;
+  const registered = [];
+  const sandbox = { window: { CracktroDeck: {
+    slide: mod => registered.push(mod),
+    create: cfg => { config = cfg; },
+  } } };
+  runInNewContext(readFileSync(join(dir, "deck/opening.js"), "utf8"), sandbox);
+  runInNewContext(readFileSync(join(dir, "deck.js"), "utf8"), sandbox);
+  const services = { h: fakeH };
+  const kit = { ...services, ...config.kit(services) };
+  assert.equal(registered[0].build(kit).el.textContent, "Hello world");
+});
+
 test("split-deck.mjs and build/cli.mjs --split split multi-slide deck/*.js modules and support --check", t => {
   const ws = makeWorkspace(t);
   ws.write("quiz/index.html", `<!doctype html>
@@ -246,4 +273,40 @@ window.CracktroDeck.create({ slides });
     /imperative "slides\.push\(\.\.\.\)"/,
   );
   assert.equal(readFileSync(deckPath, "utf8"), before);
+});
+
+test("splitDeck preserves slide registration order even when metadata differs", t => {
+  const ws = makeWorkspace(t);
+  ws.write("talk/index.html", '<script defer src="./deck.js"></script>\n');
+  ws.write("talk/slides.md", readFileSync(join(HERE, "../starter/slides.md"), "utf8"));
+  ws.write("talk/deck.js", `window.CracktroDeck.create({
+    slides: () => [{ id: "feature-stage" }, { id: "title" }],
+  });\n`);
+  splitDeck(join(ws.root, "talk"));
+  const html = readFileSync(join(ws.root, "talk/index.html"), "utf8");
+  assert.ok(html.indexOf("deck/feature-stage.js") < html.indexOf("deck/title.js"));
+});
+
+test("splitDeck refuses unsafe targets and missing script anchors before writing", t => {
+  const ws = makeWorkspace(t);
+  const badId = ws.write("bad/deck.js", 'window.CracktroDeck.create({ slides: [{ id: "../escape" }] });\n');
+  assert.throws(() => splitDeck(join(ws.root, "bad")), /invalid id/);
+  assert.match(readFileSync(badId, "utf8"), /slides:/);
+  assert.equal(existsSync(join(ws.root, "escape.js")), false);
+
+  const missing = ws.write("missing/deck.js", 'window.CracktroDeck.create({ slides: [{ id: "first" }] });\n');
+  ws.write("missing/index.html", "<html></html>\n");
+  assert.throws(() => splitDeck(join(ws.root, "missing")), /script tag for deck\.js not found/);
+  assert.match(readFileSync(missing, "utf8"), /slides:/);
+  assert.equal(existsSync(join(ws.root, "missing/deck/first.js")), false);
+
+  ws.write("duplicate/deck.js", 'window.CracktroDeck.create({ slides: [{ id: "same" }] });\n');
+  ws.write("duplicate/deck/bundle.js", 'window.CracktroDeck.slide({ id: "same" });\nwindow.CracktroDeck.slide({ id: "second" });\n');
+  assert.throws(() => splitDeck(join(ws.root, "duplicate")), /multiple slides target/);
+  assert.equal(existsSync(join(ws.root, "duplicate/deck/same.js")), false);
+
+  ws.write("unloaded/deck/bundle.js", 'window.CracktroDeck.slide({ id: "one" });\nwindow.CracktroDeck.slide({ id: "two" });\n');
+  ws.write("unloaded/index.html", '<script src="./deck.js"></script>\n');
+  assert.throws(() => splitDeck(join(ws.root, "unloaded")), /script tag for deck\/bundle\.js not found/);
+  assert.equal(existsSync(join(ws.root, "unloaded/deck/bundle.js")), true);
 });
