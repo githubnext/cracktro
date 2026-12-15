@@ -9,7 +9,7 @@ export const HELP = `Usage: node <skill-dir>/verify/smoke.mjs <url> [--timeout <
 
 Load a static deck and resolve every runtime slide id through its hash link.
 Fail on empty/duplicate ids, unresolved slides, malformed SVG namespaces,
-console errors or page errors.
+stringified DOM nodes, broken stepped-slide contracts, console errors or page errors.
 No layout file, docs build, screenshot output or recorded voice is required.
 
   --timeout <ms>  Load/navigation/settle timeout (default: 10000)
@@ -56,21 +56,34 @@ export async function checkSlides(page, slides, { timeout = 10000 } = {}) {
     } catch (error) {
       throw new Error(`Slide id "${id}" did not resolve and settle: ${error.message}`);
     }
-    const badTag = await page.evaluate(index => {
+    const slideIssue = await page.evaluate(index => {
       const svgNS = "http://www.w3.org/2000/svg";
-      const slide = window.CracktroDeck.deck().slides[index].el;
-      if (slide.localName === "svg" && slide.namespaceURI !== svgNS) return slide.localName;
+      const spec = window.CracktroDeck.deck().slides[index];
+      const slide = spec.el;
+      if (slide.localName === "svg" && slide.namespaceURI !== svgNS) return { kind: "svg", detail: slide.localName };
       for (const el of slide.querySelectorAll("svg, svg *")) {
-        if (el.localName === "svg" && el.namespaceURI !== svgNS) return el.localName;
+        if (el.localName === "svg" && el.namespaceURI !== svgNS) return { kind: "svg", detail: el.localName };
         if (!(el instanceof HTMLUnknownElement)) continue;
         let parent = el.parentElement;
         while (parent && parent !== slide && parent.namespaceURI !== svgNS) parent = parent.parentElement;
         // These SVG elements are HTML integration points.
-        if (!["foreignObject", "desc", "title"].includes(parent?.localName)) return el.localName;
+        if (!["foreignObject", "desc", "title"].includes(parent?.localName)) return { kind: "svg", detail: el.localName };
+      }
+      const leakedDom = /\[object (?:HTML|SVG|DocumentFragment|Text|Comment|Node|Element)\w*\]/.exec(slide.textContent ?? "");
+      if (leakedDom) return { kind: "dom-string", detail: leakedDom[0] };
+      if (typeof spec.onNext === "function" || typeof spec.onPrev === "function") {
+        const missing = ["enter", "steps", "onNext", "onPrev"].filter(k => typeof spec[k] !== "function");
+        if (missing.length) return { kind: "steps", detail: `missing ${missing.join(", ")}()` };
+        const pair = spec.steps();
+        if (!Array.isArray(pair) || pair.length !== 2 || !Number.isInteger(pair[0]) || !Number.isInteger(pair[1]) || pair[0] < 0 || pair[1] < pair[0]) {
+          return { kind: "steps", detail: `steps() returned invalid tuple ${JSON.stringify(pair)}` };
+        }
       }
       return null;
     }, index);
-    if (badTag) throw new Error(`Slide id "${id}" contains <${badTag}> in the wrong SVG namespace.`);
+    if (slideIssue?.kind === "svg") throw new Error(`Slide id "${id}" contains <${slideIssue.detail}> in the wrong SVG namespace.`);
+    if (slideIssue?.kind === "dom-string") throw new Error(`Slide id "${id}" rendered stringified DOM node "${slideIssue.detail}".`);
+    if (slideIssue?.kind === "steps") throw new Error(`Slide id "${id}" has an invalid stepped-slide contract: ${slideIssue.detail}.`);
   }
   return { slides: slides.length };
 }

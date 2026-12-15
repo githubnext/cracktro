@@ -13,6 +13,7 @@ import argparse
 import json
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FRAME_RATE = 12.5  # Qwen3-TTS-12Hz codec frames per second
@@ -66,13 +67,18 @@ def synth(args):
     engine, cache, clips = spec["engine"], spec["cache"], spec["clips"]
     if not clips:
         return 0
+    print(f"phase\tloading\t{engine['model']}\t{args.device}", flush=True)
+    started = time.monotonic()
     torch, model = load(engine["model"], engine["dtype"], args.threads, args.device)
+    print(f"phase\tready\t{time.monotonic() - started:.1f}", flush=True)
     prompts = {
         p["id"]: model.create_voice_clone_prompt(ref_audio=p["ref"], ref_text=p["refText"]) for p in spec["personas"]
     }
     lo, hi = engine["secondsPerWord"]
     failed = []
     for i, clip in enumerate(clips):
+        clip_started = time.monotonic()
+        print(f"started\t{clip['key']}", flush=True)
         words = len(clip["text"].split())
         # An autoregressive model can truncate or ramble; reseed until the take's pace is plausible.
         best, best_miss = None, float("inf")
@@ -103,8 +109,7 @@ def synth(args):
             with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
                 f.write(best.astype("<f4").tobytes())
             os.replace(tmp, out)  # atomic: parallel workers share the cache
-        if i % 10 == 9 or i == len(clips) - 1:
-            print(f"{os.path.basename(args.jobs)}: {i + 1}/{len(clips)}", flush=True)
+        print(f"progress\t{clip['key']}\t{time.monotonic() - clip_started:.1f}", flush=True)
     for clip in failed:
         print(f"error: no plausible take for {clip['key']} ({clip['text']!r}) in {engine['attempts']} attempts", file=sys.stderr)
     return 1 if failed else 0

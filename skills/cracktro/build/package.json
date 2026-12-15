@@ -14,6 +14,7 @@
     "integration.js",
     "layout.js",
     "deck.js",
+    "lint.js",
     "slides.js",
     "visualization.js",
     "rank.js",
@@ -25,7 +26,8 @@
     "./vite": "./vite.js",
     "./astro": "./integration.js",
     "./slides": "./slides.js",
-    "./layout": "./layout.js"
+    "./layout": "./layout.js",
+    "./lint": "./lint.js"
   },
   "bin": {
     "cracktro-build": "./cli.mjs"

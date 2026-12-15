@@ -1,0 +1,309 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { lintDeck, lintDeckTests, parseSlides, runLint } from "./index.js";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SKILL_DIR = join(HERE, "..");
+
+function makeWorkspace(t) {
+  const root = join(HERE, "fixtures", `.lint-${randomUUID()}`);
+  mkdirSync(root, { recursive: true });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const write = (rel, body) => {
+    const full = join(root, rel);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, body);
+    return full;
+  };
+  return { root, write };
+}
+
+test("all shipped starter decks pass lintDeck with zero errors and zero warnings", () => {
+  for (const rel of ["starter", "starter/light", "starter/minimal"]) {
+    const deckDir = join(SKILL_DIR, rel);
+    const result = lintDeck(deckDir);
+    assert.deepEqual(result.findings, [], `unexpected findings in ${rel}`);
+  }
+});
+
+test("lintDeck catches unsafe DOM sinks, dynamic code evaluation, and DOM stringification", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/index.html", `<!doctype html>
+<html><body>
+  <button onclick="go()">Bad</button>
+  <script src="./runtime.js"></script>
+  <script src="./deck/bad.js"></script>
+  <script src="./deck.js"></script>
+  <script>eval("1 + 1");</script>
+</body></html>`);
+  ws.write("deck/deck.js", `CracktroDeck.create({ slides: () => [] });`);
+  ws.write("deck/deck/bad.js", `
+CracktroDeck.slide({
+  id: "bad",
+  css: ".bad { color: #1f2328; }",
+  build: ({ h, s, aw }) => {
+    const el = h("section", { class: "slide bad" });
+    el.innerHTML = "";
+    el.innerHTML = "<b>no</b>";
+    let m = "";
+    m += aw.box(0, 0, 100, 50, {});
+    const label = \`card: \${h("span", {}, "hi")} \${aw.esc("raw")}\`;
+    setTimeout("tick()", 50);
+    new Worker(URL.createObjectURL(new Blob(["self.onmessage = () => {}"], { type: "text/javascript" })));
+    import(window.nextModule);
+    return {
+      id: "bad",
+      group: "intro",
+      notes: "What: One slide.\\nWhy: Checks safety.\\nWhen: Right now.",
+      el,
+    };
+  },
+});
+`);
+  const slides = parseSlides(`# Talk\n\n### Bad {#bad}\n\n#### Summary\n\nSafety check.\n\n#### Keywords\n\nsafety\n\n#### Captions\n\n- Checking.\n- Verified.\n`);
+  const { findings } = lintDeck(join(ws.root, "deck"), slides);
+  const rules = findings.map(f => f.rule);
+  assert.ok(rules.includes("deck/no-unsafe-dom"));
+  assert.equal(findings.filter(f => f.rule === "deck/no-unsafe-dom").length, 1, "el.innerHTML = '' clear remains allowed");
+  assert.equal(findings.filter(f => f.rule === "deck/no-dom-stringification").length, 3, "catches += aw.box(), ${h()}, and aw.esc()");
+  assert.ok(findings.filter(f => f.rule === "deck/no-eval").length >= 5, "catches onclick=, inline eval, string timer, Blob Worker, dynamic import");
+});
+
+test("lintDeck enforces stepped-slide contracts, managed timers, and unique SVG <defs> IDs across slides", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/deck.js", `CracktroDeck.create({ slides: () => [] });`);
+  ws.write("deck/deck/s1.js", `
+CracktroDeck.slide({
+  id: "s1",
+  css: ".s1 { display: grid; }",
+  build: ({ h, s, aw }) => {
+    let step = 0;
+    setInterval(() => {}, 1000);
+    aw.arrows("flow");
+    const defs = s("defs", {}, s("marker", { id: "arrow-tip" }));
+    return {
+      id: "s1",
+      group: "main",
+      notes: "What: Step slide.\\nWhy: Show order.\\nWhen: Press next.",
+      el: h("section", { class: "slide s1" }, defs),
+      enter() { step = 0; },
+      steps: () => [step, 2],
+      onNext() { step++; return true; },
+      onPrev() { step--; return true; },
+    };
+  },
+});
+`);
+  ws.write("deck/deck/s2.js", `
+CracktroDeck.slide({
+  id: "s2",
+  css: ".s2 { display: grid; }",
+  build: ({ h, s, aw }) => {
+    aw.arrows("flow");
+    const defs = s("defs", {}, s("marker", { id: "arrow-tip" }), s("radialGradient", { id: "orb" }));
+    return {
+      id: "s2",
+      group: "main",
+      notes: "What: Second slide.\\nWhy: Collides defs.\\nWhen: Press next.",
+      el: h("section", { class: "slide s2" }, defs),
+      onNext: () => false,
+    };
+  },
+});
+`);
+  const slides = parseSlides(`# Talk\n\n### One {#s1}\n\n#### Summary\n\nFirst.\n\n#### Keywords\n\na\n\n#### Captions\n\n- A1.\n- A2.\n\n### Two {#s2}\n\n#### Summary\n\nSecond.\n\n#### Keywords\n\nb\n\n#### Captions\n\n- B1.\n- B2.\n`);
+  const { findings } = lintDeck(join(ws.root, "deck"), slides);
+  assert.ok(findings.some(f => f.rule === "deck/no-unmanaged-timers" && f.slideId === "s1"));
+  assert.ok(findings.some(f => f.rule === "deck/stepped-slide-contract" && f.severity === "warning" && f.slideId === "s1"));
+  assert.ok(findings.some(f => f.rule === "deck/stepped-slide-contract" && f.severity === "error" && f.slideId === "s2"));
+  assert.equal(findings.filter(f => f.rule === "deck/unique-dom-ids" && f.slideId === "s2").length, 2, "flags duplicate marker id and aw.arrows prefix");
+  assert.ok(findings.some(f => f.rule === "css/no-3d-sphere-gradients" && f.slideId === "s2"));
+});
+
+test("lintDeck checks CSS scoping, .still transition resets, reduced-motion, light contrast, and tiny fonts", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/deck.js", `
+CracktroDeck.create({
+  scheme: "light",
+  css: ".shared { color: #1f2328; }",
+  slides: () => [],
+});
+`);
+  ws.write("deck/deck/visual.js", `
+CracktroDeck.slide({
+  id: "visual",
+  css: \`
+    svg { overflow: visible; }
+    .vis-title { color: #f0f6fc; font-size: 10px; }
+    .vis-swap { color: light-dark(#e6edf3, #1f2328); }
+    .vis-orb { border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #0969da); }
+    .vis-pulse { animation: vis-spin 2s linear infinite; }
+    .vis-row { opacity: 0; transition: opacity .4s ease; }
+    .vis-tally { opacity: 0; transition: opacity .5s ease; }
+    .vis.still .vis-row { transition: none; }
+    @keyframes vis-spin { to { transform: rotate(360deg); } }
+  \`,
+  build: ({ h }) => {
+    const el = h("section", { class: "slide vis" });
+    el.style.color = "#ffffff";
+    return {
+      id: "visual",
+      group: "main",
+      notes: "What: Visuals.\\nWhy: Styling checks.\\nWhen: Advance.",
+      el,
+    };
+  },
+});
+`);
+  const slides = parseSlides(`# Talk\n\n### Visual {#visual}\n\n#### Summary\n\nVisual check.\n\n#### Keywords\n\ncss\n\n#### Captions\n\n- Check.\n- Done.\n`);
+  const { findings } = lintDeck(join(ws.root, "deck"), slides);
+  const byRule = rule => findings.filter(f => f.rule === rule);
+  assert.equal(byRule("css/scoped-selectors").length, 1, "flags bare svg selector");
+  assert.equal(byRule("css/still-transitions").length, 1, "flags .vis-tally omitted from .vis.still reset");
+  assert.equal(byRule("css/reduced-motion").length, 1, "flags infinite animation without prefers-reduced-motion");
+  assert.equal(byRule("css/light-scheme-contrast").length, 3, "flags pale color in scheme:light CSS, reversed light-dark(), and inline style.color");
+  assert.equal(byRule("css/min-stage-font-size").length, 1, "flags 10px stage font");
+  assert.equal(byRule("css/no-3d-sphere-gradients").length, 1, "flags radial-gradient sphere");
+});
+
+test("lintDeck validates slides.md speaker-note cues, illustrative parity, step counts, copy hygiene, and stubs", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/deck.js", `CracktroDeck.create({ slides: () => [] });`);
+  ws.write("deck/deck/chart.js", `
+CracktroDeck.slide({
+  id: "chart",
+  css: ".ch { display: grid; }",
+  build: ({ h, reveal }) => {
+    const el = h("section", { class: "slide ch" }, h("span", {}, "MEASURED · 42ms"));
+    const st = reveal(el, 3);
+    stub({ title: "leftover" });
+    return {
+      id: "chart",
+      group: "main",
+      notes: "Why: Wrong order.\\nWhat: A chart.",
+      el,
+      enter: st.enter,
+      steps: st.steps,
+      onNext: st.onNext,
+      onPrev: st.onPrev,
+    };
+  },
+});
+`);
+  ws.write("deck/deck/orphan.js", `
+CracktroDeck.slide({
+  id: "orphan",
+  css: ".or { display: grid; }",
+  build: ({ h }) => ({
+    id: "orphan",
+    group: "main",
+    notes: "What: Orphan.\\nWhy: Unlisted.\\nWhen: Never.",
+    el: h("section", { class: "slide or" }),
+  }),
+});
+`);
+  const slidesMd = `# Talk
+
+### Chart {#chart}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+See https://example.com/run and commit 0123456789abcdef0123456789abcdef01234567 by @octocat.
+
+#### Keywords
+
+chart
+
+#### Captions
+
+- As we saw on slide 3, @octocat shipped it.
+- Right, let us inspect the numbers.
+
+#### Steps
+
+- First step
+- Second step
+`;
+  const slides = parseSlides(slidesMd);
+  const slidesFile = ws.write("deck/slides.md", slidesMd);
+  const mascotsReport = lintDeck(join(ws.root, "deck"), slides, { slidesFile, people: "mascots" });
+  const rules = new Set(mascotsReport.findings.map(f => f.rule));
+  assert.ok(rules.has("slides/speaker-notes-cues"));
+  assert.ok(rules.has("slides/illustrative-parity"));
+  assert.ok(rules.has("slides/step-count-sync"));
+  assert.ok(rules.has("slides/public-copy-hygiene"));
+  assert.ok(rules.has("slides/no-shipped-stubs"));
+  assert.ok(rules.has("slides/deck-id-parity"));
+
+  // In people: "github" mode, @octocat mentions are permitted while URLs/SHAs/slide numbers remain flagged.
+  const githubReport = lintDeck(join(ws.root, "deck"), slides, { slidesFile, people: "github" });
+  assert.ok(!githubReport.findings.some(f => f.message.includes("@octocat")));
+  assert.ok(githubReport.findings.some(f => f.message.includes("raw URL")));
+});
+
+test("lintDeckTests catches positional slide hashes, string eval, unsafe DOM, and wall-clock sleeps", t => {
+  const ws = makeWorkspace(t);
+  const specFile = ws.write("tests/deck.spec.js", `
+import { test, expect } from "@playwright/test";
+
+test("renders architecture slide", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4329/talk/#3");
+  await page.waitForTimeout(500);
+  await page.evaluate("window.CracktroDeck.deck().state()");
+  await expect(page).toHaveURL(/\\/#4$/);
+});
+
+test("redirects legacy numeric hash to stable slide id", async ({ page }) => {
+  await page.goto("http://127.0.0.1:4329/talk/#0");
+  await expect(page).toHaveURL(/\\/#opening$/);
+});
+`);
+  const result = lintDeckTests(join(ws.root, "tests"));
+  assert.deepEqual(result.files, [specFile]);
+  assert.equal(result.findings.filter(f => f.rule === "test/no-positional-slide-hashes").length, 2, "flags #3 and #4 but allows legacy numeric redirect test");
+  assert.equal(result.findings.filter(f => f.rule === "test/no-wall-clock-waits").length, 1);
+  assert.equal(result.findings.filter(f => f.rule === "test/no-eval").length, 1);
+});
+
+test("vendored cli.mjs --lint exits non-zero on errors and honors --strict on warnings", t => {
+  const ws = makeWorkspace(t);
+  const vendorDir = join(ws.root, ".agents/skills/cracktro/build");
+  mkdirSync(vendorDir, { recursive: true });
+  const pkg = JSON.parse(readFileSync(join(HERE, "package.json"), "utf8"));
+  for (const name of [...pkg.files, "package.json"]) {
+    copyFileSync(join(HERE, name), join(vendorDir, name));
+  }
+  ws.write("public/cracktro/deck.js", `CracktroDeck.create({ slides: () => [] });`);
+  ws.write("public/cracktro/slides.md", `# Talk\n\n### Intro {#intro}\n\n#### Summary\n\nClean.\n\n#### Keywords\n\nintro\n\n#### Captions\n\n- Hello.\n- Welcome.\n`);
+  ws.write("tests/smoke.test.mjs", `
+import { test } from "node:test";
+test("waits", async () => { await page.waitForTimeout(100); });
+`);
+
+  const cli = join(vendorDir, "cli.mjs");
+  const warnRun = spawnSync(process.execPath, [cli, "--lint", "--deck", "public/cracktro", "--tests", "tests"], {
+    cwd: ws.root,
+    encoding: "utf8",
+  });
+  assert.equal(warnRun.status, 0, warnRun.stderr);
+  assert.match(warnRun.stderr, /test\/no-wall-clock-waits/);
+  assert.match(warnRun.stdout, /0 error\(s\), 1 warning\(s\)/);
+
+  const strictRun = spawnSync(process.execPath, [cli, "--lint", "--strict", "--deck", "public/cracktro", "--tests", "tests"], {
+    cwd: ws.root,
+    encoding: "utf8",
+  });
+  assert.equal(strictRun.status, 1);
+
+  const apiReport = runLint({ root: ws.root, deck: "public/cracktro", tests: ["tests"] });
+  assert.equal(apiReport.warnings.length, 1);
+});

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { buildDeck, createBuild } from "./index.js";
+import { buildDeck, createBuild, formatFinding, runLint } from "./index.js";
 import { formatSummary, verificationSummary } from "./staleness.js";
 
 const HELP = `Usage: node <build>/cli.mjs [options]
@@ -17,6 +17,9 @@ Run after your site's build, which must copy the deck into outDir/<page>/.
   --page-url URL     Exact canonical deck URL (default: layout url)
   --site URL         Site origin, used with base and page if no canonical URL
   --check            Validate source slides/index and report deck diagnostics; write nothing
+  --lint             Statically lint deck JS, CSS, slides.md parity, and optional --tests
+  --tests PATH       Test file or directory to lint with --lint (repeatable)
+  --strict           Treat --lint warnings as non-zero exit errors
   --help             Show this help
 `;
 
@@ -28,15 +31,23 @@ const flags = new Map([
 
 try {
   const options = {};
+  const tests = [];
   let check = false;
+  let lint = false;
+  let strict = false;
   const args = process.argv.slice(2);
   if (args.includes("--help")) {
     console.log(HELP);
   } else {
     for (let i = 0; i < args.length; i++) {
       const flag = args[i];
-      if (flag === "--check") {
-        check = true;
+      if (flag === "--check") { check = true; continue; }
+      if (flag === "--lint") { lint = true; continue; }
+      if (flag === "--strict") { strict = true; continue; }
+      if (flag === "--tests") {
+        const value = args[++i];
+        if (!value || value.startsWith("--")) throw new Error("--tests needs a value");
+        tests.push(value);
         continue;
       }
       const key = flags.get(flag);
@@ -45,15 +56,29 @@ try {
       if (!value || value.startsWith("--")) throw new Error(`${flag} needs a value`);
       options[key] = value;
     }
-    const result = check ? await createBuild(options).validate() : await buildDeck(options);
-    if (check) {
-      console.log(`cracktro: validated ${result.slides.length} slides`);
-      console.log(`cracktro: ${formatSummary(verificationSummary(result.slides))}`);
+    if (lint && !check) {
+      const report = runLint({ root: options.root, deck: options.deck, slides: options.slides, tests });
+      for (const finding of report.findings) console.error(`cracktro: ${formatFinding(finding)}`);
+      const summary = `linted ${report.slides.length} slides${report.testFiles.length ? ` + ${report.testFiles.length} test file(s)` : ""}: ${report.errors.length} error(s), ${report.warnings.length} warning(s)`;
+      console.log(`cracktro: ${summary}`);
+      if (report.errors.length || (strict && report.warnings.length)) process.exitCode = 1;
     } else {
-      console.log(`cracktro: enhanced ${result.indexFile}; generated ${result.captionsFile} (${result.slides.length} slides)`);
+      const result = check ? await createBuild(options).validate() : await buildDeck(options);
+      if (check) {
+        console.log(`cracktro: validated ${result.slides.length} slides`);
+        console.log(`cracktro: ${formatSummary(verificationSummary(result.slides))}`);
+      } else {
+        console.log(`cracktro: enhanced ${result.indexFile}; generated ${result.captionsFile} (${result.slides.length} slides)`);
+      }
+      console.log("cracktro: slide order (from canonical slides):");
+      for (const { band, slides } of result.order) console.log(`  ${band} -> ${slides.map(id => `#${id}`).join(" -> ")}`);
+      if (lint) {
+        const report = runLint({ root: options.root, deck: options.deck, slides: options.slides, tests });
+        for (const finding of report.findings) console.error(`cracktro: ${formatFinding(finding)}`);
+        console.log(`cracktro: linted ${report.slides.length} slides: ${report.errors.length} error(s), ${report.warnings.length} warning(s)`);
+        if (report.errors.length || (strict && report.warnings.length)) process.exitCode = 1;
+      }
     }
-    console.log("cracktro: slide order (from canonical slides):");
-    for (const { band, slides } of result.order) console.log(`  ${band} -> ${slides.map(id => `#${id}`).join(" -> ")}`);
   }
 } catch (error) {
   console.error(`cracktro: ${error.message}`);
