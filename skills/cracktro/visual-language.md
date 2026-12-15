@@ -414,7 +414,7 @@ Encoding:
 - The primary comparison uses position or length on a shared scale unless the intent is a rough share or a
   pattern (§1).
 - No misleading quantities: bars start at zero; areas scale by area, not radius; no dual axes or 3D; a mean is
-  shown with its spread; illustrative numbers are labelled (`data-stories.md` §5).
+  shown with its spread; synthetic numbers are labelled (`data-stories.md` §5).
 - Context is present: baseline or target, n, period, source; big numbers have a perspective.
 - Each animation has a role (§4) and lands on a readable end state; nothing moves that does not need to.
 - The `#### Visualization` field matches what the captures show, and the dossier's selected `visual`.

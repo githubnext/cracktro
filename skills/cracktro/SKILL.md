@@ -85,7 +85,7 @@ overrides mined assumptions; keep the layout current when the intended readers c
   detail in optional exploration.
 - Choose evidence that answers their questions; explain units, baselines, mechanisms
   and relevance at their level. Simplify the explanation, never the truth: retain
-  sources, uncertainty, limitations and the distinction between measured and illustrative.
+  sources, uncertainty, limitations and the distinction between measured and synthetic.
 - Include the audience and its assumptions in every child brief. Review whether
   these readers can understand the takeaway and its evidence without hidden context.
   The audience describes the deck's readers, not necessarily the product's users.

@@ -58,7 +58,7 @@ Data slides (the dossier has `visualization`) add two tests, using `visual-langu
 
 - **Encoding**: does the primary comparison use the channel the intent needs (position or length before area,
   angle or colour)? Flag misleading quantities (truncated bars, radius-scaled areas, dual axes, 3D, a mean
-  without spread, an unlabelled illustrative number), missing context (baseline, target, n, period, source),
+  without spread, an unlabelled synthetic number), missing context (baseline, target, n, period, source),
   and animation without a role (keep context, direct attention or encode data) or without a readable end state.
 - **Diversity**: compare the slide with its same-band neighbours, its tours and the inventory. Is the primary technique
   repeated next door in the band or dominating the deck or a tour without `continuity:`? Would a materially different

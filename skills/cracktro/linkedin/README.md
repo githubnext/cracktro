@@ -56,7 +56,7 @@ Missing capabilities, documented rather than duplicated:
 Based on LinkedIn's [Professional Community Policies](https://www.linkedin.com/legal/professional-community-policies) and its [AI best-practices help page](https://www.linkedin.com/help/linkedin/answer/a1481496):
 
 - **Human in the loop.** The agent drafts and a maintainer reviews, edits and publishes. The member who posts stays responsible for the content. The agent never posts, schedules or requests LinkedIn access.
-- **Grounded substance.** Every claim must come from a slide's Summary, speaker notes or cited sources. Never fabricate experiences, opinions, results, numbers or quotes. If a slide is illustrative, say so or leave its figure out.
+- **Grounded substance.** Every claim must come from a slide's Summary, speaker notes or cited sources. Never fabricate experiences, opinions, results, numbers or quotes. If a slide uses synthetic data, say so or leave its figure out.
 - **No misleading attribution.** Write as the project's educational material, never as a first-person anecdote the reviewer did not live.
 - **Disclosure.** The issue checklist asks the reviewer whether to disclose AI assistance. LinkedIn recommends disclosure when heavy AI reliance is not obvious, and its policies require labelling synthetic media. Slide images are original deck renders, not generated imagery.
 - **No spam or bait.** At most one proposal per run, two runs a week, and conceptual deduplication. No "comment YES" prompts, artificial urgency or engagement pods. LinkedIn limits the reach of [engagement bait](https://www.linkedin.com/help/linkedin/answer/a1335776/) and [misleading content](https://www.linkedin.com/help/linkedin/answer/a1340752/), and reduces low-quality "AI slop".

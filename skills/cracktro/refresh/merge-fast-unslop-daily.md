@@ -25,7 +25,7 @@ Plan for recomputing this slide's measured data. Load `"$SKILL_DIR/SKILL.md"` fi
 
 - Heading: "Merge fast, unslop daily" (band `process`).
 - Marker: `// Merge fast, unslop daily:` in `"$DECK_DIR/deck.js"`.
-- CSS prefixes: `mfu-` (measured panel, top right) and `us-` (illustrative lanes and the bottom caption).
+- CSS prefixes: `mfu-` (measured panel, top right) and `us-` (conceptual lanes and the bottom caption).
 - Data lives only in these places (grep each):
   - `const UNSLOP = [[name, count], ...]`: all-time merged clean-up PRs per workflow, sorted descending. Display names: `jsweep`, `dead-code-remover`, `code-simplifier`, `tidy`, `daily-file-diet`, `duplicate-code-detector`.
   - `const DAY_ALL = [...]` (30 ints): merged PRs per UTC day, oldest first.
@@ -105,8 +105,8 @@ For context only (do not put it on the slide unless asked): about 25k PRs have e
 2. Replace the `UNSLOP` counts, re-sort them descending, and keep the display names.
 3. Replace the `DAY_ALL` and `DAY_UN` arrays (exactly 30 ints each, oldest first).
 4. Update the `mfu-win` dates (`D Mon – D Mon YYYY · snapshot D Mon YYYY`), `mfu-big` (comma thousands, per_day), `mfu-row` (median lines, minutes as `XhYYm`) and `mfu-leg` (`unslop_days of 30`).
-5. Update the `us-meas` caption: first–last dates, merged count, `+additions −deletions` (U+2212 minus). Keep `lanes illustrative`.
-6. Update the speaker notes: every number and date, both windows, the snapshot date. They must still say the lanes are illustrative and match `/illustrative|synthetic|simulated/i`.
+5. Update the `us-meas` caption: first–last dates, merged count, `+additions −deletions` (U+2212 minus); leave the conceptual lanes unlabelled.
+6. Update the speaker notes: every number and date, both windows, the snapshot date. Label only visualizations derived from synthetic data `SYNTHETIC`.
 7. Update the slide's `Exception:` bullet in `"$SKILL_DIR/content-rules.md"` with the new numbers and windows.
 8. Update the baseline in section 4 of this file.
 

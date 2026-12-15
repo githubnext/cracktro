@@ -48,7 +48,7 @@ evidence gap kills a beat; review fails a metaphor).
 
 For an evidence-supported history or team story, consider the stepped timeline, synchronized activity grid
 and crew clusters in `slide-patterns.md` and `story-craft.md` §4. Use them only when they serve the thesis;
-record the source for every measured event, count or bubble weight and label synthetic parts illustrative.
+record the source for every measured event, count or bubble weight; label only visualizations derived from synthetic data `SYNTHETIC`, not conceptual parts.
 Follow the layout's people mode and `content-rules.md`; gh-aw uses mascots, never real identities.
 
 For an adoption story told with customer logos, use Brand Grid (`brand-grid.md`): one verified brand per

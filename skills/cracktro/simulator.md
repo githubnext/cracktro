@@ -341,7 +341,8 @@ dependency.
 ### Slider-first experiment
 
 The `sim-capacity` slide in `sim/example.js` is a complete range-control example.
-It puts a labelled native slider above an illustrative comparison, with a large
+It puts a labelled native slider above a comparison derived from generated
+model data (label the visualization `SYNTHETIC`), with a large
 value, filled track, numbered stops, keyboard hint, and a summary and meters
 drawn from the same snapshot. Its model declares the bounds, step, and default;
 `slider()` creates the range input and synchronizes its formatted readout and
