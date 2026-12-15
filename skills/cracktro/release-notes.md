@@ -26,6 +26,15 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Voice synthesis now preserves punctuation
+
+Recorded voice generation now passes caption punctuation through phonemization
+to Kokoro, improving pauses and intonation. Existing voice tables are stale;
+from the deck checkout, run `node "$SKILL_DIR/tts/voice.mjs" build` and then
+`node "$SKILL_DIR/tts/voice.mjs" check`. The rebuild uses the same captions and
+voice presets; no deck source edits are needed, and the WebM/Opus format is
+unchanged.
+
 ## v0.5.5
 
 ### Recorded voice generation requires Chromium WebGPU

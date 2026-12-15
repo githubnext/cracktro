@@ -51,6 +51,7 @@ export async function synthesizeWebGpu({ engine, clips, deps, modelCache, chrome
   const files = new Map([
     ["", [source("webgpu.html"), "text/html"]],
     ["webgpu-worker.mjs", [source("webgpu-worker.mjs"), "text/javascript"]],
+    ["phonemes.mjs", [source("phonemes.mjs"), "text/javascript"]],
     ["transformers.web.js", [join(deps, "transformers.web.js"), "text/javascript"]],
     ["phonemizer.js", [join(deps, "node_modules", "phonemizer", "dist", "phonemizer.js"), "text/javascript"]],
     [`${wasm}.mjs`, [join(transformerDist, `${wasm}.mjs`), "text/javascript"]],

@@ -1,5 +1,6 @@
 import { AutoTokenizer, StyleTextToSpeech2Model, Tensor, env } from "./transformers.web.js";
 import { phonemize } from "./phonemizer.js";
+import { phonemizeWithPunctuation } from "./phonemes.mjs";
 
 async function request(path, options) {
   const response = await fetch(path, options);
@@ -35,8 +36,8 @@ async function run() {
       const response = await request(`./model/kokoro/voices/${encodeURIComponent(clip.voice)}.bin`);
       voices.set(clip.voice, new Float32Array(await response.arrayBuffer()));
     }
-    const phonemes = await phonemize(clip.text, "en-us");
-    const { input_ids } = tokenizer(phonemes.join(" "), { truncation: true });
+    const phonemes = await phonemizeWithPunctuation(clip.text, phonemize);
+    const { input_ids } = tokenizer(phonemes, { truncation: true });
     const offset = Math.min(509, Math.max(0, input_ids.dims.at(-1) - 2)) * 256;
     const style = voices.get(clip.voice).slice(offset, offset + 256);
     const { waveform } = await model({
