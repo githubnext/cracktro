@@ -53,6 +53,10 @@ fix: Recipe or technique to apply, plus a new action title.
 ```
 
 - **Heading** (title before `{#`): the slide's first heading text, exactly as rendered.
+  Lead with the takeaway, not the band's display title. In **Build**, avoid both
+  **Build: faster releases** and **Build faster releases**. **Builders ship faster**
+  and **Faster releases start with Build** are fine. The build warns and `story/check.mjs`
+  rejects a whole-title prefix regardless of case or spacing. Band headers are exempt.
 - **Id** (`{#<id>}`): the slide's permanent link anchor (`#<id>`), lowercase kebab-case. The runtime slugs the heading (lines joined by spaces) unless the slide object sets `id`. Never change a published Id: when you reword a heading, set `id` on the slide object (in its `deck/<id>.js` file or `deck.js`) to keep the old one; never rename the slide file. Pick the Id when adding a slide.
 - **Notes** (optional): `illustrative` when the speaker notes must match `/illustrative|synthetic|simulated/i`; omit the field otherwise.
 - **Summary**: one public sentence with the slide's executive takeaway. Start band headers with `Band header (<band>):`. Describe the durable point, not measured counts or dates that age. No URLs, handles or slide numbers.

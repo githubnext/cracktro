@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import { RUBRIC, total as rankTotal } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
+import { inspectBands } from "../build/deck.js";
 import { isMain } from "../is-main.mjs";
 import { inventory as staleInventory, loadConfig as loadStalenessConfig, table as stalenessTable } from "../staleness/staleness.mjs";
 import {
@@ -632,18 +633,18 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   }
   // A deck inventory also checks band membership and the title/finale against the canonical slides.
   let source = null;
-  if (opts.inventory || opts.slides || opts.deck || checkBands || (!opts.noRank && !opts.visuals) || loaded.dossiers.some(d => d.story?.visualization !== undefined)) {
-    try {
-      source = visualSource(opts);
-      if (source.skip) {
-        if (opts.inventory) console.warn(`note: visualization inventory skipped (no slides file): ${source.skip}`);
-        source = null;
-      }
-    } catch (e) {
-      if (opts.slides || opts.inventory || opts.deck) errors.push(e.message);
-      else console.warn(`note: visualization consistency skipped: ${e.message}`);
+  try {
+    source = visualSource(opts);
+    if (source.skip) {
+      if (opts.inventory) console.warn(`note: visualization inventory skipped (no slides file): ${source.skip}`);
       source = null;
+    } else {
+      errors.push(...inspectBands(source.deck, source.slides).titleErrors);
     }
+  } catch (e) {
+    if (source || opts.slides || opts.inventory || opts.deck) errors.push(e.message);
+    else console.warn(`note: slide checks skipped: ${e.message}`);
+    source = null;
   }
   const info = opts.json ? console.error : console.log;
   let ranks;
