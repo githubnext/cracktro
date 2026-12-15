@@ -112,6 +112,25 @@ test("warns when a short tour stops on band header slides", t => {
   assert.doesNotMatch(text, /tour "(content|intro|long)"/, "content-only, header-less and long band tours pass");
 });
 
+test("only whole display-title prefixes in the slide's own band warn", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-headings-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, "deck.js"), `
+    const BANDS = { core: ["Build tools", "", "header"], next: { title: "A" } };
+    out.push({ id: "exact", group: "next" });
+  `);
+  const { warnings } = inspectDeck(dir, [
+    { id: "header", heading: "Build tools" },
+    { id: "prefix", heading: "BUILD  tools: faster releases" },
+    { id: "later", heading: "We build tools" },
+    { id: "exact", heading: "A" },
+    { id: "word", heading: "A faster release" },
+    { id: "longer", heading: "Automation wins" },
+    { id: "other", heading: "Build tools for teams" },
+  ]);
+  assert.deepEqual(warnings.map(w => w.split(":")[0]), ["#prefix", "#exact", "#word"]);
+});
+
 test("the shipped starter resolves band headers and slide groups in canonical order", () => {
   const dir = fileURLToPath(new URL("../starter/", import.meta.url));
   const slides = loadSlides(new URL("../starter/slides.md", import.meta.url));

@@ -26,6 +26,13 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Content headings must not start with the band title
+
+`story/check.mjs` now fails on repeated band-title prefixes, even with `--no-rank`.
+In each flagged slide and its `<slides>` heading, replace e.g. **Security: Tokens
+expire** with **Tokens expire**. Preserve the slide id, refresh its rank and
+rerun `story/check.mjs` until no band-title errors remain.
+
 ## v0.4.1
 
 ### City moves to Repotown

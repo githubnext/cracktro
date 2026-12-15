@@ -499,6 +499,22 @@ test("default checks include refresh story blocks and --publish requires slide r
   assert.match(publish.stderr, /publication needs review\.stage "slide"/);
 });
 
+test("story lint rejects a repeated band title from slides alone even without rank checks", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-band-title-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = join(root, "slides.md");
+  const slide = (heading, id, summary) => [
+    `### ${heading} {#${id}}`, "", "#### Summary", "", summary, "", "#### Keywords", "", "tokens", "",
+    "#### Captions", "", "- How long?", "- One hour.", "",
+  ].join("\n");
+  writeFileSync(file, slide("Security", "header", "Band header (Security): Token lifetimes.") +
+    slide("Security — tokens expire", "tokens", "Tokens last one hour."));
+  const result = spawnSync(process.execPath, [here("./check.mjs"), "--slides", file, "--no-rank"], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /#tokens: heading starts with band title "Security"/);
+  assert.doesNotMatch(result.stderr, /#header:/);
+});
+
 test("the Rank gate runs by default and --no-rank explicitly bypasses it", t => {
   const root = mkdtempSync(join(tmpdir(), "cracktro-rank-gate-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));

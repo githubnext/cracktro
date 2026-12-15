@@ -147,6 +147,9 @@ Before calling a deck complete, run these gates in order:
   change. Summaries are durable public takeaways, not aging counts or dates.
   Band headers start `Band header (<band>):`; keywords are accurate,
   comma-separated search terms.
+- Never start a content slide's heading with its band's display title. In
+  **Security**, write **Tokens expire after one hour**, not **Security: Tokens
+  expire after one hour**. Check again after moving slides or renaming a band.
 - Captions are the spoken voice script: write them as a Host/Builder
   conversation per `tts/personas.md` and `voice.md` "Write the voice script
   first", never as a reading of the heading, summary, notes or on-slide text.

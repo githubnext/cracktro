@@ -159,15 +159,19 @@ const SHORT_TOUR = 10;
 const record = value => value && typeof value === "object" && !Array.isArray(value);
 const strings = value => Array.isArray(value) && value.every(id => typeof id === "string");
 
-/** Return warnings and canonical band -> slide order, without changing source files. */
-export function inspectDeck(deck, slides, slidesFile = "slides.md") {
-  const source = join(deck, "deck.js");
-  const metadata = existsSync(source) ? parseDeckMetadata(deckSource(deck)) : { bands: {}, tours: {}, groups: {} };
+const normalizeTitle = text => text.trim().replace(/\s+/gu, " ").toLowerCase();
+
+export function inspectBands(deck, slides) {
+  const source = deck && join(deck, "deck.js");
+  const metadata = source && existsSync(source) ? parseDeckMetadata(deckSource(deck)) : { bands: {}, tours: {}, groups: {} };
   const warnings = [];
+  const titles = new Map();
   const ids = new Set(slides.map(slide => slide.id));
   const groups = new Map(Object.entries(metadata.groups).filter(([id]) => ids.has(id)));
   const headers = new Set();
   if (record(metadata.bands)) for (const [band, spec] of Object.entries(metadata.bands)) {
+    const title = Array.isArray(spec) ? spec[0] : spec?.title;
+    if (typeof title === "string" && title.trim()) titles.set(band, title);
     const id = Array.isArray(spec) ? spec[2] : record(spec) ? spec.id : undefined;
     if (typeof id === "string") {
       if (!ids.has(id)) warnings.push(`${source}: band "${band}" names unknown header slide id: ${id}`);
@@ -181,7 +185,29 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
     const band = /^Band header \(([^)]*)\):/.exec(slide.summary)?.[1];
     if (band) headers.add(slide.id);
     if (band && !groups.has(slide.id)) groups.set(slide.id, band);
+    const group = groups.get(slide.id);
+    if (headers.has(slide.id) && !titles.has(group)) titles.set(group, slide.heading || band);
   }
+  const order = [], titleErrors = [];
+  let current = "(unbanded)";
+  for (const slide of slides) {
+    current = groups.get(slide.id) ?? current;
+    if (order.at(-1)?.band !== current) order.push({ band: current, slides: [] });
+    order.at(-1).slides.push(slide.id);
+    const title = titles.get(current);
+    if (!title || !slide.heading || headers.has(slide.id)) continue;
+    const heading = normalizeTitle(slide.heading), prefix = normalizeTitle(title);
+    if (heading.startsWith(prefix) && !/^[\p{L}\p{M}\p{N}_]/u.test(heading.slice(prefix.length))) {
+      titleErrors.push(`#${slide.id}: heading starts with band title "${title}"; lead with the slide's takeaway instead`);
+    }
+  }
+  return { source, metadata, ids, groups, headers, order, warnings, titleErrors };
+}
+
+/** Return warnings and canonical band -> slide order, without changing source files. */
+export function inspectDeck(deck, slides, slidesFile = "slides.md") {
+  const { source, metadata, ids, groups, headers, order, warnings, titleErrors } = inspectBands(deck, slides);
+  warnings.push(...titleErrors);
   const bandIds = new Set(groups.values());
   if (record(metadata.bands) && bandIds.size) for (const band of Object.keys(metadata.bands)) {
     if (!bandIds.has(band)) warnings.push(`${source}: band "${band}" matches no slide`);
@@ -224,13 +250,6 @@ export function inspectDeck(deck, slides, slidesFile = "slides.md") {
     if (payload(readFileSync(captionsFile, "utf8")) !== payload(renderCaptions(slides))) {
       warnings.push(`${captionsFile}: stale source captions.js differs from ${slidesFile}; build/dev captions are regenerated without changing source. Run scaffold.mjs --reading to refresh the source copy`);
     }
-  }
-  const order = [];
-  let current = "(unbanded)";
-  for (const slide of slides) {
-    current = groups.get(slide.id) ?? current;
-    if (order.at(-1)?.band !== current) order.push({ band: current, slides: [] });
-    order.at(-1).slides.push(slide.id);
   }
   return { metadata, order, warnings };
 }
