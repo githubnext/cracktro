@@ -8,6 +8,47 @@ on:
 permissions: {}
 
 jobs:
+  workflow-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install workflow linters
+        id: install
+        shell: bash
+        run: |
+          tools=$(mktemp -d "$RUNNER_TEMP/workflow-lint.XXXXXX")
+          install_linter() {
+            local name=$1 url=$2 sha256=$3 archive="$tools/$1.tar.gz"
+            curl --fail --silent --show-error --location --retry 3 "$url" --output "$archive"
+            printf '%s  %s\n' "$sha256" "$archive" | sha256sum -c -
+            tar -xzf "$archive" -C "$tools" "$name"
+          }
+          install_linter actionlint \
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+            8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+          install_linter poutine \
+            https://github.com/boostsecurityio/poutine/releases/download/v1.1.6/poutine_Linux_x86_64.tar.gz \
+            abde716599a65608b023a69ed9316e5f083a7bca48612151c2720835883757ea
+          install_linter zizmor \
+            https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz \
+            3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43
+          printf '%s\n' "$tools" >> "$GITHUB_PATH"
+      - name: Check workflow syntax with actionlint
+        run: |
+          shellcheck --version
+          actionlint -color
+      - name: Audit workflows and actions with zizmor
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: zizmor --offline --strict-collection --format github .
+      - name: Audit workflows with poutine
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: poutine --disable-version-check --quiet --fail-on-violation analyze_local .
+
   test:
     runs-on: ubuntu-latest
     permissions:
@@ -38,7 +79,7 @@ jobs:
         with:
           persist-credentials: false
       - id: cracktro
-        uses: ./
+        uses: ./ # zizmor: ignore[self-repository] - Exercise the unversioned action from the workspace checkout.
       - name: Check installed skill
         env:
           SKILL_PATH: ${{ steps.cracktro.outputs.path }}

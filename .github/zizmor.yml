@@ -1,0 +1,24 @@
+rules:
+  adhoc-packages:
+    ignore:
+      # gh-aw generates these version-pinned Pi CLI and Playwright CLI
+      # installs with a minimum release age. Track only the emitted commands.
+      - cracktro-factory-dreamer.lock.yml:637:14
+      - cracktro-factory-finisher.lock.yml:643:14
+      - cracktro-factory-implement.lock.yml:685:14
+      - cracktro-factory-research.lock.yml:633:14
+      - cracktro-factory-review.lock.yml:659:14
+      - daily-cracktro-accessibility.lock.yml:682:14
+      - daily-cracktro-accessibility.lock.yml:691:14
+      - daily-cracktro-debug.lock.yml:679:14
+      - daily-cracktro-deck-refresh.lock.yml:683:14
+      - daily-cracktro-inclusive-experience.lock.yml:682:14
+      - daily-cracktro-inclusive-experience.lock.yml:691:14
+      - daily-cracktro-js-security.lock.yml:679:14
+      - daily-cracktro-user-journey.lock.yml:682:14
+      - daily-cracktro-user-journey.lock.yml:691:14
+      - weekly-cracktro-dictation.lock.yml:634:14
+      # These accessibility setup steps install exactly axe-core@4.11.1
+      # (no dependencies) with lifecycle scripts disabled.
+      - daily-cracktro-accessibility.lock.yml:648:11
+      - daily-cracktro-inclusive-experience.lock.yml:648:11

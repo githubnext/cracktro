@@ -92,6 +92,28 @@ install the linter, the check warns and skips linting. Once installed, lint
 violations and rule test failures still fail the check. The skill and its
 built-in Node tests do not depend on the linter.
 
+## GitHub Actions lint
+
+The CI workflow runs actionlint, zizmor, and poutine on pull requests and pushes
+to `main`. To check workflow or composite action changes locally, install the
+versions pinned in [CI](.github/workflows/ci.yml) and put ShellCheck on `PATH`.
+Run the same checks from the repository root:
+
+```bash
+actionlint
+zizmor --offline --strict-collection .
+poutine --disable-version-check --quiet --fail-on-violation analyze_local .
+```
+
+Pin third-party actions to full commit SHAs and disable credential persistence
+on checkouts that don't need authenticated Git operations. Fix findings in
+hand-authored YAML or, for agentic workflows, edit the Markdown source and
+regenerate the lock with `gh aw compile <workflow-id>`. Do not hand-edit locks.
+The [actionlint config](.github/actionlint.yaml) filters only known schema gaps
+in generated locks. The [zizmor config](.github/zizmor.yml) records individual
+version-pinned installs; if recompilation moves an exception, verify the command
+and its safeguards are unchanged before updating its location.
+
 ## Repotown integration
 
 The repository game is maintained in [githubnext/repotown](https://github.com/githubnext/repotown),
