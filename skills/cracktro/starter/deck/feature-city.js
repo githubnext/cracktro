@@ -1,10 +1,9 @@
-// A repository as an isometric city (Repotown release, repotown.md): issues are houses, features buildings whose floors are their
-// pull requests, Actions runs factories, agentic workflows agent factories and main the town hall. Each step advances one
+// A repository as an isometric city (Repotown release, repotown.md): issues are zoned plots, features buildings whose floors are their
+// pull requests, Actions runs factories, agentic workflows agent factories and the default branch the central plaza. Each step advances one
 // SYNTHETIC story through the same city: Ducky files an issue, a Copilot agent factory opens a draft floor on the Dark mode
 // building, its checks fail and a Claude agent factory investigates, then Mona approves and merges and the issue closes. repotown.js loads only when the deck reaches a neighbouring slide or this one, and the WebGL
 // viewer is built on entry and released on leave. It fills the whole window behind the slide (backdrop: true) while
-// the header and step caption float over it, until the first interaction with the city hides them for the rest of the
-// visit. CSS in .ct-city-*.
+// the header and step caption float over it. CSS in .ct-city-*.
 (() => {
   const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
   // Slides live in deck/<id>.js; runtime.js and the engine files sit one level up.
@@ -104,8 +103,8 @@
       const wait = h("p", { class: "ct-city-wait", role: "status" }, "Building the city…");
       const host = h("div", { class: "ct-city-host" }, wait);
       const beats = [
-        ["Issues are ", h("b", {}, "houses"), ", features are ", h("b", {}, "buildings"), " with pull requests as ", h("b", {}, "floors"), ", and agents work in ", h("b", {}, "agent factories"), "."],
-        ["Ducky files an issue: ", h("b", {}, "a house goes up"), "."],
+        ["Issues are ", h("b", {}, "zoned plots"), ", features are ", h("b", {}, "buildings"), " with pull requests as ", h("b", {}, "floors"), ", and agents work in ", h("b", {}, "agent factories"), "."],
+        ["Ducky files an issue: ", h("b", {}, "a plot is zoned"), "."],
         ["A Copilot agent factory picks it up and ", h("b", {}, "a draft floor goes up"), " on the Dark mode building", "."],
         ["Checks fail: ", h("b", {}, "the factory turns red"), " and a Claude agent factory investigates."],
         ["Mona approves and merges: ", h("b", {}, "the floor is occupied"), " and the issue closes."],
@@ -166,7 +165,7 @@
         group: "features",
         key: "city",
         notes:
-          "What: A SYNTHETIC repository drawn as an isometric city by the pinned Repotown release: issues are houses, features are buildings whose floors are their pull requests (a draft floor is a wireframe, a merged one is occupied, an unapproved one is blocked behind a barrier, and cracked walls and a red health bar over the building show low health), standalone pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are agent factories marked with their engine, trigger and safe outputs, and the default branch is the town hall. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent factory picks it up and opens draft pull-35 as a floor of the Dark mode building; CI fails and the Claude CI doctor investigates; Mona approves and merges, the floor is occupied, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building for its details, and press f to show the city's own panels full screen. The first drag, scroll or key on the city hides the header and caption until you leave the slide. ⌘/Alt+→ skips to the next slide.",
+          "What: A SYNTHETIC repository drawn as an isometric city by the pinned Repotown release: issues are zoned plots, features are buildings whose floors are their pull requests (a draft floor is a wireframe, a merged one is occupied, an unapproved one is blocked behind a barrier, and cracked walls and a red health bar over the building show low health), standalone pull requests are towers whose height follows the lines changed, Actions runs are factories, agentic workflows are agent factories marked with their engine, trigger and safe outputs, and the default branch is the central plaza. Every building carries the GitHub Octicon and state colour for what it is: green open, purple merged or closed as completed, red failing, gray draft. Mona (maintainer) and Ducky (contributor) walk between the lots they work on, and packets glide along the roads for each human or agent hand-off. Each step advances one story: Ducky files issue-34; a Copilot coding-agent factory picks it up and opens draft pull-35 as a floor of the Dark mode building; CI fails and the Claude CI doctor investigates; Mona approves and merges, the floor is occupied, the issue closes and Pages redeploys main. None of it is a real repository, person or run.\nWhy: Repository state is usually a stack of lists; as a city, the busy lots, the failures and who is working where read at a glance, and the same view can be fed from gh for a real repository.\nWhen: Press → for each step and ← to step back; once the city has focus, drag to pan, scroll or + and - to zoom, R rotates, 0 fits, click a building to select it (and open its editor where it has one), Ctrl/Cmd-click it for its details, and press f to show the city's own panels full screen. ⌘/Alt+→ skips to the next slide.",
         el,
         enter(/** @type {number | undefined} */ dir) {
           active = true;
