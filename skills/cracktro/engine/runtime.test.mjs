@@ -620,3 +620,104 @@ test("aw.who accepts legacy GitHub logins with trailing hyphens but rejects URL 
   for (const ok of ["Artur-", "mona", "a--b", "x1"]) assert.ok(login.test(ok), ok);
   for (const bad of ["-mona", "mona/x", "a?b", "", "a".repeat(40)]) assert.ok(!login.test(bad), bad);
 });
+
+const stepper = new Function(`${source.slice(source.indexOf("  const reveal ="), source.indexOf("  // Show evidence:"))} return stepper;`)();
+
+test("reveal.still and stepper manage instant still frames, step metadata, and describe hooks", () => {
+  const classes = new Set();
+  const el = {
+    ...revealFixture(["0", "1", "2"], ["2"], {}),
+    classList: { toggle(name, on) { on ? classes.add(name) : classes.delete(name); } },
+  };
+  const metas = [];
+  const r = reveal(el, 2, {
+    stillClass: "still",
+    describe: ["First beat", "Second beat"],
+    onStep: (step, total, meta) => metas.push([step, total, meta.direction, meta.instant]),
+  });
+  assert.equal(r.describe(1, 2, 1), "First beat");
+  assert.equal(r.describe(2, 2, 1), "Second beat");
+  assert.equal(classes.has("cr-still"), false);
+  r.still();
+  assert.deepEqual(r.steps(), [2, 2]);
+  assert.equal(el.dataset.step, "2");
+  assert.equal(classes.has("cr-still"), true);
+  assert.equal(classes.has("still"), true);
+  r.enter(1);
+  assert.equal(classes.has("cr-still"), false);
+  assert.equal(classes.has("still"), false);
+  assert.deepEqual(metas, [
+    [0, 2, 1, false],
+    [2, 2, 1, true],
+    [0, 2, 1, false],
+  ]);
+
+  const sClasses = new Set();
+  const sEl = { dataset: {}, classList: { toggle(name, on) { on ? sClasses.add(name) : sClasses.delete(name); } } };
+  const sSeen = [];
+  const st = stepper(3, {
+    el: sEl,
+    onStep: (step, total, meta) => sSeen.push([step, total, meta.direction, meta.instant]),
+  });
+  assert.equal("describe" in st, false);
+  assert.equal(st.current(), 0);
+  assert.equal(st.onNext(), true);
+  assert.equal(st.current(), 1);
+  st.enter(-1);
+  assert.deepEqual(st.steps(), [3, 3]);
+  assert.equal(st.onPrev(), true);
+  assert.equal(st.current(), 2);
+  st.still();
+  assert.equal(sClasses.has("cr-still"), true);
+  assert.equal(sEl.dataset.step, "3");
+  st.reset();
+  assert.equal(sClasses.has("cr-still"), false);
+  assert.deepEqual(sSeen, [
+    [0, 3, 1, false],
+    [1, 3, 1, false],
+    [3, 3, -1, false],
+    [2, 3, -1, false],
+    [3, 3, 1, true],
+    [0, 3, 1, false],
+  ]);
+  assert.throws(() => stepper(-1), /step count/);
+  assert.throws(() => stepper(1, { describe: [123] }), /describe must be/);
+  assert.throws(() => stepper(1, { stillClass: "a b" }), /stillClass/);
+});
+
+test("scoped slide modules isolate selectors, keyframes, and per-slide SVG defs IDs", () => {
+  const { slide, buildModules, moduleCss, MODULES } = new Function("DIAGNOSE", `${source.slice(source.indexOf("  // ---------- slide modules"), source.indexOf("  // ---------- create"))}
+return { slide, buildModules, moduleCss, MODULES };`)(false);
+  const attrs = new Map();
+  slide({
+    id: "flow-a",
+    scope: true,
+    css: `
+      /* comment with { braces } */
+      :scope { display: grid; padding: 72px; }
+      .card, body.light .card::before { color: #f0f6fc; }
+      body.light { --card-bg: #fff; }
+      @keyframes pulse { 50% { opacity: .4; } }
+      .dot { animation: pulse 1.2s ease infinite; }
+      @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+    `,
+    build: ({ uid, url }) => ({
+      group: "g",
+      clip: uid("avatar"),
+      ref: url("avatar"),
+      el: { setAttribute: (k, v) => attrs.set(k, v) },
+    }),
+  });
+  const [built] = buildModules(MODULES, {});
+  assert.equal(attrs.get("data-slide-scope"), "flow-a");
+  assert.equal(built.clip, "cr-flow-a-avatar");
+  assert.equal(built.ref, "url(#cr-flow-a-avatar)");
+  const css = moduleCss(MODULES[0]);
+  assert.match(css, /\[data-slide-scope="flow-a"\] \{\s*display: grid; padding: 72px;\s*\}/);
+  assert.match(css, /:is\(\.card\):where\(\[data-slide-scope="flow-a"\], \[data-slide-scope="flow-a"\] \*\), :is\(body\.light \.card\):where\(\[data-slide-scope="flow-a"\], \[data-slide-scope="flow-a"\] \*\)::before/);
+  assert.match(css, /body\.light :where\(\[data-slide-scope="flow-a"\]\) \{\s*--card-bg: #fff;\s*\}/);
+  assert.match(css, /@keyframes cr-flow-a-pulse/);
+  assert.match(css, /animation: cr-flow-a-pulse 1\.2s ease infinite/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*:is\(\.dot\):where\(\[data-slide-scope="flow-a"\], \[data-slide-scope="flow-a"\] \*\) \{\s*animation: none;\s*\}\s*\}/);
+});
+
