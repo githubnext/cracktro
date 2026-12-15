@@ -1,4 +1,14 @@
-# Repotown games in Cracktro
+# Render GitHub simulations with RepoTown
+
+Use a playable town to show how GitHub work fits together. Start with one
+question, such as **What's holding up this pull request?** Use synthetic data,
+give the audience something to inspect, and report outcomes from the running
+simulation, not a scripted result. Choose one integration per slide:
+
+- **Standalone Cracktro deck:** use `CracktroRepotown.slide()` below. No
+  RepoTown checkout, downloader or separate game server is needed.
+- **Inside githubnext/repotown:** use [its local build and slide helpers](#repotowns-own-deck).
+  Those helpers are not part of Cracktro's pinned release.
 
 [Repotown](https://github.com/githubnext/repotown) owns the repository game,
 renderer, simulation, worker, protocol, game authoring tools and game tests.
@@ -6,27 +16,66 @@ Cracktro integrates its **v0.0.2** release, not a local City implementation.
 Standalone play, history mining and live GitHub modes use Repotown's CLI;
 Cracktro's preview server does not expose GitHub game write APIs.
 
-## Deck integration
+## Standalone deck
+
+From the consuming repository root, read `.github/cracktro.md` for the deck
+and slide-list paths. Adjust the installed skill path in these commands if needed.
+
+```sh
+node .agents/skills/cracktro/scaffold.mjs --with repotown
+```
 
 The scaffold detects `CracktroRepotown`, `RepoTown` or `repotown.js`, or
 accepts `--with repotown`. It copies the adapter, upstream browser modules,
 worker, assets, license, release manifest and Cracktro room client. All assets are served locally;
 viewers never download executable code from GitHub or a CDN.
 
-Load `repotown.js` beside `runtime.js`, then register a slide in a deck file:
+In the deck's `index.html`, load `runtime.js`, then
+`<script defer src="./repotown.js"></script>`, then the deferred slide scripts
+and finally `deck.js`. Scaffolding copies the adapter; the script tag loads it.
+Save this as `deck/ci-tour.js` under the deck directory:
 
 ```js
 CracktroDeck.slide({
-  id: "repository-game",
+  id: "ci-tour",
   build() {
     return CracktroRepotown.slide({
-      id: "repository-game",
-      title: "octo-org/example",
-      data: { name: "octo-org/example", issues: [{ id: "issue-1", title: "Build a feature" }] },
+      id: "ci-tour",
+      title: "demo/search",
+      game: { game: "town", seed: 42 },
+      data: {
+        name: "demo/search", host: false,
+        branch: { name: "main", status: "success" },
+        issues: [{ id: "i1", number: 1, title: "Search ignores labels", state: "open" }],
+        pulls: [{ id: "p2", number: 2, title: "Match labels in search", state: "open",
+          closes: "i1", size: 80, review: "approved", checks: "running" }],
+        runs: [{ id: "r3", number: 3, name: "CI", status: "running", for: "p2" }],
+      },
     });
   },
 });
 ```
+
+Add `ci-tour` to the configured slide list with a caption and a Reading
+equivalent explaining the initial state. Sync the slide tags and preview:
+
+```sh
+node .agents/skills/cracktro/scaffold.mjs --sync-scripts --reading
+node .agents/skills/cracktro/serve.mjs --port 0
+```
+
+Append `#ci-tour` to the printed deck URL. Inspect the issue plot, the PR
+under construction and the Actions factory. `closes` and `for` link **IDs**,
+not display numbers. The PR has approval but its checks are still running;
+green `main` doesn't mean this change is ready. `host: false` keeps fictional
+items from linking to GitHub. Leave and return to verify a fresh town.
+Don't also call `RepoTown.mount()` on this slide.
+
+For a narrated sequence of authored snapshots rather than a live experiment,
+see [the starter City slide](starter/deck/feature-city.js). It shows a failed
+check and recovery with step captions over a full-window town.
+
+### Adapter lifecycle
 
 The adapter exposes `el`, `enter()`, `leave()`, `destroy()`, `viewer`, `player`,
 `loading` and `error`. `enter()` loads the release and mounts the game;
@@ -53,6 +102,36 @@ const game = RepoTown.mount(container, {
 // When the slide leaves:
 game.destroy();
 ```
+
+## RepoTown's own deck
+
+See the [upstream embedding guide](https://github.com/githubnext/repotown/blob/main/skills/repotown/references/cracktro.md)
+and [deck layout](https://github.com/githubnext/repotown/blob/main/.github/cracktro.md).
+In that checkout, run `cracktro-setup` and read `.github/cracktro/slides.md`.
+The deck lives in `public/cracktro/` and serves `public/` so the game at
+`../index.html?config=...` and its built `engine/` are on the same origin.
+
+In `public/cracktro/deck/<id>.js`, use the helpers supplied to `build` by
+[RepoTown's deck.js](https://github.com/githubnext/repotown/blob/main/public/cracktro/deck.js).
+Pass `config` (the starting `data` and `game`) or `level` to `town()`, then
+pass `towns: [t]` to `slide()` so the deck manages the interactive frame.
+Don't load the pinned adapter here. Two examples to try:
+
+- [Play GitHub](https://githubnext.github.io/repotown/cracktro/#play-github):
+  [link cards to entities](https://github.com/githubnext/repotown/blob/main/public/cracktro/deck/play-github.js)
+  so selecting a card focuses the corresponding plot, PR or resident.
+- [Backlog planning](https://githubnext.github.io/repotown/cracktro/#dev-planning):
+  [advance the simulation](https://github.com/githubnext/repotown/blob/main/public/cracktro/deck/dev-planning.js)
+  with `t.run(...)` and read placement, assignment and active work from
+  `viewer.world`. Placing an issue doesn't mean a developer has claimed it.
+
+Register the slide, sync scripts and refresh metadata per the upstream layout.
+From the RepoTown root, run `npm run build` before
+`node .agents/skills/cracktro/serve.mjs --port 0`. Open the printed
+`/cracktro/` URL. Verify that arrows navigate slides until **Play** or a
+click inside the town, **Shift+Esc** returns focus, **Open** reproduces the
+starting scenario and **Reset** restores it. Reading view should pause the
+town; leaving the slide should dispose of it.
 
 ## Shared rooms and participants
 
