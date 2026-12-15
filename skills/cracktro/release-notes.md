@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.5.6
+
 ### Voice synthesis now preserves punctuation
 
 Recorded voice generation now passes caption punctuation through phonemization
