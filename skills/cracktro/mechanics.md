@@ -13,15 +13,30 @@ Each slide file registers one slide module before `deck.js` runs:
 // deck/title.js
 window.CracktroDeck.slide({
   id: "title",
+  scope: true, // optional; scopes selectors & @keyframes under #slide-title
   css: `.ti-logo { width: 64px; }`, // optional; appended after create({ css })
-  build: ({ h, brand }) => ({ group: "intro", el: h("div", "ti-logo", brand) }),
+  build: ({ h, uid, url, brand }) => {
+    const gradId = uid("glow"); // "slide-title-glow" (collision-free SVG <defs> id)
+    return { group: "intro", el: h("div", "ti-logo", brand), /* fill: url("glow") */ };
+  },
 });
 ```
 
 - `index.html` loads `runtime.js`, then one `<script defer src="./deck/<id>.js">`
   per file in slide-list order, then `deck.js`. A file the page does not load
   is not in the deck; the scaffold prints a warning for unloaded files and for
-  tags naming missing files on every run.
+  tags naming missing files on every run. Run
+  `node <skill-dir>/scaffold.mjs --sync-scripts` after reordering or adding
+  slides in `<slides>` to rewrite the `./deck/<id>.js` tags in canonical order.
+  `scaffold.mjs --minimal --modular` scaffolds new decks in per-slide `deck/<id>.js`
+  layout from the start.
+- `scope: true` rewrites each selector in `css` under `#slide-<id>` (keeping
+  root/ancestor theme selectors such as `body.light` or `.still` outside
+  `#slide-<id>`) and prefixes `@keyframes` names plus matching `animation` /
+  `animation-name` declarations so co-mounted slides cannot collide.
+- Slide builders receive `uid(suffix)` (`"slide-<id>-<suffix>"`) and
+  `url(suffix)` (`"url(#slide-<id>-<suffix>)"`) for collision-free SVG
+  `<marker>`, `<clipPath>`, `<linearGradient>`, `<mask>` and `<filter>` ids.
 - `deck.js` keeps the shared CSS and calls `create({ kit, ... })` without
   `slides`: `kit({ h, ... })` returns the deck's shared helpers and data,
   merged into the services each `build` receives (`brand` above). `build`
@@ -249,8 +264,9 @@ build: ({ h, reveal }) => {
 
 Spread the helper before any custom hooks, and delegate to its corresponding
 method when overriding one. It returns `enter(dir)`, `onNext()`, `onPrev()`,
-`steps(): [done, n]`, and `reset(dir = 1)`. Initial/forward entry and reset start
-at 0; negative entry/reset starts at `n`. Next/previous return false at the
+`steps(): [done, n]`, `still()`, and `reset(dir = 1)`. Initial/forward entry and reset start
+at 0; negative entry/reset starts at `n`; `still()` jumps synchronously to `n`
+for PDF/static export. Next/previous return false at the
 bounds, leaving normal slide navigation intact. It installs no listeners and
 does not infer steps from the active slide or change existing `steps()` helpers.
 
@@ -258,17 +274,37 @@ Each item receives `cr-reveal-item` and exactly one state class:
 `cr-reveal-future` (dimmed), `cr-reveal-current` (outlined/lifted), or
 `cr-reveal-previous` (full opacity, no lift). Earlier items stay readable.
 
-`reveal` also drives two step-synced patterns without wrapping every hook:
+`reveal` also drives step-synced patterns without wrapping every hook:
 
 - It mirrors the step on the container as `el.dataset.step`, so slide CSS can
   key on `.my-slide[data-step="3"]`.
 - Descendants marked `data-lit="1 3"` (space-separated steps, `0..n`) get
   `cr-reveal-lit` exactly at those steps: highlight a code line or the stage
   part it powers. The runtime ships no style for it; the slide's CSS does.
-- `reveal(el, n, { onStep(step, total) {} })` runs after every change
-  (construction, `enter`/`reset`, next, prev). Update step-driven state such as
-  a figure's `aria-label` or a visualization there, and spread the helper
-  as-is instead of re-wrapping `enter`/`onNext`/`onPrev`.
+- `reveal(el, n, { onStep(step, total, dir) {}, describe, stepNav })` runs
+  `onStep` after every change (construction, `enter`/`reset`, next, prev, `still`)
+  and forwards optional `describe` (function or string array) and `stepNav`.
+  Update step-driven state such as a figure's `aria-label` or a visualization
+  in `onStep`, and spread the helper as-is instead of re-wrapping
+  `enter`/`onNext`/`onPrev`/`still`.
+
+For bespoke state machines that do not use `data-step` DOM classes, use
+`CracktroDeck.stepper(total, onStep, { describe, stepNav })` (also passed to
+`build` and `kit` as `stepper`):
+
+```js
+build: ({ h, stepper }) => {
+  const readout = h("output");
+  const step = stepper(3, (i, total) => { readout.textContent = `${i}/${total}`; }, {
+    describe: ["Baseline", "Queued", "Verified", "Shipped"],
+  });
+  return { group: "story", el: h("section", { class: "slide" }, readout), ...step };
+}
+```
+
+`stepper` implements `enter(dir)` (`0` forward, `total` backward), `onNext()`,
+`onPrev()`, `steps(): [i, total]`, `still()` (jumps to `total`), `reset(dir)`
+and `index()`, eliminating drifted `onPrev`/`enter(-1)`/`still()` boilerplate.
 
 ```js
 const el = h("section", { class: "slide fig" },

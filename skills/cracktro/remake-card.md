@@ -40,10 +40,10 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
 
 ## Dossier and slide list
 
-Update the delivered dossier, not a new research pass. For exact enums, score keys and a filled,
-valid **synthetic** example, use `node "$SKILL_DIR/story/check.mjs" --print-schema` once if needed.
-Its `dossier` lists allowed values, `visualization` the canonical slide-list vocabulary. Filter
-to the missing key when possible. Never copy sample facts, verdicts or scores.
+Update the delivered dossier, not a new research pass. Use `node "$SKILL_DIR/story/dossier.mjs"`
+(`vocab`, `init`, `slide-md "$STORY_FILE"`) or `node "$SKILL_DIR/story/check.mjs" --print-schema`
+once for enums, valid starter JSON or a canonical `slides.md` skeleton. Never copy sample facts,
+verdicts or scores.
 
 - `narrative`: patterns, thesis (≤220 characters), structure, techniques, limits and beats.
   `concepts[]`: distinct metaphor worlds or `none`, mechanics, scores (integer 0–3); exactly
@@ -67,53 +67,42 @@ to the missing key when possible. Never copy sample facts, verdicts or scores.
 
 ## Runtime contract
 
-- Follow the local kit; build DOM/SVG nodes, never markup strings or inline scripts. Scope CSS
-  and SVG ids. For connectors see `arrows.md` §Prefer markers. Use theme tokens, one accent and
-  muted context. Dark-band colours auto-remap
-  in light mode; explicit `.light` rules and `light-dark()` values do not. Check both schemes.
-- `enter(dir)` resets all state (forward step 0, backward last). `onNext`/`onPrev` return true
-  only for consumed presses. `steps()` returns `[done,total]`, counting presses, not elements;
-  `done < total` exactly while Next consumes. Supply `describe(step,total,direction)` or `#### Steps`
-  for changes not conveyed by new text. Use `stepNav: true` when focused controls keep the arrows.
+- Follow the local kit; build DOM/SVG nodes, never markup strings or inline scripts. In
+  `deck/<id>.js`, pass `scope: true` on `CracktroDeck.slide` to scope CSS/`@keyframes` and use
+  `{ uid, url }` for unique SVG `<defs>` ids. See `arrows.md` §Prefer markers. Use theme tokens,
+  one accent and muted context. Dark-band colours auto-remap in light mode; explicit `.light`
+  rules and `light-dark()` do not. Check both schemes.
+- Prefer `...reveal(el, total, { onStep, describe })` or `...stepper(total, onStep, { describe })`
+  so `enter(dir)` (0 forward, `total` back), `onNext`, `onPrev`, `steps()` and `still()` stay in
+  sync. `steps()` counts consumable presses (`done < total` while Next consumes). Supply
+  `describe` or `#### Steps` for non-text changes; `stepNav: true` when controls keep arrows.
 - Use `tick(t)` or `CracktroDeck.now()`, not wall time. Cap cycles with `CracktroDeck.animationLoops()`;
-  hold the last frame. Provide synchronous deterministic `still()` for export, especially with
-  `tick`. With `CracktroDeck.reducedMotion()`, `.motion-off` and `prefers-reduced-motion`, drop
-  animation, not steps: paint each step instantly. See `mechanics.md` §Navigation and steps or
-  §Transitions and slide lifecycle only for gaps.
+  hold the last frame. Provide deterministic `still()` and suppress step transitions under `.still`
+  and `prefers-reduced-motion: reduce`. With `CracktroDeck.reducedMotion()`, `.motion-off` and
+  `prefers-reduced-motion`, drop animation, not steps.
 
 ## Render and verify
 
-Run from the host root with the brief's paths. Use a private scratch directory as `TMPDIR`.
-After each JS edit run `node --check "$JS_FILE"`.
-Regenerate captions locally for preview using the host command. For recorded voice, check disk
-space before generation (`voice.md` §Disk space); check sync, explicitly rebuild changed clips
-with the trusted host environment (`tts/voice.mjs build --slides "$SLIDE_ID"`), check again
-(`node "$SKILL_DIR/tts/voice.mjs" check`). Include the clip and index together. Report skips,
-including exit 2, and blockers; don't install a voice stack for preview.
+Run from the host root with the brief's paths and a private `TMPDIR`. Run `node --check "$JS_FILE"`
+after each JS edit, and regenerate captions locally for preview. For recorded voice, check disk
+space (`voice.md` §Disk space), rebuild changed clips (`tts/voice.mjs build --slides "$SLIDE_ID"`),
+and run `node "$SKILL_DIR/tts/voice.mjs" check`. Report skips (including exit 2) and blockers;
+don't install a voice stack for preview.
 
 ```bash
-node "$SKILL_DIR/build/cli.mjs" --lint --deck "$DECK_DIR" --slides "$SLIDES_FILE"
 node "$SKILL_DIR/story/check.mjs" --deck "$DECK_DIR" --slides "$SLIDES_FILE" --no-rank "$STORY_FILE"
 node "$SKILL_DIR/refresh/evidence.mjs"
-node "$SKILL_DIR/serve.mjs" --port 0
+node "$SKILL_DIR/verify/slide.mjs" "$SLIDE_ID" --deck "$DECK_DIR" --slides "$SLIDES_FILE" \
+  --out "$TMPDIR/shots" --diagnose --signals "$TMPDIR/records.json" --json "$TMPDIR/verify.json"
 ```
 
-Start the server asynchronously; use its printed deck URL as `PREVIEW_URL`. Check console and
-network failures. Walk all steps, including back, and confirm the id. Keep logs and all step
-captures on disk per revision. Report counts, exit codes, failing ids, first cause and paths.
-Do not open screenshots; inspect one targeted crop only to resolve an ambiguous finding.
-
-```bash
-node "$SKILL_DIR/verify/walk.mjs" "$PREVIEW_URL" "$SLIDE_ID"
-node "$SKILL_DIR/verify/smoke.mjs" "$PREVIEW_URL"
-node "$SKILL_DIR/verify/overflow.mjs" "$PREVIEW_URL" "$SLIDE_ID" --json "$TMPDIR/overflow.json"
-node "$SKILL_DIR/verify/diagnose.mjs" "$PREVIEW_URL" scan "$SLIDE_ID" --errors
-node "$SKILL_DIR/verify/shoot.mjs" "$PREVIEW_URL" "$SLIDE_ID" --theme light --out "$TMPDIR/shoot-light"
-node "$SKILL_DIR/verify/shoot.mjs" "$PREVIEW_URL" "$SLIDE_ID" --theme dark --out "$TMPDIR/shoot-dark"
-```
-
-For full-motion review run `node "$SKILL_DIR/story/rank.mjs" signals --url "$PREVIEW_URL" --out "$TMPDIR/records.json"`.
-Read only this id's record. Stop the server after review; never commit scratch files.
+`verify/slide.mjs` starts an ephemeral preview when no URL is given and reuses one browser across
+scoped lint, stepped `smoke.mjs`, light/dark `overflow.mjs`, `diagnose.mjs scan --errors`,
+light/dark `shoot.mjs` captures and full-motion `rank.mjs signals --ids "$SLIDE_ID"`. Keep logs
+and step captures on disk per revision; report counts, exit codes, failing ids, first cause and
+paths. Do not open screenshots; inspect one crop only for an ambiguous finding. Use standalone
+`walk.mjs`, `diagnose.mjs explain`, `overflow.mjs` or `shoot.mjs` against a running preview only
+for isolated debugging. Never commit scratch files.
 
 ## Rank and return
 

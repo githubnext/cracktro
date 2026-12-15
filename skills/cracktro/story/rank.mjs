@@ -33,14 +33,18 @@ export function rankingURL(value) {
   return url.href;
 }
 
-export async function extractURL({ url, timeout = 10000, chromium }) {
+export async function extractURL({ url, ids = [], timeout = 10000, chromium, browser }) {
   const target = rankingURL(url);
   if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
   const { loadPlaywright, launchBrowser } = await import("../verify/shoot.mjs");
-  chromium ||= await loadPlaywright();
-  const browser = await launchBrowser(chromium);
+  const ownBrowser = !browser;
+  if (ownBrowser) {
+    chromium ||= await loadPlaywright();
+    browser = await launchBrowser(chromium);
+  }
+  let page;
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+    page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1, reducedMotion: "no-preference" });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -49,11 +53,15 @@ export async function extractURL({ url, timeout = 10000, chromium }) {
     if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
     await page.waitForFunction(() => window.CracktroDeck?.deck());
     await page.addScriptTag({ path: fileURLToPath(new URL("./rank-extract.js", import.meta.url)) });
-    const records = await page.evaluate(() => window.CracktroRank.extract());
+    const only = ids.length ? [...new Set(ids)] : null;
+    const records = only
+      ? await page.evaluate(only => window.CracktroRank.extract({ only }), only)
+      : await page.evaluate(() => window.CracktroRank.extract());
     if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
     return records;
   } finally {
-    await browser.close();
+    if (ownBrowser) await browser.close();
+    else await page?.close?.();
   }
 }
 
@@ -174,13 +182,21 @@ export function fingerprint(record, code) {
 
 // `fresh` ignores every stored Rank (judge all slides again). A stored Rank is cached only when its fingerprint matches,
 // its rubric is the current RUBRIC and the slide's deck block resolved.
-export function signals(extract, slides, deck = "", { fresh = false } = {}) {
-  const errors = extractErrors(extract);
+export function signals(extract, slides, deck = "", { fresh = false, ids = [] } = {}) {
+  const requested = [...new Set(ids)];
+  const filteredExtract = requested.length ? extract.filter(r => requested.includes(r.id)) : extract;
+  const errors = extractErrors(filteredExtract);
   if (errors.length) throw new Error(errors.join("; "));
   const blocks = deckBlocks(deck);
   const byId = new Map(slides.map(s => [s.id, s]));
-  const missing = slides.filter(s => !extract.some(r => r.id === s.id)).map(s => s.id);
-  const records = extract.map(r => {
+  if (requested.length) {
+    const known = new Set([...byId.keys(), ...extract.map(r => r.id)]);
+    const unknown = requested.filter(id => !known.has(id));
+    if (unknown.length) throw new Error(`unknown slide id(s): ${unknown.join(", ")}`);
+  }
+  const expectedSlides = requested.length ? slides.filter(s => requested.includes(s.id)) : slides;
+  const missing = expectedSlides.filter(s => !filteredExtract.some(r => r.id === s.id)).map(s => s.id);
+  const records = filteredExtract.map(r => {
     const slide = byId.get(r.id);
     const kind = r.header ? "header" : r.id === slides[0]?.id ? "title" : "slide";
     const record = {
@@ -337,8 +353,9 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { extract: { type: "string" }, url: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
+    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
   });
+  if (o.ids !== undefined && cmd !== "signals") throw new Error("--ids is only available for signals");
   if (o.summary && cmd !== "rank") throw new Error("--summary is only available for rank");
   if (o.summary && o.worst !== undefined) throw new Error("--summary covers the deck; use --worst separately");
   let file = o.slides;
@@ -373,13 +390,14 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const deck = o.deck ? readFileSync(o.deck, "utf8") : deckSource(loadLayout().deck);
     const timeout = Number(o.timeout);
     if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer");
-    const extract = o.extract ? read(o.extract) : await extractURL({ url: o.url, timeout }),
-      invalid = extractErrors(extract);
+    const ids = o.ids ? o.ids.split(",").map(s => s.trim()).filter(Boolean) : [];
+    const extract = o.extract ? read(o.extract) : await extractURL({ url: o.url, ids, timeout }),
+      invalid = extractErrors(ids.length ? extract.filter(r => ids.includes(r.id)) : extract);
     if (invalid.length) {
       for (const e of invalid) log(`invalid extract: ${e}`);
       return 1;
     }
-    const { records, missing } = signals(extract, load(), deck, { fresh: !!o.fresh });
+    const { records, missing } = signals(extract, load(), deck, { fresh: !!o.fresh, ids });
     const out = JSON.stringify(records, null, 2);
     o.out ? writeFileSync(o.out, out + "\n") : log(out);
     const flagged = records.filter(r => r.flags.length);

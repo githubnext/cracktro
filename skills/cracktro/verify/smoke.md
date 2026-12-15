@@ -11,6 +11,23 @@ In another terminal, pass its actual deck URL (or the published static URL):
 
 ```bash
 node <skill-dir>/verify/smoke.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/
+node <skill-dir>/verify/smoke.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/ title your-story
+```
+
+Pass optional positional slide ids to smoke-check a subset while still validating
+deck-wide id uniqueness. For single-slide authoring (static lint + smoke + light/dark
+overflow + optional diagnostics, screenshots and full-motion story signals in one
+browser launch, with automatic loopback preview when no URL is given), run:
+
+```bash
+node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --diagnose --signals <records.json>
+```
+
+For whole-deck CI gating without hand-rolling Cracktro engine unit tests in the
+consuming repository, run:
+
+```bash
+node <skill-dir>/verify/ci.mjs --serve --tests
 ```
 
 Use the URL and port printed by the preview server, not a guessed `docs/` path.

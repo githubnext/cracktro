@@ -164,11 +164,15 @@ export async function launchBrowser(chromium, env = process.env) {
   }
 }
 
-export async function withBrowserPage({ url, timeout = 10000, chromium, viewport = { width: 1280, height: 720 }, theme = "light" }, visit) {
-  chromium ||= await loadPlaywright();
-  const browser = await launchBrowser(chromium);
+export async function withBrowserPage({ url, timeout = 10000, chromium, browser, viewport = { width: 1280, height: 720 }, theme = "light" }, visit) {
+  const ownBrowser = !browser;
+  if (ownBrowser) {
+    chromium ||= await loadPlaywright();
+    browser = await launchBrowser(chromium);
+  }
+  let page;
   try {
-    const page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: theme });
+    page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: theme });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
@@ -192,12 +196,13 @@ export async function withBrowserPage({ url, timeout = 10000, chromium, viewport
     }
     return result;
   } finally {
-    await browser.close();
+    if (ownBrowser) await browser.close();
+    else await page?.close?.();
   }
 }
 
-export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, theme = "light" }, visit) {
-  return withBrowserPage({ url: screenshotURL(url), timeout, chromium, theme }, async page => {
+export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, browser, theme = "light" }, visit) {
+  return withBrowserPage({ url: screenshotURL(url), timeout, chromium, browser, theme }, async page => {
     await page.waitForFunction(() => window.CracktroDeck?.deck?.());
     const slides = await page.evaluate(() => {
       const deck = window.CracktroDeck.deck();
@@ -210,7 +215,7 @@ export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, t
     });
     dbg("deck exposes %d slides", slides.length);
     const selected = selectSlides(slides, ids);
-    const result = await visit(page, selected);
+    const result = await visit(page, selected, slides);
     return result;
   });
 }

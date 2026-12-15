@@ -307,3 +307,95 @@ test("waits", async () => { await page.waitForTimeout(100); });
   const apiReport = runLint({ root: ws.root, deck: "public/cracktro", tests: ["tests"] });
   assert.equal(apiReport.warnings.length, 1);
 });
+
+test("lintDeck recognizes CracktroDeck.slide scope: true and stepper(N) contracts", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/deck.js", `CracktroDeck.create({ kit: () => ({}) });\n`);
+  ws.write("deck/deck/alpha.js", `
+CracktroDeck.slide({
+  id: "alpha",
+  scope: true,
+  css: \`
+    h2 { color: var(--ac); }
+    @keyframes pulse { from { opacity: .6; } to { opacity: 1; } }
+  \`,
+  build: ({ h, stepper }) => {
+    const step = stepper(2);
+    return {
+      group: "story",
+      notes: "What: Alpha slide.\\nWhy: Checks scoped CSS and stepper.\\nWhen: First beat.",
+      el: h("section", {}, h("h2", {}, "Alpha")),
+      ...step,
+      onNext() { return step.onNext(); },
+    };
+  },
+});
+`);
+  ws.write("deck/deck/beta.js", `
+CracktroDeck.slide({
+  id: "beta",
+  scope: true,
+  css: \`
+    h2 { color: var(--ac); }
+    @keyframes pulse { from { opacity: .4; } to { opacity: 1; } }
+  \`,
+  build: ({ h, stepper }) => {
+    const TOTAL = 3;
+    const step = stepper(TOTAL);
+    return {
+      group: "story",
+      notes: "What: Beta slide.\\nWhy: Detects mismatched step count.\\nWhen: Second beat.",
+      el: h("section", {}, h("h2", {}, "Beta")),
+      ...step,
+    };
+  },
+});
+`);
+  const slidesFile = ws.write("deck/slides.md", `# Talk
+
+### Alpha {#alpha}
+
+#### Summary
+
+Alpha summary.
+
+#### Keywords
+
+alpha
+
+#### Captions
+
+- Let us look at alpha.
+- It steps cleanly.
+
+#### Steps
+
+- First step.
+- Second step.
+
+### Beta {#beta}
+
+#### Summary
+
+Beta summary.
+
+#### Keywords
+
+beta
+
+#### Captions
+
+- Now beta.
+- It mismatches step count.
+
+#### Steps
+
+- Only one step listed.
+`);
+  const report = lintDeck(join(ws.root, "deck"), undefined, { slidesFile });
+  assert.equal(report.findings.some(f => f.rule === "css/scoped-selectors"), false, "scope: true suppresses selector/keyframe collision findings");
+  assert.equal(report.findings.some(f => f.rule === "deck/stepped-slide-contract"), false, "...step spread satisfies stepped slide contract");
+  const stepSync = report.findings.filter(f => f.rule === "slides/step-count-sync");
+  assert.equal(stepSync.length, 1);
+  assert.equal(stepSync[0].slideId, "beta");
+});

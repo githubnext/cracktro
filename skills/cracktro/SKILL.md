@@ -6,7 +6,11 @@ license: MIT
 
 # Cracktro talk deck
 
-Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents.
+Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents. When a
+user or host explicitly configures tiered model routing to reduce cost, keep Opus-class
+high reasoning on Story architect, Theme designer, Slide producer, Editor and Rank
+reviewer; mechanical read-only scouts, `--sync-scripts` updates and deterministic
+`verify/ci.mjs` runs may use a fast/standard tier.
 
 Already assigned one slide by a coordinator? After the brief's version check, use
 `remake-card.md` as your only skill preload and the supplied layout and audience.
@@ -195,10 +199,12 @@ Before calling a deck complete, run these gates in order:
   `<skill-dir>/engine/` files. Keep runtime defects in the reusable engine,
   then refresh the copy with the scaffold; never hide a fix only in a talk.
 - `<deck>/deck/<id>.js`: one slide per file, registered with
-  `CracktroDeck.slide({ id, css, build })` and loaded by a
+  `CracktroDeck.slide({ id, scope: true, css, build })` and loaded by a
   `<script defer src="./deck/<id>.js">` tag in `index.html` before `deck.js`,
   in slide-list order (`mechanics.md` "Slide files"). The scaffold warns when
-  a file is not loaded or a tag names a missing file.
+  a file is not loaded or a tag names a missing file; `--modular` scaffolds
+  per-slide files from the start and `--sync-scripts` rewrites the `<script>`
+  tags in `<slides>` order.
 - `<deck>/deck.js`: shared deck CSS, the `kit` of helpers the slide files
   use, band themes, tours, skins and sound. It can
   be large: search `// ---------- <section> ----------` and slide-title
@@ -355,14 +361,20 @@ evaluation calls or run long blocking loops.
 
 For a narrow preview pane, `create({ forceDesktop: true })` or
 `?viewport=1920x1080` opts into virtual desktop CSS media dimensions without
-changing the design canvas. See `mechanics.md` for limits and the optional
-`verify/shoot.mjs` step-aware screenshot CLI. Use `verify/walk.mjs` to
-visit every consumed step and check browser errors (`verify/smoke.md`).
+changing the design canvas. For single-slide authoring, run
+`node <skill-dir>/verify/slide.mjs <id> --out <dir> --diagnose --signals <records.json>`
+to run static lint, stepped smoke, light/dark overflow, diagnostics, light/dark
+captures and full-motion story signals in a single browser launch. See
+`mechanics.md` for limits, `verify/shoot.mjs` for standalone captures, and
+`verify/walk.mjs` (`verify/smoke.md`) for interactive step walks.
 
 ## Tests and pull requests
 
-Use the layout's integrations and optional `<tests>` path. Run the host's
-documented runner against that spec and its integrated build; no universal
+Use the layout's integrations and optional `<tests>` path, plus
+`node <skill-dir>/verify/ci.mjs --serve --tests` for deterministic source,
+metadata, static deck/CSS/test lint, voice sync, smoke and overflow gating
+without duplicating Cracktro engine unit tests in the host repository. Run the host's
+documented runner against `<tests>` and its integrated build when present; no universal
 `docs/` working directory, package install or Playwright config is assumed.
 Missing dependencies, layout, browser or voice assets are blocked checks, not
 passes. The separate performance guard needs Node and Chrome (`perf.md`).

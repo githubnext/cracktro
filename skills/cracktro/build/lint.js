@@ -445,10 +445,12 @@ function objectProperties(list, openBrace) {
   const close = matchingClose(list, openBrace);
   if (close < 0) return null;
   const props = new Map();
+  let hasSpread = false;
   let i = openBrace + 1;
   while (i < close) {
     if (list[i].text === ",") { i++; continue; }
     if (list[i].text === "...") {
+      hasSpread = true;
       i++;
       while (i < close && list[i].text !== ",") {
         const sub = matchingClose(list, i);
@@ -496,7 +498,7 @@ function objectProperties(list, openBrace) {
       i = sub > 0 ? sub + 1 : i + 1;
     }
   }
-  return { props, close };
+  return { props, close, hasSpread };
 }
 
 function staticStringFromTokens(tokens) {
@@ -516,9 +518,29 @@ function staticStringFromTokens(tokens) {
 }
 
 function extractStepTotalFromSource(source, list) {
-  // Pattern 1: steps(el, N) or reveal(el, N)
+  const constInts = new Map();
+  for (let i = 0; i < list.length - 3; i++) {
+    if (["const", "let", "var"].includes(list[i].text) && IDENT.test(list[i + 1]?.text ?? "") && list[i + 2]?.text === "=" && /^\d+$/.test(list[i + 3]?.text ?? "")) {
+      constInts.set(list[i + 1].text, Number(list[i + 3].text));
+    }
+  }
+  const intValue = tok => {
+    if (!tok) return null;
+    if (/^\d+$/.test(tok.text)) return Number(tok.text);
+    return constInts.has(tok.text) ? constInts.get(tok.text) : null;
+  };
+  // Pattern 1a: stepper(N) or CracktroDeck.stepper(N)
   for (let i = 0; i < list.length; i++) {
-    if ((list[i].text === "steps" || list[i].text === "reveal") && list[i + 1]?.text === "(" && list[i - 1]?.text !== ".") {
+    const isCracktroMember = list[i - 1]?.text === "." && list[i - 2]?.text === "CracktroDeck";
+    if (list[i].text === "stepper" && list[i + 1]?.text === "(" && (list[i - 1]?.text !== "." || isCracktroMember)) {
+      const n = intValue(list[i + 2]);
+      if (n !== null && [",", ")"].includes(list[i + 3]?.text ?? "")) return n;
+    }
+  }
+  // Pattern 1b: steps(el, N) or reveal(el, N) or CracktroDeck.reveal(el, N)
+  for (let i = 0; i < list.length; i++) {
+    const isCracktroMember = list[i - 1]?.text === "." && list[i - 2]?.text === "CracktroDeck";
+    if ((list[i].text === "steps" || list[i].text === "reveal") && list[i + 1]?.text === "(" && (list[i - 1]?.text !== "." || isCracktroMember)) {
       const close = matchingClose(list, i + 1);
       if (close > 0) {
         // Find second top-level argument
@@ -526,9 +548,8 @@ function extractStepTotalFromSource(source, list) {
         while (j < close) {
           if (list[j].text === ",") {
             arg++;
-            if (arg === 1 && /^\d+$/.test(list[j + 1]?.text ?? "") && [",", ")"].includes(list[j + 2]?.text ?? "")) {
-              return Number(list[j + 1].text);
-            }
+            const n = arg === 1 ? intValue(list[j + 1]) : null;
+            if (n !== null && [",", ")"].includes(list[j + 2]?.text ?? "")) return n;
           }
           const sub = matchingClose(list, j);
           j = sub > 0 ? sub + 1 : j + 1;
@@ -537,12 +558,6 @@ function extractStepTotalFromSource(source, list) {
     }
   }
   // Pattern 2: steps: () => [..., N] where N is an integer literal or const IDENT = N
-  const constInts = new Map();
-  for (let i = 0; i < list.length - 3; i++) {
-    if (["const", "let", "var"].includes(list[i].text) && IDENT.test(list[i + 1]?.text ?? "") && list[i + 2]?.text === "=" && /^\d+$/.test(list[i + 3]?.text ?? "")) {
-      constInts.set(list[i + 1].text, Number(list[i + 3].text));
-    }
-  }
   const match = /\bsteps\s*:\s*\([^)]*\)\s*=>\s*\[\s*[^,\]]+\s*,\s*([A-Za-z_$][\w$]*|\d+)\s*\]/.exec(source);
   if (match) {
     if (/^\d+$/.test(match[1])) return Number(match[1]);
@@ -682,6 +697,7 @@ function lintCssBlock(cssText, {
   lineOffset = 0,
   slideId,
   isPerSlide = false,
+  autoScoped = false,
   deckLightScheme = false,
   sharedReducedMotion = "",
   keyframeRegistry,
@@ -693,7 +709,8 @@ function lintCssBlock(cssText, {
 
   if (keyframeRegistry) {
     for (const kf of keyframes) {
-      const prev = keyframeRegistry.get(kf.name);
+      const effectiveName = autoScoped && slideId ? `cr-${slideId}-${kf.name}` : kf.name;
+      const prev = keyframeRegistry.get(effectiveName);
       if (prev && prev.file !== file) {
         addFinding(findings, {
           rule: "css/scoped-selectors",
@@ -703,7 +720,7 @@ function lintCssBlock(cssText, {
           message: `@keyframes "${kf.name}" collides with ${prev.file}:${prev.line}; prefix slide keyframes with the slide's CSS namespace`,
         });
       } else if (!prev) {
-        keyframeRegistry.set(kf.name, { file, line: kf.line + lineOffset });
+        keyframeRegistry.set(effectiveName, { file, line: kf.line + lineOffset });
       }
     }
   }
@@ -725,8 +742,8 @@ function lintCssBlock(cssText, {
     const decls = parseDeclarations(rule.body);
     const selectors = splitSelectors(rule.selector);
 
-    // 1. Scoped per-slide selectors
-    if (isPerSlide && !selectors.every(hasScopedClassOrId)) {
+    // 1. Scoped per-slide selectors (satisfied automatically when CracktroDeck.slide sets scope: true)
+    if (isPerSlide && !autoScoped && !selectors.every(hasScopedClassOrId)) {
       const bare = selectors.find(s => !hasScopedClassOrId(s));
       addFinding(findings, {
         rule: "css/scoped-selectors",
@@ -870,7 +887,7 @@ function lintCssBlock(cssText, {
   return { reducedMotionCss };
 }
 
-function inspectSlideObject(props, list, { file, slideId, findings, slideRecords }) {
+function inspectSlideObject(props, list, { file, slideId, hasSpread = false, findings, slideRecords }) {
   const idProp = props.get("id");
   const resolvedId = slideId || staticStringFromTokens(idProp?.tokens);
   if (!resolvedId) return;
@@ -912,10 +929,10 @@ function inspectSlideObject(props, list, { file, slideId, findings, slideRecords
     }
   }
 
-  // Stepped slide lifecycle completeness: onNext / onPrev require steps + enter + both directions
+  // Stepped slide lifecycle completeness: onNext / onPrev require steps + enter + both directions (unless spread supplies them)
   const hasOnNext = props.has("onNext");
   const hasOnPrev = props.has("onPrev");
-  if (hasOnNext || hasOnPrev) {
+  if ((hasOnNext || hasOnPrev) && !hasSpread) {
     const missing = ["onNext", "onPrev", "steps", "enter"].filter(k => !props.has(k));
     if (missing.length) {
       const anchor = props.get("onNext") ?? props.get("onPrev");
@@ -977,6 +994,7 @@ function scanDeckJsFile(source, file, {
         moduleSlideId = slideId;
         if (!slideRecords.has(slideId)) slideRecords.set(slideId, { id: slideId, file, line: spec.props.get("id")?.line ?? list[i].line });
       }
+      const autoScoped = Boolean(slideId && spec.props.get("scope")?.tokens?.[0]?.text === "true");
       const cssTok = spec.props.get("css")?.tokens?.[0];
       if (cssTok?.string) {
         lintCssBlock(cssTok.staticText, {
@@ -984,6 +1002,7 @@ function scanDeckJsFile(source, file, {
           lineOffset: cssTok.line - 1,
           slideId,
           isPerSlide: true,
+          autoScoped,
           deckLightScheme,
           sharedReducedMotion,
           keyframeRegistry,
@@ -998,11 +1017,11 @@ function scanDeckJsFile(source, file, {
         for (let j = Math.max(0, start); j < end; j++) {
           if (list[j].text === "return" && list[j + 1]?.text === "{") {
             const ret = objectProperties(list, j + 1);
-            if (ret) inspectSlideObject(ret.props, list, { file, slideId, findings, slideRecords });
+            if (ret) inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
           } else if (list[j].text === "=>" && list[j + 1]?.text === "(" && list[j + 2]?.text === "{") {
             const ret = objectProperties(list, j + 2);
             if (ret && (ret.props.has("el") || ret.props.has("group"))) {
-              inspectSlideObject(ret.props, list, { file, slideId, findings, slideRecords });
+              inspectSlideObject(ret.props, list, { file, slideId, hasSpread: ret.hasSpread, findings, slideRecords });
             }
           }
         }
@@ -1013,7 +1032,7 @@ function scanDeckJsFile(source, file, {
     if (!isSlideModule && list[i].text === "{") {
       const obj = objectProperties(list, i);
       if (obj && obj.props.has("id") && obj.props.has("el") && (obj.props.has("group") || obj.props.has("notes"))) {
-        inspectSlideObject(obj.props, list, { file, slideId: undefined, findings, slideRecords });
+        inspectSlideObject(obj.props, list, { file, slideId: undefined, hasSpread: obj.hasSpread, findings, slideRecords });
       }
     }
 
