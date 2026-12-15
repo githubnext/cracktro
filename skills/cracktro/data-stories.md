@@ -92,9 +92,9 @@ For temporal charts, see the [research summary and offline demo](temporal-charts
 
 ## 5. Honesty and uncertainty
 
-- **Every number says what it is.** Label it measured or illustrative.
+- **Every number says what it is.** Label it measured or synthetic.
   - Measured: show n, period and source on the slide, add a Show evidence excerpt (`refresh/evidence.md`), and register the refresh (`data-refresh.md`).
-  - Illustrative: keep the label visible at every step, and give it a distinct mark style (outlined or dashed) when it shares a frame with measured data.
+  - Synthetic: keep the label visible at every step, and give it a distinct mark style (outlined or dashed) when it shares a frame with measured data.
 
   No study covers this badge; it is house policy.
 - **Show a baseline or target.** Draw a labelled reference line (budget, limit, previous period, human time), and say where it comes from (Cleveland & McGill 1984; Correll et al. 2020).
@@ -138,8 +138,8 @@ For source-code evolution, use the [Git history build recipe](git-history-visual
 | **Threshold story** | values → labelled limit line(s) → outliers past the line flagged (shape and label, not colour alone) → after-fix values tween under the line | `#instructions-janitor` (7,500 and 8,000-byte lines), `#budget-steering` (80/90% steps) |
 | **Milestone timeline** | stacked monthly series in grey → one series accented → milestone flag with date → perspective number | `#first-commit-to-ga` |
 | **Heat map with playhead** | empty grid and legend → playhead sweeps the time axis, filling cells → totals accumulate → annotate the hot and cold zones | `#week-of-daily-runs` |
-| **One in N (unit chart)** | N identical cells, all "blocked" → the exception lights with a label and date → the fix closes it | `#continuous-red-teaming` (illustrative) |
-| **Lockstep dashboard** | KPIs at week 0 → one progress variable advances every chart → land on the final state with a `done` cue | `#turn-workflow-to-value` (illustrative); add small multiples if the audience must compare |
+| **One in N (unit chart)** | N identical cells, all "blocked" → the exception lights with a label and date → the fix closes it | `#continuous-red-teaming` (synthetic) |
+| **Lockstep dashboard** | KPIs at week 0 → one progress variable advances every chart → land on the final state with a `done` cue | `#turn-workflow-to-value` (synthetic); add small multiples if the audience must compare |
 | **Event timeline with drill-in** | dots on a time axis (regressions dashed) → step or click opens one finding's card | `#continuous-web-accessibility` |
 | **Funnel with evidence strip** | stage counts as sorted bars → conversion labels → measured strip (median time) | `#hunt-falsify-fix` |
 | **Before / after slope** † | two axes (before, after), items in grey → lines draw → the story item accented and labelled with its delta | — |
@@ -157,7 +157,7 @@ For source-code evolution, use the [Git history build recipe](git-history-visual
 4. There is one accent, context is grey, highlights pop out on one feature, and each step adds at most about four new things.
 5. Layers are revealed in order: data → reference → statistic → highlight → annotation.
 6. Animation has a named role; marks keep their identity across steps; compound changes are staged; every step ends on a readable static frame.
-7. Each number is labelled measured (n, period, source, evidence, refresh) or illustrative (a persistent label); big numbers have a perspective. Unknown is not zero: a count no query measured shows as a bound (`≤ 2`) or `?`, with the reason in the notes, never as 0.
+7. Each number is labelled measured (n, period, source, evidence, refresh) or synthetic (a persistent label); big numbers have a perspective. Unknown is not zero: a count no query measured shows as a bound (`≤ 2`) or `?`, with the reason in the notes, never as 0.
 8. The scale kind matches the data (sequential, diverging or categorical), is uniform and colour-blind safe, and status is never colour-only.
 9. Each chart state has a four-level `aria-label`; reduced motion shows each step's final state, starting from the first step; nothing flashes; sound is redundant.
 10. The voice captions name the Peak number at the step that reveals it.

@@ -63,7 +63,7 @@ and write jobs. `aw.lanes`, `aw.process` and `aw.cues` can animate the flow, one
 
 Attach a 3–10 line YAML excerpt pinned to a commit to the node it proves (`refresh/evidence.mjs`,
 `refresh/evidence.md`, `kind: "yaml"`). Keep searchable file, trigger, job and action names in keywords.
-Follow `voice.md` for captions; mark sample values `ILLUSTRATIVE` unless backed by a recorded query.
+Follow `voice.md` for captions; mark sample values `SYNTHETIC` unless backed by a recorded query.
 
 ## 5. Story strategies for Actions
 

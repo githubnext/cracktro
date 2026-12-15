@@ -2,7 +2,7 @@
 
 The secondary house style of the `/agentic-workflows` guide examples hanging under Turn Intent to Workflows: Ask once. The agent picks the guide (`gdr-`), The compiler corrects the agent (`gdl-`) and Personas test the guide. Agent fixes it (`gdp-`); Workflows evolve. Runs select. (`gde-`) uses the same style on the main line, right after Turn Intent to Workflows (no `under`). Load it to add or restyle a slide that explains **how to use** a gh-aw tool or process. Also follow `brand.md` (colour, type) and `mechanics.md` (columns, `under`).
 
-A guide slide teaches one usage pattern: the band's canvas, a title block (kicker, two-part heading, one plain sentence), one board that loops the process, and a mono caption stating what is illustrative or measured. Compared with `concept-style.md`, guide slides explain a mechanism step by step, may carry measured data, and use blue instead of green.
+A guide slide teaches one usage pattern: the band's canvas, a title block (kicker, two-part heading, one plain sentence), one board that loops the process, and a mono caption stating what is synthetic or measured. Compared with `concept-style.md`, guide slides explain a mechanism step by step, may carry measured data, and use blue instead of green.
 
 ## Ingredients
 
@@ -11,8 +11,8 @@ A guide slide teaches one usage pattern: the band's canvas, a title block (kicke
 3. **Title block (`gd-head`).** `.kicker` naming the tool and the topic (`/agentic-workflows · authoring loop`), an `h2` whose second sentence is an `<em>` answer in blue, then one `p` (30px) explaining the mechanism with inline `code`. The `h2` text is the `slides.md` Heading.
 4. **One board (`gd-board`).** A 1700×600 rounded panel at `left: 110px; top: 340px`, children absolutely positioned in board pixels. Draw wires in one inline `s("svg", { viewBox: "0 0 1700 600" }, ...wireNodes)` using `s("path", { d })` for each wire. Shared parts: `gd-lab` (mono uppercase label), `gd-box` (+ `.on`), `gd-wire` (+ `.on`: blue, flowing dash), `gd-ok` (blue `✓`) and `gd-bad` (orange `✗`).
 5. **One looping process.** `tick(t)` drives a timed phase table (`PH` or a fixed cycle), throttled to 110 ms, starting ~1 s after entry; `enter()` resets every element. Show real artefacts where they exist (guide file names, real `gh aw compile` messages, measured counts), typed or revealed one step at a time.
-6. **Caption (`gd-cap`).** Mono, uppercase, at `top: 972px`, stating what is illustrative and, for data, `MEASURED · snapshot <date> · <window>`. Keep it left of the sound button.
-7. **Notes.** What/Why/When cues per `speaker-notes.md`; say what is illustrative and mark the `slides.md` entry with Notes `illustrative`. Measured numbers also need a `content-rules.md` Exception bullet and a refresh step.
+6. **Caption (`gd-cap`).** Mono, uppercase, at `top: 972px`, stating what is synthetic and, for data, `MEASURED · snapshot <date> · <window>`. Keep it left of the sound button.
+7. **Notes.** What/Why/When cues per `speaker-notes.md`; identify synthetic content and mark the `slides.md` entry with Notes `illustrative`. Measured numbers also need a `content-rules.md` Exception bullet and a refresh step.
 
 ## Layouts
 

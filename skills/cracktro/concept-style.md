@@ -42,7 +42,7 @@ A concept slide states one idea of the talk as a manifesto: a light, quiet canva
    - Your own: an element, or `{ el, reset(), tick(t) }`. Reset all state in `reset`; throttle `tick` (`if (t - last < 110) return;`); use `setTimeout` only for short flip halves. Add a deck class for its look; the split layout sizes and rounds it (`.cn-vis`).
 5. **Horizontal split motion.** The runtime moves elements in from the sides and back out the way they came; the slide itself takes no vertical band push or fade.
 6. **Own music.** One short synth `music` theme keyed by the theme's `music` that sonifies the metaphor (factory: metallic machinery ticks; trust: one heavy review `bell` against quick merge blips, then a resolving `pad`). Sync per-event `sfx` calls with visual events, sparingly (every 3rd blip).
-7. **Notes.** Read the slide aloud as a short manifesto. If the visual implies numbers (durations, counts), say it is illustrative and mark the `slides.md` entry with Notes `illustrative`.
+7. **Notes.** Read the slide aloud as a short manifesto. If the visual implies synthetic numbers (durations, counts), identify them as synthetic and mark the `slides.md` entry with Notes `illustrative`.
 
 ## Layouts
 

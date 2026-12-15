@@ -23,7 +23,7 @@ Rules:
 - Read its `audience` summary and Audience section; backfill missing context via `setup.md`
   "Mine the audience" before authoring. Preserve the intended readers unless the user changes them.
   Use their goal, tone and familiarity to assess opportunities, evidence and slide complexity.
-- Never invent data. Measured stays measured; illustrative labelled.
+- Never invent data. Measured stays measured; synthetic data is labelled.
 - Check can't run (missing browser, token, prereq): report as **blocked**, not pass.
 
 ## 1. Release-notes differential

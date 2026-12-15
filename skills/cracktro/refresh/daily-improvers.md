@@ -81,7 +81,7 @@ Run it once on an unchanged window first; if it does not reproduce the baseline 
 2. `DU_MONTHS`: replace pairs with `months[i][1..2]`, keeping 7 pairs per line style.
 3. Stat array: `filed`, `assignedToCopilot`, `closedByMergedPR`, `"<median> h"`.
 4. Panel header: `D Mon YYYY – D Mon YYYY (N days) · snapshot D Mon YYYY` (en dash, middle dot); axis labels to first/last month; update the `// Measured:` comment window.
-5. `notes:`: update every number, "112 of them opened by Copilot", both window mentions, "385 days", and "Snapshot taken ...". Keep the sentences "The flow is illustrative, with synthetic files" (must still match `/illustrative|synthetic|simulated/i`) and the 27 October switch sentence.
+5. `notes:`: update every number, "112 of them opened by Copilot", both window mentions, "385 days", and "Snapshot taken ...". Keep the flow identified as synthetic (must still match `/illustrative|synthetic|simulated/i`) and the 27 October switch sentence.
 6. `"$SKILL_DIR/content-rules.md"`: update the Daily Improvers Exception bullet (window, 211/144/115/3.8 h, snapshot month).
 7. Keep `docs/README.md` in sync only if it states these numbers (`grep -n "duplicate-code" docs/README.md`).
 

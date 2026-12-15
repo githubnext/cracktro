@@ -345,7 +345,7 @@ Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and
 <Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
 same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
 
-Keep the id. Preserve the hero/title slide and every band-title slide. Label illustrative data.
+Keep the id. Preserve the hero/title slide and every band-title slide. Label synthetic data.
 Before using a suggested point, verify it against the delivered data plan; flag discrepancies.
 <Role checks and stop condition. Producer: card checklist plus host checks; save the fresh
 reviewer's text score array at SCORES_FILE.>

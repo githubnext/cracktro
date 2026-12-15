@@ -75,7 +75,7 @@ Sanity baseline at the 2026-12-04 snapshot:
 1. **Rows:** for each new issue, read its checklist (`gh issue view N --json body`), pick one finding with a short before/after console line, encode the after line as styled segments, and add a row with the merged PR's shortened title and line counts. Keep at most four rows; drop the oldest.
 2. **Stats:** discussions, `fixed` (say "all" only when `fixed == reports`), `additions + deletions` with the split in the label, and `medianHoursToMerge`.
 3. **Caption:** update the issue window end and the snapshot date. Keep "measured ·" and "loop illustrative".
-4. **Notes:** update the snapshot, windows and every number. Keep "The loop is illustrative" so the notes match `/illustrative|synthetic|simulated/i`.
+4. **Notes:** update the snapshot, windows and every number. Keep the loop identified as synthetic so the notes match `/illustrative|synthetic|simulated/i`.
 5. **`"$SKILL_DIR/content-rules.md"`:** update the numbers and dates in the "Terminal Stylist slide" Exception bullet only.
 
 ## 6. Validation

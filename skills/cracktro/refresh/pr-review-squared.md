@@ -81,8 +81,8 @@ Output shape → slide field:
 
 1. Run the query for the new window; save `/tmp/prq.json`.
 2. Edit `STATS` values and label numbers (`of N PRs merged`, `on N PRs`). Format: thousands comma (`1,337`), hours one decimal + ` h`.
-3. Edit the `STATS` comment dates and the `prq-cap` caption: `MEASURED · only PRs merged D Mon – D Mon YYYY (30 days), snapshot D Mon · flow above is illustrative`. Keep it on one line; it must fit the 1700-wide card.
-4. Rewrite every number and date in `notes`. Keep the words "illustrative" and "synthetic" (must match `/illustrative|synthetic|simulated/i`). Keep the method sentence (footers, workflow marker).
+3. Edit the `STATS` comment dates and the `prq-cap` caption: `MEASURED · only PRs merged D Mon – D Mon YYYY (30 days), snapshot D Mon · flow above is synthetic`. Keep it on one line; it must fit the 1700-wide card.
+4. Rewrite every number and date in `notes`. Identify the flow as synthetic (must match `/illustrative|synthetic|simulated/i`). Keep the method sentence (footers, workflow marker).
 5. Update the content-rules.md Exception bullet for this slide (window and all six counts).
 6. If the "Merge fast, unslop daily" slide uses the same window, sync its `1,263` / per-day figures or note the mismatch.
 

@@ -35,7 +35,7 @@ in order:
    for measured examples, describe the reusable pattern, not a universal result.
 
 Complement the visual rather than reading it aloud. Preserve synthetic or
-illustrative labels, measurement windows, attribution caveats, prototype status,
+synthetic labels, measurement windows, attribution caveats, prototype status,
 experimental status and security boundaries. Distinguish measured results from
 animated examples; observed association is not sole causation.
 

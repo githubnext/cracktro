@@ -80,7 +80,7 @@ Baseline at the 2026-12-04 snapshot:
 1. **Curate:** read each new `candidates` PR. Add it to `FIX` (and `CURATED` in the `.mjs`) only if its main change fixes an accessibility finding; take before → after from its description and map the WCAG criterion and level. Remove `curatedMissing` rows only after checking why they vanished.
 2. **Counts:** recount lanes, distinct criteria and levels; update the tier text and the timeline title.
 3. **Latest card:** update the date, viewports, critical and warning counts, and the closing PR from `latest`.
-4. **Caption and notes:** update the window end and snapshot; keep "MEASURED ·", "loop illustrative" and the word "illustrative" in the notes.
+4. **Caption and notes:** update the window end and snapshot; keep "MEASURED ·", identify the loop as synthetic and use "synthetic" in the notes.
 5. **`"$SKILL_DIR/content-rules.md"`:** update the "Continuous Web Accessibility slide" Exception bullet. Do not change other bullets. Update this plan's baseline.
 
 ## 6. Validation

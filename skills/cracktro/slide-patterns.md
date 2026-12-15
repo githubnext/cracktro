@@ -18,7 +18,7 @@ Every reference slide, prefix and helper below comes from the **GitHub Agentic W
 - **Motion carries meaning.** A moving dot is a hand-off, a lit node is "active now", a dimmed line is "not this step", a strike-out is "rejected". Nothing moves for decoration.
 - **Stepped, then looping.** Presenter steps (→/Space) for the argument; an idle loop so a parked slide is still alive. `enter(dir)` resets everything; going back (`dir < 0`) lands on the last step.
 - **One step per state.** If several boxes show the same thing changing (queued → running → complete), show the first state on entry and update one box in place on each advance. Back restores the previous state. Use `onNext`, `onPrev` and `steps()` (`mechanics.md`), not a timer. Keep boxes side by side only when the point is a direct comparison.
-- **Honest labels.** A mono caption or tag says `ILLUSTRATIVE · …` or `MEASURED · snapshot …`; a flow node carrying `evidence` opens the real file it represents (`refresh/evidence.md`).
+- **Honest labels.** A mono caption or tag says `SYNTHETIC · …` or `MEASURED · snapshot …`; a flow node carrying `evidence` opens the real file it represents (`refresh/evidence.md`).
 - **Fixed geometry.** Everything is absolutely positioned on the 1920×1080 stage: titles from `left: 110px; top: 80px` (gh-aw `.slide-head`), content between ~`top: 300px` and ~`960px`, captions near `top: 972–1006px`, `110px` side margins.
 
 ## Pick an archetype
@@ -136,7 +136,7 @@ onNext() { if (!t0 || done) return false; t0 = Math.min(t0, now - (START + DUR) 
 .x-b { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); }
 .active .x-b { animation: du-grow .6s cubic-bezier(.3,1.3,.4,1) forwards; animation-delay: calc(.6s + var(--i) * 60ms); }
 ```
-- **Rules:** label measured vs illustrative parts separately; add a `content-rules.md` Exception and a `refresh/<slug>.md` (`data-refresh.md`); tabular figures for numbers; regressions get a dashed orange outline, not colour alone.
+- **Rules:** label measured vs synthetic parts separately; add a `content-rules.md` Exception and a `refresh/<slug>.md` (`data-refresh.md`); tabular figures for numbers; regressions get a dashed orange outline, not colour alone.
 - **Story:** choose the idiom, step order and annotations with `data-stories.md` (task-to-idiom table, layer order data → reference → statistic → highlight → annotation, recipes).
 
 ### Stepped timeline and crew clusters
@@ -151,7 +151,7 @@ onNext() { if (!t0 || done) return false; t0 = Math.min(t0, now - (START + DUR) 
   - Hosts: a group's `host` (an `aw.who` person or engine) shows as a chip under its name, labelled `hostLabel` (default "Hosted by"), for a lead, sponsor or owning org.
   - Rings: each bubble spins a glowing comet ring in its group colour; a member's `colors` (up to 8) splits it into a multi-hue ring, keyed by `legend: [{ label, color }]` (top right), e.g. which repositories a person contributes to.
   - Motion: boxes, tags and bubbles pop in staggered when the slide becomes active; reduced motion keeps everything still. Call `reset()` in `enter` and `tick(t)` in `tick`. Long group names ellipsize in narrow boxes.
-- **Rules:** a timeline of measured dates needs a `content-rules.md` Exception and a refresh plan; a crew slide is illustrative unless its sizes are measured.
+- **Rules:** a timeline of measured dates needs a `content-rules.md` Exception and a refresh plan; use synthetic crew sizes unless they are measured.
 
 ### Side-by-side race / strike-out
 
@@ -226,7 +226,7 @@ The title slide opens the talk like a demoscene intro: the name lands with a ban
 - Bullet lists or paragraphs as the main visual; more than one idea per slide.
 - Multiple accent hues, rainbow gradients, red/green opposites (`brand.md`).
 - Looping `box-shadow`/`filter` animations, per-frame canvas `shadowBlur`, per-frame layout changes, unbounded timers (`perf.md`).
-- Numbers without an `ILLUSTRATIVE`/`MEASURED` label, or measured data without a refresh path.
+- Numbers without a `SYNTHETIC`/`MEASURED` label, or measured data without a refresh path.
 - Real people, handles or avatars; copying another slide's content instead of its technique.
 - Hard-coded stage positions computed from `getBoundingClientRect` without converting from the scaled stage (draw overlays in a `viewBox 0 0 1920 1080` SVG instead).
 - Hand-placing dozens of nodes in SVG, or writing a force layout in the slide; use `graph.js` (`graph.md`), and never show a large graph without focus steps.

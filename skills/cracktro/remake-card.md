@@ -27,7 +27,7 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
    activity, outcome and impact. Give measured values a source, population, window, snapshot,
    baseline, limits and reproducible refresh plan. Causal claims need attributed impact evidence.
    Attach Show evidence to the relevant node (`refresh/evidence.md`). Mark synthetic material
-   **ILLUSTRATIVE** visibly and in dialogue; in the slide list Notes is `illustrative` or omitted.
+   **SYNTHETIC** visibly and in dialogue; in the slide list Notes is `illustrative` or omitted.
 3. State a finding in a unique heading, never prefixed by the band's title. Plan 2–5 beats, each
    an assertion, supporting evidence ids and a visual. Answer the incoming question, build to
    one Peak, release into the next question. No interaction or audio required to get the point.

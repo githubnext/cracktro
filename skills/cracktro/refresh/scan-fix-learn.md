@@ -28,7 +28,7 @@ Plan to recompute the slide's measured panel. Follow `"$SKILL_DIR/SKILL.md"`: ne
   - Bar scale `(n / 71) * 24`: `71` is the max of `KBE_MONTHS`; update it to the new max.
   - `const KPIS = [[number, label, sub], ...]`: `305/270 closed`, `22/5 merged`, `12 prompt edits merged`, `882 workflow runs`.
   - `h("div", { class: "sfm-t" }, "MEASURED · .NET RUNTIME · 5 MAY – 14 NOV 2026 · 193 DAYS")`: window title.
-  - `h("div", { class: "sfm-c" }, "totals over the window · bars: issues/month · snapshot 14 Nov · flow illustrative")`: caption.
+  - `h("div", { class: "sfm-c" }, "totals over the window · bars: issues/month · snapshot 14 Nov · flow synthetic")`: caption.
   - `notes:` string: first sentences after "The panel at the top right is measured…" repeat every number.
 
 ## 2. Window & snapshot
@@ -84,8 +84,8 @@ gh api "repos/$R/actions/workflows/ci-failure-scan.lock.yml/runs?per_page=1" --j
 1. Run the script; compare with the baseline; investigate any decrease (deleted/transferred items).
 2. `KPIS`: `[issues, "issues filed", "<closed> closed"]`, `[prs, "fixer PRs", "<merged> merged"]`, `[mergedPromptEdits, "prompt edits", "merged"]`, `[runs.total, "workflow runs", "3 workflows"]`.
 3. `KBE_MONTHS`: one `["Mon", n]` per `perMonth` entry; set the bar-scale divisor to the new max. Mark the current month partial in notes.
-4. Title: `MEASURED · .NET RUNTIME · <D MON> – <D MON YYYY> · <days> DAYS`. Caption: update `snapshot <D Mon>`; keep "flow illustrative".
-5. Notes: rewrite the measured sentences (window, 305/280/270/median, monthly list, 22/19/5, 12/7, 882 = 429+292+161). Keep "synthetic and illustrative" for the loop so notes match `/illustrative|synthetic|simulated/i`.
+4. Title: `MEASURED · .NET RUNTIME · <D MON> – <D MON YYYY> · <days> DAYS`. Caption: update `snapshot <D Mon>`; label the flow synthetic.
+5. Notes: rewrite the measured sentences (window, 305/280/270/median, monthly list, 22/19/5, 12/7, 882 = 429+292+161). Keep the loop identified as synthetic so notes match `/illustrative|synthetic|simulated/i`.
 6. content-rules.md: update the Scan · Fix · Learn "Exception:" bullet (window and counts).
 
 ## 6. Validation

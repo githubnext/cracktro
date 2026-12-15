@@ -120,7 +120,7 @@ fix: Recipe, archetype or technique to apply, plus a new action title.
 | `arc` | 2 | Steps build Establisher → build → one Peak → Release; each step adds one idea in a meaningful order | A static dump or a list whose order carries nothing |
 | `focus` | 1.5 | One message, one accent hue, context muted, about four new things per step, narration not printed on the slide | Competing messages, wall of text or every element shouting |
 | `encoding` | 2 | The visual carries the meaning: technique fits the analytical intent (position/length before area/angle/colour), animation has a role, the metaphor maps truthfully | Decoration, a misleading encoding or motion without meaning |
-| `evidence` | 1.5 | Every number says measured (n, period, source, Show evidence) or illustrative (visible label); baseline or perspective given; limits stated. `null` when the slide makes no factual or numeric claim | Unlabelled or misleading numbers, causal claims without support |
+| `evidence` | 1.5 | Every number says measured (n, period, source, Show evidence) or synthetic (visible label); baseline or perspective given; limits stated. `null` when the slide makes no factual or numeric claim | Unlabelled or misleading numbers, causal claims without support |
 | `voice` | 1 | Captions and Summary agree with the slide, name the Peak, and add perspective instead of reading the slide | Captions contradict, ignore or recite the slide |
 | `memorability` | 1 | One unexpected moment of understanding; distinct from the other slides in its band | Interchangeable with its band neighbours |
 
@@ -138,8 +138,8 @@ Judge from the record (`text.first`, `text.last`, `steps`, `marks`, `numbers`, `
 | `static` | No in-slide steps and no `tick`: nothing builds |
 | `text-heavy` | More than 170 words visible at the last step |
 | `bullet-list` | Six or more list items and little drawing |
-| `unlabelled-numbers` | Three or more numbers, no Show evidence and no visible illustrative label |
-| `illustrative-label-hidden` | Notes say illustrative but no label is visible on the slide |
+| `unlabelled-numbers` | Three or more numbers, no Show evidence and no visible synthetic label |
+| `illustrative-label-hidden` | Notes identify synthetic content but no label is visible on the slide |
 | `captions-read-slide` | Over 60% of caption vocabulary is printed on the slide |
 | `unclassified-visual` | Numbers or a canvas but no `#### Visualization` field |
 | `unverified-final` | The runtime could not confirm the final frame (`final: "indeterminate"`): `text.last` may be mid-animation; judge from a canvas screenshot of the ended build |

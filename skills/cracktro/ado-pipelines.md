@@ -50,7 +50,7 @@ get a `<prefix>_` prefix. Match job names by suffix.
   `--http-method` other than GET.
 - Azure DevOps organizations are usually private. Before mining, ask the author whether the org,
   project, pipeline names and counts may be shown publicly. Without an explicit yes, keep the deck to
-  `mechanism` evidence (front matter and prompt) and label any quantity `ILLUSTRATIVE`. Even with consent,
+  `mechanism` evidence (front matter and prompt) and label any quantity `SYNTHETIC`. Even with consent,
   never put these on a slide: people, emails (front matter `reviewers`, `approvers` and `notify-users`
   contain them), work-item or PR titles from private projects, build URLs, or service-connection names
   (`content-rules.md`).

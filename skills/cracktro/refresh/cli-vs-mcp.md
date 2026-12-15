@@ -65,7 +65,7 @@ Baseline (snapshot 2026-11-17):
 ## 5. Update steps
 
 1. Update the `.cvm-cap` caption (medians, window, runs per side, snapshot); the `ctx(...)` boxes stay qualitative.
-2. Update the notes: every number, window, snapshot, the bulk range and confound. Keep `illustrative and synthetic` for the flow.
+2. Update the notes: every number, window, snapshot, the bulk range and confound. Identify the flow as synthetic.
 3. Update the `content-rules.md` Exception bullet. The `slides.md` entry stays free of numbers and dates.
 4. If a newer clean switch (one workflow, same model, no runtime change) exists, prefer it for the boxes and say which in the notes.
 

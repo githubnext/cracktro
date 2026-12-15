@@ -11,11 +11,11 @@ they are not defaults or requirements for a new deck.
 - Treat a published deck, including speaker notes, captions and bundled source,
   as public. Never expose private repository data, credentials or identifying
   details without authorization. Use synthetic examples when visibility or
-  permission is uncertain, and label them `ILLUSTRATIVE`.
+  permission is uncertain, and label them `SYNTHETIC`.
 - Do not invent measurements. A measured claim needs a reproducible source,
-  population, window, snapshot and refresh plan (`data-refresh.md`); say which
-  parts are illustrative. Notes for an illustrative slide must include
-  `illustrative`, `synthetic` or `simulated`.
+  population, window, snapshot and refresh plan (`data-refresh.md`). Label
+  synthetic or simulated quantities `SYNTHETIC` or `SIMULATED` on the slide.
+  Speaker notes should identify synthetic or simulated content as such.
 - Default to `people: mascots`: `mona` is a maintainer and `ducky` a community
   contributor; either can represent a developer. Never substitute a real
   person's name, handle or avatar into that mode. `people: github` is a
