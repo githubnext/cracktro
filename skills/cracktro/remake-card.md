@@ -92,6 +92,7 @@ with the trusted host environment (`tts/voice.mjs build --slides "$SLIDE_ID"`), 
 including exit 2, and blockers; don't install a voice stack for preview.
 
 ```bash
+node "$SKILL_DIR/build/cli.mjs" --lint --deck "$DECK_DIR" --slides "$SLIDES_FILE"
 node "$SKILL_DIR/story/check.mjs" --deck "$DECK_DIR" --slides "$SLIDES_FILE" --no-rank "$STORY_FILE"
 node "$SKILL_DIR/refresh/evidence.mjs"
 node "$SKILL_DIR/serve.mjs" --port 0

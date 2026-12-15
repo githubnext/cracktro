@@ -70,7 +70,10 @@ CracktroDeck.create({
       ${mode === "svg-root" ? 'this.el.append(document.createElement("svg"));' : ""}
       ${mode === "svg-child" ? 'svg.append(document.createElement("rect"));' : ""}
       ${mode === "svg-nested" ? 'svg.querySelector("div").append(document.createElement("svg"));' : ""}
-    }
+      ${mode === "dom-string" ? 'this.el.append(String(h("div", {})));' : ""}
+    },
+    ${mode === "steps-missing" ? '...(id === "last slide" ? { onNext: () => false } : {}),' : ""}
+    ${mode === "steps-tuple" ? '...(id === "last slide" ? { onNext: () => false, onPrev: () => false, steps: () => [2, 1] } : {}),' : ""}
   })),
   themes: { main: { light: false } }
 });
@@ -90,6 +93,9 @@ ${mode === "broken" ? 'addEventListener("hashchange", () => { if (location.hash.
     ["svg-root", /Slide id "last slide".*<svg>.*namespace/],
     ["svg-child", /Slide id "last slide".*<rect>.*namespace/],
     ["svg-nested", /Slide id "last slide".*<svg>.*namespace/],
+    ["dom-string", /Slide id "last slide".*stringified DOM node.*\[object HTMLDivElement\]/],
+    ["steps-missing", /Slide id "last slide".*invalid stepped-slide contract: missing steps, onPrev\(\)/],
+    ["steps-tuple", /Slide id "last slide".*invalid stepped-slide contract: steps\(\) returned invalid tuple/],
   ]) {
     await assert.rejects(run(`?mode=${mode}`), message);
   }
