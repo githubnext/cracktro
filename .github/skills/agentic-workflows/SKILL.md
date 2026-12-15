@@ -9,18 +9,6 @@ Use this skill when a user asks to design, create, update, debug, or upgrade Git
 
 Load and follow the matching prompt or skill. Keep responses concise; ask if the route is unclear.
 
-After Actions edits in Cracktro, run `gh aw compile <workflow-id>` for changed
-agentic sources, then check from the repository root:
-
-```bash
-actionlint
-zizmor --offline --strict-collection .
-poutine --disable-version-check --quiet --fail-on-violation analyze_local .
-```
-
-Fix findings; report unavailable tools and run the rest. Never hand-edit locks
-or broaden linter exceptions.
-
 For debugging sessions needing CLI setup or run-URL scoping, first load
 `https://raw.githubusercontent.com/github/gh-aw/main/.github/aw/debug-bootstrap.md`; it bootstraps
 the same shared strategy used by the debugging routes below.
@@ -41,13 +29,7 @@ Repository overlay (optional):
 
 Read only the files needed for the selected task.
 Use a local guidance checkout only when its repository/ref matches the requested guidance; otherwise use the resolved guidance repository/ref (default `github/gh-aw`).
-If a GitHub API, `gh api`, or GitHub MCP download returns HTTP 403 (including
-SAML mismatch), do not retry with the same token. Only for public `github/gh-aw`
-guidance, fetch `https://raw.githubusercontent.com/github/gh-aw/<ref>/<path>`
-without credentials. Preserve the resolved ref and repository-relative path
-(including `.github/`) for all referenced instructions and skills. If the public
-download fails, report the error and stop; never use this fallback for private
-or enterprise repositories.
+If GitHub API, `gh api`, or GitHub MCP downloads return HTTP 403 (including a token SAML-authorized for a different organization), do not retry with the same token. Fetch the public file without authentication from `https://raw.githubusercontent.com/github/gh-aw/main/<path>` instead, preserving its repository-relative path (including `.github/`). For example: `curl --fail --silent --show-error --location 'https://raw.githubusercontent.com/github/gh-aw/main/.github/aw/create-agentic-workflow.md'`. Use the same fallback for referenced instructions and `SKILL.md` files; never send an Authorization header or token to the raw URL. If the public download fails, report that error rather than proceeding without the required instructions. This fallback is for public `github/gh-aw` content only, not private or enterprise repositories.
 After loading the matching workflow prompt or skill, follow it directly:
 - Design workflows from scratch via interview: `.github/aw/designer.md`
 - Repo Factory: `.github/aw/repo-factory.md`
