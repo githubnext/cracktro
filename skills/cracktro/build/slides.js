@@ -316,17 +316,63 @@ export function renderSlideIndex(slides, indent = "") {
     .join("");
 }
 
+const SHORTLINK = /<link\b(?=[^>]*\brel=["']?shortlink\b)[^>]*>/gi;
+
+/**
+ * Checks an optional short link: an absolute HTTP(S) URL without credentials, whitespace or a fragment.
+ * @param {string} [shortUrl]
+ */
+export function shortLink(shortUrl) {
+  if (!shortUrl) return "";
+  let url;
+  try {
+    url = new URL(shortUrl);
+  } catch {
+    url = undefined;
+  }
+  if (!url || !["http:", "https:"].includes(url.protocol) || url.username || url.password || url.hash || /[\x00-\x20\x7f\\]/.test(shortUrl)) {
+    throw new Error(`short-url "${shortUrl}" must be an absolute HTTP(S) URL without credentials, whitespace, or a fragment`);
+  }
+  return url.href;
+}
+
+const attr = value => value.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+/**
+ * Sets the page's `<link rel="shortlink">`: replaces existing ones, or adds one after the canonical link (else before
+ * `</head>`). Idempotent.
+ * @param {string} html
+ * @param {string} shortUrl
+ */
+function setShortLink(html, shortUrl) {
+  const tag = `<link rel="shortlink" href="${attr(shortUrl)}">`;
+  let first = true;
+  const replaced = html.replace(SHORTLINK, () => (first ? ((first = false), tag) : ""));
+  if (!first) return replaced;
+  const canonical = /^([ \t]*)<link\b(?=[^>]*\brel=["']?canonical\b)[^>]*>[^\S\n]*\n?/im.exec(html);
+  if (canonical) {
+    const at = canonical.index + canonical[0].length;
+    return `${html.slice(0, at)}${canonical[0].endsWith("\n") ? "" : "\n"}${canonical[1]}${tag}\n${html.slice(at)}`;
+  }
+  const head = /^([ \t]*)<\/head\s*>/im.exec(html);
+  if (!head) throw new Error("talk page needs a </head> to add its short link");
+  return `${html.slice(0, head.index)}${head[1]}  ${tag}\n${html.slice(head.index)}`;
+}
+
 const JSON_LD = /(<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>)([\s\S]*?)(<\/script\s*>)/gi;
 
 /**
  * Sets `hasPart` on the page's single PresentationDigitalDocument JSON-LD block and fills the agent guide's slide
- * index between its `@slide-index-begin`/`@slide-index-end` lines. Every other field and every other byte are
- * preserved; running it again on its own output is a no-op.
+ * index between its `@slide-index-begin`/`@slide-index-end` lines. With a short link, also adds it to JSON-LD `sameAs`
+ * and sets `<link rel="shortlink">`. Every other field and every other byte are preserved; running it again on its own
+ * output is a no-op.
  * @param {string} html
  * @param {Slide[]} slides
  * @param {string} pageUrl absolute talk URL, which must equal the JSON-LD `url`
+ * @param {string} [shortUrl] optional external short link: added to JSON-LD `sameAs` and as `<link rel="shortlink">`
  */
-export function injectSlideMetadata(html, slides, pageUrl) {
+export function injectSlideMetadata(html, slides, pageUrl, shortUrl = "") {
+  const short = shortLink(shortUrl);
   const blocks = [...html.matchAll(JSON_LD)].filter(match => {
     let data;
     try {
@@ -341,8 +387,13 @@ export function injectSlideMetadata(html, slides, pageUrl) {
   const data = JSON.parse(block[2]);
   if (data.url !== pageUrl) throw new Error(`talk page JSON-LD url "${data.url}" does not match "${pageUrl}"`);
   data.hasPart = slideParts(slides, pageUrl);
+  if (short) {
+    const same = data.sameAs === undefined ? [] : Array.isArray(data.sameAs) ? data.sameAs : [data.sameAs];
+    if (!same.includes(short)) data.sameAs = same.length ? [...same, short] : short;
+  }
   const start = /** @type {number} */ block.index;
-  const out = html.slice(0, start) + block[1] + serializeJsonLd(data) + block[3] + html.slice(start + block[0].length);
+  let out = html.slice(0, start) + block[1] + serializeJsonLd(data) + block[3] + html.slice(start + block[0].length);
+  if (short) out = setShortLink(out, short);
   const markers = [...out.matchAll(INDEX)];
   if (markers.length !== 1) throw new Error(`talk page must have exactly one @slide-index-begin/@slide-index-end pair, found ${markers.length}`);
   const [marker] = markers;

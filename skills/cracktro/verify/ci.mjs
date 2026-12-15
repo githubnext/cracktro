@@ -129,7 +129,7 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
   const slides = loadSlides(layout.slides);
   const indexHtml = await readFile(join(layout.deck, "index.html"), "utf8");
   const pageUrl = layout.url || "https://cracktro.local/deck/";
-  injectSlideMetadata(indexHtml, slides, pageUrl);
+  injectSlideMetadata(indexHtml, slides, pageUrl, layout.shortUrl);
   renderCaptions(slides);
   const deckDiagnostics = inspectDeck(layout.deck, slides, layout.slides);
   report.build = {
