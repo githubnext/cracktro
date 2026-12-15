@@ -421,6 +421,18 @@ supplies the job's read-only `GITHUB_TOKEN`. `--force` replaces the runner's loc
 needs local skill modifications, publish and review them in a Cracktro release; pin that release instead.
 Examples use GitHub.com artifact actions; check runner/action compatibility on GitHub Enterprise Server.
 
+After adding or updating a GitHub Actions workflow for Cracktro, run the available
+syntax and security checks from the consuming repository root:
+
+```bash
+actionlint
+zizmor --offline --strict-collection .
+poutine --disable-version-check --quiet --fail-on-violation analyze_local .
+```
+
+Fix findings from the workflow change. If any tool is unavailable, report it as
+not run and continue with the other checks and normal deck verification.
+
 ### Existing publisher: extend it
 
 Reuse the workflow, including `gh-pages` branch publishers. Add `prepare-cracktro` from below:

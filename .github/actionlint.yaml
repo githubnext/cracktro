@@ -1,0 +1,8 @@
+paths:
+  .github/workflows/*.lock.yml:
+    ignore:
+      # actionlint v1.7.12 predates these GitHub Actions features emitted by gh-aw.
+      - '^property "workflow_(ref|sha)" is not defined in object type \{check_run_id:'
+      - '^unexpected key "cache-mode" for "job" section\.'
+      - '^unexpected key "queue" for "concurrency" section\.'
+      - '^unknown permission scope "copilot-requests"\.'
