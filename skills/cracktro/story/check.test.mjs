@@ -687,7 +687,7 @@ test("one-slide preloads stay bounded without dropping verification or duplicati
 test("deck coordination stays text-only and delegates capture batches to a read-only reviewer", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8");
   const intro = read("SKILL.md").split("## Deck layout")[0];
-  assert.match(intro, /coordinator-card\.md/);
+  assert.match(intro, /coordinator-card\.md` before any phase guide/);
   const card = read("coordinator-card.md");
   assert.ok(Buffer.byteLength(card) <= 3 * 1024, "keep the coordinator checklist within 3 KiB");
   assert.match(card, /--summary --json/);
@@ -700,8 +700,12 @@ test("deck coordination stays text-only and delegates capture batches to a read-
   assert.doesNotMatch(producer, /screenshot_page|open only the final/);
   const guide = read("child-sessions.md");
   assert.doesNotMatch(guide, /one capture per finished slide/);
+  const brief = guide.split("## Brief template\n")[1].split("```markdown")[1].split("```")[0];
+  assert.match(brief, /No shell, file writes/);
+  assert.match(brief, /I will validate and save the scores/);
   const handoff = guide.split("## Visual handoff\n")[1].split("## Brief template")[0];
   assert.match(handoff, /never per image/);
+  assert.match(handoff, /returned agent id per band/);
   assert.match(handoff, /report blocked/);
   for (const contract of ["{id,scores,why,fix}", "{slide,step,theme,defect,suggestedFix}"])
     assert.ok([reviewer, handoff].every(text => text.includes(contract)), contract);

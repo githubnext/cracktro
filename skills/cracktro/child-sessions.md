@@ -298,7 +298,9 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 - Brief the reviewer with §Rubric and §Flags from `story-rank.md` inline or by exact ranges, audience,
   anchors and compact judging records. No transcript, methods, source or prior author reasoning.
   Batch both final themes and flagged steps together for producer review; one reviewer per band
-  for ranking, never per image. Include full-motion evidence for ranking; reduced-motion PNGs
+  for ranking, never per image. Keep the returned agent id per band until confirmation finishes.
+  Send follow-up paths to that id, not its display name. If the host cannot resume reviewers,
+  assign just the outstanding cases to a replacement. Include full-motion evidence; reduced-motion PNGs
   alone cannot establish animation quality. Keep the Editor's all-step review separate.
 - Report inspected ids, steps and themes with `clean`, `{slide,step,theme,defect,suggestedFix}`
   entries or `blocked` with reasons. For ranking return a separate JSON array of `{id,scores,why,fix}`
@@ -316,10 +318,19 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 Inline the complete brief in the kickoff. Aim for ≤30 lines before input payloads. Omit unused
 placeholders and sections. Deliver larger inputs as above; never substitute a parent path.
 
+For a rank reviewer use this instead of the producer template, even on the default agent:
+
+```markdown
+Review <band, ids, revision>. Read only: <Rubric and Flags excerpts>, <audience and anchors>,
+<compact records and exact capture paths>. No shell, file writes, browser or delegation.
+Inspect the assigned frames. Return text only: coverage and clean, defects or blocked reasons;
+separately return [{id,scores,why,fix}] for judged ids. I will validate and save the scores.
+```
+
 ```markdown
 <Role> for <deck>. Request: <relevant verbatim request>. Own only <paths or fields>.
 Base: <branch, SHA>. Reviewed release: <tag>. <child-local install command and version check>
-Preload: <only this role's list; producer: remake-card.md alone; rank reviewer: Rubric and Flags alone>.
+Preload: <only this role's list; producer: remake-card.md alone>.
 Inputs: <inline or verified child-local destinations, delivery and return route>.
 Producer: <SKILL_DIR, DECK_DIR, SLIDE_ID, STORY_FILE, SLIDES_FILE and JS_FILE with ranges,
 CSS anchor, helper names, caption/voice commands and host checks>.
@@ -333,7 +344,7 @@ same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
 Keep the id. Preserve the hero/title slide and every band-title slide. Label illustrative data.
 Before using a suggested point, verify it against the delivered data plan; flag discrepancies.
 <Role checks and stop condition. Producer: card checklist plus host checks; save the fresh
-reviewer's text score array at SCORES_FILE. Reviewer: inspect assigned paths, reply per Visual handoff.>
+reviewer's text score array at SCORES_FILE.>
 
 ## Finish
 <Commit only owned paths with confirmed identity and required trailer, or no commit for read-only

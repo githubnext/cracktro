@@ -13,9 +13,12 @@ Already assigned one slide by a coordinator? After the brief's version check, us
 Rank reviewers need only `story-rank.md` §Rubric and §Flags plus judging inputs.
 Neither role should restart this guide or load the coordinator's references.
 
-Coordinating a deck? After §Deck layout and §Audience, switch to `coordinator-card.md`.
-Keep the coordinator text-only. Reviewers inspect captures and send findings, not images.
-Use the rest of this guide by section as needed, not as a preload.
+Coordinating a deck? Use this kickoff yourself or include it inline when launching a coordinator:
+
+> Read §Deck layout and §Audience, then `coordinator-card.md` before any phase guide.
+> Load only the current gate's sections, never the producer card or whole playbooks.
+> Keep logs and images on disk. Reuse each band reviewer for confirmation on the same
+> revision; collect text only. Re-extract and use fresh reviewers after merging changes.
 
 Creating a deck, remaking slides or a multi-slide update runs as a coordinator
 with child sessions: discovery, research, story, skin, each slide and each
