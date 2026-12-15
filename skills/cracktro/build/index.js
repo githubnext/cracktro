@@ -3,11 +3,11 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
-import { injectSlideMetadata, loadSlides, renderCaptions } from "./slides.js";
+import { injectSlideMetadata, loadSlides, renderCaptions, shortLink } from "./slides.js";
 import { inspectDeck } from "./deck.js";
 
 export { findLayoutRoot, loadLayout, readLayout } from "./layout.js";
-export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptions, renderSlideIndex, serializeJsonLd, slideParts } from "./slides.js";
+export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptions, renderSlideIndex, serializeJsonLd, shortLink, slideParts } from "./slides.js";
 export { inspectDeck, parseDeckMetadata } from "./deck.js";
 export { formatFinding, lintDeck, lintDeckTests, runLint } from "./lint.js";
 export { splitDeck } from "./split.js";
@@ -18,15 +18,17 @@ export { splitDeck } from "./split.js";
  * @property {string} [deck] Source deck directory, relative to root.
  * @property {string} [slides] Canonical slides file, relative to root.
  * @property {string | false} [publicDir] Static directory, relative to root; defaults to layout.serve or public.
- * @property {string} [page] Deck directory under publicDir, e.g. "talks/demo/".
+ * @property {string} [page] Deck directory under publicDir, e.g. "talks/demo/"; "/" (or ".") publishes the deck at the site root.
  * @property {string} [base] Deployment base, e.g. "/project/"; defaults to "/".
  * @property {string} [outDir] Static build output, relative to root; defaults to "dist".
  * @property {string} [site] HTTP(S) site origin used with base and page when pageUrl/layout.url is absent.
  * @property {string} [pageUrl] Exact canonical deck URL; defaults to layout.url.
+ * @property {string} [shortUrl] External short link redirecting to the deck; defaults to layout short-url.
  * @property {(message: string) => void} [warn] Diagnostic sink; defaults to console.warn.
  */
 
-const inside = path => path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+// The deck may equal publicDir (page "", a deck at the site root) but never sit outside it.
+const inside = path => path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
 
 function trimTrailingSlashes(value) {
   let end = value.length;
@@ -35,9 +37,10 @@ function trimTrailingSlashes(value) {
 }
 
 function pagePath(value) {
+  if (value === "" || value === "/" || value === "." || value === "./") return "";
   const page = trimTrailingSlashes(value);
   if (!page || page.startsWith("/") || page.split("/").some(part => !part || part === "." || part === "..") || /[\\?#%]/.test(page)) {
-    throw new Error('cracktro: page must be a relative directory without traversal, e.g. "talks/demo/"');
+    throw new Error('cracktro: page must be a relative directory without traversal, e.g. "talks/demo/", or "/" for the site root');
   }
   return `${page}/`;
 }
@@ -72,7 +75,7 @@ export function resolveBuildOptions(options = {}) {
   const layout = existsSync(join(root, LAYOUT)) ? loadLayout(root) : undefined;
   if (options.publicDir === false) throw new Error("cracktro: a publicDir containing the static deck is required");
   const publicDir = resolve(root, options.publicDir ?? layout?.serve ?? "public");
-  const deck = resolve(root, options.deck ?? (options.page ? join(publicDir, options.page) : layout?.deck ?? join(publicDir, "cracktro")));
+  const deck = resolve(root, options.deck ?? (options.page != null ? join(publicDir, options.page) : layout?.deck ?? join(publicDir, "cracktro")));
   const relativeDeck = relative(publicDir, deck);
   if (!inside(relativeDeck)) throw new Error("cracktro: deck must be inside publicDir");
   const page = pagePath(options.page ?? relativeDeck.split(sep).join("/"));
@@ -87,6 +90,7 @@ export function resolveBuildOptions(options = {}) {
     page,
     base,
     pageUrl,
+    shortUrl: shortLink(options.shortUrl ?? layout?.shortUrl ?? ""),
     slidesFile: resolve(root, options.slides ?? layout?.slides ?? join(deck, "slides.md")),
     indexFile: join(deck, "index.html"),
     outDir: resolve(root, options.outDir ?? "dist"),
@@ -105,7 +109,7 @@ export function createBuild(options = {}) {
     const diagnostics = inspectDeck(config.deck, slides, config.slidesFile);
     for (const warning of diagnostics.warnings) if (!reported.has(warning)) (options.warn ?? console.warn)(`cracktro: ${warning}`);
     reported = new Set(diagnostics.warnings);
-    return { html: injectSlideMetadata(html, slides, config.pageUrl), captions: renderCaptions(slides), slides, ...diagnostics };
+    return { html: injectSlideMetadata(html, slides, config.pageUrl, config.shortUrl), captions: renderCaptions(slides), slides, ...diagnostics };
   };
   const validate = async () => render(await readFile(config.indexFile, "utf8"));
   const write = async (outDir = config.outDir) => {
@@ -122,7 +126,7 @@ export function createBuild(options = {}) {
   const paths = new Set([`${config.base}${config.page}`, `/${config.page}`]);
   const indices = new Set([...paths].flatMap(path => [path, `${path}index.html`]));
   const captions = new Set([...paths].map(path => `${path}captions.js`));
-  const redirects = new Set([...paths].map(path => path.slice(0, -1)));
+  const redirects = new Set([...paths].map(path => path.slice(0, -1)).filter(Boolean));
   const createMiddleware = (transformHtml = html => html) => async (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     try {

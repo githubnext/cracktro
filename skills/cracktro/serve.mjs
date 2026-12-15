@@ -80,7 +80,7 @@ export function parseCLI(args) {
   return room ? { ...options, room } : options;
 }
 
-// Unlike the build layout loader, preview also supports deck === serve (a deck at /).
+// Like the build layout loader, preview supports deck === serve (a deck at /).
 // With `room` (options for room/server.mjs startRoom, with `cert`/`key` as PEM file paths that are read here once),
 // also starts the participant listener and serves the presenter
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
