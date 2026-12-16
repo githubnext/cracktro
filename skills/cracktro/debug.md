@@ -51,6 +51,7 @@ building strings, and wrap costly values in a function or `log.enabled`.
 | `cracktro:voice` | `tts/voice.mjs` | Recorded voice sync, with WebGPU synthesis and FFmpeg errors reported by the CLI |
 | `cracktro:shoot` | `verify/shoot.mjs` | Playwright resolution, Chromium launch and Chrome-channel fallback, deck page load time and response ok flag, slide selection, per-slide step settling, `--max-steps` overruns and browser errors (also used by tools that share `withDeckPage`) |
 | `cracktro:axe` | `a11y/lint-axe.mjs` | Lint URL and options, axe-core injection, each axe run's violation rule ids, incomplete count and timing, dialogs and reading view checked or skipped, per-width focus-order findings, Tab sequence end reason or stop limit, result totals and failures |
+| `cracktro:ci` | `verify/ci.mjs` | CI gate root, layout and options, build slide/band/warning counts, lint totals, recorded-voice check spawn, skip, status and timing, `--serve` preview URL, browser smoke and overflow results with timing, smoke failures, cleanup and final result |
 
 The [daily debug instrumentation workflow](../../.github/workflows/daily-cracktro-debug.md)
 adds logging to one area at a time and extends this table.
