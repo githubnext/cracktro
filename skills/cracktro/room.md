@@ -232,6 +232,9 @@ or six answers add a yellow star and a blue hexagon. They draw no logos: per
 [brand.md](brand.md), bundle official artwork only after checking its usage
 terms, then pass it as an `icon` file in the deck. Colours must be `#rrggbb`.
 
+**Visual direction.** For new quiz designs, avoid Kahoot's signature
+shape-based answer treatment; use a distinct Cracktro visual design instead.
+
 **Running it.** In the projected window → drives the question: Start, then
 Reveal, then the next slide. The presenter window (press P) shows the
 [operator toolbar](#operator-toolbar) with every command, and a question
