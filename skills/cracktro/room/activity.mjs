@@ -67,6 +67,39 @@ const within = (value, [lo, hi], what) => {
   return value;
 };
 
+// Dot voting runs alongside the current activity, never on its timer or score sheet.
+export function dotBoard(items, round) {
+  if (!Array.isArray(items) || items.length < 2 || items.length > 24) throw refuse(400, "Enter 2-24 options, one per line");
+  const labels = items.map(item => text(item, ACTIVITY_LIMITS.answer, "Each option"));
+  if (new Set(labels).size !== labels.length) throw refuse(400, "Enter distinct options");
+  const limit = Math.floor(labels.length / 3) || 1;
+  const shared = { items: labels, limit, round };
+  const ballots = new Map();
+  const empty = labels.map(() => null);
+  return {
+    shared,
+    you: id => ballots.get(id) ?? empty,
+    remove: id => ballots.delete(id),
+    vote(id, index, preference) {
+      if (!Number.isInteger(index) || index < 0 || index >= labels.length || !["most", "least", null].includes(preference)) {
+        throw refuse(400, "Choose an option and a most or least preferred dot, or remove it");
+      }
+      const ballot = ballots.get(id) ?? empty;
+      if (ballot[index] === preference) return false;
+      if (preference && ballot.filter(p => p === preference).length >= limit) {
+        throw refuse(409, `Remove a ${preference} preferred dot first`);
+      }
+      ballots.set(id, ballot.with(index, preference));
+      return true;
+    },
+    view() {
+      const counts = labels.map(() => ({ most: 0, least: 0 }));
+      for (const ballot of ballots.values()) ballot.forEach((p, i) => { if (p) counts[i][p]++; });
+      return { ...shared, counts };
+    },
+  };
+}
+
 /** An answer: its text plus an optional identity (name, #rrggbb colour, silhouette) the screens draw it with. */
 function answer(input, i) {
   const a = typeof input === "string" ? { text: input } : input;
