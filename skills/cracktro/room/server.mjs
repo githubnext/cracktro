@@ -3,7 +3,7 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
-import { networkInterfaces } from "node:os";
+import os from "node:os";
 import { ACTIVITIES, ACTIVITY_ID, ACTIVITY_LIMITS } from "./activity.mjs";
 import { CSS, HTML, JS } from "./phone/page.mjs";
 import { encodeQR, qrPath } from "./qr.mjs";
@@ -808,14 +808,33 @@ function parseBody(text) {
 }
 
 const WILDCARD = new Set(["0.0.0.0", "::", ""]);
+// Interface order isn't a routing preference. Favor recognizable Wi-Fi and physical adapters
+// for the QR code, but keep virtual adapters available for hosts that only have those.
+function lanPriority(name, address) {
+  if (address.startsWith("169.254.")) return 4;
+  if (/^(wi-?fi|wireless|wl|airport)/i.test(name)) return 0;
+  if (/^(en\d|en[opsx]|eth\d|ethernet)/i.test(name)) return 1;
+  if (/^(utun|tun|tap|wg|tailscale|vpn|docker|br-|bridge|virbr|veth|vmnet|vbox|virtualbox)/i.test(name)) return 3;
+  return 2;
+}
+
 /** Interface addresses the participant listener answers to, and the address phones should open. */
 export function lanAddresses(host) {
   if (!WILDCARD.has(host)) return { hosts: [host], preferred: host };
-  const all = Object.values(networkInterfaces()).flat().filter(Boolean)
-    .filter(a => a.family === "IPv4" || (host === "::" && a.family === "IPv6" && !a.address.startsWith("fe80")));
-  const hosts = all.map(a => a.address);
-  const preferred = all.find(a => a.family === "IPv4" && !a.internal)?.address || "127.0.0.1";
-  return { hosts: [...new Set(["127.0.0.1", ...hosts])], preferred };
+  const hosts = new Set(["127.0.0.1"]);
+  let preferred = "127.0.0.1", best = Infinity;
+  for (const [name, entries] of Object.entries(os.networkInterfaces())) {
+    for (const { family, address, internal } of entries || []) {
+      if (family === "IPv4" || (host === "::" && family === "IPv6" && !address.startsWith("fe80"))) hosts.add(address);
+      if (family !== "IPv4" || internal) continue;
+      const priority = lanPriority(name, address);
+      if (priority < best) {
+        preferred = address;
+        best = priority;
+      }
+    }
+  }
+  return { hosts: [...hosts], preferred };
 }
 const hostPort = (address, port) => `${address.includes(":") ? `[${address}]` : address}:${port}`;
 
@@ -874,7 +893,11 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
   const { hosts: addresses, preferred } = lanAddresses(host);
   hosts = new Set([...addresses.map(a => hostPort(a, bound)), `localhost:${bound}`].map(h => h.toLowerCase()));
   if (publicURL) hosts.add(publicURL.host);
-  const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
+  const localURL = address => `${scheme}://${hostPort(address, bound)}/`;
+  const join = publicURL ? publicURL.href : localURL(preferred);
+  const alternatives = publicURL ? [] : addresses
+    .filter(a => a !== preferred && !a.startsWith("127.") && !a.includes(":"))
+    .map(localURL);
   // `now` (tests): the room's clock for rate limits and activity timers
   room = createRoom({ join, max, lookup, mascots, assets, ...(now ? { now } : {}) });
   server.on("upgrade", (req, socket, head) => {
@@ -888,5 +911,5 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
     return close(callback);
   };
   const plaintext = !tls && !(publicURL?.protocol === "https:") && !["127.0.0.1", "::1", "localhost"].includes(host);
-  return { server, room, join, hosts: [...hosts], plaintext };
+  return { server, room, join, alternatives, hosts: [...hosts], plaintext };
 }

@@ -29,7 +29,7 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
 
 Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on loopback.
   --room               Start the participant listener and the presenter room API
-  --room-host <addr>   Participant listener address (default: 0.0.0.0)
+  --room-host <addr>   Participant listener address (default: 0.0.0.0; use your Wi-Fi IP to pin the QR code)
   --room-port <number> Participant listener port 0-65535 (default: 4330)
   --room-url <origin>  Public https origin phones open, e.g. a tunnel (default: LAN address)
   --room-cert <file>   TLS certificate (PEM) for the participant listener
@@ -319,6 +319,12 @@ if (isMain(import.meta.url)) {
       if (room) {
         console.log(`presenter: ${presenter}\n  Open this URL to run the room; it carries the presenter token, so do not share it.`);
         console.log(`room: ${room.join} (click the joined count in the deck's top-right corner to show the join QR code and the 6-character join code)`);
+        if (room.alternatives.length) {
+          console.log(`  Other participant URLs: ${room.alternatives.join(" ")}\n  If the QR code uses the wrong network, restart with --room-host <Wi-Fi IPv4 address>.`);
+        }
+        if (/^(127\.|localhost$|\[::1\]$)/.test(new URL(room.join).hostname)) {
+          console.warn("room: warning: the join URL is loopback only; phones need the computer's Wi-Fi address or a --room-url tunnel");
+        }
         if (room.plaintext) console.warn("room: warning: participant traffic is unencrypted on the network; use --room-cert/--room-key or an https --room-url tunnel");
         room.server.on("error", error => {
           console.error(`room: ${error.message}`);

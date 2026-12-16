@@ -6,11 +6,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { request } from "node:http";
+import os from "node:os";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { startPreview } from "../serve.mjs";
 import roomTransport from "./transport.cjs";
-import { CODE, LIMITS, createRoom, normalizeCode, normalizeLogin, startRoom } from "./server.mjs";
+import { CODE, LIMITS, createRoom, lanAddresses, normalizeCode, normalizeLogin, startRoom } from "./server.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 
@@ -22,6 +23,33 @@ const join = (port, host, key, login) => new Promise((resolve, reject) => {
   });
   req.on("error", reject);
   req.end(body);
+});
+
+const ipv4 = address => ({ family: "IPv4", address, internal: false });
+
+test("the room URL and QR link prefer Wi-Fi over virtual adapters and Ethernet", async t => {
+  t.mock.method(os, "networkInterfaces", () => ({
+    "vEthernet (WSL)": [ipv4("172.20.0.1")],
+    Ethernet: [ipv4("10.0.0.5")],
+    "Wi-Fi": [ipv4("192.168.1.42")],
+  }));
+  const live = await startRoom({ port: 0 });
+  t.after(() => live.server.close());
+  const port = live.server.address().port;
+  assert.equal(live.join, `http://192.168.1.42:${port}/`);
+  assert.equal(live.room.state().join.url, `${live.join}#k=${live.room.joinKey()}`);
+  assert.ok(live.alternatives.includes(`http://10.0.0.5:${port}/`));
+  assert.equal(await join(port, `10.0.0.5:${port}`, live.room.joinKey(), "mona"), 200);
+  assert.equal(await join(port, `unknown.test:${port}`, live.room.joinKey(), "mona"), 421);
+});
+
+test("LAN selection skips tunnels and link-local addresses but respects an explicit host", t => {
+  t.mock.method(os, "networkInterfaces", () => ({
+    utun3: [ipv4("10.8.0.2")],
+    en0: [ipv4("169.254.1.2"), ipv4("192.168.2.10")],
+  }));
+  assert.equal(lanAddresses("0.0.0.0").preferred, "192.168.2.10");
+  assert.deepEqual(lanAddresses("10.8.0.2"), { hosts: ["10.8.0.2"], preferred: "10.8.0.2" });
 });
 
 test("joins through the tunnel host skip the per-address limit; direct joins from one address do not", async () => {

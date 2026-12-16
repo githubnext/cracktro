@@ -44,6 +44,25 @@ unencrypted. Use `--room-cert`/`--room-key`, or put an HTTPS tunnel in front
 (for example `cloudflared` or `devtunnel` forwarding to the room port) and
 pass its origin as `--room-url`.
 
+### The QR code scans but the phone can't open the page
+
+1. Compare the printed `room:` address with the presenting computer's Wi-Fi
+   IPv4 address. The QR code uses the same address. Automatic selection favors
+   recognizable Wi-Fi adapters, but a VPN, VM or second network can still
+   lead to the wrong choice. `localhost` and `127.0.0.1` point to the phone
+   itself. Never share the `presenter:` URL.
+2. If the Wi-Fi address is listed under `Other participant URLs`, open that
+   URL on the phone and enter the join code. To pin the QR code, restart with
+   `--room --room-host 192.168.1.42` (replace the example with the computer's
+   Wi-Fi IPv4 address), omit any `--room-url` override and scan the new code.
+3. Open the exact `room:` URL on the computer, including `http://` or
+   `https://` and the **room** port (default `4330`, not the preview port).
+   If it works there but not on the phone, check that the computer's firewall
+   allows Node to receive TCP connections on that port on the trusted network.
+   Guest and venue Wi-Fi can isolate devices even on the same network. Try a
+   network that allows device-to-device traffic or an HTTPS tunnel to the
+   participant port only.
+
 ## Joining with a GitHub username
 
 Participants join with their github.com username, and the room shows their
