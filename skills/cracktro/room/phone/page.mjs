@@ -425,6 +425,9 @@ function phone() {
     const follow = slide && el("p", { class: "follow", "aria-label": `Slide ${slide.index + 1} of ${slide.total}${slide.title ? `: ${slide.title}` : ""}` },
       `Slide ${slide.index + 1}/${slide.total}`, slide.title ? " · " : "", slide.title ? el("b", {}, slide.title) : null);
     const body = activity ? activityView(activity, you) : [];
+    if (!activity && !state.dots) {
+      body.push(el("h1", {}, "You're in!"), el("p", { class: "muted" }, "Follow along on the big screen. Questions appear here when they open."));
+    }
     if (notice) body.push(el("p", { class: "notice error", role: "alert" }, notice));
     if (!live.isConnected) {
       app.replaceChildren(live, board, gameLink, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));

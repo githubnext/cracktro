@@ -155,6 +155,26 @@ test("always-on slide dots keep their grid positions after clear and navigation,
   }
 });
 
+test("disabling dots restores the phone waiting screen and hides the grid and clear control", { skip, timeout: 60000 }, async () => {
+  const preview = await startPreview({ cwd: ROOT, dir: "room/examples/quiz", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0, dots: false } });
+  const browser = launch(chrome, []);
+  try {
+    const deck = await open(browser, preview.presenter);
+    const phone = await open(browser, preview.room.room.joinURL(), { width: 320, height: 640, mobile: true });
+    await phone.send("Input.insertText", { text: "mona" });
+    await phone.evaluate(`document.querySelector("form").requestSubmit()`);
+    await phone.until(`document.querySelector(".follow") && document.querySelector("h1")?.textContent === "You're in!"`, "waiting for a question");
+    assert.equal(await phone.evaluate(shown(".dots")), false);
+    await deck.until(`CracktroRoom.state()?.count === 1 && CracktroRoom.openJoin()`, "one joined");
+    for (const selector of [".crr-pill .crr-dots", ".crr-join .crr-dots", '.crr-join [data-action="clear"]']) {
+      assert.equal(await deck.evaluate(shown(selector)), false, selector);
+    }
+  } finally {
+    await browser.close();
+    preview.server.close();
+  }
+});
+
 test("without a room a quiz counts down by itself, reads as a list and prints its answer", { skip, timeout: 120000 }, async () => {
   const preview = await startPreview({ cwd: ROOT, dir: "room/examples/quiz", serve: ".", port: 0 });
   const browser = launch(/** @type {string} */ (chrome), []);

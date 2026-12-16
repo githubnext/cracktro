@@ -29,6 +29,7 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
 
 Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on loopback.
   --room               Start the participant listener and the presenter room API
+  --room-dots <on|off> Per-slide dot voting outside quizzes (default: on)
   --room-host <addr>   Participant listener address (default: 0.0.0.0)
   --room-port <number> Participant listener port 0-65535 (default: 4330)
   --room-url <origin>  Public https origin phones open, e.g. a tunnel (default: LAN address)
@@ -67,7 +68,7 @@ export function parseCLI(args) {
     options: {
       dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" }, edit: { type: "boolean" },
       room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
-      "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" },
+      "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" }, "room-dots": { type: "string" },
     },
   });
   if (values.help) return { help: true };
@@ -77,8 +78,11 @@ export function parseCLI(args) {
   if (values.serve !== undefined && dir === undefined) throw new Error("--serve requires --dir or a positional deck directory.");
   const roomFlags = Object.keys(values).filter(k => k.startsWith("room-"));
   if (roomFlags.length && !values.room) throw new Error(`--${roomFlags[0]} requires --room`);
+  const dots = values["room-dots"] ?? "on";
+  if (dots !== "on" && dots !== "off") throw new Error("--room-dots must be on or off");
   if ((values["room-cert"] === undefined) !== (values["room-key"] === undefined)) throw new Error("--room-cert and --room-key must be used together");
   const room = values.room ? {
+    dots: dots === "on",
     host: values["room-host"] ?? "0.0.0.0",
     port: values["room-port"] === undefined ? 4330 : Number(values["room-port"]),
     url: values["room-url"], cert: values["room-cert"], key: values["room-key"],

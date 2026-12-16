@@ -33,6 +33,7 @@ node <skill-dir>/serve.mjs --dir <skill-dir>/room/examples --serve <skill-dir> -
 | Flag | Default | Meaning |
 |---|---|---|
 | `--room` | off | Start the participant listener and the presenter room API |
+| `--room-dots on` / `--room-dots off` | `on` | Enable or disable per-slide dot voting for the room |
 | `--room-host <addr>` | `0.0.0.0` | Participant listener address |
 | `--room-port <n>` | `4330` | Participant listener port (`0` picks a free one) |
 | `--room-url <origin>` | LAN address | Public origin phones open, such as an `https://` tunnel; it must have no path |
@@ -129,6 +130,11 @@ current slide while the dialog is open.
 
 ## Live dot voting
 
+Dot voting is on by default with `--room`. Start the server with
+`--room --room-dots off` to hide the grid and voting controls and reject
+dot submissions. Slide following, quizzes and polls still work. Use
+`--room-dots on` or omit the flag to enable it.
+
 Every person who joins gets one dot for the current slide. No setup, timer or
 special slide is needed. On the phone, tap **+ High priority** (blue) or
 **− Low priority** (orange), switch at any time, or tap the same choice again
@@ -169,7 +175,7 @@ The presenter view has this shape:
   join: { url, base, key, code, paused, qr: { size, path } },
   participants: [{ id, login, avatar, anonymous, score }],   // avatar: https://avatars.githubusercontent.com/<login>?s=96, null when anonymous
   slide,                      // { index, total, id, title } the audience window last showed, or null
-  dots,                       // { round, slots } or null during a visible quiz
+  dots,                       // { round, slots } or null when disabled or during a visible quiz
   leaders,                    // the top 10 cumulative scores: [{ id, login, avatar, anonymous, score, rank }]
   activity }                  // the current activity (see Activities), or null
 ```

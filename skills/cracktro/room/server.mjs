@@ -116,9 +116,9 @@ function limiter(burst, rate, now, cap = 10_000) {
  * `{ login, type }` with the canonical login, to null when no such user exists, and rejects when GitHub can't be asked.
  * serve.mjs passes room/github.mjs, which asks `gh api`; without it, such joins get 503. `mascots` maps ANONYMOUS
  * names to their JPEG bytes, served to phones at /avatars/<name>.jpg (serve.mjs reads them; this server never does).
- * @param {{ join: string, max?: number, now?: () => number, lookup?: ((login: string) => Promise<{ login: string, type?: string } | null>) | null, mascots?: Record<string, Buffer>, assets?: Map<string, [Buffer, string]> }} options
+ * @param {{ join: string, max?: number, dots?: boolean, now?: () => number, lookup?: ((login: string) => Promise<{ login: string, type?: string } | null>) | null, mascots?: Record<string, Buffer>, assets?: Map<string, [Buffer, string]> }} options
  */
-export function createRoom({ join, max = 500, now = Date.now, lookup = null, mascots = {}, assets = new Map() } = {}) {
+export function createRoom({ join, max = 500, dots: dotsEnabled = true, now = Date.now, lookup = null, mascots = {}, assets = new Map() } = {}) {
   if (!Number.isInteger(max) || max < 1 || max > LIMITS.maxParticipants) {
     throw new Error(`--room-max must be an integer from 1 to ${LIMITS.maxParticipants}`);
   }
@@ -157,7 +157,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
   const activity = () => (current ? activities.get(current) : null);
   // an activity bound to a slide shows on phones only while the deck is on that slide
   const visible = a => Boolean(a && (!a.slide || !slide || slide.id === a.slide));
-  const voting = a => a?.type !== "quiz" || !visible(a);
+  const voting = a => dotsEnabled && (a?.type !== "quiz" || !visible(a));
   function clearDots() {
     dotRound++;
     for (const who of participants.values()) dots[who.slot] = "none";
@@ -363,7 +363,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     if (typeof title !== "string") throw fail(400, "slide title must be a string");
     const next = { index, total, id, title: title.replace(/\s+/g, " ").trim().slice(0, LIMITS.slideTitle) };
     if (slide && slide.index === next.index && slide.total === next.total && slide.id === next.id && slide.title === next.title) return;
-    if (!slide || slide.index !== index || slide.id !== id) clearDots();
+    if (dotsEnabled && (!slide || slide.index !== index || slide.id !== id)) clearDots();
     slide = next;
     changed();
   }
@@ -838,9 +838,9 @@ export function parseRoomURL(value) {
  * Starts the participant listener. `tls` holds the PEM certificate and key contents (serve.mjs reads the
  * --room-cert/--room-key files); the room server itself never touches the file system.
  * `lookup` and `mascots` are createRoom's GitHub username lookup and anonymous avatars.
- * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any, mascots?: Record<string, Buffer>, assets?: Map<string, [Buffer, string]>, now?: () => number }} options
+ * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, dots?: boolean, lookup?: any, mascots?: Record<string, Buffer>, assets?: Map<string, [Buffer, string]>, now?: () => number }} options
  */
-export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null, mascots = {}, assets, now } = {}) {
+export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, dots, lookup = null, mascots = {}, assets, now } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--room-port must be an integer from 0 to 65535");
   if (tls && !(tls.cert && tls.key)) throw new Error("--room-cert and --room-key must be used together");
   const publicURL = url === undefined ? undefined : parseRoomURL(url);
@@ -876,7 +876,7 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
   if (publicURL) hosts.add(publicURL.host);
   const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
   // `now` (tests): the room's clock for rate limits and activity timers
-  room = createRoom({ join, max, lookup, mascots, assets, ...(now ? { now } : {}) });
+  room = createRoom({ join, max, dots, lookup, mascots, assets, ...(now ? { now } : {}) });
   server.on("upgrade", (req, socket, head) => {
     if (!hosts.has((req.headers.host || "").toLowerCase())) return socket.destroy();
     room.upgrade(req, socket, head, false, origin(req));

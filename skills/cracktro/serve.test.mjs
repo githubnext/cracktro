@@ -29,6 +29,30 @@ test("server CLI accepts one positional directory as --dir and rejects ambiguous
   assert.throws(() => parseCLI(["--room", "--room-cert", "c.pem"]), /--room-cert and --room-key must be used together/);
 });
 
+test("--room-dots defaults on and can disable dots without disabling room polls", async t => {
+  assert.equal(parseCLI(["--room"]).room.dots, true);
+  assert.equal(parseCLI(["--room", "--room-dots", "on"]).room.dots, true);
+  assert.throws(() => parseCLI(["--room-dots", "off"]), /requires --room/);
+  assert.throws(() => parseCLI(["--room", "--room-dots", "maybe"]), /must be on or off/);
+  const options = parseCLI(["--room", "--room-host", "127.0.0.1", "--room-port", "0", "--room-dots", "off"]);
+  const { room: live } = await preview(t, { cwd: fixture(t), ...options });
+  const { room } = live;
+  const { token } = await room.join({ key: room.joinKey(), login: "mona" });
+  const input = body => fetch(new URL("/api/input", live.join), {
+    method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify(body),
+  });
+  assert.equal(room.state().dots, null);
+  assert.equal((await input({ dot: "high", round: 0 })).status, 409);
+  room.command({ op: "slide", index: 1, total: 2 });
+  room.command({ op: "activity", activity: { type: "vote", id: "poll", question: "Which?", answers: ["A", "B"] }, id: "poll", action: "start" });
+  const response = await input({ activity: "poll", choice: 1 });
+  assert.equal(response.status, 200);
+  const state = await response.json();
+  assert.equal(state.you.answer, 1);
+  assert.equal(state.dots, null);
+  assert.ok(!("dot" in state.you) && !("slot" in state.you));
+});
+
 test("City CLI and programmatic modes have moved to Repotown", async () => {
   for (const flag of ["--city", "--city-read", "--city-write", "--city-tasks", "--city-repo", "--city-interval"]) {
     assert.throws(() => parseCLI([flag]), /Unknown option/);
