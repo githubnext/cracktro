@@ -497,7 +497,7 @@ node --test skills/cracktro/room/room.browser.test.mjs skills/cracktro/room/quiz
 `activity.test.mjs` drives the room on a fake clock over HTTP: the lifecycle
 and operator authorization, slide sync, the timer's stretched deadline,
 scoring and answer locking, reset and repeated commands, late joins and
-reconnection, what participants can see, and 500 participants answering at
+reconnection, what participants can see, and 100 participants answering at
 once. `quiz.browser.test.mjs` runs the quiz demo deck (`room/examples/quiz/`):
 the toolbar only in the presenter window, a phone at a mobile viewport with
 labelled answer buttons and no horizontal scrolling, the reveal on every
