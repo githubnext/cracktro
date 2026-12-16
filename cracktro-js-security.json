@@ -40,6 +40,21 @@
         {"status": "dismissed", "where": "innerHTML/outerHTML/document.write/srcdoc, new Function/eval", "category": "only clearing writes; Function only in *.test.mjs"}
       ],
       "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-16",
+      "areas": ["room/server.mjs", "room/socket.mjs", "room/activity.mjs", "room/github.mjs", "room/phone/page.mjs", "engine/room.js", "engine/runtime.js (evidence, skin param, interactiveFrame, populateElement, load fetch)", "build/split.js", "scaffold.mjs", "refresh/uas-recordings.mjs", "graph/*.mjs outputs"],
+      "commit": "cabd82d, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "room/server.mjs, socket.mjs", "category": "Origin/Sec-Fetch-Site checks, timingSafeEqual tokens, CSP, body limits, WS frame bounds, login regex before execFile"},
+        {"status": "dismissed", "where": "room/phone/page.mjs:196, engine/room.js:601", "category": "avatar src prefix-checked; mascot allowlist"},
+        {"status": "dismissed", "where": "engine/runtime.js:8624,8637 evidence href", "category": "https + pinned regex validated by evidenceCheck"},
+        {"status": "dismissed", "where": "engine/runtime.js:5217 skinParam", "category": "Object.hasOwn allowlist"},
+        {"status": "dismissed", "where": "build/split.js:1470", "category": "slide ids kebab-case regex before path join"},
+        {"status": "dismissed", "where": "scaffold.mjs deckDirIn; uas-recordings.mjs; graph/*.mjs --out", "category": "confined or operator-chosen output path; execFile argv"},
+        {"status": "dismissed", "where": "innerHTML/outerHTML/insertAdjacentHTML repo-wide", "category": "only clearing writes; lint forbids"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
   "notes": "Scanned: run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
