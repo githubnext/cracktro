@@ -122,6 +122,7 @@ export function validateDeckSources(root, deckDir, slidesFile) {
 export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
+  "slide-worker.js",
   // PDF export (share dialog, PDF tab): loaded by runtime.js from beside it on first use.
   "pdf.js",
   // Diagnostic logging (window.CracktroDebug): loaded by runtime.js only when ?debug= or localStorage "debug" is set.

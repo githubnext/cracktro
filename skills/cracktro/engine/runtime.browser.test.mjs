@@ -51,6 +51,13 @@ const first={
   remaining:()=>Math.max(0,until-performance.now()),
   still(){step=2;until=0}
 };
+if(new URLSearchParams(location.search).has("worker")) window.compute=CracktroDeck.registerWorker(first,"counter");
+if(new URLSearchParams(location.search).has("traffic")) {
+  const enter=first.enter;
+  first.enter=function(dir) { enter.call(this,dir); window.initial=simulate({type:"init"}); };
+  first.still=async () => { window.frameResult=await simulate({type:"seek",t:25}); };
+  const simulate=window.simulate=CracktroDeck.registerWorker(first,"traffic");
+}
 const code=h("pre",{class:"loop-code"}),example="imports:\\n  - connectors/linear.md\\ntools: [get-issue, list-comments]\\nsafe-outputs: [add-comment]";
 const light={
   id:"light",group:"light",el:h("section",{class:"slide"},h("h1",{},"Light"),code),
@@ -169,7 +176,33 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     ["/starter.js", starterDeck("Reveal tutorial")],
     ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
   ]);
+  const workerScripts = new Map([
+    ["/slide-worker.js", readFileSync(new URL("./slide-worker.js", import.meta.url), "utf8")],
+    ["/workers/traffic.js", `
+      let t, previous;
+      CracktroWorker.register(async m => {
+        if (m.type === "init") t = 0;
+        if (m.type === "advance") t += m.dt;
+        if (m.type === "seek") {
+          await new Promise(resolve => setTimeout(resolve, 200));
+          t = m.t;
+        }
+        const detached = previous?.byteLength === 0;
+        const roads = [0, 1].map(i => ({cars: new Float32Array([t,i]), ramps: new Float32Array([i])}));
+        previous = roads[0].cars.buffer;
+        return CracktroWorker.transfer({t, roads, detached}, roads.flatMap(r => [r.cars.buffer, r.ramps.buffer]));
+      });`],
+    ["/workers/counter.js", `
+      let count = 0;
+      CracktroWorker.register(async (amount, delay) => {
+        if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+        if (amount < 0) throw new RangeError("negative");
+        if (!amount) return () => {};
+        return count += amount;
+      });`],
+  ]);
   const server = createServer((req, res) => {
+    if (workerScripts.has(req.url)) return res.setHeader("Content-Type", "text/javascript"), res.end(workerScripts.get(req.url));
     if (req.url === "/stamped") return res.setHeader("Content-Type", "text/html"), res.end(html.replace('src="/runtime.js"', 'src="/stamped.js"'));
     if (req.url === "/frame-child.html" || req.url === "/frame-child.html?slow") {
       res.setHeader("Content-Type", "text/html");
@@ -250,6 +283,41 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     assert.equal(heading, expected);
   }
   try {
+    await t.test("traffic snapshots transfer buffers, report queued work and finish a seek before capture", async () => {
+      const p = await page("interactive?traffic&motion=0#first");
+      assert.deepEqual(await p.evaluate(async () => {
+        await window.initial;
+        const a = simulate({type:"advance",dt:1}), b = simulate({type:"advance",dt:2});
+        const pending = simulate.pending();
+        const [first, second] = await Promise.all([a,b]);
+        await CracktroDeck.deck().capture("first", {image:false});
+        await window.initial; // capture restores the original slide with a fresh entry
+        return [pending, first.t, second.detached, ...second.roads[1].cars, window.frameResult?.t, simulate.pending()];
+      }), [2, 1, true, 3, 1, 25, 0]);
+      await p.send("Page.close");
+    });
+    await t.test("slide worker serializes async calls, isolates errors and resets on leave", async () => {
+      const p = await page("interactive?worker&motion=0#first");
+      assert.deepEqual(await p.evaluate(async () => {
+        const run = (...args) => window.compute(...args).catch(error => error.name);
+        const calls = [run(2, 40), run(-1), run(0), run(3), run(() => {})];
+        first.enter(1);
+        return Promise.all(calls);
+      }), [2, "RangeError", "DataCloneError", 5, "DataCloneError"]);
+      assert.deepEqual(await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const run = (...args) => window.compute(...args).catch(error => error.name);
+        const calls = [run(1, 10000), run(2)];
+        deck.go("light");
+        await deck.whenSettled();
+        calls.push(run(3));
+        deck.go("first");
+        await deck.whenSettled();
+        calls.push(run(4));
+        return Promise.all(calls);
+      }), ["AbortError", "AbortError", "InvalidStateError", 4]);
+      await p.send("Page.close");
+    });
     await t.test("interactive frames pause with stage visibility and survive repeated entry without duplication", async () => {
       const p = await page("interactive?frame&motion=0#first");
       assert.deepEqual(await p.evaluate(() => ["https://example.com/frame.html", `blob:${location.origin}/frame`].map(src => {
