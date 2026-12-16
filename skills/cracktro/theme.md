@@ -174,6 +174,7 @@ First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s
    node -e 'const L=h=>{const c=h.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const r=(a,b)=>{const[x,y]=[L(a),L(b)].sort((p,q)=>q-p);return((x+.05)/(y+.05)).toFixed(2)};for(const bg of process.argv.slice(1))console.log(bg,"text",r("e6edf3",bg),"muted",r("8b949e",bg))' 030a18 06285e 0b3166
    ```
 7. **Add it** to `SKINS` in `deck.js`. Entry order is the T cycle. The default is `create({ skin })`, else the first entry. Then run `node --check docs/public/cracktro/deck.js`.
+8. **Favicon.** When the skin becomes the deck's first (default) skin, redraw `favicon.svg` in its `base` and hero hue from the repository's own icons and logo, and keep it linked from `index.html` (`default-deck.md` §5 Favicon). Every deck ships a favicon; a skin that only cycles in with T leaves it alone.
 
 ## Example
 
