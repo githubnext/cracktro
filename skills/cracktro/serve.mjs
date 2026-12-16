@@ -9,7 +9,7 @@ import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
 import { participantAssets } from "./repotown/participant.mjs";
-import { moveSlides } from "./edit/reorder.mjs";
+import { moveSlides, swapChapterIds } from "./edit/reorder.mjs";
 import { slideFiles, syncSlideScripts } from "./scaffold.mjs";
 import createDebug from "./debug.mjs";
 
@@ -169,8 +169,19 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       } catch (error) {
         throw failure(409, error.message);
       }
+      // A swap of a band's chapter-start slide keeps the chapter boundary in place: deck.js's chapters trade the two ids.
+      let config, swapped;
+      if (move.chapters !== undefined) {
+        const [a, b] = Array.isArray(move.chapters) ? move.chapters : [];
+        if (typeof a !== "string" || typeof b !== "string") throw failure(400, "chapters must be two slide ids");
+        config = join(deck, "deck.js");
+        const source = await readFile(config, "utf8");
+        swapped = swapChapterIds(source, a, b);
+        if (swapped === source) throw failure(409, `deck.js has no bands chapters entry for #${a} or #${b}`);
+      }
       await writeFile(slidesFile, next);
       if (synced !== html) await writeFile(index, synced);
+      if (config) await writeFile(config, swapped);
       log("edit: moved %o before %o", move.ids, move.before);
     });
     editing = run.catch(() => {});

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moveSlides, slideSections } from "./reorder.mjs";
+import { moveSlides, slideSections, swapChapterIds } from "./reorder.mjs";
 
 const slide = (id, extra = "") => `### ${id[0].toUpperCase()}${id.slice(1)} {#${id}}\n\n#### Summary\n\nAbout ${id}.${extra}\n\n#### Keywords\n\n${id}\n\n#### Captions\n\n- One ${id}.\n- Two ${id}.\n`;
 const doc = ids => `# Slides\n\nPreamble.\n\n## Slides\n\n${ids.map(id => slide(id)).join("\n")}`;
@@ -37,4 +37,13 @@ test("moveSlides rejects unknown, overlapping or malformed moves", () => {
   assert.throws(() => moveSlides(md, { ids: ["alpha"], before: ["alpha"] }), /before itself/);
   assert.throws(() => moveSlides(md, { ids: [], before: ["alpha"] }), /non-empty/);
   assert.throws(() => moveSlides(md, { ids: [1], before: ["alpha"] }), /strings/);
+});
+
+test("swapChapterIds trades chapter-start ids only inside chapters arrays", () => {
+  const src = `const BANDS = { f: { title: "[x]", chapters: [["one", "Start, here"], ["three", "Later"]] } };\nconst TOURS = { q: { slides: ["one", "two"] } };\n`;
+  const out = swapChapterIds(src, "one", "two");
+  assert.ok(out.includes(`chapters: [["two", "Start, here"], ["three", "Later"]]`));
+  assert.ok(out.includes(`slides: ["one", "two"]`));
+  assert.equal(swapChapterIds(out, "two", "three"), src.replace(`[["one", "Start, here"], ["three"`, `[["three", "Start, here"], ["two"`));
+  assert.equal(swapChapterIds(src, "four", "five"), src);
 });

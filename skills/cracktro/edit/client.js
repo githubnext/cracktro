@@ -20,16 +20,13 @@
     const row = deck.rows.find(r => r.items.includes(s));
     const tops = row.items.filter(x => !x.parent);
     const i = tops.indexOf(s);
-    // A band's chapters must start at its first main-line slide and follow slide order (runtime.js checks on load).
+    // Chapter boundaries stay at their positions: swapping a chapter-start slide also swaps the ids in bands.chapters.
     const chapters = row.header ? [...row.header.el.querySelectorAll(".bh-chapter")]
       .map(c => deck.slides[Number(c.querySelector("li[data-go]")?.getAttribute("data-go"))]?.id).filter(Boolean) : [];
     const side = (j, move) => {
-      if (j < 0 || j >= tops.length) return { reason: `#${s.id} is the ${j < 0 ? "first" : "last"} slide in its band` };
-      const order = tops.map(x => x.id);
-      [order[i], order[j]] = [order[j], order[i]];
-      const at = chapters.map(id => order.indexOf(id));
-      if (at.length && (at[0] !== 0 || at.some((n, k) => k && n <= at[k - 1]))) return { reason: `Moving would break bands.${row.group}.chapters in deck.js` };
-      return { move };
+      if (j < 0 || j >= tops.length) return { reason: `${j < 0 ? "First" : "Last"} slide in its band` };
+      const pair = [s.id, tops[j].id];
+      return { move: pair.some(id => chapters.includes(id)) ? { ...move, chapters: pair } : move };
     };
     return {
       slide: s,
@@ -65,7 +62,8 @@
         button.disabled = busy || !side.move;
         button.title = side.reason || `Move #${current.slide.id} ${button === left ? "left" : "right"}`;
       }
-      if (!busy) status.textContent = current.slide ? `#${current.slide.id}` : "";
+      const reasons = [current.left, current.right].map(side => side.reason).filter(Boolean);
+      if (!busy) status.textContent = current.slide ? `#${current.slide.id}${reasons.length ? ` · ${[...new Set(reasons)].join(" · ")}` : ""}` : "";
     };
     const send = async side => {
       if (busy || !side.move) return;

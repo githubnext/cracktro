@@ -346,4 +346,9 @@ test("edit mode moves a slide in slides.md and index.html, only for same-origin 
   const slides = readFileSync(join(deck, "slides.md"), "utf8");
   assert.deepEqual([...slides.matchAll(/\{#(\w+)\}/g)].map(m => m[1]), ["one", "three", "two"]);
   assert.equal(readFileSync(join(deck, "index.html"), "utf8"), `<body>\n${tags(["one", "three", "two"])}<script defer src="./deck.js"></script>\n</body>\n`);
+
+  writeFileSync(join(deck, "deck.js"), `create({ bands: { b: { chapters: [["one", "Start"], ["two", "Later"]] } } });`);
+  assert.equal((await move({ ids: ["three"], before: ["one"], chapters: ["one", "three"] })).status, 200);
+  assert.equal(readFileSync(join(deck, "deck.js"), "utf8"), `create({ bands: { b: { chapters: [["three", "Start"], ["two", "Later"]] } } });`);
+  assert.equal((await move({ ids: ["one"], before: ["three"], chapters: ["four", "five"] })).status, 409);
 });

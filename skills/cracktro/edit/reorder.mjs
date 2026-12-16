@@ -56,3 +56,34 @@ export function moveSlides(markdown, { ids, before } = /** @type {any} */ ({})) 
   parseSlides(result);
   return result;
 }
+
+/**
+ * Swaps slide ids `a` and `b` where they head a `["<id>", "<caption>"]` tuple inside a `chapters: [...]` array, so a
+ * band's chapter boundaries stay at their positions when the two slides trade places. Returns the source unchanged
+ * when neither id heads a chapter.
+ * @param {string} source deck.js
+ * @param {string} a
+ * @param {string} b
+ */
+export function swapChapterIds(source, a, b) {
+  let out = "", from = 0;
+  for (const m of source.matchAll(/\bchapters\s*:\s*\[/g)) {
+    const open = m.index + m[0].length - 1;
+    if (open < from) continue;
+    let depth = 0, end = open, quote = "";
+    for (; end < source.length; end++) {
+      const c = source[end];
+      if (quote) {
+        if (c === "\\") end++;
+        else if (c === quote) quote = "";
+      } else if (c === '"' || c === "'" || c === "`") quote = c;
+      else if (c === "[") depth++;
+      else if (c === "]" && --depth === 0) break;
+    }
+    const list = source.slice(open, end + 1).replace(/(\[\s*)(["'])([^"'\\]+)\2(?=\s*,)/g, (all, lead, q, id) =>
+      id === a ? `${lead}${q}${b}${q}` : id === b ? `${lead}${q}${a}${q}` : all);
+    out += source.slice(from, open) + list;
+    from = end + 1;
+  }
+  return out + source.slice(from);
+}
