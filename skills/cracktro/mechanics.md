@@ -249,6 +249,11 @@ When spreading or wrapping a stepped slide, preserve its `steps` hook alongside
 `onNext`/`onPrev`; overriding navigation also requires updating the reported count.
 Helpers with differently named methods need explicit wiring, as below.
 
+When the author wants the whole sequence to play automatically, use the
+slide lifecycle and clock below without `onNext`, `onPrev`, or `steps`.
+Set `#### Steps` to `none` in `slides.md` to make zero presenter steps
+explicit. Arrow keys then navigate instead of waiting for a reveal.
+
 Each consumed step is announced to screen readers once it settles. Give a
 slide `describe(step, total, direction)` returning a sentence, or a `slides.md`
 `#### Steps` list, when a step's change is not conveyed by its newly visible
