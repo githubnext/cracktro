@@ -290,6 +290,70 @@ test("slides sync to phones, and an activity shows only on its own slide", async
   assert.equal((await stream.until(d => d.activity === null)).data.activity, null);
 });
 
+test("slide dots are always available except while a quiz is visible, and stale votes cannot follow navigation", { timeout: 10000 }, async t => {
+  const h = await harness(t);
+  const ada = await h.join("ada"), stream = await ada.events();
+  assert.equal((await stream.next()).data.you.dot, "none", "no presenter setup required");
+  const intro = { op: "slide", index: 0, total: 3, id: "intro" };
+  const { round } = h.cmd(intro).dots;
+  const first = await ada.input({ round, dot: "high" });
+  assert.equal(first.status, 200);
+  assert.equal(first.body.you.dot, "high");
+  assert.deepEqual(first.body.dots, { round }, "phones never receive other people's slots");
+  assert.equal((await ada.input({ round, dot: "high" })).body.version, first.body.version);
+  assert.deepEqual(h.cmd({ ...intro, title: "Updated" }).dots.slots, ["high"], "a title refresh isn't navigation");
+  h.cmd({ op: "activity", activity: { ...QUIZ, slide: "quiz" } });
+  assert.deepEqual(h.state().dots.slots, ["high"], "off-slide quiz doesn't block dots");
+  h.cmd({ op: "slide", index: 1, total: 3, id: "quiz" });
+  const quiz = (await stream.until(d => d.activity?.phase === "ready")).data;
+  assert.equal(quiz.dots, null);
+  assert.ok(!("dot" in quiz.you));
+  assert.equal(h.state().dots, null);
+  h.act("start");
+  assert.equal((await ada.input({ round: round + 1, dot: "low" })).status, 409);
+  assert.equal((await ada.answer(1)).status, 200);
+  h.act("reveal");
+  assert.equal(h.state().dots, null);
+  const back = h.cmd(intro).dots;
+  assert.deepEqual(back.slots, ["none"]);
+  assert.equal((await ada.input({ round, dot: "low" })).status, 409, "returning to the same slide starts fresh");
+  assert.equal((await ada.input({ round: back.round, dot: "low" })).status, 200);
+  assert.deepEqual(h.cmd({ op: "slide", index: 2, total: 3, id: "last" }).dots.slots, ["none"]);
+  assert.ok(h.state().participants[0].score > 0, "navigation doesn't take quiz points back");
+});
+
+test("voting, clearing, reconnecting and departures never reorder other people's dots", async t => {
+  const h = await harness(t);
+  const ada = await h.join("ada"), bob = await h.join("bob"), cy = await h.join("cy");
+  const { round } = h.state().dots;
+  assert.equal((await ada.input({ dot: "invalid", round })).status, 400);
+  assert.equal((await ada.input({ dot: "high" })).status, 409);
+  await cy.input({ dot: "low", round, slot: 0 });
+  await ada.input({ dot: "high", round });
+  assert.deepEqual(h.state().dots.slots, ["high", "none", "low"]);
+  await cy.input({ dot: "high", round });
+  await ada.input({ dot: "none", round });
+  assert.deepEqual(h.state().dots.slots, ["none", "none", "high"]);
+  h.cmd({ op: "kick", participant: bob.id });
+  assert.deepEqual(h.state().dots.slots, ["none", null, "high"]);
+  const again = (await (await cy.events()).next()).data.you;
+  assert.equal(again.slot, 2);
+  assert.equal(again.dot, "high");
+  const newcomer = await h.join("dee");
+  assert.equal((await newcomer.input({ dot: "low", round })).body.you.slot, 1);
+  const clear = { op: "dots", action: "clear", round };
+  assert.equal((await ada.input(clear)).status, 409, "phones cannot clear votes");
+  assert.deepEqual(h.state().dots.slots, ["none", "low", "high"]);
+  const fresh = h.cmd(clear).dots;
+  assert.deepEqual(fresh.slots, ["none", "none", "none"]);
+  assert.equal((await cy.input({ dot: "high", round })).status, 409);
+  await cy.input({ dot: "low", round: fresh.round });
+  assert.deepEqual(h.cmd(clear).dots.slots, ["none", "none", "low"], "a repeated clear is harmless");
+  const next = h.cmd({ op: "slide", index: 1, total: 2 }).dots;
+  assert.equal((await cy.input({ dot: "low", round: next.round })).body.you.slot, 2);
+  assert.deepEqual(h.state().dots.slots, ["none", "none", "low"]);
+});
+
 test("participants never see the correct answer or the distribution before the reveal", async t => {
   const h = await harness(t);
   const ada = await h.join("ada"), bob = await h.join("bob");

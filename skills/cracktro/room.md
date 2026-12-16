@@ -1,7 +1,7 @@
 # Live room
 
 Audience members join from their phones, follow the slides and take part in
-live quizzes, unscored votes, a cumulative leaderboard and
+[live dot voting](#live-dot-voting), quizzes, unscored polls, a cumulative leaderboard and
 [Repotown games](repotown.md#shared-rooms-and-participants) while the presenter's deck
 reads the room live. Everything runs in
 Node.js from `serve.mjs`, with no dependencies and no external service.
@@ -114,6 +114,7 @@ Clicking the pill opens the join dialog, which shows:
 - the 24 most recent arrivals, newest first, as GitHub avatars and `@handles`,
   or the Mona and Ducky mascots for anonymous participants (handles are always
   inserted as text);
+- the live priority grid, totals and **Clear votes** except on quiz slides;
 - **New join code**, which rotates the join key and code. People already in
   the room stay in; the old code and QR code stop working at once;
 - **Close**. Esc and a click on the backdrop also close the dialog.
@@ -125,6 +126,29 @@ While the dialog is open it keeps the keyboard, so arrow keys and Space don't
 change slides behind it. Opening or closing it in the audience window or the
 presenter window does the same in the other window. Kiosk mode holds the
 current slide while the dialog is open.
+
+## Live dot voting
+
+Every person who joins gets one dot for the current slide. No setup, timer or
+special slide is needed. On the phone, tap **+ High priority** (blue) or
+**− Low priority** (orange), switch at any time, or tap the same choice again
+to undo. This adapts the [red-dot/green-dot method](https://medium.com/uxr-microsoft/red-dot-green-dot-voting-for-prioritizing-product-investments-ff0237a4d79d)
+to one proposal per slide. Dots never affect scores.
+
+The compact grid below the joined-count pill updates live. An empty ring
+means no vote; filled dots carry a plus or minus, so colour isn't required.
+The phone shows its row and column in the ten-column grid. Positions stay
+fixed across votes, clears, navigation and reconnects. Leaving or being
+removed frees that spot for a new arrival without moving anyone else.
+The grid shows no names, but a person's position is consistent, so don't
+promise a secret ballot.
+
+Click the pill to see the totals and **Clear votes** (click again within
+three seconds to confirm). Moving to another slide also clears all votes,
+even on the way back. A quiz replaces dot voting from the moment its slide
+appears, including while waiting for Start and after reveal. Voting returns
+automatically when the quiz is no longer visible. Ordinary polls and
+leaderboards don't interrupt it.
 
 ## `window.CracktroRoom`
 
@@ -145,6 +169,7 @@ The presenter view has this shape:
   join: { url, base, key, code, paused, qr: { size, path } },
   participants: [{ id, login, avatar, anonymous, score }],   // avatar: https://avatars.githubusercontent.com/<login>?s=96, null when anonymous
   slide,                      // { index, total, id, title } the audience window last showed, or null
+  dots,                       // { round, slots } or null during a visible quiz
   leaders,                    // the top 10 cumulative scores: [{ id, login, avatar, anonymous, score, rank }]
   activity }                  // the current activity (see Activities), or null
 ```
@@ -155,8 +180,16 @@ Commands are idempotent, so both windows can send the same one:
 |---|---|---|
 | `activity` | `activity`, `id`, `action`, `round` | Register `activity` (a config with `type` and `id`) and make it current; then run `action` on activity `id` if it is current and `round` (when given) matches. Either part may come alone; `activity: null` clears the current activity. See [Activities](#activities) |
 | `slide` | `index`, `total`, `id`, `title` | The slide the audience window shows; engine/room.js sends it, and phones follow it |
+| `dots` | `action: "clear"`, `round` | Reset the current slide's dots using `dots.round`, keeping everyone in place |
 | `rotate` | | Issue a new join key and code, and resume typed codes if they were paused |
 | `kick` | `participant` | Remove a participant and issue a new join key and code, so the removed phone can't join again |
+
+`dots.slots` holds `"high"`, `"low"`, `"none"` (undecided) or `null` (vacant)
+in grid order. Phones get only `dots: { round }`, their zero-based `you.slot`
+and their own `you.dot`. Send `POST /api/input { dot: "high", round }` to
+vote, using `"low"` for low priority or `"none"` to undo. Use the dot round,
+not the activity round. Clearing or navigating increments it, so late inputs
+cannot restore a previous vote.
 
 ## Live quizzes
 

@@ -2,7 +2,8 @@
 // (#room=<token>), the deck keeps the token in sessionStorage (a presenter window opened from it inherits it), streams
 // the room state from the loopback preview server and shows a presence pill (joined count) top right, in every
 // slide mode (presenter, audience, tour, kiosk, lobby) but not in embeds, recordings, print or the reading view.
-// Clicking the pill opens the join dialog: the QR code phones scan, the join URL and the 6-character code, the joined
+// Below it, each person has a fixed dot for the current slide, except during quizzes. Clicking the pill opens
+// the join dialog: the QR code phones scan, the join URL and the 6-character code, the joined
 // count and the GitHub handles and avatars of recent arrivals. A linked presenter or audience window opens and closes the same dialog. A window on the
 // loopback preview without the token still shows the pill and count ("locked"); its dialog explains how to get the
 // presenter link. Elsewhere (Pages, PDF) nothing is shown and state() stays null. Handles are participant input:
@@ -44,6 +45,21 @@
 .crr-pill[data-status="offline"] circle, .crr-pill[data-status="connecting"] circle { fill: none; stroke: #9198a1; }
 .crr-pill[data-status="offline"], .crr-pill[data-status="connecting"] { color: #9198a1; }
 .crr-pill[data-status="locked"] circle { fill: none; }
+.crr-dots { --high: #79c0ff; --low: #ffb86b; display: grid; grid-template-columns: repeat(10, 14px); gap: 3px;
+  padding: 8px; border: 1px solid #3d444d; border-radius: 10px; background: #0d1117; width: fit-content; }
+.crr-dots[hidden] { display: none; }
+.crr-pill .crr-dots { position: absolute; top: calc(100% + 6px); right: 0; max-height: 30vh; overflow-y: auto; }
+.crr-dots > span { display: grid; place-items: center; box-sizing: border-box; width: 14px; height: 14px;
+  border-radius: 50%; color: #0d1117; font: 800 13px/1 system-ui, sans-serif; }
+.crr-dots [data-dot="none"] { border: 1.5px solid #9198a1; }
+.crr-dots [data-dot="high"] { background: var(--high); }
+.crr-dots [data-dot="low"] { background: var(--low); }
+.crr-dots [data-dot="high"]::before { content: "+"; }
+.crr-dots [data-dot="low"]::before { content: "−"; }
+.crr-tally { margin: 16px 0 8px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.crr-join .crr-dots { max-height: 25vh; overflow: auto; }
+:root[data-scheme="light"] .crr-dots { --high: #0550ae; --low: #953800; background: #fff; border-color: #d1d9e0; }
+:root[data-scheme="light"] .crr-dots > span { color: #fff; border-color: #59636e; }
 body.presenter .crr-pill { top: 52px; right: calc(var(--pvw, 0px) + 18px); }
 body:is(.touring, .tour-ret) .crr-pill { top: 56px; }
 body.lobby .crr-pill { z-index: 31; }
@@ -73,7 +89,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-pill { display: none; }
 .crr-nicks li:has(img) { padding-left: 5px; }
 .crr-nicks img { width: 24px; height: 24px; border-radius: 50%; background: #3d444d; }
 .crr-nicks li.crr-more { border-style: dashed; color: #9198a1; }
-.crr-actions { display: flex; justify-content: flex-end; gap: 12px; padding: 0 48px 32px; }
+.crr-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; padding: 0 48px 32px; }
 .crr-actions button { min-height: 40px; padding: 0 18px; border: 1px solid #3d444d; border-radius: 8px; background: #212830; color: #f0f6fc;
   font: 600 16px/1 var(--sans, system-ui, sans-serif); cursor: pointer; }
 .crr-actions button:hover { border-color: #4493f8; }
@@ -286,7 +302,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     emit();
   }
 
-  /** Sends a presenter command (activity, slide, rotate, kick) and returns the new room state. */
+  /** Sends a presenter command (activity, slide, dots, rotate, kick) and returns the new room state. */
   async function command(body) {
     if (!token) throw new Error("CracktroRoom: no presenter token; open the presenter URL serve.mjs --room printed");
     const res = await request("command", body);
@@ -484,16 +500,51 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     return node;
   };
 
+  function renderGrid(grid, slots) {
+    grid.hidden = !slots?.length;
+    if (grid.hidden) return;
+    while (grid.childElementCount > slots.length) grid.lastChild.remove();
+    slots.forEach((value, i) => {
+      let cell = grid.children[i];
+      if (!cell) {
+        cell = el("span");
+        grid.append(cell);
+      }
+      const dot = value ?? "vacant";
+      if (cell.dataset.dot !== dot) cell.dataset.dot = dot;
+    });
+  }
+
+  let clearRound = null, clearTimer;
+  function disarmClear() {
+    clearTimeout(clearTimer);
+    clearRound = null;
+    view.clear.textContent = "Clear votes";
+  }
+  function clearVotes() {
+    const dots = state?.dots;
+    if (!dots) return;
+    if (clearRound !== dots.round) {
+      clearRound = dots.round;
+      view.clear.textContent = "Click again to clear votes";
+      clearTimer = setTimeout(disarmClear, 3000);
+      return;
+    }
+    disarmClear();
+    command({ op: "dots", action: "clear", round: dots.round }).catch(error => { view.note.textContent = error.message; });
+  }
+
   function mountUI() {
     if (pill || !doc?.body) return;
     doc.head.append(Object.assign(doc.createElement("style"), { id: "cracktro-room-css", textContent: CSS }));
     const dot = svg("svg", { viewBox: "0 0 12 12", "aria-hidden": "true" });
     dot.append(svg("circle", { cx: 6, cy: 6, r: 4.5 }));
     pillText = el("span");
+    const grid = el("span", { class: "crr-dots", "aria-hidden": "true", hidden: "" });
     pill = el("button", { class: "crr-pill", type: "button", "aria-haspopup": "dialog", "aria-controls": "cracktro-room-join", onclick: e => {
       e.stopPropagation();
       openJoin();
-    } }, dot, pillText);
+    } }, dot, pillText, grid);
 
     const qr = svg("svg", { class: "crr-qr", role: "img", "aria-label": "QR code that opens the join page", "shape-rendering": "crispEdges" });
     const qrPath = svg("path");
@@ -505,6 +556,9 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     const count = el("strong"), countLabel = el("span");
     const nicks = el("ul", { class: "crr-nicks", "aria-label": "Recently joined" });
     const note = el("p", { class: "crr-status", role: "status" });
+    const tally = el("p", { class: "crr-tally", role: "status" });
+    const board = el("div", { class: "crr-dots", role: "img", tabindex: "0", hidden: "" });
+    const clear = el("button", { type: "button", class: "crr-joinonly", "data-action": "clear", hidden: "", onclick: clearVotes }, "Clear votes");
     const rotate = el("button", { type: "button", class: "crr-joinonly", title: "Issue a new join code; people already in the room stay in", onclick: () => {
       rotate.disabled = true;
       command({ op: "rotate" }).catch(error => root.console?.error(error)).finally(() => (rotate.disabled = false));
@@ -520,13 +574,17 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
             el("p", { class: "crr-label" }, "Scan the code or open"), url,
             el("p", { class: "crr-label" }, "Join code"), code, paused),
           el("p", { class: "crr-count", "aria-live": "polite" }, count, countLabel),
-          nicks)),
-      el("div", { class: "crr-actions" }, note, rotate, close));
-    view = { qr, qrPath, url, code, paused, count, countLabel, nicks, note, close };
+          nicks, tally, board)),
+      el("div", { class: "crr-actions" }, note, clear, rotate, close));
+    view = { qr, qrPath, url, code, paused, count, countLabel, nicks, note, close, grid, tally, board, clear };
     // The deck navigates on window keydown; the dialog owns every key while open (Tab wraps, Esc closes natively).
     dialog.addEventListener("keydown", e => e.stopPropagation());
     dialog.addEventListener("click", e => e.target === dialog && closeJoin());
-    dialog.addEventListener("close", () => (peerClose ? (peerClose = false) : share(false)));
+    dialog.addEventListener("close", () => {
+      disarmClear();
+      if (peerClose) peerClose = false;
+      else share(false);
+    });
     if (typeof root.BroadcastChannel === "function") {
       channel = new root.BroadcastChannel(`cracktro-room:${root.location.pathname}`);
       channel.onmessage = ({ data }) => {
@@ -559,11 +617,24 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     if (!dialog.isConnected) doc.body.append(dialog);
     const n = locked ? lockedCount : state?.count ?? 0;
     const people = `${n} ${n === 1 ? "person" : "people"}`;
+    const dots = status === "live" ? state?.dots : null;
+    const slots = dots?.slots;
+    const high = slots?.filter(v => v === "high").length ?? 0;
+    const low = slots?.filter(v => v === "low").length ?? 0;
+    const summary = slots?.length ? `+ ${high} high priority · − ${low} low priority · ${n - high - low} undecided` : "";
+    renderGrid(view.grid, slots);
+    if (clearRound !== null && clearRound !== dots?.round) disarmClear();
+    view.clear.hidden = !slots?.length;
+    view.clear.disabled = !high && !low;
+    view.tally.hidden = !summary;
+    if (view.tally.textContent !== summary) view.tally.textContent = summary;
+    view.board.setAttribute("aria-label", `Dot voting: ${summary}`);
+    if (dialog.open) renderGrid(view.board, slots);
     pill.dataset.status = status;
     dialog.classList.toggle("crr-locked", locked);
     pillText.textContent = status === "live" || locked ? `${n} joined` : status === "connecting" ? "room…" : "room offline";
     pill.setAttribute("aria-label", status === "live"
-      ? `Live room: ${people} joined. Open the join dialog`
+      ? `Live room: ${people} joined. Open the join dialog. ${summary}`
       : locked ? `Live room: ${people} joined. This window has no presenter link`
       : `Live room ${status === "connecting" ? "connecting" : "offline, reconnecting"}. Open the join dialog`);
     if (locked) {
@@ -608,6 +679,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
     if (!token && status !== "locked") return false;
     render();
     if (!dialog || dialog.open) return !!dialog;
+    renderGrid(view.board, status === "live" ? state?.dots?.slots : null);
     dialog.showModal();
     if (!fromPeer) view.close.focus({ preventScroll: true });
     // initial focus may scroll a short window's dialog; the QR code comes first

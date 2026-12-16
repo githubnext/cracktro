@@ -104,6 +104,57 @@ test("a live quiz: audience window, presenter toolbar and a phone", { skip, time
   }
 });
 
+test("always-on slide dots keep their grid positions after clear and navigation, but hide on a quiz", { skip, timeout: 60000 }, async () => {
+  const preview = await startPreview({ cwd: ROOT, dir: "room/examples/quiz", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
+  const browser = launch(chrome, []);
+  try {
+    const room = preview.room.room;
+    const deck = await open(browser, preview.presenter);
+    await waitFor(() => room.state().slide?.id === "quiz-lobby", "the ordinary slide");
+    for (let i = 0; i < 11; i++) await room.join({ key: room.joinKey(), login: "ducky" });
+    const phone = await open(browser, room.joinURL(), { width: 320, height: 640, mobile: true });
+    await phone.send("Input.insertText", { text: "mona" });
+    await phone.evaluate(`document.querySelector("form").requestSubmit()`);
+    const high = `document.querySelector(".dot-options .high")`;
+    const cell = `document.querySelector(".crr-pill .crr-dots > :nth-child(12)")`;
+    const position = `(() => { const r = ${cell}.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; })()`;
+    await phone.until(`document.querySelector(".dots [role=status]")?.textContent.includes("Row 2, column 2")`, "the phone's assigned cell");
+    assert.equal(await phone.evaluate(`document.documentElement.scrollWidth <= innerWidth &&
+      [...document.querySelectorAll(".dot-options button")].every(b => b.offsetWidth >= 44 && b.offsetHeight >= 44)`), true);
+    await phone.evaluate(`${high}.focus(); ${high}.click()`);
+    await deck.until(`${cell}?.dataset.dot === "high"`, "the live high-priority dot");
+    const before = await deck.evaluate(position);
+    assert.ok(before[2] > 0 && before[3] > 0);
+    assert.equal(await phone.evaluate(`document.activeElement === ${high} && ${high}.ariaPressed === "true"`), true);
+    await phone.evaluate(`document.querySelector(".dot-options .low").click()`);
+    await deck.until(`${cell}.dataset.dot === "low"`, "switching in place");
+    await phone.evaluate(`document.querySelector(".dot-options .low").click()`);
+    await deck.until(`${cell}.dataset.dot === "none"`, "undo");
+    await phone.evaluate(`${high}.click()`);
+    await deck.until(`${cell}.dataset.dot === "high"`, "another dot");
+    const clear = `document.querySelector('.crr-join [data-action="clear"]')`;
+    await deck.evaluate(`CracktroRoom.openJoin(); ${clear}.click()`);
+    assert.equal(room.state().dots.slots[11], "high", "clear requires confirmation");
+    await deck.evaluate(`${clear}.click()`);
+    await phone.until(`${high}.ariaPressed === "false"`, "the cleared phone");
+    await deck.evaluate(`CracktroRoom.closeJoin()`);
+    assert.deepEqual(await deck.evaluate(position), before);
+    await phone.evaluate(`${high}.click()`);
+    await deck.until(`${cell}.dataset.dot === "high"`, "voting remains open");
+    await deck.evaluate(`CracktroDeck.deck().go("quiz-infra")`);
+    await phone.until(`document.querySelector(".kicker")?.textContent === "Quiz" && document.querySelector(".dots").hidden`, "quiz instead of dots");
+    await deck.until(`document.querySelector(".crr-pill .crr-dots").hidden`, "no grid during quiz");
+    await deck.evaluate(`CracktroDeck.deck().go("quiz-lobby")`);
+    await phone.until(`!document.querySelector(".dots").hidden && ${high}.ariaPressed === "false"`, "fresh voting on return");
+    await deck.until(`${cell}.dataset.dot === "none"`, "empty slot on return");
+    assert.deepEqual(await deck.evaluate(position), before);
+    for (const tab of [deck, phone]) assert.deepEqual(await tab.evaluate(`errors`), []);
+  } finally {
+    await browser.close();
+    preview.server.close();
+  }
+});
+
 test("without a room a quiz counts down by itself, reads as a list and prints its answer", { skip, timeout: 120000 }, async () => {
   const preview = await startPreview({ cwd: ROOT, dir: "room/examples/quiz", serve: ".", port: 0 });
   const browser = launch(/** @type {string} */ (chrome), []);

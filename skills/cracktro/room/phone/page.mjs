@@ -106,6 +106,18 @@ button.link { background: none; border: 0; min-height: 0; padding: .25rem 0; col
 .big { font: 800 3rem/1 ui-monospace, Menlo, monospace; }
 .notice { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem 1rem; background: var(--panel); }
 .notice.error { border-color: var(--no); }
+.live { display: contents; }
+.dots h2 { font-size: 1.15rem; }
+.dots p { margin: .5rem 0; font-size: .9rem; }
+.dot-options { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .8rem 0; }
+.dot-options button { flex-direction: column; justify-content: center; gap: .35rem; min-height: 5rem; padding: .65rem .3rem;
+  font-size: .95rem; text-align: center; border-color: var(--dot); color: var(--dot); }
+.dot-options .high { --dot: #79c0ff; }
+.dot-options .low { --dot: #ffb86b; }
+.dot-options span { display: grid; place-items: center; width: 2rem; height: 2rem; font-size: 1.5rem; line-height: 1;
+  background: var(--dot); color: var(--bg); border-radius: 50%; }
+.dot-options button[aria-pressed="true"] { background: var(--dot); color: var(--bg); }
+.dot-options button[aria-pressed="true"] span { background: var(--bg); color: var(--dot); }
 .spacer { flex: 1; }
 @media (max-width: 21rem) { .choices.grid { grid-template-columns: 1fr; } .choices.grid .choice { min-height: 4.5rem; } }
 .room-game { color: var(--yes); font-weight: 600; padding: 1rem 0; }
@@ -261,13 +273,13 @@ function phone() {
     );
   }
 
-  async function answer(choice) {
-    const a = state?.activity;
-    if (busy || !a) return;
+  async function submit(input) {
+    if (busy || !state) return;
     busy = true;
     try {
-      const next = await api("/api/input", { activity: a.id, round: a.round, choice });
-      if (!state || next.version >= state.version) [state, anchor] = [next, performance.now()];
+      const next = await api("/api/input", input);
+      if (!state) return;
+      if (next.version >= state.version) [state, anchor] = [next, performance.now()];
       notice = null;
     } catch (error) {
       if (error.status === 401) return joinScreen("Your session ended; join again.");
@@ -325,7 +337,7 @@ function phone() {
         const id = identity(item, i);
         return tint(el("button", {
           type: "button", class: "choice", "aria-pressed": String(mine === i), "aria-label": `${id.name}: ${item.text}`,
-          disabled: !open || (locked && mine !== i) || undefined, on: { click: () => answer(i) },
+          disabled: !open || (locked && mine !== i) || undefined, on: { click: () => submit({ activity: a.id, round: a.round, choice: i }) },
         }, el("span", { class: "head" }, shape(id.shape), el("span", { class: "who-name" }, id.name)), el("span", { class: "text" }, item.text)), id.color);
       }));
   }
@@ -391,6 +403,20 @@ function phone() {
     if (event.ch === "city-play" && (event.open || event.closed)) gameLink.hidden = !event.open;
   }
 
+  // Keep both buttons mounted so room updates don't steal keyboard focus.
+  const live = el("div", { class: "live" });
+  const dotStatus = el("p", { role: "status" });
+  const dotButton = (value, sign, label) => el("button", {
+    type: "button", class: value, on: { click: () => {
+      if (state?.dots) submit({ round: state.dots.round, dot: state.you.dot === value ? "none" : value });
+    } },
+  }, el("span", { "aria-hidden": "true" }, sign), label);
+  const high = dotButton("high", "+", "High priority"), low = dotButton("low", "−", "Low priority");
+  const board = el("section", { class: "dots", "aria-labelledby": "dot-title" },
+    el("h2", { id: "dot-title" }, "Dot voting"),
+    el("div", { class: "dot-options" }, high, low), dotStatus,
+    el("p", { class: "muted" }, "Tap again to undo. Votes reset on each new slide."));
+
   function render() {
     if (!state) return;
     const { you, activity, slide, count } = state;
@@ -398,10 +424,20 @@ function phone() {
     const head = el("div", { class: "bar" }, el("span", { class: "who" }, avatar(you), el("b", {}, display(you))), el("span", {}, `${count} in the room · `, el("b", {}, `${you.score}`), " pts"));
     const follow = slide && el("p", { class: "follow", "aria-label": `Slide ${slide.index + 1} of ${slide.total}${slide.title ? `: ${slide.title}` : ""}` },
       `Slide ${slide.index + 1}/${slide.total}`, slide.title ? " · " : "", slide.title ? el("b", {}, slide.title) : null);
-    const body = activity ? activityView(activity, you)
-      : [el("h1", {}, "You're in!"), el("p", { class: "muted" }, "Follow along on the big screen. Questions appear here when they open.")];
+    const body = activity ? activityView(activity, you) : [];
     if (notice) body.push(el("p", { class: "notice error", role: "alert" }, notice));
-    app.replaceChildren(head, follow, ...body, gameLink, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
+    if (!live.isConnected) {
+      app.replaceChildren(live, board, gameLink, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
+    }
+    live.replaceChildren(head, ...(follow ? [follow] : []), ...body);
+    board.hidden = !state.dots;
+    if (state.dots) {
+      high.setAttribute("aria-pressed", String(you.dot === "high"));
+      low.setAttribute("aria-pressed", String(you.dot === "low"));
+      const vote = you.dot === "high" ? "High priority" : you.dot === "low" ? "Low priority" : "Not voted";
+      const text = `Row ${Math.floor(you.slot / 10) + 1}, column ${you.slot % 10 + 1} · ${vote}`;
+      if (dotStatus.textContent !== text) dotStatus.textContent = text;
+    }
     tick();
   }
 
