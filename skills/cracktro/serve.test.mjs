@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { Agent, request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -22,6 +22,7 @@ test("server help works without a layout or starting a server", () => {
 
 test("server CLI accepts one positional directory as --dir and rejects ambiguous forms", () => {
   assert.deepEqual(parseCLI(["public/talk", "--serve", "public", "--port", "0"]), { dir: "public/talk", serve: "public", port: 0 });
+  assert.deepEqual(parseCLI(["talk", "--edit"]), { dir: "talk", serve: undefined, port: 4329, edit: true });
   assert.throws(() => parseCLI(["one", "two"]), /at most; use --dir/);
   assert.throws(() => parseCLI(["public/talk", "--dir", "other"]), /both positionally and with --dir/);
   assert.throws(() => parseCLI(["--serve", "public"]), /requires --dir or a positional/);
@@ -311,4 +312,38 @@ test("rooms serve only the public Repotown participant assets, without a second 
   }
   assert.equal((await fetch(new URL("/repotown/repotown.js", room.join))).status, 404);
   assert.equal((await fetch(new URL("/.cracktro/city/api/state", url))).status, 404);
+});
+
+test("edit mode moves a slide in slides.md and index.html, only for same-origin JSON posts", async t => {
+  const cwd = fixture(t);
+  const deck = join(cwd, "public/talk");
+  const section = id => `### ${id} {#${id}}\n\n#### Summary\n\nAbout ${id}.\n\n#### Keywords\n\n${id}\n\n#### Captions\n\n- One ${id}.\n- Two ${id}.\n`;
+  writeFileSync(join(deck, "slides.md"), `# Slides\n\n${["one", "two", "three"].map(section).join("\n")}`);
+  mkdirSync(join(deck, "deck"));
+  for (const id of ["one", "two", "three"]) writeFileSync(join(deck, "deck", `${id}.js`), `// ${id}`);
+  const tags = ids => ids.map(id => `<script defer src="./deck/${id}.js"></script>\n`).join("");
+  writeFileSync(join(deck, "index.html"), `<body>\n${tags(["one", "two", "three"])}<script defer src="./deck.js"></script>\n</body>\n`);
+  const plain = await preview(t, { cwd });
+  assert.doesNotMatch((await get(plain.url, "/talk/")).body, /cracktro\/edit/);
+  assert.equal((await get(plain.url, "/.cracktro/edit/client.js")).status, 404);
+
+  const { url, edit } = await preview(t, { cwd, edit: true });
+  assert.equal(edit, true);
+  assert.match((await get(url, "/talk/")).body, /<script defer src="\/\.cracktro\/edit\/client\.js"><\/script>\n<\/body>/);
+  assert.match((await get(url, "/.cracktro/edit/client.js")).body, /Move slide left/);
+  const origin = new URL(url).origin;
+  const move = (body, headers = { Origin: origin, "Content-Type": "application/json" }) =>
+    fetch(new URL("/.cracktro/edit/move", url), { method: "POST", headers, body: JSON.stringify(body) });
+  const right = { ids: ["three"], before: ["two"] };
+  assert.equal((await move(right, { "Content-Type": "application/json" })).status, 403);
+  assert.equal((await move(right, { Origin: "http://evil.example", "Content-Type": "application/json" })).status, 403);
+  assert.equal((await move(right, { Origin: origin, "Content-Type": "text/plain" })).status, 415);
+  const unknown = await move({ ids: ["nope"], before: ["one"] });
+  assert.equal(unknown.status, 400);
+  assert.match(await unknown.text(), /no slide #nope/);
+
+  assert.equal((await move(right)).status, 200);
+  const slides = readFileSync(join(deck, "slides.md"), "utf8");
+  assert.deepEqual([...slides.matchAll(/\{#(\w+)\}/g)].map(m => m[1]), ["one", "three", "two"]);
+  assert.equal(readFileSync(join(deck, "index.html"), "utf8"), `<body>\n${tags(["one", "three", "two"])}<script defer src="./deck.js"></script>\n</body>\n`);
 });

@@ -127,6 +127,8 @@ The reading view receives structured metadata through `captions.js` on both stat
 
 Editing: add, remove or move one slide section in the same change as its `deck/<id>.js` file (and its `<script>` tag in `index.html`, in slide-list order) or `deck.js`, and update the Summary, Keywords, Captions and any Reading equivalent whenever the slide's message changes. Keep the Id; never renumber anything.
 
+Reordering without an agent: `node <skill-dir>/serve.mjs --edit` adds an Edit toolbar to the preview whose ◀ / ▶ buttons swap the current main-line slide with its neighbour in the same band. The server moves the whole `###` sections in this file (a column head carries its examples) and rewrites the `./deck/<id>.js` tags in `index.html` in the new order, as `scaffold.mjs --sync-scripts` does, then the page reloads on the moved slide. Buttons are disabled on band headers, column examples, a band's first or last slide, and for a move that would break the band's `chapters` order in `deck.js`; moving a slide into another band still means editing its `group`. Moves accept only same-origin JSON posts from the loopback preview page, and need per-slide `deck/<id>.js` files.
+
 ## Slides
 
 ### GitHubAgenticWorkflows {#github-agentic-workflows}

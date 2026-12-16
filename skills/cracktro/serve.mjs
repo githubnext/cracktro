@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { isMain } from "./is-main.mjs";
 import { createServer } from "node:http";
-import { open, readFile, realpath, stat } from "node:fs/promises";
+import { open, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -9,6 +9,8 @@ import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
 import { participantAssets } from "./repotown/participant.mjs";
+import { moveSlides } from "./edit/reorder.mjs";
+import { slideFiles, syncSlideScripts } from "./scaffold.mjs";
 import createDebug from "./debug.mjs";
 
 const log = createDebug("cracktro:serve");
@@ -21,6 +23,8 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
   A single positional directory is an alias for --dir.
   --serve <directory>  Preview root (requires a deck directory; default: deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
+  --edit               Edit mode: the deck gets buttons that move the current slide left or right,
+                       rewriting slides.md and index.html's slide script tags (see slides.md "Editing")
   --help               Show help without starting a server
 
 Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on loopback.
@@ -51,13 +55,17 @@ const inside = (root, path) => {
   return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
 };
 const failure = (status, message) => Object.assign(new Error(message), { status });
+const EDIT_CLIENT = "/.cracktro/edit/client.js";
+const EDIT_MOVE = "/.cracktro/edit/move";
+const EDIT_TAG = `<script defer src="${EDIT_CLIENT}"></script>`;
+const EDIT_MAX = 64 * 1024;
 const pagePath = (serve, deck) => relative(serve, deck).split(sep).filter(Boolean).map(encodeURIComponent).join("/");
 
 export function parseCLI(args) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
     options: {
-      dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" },
+      dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" }, edit: { type: "boolean" },
       room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
       "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" },
     },
@@ -76,7 +84,7 @@ export function parseCLI(args) {
     url: values["room-url"], cert: values["room-cert"], key: values["room-key"],
     max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
   } : undefined;
-  const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port) };
+  const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port), ...(values.edit ? { edit: true } : {}) };
   return room ? { ...options, room } : options;
 }
 
@@ -84,14 +92,17 @@ export function parseCLI(args) {
 // With `room` (options for room/server.mjs startRoom, with `cert`/`key` as PEM file paths that are read here once),
 // also starts the participant listener and serves the presenter
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, ...removed } = {}) {
+// With `edit`, the deck page also loads edit/client.js, whose buttons POST { ids, before } slide moves to
+// /.cracktro/edit/move; the server rewrites the slide list (moveSlides) and index.html's deck/<id>.js tags.
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, ...removed } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (removed.city || removed.standaloneCity) throw new Error("City modes moved to githubnext/repotown; see repotown.md");
   let live = null;
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
-  let deck, serve;
+  let deck, serve, slidesFile;
   if (dir !== undefined) {
     deck = resolve(cwd, dir);
+    slidesFile = join(deck, "slides.md");
     serve = serveDir === undefined ? dirname(deck) : resolve(cwd, serveDir);
     log("explicit --dir: deck %s serve %s", deck, serve);
   } else {
@@ -104,6 +115,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     if (!layout.deck) throw new Error(`${join(root, LAYOUT)} needs a deck in its front matter`);
     deck = resolve(root, layout.deck);
     serve = layout.serve ? resolve(root, layout.serve) : dirname(deck);
+    slidesFile = layout.slides ? resolve(root, layout.slides) : join(deck, "slides.md");
     log("layout %s: deck %s serve %s (%s)", join(root, LAYOUT), deck, serve, layout.serve ? "layout serve" : "deck parent");
   }
   if (!inside(serve, deck)) throw new Error(`deck ${deck} is outside preview root ${serve}`);
@@ -114,6 +126,58 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   const index = await realpath(join(deck, "index.html"));
   if (!inside(root, index) || !(await stat(index)).isFile()) throw new Error(`deck index must be a regular file inside preview root: ${index}`);
   log("validated root %s index %s page /%s", root, index, page);
+  if (edit) log("edit mode: slides %s", slidesFile);
+
+  // One move at a time, so two quick clicks cannot interleave their reads and writes.
+  let editing = Promise.resolve();
+  const editMove = async (req, res) => {
+    if (req.method !== "POST") {
+      res.setHeader("Allow", "POST");
+      throw failure(405, "Only POST is supported");
+    }
+    // A page on another origin may still reach 127.0.0.1; only the deck's own page may rewrite sources.
+    const origin = (req.headers.origin || "").toLowerCase();
+    if (![...hosts].some(host => origin === `http://${host}`)) throw failure(403, "Edit requests must come from the preview page");
+    if (!/^application\/json\s*(;|$)/i.test(req.headers["content-type"] || "")) throw failure(415, "Edit requests must be application/json");
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > EDIT_MAX) throw failure(413, "Edit request is too large");
+      chunks.push(chunk);
+    }
+    let move;
+    try {
+      move = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    } catch {
+      throw failure(400, "Edit request is not valid JSON");
+    }
+    const run = editing.then(async () => {
+      const markdown = await readFile(slidesFile, "utf8");
+      let next;
+      try {
+        next = moveSlides(markdown, move || {});
+      } catch (error) {
+        throw failure(400, error.message);
+      }
+      const ids = slideFiles(deck, next);
+      if (!ids.length) throw failure(409, "Edit mode needs per-slide deck/<id>.js files loaded by index.html");
+      const html = await readFile(index, "utf8");
+      let synced;
+      try {
+        synced = syncSlideScripts(html, ids);
+      } catch (error) {
+        throw failure(409, error.message);
+      }
+      await writeFile(slidesFile, next);
+      if (synced !== html) await writeFile(index, synced);
+      log("edit: moved %o before %o", move.ids, move.before);
+    });
+    editing = run.catch(() => {});
+    await run;
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: true }));
+  };
 
   let hosts = new Set();
   const server = createServer(async (req, res) => {
@@ -123,6 +187,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       // DNS rebinding defense: a page on another hostname resolved to 127.0.0.1 still sends its own Host.
       if (!hosts.has((req.headers.host || "").toLowerCase())) throw failure(403, "Host must be a loopback address");
       if (live && (req.url || "").startsWith(PRESENTER_PREFIX)) return await live.room.presenter(req, res);
+      if (edit && (req.url || "").split("?")[0] === EDIT_MOVE) return await editMove(req, res);
       if (req.method !== "GET" && req.method !== "HEAD") {
         res.setHeader("Allow", "GET, HEAD");
         throw failure(405, "Only GET and HEAD are supported");
@@ -139,6 +204,12 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         throw failure(400, "Invalid request path");
       }
       if (pathname.split("/").includes("..")) throw failure(403, "Path is outside preview root");
+      if (edit && pathname === EDIT_CLIENT) {
+        const client = await readFile(new URL("./edit/client.js", import.meta.url));
+        res.writeHead(200, { "Content-Type": TYPES[".js"], "Content-Length": client.length });
+        res.end(req.method === "HEAD" ? undefined : client);
+        return;
+      }
       let path = resolve(root, `.${pathname}`);
       let rel = relative(root, path);
       if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) throw failure(403, "Path is outside preview root");
@@ -162,7 +233,12 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       info = await file.stat();
       if (!info.isFile()) throw failure(404, "Not a regular file");
       // One snapshot keeps Content-Length and body consistent while an editor rewrites the file.
-      const body = await file.readFile();
+      let body = await file.readFile();
+      if (edit && path === index) {
+        const html = body.toString("utf8");
+        const at = html.search(/<\/body>/i);
+        body = Buffer.from(at < 0 ? `${html}\n${EDIT_TAG}\n` : `${html.slice(0, at)}${EDIT_TAG}\n${html.slice(at)}`);
+      }
       log("%s %s -> %s (%d bytes)", req.method, pathname, path, body.length);
       res.writeHead(200, {
         "Content-Type": TYPES[extname(path).toLowerCase()] || "application/octet-stream",
@@ -192,7 +268,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   hosts = new Set(["127.0.0.1", "localhost"].map(host => `${host}:${bound}`));
   const url = `http://127.0.0.1:${bound}/${page ? `${page}/` : ""}`;
   log("listening on 127.0.0.1:%d (requested %d), allowed hosts %s", bound, port, [...hosts].join(" "));
-  if (!roomOptions) return { server, url, root };
+  if (!roomOptions) return { server, url, root, ...(edit ? { edit: true } : {}) };
   try {
     const { cert, key, ...rest } = roomOptions;
     if (Boolean(cert) !== Boolean(key)) throw new Error("--room-cert and --room-key must be used together");
@@ -218,7 +294,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   };
   log("room: participants on %s, allowed hosts %s", live.join, live.hosts.join(" "));
   // The presenter token rides in the fragment: it never reaches logs, and engine/room.js removes it on load.
-  return { server, url, root, room: live, presenter: `${url}#room=${live.room.hostToken}` };
+  return { server, url, root, room: live, presenter: `${url}#room=${live.room.hostToken}`, ...(edit ? { edit: true } : {}) };
 }
 
 if (isMain(import.meta.url)) {
@@ -226,8 +302,9 @@ if (isMain(import.meta.url)) {
     const options = parseCLI(process.argv.slice(2));
     if (options.help) console.log(HELP);
     else {
-      const { server, url, root, room, presenter } = await startPreview(options);
+      const { server, url, root, room, presenter, edit } = await startPreview(options);
       console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
+      if (edit) console.log("edit: ◀ / ▶ move the current slide and rewrite slides.md and index.html");
       if (room) {
         console.log(`presenter: ${presenter}\n  Open this URL to run the room; it carries the presenter token, so do not share it.`);
         console.log(`room: ${room.join} (click the joined count in the deck's top-right corner to show the join QR code and the 6-character join code)`);
