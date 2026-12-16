@@ -10,10 +10,12 @@ model: router
 Cracktro is an agent skill that creates interactive, dependency-free browser talk decks ("data stories") about a code repository. Decks are made of horizontal bands of slides with SVG diagrams, transitions, WebAudio sound, skins, a voice track and speaker notes, and are published to GitHub Pages. It also mines GitHub issues, pull requests and GitHub Agentic Workflows (gh-aw) runs for metrics.
 
 ## Project Glossary
-
+$REPO
+$SKILL_DIR
 .cracktro-work/
 .github/cracktro.md
 .lock.yml
+?diagnose
 @copilot
 @msagl/core
 @msagl/renderer-svg
@@ -21,6 +23,7 @@ Cracktro is an agent skill that creates interactive, dependency-free browser tal
 @playwright/test
 a11y
 a11y.md
+actionlint
 ado-pipelines.md
 agentic workflows
 AGENTS.md
@@ -35,6 +38,7 @@ aw.process
 band
 BANDS
 brand-grid
+brand-grid.md
 brand.json
 brand.md
 build/slides.js
@@ -43,25 +47,29 @@ child-sessions.md
 CHROME_PATH
 CI/CD
 CLI
-codegraph
 CodeGraph
+codegraph
 concept-style.md
 content-rules.md
 CONTRIBUTING.md
 Copilot
 copilot-swe-agent
-cracktro
 Cracktro
+cracktro
+cracktro-reflection
+cracktro-setup
 CracktroDeck
 CracktroDeck.ansi
 CracktroDeck.evidence
 CracktroDeck.reducedMotion
 CracktroGraph
 CracktroRank
+CracktroRoom
 CracktroSim
+CracktroTreemap
 CracktroUASExplorer
-create_session
 create-pull-request
+create_session
 CSS
 DailyOps
 data-refresh.md
@@ -97,10 +105,10 @@ GitHub
 GitHub Actions
 GitHub Pages
 github-actions.md
-GraphQL
 graph.js
 graph.md
 graph/layout.mjs
+GraphQL
 illustrative
 index.html
 inventory.json
@@ -109,18 +117,24 @@ JavaScript
 kicker
 kinetic
 kinetic.js
+kinetic.md
 LabelOps
 layerSep
 layoutGeomGraph
 LinkedIn
+LSP
 lsp.md
 mascots
 MCP
 mechanics.md
 medianHoursToMerge
 mergedAt
+Mona
+Mona Sans
+Monaspace
 MSAGL
 msagl.js
+msagljs
 node --check
 node --test
 nodeSep
@@ -132,10 +146,14 @@ OTEL
 pdf.js
 perf.md
 playwright
+playwright-cli
 playwright-core
+poutine
 prefers-color-scheme
 prefers-reduced-motion
+qmd
 qmd.md
+reading.js
 README.md
 rectilinear
 refresh/
@@ -143,8 +161,11 @@ release-notes.md
 repo-analysis.md
 repo-memory
 report_incomplete
+RepoTown
+repotown.md
 requestAnimationFrame
 reveal()
+room.md
 routeEdges
 runtime.d.ts
 runtime.js
@@ -154,6 +175,7 @@ serve.mjs
 setup.md
 sfx
 sim.js
+simulator.md
 SKILL.md
 SKILL_DIR
 SKINS
@@ -164,7 +186,8 @@ speaker-notes.md
 spline
 SplineBundling
 SplineRouter
-StraightLine
+split-deck.mjs
+staleness.md
 still()
 story-craft.md
 story-delight.md
@@ -172,28 +195,37 @@ story-evidence.md
 story-rank.md
 story-review.md
 storytelling.md
+StraightLine
 sugiyama
 SugiyamaLayoutSettings
 SugiyamaSplines
 SVG
+SYNTHETIC
 synthetic
 THEME
 theme.md
 tick(t)
 timeout-minutes
+treemap.js
+treemap.md
 TTS
 TypeScript
+UAS
 uas-explorer.md
 viewBox
 visual-language.md
+Vite
 voice.json
 voice.md
 WebAudio
 WebGL
+WebGPU
 WebMCP
-workflow_dispatch
+wizard.js
 workflow-prompts.md
+workflow_dispatch
 YAML
+zizmor
 
 ## Fix Speech-to-Text Errors
 
@@ -220,6 +252,16 @@ YAML
 - "tick of T" -> tick(t); "reveal function" -> reveal()
 - "on next", "on prev" -> onNext, onPrev
 - "cracktro deck dot" -> CracktroDeck.
+- "repo town", "repo-town" -> RepoTown
+- "cracktro room" -> CracktroRoom
+- "U A S", "you ass" -> UAS
+- "serve dot M J S" -> serve.mjs
+- "split deck dot M J S" -> split-deck.mjs
+- "Q M D", "queue M D" -> qmd
+- "Mona sans", "Mona space" -> Mona Sans, Monaspace
+- "action lint", "Z I Z more" -> actionlint, zizmor
+- "web G P U" -> WebGPU
+- "playwright C L I" -> playwright-cli
 
 Formatting rules:
 - Spoken "dot" between file name parts becomes "."; "slash" in paths becomes "/".
