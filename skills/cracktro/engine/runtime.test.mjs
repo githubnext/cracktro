@@ -428,6 +428,51 @@ return { slide, buildModules, MODULES };`)(false);
   assert.throws(() => buildModules([{ id: "e", build: () => ({}) }], {}), /#e build\(\) must return a slide/);
 });
 
+test("load hands fetched content to the deck's parser and creates the deck from its result", async () => {
+  const section = source.slice(source.indexOf("  // ---------- slide modules"), source.indexOf("  // ---------- create"));
+  const events = [], created = [], warned = [];
+  const files = { "a.md": "# A", "b.json": '{"n":2}' };
+  const env = {
+    DIAGNOSE: false,
+    location: { protocol: "https:" },
+    console: { warn: m => warned.push(m) },
+    CustomEvent: class { constructor(type, init) { Object.assign(this, { type }, init); } },
+    window: { dispatchEvent: e => events.push(e) },
+    fetch: async url => {
+      if (url === "down") throw new Error("offline");
+      return { ok: url in files, status: 404, text: async () => files[url], json: async () => JSON.parse(files[url]) };
+    },
+    create: c => (created.push(c), { config: c }),
+  };
+  const { load, slide, MODULES } = new Function(...Object.keys(env), `${section}\nreturn { load, slide, MODULES };`)(...Object.values(env));
+  // the parser owns the format: the engine passes the raw text and the registered module ids
+  slide({ id: "x", build: () => ({}) });
+  slide({ id: "y", build: () => ({}) });
+  slide({ id: "z", build: () => ({}) });
+  const seen = [];
+  await load({ content: "a.md", width: 800, parse: (text, ctx) => (seen.push([text, ctx.modules]), { order: ["z", "x"], css: "c" }) });
+  assert.deepEqual(seen, [["# A", ["x", "y", "z"]]]);
+  assert.deepEqual(created.at(-1), { width: 800, css: "c" });
+  assert.deepEqual(MODULES.map(m => m.id), ["z", "x"]);
+  assert.match(warned[0], /leaves out .*#y/);
+  // lists of URLs, json, async parsers, factories and content functions
+  const factory = () => [];
+  await load({ content: ["b.json", "b.json"], as: "json", parse: async v => (assert.deepEqual(v, [{ n: 2 }, { n: 2 }]), factory) });
+  assert.equal(created.at(-1).slides, factory);
+  await load({ content: async () => 42, parse: v => (assert.equal(v, 42), undefined), height: 5 });
+  assert.deepEqual(created.at(-1), { height: 5 });
+  // every failure rejects and is reported as cracktro:error
+  await assert.rejects(load({ content: "a.md" }), /parse\(content, context\) is required/);
+  await assert.rejects(load({ content: "a.md", as: "xml", parse() {} }), /as must be one of/);
+  await assert.rejects(load({ content: "nope.md", parse() {} }), /nope\.md returned HTTP 404/);
+  await assert.rejects(load({ content: "a.md", parse: () => ({ order: ["x", "q"] }) }), /unregistered slide module\(s\) #q/);
+  await assert.rejects(load({ content: "a.md", parse: () => "slides" }), /must return slides, a config object or nothing/);
+  env.location.protocol = "file:";
+  await assert.rejects(load({ content: "down", parse() {} }), /could not fetch down \(a page opened from file:\/\/ cannot fetch; serve the deck over HTTP\): offline/);
+  assert.equal(events.length, 6);
+  assert.ok(events.every(e => e.type === "cracktro:error" && e.detail.error instanceof Error));
+});
+
 test("runtime diagnostics stay a no-op until requested, then lazy-load debug.js and replay queued messages", () => {
   const section = source.slice(source.indexOf("  // ---------- diagnostics ----------"), source.indexOf("  // ---------- helpers ----------"));
   const boot = (search, storage = {}) => {

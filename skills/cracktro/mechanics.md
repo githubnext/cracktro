@@ -59,6 +59,43 @@ window.CracktroDeck.slide({
 - `id` must be unique; registering an id twice, or returning a different `id`
   from `build`, throws.
 
+## Content loaders
+
+`CracktroDeck.load(config)` builds a deck from content the engine never
+interprets. `deck.js` calls it in place of `create`. It passes a content
+source and a `parse` callback that owns the format, plus any `create` config:
+
+```js
+// deck.js
+CracktroDeck.load({
+  content: "./talk.md", // a URL, a list of URLs, or an async function
+  as: "text", // or "json", "arrayBuffer", "blob" for fetched URLs
+  parse: (text, { modules }) => ({ order: myOrder(text, modules) }),
+  kit, css, bands, // the rest is ordinary create() config
+}).catch(err => console.error(err));
+```
+
+- `parse(content, { modules })` may be async. `content` is the fetched body
+  (a list when `content` is a list of URLs). `modules` holds the registered
+  slide module ids in registration order.
+- `parse` returns one of three things. The first is slides: an array, or a
+  factory of the services. The second is a config fragment, merged over the
+  rest of `config`. The third is nothing.
+- A fragment's `order` lists the registered module ids to build, in that order.
+  Unknown or repeated ids throw. Modules it leaves out are dropped with a
+  console warning. Slides that `parse` builds itself follow the usual rule:
+  they throw while modules are registered.
+- `load` returns a promise of the controller. `CracktroDeck.deck()` stays `null`
+  until then, so the verify tools, which wait for it, keep working.
+- A failed fetch, a non-2xx response, a failed parse or a failed `create`
+  rejects the promise. It also dispatches the window event `cracktro:error`
+  (`event.detail.error`).
+- `fetch` does not work from `file://`, so serve the deck over HTTP. The error
+  says so. Published builds must also ship the content files.
+- Content is data only. Slide code still comes from reviewed `deck/<id>.js`
+  files loaded by `index.html`. A parser never turns content into scripts or
+  script URLs.
+
 ## HTML card connectors (opt-in)
 
 Slide builders and `kit(services)` receive
