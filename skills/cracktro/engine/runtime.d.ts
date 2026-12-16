@@ -480,6 +480,28 @@ declare namespace CracktroDeck {
     build(services: SlideServices & Record<string, any>): Slide;
   }
 
+  /** What `LoadConfig.parse` receives besides the content. */
+  interface LoadContext {
+    /** Ids of the registered `CracktroDeck.slide` modules, in registration order. */
+    modules: string[];
+  }
+
+  /** What `LoadConfig.parse` returns: slides (an array or a factory), a config fragment, or nothing. */
+  type LoadResult = Config["slides"] | (Config & {
+    /** Registered slide module ids to build, in this order. An id with no module, or one listed twice, throws; modules left out are dropped with a warning. */
+    order?: string[];
+  }) | null | undefined | void;
+
+  /** `CracktroDeck.load` options: the content source and its parser, plus any `create` config. */
+  interface LoadConfig extends Config {
+    /** A URL, a list of URLs (fetched in parallel; parse gets the list), or a function returning the content. */
+    content: string | string[] | (() => unknown);
+    /** How fetched URLs are read: "text" (default), "json", "arrayBuffer" or "blob". Ignored when `content` is a function. */
+    as?: "text" | "json" | "arrayBuffer" | "blob";
+    /** Parses the content in whatever format the deck uses; may be async. Its fragment is merged over the rest of this config. */
+    parse(content: any, context: LoadContext): LoadResult | Promise<LoadResult>;
+  }
+
   interface Config {
     /** Slides, or a factory receiving the services (extended by `kit`). Omit to build the `CracktroDeck.slide` modules in registration order. */
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
@@ -1450,6 +1472,8 @@ declare namespace CracktroDeck {
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
     slide(module: SlideModule): void;
     create(config?: Config): Controller;
+    /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
+    load(config: LoadConfig): Promise<Controller>;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */
     synth(def?: SynthDef | ((kit: SynthKit) => SynthDef)): Sound & Record<string, any>;
     /** Plays a ui sound through the running deck's `config.sound` (silent before `create`, when muted, embedded or in the presenter view); simulator controls use it for their mechanical feedback. */
