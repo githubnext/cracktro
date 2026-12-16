@@ -286,6 +286,11 @@ When spreading or wrapping a stepped slide, preserve its `steps` hook alongside
 `onNext`/`onPrev`; overriding navigation also requires updating the reported count.
 Helpers with differently named methods need explicit wiring, as below.
 
+When the author wants the whole sequence to play automatically, use the
+slide lifecycle and clock below without `onNext`, `onPrev`, or `steps`.
+Set `#### Steps` to `none` in `slides.md` to make zero presenter steps
+explicit. Arrow keys then navigate instead of waiting for a reveal.
+
 Each consumed step is announced to screen readers once it settles. Give a
 slide `describe(step, total, direction)` returning a sentence, or a `slides.md`
 `#### Steps` list, when a step's change is not conveyed by its newly visible
@@ -440,6 +445,62 @@ Evidence dialogs also hold its clock and animations.
 `t` is an absolute monotonic timestamp in **milliseconds**, not time since entry
 or a frame delta. Capture `start = CracktroDeck.now()` in `enter` and use
 `t - start` for elapsed time; keep all timestamps on this same clock.
+
+### Managed slide workers
+
+For one-off computations, put one synchronous or async function in a reviewed
+file beside the deck's runtime, e.g. `workers/total.js`:
+
+```js
+CracktroWorker.register(values => values.reduce((sum, value) => sum + value, 0));
+```
+
+In `build({ h, registerWorker })`, register the finished slide before returning
+it. `CracktroDeck.registerWorker` is the same helper.
+
+```js
+const output = h("output", {});
+const slide = {
+  group: "dark", el: h("section", { class: "slide" }, output),
+  enter() {
+    total([2, 3, 5]).then(value => { output.textContent = String(value); })
+      .catch(error => { if (error.name !== "AbortError") console.error(error); });
+  },
+};
+const total = registerWorker(slide, "total");
+return slide;
+```
+
+Use a literal file stem (letters, digits, `_`, `-`), never participant data,
+a URL or a closure. Serve over HTTP(S). The first call while active starts a
+dedicated worker. Arguments and results use structured clone; calls run FIFO,
+including async work. A thrown error or uncloneable value rejects just that
+call. Repeated `enter` reuses the worker. Leave, restart and page hide terminate
+it and reject outstanding calls with `AbortError`; calls outside the slide's
+active lifetime reject with `InvalidStateError`. Re-entry starts fresh.
+
+For a WebGL simulation, keep the solver and both roads in worker-local state.
+Use one handler for `init`, `advance` and `seek`. Return fresh snapshot buffers,
+not the solver's live arrays: transfer detaches them in the worker.
+
+```js
+// workers/traffic.js, alongside the solver functions
+CracktroWorker.register(command => {
+  updateRoads(command);
+  const roads = snapshots();
+  return CracktroWorker.transfer({ t: time(), roads },
+    roads.flatMap(r => [r.cars.buffer, r.ramps.buffer]));
+});
+```
+
+Send `simulate({ type: "init", ...geometry })` on entry. In `tick`, accumulate
+elapsed time while `simulate.pending()` is nonzero instead of queuing a frame
+per tick. Otherwise send `simulate({ type: "advance", dt })` and draw the
+resolved snapshot. For reduced motion or export, queue a `seek` after `init`
+or the last advance. Return `simulate({ type: "seek", t }).then(draw)` from
+`still()` so capture waits for the final draw. Handle `AbortError` on outstanding
+calls when navigating away. For streaming state and simulation controls use
+[CracktroSim](simulator.md).
 
 ### Same-origin interactive frames
 

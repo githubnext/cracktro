@@ -4681,6 +4681,62 @@
       },
     };
   }
+  // ---------- slide workers ----------
+  /** @type {CracktroDeck.API["registerWorker"]} */
+  function registerWorker(slide, name) {
+    if (!slide?.el || typeof name !== "string" || !/^[a-zA-Z0-9_-]+$/.test(name))
+      throw new TypeError("CracktroDeck.registerWorker: expected a slide and a worker file stem");
+    const { enter, leave } = slide;
+    let active = false, nextId = 0;
+    /** @type {Worker | undefined} */
+    let worker;
+    const pending = new Map();
+    const stop = error => {
+      worker?.terminate();
+      worker = undefined;
+      removeEventListener("pagehide", unload);
+      for (const call of pending.values()) call.reject(error);
+      pending.clear();
+    };
+    const unload = () => stop(new DOMException(`Slide worker ${name} unloaded`, "AbortError"));
+    slide.enter = function (dir) {
+      active = true;
+      return enter?.call(this, dir);
+    };
+    slide.leave = function (dir) {
+      active = false;
+      unload();
+      return leave?.call(this, dir);
+    };
+    const call = (...args) => new Promise((resolve, reject) => {
+      if (!active) throw new DOMException(`Slide worker ${name} is inactive`, "InvalidStateError");
+      if (!worker) {
+        const current = new Worker(new URL("slide-worker.js", RUNTIME_SRC), { name });
+        worker = current;
+        addEventListener("pagehide", unload);
+        current.onerror = event => {
+          if (worker === current) stop(new Error(event.message || `Failed to load slide worker ${name}`));
+        };
+        current.onmessageerror = () => {
+          if (worker === current) stop(new Error(`Cannot deserialize reply from slide worker ${name}`));
+        };
+        current.onmessage = ({ data }) => {
+          if (worker !== current) return;
+          const call = pending.get(data?.id);
+          if (!call) return;
+          pending.delete(data.id);
+          if (data.error) call.reject(Object.assign(new Error(data.error.message), { name: data.error.name }));
+          else call.resolve(data.result);
+        };
+      }
+      const id = ++nextId;
+      // postMessage clones now (and can throw); replies arrive on a later turn.
+      worker.postMessage({ id, args });
+      pending.set(id, { resolve, reject });
+    });
+    return Object.assign(call, { pending: () => pending.size });
+  }
+
   // ---------- slide modules ----------
   // A deck may keep each slide in its own file (deck/<id>.js) that calls CracktroDeck.slide({ id, css, build });
   // index.html loads those files before deck.js, and create() without `slides` builds them in load order.
@@ -5053,7 +5109,7 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, registerWorker, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -9877,8 +9933,8 @@
       let final = done && !s.tick ? "steps" : "indeterminate";
       // a looping slide would wrap past its end: it shows its finished frame itself
       if (s.still) {
-        s.still();
         pdfStill = true;
+        await s.still();
         if (done) final = "still";
       }
       await pdfFrame();
@@ -11568,5 +11624,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, registerWorker, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

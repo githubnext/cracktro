@@ -93,8 +93,8 @@ declare namespace CracktroDeck {
     describe?(step: number, total: number, direction: number): string | void;
     /** Milliseconds a timed slide's autoplay still runs before its next step is due (0 when it rests); settlement, screenshot/video export and embeds wait for a finite positive value to finish, while a manual Next still skips ahead. */
     remaining?(): number;
-    /** Shows a looping or clock-driven slide's finished frame for a still (PDF export), its tick paused until it leaves; without it the clock runs a minute ahead. */
-    still?(): void;
+    /** Shows a looping or clock-driven slide's finished frame for export; return a promise to wait for a worker snapshot. Tick is paused until leave. */
+    still?(): void | Promise<void>;
     header?: boolean;
     parent?: Slide;
     kids?: Slide[];
@@ -433,6 +433,7 @@ declare namespace CracktroDeck {
     letters: API["letters"];
     resetIndex: API["resetIndex"];
     reveal: API["reveal"];
+    registerWorker: API["registerWorker"];
     stepper: API["stepper"];
     kbd: API["kbd"];
     keys: API["keys"];
@@ -1429,6 +1430,12 @@ declare namespace CracktroDeck {
   }
 
   interface API {
+    /** Attach workers/<name>.js to a slide before entry. Calls run serially; leave aborts pending calls. */
+    registerWorker<Args extends unknown[] = unknown[], Result = unknown>(slide: Slide, name: string): {
+      (...args: Args): Promise<Awaited<Result>>;
+      /** Number of calls awaiting replies, including the running call. */
+      pending(): number;
+    };
     /** Create an SVG root. Use s() for its SVG children. */
     h(tag: "svg", attrs?: ElementAttrs, ...children: Child[]): SVGSVGElement;
     /** Append children in order, recursively flattening arrays and omitting null and undefined. */
@@ -2191,6 +2198,12 @@ declare namespace CracktroDeck.UASExplorer {
 }
 
 declare const CracktroDeck: CracktroDeck.API;
+/** Only available in a slide worker source file, not on the window. */
+declare const CracktroWorker: {
+  register<Args extends unknown[], Result>(handler: (...args: Args) => Result): void;
+  /** Return this from the handler to transfer ownership instead of copying buffers. */
+  transfer<T>(result: T, transferables: Transferable[]): T;
+};
 
 interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
