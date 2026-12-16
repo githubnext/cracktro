@@ -47,7 +47,7 @@ test("Steps describe in-slide steps for both static and integrated decks without
   assert.deepEqual(slides[0].steps, ["Revenue bar appears, then labels.", "Forecast line."]);
   assert.deepEqual(slides[0].captions, ["First.", "Second."]);
   assert.equal(parseSlides(source(""))[0].steps, undefined);
-  assert.throws(() => parseSlides(source("").replace("#### Visualization", "#### Steps\nnot a list\n#### Visualization")), /slides\.md:10: Steps for "Example" must be a "- " list/);
+  assert.throws(() => parseSlides(source("").replace("#### Visualization", "#### Steps\nnot a list\n#### Visualization")), /slides\.md:10: Steps for "Example" must be "none" or a "- " list/);
   assert.throws(() => parseSlides(withSteps.replace("#### Summary", "#### Steps\n- x\n#### Summary")), /must come before "Reading"|must come before/);
   const window = {};
   runInNewContext(renderCaptions(slides), { window });
