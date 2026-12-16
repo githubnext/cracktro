@@ -59,6 +59,43 @@ window.CracktroDeck.slide({
 - `id` must be unique; registering an id twice, or returning a different `id`
   from `build`, throws.
 
+## Content loaders
+
+`CracktroDeck.load(config)` builds a deck from content the engine never
+interprets. `deck.js` calls it in place of `create`. It passes a content
+source and a `parse` callback that owns the format, plus any `create` config:
+
+```js
+// deck.js
+CracktroDeck.load({
+  content: "./talk.md", // a URL, a list of URLs, or an async function
+  as: "text", // or "json", "arrayBuffer", "blob" for fetched URLs
+  parse: (text, { modules }) => ({ order: myOrder(text, modules) }),
+  kit, css, bands, // the rest is ordinary create() config
+}).catch(err => console.error(err));
+```
+
+- `parse(content, { modules })` may be async. `content` is the fetched body
+  (a list when `content` is a list of URLs). `modules` holds the registered
+  slide module ids in registration order.
+- `parse` returns one of three things. The first is slides: an array, or a
+  factory of the services. The second is a config fragment, merged over the
+  rest of `config`. The third is nothing.
+- A fragment's `order` lists the registered module ids to build, in that order.
+  Unknown or repeated ids throw. Modules it leaves out are dropped with a
+  console warning. Slides that `parse` builds itself follow the usual rule:
+  they throw while modules are registered.
+- `load` returns a promise of the controller. `CracktroDeck.deck()` stays `null`
+  until then, so the verify tools, which wait for it, keep working.
+- A failed fetch, a non-2xx response, a failed parse or a failed `create`
+  rejects the promise. It also dispatches the window event `cracktro:error`
+  (`event.detail.error`).
+- `fetch` does not work from `file://`, so serve the deck over HTTP. The error
+  says so. Published builds must also ship the content files.
+- Content is data only. Slide code still comes from reviewed `deck/<id>.js`
+  files loaded by `index.html`. A parser never turns content into scripts or
+  script URLs.
+
 ## HTML card connectors (opt-in)
 
 Slide builders and `kit(services)` receive
@@ -408,6 +445,62 @@ Evidence dialogs also hold its clock and animations.
 `t` is an absolute monotonic timestamp in **milliseconds**, not time since entry
 or a frame delta. Capture `start = CracktroDeck.now()` in `enter` and use
 `t - start` for elapsed time; keep all timestamps on this same clock.
+
+### Managed slide workers
+
+For one-off computations, put one synchronous or async function in a reviewed
+file beside the deck's runtime, e.g. `workers/total.js`:
+
+```js
+CracktroWorker.register(values => values.reduce((sum, value) => sum + value, 0));
+```
+
+In `build({ h, registerWorker })`, register the finished slide before returning
+it. `CracktroDeck.registerWorker` is the same helper.
+
+```js
+const output = h("output", {});
+const slide = {
+  group: "dark", el: h("section", { class: "slide" }, output),
+  enter() {
+    total([2, 3, 5]).then(value => { output.textContent = String(value); })
+      .catch(error => { if (error.name !== "AbortError") console.error(error); });
+  },
+};
+const total = registerWorker(slide, "total");
+return slide;
+```
+
+Use a literal file stem (letters, digits, `_`, `-`), never participant data,
+a URL or a closure. Serve over HTTP(S). The first call while active starts a
+dedicated worker. Arguments and results use structured clone; calls run FIFO,
+including async work. A thrown error or uncloneable value rejects just that
+call. Repeated `enter` reuses the worker. Leave, restart and page hide terminate
+it and reject outstanding calls with `AbortError`; calls outside the slide's
+active lifetime reject with `InvalidStateError`. Re-entry starts fresh.
+
+For a WebGL simulation, keep the solver and both roads in worker-local state.
+Use one handler for `init`, `advance` and `seek`. Return fresh snapshot buffers,
+not the solver's live arrays: transfer detaches them in the worker.
+
+```js
+// workers/traffic.js, alongside the solver functions
+CracktroWorker.register(command => {
+  updateRoads(command);
+  const roads = snapshots();
+  return CracktroWorker.transfer({ t: time(), roads },
+    roads.flatMap(r => [r.cars.buffer, r.ramps.buffer]));
+});
+```
+
+Send `simulate({ type: "init", ...geometry })` on entry. In `tick`, accumulate
+elapsed time while `simulate.pending()` is nonzero instead of queuing a frame
+per tick. Otherwise send `simulate({ type: "advance", dt })` and draw the
+resolved snapshot. For reduced motion or export, queue a `seek` after `init`
+or the last advance. Return `simulate({ type: "seek", t }).then(draw)` from
+`still()` so capture waits for the final draw. Handle `AbortError` on outstanding
+calls when navigating away. For streaming state and simulation controls use
+[CracktroSim](simulator.md).
 
 ### Same-origin interactive frames
 

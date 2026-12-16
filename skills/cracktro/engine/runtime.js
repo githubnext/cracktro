@@ -4681,6 +4681,62 @@
       },
     };
   }
+  // ---------- slide workers ----------
+  /** @type {CracktroDeck.API["registerWorker"]} */
+  function registerWorker(slide, name) {
+    if (!slide?.el || typeof name !== "string" || !/^[a-zA-Z0-9_-]+$/.test(name))
+      throw new TypeError("CracktroDeck.registerWorker: expected a slide and a worker file stem");
+    const { enter, leave } = slide;
+    let active = false, nextId = 0;
+    /** @type {Worker | undefined} */
+    let worker;
+    const pending = new Map();
+    const stop = error => {
+      worker?.terminate();
+      worker = undefined;
+      removeEventListener("pagehide", unload);
+      for (const call of pending.values()) call.reject(error);
+      pending.clear();
+    };
+    const unload = () => stop(new DOMException(`Slide worker ${name} unloaded`, "AbortError"));
+    slide.enter = function (dir) {
+      active = true;
+      return enter?.call(this, dir);
+    };
+    slide.leave = function (dir) {
+      active = false;
+      unload();
+      return leave?.call(this, dir);
+    };
+    const call = (...args) => new Promise((resolve, reject) => {
+      if (!active) throw new DOMException(`Slide worker ${name} is inactive`, "InvalidStateError");
+      if (!worker) {
+        const current = new Worker(new URL("slide-worker.js", RUNTIME_SRC), { name });
+        worker = current;
+        addEventListener("pagehide", unload);
+        current.onerror = event => {
+          if (worker === current) stop(new Error(event.message || `Failed to load slide worker ${name}`));
+        };
+        current.onmessageerror = () => {
+          if (worker === current) stop(new Error(`Cannot deserialize reply from slide worker ${name}`));
+        };
+        current.onmessage = ({ data }) => {
+          if (worker !== current) return;
+          const call = pending.get(data?.id);
+          if (!call) return;
+          pending.delete(data.id);
+          if (data.error) call.reject(Object.assign(new Error(data.error.message), { name: data.error.name }));
+          else call.resolve(data.result);
+        };
+      }
+      const id = ++nextId;
+      // postMessage clones now (and can throw); replies arrive on a later turn.
+      worker.postMessage({ id, args });
+      pending.set(id, { resolve, reject });
+    });
+    return Object.assign(call, { pending: () => pending.size });
+  }
+
   // ---------- slide modules ----------
   // A deck may keep each slide in its own file (deck/<id>.js) that calls CracktroDeck.slide({ id, css, build });
   // index.html loads those files before deck.js, and create() without `slides` builds them in load order.
@@ -4710,6 +4766,56 @@
       if (m.scope) s.el?.setAttribute?.("data-slide-scope", m.id);
       return s;
     });
+
+  // ---------- content loader ----------
+  // CracktroDeck.load({ content, as, parse, ...config }) reads the deck's content (a URL, a list of URLs, or an async
+  // function), hands it to the deck's own parse callback and calls create() with the result. The engine never reads
+  // the content: parse owns the format. It returns slides (an array or a factory), a config fragment merged over the
+  // rest of config, or nothing; a fragment's `order` lists the registered slide module ids to build, in that order.
+  // Failures reject the promise and dispatch the window event cracktro:error ({ detail: { error } }).
+  const LOAD_AS = ["text", "json", "arrayBuffer", "blob"];
+  /** @param {string} url @param {string} as */
+  const readContent = async (url, as) => {
+    if (typeof url !== "string" || !url) throw new TypeError("CracktroDeck.load: content must be a URL, a list of URLs or a function returning the content");
+    let res;
+    try {
+      res = await fetch(url);
+    } catch (e) {
+      const hint = location.protocol === "file:" ? " (a page opened from file:// cannot fetch; serve the deck over HTTP)" : "";
+      throw new Error(`CracktroDeck.load: could not fetch ${url}${hint}: ${/** @type {Error} */ (e)?.message || e}`, { cause: e });
+    }
+    if (!res.ok) throw new Error(`CracktroDeck.load: ${url} returned HTTP ${res.status}`);
+    return res[as]();
+  };
+  /** @param {string[]} order */
+  const orderModules = order => {
+    if (!Array.isArray(order) || !order.every(id => typeof id === "string")) throw new TypeError("CracktroDeck.load: order must be a list of slide module ids");
+    const byId = new Map(MODULES.map(m => [m.id, m]));
+    const missing = order.filter(id => !byId.has(id));
+    if (missing.length) throw new Error(`CracktroDeck.load: order names unregistered slide module(s) ${missing.map(id => `#${id}`).join(", ")}`);
+    if (new Set(order).size !== order.length) throw new Error("CracktroDeck.load: order lists a slide module twice");
+    const left = MODULES.filter(m => !order.includes(m.id)).map(m => `#${m.id}`);
+    if (left.length) console.warn(`CracktroDeck.load: order leaves out registered slide module(s) ${left.join(", ")}`);
+    MODULES.splice(0, MODULES.length, ...order.map(id => /** @type {CracktroDeck.SlideModule} */ (byId.get(id))));
+  };
+  /** @param {CracktroDeck.LoadConfig} config @returns {Promise<CracktroDeck.Controller>} */
+  async function load(config) {
+    try {
+      const { content, as = "text", parse, ...rest } = config || /** @type {any} */ ({});
+      if (typeof parse !== "function") throw new TypeError("CracktroDeck.load: parse(content, context) is required");
+      if (!LOAD_AS.includes(as)) throw new TypeError(`CracktroDeck.load: as must be one of ${LOAD_AS.join(", ")}, not ${JSON.stringify(as)}`);
+      const data =
+        typeof content === "function" ? await content() : Array.isArray(content) ? await Promise.all(content.map(url => readContent(url, as))) : await readContent(content, as);
+      const out = await parse(data, { modules: MODULES.map(m => m.id) });
+      if (out != null && typeof out !== "object" && typeof out !== "function") throw new TypeError("CracktroDeck.load: parse must return slides, a config object or nothing");
+      const { order, ...fragment } = Array.isArray(out) || typeof out === "function" ? { slides: out } : out || {};
+      if (order !== undefined) orderModules(order);
+      return create({ ...rest, ...fragment });
+    } catch (error) {
+      window.dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
+      throw error;
+    }
+  }
 
   // ---------- derived light colours ----------
   // In light mode a band authored dark is shown light (autoLight), and its deck colours follow automatically: each colour
@@ -5003,7 +5109,7 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, registerWorker, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -9827,8 +9933,8 @@
       let final = done && !s.tick ? "steps" : "indeterminate";
       // a looping slide would wrap past its end: it shows its finished frame itself
       if (s.still) {
-        s.still();
         pdfStill = true;
+        await s.still();
         if (done) final = "still";
       }
       await pdfFrame();
@@ -11518,5 +11624,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, create, synth, uiSound, interactiveFrame, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, registerWorker, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

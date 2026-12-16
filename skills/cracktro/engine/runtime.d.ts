@@ -93,8 +93,8 @@ declare namespace CracktroDeck {
     describe?(step: number, total: number, direction: number): string | void;
     /** Milliseconds a timed slide's autoplay still runs before its next step is due (0 when it rests); settlement, screenshot/video export and embeds wait for a finite positive value to finish, while a manual Next still skips ahead. */
     remaining?(): number;
-    /** Shows a looping or clock-driven slide's finished frame for a still (PDF export), its tick paused until it leaves; without it the clock runs a minute ahead. */
-    still?(): void;
+    /** Shows a looping or clock-driven slide's finished frame for export; return a promise to wait for a worker snapshot. Tick is paused until leave. */
+    still?(): void | Promise<void>;
     header?: boolean;
     parent?: Slide;
     kids?: Slide[];
@@ -433,6 +433,7 @@ declare namespace CracktroDeck {
     letters: API["letters"];
     resetIndex: API["resetIndex"];
     reveal: API["reveal"];
+    registerWorker: API["registerWorker"];
     stepper: API["stepper"];
     kbd: API["kbd"];
     keys: API["keys"];
@@ -477,6 +478,28 @@ declare namespace CracktroDeck {
     scope?: boolean;
     /** Builds the slide from the services, extended by `uid`/`url` and `config.kit`. */
     build(services: SlideServices & Record<string, any>): Slide;
+  }
+
+  /** What `LoadConfig.parse` receives besides the content. */
+  interface LoadContext {
+    /** Ids of the registered `CracktroDeck.slide` modules, in registration order. */
+    modules: string[];
+  }
+
+  /** What `LoadConfig.parse` returns: slides (an array or a factory), a config fragment, or nothing. */
+  type LoadResult = Config["slides"] | (Config & {
+    /** Registered slide module ids to build, in this order. An id with no module, or one listed twice, throws; modules left out are dropped with a warning. */
+    order?: string[];
+  }) | null | undefined | void;
+
+  /** `CracktroDeck.load` options: the content source and its parser, plus any `create` config. */
+  interface LoadConfig extends Config {
+    /** A URL, a list of URLs (fetched in parallel; parse gets the list), or a function returning the content. */
+    content: string | string[] | (() => unknown);
+    /** How fetched URLs are read: "text" (default), "json", "arrayBuffer" or "blob". Ignored when `content` is a function. */
+    as?: "text" | "json" | "arrayBuffer" | "blob";
+    /** Parses the content in whatever format the deck uses; may be async. Its fragment is merged over the rest of this config. */
+    parse(content: any, context: LoadContext): LoadResult | Promise<LoadResult>;
   }
 
   interface Config {
@@ -1407,6 +1430,12 @@ declare namespace CracktroDeck {
   }
 
   interface API {
+    /** Attach workers/<name>.js to a slide before entry. Calls run serially; leave aborts pending calls. */
+    registerWorker<Args extends unknown[] = unknown[], Result = unknown>(slide: Slide, name: string): {
+      (...args: Args): Promise<Awaited<Result>>;
+      /** Number of calls awaiting replies, including the running call. */
+      pending(): number;
+    };
     /** Create an SVG root. Use s() for its SVG children. */
     h(tag: "svg", attrs?: ElementAttrs, ...children: Child[]): SVGSVGElement;
     /** Append children in order, recursively flattening arrays and omitting null and undefined. */
@@ -1443,6 +1472,8 @@ declare namespace CracktroDeck {
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
     slide(module: SlideModule): void;
     create(config?: Config): Controller;
+    /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
+    load(config: LoadConfig): Promise<Controller>;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */
     synth(def?: SynthDef | ((kit: SynthKit) => SynthDef)): Sound & Record<string, any>;
     /** Plays a ui sound through the running deck's `config.sound` (silent before `create`, when muted, embedded or in the presenter view); simulator controls use it for their mechanical feedback. */
@@ -2167,6 +2198,12 @@ declare namespace CracktroDeck.UASExplorer {
 }
 
 declare const CracktroDeck: CracktroDeck.API;
+/** Only available in a slide worker source file, not on the window. */
+declare const CracktroWorker: {
+  register<Args extends unknown[], Result>(handler: (...args: Args) => Result): void;
+  /** Return this from the handler to transfer ownership instead of copying buffers. */
+  transfer<T>(result: T, transferables: Transferable[]): T;
+};
 
 interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
