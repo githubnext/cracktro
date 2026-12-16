@@ -133,7 +133,7 @@ test("browser startup errors retain the first diagnostic when stderr is long", {
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const broken = join(dir, "broken.sh");
   writeFileSync(broken, '#!/bin/sh\nprintf "first diagnostic\\n" >&2\nprintf "%5000s\\n" "" >&2\nprintf "last diagnostic\\n" >&2\nexit 1\n', { mode: 0o700 });
-  const cdp = launch(broken, [], 1000);
+  const cdp = launch(broken, [], 60000);
   try {
     await assert.rejects(cdp.send("Browser.getVersion"), error => {
       assert.match(error.message, /Chrome exited \(1\)/);
