@@ -16,11 +16,14 @@ import {
   renderCaptions,
   runLint,
 } from "../build/index.js";
+import createDebug from "../debug.mjs";
 import { validateDeckSources } from "../scaffold.mjs";
 import { startPreview } from "../serve.mjs";
 import { verifyOverflow } from "./overflow.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 import { smoke } from "./smoke.mjs";
+
+const dbg = createDebug("cracktro:ci");
 
 export const HELP = `Usage: node <skill-dir>/verify/ci.mjs [options]
 
@@ -106,6 +109,8 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
 
   const layoutRoot = findLayoutRoot(root) || root;
   const layout = loadLayout(layoutRoot);
+  dbg("gate root=%s layout=%s deck=%s slides=%s", root, layoutRoot, layout.deck, layout.slides);
+  dbg("options strict=%s overflow=%s tolerance=%s timeout=%s tests=%d serve=%s url=%s", strict, overflow, tolerance, timeout, tests.length, serve, explicitUrl);
   const report = {
     ok: true,
     root: layoutRoot,
@@ -137,6 +142,7 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
     bands: deckDiagnostics.order.length,
     warnings: deckDiagnostics.warnings,
   };
+  dbg("build slides=%d bands=%d warnings=%d", slides.length, deckDiagnostics.order.length, deckDiagnostics.warnings.length);
   if (strict && deckDiagnostics.warnings.length) {
     report.ok = false;
     for (const w of deckDiagnostics.warnings) report.errors.push(`build warning: ${w}`);
@@ -151,6 +157,7 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
     warnings: lintReport.warnings.length,
     findings: lintReport.findings,
   };
+  dbg("lint errors=%d warnings=%d testFiles=%d", lintReport.errors.length, lintReport.warnings.length, lintReport.testFiles.length);
   if (lintReport.errors.length || (strict && lintReport.warnings.length)) {
     report.ok = false;
   }
@@ -159,7 +166,10 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
   const voiceIndex = join(layout.voice, "index.js");
   if (existsSync(voiceIndex)) {
     const voiceScript = fileURLToPath(new URL("../tts/voice.mjs", import.meta.url));
+    dbg("voice check spawn %s (index %s)", voiceScript, voiceIndex);
+    const voiceStart = Date.now();
     const res = spawnSync(process.execPath, [voiceScript, "check"], { cwd: layoutRoot, encoding: "utf8" });
+    dbg("voice check status=%s signal=%s in %dms", res.status, res.signal, Date.now() - voiceStart);
     report.voice = {
       checked: true,
       ok: res.status === 0,
@@ -170,6 +180,7 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
       report.errors.push(`voice check failed: ${report.voice.output}`);
     }
   } else {
+    dbg("voice check skipped: no %s", voiceIndex);
     report.voice = { checked: false, ok: true };
   }
 
@@ -183,20 +194,27 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
       if (serve) {
         preview = await startPreview({ cwd: layoutRoot, port: 0 });
         targetUrl = preview.url;
+        dbg("preview started at %s", targetUrl);
       }
+      dbg("browser gate target=%s externalBrowser=%s", targetUrl, !ownBrowser);
       if (ownBrowser) {
         chromium ||= await loadPlaywright();
         browser = await launchBrowser(chromium);
       }
       try {
+        const smokeStart = Date.now();
         report.smoke = await smoke({ url: targetUrl, timeout, browser, log: () => {} });
+        dbg("smoke slides=%s in %dms", report.smoke?.slides, Date.now() - smokeStart);
       } catch (err) {
+        dbg("smoke failed: %s", err.message);
         report.smoke = { ok: false, error: err.message };
         report.ok = false;
         report.errors.push(`smoke: ${err.message}`);
       }
       if (overflow && report.smoke?.slides) {
+        const overflowStart = Date.now();
         const ov = await verifyOverflow({ url: targetUrl, timeout, tolerance, browser, log: () => {} });
+        dbg("overflow frames=%s findings=%d overlaps=%d bleeds=%d in %dms", ov.frames, ov.findings.length, ov.overlaps.length, ov.bleeds.length, Date.now() - overflowStart);
         report.overflow = {
           slides: ov.slides,
           frames: ov.frames,
@@ -210,11 +228,13 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
         }
       }
     } finally {
+      dbg("browser gate cleanup ownBrowser=%s preview=%s", ownBrowser, !!preview);
       if (ownBrowser && browser) await browser.close();
       if (preview) await new Promise(res => preview.server.close(res));
     }
   }
 
+  dbg("result ok=%s errors=%d", report.ok, report.errors.length);
   if (!options.json) {
     log(`sources: ${report.sources.deck} + ${report.sources.slides}`);
     log(`build: ${report.build.slides} slide(s) across ${report.build.bands} band(s)${report.build.warnings.length ? ` (${report.build.warnings.length} warning(s))` : ""}`);
