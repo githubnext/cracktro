@@ -6,6 +6,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lintDeck, lintDeckTests, parseSlides, runLint } from "./index.js";
+import { renderCaptions, renderReading } from "./slides.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = join(HERE, "..");
@@ -132,6 +133,58 @@ CracktroDeck.slide({
   assert.ok(findings.some(f => f.rule === "deck/stepped-slide-contract" && f.severity === "error" && f.slideId === "s2"));
   assert.equal(findings.filter(f => f.rule === "deck/unique-dom-ids" && f.slideId === "s2").length, 2, "flags duplicate marker id and aw.arrows prefix");
   assert.ok(findings.some(f => f.rule === "css/no-3d-sphere-gradients" && f.slideId === "s2"));
+});
+
+test("lintDeck accepts an explicit zero-step slide and rejects a conflicting step count", t => {
+  const ws = makeWorkspace(t);
+  const slides = `### Playback {#playback}
+
+#### Summary
+
+The pulse fades on its own.
+
+#### Keywords
+
+playback
+
+#### Captions
+
+- Watch the pulse.
+- It fades automatically.
+
+#### Steps
+
+none
+`;
+  ws.write("deck/slides.md", slides);
+  const slideSource = hooks => `
+CracktroDeck.slide({
+  id: "playback",
+  scope: true,
+  build: ({ h, stepper }) => {
+    const el = h("section", { class: "slide" });
+    return { el, enter() { el.classList.remove("finished"); },
+      tick() { el.classList.add("finished"); }, still() { el.classList.add("finished"); },
+      ${hooks}
+    };
+  },
+});
+`;
+  const deck = join(ws.root, "deck");
+  ws.write("deck/deck/playback.js", slideSource(""));
+  assert.deepEqual(lintDeck(deck).findings, []);
+  const parsed = parseSlides(slides);
+  const omitted = parseSlides(slides.split("#### Steps")[0]);
+  assert.deepEqual(parsed[0].steps, []);
+  assert.equal(renderCaptions(parsed), renderCaptions(omitted));
+  assert.equal(renderReading(parsed), renderReading(omitted));
+  assert.throws(() => parseSlides(`${slides}- A presenter step.\n`), /Steps for "Playback" must be/);
+
+  ws.write("deck/deck/playback.js", slideSource("...stepper(2)"));
+  const { findings } = lintDeck(deck);
+  assert.deepEqual(findings.map(({ rule, slideId }) => [rule, slideId]), [
+    ["slides/step-count-sync", "playback"],
+  ]);
 });
 
 test("lintDeck checks CSS scoping, .still transition resets, reduced-motion, light contrast, and tiny fonts", t => {

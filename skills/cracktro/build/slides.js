@@ -38,7 +38,7 @@ const FENCE = /^\s*(```|~~~)/;
  * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
  * @typedef {{ kind?: string, requirement?: string, completion?: string, teaches?: string[], assesses?: string[], requires?: string[] }} Learning
  * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, evidence?: Evidence, rank?: Rank }} Slide
- * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `evidence` only with a `#### Evidence` field; `rank` only with a `#### Rank` field; `steps` only with a `#### Steps` field.
+ * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `evidence` only with a `#### Evidence` field; `rank` only with a `#### Rank` field; `steps` only with a `#### Steps` field (`none` is an empty array).
  */
 
 /**
@@ -151,13 +151,15 @@ export function parseSlides(text, source = "slides.md") {
     if (fields.has("Steps")) {
       /** @type {string[]} */
       const steps = [];
-      for (const line of /** @type {{ index: number, lines: { index: number, text: string }[] }} */ (fields.get("Steps")).lines) {
-        if (/^[-*](?:\s|$)/.test(line.text)) steps.push(line.text.slice(1).trim());
-        else if (steps.length && /^\s/.test(line.text)) steps[steps.length - 1] = `${steps[steps.length - 1]} ${line.text.trim()}`.trim();
-        else fail(line.index, `Steps for "${heading}" must be a "- " list, one item per in-slide step: ${line.text}`);
-        if (!steps[steps.length - 1]) fail(line.index, `empty step description for "${heading}"`);
+      if (join("Steps") !== "none") {
+        for (const line of /** @type {{ index: number, lines: { index: number, text: string }[] }} */ (fields.get("Steps")).lines) {
+          if (/^[-*](?:\s|$)/.test(line.text)) steps.push(line.text.slice(1).trim());
+          else if (steps.length && /^\s/.test(line.text)) steps[steps.length - 1] = `${steps[steps.length - 1]} ${line.text.trim()}`.trim();
+          else fail(line.index, `Steps for "${heading}" must be "none" or a "- " list, one item per in-slide step: ${line.text}`);
+          if (!steps[steps.length - 1]) fail(line.index, `empty step description for "${heading}"`);
+        }
+        if (!steps.length) fail(at("Steps"), `empty Steps for "${heading}" (omit the field, write "none", or list one "- " item per step)`);
       }
-      if (!steps.length) fail(at("Steps"), `empty Steps for "${heading}" (omit the field, or list one "- " item per step)`);
       slide.steps = steps;
     }
     if (fields.has("Reading")) {
@@ -410,7 +412,7 @@ export function injectSlideMetadata(html, slides, pageUrl, shortUrl = "") {
  */
 export function renderCaptions(slides) {
   const scripts = Object.fromEntries(slides.map(slide => [slide.id, slide.captions]));
-  const steps = Object.fromEntries(slides.filter(slide => slide.steps).map(slide => [slide.id, slide.steps]));
+  const steps = Object.fromEntries(slides.filter(slide => slide.steps?.length).map(slide => [slide.id, slide.steps]));
   return `// Generated from the deck layout's slides.md by the docs build; do not edit.\nwindow.CracktroCaptions = ${serializeJsonLd({ scripts, ...(Object.keys(steps).length ? { steps } : {}), reading: readingData(slides) })};\n`;
 }
 
@@ -423,7 +425,7 @@ function readingData(slides, includeCaptions = false) {
     ...(slide.learning ? { learning: slide.learning } : {}),
     ...(slide.reading === "deck" || needsReading(slide) ? { needsDetail: true } : {}),
     ...(includeCaptions ? { captions: slide.captions } : {}),
-    ...(includeCaptions && slide.steps ? { steps: slide.steps } : {}),
+    ...(includeCaptions && slide.steps?.length ? { steps: slide.steps } : {}),
   }]));
 }
 
