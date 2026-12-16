@@ -72,6 +72,8 @@ Before reporting the deck complete:
 5. Install the update playbook: copy `<skill-dir>/update.md` to
    `.github/instructions/cracktro-update.instructions.md` (keep an existing
    copy), so future agents update the deck the same way.
+6. Confirm the deck links a themed `favicon.svg` mined from the repository's
+   identity, not the starter glyph ([§5 Favicon](#5-build-the-branded-theme-and-synth)).
 
 ## Phases
 
@@ -81,7 +83,7 @@ Before reporting the deck complete:
 | 2 | Inventory AWs, campaigns and Actions | `inventory.json` |
 | 3 | Recover intent and mine evidence (`storytelling.md` stages 1–2) | dossier `intent`, `evidence[]`; evidence ranges in `inventory.json` |
 | 4 | Cluster, discover stories, compose the arc (stages 3–4) | `clusters.json`, dossier `narrative`, `deck.json` (gate) |
-| 5 | Build the branded theme, then the synth | `.cracktro-work/theme.md`; `SKINS`, `THEME`, `MUSIC`, `sound` in `deck.js` |
+| 5 | Build the branded theme, then the synth | `.cracktro-work/theme.md`; `SKINS`, `THEME`, `MUSIC`, `sound` in `deck.js`; themed `favicon.svg` |
 | 6 | Explore concepts and generate slides (stages 5–6) | dossier `concepts[]`, `metaphor`; `deck.js`, `slides`, `refresh/<slug>.md`, voice |
 | 7 | Review, verify and publish (stage 7) | dossier `review`, preview captures, tests, update instructions, PR |
 
@@ -532,8 +534,21 @@ research before choosing a single colour:
    still needs its own pattern, glows and type.
 5. **Moodboard.** Write `.cracktro-work/theme.md` (at most 20 lines): sources visited with links, the
    hero hue and ramp with each hex's origin, canvas, pattern and motion choices with their reason, fonts
-   and licences, guideline rules followed, and what was rejected (for example "green grid: starter
-   default, not the brand"). Return it inline to the coordinator.
+   and licences, guideline rules followed, the favicon's mark, colours and their sources, and what was
+   rejected (for example "green grid: starter default, not the brand"). Return it inline to the coordinator.
+6. **Favicon.** Always ship a themed `<deck>/favicon.svg`, mined from the same research, and never keep
+   the starter's green prompt glyph unless it is the product's identity. Start from the repository's own
+   icon sources in `.cracktro-work/brand/`: favicons on the landing page and docs site (`<link rel="icon">`,
+   `apple-touch-icon`, `manifest.json` `icons` and `theme_color`), then the README logo, the owner's
+   avatar and the social preview. When the branding guidelines permit it (phase 1 Logos), redraw a
+   simplified version of the product's mark as a small SVG; otherwise draw an original glyph from the
+   domain motif (`context.md`) or the product's initial in the deck's display font, never a third-party
+   mark. Fill a rounded square with the skin's canvas `base` and draw the glyph in the hero hue (light
+   deck: pale `base`, dark `accent[2]`); the glyph needs at least 3:1 contrast against the fill and must
+   stay legible at 16 × 16. Hand-write the SVG with a `viewBox`, no scripts, external references,
+   embedded rasters or fonts (convert letters to paths), and keep it under 2 KB. Check that `index.html`
+   and `og.html` link it with `<link rel="icon" href="./favicon.svg" type="image/svg+xml">`, adding the
+   link when it is missing, and match the `og.html` card's tokens to the skin.
 
 Then build the skin (`brand.md`, `theme.md`): one skin derived from the research, first in `SKINS`, named
 after the product, plus band `THEME`s, tokens and loader colours that carry it.
@@ -696,6 +711,9 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
     adjacent slides alike; captures of a band's slides side by side do not look like the same template.
   - Every band with a header has 3 to 7 main-line slides that answer its `deck.json` question in the shape
     for its size; `story/check.mjs` prints no band-size warning.
+  - `document.querySelector('link[rel~="icon"]')` resolves to the deck's `favicon.svg`, which loads, is
+    not the starter's glyph (unless that is the product's identity) and uses the skin's `base` and hero
+    hue (§5 Favicon).
 - Re-run each refresh query once and compare with the slide's numbers.
 - Preview loop (`SKILL.md`): open every slide, step to its last step, capture `.stage`; on each
   evidence-backed slide, click each evidence node (or button) and verify its highlighted excerpt and source link. Check

@@ -102,7 +102,9 @@ Before calling a deck complete, run these gates in order:
 3. Run `story/check.mjs` and the evidence check. The story check enforces the
    Rank threshold by default; `--no-rank` is an explicit, reported opt-out, not a
    passing Rank gate. Use `story/rank.mjs signals` to verify stored-rank freshness.
-4. Report the minimum, median and any sub-80 slide ids, plus the measured-data
+4. Confirm `index.html` links a themed `favicon.svg` mined from the repository's
+   icons, logo and skin, not the starter glyph (`default-deck.md` §5 Favicon).
+5. Report the minimum, median and any sub-80 slide ids, plus the measured-data
    source and snapshot. Never describe a zero-item evidence check as a pass when
    evidence references were not parsed.
 

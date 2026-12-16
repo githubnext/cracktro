@@ -472,6 +472,15 @@ your deck; the template does not follow later deck theme or title edits.
 Scaffold never replaces these assets and does not add them or a favicon link
 to existing talk HTML.
 
+Every deck must configure a favicon. The starter `favicon.svg` is a
+placeholder: replace it with one mined from the repository's theme (its own
+favicons, `manifest.json` icons and `theme_color`, logo and the deck skin's
+canvas and hero hue), following [Favicon](default-deck.md#5-build-the-branded-theme-and-synth)
+in the Theme designer steps. For an existing deck without one, add
+`favicon.svg` beside `index.html` and the
+`<link rel="icon" href="./favicon.svg" type="image/svg+xml">` tag to its
+`<head>` (and to `og.html` when present) yourself.
+
 With the deck served by your recorded preview command, render the template:
 
 ```bash
