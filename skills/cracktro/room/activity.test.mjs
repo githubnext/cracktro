@@ -290,6 +290,70 @@ test("slides sync to phones, and an activity shows only on its own slide", async
   assert.equal((await stream.until(d => d.activity === null)).data.activity, null);
 });
 
+test("slide dots are always available except while a quiz is visible, and stale votes cannot follow navigation", { timeout: 10000 }, async t => {
+  const h = await harness(t);
+  const ada = await h.join("ada"), stream = await ada.events();
+  assert.equal((await stream.next()).data.you.dot, "none", "no presenter setup required");
+  const intro = { op: "slide", index: 0, total: 3, id: "intro" };
+  const { round } = h.cmd(intro).dots;
+  const first = await ada.input({ round, dot: "high" });
+  assert.equal(first.status, 200);
+  assert.equal(first.body.you.dot, "high");
+  assert.deepEqual(first.body.dots, { round }, "phones never receive other people's slots");
+  assert.equal((await ada.input({ round, dot: "high" })).body.version, first.body.version);
+  assert.deepEqual(h.cmd({ ...intro, title: "Updated" }).dots.slots, ["high"], "a title refresh isn't navigation");
+  h.cmd({ op: "activity", activity: { ...QUIZ, slide: "quiz" } });
+  assert.deepEqual(h.state().dots.slots, ["high"], "off-slide quiz doesn't block dots");
+  h.cmd({ op: "slide", index: 1, total: 3, id: "quiz" });
+  const quiz = (await stream.until(d => d.activity?.phase === "ready")).data;
+  assert.equal(quiz.dots, null);
+  assert.ok(!("dot" in quiz.you));
+  assert.equal(h.state().dots, null);
+  h.act("start");
+  assert.equal((await ada.input({ round: round + 1, dot: "low" })).status, 409);
+  assert.equal((await ada.answer(1)).status, 200);
+  h.act("reveal");
+  assert.equal(h.state().dots, null);
+  const back = h.cmd(intro).dots;
+  assert.deepEqual(back.slots, ["none"]);
+  assert.equal((await ada.input({ round, dot: "low" })).status, 409, "returning to the same slide starts fresh");
+  assert.equal((await ada.input({ round: back.round, dot: "low" })).status, 200);
+  assert.deepEqual(h.cmd({ op: "slide", index: 2, total: 3, id: "last" }).dots.slots, ["none"]);
+  assert.ok(h.state().participants[0].score > 0, "navigation doesn't take quiz points back");
+});
+
+test("voting, clearing, reconnecting and departures never reorder other people's dots", async t => {
+  const h = await harness(t);
+  const ada = await h.join("ada"), bob = await h.join("bob"), cy = await h.join("cy");
+  const { round } = h.state().dots;
+  assert.equal((await ada.input({ dot: "invalid", round })).status, 400);
+  assert.equal((await ada.input({ dot: "high" })).status, 409);
+  await cy.input({ dot: "low", round, slot: 0 });
+  await ada.input({ dot: "high", round });
+  assert.deepEqual(h.state().dots.slots, ["high", "none", "low"]);
+  await cy.input({ dot: "high", round });
+  await ada.input({ dot: "none", round });
+  assert.deepEqual(h.state().dots.slots, ["none", "none", "high"]);
+  h.cmd({ op: "kick", participant: bob.id });
+  assert.deepEqual(h.state().dots.slots, ["none", null, "high"]);
+  const again = (await (await cy.events()).next()).data.you;
+  assert.equal(again.slot, 2);
+  assert.equal(again.dot, "high");
+  const newcomer = await h.join("dee");
+  assert.equal((await newcomer.input({ dot: "low", round })).body.you.slot, 1);
+  const clear = { op: "dots", action: "clear", round };
+  assert.equal((await ada.input(clear)).status, 409, "phones cannot clear votes");
+  assert.deepEqual(h.state().dots.slots, ["none", "low", "high"]);
+  const fresh = h.cmd(clear).dots;
+  assert.deepEqual(fresh.slots, ["none", "none", "none"]);
+  assert.equal((await cy.input({ dot: "high", round })).status, 409);
+  await cy.input({ dot: "low", round: fresh.round });
+  assert.deepEqual(h.cmd(clear).dots.slots, ["none", "none", "low"], "a repeated clear is harmless");
+  const next = h.cmd({ op: "slide", index: 1, total: 2 }).dots;
+  assert.equal((await cy.input({ dot: "low", round: next.round })).body.you.slot, 2);
+  assert.deepEqual(h.state().dots.slots, ["none", "none", "low"]);
+});
+
 test("participants never see the correct answer or the distribution before the reveal", async t => {
   const h = await harness(t);
   const ada = await h.join("ada"), bob = await h.join("bob");
@@ -341,78 +405,6 @@ test("late joiners and reconnecting phones get the current activity, timer and t
   const replay = (await (await ada.events()).next()).data;
   assert.equal(replay.activity.correct, 1);
   assert.equal(replay.you.points, 850);
-});
-
-test("room dots stay private and editable across slides, quizzes and reconnects", async t => {
-  const h = await harness(t);
-  const ada = await h.join("ada");
-  const items = ["Search", "Offline", "Sync", "Export", "Themes", "Chat"];
-  const { round, limit } = h.cmd({ op: "dots", items }).dots;
-  assert.equal(limit, 2);
-  const vote = (dot, preference) => ada.input({ dot, preference, round });
-  const first = await vote(0, "most");
-  assert.equal(first.status, 200);
-  assert.deepEqual(first.body.dots, { items, round, limit });
-  assert.equal((await vote(0, "most")).body.version, first.body.version, "a duplicate request is a no-op");
-  await vote(1, "most");
-  assert.equal((await vote(2, "most")).status, 409, "the most preferred budget is spent");
-  assert.equal((await vote(2, "least")).status, 200, "least preferred has its own budget");
-  assert.equal((await vote(2, "most")).status, 409, "a refused switch keeps the original dot");
-  h.cmd({ op: "activity", activity: { ...QUIZ, slide: "quiz" } });
-  h.cmd({ op: "slide", index: 1, total: 2, id: "quiz" });
-  h.act("start");
-  h.advance(1000);
-  await ada.answer(1);
-  assert.equal((await vote(1, "least")).body.you.answer, 1, "switching dots leaves the quiz answer alone");
-  assert.equal((await vote(2, null)).status, 200);
-  const bob = await h.join("bob");
-  const late = (await (await bob.events()).next()).data;
-  assert.deepEqual(late.you.dots, items.map(() => null));
-  assert.deepEqual(late.dots, { items, round, limit }, "no other ballots or totals on phones");
-  await bob.input({ round, dot: 0, preference: "least" });
-  assert.deepEqual(h.cmd({ op: "dots", items }).dots.counts.slice(0, 3),
-    [{ most: 1, least: 1 }, { most: 0, least: 1 }, { most: 0, least: 0 }]);
-  h.cmd({ op: "slide", index: 0, total: 2, id: "intro" });
-  const again = (await (await ada.events()).next()).data;
-  assert.equal(again.activity, null);
-  assert.deepEqual(again.you.dots, ["most", "least", null, null, null, null]);
-  assert.equal((await vote(3, "most")).status, 200);
-  h.cmd({ op: "kick", participant: bob.id });
-  assert.deepEqual(h.state().dots.counts[0], { most: 1, least: 0 });
-  assert.equal(h.state().participants[0].score, 0);
-});
-
-test("dot voting validates options and inputs; only presenter clears start a fresh round", { timeout: 10000 }, async t => {
-  const h = await harness(t);
-  const ada = await h.join("ada");
-  for (const items of [null, ["A"], ["A", " A "], ["A", ""], ["A", 2], ["A", "B".repeat(81)], Array.from({ length: 25 }, String)]) {
-    assert.throws(() => h.cmd({ op: "dots", items }), { status: 400 });
-  }
-  const items = ["A", "B", "C"];
-  const { round } = h.cmd({ op: "dots", items }).dots;
-  const stream = await ada.events();
-  await stream.next();
-  for (const dot of [-1, 0.5, items.length, "0"]) assert.equal((await ada.input({ dot, preference: "least", round })).status, 400);
-  assert.equal((await ada.input({ dot: 0, preference: "clear", round })).status, 400);
-  assert.equal((await ada.input({ dot: 0, preference: "most" })).status, 409);
-  const vote = { dot: 0, preference: "most", round };
-  await ada.input(vote);
-  const clear = { op: "dots", action: "clear", round };
-  assert.notEqual((await ada.input(clear)).status, 200);
-  assert.equal(h.state().dots.counts[0].most, 1);
-  const fresh = h.cmd(clear).dots;
-  assert.equal(fresh.round, round + 1);
-  assert.deepEqual(fresh.items, items);
-  assert.equal(fresh.counts[0].most, 0);
-  const reset = (await stream.until(d => d.dots.round === fresh.round)).data;
-  assert.deepEqual(reset.you.dots, [null, null, null]);
-  h.advance(1000);
-  assert.equal((await ada.input(vote)).status, 409, "an in-flight dot cannot undo a clear");
-  assert.equal((await ada.input({ ...vote, round: fresh.round })).status, 200);
-  assert.equal(h.cmd(clear).dots.counts[0].most, 1, "a repeated clear cannot wipe the new ballot");
-  const replaced = h.cmd({ op: "dots", round: fresh.round, items: ["New", "Other"] }).dots;
-  assert.equal(replaced.counts[0].most, 0);
-  assert.equal((await ada.input({ ...vote, round: fresh.round })).status, 409);
 });
 
 test("the leaderboard ranks cumulative scores, ties share a rank, and each phone gets its own rank", async t => {

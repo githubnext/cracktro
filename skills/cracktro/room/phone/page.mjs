@@ -107,19 +107,17 @@ button.link { background: none; border: 0; min-height: 0; padding: .25rem 0; col
 .notice { border: 1px solid var(--line); border-radius: .6rem; padding: .75rem 1rem; background: var(--panel); }
 .notice.error { border-color: var(--no); }
 .live { display: contents; }
-.dots { border-top: 1px solid var(--line); padding-top: .85rem; }
-.dots p { margin: .3rem 0 .6rem; font-size: .85rem; }
-.dots .most { --dot: #79c0ff; }
-.dots .least { --dot: #ffb86b; }
-.budget { display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-weight: 600; }
-.budget span { color: var(--dot); }
-.dot-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px; gap: .5rem; align-items: center;
-  border-top: 1px solid var(--line); padding: .25rem 0; font-size: .95rem; overflow-wrap: anywhere; }
-.dot-row button { justify-content: center; min-height: 44px; padding: 0; border-radius: 50%; font-size: 1.4rem;
-  color: var(--dot); border-color: var(--dot); }
-.dot-row button[aria-pressed="true"] { background: var(--dot); color: var(--bg); }
-.dot-row button:disabled { border-style: dashed; }
-@media (forced-colors: active) { .dot-row button[aria-pressed="true"] { outline: 4px double Highlight; outline-offset: -6px; } }
+.dots h2 { font-size: 1.15rem; }
+.dots p { margin: .5rem 0; font-size: .9rem; }
+.dot-options { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .8rem 0; }
+.dot-options button { flex-direction: column; justify-content: center; gap: .35rem; min-height: 5rem; padding: .65rem .3rem;
+  font-size: .95rem; text-align: center; border-color: var(--dot); color: var(--dot); }
+.dot-options .high { --dot: #79c0ff; }
+.dot-options .low { --dot: #ffb86b; }
+.dot-options span { display: grid; place-items: center; width: 2rem; height: 2rem; font-size: 1.5rem; line-height: 1;
+  background: var(--dot); color: var(--bg); border-radius: 50%; }
+.dot-options button[aria-pressed="true"] { background: var(--dot); color: var(--bg); }
+.dot-options button[aria-pressed="true"] span { background: var(--bg); color: var(--dot); }
 .spacer { flex: 1; }
 @media (max-width: 21rem) { .choices.grid { grid-template-columns: 1fr; } .choices.grid .choice { min-height: 4.5rem; } }
 .room-game { color: var(--yes); font-weight: 600; padding: 1rem 0; }
@@ -276,10 +274,8 @@ function phone() {
   }
 
   async function submit(input) {
-    // Independent dot taps must not block one another or a timed quiz answer.
-    const answer = input.activity !== undefined;
-    if (!state || (answer && busy)) return;
-    if (answer) busy = true;
+    if (busy || !state) return;
+    busy = true;
     try {
       const next = await api("/api/input", input);
       if (!state) return;
@@ -289,7 +285,7 @@ function phone() {
       if (error.status === 401) return joinScreen("Your session ended; join again.");
       notice = error.message;
     } finally {
-      if (answer) busy = false;
+      busy = false;
     }
     render();
   }
@@ -407,35 +403,19 @@ function phone() {
     if (event.ch === "city-play" && (event.open || event.closed)) gameLink.hidden = !event.open;
   }
 
-  // Keep the grid mounted as the slide, quiz and roster change, including keyboard focus on a dot.
+  // Keep both buttons mounted so room updates don't steal keyboard focus.
   const live = el("div", { class: "live" });
-  const board = el("section", { class: "dots", "aria-labelledby": "dots-title", hidden: true });
-  function renderDots(dots, mine) {
-    board.hidden = !dots;
-    if (!dots) return;
-    if (board.dataset.round !== String(dots.round)) {
-      board.dataset.round = String(dots.round);
-      const button = (dot, preference, sign) => el("button", {
-        type: "button", class: preference, "aria-label": `${dots.items[dot]}: ${preference} preferred`,
-        on: { click: () => submit({ round: dots.round, dot, preference: state.you.dots[dot] === preference ? null : preference }) },
-      }, sign);
-      board.replaceChildren(el("h2", { id: "dots-title" }, "Dot voting"),
-        el("p", { class: "muted" }, "Vote anytime. Tap a filled dot to take it back."),
-        el("p", { class: "budget", role: "status" }, el("span", { class: "most" }), el("span", { class: "least" })),
-        ...dots.items.map((item, i) => el("div", { class: "dot-row" }, el("span", {}, item),
-          button(i, "most", "+"), button(i, "least", "−"))));
-    }
-    for (const [preference, label] of [["most", "+ Most"], ["least", "− Least"]]) {
-      const left = dots.limit - mine.filter(p => p === preference).length;
-      const budget = board.querySelector(`.budget .${preference}`);
-      const text = `${label}: ${left} left`;
-      if (budget.textContent !== text) budget.textContent = text;
-      board.querySelectorAll(`button.${preference}`).forEach((button, i) => {
-        button.setAttribute("aria-pressed", String(mine[i] === preference));
-        button.disabled = !left && mine[i] !== preference;
-      });
-    }
-  }
+  const dotStatus = el("p", { role: "status" });
+  const dotButton = (value, sign, label) => el("button", {
+    type: "button", class: value, on: { click: () => {
+      if (state?.dots) submit({ round: state.dots.round, dot: state.you.dot === value ? "none" : value });
+    } },
+  }, el("span", { "aria-hidden": "true" }, sign), label);
+  const high = dotButton("high", "+", "High priority"), low = dotButton("low", "−", "Low priority");
+  const board = el("section", { class: "dots", "aria-labelledby": "dot-title" },
+    el("h2", { id: "dot-title" }, "Dot voting"),
+    el("div", { class: "dot-options" }, high, low), dotStatus,
+    el("p", { class: "muted" }, "Tap again to undo. Votes reset on each new slide."));
 
   function render() {
     if (!state) return;
@@ -444,15 +424,20 @@ function phone() {
     const head = el("div", { class: "bar" }, el("span", { class: "who" }, avatar(you), el("b", {}, display(you))), el("span", {}, `${count} in the room · `, el("b", {}, `${you.score}`), " pts"));
     const follow = slide && el("p", { class: "follow", "aria-label": `Slide ${slide.index + 1} of ${slide.total}${slide.title ? `: ${slide.title}` : ""}` },
       `Slide ${slide.index + 1}/${slide.total}`, slide.title ? " · " : "", slide.title ? el("b", {}, slide.title) : null);
-    const body = activity ? activityView(activity, you) : state.dots ? []
-      : [el("h1", {}, "You're in!"), el("p", { class: "muted" }, "Follow along on the big screen. Questions appear here when they open.")];
+    const body = activity ? activityView(activity, you) : [];
     if (notice) body.push(el("p", { class: "notice error", role: "alert" }, notice));
     if (!live.isConnected) {
-      delete board.dataset.round;
-      app.replaceChildren(live, gameLink, board, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
+      app.replaceChildren(live, board, gameLink, el("div", { class: "spacer" }), el("button", { class: "link", type: "button", on: { click: leave } }, "Leave the room"));
     }
     live.replaceChildren(head, ...(follow ? [follow] : []), ...body);
-    renderDots(state.dots, you.dots);
+    board.hidden = !state.dots;
+    if (state.dots) {
+      high.setAttribute("aria-pressed", String(you.dot === "high"));
+      low.setAttribute("aria-pressed", String(you.dot === "low"));
+      const vote = you.dot === "high" ? "High priority" : you.dot === "low" ? "Low priority" : "Not voted";
+      const text = `Row ${Math.floor(you.slot / 10) + 1}, column ${you.slot % 10 + 1} · ${vote}`;
+      if (dotStatus.textContent !== text) dotStatus.textContent = text;
+    }
     tick();
   }
 

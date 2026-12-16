@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createHttpsServer } from "node:https";
 import { networkInterfaces } from "node:os";
-import { ACTIVITIES, ACTIVITY_ID, ACTIVITY_LIMITS, dotBoard } from "./activity.mjs";
+import { ACTIVITIES, ACTIVITY_ID, ACTIVITY_LIMITS } from "./activity.mjs";
 import { CSS, HTML, JS } from "./phone/page.mjs";
 import { encodeQR, qrPath } from "./qr.mjs";
 import { acceptSocket } from "./socket.mjs";
@@ -127,7 +127,9 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
   // wrong typed codes against the current code, and automatic rotations since the presenter last renewed it
   let misses = 0, autoRotations = 0;
   const participants = new Map(), byToken = new Map(), activities = new Map();
-  let dots = null;
+  // Slots survive clears and navigation. A departure leaves a hole for the next arrival, never a shuffle.
+  const dots = [];
+  let dotRound = 0;
   // current: the activity id phones see; slide: what the deck shows ({ index, total, id, title }, sent by op "slide")
   let current = null, slide = null, activityTimer = null, nextId = 1, version = 0, flushTimer = null, closed = false;
   // what the next flush must send: everyone, or only the participants whose own view changed (their inputs)
@@ -155,6 +157,11 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
   const activity = () => (current ? activities.get(current) : null);
   // an activity bound to a slide shows on phones only while the deck is on that slide
   const visible = a => Boolean(a && (!a.slide || !slide || slide.id === a.slide));
+  const voting = a => a?.type !== "quiz" || !visible(a);
+  function clearDots() {
+    dotRound++;
+    for (const who of participants.values()) dots[who.slot] = "none";
+  }
 
   // Cumulative standings, computed at most once per room version: score, then join order, decides ties in the list;
   // equal scores share a rank.
@@ -202,7 +209,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     const a = activity();
     return {
       version, max, count: participants.size, join: info(), slide, leaders: standings().leaders,
-      dots: dots && dots.view(),
+      dots: voting(a) ? { round: dotRound, slots: dots.slice() } : null,
       participants: [...participants.values()].map(({ id, login, avatar, anonymous, score }) => ({ id, login, avatar, anonymous, score })),
       activity: a && {
         id: a.id, type: a.type, round: a.round, slide: a.slide, visible: visible(a), commands: a.def.commands,
@@ -216,7 +223,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     const a = activity();
     return {
       version, count: participants.size,
-      dots: dots && dots.shared,
+      dots: voting(a) ? { round: dotRound } : null,
       slide: slide && { index: slide.index, total: slide.total, title: slide.title },
       activity: visible(a) ? { id: a.id, type: a.type, round: a.round, ...a.def.shared(a.state, ctx) } : null,
     };
@@ -225,7 +232,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     const a = activity();
     return {
       id: who.id, login: who.login, avatar: who.avatar, anonymous: who.anonymous, score: who.score,
-      ...(dots ? { dots: dots.you(who.id) } : {}),
+      ...(voting(a) ? { slot: who.slot, dot: dots[who.slot] } : {}),
       ...(visible(a) ? a.def.you(a.state, who, ctx) : {}),
     };
   }
@@ -267,7 +274,8 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
   function removeParticipant(who) {
     participants.delete(who.id);
     byToken.delete(who.token);
-    dots?.remove(who.id);
+    dots[who.slot] = null;
+    while (dots.length && dots.at(-1) === null) dots.pop();
     for (const res of who.streams) res.end("event: end\ndata: {}\n\n");
     changed();
   }
@@ -280,9 +288,14 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     const op = input?.op;
     settle();
     if (op === "activity") activityCommand(input);
-    else if (op === "dots") dotsCommand(input);
     else if (op === "slide") slideCommand(input);
-    else if (op === "rotate") renew();
+    else if (op === "dots") {
+      if (input.action !== "clear" || !Number.isInteger(input.round)) throw fail(400, "Clearing votes requires action clear and a round");
+      if (voting(activity()) && input.round === dotRound) {
+        clearDots();
+        changed();
+      }
+    } else if (op === "rotate") renew();
     else if (op === "kick") {
       const who = participants.get(input.participant);
       // The kicked phone still holds the join key, so renew the key and code to keep it from joining again.
@@ -290,23 +303,8 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
         removeParticipant(who);
         renew();
       }
-    } else throw fail(400, "op must be activity, dots, slide, rotate or kick");
+    } else throw fail(400, "op must be activity, slide, dots, rotate or kick");
     return presenterView();
-  }
-
-  function dotsCommand({ items, action, round }) {
-    const prior = dots?.shared;
-    if (action === "clear") {
-      if (!prior || round !== prior.round) return;
-      dots = dotBoard(prior.items, round + 1);
-    } else {
-      if (action !== undefined) throw fail(400, "The only dot voting action is clear");
-      const next = dotBoard(items, (prior?.round ?? 0) + 1);
-      if (prior && JSON.stringify(prior.items) === JSON.stringify(next.shared.items)) return;
-      if (prior && round !== prior.round) throw fail(409, "The voting options changed; check the board and try again");
-      dots = next;
-    }
-    changed();
   }
 
   /**
@@ -365,6 +363,7 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     if (typeof title !== "string") throw fail(400, "slide title must be a string");
     const next = { index, total, id, title: title.replace(/\s+/g, " ").trim().slice(0, LIMITS.slideTitle) };
     if (slide && slide.index === next.index && slide.total === next.total && slide.id === next.id && slide.title === next.title) return;
+    if (!slide || slide.index !== index || slide.id !== id) clearDots();
     slide = next;
     changed();
   }
@@ -442,10 +441,13 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
       if (participants.size >= max) throw fail(503, "The room is full");
       if (taken(name)) throw fail(409, `@${name} is already in the room`);
     }
+    const vacant = dots.indexOf(null);
     const token = secret(), who = {
       id: `p${nextId}`, seq: nextId++, login: name, avatar: anonymous ? null : avatarURL(name), anonymous, score: 0,
+      slot: vacant < 0 ? dots.length : vacant,
       token: digest(token).toString("hex"), streams: new Set(),
     };
+    dots[who.slot] = "none";
     participants.set(who.id, who);
     byToken.set(who.token, who);
     changed();
@@ -459,17 +461,23 @@ export function createRoom({ join, max = 500, now = Date.now, lookup = null, mas
     if (!who) throw fail(401, "Not joined");
     return who;
   }
-  /** A room-wide dot or one input to the current activity. Both spend the participant's input budget. */
+  /** A slide dot or an input to the current activity. Both spend the participant's input budget. */
   function input(who, { activity: id, round, ...data } = {}) {
+    // The participant may have left while an HTTP body was arriving and their slot may already be reused.
+    if (participants.get(who.id) !== who) throw fail(401, "Not joined");
     const wait = inputLimit(who.id);
     if (wait) throw fail(429, "Slow down", { "Retry-After": String(wait) });
     settle();
+    const a = activity();
     if (data.dot !== undefined) {
-      if (!dots || round !== dots.shared.round) throw fail(409, "The dot vote changed; check the board and try again");
-      if (dots.vote(who.id, data.dot, data.preference)) changed(who);
+      if (!voting(a) || round !== dotRound) throw fail(409, "Dot voting is closed for this slide");
+      if (!["high", "low", "none"].includes(data.dot)) throw fail(400, "dot must be high, low or none");
+      if (dots[who.slot] !== data.dot) {
+        dots[who.slot] = data.dot;
+        changed(who);
+      }
       return participantView(who);
     }
-    const a = activity();
     if (!visible(a) || a.id !== id || (round !== undefined && round !== a.round)) throw fail(409, "This question is closed");
     if (a.def.input(a.state, who, data, ctx)) changed(who);
     return participantView(who);
