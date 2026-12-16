@@ -16,6 +16,14 @@
       "evidence": "Below 24 px: dock dots (aria-hidden, tabindex -1; slide map is the equivalent), 6 share-dialog checkboxes 16 px but inside 275x59+ labels (ok), starter title repo link 101x16 at 390 px, sim dials 18.9 px at 390 px and uas-explorer controls under 8 px at 390 px (stage is scaled to viewport width; inherent to the 1920 design scale, no single reusable root cause). Slide-map tiles show '01 Title' but are named 'Go to slide 1: Title' (2.5.3 name lacks visible number; axe does not flag it).",
       "limitations": "Mouse emulation only: no real touch, drag alternatives or pointer-cancellation testing; no assistive tech; node tests not run and no after-scan since no change was made."
     },
+    "14": {
+      "date": "2026-12-16",
+      "commit": "f702a6d45ce297e4982227e9babbb96f4f0d339b",
+      "criteria": "Section 5 conformance (none checked: browser scan did not run)",
+      "outcome": "Incomplete; no PR. Scaffold and preview worked, but Chromium exited at launch (same as slot 13), so no scan or reproduction ran.",
+      "evidence": "chrome_crashpad_handler: --database is required; SIGTRAP; scan before exited 1.",
+      "limitations": "No scan, no node tests, no after-scan, no assistive tech. Retry slot 14 when the browser launches."
+    },
     "13": {
       "date": "2026-12-15",
       "commit": "6d10eaffd004d50ac373a1161da2a351c2979b96",
