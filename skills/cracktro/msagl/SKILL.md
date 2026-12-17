@@ -1,45 +1,44 @@
 ---
-name: msagljs
-description: Configure Microsoft Automatic Graph Layout for JavaScript (@msagl/core) so graphs look good by default - layered, MDS and force layouts, spline, bundled, sleeve, straight and rectilinear edge routing, arrowheads, edge labels, worker-based layout of graphs with thousands to tens of thousands of nodes, and reading positions and curves back for custom rendering.
+name: cracktro-msagl
+description: Use Cracktro's scaffolded graph and diagram tools, which use the vendored MSAGL layout engine; choose layouts and routing and understand the engine's verified gotchas.
 license: MIT
 ---
 
-# msagljs layout configuration
+# MSAGL layout through Cracktro
 
-Use this skill when code builds a graph layout with
-[msagljs](https://github.com/microsoft/msagljs) (`@msagl/core`), especially when
-MSAGL is used only as a layout engine and the app draws the result itself.
+This is a low-level reference for Cracktro's vendored MSAGL engine. For deck
+work, go through Cracktro's scaffold and graph APIs; do not install
+`@msagl/core` or build a separate MSAGL worker or viewer.
 
-Everything here was verified against `@msagl/core` 1.1.25, whose `src/` matches
-msagljs `main` at commit `51ec8f71`. Source citations point to
-`modules/core/src/` in that repository. Every code sample was run against the
-published npm package, and the recommended defaults were judged by rendering
-real outputs to PNG.
+From the consuming repository root, first discover and confirm
+`.github/cracktro.md` as described in [`setup.md`](../setup.md), then scaffold
+the graph engine:
 
-## Start with the recommended defaults
-
-[`examples/good-defaults.mjs`](examples/good-defaults.mjs) is a dependency-free
-module (apart from `@msagl/core`) that takes plain JSON and returns plain JSON,
-so it runs unchanged in a Web Worker:
-
-```js
-import {layoutGraph, resultToSvg} from './good-defaults.mjs'
-
-const result = layoutGraph({
-  directed: true,
-  nodes: [{id: 'a', width: 80, height: 28}, {id: 'b', width: 80, height: 28}],
-  edges: [{source: 'a', target: 'b', label: {width: 50, height: 14}}],
-})
-// result: {width, height, nodes: [{id, x, y, width, height}],
-//          edges: [{source, target, path: 'M… C…', arrow: [[x,y]×3], label?: {x, y}}]}
-// Screen coordinates (y-down, top-left at 0,0); edges keep input order.
+```sh
+node <skill-dir>/scaffold.mjs --with graph
 ```
 
-Copy it, or reproduce its choices.
+Use [`graph.md`](../graph.md) for a large or explorable graph with
+`CracktroGraph`, and [`diagram-layout.md`](../diagram-layout.md) for a static
+diagram baked into a slide. Those supported paths choose the worker, vendored
+engine, layout format and rendering; the scaffold copies the pinned
+`graph.js`, `msagl.js` and license when the deck uses graphs or when `--with
+graph` is given. To precompute a known graph, use the installed skill's CLI:
+
+```sh
+node <skill-dir>/graph/layout.mjs <graph.json> --out <deck>/assets/graphs/<name>.layout.cgl
+node <skill-dir>/graph/layout.mjs <graph.json> --out <deck>/assets/graphs/<name>.layout.cgl --check
+```
+
+The low-level snippets in the references describe the upstream API for
+understanding Cracktro's engine behavior. They are not deck entry points; do
+not install or bundle that package in a consuming deck.
 
 ### Layout and routing by graph size
 
-The thresholds come from measured timings and visual comparisons:
+These upstream measurements help explain the available algorithms; they are
+not instructions to bypass Cracktro's APIs. For deck settings, follow the
+layout and routing rules in [`graph.md`](../graph.md).
 
 | Graph | Layout | Edge routing | Typical time |
 |---|---|---|---|
@@ -51,15 +50,15 @@ The thresholds come from measured timings and visual comparisons:
 
 Timings are Node 26 on an Apple-silicon laptop.
 
-Always pick the best-looking option the time budget allows; when layout can run offline, the time budget rarely
-forces a worse look. Preference order:
+Cracktro's graph guides use this preference order:
 
-1. Edge bundling (`SplineBundling`) always on, for every graph: with layered (Sugiyama) layout for anything directed
-   or hierarchical, and with force or MDS otherwise. Fix spacing rather than disabling it when it fails.
-2. `Rectilinear` only for known orthogonal scenarios: circuit, wiring or hardware schematics, swimlane, BPMN or
-   flowchart-style process diagrams, UML-style boxes and grid-aligned panels.
-3. Unbundled `SugiyamaSplines` or `Spline` only when bundling cannot route the graph.
-4. `StraightLine` last: only when nothing else finishes in time, or as the error fallback below.
+1. Use layered (Sugiyama) for directed or hierarchical graphs; reserve force for
+   genuinely undirected networks and MDS for graphs too large for layered
+   layout to finish.
+2. Keep edge bundling enabled and adjust spacing if routes fail.
+3. Use rectilinear routing only for intentionally orthogonal diagrams.
+4. Follow the fallback behavior in `graph.md`; do not implement a separate
+   worker or routing fallback in the deck.
 
 ### Spacing and shapes
 
@@ -95,8 +94,8 @@ These were all reproduced against 1.1.25. Details and source lines are in
 2. **`SugiyamaLayoutSettings.NodeSeparation` is getter-only**, and assigning it
    throws. Use `settings.commonSettings.NodeSeparation`.
 3. **`CancelToken` is ignored** by layered and force layouts, even when it is
-   already canceled. To cancel, run layout in a Worker and call
-   `worker.terminate()`.
+   already canceled. Cracktro's graph viewer runs layout in its own worker and
+   handles cancellation; do not create a second worker in deck code.
 4. **PivotMDS overwrites `ScaleX`/`ScaleY` with 200**, so an average edge is 200
    units long, whatever you set. Pin the scale with `Object.defineProperty`
    (see [layout-settings](references/layout-settings.md#pinning-the-mds-scale)).
@@ -133,19 +132,14 @@ These were all reproduced against 1.1.25. Details and source lines are in
 - [references/renderers-and-parsers.md](references/renderers-and-parsers.md):
   a short tour of `@msagl/parser`, `@msagl/renderer-svg`,
   `@msagl/renderer-webgl` and `@msagl/drawing`.
-- [examples/quick-start.mjs](examples/quick-start.mjs): the smallest
-  configured layered layout.
 
-## Validating changes
+## Validating Cracktro graph changes
 
-Run samples against the real package in a scratch directory, not in the
-consuming repository:
+For changes in Cracktro's source checkout, run the focused graph tests:
 
 ```sh
-mkdir -p /tmp/msagl-play && cd /tmp/msagl-play && npm init -y >/dev/null && npm i @msagl/core@1.1.25
-cp <skill>/examples/*.mjs . && node quick-start.mjs
+node --test skills/cracktro/graph/
 ```
 
-Judge a configuration by rendering it, for example with `resultToSvg` from
-`good-defaults.mjs` plus a headless browser screenshot. Don't judge it by
-reading numbers.
+For deck work, use the scaffolded graph or diagram CLI, preview the result and
+run the deck's documented checks; do not add `@msagl/core` as a deck dependency.

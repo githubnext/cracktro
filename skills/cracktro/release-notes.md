@@ -26,6 +26,23 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### MSAGL and reflection are part of the Cracktro skill
+
+The standalone skill paths `skills/msagljs` and `skills/cracktro-reflection`
+are no longer installable. Install or update `skills/cracktro` instead; its
+MSAGL reference and reflection playbook are now at
+`msagl/SKILL.md` and `reflection/SKILL.md`. Replace any `gh skill install`
+command that names either old path with the Cracktro skill install command.
+For reflection, start a fresh session and use `/cracktro reflect on the
+"<session description>" session`; do not invoke the old `/cracktro-reflection`
+command. For graph work, run the Cracktro scaffold with `--with graph` and use
+`graph.md`, `diagram-layout.md`, and `graph/layout.mjs`; do not install
+`@msagl/core` directly in a deck.
+
+Verify by checking that the installed skill contains `msagl/SKILL.md` and
+`reflection/SKILL.md`, then scaffold the deck with `--with graph` and run the
+reflection digest tests from the Cracktro source checkout.
+
 ### The simulator demo now ships the pipeline, not the fractional review queue
 
 Search older decks for `assets/sim/review-queue.js`. The scaffold and runtime

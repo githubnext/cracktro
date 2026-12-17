@@ -293,6 +293,8 @@ Before calling a deck complete, run these gates in order:
 | `kinetic.md` | Animated code explanations: declarative scenes of code, text, trace and diagram panels with line reveals, typing, focus, morphing, layouts, connectors, transfers and six choreography presets (code-to-execution and others); timing ranges and anti-patterns. Research in `kinetic/research.md`. |
 | [simulator.md](simulator.md) | Required for simulation changes: searchable models and demos, runnable examples, worker contract, clocks, controls and slide lifecycle. |
 | `uas-explorer.md` | Story-driven explorers over recorded agent sessions (UAS): acquiring and sanitizing recordings, story steps, views, timeline tracks, new modules. |
+| [MSAGL reference](msagl/SKILL.md) | Lower-level MSAGL behavior for Cracktro graphs; deck work must use the Cracktro scaffold, `graph.md` and `diagram-layout.md`, not install `@msagl/core` directly. |
+| [Reflection playbook](reflection/SKILL.md) | Reviewing a completed Cracktro session and its child work in a fresh session, then filing an anonymized, actionable issue. |
 | `graph.md` | Any slide about connections (dependency networks, call graphs, service, org or ownership maps) beyond about 40 nodes, or graphs the audience explores; built for thousands of nodes: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`, packed `.cgl`; precompute so graphs appear instantly), story steps, graph tours with routed fly-throughs (`graph/tour.mjs`), upgrading MSAGL. |
 | `room.md` | Live audience participation from phones: `serve.mjs --room`, the join dialog (QR code and 6-character code) opened from the presence pill, automatic per-slide dot voting outside quizzes, slide sync to phones, live quizzes, unscored votes and the leaderboard (`CracktroQuiz`: answer identities, timers, soundtrack), the operator toolbar, the activity contract for new synchronized activities, `window.CracktroRoom`, the security model and tunnels/TLS. |
 | `repotown.md` | Render GitHub simulations as playable RepoTown slides (issues, pull requests, reviews and Actions). Use the pinned adapter in standalone decks or the local game in githubnext/repotown's own deck. Covers shared rooms, release upgrades and City migration. |
@@ -461,3 +463,9 @@ A local fix is evidence, not a prescribed implementation or proof of an
 upstream repro. Remove all consumer/user content, identifiers, paths, URLs,
 screenshots and code; never invent missing evidence or create an issue without
 an explicit request.
+
+For a broader review of a completed deck session and its child sessions,
+start a fresh session and follow [`reflection/SKILL.md`](reflection/SKILL.md).
+It reviews the skill and tooling, not the deck's story or design, and files at
+most one anonymized issue. Do not run that playbook inside the session being
+reviewed.

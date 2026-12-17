@@ -1,5 +1,5 @@
 ---
-name: cracktro-reflection
+name: cracktro-reflection-playbook
 description: Reflect on a Cracktro session and all its child sessions and subagents to find what in the Cracktro skill led the agent astray (bugs, wrong or inconsistent instructions, missing guidance or tooling); verify each finding on current main, anonymize, and file one agent-actionable issue in githubnext/cracktro.
 license: MIT
 ---
@@ -14,8 +14,10 @@ Rules:
 - Run in a fresh session or child chat, never inside the reviewed session (its context is too big).
 - Report Cracktro defects only: skill, scripts, docs. Never deck content, story or taste.
 - Work in `W="$TMPDIR/cracktro-reflection"`; set it in every new shell. Never commit or paste the raw digest.
-- `<skill-dir>` = this skill's directory (`.agents/skills/cracktro-reflection`, or
-  `skills/cracktro-reflection` in a Cracktro checkout).
+- `<skill-dir>` = the installed Cracktro skill directory (usually
+  `.agents/skills/cracktro`, or `skills/cracktro` in a Cracktro checkout).
+- Install only `skills/cracktro`; in a fresh session invoke `/cracktro reflect
+  on the "<session description>" session` and follow this playbook.
 
 Plan; finish each step's **Out** before the next:
 
@@ -65,7 +67,7 @@ sections per session:
 Copilot:
 
 ```sh
-mkdir -p "$W" && node <skill-dir>/digest.mjs <session-id> > "$W/digest.md"
+mkdir -p "$W" && node <skill-dir>/reflection/digest.mjs <session-id> > "$W/digest.md"
 ```
 
 It recurses into `create_session` children; `--json` gives structured output. For a session that isn't
@@ -176,7 +178,7 @@ versions, and counts or timings that matter ("12 of 13 producers", "~40 min lost
 Fix the draft until this exits 0:
 
 ```sh
-node <skill-dir>/digest.mjs --leaks "$W/issue.md" --checkout <consuming-checkout> [<copilot-session-id>]
+node <skill-dir>/reflection/digest.mjs --leaks "$W/issue.md" --checkout <consuming-checkout> [<copilot-session-id>]
 ```
 
 - `--checkout`, any host: remote owner and name, local branches, Git identity, checkout path, layout
@@ -218,7 +220,7 @@ Findings verified against `main` at `<sha>`. Already reported: #N, #M (not repea
 - [ ] <doc updated: file and section>
 
 ---
-_Generated with the `cracktro-reflection` skill from session logs. Anonymized; no repository content,
+_Generated with Cracktro's reflection playbook from session logs. Anonymized; no repository content,
 people, paths or credentials are included._
 ````
 

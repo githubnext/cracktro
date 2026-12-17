@@ -1,5 +1,10 @@
 # Reading results
 
+This is an upstream API reference for Cracktro's pinned engine, not a deck
+integration recipe. For deck work, scaffold Cracktro and use
+[`graph.md`](../../graph.md) or [`diagram-layout.md`](../../diagram-layout.md);
+do not install or bundle `@msagl/core` directly.
+
 After `layoutGeomGraph(gg)`, all geometry lives on the `Geom*` objects. Source
 paths are relative to `modules/core/src/`.
 
@@ -52,7 +57,8 @@ for (const e of gg.deepEdges) {
 | `Ellipse` (arc) | Rectilinear corner arcs, self-loops | Sample `value(t)` from `parStart` to `parEnd`, or emit an SVG `A` arc |
 
 The renderer-svg conversion is in `modules/renderer-svg/src/svgCreator.ts`
-(around L530–620). A compact version from `examples/good-defaults.mjs`:
+(around L530–620). The following upstream snippet illustrates the conversion;
+deck code should use Cracktro's graph APIs instead.
 
 ```js
 import {Curve, LineSegment, BezierSeg, Polyline} from '@msagl/core'

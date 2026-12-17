@@ -309,4 +309,6 @@ because bundled route coordinates can differ across Node versions.
 | `graph/diagram.test.mjs` | Determinism, fitting, arrowheads, edge routing, bundling, emitters and CLI tests. |
 | `graph/feature-diagram.json`, `starter/deck/feature-diagram.js` | The bundled layout-only example slide and its spec. |
 
-For MSAGL's own settings, see the `msagljs` skill in this repository (`skills/msagljs/SKILL.md`).
+For MSAGL behavior and verified engine gotchas, see the
+[Cracktro MSAGL reference](msagl/SKILL.md). Decks use the Cracktro scaffold and
+`graph/diagram.mjs`; do not install or bundle `@msagl/core` directly.

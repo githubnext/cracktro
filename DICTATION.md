@@ -56,7 +56,6 @@ Copilot
 copilot-swe-agent
 Cracktro
 cracktro
-cracktro-reflection
 cracktro-setup
 CracktroDeck
 CracktroDeck.ansi

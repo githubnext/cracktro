@@ -1,5 +1,10 @@
 # Layout settings
 
+This is an upstream API reference for Cracktro's pinned engine, not a deck
+integration recipe. For deck work, scaffold Cracktro and use
+[`graph.md`](../../graph.md) or [`diagram-layout.md`](../../diagram-layout.md);
+do not install or bundle `@msagl/core` directly.
+
 Source paths are relative to `modules/core/src/` in
 [microsoft/msagljs](https://github.com/microsoft/msagljs) at `51ec8f71`. That
 code is identical to the `@msagl/core` 1.1.25 package.
