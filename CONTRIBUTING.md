@@ -382,13 +382,12 @@ user journey workflows share a
 three-item coding limit and a concurrency group with the finisher. Labeled
 issues reserve capacity, as do assigned issues and open PRs, including forks;
 linked issues and PRs count once. More than three reservations blocks new
-implementation until capacity is freed. Admission and publication also require
-successful `ci.yml` runs for the current default-branch SHA and every open PR's
-current head SHA. Missing, pending, failed, or unassociated runs pause work,
-as do other active workflow runs whose effects cannot be reconciled. This is a
-cooperative guard, not an atomic repository-wide limit: humans or independent
-workflows can race it. Fork PRs count toward capacity and CI but the finisher
-does not act on them.
+implementation until capacity is freed. Admission and publication do not wait
+for unrelated CI or workflows; active cooperating factory coding workflows
+still block them. Publication rechecks capacity, the selected work and the
+default-branch SHA. This is a cooperative guard, not an atomic repository-wide
+limit: humans or independent workflows can race it. Fork PRs count toward
+capacity but the finisher does not act on them.
 
 Review Actions job summaries for admission decisions and errors. A claim is
 recorded as `Factory-claim-<issue number>` in workflow job history; a failed,

@@ -24,14 +24,14 @@ const evaluate = (snapshot, extra = {}) => evaluateFinisher(snapshot, {
   repository: "o/r", now, runId: 99, ...extra,
 });
 
-test("selects only quiet, same-repository PRs with no competing workflow or coding agent", () => {
+test("selects only quiet, same-repository PRs with no cooperating workflow or coding agent", () => {
   const selected = evaluate(state());
   assert.equal(selected.ready, true);
   assert.match(selected.fingerprint, /^[a-f0-9]{64}$/);
   assert.equal(evaluate(state({ pr: { ...state().pr, draft: true } })).ready, false);
   assert.equal(evaluate(state({ pr: { ...state().pr, head: { sha, repo: { full_name: "fork/r" } } } })).ready, false);
   assert.equal(evaluate(state({ pr: { ...state().pr, assignees: [{ login: "copilot-swe-agent[bot]" }] } })).ready, false);
-  assert.equal(evaluate(state({ activeRuns: [{ id: 3, path: ".github/workflows/other.yml", status: "in_progress" }] })).ready, false);
+  assert.equal(evaluate(state({ activeRuns: [{ id: 3, path: ".github/workflows/other.yml", status: "in_progress" }] })).ready, true);
   assert.equal(evaluate(state({ activeRuns: [{ id: 3, path: ".github/workflows/cracktro-factory-implement.lock.yml" }] })).ready, false);
   assert.equal(evaluate(state({ issueComments: [comment(1, "recent", "author", "2026-12-07T11:55:00Z")] })).ready, false);
   assert.equal(evaluate(state({ issueComments: [comment(1, "@copilot please inspect")] })).ready, false);
@@ -120,11 +120,16 @@ test("finisher metadata paginates threads, verifies reviewers and fails closed o
   assert.equal(result.ready, true);
   assert.equal(calls.filter(path => path === "/graphql").length, 2);
   assert.ok(calls.includes("/repos/o/r/collaborators/reviewer/permission"));
-  activeRuns = [{ id: 3, path: ".github/workflows/other.yml", status: "in_progress" }];
+  activeRuns = [{ id: 3, path: ".github/workflows/ci.yml", status: "in_progress" }];
+  const unrelatedCi = await reader.select({
+    prNumber: 7, runId: 99, now, expectedBaseSha: baseSha, expectedFingerprint: result.fingerprint,
+  });
+  assert.equal(unrelatedCi.ready, true);
+  activeRuns = [{ id: 3, path: ".github/workflows/cracktro-factory-implement.lock.yml", status: "in_progress" }];
   const recheck = await reader.select({
     prNumber: 7, runId: 99, now, expectedBaseSha: baseSha, expectedFingerprint: result.fingerprint,
   });
-  assert.deepEqual(recheck, { ready: false, reason: "Another workflow is active; PR activity cannot be reconciled." });
+  assert.deepEqual(recheck, { ready: false, reason: "Another cooperating workflow is active; PR activity cannot be reconciled." });
   incomplete = true;
   await assert.rejects(reader.select({ prNumber: 7, runId: 99, now }), /Incomplete review-thread metadata/);
 });

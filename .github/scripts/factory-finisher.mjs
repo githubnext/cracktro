@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { createGitHubReader, isQueuedCooperatingRun, latestRun } from "./factory-admission.mjs";
+import { COOPERATING_WORKFLOWS, createGitHubReader, isQueuedCooperatingRun, latestRun } from "./factory-admission.mjs";
 
 const TEN_MINUTES = 10 * 60 * 1000;
 const STALLED_CI = 30 * 60 * 1000;
@@ -47,9 +47,10 @@ export function evaluateFinisher(snapshot, options) {
   }
   const thisCiRunIds = new Set(ciRuns.map(run => String(run.id)));
   if (activeRuns.some(run => String(run.id) !== String(runId)
+      && COOPERATING_WORKFLOWS.has(run.path)
       && !thisCiRunIds.has(String(run.id))
       && !isQueuedCooperatingRun(run))) {
-    return skip("Another workflow is active; PR activity cannot be reconciled.");
+    return skip("Another cooperating workflow is active; PR activity cannot be reconciled.");
   }
   if (reviews.some(review => review.state === "PENDING")) return skip("A review is in progress.");
 
