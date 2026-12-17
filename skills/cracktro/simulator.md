@@ -69,6 +69,111 @@ fails with `UNAVAILABLE`. Each instance has an independent worker, run id, clock
 state and lifecycle, so a slide can host several and a failure in one does not
 reach the others.
 
+## Declarative 1D PDEs
+
+Use `CracktroSim.pde1d(config)` for fields evolving along a line. It returns
+options for `create` or one entry of `attach`'s `sims`, not a running handle.
+The scaffold detects `CracktroSim.pde1d` or `pde1d.js`; `--with pde1d` also
+copies `sim` and the worker model beside it. Load **only** `sim.js` after the
+runtime. No model file to author, expression strings, callbacks in the config,
+or solver work on the main thread.
+
+```js
+// Inside build(): display the cell averages; the slide owns the view.
+const profile = h("output", { "aria-label": "Temperature by cell" });
+const heat = CracktroSim.pde1d({
+  cells: 4, length: 1, boundary: "periodic",
+  fields: [{ name: "temperature", values: [1, 0, 0, 0], diffusion: 1 }],
+});
+return CracktroSim.attach({ group: "dark", el: h("section", { class: "slide" }, profile) }, {
+  sims: { heat },
+  ready({ heat }) {
+    heat.bind(profile, "fields.0.values", { format: xs => xs.map(x => x.toFixed(2)).join(" / ") });
+  },
+});
+```
+
+`cells` is 2–4096, `length` is positive (default 1). Choose **one** of:
+
+- `fields`: 1–8 uniquely named fields in display order. Give each a uniform
+  `initial` (default 0) or `values` with one finite cell average per cell.
+  `boundary` is `periodic` (default), `closed` (zero flux at both ends), or
+  `open` (copy the adjacent cell into each ghost, unless the field specifies
+  a fixed `left` or `right` ghost value). A ghost value is not a forced flux.
+- `traffic`: two coupled fields, `density` and `momentum`, with their own
+  initial state and open boundaries. See below.
+
+For each ordinary field `u`, the physical flux is `u * (velocity + quadratic * u)`.
+Use signed `velocity` for advection, `quadratic: 0.5` for Burgers' flux, and
+nonnegative `diffusion` for smoothing. After transport, add
+`dt * (source + dot(reaction, transportedValues))` at each cell. All rows
+read the same transported values in declaration order. Coefficients default
+to zero. For example, these rows transfer material from A to B:
+
+```js
+const transfer = CracktroSim.pde1d({ cells: 32, boundary: "closed", fields: [
+  { name: "A", initial: 5, reaction: [-2, 0] },
+  { name: "B", reaction: [2, 0] },
+] });
+```
+
+One logical step is 0.01 time units. The explicit finite-volume solver uses
+Rusanov face fluxes and centered diffusion, shortening internal substeps so
+`dt / dx * (waveSpeed + 2 * diffusion / dx)` stays at most 0.8. Reaction rows
+are simultaneous; the largest absolute row sum also limits `dt`. This is not
+a guarantee of stability for arbitrary reaction systems. Extremely stiff
+settings fail with `RESOURCE_EXHAUSTED` rather than stall the worker.
+
+Snapshots publish `state.dx` and `state.fields[]` with `name`, `values`
+(no ghosts; cell `i` is centered at `(i + 0.5) * dx`), `integral`, `inlet`
+and `outlet`. The last two integrate signed numerical face fluxes over time.
+Before sources, the integral changes only by inflow minus outflow. Use
+`CracktroDeck.Sim.Pde1dConfig` and `Pde1dState` for typed declarations and views.
+
+### Traffic comparison
+
+This illustrative law comes from the [steady-throughput worker](https://github.com/githubnext/the-factory-mindset/blob/faf8bd4f0087ea8faa9b2e85ceb96537efd108d3/cracktro/deck/workers/steady-throughput.js#L4-L74).
+Pass the two entries below to `attach` as `sims`. Use the same seed: arrivals
+are sampled on the fixed logical clock, not from particle rendering or adaptive
+substeps. Expect the same regimes, not identical trajectories to the old deck.
+
+```js
+const traffic = { ramps: [0.22, 0.5, 0.78] };
+const sims = {
+  free: { ...CracktroSim.pde1d({ cells: 300, traffic }), seed: 20261215 },
+  metered: { ...CracktroSim.pde1d({ cells: 300, traffic: { ...traffic, metered: true } }), seed: 20261215 },
+};
+```
+
+The normalized road starts in free flow. Density travels with momentum;
+momentum has pressure, viscosity and relaxation toward a decreasing logistic
+speed. Queued arrivals change the upstream ghost; the downstream ghost uses
+equilibrium at density capped at 0.15. Each ramp adds both mass and momentum
+before the density floor (0.001) and nonnegative momentum clamp. These guards
+are not conservative. Defaults in `traffic`:
+
+| Mechanism | Settings |
+|---|---|
+| Flow | `inflow: 0.077`, `soundSpeed: 0.27`, `viscosity: 0.003`, `relaxation: 0.6`, `criticalDensity: 0.25`, `transitionWidth: 0.06` |
+| Ramps | `ramps: []` (fractional starts), `rampWidth: 8` cells, `rampSpeed: 0.25`, `demand: 0.016` per ramp, `cycle: 3`, `duty: 0.2` |
+| Release | `metered: false` uses `freeRate: 0.12`; otherwise the integral controller starts at 0.008 (capped), `target: 0.19`, `gain: 2`, `maxRate: 0.045` |
+
+Leave five cells after each ramp for the downstream sensor. Switch policies
+with `await handle.commands.SetMetering({ enabled: true })`. The command,
+queues and seeded forcing follow normal checkpoint/seek/replay. Read
+`state.traffic` for `speed` (integrated momentum divided by integrated density),
+`throughput` (outlet flux averaged over a rolling window of roughly six time
+units, zero through 0.2), `backlog`, `metered` and `ramps[]` with `arrived`,
+`merged`, `queue` and `meter`. These are model quantities, not car counts;
+render lanes, particles and unit conversions separately.
+
+Run `lean -DwarningAsError=true engine/pde1d.lean` and
+`node --test engine/pde1d.test.mjs` from the skill directory. The Lean companion
+proves exact rational transport balance, linear mixing under its CFL hypothesis,
+reaction transfer, equilibrium with matching ghosts and ramp bounds. It does
+not certify floating-point rounding, the logistic calibration or continuum
+convergence. The worker tests check the same heat pulse and the two road regimes.
+
 ## Authoring a model
 
 A model is a classic worker script that calls `CracktroSim.simulator(def)` once.
@@ -276,7 +381,7 @@ for a custom lifecycle and call `close()` yourself.
 | `inspect()`, `stats()` | Worker-side and client-side diagnostics |
 | `close({timeout})` | Cooperative dispose, then terminate after the deadline |
 
-`create` options: `name`, `slide`, `model` (URL or function) or `worker` (a factory),
+`create` options: `name`, `slide`, `model` (same-origin `.js` URL) or `worker` (a factory),
 `config`, `seed`, `timeout` (default deadline per call), `initTimeout`,
 `closeTimeout`, `delivery`, `record`, `recordLimit`, `onError`.
 

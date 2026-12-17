@@ -1,3 +1,4 @@
+/// <reference path="./runtime.d.ts" />
 /* Cracktro micro-simulators: computational models that run in dedicated Web Workers and publish state to slides.
  *
  * One classic script serves both sides of a strict gRPC-style contract (cracktro.sim.v1.Simulator, see sim.proto):
@@ -1870,6 +1871,10 @@
     Code, CODES, SimError, CancelToken, STATUS, CONTRACT, SERVICE, METHODS,
     compile, coerce, toJson, fromJson, toProto, serve, channel, prng,
     simulator, host, create, attach, closeAll, diagnostics, find, goto, knobs, CONTROLS,
+    /** Worker model options for create() or attach(); only the declaration crosses the wire. */
+    pde1d: (/** @type {CracktroDeck.Sim.Pde1dConfig} */ config) => ({
+      model: SELF_URL ? new URL("pde1d.js", SELF_URL).href : "pde1d.js", config,
+    }),
     /** Turns expensive instrumentation (per-call log, snapshot sizes) on or off for every simulator. */
     instrument: (/** @type {boolean} */ on = true) => { instrumentAll = !!on; return instrumentAll; },
     _internal: { modelFile, workerBoot, yieldTask },
