@@ -18,6 +18,16 @@ test("DOM lint rejects reads, writes and builder properties, except direct liter
   }
 });
 
+test("DOM lint rejects document.write and document.writeln calls", () => {
+  for (const statement of [
+    `document.write(markup)`, `document.writeln(markup)`, `document["write"](markup)`,
+  ]) assert.ok(lintJS(statement).some(f => f.rule === "dom"), statement);
+  for (const statement of [
+    `document.writer(markup)`, `otherDocument.write(markup)`, `// document.write(markup)`,
+    `log("document.write(markup)")`,
+  ]) assert.deepEqual(lintJS(statement), [], statement);
+});
+
 test("eval lint rejects every way to run source text or page scripts", () => {
   for (const statement of [
     `eval(code)`, `(0, eval)(code)`, `const run = eval`, `globalThis.eval(code)`, `window["eval"](code)`,

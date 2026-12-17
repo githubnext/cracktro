@@ -42,7 +42,9 @@ for (const file of files) {
   }
   for (const { line, rule, name } of findings) {
     if (rule === "dom") {
-      console.error(`${file}:${line}: use DOM operations instead of ${name} (only assigning an empty string is allowed)`);
+      console.error(name.startsWith("document.")
+        ? `${file}:${line}: use DOM operations instead of ${name}`
+        : `${file}:${line}: use DOM operations instead of ${name} (only assigning an empty string is allowed)`);
     } else if (!tests.test(file) && !evalAllowed.has(file)) {
       console.error(`${file}:${line}: do not evaluate code (${name}); parse data or call functions directly`);
     } else continue;
