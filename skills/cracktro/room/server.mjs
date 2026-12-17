@@ -838,12 +838,13 @@ export function parseRoomURL(value) {
  * Starts the participant listener. `tls` holds the PEM certificate and key contents (serve.mjs reads the
  * --room-cert/--room-key files); the room server itself never touches the file system.
  * `lookup` and `mascots` are createRoom's GitHub username lookup and anonymous avatars.
- * @param {{ host?: string, port?: number, url?: string, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any, mascots?: Record<string, Buffer>, assets?: Map<string, [Buffer, string]>, now?: () => number }} options
+ * `tunnel` discovers the public origin after the participant port is bound, before accepting any hosts.
+ * @param {{ host?: string, port?: number, url?: string, tunnel?: (server: ReturnType<typeof createHttpServer>) => Promise<string>, tls?: { cert: string|Buffer, key: string|Buffer }, max?: number, lookup?: any, mascots?: Record<string, Buffer>, assets?: Map<string, [Buffer, string]>, now?: () => number }} options
  */
-export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null, max = 500, lookup = null, mascots = {}, assets, now } = {}) {
+export async function startRoom({ host = "0.0.0.0", port = 4330, url, tunnel, tls = null, max = 500, lookup = null, mascots = {}, assets, now } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--room-port must be an integer from 0 to 65535");
   if (tls && !(tls.cert && tls.key)) throw new Error("--room-cert and --room-key must be used together");
-  const publicURL = url === undefined ? undefined : parseRoomURL(url);
+  let publicURL = url === undefined ? undefined : parseRoomURL(url);
   const options = { maxHeaderSize: 8192, requestTimeout: 15_000, headersTimeout: 10_000, keepAliveTimeout: 5_000 };
   let hosts = new Set(), room;
   const scheme = tls ? "https" : "http";
@@ -871,12 +872,20 @@ export async function startRoom({ host = "0.0.0.0", port = 4330, url, tls = null
     });
   });
   const bound = server.address().port;
-  const { hosts: addresses, preferred } = lanAddresses(host);
-  hosts = new Set([...addresses.map(a => hostPort(a, bound)), `localhost:${bound}`].map(h => h.toLowerCase()));
-  if (publicURL) hosts.add(publicURL.host);
-  const join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
-  // `now` (tests): the room's clock for rate limits and activity timers
-  room = createRoom({ join, max, lookup, mascots, assets, ...(now ? { now } : {}) });
+  let join;
+  try {
+    if (tunnel) publicURL = parseRoomURL(await tunnel(server));
+    const { hosts: addresses, preferred } = lanAddresses(host);
+    hosts = new Set([...addresses.map(a => hostPort(a, bound)), `localhost:${bound}`].map(h => h.toLowerCase()));
+    if (publicURL) hosts.add(publicURL.host);
+    join = publicURL ? publicURL.href : `${scheme}://${hostPort(preferred, bound)}/`;
+    // `now` (tests): the room's clock for rate limits and activity timers
+    room = createRoom({ join, max, lookup, mascots, assets, ...(now ? { now } : {}) });
+  } catch (error) {
+    server.close();
+    server.closeAllConnections();
+    throw error;
+  }
   server.on("upgrade", (req, socket, head) => {
     if (!hosts.has((req.headers.host || "").toLowerCase())) return socket.destroy();
     room.upgrade(req, socket, head, false, origin(req));

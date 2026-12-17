@@ -6,6 +6,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
+import { cloudflaredTunnel } from "./room/cloudflared.mjs";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
 import { participantAssets } from "./repotown/participant.mjs";
@@ -29,9 +30,10 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
 
 Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on loopback.
   --room               Start the participant listener and the presenter room API
-  --room-host <addr>   Participant listener address (default: 0.0.0.0)
+  --room-host <addr>   Participant listener address (default: 0.0.0.0; loopback with --cloudflared-tunnel)
   --room-port <number> Participant listener port 0-65535 (default: 4330)
   --room-url <origin>  Public https origin phones open, e.g. a tunnel (default: LAN address)
+  --cloudflared-tunnel Start a public HTTPS Quick Tunnel for phones (requires cloudflared on PATH)
   --room-cert <file>   TLS certificate (PEM) for the participant listener
   --room-key <file>    TLS private key (PEM) for the participant listener
   --room-max <number>  Participant cap (default: 500)
@@ -61,12 +63,25 @@ const EDIT_TAG = `<script defer src="${EDIT_CLIENT}"></script>`;
 const EDIT_MAX = 64 * 1024;
 const pagePath = (serve, deck) => relative(serve, deck).split(sep).filter(Boolean).map(encodeURIComponent).join("/");
 
+function normalizeRoomOptions(options) {
+  const { cloudflaredTunnel, host, url, cert, key } = options;
+  if (cloudflaredTunnel && url !== undefined) throw new Error("--cloudflared-tunnel cannot be used with --room-url");
+  if (cloudflaredTunnel && (cert !== undefined || key !== undefined)) {
+    throw new Error("--cloudflared-tunnel provides HTTPS; omit --room-cert and --room-key");
+  }
+  if ((cert === undefined) !== (key === undefined) || Boolean(cert) !== Boolean(key)) {
+    throw new Error("--room-cert and --room-key must be used together");
+  }
+  return { ...options, host: host ?? (cloudflaredTunnel ? "127.0.0.1" : "0.0.0.0") };
+}
+
 export function parseCLI(args) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
     options: {
       dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" }, edit: { type: "boolean" },
       room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
+      "cloudflared-tunnel": { type: "boolean" },
       "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" },
     },
   });
@@ -75,15 +90,15 @@ export function parseCLI(args) {
   if (positionals.length && values.dir !== undefined) throw new Error("Deck directory was provided both positionally and with --dir.");
   const dir = values.dir ?? positionals[0];
   if (values.serve !== undefined && dir === undefined) throw new Error("--serve requires --dir or a positional deck directory.");
-  const roomFlags = Object.keys(values).filter(k => k.startsWith("room-"));
+  const roomFlags = Object.keys(values).filter(k => k.startsWith("room-") || k === "cloudflared-tunnel");
   if (roomFlags.length && !values.room) throw new Error(`--${roomFlags[0]} requires --room`);
-  if ((values["room-cert"] === undefined) !== (values["room-key"] === undefined)) throw new Error("--room-cert and --room-key must be used together");
-  const room = values.room ? {
-    host: values["room-host"] ?? "0.0.0.0",
+  const room = values.room ? normalizeRoomOptions({
+    host: values["room-host"],
+    ...(values["cloudflared-tunnel"] ? { cloudflaredTunnel: true } : {}),
     port: values["room-port"] === undefined ? 4330 : Number(values["room-port"]),
     url: values["room-url"], cert: values["room-cert"], key: values["room-key"],
     max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
-  } : undefined;
+  }) : undefined;
   const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port), ...(values.edit ? { edit: true } : {}) };
   return room ? { ...options, room } : options;
 }
@@ -281,8 +296,8 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   log("listening on 127.0.0.1:%d (requested %d), allowed hosts %s", bound, port, [...hosts].join(" "));
   if (!roomOptions) return { server, url, root, ...(edit ? { edit: true } : {}) };
   try {
-    const { cert, key, ...rest } = roomOptions;
-    if (Boolean(cert) !== Boolean(key)) throw new Error("--room-cert and --room-key must be used together");
+    const { cert, key, cloudflaredTunnel: quickTunnel, ...rest } = normalizeRoomOptions(roomOptions);
+    if (quickTunnel) rest.tunnel = cloudflaredTunnel;
     // The room server never touches the file system, so the TLS key pair and the anonymous mascots are loaded here.
     const tls = cert ? { cert: await readFile(resolve(cwd, cert)), key: await readFile(resolve(cwd, key)) } : null;
     const mascots = Object.fromEntries(await Promise.all(ANONYMOUS.map(async name =>
@@ -313,6 +328,12 @@ if (isMain(import.meta.url)) {
     const options = parseCLI(process.argv.slice(2));
     if (options.help) console.log(HELP);
     else {
+      if (options.room?.cloudflaredTunnel) {
+        // Run the tunnel's exit cleanup even when a signal arrives during startup.
+        process.once("SIGINT", () => process.exit(130));
+        process.once("SIGTERM", () => process.exit(143));
+        process.once("SIGHUP", () => process.exit(129));
+      }
       const { server, url, root, room, presenter, edit } = await startPreview(options);
       console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
       if (edit) console.log("edit: ◀ / ▶ move the current slide and rewrite slides.md and index.html");

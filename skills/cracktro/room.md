@@ -3,8 +3,8 @@
 Audience members join from their phones, follow the slides and take part in
 [live dot voting](#live-dot-voting), quizzes, unscored polls, a cumulative leaderboard and
 [Repotown games](repotown.md#shared-rooms-and-participants) while the presenter's deck
-reads the room live. Everything runs in
-Node.js from `serve.mjs`, with no dependencies and no external service.
+reads the room live. The LAN room runs in Node.js from `serve.mjs`, with no
+dependencies or tunnel service required.
 
 ## Run it
 
@@ -33,16 +33,39 @@ node <skill-dir>/serve.mjs --dir <skill-dir>/room/examples --serve <skill-dir> -
 | Flag | Default | Meaning |
 |---|---|---|
 | `--room` | off | Start the participant listener and the presenter room API |
-| `--room-host <addr>` | `0.0.0.0` | Participant listener address |
+| `--room-host <addr>` | `0.0.0.0` (`127.0.0.1` with `--cloudflared-tunnel`) | Participant listener address |
 | `--room-port <n>` | `4330` | Participant listener port (`0` picks a free one) |
 | `--room-url <origin>` | LAN address | Public origin phones open, such as an `https://` tunnel; it must have no path |
+| `--cloudflared-tunnel` | off | Start a temporary public HTTPS tunnel for the participant listener |
 | `--room-cert <pem>`, `--room-key <pem>` | none | Serve the participant listener over TLS (both are required) |
 | `--room-max <n>` | `500` | Participant cap |
 
 On venue Wi-Fi without TLS, the server warns that participant traffic is
-unencrypted. Use `--room-cert`/`--room-key`, or put an HTTPS tunnel in front
-(for example `cloudflared` or `devtunnel` forwarding to the room port) and
-pass its origin as `--room-url`.
+unencrypted. Use `--room-cert`/`--room-key` or an HTTPS tunnel.
+
+### Cloudflare Quick Tunnel
+
+When phones can't reach the presenter's network, install
+[`cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+on `PATH` and run:
+
+```sh
+node <skill-dir>/serve.mjs --dir <deck> --room --cloudflared-tunnel
+```
+
+`serve.mjs` runs `cloudflared tunnel` against the local participant port
+(including one picked by `--room-port 0`). The printed `room:` URL and join
+QR code use the temporary `https://<name>.trycloudflare.com` address. The phone
+page is public and participant traffic goes through Cloudflare. Joining still
+requires the key or code. The deck and presenter API stay on loopback.
+
+Leave `--room-host` unset to keep the local listener on loopback. If you
+override it, use a loopback or wildcard address so `cloudflared` can connect
+over loopback. Omit `--room-url` and `--room-cert`/`--room-key`: Cloudflare
+provides the URL and terminates HTTPS. Stopping the preview stops the tunnel.
+If the tunnel fails, the preview exits instead of switching to a LAN URL.
+For a stable hostname or another provider, run your own tunnel to the
+participant port and pass its origin as `--room-url` instead.
 
 ## Joining with a GitHub username
 
@@ -500,9 +523,10 @@ link.close();
 - **Limits.**
   - Join attempts are limited per address (a burst of 20, then 2/s) and
     across the room (a burst of 200, then 50/s).
-  - Behind `--room-url`, a tunnel reaches the server from loopback for every
-    phone. Requests on the tunnel host from loopback therefore skip the
-    per-address limit, and only the room-wide limit applies.
+  - With `--cloudflared-tunnel` or a local tunnel behind `--room-url`, every
+    phone connects through loopback. Requests on the tunnel host from
+    loopback therefore skip the per-address limit, and only the room-wide
+    limit applies.
   - Request bodies, header counts, stream counts, activity configs and the
     activity registry are capped. Each participant's answers are rate
     limited.
