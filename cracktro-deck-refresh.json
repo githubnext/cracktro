@@ -1,5 +1,5 @@
 {
-  "last_reviewed_commit": "4ce0e89",
+  "last_reviewed_commit": "9856d71",
   "entries": [
     {
       "date_utc": "2026-12-11",
@@ -65,6 +65,27 @@
         "not_checked": ["visual preview", "voice check", "origin/main merge (no git credentials)"]
       },
       "outcome": "noop: no starter slide changed. Last reviewed commit left at 4ce0e89 because the full review and required validation did not complete (allowlist blocked the scaffold test and node checks; the 4 browser failures are environment-blocked). Next run: check how-the-voice-works voice claim, then consider one dot-voting slide."
+    },
+    {
+      "date_utc": "2026-12-17",
+      "range": "f702a6d..9856d71 (7 commits under skills/cracktro: 5a08818, 97ea74c, 4694518, 3a227df, 1d35a7e, 40ae1d0, 9856d71)",
+      "classified": [
+        {"item": "how-the-voice-works says the starter ships no recording; starter-voice/how-the-voice-works.webm exists and starter-voice/index.js hash e77660a7 equals FNV-1a of the slide's captions (checked by hand; voice.mjs check was refused by the allowlist)", "class": "stale", "commits": ["1db7b5a (#306)"]},
+        {"item": "deck toolbar buttons (registerToolbarButton, show/kiosk visibility) have no starter slide", "class": "missing", "commits": ["5a08818 (#325)"], "action": "deferred: one fix per run"},
+        {"item": "live data on title (stars) already reflected in starter/deck/title.js", "class": "none", "commits": ["3a227df (#333)"]},
+        {"item": "Quick Tunnels for room participants, serve.mjs option changes", "class": "none", "commits": ["97ea74c (#330)"]},
+        {"item": "PDF DOM frames, dom-lint, live-data and trace docs, CAO research guide, preload split", "class": "none", "commits": ["4694518 (#332)", "1d35a7e (#334)", "40ae1d0 (#335)", "9856d71 (#336)"]}
+      ],
+      "slides_touched": ["how-the-voice-works"],
+      "validation": {
+        "edit": "wording only: on-slide label, aria, reading and notes; captions and caption hash unchanged, so the shipped clip stays valid",
+        "node_check": "node --check on starter/deck/how-the-voice-works.js passed",
+        "scaffold": "run by test.sh fast",
+        "fast": "sh .github/scripts/test.sh fast: 697 pass, 4 fail, 7 skipped; same 4 Chrome Crashpad SIGABRT launch failures as before the edit (reading, temporal-charts demo, verify/diagnose, verify/overflow)",
+        "blocked": "direct node runs, node --version and tts/voice.mjs check were refused by the workflow bash allowlist (pipes and \\| alternation also refused)",
+        "not_checked": ["visual overflow of the longer ct-vo-ill line (browser blocked)", "voice check tool (hash compared by hand)", "origin/main fetch (no git credentials; local origin/main 9856d71 equals the branch base)"]
+      },
+      "outcome": "Branch cracktro-deck-refresh-2026-12-17, commit b0fa555: wording-only fix to how-the-voice-works; draft PR requested via create_pull_request. Next run: consider one missing feature (toolbar registration or live-room dot voting #322)."
     }
   ]
 }
