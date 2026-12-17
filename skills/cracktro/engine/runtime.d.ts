@@ -1949,6 +1949,15 @@ declare namespace CracktroDeck.Sim {
     relaxation?: number; inflow?: number; rampSpeed?: number; demand?: number; cycle?: number;
     duty?: number; target?: number; freeRate?: number; gain?: number; maxRate?: number;
   }
+  interface PipelineConfig {
+    arrivalInterval?: number;
+    stages: { name: string; serviceTime: number; workers?: number }[];
+  }
+  interface PipelineState {
+    arrived: number;
+    completed: number;
+    stages: { name: string; workers: number; queued: number; busy: number; completed: number }[];
+  }
   type Pde1dConfig = { cells: number; length?: number } & (
     | { fields: Pde1dField[]; boundary?: "periodic" | "closed" | "open"; traffic?: never }
     | { traffic: Pde1dTraffic; boundary?: "open"; fields?: never }
@@ -2048,6 +2057,7 @@ declare namespace CracktroDeck.Sim {
     CancelToken: new (parents?: CancelToken[]) => CancelToken;
     SERVICE: string;
     simulator<I, C>(def: Definition<I, C>): any;
+    pipeline(config: PipelineConfig): { model: string; config: PipelineConfig };
     /** Declare a worker-backed 1D finite-volume model for create() or attach(). */
     pde1d(config: Pde1dConfig): { model: string; config: Pde1dConfig };
     create<S = any>(opts: CreateOptions): Handle<S>;

@@ -8,6 +8,8 @@ description: Design a Cracktro simulation slide that teaches one causal mental m
 Goal: reader leaves with transferable intuition. Teach causality, not animation.
 Mechanics (worker, gRPC/JSON contract, clock, `attach`, tests): `../simulator.md`.
 Worked example: `../starter/deck/feature-simulation.js`.
+For serial queues, bursts and changing worker capacity, use the
+[discrete-event pipeline](../simulator.md#discrete-event-pipelines) before writing a custom worker.
 For transport, diffusion, reacting fields or traffic along a line, use the
 [declarative 1D PDE model](../simulator.md#declarative-1d-pdes) before writing a custom worker.
 

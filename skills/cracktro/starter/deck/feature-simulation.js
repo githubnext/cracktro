@@ -1,9 +1,6 @@
-// Illustrative fixed-step flow model. The rates are made up, not measurements.
+// Illustrative discrete-event pipeline. The rates are made up, not measurements.
 // Lesson: adding preparation capacity can move the backlog to human review (simulator.md).
 (() => {
-  // The model is a file beside the engine (engine/assets/sim/review-queue.js); slides sit in deck/, one level down.
-  const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
-  const MODEL = new URL("../assets/sim/review-queue.js", SELF?.src || location.href).href;
   window.CracktroDeck.slide({
     id: "feature-simulation",
     css: `
@@ -38,7 +35,8 @@
     build: ({ h, s, head, em, steps }) => {
       const AGENT_STEPS = [1, 2, 4];
       const ARRIVAL_RATE = 3, PREP_RATE = 1.25, REVIEW_RATE = 2.5;
-      const UNITS_PER_ITEM = 16, WINDOW = 48, LIMIT = 100;
+      // Three simulation seconds per hour makes all three default intervals exact in microseconds.
+      const HOUR = 3, WINDOW = 48, LIMIT = 100;
       const PLOT_HEIGHT = 320;
       const ticks = [0, LIMIT / 2, LIMIT];
       const y = (/** @type {number} */ n) => 300 - (Math.min(n, LIMIT) / LIMIT) * 280;
@@ -53,7 +51,7 @@
       const prepQueue = h("strong", {}, "0");
       const reviewQueue = h("strong", {}, "0");
       const merged = h("strong", {}, "0");
-      const reviewCapacity = h("strong", {}, "2.5");
+      const reviewCapacity = h("strong", {}, String(REVIEW_RATE));
       const agents = h("strong", {}, "1");
       const knobs = h("div", { class: "ct-sim-knobs", role: "group", "aria-label": "Simulation controls" });
       const note = h("p", { class: "ct-sim-note" },
@@ -66,12 +64,12 @@
       const plot = h("div", {
         class: "ct-sim-plot",
         role: "img",
-        "aria-label": "Illustrative fluid queue. Three work-equivalent items arrive per hour. One agent prepares 1.25 per hour; one human review role can clear 2.5 per hour."
+        "aria-label": "Jobs waiting for preparation and human review, excluding jobs already in progress."
       }, axis, svg);
       const chart = h(
         "div",
         { class: "ct-sim-chart" },
-        h("div", { class: "ct-demo-label" }, "Queue length · work-item equivalents · hourly samples"),
+        h("div", { class: "ct-demo-label" }, "Jobs waiting · hourly samples · last 48 hours"),
         plot,
         h("div", { class: "ct-sim-foot" },
           h("span", { class: "ct-sim-legend" },
@@ -82,7 +80,7 @@
       const el = h(
         "section",
         { class: "slide ct features" },
-        head("Features · live simulation", ["More agents move the ", em("bottleneck")], "A two-stage work queue, simulated in a worker. Predict which line grows before changing the team size."),
+        head("Features · live simulation", ["More agents move the ", em("bottleneck")], "Watch the preparation line. When does it start to drain, and what happens to human review?"),
         h(
           "div",
           { class: "ct-demo ct-sim-board" },
@@ -90,90 +88,115 @@
           h(
             "div",
             { class: "ct-sim-side" },
-            h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Waiting for preparation"), prepQueue, h("small", {}, "work-item equivalents")),
-            h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting for human review"), reviewQueue, h("small", {}, "work-item equivalents")),
-            h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Merged"), merged, h("small", {}, "cumulative work-item equivalents")),
-            h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Review capacity · fixed"), reviewCapacity, h("small", {}, "work-item equivalents / hour")),
+            h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Waiting for preparation"), prepQueue, h("small", {}, "jobs not yet started")),
+            h("div", { class: "ct-sim-metric hot" }, h("div", { class: "ct-demo-label" }, "Waiting for human review"), reviewQueue, h("small", {}, "jobs ready for review")),
+            h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Merged"), merged, h("small", {}, "jobs completed so far")),
+            h("div", { class: "ct-sim-metric" }, h("div", { class: "ct-demo-label" }, "Review capacity · fixed"), reviewCapacity, h("small", {}, "jobs / hour")),
             note
           )
         )
       );
-      /** @type {any} */
+      /** @type {CracktroDeck.Sim.Handle<CracktroDeck.Sim.PipelineState> | null} */
       let sim = null;
-      /** @type {(() => void)[]} */
-      let unwire = [];
+      /** @type {CracktroDeck.Knobs.Panel | undefined} */
+      let panel;
+      /** @type {CracktroDeck.Knobs.Control | undefined} */
+      let team;
       const want = () => AGENT_STEPS[Number(el.dataset.step) || 0];
+      const send = (/** @type {string} */ method, /** @type {object} */ request) => {
+        const queue = sim;
+        queue?.call(method, request).catch(error => {
+          if (sim === queue) console.warn(`Simulation ${method} failed`, error);
+        });
+      };
+      const resize = (/** @type {number} */ workers) => send("SetWorkers", { name: "Preparation", workers });
       const paint = () => {
         note.textContent = stepNotes[Number(el.dataset.step) || 0];
-        if (sim) sim.input({ agents: want() }).catch(() => {});
-      };
-      const draw = (/** @type {any} */ snap) => {
-        const state = snap.state;
-        const rate = (/** @type {number} */ value) => String(+value.toFixed(2));
-        plot.setAttribute("aria-label",
-          `Illustrative fluid queue. ${rate(state.arrivalRate)} work-item equivalents arrive per hour; ${state.agents} agents prepare ${rate(state.prepRate)} each per hour; human review is capped at ${rate(state.reviewRate)} per hour.`);
-        const [prepLine, reviewLine] = svg.querySelectorAll("path");
-        const x = (/** @type {number} */ i) => (i / (WINDOW - 1)) * 600;
-        const path = (/** @type {number[]} */ values) => values.map((n, i) => `${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join(" L");
-        prepLine.setAttribute("d", state.prepHistory.length ? `M${path(state.prepHistory)}` : "");
-        reviewLine.setAttribute("d", state.reviewHistory.length ? `M${path(state.reviewHistory)}` : "");
+        team?.set(want(), { silent: true });
+        resize(want());
       };
       const st = steps(el, 2, { onStep: paint });
-      const attach = window.CracktroSim ? window.CracktroSim.attach : (/** @type {any} */ slide) => slide;
-      return attach(
-        {
+      /** @type {CracktroDeck.Slide} */
+      const slide = {
           id: "feature-simulation",
           group: "features",
           reading: { blocks: [
-            { type: "text", text: "This illustrative, deterministic fluid queue separates preparation from human review. Defaults: 3 work-item equivalents arrive per hour, each agent prepares 1.25 per hour, and one review role clears up to 2.5 per hour. With two agents, preparation capacity remains below arrivals; with four, preparation catches up, but the review queue grows while merged output remains capped. Workload is represented in sixteenths of an item so each quarter-hour step uses integer arithmetic. These made-up rates are not measurements or a staffing forecast." },
+            { type: "text", text: "Whole jobs move from preparation to human review. The chart counts only jobs waiting, not those in progress. At the illustrative defaults, 3 jobs arrive per hour, each agent prepares 1.25 per hour, and one reviewer clears up to 2.5 per hour. Two agents cannot keep up with arrivals. Four can, but then the review queue grows. In both cases the long-run merge rate is 2.5 jobs per hour. These rates are not measurements or a staffing forecast." },
           ] },
           notes:
-            "What: A deterministic, fixed-step model runs in its own Web Worker. Each step is 15 minutes; the model represents one work-item equivalent as 16 integer units. Defaults: 3 items arrive/hour, each agent prepares 1.25/hour, and the human review role clears 2.5/hour. The agent knob, arrivals dial, preparation fader, and Add work trigger change those defaults; the three slide steps compare 1, 2, and 4 agents.\nWhy: With two agents, preparation supplies 2.5/hour and the review role keeps up, but the preparation queue grows by 0.5/hour. With four, preparation capacity is 5/hour and can keep up with 3/hour arriving; review remains capped at 2.5/hour, so its queue grows by 0.5/hour. Merged output is 2.5/hour in both cases. This is a simplified flow model, not a staffing forecast or claim that people are interchangeable machines.\nWhen: Ask which queue grows at two agents. Advance to four and compare both lines and the cumulative merged count. Change arrival or preparation rates, then inject work. Leaving the slide stops the worker.",
+            "What: A discrete-event worker moves whole jobs through preparation and review. At defaults a job arrives every 20 minutes, preparation takes 48 minutes per agent and review takes 24 minutes. The steps compare 1, 2 and 4 agents.\nWhy: Two agents prepare 2.5 jobs/hour, matching review but trailing arrivals by 0.5/hour. Four can prepare 5/hour. Once the preparation backlog clears, review falls behind by 0.5/hour instead. Expect short fluctuations as jobs finish. This is not a staffing forecast.\nWhen: Predict which queue grows. Compare both lines and cumulative merges. Adjust the agent knob, arrivals dial or preparation fader, then press Add work for 10 extra jobs. Changing arrivals starts a new interval; jobs in progress finish on their original schedule. Leaving stops the worker.",
           el,
           enter(/** @type {number} */ dir) {
             st.enter(dir);
           },
           leave() {
             sim = null;
-            for (const off of unwire.splice(0)) off();
+            panel?.close();
+            panel = team = undefined;
             knobs.replaceChildren();
           },
           steps: st.steps,
           onNext: st.onNext,
           onPrev: st.onPrev,
-        },
-        {
+        };
+      if (!window.CracktroSim) return slide;
+      return window.CracktroSim.attach(slide, {
           autostart: false,
           sims: {
-            queue: {
-              config: { arrivalRate: ARRIVAL_RATE, prepRate: PREP_RATE, reviewRate: REVIEW_RATE },
-              model: MODEL,
-            },
+            queue: window.CracktroSim.pipeline({
+              arrivalInterval: HOUR / ARRIVAL_RATE,
+              stages: [
+                { name: "Preparation", serviceTime: HOUR / PREP_RATE },
+                { name: "Review", serviceTime: HOUR / REVIEW_RATE },
+              ],
+            }),
           },
-          async ready(/** @type {any} */ { queue }) {
+          async ready(/** @type {Record<string, CracktroDeck.Sim.Handle<CracktroDeck.Sim.PipelineState>>} */ { queue }) {
             if (!queue.ready) return;
             sim = queue;
-            queue.bind(prepQueue, "prepQueue", { format: (/** @type {number} */ units) => (units / UNITS_PER_ITEM).toFixed(1) });
-            queue.bind(reviewQueue, "reviewQueue", { format: (/** @type {number} */ units) => (units / UNITS_PER_ITEM).toFixed(1) });
-            queue.bind(merged, "merged", { format: (/** @type {number} */ units) => (units / UNITS_PER_ITEM).toFixed(1) });
-            queue.bind(reviewCapacity, (/** @type {any} */ snapshot) => snapshot.state.reviewRate.toFixed(2));
-            queue.bind(agents, "agents");
-            queue.onFrame(draw);
+            /** @type {{hour:number, prep:number, review:number}[]} */
+            const history = [];
+            const [prepLine, reviewLine] = svg.querySelectorAll("path");
+            queue.onFrame(({ state, position }) => {
+              const [prep, review] = state.stages;
+              prepQueue.textContent = String(prep.queued);
+              reviewQueue.textContent = String(review.queued);
+              agents.textContent = String(prep.workers);
+              merged.textContent = String(state.completed);
+              plot.setAttribute("aria-label", `Jobs waiting: ${prep.queued} for preparation, ${review.queued} for human review.`);
+              const hour = Math.floor(position.time / HOUR);
+              if (history.at(-1)?.hour === hour) history.pop();
+              history.push({ hour, prep: prep.queued, review: review.queued });
+              const start = Math.max(0, hour - WINDOW + 1);
+              while (history[0].hour < start) history.shift();
+              const path = (/** @type {"prep" | "review"} */ key) => history.map((point, i) =>
+                `${i ? "L" : "M"}${600 * (point.hour - start) / (WINDOW - 1)} ${y(point[key])}`).join(" ");
+              prepLine.setAttribute("d", path("prep"));
+              reviewLine.setAttribute("d", path("review"));
+            });
             const kit = await window.CracktroSim?.knobs?.().catch(() => null);
-            if (kit && sim === queue) {
-              const panel = queue.panel([["agents", "arrivals", "prepRate", { name: "burst", icon: "bolt" }]]);
+            if (sim !== queue) return;
+            if (kit) {
+              team = kit.knob({ label: "Agents", min: 1, max: 8, step: 1, value: want(), default: 1 });
+              const arrivals = kit.dial({ label: "Arrivals", min: 1, max: 6, step: 0.5, value: ARRIVAL_RATE, unit: "/h" });
+              const prep = kit.fader({ label: "Prep rate / agent", min: 0.5, max: 2.5, step: 0.25, value: PREP_RATE, unit: "/h" });
+              const burst = kit.button({ label: "Add work", icon: "bolt" });
+              team.on(resize);
+              arrivals.on(rate => send("SetTiming", { arrivalInterval: HOUR / rate }));
+              prep.on(rate => send("SetTiming", { name: "Preparation", serviceTime: HOUR / rate }));
+              burst.on(() => send("Inject", { count: 10 }));
+              panel = kit.panel({ rows: [[team, arrivals, prep, burst]] });
               knobs.replaceChildren(panel.el);
-              unwire = [() => panel.close()];
             }
             try {
-              await queue.input({ agents: want() });
+              await queue.setSpeed(12);
+              await queue.call("SetWorkers", { name: "Preparation", workers: want() });
               await queue.start();
-            } catch {
-              // The slide was left while starting; attach has already closed the simulator.
+            } catch (error) {
+              if (sim === queue) console.warn("Simulation failed to start", error);
             }
           },
-        }
-      );
+        });
     },
   });
 })();

@@ -9,8 +9,7 @@ Source: `engine/sim.js` (window and worker sides, one file), `engine/sim.proto`
 (generated contract), `engine/knobs.js` (hardware-style control kit), `sim.mjs`
 (Node test helper), `sim/` (reference models and
 example slides). The starter deck's `feature-simulation` slide
-(`starter/deck/feature-simulation.js`) is a complete example; its model is
-`engine/assets/sim/review-queue.js`.
+(`starter/deck/feature-simulation.js`) uses the [pipeline worker](#discrete-event-pipelines).
 
 The scaffold copies `sim.js` (and `knobs.js`) into a deck whose `index.html`,
 `deck.js` or `deck/<id>.js` reference `CracktroSim` or `sim.js`, or when run with
@@ -68,6 +67,64 @@ main thread, including as a fallback: if a Worker cannot be created, `create`
 fails with `UNAVAILABLE`. Instances have independent clocks and lifecycles by
 default. A [synchronized group](#synchronized-groups) shares a clock and
 lifecycle but keeps each model's worker, run id and state separate.
+
+## Discrete-event pipelines
+
+Use `CracktroSim.pipeline(config)` as a `create` option object or an entry in
+`attach`'s `sims`. The scaffold detects `CracktroSim.pipeline` or `pipeline.js`;
+`--with pipeline` also copies `sim`. Load only `sim.js` on the page.
+
+```js
+const flow = CracktroSim.pipeline({
+  arrivalInterval: 1,
+  stages: [
+    { name: "CI", serviceTime: 2 },
+    { name: "Review", serviceTime: 3, workers: 2 },
+    { name: "Merge", serviceTime: 0.5 },
+  ],
+});
+// In attach({ ... }, { sims: { flow }, ready({ flow }) { ... } }),
+// wire these calls to slide controls on the live handle:
+// await flow.call("SetWorkers", { name: "CI", workers: 3 });
+// await flow.call("Inject", { count: 8 });
+```
+
+Ask where work will pile up after adding CI workers. Draw `state.stages`
+in order, labeling each `name` with `queued` (waiting), `busy` (in service),
+`workers` (capacity) and `completed` (departures). Compare `state.arrived`
+with `state.completed` (departures from the last stage). All commands return
+the new state and replay on backward seek followed by forward playback.
+
+This is an **illustrative** model, not measured CI performance. Identical jobs
+visit 1–32 uniquely named stages in order, with unlimited waiting space, fixed
+service times at dispatch, and instant transfers. Each stage defaults to one worker (0–1024).
+Lowering capacity lets active jobs finish; zero stops new starts. Increasing
+capacity starts waiting jobs immediately. Periodic arrivals begin after one
+`arrivalInterval`; omit it for `Inject` only. Times are seconds (0.001–86400),
+rounded to microseconds. One step processes all events at the next timestamp.
+Call `SetTiming` with `{ arrivalInterval: 2 }` to schedule the next arrival
+two seconds from now and every two seconds thereafter, or with
+`{ name: "CI", serviceTime: 1 }` to change the duration for future starts
+without moving deadlines for active jobs.
+
+### Checking the pipeline with TLC
+
+From the skill directory, with Java and the TLA+ tools jar:
+
+```sh
+node --test engine/pipeline.test.mjs
+cd engine
+java -cp /path/to/tla2tools.jar tlc2.TLC Pipeline
+```
+
+`Pipeline.tla` checks job conservation at every stage, dispatch whenever
+capacity is free, and preservation of in-flight deadlines across resizing.
+`Pipeline.cfg` explores six one-second ticks, service times of one and two
+seconds, arrivals every two seconds, up to two injected jobs, and arbitrary
+changes between zero and two workers per stage. The worker test exercises
+one such schedule including a pause and replay. TLC checks the bounded
+specification with fixed timings, not `SetTiming`, the JavaScript implementation
+or arbitrary configurations.
 
 ## Declarative 1D PDEs
 
@@ -646,8 +703,7 @@ rule and each threshold or formula shown in the explanation, then check the
 proof per [Verify slide math with Lean](lean.md). Lean is not a runtime
 dependency.
 `CracktroDeck.math(src, {display})` returns the bare `<math>` element, and
-`aw` node tooltips accept `math` alongside `text`. The starter
-`#feature-simulation` slide puts one on each metric card.
+`aw` node tooltips accept `math` alongside `text`.
 
 ### Slider-first experiment
 
@@ -863,6 +919,7 @@ Chrome and benchmarks main-thread responsiveness with three heavy simulators
 | `sim/handshake.js` | Event-driven protocol state machine stepped by the presenter |
 | `sim/monte-carlo.js` | Compute-heavy nondeterministic sampling with cooperative yields |
 | `sim/example.js` | Example slides, including three independent simulators on one slide |
+| `engine/pipeline.js` | [Discrete-event pipelines](#discrete-event-pipelines): serial queues, bursts and live capacity changes |
 | `engine/pde1d.js` | [Declarative 1D PDEs](#declarative-1d-pdes): transport, diffusion, reactions and traffic |
 | `engine/physics2d.js` | [2D physics](#2d-physics): fixed-step motion, collisions, joints, pulleys and replayable velocity changes |
 | `engine/uas.js` | Replay of recorded agent sessions: worker-side parsing, indexing and readonly query commands (see `uas-explorer.md`) |

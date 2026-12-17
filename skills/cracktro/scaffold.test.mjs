@@ -277,9 +277,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(stderr, /loads deck\/title\.js, which does not exist/);
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
-  // the tutorial's #feature-* slides reference sim, kinetic, city, graph and uas and their demo assets (the review-queue
-  // simulator model is one); nothing uses treemap
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "sim-demo"]);
+  // The starter uses the pipeline worker, not the legacy review-queue demo asset.
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -906,7 +905,9 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(has("assets/sim"), false);
   assert.equal(has("graph.js"), false);
   assert.equal(has("pde1d.js"), false);
-  assert.equal(scaffold("--with", "pde1d").status, 0);
+  assert.equal(has("pipeline.js"), false);
+  assert.equal(scaffold("--with", "pde1d,pipeline").status, 0);
+  assert.ok(has("pipeline.js"));
   assert.ok(has("pde1d.js"));
   const bad = scaffold("--with", "graph,charts");
   assert.equal(bad.status, 1);
@@ -923,6 +924,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('<script src="./codegraph.js"></script> CracktroSimulator mysim.js'), []);
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("CracktroSim.pde1d({})"), ["sim", "pde1d"]);
+  assert.deepEqual(optionalModules("CracktroSim.pipeline({})"), ["sim", "pipeline"]);
   assert.deepEqual(optionalModules('model: "./pde1d.js"'), ["sim", "pde1d"]);
   assert.deepEqual(optionalModules('new URL("../physics2d.js", base)'), ["sim", "physics2d"]);
   assert.deepEqual(optionalModules("window.CracktroPhysics2D"), ["sim", "physics2d"]);
@@ -935,7 +937,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('new URL("../assets/sim/review-queue.js", base)'), ["sim", "sim-demo"]);
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {

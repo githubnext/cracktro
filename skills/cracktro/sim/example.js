@@ -1,39 +1,53 @@
 /* global CracktroSim */
 // Example slides that consume the reference simulators. Load after runtime.js and sim.js, next to this folder's
-// models (work-queue.js, handshake.js, monte-carlo.js, capacity.js, sky.js). Visuals are deliberately plain DOM: the point is the wiring.
+// models (handshake.js, monte-carlo.js, capacity.js, sky.js). Visuals are deliberately plain DOM: the point is the wiring.
 // Each slide attaches its simulators, so they start when the slide enters and stop when it is left.
 (() => {
   const here = /** @type {HTMLScriptElement} */ (document.currentScript).src;
   const model = (/** @type {string} */ file) => new URL(file, here).href;
 
-  // One discrete-event simulator; → injects a burst of work through a domain RPC.
+  // Built-in pipeline; → injects a burst of work through a domain RPC.
   window.CracktroDeck.slide({
     id: "sim-work-queue",
     build({ h }) {
-      const queued = h("b", {}, "0"), served = h("b", {}, "0"), util = h("b", {}, "0%"), bar = h("i", { class: "sim-bar" });
+      const build = h("b", {}, "0"), test = h("b", {}, "0"), completed = h("b", {}, "0");
+      const status = h("p", { role: "status" });
       const el = h("section", { class: "slide" },
-        h("h1", {}, "A work queue, simulated"),
-        h("p", {}, "Queued ", queued, " · served ", served, " · utilization ", util),
-        h("div", { class: "sim-track" }, bar));
+        h("h1", {}, "From build to test"),
+        h("p", {}, "Illustrative pipeline: one job arrives every two simulated seconds. Press → twice to add two bursts of eight jobs."),
+        h("p", {}, "Waiting to build: ", build, " · waiting to test: ", test, " · completed jobs: ", completed),
+        status);
       let bursts = 0;
       return CracktroSim.attach({
         group: "dark", el,
-        enter() { bursts = 0; },
+        enter() { bursts = 0; status.textContent = ""; },
         onNext() {
           if (bursts >= 2) return false;
           bursts++;
-          this.sims.sims?.queue.commands.Inject({ count: 8 }).catch(() => {});
+          const queue = this.sims.sims?.queue;
+          queue?.ready?.then(() => queue.commands.Inject({ count: 8 })).catch(() => {
+            if (this.sims.sims?.queue === queue) status.textContent = "Could not add the burst of jobs.";
+          });
           return true;
         },
         steps: () => [bursts, 2],
       }, {
-        sims: { queue: { model: model("work-queue.js"), seed: 7, config: { workers: 3 } } },
+        sims: { queue: CracktroSim.pipeline({
+          arrivalInterval: 2,
+          stages: [
+            { name: "Build", workers: 2, serviceTime: 2 },
+            { name: "Test", serviceTime: 1.5 },
+          ],
+        }) },
         ready({ queue }) {
+          if (!queue.ready || queue.status === "FAILED") {
+            status.textContent = "Could not start the pipeline.";
+            return;
+          }
           queue.setSpeed(4);
-          queue.bind(queued, "queued");
-          queue.bind(served, "served");
-          queue.bind(util, "utilization", { format: (/** @type {number} */ u) => `${Math.round(u * 100)}%` });
-          queue.bind(bar, "queued", { style: "--fill", format: (/** @type {number} */ n) => String(Math.min(1, n / 20)) });
+          queue.bind(build, "stages.0.queued");
+          queue.bind(test, "stages.1.queued");
+          queue.bind(completed, "completed");
         },
       });
     },
