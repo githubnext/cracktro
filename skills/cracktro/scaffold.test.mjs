@@ -887,7 +887,7 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
 test("scaffold copies optional engine modules and demo assets only when the deck uses them", t => {
   const dir = fixture(t);
   const scaffold = (...args) => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Static", ...args], { cwd: dir, encoding: "utf8" });
-  const optional = ["sim.js", "knobs.js", "kinetic.js", "treemap.js", "repotown.js", "repotown/repotown.js", "repotown/LICENSE.txt", "repotown/release.json", "repotown/assets/avatars/mona.jpg", "repotown/assets/avatars/ducky.jpg", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js", "quiz.js"];
+  const optional = ["sim.js", "knobs.js", "physics2d.js", "kinetic.js", "treemap.js", "repotown.js", "repotown/repotown.js", "repotown/LICENSE.txt", "repotown/release.json", "repotown/assets/avatars/mona.jpg", "repotown/assets/avatars/ducky.jpg", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js", "quiz.js"];
   const has = file => existsSync(join(dir, "talk", file));
   assert.equal(scaffold("--minimal").status, 0);
   for (const file of CORE_ENGINE) assert.ok(has(file), file);
@@ -900,8 +900,8 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(scaffold().status, 0);
   for (const file of optional) assert.equal(has(file), false, file);
   // --with adds a module (and its dependencies) but never Cracktro's #feature-* demo data
-  assert.equal(scaffold("--with", "uas").status, 0);
-  for (const file of ["uas.js", "uas-explorer.js", "uas-modules.js", "sim.js", "knobs.js"]) assert.ok(has(file), file);
+  assert.equal(scaffold("--with", "uas,physics2d").status, 0);
+  for (const file of ["uas.js", "uas-explorer.js", "uas-modules.js", "sim.js", "knobs.js", "physics2d.js"]) assert.ok(has(file), file);
   assert.equal(has("assets/uas"), false);
   assert.equal(has("assets/sim"), false);
   assert.equal(has("graph.js"), false);
@@ -919,6 +919,8 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules(""), []);
   assert.deepEqual(optionalModules('<script src="./codegraph.js"></script> CracktroSimulator mysim.js'), []);
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
+  assert.deepEqual(optionalModules('new URL("../physics2d.js", base)'), ["sim", "physics2d"]);
+  assert.deepEqual(optionalModules("window.CracktroPhysics2D"), ["sim", "physics2d"]);
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
   assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["repotown", "room"]);
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
@@ -928,7 +930,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('new URL("../assets/sim/review-queue.js", base)'), ["sim", "sim-demo"]);
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {
