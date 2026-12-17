@@ -66,10 +66,6 @@ export function latestRun(runs) {
   return [...runs].sort((a, b) => b.id - a.id || b.run_attempt - a.run_attempt)[0];
 }
 
-function isSuccessful(run) {
-  return run?.status === "completed" && run.conclusion === "success";
-}
-
 function isCandidate(issue, allPulls, openPulls) {
   if (!labels(issue).includes(IMPLEMENT_LABEL) || issue.assignees?.length) return false;
   if (labels(issue).some(label => EXCLUDED_LABELS.has(label))) return false;
@@ -96,19 +92,12 @@ export function evaluateAdmission(snapshot, options) {
   if (expectedBaseSha && snapshot.baseSha !== expectedBaseSha) {
     return { ready: false, reason: "The default branch changed after admission." };
   }
-  if (!isSuccessful(latestRun(snapshot.baseRuns))) {
-    return { ready: false, reason: "The current default-branch CI result is missing, pending, or failing." };
-  }
-  for (const pr of snapshot.openPulls) {
-    if (!isSuccessful(latestRun(pr.ciRuns))) {
-      return { ready: false, reason: `CI for open PR #${pr.number} at its current head is missing, pending, or failing.` };
-    }
-  }
   const otherRun = snapshot.activeRuns.find(run =>
     String(run.id) !== String(runId)
+      && COOPERATING_WORKFLOWS.has(run.path)
       && !isQueuedCooperatingRun(run));
   if (otherRun) {
-    return { ready: false, reason: "Another workflow run is active; producer capacity cannot be reconciled." };
+    return { ready: false, reason: "Another cooperating workflow run is active; producer capacity cannot be reconciled." };
   }
 
   const count = activeWorkCount(snapshot.issues, snapshot.openPulls);
@@ -287,10 +276,7 @@ export function createGitHubReader({ repository, token, apiUrl = "https://api.gi
     const openPulls = allPulls.filter(pr => pr.state === "open");
     await Promise.all(openPulls.map(async pr => {
       if (!pr.head?.sha) throw new Error(`PR #${pr.number} has no head SHA`);
-      [pr.linkedIssueNumbers, pr.ciRuns] = await Promise.all([
-        linkedIssues(pr.number),
-        ciRuns(pr.head.sha, "pull_request", pr.number),
-      ]);
+      pr.linkedIssueNumbers = await linkedIssues(pr.number);
     }));
     const candidates = includeCandidates ? issues
       .filter(issue => isCandidate(issue, allPulls, openPulls))
@@ -311,7 +297,6 @@ export function createGitHubReader({ repository, token, apiUrl = "https://api.gi
       allPulls,
       openPulls,
       baseSha: commit.sha,
-      baseRuns: await ciRuns(commit.sha, "push"),
       activeRuns: runs,
     };
   }

@@ -36,14 +36,13 @@ test("admits a labeled reservation at capacity but not an additional accessibili
   assert.equal(evaluate(snapshot({ issues: [...state.issues, issue(4)] })).ready, false);
 });
 
-test("requires current successful CI and complete producer visibility", () => {
-  assert.equal(evaluate(snapshot({ baseRuns: [] })).ready, false);
-  assert.equal(evaluate(snapshot({ baseRuns: [successfulRun, { ...successfulRun, id: 2, status: "in_progress" }] })).ready, false);
-  assert.throws(() => evaluate(snapshot({ baseRuns: [{ ...successfulRun, run_attempt: undefined }] })), /Incomplete CI run metadata/);
-  assert.throws(() => evaluate(snapshot({ baseRuns: [{ ...successfulRun, status: "unknown" }] })), /Incomplete CI run metadata/);
-  assert.throws(() => evaluate(snapshot({ baseRuns: [{ ...successfulRun, conclusion: "" }] })), /Incomplete CI run metadata/);
-  assert.equal(evaluate(snapshot({ openPulls: [pr(2, { ciRuns: [] })] })).ready, false);
-  assert.equal(evaluate(snapshot({ activeRuns: [{ id: 3, path: ".github/workflows/other.yml", status: "in_progress" }] })).ready, false);
+test("allows unrelated CI and workflow activity but blocks active cooperating producers", () => {
+  for (const phase of ["start", "publish"]) {
+    const options = { phase, issueNumber: 1, expectedBaseSha: "base" };
+    assert.equal(evaluate(snapshot({ baseRuns: [], openPulls: [pr(2, { ciRuns: [] })],
+      activeRuns: [{ id: 3, path: ".github/workflows/ci.yml", status: "in_progress" }] }), options).ready, true);
+  }
+  assert.equal(evaluate(snapshot({ activeRuns: [{ id: 3, path: ".github/workflows/other.yml", status: "in_progress" }] })).ready, true);
   assert.equal(evaluate(snapshot({ activeRuns: [{ id: 99, path: "current", status: "in_progress" }] })).ready, true);
   const cooperating = { id: 3, path: ".github/workflows/cracktro-factory-implement.lock.yml" };
   assert.equal(evaluate(snapshot({ activeRuns: [{ ...cooperating, status: "queued" }] })).ready, true);
@@ -107,8 +106,37 @@ test("paginates metadata and fails closed on incomplete or unauthorized reads", 
   const result = await reader.snapshot();
   assert.equal(result.issues.length, 100);
   assert.ok(calls.some(url => url.includes("/issues?state=open&per_page=100&page=2")));
+  assert.ok(!calls.some(url => url.includes("/actions/workflows/ci.yml/runs")));
   const denied = createGitHubReader({ repository: "o/r", token: "fixture", fetchImpl: async () => ({ ok: false, status: 403 }) });
   await assert.rejects(denied.snapshot(), /GitHub metadata request failed \(403\)/);
+});
+
+test("admission reads capacity without requiring CI for an unrelated open PR", async () => {
+  const calls = [];
+  const fetchImpl = async url => {
+    const parsed = new URL(url);
+    const path = parsed.pathname;
+    calls.push(path);
+    let data;
+    if (path === "/repos/o/r") data = { default_branch: "main" };
+    else if (path === "/repos/o/r/commits/main") data = { sha: "base" };
+    else if (path === "/repos/o/r/issues") data = [];
+    else if (path === "/repos/o/r/pulls") data = [pr(2)];
+    else if (path === "/repos/o/r/actions/runs") data = { workflow_runs: [
+      { id: 3, path: ".github/workflows/ci.yml", status: "in_progress" },
+    ] };
+    else if (path === "/graphql") data = { data: { repository: { pullRequest: {
+      closingIssuesReferences: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } },
+    } } } };
+    else throw new Error(`Unexpected request: ${url}`);
+    return { ok: true, json: async () => data };
+  };
+  const reader = createGitHubReader({ repository: "o/r", token: "fixture", fetchImpl });
+  const result = await reader.snapshot(undefined, { includeCandidates: false });
+  for (const phase of ["start", "publish"]) {
+    assert.equal(evaluate(result, { mode: "journey", phase, expectedBaseSha: "base" }).ready, true);
+  }
+  assert.ok(!calls.some(path => path.includes("/actions/workflows/ci.yml/")));
 });
 
 test("records an attempt once per maintainer label application, including failed runs", async () => {
