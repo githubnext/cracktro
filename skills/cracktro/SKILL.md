@@ -1,10 +1,13 @@
 ---
 name: cracktro
-description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows, or of its GitHub Actions CI/CD when it has none. Mine GitHub issues and pull requests for workflow metrics such as time to merge.
+description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows, or of its GitHub Actions CI/CD when it has none. Mine GitHub issues and pull requests for workflow metrics such as time to merge, or Central Agentic Ops (CAO) for campaign and workflow behavior.
 license: MIT
 ---
 
 # Cracktro talk deck
+
+For analysis-only requests about [CAO](cao-mining.md) or [GitHub issues and PRs](github-usage-mining.md),
+use the linked mining guide and return findings without setting up or changing a deck.
 
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents. When a
 user or host explicitly configures tiered model routing to reduce cost, keep Opus-class
@@ -261,6 +264,7 @@ Before calling a deck complete, run these gates in order:
 | `qmd.md` | Searching a large codebase by meaning: installing qmd, indexing with globs, keyword, vector and hybrid queries. Complements `lsp.md`. |
 | `codegraph.md` | An off-the-shelf code graph without language servers: pinned CodeGraph install, indexing, callers/callees/impact/affected-tests/cycles queries, and `graph/codegraph-export.mjs` for `graph.md`. Fast and multi-language; verify key edges with `lsp.md`. |
 | `github-usage-mining.md` | Mining GitHub issue and PR usage patterns (time to merge, review wait, backlog). Analysis-only reports skip deck layout and authoring; slide evidence also follows the deck workflow. |
+| `cao-mining.md` | Mining Central Agentic Ops (CAO) campaign reliability, workflow failures, tool use and AI Credits via `gh cao` or read-only MCP. Analysis-only reports skip deck layout and authoring; slide evidence also follows the deck workflow. |
 | `ado-pipelines.md` | Inventorying or mining Azure DevOps agentic pipelines compiled by ado-aw (`# @ado-aw` lock files). |
 | `refresh/evidence.md` | Creating, checking, mining or re-pinning Show evidence excerpts. |
 | `brand.md`, `theme.md` | Colour, contrast, skins, typography, glows and gradients. |

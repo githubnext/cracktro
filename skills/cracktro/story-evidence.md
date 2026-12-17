@@ -31,6 +31,7 @@ Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.jso
 |---|---|---|
 | Health | `gh aw health <id> --days 30 --json` | runs, success rate, failure clusters (struggle, evolution) |
 | Runs and episodes | `gh aw logs <id> --start-date -30d --json` (`.runs[]`, `.episodes[]`, `.edges[]`) | cost (AIC), duration, multi-workflow episodes (hand-offs) |
+| Central Agentic Ops (CAO) | `gh cao query` or MCP `cao_query` per [CAO mining](cao-mining.md) | campaign reliability, failure trends, tool use and AI Credits; verify retained coverage and share only approved aggregates, not raw rows |
 | Routing learning | `gh aw routing status <id> --repo "$REPO" --json` | retained model/effort reliability and cost estimates, incumbent/test decisions and coverage gaps; not adoption or causal model rankings; never reset during research |
 | Experiments | `gh aw experiments list --repo "$REPO" --json`, then `gh aw experiments analyze <ledger-suffix> --repo "$REPO" --json`; [trial playbook](gh-aw-experiments.md) | matched variant assignments and usable/excluded observations, readiness, guardrails and uncertainty; not workflow-wide totals |
 | Delivery and adoption | `gh aw logs <id> --adoption --json` (`.delivery[]`, `.adoption[]`) | applied effects vs type-specific decisions; separate human, automation and delivery fallback |
@@ -44,6 +45,7 @@ Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.jso
 | Azure DevOps (ado-aw) | `ado-aw list`/`audit`, `az devops invoke` (GET) per `ado-pipelines.md` | runs, gate/approval/detection outcomes, attributed PRs and work items |
 
 Respect caps (search stops at 1,000; tasks list at 500): window by date, batch, cache raw JSON.
+For CAO, cache only approved aggregates and coverage metadata.
 
 ## Three levels: never promote a fact
 
