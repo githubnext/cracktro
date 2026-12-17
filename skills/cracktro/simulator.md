@@ -69,6 +69,59 @@ fails with `UNAVAILABLE`. Instances have independent clocks and lifecycles by
 default. A [synchronized group](#synchronized-groups) shares a clock and
 lifecycle but keeps each model's worker, run id and state separate.
 
+## Discrete-event pipelines
+
+Use `CracktroSim.pipeline(config)` as a `create` option object or an entry in
+`attach`'s `sims`. The scaffold detects `CracktroSim.pipeline` or `pipeline.js`;
+`--with pipeline` also copies `sim`. Load only `sim.js` on the page.
+
+```js
+const flow = CracktroSim.pipeline({
+  arrivalInterval: 1,
+  stages: [
+    { name: "CI", serviceTime: 2 },
+    { name: "Review", serviceTime: 3, workers: 2 },
+    { name: "Merge", serviceTime: 0.5 },
+  ],
+});
+// In attach({ ... }, { sims: { flow }, ready({ flow }) { ... } }),
+// wire these calls to slide controls on the live handle:
+// await flow.call("SetWorkers", { name: "CI", workers: 3 });
+// await flow.call("Inject", { count: 8 });
+```
+
+Ask where work will pile up after adding CI workers. Draw `state.stages`
+in order, labeling each `name` with `queued` (waiting), `busy` (in service),
+`workers` (capacity) and `completed` (departures). Compare `state.arrived`
+with `state.completed` (departures from the last stage). Both commands return
+the new state and replay on backward seek followed by forward playback.
+
+This is an **illustrative** model, not measured CI performance. Identical jobs
+visit 1–32 uniquely named stages in order, with unlimited waiting space, fixed
+service times, and instant transfers. Each stage defaults to one worker (0–1024).
+Lowering capacity lets active jobs finish; zero stops new starts. Increasing
+capacity starts waiting jobs immediately. Periodic arrivals begin after one
+`arrivalInterval`; omit it for `Inject` only. Times are seconds (0.001–86400),
+rounded to microseconds. One step processes all events at the next timestamp.
+
+### Checking the pipeline with TLC
+
+From the skill directory, with Java and the TLA+ tools jar:
+
+```sh
+node --test engine/pipeline.test.mjs
+cd engine
+java -cp /path/to/tla2tools.jar tlc2.TLC Pipeline
+```
+
+`Pipeline.tla` checks job conservation at every stage, dispatch whenever
+capacity is free, and preservation of in-flight deadlines across resizing.
+`Pipeline.cfg` explores six one-second ticks, service times of one and two
+seconds, arrivals every two seconds, up to two injected jobs, and arbitrary
+changes between zero and two workers per stage. The worker test exercises
+one such schedule including a pause and replay. TLC checks the bounded
+specification, not the JavaScript implementation or arbitrary configurations.
+
 ## Declarative 1D PDEs
 
 Use `CracktroSim.pde1d(config)` for fields evolving along a line. It returns
@@ -863,6 +916,7 @@ Chrome and benchmarks main-thread responsiveness with three heavy simulators
 | `sim/handshake.js` | Event-driven protocol state machine stepped by the presenter |
 | `sim/monte-carlo.js` | Compute-heavy nondeterministic sampling with cooperative yields |
 | `sim/example.js` | Example slides, including three independent simulators on one slide |
+| `engine/pipeline.js` | [Discrete-event pipelines](#discrete-event-pipelines): serial queues, bursts and live capacity changes |
 | `engine/pde1d.js` | [Declarative 1D PDEs](#declarative-1d-pdes): transport, diffusion, reactions and traffic |
 | `engine/physics2d.js` | [2D physics](#2d-physics): fixed-step motion, collisions, joints, pulleys and replayable velocity changes |
 | `engine/uas.js` | Replay of recorded agent sessions: worker-side parsing, indexing and readonly query commands (see `uas-explorer.md`) |

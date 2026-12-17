@@ -5,7 +5,7 @@ import { isMain } from "./is-main.mjs";
 //   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
-// (OPTIONAL_ENGINE: sim, pde1d, physics2d, kinetic, treemap, repotown, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
+// (OPTIONAL_ENGINE: sim, pipeline, pde1d, physics2d, kinetic, treemap, repotown, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
 // index.html, deck.js or deck/<id>.js reference their globals or files, or --with names them. runtime.js is stamped
 // with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
@@ -149,6 +149,7 @@ export const OPTIONAL_ENGINE = {
   // Micro-simulators (window.CracktroSim, simulator.md): idle until a slide attaches one, which runs it in a Worker.
   // Hardware-style controls (window.CracktroKnobs) are loaded by CracktroSim.knobs() from beside sim.js on first use.
   sim: { files: ["sim.js", "knobs.js"], uses: ["CracktroSim", "CracktroKnobs", "sim.js", "knobs.js"] },
+  pipeline: { files: ["pipeline.js"], uses: ["CracktroSim.pipeline", "pipeline.js"], needs: ["sim"] },
   pde1d: { files: ["pde1d.js"], uses: ["CracktroSim.pde1d", "pde1d.js"], needs: ["sim"] },
   physics2d: { files: ["physics2d.js"], uses: ["CracktroPhysics2D", "physics2d.js"], needs: ["sim"] },
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().

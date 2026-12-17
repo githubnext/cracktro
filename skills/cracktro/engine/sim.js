@@ -2064,6 +2064,9 @@
     compile, coerce, toJson, fromJson, toProto, serve, channel, prng,
     simulator, host, create, attach, closeAll, diagnostics, find, goto, knobs, CONTROLS,
     /** Worker model options for create() or attach(); only the declaration crosses the wire. */
+    pipeline: (/** @type {CracktroDeck.Sim.PipelineConfig} */ config) => ({
+      model: SELF_URL ? new URL("pipeline.js", SELF_URL).href : "pipeline.js", config,
+    }),
     pde1d: (/** @type {CracktroDeck.Sim.Pde1dConfig} */ config) => ({
       model: SELF_URL ? new URL("pde1d.js", SELF_URL).href : "pde1d.js", config,
     }),
