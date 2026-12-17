@@ -54,7 +54,7 @@ publication; `honesty` and `grounding` need at least 2. The checker enforces the
 - **Silent read**: with sound off and no interaction, the stepped slide alone states the thesis; the optional
   exploration only deepens it.
 
-Data slides (the dossier has `visualization`) add two tests, using `visual-language.md` §9:
+Data slides (the dossier has `visualization`) add these checks, using `visual-language.md` §9:
 
 - **Encoding**: does the primary comparison use the channel the intent needs (position or length before area,
   angle or colour)? Flag misleading quantities (truncated bars, radius-scaled areas, dual axes, 3D, a mean
@@ -64,6 +64,12 @@ Data slides (the dossier has `visualization`) add two tests, using `visual-langu
   repeated next door in the band or dominating the deck or a tour without `continuity:`? Would a materially different
   concept from `concepts[]` communicate as well? Prefer accuracy: never request novelty that weakens it.
   Check the slide's Visualization field matches what the captures show and the selected concept's `visual`.
+- **Data delivery** (new or reworked measured slides): check the refresh plan's
+  [snapshot or live decision](data-refresh.md#choose-snapshot-or-live-at-design-time). For live slides,
+  require evidence of the snapshot alone and the snapshot plus live data at the same reveal step. Check
+  that live provenance is distinct, the original snapshot stays visible and unchanged, and failures
+  leave a complete bundled view. Verify that exports use only the snapshot and that the pinned headline
+  and narration still hold. Record the verdict or missing evidence in `review.notes`.
 
 Record the test results in `review.tests` as `{ removal, substitution, causality }` strings (what you checked
 and the verdict), plus `diversity` and `encoding` for data slides.

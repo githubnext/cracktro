@@ -609,6 +609,9 @@ through slide mechanics. Check the deck inventory (`node <skill-dir>/story/check
 also follow `story-delight.md` "Data slides: visualization concepts": three materially different
 visualizations, scored under the layout's `visualization` preference against the visualization inventory, and
 the shipped encoding written into the slide's `#### Visualization` field (`visual-language.md`).
+Before selecting the concept, record its [data delivery choice](data-refresh.md#choose-snapshot-or-live-at-design-time)
+in the refresh plan. If live, design an updateable region for the supplemental data and keep the
+claim-bearing snapshot intact. Include the authenticated query registration in the production handoff.
 
 Keep the data in one `AW` table (one row per slide: id, cluster, thesis, trigger, engine, safe outputs,
 `MEAS` numbers, window, snapshot, sample, evidence config) so refresh skills edit rows, never layout code.

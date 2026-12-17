@@ -6,10 +6,13 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
+import { pathToFileURL } from "node:url";
 import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
 import { focusOrderFindings } from "../a11y/lint-axe.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
 import { stampRuntime } from "../release.mjs";
+import { startPreview } from "../serve.mjs";
+import { miningScript } from "../live-data.mjs";
 
 const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
@@ -265,7 +268,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       };
       browser.listeners.add(listener);
     });
-    await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/${query}` });
+    await send("Page.navigate", { url: new URL(query, `http://127.0.0.1:${server.address().port}/`).href });
     await loaded;
     const evaluate = async (fn, arg) => {
       const { result, exceptionDetails } = await send("Runtime.evaluate", {
@@ -595,6 +598,56 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         initial: "hidden", first: ["01 / Install"], copied: "gh skill install githubnext/cracktro skills/cracktro --agent universal",
         feedback: "Copied", last: ["01 / Install", "02 / Generate", "03 / Present"], steps: [3, 3], back: ["01 / Install", "02 / Generate"],
       });
+    });
+    await t.test("a slide redraws from its server-side mining script without replaying its reveal", async () => {
+      const deck = join(workspace, "mining");
+      mkdirSync(deck);
+      writeFileSync(join(deck, "runtime.js"), runtime);
+      writeFileSync(join(deck, "index.html"), html.replace('const code=h("pre"', `
+        const metric = h("p", { id: "metric" }, "Bundled: 1 run");
+        first.el.append(metric);
+        first.liveData = {
+          query: "sample-runs",
+          render(data) { metric.textContent = "Live: " + data.count + " runs"; },
+          reset() { metric.textContent = "Bundled: 1 run"; },
+        };
+        const code=h("pre"`));
+      const script = join(workspace, "mine-runs.mjs");
+      const source = join(workspace, "runs.json");
+      writeFileSync(script, `
+import { existsSync, readFileSync } from "node:fs";
+import { setTimeout } from "node:timers/promises";
+while (!existsSync(process.argv[2])) await setTimeout(20);
+console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "utf8")).length }));
+`);
+      const { server: previewServer, liveUrl } = await startPreview({
+        dir: deck, serve: deck, port: 0,
+        liveQueries: { "sample-runs": miningScript(pathToFileURL(script), { args: [source] }) },
+      });
+      try {
+        const p = await page(liveUrl, 1600, 900);
+        const initial = await p.evaluate(() => {
+          CracktroDeck.deck().step(1);
+          return document.querySelector("#metric").textContent;
+        });
+        assert.equal(initial, "Bundled: 1 run");
+        writeFileSync(source, "[1,2,3]");
+        const result = await p.evaluate(async () => {
+          const deck = CracktroDeck.deck();
+          const metric = document.querySelector("#metric");
+          const until = performance.now() + 3000;
+          while (metric.textContent === "Bundled: 1 run" && performance.now() < until) {
+            await new Promise(resolve => setTimeout(resolve, 20));
+          }
+          const visible = metric.textContent, steps = deck.state().steps;
+          const captured = await deck.capture("first", { image: false });
+          return { visible, steps, captured: captured.text.includes("Bundled: 1 run"), hash: location.hash };
+        });
+        assert.deepEqual(result, { visible: "Live: 3 runs", steps: [1, 2], captured: true, hash: "#first" });
+      } finally {
+        previewServer.closeAllConnections();
+        await new Promise(resolve => previewServer.close(resolve));
+      }
     });
     await t.test("an opt-in band agenda reveals chapters and restores them when walking backwards", async () => {
       const p = await page("tutorial?motion=off", 1600, 900);

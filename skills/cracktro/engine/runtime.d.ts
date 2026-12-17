@@ -57,6 +57,15 @@ declare namespace CracktroDeck {
   type SlideLock = { tour?: string; notBefore?: string; afterSlides?: readonly string[] } &
     ({ tour: string } | { notBefore: string } | { afterSlides: readonly string[] });
 
+  interface LiveSlideData {
+    /** Fixed ID registered on the local preview server. */
+    query: string;
+    /** Validate the query-specific data before synchronously redrawing the existing stage DOM. */
+    render(data: unknown, asOf: string): void;
+    /** Restore the bundled rendering when the stage is left or exported. */
+    reset(): void;
+  }
+
   interface Slide {
     group: string;
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
@@ -67,6 +76,8 @@ declare namespace CracktroDeck {
     notes?: string;
     /** Public, static equivalent for the reading view. Derive tables and text from the data used on stage. */
     reading?: ReadingSlide;
+    /** Optional server snapshot. Does not delay navigation or run in reading view, presenter, embeds, or exports. */
+    liveData?: LiveSlideData;
     experimental?: string;
     /**
      * A Show evidence button the runtime pins top right (below a badge).

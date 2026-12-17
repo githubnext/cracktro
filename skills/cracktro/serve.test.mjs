@@ -6,9 +6,10 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realp
 import { Agent, request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { shellQuote } from "./scaffold.mjs";
 import { parseCLI, startPreview } from "./serve.mjs";
+import { miningScript } from "./live-data.mjs";
 
 const CLI = fileURLToPath(new URL("./serve.mjs", import.meta.url));
 const scaffold = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
@@ -36,6 +37,7 @@ test("server CLI accepts one positional directory as --dir and rejects ambiguous
   assert.throws(() => parseCLI(["public/talk", "--dir", "other"]), /both positionally and with --dir/);
   assert.throws(() => parseCLI(["--serve", "public"]), /requires --dir or a positional/);
   assert.throws(() => parseCLI(["--room", "--room-cert", "c.pem"]), /--room-cert and --room-key must be used together/);
+  assert.equal(parseCLI(["--live-repo", "githubnext/cracktro"]).liveRepo, "githubnext/cracktro");
 });
 
 test("City CLI and programmatic modes have moved to Repotown", async () => {
@@ -76,6 +78,97 @@ function get(url, path, { method = "GET", headers = {}, body } = {}) {
     req.end(body);
   });
 }
+
+function liveHeaders(liveUrl) {
+  const token = new URLSearchParams(new URL(liveUrl).hash.slice(1)).get("live");
+  assert.match(token, /^[A-Za-z0-9_-]{43}$/);
+  return { Authorization: `Bearer ${token}` };
+}
+
+test("live queries require an authenticated same-origin request and a registered ID", async t => {
+  const cwd = fixture(t);
+  const path = "/.cracktro/live/repo-stars";
+  const disabled = await preview(t, { cwd });
+  assert.doesNotMatch((await get(disabled.url, "/talk/")).body, /cracktro-live-data/);
+  assert.equal((await get(disabled.url, path)).status, 404);
+  await assert.rejects(startPreview({ cwd, liveRepo: "owner/.." }), /owner\/name/);
+
+  let calls = 0;
+  const { url, liveUrl } = await preview(t, { cwd, liveQueries: {
+    "repo-stars": async ({ signal }) => {
+      assert.equal(signal.aborted, false);
+      calls++;
+      return { repo: "githubnext/cracktro", count: 42 };
+    },
+  } });
+  const headers = liveHeaders(liveUrl);
+  const html = (await get(url, "/talk/")).body;
+  assert.match(html, /<meta name="cracktro-live-data" content="enabled">/);
+  assert.ok(!html.includes(headers.Authorization.slice(7)));
+  const unauthorized = await get(url, path);
+  assert.equal(unauthorized.status, 401);
+  assert.match(unauthorized.headers["www-authenticate"], /^Bearer/);
+  assert.equal((await get(url, path, { headers: { Authorization: `Bearer ${"!".repeat(43)}` } })).status, 401);
+  assert.equal((await get(url, path, { headers: { ...headers, "Sec-Fetch-Site": "same-site" } })).status, 403);
+  assert.equal((await get(url, path, { headers: { ...headers, Origin: "https://example.test" } })).status, 403);
+  assert.equal((await get(url, path, { headers, method: "POST" })).status, 405);
+  assert.equal((await get(url, `${path}?repo=other`, { headers })).status, 404);
+  assert.equal(calls, 0);
+
+  const before = Date.now();
+  const result = await get(url, path, { headers });
+  assert.equal(result.status, 200);
+  assert.equal(result.headers["cache-control"], "no-store");
+  assert.equal(result.headers["cross-origin-resource-policy"], "same-origin");
+  const payload = JSON.parse(result.body);
+  assert.deepEqual(payload.data, { repo: "githubnext/cracktro", count: 42 });
+  assert.ok(Date.parse(payload.asOf) >= before && Date.parse(payload.asOf) <= Date.now());
+  assert.equal((await get(url, path, { headers })).body, result.body);
+  assert.equal((await get(url, path)).status, 401);
+  assert.equal(calls, 1);
+});
+
+test("overlapping live reads share a query and failures do not expose upstream output", async t => {
+  const cwd = fixture(t);
+  const path = "/.cracktro/live/metric";
+  let calls = 0;
+  let started;
+  let fail;
+  const running = new Promise(resolve => { started = resolve; });
+  const result = new Promise((_, reject) => { fail = reject; });
+  const { server, url, liveUrl } = await preview(t, { cwd, liveQueries: { metric: () => { calls++; started(); return result; } } });
+  const headers = liveHeaders(liveUrl);
+  const first = get(url, path, { headers });
+  await running;
+  const secondArrived = once(server, "request");
+  const second = get(url, path, { headers });
+  await secondArrived;
+  fail(new Error("private upstream response"));
+  for (const response of await Promise.all([first, second])) {
+    assert.equal(response.status, 503);
+    assert.deepEqual(JSON.parse(response.body), { error: "Live query unavailable" });
+  }
+  assert.equal(calls, 1);
+});
+
+test("a registered slide miner runs from its fixed checkout and returns its JSON snapshot", async t => {
+  const cwd = fixture(t);
+  const script = join(cwd, "mine-runs.mjs");
+  writeFileSync(join(cwd, "runs.json"), JSON.stringify([{ status: "success" }, { status: "failure" }, { status: "success" }]));
+  writeFileSync(script, `
+import { readFileSync } from "node:fs";
+const rows = JSON.parse(readFileSync("runs.json", "utf8"));
+console.error("private query progress");
+console.log(JSON.stringify({ count: rows.filter(row => row.status === process.argv[2]).length }));
+`);
+  const { url, liveUrl } = await preview(t, { cwd, liveQueries: {
+    "sample-runs": miningScript(pathToFileURL(script), { cwd, args: ["success"] }),
+  } });
+  const response = await get(url, "/.cracktro/live/sample-runs", { headers: liveHeaders(liveUrl) });
+  assert.equal(response.status, 200);
+  assert.deepEqual(JSON.parse(response.body).data, { count: 2 });
+  assert.doesNotMatch(response.body, /private query progress/);
+});
 
 for (const [deck, serve, page] of [
   ["public/talk", "public", "/talk/"],

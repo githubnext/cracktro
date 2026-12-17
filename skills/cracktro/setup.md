@@ -242,6 +242,8 @@ Respect a choice not to publish.
   an available port, then open the exact URL printed by that process. This avoids port
   clashes and ensures you inspect this server rather than another agent's preview.
   `--dir DIR` previews a deck without a layout, serving its parent by default.
+  `--live-repo owner/name` opts into a server-side GitHub star count for slides
+  that request it; see [optional live data](data-refresh.md#optional-live-data-on-the-presentation-stage).
   Use `--dir DIR --serve ROOT` when the preview needs files from a different
   root that contains the deck. A deck equal to the serve root opens at `/`; nested decks retain their path.
   `--edit` adds an edit toolbar to the deck page whose ◀ / ▶ buttons move the current slide within its
