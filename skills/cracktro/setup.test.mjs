@@ -96,12 +96,15 @@ test("slide producers hand off sequentially across deck workflows", () => {
   assert.match(update, /one child session per slide, one at a time/i);
 });
 
-test("the router table sends analysis-only GitHub mining past deck setup", () => {
+test("the router table sends analysis-only GitHub and CAO mining past deck setup", () => {
   const router = new URL("./SKILL.md", import.meta.url);
-  const row = readFileSync(router, "utf8").match(/^\| `(github-usage-mining\.md)` \|(.*)\|\r?$/m);
-  assert.ok(row, "list the guide in the reference table");
-  assert.match(row[2], /Analysis-only reports skip deck layout/);
-  assert.ok(existsSync(new URL(row[1], router)), "ship the listed guide with the skill");
+  const skill = readFileSync(router, "utf8");
+  for (const guide of ["github-usage-mining.md", "cao-mining.md"]) {
+    const row = skill.split("\n").find(line => line.startsWith(`| \`${guide}\` |`));
+    assert.ok(row, `list ${guide} in the reference table`);
+    assert.match(row, /Analysis-only reports skip deck layout/);
+    assert.ok(existsSync(new URL(guide, router)), `ship ${guide} with the skill`);
+  }
 });
 
 test("layout release is shared by on-demand and CI installs", () => {
