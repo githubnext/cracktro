@@ -3528,8 +3528,8 @@
   body.light .dots button { background: #1f232833; }
   body.light .dots button.hd { background: transparent; box-shadow: inset 0 0 0 2px #1f232859; }
   body.light .dots button.on { background: #1f2328; box-shadow: none; }
-  body.light .snd, body.light .fzb, body.light .smb, body.light .ntb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .tmb, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
-  body.light .snd:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .tmb:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
+  body.light .snd, body.light .fzb, body.light .smb, body.light .ntb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .cr-dock-action, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
+  body.light .snd:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .cr-dock-action:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
   /* research prototype badge on every gh cao slide (top right, clear of the chrome) */
   .proto { position: absolute; right: 110px; top: 76px; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 2px dashed #e3b341; border-radius: 999px; background: #0d1117cc; font: 600 20px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #e3b341; z-index: 5; }
   .proto i { width: 12px; height: 12px; border-radius: 50%; background: #e3b341; box-shadow: 0 0 12px #e3b341; animation: proto-blink 1.6s ease-in-out infinite; }
@@ -3580,7 +3580,7 @@
   .prv-top .prv-stp:empty { display: none; }
   .prv-top .prv-stp.end { opacity: .55; }
   /* --- example column button (dock): only on a column's head and its examples --- */
-  .vnb { position: fixed; right: calc(424px + var(--wz, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
+  .vnb { position: fixed; right: calc(424px + var(--dock-extra, 0px) + var(--sr)); bottom: calc(10px + var(--sb)); height: 34px; padding: 0 10px 0 6px; display: none; align-items: center; gap: 4px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); font: 600 13px/1 var(--mono); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; touch-action: manipulation; }
   .vnb.on { display: flex; }
   .vnb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
@@ -3677,17 +3677,17 @@
   body.compact-nav .dots { display: none; }
   body:is(.compact-nav, .step-nav) .arrows { display: flex; }
   /* compact dock: translucent after a few idle seconds (body.nav-idle); any touch, key or focus restores it. */
-  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
+  body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: opacity .4s, color .2s, border-color .2s, background .2s,
     transform .45s cubic-bezier(.2,.9,.2,1), bottom .45s cubic-bezier(.2,.9,.2,1); }
-  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { opacity: .4; }
+  body.compact-nav.nav-idle :is(.arrows, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { opacity: .4; }
   body.compact-nav.nav-idle .stp { opacity: .3; }
   body.compact-nav.nav-idle .stp.end { opacity: .15; }
-  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .arrows:has(.wiggle), .vnb.wiggle, .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .tmb:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
-  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .tmb, .drb, .tourp) { transition: none; } }
-  .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .tmb { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
+  body.compact-nav.nav-idle :is(.arrows:has(:focus-visible), .arrows:has(.wiggle), .vnb.wiggle, .vnb:focus-visible, .snd:focus-visible, .fzb:focus-visible, .smb:focus-visible, .ntb:focus-visible, .ksb:focus-visible, .wzb:focus-visible, .shb:focus-visible, .cr-dock-action:focus-visible, .drb:focus-visible, .tourp:has(:focus-visible)) { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: none; } }
+  .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .cr-dock-action { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
-  .snd:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .tmb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
-  .snd svg, .fzb svg, .smb svg, .ntb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg, .tmb svg { width: 100%; height: 100%; display: block; }
+  .snd:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .cr-dock-action:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
+  .snd svg, .fzb svg, .smb svg, .ntb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg, .cr-dock-action svg { width: 100%; height: 100%; display: block; }
   .fzb { right: calc(64px + var(--sr)); }
   .smb { right: calc(104px + var(--sr)); }
   .ntb { right: calc(144px + var(--sr)); }
@@ -3699,19 +3699,28 @@
   /* workflow wizard (W): only when create() receives config.wizard */
   .wzb { right: calc(304px + var(--sr)); }
   .wzb:hover { color: #e3b341; border-color: #d29922; }
+  /* Deck tools share the wizard row when there is room, and the ink row on small screens. */
+  .cr-toolbar { --offset: calc(304px + var(--wz, 0px)); position: fixed; right: calc(var(--offset) + var(--sr)); bottom: calc(10px + var(--sb));
+    z-index: 5; display: flex; gap: 6px; max-width: calc(100vw - var(--offset) - var(--sr) - var(--sl) - 12px); overflow-x: auto; scrollbar-width: none; }
+  .cr-toolbar > button { position: static; flex: none; fill: currentColor; }
+  .cr-toolbar > button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+  body:is(.lobby, .rec) .cr-toolbar, .cr-toolbar:empty,
+  body:not(.kiosk) .cr-toolbar > [data-visibility="kiosk"], body.kiosk .cr-toolbar > [data-visibility="show"] { display: none; }
+  body:not(.kiosk) .cr-toolbar.separate { --offset: 24px; bottom: calc(52px + var(--sb)); }
+  body.kiosk .cr-toolbar { --offset: 304px; }
   /* ink (ZoomIt-style annotations, see ---------- ink ----------): arrow, box and zoom tools left of the
-     wizard (--wz is its slot, 0 without one); the clear button shows only while the slide holds drawings */
+     wizard and deck tools; the clear button shows only while the slide holds drawings */
   .drb { position: fixed; bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
   .drb:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
   .drb svg { width: 100%; height: 100%; display: block; }
-  .drb.ar { right: calc(304px + var(--wz, 0px) + var(--sr)); }
-  .drb.bx { right: calc(344px + var(--wz, 0px) + var(--sr)); }
-  .drb.zm { right: calc(384px + var(--wz, 0px) + var(--sr)); }
-  .drb.cl { right: calc(424px + var(--wz, 0px) + var(--sr)); display: none; }
+  .drb.ar { right: calc(304px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.bx { right: calc(344px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.zm { right: calc(384px + var(--dock-extra, 0px) + var(--sr)); }
+  .drb.cl { right: calc(424px + var(--dock-extra, 0px) + var(--sr)); display: none; }
   .drb.cl.on { display: block; }
   @media (width > 900px) {
-    body:has(.drb.cl.on) .vnb { right: calc(464px + var(--wz, 0px) + var(--sr)); }
+    body:has(.drb.cl.on) .vnb { right: calc(464px + var(--dock-extra, 0px) + var(--sr)); }
   }
   .drb[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); box-shadow: inset 0 -3px var(--ink); }
   body.light .drb { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
@@ -3755,10 +3764,10 @@
   body.kiosk.nav-idle .pwb:not(:focus-visible) { opacity: 0; }
   body.light.kiosk .pwb { color: #1f2328; border-color: #1f2328; background: #e6eaefcc; }
   .pwb[aria-pressed="true"] { box-shadow: inset 0 -3px currentColor; }
-  /* break timer in kiosk mode: left of the presenter button; the rotation holds while it is open */
-  body.kiosk .tmb { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
-  body.kiosk.nav-idle .tmb:not(:focus-visible) { opacity: 0; }
-  body.light.kiosk .tmb { color: #1f2328; border-color: #1f2328; }
+  /* break timer and deck tools in kiosk mode, left of the presenter button */
+  body.kiosk .cr-dock-action { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
+  body.kiosk.nav-idle .cr-dock-action:not(:focus-visible) { opacity: 0; }
+  body.light.kiosk .cr-dock-action { color: #1f2328; border-color: #1f2328; }
   /* the presenter window: the live slide on the left (the deck's own stage, synced with the audience window), and a
      side panel with the clock, elapsed time, next slide, speaker notes and controls */
   body.presenter :is(.dots, .arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .pwb, .tmb, .wzb, .shb, .drb, .tourp, .notes, .progress, .cc) { display: none !important; }
@@ -3816,12 +3825,15 @@
     white-space: pre-line; overflow-wrap: anywhere; max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; }
   .notes.on { display: block; }
   body:not(.compact-nav) .notes { left: 330px; }
+  @media (width > 900px) { body:has(.cr-toolbar.separate) .notes { bottom: calc(94px + var(--sb)); } }
   /* Labelled cues ("What: ...") get a label column and a divider so each reads as its own block. */
   .notes .cue { display: grid; grid-template-columns: 5.5em 1fr; align-items: baseline; gap: 4px 16px; margin: 0; }
   .notes .cue + .cue { margin-top: 14px; padding-top: 14px; border-top: 1px solid #3d444d; }
   .notes .cue-k { font: 600 13px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #79c0ff; white-space: nowrap; }
   /* narrower windows give the drawing tools their own right-aligned row above the dock, clear of the compact arrows */
   @media (max-width: 900px) {
+    body:not(.kiosk) .cr-toolbar.separate { --offset: 144px; }
+    body:not(.kiosk):has(.drb.cl.on) .cr-toolbar.separate { --offset: 184px; }
     .drb { bottom: calc(52px + var(--sb)); }
     .drb.ar { right: calc(24px + var(--sr)); }
     .drb.bx { right: calc(64px + var(--sr)); }
@@ -3831,6 +3843,8 @@
     .notes { bottom: calc(94px + var(--sb)); }
   }
   @media (max-width: 640px) {
+    body:not(.kiosk) .cr-toolbar.separate { bottom: calc(94px + var(--sb)); }
+    body.kiosk .cr-toolbar { --offset: 224px; bottom: calc(52px + var(--sb)); }
     .snd, .fzb, .smb, .ntb, .ksb, .vnb { bottom: calc(52px + var(--sb)); }
     /* kiosk's stop and sound buttons move up a row: the presenter button closes up beside captions */
     .pwb { right: calc(144px + var(--sr)); }
@@ -5042,6 +5056,49 @@
   /** @param {CracktroDeck.Config} config */
   /** @type {CracktroDeck.Controller | null} the deck the last create() built, for scripts and tests */
   let DECK = null;
+  const validIcon = icon => (typeof icon === "string" && Object.hasOwn(AW_ICONS, icon)) ||
+    (Array.isArray(icon) && icon.length && icon.every(d => typeof d === "string"));
+  const deckIcon = icon => typeof icon === "string" ? awIconSvg(icon) : svgElement("svg", { viewBox: "0 0 24 24" }, icon.map(d => path(d)));
+
+  // Deck scripts may register before create/load or add tools to the running deck.
+  const toolbar = chromeElement("div", { class: "cr-toolbar", role: "group", "aria-label": "Deck tools" });
+  for (const t of ["touchstart", "touchend"]) toolbar.addEventListener(t, e => e.stopPropagation(), { passive: true });
+  /** @type {Map<string, HTMLButtonElement>} */
+  const toolbarButtons = new Map();
+  /** @type {(() => void) | undefined} */
+  let layoutToolbar;
+  /** @type {CracktroDeck.API["registerToolbarButton"]} */
+  function registerToolbarButton(options) {
+    const { id, label, icon, visibility = "show", onClick } = options || {};
+    const where = "CracktroDeck.registerToolbarButton";
+    if (typeof id !== "string" || !id.trim()) throw new TypeError(`${where}: id is required`);
+    if (toolbarButtons.has(id)) throw new Error(`${where}: ${id} is registered twice`);
+    if (typeof label !== "string" || !label.trim()) throw new TypeError(`${where}: label is required`);
+    if (!validIcon(icon)) throw new TypeError(`${where}: icon must be a CracktroDeck.aw.icons name or a list of 24-grid SVG paths`);
+    if (!["show", "kiosk", "both"].includes(visibility)) throw new TypeError(`${where}: visibility must be "show", "kiosk" or "both"`);
+    if (typeof onClick !== "function") throw new TypeError(`${where}: onClick is required`);
+    const mark = deckIcon(icon);
+    mark.setAttribute("aria-hidden", "true");
+    const button = deckElement("button", {
+      class: "cr-dock-action", type: "button", title: label, "aria-label": label,
+      "data-toolbar-id": id, "data-visibility": visibility,
+      onclick: e => {
+        e.stopPropagation();
+        if (DECK && button.getClientRects().length)
+          onClick({ deck: DECK, button, mode: document.body.classList.contains("kiosk") ? "kiosk" : "show" });
+      },
+    }, mark);
+    toolbarButtons.set(id, button);
+    toolbar.append(button);
+    layoutToolbar?.();
+    return () => {
+      if (toolbarButtons.get(id) !== button) return;
+      toolbarButtons.delete(id);
+      button.remove();
+      layoutToolbar?.();
+    };
+  }
+
   // Band header templates: `bands[group]` is a [title, subtitle, id?] tuple or an object { title, subtitle?, id?, kicker?,
   // question?, icon?, chapters? } the runtime renders as the band's title slide. Both normalise to the object form; bad entries throw.
   const BAND_KEYS = ["title", "subtitle", "id", "kicker", "question", "icon", "chapters"];
@@ -5057,7 +5114,7 @@
       for (const k of ["subtitle", "id", "kicker", "question"])
         if (spec[k] !== undefined && typeof spec[k] !== "string") throw new TypeError(`${where}.${k} must be a string`);
       const icon = spec.icon;
-      if (icon !== undefined && !(typeof icon === "string" && Object.hasOwn(AW_ICONS, icon)) && !(Array.isArray(icon) && icon.length && icon.every(d => typeof d === "string")))
+      if (icon !== undefined && !validIcon(icon))
         throw new TypeError(`${where}.icon must be a CracktroDeck.aw.icons name (${Object.keys(AW_ICONS).join(", ")}) or a list of 24-grid SVG path strings`);
       const chapters = spec.chapters;
       if (chapters !== undefined && (!Array.isArray(chapters) || chapters.length < 2 ||
@@ -5514,7 +5571,7 @@
               h(
                 "div",
                 { class: "kicker" },
-                icon ? h("span", { class: "bh-ic", "aria-hidden": "true" }, typeof icon === "string" ? awIconSvg(icon) : svgElement("svg", { viewBox: "0 0 24 24" }, icon.map(d => path(d)))) : null,
+                icon ? h("span", { class: "bh-ic", "aria-hidden": "true" }, deckIcon(icon)) : null,
                 `Part ${String(part).padStart(2, "0")} / ${String(parts.length).padStart(2, "0")}`,
                 kicker ? h("span", { class: "bh-kt" }, kicker) : null
               ),
@@ -5904,7 +5961,7 @@
     for (const t of ["touchstart", "touchend"]) pwb.addEventListener(t, e => e.stopPropagation(), { passive: true });
     // break timer (Ctrl+3): a dock button beside share, kept in kiosk mode, which keeps running under the timer
     const tmb = h("button", {
-      class: "tmb",
+      class: "tmb cr-dock-action",
       type: "button",
       "aria-haspopup": "dialog",
       "aria-keyshortcuts": "Control+3",
@@ -6007,7 +6064,6 @@
     // draw mode catches the pointer over the whole window (below the dock), so slides never see the drag
     const inkPad = h("div", { class: "ink-pad", "aria-hidden": "true" });
     for (const t of ["touchstart", "touchmove", "touchend"]) inkPad.addEventListener(t, e => e.stopPropagation(), { passive: true });
-    document.documentElement.style.setProperty("--wz", config.wizard ? "40px" : "0px");
     function paintInk() {
       document.body.classList.toggle("inking", !!inkTool);
       document.documentElement.style.setProperty("--ink", inkColor);
@@ -6095,7 +6151,7 @@
     addEventListener(
       "wheel",
       e => {
-        if (!zoomOn || e.ctrlKey || inkBlocked() || /** @type {Element} */ (e.target).closest?.(".cr-notes")) return;
+        if (!zoomOn || e.ctrlKey || inkBlocked() || /** @type {Element} */ (e.target).closest?.(".cr-notes, dialog:modal")) return;
         e.preventDefault();
         zoomBy(Math.exp(-Math.max(-1, Math.min(1, e.deltaY / 100)) * 0.12), false);
       },
@@ -6325,7 +6381,7 @@
       ksb,
       ccb,
       vcb,
-      ...(EMBED || PRESENTER ? [] : [pwb, tmb]),
+      ...(EMBED || PRESENTER ? [] : [pwb, tmb, toolbar]),
       shBtn,
       ...(wzBtn ? [wzBtn] : []),
       arBtn,
@@ -6369,14 +6425,12 @@
       cancelAnimationFrame(dockFrame);
       dockFrame = requestAnimationFrame(orderDock);
     };
-    addEventListener("resize", queueOrderDock);
     // mode classes (kiosk, wizard, tools) and shown/hidden controls move the dock without a resize; reordering only
     // moves nodes, so it never triggers this attribute observer again
     const dockWatch = new MutationObserver(queueOrderDock);
     dockWatch.observe(document.body, { attributes: true, attributeFilter: ["class"] });
     for (const el of dock) dockWatch.observe(el, { attributes: true, attributeFilter: ["class", "hidden"] });
     addEventListener("keydown", e => e.key === "Tab" && !readingMode && orderDock(), true);
-    requestAnimationFrame(orderDock);
     // Band-header tiles have a fixed height: shrink a row's labels together, a pixel at a time down to 60%, until every
     // label fits its tile both ways (no overflow, no clamp, no word wider than the tile). Fonts and skins change the
     // metrics, so it reruns when fonts load and on a skin switch.
@@ -6542,6 +6596,21 @@
 
     // Dot map: the longest band of 8px dots with 5px gaps (examples are 4px with 3px gaps), plus the dock.
     const dotsWidth = 28 + Math.max(...rows.map(r => r.items.reduce((w, s) => w + (s.parent ? 7 : 13), r.header ? 13 : 0))) + 16 + 400;
+    const wizardWidth = wzBtn ? 40 : 0;
+    document.documentElement.style.setProperty("--wz", `${wizardWidth}px`);
+    layoutToolbar = () => {
+      if (PRESENTER || EMBED) return;
+      // Reserve half the window for the dots and step pips, and 550px for the built-in tools including Clear and Examples.
+      const toolsWidth = toolbar.querySelectorAll('button:not([data-visibility="kiosk"])').length * 40;
+      const separate = toolsWidth > 0 && innerWidth / 2 < 550 + wizardWidth + toolsWidth;
+      const extra = wizardWidth + (separate ? 0 : toolsWidth);
+      toolbar.classList.toggle("separate", separate);
+      document.documentElement.style.setProperty("--dock-extra", `${extra}px`);
+      document.body.classList.toggle("compact-nav", dotsWidth > innerWidth - 430 - extra);
+      queueOrderDock();
+    };
+    addEventListener("resize", layoutToolbar);
+    layoutToolbar();
     const fit = () => {
       if (PRESENTER) return fitPresenter();
       const s = Math.min(innerWidth / W, innerHeight / H);
@@ -6553,7 +6622,6 @@
       // the slide when it fits three rows (~176px) plus 16px, easing to 24px from the window bottom.
       const below = Math.max(0, (innerHeight / s - H) / 2);
       ccRows.style.bottom = `${Math.max(-192, 72 - below - Math.min(48, below))}px`;
-      document.body.classList.toggle("compact-nav", dotsWidth > innerWidth - (wzBtn ? 470 : 430));
     };
     addEventListener("resize", fit);
     fit();
@@ -7232,7 +7300,7 @@
         if (!tmr.contains(target)) e.key === "Escape" ? tmrClose() : tmrKey(e);
         return;
       }
-      if (fz.open || smp.open || accessibility.open || shr.open || wizOpen() || evdOpen()) return; // dialogs handle their own keys
+      if (fz.open || smp.open || accessibility.open || shr.open || wizOpen() || evdOpen() || target.closest?.("dialog:modal")) return; // dialogs handle their own keys
       if (target.closest?.(".cr-notes") && !["n", "N", "Escape"].includes(e.key)) return;
       if (inkKey(e)) {
         e.preventDefault();
@@ -11624,5 +11692,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, registerWorker, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

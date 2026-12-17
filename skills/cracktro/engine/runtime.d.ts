@@ -502,6 +502,19 @@ declare namespace CracktroDeck {
     parse(content: any, context: LoadContext): LoadResult | Promise<LoadResult>;
   }
 
+  interface ToolbarButton {
+    /** Unique among registered toolbar buttons. */
+    id: string;
+    /** Accessible name and tooltip. */
+    label: string;
+    /** A `CracktroDeck.aw.icons` name or filled SVG paths on a 24-unit grid. */
+    icon: string | readonly string[];
+    /** Normal stage only (default), kiosk only, or both. */
+    visibility?: "show" | "kiosk" | "both";
+    /** Runs synchronously in the activating gesture, e.g. to open a deck-owned dialog. */
+    onClick(context: { deck: Controller; button: HTMLButtonElement; mode: "show" | "kiosk" }): void;
+  }
+
   interface Config {
     /** Slides, or a factory receiving the services (extended by `kit`). Omit to build the `CracktroDeck.slide` modules in registration order. */
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
@@ -1471,6 +1484,8 @@ declare namespace CracktroDeck {
     phone: ((cfg: Phone) => () => void) & { close(): void; isOpen(): boolean };
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
     slide(module: SlideModule): void;
+    /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */
+    registerToolbarButton(options: ToolbarButton): () => void;
     create(config?: Config): Controller;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
     load(config: LoadConfig): Promise<Controller>;

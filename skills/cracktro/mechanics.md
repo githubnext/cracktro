@@ -602,6 +602,44 @@ Reduced motion removes animation, not presenter steps: a slide entered forward
 still starts at step 0, and each `onNext` shows that step's finished frame
 without a transition. Do not jump to the last step on entry.
 
+## Deck toolbar buttons
+
+Call `CracktroDeck.registerToolbarButton` from a deck script before or after
+`create()` or `load()`. Each button sits directly in the dock, not inside a
+slide or menu. Set `visibility` to `"show"` (normal stage, the default),
+`"kiosk"` (automatic playback only), or `"both"`. The buttons follow the
+dock's idle fade and Tab order and stay out of the kiosk lobby, reading
+view, embeds, presenter window, recordings and print.
+
+For example, a gh-aw deck can open its own full-screen workflow editor:
+
+```js
+const { h, registerToolbarButton } = CracktroDeck;
+const editor = h("dialog", {
+  "aria-label": "Workflow editor",
+  style: { inset: 0, margin: 0, width: "100%", height: "100%", maxWidth: "none", maxHeight: "none" },
+},
+  h("button", { type: "button", onclick: () => editor.close() }, "Close"),
+  h("textarea", { "aria-label": "Workflow source", autofocus: true, style: { width: "100%", height: "90%" } })
+);
+document.body.append(editor);
+const unregister = registerToolbarButton({
+  id: "workflow-editor",
+  label: "Edit workflow",
+  icon: ["M3 16 16 3 21 8 8 21H3Z"],
+  visibility: "show",
+  onClick: () => editor.showModal(),
+});
+```
+
+Use a unique `id`, a nonempty `label` (tooltip and accessible name), and
+an `icon` from `CracktroDeck.aw.icons` by name or an array of filled SVG
+paths on a 24-unit grid. `onClick({ deck, button, mode })` runs in the user
+gesture with the controller, triggering button and current `"show"` or
+`"kiosk"` mode. A native modal dialog keeps editor keys and swipes out of
+slide navigation and holds kiosk rotation until closed. The deck owns the
+editor and its data. Call `unregister()` to remove the button.
+
 ## Accessibility settings and reading view
 
 The first Tab reveals **Accessibility settings**; Enter opens the dialog and
@@ -678,7 +716,7 @@ not an exhaustive list or a public styling API.
 | Slide badges | `.proto` (research prototype), `.xbadge` (experimental) |
 | Stage and overlays | `.stage`, `.wash`, `.notes`, `.cc` (captions), `.skt` (status toast), `.lby` (lobby), `.evd` (evidence dialog) |
 | Navigation and status | `.progress`, `.dots`, `.drow`, `.arrows`, `.stp` (step indicator), `.vnb` (examples button), `.tourp` |
-| Dock controls | `.snd` (sound), `.fzb`, `.smb`, `.ntb`, `.ksb`, `.ccb`, `.vcb`, `.pwb`, `.wzb`, `.shb`, `.tmb`, `.drb`, `.ink-pad` |
+| Dock controls | `.snd` (sound), `.fzb`, `.smb`, `.ntb`, `.ksb`, `.ccb`, `.vcb`, `.pwb`, `.wzb`, `.shb`, `.tmb`, `.drb`, `.ink-pad`, `.cr-toolbar`, `.cr-dock-action` |
 | Viewer mode and state | `.light`, `.compact-nav`, `.nav-idle`, `.kiosk`, `.embed`, `.presenter`, `.motion-off`, `.inking`, `.zooming`, `.touring` |
 
 Keep intentional slide hooks such as `.slide`, `.active`, `.leaving`,
