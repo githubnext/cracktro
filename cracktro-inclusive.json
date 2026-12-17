@@ -19,6 +19,26 @@
       ],
       "topRemainingFrictionPoints": [],
       "followUp": "Rerun with working Chromium. Check static crew reveals and pipeline direction without moving packets; source-only leads, not findings."
+    },
+    "5": {
+      "utcDate": "2026-12-17",
+      "commit": "2cda903bbeddab32e02996c733b767c30311bc23",
+      "persona": "Motor-impaired keyboard or switch user",
+      "modesUsed": [],
+      "emulationsUsed": [],
+      "outcome": "Incomplete: Chromium blocked the axe baseline and persona journey. Runtime tests: 36/36. Fast: 753 passed, 4 browser startup failures, 8 skipped. No patch or PR.",
+      "journey": [
+        {
+          "slideId": null,
+          "step": null,
+          "mode": "Not reached",
+          "expected": "Open the title slide and press Tab, then Enter to find a keyboard or switch setting in Accessibility settings.",
+          "actual": "Chromium exited before navigation with chrome_crashpad_handler: --database is required. No slide or dialog was reached.",
+          "severity": "blocker (test infrastructure, not a product finding)"
+        }
+      ],
+      "topRemainingFrictionPoints": [],
+      "followUp": "Rerun with working Chromium. No dedicated motor mode in source. Verify dock, dialog, graph and chart keyboard focus; 390 × 844 touch targets; timing and gesture alternatives."
     }
   },
   "findings": []
