@@ -53,9 +53,11 @@ test("the simulator catalog links to real sources and covers every registered ex
     links.add(path);
   }
   for (const { id } of slides) assert.ok(catalog.includes(`#${id}`), id);
-  for (const dir of ["sim", "sim/examples/deck"]) {
+  for (const dir of ["sim", "sim/examples/deck", "sim/lab"]) {
     for (const file of readdirSync(new URL(`${dir}/`, guide))) {
-      if (file.endsWith(".js")) assert.ok(links.has(`${dir}/${file}`), file);
+      if (!file.endsWith(".js") || (dir === "sim/lab" && file === "deck.js")) continue;
+      assert.ok(links.has(`${dir}/${file}`), file);
+      if (dir === "sim/lab") assert.ok(catalog.includes(`#${file.slice(0, -3)}`), file);
     }
   }
 });

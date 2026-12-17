@@ -68,7 +68,7 @@ CracktroSim.simulator({
   },
 });
 
-function exp(random, rate) { return -Math.log(1 - random()) / rate; }
+function exp(random, rate) { return CracktroSim.sample({ kind: "exponential", rate }, random); }
 function schedule(q, t, kind, injected) {
   let i = q.events.length;
   while (i > 0 && q.events[i - 1].t > t) i--;

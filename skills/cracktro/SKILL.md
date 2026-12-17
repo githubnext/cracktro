@@ -12,7 +12,9 @@ use the linked mining guide and return findings without setting up or changing a
 Whenever you create or modify a simulation, **read [simulator.md](simulator.md)
 before choosing or writing a model**. Search its [model catalog](simulator.md#model-catalog)
 by the lesson or lever, reuse a matching worker and follow its scaffold and
-`CracktroSim.attach` instructions.
+`CracktroSim.attach` instructions. For branches and retries, interacting agents,
+stock-and-flow feedback or uncertainty estimates, start with the four runnable
+[engineering lab scenarios](simulator.md#engineering-lab).
 
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents. When a
 user or host explicitly configures tiered model routing to reduce cost, keep Opus-class

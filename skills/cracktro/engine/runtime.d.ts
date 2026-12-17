@@ -1949,6 +1949,13 @@ declare namespace CracktroDeck.Sim {
     relaxation?: number; inflow?: number; rampSpeed?: number; demand?: number; cycle?: number;
     duty?: number; target?: number; freeRate?: number; gain?: number; maxRate?: number;
   }
+  type DurationDistribution =
+    | { kind: "constant"; value: number }
+    | { kind: "uniform"; min: number; max: number }
+    | { kind: "triangular"; min: number; mode: number; max: number }
+    | { kind: "exponential"; rate: number }
+    | { kind: "lognormal"; mean: number; sd: number };
+  type Distribution = DurationDistribution | { kind: "bernoulli"; p: number } | { kind: "normal"; mean: number; sd: number };
   interface PipelineConfig {
     arrivalInterval?: number;
     stages: { name: string; serviceTime: number; workers?: number }[];
@@ -1957,6 +1964,77 @@ declare namespace CracktroDeck.Sim {
     arrived: number;
     completed: number;
     stages: { name: string; workers: number; queued: number; busy: number; completed: number }[];
+  }
+  interface WorkflowConfig {
+    graph: {
+      entry: string;
+      arrival?: DurationDistribution;
+      nodes: {
+        name: string; service: DurationDistribution; workers?: number; capacity?: number;
+        next?: string[]; routing?: "roundRobin" | "shortest" | "random" | "all"; join?: string;
+        retry?: { to: string; p: number; limit: number };
+      }[];
+    };
+  }
+  interface WorkflowState extends PipelineState {
+    rejected: number; failed: number; retries: number; pendingRetries: number;
+    throughput: number; meanLatency: number;
+    stages: (PipelineState["stages"][number] & { blocked: number; utilization: number; meanWait: number })[];
+  }
+  interface AgentRule {
+    from?: string; to?: string; chance?: number; neighborType?: string; neighborState?: string;
+    resource?: string; cost?: number; attribute?: string; min?: number; add?: number; move?: boolean;
+  }
+  interface AgentsConfig {
+    types: {
+      name: string; count: number; state: string; x?: number; y?: number;
+      attributes?: { name: string; value: number }[]; rules?: AgentRule[];
+    }[];
+    resources?: { name: string; capacity: number; initial?: number; refill?: number }[];
+    grid?: { width: number; height: number }; sampleSize?: number;
+  }
+  interface AgentsState {
+    count: number;
+    types: {
+      name: string; count: number; states: { name: string; count: number }[];
+      attributes: { name: string; total: number }[];
+    }[];
+    resources: { name: string; available: number; consumed: number }[];
+    sample: {
+      id: number; type: string; state: string; x?: number; y?: number;
+      attributes: { name: string; value: number }[];
+    }[];
+  }
+  type DynamicsExpression =
+    | { value: number }
+    | { ref: string; lag?: number }
+    | { op: "add" | "sub" | "mul" | "div" | "min" | "max"; args: [DynamicsExpression, DynamicsExpression] };
+  interface DynamicsConfig {
+    interval?: number; historyLimit?: number;
+    stocks: { name: string; initial: number; capacity?: number }[];
+    auxiliaries?: { name: string; equation: DynamicsExpression }[];
+    flows: { name: string; from?: string; to?: string; rate: DynamicsExpression }[];
+  }
+  interface DynamicsState {
+    time: number;
+    stocks: { name: string; value: number }[];
+    auxiliaries: { name: string; value: number }[];
+    flows: { name: string; value: number }[];
+    history: { time: number; stocks: number[]; auxiliaries: number[]; flows: number[] }[];
+  }
+  interface MonteCarloConfig {
+    batch?: number; quantiles?: number[]; histogram?: { min: number; max: number; bins: number };
+    experiments: {
+      name: string; inputs: Distribution[]; operation?: "sum" | "sumSquares" | "product" | "min" | "max";
+      threshold?: number; scale?: number; offset?: number;
+    }[];
+  }
+  interface MonteCarloState {
+    samples: number;
+    results: {
+      name: string; mean: number; variance: number; stderr: number; ciLow: number; ciHigh: number;
+      deltaMean: number; deltaStderr: number; quantiles: number[]; histogram: number[];
+    }[];
   }
   type Pde1dConfig = { cells: number; length?: number } & (
     | { fields: Pde1dField[]; boundary?: "periodic" | "closed" | "open"; traffic?: never }
@@ -2057,7 +2135,14 @@ declare namespace CracktroDeck.Sim {
     CancelToken: new (parents?: CancelToken[]) => CancelToken;
     SERVICE: string;
     simulator<I, C>(def: Definition<I, C>): any;
+    distributionType: Record<string, Field>;
+    validateDistribution(d: Distribution): void;
+    sample(d: Distribution, random: () => number): number;
     pipeline(config: PipelineConfig): { model: string; config: PipelineConfig };
+    pipeline(config: WorkflowConfig): { model: string; config: WorkflowConfig };
+    agents(config: AgentsConfig): { model: string; config: AgentsConfig };
+    dynamics(config: DynamicsConfig): { model: string; config: DynamicsConfig };
+    monteCarlo(config: MonteCarloConfig): { model: string; config: MonteCarloConfig };
     /** Declare a worker-backed 1D finite-volume model for create() or attach(). */
     pde1d(config: Pde1dConfig): { model: string; config: Pde1dConfig };
     create<S = any>(opts: CreateOptions): Handle<S>;
