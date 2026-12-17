@@ -44,6 +44,24 @@ The [interactive transit map](temporal-charts/demo.html) illustrates both tasks 
 | George Robertson et al., [*Effectiveness of Animation in Trend Visualization*](https://ieeexplore.ieee.org/document/4658146) (2008); Matthew Brehmer et al., [*A Comparative Evaluation of Animation and Small Multiples for Trend Visualization on Mobile Phones*](https://doi.org/10.1109/TVCG.2019.2934397) (2020) | Keep trends visible for comparison. Static views were faster for analysis in the first study; on phones, small multiples were faster but accuracy depended on the task. |
 | Jeffrey Heer and George Robertson, [*Animated Transitions in Statistical Data Graphics*](https://doi.org/10.1109/TVCG.2007.70539) (2007) | Stage changes in chart arrangement to help readers follow marks. Intermediate layouts aren't intermediate observations. |
 
+## Execution traces and time-travel debugging
+
+See [execution traces and time-travel visualizations](trace-exploration.md)
+for authoring guidance, evidence limits and evaluation criteria.
+
+| Reference | Application in Cracktro |
+| --- | --- |
+| Andrew J. Ko and Brad A. Myers, [*Debugging Reinvented: Asking and Answering Why and Why Not Questions about Program Behavior*](https://doi.org/10.1145/1368088.1368130) (ICSE 2008) | Start at unexpected output and navigate to relevant execution evidence; the single-task result is not a general performance claim. |
+| Bas Cornelissen, Andy Zaidman, Arie van Deursen, and Bart Van Rompaey, [*Trace Visualization for Program Comprehension: A Controlled Experiment*](https://ieeexplore.ieee.org/document/5090033) (ICPC 2009) | Pair an execution overview with a linked detail view; its time and correctness findings apply to the study tasks and subject system. |
+| Devamardeep Hayatpur, Haijun Xia, and Daniel Wigdor, [*CrossCode: Multi-level Visualization of Program Execution*](https://doi.org/10.1145/3544548.3581390) (CHI 2023) | Aggregate and navigate trace detail using code structure, control flow and data flow; qualitative findings support sense of place, not a speed claim. |
+| Ivan Beschastnikh and colleagues, [*Visualizing Distributed System Executions*](https://doi.org/10.1145/3375633) (2020) | Keep temporal order distinct from happens-before relationships; study findings concern distributed-system comprehension. |
+| Ryo Suzuki and colleagues, [*TraceDiff: Debugging Unexpected Code Behavior Using Trace Divergences*](https://arxiv.org/abs/1708.03786) (VL/HCC 2017) | Compare a trace against a reference to find an observed divergence; the student study found no statistically significant overall accuracy or time improvement. |
+| Léonard Oest O'Leary and colleagues, [*Does Back-stepping Help Programmers Debug?*](https://olimel.net/static/pdf/plateau26.pdf) (PLATEAU 2026) | Consider failure-first navigation; the 18-participant study supports perceived usefulness, while bug-finding gains over forward-only stepping were inconclusive. |
+| Jean-Baptiste Döderlein and colleagues, [*SpaceTime Programming: Live and Omniscient Exploration of Code and Execution*](https://arxiv.org/abs/2603.18735) (2026 preprint) | A research prototype for branching a replay with changed code; feasibility, not measured usability evidence. |
+| Henry Lieberman and Christopher Fry, [*ZStep 95: A Reversible, Animated Source Code Stepper*](https://web.media.mit.edu/~lieber/Lieberary/ZStep/ZStep-SoftViz/ZStep-SoftViz.html) (1997) | A design precedent linking reversible execution, source, values and graphical output; not a controlled evaluation. |
+| Ben Shneiderman, [*The Eyes Have It: A Task by Data Type Taxonomy for Information Visualizations*](https://doi.org/10.1109/VL.1996.545307) (1996) | A descriptive checklist for overview, zoom, filter, details-on-demand, relate and history tasks. |
+| [Pernosco dataflow](https://pernos.co/about/dataflow); Microsoft's [Time Travel Debugging timelines](https://learn.microsoft.com/en-us/windows-hardware/drivers/debuggercmds/windbg-timeline-preview) | Product precedents for following values backward and inspecting recorded events; neither is a controlled study. |
+
 ## Simulation and reader interaction
 
 See [simulation design](simulation/SKILL.md#references) and [interaction design](interaction-design.md#research-scope-and-license-gate).
