@@ -906,8 +906,10 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(has("graph.js"), false);
   assert.equal(has("pde1d.js"), false);
   assert.equal(has("pipeline.js"), false);
-  assert.equal(scaffold("--with", "pde1d,pipeline").status, 0);
+  assert.equal(scaffold("--with", "sim-demo").status, 0);
   assert.ok(has("pipeline.js"));
+  assert.equal(has("assets/sim"), false);
+  assert.equal(scaffold("--with", "pde1d,pipeline").status, 0);
   assert.ok(has("pde1d.js"));
   const bad = scaffold("--with", "graph,charts");
   assert.equal(bad.status, 1);
@@ -934,7 +936,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["room", "quiz"]);
   assert.deepEqual(optionalModules('fetch("assets/uas/synthetic-fan-out.jsonl")'), ["sim", "uas", "uas-demo"]);
   assert.deepEqual(optionalModules("", ["graph-demo"]), ["graph", "graph-demo"]);
-  assert.deepEqual(optionalModules('new URL("../assets/sim/review-queue.js", base)'), ["sim", "sim-demo"]);
+  assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
   assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));

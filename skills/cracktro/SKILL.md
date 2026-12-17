@@ -9,6 +9,11 @@ license: MIT
 For analysis-only requests about [CAO](cao-mining.md) or [GitHub issues and PRs](github-usage-mining.md),
 use the linked mining guide and return findings without setting up or changing a deck.
 
+Whenever you create or modify a simulation, **read [simulator.md](simulator.md)
+before choosing or writing a model**. Search its [model catalog](simulator.md#model-catalog)
+by the lesson or lever, reuse a matching worker and follow its scaffold and
+`CracktroSim.attach` instructions.
+
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents. When a
 user or host explicitly configures tiered model routing to reduce cost, keep Opus-class
 high reasoning on Story architect, Theme designer, Slide producer, Editor and Rank
@@ -282,11 +287,11 @@ Before calling a deck complete, run these gates in order:
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan, light/dark slide contrast lint and manual WCAG checks. |
 | `diagnose.md` | Finding, explaining and fixing rendering or step-accessibility defects at any step or animation sub-step; the `verify/diagnose.mjs` CLI. |
-| `simulation/SKILL.md` | Designing a simulation slide: one causal mental model, ideation patterns, rules, self-review, research references. Read before `simulator.md`. |
+| [simulation/SKILL.md](simulation/SKILL.md) | Designing a simulation slide: one causal mental model, ideation patterns, rules, self-review, research references. |
 | `learning/SKILL.md` | Designing research-grounded learning experiences: competency goals, activity recipes, adaptation, evidence and evaluation. Read only for instructional or workshop-authoring tasks. |
 | `lean.md` | Formalizing and proving the math in simulators, evidence panels, tooltips, data slides and story ledgers with Lean 4, then reviewing intent, Lean and code for consistency. |
 | `kinetic.md` | Animated code explanations: declarative scenes of code, text, trace and diagram panels with line reveals, typing, focus, morphing, layouts, connectors, transfers and six choreography presets (code-to-execution and others); timing ranges and anti-patterns. Research in `kinetic/research.md`. |
-| `simulator.md` | Simulation-driven slides: discrete-event pipelines (`CracktroSim.pipeline`), declarative 1D PDEs (`CracktroSim.pde1d`), built-in 2D physics (`physics2d.js`), custom worker models, gRPC/JSON contract, clock, cancellation and slide bindings. |
+| [simulator.md](simulator.md) | Required for simulation changes: searchable models and demos, runnable examples, worker contract, clocks, controls and slide lifecycle. |
 | `uas-explorer.md` | Story-driven explorers over recorded agent sessions (UAS): acquiring and sanitizing recordings, story steps, views, timeline tracks, new modules. |
 | `graph.md` | Any slide about connections (dependency networks, call graphs, service, org or ownership maps) beyond about 40 nodes, or graphs the audience explores; built for thousands of nodes: vendored MSAGL layout in a dedicated worker, the skinnable SVG/WebGL viewer, precomputed layouts (`graph/layout.mjs`, packed `.cgl`; precompute so graphs appear instantly), story steps, graph tours with routed fly-throughs (`graph/tour.mjs`), upgrading MSAGL. |
 | `room.md` | Live audience participation from phones: `serve.mjs --room`, the join dialog (QR code and 6-character code) opened from the presence pill, automatic per-slide dot voting outside quizzes, slide sync to phones, live quizzes, unscored votes and the leaderboard (`CracktroQuiz`: answer identities, timers, soundtrack), the operator toolbar, the activity contract for new synchronized activities, `window.CracktroRoom`, the security model and tunnels/TLS. |

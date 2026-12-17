@@ -90,63 +90,55 @@
         status,
         h("p", {}, "Illustrative: eight equal jobs; the first staggered batch finishes before the second arrives."),
         results);
-      let sim = null, control = null, slider = null, active = false;
-      const stop = () => {
-        const old = sim;
-        sim = null;
+      let control;
+      const disconnect = () => {
         if (control) {
           control.close();
           control.input.disabled = true;
+          control = null;
         }
-        old?.close();
       };
       const fail = () => {
-        stop();
+        disconnect();
+        slide.sims.close();
         results.hidden = true;
         status.textContent = "Could not load the simulation. Reload this slide to try again. If using a local preview, restart its server before reloading.";
       };
-      return {
+      const slide = CracktroSim.attach({
         group: "dark", el,
-        async enter() {
-          active = true;
-          stop();
-          control = null;
-          slider = null;
+        enter() {
+          disconnect();
           controlSlot.replaceChildren(h("p", {}, "Loading runner slider…"));
           results.hidden = true;
           status.textContent = "Loading simulation…";
-          let current;
-          try {
-            current = sim = CracktroSim.create({
-              slide: "sim-capacity", name: "queue",
-              model: model("capacity.js"),
-              onError: () => { if (active && sim === current) fail(); },
-            });
-            await current.ready;
-            if (!active || sim !== current) return;
-            control = current.slider("slots", {
-              className: "sim-capacity-panel",
-              hint: "Drag or use the arrow keys",
-              format: n => String(n),
-            });
-            slider = control.input;
-            controlSlot.replaceChildren(control.el);
-            current.onFrame(snapshot => {
-              if (!active || sim !== current) return;
-              if (snapshot.error) { fail(); return; }
-              const { fixed: a, staggered: b } = snapshot.state;
-              fixed.value = a; staggered.value = b;
-              fixedCount.textContent = String(a); staggeredCount.textContent = String(b);
-              status.textContent = a && b ? "Both schedules queue." : a ? "Only the fixed schedule queues." : "Neither schedule queues.";
-              results.hidden = false;
-            });
-            await current.start();
-          } catch {
-            if (active && (!current || sim === current)) fail();
-          }
         },
-        leave() { active = false; stop(); },
-      };
+        leave: disconnect,
+      }, {
+        autostart: false, // Inputs publish the comparison; there is no time evolution.
+        sims: { queue: {
+          model: model("capacity.js"),
+          onError() { if (slide.sims.sims?.queue.status === "FAILED") fail(); },
+        } },
+        ready({ queue }) {
+          if (queue.status === "FAILED") return fail();
+          control = queue.slider("slots", {
+            className: "sim-capacity-panel",
+            hint: "Drag or use the arrow keys",
+            format: n => String(n),
+          });
+          controlSlot.replaceChildren(control.el);
+          queue.onFrame(snapshot => {
+            if (slide.sims.sims?.queue !== queue) return;
+            if (snapshot.error) return fail();
+            const { fixed: a, staggered: b } = snapshot.state;
+            fixed.value = a; staggered.value = b;
+            fixedCount.textContent = String(a); staggeredCount.textContent = String(b);
+            status.textContent = a && b ? "Both schedules queue." : a ? "Only the fixed schedule queues." : "Neither schedule queues.";
+            results.hidden = false;
+          });
+        },
+      });
+      return slide;
     },
   });
 
@@ -174,44 +166,53 @@
       const slot = h("div", {}, h("p", {}, "Loading controls…"));
       const status = h("p", { role: "status" });
       const el = h("section", { class: "slide" }, h("h1", {}, "Turn the knobs"), h("div", { class: "sim-sky" }, slot, view), status);
-      let sim = null, panel = null, active = false;
-      const stop = () => { panel?.close(); panel = null; const old = sim; sim = null; old?.close(); };
-      return {
+      let panel;
+      const disconnect = () => { panel?.close(); panel = null; slot.replaceChildren(); };
+      const fail = () => {
+        disconnect();
+        slide.sims.close();
+        status.textContent = "Could not load the simulation.";
+      };
+      const slide = CracktroSim.attach({
         group: "dark", el,
-        async enter() {
-          active = true;
-          stop();
-          status.textContent = "";
-          let current;
+        enter() {
+          disconnect();
+          status.textContent = "Loading controls…";
+        },
+        leave: disconnect,
+      }, {
+        autostart: false,
+        sims: { sky: {
+          model: model("sky.js"),
+          onError() { if (slide.sims.sims?.sky.status === "FAILED") fail(); },
+        } },
+        async ready({ sky }) {
+          if (sky.status === "FAILED") return fail();
           try {
-            current = sim = CracktroSim.create({
-              slide: "sim-sky", name: "sky",
-              model: model("sky.js"),
-              onError: () => { if (active && sim === current) status.textContent = "Could not load the simulation."; },
-            });
-            const [, kit] = await Promise.all([current.ready, CracktroSim.knobs()]);
-            if (!active || sim !== current || !kit) return;
-            panel = current.panel([
+            await CracktroSim.knobs();
+            if (slide.sims.sims?.sky !== sky) return;
+            panel = sky.panel([
               ["clouds", "style", "hue"],
               [{ band: ["lo", "hi"] }, "stars"],
               [{ name: "night", options: [{ value: false, label: "day", icon: "sun" }, { value: true, label: "night", icon: "moon" }] }],
             ], { title: "Sky" });
             slot.replaceChildren(panel.el);
-            current.onFrame(snapshot => {
-              if (!active || sim !== current || !snapshot.inputs) return;
+            status.textContent = "";
+            sky.onFrame(snapshot => {
+              if (slide.sims.sims?.sky !== sky) return;
+              if (snapshot.error) return fail();
               const v = snapshot.inputs;
               view.style.setProperty("--hue", String(v.hue));
               view.style.setProperty("--light", String(v.night ? 18 : 62));
               view.style.setProperty("--clouds", String(v.clouds));
               view.style.setProperty("--stars", String(snapshot.state.stars));
             });
-            await current.start();
           } catch {
-            if (active && (!current || sim === current)) status.textContent = "Could not load the simulation.";
+            if (slide.sims.sims?.sky === sky) fail();
           }
         },
-        leave() { active = false; stop(); },
-      };
+      });
+      return slide;
     },
   });
 

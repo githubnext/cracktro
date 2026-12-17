@@ -901,7 +901,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `debug.js` | Diagnostic logger, loaded by `runtime.js` only when debugging is requested |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
 | `sim.js` | Micro-simulator infrastructure (`window.CracktroSim`), idle until a slide attaches a simulator; see `simulator.md` |
-| `pipeline.js` | [Discrete-event pipeline worker](simulator.md#discrete-event-pipelines) (`CracktroSim.pipeline`, `--with pipeline` includes `sim`); no page script tag. |
+| `pipeline.js` | [Discrete-event pipeline worker](simulator.md#discrete-event-pipelines) (`CracktroSim.pipeline`, `--with pipeline` includes `sim`; `--with sim-demo` selects the same files); no page script tag. |
 | `pde1d.js` | Declarative one-dimensional PDE worker model (`CracktroSim.pde1d`, `--with pde1d` includes `sim`); no page script tag. See [simulator.md](simulator.md#declarative-1d-pdes) |
 | `physics2d.js` | Optional fixed-step 2D physics model for `sim.js` workers; see [2D physics](simulator.md#2d-physics) |
 | `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
@@ -910,7 +910,6 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
 | `graph.js`, `msagl.js`, `msagl-LICENSE.txt` | Graph viewer (`window.CracktroGraph`) and the vendored MSAGL layout engine its dedicated worker imports; loaded only by a slide that shows a graph; see `graph.md` |
 | `assets/uas/` | The synthetic recording that slide replays |
-| `assets/sim/` | Legacy review-queue model for decks predating the pipeline worker |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |
 | `assets/avatars/` | Mona and Ducky mascots |
 | `LICENSE` | Cracktro's MIT licence |

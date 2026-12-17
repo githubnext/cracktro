@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
-import { runInNewContext } from "node:vm";
 import { CracktroSim, nodeWorker } from "../sim.mjs";
+
+const slides = [];
+globalThis.window = { CracktroDeck: { slide: slide => slides.push(slide) } };
+globalThis.document = { currentScript: { src: new URL("./example.js", import.meta.url).href } };
+await import("./example.js");
 
 class Element {
   constructor(tag, attrs, ...children) {
@@ -38,17 +42,37 @@ const until = async fn => {
   }
 };
 
-function example(create) {
+test("the simulator catalog links to real sources and covers every registered example", () => {
+  const guide = new URL("../simulator.md", import.meta.url);
+  const text = readFileSync(guide, "utf8");
+  const catalog = text.split(/^## Model catalog\r?$/m)[1]?.split("\n## ")[0];
+  assert.ok(catalog, "missing model catalog");
+  const links = new Set();
+  for (const [, path] of catalog.matchAll(/\]\((?!https?:)([^)#]+)\)/g)) {
+    assert.ok(statSync(new URL(path, guide)).isFile(), path);
+    links.add(path);
+  }
+  for (const { id } of slides) assert.ok(catalog.includes(`#${id}`), id);
+  for (const dir of ["sim", "sim/examples/deck"]) {
+    for (const file of readdirSync(new URL(`${dir}/`, guide))) {
+      if (file.endsWith(".js")) assert.ok(links.has(`${dir}/${file}`), file);
+    }
+  }
+});
+
+function example(worker) {
   const previousDocument = globalThis.document;
   globalThis.document = { createElement: tag => new Element(tag, {}) };
-  const slides = [];
-  const sim = { ...CracktroSim, create };
-  runInNewContext(readFileSync(new URL("./example.js", import.meta.url), "utf8"), {
-    window: { CracktroDeck: { slide: slide => slides.push(slide) } },
-    document: { currentScript: { src: "https://example.test/sim/example.js" } },
-    CracktroSim: sim, URL,
-  });
-  const slide = slides.find(s => s.id === "sim-capacity").build({ h: (tag, attrs, ...kids) => new Element(tag, attrs, ...kids) });
+  globalThis.CracktroSim = {
+    attach(slide, spec) {
+      const queue = spec.sims.queue;
+      queue.worker = () => worker(queue.model);
+      return CracktroSim.attach(slide, spec);
+    },
+  };
+  const module = slides.find(s => s.id === "sim-capacity");
+  const slide = module.build({ h: (tag, attrs, ...kids) => new Element(tag, attrs, ...kids) });
+  slide.id = module.id;
   const find = (node, predicate) => predicate(node) ? node : node.children.filter(child => child instanceof Element).map(child => find(child, predicate)).find(Boolean);
   return {
     slide,
@@ -58,24 +82,25 @@ function example(create) {
     status: find(slide.el, e => e.attrs.role === "status"),
     results: find(slide.el, e => e.attrs.class === "sim-capacity-results"),
     find,
-    restore() { globalThis.document = previousDocument; },
+    restore() { globalThis.document = previousDocument; delete globalThis.CracktroSim; },
   };
 }
 
 test("slider-first example uses declared bounds, updates the comparison, and closes on leave", async () => {
   const workers = [];
-  const ex = example(opts => CracktroSim.create({ ...opts, worker: () => {
-    const worker = nodeWorker(new URL(new URL(opts.model).pathname.replace(/^\/sim\//, ""), import.meta.url))();
+  const ex = example(model => {
+    const worker = nodeWorker(model)();
     workers.push(worker);
     return worker;
-  } }));
+  });
   const { slide, status, results } = ex;
   try {
-    const opening = slide.enter();
+    slide.enter();
     assert.equal(ex.slider(), undefined);
     assert.match(status.textContent, /Loading/);
-    await opening;
     await until(() => status.textContent === "Both schedules queue.");
+    const queue = CracktroSim.find("sim-capacity/queue");
+    assert.equal(queue.status, "READY");
     const slider = ex.slider(), ticks = ex.ticks();
     assert.deepEqual([slider.min, slider.max, slider.step], ["3", "12", "1"]);
     assert.equal(ticks.children.length, 10);
@@ -97,11 +122,12 @@ test("slider-first example uses declared bounds, updates the comparison, and clo
       assert.equal(results.children[1].children[2].value, b);
     }
     slide.leave();
+    assert.equal(CracktroSim.find("sim-capacity/queue"), null);
     assert.equal(slider.disabled, true);
     assert.equal(slider.listeners.get("input")?.size ?? 0, 0);
     assert.equal(slider.listeners.get("keydown")?.size ?? 0, 0);
     await until(() => workers.every(worker => worker.exited));
-    await slide.enter();
+    slide.enter();
     await until(() => status.textContent === "Both schedules queue.");
     assert.equal(ticks.children.length, 10);
   } finally {
@@ -112,13 +138,14 @@ test("slider-first example uses declared bounds, updates the comparison, and clo
 });
 
 test("slider-first example explains synchronous and asynchronous worker failures", async () => {
-  for (const create of [
+  for (const worker of [
     () => { throw new Error("unavailable"); },
-    () => ({ ready: Promise.reject(new Error("load failed")), close() {} }),
+    nodeWorker(new URL("./missing.js", import.meta.url)),
   ]) {
-    const ex = example(create);
+    const ex = example(worker);
     try {
-      await ex.slide.enter();
+      ex.slide.enter();
+      await until(() => ex.status.textContent.includes("Could not load"));
       assert.equal(ex.slider(), undefined);
       assert.equal(ex.results.hidden, true);
       assert.match(ex.status.textContent, /restart its server before reloading/);
@@ -128,21 +155,21 @@ test("slider-first example explains synchronous and asynchronous worker failures
 });
 
 test("leaving during initialization prevents stale setup on re-entry", async () => {
-  let resolve;
-  const pending = new Promise(done => { resolve = done; });
-  let closed = 0, calls = 0;
-  const ex = example(() => {
-    if (calls++) throw new Error("unavailable");
-    return { ready: pending, close() { closed++; } };
+  let first;
+  const ex = example(model => {
+    if (first) throw new Error("unavailable");
+    first = nodeWorker(model)();
+    return first;
   });
-  const opening = ex.slide.enter();
-  ex.slide.leave();
-  await ex.slide.enter();
-  resolve();
-  await opening;
-  assert.equal(closed, 1);
-  assert.equal(ex.slider(), undefined);
-  assert.match(ex.status.textContent, /Could not load/);
-  ex.slide.leave();
-  ex.restore();
+  try {
+    ex.slide.enter();
+    ex.slide.leave();
+    ex.slide.enter();
+    await until(() => first.exited);
+    assert.equal(ex.slider(), undefined);
+    assert.match(ex.status.textContent, /Could not load/);
+  } finally {
+    ex.slide.leave();
+    ex.restore();
+  }
 });

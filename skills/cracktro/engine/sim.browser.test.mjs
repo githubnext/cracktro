@@ -74,12 +74,14 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
       const deck = CracktroDeck.deck();
       deck.go(deck.list().find((/** @type {any} */ s) => s.id === id).index);
     }, id);
-    const until = (/** @type {Function} */ fn, /** @type {any} */ arg, ms = 10000) => evaluate(async (/** @type {any} */ o) => {
-      const check = new Function("arg", `return (${o.fn})(arg)`);
-      const end = performance.now() + o.ms;
-      while (performance.now() < end) { const v = check(o.arg); if (v) return v; await new Promise(r => setTimeout(r, 25)); }
-      throw new Error(`timed out: ${o.fn}`);
-    }, { fn: String(fn), arg, ms });
+    const until = async (/** @type {Function} */ fn, /** @type {any} */ arg, ms = 10000) => {
+      const end = Date.now() + ms;
+      while (Date.now() < end) {
+        if (await evaluate(fn, arg)) return;
+        await new Promise(r => setTimeout(r, 25));
+      }
+      throw new Error(`timed out: ${fn}`);
+    };
     const instances = (/** @type {string} */ slide) => evaluate((/** @type {string} */ slide) =>
       CracktroSim.diagnostics().instances.filter((/** @type {any} */ i) => i.slide === slide).map((/** @type {any} */ i) => i.status), slide);
 
@@ -118,7 +120,7 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
 
     await t.test("slider-first comparison handles native keys and follows the slide lifecycle", async () => {
       await go("sim-capacity");
-      await until(() => !document.querySelector(".sim-capacity-panel .cr-sim-slider-input")?.disabled);
+      await until(() => CracktroSim.find("sim-capacity/queue")?.status === "READY");
       await until(() => document.querySelector(".sim-capacity-results")?.hidden === false);
       const state = () => evaluate(() => ({
         slide: CracktroDeck.deck().list().find(s => s.index === CracktroDeck.deck().current()).id,
@@ -138,6 +140,21 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
       assert.deepEqual(await state(), { slide: "sim-capacity", value: "12", summary: "Neither schedule queues.", meters: [0, 0] });
       await go("start");
       await until(() => !CracktroSim.find("sim-capacity/queue"));
+    });
+
+    await t.test("sky publishes inputs without ticking, resets and drops the panel on exit", async () => {
+      await go("sim-sky");
+      await until(() => document.querySelector(".sim-sky-view").style.getPropertyValue("--stars") === "0");
+      await evaluate(() => document.querySelector('.sim-sky [aria-label="night"]').click());
+      await until(() => document.querySelector(".sim-sky-view").style.getPropertyValue("--stars") === "0.4");
+      assert.deepEqual(await evaluate(() => {
+        const { inputs, state, position } = CracktroSim.find("sim-sky/sky").latest();
+        return [inputs.night, state.stars, position.step];
+      }), [true, 0.4, 0]);
+      await evaluate(() => document.querySelector('.sim-sky [aria-label="reset"]').click());
+      await until(() => document.querySelector(".sim-sky-view").style.getPropertyValue("--stars") === "0");
+      await go("start");
+      await until(() => !CracktroSim.find("sim-sky/sky") && !document.querySelector(".sim-sky .crk-panel") && workers.created === workers.terminated);
     });
 
     await t.test("an event-driven simulator advances only when the slide steps it", async () => {

@@ -6,16 +6,13 @@ description: Design a Cracktro simulation slide that teaches one causal mental m
 # Simulation slides
 
 Goal: reader leaves with transferable intuition. Teach causality, not animation.
-Mechanics (worker, gRPC/JSON contract, clock, `attach`, tests): `../simulator.md`.
-Worked example: `../starter/deck/feature-simulation.js`.
-For serial queues, bursts and changing worker capacity, use the
-[discrete-event pipeline](../simulator.md#discrete-event-pipelines) before writing a custom worker.
-For transport, diffusion, reacting fields or traffic along a line, use the
-[declarative 1D PDE model](../simulator.md#declarative-1d-pdes) before writing a custom worker.
+For every new or changed simulation, read [simulator.md](../simulator.md)
+and search its [model catalog](../simulator.md#model-catalog) before choosing
+or writing a model. Worked example: [moving a bottleneck](../starter/deck/feature-simulation.js).
 
 ## Decide first
 
-- Simulate only when point = evolving process with computed numbers.
+- Simulate when the point is an evolving process or a result computed from reader inputs.
   Fixed beats: slide steps. Decoration: CSS. Known data: bake in.
 - Write one sentence: "Reader learns X causes Y because Z." No sentence: no simulation.
 - One simulation. One mental model. Second idea: second slide.
@@ -108,7 +105,7 @@ For the reader's part in that model (what to move, inspect, compare or replay), 
 ## Build loop
 
 1. Sentence + pattern + illustrative/faithful.
-2. Model = plain state + `step` (`simulator.md` Authoring). Public state = only what slide draws.
+2. Reuse a catalog model. Only if none fits, [author a worker](../simulator.md#authoring-a-model). Public state = only what slide draws.
 3. Steps: default regime → lever change → surprising consequence.
 4. Bind state to existing DOM/SVG. Label units.
 5. Captions: host asks for prediction, builder explains mechanism. Keep caveat words ("illustrative").

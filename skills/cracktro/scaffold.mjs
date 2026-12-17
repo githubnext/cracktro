@@ -175,8 +175,8 @@ export const OPTIONAL_ENGINE = {
   "graph-demo": { files: ["assets/graph/gh-aw-go.layout.cgl", "assets/graph/gh-aw-go.tour.json"], uses: ["assets/graph/gh-aw-go."], needs: ["graph"] },
   // Synthetic five-agent recording replayed by #feature-uas-explorer (written by uas/synthetic.mjs).
   "uas-demo": { files: ["assets/uas/synthetic-fan-out.jsonl"], uses: ["assets/uas/synthetic-fan-out.jsonl"], needs: ["uas"] },
-  // Keep older decks that still reference the original review-queue model working.
-  "sim-demo": { files: ["assets/sim/review-queue.js"], uses: ["assets/sim/review-queue.js"], needs: ["sim"] },
+  // Preserve the explicit demo selector; the starter now uses the pipeline.
+  "sim-demo": { files: [], uses: [], needs: ["pipeline"] },
 };
 
 // Every engine file the skill ships (core and optional), at the same path under engine/.
