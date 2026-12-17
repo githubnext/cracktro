@@ -45,6 +45,11 @@ A substantive data slide (measured or illustrative numbers carry the thesis) als
 Load `visual-language.md`; follow the layout's `visualization` preference (§6 there). Steps, recorded in the
 dossier's `visualization` object and each concept's `visual` block (`storytelling.md` Dossier):
 
+For measured data, first [choose snapshot or live delivery](data-refresh.md#choose-snapshot-or-live-at-design-time).
+Record the choice in the refresh plan, not the dossier. For a live concept, sketch the complete bundled
+view first, then show where the optional live region fits alongside it. Reject any design whose meaning,
+labels, or reveal sequence breaks as live values change.
+
 1. **Evidence and takeaway.** `takeaway`: the sentence the audience should leave with, true to the ledger;
    `audience`: who reads it and what they already know.
 2. **Intent and data.** `intent[]`: analytical intents, primary first (`visual-language.md` §1); `data`: n, type

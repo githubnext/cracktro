@@ -36,7 +36,7 @@ Never commit raw logs or expose private content on a public slide.
 - **Sections, in this order:**
   - `## Workflows mined`: a table with columns `Workflow file | Repo | Role in the slide's flow | Signal mined`. Add one row per agentic workflow whose output was counted, including indirect ones (assigners, reviewers identified by footer). Use the real file name and check that it exists. Add a "Copilot coding agent (not a workflow)" row when its work is counted.
   - `## 1. Slide`: the `// <Title>` marker, the CSS prefix, and the exact constants and strings that hold data.
-  - `## 2. Window & snapshot`: the window dates, the snapshot date, and how to roll them forward.
+  - `## 2. Window & snapshot`: the window dates, the snapshot date, and how to roll them forward. For new or reworked measured slides, record the [data delivery choice](#choose-snapshot-or-live-at-design-time) and its rationale here.
   - `## 3. Sources`
   - `## 4. Queries`: exact copy-paste commands with their filters, the output shape, and the current values as a baseline.
   - `## 5. Update steps`: numbers, the window label on the slide, speaker notes that disclose synthetic data only when visualized, the slide's Exception bullet in `content-rules.md`, and the baselines in the companion Lean file.
@@ -57,6 +57,108 @@ Never commit raw logs or expose private content on a public slide.
 
 The wizard is not a slide: refresh it with `refresh/wizard.md`.
 Show evidence excerpts are not measured data: add, check and re-pin them with `refresh/evidence.md`.
+
+## Choose snapshot or live at design time
+
+Before selecting a visualization, record `Data delivery: snapshot` or
+`Data delivery: snapshot + live` and a one-sentence rationale in the slide's refresh plan
+under `## 2. Window & snapshot`. This is a design decision, not a new dossier
+field. A slide without measured data does not need it.
+
+- **Snapshot only (default):** Use a reviewed, bundled dataset when the exact
+  values, cohort, comparison, or threshold support the headline, evidence,
+  captions, or narration. Also choose snapshot when the query is too slow,
+  unbounded, or cannot return audience-safe data. Refresh before presenting;
+  revisit the story if the new snapshot contradicts it.
+- **Snapshot + live:** Always render the complete bundled snapshot first,
+  even on an authenticated preview. Add a clearly labelled live region only
+  when a valid result arrives and freshness helps the audience. Do not
+  overwrite the snapshot or its provenance. Name the live fields, query ID
+  and reviewed miner, and record the window and as-of labels for each region.
+  Check that empty, longer, or larger valid results still fit the layout,
+  keep comparisons honest, and preserve the current reveal step. Without a
+  valid result, the snapshot stands on its own. Use only a registered query
+  on the authenticated local preview server.
+
+## Optional live data on the presentation stage
+
+The local preview server can run a read-only query on demand without blocking
+slide navigation. To try it on the starter title slide, run
+`node <skill-dir>/serve.mjs --live-repo githubnext/cracktro` and open the printed
+**live preview (private)** URL. The server uses the operator's GitHub CLI authentication and only
+returns the repo name and star count for a public repository on GitHub.com.
+The title always shows its bundled star snapshot (9 on 2026-12-17, from
+`gh api repos/githubnext/cracktro --jq .stargazers_count`). A successful
+reply adds a separate current count. Static hosting and previews started
+without live data do not make a query.
+
+To run a slide's existing mining script, register it in a trusted Node launcher
+outside the published preview root. For example, from a launcher beside the
+deck's `refresh/` folder (adjust the imports to the installed skill):
+
+```js
+import { startPreview } from "./.github/skills/cracktro/serve.mjs";
+import { miningScript } from "./.github/skills/cracktro/live-data.mjs";
+
+const { liveUrl } = await startPreview({
+  liveQueries: {
+    "recent-runs": miningScript(new URL("./refresh/recent-runs.mjs", import.meta.url), {
+      cwd: process.cwd(), args: ["--days", "7"],
+    }),
+  },
+});
+console.log(`Live preview (private): ${liveUrl}`);
+```
+
+Only register reviewed, read-only `.mjs` miners. The script runs with fixed
+arguments in a Node subprocess, without a shell. It must print one sanitized
+JSON object or array to stdout; send diagnostics to stderr. Keep queries
+bounded and any subprocesses time-limited. Never accept a command, script
+path, arguments, repo or credentials from the browser. A launcher can also
+register a read-only `async ({ signal }) => …` callback that honors abort.
+Script registrations time out after 30 seconds by default (`timeout` in
+milliseconds, at most 120 seconds); plain callbacks time out after five
+seconds. The server caps responses at 64 KiB, coalesces concurrent reads and
+caches success for one minute and failure for 15 seconds. The participant
+listener does not expose these queries.
+
+The local server authenticates every query with a per-launch bearer token,
+including reads of cached results. The private link carries that token in the
+fragment; Cracktro removes it from the address bar and keeps it only in memory.
+Do not share the private link. Open it again after reloading the page; a
+normal preview URL renders the bundled snapshot without querying the server.
+When using a live room, open the private presenter launch URL printed by the
+server, which includes both capabilities.
+
+On the `Slide` object returned by `build`, bind the query to an initially
+hidden live region alongside the complete bundled rendering. For a miner that
+returns `{ count }`:
+
+```js
+liveData: {
+  query: "recent-runs",
+  render(data, asOf) {
+    if (!Number.isSafeInteger(data?.count) || data.count < 0) throw new Error("Invalid run count");
+    liveValue.textContent = String(data.count);
+    liveLabel.textContent = `Live: last 7 days, refreshed ${asOf.slice(0, 10)} UTC`;
+    liveRegion.hidden = false;
+  },
+  reset() {
+    liveRegion.hidden = true;
+  },
+}
+```
+
+Cracktro requests the snapshot on stage entry and calls `render` in place when
+it arrives, without replaying the entrance or resetting reveal steps. It
+discards replies after navigation, calls `reset` on leave or before
+export playback, and does not fetch in reading view, embeds, or the private
+presenter window. For charts or tables, build the new DOM from the entire
+validated payload so figures and labels stay in sync. Keep claims, narration
+and evidence dossiers pinned to a reviewed pre-show snapshot; live data is
+suitable for supplemental metrics, not for rewriting conclusions mid-talk.
+
+## Slide refresh plans
 
 | Slide | Refresh skill |
 |---|---|

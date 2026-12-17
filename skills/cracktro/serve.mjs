@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { isMain } from "./is-main.mjs";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { createServer } from "node:http";
 import { open, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -13,6 +14,7 @@ import { participantAssets } from "./repotown/participant.mjs";
 import { moveSlides, swapChapterIds } from "./edit/reorder.mjs";
 import { slideFiles, syncSlideScripts } from "./scaffold.mjs";
 import createDebug from "./debug.mjs";
+import { createLiveData, LIVE_PREFIX, liveRepoQueries } from "./live-data.mjs";
 
 const log = createDebug("cracktro:serve");
 
@@ -26,6 +28,7 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
   --edit               Edit mode: the deck gets buttons that move the current slide left or right,
                        rewriting slides.md and index.html's slide script tags (see slides.md "Editing")
+  --live-repo <owner/name>  Enable the server-side repo-stars query for a public GitHub repository
   --help               Show help without starting a server
 
 Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on loopback.
@@ -39,7 +42,7 @@ Live room (see room.md): phones join from the LAN or a tunnel; the deck stays on
   --room-max <number>  Participant cap (default: 500)
 
 Repository games use the pinned Repotown release (see repotown.md).
-Standalone play and live GitHub access belong to githubnext/repotown, not this server.
+Standalone play and the game's live GitHub access belong to githubnext/repotown, not this server.
 `;
 
 const TYPES = {
@@ -60,6 +63,7 @@ const failure = (status, message) => Object.assign(new Error(message), { status 
 const EDIT_CLIENT = "/.cracktro/edit/client.js";
 const EDIT_MOVE = "/.cracktro/edit/move";
 const EDIT_TAG = `<script defer src="${EDIT_CLIENT}"></script>`;
+const LIVE_TAG = `<meta name="cracktro-live-data" content="enabled">`;
 const EDIT_MAX = 64 * 1024;
 const pagePath = (serve, deck) => relative(serve, deck).split(sep).filter(Boolean).map(encodeURIComponent).join("/");
 
@@ -80,6 +84,7 @@ export function parseCLI(args) {
     args, allowPositionals: true,
     options: {
       dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" }, edit: { type: "boolean" },
+      "live-repo": { type: "string" },
       room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
       "cloudflared-tunnel": { type: "boolean" },
       "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" },
@@ -99,7 +104,7 @@ export function parseCLI(args) {
     url: values["room-url"], cert: values["room-cert"], key: values["room-key"],
     max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
   }) : undefined;
-  const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port), ...(values.edit ? { edit: true } : {}) };
+  const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port), ...(values.edit ? { edit: true } : {}), ...(values["live-repo"] !== undefined ? { liveRepo: values["live-repo"] } : {}) };
   return room ? { ...options, room } : options;
 }
 
@@ -109,9 +114,13 @@ export function parseCLI(args) {
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
 // With `edit`, the deck page also loads edit/client.js, whose buttons POST { ids, before } slide moves to
 // /.cracktro/edit/move; the server rewrites the slide list (moveSlides) and index.html's deck/<id>.js tags.
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, ...removed } = {}) {
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, liveRepo, liveQueries = {}, ...removed } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (removed.city || removed.standaloneCity) throw new Error("City modes moved to githubnext/repotown; see repotown.md");
+  if (liveRepo !== undefined && Object.hasOwn(liveQueries, "repo-stars")) throw new Error("Specify repo-stars via liveRepo or liveQueries, not both");
+  const liveData = createLiveData({ ...(liveRepo === undefined ? {} : liveRepoQueries(liveRepo)), ...liveQueries }, message => console.warn(`serve: ${message}`));
+  const liveToken = liveData ? randomBytes(32).toString("base64url") : null;
+  const liveAuthorization = liveToken ? Buffer.from(`Bearer ${liveToken}`) : null;
   let live = null;
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
   let deck, serve, slidesFile;
@@ -212,6 +221,31 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     try {
       // DNS rebinding defense: a page on another hostname resolved to 127.0.0.1 still sends its own Host.
       if (!hosts.has((req.headers.host || "").toLowerCase())) throw failure(403, "Host must be a loopback address");
+      const target = req.url || "";
+      if (target.startsWith(LIVE_PREFIX)) {
+        if (!liveData) throw failure(404, "Live data is not enabled");
+        if (req.method !== "GET") {
+          res.setHeader("Allow", "GET");
+          throw failure(405, "Only GET is supported");
+        }
+        if ((req.headers["sec-fetch-site"] && req.headers["sec-fetch-site"] !== "same-origin") ||
+            (req.headers.origin && req.headers.origin !== `http://${req.headers.host}`)) {
+          throw failure(403, "Live data requires a same-origin request");
+        }
+        const authorization = Buffer.from(req.headers.authorization || "");
+        if (authorization.length !== liveAuthorization.length || !timingSafeEqual(authorization, liveAuthorization)) {
+          res.setHeader("WWW-Authenticate", 'Bearer realm="cracktro-live"');
+          throw failure(401, "Live data requires the authenticated preview link");
+        }
+        const result = await liveData(target.slice(LIVE_PREFIX.length));
+        if (!result) throw failure(404, "Unknown live query");
+        res.writeHead(result.status, {
+          "Content-Type": TYPES[".json"], "X-Content-Type-Options": "nosniff",
+          "Cross-Origin-Resource-Policy": "same-origin",
+        });
+        res.end(result.body);
+        return;
+      }
       if (live && (req.url || "").startsWith(PRESENTER_PREFIX)) return await live.room.presenter(req, res);
       if (edit && (req.url || "").split("?")[0] === EDIT_MOVE) return await editMove(req, res);
       if (req.method !== "GET" && req.method !== "HEAD") {
@@ -219,7 +253,6 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         throw failure(405, "Only GET and HEAD are supported");
       }
       // Parse the raw target before URL normalization can erase traversal segments.
-      const target = req.url || "";
       let pathname;
       try {
         pathname = decodeURIComponent(target.split("?")[0]);
@@ -260,6 +293,12 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       if (!info.isFile()) throw failure(404, "Not a regular file");
       // One snapshot keeps Content-Length and body consistent while an editor rewrites the file.
       let body = await file.readFile();
+      if (liveData && path === index) {
+        const html = body.toString("utf8");
+        const opening = /<head\b[^>]*>/i.exec(html) || /^\s*<!doctype[^>]*>(?:\s*<html\b[^>]*>)?/i.exec(html);
+        const at = opening ? opening.index + opening[0].length : 0;
+        body = Buffer.from(`${html.slice(0, at)}\n${LIVE_TAG}\n${html.slice(at)}`);
+      }
       if (edit && path === index) {
         const html = body.toString("utf8");
         const at = html.search(/<\/body>/i);
@@ -293,8 +332,9 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   const bound = server.address().port;
   hosts = new Set(["127.0.0.1", "localhost"].map(host => `${host}:${bound}`));
   const url = `http://127.0.0.1:${bound}/${page ? `${page}/` : ""}`;
+  const preview = { server, url, root, ...(liveToken ? { liveUrl: `${url}#live=${liveToken}` } : {}), ...(edit ? { edit: true } : {}) };
   log("listening on 127.0.0.1:%d (requested %d), allowed hosts %s", bound, port, [...hosts].join(" "));
-  if (!roomOptions) return { server, url, root, ...(edit ? { edit: true } : {}) };
+  if (!roomOptions) return preview;
   try {
     const { cert, key, cloudflaredTunnel: quickTunnel, ...rest } = normalizeRoomOptions(roomOptions);
     if (quickTunnel) rest.tunnel = cloudflaredTunnel;
@@ -319,8 +359,8 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     return close(callback);
   };
   log("room: participants on %s, allowed hosts %s", live.join, live.hosts.join(" "));
-  // The presenter token rides in the fragment: it never reaches logs, and engine/room.js removes it on load.
-  return { server, url, root, room: live, presenter: `${url}#room=${live.room.hostToken}`, ...(edit ? { edit: true } : {}) };
+  // The browser removes capabilities from the fragment; they are never sent as request URLs.
+  return { ...preview, room: live, presenter: `${url}#room=${live.room.hostToken}${liveToken ? `&live=${liveToken}` : ""}` };
 }
 
 if (isMain(import.meta.url)) {
@@ -334,8 +374,9 @@ if (isMain(import.meta.url)) {
         process.once("SIGTERM", () => process.exit(143));
         process.once("SIGHUP", () => process.exit(129));
       }
-      const { server, url, root, room, presenter, edit } = await startPreview(options);
+      const { server, url, root, room, presenter, edit, liveUrl } = await startPreview(options);
       console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
+      if (liveUrl && !room) console.log(`live preview (private): ${liveUrl}\n  Open this URL to enable server queries; do not share it.`);
       if (edit) console.log("edit: ◀ / ▶ move the current slide and rewrite slides.md and index.html");
       if (room) {
         console.log(`presenter: ${presenter}\n  Open this URL to run the room; it carries the presenter token, so do not share it.`);

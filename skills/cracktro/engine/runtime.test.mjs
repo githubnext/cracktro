@@ -7,6 +7,37 @@ const source = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const types = readFileSync(new URL("./runtime.d.ts", import.meta.url), "utf8");
 const createLearning = new Function(`${source.slice(source.indexOf("  function createLearning("), source.indexOf("  // ---------- diagnostics"))} return createLearning;`)();
 
+test("live slide data ignores a departed visit and restores bundled rendering", async () => {
+  const requests = [];
+  const createLiveSlide = new Function("fetch", `${source.slice(source.indexOf("  function createLiveSlide("), source.indexOf("  function create(config"))} return createLiveSlide;`)(
+    (url, options) => new Promise(resolve => requests.push({ url, options, resolve })),
+  );
+  const live = createLiveSlide("example-capability");
+  let shown = "bundled";
+  const binding = {
+    query: "sample-runs",
+    render(data) { shown = data.runs; },
+    reset() { shown = "bundled"; },
+  };
+  const reply = (i, runs) => requests[i].resolve({ ok: true, json: async () => ({ asOf: "2026-12-17T00:00:00Z", data: { runs } }) });
+  await createLiveSlide(null).start(binding);
+  assert.equal(requests.length, 0);
+  const first = live.start(binding);
+  assert.equal(requests[0].url, "/.cracktro/live/sample-runs");
+  assert.equal(requests[0].options.headers.Authorization, "Bearer example-capability");
+  assert.equal(shown, "bundled");
+  live.stop();
+  assert.equal(requests[0].options.signal.aborted, true);
+  const next = live.start(binding);
+  reply(1, 23);
+  await next;
+  reply(0, 99);
+  await first;
+  assert.equal(shown, 23);
+  live.stop();
+  assert.equal(shown, "bundled");
+});
+
 test("learner state separates visits, completion and competency, and finds nonlinear activities", () => {
   const slides = [
     { id: "intro", learning: { teaches: ["basics"] } },

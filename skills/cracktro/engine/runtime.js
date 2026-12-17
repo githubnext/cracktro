@@ -1195,6 +1195,15 @@
   // pairing id of the audience window that opened it.
   const PRESENTER = !EMBED && loadFlag("presenter");
   const PRESENTER_SID = PRESENTER ? String(loadParam("presenter")) : "";
+  const LIVE_TOKEN = (() => {
+    const parts = location.hash.slice(1).split("&");
+    const capability = parts.find(part => part.startsWith("live="));
+    if (!capability) return null;
+    const rest = parts.filter(part => !part.startsWith("live=")).join("&");
+    history.replaceState(history.state, "", location.pathname + location.search + (rest ? `#${rest}` : ""));
+    const token = capability.slice("live=".length);
+    return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
+  })();
 
   // ---------- agentic workflows ----------
   // CracktroDeck.aw: the kit every cracktro deck gets for drawing GitHub Agentic Workflows. It covers agentic engines
@@ -5124,6 +5133,50 @@
     }
     return out;
   };
+  /** @param {string | null} token */
+  function createLiveSlide(token) {
+    /** @type {{ controller: AbortController, binding: CracktroDeck.LiveSlideData } | undefined} */
+    let active;
+    function stop() {
+      if (!active) return;
+      const { controller, binding } = active;
+      active = undefined;
+      controller.abort();
+      try {
+        binding.reset();
+      } catch (error) {
+        console.warn("Cracktro: could not reset live slide data", error);
+      }
+    }
+    /** @param {CracktroDeck.LiveSlideData} binding */
+    async function start(binding) {
+      stop();
+      if (!token) return;
+      const controller = new AbortController();
+      const { signal } = controller;
+      active = { controller, binding };
+      try {
+        if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(binding.query)) throw new Error("Invalid live query ID");
+        const response = await fetch(`/.cracktro/live/${binding.query}`, {
+          headers: { Authorization: `Bearer ${token}` }, signal, redirect: "error",
+        });
+        if (response.status === 404) return;
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const { data, asOf } = await response.json();
+        if (signal.aborted) return;
+        if (!data || typeof data !== "object" || typeof asOf !== "string" || !Number.isFinite(Date.parse(asOf))) {
+          throw new Error("Invalid live data response");
+        }
+        binding.render(data, asOf);
+      } catch (error) {
+        if (!signal.aborted) {
+          console.warn("Cracktro: could not refresh live slide data", error);
+          stop();
+        }
+      }
+    }
+    return { start, stop };
+  }
   function create(config = {}) {
     const h = chromeElement;
     const { width: W = 1920, height: H = 1080, css = "", bands: BANDS_IN = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "auto" } = config;
@@ -7031,10 +7084,20 @@
       }
       show(n, false, restart ? 1 : undefined);
     }
+    const liveSlide = createLiveSlide(LIVE_TOKEN);
+    /** @param {number} n @param {boolean} exporting */
+    function refreshLiveSlide(n, exporting) {
+      const binding = slides[n]?.liveData;
+      if (LIVE_TOKEN && binding && !exporting && !EMBED && !PRESENTER && !readingMode && !locks.has(slides[n]) &&
+          document.querySelector('meta[name="cracktro-live-data"][content="enabled"]')) {
+        void liveSlide.start(binding);
+      }
+    }
     // siblings in a group push left (right going back); crossing into another group slides up (down going back)
     function show(n, covered, direction) {
       const dir = direction ?? (cur >= 0 && n < cur ? -1 : 1);
       const prev = cur;
+      liveSlide.stop();
       // the slide being left stops its own work (timers, simulators) before the next one enters
       if (prev >= 0) {
         try {
@@ -7097,7 +7160,9 @@
       kioskArm();
       syncShow(n);
       // exporting: a PDF, capture or video is stepping through slides, which listeners such as the live room ignore
-      window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "", total: slides.length, exporting: !restoring && Boolean(pdfBusy || capBusy || vidRun) } }));
+      const exporting = !restoring && Boolean(pdfBusy || capBusy || vidRun);
+      refreshLiveSlide(n, exporting);
+      window.dispatchEvent(new CustomEvent("cracktro:slide", { detail: { index: n, id: slides[n].id || "", previous: prev, previousId: prev >= 0 ? slides[prev].id || "" : "", total: slides.length, exporting } }));
       if (cur === n) trackSlideProgress(n);
     }
     function trackSlideProgress(n) {
@@ -11351,6 +11416,7 @@
       if (on === readingMode) return mode;
       readingMode = on;
       if (on) {
+        liveSlide.stop();
         if (lobby) closeLobby(false);
         if (linked) {
           post({ t: "bye" });
@@ -11388,6 +11454,7 @@
         if (cur >= 0) paintReader(cur);
         if (focus) readTitle.focus();
       } else {
+        refreshLiveSlide(cur, false);
         if (readingNeedsEnter) replayEntrance();
         else clockOff += performance.now() - readingPaused;
         readingNeedsEnter = false;

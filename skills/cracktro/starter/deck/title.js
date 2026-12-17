@@ -6,6 +6,9 @@ window.CracktroDeck.slide({
     .ct-title.home .ct-title-slogan { font-size: 44px; text-wrap: balance; }
     .ct-title-repo { display: inline-flex; align-items: center; gap: 12px; color: #c9d1d9; font: 600 25px/1.2 var(--mono); text-underline-offset: .2em; }
     .ct-title-repo svg { width: 32px; height: 32px; fill: currentColor; flex: none; }
+    .ct-title-source { display: flex; align-items: center; gap: 16px; }
+    .ct-title-stars { font: 500 20px/1.2 var(--mono); }
+    .ct-title-stars:empty { display: none; }
     .ct-title-path { display: grid; gap: 14px; margin: 6px 0 0; text-align: left; width: min(1420px, 100%); }
     .ct-title-path > div { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 16px; min-height: 72px; }
     .ct-title-path > div:not(.ct-title-shown) { visibility: hidden; }
@@ -37,6 +40,8 @@ window.CracktroDeck.slide({
       mona,
       "githubnext/cracktro"
     );
+    const snapshot = h("span", { class: "ct-title-stars ct-title-stars-snapshot" }, "Snapshot: 9 stars · 2026-12-17 UTC");
+    const stars = h("span", { class: "ct-title-stars ct-title-stars-live" });
     const code = h("code", {}, command);
     const status = h("span", { role: "status", class: "ct-title-status" });
     const copy = h("button", { type: "button", class: "ct-title-copy", "aria-label": "Copy install command" }, "Copy");
@@ -78,6 +83,15 @@ window.CracktroDeck.slide({
       group: "intro",
       stepNav: true,
       enter: dir => paint(dir < 0 ? beats.length : 0),
+      liveData: {
+        query: "repo-stars",
+        render(data, asOf) {
+          if (typeof data?.repo !== "string" || data.repo.toLowerCase() !== "githubnext/cracktro") return;
+          if (!Number.isSafeInteger(data.count) || data.count < 0) throw new Error("Invalid star count");
+          stars.textContent = `Live: ${data.count.toLocaleString("en-US")} stars · ${asOf.slice(0, 10)} UTC`;
+        },
+        reset() { stars.textContent = ""; },
+      },
       onNext() { if (step === beats.length) return false; paint(step + 1); return true; },
       onPrev() { if (step === 0) return false; paint(step - 1); return true; },
       steps: () => [step, beats.length],
@@ -92,7 +106,7 @@ window.CracktroDeck.slide({
         h("p", { class: "ct-title-slogan" }, "Turn your repository into a talk your agent can keep current."),
         h("dl", { class: "ct-title-path" }, beats),
         cue,
-        repo
+        h("div", { class: "ct-title-source" }, repo, snapshot, stars)
       ),
     };
   },

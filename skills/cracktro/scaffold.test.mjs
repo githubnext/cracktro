@@ -988,6 +988,25 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   return modules.map(mod => mod.build(kit));
 }
 
+test("the title preserves its snapshot and current reveal when live stars arrive or clear", () => {
+  const title = loadStarter().find(slide => slide.id === "title");
+  const metric = name => title.el.descendants().find(el => el.classList.contains(`ct-title-stars-${name}`));
+  const snapshot = metric("snapshot"), stars = metric("live");
+  const bundled = snapshot.textContent;
+  assert.match(bundled, /^Snapshot: \d+ stars · \d{4}-\d{2}-\d{2} UTC$/);
+  const asOf = "2026-12-17T01:00:00Z";
+  title.onNext();
+  title.liveData.render({ repo: "githubnext/other", count: 99 }, asOf);
+  assert.equal(stars.textContent, "");
+  title.liveData.render({ repo: "githubnext/cracktro", count: 1234 }, asOf);
+  assert.equal(stars.textContent, "Live: 1,234 stars · 2026-12-17 UTC");
+  assert.equal(snapshot.textContent, bundled);
+  assert.equal(title.steps()[0], 1);
+  title.liveData.reset();
+  assert.equal(stars.textContent, "");
+  assert.equal(snapshot.textContent, bundled);
+});
+
 test("new starter skins use non-grid patterns and keep text readable", () => {
   let config;
   runInNewContext(starterDeck("Themes"), {
