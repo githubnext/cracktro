@@ -22,7 +22,7 @@ theorem totals (mean m2 x n : Rat) (hn : n ≠ 0) :
   constructor <;> grind
 
 -- "Mean days saved": negating the paired difference accumulates usual minus faster.
--- code: skills/cracktro/engine/monte-carlo.js:54; skills/cracktro/sim/lab/experiments.js:33
+-- code: skills/cracktro/engine/monte-carlo.js:54; skills/cracktro/starter/deck/experiments.js:33
 theorem saved (delta m2 faster usual n : Rat) (hn : n ≠ 0) :
     -(update delta m2 (faster - usual) n).1 * n =
       -delta * (n - 1) + (usual - faster) := by

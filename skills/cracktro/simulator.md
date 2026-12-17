@@ -53,8 +53,9 @@ node "$SKILL_DIR/serve.mjs" --dir talk --port 0
   tag in `talk/index.html` and open the indicated hash. For a real deck,
   adapt just one registration into `deck/<id>.js` and resolve its worker URL
   [at script load](#consuming-a-simulator-from-a-slide).
-- **Engineering**: [serve the engineering lab](#engineering-lab) for four seeded
-  experiments with Advance and Rewind controls.
+- **Engineering**: press Down from `#feature-simulation` in the full starter
+  or [serve the engineering lab](#engineering-lab) for four seeded experiments
+  with Advance and Rewind controls.
 - **Lab**: [serve the motion lab](#try-the-motion-lab) and open the indicated
   hash. **Node**: run `node --test` on the linked test from the skill directory;
   these use real worker threads and need no deck.
@@ -67,10 +68,10 @@ Examples are illustrative, not measured rates or forecasts.
 | Search terms and teaching objective | When to use it and what to change | Entry point and scaffold | Runnable example |
 |---|---|---|---|
 | **Pipeline** · CI, review, bottleneck, throughput, staffing | Serial stages, identical whole jobs, fixed service times. Change upstream `SetWorkers` or `SetTiming`; compare both `queued` counts and total `completed`. | `CracktroSim.pipeline(config)` → [pipeline.js](engine/pipeline.js), `--with pipeline` (`sim-demo` also works) | Starter [#feature-simulation](starter/deck/feature-simulation.js) |
-| **Workflow graph** · factory, parallel CI, retries, backpressure | Route jobs, wait for checks to join, watch rework compete with new arrivals. Compare latency and utilization. | `CracktroSim.pipeline({ graph })` → [pipeline.js](engine/pipeline.js), `--with pipeline` | Engineering [#workflow](sim/lab/workflow.js) |
-| **Agent population** · local interaction, competition, spatial spread | Give each type rules and a shared resource budget. Compare waiting and completions as runner supply changes. | `CracktroSim.agents(config)` → [agents.js](engine/agents.js), `--with agents` | Engineering [#agents](sim/lab/agents.js) |
-| **System dynamics** · stocks, flows, delay, feedback, saturation | Compare cumulative delivery and debt with and without maintenance. Use aggregate rates, not discrete jobs. | `CracktroSim.dynamics(config)` → [dynamics.js](engine/dynamics.js), `--with dynamics` | Engineering [#dynamics](sim/lab/dynamics.js) |
-| **Monte Carlo experiments** · project dates, uncertainty, quantiles | Pair alternative review times on the same trials. Compare finish percentiles and mean savings, not clock time. | `CracktroSim.monteCarlo(config)` → [monte-carlo.js](engine/monte-carlo.js), `--with monte-carlo` | Engineering [#experiments](sim/lab/experiments.js) |
+| **Workflow graph** · factory, parallel CI, retries, backpressure | Route jobs, wait for checks to join, watch rework compete with new arrivals. Compare latency and utilization. | `CracktroSim.pipeline({ graph })` → [pipeline.js](engine/pipeline.js), `--with pipeline` | Engineering [#workflow](starter/deck/workflow.js) |
+| **Agent population** · local interaction, competition, spatial spread | Give each type rules and a shared resource budget. Compare waiting and completions as runner supply changes. | `CracktroSim.agents(config)` → [agents.js](engine/agents.js), `--with agents` | Engineering [#agents](starter/deck/agents.js) |
+| **System dynamics** · stocks, flows, delay, feedback, saturation | Compare cumulative delivery and debt with and without maintenance. Use aggregate rates, not discrete jobs. | `CracktroSim.dynamics(config)` → [dynamics.js](engine/dynamics.js), `--with dynamics` | Engineering [#dynamics](starter/deck/dynamics.js) |
+| **Monte Carlo experiments** · project dates, uncertainty, quantiles | Pair alternative review times on the same trials. Compare finish percentiles and mean savings, not clock time. | `CracktroSim.monteCarlo(config)` → [monte-carlo.js](engine/monte-carlo.js), `--with monte-carlo` | Engineering [#experiments](starter/deck/experiments.js) |
 | **Build → Test** · bursts, backlog, draining | Watch one stage feed another after a shock. One job every two seconds; press Right twice for two `Inject` bursts of eight. | `CracktroSim.pipeline(config)`, `--with pipeline` | Examples `#sim-work-queue` (despite the ID, not M/M/c) |
 | **Work queue** · M/M/c, wait, utilization, contention | One shared queue with Poisson arrivals and exponential service. Use a seed; vary `workers` between runs or call `Inject` and step. Rates are illustrative. | Copy [sim/work-queue.js](sim/work-queue.js), `--with sim` | [Attach example](#consuming-a-simulator-from-a-slide); Node [queue and journal tests](engine/sim.test.mjs) |
 | **Handshake** · protocol, TCP, packet loss, retries, timeout | Explain peer transitions one event at a time. Simplified open/close with fixed timeout, not a TCP stack. `Connect`, then `step()`; `DropNext` forces loss. | Copy [sim/handshake.js](sim/handshake.js), `--with sim` | Examples `#sim-handshake`, Right to connect and advance |
@@ -193,7 +194,7 @@ without moving deadlines for active jobs.
 ### Workflow graphs
 
 Use `CracktroSim.pipeline({ graph: { entry, nodes, arrival } })` **instead of**
-`stages` and `arrivalInterval`. See the [factory configuration](sim/lab/workflow.js)
+`stages` and `arrivalInterval`. See the [factory configuration](starter/deck/workflow.js)
 and [worker tests](engine/pipeline.test.mjs). `arrival` is a distribution of
 interarrival **seconds**; omit for manual arrivals. Each named node has a
 `service` duration distribution, optional `workers` (default 1), `capacity`
@@ -247,7 +248,10 @@ away timing and capacity; the worker tests cover those separately.
 
 ## Engineering lab
 
-Run the [four-slide deck](sim/lab/index.html) directly, without modifying a talk:
+In the full starter deck, go to **More agents move the bottleneck**
+(`#feature-simulation`) and press **↓** to explore `#workflow`, `#agents`,
+`#dynamics`, and `#experiments`. Press **→** to resume the talk.
+Or run the same [four-slide deck](sim/lab/index.html) without modifying a talk:
 
 ```sh
 node "$SKILL_DIR/serve.mjs" --dir "$SKILL_DIR/sim/lab" --serve "$SKILL_DIR" --port 0
@@ -256,7 +260,7 @@ node "$SKILL_DIR/serve.mjs" --dir "$SKILL_DIR/sim/lab" --serve "$SKILL_DIR" --po
 Use the catalog hashes or arrow keys. Advance with Enter on the first button,
 then **Rewind to start** and repeat. Try five advances on `#dynamics`: does the
 initial delivery cost of maintenance persist? All assumptions are illustrative,
-not empirical forecasts. The [slide helper](sim/lab/deck.js) uses `CracktroSim.attach`,
+not empirical forecasts. The [slide helper](starter/sim-lab.js) uses `CracktroSim.attach`,
 `autostart: false`, and `clock.onFrame` for synchronized pairs. The config, not
 the slide's rendering function, crosses the worker boundary.
 
@@ -305,7 +309,7 @@ exponential and lognormal draws are clipped to that range before rounding.
 
 Work scales with agents times rules plus cells, not all pairs. Read state
 counts, attribute totals and resource balances; `sampleSize` exposes the first
-0–64 IDs, **not** a random sample. Compare [runner budgets](sim/lab/agents.js)
+0–64 IDs, **not** a random sample. Compare [runner budgets](starter/deck/agents.js)
 at the same tick. Equal seeds reproduce each scenario but differing rule paths
 may consume different draws.
 
@@ -330,7 +334,7 @@ Each flow reserves against old supply and destination headroom in proportion
 to demand. The tighter endpoint wins; unused reservations are not redistributed.
 `flows` reports effective **upcoming** rates. `historyLimit` retains 1–128
 samples (default 32) in declaration order, independently of delay storage.
-See the [debt and productivity model](sim/lab/dynamics.js).
+See the [debt and productivity model](starter/deck/dynamics.js).
 
 ### Monte Carlo experiments
 
@@ -348,7 +352,7 @@ across alternatives, even when distributions differ. `deltaMean` and
 updates give mean and sample variance over all trials; `ciLow` and `ciHigh`
 are approximate pointwise 95% normal intervals for the **mean**, not completion
 dates or sequential guarantees. Ignore zero uncertainty placeholders before
-two trials. For [completion dates](sim/lab/experiments.js) use `quantiles`
+two trials. For [completion dates](starter/deck/experiments.js) use `quantiles`
 (up to 16 probabilities; defaults 0.5, 0.9, 0.99). Nearest ranks are exact
 through 2048 trials then approximate from a shared uniform reservoir.
 Optional `histogram: { min, max, bins }` counts underflow, 1–128 equal-width

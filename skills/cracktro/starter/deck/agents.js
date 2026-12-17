@@ -1,8 +1,9 @@
-window.simLab({
-  id: "agents",
+window.CracktroDeck.slide({ id: "agents", build: ({ simLab }) => simLab({
+  engine: "Agent-based simulation",
   title: "Who gets a CI runner?",
   description: "Illustrative: eight developers and eight coding agents share CI. Agents submit more often. Each check takes one tick. How does adding runners change who waits?",
-  scenarios: [3, 8].map(capacity => ({
+  lesson: "Compare completed checks with waiting counts. More runners change the competition, not the submission probabilities.",
+  scenarios: CracktroSim => [3, 8].map(capacity => ({
     label: `${capacity} runners`,
     ...CracktroSim.agents({
       resources: [{ name: "CI", capacity, refill: capacity }],
@@ -17,7 +18,7 @@ window.simLab({
     }),
     seed: 42,
   })),
-  steps: 10,
+  steps: 10, advanceBy: "10 ticks",
   metrics: state => [
     ["Developers waiting", state.types[0].states[1].count],
     ["Agents waiting", state.types[1].states[1].count],
@@ -26,4 +27,4 @@ window.simLab({
     ["Idle runners", state.resources[0].available],
     ["Total checks", state.resources[0].consumed],
   ],
-});
+}) });

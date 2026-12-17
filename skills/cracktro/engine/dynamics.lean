@@ -31,7 +31,7 @@ theorem transfer (a b capA capB rate interval : Rat)
   grind
 
 -- "Features add debt; maintenance trades early delivery for less debt."
--- code: skills/cracktro/sim/lab/dynamics.js:6-22. Initial lagged debt is 20;
+-- code: skills/cracktro/starter/deck/dynamics.js:6-22. Initial lagged debt is 20;
 -- both requests fit the old debt stock. Pair = (debt, delivered) after half a week.
 def firstInterval (share : Rat) : Rat × Rat :=
   let productivity : Rat := 10 / (1 + 20 / 30)

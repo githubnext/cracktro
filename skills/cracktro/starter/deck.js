@@ -126,7 +126,8 @@
     }, ...shapes));
     // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
     const steps = (el, n, options) => reveal(el, n, options);
-    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon };
+    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon,
+      simLab: engineeringLab.kit({ h }, true) };
   };
 
   // ---------- sound: the runtime synth (M to mute; starts muted) ----------
@@ -352,7 +353,7 @@
   window.CracktroDeck.create({
     width: W,
     height: H,
-    css,
+    css: css + engineeringLab.css,
     kit,
     themes: THEME,
     bands: BANDS,

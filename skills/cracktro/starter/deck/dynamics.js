@@ -1,9 +1,9 @@
-/* global CracktroSim */
-window.simLab({
-  id: "dynamics",
+window.CracktroDeck.slide({ id: "dynamics", build: ({ simLab }) => simLab({
+  engine: "System dynamics",
   title: "When does maintenance pay off?",
   description: "Illustrative model: features add technical debt, which slows engineering a week later. Does reserving time for maintenance ever deliver more features?",
-  scenarios: [0, 0.25].map(share => ({
+  lesson: "Compare delivery after five weeks and again after 25 weeks. Maintenance costs time now but lowers the debt that slows later work.",
+  scenarios: CracktroSim => [0, 0.25].map(share => ({
     label: share ? "25% maintenance" : "Features only",
     ...CracktroSim.dynamics({
       interval: 0.5,
@@ -23,7 +23,7 @@ window.simLab({
     }),
     seed: 42,
   })),
-  steps: 10,
+  steps: 10, advanceBy: "5 weeks",
   metrics: state => [
     ["Week", state.time],
     ["Technical debt (points)", state.stocks[0].value.toFixed(1)],
@@ -31,4 +31,4 @@ window.simLab({
     ["Features (points/week)", state.flows[0].value.toFixed(1)],
     ["Delivered (points)", state.stocks[1].value.toFixed(1)],
   ],
-});
+}) });

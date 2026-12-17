@@ -1,9 +1,9 @@
-/* global CracktroSim */
-window.simLab({
-  id: "workflow",
+window.CracktroDeck.slide({ id: "workflow", build: ({ simLab }) => simLab({
+  engine: "Workflow graph",
   title: "An agentic software factory",
   description: "Illustrative model: agents implement changes. CI runs tests and lint in parallel. Review waits for both and can send a change back twice.",
-  scenarios: [{
+  lesson: "Follow a change through both checks. A retry spends implementation and CI capacity again without increasing the shipped count.",
+  scenarios: CracktroSim => [{
     label: "Two agents, one reviewer",
     ...CracktroSim.pipeline({
       graph: {
@@ -21,7 +21,7 @@ window.simLab({
     }),
     seed: 42,
   }],
-  steps: 20,
+  steps: 20, advanceBy: "20 events",
   metrics: state => [
     ["Shipped", state.completed],
     ["Rework loops", state.retries],
@@ -30,4 +30,4 @@ window.simLab({
     ["Mean lead time", `${state.meanLatency.toFixed(1)} s`],
     ["Throughput", `${state.throughput.toFixed(2)}/s`],
   ],
-});
+}) });

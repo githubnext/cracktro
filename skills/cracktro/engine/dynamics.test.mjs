@@ -62,11 +62,10 @@ test("delayed feedback outlives the display window and reproduces across backwar
 
 test("the synchronized maintenance lab trades early output for lower debt and later productivity", async t => {
   let lab;
-  globalThis.window = { simLab(spec) { lab = spec; } };
-  globalThis.CracktroSim = CracktroSim;
-  try { await import("../sim/lab/dynamics.js"); }
-  finally { delete globalThis.window; delete globalThis.CracktroSim; }
-  const [a, b] = lab.scenarios;
+  globalThis.window = { CracktroDeck: { slide(mod) { lab = mod.build({ simLab: spec => ({ id: mod.id, ...spec }) }); } } };
+  try { await import("../starter/deck/dynamics.js"); }
+  finally { delete globalThis.window; }
+  const [a, b] = lab.scenarios(CracktroSim);
   const { sims: group } = CracktroSim.attach({ id: lab.id }, {
     sync: true, autostart: false, sims: { baseline: options(a), maintenance: options(b) },
   });

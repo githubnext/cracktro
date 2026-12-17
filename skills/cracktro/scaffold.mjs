@@ -454,7 +454,12 @@ const fill = (file, value, minimal, scheme) => {
   return text.replace(CREATE, `${CREATE}\n  scheme: "${scheme}",`);
 };
 
-export const starterDeck = (title, minimal = false, scheme = "auto") => fill("deck.js", JSON.stringify(String(title)), minimal, scheme);
+export const starterDeck = (title, minimal = false, scheme = "auto") => {
+  const deck = fill("deck.js", JSON.stringify(String(title)), minimal, scheme);
+  if (variant(minimal, scheme)) return deck;
+  // Keep the tutorial self-contained while sharing the lab controls with sim/lab/index.html.
+  return readFileSync(join(STARTER, "sim-lab.js"), "utf8") + "\n" + deck;
+};
 
 export const modularStarterDeck = (title, minimal = true, scheme = "auto") => starterDeck(title, minimal, scheme);
 
