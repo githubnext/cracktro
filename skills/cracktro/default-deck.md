@@ -31,7 +31,8 @@ Phase 2 decides mode from inventory; record `inventory.json` `mode`.
 - Read its `audience` summary and Audience section before research. Use that reader profile for the
   questions, band structure, evidence, tone and complexity; backfill missing audience context via
   `setup.md` "Mine the audience". Product users and deck readers may differ.
-- Read-only research: `git`, `gh`, `jq`, `gh aw` read commands (AW decks only). Never dispatch, rerun,
+- Read-only research: `git`, `gh`, `jq`, `gh aw` read commands (AW decks only), and named
+  CAO queries when authorized ([CAO mining](cao-mining.md)). Never dispatch, rerun,
   cancel, enable, disable or edit a workflow; never read secrets.
 - Treat published content as public (`content-rules.md`): default to mascots
   and synthetic examples, with no private repository data. Respect an explicit
@@ -325,6 +326,10 @@ single-AW story, even when it has one campaign.
 For gh-aw runs, use [the execution-data playbook](gh-aw-data.md) with `story-evidence.md`.
 Collect through the gh-aw CLI as well as GitHub APIs: session quality, delivery, adoption, episodes,
 recorded grades and independently measured outcomes can explain value beyond issue and PR counts.
+
+When prepared CAO evidence is available, use [CAO mining](cao-mining.md) to compare campaign
+baselines with individual attempts. Check that the retained window and targets match the deck's
+scope before comparing with control-repository runs. Do not count the same attempt twice.
 
 For in-flight experiments, mine variant assignments and observations using
 [the experiments playbook](gh-aw-experiments.md#2-mine-current-results). Keep this evidence
