@@ -6,7 +6,7 @@ import { startPreview } from "../serve.mjs";
 import physics from "../engine/physics2d.js";
 
 const chrome = findChrome();
-test("motion lab compares falls and free versus pinned collisions in one worker per visit", {
+test("motion lab compares falls, collisions, joints and pulleys in one worker per visit", {
   skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 45000,
 }, async t => {
   const { server, url } = await startPreview({
@@ -85,4 +85,19 @@ test("motion lab compares falls and free versus pinned collisions in one worker 
   await finish("rebounds");
   assert.deepEqual(await text(".reading b"), ["-330 px/s", "0 px/s"]);
   await checkMath(physics.laws.impulse);
+
+  const [second] = workers;
+  await key("ArrowRight", 39);
+  await finish("follows A down");
+  assert.equal(workers.size, 1);
+  assert.ok(!workers.has(second));
+  assert.deepEqual(await text(".reading b"), ["60 px/s", "60 px/s"]);
+  const link = async () => (await send("DOM.getAttributes", { nodeId: (await nodes("main svg path"))[0] })).attributes;
+  assert.ok((await link()).includes("M500 230 L500 370"));
+  await checkMath(physics.laws.project);
+  await click("input");
+  await finish("B rises");
+  assert.deepEqual(await text(".reading b"), ["60 px/s", "-60 px/s"]);
+  assert.ok((await link()).some(value => /^M300 230 .*V230$/.test(value)));
+  await checkMath(physics.laws.rope);
 });

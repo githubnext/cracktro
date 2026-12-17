@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-test("Lean proves both experiments and generates the arithmetic and MathML sources used by the worker", t => {
+test("Lean proves the motion lab experiments and generates the arithmetic and MathML sources used by the worker", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-physics-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const lean = (...args) => {
@@ -21,7 +21,7 @@ test("Lean proves both experiments and generates the arithmetic and MathML sourc
     return result.stdout.replaceAll("\r\n", "\n");
   };
   if (lean("-o", join(dir, "Physics2D.olean"), "Physics2D.lean") === undefined) return;
-  for (const slide of ["gravity", "collision"]) lean(`examples/deck/${slide}.lean`);
+  for (const slide of ["gravity", "collision", "links"]) lean(`examples/deck/${slide}.lean`);
   const source = readFileSync(new URL("../engine/physics2d.js", import.meta.url), "utf8").replaceAll("\r\n", "\n");
   const generated = lean("--run", "GeneratePhysics.lean");
   assert.ok(generated && source.includes(generated), "Regenerate the physics laws as described in simulator.md");

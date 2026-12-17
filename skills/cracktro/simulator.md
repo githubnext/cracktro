@@ -71,8 +71,8 @@ reach the others.
 
 ## 2D physics
 
-Use `physics2d.js` for small illustrative simulations of motion, gravity and
-collisions. Reference the model file in a slide and rerun the scaffold, or use
+Use `physics2d.js` for small illustrative simulations of motion, gravity,
+collisions, joints and pulleys. Reference the model file in a slide and rerun the scaffold, or use
 `--with physics2d` to copy it and `sim` up front. Load `sim.js` on the page as
 above. The worker loads the model; also load `physics2d.js` on the page if you
 want its [math and proof references](#pairing-physics-with-lean-and-mathml).
@@ -123,9 +123,45 @@ For direct stepping in Node, require `engine/physics2d.js`; as a classic script
 it exposes `window.CracktroPhysics2D`. Both provide `createWorld(config)` (copies
 the scene) and `step(world)` (updates `world.bodies` in place).
 
+### Distance joints and pulleys
+
+Add `joints` or `pulleys` to the same config in a worker or in direct JS.
+Each link names two distinct zero-based body indices `a` and `b`. At least one
+must be free. A point (`radius: 0`) can be linked without colliding.
+
+```js
+const config = {
+  gravityY: 100,
+  bodies: [
+    { x: 120, y: 40, kinematic: true }, { x: 200, y: 100, radius: 12 },
+    { x: 300, y: 100, vy: 40, kinematic: true }, { x: 500, y: 240, radius: 16 },
+  ],
+  joints: [{ a: 0, b: 1 }], // Pendulum: fixed pivot, 100-unit rod.
+  pulleys: [{
+    a: 2, b: 3, anchorA: { x: 300, y: 40 }, anchorB: { x: 500, y: 40 }, ratio: 2,
+  }],
+};
+```
+
+- A **distance joint** keeps two centers a fixed distance apart but allows
+  swinging. Use a stationary kinematic body as a pivot, or move it to drive the link.
+- A **pulley** measures each center's distance to its own fixed guide.
+  `distanceA + ratio * distanceB` stays constant; the fixed span between
+  guides is excluded. The positive `ratio` defaults to 1. Here, A descends
+  at 40 units/s and B rises at 20 units/s while both hang below their guides.
+- Both use their initial measurement unless you supply a positive `length`.
+  Each tick corrects the length and cancels the velocity along the constraint,
+  leaving tangential motion alone. Kinematic bodies never receive corrections.
+
+The rope is ideal and always taut: no slack, friction or wheel inertia.
+Keep both legs positive. A load stops at its guide if the other end takes
+all the rope; a prescribed driver can exceed the available length. The solver
+makes eight passes over links and walls after circle contact. Short chains
+are approximate; avoid conflicting lengths, walls or overlapping bodies.
+
 ### Try the motion lab
 
-From the repository root, start the [two-slide demo](sim/examples/index.html)
+From the repository root, start the [three-slide demo](sim/examples/index.html)
 and open the printed HTTP URL:
 
 ```sh
@@ -133,8 +169,10 @@ node skills/cracktro/serve.mjs --dir skills/cracktro/sim/examples --serve skills
 ```
 
 On **Gravity**, double B's sideways speed and compare the heights and paths.
-On **Collisions**, pin B and watch which velocity changes sign. Change the
-checkbox to rerun, or use Pause, Resume and Replay. Trials stop at tick 120.
+On **Collisions**, pin B and watch which velocity changes sign. On **Joints
+& pulleys**, switch from a rod to a pulley to reverse B's motion while A
+keeps descending. Change the checkbox to rerun, or use Pause, Resume and
+Replay. Trials stop at tick 120.
 Choose **Show the math** to see the governing laws, the example's numerical
 substitution and its companion theorem names.
 
@@ -157,12 +195,16 @@ const button = window.CracktroDeck.explain({
 ```
 
 Use `dt`, `position`, `velocity`, `clearance` and `rebound` for motion and
-walls, or `closing`, `impulse`, `correction` and `shift` for contact. A law
+walls, or `closing`, `impulse`, `correction` and `shift` for contact. For
+links, `rope` combines the two radial components and `project` computes a
+correction for length or rate (`freeA` and `freeB` are 1 for free bodies,
+0 for prescribed ones). `Physics2D.constrained` proves the isolated scalar
+correction reaches its target, before guide stops or other constraints. A law
 name is not a proof of a slide's conclusion. Write a companion `<slide-id>.lean`
 that imports `Physics2D`, states the assumptions and proves the claim using
 `stepAxis` for independent axes or `resolve` for contact. Follow
-[the Lean guide](lean.md) and the [gravity](sim/examples/deck/gravity.lean)
-and [collision](sim/examples/deck/collision.lean) proofs. The reference uses
+[the Lean guide](lean.md) and the [gravity](sim/examples/deck/gravity.lean),
+[collision](sim/examples/deck/collision.lean) and [link](sim/examples/deck/links.lean) proofs. The reference uses
 exact rational arithmetic. Geometry supplies contact distances and normals;
 the proofs do not verify `Math.hypot`, floating-point rounding error, collision
 detection or the ordering of multiple contacts.
@@ -175,6 +217,7 @@ export LEAN_PATH="$(mktemp -d)"
 (cd sim && lean -o "$LEAN_PATH/Physics2D.olean" Physics2D.lean)
 lean sim/examples/deck/gravity.lean
 lean sim/examples/deck/collision.lean
+lean sim/examples/deck/links.lean
 ```
 
 After changing a law, rebuild the module and run
@@ -667,7 +710,7 @@ Chrome and benchmarks main-thread responsiveness with three heavy simulators
 | `sim/handshake.js` | Event-driven protocol state machine stepped by the presenter |
 | `sim/monte-carlo.js` | Compute-heavy nondeterministic sampling with cooperative yields |
 | `sim/example.js` | Example slides, including three independent simulators on one slide |
-| `engine/physics2d.js` | [2D physics](#2d-physics): fixed-step motion, collisions and replayable velocity changes |
+| `engine/physics2d.js` | [2D physics](#2d-physics): fixed-step motion, collisions, joints, pulleys and replayable velocity changes |
 | `engine/uas.js` | Replay of recorded agent sessions: worker-side parsing, indexing and readonly query commands (see `uas-explorer.md`) |
 
 ## Performance and limitations

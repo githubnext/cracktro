@@ -48,8 +48,9 @@
         value, path: [],
       };
     });
+    const apparatus = scene.apparatus?.(s);
     const plot = s("svg", { width, height, role: "img", "aria-label": scene.prompt },
-      ...balls.map(b => b.trail), ...balls.map(b => b.disc));
+      ...balls.map(b => b.trail), ...(apparatus ? [apparatus.el] : []), ...balls.map(b => b.disc));
     const el = h("section", { class: "slide lab" },
       h("header", {}, "Motion lab", h("span", {}, scene.label)),
       h("h1", {}, scene.title), h("p", {}, scene.prompt),
@@ -59,6 +60,7 @@
     let current, run;
     const endStep = 120;
     function draw({ bodies }) {
+      apparatus?.draw(bodies, option.checked);
       bodies.forEach((body, i) => {
         const b = balls[i];
         b.path.push(`${body.x},${body.y}`);

@@ -2022,20 +2022,34 @@ declare namespace CracktroDeck.Sim {
 declare namespace CracktroDeck.Physics2D {
   interface Body {
     x: number; y: number; vx: number; vy: number; ax: number; ay: number;
-    /** Zero for a point that ignores other bodies. */
+    /** Zero for a point that ignores circle collisions but can still be linked. */
     radius: number;
     /** Prescribed motion, unaffected by gravity, walls or other bodies. */
     kinematic: boolean;
   }
+  interface Joint {
+    /** Distinct body indices. At least one endpoint must be free. */
+    a: number; b: number;
+    /** Defaults to the initial center distance or weighted rope length. */
+    length?: number;
+  }
+  interface Anchor { x: number; y: number }
+  interface Pulley extends Joint {
+    anchorA: Anchor; anchorB: Anchor;
+    /** distanceA + ratio * distanceB = length. Defaults to 1. */
+    ratio?: number;
+  }
   interface Config {
     bodies: Partial<Body>[];
+    joints?: Joint[]; pulleys?: Pulley[];
     width?: number; height?: number; gravityX?: number; gravityY?: number; restitution?: number;
   }
   interface State { bodies: Body[] }
   interface World extends State {
+    joints: Required<Joint>[]; pulleys: Required<Pulley>[];
     width?: number; height?: number; gravityX: number; gravityY: number; restitution: number;
   }
-  type Law = "dt" | "position" | "velocity" | "clearance" | "rebound" | "closing" | "impulse" | "correction" | "shift";
+  type Law = "dt" | "position" | "velocity" | "clearance" | "rebound" | "closing" | "impulse" | "correction" | "shift" | "rope" | "project";
   interface API {
     /** Lean definition name and matching formula for CracktroDeck.math or explain. */
     laws: Record<Law, { lean: string; math: string }>;

@@ -30,7 +30,10 @@ def laws : List Law := [
   ⟨``closing, ["vx", "vy", "nx", "ny"], closing "vx" "vy" "nx" "ny"⟩,
   ⟨``impulse, ["speed", "e", "share"], impulse "speed" "e" "share"⟩,
   ⟨``correction, ["reach", "distance", "share"], correction "reach" "distance" "share"⟩,
-  ⟨``shift, ["value", "normal", "change"], shift "value" "normal" "change"⟩
+  ⟨``shift, ["value", "normal", "change"], shift "value" "normal" "change"⟩,
+  ⟨``rope, ["a", "b", "ratio"], rope "a" "b" "ratio"⟩,
+  ⟨``project, ["value", "target", "freeA", "freeB", "ratio"],
+    project "value" "target" "freeA" "freeB" "ratio"⟩
 ]
 
 def main : IO Unit := do
