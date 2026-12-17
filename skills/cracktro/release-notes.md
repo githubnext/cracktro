@@ -26,6 +26,25 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### The simulator demo now ships the pipeline, not the fractional review queue
+
+Search older decks for `assets/sim/review-queue.js`. The scaffold and runtime
+bundle no longer supply that worker. `--with sim-demo` still works and now
+copies the same files as `--with pipeline`. Scaffolding does not rewrite slide
+code or remove a previously copied worker. Keep that file with your deck if
+you need the exact fractional-flow behavior until you migrate.
+
+For the original `#feature-simulation`, adapt the current
+[starter slide](starter/deck/feature-simulation.js), keeping the ID. Run
+`node <skill-dir>/scaffold.mjs --with pipeline`. For a custom slide, use
+[`CracktroSim.pipeline`](simulator.md#discrete-event-pipelines) with Preparation
+and Review stages. Replace `agents`, `arrivals`/`prepRate` and `burst` inputs
+with `SetWorkers`, `SetTiming` (interval = time units per hour / hourly rate)
+and `Inject`. Plot `stages[i].queued` and `completed` as whole jobs, not
+sixteenths; sample history from snapshots. Verify 1 → 2 → 4 agents moves
+the backlog to review at the starter defaults and Add work injects ten jobs.
+Remove the old file only after all references have been migrated.
+
 ## v0.5.6
 
 ### Voice synthesis now preserves punctuation

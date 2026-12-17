@@ -18,14 +18,89 @@ The scaffold copies `sim.js` (and `knobs.js`) into a deck whose `index.html`,
 page, add `<script defer src="./sim.js"></script>` after the runtime tag and
 rerun the scaffold.
 
-Design the slide first with `simulation/SKILL.md` (what to teach, which pattern,
-which levers); this guide covers the mechanics.
+## Model catalog
+
+Write the prediction the audience should make ([slide design](simulation/SKILL.md)).
+Search below for the **cause** and **observable**, not just the domain name.
+Prefer changing a built-in model's parameters or labels to cloning its logic.
+Use a reference worker if it fits better. Only [write a model](#authoring-a-model)
+when the required state, transitions or controls cannot be expressed that way.
+
+**Example search: adding CI capacity moves the bottleneck to review.** Choose
+**pipeline**, not the single work queue or the runner slider: the first stage
+must feed the second. Run the starter below, where Preparation plays the role of
+CI. For literal CI labels use the [CI configuration](#discrete-event-pipelines).
+
+**How to run the examples.** Set `SKILL_DIR` to the absolute installed skill
+directory. From a fresh consuming Git checkout, use an empty preview directory
+(the scaffold preserves existing talk files):
+
+```sh
+node "$SKILL_DIR/scaffold.mjs" --dir talk --title "Simulation lab" --with pipeline
+node "$SKILL_DIR/serve.mjs" --dir talk --port 0
+```
+
+- **Starter**: append `#feature-simulation` or `#feature-uas-explorer` to the
+  printed URL. On the former, wait for preparation to queue. Press Right twice
+  (1 → 2 → 4 agents). Preparation drains and review grows. Try Add work.
+  `CracktroSim.find("feature-simulation/queue")` should have a `RUNNING`
+  handle with `latest().state.stages` and become `null` on leaving the slide.
+- **Examples**: [sim/example.js](sim/example.js) registers five teaching slides.
+  Run `node --test "$SKILL_DIR/engine/sim.browser.test.mjs"` with Chrome, or
+  copy `sim/example.js` and its four siblings `capacity.js`, `sky.js`,
+  `handshake.js`, `monte-carlo.js` into `talk/sim/`. For this preview only,
+  add `<script defer src="./sim/example.js"></script>` before the `deck.js`
+  tag in `talk/index.html` and open the indicated hash. For a real deck,
+  adapt just one registration into `deck/<id>.js` and resolve its worker URL
+  [at script load](#consuming-a-simulator-from-a-slide).
+- **Lab**: [serve the motion lab](#try-the-motion-lab) and open the indicated
+  hash. **Node**: run `node --test` on the linked test from the skill directory;
+  these use real worker threads and need no deck.
+
+`--with` below names scaffold modules for a consuming deck, not scripts to load
+in the page. Each includes `sim`. **Copy** means the scaffold does **not**
+ship that reference worker: copy the linked file to `<deck>/sim/` yourself.
+Examples are illustrative, not measured rates or forecasts.
+
+| Search terms and teaching objective | When to use it and what to change | Entry point and scaffold | Runnable example |
+|---|---|---|---|
+| **Pipeline** · CI, review, bottleneck, throughput, staffing | Serial stages, identical whole jobs, fixed service times. Change upstream `SetWorkers` or `SetTiming`; compare both `queued` counts and total `completed`. | `CracktroSim.pipeline(config)` → [pipeline.js](engine/pipeline.js), `--with pipeline` (`sim-demo` also works) | Starter [#feature-simulation](starter/deck/feature-simulation.js) |
+| **Build → Test** · bursts, backlog, draining | Watch one stage feed another after a shock. One job every two seconds; press Right twice for two `Inject` bursts of eight. | `CracktroSim.pipeline(config)`, `--with pipeline` | Examples `#sim-work-queue` (despite the ID, not M/M/c) |
+| **Work queue** · M/M/c, wait, utilization, contention | One shared queue with Poisson arrivals and exponential service. Use a seed; vary `workers` between runs or call `Inject` and step. Rates are illustrative. | Copy [sim/work-queue.js](sim/work-queue.js), `--with sim` | [Attach example](#consuming-a-simulator-from-a-slide); Node [queue and journal tests](engine/sim.test.mjs) |
+| **Handshake** · protocol, TCP, packet loss, retries, timeout | Explain peer transitions one event at a time. Simplified open/close with fixed timeout, not a TCP stack. `Connect`, then `step()`; `DropNext` forces loss. | Copy [sim/handshake.js](sim/handshake.js), `--with sim` | Examples `#sim-handshake`, Right to connect and advance |
+| **Monte Carlo** · π, sampling, uncertainty, parallel workers | Compare three independent estimates and standard errors as uniform random samples accumulate. `batch` controls work per step; not reproducible. | Copy [sim/monte-carlo.js](sim/monte-carlo.js), `--with sim` | Examples `#sim-monte-carlo`, watch sample counts rise |
+| **1D PDE** · heat, diffusion, advection, reaction, conservation | Follow a pulse or coupled fields along a line. Choose the boundary and coefficients; inspect cell averages and integral, not an exact continuum solution. | `CracktroSim.pde1d({ cells, fields })` → [pde1d.js](engine/pde1d.js), `--with pde1d` | [Heat slide](#declarative-1d-pdes); Node [heat pulse](engine/pde1d.test.mjs) |
+| **Traffic** · road congestion, ramps, metering, throughput | Compare free and metered ramps under the same seeded arrivals. The illustrative density/momentum law models flow, not individual cars. | `CracktroSim.pde1d({ cells, traffic })`, `--with pde1d` | [Paired roads](#traffic-comparison); Node [synchronized traffic](engine/sim.test.mjs) |
+| **2D physics** · gravity, fall, independent axes | Double horizontal speed and compare landing times under uniform gravity. | [physics2d.js](engine/physics2d.js) as [model URL](#2d-physics), `--with physics2d` | Lab [#gravity](sim/examples/deck/gravity.js) |
+| **2D physics** · collision, impulse, rebound | Compare equal circles with a free versus pinned target. | [physics2d.js](engine/physics2d.js) as [model URL](#2d-physics), `--with physics2d` | Lab [#collision](sim/examples/deck/collision.js) |
+| **2D physics** · links, joints, pulley, constraint | Switch a rigid rod to a taut, frictionless rope and predict the direction of motion. | [physics2d.js](engine/physics2d.js) as [model URL](#2d-physics), `--with physics2d` | Lab [#links](sim/examples/deck/links.js) |
+| **UAS replay** · agent session, trace, fan-out, context, cost | Inspect recorded events at a shared cursor, not hypothetical execution. The starter's five-agent JSONL is synthetic. | [CracktroUASExplorer.slide({ sources })](uas-explorer.md) attaches [uas.js](engine/uas.js); `--with uas`, or `--with uas-demo` for the fixture | Starter [#feature-uas-explorer](starter/deck/feature-uas-explorer.js), Right changes perspective |
+| **Runner capacity** · slots, peak waiting, staggering, slider | Compare eight equal jobs at once with two batches of four, no carryover. Increase `slots` from 3 to 4: only the fixed batch still queues. | Copy [sim/capacity.js](sim/capacity.js), `--with sim` | Examples `#sim-capacity`, [native slider](#slider-first-experiment) |
+| **Sky** · knobs, dial, fader, switch, reset | Demonstrate input binding, not weather. Night reveals the selected star intensity; hue and clouds style the view. Style and spectrum demonstrate controls only. | Copy [sim/sky.js](sim/sky.js), `--with sim`; `await CracktroSim.knobs()` then `sky.panel(...)` | Examples `#sim-sky`, select night then reset |
+
+**Clock and replay.** All slide examples use `CracktroSim.attach`: fresh
+worker on entry, disposal on leave. [Synchronized comparisons](#synchronized-groups)
+require fixed integer rates; independent workers on one slide are not synchronized.
+
+| Model | Playback | Command replay / backward seek | `sync: true` |
+|---|---|---|---|
+| Pipeline (both slides), work queue | Discrete events; starter sets capacity then starts, Build → Test autostarts | Yes / yes, checkpoints | No |
+| Handshake | Event-driven, `autostart: false` | Yes / yes, from start | No |
+| Monte Carlo | Autostart, one batch per step | No / no | No |
+| PDE and traffic | Fixed 100 Hz | Yes / yes, checkpoints | Yes; same seed for paired roads |
+| Physics lab | Fixed 60 Hz, manual Play under reduced motion | Yes / yes, from start | Yes |
+| UAS | Discrete trace events; story seeks or reader plays | No mutating command replay / yes, trace checkpoints | No |
+| Capacity and sky | `autostart: false`; initial snapshot then `Input` updates, no evolving state | No / no | Fixed-step compatible (default 1 Hz), but no time-dependent comparison |
+
+For an input-only example the worker stays `READY`: `step()` is empty.
+The worker computes the peaks or star opacity; the slide renders snapshots.
+Do not drive the model from `tick()`, a timer or a drawing loop.
 
 ## When to use one
 
 Use a simulator when the slide's point is a *process* the audience should watch
 evolve: queueing, protocol exchanges, retries, scheduling, sampling, replaying a
-recorded trace. Use one when the numbers are computed, not scripted, or when the
+recorded trace. Also use one for computed responses to reader inputs, or when the
 computation is heavy enough to stall the main thread.
 
 Do not use one for a fixed sequence of beats (use slide steps), for decorative
@@ -332,11 +407,11 @@ are approximate; avoid conflicting lengths, walls or overlapping bodies.
 
 ### Try the motion lab
 
-From the repository root, start the [three-slide demo](sim/examples/index.html)
+From the consuming checkout, start the [three-slide demo](sim/examples/index.html)
 and open the printed HTTP URL:
 
 ```sh
-node skills/cracktro/serve.mjs --dir skills/cracktro/sim/examples --serve skills/cracktro
+node "$SKILL_DIR/serve.mjs" --dir "$SKILL_DIR/sim/examples" --serve "$SKILL_DIR" --port 0
 ```
 
 On **Gravity**, double B's sideways speed and compare the heights and paths.
@@ -411,7 +486,10 @@ frame names the model file, which it checks again and loads with
 `importScripts`. Nothing is built from strings, so a deck can serve a
 Content-Security-Policy of `worker-src 'self'` with no `blob:`. Put the file in
 the deck folder, beside the slide or under `assets/`, and resolve it from the
-slide script: `new URL("../assets/sim/queue.js", document.currentScript.src)`.
+slide script: `new URL("../assets/sim/queue.js", document.currentScript.src).href`.
+Capture this **at file load**, not later in `build` or `enter`. Start from
+[a working worker](sim/work-queue.js); the following is a schema sketch,
+not an implementation of its scheduling rules.
 
 ```js
 /* global CracktroSim */
@@ -562,28 +640,35 @@ yields is still bounded: when its slide is left, the worker is terminated after
 
 Wrap the slide object with `CracktroSim.attach`. Its simulators are created when the
 slide enters and closed when it leaves. The slide's own `enter`/`leave` hooks still
-run.
+run. For example, copy `sim/work-queue.js` to `<deck>/sim/work-queue.js`,
+scaffold with `--with sim` and register this in `<deck>/deck/queue.js`:
 
 ```js
-window.CracktroDeck.slide({
-  id: "queue",
-  build({ h }) {
-    const queued = h("b", {}, "0"), el = h("section", { class: "slide" }, h("p", {}, "Queued ", queued));
-    return CracktroSim.attach({ group: "dark", el, onNext() { this.sims.sims?.q.commands.Inject({ count: 8 }); return true; } }, {
-      sims: { q: { model: new URL("sim/queue.js", document.currentScript.src).href, seed: 7, config: { rate: 1.2 } } },
-      autostart: true,          // call Start once initialized (default)
-      ready({ q }) {            // all simulators initialized for this visit
-        q.bind(queued, "queued");                                        // textContent
-        q.bind(el, "queued", { style: "--load", format: n => n / 20 });  // CSS custom property
-        q.onFrame(snap => drawCanvas(snap.state));                       // one rAF callback per new snapshot
-      },
-    });
-  },
-});
+(() => {
+  const model = new URL("../sim/work-queue.js", document.currentScript.src).href;
+  window.CracktroDeck.slide({
+    id: "queue",
+    build({ h }) {
+      const queued = h("b", {}, "0");
+      const el = h("section", { class: "slide" }, h("p", {}, "Queued ", queued));
+      return CracktroSim.attach({ group: "dark", el }, {
+        sims: { q: { model, seed: 7, config: { arrivalRate: 1.2 } } },
+        ready({ q }) {
+          if (q.status === "FAILED") { queued.textContent = "unavailable"; return; }
+          q.bind(queued, "queued");
+          q.bind(el, "queued", { style: "--load", format: n => n / 20 });
+        },
+      });
+    },
+  });
+})();
 ```
 
-`CracktroSim.create(options)` returns the same handle without slide wiring; use it
-for a custom lifecycle and call `close()` yourself.
+Use `ready` to wire controls and `onFrame` for drawing. After asynchronous
+UI setup, check `slide.sims.sims?.q === q` before updating a visit. Close
+panel/slider listeners in `leave`; let `attach` close the workers.
+Reserve `CracktroSim.create(options)` for non-slide hosts such as Node tests
+and call `close()` yourself.
 
 | Handle member | Purpose |
 |---|---|
@@ -854,11 +939,10 @@ caps the delivery rate. Memory stays bounded in both modes.
 
 ## Lifecycle guarantees
 
-- A simulator is initialized when its slide enters. It starts if `autostart` is
-  set; otherwise the slide drives it with `step`/commands.
-- On leave, every simulator of the slide gets `Cancel` and `Dispose`. If the
-  worker has not exited within `closeTimeout`, it is terminated. After that, no
-  computation for the slide continues.
+- A simulator is initialized when its slide enters. Playback starts by default;
+  set `autostart: false` to drive it with inputs, commands, `step` or `start`.
+- On leave, the runtime requests `Dispose`, waits at most `closeTimeout`
+  and terminates each worker.
 - Snapshots and responses carrying an old `runId` (from before a Reset, or from a
   previous visit) are discarded and counted as `stale`.
 - Rapid navigation is safe: leaving during Initialize cancels it, and re-entering
@@ -892,15 +976,20 @@ events. `verify/diagnose.mjs` snapshots include the same list under
 
 ## Testing
 
-Test models in Node with the same worker protocol:
+Test models in Node with the same worker protocol. For example, from the
+skill directory in a Node ES module:
 
 ```js
-import { CracktroSim, nodeWorker } from "../sim.mjs";
-const sim = CracktroSim.create({ name: "q", worker: nodeWorker("path/to/model.js"), seed: 7 });
-await sim.ready;
-await sim.step(10);
-assert.equal(sim.latest().position.step, 10);
-await sim.close();
+import assert from "node:assert/strict";
+import { CracktroSim, nodeWorker } from "./sim.mjs";
+const sim = CracktroSim.create({ name: "q", worker: nodeWorker("sim/work-queue.js"), seed: 7 });
+try {
+  await sim.ready;
+  await sim.commands.Inject({ count: 8 });
+  assert.equal((await sim.step(10)).position.step, 10);
+} finally {
+  await sim.close();
+}
 ```
 
 Cover the domain RPCs, a seek (and its `reason` when it cannot be exact), and,
@@ -910,19 +999,6 @@ for deterministic models, the same state after a backward seek. Also check that
 and cleanup tests. `engine/sim.browser.test.mjs` checks the slide lifecycle in
 Chrome and benchmarks main-thread responsiveness with three heavy simulators
 (see `perf.md` for browser prerequisites).
-
-## Reference models
-
-| File | Exercises |
-|---|---|
-| `sim/work-queue.js` | Discrete-event M/M/c queue, checkpoints, backward seek, a domain RPC |
-| `sim/handshake.js` | Event-driven protocol state machine stepped by the presenter |
-| `sim/monte-carlo.js` | Compute-heavy nondeterministic sampling with cooperative yields |
-| `sim/example.js` | Example slides, including three independent simulators on one slide |
-| `engine/pipeline.js` | [Discrete-event pipelines](#discrete-event-pipelines): serial queues, bursts and live capacity changes |
-| `engine/pde1d.js` | [Declarative 1D PDEs](#declarative-1d-pdes): transport, diffusion, reactions and traffic |
-| `engine/physics2d.js` | [2D physics](#2d-physics): fixed-step motion, collisions, joints, pulleys and replayable velocity changes |
-| `engine/uas.js` | Replay of recorded agent sessions: worker-side parsing, indexing and readonly query commands (see `uas-explorer.md`) |
 
 ## Performance and limitations
 
