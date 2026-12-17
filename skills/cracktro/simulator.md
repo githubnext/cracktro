@@ -65,9 +65,123 @@ flowchart LR
 
 Every simulator gets its own dedicated worker. Nothing in the model runs on the
 main thread, including as a fallback: if a Worker cannot be created, `create`
-fails with `UNAVAILABLE`. Each instance has an independent worker, run id, clock,
-state and lifecycle, so a slide can host several and a failure in one does not
-reach the others.
+fails with `UNAVAILABLE`. Instances have independent clocks and lifecycles by
+default. A [synchronized group](#synchronized-groups) shares a clock and
+lifecycle but keeps each model's worker, run id and state separate.
+
+## Declarative 1D PDEs
+
+Use `CracktroSim.pde1d(config)` for fields evolving along a line. It returns
+options for `create` or one entry of `attach`'s `sims`, not a running handle.
+The scaffold detects `CracktroSim.pde1d` or `pde1d.js`; `--with pde1d` also
+copies `sim` and the worker model beside it. Load **only** `sim.js` after the
+runtime. No model file to author, expression strings, callbacks in the config,
+or solver work on the main thread.
+
+```js
+// Inside build(): display the cell averages; the slide owns the view.
+const profile = h("output", { "aria-label": "Temperature by cell" });
+const heat = CracktroSim.pde1d({
+  cells: 4, length: 1, boundary: "periodic",
+  fields: [{ name: "temperature", values: [1, 0, 0, 0], diffusion: 1 }],
+});
+return CracktroSim.attach({ group: "dark", el: h("section", { class: "slide" }, profile) }, {
+  sims: { heat },
+  ready({ heat }) {
+    heat.bind(profile, "fields.0.values", { format: xs => xs.map(x => x.toFixed(2)).join(" / ") });
+  },
+});
+```
+
+`cells` is 2–4096, `length` is positive (default 1). Choose **one** of:
+
+- `fields`: 1–8 uniquely named fields in display order. Give each a uniform
+  `initial` (default 0) or `values` with one finite cell average per cell.
+  `boundary` is `periodic` (default), `closed` (zero flux at both ends), or
+  `open` (copy the adjacent cell into each ghost, unless the field specifies
+  a fixed `left` or `right` ghost value). A ghost value is not a forced flux.
+- `traffic`: two coupled fields, `density` and `momentum`, with their own
+  initial state and open boundaries. See below.
+
+For each ordinary field `u`, the physical flux is `u * (velocity + quadratic * u)`.
+Use signed `velocity` for advection, `quadratic: 0.5` for Burgers' flux, and
+nonnegative `diffusion` for smoothing. After transport, add
+`dt * (source + dot(reaction, transportedValues))` at each cell. All rows
+read the same transported values in declaration order. Coefficients default
+to zero. For example, these rows transfer material from A to B:
+
+```js
+const transfer = CracktroSim.pde1d({ cells: 32, boundary: "closed", fields: [
+  { name: "A", initial: 5, reaction: [-2, 0] },
+  { name: "B", reaction: [2, 0] },
+] });
+```
+
+One logical step is 0.01 time units. The explicit finite-volume solver uses
+Rusanov face fluxes and centered diffusion, shortening internal substeps so
+`dt / dx * (waveSpeed + 2 * diffusion / dx)` stays at most 0.8. Reaction rows
+are simultaneous; the largest absolute row sum also limits `dt`. This is not
+a guarantee of stability for arbitrary reaction systems. Extremely stiff
+settings fail with `RESOURCE_EXHAUSTED` rather than stall the worker.
+
+Snapshots publish `state.dx` and `state.fields[]` with `name`, `values`
+(no ghosts; cell `i` is centered at `(i + 0.5) * dx`), `integral`, `inlet`
+and `outlet`. The last two integrate signed numerical face fluxes over time.
+Before sources, the integral changes only by inflow minus outflow. Use
+`CracktroDeck.Sim.Pde1dConfig` and `Pde1dState` for typed declarations and views.
+
+### Traffic comparison
+
+This illustrative law comes from the [steady-throughput worker](https://github.com/githubnext/the-factory-mindset/blob/faf8bd4f0087ea8faa9b2e85ceb96537efd108d3/cracktro/deck/workers/steady-throughput.js#L4-L74).
+Pass the two entries below to `attach` with `sync: true`. Use the same seed: arrivals
+are sampled on the fixed logical clock, not from particle rendering or adaptive
+substeps. Expect the same regimes, not identical trajectories to the old deck.
+
+```js
+const traffic = { ramps: [0.22, 0.5, 0.78] };
+const sims = {
+  free: { ...CracktroSim.pde1d({ cells: 300, traffic }), seed: 20261215 },
+  metered: { ...CracktroSim.pde1d({ cells: 300, traffic: { ...traffic, metered: true } }), seed: 20261215 },
+};
+return CracktroSim.attach({ group: "dark", el }, {
+  sims, sync: true,
+  ready(_, slide, clock) {
+    clock.onFrame(({ free, metered }, position) => {
+      drawComparison(free.state.traffic, metered.state.traffic, position.time);
+    });
+  },
+});
+```
+
+The normalized road starts in free flow. Density travels with momentum;
+momentum has pressure, viscosity and relaxation toward a decreasing logistic
+speed. Queued arrivals change the upstream ghost; the downstream ghost uses
+equilibrium at density capped at 0.15. Each ramp adds both mass and momentum
+before the density floor (0.001) and nonnegative momentum clamp. These guards
+are not conservative. Defaults in `traffic`:
+
+| Mechanism | Settings |
+|---|---|
+| Flow | `inflow: 0.077`, `soundSpeed: 0.27`, `viscosity: 0.003`, `relaxation: 0.6`, `criticalDensity: 0.25`, `transitionWidth: 0.06` |
+| Ramps | `ramps: []` (fractional starts), `rampWidth: 8` cells, `rampSpeed: 0.25`, `demand: 0.016` per ramp, `cycle: 3`, `duty: 0.2` |
+| Release | `metered: false` uses `freeRate: 0.12`; otherwise the integral controller starts at 0.008 (capped), `target: 0.19`, `gain: 2`, `maxRate: 0.045` |
+
+Leave five cells after each ramp for the downstream sensor. Switch policies
+with `await handle.commands.SetMetering({ enabled: true })`. The command,
+queues and seeded forcing follow normal checkpoint/seek/replay. Read
+`state.traffic` for `speed` (integrated momentum divided by integrated density),
+`throughput` (outlet flux averaged over a rolling window of roughly six time
+units, zero through 0.2), `backlog`, `metered` and `ramps[]` with `arrived`,
+`merged`, `queue` and `meter`. These are model quantities, not car counts;
+render lanes, particles and unit conversions separately.
+
+Run `lean -DwarningAsError=true engine/pde1d.lean` and
+`node --test engine/pde1d.test.mjs` from the skill directory. The Lean companion
+proves exact rational transport balance, linear mixing under its CFL hypothesis,
+reaction transfer, equilibrium with matching ghosts and ramp bounds. It also
+proves that paired integer steps represent the same logical time. It does
+not certify floating-point rounding, the logistic calibration or continuum
+convergence. The worker tests check the same heat pulse and the two road regimes.
 
 ## 2D physics
 
@@ -434,13 +548,52 @@ for a custom lifecycle and call `close()` yourself.
 | `inspect()`, `stats()` | Worker-side and client-side diagnostics |
 | `close({timeout})` | Cooperative dispose, then terminate after the deadline |
 
-`create` options: `name`, `slide`, `model` (URL or function) or `worker` (a factory),
+`create` options: `name`, `slide`, `model` (same-origin `.js` URL) or `worker` (a factory),
 `config`, `seed`, `timeout` (default deadline per call), `initTimeout`,
 `closeTimeout`, `delivery`, `record`, `recordLimit`, `onError`.
 
 Bindings are renderer-neutral: `onFrame` and `subscribe` give plain objects that
 DOM, SVG, Canvas or WebGL code can consume. Keep animation in CSS or existing
 slide mechanics; the simulator only supplies numbers.
+
+### Synchronized groups
+
+Use `attach(slide, { sims, sync: true, ready })` to compare fixed-step models
+at the same logical instant. Each must declare `dt` equal to `1 / rate` for a
+positive integer rate (default 1 Hz). The group clock ticks at the greatest
+common divisor of those rates. Two traffic workers pair every step at 100 Hz.
+A 100 Hz PDE and 60 Hz physics worker pair at 20 Hz: each tick advances them
+by five and three steps respectively, without changing either solver.
+
+`ready(sims, slide, clock)` runs after all initial snapshots arrive. The same
+clock is available as `slide.sims.clock` during the visit. The group starts
+automatically unless `autostart: false`. For manual playback:
+
+```js
+await clock.pause();           // finish the in-flight checkpoint, if any
+await clock.seek(clock.hz);    // one logical second from the start
+await clock.step();            // one more common checkpoint
+clock.start();                 // resume from there
+```
+
+`clock.position` gives `{ step, time }` in group ticks and logical seconds.
+`seek(step)` and `step(count = 1)` take integer ticks, not seconds. Await each
+move before starting another. Rewinding requires backward seek on every member.
+The workers never start independent playback; use the group clock instead of
+member playback, speed or reset controls. Model commands remain per worker.
+
+`clock.onFrame((snapshots, position) => ...)` returns an unsubscribe function.
+It delivers the newest complete set, keyed by simulator name, at most once per
+animation frame. Member `onFrame` and `bind` use that same set. `latest()` and
+`subscribe` still expose individual deliveries and can be ahead of the group.
+Only one move runs at a time: slow workers slow the group rather than building
+a backlog. A move resolves when all snapshots match, before the next paint.
+
+Closing a member closes the group. An incompatible model, worker failure,
+unreachable checkpoint or missing snapshot stops the group, closes its workers
+and reports the error to the attachment's `onError`. The snapshot deadline is
+the longest member RPC timeout (default five seconds). Leaving and re-entering
+creates a fresh group.
 
 ### Showing the math behind a live number
 
@@ -654,8 +807,8 @@ caps the delivery rate. Memory stays bounded in both modes.
   previous visit) are discarded and counted as `stale`.
 - Rapid navigation is safe: leaving during Initialize cancels it, and re-entering
   creates a new instance rather than reviving the old one.
-- Errors stay local: a failing simulator rejects its own calls, reports through
-  `onError` and `status: "FAILED"`, and does not affect its siblings or the deck.
+- Errors stay local to the simulator or its opt-in synchronized group; unrelated
+  simulators and the deck continue running.
 
 ## Diagnostics
 
@@ -710,6 +863,7 @@ Chrome and benchmarks main-thread responsiveness with three heavy simulators
 | `sim/handshake.js` | Event-driven protocol state machine stepped by the presenter |
 | `sim/monte-carlo.js` | Compute-heavy nondeterministic sampling with cooperative yields |
 | `sim/example.js` | Example slides, including three independent simulators on one slide |
+| `engine/pde1d.js` | [Declarative 1D PDEs](#declarative-1d-pdes): transport, diffusion, reactions and traffic |
 | `engine/physics2d.js` | [2D physics](#2d-physics): fixed-step motion, collisions, joints, pulleys and replayable velocity changes |
 | `engine/uas.js` | Replay of recorded agent sessions: worker-side parsing, indexing and readonly query commands (see `uas-explorer.md`) |
 

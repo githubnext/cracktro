@@ -8,6 +8,8 @@ description: Design a Cracktro simulation slide that teaches one causal mental m
 Goal: reader leaves with transferable intuition. Teach causality, not animation.
 Mechanics (worker, gRPC/JSON contract, clock, `attach`, tests): `../simulator.md`.
 Worked example: `../starter/deck/feature-simulation.js`.
+For transport, diffusion, reacting fields or traffic along a line, use the
+[declarative 1D PDE model](../simulator.md#declarative-1d-pdes) before writing a custom worker.
 
 ## Decide first
 
@@ -55,6 +57,7 @@ Worked example: `../starter/deck/feature-simulation.js`.
 - Reset, replay, pause, step when useful: built in (`Reset`, `Pause`, `Step`, `Seek`).
 - State model assumptions and cite sources for faithful behavior and measured rates. Conceptual simulations need no synthetic label; label visualizations derived from synthetic data `SYNTHETIC`.
 - Reuse Cracktro: `CracktroSim.attach`, `bind`, `onFrame`, slide steps, deck CSS. No new framework, library or render engine.
+- For side-by-side fixed-step comparisons, use [`sync: true` and `clock.onFrame`](../simulator.md#synchronized-groups) rather than comparing independently delivered snapshots.
 - Never encode states by red/green alone. Pair hue with label or icon.
 
 ## Factorio as a design reference

@@ -1852,7 +1852,7 @@ declare namespace CracktroDeck.Sim {
   /** proto3 field: [field number, scalar | enum | message | "google.protobuf.Any", label?]. */
   type Field = [number, string, ("repeated" | "optional")?];
   interface Position { time: number; step: number }
-  interface Capabilities { model: string; backwardSeek: boolean; checkpointing: boolean; deterministic: boolean; replay: boolean; maxSpeed: number }
+  interface Capabilities { model: string; backwardSeek: boolean; checkpointing: boolean; deterministic: boolean; replay: boolean; maxSpeed: number; dt?: number }
   interface Snapshot<S = any> {
     instanceId: string; runId: string; sequence: number; position: Position; status: Status; state: S;
     /** Snapshots merged into this one since the last delivery (COALESCE) or dropped from the queue (QUEUE). */
@@ -1932,6 +1932,35 @@ declare namespace CracktroDeck.Sim {
     dispose?(internal: I): void | Promise<void>;
     commands?: Record<string, Command<I>>;
   }
+  interface Pde1dField {
+    name: string;
+    /** Uniform initial value (default zero) or one value per cell. */
+    initial?: number; values?: number[];
+    velocity?: number; quadratic?: number; diffusion?: number;
+    /** Constant forcing and a row of the linear reaction matrix, in declaration order. */
+    source?: number; reaction?: number[];
+    /** Fixed ghost values for open boundaries; omitted ends copy their adjacent cell. */
+    left?: number; right?: number;
+  }
+  interface Pde1dTraffic {
+    /** Ramp starts are fractions of the domain; rampWidth is in cells. */
+    ramps?: number[]; rampWidth?: number; metered?: boolean;
+    soundSpeed?: number; viscosity?: number; criticalDensity?: number; transitionWidth?: number;
+    relaxation?: number; inflow?: number; rampSpeed?: number; demand?: number; cycle?: number;
+    duty?: number; target?: number; freeRate?: number; gain?: number; maxRate?: number;
+  }
+  type Pde1dConfig = { cells: number; length?: number } & (
+    | { fields: Pde1dField[]; boundary?: "periodic" | "closed" | "open"; traffic?: never }
+    | { traffic: Pde1dTraffic; boundary?: "open"; fields?: never }
+  );
+  interface Pde1dState {
+    dx: number;
+    fields: { name: string; values: number[]; integral: number; inlet: number; outlet: number }[];
+    traffic?: {
+      speed: number; throughput: number; backlog: number; metered: boolean;
+      ramps: { queue: number; merged: number; arrived: number; meter: number }[];
+    };
+  }
   interface CreateOptions {
     name?: string;
     slide?: string;
@@ -1987,12 +2016,29 @@ declare namespace CracktroDeck.Sim {
   interface AttachSpec {
     sims: Record<string, CreateOptions>;
     autostart?: boolean;
+    /** Drive fixed-step workers together instead of starting their independent clocks. */
+    sync?: boolean;
     closeTimeout?: number;
-    ready?(sims: Record<string, Handle>, slide: Slide): void;
+    ready?(sims: Record<string, Handle>, slide: Slide, clock?: GroupClock): void;
+    /** Initialization or runtime failure of a synchronized group. */
+    onError?(error: SimError): void;
+  }
+  interface GroupClock {
+    /** Common checkpoints per logical second. Position and controls count these checkpoints. */
+    readonly hz: number;
+    readonly running: boolean;
+    readonly position: Position;
+    start(): void;
+    pause(): Promise<void>;
+    step(count?: number): Promise<void>;
+    seek(step: number): Promise<void>;
+    onFrame(fn: (snapshots: Record<string, Snapshot>, position: Position) => void): () => void;
   }
   interface Group {
     /** Live handles while the slide is active, null otherwise. */
     readonly sims: Record<string, Handle> | null;
+    /** Only for sync groups; use after ready. */
+    readonly clock: GroupClock | null;
     open(): Promise<void>;
     close(): Promise<void>;
   }
@@ -2002,6 +2048,8 @@ declare namespace CracktroDeck.Sim {
     CancelToken: new (parents?: CancelToken[]) => CancelToken;
     SERVICE: string;
     simulator<I, C>(def: Definition<I, C>): any;
+    /** Declare a worker-backed 1D finite-volume model for create() or attach(). */
+    pde1d(config: Pde1dConfig): { model: string; config: Pde1dConfig };
     create<S = any>(opts: CreateOptions): Handle<S>;
     /** Wraps slide.enter/leave so the slide's simulators start on enter and are closed (then terminated) on leave. */
     attach<T extends Slide>(slide: T, spec: AttachSpec): T & { sims: Group };

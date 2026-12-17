@@ -373,6 +373,207 @@ test("a failing worker is isolated from the other simulators", async () => {
   await good.close();
 });
 
+test("sync: 100 Hz PDE and 60 Hz physics pair at 20 Hz, including rewind and replay", async t => {
+  const frames = [];
+  const { sims: group } = CracktroSim.attach({ id: "mixed" }, {
+    sync: true, autostart: false,
+    sims: {
+      road: { worker: nodeWorker(here("pde1d.js")), seed: 7, config: { cells: 100, traffic: { ramps: [0.2] } } },
+      motion: { worker: nodeWorker(here("physics2d.js")), config: { bodies: [{ x: 1, vx: 2 }] } },
+    },
+    ready(_, slide, clock) {
+      assert.equal(clock, slide.sims.clock);
+      clock.onFrame(({ road, motion }, position) => frames.push([position.step, road.position.step, motion.position.step]));
+    },
+  });
+  t.after(() => group.close());
+  await group.open();
+  const { clock, sims: { road, motion } } = group;
+  assert.equal(clock.hz, 20);
+  assert.equal(clock.running, false);
+  await assert.rejects(road.start(), { codeName: "FAILED_PRECONDITION" });
+  await assert.rejects(motion.seek({ step: 60 }), { codeName: "FAILED_PRECONDITION" });
+  await assert.rejects(clock.seek(0.5), { codeName: "INVALID_ARGUMENT" });
+  await clock.step(20);
+  assert.deepEqual(clock.position, { step: 20, time: 1 });
+  await until(() => frames.at(-1)?.[0] === 20);
+  const states = () => [road.latest().state, motion.latest().state];
+  const first = states();
+  await clock.seek(5);
+  assert.deepEqual([road.position.step, motion.position.step], [25, 15]);
+  await clock.seek(20);
+  assert.deepEqual(states(), first);
+  for (const [k, a, b] of frames) assert.deepEqual([a, b], [5 * k, 3 * k]);
+});
+
+// Hold only the step-one stream message. The real worker still returns its Seek reply.
+function delayedTick() {
+  const held = Promise.withResolvers();
+  const worker = () => {
+    const w = nodeWorker(fixture("tick"))();
+    const add = w.addEventListener, remove = w.removeEventListener;
+    let delayed;
+    w.addEventListener = (type, fn) => {
+      if (type !== "message") return add(type, fn);
+      delayed = e => {
+        const { p } = JSON.parse(e.data);
+        if (p?.sequence && p.position.step === "1") held.resolve(() => fn(e));
+        else fn(e);
+      };
+      add(type, delayed);
+    };
+    w.removeEventListener = (type, fn) => remove(type, type === "message" ? delayed : fn);
+    return w;
+  };
+  return { worker, held: held.promise };
+}
+
+test("sync: a delayed WatchState holds the shared frame, member onFrame and bind until both snapshots arrive", async t => {
+  const slow = delayedTick();
+  const { sims: group } = CracktroSim.attach({ id: "barrier" }, {
+    sync: true, autostart: false, sims: { a: { worker: nodeWorker(fixture("tick")) }, b: { worker: slow.worker } },
+  });
+  t.after(() => group.close());
+  await group.open();
+  const { clock, sims: { a } } = group;
+  const output = {}, frames = [], member = [];
+  a.bind(output, "n");
+  a.onFrame(s => member.push(s.position.step));
+  clock.onFrame(({ a, b }) => frames.push([a.position.step, b.position.step]));
+  await until(() => frames.length);
+  const moving = clock.step();
+  const release = await slow.held;
+  await until(() => a.position.step === 1);
+  await sleep(35);
+  assert.deepEqual(frames, [[0, 0]]);
+  assert.deepEqual(member, [0]);
+  assert.equal(output.textContent, "0");
+  assert.equal(clock.position.step, 0);
+  await assert.rejects(clock.step(), { codeName: "FAILED_PRECONDITION" });
+  release();
+  await moving;
+  await until(() => frames.length === 2);
+  assert.deepEqual(frames[1], [1, 1]);
+  assert.deepEqual(member, [0, 1]);
+  assert.equal(output.textContent, "1");
+  await assert.rejects(clock.seek(0), /backward seek/);
+  assert.equal(clock.position.step, 1);
+});
+
+test("sync: a missing snapshot faults the group once and releases both workers", async t => {
+  const errors = [];
+  const { sims: group } = CracktroSim.attach({ id: "missing" }, {
+    sync: true, autostart: false, onError: e => errors.push(e),
+    sims: { a: { worker: nodeWorker(fixture("tick")), timeout: 200 }, b: { worker: delayedTick().worker, timeout: 200 } },
+  });
+  t.after(() => group.close());
+  await group.open();
+  const { clock, sims: { a, b } } = group;
+  await assert.rejects(clock.step(), { codeName: "DEADLINE_EXCEEDED", message: /missing synchronized snapshots/ });
+  assert.equal(clock.position.step, 0);
+  assert.deepEqual(errors.map(e => e.codeName), ["DEADLINE_EXCEEDED"]);
+  await until(() => a.closed && b.closed);
+  assert.equal(group.clock, null);
+});
+
+test("sync: leaving during a step cancels the barrier and a late frame cannot affect the next visit", async t => {
+  const slow = delayedTick(), errors = [];
+  const { sims: group } = CracktroSim.attach({ id: "revisit" }, {
+    sync: true, autostart: false, onError: e => errors.push(e),
+    sims: { a: { worker: nodeWorker(fixture("tick")) }, b: { worker: slow.worker } },
+  });
+  t.after(() => group.close());
+  await group.open();
+  const { clock, sims: { a, b } } = group;
+  const stopped = assert.rejects(clock.step(), { codeName: "CANCELLED" });
+  const release = await slow.held;
+  await a.close();
+  await stopped;
+  assert.ok(a.closed && b.closed);
+  await group.open();
+  release();
+  assert.notEqual(group.clock, clock);
+  assert.equal(group.clock.position.step, 0);
+  await group.clock.step(2);
+  assert.equal(group.clock.position.step, 2);
+  assert.deepEqual(errors, []);
+});
+
+test("sync: a member crash stops playback and closes its partner", async t => {
+  const errors = [];
+  const { sims: group } = CracktroSim.attach({ id: "crash" }, {
+    sync: true, onError: e => errors.push(e),
+    sims: { bad: { worker: nodeWorker(fixture("kaboom")) }, partner: { worker: nodeWorker(fixture("tick")) } },
+  });
+  t.after(() => group.close());
+  await group.open();
+  const { clock, sims: { partner } } = group;
+  assert.equal(clock.running, true);
+  await until(() => partner.closed);
+  assert.equal(clock.running, false);
+  assert.deepEqual(errors.map(e => e.codeName), ["INTERNAL"]);
+  assert.match(errors[0].message, /kaboom/);
+  assert.equal(group.sims, null);
+});
+
+test("sync: two traffic workers autostart together, pause, resume and stop on leave", async t => {
+  const road = metered => ({
+    worker: nodeWorker(here("pde1d.js")), seed: 15, config: { cells: 64, traffic: { ramps: [0.2], metered } },
+  });
+  const { sims: group } = CracktroSim.attach({ id: "roads" }, {
+    sync: true, sims: { free: road(false), metered: road(true) },
+  });
+  t.after(() => group.close());
+  await group.open();
+  const { clock, sims: { free, metered } } = group;
+  assert.equal(clock.hz, 100);
+  const frames = [];
+  clock.onFrame(({ free, metered }) => frames.push([free.position.step, metered.position.step]));
+  await until(() => frames.at(-1)?.[0] >= 3);
+  await clock.pause();
+  const paused = clock.position;
+  await sleep(40);
+  assert.deepEqual(clock.position, paused);
+  assert.equal(free.stats().rpc.Start, undefined);
+  assert.equal(metered.stats().rpc.Start, undefined);
+  assert.equal(free.latest().state.traffic.ramps[0].arrived, metered.latest().state.traffic.ramps[0].arrived);
+  clock.start();
+  await until(() => clock.position.step > paused.step);
+  await group.close();
+  const count = frames.length;
+  await sleep(35);
+  assert.equal(frames.length, count);
+  assert.ok(frames.every(([a, b]) => a === b));
+  assert.ok(free.closed && metered.closed && !clock.running && !group.clock);
+});
+
+test("sync: incompatible workers reject the whole group and release the other worker", async () => {
+  const workers = tracked(QUEUE), errors = [];
+  const { sims: group } = CracktroSim.attach({ id: "unsupported" }, {
+    sync: true, onError: error => errors.push(error),
+    sims: { tick: { worker: nodeWorker(fixture("tick")) }, queue: { worker: workers.worker, config: { workers: 1 } } },
+  });
+  await assert.rejects(group.open(), /queue: sync requires a fixed step/);
+  assert.deepEqual(errors.map(e => e.codeName), ["INVALID_ARGUMENT"]);
+  assert.equal(group.sims, null);
+  await allExited(workers.spawned);
+  assert.equal(CracktroSim.find("unsupported/tick"), null);
+});
+
+test("sync: initialization failure prevents ready and closes every member", async () => {
+  const workers = tracked(here("pde1d.js")), errors = [];
+  let ready = false;
+  const { sims: group } = CracktroSim.attach({ id: "bad-init" }, {
+    sync: true, onError: e => errors.push(e), ready() { ready = true; },
+    sims: { a: { worker: workers.worker, config: { cells: 32, traffic: {} } }, b: { worker: workers.worker, config: { cells: 0 } } },
+  });
+  await assert.rejects(group.open(), { codeName: "INVALID_ARGUMENT" });
+  assert.equal(ready, false);
+  assert.deepEqual(errors.map(e => e.codeName), ["INVALID_ARGUMENT"]);
+  assert.equal(group.clock, null);
+  await allExited(workers.spawned);
+});
+
 test("attach: rapid navigation never leaks a worker, and leaving stops computation", async () => {
   const t = tracked(PI);
   let readyCalls = 0;
