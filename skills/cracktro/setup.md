@@ -901,6 +901,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `debug.js` | Diagnostic logger, loaded by `runtime.js` only when debugging is requested |
 | `brand-grid.js` | Opt-in Brand Grid engine (`window.CracktroBrandGrid`) |
 | `sim.js` | Micro-simulator infrastructure (`window.CracktroSim`), idle until a slide attaches a simulator; see `simulator.md` |
+| `physics2d.js` | Optional fixed-step 2D physics model for `sim.js` workers; see [2D physics](simulator.md#2d-physics) |
 | `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
 | `kinetic.js` | Kinetic code-storytelling scenes (`window.CracktroKinetic`); loaded by a `<script defer src="./kinetic.js">` tag after `runtime.js` in decks that use it; see `kinetic.md` |
 | `room.js` | Live room presence pill and join dialog (`window.CracktroRoom`); loaded by a `<script src="./room.js">` tag after `runtime.js`, idle unless `serve.mjs --room` opened the deck; see `room.md` |

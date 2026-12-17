@@ -2018,6 +2018,34 @@ declare namespace CracktroDeck.Sim {
   }
 }
 
+/** Fixed-step 2D motion (engine/physics2d.js). See simulator.md, "2D physics". */
+declare namespace CracktroDeck.Physics2D {
+  interface Body {
+    x: number; y: number; vx: number; vy: number; ax: number; ay: number;
+    /** Zero for a point that ignores other bodies. */
+    radius: number;
+    /** Prescribed motion, unaffected by gravity, walls or other bodies. */
+    kinematic: boolean;
+  }
+  interface Config {
+    bodies: Partial<Body>[];
+    width?: number; height?: number; gravityX?: number; gravityY?: number; restitution?: number;
+  }
+  interface State { bodies: Body[] }
+  interface World extends State {
+    width?: number; height?: number; gravityX: number; gravityY: number; restitution: number;
+  }
+  type Law = "dt" | "position" | "velocity" | "clearance" | "rebound" | "closing" | "impulse" | "correction" | "shift";
+  interface API {
+    /** Lean definition name and matching formula for CracktroDeck.math or explain. */
+    laws: Record<Law, { lean: string; math: string }>;
+    clearance(height: number, y: number, radius: number): number;
+    createWorld(config: Config): World;
+    /** Advance in place by 1/60 second. */
+    step(world: World): void;
+  }
+}
+
 /** Hardware-style simulator controls (engine/knobs.js, window.CracktroKnobs). See simulator.md, "Knob control kit". */
 declare namespace CracktroDeck.Knobs {
   type Icon = "sun" | "moon" | "reset" | "play" | "pause" | "bolt";
@@ -2235,6 +2263,7 @@ interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
   CracktroBrandGrid?: CracktroDeck.BrandGrid.API;
   CracktroSim?: CracktroDeck.Sim.API;
+  CracktroPhysics2D?: CracktroDeck.Physics2D.API;
   CracktroKnobs?: CracktroDeck.Knobs.API;
   /** UAS parser and replay model (engine/uas.js), when a slide loads it. */
   CracktroUAS?: CracktroDeck.UAS.API;

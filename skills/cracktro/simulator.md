@@ -69,6 +69,121 @@ fails with `UNAVAILABLE`. Each instance has an independent worker, run id, clock
 state and lifecycle, so a slide can host several and a failure in one does not
 reach the others.
 
+## 2D physics
+
+Use `physics2d.js` for small illustrative simulations of motion, gravity and
+collisions. Reference the model file in a slide and rerun the scaffold, or use
+`--with physics2d` to copy it and `sim` up front. Load `sim.js` on the page as
+above. The worker loads the model; also load `physics2d.js` on the page if you
+want its [math and proof references](#pairing-physics-with-lean-and-mathml).
+For example, in a slide file:
+
+```js
+const model = new URL("../physics2d.js", document.currentScript.src).href;
+const config = {
+  width: 640, height: 360, gravityY: 400, restitution: 0.8,
+  bodies: [
+    { x: 100, y: 50, vx: 120, radius: 12 },
+    { x: 240, y: 260, radius: 48, kinematic: true },
+  ],
+};
+
+// Return attachMotion(el, drawCircles) from the slide's build().
+function attachMotion(el, drawCircles) {
+  return CracktroSim.attach({ group: "dark", el }, {
+    sims: { motion: { model, config } },
+    ready({ motion }) {
+      motion.onFrame(({ state }) => drawCircles(state.bodies));
+    },
+  });
+}
+```
+
+Each step advances **1/60 second**. Snapshots keep bodies in config order.
+Positions `x, y` are centers; velocities `vx, vy` are units per second and
+accelerations `ax, ay` are units per second squared. Choose consistent units;
+positive `y` points down on a canvas. All default to zero.
+
+- Free bodies also receive `gravityX, gravityY` (default zero). A positive
+  `width` or `height` adds walls from zero to that limit on that axis.
+- With `kinematic: true`, a body follows its own velocity and acceleration,
+  ignoring gravity, walls and impacts. Leave both at zero for a fixed obstacle.
+- `radius` defaults to zero (a point that hits walls but not other bodies).
+  Positive-radius circles collide without friction. Free circles have equal
+  mass and must be smaller than the bounded dimensions. `restitution` ranges
+  from 0 (no bounce) to 1 (elastic, the default).
+- Use `await motion.commands.SetVelocity({ index: 0, vx: 80, vy: -120 })`
+  to replace both velocity components. Backward seek replays commands from
+  the initial scene. Use `seek({ step: 60 })` for an exact one-second target.
+
+The solver checks each pair once per tick. Keep scenes small, avoid dense
+stacks and keep travel per tick small compared with circle radii: fast bodies
+can pass through each other. There is no rotation or continuous collision detection.
+For direct stepping in Node, require `engine/physics2d.js`; as a classic script
+it exposes `window.CracktroPhysics2D`. Both provide `createWorld(config)` (copies
+the scene) and `step(world)` (updates `world.bodies` in place).
+
+### Try the motion lab
+
+From the repository root, start the [two-slide demo](sim/examples/index.html)
+and open the printed HTTP URL:
+
+```sh
+node skills/cracktro/serve.mjs --dir skills/cracktro/sim/examples --serve skills/cracktro
+```
+
+On **Gravity**, double B's sideways speed and compare the heights and paths.
+On **Collisions**, pin B and watch which velocity changes sign. Change the
+checkbox to rerun, or use Pause, Resume and Replay. Trials stop at tick 120.
+Choose **Show the math** to see the governing laws, the example's numerical
+substitution and its companion theorem names.
+
+### Pairing physics with Lean and MathML
+
+[Physics2D.lean](sim/Physics2D.lean) defines the scalar laws once.
+[GeneratePhysics.lean](sim/GeneratePhysics.lean) applies them to symbolic
+operands to emit both the worker's arithmetic and the formula strings. Each
+`CracktroPhysics2D.laws` entry has `lean` (the qualified definition name) and
+`math` (input to `CracktroDeck.math` or `CracktroDeck.explain`, not markup).
+For example, add this button beside a velocity readout:
+
+```js
+const law = window.CracktroPhysics2D.laws.velocity;
+const button = window.CracktroDeck.explain({
+  title: "Velocity before collisions",
+  text: `Start with velocity v, apply acceleration a for t seconds. Lean: ${law.lean}.`,
+  math: law.math,
+});
+```
+
+Use `dt`, `position`, `velocity`, `clearance` and `rebound` for motion and
+walls, or `closing`, `impulse`, `correction` and `shift` for contact. A law
+name is not a proof of a slide's conclusion. Write a companion `<slide-id>.lean`
+that imports `Physics2D`, states the assumptions and proves the claim using
+`stepAxis` for independent axes or `resolve` for contact. Follow
+[the Lean guide](lean.md) and the [gravity](sim/examples/deck/gravity.lean)
+and [collision](sim/examples/deck/collision.lean) proofs. The reference uses
+exact rational arithmetic. Geometry supplies contact distances and normals;
+the proofs do not verify `Math.hypot`, floating-point rounding error, collision
+detection or the ordering of multiple contacts.
+
+Lean 4 is for authoring only. From the skill directory, compile the shared
+module outside the deck, then check a companion:
+
+```sh
+export LEAN_PATH="$(mktemp -d)"
+(cd sim && lean -o "$LEAN_PATH/Physics2D.olean" Physics2D.lean)
+lean sim/examples/deck/gravity.lean
+lean sim/examples/deck/collision.lean
+```
+
+After changing a law, rebuild the module and run
+`lean --run sim/GeneratePhysics.lean`. Replace the generated block in
+`engine/physics2d.js` (from the marker through `const laws`) with its output.
+`node --test sim/physics2d.lean.test.mjs` checks both proofs and detects stale
+generated code when Lean is installed. The scaffold does not ship Lean sources
+or compiled modules to the deck.
+
 ## Authoring a model
 
 A model is a classic worker script that calls `CracktroSim.simulator(def)` once.
@@ -552,6 +667,7 @@ Chrome and benchmarks main-thread responsiveness with three heavy simulators
 | `sim/handshake.js` | Event-driven protocol state machine stepped by the presenter |
 | `sim/monte-carlo.js` | Compute-heavy nondeterministic sampling with cooperative yields |
 | `sim/example.js` | Example slides, including three independent simulators on one slide |
+| `engine/physics2d.js` | [2D physics](#2d-physics): fixed-step motion, collisions and replayable velocity changes |
 | `engine/uas.js` | Replay of recorded agent sessions: worker-side parsing, indexing and readonly query commands (see `uas-explorer.md`) |
 
 ## Performance and limitations

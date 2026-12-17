@@ -11,6 +11,9 @@ proof, so the math on the slide is verified rather than only plausible.
   shown with `CracktroDeck.explain`/`math`, and each threshold or regime claim
   the slide teaches (for example "at or above 1, the backlog grows"). Encode the
   model's `step` rule as a Lean definition and prove the claim about it.
+  For [2D physics](simulator.md#pairing-physics-with-lean-and-mathml), import
+  `Physics2D` and reuse the generated `CracktroPhysics2D.laws` formulas instead
+  of transcribing the engine's arithmetic.
 - **Evidence math**: every `math` in a node tooltip or Show evidence panel, and
   every derived figure in a story ledger (`derived_from`, `story-evidence.md`) or
   refresh plan (`data-refresh.md`): totals, shares, medians, growth, rates per
