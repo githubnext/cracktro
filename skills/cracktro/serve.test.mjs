@@ -17,7 +17,16 @@ test("server help works without a layout or starting a server", () => {
   const result = spawnSync(process.execPath, [CLI, "--help"], { cwd: tmpdir(), encoding: "utf8", timeout: 5000 });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /Usage:.*serve\.mjs/);
-  for (const option of ["--dir", "--serve", "--port", "--help"]) assert.ok(result.stdout.includes(option));
+  for (const option of ["--dir", "--serve", "--port", "--help", "--cloudflared-tunnel"]) assert.ok(result.stdout.includes(option));
+});
+
+test("a managed Quick Tunnel requires a room and supplies its own HTTPS origin", () => {
+  const flags = ["--room", "--cloudflared-tunnel"];
+  assert.throws(() => parseCLI(["--cloudflared-tunnel"]), /--cloudflared-tunnel requires --room/);
+  assert.throws(() => parseCLI([...flags, "--room-url", "https://room.example.test"]), /cannot be used with --room-url/);
+  assert.throws(() => parseCLI([...flags, "--room-cert", "c.pem", "--room-key", "k.pem"]), /omit --room-cert and --room-key/);
+  assert.equal(parseCLI(["--room"]).room.host, "0.0.0.0");
+  assert.equal(parseCLI(flags).room.host, "127.0.0.1");
 });
 
 test("server CLI accepts one positional directory as --dir and rejects ambiguous forms", () => {
@@ -55,7 +64,7 @@ async function preview(t, options) {
   return result;
 }
 
-function get(url, path, { method = "GET", headers = {} } = {}) {
+function get(url, path, { method = "GET", headers = {}, body } = {}) {
   return new Promise((resolve, reject) => {
     const req = request(new URL(url), { path, method, headers }, res => {
       const chunks = [];
@@ -64,7 +73,7 @@ function get(url, path, { method = "GET", headers = {} } = {}) {
       res.on("error", reject);
     });
     req.on("error", reject);
-    req.end();
+    req.end(body);
   });
 }
 
@@ -296,6 +305,61 @@ test("shellQuote keeps metacharacters literal for POSIX shells and PowerShell", 
   assert.equal(shellQuote("it's $x `y`", "linux"), `'it'\\''s $x \`y\`'`);
   assert.equal(shellQuote("C:\\skills\\serve.mjs", "win32"), "C:\\skills\\serve.mjs");
   assert.equal(shellQuote("C:\\my deck's $x", "win32"), "'C:\\my deck''s $x'");
+});
+
+test("cloudflared forwards the bound phone port and supplies the join URL, not the presenter URL", {
+  skip: process.platform === "win32", timeout: 10_000,
+}, async t => {
+  const cwd = fixture(t);
+  writeFileSync(join(cwd, "cloudflared"), `#!/bin/sh
+printf '%s\\n' "$@" > ${shellQuote(join(cwd, "args"))}
+echo 'https://wrong.trycloudflare.com.example.test'
+echo '|  https://test-room.trycloudflare.com  |' >&2
+exec /bin/sleep 30
+`, { mode: 0o700 });
+  const path = process.env.PATH;
+  let live;
+  try {
+    process.env.PATH = cwd;
+    live = await preview(t, { cwd, ...parseCLI(["--room", "--room-port", "0", "--cloudflared-tunnel"]) });
+  } finally {
+    process.env.PATH = path;
+  }
+  const { room, presenter, url } = live;
+  const target = `http://127.0.0.1:${room.server.address().port}`;
+  const args = readFileSync(join(cwd, "args"), "utf8").trim().split("\n");
+  assert.equal(args[0], "tunnel");
+  assert.equal(args[args.indexOf("--url") + 1], target);
+  assert.equal(room.server.address().address, "127.0.0.1");
+  assert.equal(room.join, "https://test-room.trycloudflare.com/");
+  assert.equal(room.room.state().join.url, `${room.join}#k=${room.room.joinKey()}`);
+  assert.equal(presenter, `${url}#room=${room.room.hostToken}`);
+  const headers = { Host: new URL(room.join).host, Origin: new URL(room.join).origin };
+  assert.equal((await get(target, "/", { headers })).status, 200);
+  const joined = await get(target, "/api/join", {
+    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ key: room.room.joinKey(), login: "mona" }),
+  });
+  assert.equal(joined.status, 200, joined.body);
+  assert.equal((await get(target, "/.cracktro/room/api/status", { headers })).status, 404);
+  assert.equal((await get(url, "/", { headers })).status, 403);
+});
+
+test("the CLI exits on a missing or disconnected cloudflared instead of falling back to LAN", { skip: process.platform === "win32" }, t => {
+  const cwd = fixture(t);
+  const run = () => spawnSync(process.execPath, [CLI, "--room", "--cloudflared-tunnel", "--room-port", "0", "--port", "0"], {
+    cwd, env: { ...process.env, PATH: cwd }, encoding: "utf8", timeout: 5000,
+  });
+  const missing = run();
+  assert.equal(missing.status, 1, missing.stderr);
+  assert.match(missing.stderr, /requires cloudflared on PATH/);
+  assert.doesNotMatch(missing.stdout, /room:/);
+
+  writeFileSync(join(cwd, "cloudflared"), "#!/bin/sh\necho https://demo.trycloudflare.com\nexit 17\n", { mode: 0o700 });
+  const disconnected = run();
+  assert.equal(disconnected.status, 1, disconnected.stderr);
+  assert.match(disconnected.stdout, /room: https:\/\/demo\.trycloudflare\.com\//);
+  assert.match(disconnected.stderr, /cloudflared exited unexpectedly .*code 17/);
 });
 
 test("rooms serve only the public Repotown participant assets, without a second room", async t => {
