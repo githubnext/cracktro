@@ -96,7 +96,20 @@ if(lockFixture) Date.now=()=>Number(sessionStorage.getItem("lock-clock")||Date.p
 if(new URLSearchParams(location.search).has("progress")) lockedSlides.push(
   {id:"progress",group:"light",lock:{afterSlides:["first","light"]},el:h("section",{class:"slide"},h("h2",{},"Progress reward"))}
 );
+const withTools=new URLSearchParams(location.search).has("tools");
+if(withTools) {
+  CracktroDeck.registerToolbarButton({id:"edit",label:"Edit workflow",icon:["M3 16L16 3L21 8L8 21H3Z"],
+    onClick({deck,button,mode}){
+      const editor=h("dialog",{"aria-label":button.title,style:{inset:0,width:"100%",height:"100%",maxWidth:"none",maxHeight:"none",margin:0}},
+        h("textarea",{autofocus:true,value:mode+":"+deck.state().id}));
+      document.body.append(editor);
+      editor.showModal();
+    }});
+  CracktroDeck.registerToolbarButton({id:"pause",label:"Pause",icon:"stopwatch",visibility:"kiosk",onClick(){}});
+  CracktroDeck.registerToolbarButton({id:"help",label:"Help",icon:"comment",visibility:"both",onClick(){}});
+}
 CracktroDeck.create({
+  wizard:withTools?{title:"Wizard",isOpen:()=>false,open(){}}:undefined,
   kit(services){window.connectorKit=services;window.drawn=aw.pickEngine()("codex");return {}},
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
@@ -1521,34 +1534,82 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         localStorage.removeItem("aw-color-vision");
       });
     });
-    await t.test("the break timer is a dock button beside share, in kiosk mode too, and no dock buttons overlap", async () => {
-      for (const [width, height] of [[1280, 720], [800, 700], [375, 700]]) {
-        const p = await page("?motion=0", width, height);
+    await t.test("a toolbar button opens a deck-owned editor without leaking shortcuts or navigation", async () => {
+      const p = await page("?motion=0&tools#first", 1280, 720);
+      await p.evaluate(() => document.querySelector('button[aria-label="Edit workflow"]').focus());
+      const press = async (key, code, text = "") => {
+        await p.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: code, text });
+        await p.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+      };
+      await press("Enter", 13, "\r");
+      assert.deepEqual(await p.evaluate(() => {
+        const box = document.querySelector("dialog:modal").getBoundingClientRect();
+        return [document.activeElement.value, box.width, box.height];
+      }), ["show:first", 1280, 720]);
+      await press("ArrowRight", 39);
+      await press("g", 71, "g");
+      assert.deepEqual(await p.evaluate(() => [document.activeElement.value.includes("g"), step, document.querySelectorAll("dialog:modal").length]), [true, 0, 1]);
+      await press("Escape", 27);
+      assert.equal(await p.evaluate(() => document.activeElement.title), "Edit workflow");
+      await press("ArrowRight", 39);
+      assert.equal(await p.evaluate(() => step), 1);
+      await p.send("Page.close");
+    });
+    await t.test("late toolbar registration validates options, follows kiosk changes and can be removed safely", async () => {
+      const p = await page("?motion=0&tools");
+      await assert.rejects(p.evaluate(() => CracktroDeck.registerToolbarButton({ id: "edit", label: "Edit", icon: "issue", onClick() {} })), /registered twice/);
+      await assert.rejects(p.evaluate(() => CracktroDeck.registerToolbarButton({ id: "bad", label: "Bad", icon: "issue", visibility: "never", onClick() {} })), /visibility/);
+      assert.deepEqual(await p.evaluate(() => {
+        const deck = CracktroDeck.deck(), clicks = [];
+        const tool = { id: "live", label: "Live", icon: "issue", visibility: "both", onClick: ({ mode }) => clicks.push(mode) };
+        const register = CracktroDeck.registerToolbarButton;
+        const remove = register(tool);
+        const click = () => document.querySelector('[data-toolbar-id="live"]').click();
+        click();
+        deck.setView("reading");
+        click();
+        deck.setView("stage");
+        deck.kiosk(true);
+        click();
+        deck.kiosk(false);
+        remove();
+        const again = register(tool);
+        remove();
+        click();
+        again();
+        return [clicks, !!document.querySelector('[data-toolbar-id="live"]')];
+      }), [["show", "kiosk", "show"], false]);
+      await p.send("Page.close");
+    });
+    await t.test("deck tools and the break timer have non-overlapping dock slots in show and kiosk modes", async () => {
+      for (const [width, height] of [[1440, 800], [1024, 768], [800, 700], [375, 700]]) {
+        const p = await page("?motion=0&tools", width, height);
         const probe = () => {
-          const shown = [...document.querySelectorAll(".cr-snd, .cr-fzb, .cr-smb, .cr-ntb, .cr-ksb, .cr-ccb, .cr-vcb, .cr-pwb, .cr-tmb, .cr-wzb, .cr-shb, .cr-drb, .cr-vnb, .cr-arrows")]
+          const shown = [...document.querySelectorAll(".cr-snd, .cr-fzb, .cr-smb, .cr-ntb, .cr-ksb, .cr-ccb, .cr-vcb, .cr-pwb, .cr-dock-action, .cr-wzb, .cr-shb, .cr-drb, .cr-vnb, .cr-arrows")]
             .filter(b => getComputedStyle(b).display !== "none" && getComputedStyle(b).visibility !== "hidden" && b.getBoundingClientRect().width)
-            .map(b => [b.className, b.getBoundingClientRect().toJSON()]);
+            .map(b => [b.dataset.toolbarId || b.className, b.getBoundingClientRect().toJSON()]);
           const overlaps = [];
           for (const [i, [a, r]] of shown.entries())
             for (const [b, q] of shown.slice(i + 1)) if (r.left < q.right - 1 && q.left < r.right - 1 && r.top < q.bottom - 1 && q.top < r.bottom - 1) overlaps.push(`${a} / ${b}`);
-          return { tmb: shown.some(([c]) => /\bcr-tmb\b/.test(c)), overlaps };
+          return { tmb: shown.some(([c]) => /\bcr-tmb\b/.test(c)), tools: shown.filter(([c, r]) => !c.startsWith("cr-") && r.left >= 0 && r.right <= innerWidth).map(([c]) => c), overlaps };
         };
         const dock = await p.evaluate(probe);
-        assert.deepEqual(dock, { tmb: true, overlaps: [] }, `${width}px dock`);
+        assert.deepEqual(dock, { tmb: true, tools: ["edit", "help"], overlaps: [] }, `${width}px dock`);
         await p.evaluate(() => CracktroDeck.deck().kiosk(true));
-        assert.deepEqual(await p.evaluate(probe), { tmb: true, overlaps: [] }, `${width}px kiosk dock`);
-        if (width === 1280) {
+        assert.deepEqual(await p.evaluate(probe), { tmb: true, tools: ["pause", "help"], overlaps: [] }, `${width}px kiosk dock`);
+        if (width === 1440) {
           const opened = await p.evaluate(() => {
             document.querySelector(".cr-tmb").click();
             return !!document.querySelector(".cr-tmr")?.open;
           });
           assert.equal(opened, true, "the dock button opens the break timer");
         }
+        await p.send("Page.close");
       }
     });
     await t.test("Tab order follows the dock left to right, row by row, and skips the pointer-only slide dots", async () => {
       for (const [width, height, kiosk] of [[1280, 720, false], [800, 700, false], [600, 700, false], [1280, 720, true]]) {
-        const p = await page("?motion=0", width, height), at = `${width}px${kiosk ? " kiosk" : ""}`;
+        const p = await page("?motion=0&tools", width, height), at = `${width}px${kiosk ? " kiosk" : ""}`;
         if (kiosk) await p.evaluate(() => CracktroDeck.deck().kiosk(true));
         await p.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
         // focus order is DOM order for tabindex >= 0, so read the chrome's sequential focus stops and their boxes
