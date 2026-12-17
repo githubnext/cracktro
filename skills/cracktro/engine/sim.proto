@@ -69,6 +69,7 @@ message Capabilities {
   bool deterministic = 4;
   bool replay = 5;
   double max_speed = 6;
+  optional double dt = 7;
 }
 
 message MethodDescriptor {

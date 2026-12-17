@@ -1852,7 +1852,7 @@ declare namespace CracktroDeck.Sim {
   /** proto3 field: [field number, scalar | enum | message | "google.protobuf.Any", label?]. */
   type Field = [number, string, ("repeated" | "optional")?];
   interface Position { time: number; step: number }
-  interface Capabilities { model: string; backwardSeek: boolean; checkpointing: boolean; deterministic: boolean; replay: boolean; maxSpeed: number }
+  interface Capabilities { model: string; backwardSeek: boolean; checkpointing: boolean; deterministic: boolean; replay: boolean; maxSpeed: number; dt?: number }
   interface Snapshot<S = any> {
     instanceId: string; runId: string; sequence: number; position: Position; status: Status; state: S;
     /** Snapshots merged into this one since the last delivery (COALESCE) or dropped from the queue (QUEUE). */
@@ -2016,12 +2016,29 @@ declare namespace CracktroDeck.Sim {
   interface AttachSpec {
     sims: Record<string, CreateOptions>;
     autostart?: boolean;
+    /** Drive fixed-step workers together instead of starting their independent clocks. */
+    sync?: boolean;
     closeTimeout?: number;
-    ready?(sims: Record<string, Handle>, slide: Slide): void;
+    ready?(sims: Record<string, Handle>, slide: Slide, clock?: GroupClock): void;
+    /** Initialization or runtime failure of a synchronized group. */
+    onError?(error: SimError): void;
+  }
+  interface GroupClock {
+    /** Common checkpoints per logical second. Position and controls count these checkpoints. */
+    readonly hz: number;
+    readonly running: boolean;
+    readonly position: Position;
+    start(): void;
+    pause(): Promise<void>;
+    step(count?: number): Promise<void>;
+    seek(step: number): Promise<void>;
+    onFrame(fn: (snapshots: Record<string, Snapshot>, position: Position) => void): () => void;
   }
   interface Group {
     /** Live handles while the slide is active, null otherwise. */
     readonly sims: Record<string, Handle> | null;
+    /** Only for sync groups; use after ready. */
+    readonly clock: GroupClock | null;
     open(): Promise<void>;
     close(): Promise<void>;
   }

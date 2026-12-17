@@ -65,9 +65,9 @@ flowchart LR
 
 Every simulator gets its own dedicated worker. Nothing in the model runs on the
 main thread, including as a fallback: if a Worker cannot be created, `create`
-fails with `UNAVAILABLE`. Each instance has an independent worker, run id, clock,
-state and lifecycle, so a slide can host several and a failure in one does not
-reach the others.
+fails with `UNAVAILABLE`. Instances have independent clocks and lifecycles by
+default. A [synchronized group](#synchronized-groups) shares a clock and
+lifecycle but keeps each model's worker, run id and state separate.
 
 ## Declarative 1D PDEs
 
@@ -133,7 +133,7 @@ Before sources, the integral changes only by inflow minus outflow. Use
 ### Traffic comparison
 
 This illustrative law comes from the [steady-throughput worker](https://github.com/githubnext/the-factory-mindset/blob/faf8bd4f0087ea8faa9b2e85ceb96537efd108d3/cracktro/deck/workers/steady-throughput.js#L4-L74).
-Pass the two entries below to `attach` as `sims`. Use the same seed: arrivals
+Pass the two entries below to `attach` with `sync: true`. Use the same seed: arrivals
 are sampled on the fixed logical clock, not from particle rendering or adaptive
 substeps. Expect the same regimes, not identical trajectories to the old deck.
 
@@ -143,6 +143,14 @@ const sims = {
   free: { ...CracktroSim.pde1d({ cells: 300, traffic }), seed: 20261215 },
   metered: { ...CracktroSim.pde1d({ cells: 300, traffic: { ...traffic, metered: true } }), seed: 20261215 },
 };
+return CracktroSim.attach({ group: "dark", el }, {
+  sims, sync: true,
+  ready(_, slide, clock) {
+    clock.onFrame(({ free, metered }, position) => {
+      drawComparison(free.state.traffic, metered.state.traffic, position.time);
+    });
+  },
+});
 ```
 
 The normalized road starts in free flow. Density travels with momentum;
@@ -170,7 +178,8 @@ render lanes, particles and unit conversions separately.
 Run `lean -DwarningAsError=true engine/pde1d.lean` and
 `node --test engine/pde1d.test.mjs` from the skill directory. The Lean companion
 proves exact rational transport balance, linear mixing under its CFL hypothesis,
-reaction transfer, equilibrium with matching ghosts and ramp bounds. It does
+reaction transfer, equilibrium with matching ghosts and ramp bounds. It also
+proves that paired integer steps represent the same logical time. It does
 not certify floating-point rounding, the logistic calibration or continuum
 convergence. The worker tests check the same heat pulse and the two road regimes.
 
@@ -547,6 +556,45 @@ Bindings are renderer-neutral: `onFrame` and `subscribe` give plain objects that
 DOM, SVG, Canvas or WebGL code can consume. Keep animation in CSS or existing
 slide mechanics; the simulator only supplies numbers.
 
+### Synchronized groups
+
+Use `attach(slide, { sims, sync: true, ready })` to compare fixed-step models
+at the same logical instant. Each must declare `dt` equal to `1 / rate` for a
+positive integer rate (default 1 Hz). The group clock ticks at the greatest
+common divisor of those rates. Two traffic workers pair every step at 100 Hz.
+A 100 Hz PDE and 60 Hz physics worker pair at 20 Hz: each tick advances them
+by five and three steps respectively, without changing either solver.
+
+`ready(sims, slide, clock)` runs after all initial snapshots arrive. The same
+clock is available as `slide.sims.clock` during the visit. The group starts
+automatically unless `autostart: false`. For manual playback:
+
+```js
+await clock.pause();           // finish the in-flight checkpoint, if any
+await clock.seek(clock.hz);    // one logical second from the start
+await clock.step();            // one more common checkpoint
+clock.start();                 // resume from there
+```
+
+`clock.position` gives `{ step, time }` in group ticks and logical seconds.
+`seek(step)` and `step(count = 1)` take integer ticks, not seconds. Await each
+move before starting another. Rewinding requires backward seek on every member.
+The workers never start independent playback; use the group clock instead of
+member playback, speed or reset controls. Model commands remain per worker.
+
+`clock.onFrame((snapshots, position) => ...)` returns an unsubscribe function.
+It delivers the newest complete set, keyed by simulator name, at most once per
+animation frame. Member `onFrame` and `bind` use that same set. `latest()` and
+`subscribe` still expose individual deliveries and can be ahead of the group.
+Only one move runs at a time: slow workers slow the group rather than building
+a backlog. A move resolves when all snapshots match, before the next paint.
+
+Closing a member closes the group. An incompatible model, worker failure,
+unreachable checkpoint or missing snapshot stops the group, closes its workers
+and reports the error to the attachment's `onError`. The snapshot deadline is
+the longest member RPC timeout (default five seconds). Leaving and re-entering
+creates a fresh group.
+
 ### Showing the math behind a live number
 
 Give each derived metric a "Show the math" button with `CracktroDeck.explain`.
@@ -759,8 +807,8 @@ caps the delivery rate. Memory stays bounded in both modes.
   previous visit) are discarded and counted as `stale`.
 - Rapid navigation is safe: leaving during Initialize cancels it, and re-entering
   creates a new instance rather than reviving the old one.
-- Errors stay local: a failing simulator rejects its own calls, reports through
-  `onError` and `status: "FAILED"`, and does not affect its siblings or the deck.
+- Errors stay local to the simulator or its opt-in synchronized group; unrelated
+  simulators and the deck continue running.
 
 ## Diagnostics
 

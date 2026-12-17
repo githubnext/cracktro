@@ -156,4 +156,15 @@ theorem merge_balance (r q queue add dx rampSpeed : Rat) (available : add * dx â
   dsimp only
   grind
 
+-- "At every common checkpoint the two workers represent the same logical time."
+-- code: skills/cracktro/engine/sim.js (groupClock). Cross-multiply to avoid rounding.
+theorem synchronized_steps (k a b : Nat) :
+    k * (a / a.gcd b) * b = k * (b / a.gcd b) * a := by
+  have ha := Nat.div_mul_cancel (Nat.gcd_dvd_left a b)
+  have hb := Nat.div_mul_cancel (Nat.gcd_dvd_right a b)
+  calc
+    k * (a / a.gcd b) * b = k * (a / a.gcd b) * ((b / a.gcd b) * a.gcd b) := by rw [hb]
+    _ = k * (b / a.gcd b) * ((a / a.gcd b) * a.gcd b) := by ac_rfl
+    _ = k * (b / a.gcd b) * a := by rw [ha]
+
 end Pde1d

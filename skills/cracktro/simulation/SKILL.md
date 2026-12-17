@@ -57,6 +57,7 @@ For transport, diffusion, reacting fields or traffic along a line, use the
 - Reset, replay, pause, step when useful: built in (`Reset`, `Pause`, `Step`, `Seek`).
 - State model assumptions and cite sources for faithful behavior and measured rates. Conceptual simulations need no synthetic label; label visualizations derived from synthetic data `SYNTHETIC`.
 - Reuse Cracktro: `CracktroSim.attach`, `bind`, `onFrame`, slide steps, deck CSS. No new framework, library or render engine.
+- For side-by-side fixed-step comparisons, use [`sync: true` and `clock.onFrame`](../simulator.md#synchronized-groups) rather than comparing independently delivered snapshots.
 - Never encode states by red/green alone. Pair hue with label or icon.
 
 ## Factorio as a design reference

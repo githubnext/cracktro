@@ -272,7 +272,7 @@
       Position: { time: [1, "double"], step: [2, "uint64"] },
       Capabilities: {
         model: [1, "Model"], backwardSeek: [2, "bool"], checkpointing: [3, "bool"], deterministic: [4, "bool"],
-        replay: [5, "bool"], maxSpeed: [6, "double"],
+        replay: [5, "bool"], maxSpeed: [6, "double"], dt: [7, "double", "optional"],
       },
       MethodDescriptor: { name: [1, "string"], requestType: [2, "string"], responseType: [3, "string"] },
       InputDescriptor: {
@@ -664,9 +664,12 @@
     const model = MODELS[/** @type {"fixed-step"} */ (def.model || "fixed-step")];
     if (!model) throw fail("INVALID_ARGUMENT", `model must be one of ${Object.keys(MODELS).join(", ")}`);
     const declared = def.capabilities || {};
+    const dt = def.dt ?? 1;
+    if (!(dt > 0)) throw fail("INVALID_ARGUMENT", "dt must be positive");
     const caps = {
       model, backwardSeek: !!declared.backwardSeek, checkpointing: !!declared.checkpointing,
       deterministic: !!declared.deterministic, replay: !!declared.replay, maxSpeed: declared.maxSpeed ?? Infinity,
+      ...(model === "FIXED_STEP" ? { dt } : {}),
     };
     if (caps.checkpointing && (typeof def.checkpoint !== "function" || typeof def.restore !== "function"))
       throw fail("INVALID_ARGUMENT", "checkpointing requires checkpoint() and restore()");
@@ -679,8 +682,6 @@
         throw fail("INVALID_ARGUMENT", `command ${name}: needs declared request/response types and handle()`);
     }
     const inputs = inputDescriptors(def, schema);
-    const dt = def.dt ?? 1;
-    if (!(dt > 0)) throw fail("INVALID_ARGUMENT", "dt must be positive");
     const slice = def.sliceMs ?? 8, hz = def.publishHz ?? 30, checkpointEvery = def.checkpointEvery ?? 64, maxCheckpoints = def.maxCheckpoints ?? 32;
 
     /** @type {Record<string, [any, string]>} */
@@ -1261,9 +1262,9 @@
   /**
    * Spawns one simulator worker, initializes it and starts watching its state. Every call gets its own worker,
    * state, clock and lifecycle; failures stay inside the instance.
-   * @param {any} opts
+   * @param {any} opts @param {ReturnType<typeof groupClock> | null} [sync]
    */
-  function create(opts = {}) {
+  function create(opts = {}, sync = null) {
     const name = opts.name || `sim${++serial}`, slideId = opts.slide || "";
     let address = slideId ? `${slideId}/${name}` : name;
     if (registry.has(address)) address = `${address}#${++serial}`;
@@ -1352,19 +1353,20 @@
       if (closed) return Promise.reject(fail("FAILED_PRECONDITION", `${address} is closed`));
       return timed(method, () => ch.call(`/${SERVICE}/${method}`, base(method), req, { timeout, ...o })).then(track);
     };
+    const control = sync ? () => Promise.reject(fail("FAILED_PRECONDITION", `${address}: use the synchronized group clock`)) : unary;
 
     const reportListenerError = (/** @type {any} */ e) => {
       event({ address, type: "listener-error", detail: e?.message || String(e) });
       setTimeout(() => { throw e; });
     };
-    const flushFrame = () => {
+    const flushFrame = (snap = latest) => {
       frame = null;
-      if (!frameDirty || !latest || closed) return;
+      if (!frameDirty || !snap || closed) return;
       frameDirty = false;
       stats.snapshots.frames++;
       const t0 = now();
-      for (const fn of [...frameListeners]) try { fn(latest); } catch (e) { reportListenerError(e); }
-      if (instrumented()) perfMeasure(`${address} frame`, t0, { sequence: latest.sequence });
+      for (const fn of [...frameListeners]) try { fn(snap); } catch (e) { reportListenerError(e); }
+      if (instrumented()) perfMeasure(`${address} frame`, t0, { sequence: snap.sequence });
     };
     const deliver = (/** @type {any} */ snap, /** @type {number} */ bytes) => {
       const sn = stats.snapshots;
@@ -1388,8 +1390,9 @@
       if (frameListeners.size) {
         if (frameDirty) sn.frameCoalesced++;
         frameDirty = true;
-        if (!frame) frame = raf(flushFrame);
+        if (!sync && !frame) frame = raf(() => flushFrame());
       }
+      sync?.check();
       if (snap.error) event({ address, type: "error", detail: snap.error });
     };
 
@@ -1413,6 +1416,7 @@
       event({ address, type: "failed", detail: e.message });
       terminate("failed");
       ch.close(e);
+      sync?.abort(e);
       try { opts.onError?.(e); } catch (err) { reportListenerError(err); }
     }
 
@@ -1455,13 +1459,13 @@
       /** Resolves with the InitializeResponse once the worker is initialized. */
       ready: /** @type {Promise<any>} */ (/** @type {unknown} */ (null)),
       latest: () => latest,
-      start: (/** @type {any} */ o) => unary("Start", {}, o),
-      pause: (/** @type {any} */ o) => unary("Pause", {}, o),
-      resume: (/** @type {any} */ o) => unary("Resume", {}, o),
-      reset: (/** @type {any} */ req = {}, /** @type {any} */ o) => unary("Reset", req, o),
-      step: (count = 1, /** @type {any} */ o) => unary("Step", { count }, o),
-      seek: (/** @type {{ time?: number, step?: number }} */ target, /** @type {any} */ o) => unary("Seek", target, o),
-      setSpeed: (/** @type {number} */ speed, /** @type {any} */ o) => unary("SetSpeed", { speed }, o),
+      start: (/** @type {any} */ o) => control("Start", {}, o),
+      pause: (/** @type {any} */ o) => control("Pause", {}, o),
+      resume: (/** @type {any} */ o) => control("Resume", {}, o),
+      reset: (/** @type {any} */ req = {}, /** @type {any} */ o) => control("Reset", req, o),
+      step: (count = 1, /** @type {any} */ o) => control("Step", { count }, o),
+      seek: (/** @type {{ time?: number, step?: number }} */ target, /** @type {any} */ o) => control("Seek", target, o),
+      setSpeed: (/** @type {number} */ speed, /** @type {any} */ o) => control("SetSpeed", { speed }, o),
       cancel: (reason = "", /** @type {any} */ o) => unary("Cancel", { reason }, o).then(r => { event({ address, type: "cancelled", detail: reason }); return r; }),
       dispose: (/** @type {any} */ o) => unary("Dispose", {}, o),
       inspect: (recording = false, /** @type {any} */ o) => unary("Inspect", { recording }, o),
@@ -1482,7 +1486,11 @@
       /** Called at most once per animation frame with the latest snapshot (requestAnimationFrame-aligned). */
       onFrame(/** @type {(s: any) => void} */ fn) {
         frameListeners.add(fn);
-        if (latest && !closed) { frameDirty = true; if (!frame) frame = raf(flushFrame); }
+        if (latest && !closed) {
+          frameDirty = true;
+          if (sync) sync.scheduleFrame();
+          else if (!frame) frame = raf(() => flushFrame());
+        }
         return () => { frameListeners.delete(fn); };
       },
       /**
@@ -1694,6 +1702,7 @@
       close(/** @type {{ timeout?: number }} */ o = {}) {
         if (closing) return closing;
         if (closed) return (closing = Promise.resolve());
+        if (sync && !sync.closed) return sync.leave(o);
         const t = o.timeout ?? closeTimeout;
         // Free the locator at once: a re-entered slide's new instance takes it over while this one shuts down.
         if (registry.get(address) === handle) registry.delete(address);
@@ -1709,6 +1718,9 @@
       },
       stats: () => ({ ...stats, rpc: { ...stats.rpc }, calls: stats.calls.slice(), snapshots: { ...stats.snapshots } }),
     };
+    sync?.join(name, timeout, step => unary("Seek", { step }), snap => {
+      if (frameListeners.size) { frameDirty = true; flushFrame(snap); }
+    });
     registry.set(address, handle);
     event({ address, type: "created", detail: typeof opts.model === "string" ? opts.model : "" });
 
@@ -1729,36 +1741,213 @@
         ch.call(`/${SERVICE}/WatchState`, base("WatchState"), {
           delivery: opts.delivery?.mode === "queue" ? "QUEUE" : "COALESCE", window: opts.delivery?.window ?? 2,
           maxQueue: opts.delivery?.maxQueue ?? 8, maxRateHz: opts.delivery?.maxRateHz ?? 0,
-        }, { onMessage: deliver }).catch(() => {});
+        }, { onMessage: deliver }).catch(e => sync?.abort(e));
       }
       return res;
     })();
     handle.ready.catch(e => { if (!closed) { status = "FAILED"; event({ address, type: "init-failed", detail: e.message }); } });
     return handle;
   }
+
+  /**
+   * Drive paused fixed-step workers to common integer checkpoints. A Seek reply and its
+   * WatchState snapshot travel independently, so neither alone releases a frame.
+   * @param {Record<string, any>} sims @param {(error: SimError) => void} report
+   * @param {(options?: {timeout?: number}) => Promise<void>} leave
+   */
+  function groupClock(sims, report, leave) {
+    /** @type {{name: string, seek: (step: number) => Promise<any>, draw: (snapshot: any) => void, stride: number}[]} */
+    const members = [];
+    const listeners = new Set();
+    let hz = 0, step = 0, target = 0, running = false, closed = false, due = 0, snapshotTimeout = 0;
+    let timer = /** @type {any} */ (null), frame = /** @type {any} */ (null);
+    /** @type {Record<string, any> | null} */
+    let matched = null;
+    /** @type {Promise<void> | null} */
+    let busy = null;
+    /** @type {{resolve: () => void, reject: (e: SimError) => void} | null} */
+    let waiting = null;
+    const position = () => ({ step, time: hz ? step / hz : 0 });
+    const scheduleFrame = () => {
+      if (closed || !matched || frame !== null) return;
+      frame = raf(() => {
+        frame = null;
+        const batch = matched;
+        if (!batch || closed) return;
+        for (const m of members) if (!closed) m.draw(batch[m.name]);
+        for (const fn of [...listeners]) {
+          if (closed) break;
+          try { fn(batch, position()); } catch (error) { setTimeout(() => { throw error; }); }
+        }
+      });
+    };
+    const close = (error = fail("CANCELLED", "group clock closed")) => {
+      closed = true;
+      running = false;
+      clearTimeout(timer);
+      if (frame !== null) caf(frame);
+      listeners.clear();
+      matched = null;
+      waiting?.reject(error);
+    };
+    const abort = (/** @type {SimError} */ error) => {
+      if (closed) return;
+      if (!(error instanceof SimError)) error = fromStatus(toStatus(error));
+      close(error);
+      report(error);
+    };
+    const check = () => {
+      if (closed || !hz || (busy && !waiting)) return;
+      const batch = /** @type {Record<string, any>} */ ({});
+      for (const { name, stride } of members) {
+        const sim = sims[name], snap = sim.latest();
+        if (!snap || snap.runId !== sim.runId) return;
+        if (snap.error || !["READY", "PAUSED"].includes(snap.status))
+          return abort(fail("FAILED_PRECONDITION", `${name}: ${snap.error || snap.status}`));
+        if (snap.position.step !== target * stride) return;
+        batch[name] = snap;
+      }
+      step = target;
+      matched = Object.freeze(batch);
+      waiting?.resolve();
+      scheduleFrame();
+    };
+    const move = async (/** @type {number} */ next) => {
+      target = next;
+      if (next !== step) {
+        await Promise.all(members.map(async m => {
+          const result = await m.seek(next * m.stride);
+          if (!result.exact) throw fail("FAILED_PRECONDITION", `${m.name}: ${result.reason}`);
+        }));
+      }
+      if (closed) throw fail("CANCELLED", "group clock closed");
+      let timeout;
+      try {
+        await new Promise((resolve, reject) => {
+          waiting = { resolve: () => resolve(undefined), reject };
+          timeout = setTimeout(() => reject(fail("DEADLINE_EXCEEDED", `missing synchronized snapshots at step ${target}`)), snapshotTimeout);
+          check();
+        });
+      } finally { clearTimeout(timeout); waiting = null; }
+    };
+    const advance = async (/** @type {number} */ next) => {
+      if (closed || busy || !hz) throw fail("FAILED_PRECONDITION", "group clock is not idle");
+      if (!Number.isSafeInteger(next) || next < 0 || members.some(m => !Number.isSafeInteger(next * m.stride)))
+        throw fail("INVALID_ARGUMENT", "group step must be a nonnegative safe integer for every worker");
+      if (next < step && members.some(m => !sims[m.name].capabilities.backwardSeek))
+        throw fail("FAILED_PRECONDITION", "not all group members support backward seek");
+      try { busy = move(next); await busy; }
+      catch (error) { abort(error); throw error; }
+      finally { busy = null; }
+    };
+    // Only one batch in flight. Slow groups slow together rather than queueing missed ticks.
+    const schedule = () => {
+      due = Math.max(now(), due + 1000 / hz);
+      timer = setTimeout(async () => {
+        if (!running) return;
+        try { await advance(step + 1); } catch (error) { abort(error); return; }
+        if (running) schedule();
+      }, Math.max(0, due - now()));
+    };
+    const clock = {
+      get hz() { return hz; }, get running() { return running; }, get position() { return position(); },
+      start() {
+        if (running) return;
+        if (closed || busy || !hz) throw fail("FAILED_PRECONDITION", "group clock is not idle");
+        running = true;
+        due = now();
+        schedule();
+      },
+      async pause() { running = false; clearTimeout(timer); await busy; },
+      async seek(/** @type {number} */ next) {
+        if (running) throw fail("FAILED_PRECONDITION", "pause the group before seeking");
+        await advance(next);
+      },
+      async step(count = 1) {
+        if (!Number.isSafeInteger(count) || count < 1) throw fail("INVALID_ARGUMENT", "step count must be a positive integer");
+        await clock.seek(step + count);
+      },
+      onFrame(/** @type {Function} */ fn) {
+        listeners.add(fn);
+        scheduleFrame();
+        return () => listeners.delete(fn);
+      },
+    };
+    return {
+      clock, check, scheduleFrame, abort, close, leave, get closed() { return closed; },
+      join(/** @type {string} */ name, /** @type {number} */ timeout, /** @type {(step: number) => Promise<any>} */ seek, /** @type {(snap: any) => void} */ draw) {
+        members.push({ name, seek, draw, stride: 0 });
+        snapshotTimeout = Math.max(snapshotTimeout, timeout > 0 ? timeout : 5000);
+      },
+      async open() {
+        if (!members.length) throw fail("INVALID_ARGUMENT", "sync needs at least one simulator");
+        for (const m of members) {
+          const { model, dt } = sims[m.name].capabilities;
+          const rate = Math.round(1 / dt);
+          if (model !== "FIXED_STEP" || !Number.isSafeInteger(rate) || rate < 1 || dt !== 1 / rate)
+            throw fail("INVALID_ARGUMENT", `${m.name}: sync requires a fixed step at an integer rate`);
+          m.stride = rate;
+          // Greatest common divisor: e.g. 100 and 60 steps/s meet 20 times/s.
+          let b = rate;
+          while (b) [hz, b] = [b, hz % b];
+        }
+        for (const m of members) m.stride /= hz;
+        await advance(0);
+      },
+    };
+  }
+
   /**
    * Ties simulators to a Cracktro slide: created (fresh workers) and initialized on enter, closed on leave within
    * `closeTimeout`, then terminated. Rapid navigation is safe: a newer enter or a leave invalidates pending setup.
-   * @param {any} slide @param {{ sims: Record<string, any>, autostart?: boolean, ready?: (sims: Record<string, any>, slide: any) => void, closeTimeout?: number }} spec
+   * @param {any} slide @param {CracktroDeck.Sim.AttachSpec} spec
    */
   function attach(slide, spec) {
     if (!slide || !spec || !spec.sims) throw fail("INVALID_ARGUMENT", "attach(slide, { sims: { name: options } })");
     const enter = slide.enter, leave = slide.leave;
     let generation = 0;
+    let teardown = Promise.resolve();
     /** @type {Record<string, any> | null} */
     let live = null;
+    /** @type {ReturnType<typeof groupClock> | null} */
+    let sync = null;
     const group = {
       get sims() { return live; },
+      get clock() { return sync?.clock ?? null; },
       async open() {
         const g = ++generation;
         if (live) await shut();
         if (g !== generation) return;
         /** @type {Record<string, any>} */
         const sims = {};
+        const report = (/** @type {SimError} */ error) => {
+          if (g !== generation) return;
+          shut();
+          event({ address: slide.id, type: "sync-failed", detail: error.message });
+          if (!spec.onError) console.error("CracktroSim sync:", error);
+          else try { spec.onError(error); } catch (e) { setTimeout(() => { throw e; }); }
+        };
+        const coordinator = sync = spec.sync ? groupClock(sims, report, group.close) : null;
         for (const [name, o] of Object.entries(spec.sims)) {
-          try { sims[name] = create({ closeTimeout: spec.closeTimeout, ...o, name, slide: slide.id || "" }); } catch (e) { sims[name] = { name, status: "FAILED", error: e, closed: true }; }
+          try { sims[name] = create({ closeTimeout: spec.closeTimeout, ...o, name, slide: slide.id || "" }, coordinator); } catch (e) { sims[name] = { name, status: "FAILED", error: e, closed: true }; }
         }
         live = sims;
+        if (coordinator) {
+          try {
+            await Promise.all(Object.values(sims).map(s => s.ready ?? Promise.reject(s.error)));
+            if (g !== generation) return;
+            await coordinator.open();
+            if (g !== generation) return;
+            if (spec.autostart !== false) coordinator.clock.start();
+            spec.ready?.(sims, slide, coordinator.clock);
+          } catch (error) {
+            if (g !== generation) return;
+            coordinator.abort(error);
+            await teardown;
+            throw error;
+          }
+          return;
+        }
         await Promise.allSettled(Object.values(sims).map(async s => {
           if (!s.ready) return;
           await s.ready;
@@ -1767,15 +1956,18 @@
         if (g !== generation) return;
         spec.ready?.(sims, slide);
       },
-      async close() {
+      close(/** @type {{ timeout?: number }} */ options = {}) {
         generation++;
-        await shut();
+        return shut(options);
       },
     };
-    async function shut() {
+    function shut(/** @type {{ timeout?: number }} */ options = {}) {
       const sims = live;
       live = null;
-      if (sims) await Promise.all(Object.values(sims).map(s => s.close ? s.close() : undefined));
+      sync?.close();
+      sync = null;
+      if (sims) teardown = Promise.all(Object.values(sims).map(s => s.close?.(options))).then(() => {});
+      return teardown;
     }
     slide.enter = function (/** @type {number} */ dir) {
       const r = enter?.call(this, dir);
