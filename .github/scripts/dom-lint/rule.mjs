@@ -3,6 +3,7 @@ import { ancestor } from "acorn-walk";
 import { parse as parseHTML } from "parse5";
 
 const properties = new Set(["innerHTML", "outerHTML"]);
+const documentWriteMethods = new Set(["write", "writeln"]);
 // Browser-driver APIs that run source text or serialized functions in a page.
 const evalMembers = new Set([
   "evaluate", "evaluateHandle", "evaluateAll", "$eval", "$$eval", "evaluateOnNewDocument",
@@ -19,7 +20,7 @@ const calleeName = node => node.type === "Identifier" ? node.name
   : node.type === "MemberExpression" ? memberName(node) : undefined;
 
 /**
- * Reports `innerHTML`/`outerHTML` use (`rule: "dom"`) and dynamic code evaluation (`rule: "eval"`):
+ * Reports unsafe DOM markup operations (`rule: "dom"`) and dynamic code evaluation (`rule: "eval"`):
  * `eval`, the `Function` constructor, string timers, `node:vm`, and browser-driver evaluate APIs.
  */
 export function lintJS(source, { sourceType = "module", lineOffset = 0 } = {}) {
@@ -44,6 +45,10 @@ export function lintJS(source, { sourceType = "module", lineOffset = 0 } = {}) {
       const name = memberName(node);
       if (name === "eval" || evalMembers.has(name)) report("eval", node.property, name);
       const parent = ancestors.at(-2);
+      if (node.object.type === "Identifier" && node.object.name === "document" &&
+          documentWriteMethods.has(name) && parent?.type === "CallExpression" && parent.callee === node) {
+        report("dom", node.property, `document.${name}()`);
+      }
       if (parent?.type === "AssignmentExpression" && parent.left === node &&
           parent.operator === "=" && literal(parent.right) === "") return;
       check(node.property, node.computed);

@@ -80,8 +80,9 @@ Use the test file closest to the change as the first check, for example
 
 Build HTML and SVG with DOM nodes. Do not read `innerHTML` or `outerHTML`
 or use them to insert markup; only direct assignment of an empty string is
-allowed. Do not evaluate code either: `eval`, the `Function` constructor,
-string timers, `node:vm`, and browser-driver evaluation (`page.evaluate`,
+allowed. Do not call `document.write()` or `document.writeln()`. Do not
+evaluate code either: `eval`, the `Function` constructor, string timers,
+`node:vm`, and browser-driver evaluation (`page.evaluate`,
 `addScriptTag`, `addInitScript`, `Runtime.evaluate` and other DevTools
 protocol script methods) are rejected; parse data such as JSON instead. Tests,
 and the browser drivers and legacy files listed in `evalAllowed` in
