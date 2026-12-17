@@ -1,5 +1,10 @@
 # Edge routing
 
+This is an upstream API reference for Cracktro's pinned engine, not a deck
+integration recipe. For deck work, scaffold Cracktro and use
+[`graph.md`](../../graph.md) or [`diagram-layout.md`](../../diagram-layout.md);
+do not install or bundle `@msagl/core` directly.
+
 Source paths are relative to `modules/core/src/` (msagljs `51ec8f71` /
 `@msagl/core` 1.1.25).
 
@@ -118,8 +123,8 @@ Both patterns were verified against 1.1.25. `routeEdges` doesn't update
   tip, on the node boundary. For a source arrowhead, use `curve.start` and
   `sourceArrowhead.tipPosition`.
 - Draw a triangle from base to tip. `@msagl/renderer-svg` uses a 25° apex angle
-  (`modules/renderer-svg/src/svgCreator.ts:169`). `examples/good-defaults.mjs`
-  uses a wider, bolder head with a 25° half-angle.
+  (`modules/renderer-svg/src/svgCreator.ts:169`). Cracktro's graph engine
+  provides the arrowhead rendering for deck work.
 
 ## Edge labels
 

@@ -1,7 +1,12 @@
 # Renderers and parsers (brief)
 
-This skill focuses on `@msagl/core` as a layout engine. The other packages are
-optional.
+This is an upstream package reference for Cracktro's pinned engine, not a deck
+integration recipe. For deck work, scaffold Cracktro and use
+[`graph.md`](../../graph.md) or [`diagram-layout.md`](../../diagram-layout.md);
+do not install or bundle `@msagl/core` or another MSAGL renderer directly.
+
+Cracktro uses `@msagl/core` only as its pinned layout engine; these other
+upstream packages are listed for context, not as deck dependencies.
 
 | Package | What it gives you |
 |---|---|
@@ -27,6 +32,6 @@ reasonable defaults, but the renderer doesn't apply the spacing, arrowhead or
 MDS-scale fixes from [SKILL.md](../SKILL.md). Configure `geomGraph.layoutSettings`
 yourself when the look matters.
 
-If you draw the graph yourself (canvas, SVG, WebGL), depend only on
-`@msagl/core`. Read positions and curves as described in
-[reading-results](reading-results.md).
+Cracktro deck code uses `CracktroGraph` or the static diagram tool. The
+upstream geometry details in
+[reading-results](reading-results.md) explain the engine internals.

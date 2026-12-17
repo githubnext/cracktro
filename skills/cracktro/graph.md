@@ -434,31 +434,21 @@ src }, opts)` and `load(url, opts)` (a packed or JSON layout is used as is; anyt
 `fetchLayout(url)` and `decodeLayout(bytes | text)` read either format, detecting packed files by their magic;
 `encodeLayout(layout, { precision })` writes one.
 
-### Using a host MSAGL build
+### Using Cracktro's MSAGL build
 
-The CLI commands use the vendored build; for a different build, precompute offline with the supported synchronous
-API. Load a compatible `@msagl/core` namespace supplied by the host (ESM or a trusted IIFE loaded by the host) with
-the same layout and geometry exports as the vendored build. For example, in a Node ESM script, adjust the imports and
-paths to your host and installed skill:
+Use the Cracktro scaffold to copy the pinned graph engine into the deck:
 
-```js
-import { writeFileSync } from "node:fs";
-import * as M from "./msagl-host.mjs";
-import { Graph } from "./skills/cracktro/graph/layout.mjs";
-
-const graph = { edges: [["a", "b"], ["b", "c"]] };
-const layout = Graph.layoutSync(M, graph, { algorithm: "mds", routing: "sleeve" });
-writeFileSync("graph.cgl", Graph.encodeLayout(layout, { precision: 0.1 }));
-const tour = Graph.tourSync(M, layout, [{ path: ["a", "b", "c"] }]);
-writeFileSync("graph.tour.json", JSON.stringify(tour) + "\n");
+```sh
+node <skill-dir>/scaffold.mjs --with graph
 ```
 
-Use the resulting `.cgl` as `precomputed` and the tour JSON as `tour` with `CracktroGraph.slide`. The host build is
-for offline computation only; the worker and both CLIs still use the vendored MSAGL. If a layout becomes stale, the
-worker falls back to that vendored build, which may not support the same routing or produce the same result.
-Layout and tour keys and their `engine.version` record Cracktro's vendored MSAGL version, **not** the host build's
-identity. Track the host build separately and regenerate both layout and tour whenever it changes, even if `--check`
-reports them current; a changed layout's geometry alone does not change its key.
+Precompute layouts with `graph/layout.mjs` and compile tours with
+`graph/tour.mjs`; both use the same vendored MSAGL version as the worker.
+Do not install or supply a separate `@msagl/core` build for a deck: its
+precomputed layout could become stale or differ from the engine used by the
+worker. To upgrade the vendored engine in Cracktro itself, follow
+[Upgrading MSAGL](#upgrading-msagl), regenerate affected layouts and run the
+graph tests.
 
 ## Layout format
 

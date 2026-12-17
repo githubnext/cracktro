@@ -55,14 +55,14 @@ See the [skill README](skills/cracktro/README.md) for more information.
 For debugging or contributing to Cracktro's implementation, see
 [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
-After a deck session, the [`cracktro-reflection`](skills/cracktro-reflection/SKILL.md)
-skill reviews that session and its child sessions for Cracktro bugs, wrong or
-inconsistent instructions, and missing guidance. It then files one anonymized,
-agent-actionable issue here:
+After a deck session, start a fresh agent session with the Cracktro skill
+installed and follow its [reflection playbook](skills/cracktro/reflection/SKILL.md).
+The playbook reviews the session and its child sessions for Cracktro bugs,
+wrong or inconsistent instructions, and missing guidance, then files one
+anonymized, agent-actionable issue here:
 
 ```bash
-gh skill install githubnext/cracktro skills/cracktro-reflection --agent universal --force </dev/null
-/cracktro-reflection reflect on the "Create deck" session
+/cracktro reflect on the "Create deck" session
 ```
 
 ## Acknowledgements
