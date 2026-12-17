@@ -57,4 +57,15 @@ export function nodeWorker(model) {
   };
 }
 
+// WatchState can deliver a snapshot after the Step or Seek response under backpressure.
+export async function stateAt(sim, step) {
+  const { promise, resolve, reject } = Promise.withResolvers();
+  const timer = setTimeout(() => reject(new Error(`missing snapshot at step ${step}`)), 3000);
+  const off = sim.subscribe(s => {
+    if (s.runId === sim.runId && s.position.step === step) resolve(s.state);
+  });
+  try { return await promise; }
+  finally { off(); clearTimeout(timer); }
+}
+
 export default CracktroSim;

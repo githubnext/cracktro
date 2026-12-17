@@ -520,6 +520,150 @@ animation: progressive-reveal, custom:live-simulation
 devices: direct-labels, annotation
 continuity: the agents who join the crew in #feature-crew can drain the preparation backlog, but human review still limits merges
 
+### An agentic software factory {#workflow}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Two agents implement changes. Each change forks into tests and lint, then waits for both before review. A reviewer can send it back twice. Advance 20 events at a time and compare rework with shipped changes.
+
+#### Keywords
+
+simulation, workflow graph, parallel CI, fork, join, retries, backpressure, throughput
+
+#### Captions
+
+- The linter finished. Can the reviewer start?
+- Not until the tests finish too. And if review sends the change back, both checks run again.
+- So a busy factory might not be shipping much?
+- Exactly. Advance the model and compare rework loops with shipped changes.
+
+#### Reading
+
+[{"type":"text","text":"Implementation splits into two parallel checks. The last check to finish releases the change to review. In this example review sends a change back with 30% probability. After two retries a further rejection ends the job. Extra work can keep workers busy without increasing throughput."}]
+
+#### Visualization
+
+slide-type: data
+analytical-intent: flow, temporal
+narrative-pattern: accumulation
+techniques: table, custom:live-simulation
+composition: single
+animation: custom:manual-advance
+devices: direct-labels
+continuity: the two queues in #feature-simulation become a graph with parallel checks and rework
+
+### Who gets a CI runner? {#agents}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Eight developers and eight coding agents compete for three or eight runners. Compare both populations at the same tick to see how many checks finish and who is still waiting.
+
+#### Keywords
+
+simulation, agent-based, population, resources, contention, developers, CI runners
+
+#### Captions
+
+- Both groups are the same size. Do they get the same number of checks?
+- Not necessarily. The coding agents submit more often, but everyone competes for the same runners.
+- What changes when we add runners?
+- Compare completed checks on both sides. Then look at who still has to wait.
+
+#### Reading
+
+[{"type":"text","text":"A developer writing a change has a 40% chance of submitting this tick. A coding agent has an 80% chance. Waiting individuals claim runners in a shuffled order. Each check uses one runner for one tick. The two scenarios change only the number of runners, from three to eight."}]
+
+#### Visualization
+
+slide-type: data
+analytical-intent: comparison
+narrative-pattern: contrast
+techniques: table, custom:live-simulation
+composition: juxtaposed
+animation: custom:manual-advance
+devices: direct-labels
+continuity: zoom in on the people and agents competing for the checks in #workflow
+
+### When does maintenance pay off? {#dynamics}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Two teams start with the same technical debt. One spends everything on features and the other reserves a quarter of its time for maintenance. Compare delivery after five weeks and again at week 25.
+
+#### Keywords
+
+simulation, system dynamics, stocks, flows, feedback, delay, debt, maintenance, productivity
+
+#### Captions
+
+- Why would a team give up a quarter of its feature time?
+- Shipping adds debt. A week later, that debt starts slowing the team down.
+- So when does maintenance catch up?
+- Advance five weeks at a time. Watch productivity change first, then compare the total points delivered.
+
+#### Reading
+
+[{"type":"text","text":"The model tracks two stocks: accumulated debt and delivered points. Maintenance takes time away from features but pays down debt. Productivity responds to debt with a one-week delay. Under these illustrative rates the maintenance team delivers less initially but more by week 25. This is not a staffing recommendation."}]
+
+#### Visualization
+
+slide-type: data
+analytical-intent: comparison, temporal
+narrative-pattern: transformation
+techniques: table, custom:live-simulation
+composition: juxtaposed
+animation: custom:manual-advance
+devices: direct-labels
+continuity: instead of counting individual checks as in #agents, follow how each team's backlog changes its future output
+
+### When will the project ship? {#experiments}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Sample implementation and review durations for an April 1 start. Compare the usual review process with one that takes half as long. Each advance adds 10,000 paired trials.
+
+#### Keywords
+
+simulation, Monte Carlo, experiments, uncertainty, project dates, paired trials, percentile
+
+#### Captions
+
+- Can we promise the average finish date?
+- The average hides the late finishes. Look at the date by which nine out of ten simulated projects finish instead.
+- How do we know the faster group didn't just get easier projects?
+- We pair the trials. Each pair shares the same implementation time, and only review gets faster.
+
+#### Reading
+
+[{"type":"text","text":"Each project starts on April 1. Implementation ranges from four to fifteen days, with eight most likely. Review ranges from one to eight days, with three most likely. Halving review time leaves implementation unchanged. The P90 date rounds the estimated 90th percentile up to midnight; it is not a guarantee."}]
+
+#### Visualization
+
+slide-type: data
+analytical-intent: distribution, comparison
+narrative-pattern: contrast
+techniques: table, custom:live-simulation
+composition: single
+animation: custom:manual-advance
+devices: direct-labels
+continuity: move from the two time paths in #dynamics to many possible finish dates for the same project
+
 ### Draw thousands of nodes, live {#feature-graph}
 
 #### Summary
