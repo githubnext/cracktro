@@ -277,9 +277,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(stderr, /loads deck\/title\.js, which does not exist/);
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
-  // the tutorial's #feature-* slides reference sim, kinetic, city, graph and uas and their demo assets (the review-queue
-  // simulator model is one); nothing uses treemap
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "sim-demo"]);
+  // The starter uses the pipeline worker, not the legacy review-queue demo asset.
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");

@@ -1,5 +1,5 @@
 /// <reference path="./runtime.d.ts" />
-// Illustrative serial pipeline: identical jobs, periodic or burst arrivals, fixed service times, unlimited queues.
+// Illustrative serial pipeline: identical jobs, periodic or burst arrivals, deterministic service, unlimited queues.
 (() => {
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
@@ -32,12 +32,21 @@
     };
   }
 
-  // Fixed service times keep completion times sorted. Downsizing never interrupts a job.
+  // A faster service setting can let new jobs finish before older ones.
   function dispatch(stage, now) {
-    while (stage.queued && stage.ends.length < stage.workers) {
-      stage.queued--;
-      stage.ends.push(now + stage.duration);
-    }
+    const starts = Math.min(stage.queued, stage.workers - stage.ends.length);
+    if (starts <= 0) return;
+    const end = now + stage.duration;
+    let i = stage.ends.length;
+    while (i && stage.ends[i - 1] > end) i--;
+    stage.ends.splice(i, 0, ...Array(starts).fill(end));
+    stage.queued -= starts;
+  }
+
+  function namedStage(p, name) {
+    const stage = p.stages.find(s => s.name === name);
+    if (!stage) invalid(`unknown stage: ${name}`);
+    return stage;
   }
 
   // Integer microseconds keep simultaneous transfers in the same step.
@@ -87,6 +96,10 @@
       },
       InjectRequest: { count: [1, "uint32"] },
       WorkersRequest: { name: [1, "string"], workers: [2, "uint32", "optional"] },
+      TimingRequest: {
+        arrivalInterval: [1, "double", "optional"], name: [2, "string", "optional"],
+        serviceTime: [3, "double", "optional"],
+      },
     },
     config: "Config", state: "State", init, step, publicState,
     peek: p => nextEvent(p) / 1e6,
@@ -105,11 +118,23 @@
       SetWorkers: {
         request: "WorkersRequest", response: "State",
         handle(p, { name, workers }, ctx) {
-          const stage = p.stages.find(s => s.name === name);
-          if (!stage) invalid(`unknown stage: ${name}`);
+          const stage = namedStage(p, name);
           if (workers === undefined) invalid("workers is required");
           stage.workers = capacity(workers);
           dispatch(stage, Math.round(ctx.time * 1e6));
+          return publicState(p);
+        },
+      },
+      SetTiming: {
+        request: "TimingRequest", response: "State",
+        handle(p, { arrivalInterval, name, serviceTime }, ctx) {
+          if (arrivalInterval !== undefined) {
+            if (name !== undefined || serviceTime !== undefined) invalid("set either arrivalInterval or stage timing");
+            p.interval = duration(arrivalInterval);
+            p.nextArrival = Math.round(ctx.time * 1e6) + p.interval;
+          } else {
+            namedStage(p, name).duration = duration(serviceTime);
+          }
           return publicState(p);
         },
       },

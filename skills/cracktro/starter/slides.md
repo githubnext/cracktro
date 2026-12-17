@@ -484,7 +484,7 @@ animation: staged-transition, ambient
 devices: pictograms, highlight, annotation
 continuity: the limits a person writes in #feature-tooltips become one agent factory in a city where every agent works beside Mona and Ducky
 
-### Add agents and the backlog drains {#feature-simulation}
+### More agents move the bottleneck {#feature-simulation}
 
 #### Notes
 
@@ -492,7 +492,7 @@ illustrative
 
 #### Summary
 
-A live, illustrative M/M/c queue runs in its own Web Worker while the slide is on screen: three issues arrive an hour, each agent resolves 1.25, and each step adds agents through the simulator's typed Input RPC; a fix-rate metric beside the waiting line shows the line drains only once capacity exceeds arrivals. A hardware-style knob panel (agents knob, arrivals dial, fix-rate fader, burst button, reset) lets the reader move the threshold.
+A discrete-event pipeline runs in a Web Worker. At the illustrative defaults, three jobs arrive per hour, each agent prepares 1.25 per hour, and one human reviewer clears up to 2.5 per hour. Compare one, two and four agents: the preparation line drains with four, but the review line grows. The chart counts whole jobs waiting, not jobs in progress. Adjust team size, arrivals or preparation rate, or press Add work to inject ten jobs.
 
 #### Keywords
 
@@ -514,11 +514,11 @@ deck
 slide-type: data
 analytical-intent: temporal, flow
 narrative-pattern: transformation
-techniques: area-chart, big-number, custom:live-simulation
+techniques: line-chart, big-number, custom:live-simulation
 composition: juxtaposed
 animation: progressive-reveal, custom:live-simulation
 devices: direct-labels, annotation
-continuity: the agents who join the crew in #feature-crew now share a backlog that only drains once there are enough of them
+continuity: the agents who join the crew in #feature-crew can drain the preparation backlog, but human review still limits merges
 
 ### Draw thousands of nodes, live {#feature-graph}
 

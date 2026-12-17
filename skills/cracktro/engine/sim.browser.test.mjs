@@ -11,6 +11,9 @@ const file = (/** @type {string} */ p) => readFileSync(new URL(p, import.meta.ur
 const FILES = new Map([
   ["/runtime.js", file("./runtime.js")],
   ["/sim.js", file("./sim.js")],
+  ["/pipeline.js", file("./pipeline.js")],
+  ["/knobs.js", file("./knobs.js")],
+  ["/deck/feature-simulation.js", file("../starter/deck/feature-simulation.js")],
   ["/sim/example.js", file("../sim/example.js")],
   ["/sim/work-queue.js", file("../sim/work-queue.js")],
   ["/sim/handshake.js", file("../sim/handshake.js")],
@@ -29,9 +32,12 @@ window.Worker = class extends W { constructor(...a) { super(...a); workers.creat
 W.prototype.terminate = function () { workers.terminated++; return terminate.call(this); };
 </script>
 <script src="/runtime.js"></script><script src="/sim.js"></script><script src="/sim/example.js"></script>
+<script src="/deck/feature-simulation.js"></script>
 <script>
 CracktroDeck.slide({ id: "start", build: ({ h }) => ({ group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Start")) }) });
-CracktroDeck.create({ width: 1600, height: 900, sound: { muted: true, cut() {}, techno() {}, slide() {}, touch() {}, step() {}, toggle: () => true, ui() {} } });
+CracktroDeck.create({ width: 1600, height: 900,
+  kit: ({ h, reveal }) => ({ em: text => h("em", {}, text), steps: reveal }),
+  sound: { muted: true, cut() {}, techno() {}, slide() {}, touch() {}, step() {}, toggle: () => true, ui() {} } });
 </script>`;
 
 const chrome = findChrome();
@@ -87,6 +93,18 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
       await evaluate(() => CracktroDeck.deck().step(1));
       const loc = await evaluate(() => CracktroSim.diagnostics().instances[0].locator);
       assert.match(loc, /^sim-work-queue\/queue@step=\d+$/);
+    });
+
+    await t.test("starter steps resize preparation while review keeps its own capacity", async () => {
+      await go("feature-simulation");
+      await until(() => CracktroSim.find("feature-simulation/queue")?.status === "RUNNING");
+      await until(() => !!document.querySelector(".ct-sim-knobs .crk-panel"));
+      for (const count of [2, 4]) {
+        await evaluate(() => CracktroDeck.deck().step(1));
+        await until(n => CracktroSim.find("feature-simulation/queue")?.latest()?.state.stages[0].workers === n, count);
+      }
+      await until(() => Number(document.querySelector(".ct-sim-metric.hot strong").textContent) > 0);
+      assert.equal(await evaluate(() => CracktroSim.find("feature-simulation/queue").latest().state.stages[1].workers), 1);
     });
 
     await t.test("slider-first comparison handles native keys and follows the slide lifecycle", async () => {

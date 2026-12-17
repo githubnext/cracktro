@@ -9,8 +9,7 @@ Source: `engine/sim.js` (window and worker sides, one file), `engine/sim.proto`
 (generated contract), `engine/knobs.js` (hardware-style control kit), `sim.mjs`
 (Node test helper), `sim/` (reference models and
 example slides). The starter deck's `feature-simulation` slide
-(`starter/deck/feature-simulation.js`) is a complete example; its model is
-`engine/assets/sim/review-queue.js`.
+(`starter/deck/feature-simulation.js`) uses the [pipeline worker](#discrete-event-pipelines).
 
 The scaffold copies `sim.js` (and `knobs.js`) into a deck whose `index.html`,
 `deck.js` or `deck/<id>.js` reference `CracktroSim` or `sim.js`, or when run with
@@ -93,16 +92,20 @@ const flow = CracktroSim.pipeline({
 Ask where work will pile up after adding CI workers. Draw `state.stages`
 in order, labeling each `name` with `queued` (waiting), `busy` (in service),
 `workers` (capacity) and `completed` (departures). Compare `state.arrived`
-with `state.completed` (departures from the last stage). Both commands return
+with `state.completed` (departures from the last stage). All commands return
 the new state and replay on backward seek followed by forward playback.
 
 This is an **illustrative** model, not measured CI performance. Identical jobs
 visit 1–32 uniquely named stages in order, with unlimited waiting space, fixed
-service times, and instant transfers. Each stage defaults to one worker (0–1024).
+service times at dispatch, and instant transfers. Each stage defaults to one worker (0–1024).
 Lowering capacity lets active jobs finish; zero stops new starts. Increasing
 capacity starts waiting jobs immediately. Periodic arrivals begin after one
 `arrivalInterval`; omit it for `Inject` only. Times are seconds (0.001–86400),
 rounded to microseconds. One step processes all events at the next timestamp.
+Call `SetTiming` with `{ arrivalInterval: 2 }` to schedule the next arrival
+two seconds from now and every two seconds thereafter, or with
+`{ name: "CI", serviceTime: 1 }` to change the duration for future starts
+without moving deadlines for active jobs.
 
 ### Checking the pipeline with TLC
 
@@ -120,7 +123,8 @@ capacity is free, and preservation of in-flight deadlines across resizing.
 seconds, arrivals every two seconds, up to two injected jobs, and arbitrary
 changes between zero and two workers per stage. The worker test exercises
 one such schedule including a pause and replay. TLC checks the bounded
-specification, not the JavaScript implementation or arbitrary configurations.
+specification with fixed timings, not `SetTiming`, the JavaScript implementation
+or arbitrary configurations.
 
 ## Declarative 1D PDEs
 
@@ -699,8 +703,7 @@ rule and each threshold or formula shown in the explanation, then check the
 proof per [Verify slide math with Lean](lean.md). Lean is not a runtime
 dependency.
 `CracktroDeck.math(src, {display})` returns the bare `<math>` element, and
-`aw` node tooltips accept `math` alongside `text`. The starter
-`#feature-simulation` slide puts one on each metric card.
+`aw` node tooltips accept `math` alongside `text`.
 
 ### Slider-first experiment
 

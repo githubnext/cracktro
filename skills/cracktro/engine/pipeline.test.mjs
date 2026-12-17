@@ -63,6 +63,18 @@ test("manual bursts drain through three stages without extra arrivals or fractio
   assert.equal((await at(sim, 10)).arrived, 2);
 });
 
+test("timing changes reschedule arrivals but preserve active jobs even when overtaken", async t => {
+  const sim = create(t, { stages: [{ name: "CI", serviceTime: 5, workers: 2 }], arrivalInterval: 2 });
+  await sim.ready;
+  await sim.call("Inject", { count: 1 });
+  await at(sim, 1);
+  await sim.call("SetTiming", { arrivalInterval: 3 });
+  await sim.call("SetTiming", { name: "CI", serviceTime: 0.5 });
+  assert.equal((await at(sim, 3)).arrived, 1);
+  assert.equal((await at(sim, 4.5)).completed, 1);
+  assert.equal((await at(sim, 5)).completed, 2);
+});
+
 test("bad durations, ambiguous stages and invalid commands are rejected", async t => {
   for (const config of [{ stages: [] }, { stages: [stages[0], stages[0]] },
     { stages, arrivalInterval: 0 }, { stages: [{ name: "CI", serviceTime: -1 }] }]) {
@@ -73,4 +85,6 @@ test("bad durations, ambiguous stages and invalid commands are rejected", async 
   for (const request of [{ name: "CI" }, { name: "CI", workers: 1025 }, { name: "X", workers: 1 }])
     await assert.rejects(sim.call("SetWorkers", request), { codeName: "INVALID_ARGUMENT" });
   await assert.rejects(sim.call("Inject", { count: 0 }), { codeName: "INVALID_ARGUMENT" });
+  await assert.rejects(sim.call("SetTiming", { arrivalInterval: 1, name: "CI", serviceTime: 1 }),
+    { codeName: "INVALID_ARGUMENT" });
 });
