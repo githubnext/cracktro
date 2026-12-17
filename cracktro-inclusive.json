@@ -1,0 +1,25 @@
+{
+  "personas": {
+    "4": {
+      "utcDate": "2026-12-16",
+      "commit": "f702a6d45ce297e4982227e9babbb96f4f0d339b",
+      "persona": "Vestibular or motion-sensitive viewer",
+      "modesUsed": [],
+      "emulationsUsed": [],
+      "outcome": "Incomplete: Chromium blocked the axe baseline and journey before navigation. Scaffold and preview started; runtime tests passed 35/35. No patch or PR.",
+      "journey": [
+        {
+          "slideId": null,
+          "step": null,
+          "mode": "Not reached",
+          "expected": "Open the title slide, use the keyboard to find Disable animations in Accessibility settings, then emulate prefers-reduced-motion: reduce.",
+          "actual": "Chromium exited before navigation with chrome_crashpad_handler: --database is required.",
+          "severity": "blocker (test infrastructure, not a product finding)"
+        }
+      ],
+      "topRemainingFrictionPoints": [],
+      "followUp": "Rerun with working Chromium. Check static crew reveals and pipeline direction without moving packets; source-only leads, not findings."
+    }
+  },
+  "findings": []
+}
