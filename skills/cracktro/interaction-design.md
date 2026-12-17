@@ -18,6 +18,11 @@ decisions are adaptations for Cracktro, not specifications of the original proje
 | **Compare two runs** when the question is “what if only this changed?” [P, T]. | Keep the baseline visible. Vary one rule, replay the same starting case, then mark the first divergence as well as the eventual difference. For emergence, connect one local decision to the collective trend over many rounds. | Pair matched inputs and scales with a return to baseline. Hold randomness fixed for the comparison, then try other seeds before generalizing. Never present a model result as measured impact. |
 | **Hand a guided case to the reader** when a rule learned in one case may fail in another [T]. | Invite a prediction without requiring an answer. Reveal the result, then open the same state for free exploration. Invite the reader to find a counterexample and explain which assumption mattered. | Pair one suggested perturbation with a route back to the guided case. Avoid a blank sandbox, a compulsory quiz or a reset that discards the context of the reveal. |
 
+For recorded execution histories, reversible debugging, and comparisons between
+trace replays, also follow [execution trace and time-travel
+guidance](trace-exploration.md); it distinguishes recorded evidence from
+recomputed what-if runs.
+
 ## Check the design in Cracktro
 
 - Use existing slide steps for known states, graph tours or evidence panels for inspection, and a

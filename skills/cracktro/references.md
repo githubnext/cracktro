@@ -44,6 +44,12 @@ The [interactive transit map](temporal-charts/demo.html) illustrates both tasks 
 | George Robertson et al., [*Effectiveness of Animation in Trend Visualization*](https://ieeexplore.ieee.org/document/4658146) (2008); Matthew Brehmer et al., [*A Comparative Evaluation of Animation and Small Multiples for Trend Visualization on Mobile Phones*](https://doi.org/10.1109/TVCG.2019.2934397) (2020) | Keep trends visible for comparison. Static views were faster for analysis in the first study; on phones, small multiples were faster but accuracy depended on the task. |
 | Jeffrey Heer and George Robertson, [*Animated Transitions in Statistical Data Graphics*](https://doi.org/10.1109/TVCG.2007.70539) (2007) | Stage changes in chart arrangement to help readers follow marks. Intermediate layouts aren't intermediate observations. |
 
+## Execution traces and time-travel debugging
+
+See [execution traces](trace-exploration.md#5-evidence) for the evidence table: Whyline, EXTRAVIS,
+CrossCode, ShiViz, TraceDiff, back-stepping, SpaceTime Programming, ZStep, Shneiderman's task taxonomy
+and Pernosco/WinDbg product precedents, each with its finding and limit.
+
 ## Simulation and reader interaction
 
 See [simulation design](simulation/SKILL.md#references) and [interaction design](interaction-design.md#research-scope-and-license-gate).

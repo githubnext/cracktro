@@ -269,6 +269,7 @@ Before calling a deck complete, run these gates in order:
 | `slide-patterns.md` | Archetypes, step engines and the demo-style title slide; examples come from the [gh-aw deck](https://github.github.com/gh-aw/cracktro/). |
 | `arrows.md` | Drawing or reviewing SVG arrows, wires and jump arcs; the `verify/arrows.mjs` broken-arrow linter. |
 | `data-stories.md`, `visual-language.md` | Honest encoding, accessibility, visualization preference and the Visualization field. |
+| `trace-exploration.md` | Designing recorded execution traces, reversible-debugging views, and fair comparisons between observed and what-if runs. |
 | [Temporal charts](temporal-charts/research.md) | Choosing playback, a persistent history, or both for a time series, moving map, or changing network. Includes an offline demo and study references. |
 | [Git history visualization](git-history-visualization.md) | Extracting a module-by-milestone heatmap from Git and drilling into a real code diff, with a reproducible build recipe and research references. |
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |

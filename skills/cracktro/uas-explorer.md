@@ -3,6 +3,8 @@
 The UAS explorer turns a [Unified Agent Session](https://github.com/github/gh-aw) (UAS) recording into an interactive
 slide. It shows sessions and subagents, model routing, context pressure, MCP payloads, cost and security
 interventions. The explorer **replays** a recording; it never re-runs an agent and never invents telemetry.
+For general guidance on trace navigation, evidence, and comparisons between runs, see
+[execution traces and time-travel visualizations](trace-exploration.md).
 
 Use it when a talk needs to show *how* an agentic run unfolded. Give each story **one** question to answer, such as
 "where did the cost come from?" or "why did context reset?", and let the audience explore the rest. Do not open on a
