@@ -55,7 +55,22 @@
         {"status": "dismissed", "where": "innerHTML/outerHTML/insertAdjacentHTML repo-wide", "category": "only clearing writes; lint forbids"}
       ],
       "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-17",
+      "areas": ["edit/ + serve.mjs editMove", "sim.mjs", "sim-worker.cjs", "split-deck.mjs", "kinetic/", "temporal-charts/", "sim/", "lsp spawn", "engine/slide-worker.js", "engine/repotown/fictional.js, phone.js", "engine/brand-grid.js", "runtime.js hash/query parsing", "http:// and Blob greps"],
+      "commit": "f702a6d, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "serve.mjs:133-190 editMove", "category": "Host+Origin exact checks, JSON content-type, size cap, ids validated against parsed sections, serialized writes"},
+        {"status": "dismissed", "where": "edit/client.js", "category": "textContent only"},
+        {"status": "dismissed", "where": "sim.mjs:28, sim-worker.cjs:25", "category": "caller-chosen .js path, require() not eval"},
+        {"status": "dismissed", "where": "engine/slide-worker.js:5", "category": "worker name regex allowlist before importScripts"},
+        {"status": "dismissed", "where": "engine/repotown/fictional.js, phone.js", "category": "URL values via textContent; https prefix check"},
+        {"status": "dismissed", "where": "engine/brand-grid.js:1318", "category": "SVG via img data URL, scripts do not run"},
+        {"status": "dismissed", "where": "lsp/lsp.mjs:150", "category": "spawn shell:false, argv arrays"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
-  "notes": "Scanned: run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
+  "notes": "Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
 }
