@@ -15,7 +15,6 @@ const FILES = new Map([
   ["/knobs.js", file("./knobs.js")],
   ["/deck/feature-simulation.js", file("../starter/deck/feature-simulation.js")],
   ["/sim/example.js", file("../sim/example.js")],
-  ["/sim/work-queue.js", file("../sim/work-queue.js")],
   ["/sim/handshake.js", file("../sim/handshake.js")],
   ["/sim/monte-carlo.js", file("../sim/monte-carlo.js")],
   ["/sim/capacity.js", file("../sim/capacity.js")],
@@ -90,7 +89,17 @@ test("simulators run in workers, follow the slide lifecycle and leave nothing ru
       await go("sim-work-queue");
       await until(() => CracktroSim.diagnostics().instances.some((/** @type {any} */ i) => i.slide === "sim-work-queue" && i.status === "RUNNING"));
       assert.equal(await evaluate(() => workers.created - workers.terminated), 1);
-      await evaluate(() => CracktroDeck.deck().step(1));
+      // Pause periodic arrivals so only the two slide steps can add jobs.
+      const before = await evaluate(async () => {
+        const queue = CracktroSim.find("sim-work-queue/queue");
+        await queue.pause();
+        return queue.latest().state;
+      });
+      assert.deepEqual(before.stages.map(stage => stage.name), ["Build", "Test"]);
+      for (const count of [8, 16]) {
+        await evaluate(() => CracktroDeck.deck().step(1));
+        await until(n => CracktroSim.find("sim-work-queue/queue").latest().state.arrived === n, before.arrived + count);
+      }
       const loc = await evaluate(() => CracktroSim.diagnostics().instances[0].locator);
       assert.match(loc, /^sim-work-queue\/queue@step=\d+$/);
     });
