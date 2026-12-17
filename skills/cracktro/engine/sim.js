@@ -588,6 +588,51 @@
   const randomSeed = () => (Math.random() * 4294967296) >>> 0;
   const newId = (/** @type {string} */ prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
+  /** Shared wire shape; validate the active variant once, not in the sampling loop.
+   * @type {Record<string, CracktroDeck.Sim.Field>} */
+  const distributionType = {
+    kind: [1, "string"], value: [2, "double", "optional"], min: [3, "double", "optional"],
+    max: [4, "double", "optional"], rate: [5, "double", "optional"], mean: [6, "double", "optional"],
+    sd: [7, "double", "optional"], mode: [8, "double", "optional"], p: [9, "double", "optional"],
+  };
+  /** @param {CracktroDeck.Sim.Distribution} d */
+  function validateDistribution(d) {
+    const fields = Object.keys(d).length;
+    switch (d.kind) {
+      case "constant": if (fields === 2 && Number.isFinite(d.value)) return; break;
+      case "bernoulli": if (fields === 2 && Number.isFinite(d.p) && d.p >= 0 && d.p <= 1) return; break;
+      case "exponential": if (fields === 2 && Number.isFinite(d.rate) && d.rate > 0) return; break;
+      case "normal": case "lognormal":
+        if (fields === 3 && Number.isFinite(d.mean) && Number.isFinite(d.sd) && d.sd >= 0) return;
+        break;
+      case "uniform": case "triangular":
+        if (!(Number.isFinite(d.min) && Number.isFinite(d.max) && d.min < d.max && Number.isFinite(d.max - d.min))) break;
+        if (d.kind === "uniform" ? fields === 3 : fields === 4 && Number.isFinite(d.mode) && d.min <= d.mode && d.mode <= d.max) return;
+        break;
+    }
+    throw fail("INVALID_ARGUMENT", `invalid distribution: ${d.kind}`);
+  }
+
+  /** @param {CracktroDeck.Sim.Distribution} d @param {() => number} random */
+  function sample(d, random) {
+    switch (d.kind) {
+      case "constant": return d.value;
+      case "bernoulli": return Number(random() < d.p);
+      case "uniform": return d.min + (d.max - d.min) * random();
+      case "exponential": return -Math.log(1 - random()) / d.rate;
+      case "normal": case "lognormal": {
+        // Box-Muller without a cached spare: the host PRNG is the entire replay state.
+        const z = Math.sqrt(-2 * Math.log1p(-random())) * Math.cos(2 * Math.PI * random());
+        const x = d.mean + d.sd * z;
+        return d.kind === "normal" ? x : Math.exp(x);
+      }
+      case "triangular": {
+        const u = random(), width = d.max - d.min, mode = (d.mode - d.min) / width;
+        return u < mode ? d.min + width * Math.sqrt(u * mode) : d.max - width * Math.sqrt((1 - u) * (1 - mode));
+      }
+    }
+  }
+
   // ---------- worker host ----------
   const MODELS = { "fixed-step": "FIXED_STEP", "discrete-event": "DISCRETE_EVENT", "event-driven": "EVENT_DRIVEN", "monte-carlo": "MONTE_CARLO" };
 
@@ -2061,11 +2106,20 @@
 
   return {
     Code, CODES, SimError, CancelToken, STATUS, CONTRACT, SERVICE, METHODS,
-    compile, coerce, toJson, fromJson, toProto, serve, channel, prng,
+    compile, coerce, toJson, fromJson, toProto, serve, channel, prng, distributionType, validateDistribution, sample,
     simulator, host, create, attach, closeAll, diagnostics, find, goto, knobs, CONTROLS,
     /** Worker model options for create() or attach(); only the declaration crosses the wire. */
-    pipeline: (/** @type {CracktroDeck.Sim.PipelineConfig} */ config) => ({
+    pipeline: (/** @type {CracktroDeck.Sim.PipelineConfig | CracktroDeck.Sim.WorkflowConfig} */ config) => ({
       model: SELF_URL ? new URL("pipeline.js", SELF_URL).href : "pipeline.js", config,
+    }),
+    agents: (/** @type {CracktroDeck.Sim.AgentsConfig} */ config) => ({
+      model: SELF_URL ? new URL("agents.js", SELF_URL).href : "agents.js", config,
+    }),
+    dynamics: (/** @type {CracktroDeck.Sim.DynamicsConfig} */ config) => ({
+      model: SELF_URL ? new URL("dynamics.js", SELF_URL).href : "dynamics.js", config,
+    }),
+    monteCarlo: (/** @type {CracktroDeck.Sim.MonteCarloConfig} */ config) => ({
+      model: SELF_URL ? new URL("monte-carlo.js", SELF_URL).href : "monte-carlo.js", config,
     }),
     pde1d: (/** @type {CracktroDeck.Sim.Pde1dConfig} */ config) => ({
       model: SELF_URL ? new URL("pde1d.js", SELF_URL).href : "pde1d.js", config,

@@ -9,6 +9,10 @@ Goal: reader leaves with transferable intuition. Teach causality, not animation.
 For every new or changed simulation, read [simulator.md](../simulator.md)
 and search its [model catalog](../simulator.md#model-catalog) before choosing
 or writing a model. Worked example: [moving a bottleneck](../starter/deck/feature-simulation.js).
+Use the [engineering lab](../simulator.md#engineering-lab) to distinguish workflow
+routing (`pipeline`), individual decisions (`agents`), aggregate feedback
+(`dynamics`) and repeated sampling (`monteCarlo`). Adapt the configuration, not
+the worker lifecycle. Compare only matched steps or paired trials.
 
 ## Decide first
 

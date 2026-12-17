@@ -58,6 +58,8 @@ test("the simulator catalog links to real sources and covers every registered ex
       if (file.endsWith(".js")) assert.ok(links.has(`${dir}/${file}`), file);
     }
   }
+  for (const id of ["workflow", "agents", "dynamics", "experiments"])
+    assert.ok(catalog.includes(`[#${id}](starter/deck/${id}.js)`), id);
 });
 
 function example(worker) {

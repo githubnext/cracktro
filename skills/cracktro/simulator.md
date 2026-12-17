@@ -53,6 +53,9 @@ node "$SKILL_DIR/serve.mjs" --dir talk --port 0
   tag in `talk/index.html` and open the indicated hash. For a real deck,
   adapt just one registration into `deck/<id>.js` and resolve its worker URL
   [at script load](#consuming-a-simulator-from-a-slide).
+- **Engineering**: press Down from `#feature-simulation` in the full starter
+  or [serve the engineering lab](#engineering-lab) for four seeded experiments
+  with Advance and Rewind controls.
 - **Lab**: [serve the motion lab](#try-the-motion-lab) and open the indicated
   hash. **Node**: run `node --test` on the linked test from the skill directory;
   these use real worker threads and need no deck.
@@ -65,10 +68,14 @@ Examples are illustrative, not measured rates or forecasts.
 | Search terms and teaching objective | When to use it and what to change | Entry point and scaffold | Runnable example |
 |---|---|---|---|
 | **Pipeline** · CI, review, bottleneck, throughput, staffing | Serial stages, identical whole jobs, fixed service times. Change upstream `SetWorkers` or `SetTiming`; compare both `queued` counts and total `completed`. | `CracktroSim.pipeline(config)` → [pipeline.js](engine/pipeline.js), `--with pipeline` (`sim-demo` also works) | Starter [#feature-simulation](starter/deck/feature-simulation.js) |
+| **Workflow graph** · factory, parallel CI, retries, backpressure | Route jobs, wait for checks to join, watch rework compete with new arrivals. Compare latency and utilization. | `CracktroSim.pipeline({ graph })` → [pipeline.js](engine/pipeline.js), `--with pipeline` | Engineering [#workflow](starter/deck/workflow.js) |
+| **Agent population** · local interaction, competition, spatial spread | Give each type rules and a shared resource budget. Compare waiting and completions as runner supply changes. | `CracktroSim.agents(config)` → [agents.js](engine/agents.js), `--with agents` | Engineering [#agents](starter/deck/agents.js) |
+| **System dynamics** · stocks, flows, delay, feedback, saturation | Compare cumulative delivery and debt with and without maintenance. Use aggregate rates, not discrete jobs. | `CracktroSim.dynamics(config)` → [dynamics.js](engine/dynamics.js), `--with dynamics` | Engineering [#dynamics](starter/deck/dynamics.js) |
+| **Monte Carlo experiments** · project dates, uncertainty, quantiles | Pair alternative review times on the same trials. Compare finish percentiles and mean savings, not clock time. | `CracktroSim.monteCarlo(config)` → [monte-carlo.js](engine/monte-carlo.js), `--with monte-carlo` | Engineering [#experiments](starter/deck/experiments.js) |
 | **Build → Test** · bursts, backlog, draining | Watch one stage feed another after a shock. One job every two seconds; press Right twice for two `Inject` bursts of eight. | `CracktroSim.pipeline(config)`, `--with pipeline` | Examples `#sim-work-queue` (despite the ID, not M/M/c) |
 | **Work queue** · M/M/c, wait, utilization, contention | One shared queue with Poisson arrivals and exponential service. Use a seed; vary `workers` between runs or call `Inject` and step. Rates are illustrative. | Copy [sim/work-queue.js](sim/work-queue.js), `--with sim` | [Attach example](#consuming-a-simulator-from-a-slide); Node [queue and journal tests](engine/sim.test.mjs) |
 | **Handshake** · protocol, TCP, packet loss, retries, timeout | Explain peer transitions one event at a time. Simplified open/close with fixed timeout, not a TCP stack. `Connect`, then `step()`; `DropNext` forces loss. | Copy [sim/handshake.js](sim/handshake.js), `--with sim` | Examples `#sim-handshake`, Right to connect and advance |
-| **Monte Carlo** · π, sampling, uncertainty, parallel workers | Compare three independent estimates and standard errors as uniform random samples accumulate. `batch` controls work per step; not reproducible. | Copy [sim/monte-carlo.js](sim/monte-carlo.js), `--with sim` | Examples `#sim-monte-carlo`, watch sample counts rise |
+| **Monte Carlo π reference** · sampling, parallel workers | Compare three independent estimates and standard errors as uniform random samples accumulate. `batch` controls work per step; not reproducible. | Copy [sim/monte-carlo.js](sim/monte-carlo.js), `--with sim` | Examples `#sim-monte-carlo`, watch sample counts rise |
 | **1D PDE** · heat, diffusion, advection, reaction, conservation | Follow a pulse or coupled fields along a line. Choose the boundary and coefficients; inspect cell averages and integral, not an exact continuum solution. | `CracktroSim.pde1d({ cells, fields })` → [pde1d.js](engine/pde1d.js), `--with pde1d` | [Heat slide](#declarative-1d-pdes); Node [heat pulse](engine/pde1d.test.mjs) |
 | **Traffic** · road congestion, ramps, metering, throughput | Compare free and metered ramps under the same seeded arrivals. The illustrative density/momentum law models flow, not individual cars. | `CracktroSim.pde1d({ cells, traffic })`, `--with pde1d` | [Paired roads](#traffic-comparison); Node [synchronized traffic](engine/sim.test.mjs) |
 | **2D physics** · gravity, fall, independent axes | Double horizontal speed and compare landing times under uniform gravity. | [physics2d.js](engine/physics2d.js) as [model URL](#2d-physics), `--with physics2d` | Lab [#gravity](sim/examples/deck/gravity.js) |
@@ -84,9 +91,11 @@ require fixed integer rates; independent workers on one slide are not synchroniz
 
 | Model | Playback | Command replay / backward seek | `sync: true` |
 |---|---|---|---|
-| Pipeline (both slides), work queue | Discrete events; starter sets capacity then starts, Build → Test autostarts | Yes / yes, checkpoints | No |
+| Pipeline, workflow graph, work queue | Discrete events; starter sets capacity then starts, Build → Test autostarts, factory steps manually | Yes / yes, checkpoints | No |
+| Agents, dynamics | Fixed 1 Hz; manually advance both scenarios | Seeded replay / yes, agents from start, dynamics from checkpoints | Yes; use identical model intervals |
+| Monte Carlo experiments | Manual batches, alternatives in one worker | Seeded replay / yes, checkpoints | No; paired draws within each trial |
 | Handshake | Event-driven, `autostart: false` | Yes / yes, from start | No |
-| Monte Carlo | Autostart, one batch per step | No / no | No |
+| Monte Carlo π reference | Autostart, one batch per step | No / no | No |
 | PDE and traffic | Fixed 100 Hz | Yes / yes, checkpoints | Yes; same seed for paired roads |
 | Physics lab | Fixed 60 Hz, manual Play under reduced motion | Yes / yes, from start | Yes |
 | UAS | Discrete trace events; story seeks or reader plays | No mutating command replay / yes, trace checkpoints | No |
@@ -182,6 +191,36 @@ two seconds from now and every two seconds thereafter, or with
 `{ name: "CI", serviceTime: 1 }` to change the duration for future starts
 without moving deadlines for active jobs.
 
+### Workflow graphs
+
+Use `CracktroSim.pipeline({ graph: { entry, nodes, arrival } })` **instead of**
+`stages` and `arrivalInterval`. See the [factory configuration](starter/deck/workflow.js)
+and [worker tests](engine/pipeline.test.mjs). `arrival` is a distribution of
+interarrival **seconds**; omit for manual arrivals. Each named node has a
+`service` duration distribution, optional `workers` (default 1), `capacity`
+(waiting plus occupied, default 1024) and `next` (successor names; omit to exit).
+Up to 32 reachable nodes, eight successors each. Forward edges must be acyclic.
+
+- `routing` picks one successor: `roundRobin` (default), uniform `random` or
+  `shortest` (prefer room, then lowest total depth, declaration order for ties).
+  Several paths may merge. `all` forks to **every** successor atomically;
+  specify `join` as the downstream node all paths reach. Only the last sibling
+  enters it. No nested fork, retry or early exit before the join.
+- `retry: { to: "Implement", p: 0.3, limit: 2 }` checks failure before normal
+  routing. The limit (1–32) counts retries per job at this node. The next failure
+  ends the job. Retry transfers wait outside node capacities so they cannot
+  deadlock a full upstream queue. Other blocked transfers retain the worker.
+- `Inject` accepts up to 1024 jobs and optional signed `priority` (higher first,
+  FIFO ties, no preemption; automatic arrivals have priority zero). Full entry
+  or 1024 live jobs rejects excess arrivals. `SetWorkers` still resizes;
+  `SetTiming` replaces the selected distribution with a constant.
+- `arrived` includes `rejected`; `completed` counts successful jobs, not
+  branches. `throughput` is successes per elapsed second, `meanLatency` their
+  mean elapsed seconds including retries. Inspect `failed`, `retries`,
+  `pendingRetries` and each stage's `queued`, `blocked`, `meanWait` (seconds
+  per start) and `utilization` (occupied worker-time including blocked work
+  divided by available worker-time, including retiring workers).
+
 ### Checking the pipeline with TLC
 
 From the skill directory, with Java and the TLA+ tools jar:
@@ -190,6 +229,7 @@ From the skill directory, with Java and the TLA+ tools jar:
 node --test engine/pipeline.test.mjs
 cd engine
 java -cp /path/to/tla2tools.jar tlc2.TLC Pipeline
+java -cp /path/to/tla2tools.jar tlc2.TLC Workflow
 ```
 
 `Pipeline.tla` checks job conservation at every stage, dispatch whenever
@@ -200,6 +240,141 @@ changes between zero and two workers per stage. The worker test exercises
 one such schedule including a pause and replay. TLC checks the bounded
 specification with fixed timings, not `SetTiming`, the JavaScript implementation
 or arbitrary configurations.
+
+[Workflow.tla](engine/Workflow.tla) explores all interleavings for two jobs,
+two parallel checks and up to two retries each. It checks that each job is in
+one phase, outstanding branch counts agree and retry limits hold. It abstracts
+away timing and capacity; the worker tests cover those separately.
+
+## Engineering lab
+
+In the full starter deck, go to **More agents move the bottleneck**
+(`#feature-simulation`) and press **↓** to explore `#workflow`, `#agents`,
+`#dynamics`, and `#experiments`. Press **→** to resume the talk.
+Or run the same [four-slide deck](sim/lab/index.html) without modifying a talk:
+
+```sh
+node "$SKILL_DIR/serve.mjs" --dir "$SKILL_DIR/sim/lab" --serve "$SKILL_DIR" --port 0
+```
+
+Use the catalog hashes or arrow keys. Advance with Enter on the first button,
+then **Rewind to start** and repeat. Try five advances on `#dynamics`: does the
+initial delivery cost of maintenance persist? All assumptions are illustrative,
+not empirical forecasts. The [slide helper](starter/sim-lab.js) uses `CracktroSim.attach`,
+`autostart: false`, and `clock.onFrame` for synchronized pairs. The config, not
+the slide's rendering function, crosses the worker boundary.
+
+For a consuming deck, run `node "$SKILL_DIR/scaffold.mjs" --with pipeline,agents,dynamics,monte-carlo`
+or just reference the needed helpers and rerun the scaffold. Load only `sim.js`
+after `runtime.js`. Adapt a linked scenario as a named entry in `attach`'s `sims`,
+e.g. `{ trial: { ...CracktroSim.agents(config), seed: 42 } }`. Put the seed
+outside `config`. See `CracktroDeck.Sim` in [runtime.d.ts](engine/runtime.d.ts)
+for the full typed configs and snapshot shapes. Leave closes the workers;
+use the existing handle cancellation and step deadlines for long experiments.
+
+### Sampling
+
+Workflow durations and Monte Carlo inputs use the same distribution objects.
+The worker validates parameters at initialization and draws from `ctx.random`:
+
+| `kind` | Other fields | Meaning |
+|---|---|---|
+| `constant` | `value` | Fixed value |
+| `uniform` | `min`, `max` | Uniform over a positive-width interval |
+| `triangular` | `min`, `mode`, `max` | Linear density on either side of the mode |
+| `exponential` | `rate` | Positive rate per unit time, mean `1/rate` |
+| `lognormal` | `mean`, `sd` | Mean and nonnegative standard deviation of the **natural log** |
+| `normal` | `mean`, `sd` | Gaussian, nonnegative standard deviation; experiments only |
+| `bernoulli` | `p` | One with probability `p`, otherwise zero; experiments only |
+
+Graph constants and interval endpoints must be 0.001–86400 seconds. Graph
+exponential and lognormal draws are clipped to that range before rounding.
+
+### Agent populations
+
+[AgentsConfig](engine/agents.js) describes a closed population of up to
+100,000 individuals in 1–32 `types`. Give each a `name`, `count`, starting
+`state`, optional integer `attributes` and ordered `rules`. Each tick:
+
+1. Refill shared `resources` by `refill` (default 0), capped at `capacity`.
+   `initial` defaults to capacity. A seeded shuffle sets claim order.
+2. Each agent takes its first eligible rule. Match `from`, `neighborType`,
+   `neighborState`, an `attribute` minimum `min`, an affordable `resource`
+   `cost` (default 1) and `chance` (default 1). Claims spend immediately.
+3. Commit `to` state, attribute `add` (saturating signed 32-bit) and `move`
+   together. Contacts see pre-tick states. Each agent observes one cyclic
+   shuffle neighbor globally or in its own cell; singletons have no peer.
+   Contacts are not independent. A `grid: { width, height }` enables random
+   placement (or type-level `x`, `y`) and wrapping one-cell cardinal walks.
+
+Work scales with agents times rules plus cells, not all pairs. Read state
+counts, attribute totals and resource balances; `sampleSize` exposes the first
+0–64 IDs, **not** a random sample. Compare [runner budgets](starter/deck/agents.js)
+at the same tick. Equal seeds reproduce each scenario but differing rule paths
+may consume different draws.
+
+### Stock and flow dynamics
+
+[DynamicsConfig](engine/dynamics.js) uses explicit Euler integration. Each
+logical tick advances `interval` model units (default 1); `state.time` reports
+model time. Match intervals when comparing scenarios. Use consistent units
+and small steps relative to feedback delays; stability is not guaranteed.
+Declare 1–16 nonnegative `stocks` with `initial` and optional `capacity`,
+up to 16 ordered `auxiliaries` with `equation`, and 1–16 `flows` with a
+nonnegative `rate`. Omit `from` for external supply or `to` for a sink.
+
+An equation or rate is a data tree: `{ value: 2 }`, `{ ref: "debt", lag: 2 }`
+or `{ op: "mul", args: [{ ref: "features" }, { value: 0.2 }] }`.
+Only `add`, `sub`, `mul`, `div`, `min`, `max` are accepted, with two arguments.
+Reference `time`, stocks or earlier auxiliaries; feedback passes through stocks.
+Stock lags of 1–256 ticks use initial levels before time zero. No source strings
+or callbacks. Depth is limited to 12, with 1024 total expression nodes.
+
+Each flow reserves against old supply and destination headroom in proportion
+to demand. The tighter endpoint wins; unused reservations are not redistributed.
+`flows` reports effective **upcoming** rates. `historyLimit` retains 1–128
+samples (default 32) in declaration order, independently of delay storage.
+See the [debt and productivity model](starter/deck/dynamics.js).
+
+### Monte Carlo experiments
+
+[MonteCarloConfig](engine/monte-carlo.js) runs 1–8 named experiments together,
+`batch` trials per step (default 1000). Reduce 1–32 independent `inputs` by
+`sum` (default), `sumSquares`, `product`, `min` or `max`. Optional `threshold`
+turns the result into 1 if at or below the threshold, 0 otherwise. Then apply
+`scale` and `offset` (defaults 1 and 0). For seeded π, use two uniform [0, 1)
+inputs, `operation: "sumSquares", threshold: 1, scale: 4`. This does not change
+the separate nondeterministic π reference.
+
+Align corresponding inputs by index: each trial uses common uniform draws
+across alternatives, even when distributions differ. `deltaMean` and
+`deltaStderr` summarize paired differences from experiment zero. Welford
+updates give mean and sample variance over all trials; `ciLow` and `ciHigh`
+are approximate pointwise 95% normal intervals for the **mean**, not completion
+dates or sequential guarantees. Ignore zero uncertainty placeholders before
+two trials. For [completion dates](starter/deck/experiments.js) use `quantiles`
+(up to 16 probabilities; defaults 0.5, 0.9, 0.99). Nearest ranks are exact
+through 2048 trials then approximate from a shared uniform reservoir.
+Optional `histogram: { min, max, bins }` counts underflow, 1–128 equal-width
+left-inclusive bins and overflow (including `max`). Only completed batches
+publish; choose smaller batches for more frequent updates.
+
+### Engineering checks
+
+From the skill directory:
+
+```sh
+node --test engine/pipeline.test.mjs engine/agents.test.mjs engine/dynamics.test.mjs engine/monte-carlo.test.mjs
+node --test sim/lab.browser.test.mjs
+lean -DwarningAsError=true engine/agents.lean
+lean -DwarningAsError=true engine/dynamics.lean
+lean -DwarningAsError=true engine/monte-carlo.lean
+```
+
+The Lean companions check resource accounting, constrained stock transfers
+and the demo's initial maintenance tradeoff, and online moment identities in
+exact arithmetic. They do not verify floating-point behavior, statistical
+coverage or the realism of the models. See also [TLC](#checking-the-pipeline-with-tlc).
 
 ## Declarative 1D PDEs
 

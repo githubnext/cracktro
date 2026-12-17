@@ -201,7 +201,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(37 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(41 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -267,7 +267,10 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 37);
+  assert.equal(ids.length, 41);
+  const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 4);
+  assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments"]);
+  for (const slide of lab) assert.ok(slide.illustrative && slide.reading[0].text && ids.includes(slide.id), slide.id);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
   writeFileSync(join(dir, "deck/deck/extra.js"), "");
@@ -278,7 +281,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -886,7 +889,7 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
 test("scaffold copies optional engine modules and demo assets only when the deck uses them", t => {
   const dir = fixture(t);
   const scaffold = (...args) => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Static", ...args], { cwd: dir, encoding: "utf8" });
-  const optional = ["sim.js", "knobs.js", "pde1d.js", "physics2d.js", "kinetic.js", "treemap.js", "repotown.js", "repotown/repotown.js", "repotown/LICENSE.txt", "repotown/release.json", "repotown/assets/avatars/mona.jpg", "repotown/assets/avatars/ducky.jpg", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js", "quiz.js"];
+  const optional = ["sim.js", "knobs.js", "agents.js", "dynamics.js", "monte-carlo.js", "pde1d.js", "physics2d.js", "kinetic.js", "treemap.js", "repotown.js", "repotown/repotown.js", "repotown/LICENSE.txt", "repotown/release.json", "repotown/assets/avatars/mona.jpg", "repotown/assets/avatars/ducky.jpg", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js", "quiz.js"];
   const has = file => existsSync(join(dir, "talk", file));
   assert.equal(scaffold("--minimal").status, 0);
   for (const file of CORE_ENGINE) assert.ok(has(file), file);
@@ -909,7 +912,8 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(scaffold("--with", "sim-demo").status, 0);
   assert.ok(has("pipeline.js"));
   assert.equal(has("assets/sim"), false);
-  assert.equal(scaffold("--with", "pde1d,pipeline").status, 0);
+  assert.equal(scaffold("--with", "pde1d,pipeline,agents,dynamics,monte-carlo").status, 0);
+  for (const file of ["agents.js", "dynamics.js", "monte-carlo.js"]) assert.ok(has(file), file);
   assert.ok(has("pde1d.js"));
   const bad = scaffold("--with", "graph,charts");
   assert.equal(bad.status, 1);
@@ -927,6 +931,10 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("CracktroSim.pde1d({})"), ["sim", "pde1d"]);
   assert.deepEqual(optionalModules("CracktroSim.pipeline({})"), ["sim", "pipeline"]);
+  for (const [helper, name] of [["agents", "agents"], ["dynamics", "dynamics"], ["monteCarlo", "monte-carlo"]]) {
+    assert.deepEqual(optionalModules(`CracktroSim.${helper}({})`), ["sim", name]);
+    assert.deepEqual(optionalModules(`model: "./${name}.js"`), ["sim", name]);
+  }
   assert.deepEqual(optionalModules('model: "./pde1d.js"'), ["sim", "pde1d"]);
   assert.deepEqual(optionalModules('new URL("../physics2d.js", base)'), ["sim", "physics2d"]);
   assert.deepEqual(optionalModules("window.CracktroPhysics2D"), ["sim", "physics2d"]);
@@ -939,7 +947,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {
