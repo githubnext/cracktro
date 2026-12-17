@@ -33,9 +33,8 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
    an assertion, supporting evidence ids and a visual. Answer the incoming question, build to
    one Peak, release into the next question. No interaction or audio required to get the point.
 4. Explore at least three different concepts across three of 5/7/9/11 stars (clear to ambitious).
-   Before choosing a measured slide's concept, record its
-   [snapshot or live delivery decision](data-refresh.md#choose-snapshot-or-live-at-design-time)
-   in the assigned refresh plan.
+   For measured slides, [decide snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
+   in the refresh plan before choosing a concept.
    Vary the mechanic, not the paint. On data slides compare three different technique sets or
    compositions against the inventory and neighbours. Fit the task: aligned lengths for comparison,
    time in order for change, countable units for shares. Label directly; never rely on colour alone.
@@ -71,10 +70,6 @@ verdicts or scores.
 
 ## Runtime contract
 
-- For a live design, render the complete bundled snapshot first. Opt in with `Slide.liveData` to add
-  a separately labelled region after validation, without touching the snapshot or reveal state. Ship the
-  reviewed read-only miner with the change, and register it in the authenticated local preview launcher
-  outside the served root. If the launcher is shared, return the required query registration to the coordinator.
 - Follow the local kit; build DOM/SVG nodes, never markup strings or inline scripts. In
   `deck/<id>.js`, pass `scope: true` on `CracktroDeck.slide` to scope CSS/`@keyframes` and use
   `{ uid, url }` for unique SVG `<defs>` ids. See `arrows.md` §Prefer markers. Use theme tokens,
@@ -112,9 +107,7 @@ paths. Do not open screenshots; inspect one crop only for an ambiguous finding. 
 `walk.mjs`, `diagnose.mjs explain`, `overflow.mjs` or `shoot.mjs` against a running preview only
 for isolated debugging. Never commit scratch files.
 
-For a live slide, also use the private authenticated preview to verify the in-place redraw at a
-noninitial step. Confirm the bundled rendering remains valid without authentication or when the
-query fails, and that exports use bundled values. Return both-state evidence, not the private link.
+For snapshot + live, also [verify both modes](data-refresh.md#verify-both-delivery-modes).
 
 ## Rank and return
 

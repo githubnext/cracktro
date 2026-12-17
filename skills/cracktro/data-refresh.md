@@ -78,7 +78,8 @@ field. A slide without measured data does not need it.
   Check that empty, longer, or larger valid results still fit the layout,
   keep comparisons honest, and preserve the current reveal step. Without a
   valid result, the snapshot stands on its own. Use only a registered query
-  on the authenticated local preview server.
+  on the authenticated local preview server. Follow the [implementation](#optional-live-data-on-the-presentation-stage)
+  and [verification](#verify-both-delivery-modes) below only for this mode.
 
 ## Optional live data on the presentation stage
 
@@ -110,9 +111,11 @@ const { liveUrl } = await startPreview({
 console.log(`Live preview (private): ${liveUrl}`);
 ```
 
-Only register reviewed, read-only `.mjs` miners. The script runs with fixed
-arguments in a Node subprocess, without a shell. It must print one sanitized
-JSON object or array to stdout; send diagnostics to stderr. Keep queries
+Ship the reviewed, read-only `.mjs` miner with the slide. If the launcher is
+shared, return the required query registration to the coordinator rather than
+editing it. The script runs with fixed arguments in a Node subprocess, without
+a shell. It must print one sanitized JSON object or array to stdout; send
+diagnostics to stderr. Keep queries
 bounded and any subprocesses time-limited. Never accept a command, script
 path, arguments, repo or credentials from the browser. A launcher can also
 register a read-only `async ({ signal }) => …` callback that honors abort.
@@ -157,6 +160,14 @@ presenter window. For charts or tables, build the new DOM from the entire
 validated payload so figures and labels stay in sync. Keep claims, narration
 and evidence dossiers pinned to a reviewed pre-show snapshot; live data is
 suitable for supplemental metrics, not for rewriting conclusions mid-talk.
+
+### Verify both delivery modes
+
+Use the private authenticated preview to confirm that a valid result redraws
+only the live region at a noninitial step, without changing the bundled snapshot
+or reveal state. Confirm the bundled slide remains valid without authentication
+and when the query fails, and that exports use bundled values. Return evidence
+for the live and bundled states, never the private link.
 
 ## Slide refresh plans
 
