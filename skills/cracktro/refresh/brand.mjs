@@ -1,10 +1,22 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
+import createDebug from "../debug.mjs";
 // Sniff a product landing page for its brand: colour tokens, dominant hues and font families, plus a
 // suggested dark skin. Read-only; fetches the page and up to 4 same-origin stylesheets, sends no secrets.
 //   node .github/skills/cracktro/refresh/brand.mjs <landing-url> > brand.json
 // The result informs, never overrides, brand.md: neutral canvas, one accent hue per slide, no logos.
 import { pathToFileURL } from "node:url";
+
+const log = createDebug("cracktro:brand");
+// Log only origin and path: query strings can carry tokens. Call only when log.enabled.
+const where = u => {
+  try {
+    const x = new URL(u);
+    return x.origin + x.pathname;
+  } catch {
+    return "(invalid url)";
+  }
+};
 
 const HEX = /#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi;
 const PAGE_MAX_BYTES = 2 * 1024 * 1024;
@@ -135,9 +147,12 @@ export function suggestSkin(primary, rs = [], colors = []) {
 export async function get(u, { redirect = "follow", timeoutMs = 10000, maxBytes = 2 * 1024 * 1024 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const t0 = Date.now();
+  log(() => ["get %s redirect=%s timeout=%dms max=%d bytes", where(u), redirect, timeoutMs, maxBytes]);
   try {
     const res = await fetch(u, { headers: { "user-agent": "Mozilla/5.0 cracktro-brand" }, redirect, signal: controller.signal });
     if (!res.ok) {
+      log(() => ["get %s rejected: HTTP %d", where(u), res.status]);
       controller.abort();
       throw new Error(`HTTP ${res.status}`);
     }
@@ -146,13 +161,16 @@ export async function get(u, { redirect = "follow", timeoutMs = 10000, maxBytes 
     for await (const chunk of res.body || []) {
       size += chunk.length;
       if (size > maxBytes) {
+        log(() => ["get %s aborted: %d bytes exceeds limit %d", where(u), size, maxBytes]);
         controller.abort();
         throw new Error(`response exceeds ${maxBytes} bytes`);
       }
       chunks.push(chunk);
     }
+    log(() => ["get %s ok: %d bytes in %dms, final %s", where(u), size, Date.now() - t0, where(res.url)]);
     return { text: Buffer.concat(chunks).toString("utf8"), url: res.url };
   } catch (error) {
+    log(() => ["get %s failed after %dms: %s", where(u), Date.now() - t0, error.name === "AbortError" ? "timeout or abort" : error.message]);
     throw new Error(`${u}: ${error.name === "AbortError" ? `timed out after ${timeoutMs}ms` : error.message}`);
   } finally {
     clearTimeout(timer);
@@ -170,14 +188,21 @@ export async function sniff(url) {
       try {
         return [new URL(h, page.url)];
       } catch {
+        log("skip unparsable stylesheet href (%d chars)", h.length);
         return [];
       }
     })
-    .filter(u => u.origin === origin)
+    .filter(u => {
+      if (u.origin !== origin) log(() => ["skip cross-origin stylesheet %s", where(u.href)]);
+      return u.origin === origin;
+    })
     .slice(0, 4);
+  log(() => ["sniff %s: %d same-origin stylesheets", where(page.url), hrefs.length]);
   const css = [];
   for (const u of hrefs) css.push((await get(u.href, { redirect: "manual" })).text);
-  return extractBrand({ url: page.url, html, css });
+  const brand = extractBrand({ url: page.url, html, css });
+  log("brand primary=%s colors=%d ramps=%d fonts=%d", brand.primary, brand.colors.length, Object.keys(brand.ramps).length, brand.fonts.length);
+  return brand;
 }
 
 async function main() {
