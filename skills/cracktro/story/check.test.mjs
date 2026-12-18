@@ -649,6 +649,18 @@ test("SKILL.md routes to the storytelling guides, which keep their research refe
     assert.ok(craft.includes(ref), ref);
 });
 
+test("story and one-slide producer prompts turn simulation-worthy metaphors into working models", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8");
+  const fit = read("story-delight.md").split("## Simulation fit\n")[1]?.split("\n## ")[0];
+  assert.ok(fit, "provide a dedicated concept selection guide");
+  assert.match(fit, /include a simulation-backed concept/);
+  assert.match(fit, /build the simulation in stage 6/);
+  assert.match(fit, /\]\(simulator\.md#model-catalog\)/);
+  assert.match(fit, /\]\(simulation\/SKILL\.md\)/);
+  for (const guide of ["storytelling.md", "remake-card.md"])
+    assert.match(read(guide), /\]\(story-delight\.md#simulation-fit\)/, guide);
+});
+
 test("child-sessions.md preloads name existing guides and sections", () => {
   const guide = readFileSync(here("../child-sessions.md"), "utf8");
   for (const doc of ["SKILL.md", "default-deck.md", "story-rank.md", "storytelling.md", "update.md"])
