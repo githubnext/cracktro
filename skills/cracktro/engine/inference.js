@@ -146,7 +146,7 @@
   }
 
   CracktroSim.simulator({
-    service: "cracktro.sim.v1.Inference", model: "monte-carlo",
+    service: "cracktro.sim.v1.Inference", model: "fixed-step",
     capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
     types: {
       ...stats.types,

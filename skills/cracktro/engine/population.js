@@ -187,7 +187,7 @@
   }
 
   CracktroSim.simulator({
-    service: "cracktro.sim.v1.PopulationSurvey", model: "monte-carlo",
+    service: "cracktro.sim.v1.PopulationSurvey", model: "fixed-step",
     capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
     types: {
       ...stats.types,

@@ -57,7 +57,7 @@ for (const lab of ["engineering lab", "starter column", "statistics lab"]) test(
     do {
       [status] = await text("[role=status]");
       if ((expected instanceof RegExp ? expected.test(status) : status === expected) &&
-          old.every(id => !workers.has(id)) && !(await nodes("button[aria-disabled=true]")).length) return status;
+          old.every(id => !workers.has(id)) && (await nodes("button:last-of-type[aria-disabled=false]")).length) return status;
       await new Promise(resolve => setTimeout(resolve, 30));
     } while (Date.now() < end);
     assert.fail(`Expected ${expected} with fresh workers, saw ${status}`);
@@ -92,5 +92,15 @@ for (const lab of ["engineering lab", "starter column", "statistics lab"]) test(
     await activate(advance);
     await waitFor(advanced);
     assert.deepEqual(await text("dd"), after);
+    if (statistics && (await text("h1"))[0].includes("red CI check")) {
+      for (let step = 2; step <= 6; step++) {
+        await activate(advance);
+        await waitFor(`Step ${step}`);
+      }
+      assert.deepEqual(await nodes("button[aria-disabled=true]"), [advance]);
+      await activate(rewind);
+      await waitFor("Step 0");
+      assert.deepEqual(await text("dd"), initial);
+    }
   }
 });

@@ -7,7 +7,7 @@
     return (name, value, step) => {
       if (!step) series.delete(name);
       const formatted = String(value).trim();
-      const number = Number(formatted.replace(/%$/, ""));
+      const number = Number(formatted.replace(/(?:%| pp| h)$/, ""));
       if (!formatted || !Number.isFinite(number)) return null;
       const history = series.get(name) ?? [];
       if (history.at(-1)?.step === step) history.pop();

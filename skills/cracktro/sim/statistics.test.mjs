@@ -49,5 +49,8 @@ test("population sample passes through the wire as an inference dataset", async 
     method: "sampling", data: sample.data, column: "hours", size: 2, batch: 500,
   }));
   await study.step();
-  assert.notDeepEqual(await stateAt(study, 1), undefined);
+  const { result, samples, theoreticalSE } = await stateAt(study, 1);
+  const mean = sample.data.columns[0].values.reduce((a, b) => a + b) / config.count;
+  assert.equal(samples, 500);
+  assert.ok(Math.abs(result.estimate - mean) < 4 * theoreticalSE / Math.sqrt(samples));
 });

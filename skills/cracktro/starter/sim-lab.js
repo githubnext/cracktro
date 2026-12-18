@@ -25,7 +25,7 @@ const engineeringLab = (() => {
   `;
 
   function kit({ h }, tutorial = false, { title: lab = "Engineering lab", trend } = {}) {
-    return ({ engine, title, description, scenarios, steps, advanceBy, metrics, lesson }) => {
+    return ({ engine, title, description, scenarios, steps, maxSteps = Infinity, advanceBy, metrics, lesson }) => {
       const section = (...content) => h("section", { class: `slide ct-lab${tutorial ? " tutorial" : ""}` },
         h("header", {}, `${lab} · ${engine}`, h("span", {}, tutorial ? "Up / Down: examples · Right: back to the talk" : "Arrow keys to change lesson")),
         h("h1", {}, title), h("p", {}, description), ...content);
@@ -47,7 +47,8 @@ const engineeringLab = (() => {
         h("footer", {}, h("div", {}, advance, rewind), status));
       let current;
       function lock(busy) {
-        for (const button of [advance, rewind]) button.setAttribute("aria-disabled", String(busy));
+        advance.setAttribute("aria-disabled", String(busy || current?.position.step >= maxSteps));
+        rewind.setAttribute("aria-disabled", String(busy));
       }
       function fail(error) {
         current = null;
@@ -56,11 +57,11 @@ const engineeringLab = (() => {
       }
       async function move(reset) {
         const run = current;
-        if (!run || advance.getAttribute("aria-disabled") === "true") return;
+        if (!run || (reset ? rewind : advance).getAttribute("aria-disabled") === "true") return;
         lock(true);
         try {
           if (reset) await run.seek(run === slide.sims.clock ? 0 : { step: 0 });
-          else await run.step(steps);
+          else await run.step(Math.min(steps, maxSteps - run.position.step));
         } catch (error) {
           if (current === run) fail(error);
         } finally {
