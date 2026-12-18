@@ -23,19 +23,10 @@
       if (draw) CracktroSim.validateDistribution(draw);
       else {
         // Check structure without evaluating division or probabilities at fake inputs.
-        const visit = (e, depth) => {
-          if (++size > 256 || depth > 12) invalid("limit expressions to depth 12 and 256 total nodes");
-          if (e.lag !== undefined || [e.value, e.ref, e.op].filter(x => x !== undefined).length !== 1 ||
-              e.args.length !== (e.op === undefined ? 0 : 2)) invalid(`${name}: invalid expression`);
-          if (e.ref !== undefined) {
-            if (!names.has(e.ref)) invalid(`${name}: unknown or forward reference ${e.ref}`);
-            if (descendants.has(e.ref)) descendants.add(name);
-          } else if (e.op !== undefined) {
-            if (!["add", "sub", "mul", "div", "min", "max"].includes(e.op)) invalid(`${name}: unknown operator`);
-            for (const arg of e.args) visit(arg, depth + 1);
-          } else if (!Number.isFinite(e.value)) invalid(`${name}: non-finite constant`);
-        };
-        visit(equation ?? probability, 1);
+        size += statistics.validateExpression(equation ?? probability, 256 - size, ref => {
+          if (!names.has(ref)) invalid(`${name}: unknown or forward reference ${ref}`);
+          if (descendants.has(ref)) descendants.add(name);
+        });
       }
       names.add(name);
     }

@@ -55,30 +55,29 @@ for (const lab of ["engineering lab", "starter column", "statistics lab"]) test(
     const end = Date.now() + 6000;
     let status;
     do {
-      [status] = await text("[role=status]");
-      if ((expected instanceof RegExp ? expected.test(status) : status === expected) &&
-          old.every(id => !workers.has(id)) && (await nodes("button:last-of-type[aria-disabled=false]")).length) return status;
+      [status] = await text("footer [role=status]");
+      if (status === expected && old.every(id => !workers.has(id)) &&
+          (await nodes("footer button:last-of-type[aria-disabled=false]")).length) return;
       await new Promise(resolve => setTimeout(resolve, 30));
     } while (Date.now() < end);
     assert.fail(`Expected ${expected} with fresh workers, saw ${status}`);
   };
   let old = starter ? [...workers] : [];
-  const lessons = statistics ? Array.from({ length: 5 }, () => [null, null]) : [[1, 20], [2, 10], [2, 10], [1, 10]];
-  for (const [count, steps] of lessons) {
+  const lessons = statistics ? [[3, 20], [2, 10], [2, 1, 6], [2, 1], [1, 10]] : [[1, 20], [2, 10], [2, 10], [1, 10]];
+  for (const [count, steps, maxSteps] of lessons) {
     if (starter) await key("ArrowDown", 40);
     else if (old.length) await key("ArrowRight", 39);
     await waitFor("Step 0", old);
-    assert.equal(workers.size, count ?? (await nodes("article")).length);
-    assert.ok(workers.size);
+    assert.equal(workers.size, count);
     old = [...workers];
     const initial = await text("dd");
-    const [advance, rewind] = await nodes("button");
+    const [advance, rewind] = await nodes("footer button");
     const activate = async nodeId => {
       await send("DOM.focus", { nodeId });
       await key("Enter", 13);
     };
     await activate(advance);
-    const advanced = await waitFor(steps ? `Step ${steps}` : /^Step [1-9]\d*$/);
+    await waitFor(`Step ${steps}`);
     const after = await text("dd");
     assert.notDeepEqual(after, initial);
     assert.doesNotMatch(after.join(" "), /undefined|NaN|Infinity/);
@@ -90,10 +89,10 @@ for (const lab of ["engineering lab", "starter column", "statistics lab"]) test(
     await waitFor("Step 0");
     assert.deepEqual(await text("dd"), initial);
     await activate(advance);
-    await waitFor(advanced);
+    await waitFor(`Step ${steps}`);
     assert.deepEqual(await text("dd"), after);
-    if (statistics && (await text("h1"))[0].includes("red CI check")) {
-      for (let step = 2; step <= 6; step++) {
+    if (maxSteps) {
+      for (let step = steps + 1; step <= maxSteps; step++) {
         await activate(advance);
         await waitFor(`Step ${step}`);
       }

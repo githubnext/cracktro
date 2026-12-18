@@ -54,3 +54,17 @@ test("population sample passes through the wire as an inference dataset", async 
   assert.equal(samples, 500);
   assert.ok(Math.abs(result.estimate - mean) < 4 * theoreticalSE / Math.sqrt(samples));
 });
+
+test("the unadjusted regression on factual reviews reverses the paired causal effect", async t => {
+  const config = configFrom(read(new URL("sim/causal.md", guide)));
+  const world = await open(t, CracktroSim.causal(config));
+  await world.step();
+  const { data, groups } = await stateAt(world, 1);
+  const fit = await open(t, CracktroSim.regression({
+    data, predictors: [config.treatment], response: config.outcome,
+  }));
+  await fit.step();
+  const { coefficients } = await stateAt(fit, 1);
+  assert.ok(coefficients[1].estimate < 0);
+  assert.ok(groups[0].effect.estimate > 0);
+});

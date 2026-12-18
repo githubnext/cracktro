@@ -50,7 +50,7 @@
         if (ref === "time") return { time: true };
         invalid(`${name}: unknown or forward reference ${ref}`);
       }
-      CracktroSim.arithmetic(op, 1, 1); // Validate the operator before the first tick.
+      CracktroSim.operator(op);
       return { op, left: compile(args[0], name, depth + 1), right: compile(args[1], name, depth + 1) };
     }
     const equations = auxiliaries.map(({ name, equation }, i) => {
@@ -84,7 +84,7 @@
         const source = e.lag ? s.samples.at(-e.lag)?.stocks ?? s.initial : stocks;
         return source[e.stock];
       }
-      return finite(CracktroSim.arithmetic(e.op, read(e.left), read(e.right)), e.op);
+      return finite(CracktroSim.operator(e.op)(read(e.left), read(e.right)), e.op);
     }
     for (const { expr } of s.equations) auxiliaries.push(read(expr));
 

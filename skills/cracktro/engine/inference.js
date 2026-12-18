@@ -7,11 +7,7 @@
   const invalid = message => { throw new CracktroSim.SimError(CracktroSim.Code.INVALID_ARGUMENT, message); };
   const normal = /** @type {const} */ ({ kind: "normal", mean: 0, sd: 1 });
 
-  function moments(values) {
-    const m = { mean: 0, m2: 0 };
-    values.forEach((x, i) => stats.update(m, x, i + 1));
-    return m;
-  }
+  const { moments } = stats;
 
   function design({ method, data, column, size, effect, a, b }) {
     if (method === "power" || method === "sampling") {

@@ -56,18 +56,13 @@
     for (const { name, distribution, expression } of attributes) {
       if (!!distribution === !!expression) invalid(`${name}: supply a distribution or expression`);
       if (distribution) CracktroSim.validateDistribution(distribution);
-      if (expression) {
-        const pending = [expression];
-        for (let j = 0; j < pending.length; j++) {
-          const args = pending[j].args;
-          if (pending.length + args.length > 64) invalid("at most 64 expression nodes");
-          pending.push(...args);
-        }
-      }
+      if (expression) stats.validateExpression(expression, 64, ref => {
+        if (!numeric.has(ref)) invalid(`unknown numeric attribute ${ref}`);
+      });
       const values = [];
       for (let i = 0; i < size; i++) {
         const x = distribution ? CracktroSim.sample(distribution, ctx.random) :
-          stats.expression(expression, ref => numeric.get(ref)?.[i] ?? invalid(`unknown numeric attribute ${ref}`));
+          stats.expression(expression, ref => numeric.get(ref)[i]);
         values.push(x);
         if (++work % 256 === 0 && ctx.shouldYield()) await ctx.yield();
       }
@@ -76,12 +71,6 @@
     }
     stats.validate(result);
     return result;
-  }
-
-  function summarize(values, indices) {
-    const m = { mean: 0, m2: 0 };
-    indices.forEach((i, j) => stats.update(m, values[i], j + 1));
-    return m;
   }
 
   async function init(config, ctx) {
@@ -112,7 +101,7 @@
     const maxRows = method !== "cluster" ? count : replacement
       ? count * Math.max(...clusters.map(g => g.length)) : size;
     if (maxRows > 10000 || maxRows * data.columns.length > 50000) invalid("sample too large");
-    const { mean, m2 } = summarize(values, rows);
+    const { mean, m2 } = stats.moments(values);
     return {
       data, rows, clusters, groups, labels, weights, values, method, count, replacement,
       populationMean: mean, populationVariance: m2 / size,
@@ -159,7 +148,7 @@
     } else {
       indices = select(rows, count, replacement, random);
     }
-    const { mean, m2 } = summarize(values, indices);
+    const { mean, m2 } = stats.moments(values, indices);
     s.sample = { indices, data: subset(s.data, indices) };
     s.sampleMean = mean;
     s.sampleVariance = indices.length > 1 ? m2 / (indices.length - 1) : undefined;

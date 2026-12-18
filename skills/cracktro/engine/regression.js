@@ -68,11 +68,7 @@
     return finite(dot(z, z));
   }
 
-  function moments(values, indices) {
-    const m = { mean: 0, m2: 0 };
-    indices.forEach((i, k) => statistics.update(m, values[i], k + 1));
-    return m;
-  }
+  const { moments } = statistics;
 
   // Least squares is one Newton step. For logistic regression damp large
   // steps in logit space, including on near-separated training samples.
