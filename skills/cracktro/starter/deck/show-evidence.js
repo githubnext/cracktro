@@ -51,7 +51,7 @@ window.CracktroDeck.slide({
     .ct-ev-try { margin: 0; font: 500 28px/1.3 var(--mono); color: var(--ac); }
     @media (prefers-reduced-motion: reduce) { .ct-ev-svg .ct-ev-pk { animation: none; opacity: 0; } .ct-ev-l, .ct-ev-l[data-s="2"], .ct-ev-flow { transition: none; transform: none; } }
   `,
-  build: ({ h, s, kbd, head, em, steps }) => {
+  build: ({ h, s, kbd, head, em, reveal }) => {
     const { aw } = window.CracktroDeck;
     // the agent's excerpt is reused by the panel replica below (inline literal so refresh/evidence.mjs still checks it)
     const ev = { evidence: { kind: "yaml", title: "The agent can only read", file: ".github/workflows/daily-doc-updater.md", first: 8, lines: ["permissions:", "  contents: read", "  issues: read", "  pull-requests: read"], mark: [9, 10, 11], note: "Every permission is read: the agent cannot push, comment or merge on its own.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L8-L11" } }.evidence;
@@ -157,20 +157,13 @@ window.CracktroDeck.slide({
       `Peak: clicking the agent opens the Show evidence panel over the slide. Lines ${ev.mark.join(", ")} are highlighted, the link lands on lines ${ev.first} to ${last} at commit ${sha}, and the slide behind it holds still.`,
       "Esc closes the panel; focus returns to the agent node and the flow resumes on the same step. Every node is live: click one to open its own excerpt.",
     ];
-    const paint = () => board.setAttribute("aria-label", aria[Number(el.dataset.step)]);
-    const st = steps(el, 3, { onStep: paint });
     return {
       id: "show-evidence",
       group: "build",
       notes:
         "What: A live flow whose nodes each carry an evidence config: a few verbatim lines of gh-aw's daily-doc-updater.md bundled in the deck and pinned to a commit. The steps move the proof from a slide-level corner button onto the agent node, open its panel, then close it with Esc. Click any node, or tab to it and press Enter, to open the real panel.\nWhy: A corner button cannot say which claim it backs; on the node, each claim carries its own proof. Readers inspect the exact lines without a network request, and the slide's clock and animations hold while the panel is open, so Esc returns to the same node and step.\nWhen: Pass evidence to the aw.agent, person or aw.box that represents the source whenever a slide makes a verifiable claim; use CracktroDeck.evidence(cfg) beside the claim only when no node represents it. The slide-level evidence field is deprecated.",
       el,
-      enter(dir) {
-        st.enter(dir);
-      },
-      steps: st.steps,
-      onNext: st.onNext,
-      onPrev: st.onPrev,
+      ...reveal(el, 3, { figure: { el: board, labels: aria } }),
     };
   },
 });

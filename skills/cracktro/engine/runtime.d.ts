@@ -378,6 +378,8 @@ declare namespace CracktroDeck {
   }
 
   interface RevealOptions {
+    /** Accessible name for the figure at each step (0..n), applied before onStep. */
+    figure?: { el: Element; labels: readonly string[] };
     /** Called with the current step, total, and transition metadata after every change (construction, reset/enter, next, prev, still). */
     onStep?(step: number, total: number, meta: RevealStepMeta): void;
     /** Step announcements (`describe[step - 1]` or a callback) attached as `describe()` when provided. */
@@ -386,7 +388,7 @@ declare namespace CracktroDeck {
     stillClass?: string;
   }
 
-  interface StepperOptions extends RevealOptions {
+  interface StepperOptions extends Omit<RevealOptions, "figure"> {
     /** Optional slide or container element; mirrors `dataset.step` and toggles `cr-still` (plus `stillClass`) on `still()`. */
     el?: HTMLElement | null;
   }
