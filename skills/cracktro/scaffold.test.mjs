@@ -10,6 +10,7 @@ import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
+import { readSkins } from "./skins.mjs";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -31,9 +32,9 @@ test("CLI help works without a repository or deck and writes nothing", t => {
   }
 });
 
-// The runtime's built-in skins (CracktroDeck.skins), which the starters list by reference.
+// The runtime's built-in skins (CracktroDeck.skins, from engine/skins/*.json), which the starters list by reference.
+const BUILTIN_SKINS = readSkins();
 const runtimeSource = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const PATTERNS"))} return BUILTIN_SKINS;`)();
 
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {

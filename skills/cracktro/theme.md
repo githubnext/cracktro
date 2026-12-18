@@ -75,9 +75,96 @@ skin: "github", // make it the default
 - `sound` uses sine waves with a short echo; `loader` paints the first visit in
   the same canvas.
 
-To add a built-in, put its data next to `GITHUB_SKIN` in `runtime.js`, add it
-to `BUILTIN_SKINS` and its type to `API.skins` in `runtime.d.ts`, list it in
-the starters, and extend the starter contrast tests in `scaffold.test.mjs`.
+Built-in skins are authored as JSON in `engine/skins/<name>.json`, not in
+`runtime.js`; see [Designing a skin](#designing-a-skin).
+
+### Designing a skin
+
+A skin overlays a deck's band themes; it never changes slides. Decide first
+where it lives:
+
+- **A deck's own skin**: an entry in that deck's `SKINS` in `deck.js`. Use this
+  for a talk or a repository; it is a plain object with the shape below.
+- **A built-in skin** (Cracktro contributors): `skills/cracktro/engine/skins/<name>.json`
+  in this repository, shipped as `CracktroDeck.skins.<name>` to every deck.
+
+Both use the `Skin` shape in `runtime.d.ts`. Only set what changes:
+
+| Key | Purpose |
+|---|---|
+| `title`, `summary` | Name and one line shown by the T toast, keyboard help and share dialog. |
+| `scheme` | `"light"` forces light mode in any deck; `"dark"` forces dark in an `auto` deck. Omit it to follow the deck. |
+| `band` | Theme overlay for every band, before `dark`/`light`. |
+| `dark`, `light` | Overlays for dark and light bands. Set both for a dual skin, or omit `light` to derive it. |
+| `bands` | Per-group overlays (`{ evidence: { accent: [...] } }`), applied last. |
+| `tokens`, `lightTokens` | CSS custom properties on `<html>`: `--ui-accent`, `--ui-bg`, `--ui-line`, `--ui-fg`, `--ui-hi`, `--ui-dot`, or tokens slide CSS reads. |
+| `type` | Typography: `sans`, `display`, `mono`, `width`, `weight`, `tracking`, `features`, `adjust`, `faces`. |
+| `sound` | Synth style: `wave`, `bell`, `detune`, `transpose`, `music` (`false` keeps only the whoosh), `echo`, `volume`, `ui`. |
+| `loader` | `--ld-*` first-paint colours, so a reload paints the skin's canvas before scripts run. |
+| `css` | Stylesheet applied only while the skin is active, after the deck CSS. Write it for the skin's own scheme. |
+
+Theme overlay keys (`band`, `dark`, `light`, `bands.*`):
+
+- `base`: canvas `[r, g, b]`.
+- `pal`: four glow colours.
+- `glow`, `drift`: glow strength and speed; `0` hides or stills them.
+- `blend`: `"multiply"` for pale canvases, `"lighter"` for dark ones.
+- `pattern`: `grid`, `lines`, `dots`, `cross` or `none`.
+- `grid`: pattern ink `[r, g, b, minorAlpha, majorAlpha]`.
+- `cell`: lattice size in px, at least 12.
+- `ang`: pattern angle in radians.
+- `accent`: `[primary, secondary, text, deep]`; `accent[2]` colours band
+  text, so keep it 4.5:1 on `base`.
+- `prog`, `music`: band music.
+- `wash`: red-wash stops.
+
+Skins never set `light`, the band's own flag; a band theme's `fixed` keys
+win over every skin.
+
+Steps:
+
+1. Start from the closest existing skin (the starter `SKINS`, or
+   `engine/skins/github.json`) and copy it under a new lowercase kebab-case
+   name; the name is what `?skin=<name>` uses.
+2. Change the canvas (`base`), pattern and glows first, then `accent` and
+   `tokens` to match. Prefer data over `css`; reach for `css` only for runtime
+   parts the data cannot style, such as band headers.
+3. Check contrast: muted `#8b949e` text on a dark `base`, and every
+   `accent[2]` and text token, at 4.5:1 or more. Large headings and strokes
+   need 3:1. Run the [slide contrast lint](a11y.md#lint-slide-contrast) with
+   the skin active, in light and dark mode when the skin does not force one.
+4. Set `loader` to the new canvas and ink so the first paint does not flash
+   the previous look.
+5. Preview with `?skin=<name>` and press T to compare it with the others.
+
+For a built-in skin, the JSON file is the source of truth:
+
+```json
+{
+  "$comment": "Why the skin exists and any contrast notes; keys starting with $ are dropped.",
+  "title": "Paper",
+  "summary": "Warm off-white canvas with ink-blue accents",
+  "scheme": "light",
+  "light": { "base": [250, 247, 240], "pattern": "none", "glow": 0, "accent": ["#1f4e9c", "#3b6fc4", "#1a4385", "#e3ebf8"] },
+  "tokens": { "--ui-accent": "#1f4e9c" },
+  "css": ["body.light .kicker { letter-spacing: .12em; }"],
+  "loader": { "--ld-bg": "#faf7f0", "--ld-fg": "#1f2328", "--ld-accent": "#1f4e9c" }
+}
+```
+
+`css` may be an array of lines; they are joined with newlines. Then:
+
+1. Run `node skills/cracktro/skins.mjs`. It validates every
+   `engine/skins/*.json` and rewrites the generated `cracktro-skins` block in
+   `runtime.js`. Decks read `CracktroDeck.skins` before `create()`, so the
+   data is inlined rather than fetched. Never edit that block by hand.
+2. Add the name to `skins` in `runtime.d.ts`, with a one-line description.
+3. List it in the starters that should offer it (`starter/deck.js`,
+   `starter/light/deck.js`) and extend the starter contrast tests in
+   `scaffold.test.mjs`.
+4. Run `node --test skills/cracktro/skins.test.mjs skills/cracktro/scaffold.test.mjs`.
+   `skins.test.mjs` fails when `runtime.js` is stale or a skin is missing from
+   `runtime.d.ts`.
 
 ### Light decks and colour schemes
 

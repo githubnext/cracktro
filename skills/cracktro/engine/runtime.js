@@ -952,58 +952,69 @@
     };
   };
   // Built-in skins (CracktroDeck.skins): data a deck lists in config.skins like its own, e.g.
-  // `skins: { github: CracktroDeck.skins.github }`. `github` is the GitHub Universe 2026 light look from the factory
-  // mindset deck (githubnext/the-factory-mindset): flat pale-green canvas, no glows or pattern, black type at regular
-  // weight, outlined band-header tiles and GitHub green. --gh-* hue tokens suit strokes, fills and large headings
-  // (>= 3:1 on the canvas); --gh-*-ink tokens are the same hues at >= 4.5:1 for small text; --gh-muted and --gh-rule
-  // are decorative greys, never text.
-  const GITHUB_SKIN = {
-    title: "GitHub",
-    summary: "GitHub Universe light: flat pale-green canvas, black type and GitHub green",
-    scheme: "light",
-    light: {
-      base: [241, 245, 242], pal: ["#dcf5e3", "#e6efff", "#ece6ff", "#ffe2f3"], grid: [0, 0, 0, 0, 0],
-      pattern: "none", glow: 0, drift: 0, accent: ["#08872b", "#0fbf3e", "#087f2a", "#dcf5e3"],
-    },
-    tokens: {
-      "--ui-accent": "#08872b",
-      "--gh-canvas": "#f1f5f2", "--gh-ink": "#000000", "--gh-ink-2": "#424a53", "--gh-ink-3": "#59636e",
-      "--gh-muted": "#b0bac1", "--gh-rule": "#d9d9d9",
-      "--gh-green": "#08872b", "--gh-green-ink": "#087f2a", "--gh-blue": "#168ffb", "--gh-blue-ink": "#004fa4",
-      "--gh-purple": "#583af7", "--gh-purple-ink": "#583af7", "--gh-pink": "#f73678", "--gh-pink-ink": "#cb2c62",
-      "--gh-orange": "#e96e12", "--gh-orange-ink": "#b44d00", "--gh-mustard": "#bba00a", "--gh-mustard-ink": "#7f6d07",
-    },
-    type: {
-      sans: '"Mona Sans", -apple-system, "Segoe UI", sans-serif',
-      display: '"Mona Sans", -apple-system, "Segoe UI", sans-serif',
-      mono: '"Monaspace Neon", ui-monospace, Menlo, monospace',
-    },
-    css: `
-      html, body { background: var(--gh-canvas); }
-      body.light { color: var(--gh-ink); }
-      .stage .ch { font-variation-settings: "wght" 400, "wdth" 100; }
-      body.light .l-grad .ch { background-image: linear-gradient(var(--lg, var(--gh-ink)), var(--lg, var(--gh-ink))); }
-      body.light .kicker { color: var(--gh-ink); font-weight: 400; letter-spacing: .14em; }
-      .bh-head h2 { font-size: 140px; line-height: 1.04; letter-spacing: -0.035em; }
-      body.light .bh .l-grad .ch { background-image: linear-gradient(var(--gh-ink), var(--gh-ink)); }
-      body.light .bh-head h2 > .l-grad:not(:first-child):last-child .ch { background-image: linear-gradient(var(--bh), var(--bh)); }
-      body.light .bh-sub { color: var(--gh-ink-2); font-variation-settings: "wght" 400, "wdth" 100; }
-      body.light .bh-q { border-left-width: 2px; color: var(--bh2); font-variation-settings: "wght" 400, "wdth" 100; }
-      body.light .bh-mrow.on i:not(.hd) { box-shadow: none; }
-      body.light .bh-mrow i { border-radius: 0; }
-      body.light .bh-row li { border: 2px solid var(--gh-ink); border-radius: 12px; background: transparent; }
-      body.light .bh-row li:hover { border-color: var(--bh); background: transparent; }
-      body.light .bh-t { font-variation-settings: "wght" 400, "wdth" 100; }
-      body.light .bh-n { color: var(--bh2); font-weight: 400; }
-    `,
-    sound: { wave: "sine", echo: 0.4 },
-    loader: { "--ld-bg": "#f1f5f2", "--ld-fg": "#000000", "--ld-muted": "#59636e", "--ld-accent": "#08872b", "--ld-track": "#0000001f" },
+  // `skins: { github: CracktroDeck.skins.github }`. Each is authored as engine/skins/<name>.json (see theme.md
+  // "Designing a skin"); skins.mjs inlines them below so decks can read them before create().
+  // cracktro-skins-begin: generated from engine/skins/*.json by `node skills/cracktro/skins.mjs`; edit the JSON, not this block.
+  const BUILTIN_SKIN_DATA = {
+    "github": {
+      "title": "GitHub",
+      "summary": "GitHub Universe light: flat pale-green canvas, black type and GitHub green",
+      "scheme": "light",
+      "light": {
+        "base": [241, 245, 242],
+        "pal": ["#dcf5e3", "#e6efff", "#ece6ff", "#ffe2f3"],
+        "grid": [0, 0, 0, 0, 0],
+        "pattern": "none",
+        "glow": 0,
+        "drift": 0,
+        "accent": ["#08872b", "#0fbf3e", "#087f2a", "#dcf5e3"]
+      },
+      "tokens": {
+        "--ui-accent": "#08872b",
+        "--gh-canvas": "#f1f5f2",
+        "--gh-ink": "#000000",
+        "--gh-ink-2": "#424a53",
+        "--gh-ink-3": "#59636e",
+        "--gh-muted": "#b0bac1",
+        "--gh-rule": "#d9d9d9",
+        "--gh-green": "#08872b",
+        "--gh-green-ink": "#087f2a",
+        "--gh-blue": "#168ffb",
+        "--gh-blue-ink": "#004fa4",
+        "--gh-purple": "#583af7",
+        "--gh-purple-ink": "#583af7",
+        "--gh-pink": "#f73678",
+        "--gh-pink-ink": "#cb2c62",
+        "--gh-orange": "#e96e12",
+        "--gh-orange-ink": "#b44d00",
+        "--gh-mustard": "#bba00a",
+        "--gh-mustard-ink": "#7f6d07"
+      },
+      "type": {
+        "sans": "\"Mona Sans\", -apple-system, \"Segoe UI\", sans-serif",
+        "display": "\"Mona Sans\", -apple-system, \"Segoe UI\", sans-serif",
+        "mono": "\"Monaspace Neon\", ui-monospace, Menlo, monospace"
+      },
+      "css": "html, body { background: var(--gh-canvas); }\nbody.light { color: var(--gh-ink); }\n.stage .ch { font-variation-settings: \"wght\" 400, \"wdth\" 100; }\nbody.light .l-grad .ch { background-image: linear-gradient(var(--lg, var(--gh-ink)), var(--lg, var(--gh-ink))); }\nbody.light .kicker { color: var(--gh-ink); font-weight: 400; letter-spacing: .14em; }\n.bh-head h2 { font-size: 140px; line-height: 1.04; letter-spacing: -0.035em; }\nbody.light .bh .l-grad .ch { background-image: linear-gradient(var(--gh-ink), var(--gh-ink)); }\nbody.light .bh-head h2 > .l-grad:not(:first-child):last-child .ch { background-image: linear-gradient(var(--bh), var(--bh)); }\nbody.light .bh-sub { color: var(--gh-ink-2); font-variation-settings: \"wght\" 400, \"wdth\" 100; }\nbody.light .bh-q { border-left-width: 2px; color: var(--bh2); font-variation-settings: \"wght\" 400, \"wdth\" 100; }\nbody.light .bh-mrow.on i:not(.hd) { box-shadow: none; }\nbody.light .bh-mrow i { border-radius: 0; }\nbody.light .bh-row li { border: 2px solid var(--gh-ink); border-radius: 12px; background: transparent; }\nbody.light .bh-row li:hover { border-color: var(--bh); background: transparent; }\nbody.light .bh-t { font-variation-settings: \"wght\" 400, \"wdth\" 100; }\nbody.light .bh-n { color: var(--bh2); font-weight: 400; }",
+      "sound": {
+        "wave": "sine",
+        "echo": 0.4
+      },
+      "loader": {
+        "--ld-bg": "#f1f5f2",
+        "--ld-fg": "#000000",
+        "--ld-muted": "#59636e",
+        "--ld-accent": "#08872b",
+        "--ld-track": "#0000001f"
+      }
+    }
   };
+  // cracktro-skins-end
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
     return Object.freeze(o);
   };
-  const BUILTIN_SKINS = deepFreeze({ github: GITHUB_SKIN });
+  const BUILTIN_SKINS = deepFreeze(BUILTIN_SKIN_DATA);
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");
   // A skin is a data-only overlay on the band themes (see resolveTheme in create); a deck lists them in config.skins.
