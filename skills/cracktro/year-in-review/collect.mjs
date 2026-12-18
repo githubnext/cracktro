@@ -13,17 +13,20 @@ const iso = ms => new Date(ms).toISOString();
 function identity(user) {
   const name = lower(user?.login);
   if (!name || name === 'ghost') return ['unknown', 'unknown'];
-  if (/^(copilot|(copilot|copilot-swe-agent|github-copilot|claude|openai-codex|chatgpt-codex-connector)\[bot\])$/.test(name))
-    return [name, 'agent'];
   const type = user.type || user.__typename;
+  if ((name === 'copilot' && type === 'Bot') ||
+      /^(copilot|copilot-swe-agent|github-copilot|claude|openai-codex|chatgpt-codex-connector)\[bot\]$/.test(name))
+    return [name, 'agent'];
   if (type === 'Bot' || name.endsWith('[bot]')) return [name, 'bot'];
   return [name, type === 'User' ? 'human' : 'unknown'];
 }
 
 export async function collect(options) {
-  const { subject, year, previous = false, repos = [], includePrivate = false,
+  const { subject, year, month, previous = false, repos = [], includePrivate = false,
     offline = false, archives = [], git = [], budget = 1000, now = Date.now() } = options;
   const first = year - Number(previous);
+  if (month !== undefined && (previous || !Number.isInteger(month) || month < 1 || month > 12 ||
+      Date.UTC(year, month - 1) > now)) throw Error('Invalid month or comparison');
   if (!login.test(subject ?? '') || !Number.isInteger(year) || first < 2008 || year > new Date(now).getUTCFullYear()
       || !Number.isSafeInteger(budget) || budget < 1 || ![...repos, ...git.map(g => g.repo)].every(r => repository.test(r)))
     throw Error('Invalid subject, year, repository or budget');
@@ -32,9 +35,10 @@ export async function collect(options) {
     throw Error('Set GH_TOKEN or GITHUB_TOKEN for discovery or private access');
 
   const scope = new Set(repos.map(lower));
-  const start = Date.UTC(first, 0), end = Math.min(Date.UTC(year + 1, 0), now + 1);
-  const months = Array.from({ length: 12 * (1 + Number(previous)) }, (_, i) => {
-    const from = Date.UTC(first, i), until = Date.UTC(first, i + 1);
+  const start = Date.UTC(first, month ? month - 1 : 0), end = Math.min(Date.UTC(year, month ?? 12), now + 1);
+  const months = Array.from({ length: month ? 1 : 12 * (1 + Number(previous)) }, (_, i) => {
+    const index = month ? month - 1 : i;
+    const from = Date.UTC(first, index), until = Date.UTC(first, index + 1);
     return { month: iso(from).slice(0, 7), from, until, observed: false, gap: until > end };
   });
   const provenance = {
@@ -101,14 +105,14 @@ export async function collect(options) {
   const relevant = new Set(activity.filter(row => !row.context).map(projectYear));
   const events = activity.filter(row => scope.has(row.repo) || relevant.has(projectYear(row)))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
-  return { subject, year, events, coverage, provenance };
+  return { subject, year, ...(month && { month }), events, coverage, provenance };
 }
 
 if (isMain(import.meta.url)) {
   try {
     const string = { type: 'string' }, list = { ...string, multiple: true }, flag = { type: 'boolean' };
     const { values: v } = parseArgs({ options: {
-      subject: string, year: string, out: string, repo: list, previous: flag, budget: string,
+      subject: string, year: string, month: string, out: string, repo: list, previous: flag, budget: string,
       'include-private': flag, offline: flag, archive: list, git: list,
     } });
     if (!v.out) throw Error('Expected --out');
@@ -118,7 +122,8 @@ if (isMain(import.meta.url)) {
       return { repo: arg.slice(0, i), dir: arg.slice(i + 1) };
     });
     const data = await collect({
-      subject: v.subject, year: Number(v.year), previous: v.previous, repos: v.repo, git,
+      subject: v.subject, year: Number(v.year), month: v.month === undefined ? undefined : Number(v.month),
+      previous: v.previous, repos: v.repo, git,
       includePrivate: v['include-private'], offline: v.offline, archives: v.archive,
       budget: v.budget == null ? undefined : Number(v.budget),
       token: process.env.GH_TOKEN || process.env.GITHUB_TOKEN,
@@ -126,7 +131,7 @@ if (isMain(import.meta.url)) {
     await writeFile(v.out, JSON.stringify(data) + '\n', { flag: 'wx', mode: 0o600 });
     console.error(`Saved ${data.events.length} events; inspect ${data.provenance.gaps.length} coverage gaps before use.`);
   } catch (error) {
-    console.error(error.code ? `Collection failed (${error.code}); see collection.md` : error.message);
+    console.error(error.code === 'EEXIST' ? 'Collection failed (EEXIST)' : 'Collection failed; see collection.md');
     process.exitCode = 1;
   }
 }

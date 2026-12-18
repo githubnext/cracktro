@@ -6,6 +6,7 @@
   "properties": {
     "subject": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$" },
     "year": { "type": "integer", "minimum": 2008, "maximum": 9999 },
+    "month": { "type": "integer", "minimum": 1, "maximum": 12 },
     "provenance": { "type": "object" },
     "coverage": {
       "type": "array",
@@ -40,6 +41,7 @@
         "context": { "type": "boolean" },
         "agentic": { "type": "boolean" },
         "changesRequested": { "type": "boolean" },
+        "published": { "type": "boolean", "description": "Inline feedback timestamp verified at publication, not draft creation." },
         "source": { "type": "string", "minLength": 1 },
         "files": { "$ref": "#/$defs/strings" },
         "labels": { "$ref": "#/$defs/strings" },

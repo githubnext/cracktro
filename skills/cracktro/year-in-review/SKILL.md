@@ -95,6 +95,34 @@ risk is unacceptable. Do not weaken thresholds to get a story.
    (merge). A later commit supports a sequence, not proof of compliance.
    Never assign an agent's authored commits to the human or vice versa.
 
+## One-month analysis instead of a deck
+
+The **owner** substitutes `--month 11` for `--previous` in the collection
+example, then runs `prepare` as above. Check `provenance.gaps` privately.
+Use public-only credentials and the default shareable policy. The Node
+collector keeps API responses in process; do not substitute a `gh` pipeline
+whose stderr or GraphQL failure can bypass filtering. Test the boundary
+with `node --test collect.test.mjs year.test.mjs` before real data. If
+isolation or error containment fails, stop rather than forwarding logs.
+
+Give a fresh, file-only child session just `report.json` and this prompt:
+
+> Analyze the supplied public monthly report for the named subject. Return
+> a private draft, not a deck or a post. Never query GitHub, request raw
+> data, or infer missing values. State the UTC month (inclusive start,
+> exclusive next month). Report `monthly` enumerated counts separately
+> from any independently supplied search-index totals. Distinguish PRs
+> opened, those also merged in-window, and issues opened. Report timeline
+> candidates, attempted, unattempted, usable, complete, failed, capped and
+> omitted types. Distinguish feedback events from distinct PRs; change
+> requests are a subset of reviews. Credit the human's published feedback,
+> then matching agent revisions, then further published human feedback.
+> Do not infer causal impact, acceptance, or authorship from ordering.
+> Mark null or missing stages unknown. When coverage is partial, give only
+> observed lower bounds, never rates, extrapolation or absence claims.
+> If no supported story survives, say so. Do not expose identifiers beyond
+> the approved subject, or include individual event details.
+
 ## Owner: render, verify, release
 
 Save only the returned array to `cut.json` in the private directory. Omit

@@ -45,7 +45,7 @@
       "id": "steering",
       "band": 10,
       "headline": "ExamplePilot guided work on 6 agent-authored PRs",
-      "detail": "6 comments and 6 reviews (6 requesting changes). A later agent commit was observed on 6 of those PRs.",
+      "detail": "10 comments and 6 reviews (6 requesting changes). A later agent commit was observed on 6 of those PRs.",
       "points": [
         {
           "label": "PRs with your feedback",
@@ -65,7 +65,7 @@
       "id": "iteration",
       "band": 10,
       "headline": "You came back after the agent revised",
-      "detail": "On 4 PRs you commented, reviewed or merged again after a revision. Each step counts distinct PRs.",
+      "detail": "On 4 PRs you commented or reviewed again after a revision. Each step counts distinct PRs.",
       "points": [
         {
           "label": "Your feedback",

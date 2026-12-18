@@ -20,10 +20,13 @@ test("steering credits human comments, inline feedback and change requests, not 
   const agent = { actor: "Copilot", actorType: "agent" };
   const links = [add(1, "pr", agent)];
   const feedback = { peer: "Copilot", peerType: "agent", links };
-  add(1, "inline", feedback);
+  add(1, "inline", { ...feedback, published: true });
+  add(1, "inline", feedback); // Legacy draft timestamp: publication unknown.
   add(2, "comment", feedback);
   add(2, "review", { ...feedback, changesRequested: true });
   add(2, "revision", { ...agent, links, actor: "copilot-swe-agent[bot]" });
+  add(3, "revision", { ...agent, links });
+  add(4, "merge", feedback);
   add(2, "comment", { ...feedback, links: ["example/lantern:issue:1"] });
   add(3, "comment", { ...feedback, peerType: "bot" });
   add(4, "comment", { ...feedback, actor: "someone-else" });
@@ -31,7 +34,7 @@ test("steering credits human comments, inline feedback and change requests, not 
   add(3, "revision", { ...agent, links: second });
   add(4, "comment", { ...feedback, links: second });
   add(4, "revision", { ...agent, links: second }); // Same instant, not after.
-  add(5, "revision", { ...agent, links: second, actor: "another-agent" });
+  add(5, "revision", { ...agent, links: second, actor: "copilot-swe-agent[bot]" });
   raw.events.push(raw.events[1]);
   assert.deepEqual(steering(minimize(raw, {}, key).rows), { prs: 2, comments: 3, reviews: 1, requests: 1, followed: 1, returned: 0 });
   const card = story(raw, "steering");
@@ -57,6 +60,32 @@ test("new, sparse and confidential profiles decline unsupported conclusions", ()
   assert.match(JSON.stringify(report(raw, { mode: "personal" })), /secret\/internal/);
   assert.throws(() => report(raw, { mode: "shared" }));
   assert.throws(() => report(raw, { publicNames: ["https://example.invalid"] }));
+});
+
+test("archived events require current public visibility even with a name permission", () => {
+  const { raw, add } = fixture();
+  for (let i = 0; i < 30; i++) add(1, "commit", { source: "gh-archive", files: ["docs/test.md"] });
+  for (const visibility of [undefined, "internal", "private", "public"]) {
+    if (visibility) raw.provenance.repositories = { "example/lantern": { visibility } };
+    for (const mode of ["anonymous", "shareable"]) {
+      const result = report(raw, { mode, publicNames: ["example/lantern"] });
+      assert.equal(result.stories.length > 0, visibility === "public");
+    }
+  }
+});
+
+test("self integration is not support and partial events do not qualify a rhythm", () => {
+  const { raw, add } = fixture();
+  for (let i = 0; i < 10; i++) {
+    add(1, "commit");
+    add(8, "merge", { peer: raw.subject, peerType: "human" });
+  }
+  assert.equal(story(raw, "stewardship"), undefined);
+  assert.equal(story(raw, "review"), undefined);
+  raw.coverage[12].status = raw.coverage[19].status = "partial";
+  add(2, "issue");
+  add(3, "issue");
+  assert.equal(story(raw, "rhythm"), undefined);
 });
 
 test("private metadata and untrusted text stay out; aliases are consistent within one export only", () => {

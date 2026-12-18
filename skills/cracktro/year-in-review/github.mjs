@@ -40,13 +40,14 @@ export function github({ token, request = fetch, budget = 1000 }, provenance) {
     } catch {
       throw Error('transport or invalid response');
     }
+    if (data?.errors != null && !Array.isArray(data.errors)) throw Error('incomplete response');
     if (/secondary rate limit/i.test(data?.message)) halt = 'rate limited';
     if (data?.errors?.some(e => e.type === 'RATE_LIMITED') || /rate limit/i.test(data?.message)) {
       blocked.add(resource);
       throw Error('rate limited');
     }
     if (!response.ok) throw Error(`HTTP ${response.status}`);
-    if (data?.errors?.length || data == null) throw Error('incomplete response');
+    if (data?.errors?.length || data == null || (body && !data.data)) throw Error('incomplete response');
     const result = { data, next: /rel="next"/.test(response.headers.get('link') || '') };
     // Bound retention of responses such as commit patches and comment pages.
     if (cache.size >= 8) cache.delete(cache.keys().next().value);
@@ -61,10 +62,10 @@ export function github({ token, request = fetch, budget = 1000 }, provenance) {
       const { data, next } = await read(`${path}?${qs}`);
       const items = field ? data[field] : data;
       if (!Array.isArray(items)) throw Error('invalid page');
+      if (data.incomplete_results) throw Error('incomplete results');
       onPage?.(data);
       yield* items;
       count += items.length;
-      if (data.incomplete_results) throw Error('incomplete results');
       if (!next) {
         if (count < data.total_count) throw Error('truncated results');
         return;

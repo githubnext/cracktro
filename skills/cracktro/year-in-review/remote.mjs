@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 const iso = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const range = (from, until) => `${iso(from)}..${iso(until - 1)}`;
 const discovery = `query Repositories($login:String!, $from:DateTime!, $to:DateTime!) {
@@ -91,7 +93,7 @@ async function linkIssues(ctx, base, pr, record) {
   }
 }
 
-async function readIssue(ctx, base, item, mergedPRs) {
+async function readIssue(ctx, base, item, mergedPRs, timeline) {
   const { api, self, add, start, attempt, agent } = ctx;
   const n = item.number, kind = item.pull_request ? 'pr' : 'issue';
   const path = `/repos/${base.repo}`;
@@ -103,10 +105,11 @@ async function readIssue(ctx, base, item, mergedPRs) {
   function interaction(event) {
     if (add({ ...base, ...event, other: item.user, links }) && self(event.user) && agent(item.user)) steered = true;
   }
-  if (item.comments) await attempt(`${links[0]}:comments`, async () => {
+  if (item.comments || timeline) await attempt(`${links[0]}:comments`, async () => {
     for await (const comment of api.pages(`${path}/issues/${n}/comments`, { since: iso(start) })) {
       interaction({ kind: 'comment', key: comment.id, user: comment.user, date: comment.created_at });
     }
+    if (timeline) timeline.usable = true;
   });
   if (kind !== 'pr') {
     await attempt(`${links[0]}:events`, async () => {
@@ -118,15 +121,26 @@ async function readIssue(ctx, base, item, mergedPRs) {
     return;
   }
   const pull = `${path}/pulls/${n}`;
+  const submitted = new Map();
   await attempt(`${links[0]}:reviews`, async () => {
     for await (const review of api.pages(`${pull}/reviews`)) {
+      if (review.state === 'PENDING' || !review.submitted_at) continue;
+      if (review.id == null || !Number.isFinite(Date.parse(review.submitted_at))) throw Error('invalid page');
+      submitted.set(review.id, review);
       interaction({ kind: 'review', key: review.id, user: review.user,
         date: review.submitted_at, changesRequested: review.state === 'CHANGES_REQUESTED' });
     }
+    if (timeline) timeline.usable = true;
   });
   await attempt(`${links[0]}:inline`, async () => {
-    for await (const comment of api.pages(`${pull}/comments`, { since: iso(start) })) {
-      interaction({ kind: 'inline', key: comment.id, user: comment.user, date: comment.created_at });
+    // A draft can predate the window, or even an intervening agent commit.
+    for await (const comment of api.pages(`${pull}/comments`)) {
+      const review = submitted.get(comment.pull_request_review_id);
+      if (!review || !review.user?.login || review.user.login.toLowerCase() !== comment.user?.login?.toLowerCase()) {
+        if (self(comment.user)) ctx.gap(`${links[0]}:inline`, 'unverified publication');
+        continue;
+      }
+      interaction({ kind: 'inline', key: comment.id, user: comment.user, date: review.submitted_at, published: true });
     }
   });
   if (steered) {
@@ -161,7 +175,7 @@ async function readIssue(ctx, base, item, mergedPRs) {
 
 async function findIssues(ctx, repos, issues, scope) {
   const { start, end, subject, api, attempt, allowed, includePrivate } = ctx;
-  for (const qualifier of ['involves', 'reviewed-by', 'merged-by']) {
+  for (const qualifier of ['commenter', 'reviewed-by', 'involves', 'merged-by']) {
     const q = `${scope ? `repo:${scope}` : ''} ${includePrivate ? '' : 'is:public'} ${qualifier}:${subject} updated:>=${iso(start)} created:<=${iso(end - 1)}`
       + (qualifier === 'involves' ? '' : ' is:pr');
     await attempt(`${scope ?? 'all'}:${qualifier}`, async () => {
@@ -257,8 +271,32 @@ async function readRepo(ctx, repo, items) {
   add({ ...base, kind: 'repository', key: 'created', context: true, date: meta.created_at });
   info.languages = await attempt(`${repo}:languages`, () => api.get(`${path}/languages`));
   const mergedPRs = new Map();
-  for (const item of items?.values() ?? []) {
-    await attempt(`${repo}:item:${item.number}`, () => readIssue(ctx, base, item, mergedPRs));
+  const candidate = item => item.pull_request && ctx.agent(item.user) && !ctx.self(item.user);
+  const ordered = [...(items?.values() ?? [])].map(item => ({
+    item, priority: candidate(item) ? 0 : 1,
+    hash: createHash('sha256').update(`${repo}:${item.number}`).digest('hex'),
+  })).sort((a, b) => a.priority - b.priority || a.hash.localeCompare(b.hash));
+  const timelines = info.timelines = { candidates: ordered.filter(x => x.priority === 0).length,
+    attempted: 0, usable: 0, complete: 0, capped: 0, omitted: [] };
+  for (const { item, priority } of ordered) {
+    if (provenance.requests.length >= provenance.budget) {
+      ctx.gap(repo, 'request budget');
+      break;
+    }
+    const timeline = priority ? undefined : { usable: false };
+    const before = provenance.gaps.length;
+    await attempt(`${repo}:item:${item.number}`, () => readIssue(ctx, base, item, mergedPRs, timeline));
+    if (timeline) {
+      timelines.attempted++;
+      if (timeline.usable) timelines.usable++;
+      const gaps = provenance.gaps.slice(before);
+      if (!gaps.length && timeline.usable) timelines.complete++;
+      if (gaps.some(g => /cap|limit|budget|truncated/.test(g.reason))) timelines.capped++;
+      for (const gap of gaps) {
+        const field = gap.source.split(':').at(-1);
+        if (!timelines.omitted.includes(field)) timelines.omitted.push(field);
+      }
+    }
   }
   const sources = [
     ['releases', 'release', 'published_at', 'author'],
@@ -295,5 +333,5 @@ export async function collectRemote(ctx) {
       await attempt(`discussions:${repo ?? 'all'}`, () => readDiscussions(ctx, repos, repo));
   }
   if (!ctx.provenance.authenticated) ctx.gap('graphql', 'discussions require authentication');
-  for (const repo of repos) await attempt(`repository:${repo}`, () => readRepo(ctx, repo, issues.get(repo)));
+  for (const repo of [...repos].sort()) await attempt(`repository:${repo}`, () => readRepo(ctx, repo, issues.get(repo)));
 }

@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { collect } from './collect.mjs';
 import { github } from './github.mjs';
 import { minimize } from './privacy.mjs';
+import { discover, steering } from './analysis.mjs';
 
 const subject = 'Ada';
 const ada = { login: subject, type: 'User' };
@@ -62,7 +63,7 @@ test('comment-only discovery links operator feedback, change requests and revisi
     '/issues/3/comments': [comment(ada, 4)],
     '/issues/4/comments': [comment(ada, 5)],
     '/pulls/1/reviews': [{ id: 6, user: ada, state: 'CHANGES_REQUESTED', submitted_at: day }],
-    '/pulls/1/comments': [comment(ada, 7)],
+    '/pulls/1/comments': [{ ...comment(ada, 7), pull_request_review_id: 6 }],
     '/pulls/1/commits': [agent, peer, null].map((author, i) => ({
       sha: `a${i}`, author, commit: { committer: { date: '2024-03-01T00:00:00Z' } },
     })),
@@ -80,12 +81,65 @@ test('comment-only discovery links operator feedback, change requests and revisi
   assert.equal(data.events.find(e => e.id.endsWith(':comment:5')).peerType, 'bot');
   assert.ok(!calls.some(c => ['/pulls/2/commits', '/pulls/4/commits'].includes(c.name)));
   assert.ok(calls.some(c => c.searchParams.get('q')?.includes('involves:Ada')));
+  assert.ok(calls.some(c => c.searchParams.get('q')?.includes('commenter:Ada')));
   assert.doesNotMatch(JSON.stringify(data), /FAKE_SECRET|NEVER STORE/);
   const { rows } = minimize(data, {}, Buffer.alloc(32));
   assert.equal(rows.filter(r => r.self && r.onPR && r.peerType === 'agent').length, 4);
   const review = rows.find(r => r.changesRequested);
   assert.ok(rows.some(r => r.kind === 'revision' && !r.self && r.agent === review.agent
     && r.time > review.time && r.links[0] === review.links[0]));
+});
+
+test('publication, not draft creation, sets the feedback clock across monthly boundaries', async () => {
+  const { request, calls } = mock({
+    '/search/issues': { items: [{ ...pr(1, agent), created_at: previous, updated_at: later }] },
+    '/pulls/1/reviews': [
+      { id: 6, user: ada, state: 'CHANGES_REQUESTED', submitted_at: day },
+      { id: 8, user: ada, state: 'PENDING', submitted_at: day },
+    ],
+    '/pulls/1/comments': [
+      { ...comment(ada, 7), created_at: previous, pull_request_review_id: 6 },
+      { ...comment(ada, 9), created_at: '2024-02-01T00:00:00Z', pull_request_review_id: 8 },
+    ],
+    '/pulls/1/commits': [{ sha: 'before', author: agent, commit: { committer: { date: '2024-02-15T00:00:00Z' } } }],
+    '/pulls/1': { user: agent, merged_at: '2024-03-01T00:00:00Z', merged_by: ada },
+  });
+  const data = await collect({ ...settings, month: 2, request });
+  assert.equal(data.provenance.start, '2024-02-01T00:00:00.000Z');
+  assert.equal(data.provenance.endExclusive, '2024-03-01T00:00:00.000Z');
+  assert.equal(data.coverage.length, 1);
+  assert.equal(calls.filter(c => c.name === 'Repositories').length, 1);
+  const { rows } = minimize(data, {}, Buffer.alloc(32));
+  assert.deepEqual(steering(rows), { prs: 1, comments: 1, reviews: 1, requests: 1, followed: 0, returned: 0 });
+  assert.equal(data.events.find(e => e.kind === 'inline').date, new Date(day).toISOString());
+  assert.ok(!data.events.some(e => e.kind === 'merge'));
+  await assert.rejects(collect({ ...settings, month: 2, previous: true, request }), /Invalid month/);
+});
+
+test('partial GraphQL data, failed review reads and private errors cannot become evidence or monthly zeros', async () => {
+  const { request } = mock({
+    Discussions: { data: { search: page([{ repository, author: ada, number: 1, createdAt: day }]) },
+      errors: [{ message: 'NEVER STORE' }] },
+    '/search/issues': { items: [pr(1, agent), pr(2, agent)] },
+    '/issues/1/comments': [comment(ada)],
+    '/pulls/1/reviews': () => { throw Error('NEVER STORE'); },
+    '/pulls/1/commits': Response.json({ message: 'NEVER STORE' }, { status: 403 }),
+    '/issues/2/comments': Response.json({ message: 'NEVER STORE' }, { status: 403 }),
+    '/pulls/2/reviews': Response.json({ message: 'NEVER STORE' }, { status: 403 }),
+  });
+  const data = await collect({ ...settings, month: 2, request });
+  assert.doesNotMatch(JSON.stringify(data), /NEVER STORE/);
+  assert.ok(!data.events.some(e => e.kind === 'discussion'));
+  const report = discover(minimize(data, {}, Buffer.alloc(32)));
+  assert.deepEqual(report.timelines, { candidates: 2, attempted: 2, usable: 1, complete: 0, failed: 1, capped: 0,
+    unattempted: 0, omitted: ['comments', 'reviews', 'revisions'] });
+  const card = report.stories.find(s => s.id === 'steering');
+  assert.equal(card.points[1].value, null);
+  assert.match(card.detail, /unknown reviews/);
+  assert.match(card.detail, /Usable timelines: 1 of 2 candidates/);
+  assert.deepEqual(report.monthly, { window: '2024-02', lowerBounds: true, openedPRs: null, alsoMerged: null,
+    openedIssues: null, feedbackPRs: 1, comments: 1, reviews: null, changeRequests: null, revisedPRs: null, returnedPRs: null });
+  assert.equal(discover(minimize(data, { mode: 'anonymous' }, Buffer.alloc(32))).timelines, undefined);
 });
 
 test('triage requires an explicit issue event, not a comment or an unrelated timeline entry', async () => {
@@ -196,6 +250,26 @@ test('per-run cache and rate limit stop repeated requests without reusing anothe
   assert.equal(provenance.cacheHits, 1);
   assert.equal(provenance.requests.at(-1).retryAfter, '60');
   assert.equal(calls.length, 3);
+});
+
+test('CLI failures never echo private argument values, file contents or exception details', () => {
+  for (const name of ['collect', 'export']) {
+    const cli = fileURLToPath(new URL(`./${name}.mjs`, import.meta.url));
+    const result = spawnSync(process.execPath, [cli, '--NEVER-PRINT'], { encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.doesNotMatch(result.stderr, /NEVER-PRINT|file:|Error:|stack/i);
+    assert.match(result.stderr, /failed/);
+  }
+});
+
+test('request ceiling keeps unattempted candidates in the denominator', async () => {
+  const { request } = mock({ '/search/issues': { items: [pr(1, agent), pr(2, agent), pr(3, bot)] } });
+  const data = await collect({ ...settings, repos: [repo], month: 2, request, budget: 7 });
+  const report = discover(minimize(data, {}, Buffer.alloc(32)));
+  assert.equal(report.timelines.candidates, 2);
+  assert.equal(report.timelines.unattempted, 2);
+  assert.equal(report.monthly.feedbackPRs, null);
 });
 
 test('local archive and Git imports are offline, deduplicated, scope-limited and omit text and email', async t => {

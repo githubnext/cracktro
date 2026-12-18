@@ -58,15 +58,14 @@ export function steering(rows) {
   for (const r of rows) {
     const feedback = r.self && ["comment", "inline", "review"].includes(r.kind);
     const revision = !r.self && r.kind === "revision";
-    const integration = r.self && r.kind === "merge";
-    if (!r.onPR || !r.agent || (!feedback && !revision && !integration)) continue;
+    if (!r.onPR || !r.agent || (!feedback && !revision)) continue;
     const key = `${r.project}:${r.links[0]}:${r.agent}`;
     const thread = threads.get(key) ?? {
       first: Infinity, lastHuman: -Infinity, revisions: [], comments: 0, reviews: 0, requests: 0,
     };
     if (revision) thread.revisions.push(r.time);
-    if (feedback || integration) thread.lastHuman = Math.max(thread.lastHuman, r.time);
     if (feedback) {
+      thread.lastHuman = Math.max(thread.lastHuman, r.time);
       thread.first = Math.min(thread.first, r.time);
       if (r.kind === "review") {
         thread.reviews++;
@@ -82,7 +81,7 @@ export function steering(rows) {
     returned: touched.filter(t => t.revisions.some(time => time > t.first && time < t.lastHuman)).length };
 }
 
-export function discover({ mode, year, subject, months, rows }) {
+export function discover({ mode, year, subject, months, rows, window, timelines }) {
   const current = rows.filter(r => r.month.startsWith(`${year}-`));
   const own = current.filter(r => r.self);
   const prior = rows.filter(r => r.self && r.month.startsWith(`${year - 1}-`));
@@ -103,7 +102,7 @@ export function discover({ mode, year, subject, months, rows }) {
   const split = splitMonth(monthly.map(p => p.value));
   if (split) add("shift", `The rhythm changed around ${names[split.i]}`,
     `Monthly actions averaged ${split.left.toFixed(1)} before the split and ${split.right.toFixed(1)} after.`, monthly);
-  else if (peak.length >= 2 && n >= 6) add("rhythm", `${peak[0].label} reached ${peak[0].value} recorded actions`,
+  else if (peak.length >= 2 && peak.reduce((sum, p) => sum + p.value, 0) >= 6) add("rhythm", `${peak[0].label} reached ${peak[0].value} recorded actions`,
     "Among the busiest fully observed months in this scope.", monthly);
 
   const projects = rank(own.map(r => r.project)), top = projects[0];
@@ -118,7 +117,7 @@ export function discover({ mode, year, subject, months, rows }) {
     if (a.label !== b.label && a.value > early.length / 2 && b.value > late.length / 2)
       add("focus", "A different project took the lead", `${a.label} led the first half; ${b.label} led the second. Share of actions (%).`,
         [point(a.label, percent(a.value, early.length)), point(b.label, percent(b.value, late.length))]);
-    const [x, y] = [early, late].map(group => group.filter(r => ["review", "merge", "triage"].includes(r.kind)).length / group.length);
+    const [x, y] = [early, late].map(group => group.filter(r => r.person && ["review", "merge", "triage"].includes(r.kind)).length / group.length);
     if (y >= x + .2 - Number.EPSILON) add("stewardship", "Supporting others became a larger thread",
       "Reviews, integrations and triage as a percentage of actions in each half.", halves(percent(x, 1), percent(y, 1)));
   }
@@ -127,7 +126,7 @@ export function discover({ mode, year, subject, months, rows }) {
   if (chain && own.filter(r => r.project === chain[0].project).length >= 5) add("feature",
     `An idea reached a release in ${chain[0].project}`, "Issue, your merged pull request, then a linked team release. Month of each opening or publication.",
     chain.map((r, i) => point(["Issue", "PR", "Release"][i], Number(r.month.slice(5)))));
-  const reviews = own.filter(r => r.kind === "review"), merges = own.filter(r => r.kind === "merge");
+  const reviews = own.filter(r => r.person && r.kind === "review"), merges = own.filter(r => r.person && r.kind === "merge");
   const peers = Map.groupBy(reviews.filter(r => r.person), r => r.person);
   let growth, bridge;
   for (const [peer, group] of peers) {
@@ -178,11 +177,19 @@ export function discover({ mode, year, subject, months, rows }) {
       [point("Workflows used", used.size), point("Runs", executions.length)]);
   }
   const guidance = steering(current);
-  if (guidance.prs) add("steering", `${subject} ${guidance.requests ? "guided work" : "gave feedback"} on ${guidance.prs} agent-authored ${guidance.prs === 1 ? "PR" : "PRs"}`,
-    `${guidance.comments} comments and ${guidance.reviews} reviews (${guidance.requests} requesting changes). A later agent commit was observed on ${guidance.followed} of those PRs.`,
-    [point("PRs with your feedback", guidance.prs), point("With a later agent commit", guidance.followed)]);
+  const partial = (timelines && timelines.complete < timelines.candidates) ||
+    (window ? months.get(window) !== "complete" : !full);
+  const observedCount = count => partial && !count ? "unknown" : count;
+  const timelineNote = timelines?.candidates
+    ? `Usable timelines: ${timelines.usable} of ${timelines.candidates} candidates.`
+    : "Timeline coverage unknown.";
+  if (guidance.prs) add("steering", `${subject} ${guidance.requests ? "guided work" : "gave feedback"} on ${partial ? "at least " : ""}${guidance.prs} agent-authored ${guidance.prs === 1 ? "PR" : "PRs"}`,
+    `${observedCount(guidance.comments)} comments and ${observedCount(guidance.reviews)} reviews (${observedCount(guidance.requests)} requesting changes). ` +
+      (partial ? `${timelineNote} Observed lower bounds only.` :
+        `A later agent commit was observed on ${guidance.followed} of those PRs.`),
+    [point("PRs with your feedback", guidance.prs), point("With a later agent commit", partial && !guidance.followed ? null : guidance.followed)]);
   if (guidance.returned >= 3) add("iteration", "You came back after the agent revised",
-    `On ${guidance.returned} PRs you commented, reviewed or merged again after a revision. Each step counts distinct PRs.`,
+    `On ${partial ? "at least " : ""}${guidance.returned} PRs you commented or reviewed again after a revision. Each step counts distinct PRs.`,
     [point("Your feedback", guidance.prs), point("Then an agent commit", guidance.followed), point("Then your return", guidance.returned)]);
   const agents = own.filter(r => r.peerType === "agent" || r.agentic);
   const quarters = rank(agents.map(r => `Q${Math.ceil(Number(r.month.slice(5)) / 3)}`)).sort((a, b) => a.label.localeCompare(b.label));
@@ -202,7 +209,20 @@ export function discover({ mode, year, subject, months, rows }) {
         chart: "bars", points: [point("Lower bound", floor)], limitation: recipes[id].limitation, evidence: `year:${id}` });
     }
   }
-  const coverage = mode === "anonymous" ? (full ? "Full scoped year" : "Partial scope") : `${observed.filter(Boolean).length}/12 complete months`;
+  const coverage = mode === "anonymous" ? (full ? "Full scoped year" : "Partial scope") :
+    window ? `${window} UTC · ${months.get(window) ?? "missing"}` : `${observed.filter(Boolean).length}/12 complete months`;
   const sources = mode === "anonymous" ? [] : [...new Set(rows.map(r => r.source))].sort();
-  return { subject, year, mode, coverage, sources, stories: stories.sort((a, b) => a.band - b.band) };
+  const report = { subject, year, mode, coverage, sources, timelines, stories: stories.sort((a, b) => a.band - b.band) };
+  if (mode !== "anonymous" && window) {
+    const opened = own.filter(r => r.kind === "pr");
+    const count = value => partial && !value ? null : value;
+    report.monthly = {
+      window, lowerBounds: partial,
+      openedPRs: count(opened.length), alsoMerged: count(opened.filter(r => r.durationDays != null).length),
+      openedIssues: count(own.filter(r => r.kind === "issue").length),
+      feedbackPRs: count(guidance.prs), comments: count(guidance.comments), reviews: count(guidance.reviews),
+      changeRequests: count(guidance.requests), revisedPRs: count(guidance.followed), returnedPRs: count(guidance.returned),
+    };
+  }
+  return report;
 }

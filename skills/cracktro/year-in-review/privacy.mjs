@@ -43,6 +43,9 @@ export function minimize(raw, policy, key) {
       !Array.isArray(publicNames) || !publicNames.every(n => typeof n === "string" && repoName.test(n)) ||
       !Buffer.isBuffer(key) || key.length !== 32) throw Error("Invalid privacy policy or export key");
   const { subject, year, events, coverage } = raw;
+  if (raw.month !== undefined && (!Number.isInteger(raw.month) || raw.month < 1 || raw.month > 12))
+    throw Error("Invalid month");
+  const window = raw.month && `${year}-${String(raw.month).padStart(2, "0")}`;
   if (typeof subject !== "string" || !login.test(subject) || subject.includes("[") || !Number.isInteger(year) ||
       year < 2008 || year > 9999 || !Array.isArray(events) || !Array.isArray(coverage) ||
       !raw.provenance || typeof raw.provenance !== "object" || Array.isArray(raw.provenance)) throw Error("Invalid dataset");
@@ -54,9 +57,35 @@ export function minimize(raw, policy, key) {
   for (const { month, status } of coverage) {
     if (!/^\d{4}-(0[1-9]|1[012])$/.test(month) || months.has(month) ||
         !["complete", "partial", "missing"].includes(status)) throw Error("Invalid coverage");
-    months.set(month, status);
+    if (!window || window === month) months.set(month, status);
   }
-  const hidden = new Set(events.filter(e => e.public !== true).map(e => e.repo.toLowerCase()));
+  const repositories = new Map(Object.entries(raw.provenance.repositories ?? {}).map(([repo, info]) => [repo.toLowerCase(), info]));
+  const hidden = new Set([...repositories].filter(([, info]) => info.visibility !== "public").map(([repo]) => repo));
+  for (const e of events) {
+    if (e.public !== true || (e.source === "gh-archive" && !repositories.has(e.repo.toLowerCase())))
+      hidden.add(e.repo.toLowerCase());
+  }
+  let timelines;
+  const omitted = new Set();
+  if (mode !== "anonymous") for (const [repo, info] of repositories) {
+    if (!info.timelines || (mode !== "personal" && hidden.has(repo))) continue;
+    timelines ??= { candidates: 0, attempted: 0, usable: 0, complete: 0, capped: 0 };
+    for (const field of Object.keys(timelines)) {
+      const value = info.timelines[field];
+      if (!Number.isSafeInteger(value) || value < 0) throw Error("Invalid timeline coverage");
+      timelines[field] += value;
+    }
+    const { candidates, attempted, usable, complete, capped } = info.timelines;
+    for (const type of info.timelines.omitted ?? [])
+      omitted.add(["comments", "reviews", "inline", "revisions", "details"].includes(type) ? type : "other");
+    if (attempted > candidates || usable > attempted || complete > usable || capped > attempted)
+      throw Error("Invalid timeline coverage");
+  }
+  if (timelines) {
+    timelines.failed = timelines.attempted - timelines.usable;
+    timelines.unattempted = timelines.candidates - timelines.attempted;
+    timelines.omitted = [...omitted].sort();
+  }
   for (const e of events) {
     if (!["id", "date", "repo", "actor", "source"].every(k => typeof e[k] === "string" && e[k]) ||
         !repoName.test(e.repo) || !kinds.has(e.kind) || !types.has(e.actorType) ||
@@ -66,7 +95,9 @@ export function minimize(raw, policy, key) {
         [e.size, e.durationDays].some(v => v != null && (!Number.isFinite(v) || v < 0)) ||
         [e.files, e.labels, e.links].some(a => a != null && (!Array.isArray(a) || a.some(x => typeof x !== "string"))))
       throw Error("Invalid activity record");
+    if (e.kind === "inline" && e.published !== true) continue;
     const month = new Date(e.date).toISOString().slice(0, 7);
+    if (window && month !== window) continue;
     const repo = e.repo.toLowerCase();
     if (![year, year - 1].includes(Number(month.slice(0, 4))) || (mode !== "personal" && hidden.has(repo))) continue;
     const self = !e.context && e.actor.toLowerCase() === subject.toLowerCase() && e.actorType === "human";
@@ -75,8 +106,7 @@ export function minimize(raw, policy, key) {
     const row = {
       id: alias("Event", e.id), month, kind: e.kind, self, peerType, source: sources.has(e.source) ? e.source : "other",
       time: Date.parse(e.date), changesRequested: e.changesRequested === true,
-      agent: peerType === "agent" && peer ? alias("Agent", peer.toLowerCase()
-        .replace(/^(github-)?copilot(-swe-agent)?\[bot\]$/, "copilot")) : undefined,
+      agent: peerType === "agent" && peer ? alias("Agent", peer.toLowerCase()) : undefined,
       onPR: e.links?.length === 1 && e.links[0].startsWith(`${repo}:pr:`),
       project: mode === "personal" || (mode === "shareable" && publicNames.includes(e.repo) && repo.length <= 42)
         ? repo : alias("Project", repo),
@@ -90,7 +120,7 @@ export function minimize(raw, policy, key) {
     rows.set(row.id, row);
   }
   return {
-    mode, subject: mode === "anonymous" ? alias("Subject", subject.toLowerCase()) : subject, year,
+    mode, subject: mode === "anonymous" ? alias("Subject", subject.toLowerCase()) : subject, year, window, timelines,
     months, rows: [...rows.values()].sort((a, b) => a.month.localeCompare(b.month) || a.id.localeCompare(b.id)),
   };
 }

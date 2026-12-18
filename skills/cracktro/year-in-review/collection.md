@@ -20,6 +20,10 @@ unset GH_TOKEN GITHUB_TOKEN
   year, clipped at collection time. `--previous` adds the entire preceding
   year to the **same** snapshot. Compare equivalent scope and full months
   only. A login is not proof of identity; verify renames and machine accounts.
+  For a [monthly pilot](SKILL.md#one-month-analysis-instead-of-a-deck), use
+  `--month 1` through `--month 12` instead of `--previous`. UTC bounds are
+  inclusive month start to exclusive next month start, clipped at collection.
+  The non-anonymous handoff reports enumerated events, not search totals.
 - Repeat `--repo OWNER/NAME` for an exact allowlist. Prefer it. Omit for
   account-wide discovery visible to the token. An unscoped read can see
   nonpublic contribution metadata **in memory** even in public-only mode.
@@ -66,7 +70,7 @@ code to fill a gap.
 
 | Adapter | Evidence and limits |
 | --- | --- |
-| `--archive FILE` | Owner-supplied [GH Archive](https://www.gharchive.org/) newline JSON, optionally `.gz`. Only explicit public events, matching scope and subject: repository creation, issue/PR opening, merge, review, issue/inline comment, release. A push is not commit authorship. Missing hours, deleted actors, historical visibility and payload changes matter. Verify **current** public visibility separately before sharing. |
+| `--archive FILE` | Owner-supplied [GH Archive](https://www.gharchive.org/) newline JSON, optionally `.gz`. Only explicit public events, matching scope and subject: repository creation, issue/PR opening, merge, review, issue/inline comment, release. A push is not commit authorship. Missing hours and payload changes matter. Outside personal mode, archive events require **current** public repository metadata in this snapshot. Offline-only archives cannot establish that. |
 | `--git OWNER/NAME=CHECKOUT` | Trusted checkout root, Git on PATH. Reads `HEAD` history, author dates and NUL-separated numstat; no clone or fetch. Matches only GitHub noreply login addresses, including numeric prefix, not display names. Addresses are neither verified identities nor saved. Git caps: 60 seconds, 64 MiB output. Binary lines excluded, renames counted as delete/add. Shallow clones and aliases can undercount. Unconfirmed local commits may be unpublished: they require `--include-private` and remain private even with a public remote. |
 
 ## Evidence, not inferred credit
@@ -96,6 +100,25 @@ have in-window feedback without an opening row. The PR commits endpoint
 caps at 250 and cannot recover force-pushed history. Sequence does not
 establish who requested, performed or caused a change. No comment bodies,
 titles, patches, commit messages or workflow contents are saved.
+
+Union `commenter:` and `reviewed-by:` with broader discovery, including
+older PRs and those updated after the window. Use publication time: REST
+inline comments join their submitted parent review by ID and author. Ignore
+pending drafts, unverified parents and legacy inline rows lacking `published`.
+Archive inline events use public event time. Match revisions to the exact
+case-normalized agent login, not a product family. A merge is not feedback.
+
+Declare the request budget before collection. Within each verified repository
+(sorted by name), select agent candidates first in SHA-256 order of
+`owner/name:number`. The budget can stop collection mid-PR. `timelines`
+counts distinct discovered agent PR candidates in verified scope, not the
+population. Attempted means selected for inspection; unattempted is the
+remainder. Usable means at least one complete conversation or review feed;
+failed means neither. Complete requires all applicable reads without gaps.
+Capped overlaps these groups. `omitted` lists affected feeds, not identities.
+Discovery failures can hide entire repositories. No rate or absence
+conclusion follows from incomplete coverage. Anonymous exports omit this
+breakdown and the monthly metrics.
 
 ## Verify before export
 

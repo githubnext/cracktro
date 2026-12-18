@@ -37,7 +37,7 @@ export function examples() {
       operator.add(month, "comment", peer);
       operator.add(month, "review", { ...peer, changesRequested: true });
       operator.add(month, "revision", { ...agent, links, date: new Date(Date.UTC(2025, month - 1, 3)).toISOString() });
-      if (month < 9) operator.add(month, "merge", { ...peer, date: new Date(Date.UTC(2025, month - 1, 4)).toISOString() });
+      if (month < 9) operator.add(month, "comment", { ...peer, date: new Date(Date.UTC(2025, month - 1, 4)).toISOString() });
     }
   }
   return [

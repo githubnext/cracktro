@@ -29,11 +29,13 @@ function archiveEvent({ allowed, add, self, agent }, event) {
           other: pr.user, links: [`${repo}:pr:${p.number}`] });
       break;
     case 'PullRequestReviewEvent':
-      if (p.action === 'submitted') feedback(pr, { kind: 'review', key: p.review.id, user: p.review.user,
+      if (p.action === 'submitted' && p.review.state?.toUpperCase() !== 'PENDING')
+        feedback(pr, { kind: 'review', key: p.review.id, user: p.review.user, date: p.review.submitted_at ?? event.created_at,
         changesRequested: p.review.state?.toUpperCase() === 'CHANGES_REQUESTED' });
       break;
     case 'PullRequestReviewCommentEvent':
-      if (p.action === 'created') feedback(pr, { kind: 'inline', key: p.comment.id, user: p.comment.user });
+      // Archive event publication is distinct from comment draft creation.
+      if (p.action === 'created') feedback(pr, { kind: 'inline', key: p.comment.id, user: p.comment.user, published: true });
       break;
     case 'IssuesEvent':
       if (p.action === 'opened') add({ ...row, kind: 'issue', key: p.issue.number, user: p.issue.user ?? row.user });

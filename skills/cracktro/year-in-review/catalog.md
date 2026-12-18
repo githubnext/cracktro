@@ -52,7 +52,7 @@ with no human-authored commits.
   history, never a peer benchmark. The split maximizes between-period
   variation, with minimum sample and effect filters, not a p-value (R7, R14).
   Do not infer working hours, absences, motivation, health or causality.
-- Role shares divide review, merge and triage events by all subject actions
+- Role shares divide reviews, merges and triage for distinct other human authors by all subject actions
   in each half. The care denominator is commits and PRs; tags are
   nonexclusive, not a pie chart. Never impute a role from unknown activity.
   PR duration is elapsed time from creation to merge, grouped by opening
@@ -63,7 +63,7 @@ with no human-authored commits.
   reviews requesting changes separately. Compare the earliest feedback
   instant with the last matching agent commit on that PR in the same year.
   Count each followed PR once, even with many rounds. `iteration` goes a
-  step further: a later comment, review or integration by the same human
+  step further: a later published comment or review by the same human
   must come strictly after that revision, on at least three PRs. This is temporal
   evidence, not a claim that a specific suggestion was implemented. Exclude
   bot-only threads, comments on issues, agent replies to human PRs and

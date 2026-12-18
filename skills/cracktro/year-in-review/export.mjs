@@ -20,7 +20,7 @@ export function prepare(raw, policy, key) {
 export function bundle(report, plan) {
   const deck = compose(report, plan);
   const files = playback(deck);
-  files.set("evidence.json", json({ coverage: report.coverage, sources: report.sources,
+  files.set("evidence.json", json({ coverage: report.coverage, sources: report.sources, timelines: report.timelines,
     claims: evidence({ stories: deck.stories.slice(1, -1) }) }));
   return files;
 }
@@ -51,7 +51,7 @@ export function emit(root, files) {
   validate(root, files);
 }
 
-if (isMain(import.meta.url)) {
+function main() {
   const string = { type: "string" };
   const { positionals: [action], values: v } = parseArgs({ allowPositionals: true, options: {
     raw: string, policy: string, key: string, out: string, plan: string,
@@ -68,4 +68,14 @@ if (isMain(import.meta.url)) {
   const files = action === "prepare" ? new Map([["report.json", json(report)]]) : bundle(report, v.plan ? read(v.plan) : undefined);
   if (action === "validate") validate(v.out, files);
   else emit(v.out, files);
+}
+
+if (isMain(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    const mismatch = error.message === "Snapshot or privacy policy differs from the approved handoff";
+    console.error(mismatch ? "Snapshot or privacy policy differs from the approved handoff" : "Export failed; do not publish. See SKILL.md.");
+    process.exitCode = 1;
+  }
 }
