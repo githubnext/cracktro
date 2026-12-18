@@ -26,6 +26,18 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Evidence repin no longer writes partial updates
+
+`refresh/evidence.mjs repin` used to update excerpts it could locate even when
+others were stale or missing. Repin now leaves all deck and configured test
+files unchanged when an excerpt fails. If a script calls `repin`, handle the
+failure before consuming any updates: fix or remove the blocking excerpts and rerun
+`node <skill-dir>/refresh/evidence.mjs repin <ref> --json`. Consumers of
+`check --json` should treat `skipped` snapshots as not compared, not verified or
+failed, and handle per-excerpt diagnostics for invalid or unverifiable configs.
+Verify that a stale excerpt blocks updates to a second, movable excerpt, then
+fix the stale excerpt and rerun to confirm both pins update.
+
 ### Displayed numbers use the Cracktro formatter (`deck/use-cracktro-formatter`)
 
 - **What broke and who is affected:** `build/cli.mjs --lint` (and `lintDeck` /

@@ -50,6 +50,46 @@ test("evidence ignores ANSI highlighting codes when comparing lines with the sou
   assert.match(result.stdout, /1 passed, 0 failed, 1 checked/);
 });
 
+test("evidence reports a dynamic run without losing other checks or misclassifying snapshots", t => {
+  const f = fixture(t);
+  const deck = join(f.root, "public", "talk", "deck.js");
+  const pin = (title, href) => `CracktroDeck.evidence({
+  kind: "markdown", title: "${title}", file: "source.md", first: 1,
+  lines: ["A reproducible claim."], href: ${JSON.stringify(href)}
+});`;
+  const snapshot = (kind, lines) => `CracktroDeck.evidence({
+  kind: "${kind}", title: "Daily totals", file: "snapshot", first: 1,
+  lines: ${lines}, href: "https://github.com/example/project/issues/1"
+});`;
+  const valid = [snapshot("run", '["Runs: 3"]'), snapshot("diff", '["+Runs: 3"]'), pin("Claim", f.href)].join("\n");
+  mkdirSync(join(f.root, "public", "talk", "deck"));
+  writeFileSync(join(f.root, "public", "talk", "deck", "extra.js"), pin("Extra claim", f.href));
+  writeFileSync(deck, ["const count = 3;", snapshot("run", '[`Runs: ${count}`]'), pin("Invalid pin", "https://github.com/example/project"), valid].join("\n"));
+  const mixed = f.run("check", "--json");
+  assert.equal(mixed.status, 1, mixed.stdout + mixed.stderr);
+  const report = JSON.parse(mixed.stdout);
+  assert.deepEqual(report.map(({ status, deckLine }) => [status, deckLine]), [
+    ["unverifiable", "deck.js:4"],
+    ["invalid-pin", "deck.js:6"],
+    ["skipped", "deck.js:10"],
+    ["skipped", "deck.js:14"],
+    ["ok", "deck.js:18"],
+    ["ok", "deck/extra.js:1"],
+  ]);
+  assert.match(report[0].note, /template expression in lines/);
+  assert.match(report[1].note, /not a pinned .*blob permalink/);
+  assert.match(mixed.stderr, /2 passed, 2 failed, 6 checked \(2 skipped\)/);
+  const human = f.run("check");
+  assert.equal(human.status, 1);
+  assert.match(human.stderr, /deck\.js:4: .*template expression in lines.*\(unverifiable\)/);
+  assert.match(human.stdout, /ok: Claim \(deck\.js:18\)/);
+
+  writeFileSync(deck, valid);
+  const clean = f.run("check", "--json");
+  assert.equal(clean.status, 0, clean.stdout + clean.stderr);
+  assert.deepEqual(JSON.parse(clean.stdout).map(r => r.status), ["skipped", "skipped", "ok", "ok"]);
+});
+
 test("evidence drift fails in both human and JSON modes", t => {
   const f = fixture(t);
   f.deck("A changed claim.");
@@ -75,6 +115,33 @@ test("evidence repins the optional host test file, not a guessed docs spec", t =
   assert.equal(result.status, 0, result.stderr);
   assert.match(readFileSync(spec, "utf8"), /#L2-L2/);
   assert.doesNotMatch(readFileSync(spec, "utf8"), new RegExp(f.href.split("/blob/")[1].split("/")[0]));
+});
+
+test("evidence repin leaves every file unchanged on discovery errors or stale excerpts", t => {
+  const f = fixture(t);
+  const deck = join(f.root, "public", "talk", "deck.js");
+  f.deck("A reproducible claim.");
+  const valid = readFileSync(deck, "utf8");
+  mkdirSync(join(f.root, "test"));
+  const spec = join(f.root, "test", "smoke.js");
+  const specText = JSON.stringify(f.href);
+  writeFileSync(spec, specText);
+  writeFileSync(join(f.root, "source.md"), "New preamble.\nA reproducible claim.\n");
+  f.git("add", "source.md");
+  f.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-m", "move claim");
+  const cases = [
+    ['CracktroDeck.evidence({kind: "run", lines: makeLines()});', ["unverifiable"]],
+    [valid.replace("const slide", "const stale").replace("A reproducible claim.", "Old claim."), ["stale", "skipped"]],
+  ];
+  for (const [blocking, statuses] of cases) {
+    const text = `${blocking}\n${valid}`;
+    writeFileSync(deck, text);
+    const result = f.run("repin", "HEAD", "--json");
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).map(r => r.status), statuses);
+    assert.equal(readFileSync(deck, "utf8"), text);
+    assert.equal(readFileSync(spec, "utf8"), specText);
+  }
 });
 
 test("an empty host deck succeeds without bundled examples", t => {
