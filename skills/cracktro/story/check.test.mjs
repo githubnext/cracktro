@@ -703,7 +703,8 @@ test("deck coordination stays text-only and delegates capture batches to a read-
   const card = read("coordinator-card.md");
   assert.ok(Buffer.byteLength(card) <= 3 * 1024, "keep the coordinator checklist within 3 KiB");
   assert.match(card, /--summary --json/);
-  assert.match(card, /fresh reviewer on the merged revision/);
+  assert.match(card, /After every merge or revision-changing fix, dispatch a read-only Integrated verifier/);
+  assert.match(card, /fresh independent reviewer for that SHA/);
   const reviewer = read("agents/cracktro-review.agent.md");
   assert.match(reviewer, /^tools: \[read\]$/m);
   assert.doesNotMatch(read("agents/cracktro-slide.agent.md"), /canvas/);
