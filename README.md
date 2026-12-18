@@ -38,7 +38,7 @@ commit's tarball with the
 [tool-checked tarball script](skills/cracktro/setup.md#fast-install-from-a-release-tarball).
 
 If your enterprise SAML token cannot access the public repository, use the
-[Git-based installation](skills/cracktro/setup.md#install-with-git).
+[anonymous `curl` fallback](skills/cracktro/setup.md#when-saml-blocks-github-cli).
 
 In GitHub Actions (for example `copilot-setup-steps.yml`), reference this
 repository as an action; the action ref pins the installed release:

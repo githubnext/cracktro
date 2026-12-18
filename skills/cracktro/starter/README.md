@@ -19,10 +19,15 @@ ask your coding agent to follow these steps from the repository root:
    gh api repos/githubnext/cracktro/releases/latest --jq '{tag_name, immutable, html_url}'
    ```
 
-   If your enterprise SAML token cannot read the public repository, verify the
-   latest stable release on the [public releases page](https://github.com/githubnext/cracktro/releases)
-   without the restricted account. If the release cannot be verified or is not
-   immutable, stop and report. Never use a branch, SHA or `--pin`.
+   If your enterprise SAML token cannot read the public repository and your
+   organization permits anonymous access, fetch the same metadata without a token:
+
+   ```sh
+   curl --disable -fsSL --max-time 30 https://api.github.com/repos/githubnext/cracktro/releases/latest
+   ```
+
+   Review the release and require `"immutable": true`. If the release cannot be
+   verified or is not immutable, stop and report. Never use a branch, SHA or `--pin`.
 3. Install that `tag_name` as local tooling (do not commit it):
 
    ```sh
@@ -30,7 +35,7 @@ ask your coding agent to follow these steps from the repository root:
    ```
 
    If you know your enterprise SAML token cannot read the public repository,
-   choose the [Git-based install](https://github.com/githubnext/cracktro/blob/main/skills/cracktro/setup.md#install-with-git)
+   choose the [anonymous `curl` fallback](https://github.com/githubnext/cracktro/blob/main/skills/cracktro/setup.md#when-saml-blocks-github-cli)
    instead, using the same verified `tag_name`. If the chosen install fails,
    stop and report; don't silently change methods or tags.
 4. Read `.agents/skills/cracktro/SKILL.md`, then `.github/cracktro.md`.

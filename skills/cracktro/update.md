@@ -41,11 +41,19 @@ Rules:
    gh api repos/githubnext/cracktro/releases/latest --jq '{tag_name, immutable, html_url}'
    ```
 
-   SAML token blocks public repo: verify on [public releases page](https://github.com/githubnext/cracktro/releases)
-   without restricted account. Stop + report if: unverifiable, not immutable, baseline unclear.
+   If SAML blocks `gh` and your organization permits anonymous access, fetch
+   the same metadata without a token:
+
+   ```sh
+   curl --disable -fsSL --max-time 30 https://api.github.com/repos/githubnext/cracktro/releases/latest
+   ```
+
+   Stop + report if: unverifiable, not immutable (`"immutable": true` required), baseline unclear.
    Never guess pin, downgrade, branch, SHA or `--pin`.
 3. Read **every** release, baseline (exclusive) → target (inclusive), oldest first:
-   `gh release view <tag> -R githubnext/cracktro`. Plus target's `<skill-dir>/release-notes.md`
+   `gh release view <tag> -R githubnext/cracktro`. If SAML blocks `gh`, read the
+   `body` field from `curl --disable -fsSL --max-time 30 "https://api.github.com/repos/githubnext/cracktro/releases/tags/$tag"`
+   with `tag` set to the exact release tag. Plus target's `<skill-dir>/release-notes.md`
    breaking entries. Missing detail → linked changelog/PR.
 4. Product the talk covers (not just Cracktro). Since deck's last documented update or evidence baseline:
    product release notes, changelog, docs, merged changes → shipped features, changed behavior, retired
@@ -118,7 +126,8 @@ grep cracktro-release <deck>/runtime.js
 ```
 
 - Use actual installed `<skill-dir>`.
-- SAML blocks repo: Git-based install in `setup.md`, same tag. Install fails: stop + report; no method/tag switch.
+- SAML blocks repo: use the anonymous `curl` fallback in `setup.md`, same tag.
+  Install fails: stop + report; no method/tag switch.
 - No silent overwrite of local skill/runtime customizations.
 - Bump together: `release` in `.github/cracktro.md`, documented install command, CI/build/publish pins.
 - Stamp must equal target.

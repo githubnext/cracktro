@@ -10,7 +10,9 @@ Before any Cracktro deck task:
 1. Read `release` from `.github/cracktro.md` front matter. Missing: stop; ask the user.
 2. Unless `.agents/skills/cracktro/SKILL.md` has `metadata.github-ref: refs/tags/$release`, install it.
    Fast path first: from the repository root, run this POSIX script with `release` set. It checks for
-   `git`, `curl`, `tar` and `awk`, resolves the tag to its commit SHA, then unpacks that commit's tarball, retrying network steps:
+   `git`, `curl`, `tar` and `awk`, resolves the tag to its commit SHA, then uses anonymous `curl`
+   to download that commit's tarball, retrying network steps. Use this path without a token if
+   enterprise SAML blocks `gh` and your organization permits anonymous access:
 
    ```sh
    (
@@ -31,14 +33,20 @@ Before any Cracktro deck task:
      }
      tmp=$(mktemp -d)
      trap 'rm -rf -- "$tmp"' EXIT
-     gitx() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git "$@"; }
-     refs() { gitx ls-remote "$repo.git" "refs/tags/$release" "refs/tags/$release^{}" > "$tmp/refs"; }
+     gitx() (
+       unset GIT_CONFIG_PARAMETERS
+       GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0 GIT_TERMINAL_PROMPT=0 GIT_ASKPASS= git "$@"
+     )
+     refs() (
+       unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+       cd "$tmp" && gitx ls-remote "$repo.git" "refs/tags/$release" "refs/tags/$release^{}" > "$tmp/refs"
+     )
      retry refs
      sha=$(sort -k2 "$tmp/refs" | tail -n1 | cut -f1)
      case "$sha" in *[!0-9a-f]* | "") echo "cracktro: no tag $release" >&2; exit 1 ;; esac
      [ ${#sha} -eq 40 ] || { echo "cracktro: bad SHA for $release" >&2; exit 1; }
      download() {
-       curl -fsSL --connect-timeout 20 --max-time 300 -o "$tmp/release.tar.gz" "$repo/archive/$sha.tar.gz" &&
+       curl --disable -fsSL --connect-timeout 20 --max-time 300 -o "$tmp/release.tar.gz" "$repo/archive/$sha.tar.gz" &&
          tar -tzf "$tmp/release.tar.gz" "cracktro-$sha/skills/cracktro/SKILL.md" >/dev/null
      }
      retry download
@@ -70,7 +78,7 @@ Before any Cracktro deck task:
    )
    ```
 
-   Only if it exits 127 (a tool is missing), run instead:
+   Only if it exits 127 (a tool is missing) and `gh` can access the repository, run instead:
 
    ```sh
    gh skill install githubnext/cracktro "skills/cracktro@$release" --agent universal --force </dev/null

@@ -27,7 +27,8 @@ checks for `git`, `curl`, `tar` and `awk`, then unpacks the release commit's
 tarball without `gh` API calls.
 
 If `gh skill install` gets HTTP 403 because your enterprise SAML token cannot
-read the public repository, see [Install with Git](setup.md#install-with-git).
+read the public repository, use the
+[anonymous `curl` fallback](setup.md#when-saml-blocks-github-cli).
 
 The installed skill is local tooling: do not commit or vendor it. Rerun the
 same command (`--force` makes it idempotent) after a fresh clone, in a new
