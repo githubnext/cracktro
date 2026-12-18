@@ -86,6 +86,25 @@
         "not_checked": ["visual overflow of the longer ct-vo-ill line (browser blocked)", "voice check tool (hash compared by hand)", "origin/main fetch (no git credentials; local origin/main 9856d71 equals the branch base)"]
       },
       "outcome": "Branch cracktro-deck-refresh-2026-12-17, commit b0fa555: wording-only fix to how-the-voice-works; draft PR requested via create_pull_request. Next run: consider one missing feature (toolbar registration or live-room dot voting #322)."
+    },
+    {
+      "date_utc": "2026-12-18",
+      "range": "9856d71..0a06035 (29 commits under skills/cracktro; HEAD is 0a06035 and origin/main equals it locally)",
+      "classified": [
+        {"item": "steps-before-slides Reading table lists keys only; a tap on the slide now runs the next in-slide step without leaving it (touch, no step left = nothing)", "class": "missing", "commits": ["af2e437 (#362)"], "action": "fixed: one Reading table row; Visualization, captions and code unchanged, so stored Rank and voice clips stay valid"},
+        {"item": "feature-statistics Visualization says custom:manual-advance; #350 made rounds cycle automatically (half a second)", "class": "stale", "commits": ["0c0d09a (#350)"], "action": "not changed: agent-only metadata, changing it invalidates the stored Rank; left for a Rank-aware pass"},
+        {"item": "feature-statistics notes/captions, starter sim slide numbers (10,000 trials = 10 steps x batch 1000), simulator overview, SetWorkers/SetTiming RPCs, title stars formatter, reveal figure labels, scenes API, storytelling stage numbers", "class": "none", "commits": ["0c0d09a (#350)", "b533162 (#341)", "82b1673 (#340)", "68f7fc0 (#359)", "5828208 (#351)", "347a073 (#353)", "0d6a24f (#347)"]},
+        {"item": "organize-slides map, serve --edit removal, anonymous curl install, coordinator/child-session docs, Pages/CI/release/debug/tunnel/repotown/voice-tooling changes", "class": "none", "commits": ["750e5ec (#348)", "5d8f9a5 (#357)", "0a06035 (#364)"]},
+        {"item": "live-room per-slide dot voting (#322), deck toolbar buttons (#325) still have no starter slide", "class": "missing", "commits": ["b703e70 (#322)", "5a08818 (#325)"], "action": "deferred: one fix per run"}
+      ],
+      "slides_touched": ["steps-before-slides"],
+      "validation": {
+        "edit": "Reading-only table row (slides.md section #steps-before-slides)",
+        "fast": "sh .github/scripts/test.sh fast before and after the edit: 819 pass, 5 fail, 8 skipped. Failures: reading, temporal-charts demo, verify/diagnose, verify/overflow (Chrome Crashpad SIGABRT at launch, environment-blocked); story/check.test.mjs:699 'keep the coordinator checklist within 3 KiB' fails on main because coordinator-card.md is 3497 bytes after #364 (not caused by this edit)",
+        "blocked": "node runs (scaffold.mjs, node --check, node --test on a single file) and grep alternation/pipes were refused by the workflow bash allowlist; scaffold and starter coverage came from the fast suite run",
+        "not_checked": ["visual preview", "voice check (no captions changed)", "origin/main fetch (no git credentials; local origin/main equals HEAD base, nothing to merge)"]
+      },
+      "outcome": "Local branch cracktro-deck-refresh-2026-12-18-tap-step-row, commit 2a4a5f2 (slides.md only). PR withheld: create_pull_request requires passing tests and the fast suite has 5 failures (4 environment, 1 pre-existing on main). last_reviewed_commit left at 9856d71 because required validation did not fully pass. Next run: if story/check.test.mjs still fails on main, report it; re-check the tap row and the statistics Visualization after the Rank pass."
     }
   ]
 }
