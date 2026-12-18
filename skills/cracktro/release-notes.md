@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.7.0
+
 ### Opt-in WebGL slide layers
 
 Slides can import `loadShaderLayer` from `shaders.js` to draw a reviewed
