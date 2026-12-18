@@ -2022,6 +2022,12 @@ declare namespace CracktroDeck.Sim {
     flows: { name: string; value: number }[];
     history: { time: number; stocks: number[]; auxiliaries: number[]; flows: number[] }[];
   }
+  type Variable = { name: string; values: number[]; labels?: never }
+    | { name: string; labels: string[]; values?: never };
+  interface Dataset { columns: Variable[] }
+  interface Population { size: number; data?: Dataset }
+  interface Sample { data: Dataset; indices: number[] }
+  interface StatisticalResult { name: string; estimate: number; stderr?: number; low?: number; high?: number }
   interface MonteCarloConfig {
     batch?: number; quantiles?: number[]; histogram?: { min: number; max: number; bins: number };
     experiments: {
@@ -2136,6 +2142,15 @@ declare namespace CracktroDeck.Sim {
     SERVICE: string;
     simulator<I, C>(def: Definition<I, C>): any;
     distributionType: Record<string, Field>;
+    statistics: {
+      types: Record<string, Record<string, Field>>;
+      validate(data: Dataset): number;
+      column(data: Dataset, name: string): number[];
+      update(m: {mean: number; m2: number}, x: number, n: number): void;
+      quantile(sorted: ArrayLike<number>, p: number): number;
+      normalQuantile(p: number): number;
+      expression(expr: DynamicsExpression, resolve: (ref: string) => number): number;
+    };
     validateDistribution(d: Distribution): void;
     sample(d: Distribution, random: () => number): number;
     pipeline(config: PipelineConfig): { model: string; config: PipelineConfig };
