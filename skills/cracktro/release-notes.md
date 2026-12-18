@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.6.0
+
 ### Slide organization moves to the slide map
 
 The `--edit` preview no longer exposes the on-slide move buttons or
