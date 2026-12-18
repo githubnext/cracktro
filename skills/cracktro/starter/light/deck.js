@@ -46,6 +46,8 @@
         light: { base: [241, 248, 255], pal: ["#b6e3ff", "#80ccff", "#d8b9ff", "#b6e3ff"], pattern: "lines", accent: ["#0969da", "#218bff", "#0550ae", "#ddf4ff"] },
         tokens: { "--ui-accent": "#0969da" },
       },
+      // Built-in: the GitHub Universe light look (theme.md, Built-in skins).
+      github: window.CracktroDeck.skins.github,
     },
     type: {
       sans: '"Mona Sans", -apple-system, "Segoe UI", sans-serif',

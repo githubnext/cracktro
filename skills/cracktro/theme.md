@@ -26,6 +26,7 @@ The tutorial starter ships these built-in skins, in this cycle order:
 | `graphite` | A brighter neutral grey with subtle dark dots and no glow. |
 | `all-white` | Classic solid white canvas with no grid or glows. |
 | `all-dark` | Classic solid charcoal canvas with no grid or glows, even when the viewer prefers light. |
+| `github` | Built-in GitHub Universe light: flat pale-green canvas, black type and GitHub green (below). |
 
 The classic skins turn off the pattern and glows across the tutorial deck.
 The patterned skins overlay dark bands only, preserving light-band readability. The
@@ -37,7 +38,46 @@ Pattern orientations use radians in `ang`: `0` keeps lines horizontal,
 `Math.PI / 2` makes vertical stripes, and `-Math.PI / 4` makes diagonal hatching.
 New tutorial decks include them automatically; rerunning the scaffold preserves
 an existing `deck.js`, so add the entries to that deck's `SKINS` to adopt them.
-The minimal starter leaves skins to the author.
+The minimal starter leaves skins to the author; the light starter lists
+`paper`, `print`, `sky` and `github`.
+
+### Built-in skins
+
+The runtime ships frozen skin data on `CracktroDeck.skins`. List one in
+`config.skins` like any other entry, or spread it to extend it:
+
+```js
+skins: {
+  github: CracktroDeck.skins.github,
+  // or a variant with per-band accents:
+  // github: { ...CracktroDeck.skins.github, bands: { evidence: { accent: ["#583af7", "#ae85ff", "#583af7", "#ece6ff"] } } },
+},
+skin: "github", // make it the default
+```
+
+`github` is the GitHub Universe 2026 light look from the
+[factory mindset deck](https://github.com/githubnext/the-factory-mindset):
+
+- `scheme: "light"` forces light mode in any deck; its `light` layer is a flat
+  `#f1f5f2` canvas with no pattern, glows or drift, and one GitHub-green accent
+  (`#08872b`, text-safe `#087f2a`) on every band. Override `bands` or `light`
+  for more hues; keep `accent[2]` at least 4.5:1 on `#f1f5f2`.
+- `type` sets Mona Sans and Monaspace Neon families. The deck still loads
+  the faces (the starters do; see `type.faces` in their `deck.js`).
+- `css` sets titles and band headers to a regular weight, uses black two-tone
+  band titles and outlined tiles, and removes glows from the tiles.
+- `tokens` set `--ui-accent` and `--gh-*` colours slide CSS can read:
+  `--gh-canvas`, `--gh-ink`, `--gh-ink-2`, `--gh-ink-3`, decorative
+  `--gh-muted` and `--gh-rule`, and `--gh-green`, `--gh-blue`, `--gh-purple`,
+  `--gh-pink`, `--gh-orange` and `--gh-mustard` for strokes, fills and large
+  headings, each with a `-ink` variant at 4.5:1 or more for small text. Write
+  slide CSS as `var(--gh-ink, #1f2328)` so other skins keep a fallback.
+- `sound` uses sine waves with a short echo; `loader` paints the first visit in
+  the same canvas.
+
+To add a built-in, put its data next to `GITHUB_SKIN` in `runtime.js`, add it
+to `BUILTIN_SKINS` and its type to `API.skins` in `runtime.d.ts`, list it in
+the starters, and extend the starter contrast tests in `scaffold.test.mjs`.
 
 ### Light decks and colour schemes
 
@@ -115,7 +155,7 @@ CSS rules, `light-dark()` values and styles changed after startup are not
 recolored. Keep labels, shapes or patterns alongside color-coded states and
 review the rendered slides with people who have color-vision deficiencies.
 
-Never add skin logic to `runtime.js` or to slide code. If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
+Never add skin logic to `runtime.js` or to slide code (built-in skins there are data only). If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 
 First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
 
@@ -148,6 +188,10 @@ First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s
 3. **Chrome.** `tokens` colours the nav buttons, dots, minimap and dialogs: `--ui-accent`, `--ui-bg`, `--ui-line`, `--ui-fg`, `--ui-hi`, `--ui-dot`. Any other `--*` token is also set on `:root`, so deck CSS can read it. Keep one accent hue.
 
    The first-paint loader (`#cracktro-loader` in `index.html`, shown before any script runs) takes the skin's first-band `base` as `--ld-bg` (light bands also get dark `--ld-fg`, `--ld-muted` and `--ld-track`) and `--ui-accent` as `--ld-accent`. Override with `loader: { "--ld-bg": …, "--ld-fg": …, "--ld-muted": …, "--ld-accent": …, "--ld-track": …, "--ld-font": …, "--ld-size": … }`; `create({ loader: { tokens } })` sets them for every skin. The runtime saves each skin's values in localStorage `aw-loader`, so they apply from the next visit's first paint (the first visit uses the `index.html` defaults). Keep `--ld-font` a system font list: a webfont would delay the first paint.
+   A skin may also carry `css`: a stylesheet the runtime applies only while that skin is active, after the deck CSS
+   and derived light rules, for looks that restyle runtime parts (band headers, kickers, letter titles). It is not
+   mirrored for light mode or color vision, so write it for the skin's own scheme (usually with `scheme` set), and
+   prefer `tokens` when a colour is all that changes.
 4. **Typography.** `type` overlays the deck's `TYPE`:
    - Families, as CSS family lists that may use `var(--mono)`: `sans`, `display` (titles and `letters()` headings) and `mono` (code and labels).
    - `width` sets the `"wdth"` axis.

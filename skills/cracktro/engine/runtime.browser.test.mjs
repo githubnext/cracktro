@@ -1391,6 +1391,34 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         localStorage.removeItem("aw-skin");
       });
     });
+    await t.test("the built-in github skin forces a flat light canvas and applies its css only while active", async () => {
+      const p = await page("tutorial?motion=off&skin=github", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const probe = () => p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        await deck.whenSettled();
+        const bg = document.querySelector("canvas.cr-bg");
+        const data = bg.getContext("2d").getImageData(0, 0, bg.width, bg.height).data;
+        const pixel = [...data.slice(0, 4)];
+        const root = getComputedStyle(document.documentElement);
+        return {
+          skin: deck.skin(), scheme: deck.scheme(), pixel,
+          solid: data.every((channel, i) => channel === pixel[i % 4]),
+          accent: root.getPropertyValue("--ui-accent").trim(), canvas: root.getPropertyValue("--gh-canvas").trim(),
+          css: document.getElementById("cracktro-skin").textContent.includes(".bh-row li"),
+          frozen: Object.isFrozen(CracktroDeck.skins.github.light),
+        };
+      });
+      assert.deepEqual(await probe(), {
+        skin: "github", scheme: "light", pixel: [241, 245, 242, 255], solid: true,
+        accent: "#08872b", canvas: "#f1f5f2", css: true, frozen: true,
+      });
+      await p.evaluate(() => CracktroDeck.deck().skin("night"));
+      const after = await probe();
+      assert.equal(after.scheme, "dark", "leaving the skin restores the viewer's preference");
+      assert.equal(after.canvas, "", "the skin's tokens are removed");
+      assert.equal(after.css, false, "the skin's css is removed");
+      await p.evaluate(() => localStorage.removeItem("aw-skin"));
+    });
     await t.test("a band template renders its context as the band's title slide and fits it above the tiles", async () => {
       const p = await page("?band=1&motion=off", 1600, 900);
       await p.evaluate(() => document.fonts.ready);

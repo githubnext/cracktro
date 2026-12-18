@@ -248,6 +248,8 @@ declare namespace CracktroDeck {
     sound?: SoundStyle;
     /** First-paint loader overrides for this skin: --ld-bg, --ld-fg, --ld-muted, --ld-accent, --ld-track, --ld-font, --ld-size. */
     loader?: LoaderTokens;
+    /** Stylesheet applied only while this skin is active, after the deck CSS (and its derived light rules), so it can restyle runtime parts such as band headers. Not mirrored for light mode or color vision: write it for the skin's own scheme. */
+    css?: string;
   }
 
   /** index.html #cracktro-loader CSS variables (--ld-*). */
@@ -1534,6 +1536,8 @@ declare namespace CracktroDeck {
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */
     registerToolbarButton(options: ToolbarButton): () => void;
     create(config?: Config): Controller;
+    /** Built-in skins, frozen data to list in `config.skins` (`skins: { github: CracktroDeck.skins.github }`) or spread and extend. `github`: GitHub Universe light (flat #f1f5f2 canvas, black Mona Sans at regular weight, GitHub green, --gh-* colour tokens); it forces light mode. */
+    readonly skins: Readonly<{ github: Readonly<Skin> }>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
     load(config: LoadConfig): Promise<Controller>;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */
