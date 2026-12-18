@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { CracktroSim, nodeWorker } from "../../sim.mjs";
 
 let definition;
-globalThis.window = { CracktroDeck: { slide(value) { definition = value; } } };
+globalThis.window = { CracktroDeck: { slide(value) { definition = value; }, reducedMotion: () => false } };
 await import("./feature-statistics.js");
 
 function build(sim) {
@@ -95,10 +95,16 @@ test("five workers loop together, pause, replay and stop on leave", async t => {
   await [...timers][0]();
   await waitFor(1);
   assert.deepEqual(results(), first);
+  window.CracktroDeck.reducedMotion = () => true;
+  await [...timers][0]();
+  assert.equal(playback.textContent, "Resume");
+  assert.equal(timers.size, 0);
+  playback.click();
+  await [...timers][0]();
+  await waitFor(2);
   slide.leave();
   assert.equal(timers.size, 0);
   assert.equal(slide.sims.sims, null);
-  window.matchMedia = () => ({ matches: true });
   slide.enter();
   await waitFor(1);
   assert.equal(playback.textContent, "Resume");
