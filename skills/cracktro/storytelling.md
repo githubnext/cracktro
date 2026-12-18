@@ -28,11 +28,13 @@ against that intent, what explains the outcome, and why it matters.
 |---|---|---|---|
 | 1 | Recover intent | `story-intent.md` | `intent` |
 | 2 | Mine evidence selected by intent | `story-evidence.md` | `evidence[]` |
-| 3 | Discover the story; write the thesis | `story-craft.md` §1–2 | `narrative.patterns`, `thesis`, `limits` |
-| 4 | Choose structure and devices; plan beats | `story-craft.md` §3–5 | `narrative.structure`, `techniques`, `beats[]` |
+| 3 | Discover the story; write the thesis | `story-craft.md` §1 | `narrative.patterns`, `thesis`, `limits` |
+| 4 | Choose structure and devices; plan beats | `story-craft.md` §2–5 | `narrative.structure`, `techniques`, `beats[]` |
 | 5 | Choose snapshot or live delivery for measured data; explore ≥ 3 concepts, screen metaphors for [simulation fit](story-delight.md#simulation-fit), and select one | `story-delight.md`, `visual-language.md`, `data-refresh.md` | `concepts[]`, `metaphor`, `visualization`; delivery choice in the measured slide's refresh plan |
-| 6 | Produce the slide for its chosen delivery mode; classify what shipped | `remake-card.md`, `slide-patterns.md`, `data-stories.md`, `mechanics.md` | `layout`, `interaction`, `deck.js`, `slides.md` Visualization; live binding and registered miner if selected |
+| 6 | Produce slides; then compose their bands and deck | `remake-card.md`, `slide-patterns.md`, `data-stories.md`, `mechanics.md`, `story-craft.md` §6 | `layout`, `interaction`, `deck.js`, `slides.md` Visualization; `band.role`, band arcs and transitions, deck metadata; live binding and registered miner if selected |
 | 7 | Editorial review | `story-review.md` | `review` |
+
+Stage 6's band and deck composition is a cross-slide pass after the slide stories exist; stage 7's Deck pass checks that composition. `story-rank.md` is a separate scoring and remake workflow, not an additional storytelling stage, and never replaces stage 7 review.
 
 For gh-aw evidence in stage 2, load [the execution-data playbook](gh-aw-data.md) through
 `story-evidence.md`. It covers CLI collection beyond GitHub objects, lifecycle and episode semantics,

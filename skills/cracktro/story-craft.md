@@ -103,6 +103,9 @@ could change or advance and what they should predict. Leave the metaphor and mod
 
 ## 6. Band and deck composition
 
+This is a cross-slide pass after the individual stories have been planned or produced. Set the slide roles and
+band/deck metadata here; stage 7's Deck pass (`story-review.md`) checks the resulting order and arcs.
+
 A band is a sequence in the screenwriting sense: a run of scenes that culminates with more impact than any
 before it (McKee), a mini-story with its own dramatic question that its last slide answers, at least in part,
 while the deck's larger question stays open (Gulino). Bands are the deck's sections; slides are its scenes.
