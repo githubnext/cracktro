@@ -270,7 +270,8 @@ guide slides hang under `key: "intent"`. These show the same-group
 - Shift+Home goes to the first slide of the band. Digits then Enter jump by
   position; search and stable hashes are safer for durable references.
 - G opens the map. Header tiles and map tiles jump explicitly; ordinary
-  canvas clicks do not advance. On touch, horizontal swipes skip steps and
+  canvas clicks do not advance. On touch, tap the slide to reveal the next
+  step without leaving the slide. Horizontal swipes skip steps and
   a two-finger pinch in opens the map; browser-zoomed pages retain native
   pinch behavior. Notes, dialogs and form fields keep their native gestures.
 
