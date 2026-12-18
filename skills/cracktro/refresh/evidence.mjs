@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Check, re-pin or mine every Show evidence excerpt bundled in deck.js and its deck/<id>.js slide files (slide and flow-node `evidence: {...}` fields and
 // `CracktroDeck.evidence({...})` calls) against its public source. Run from the repo root:
-//   node <skill-dir>/refresh/evidence.mjs [check] [--json]         check: summary, exit 1 on drift
+//   node <skill-dir>/refresh/evidence.mjs [check] [--json]         check: summary, exit 1 on failures
 //   node <skill-dir>/refresh/evidence.mjs repin [ref] [--json]    re-pin at ref (default origin/main)
 //   node <skill-dir>/refresh/evidence.mjs mine [--apply] [--slide TEXT] [--kinds issue,pull,...] [--skip HREF|ID,...] [--runs N]
 // repin finds each excerpt verbatim at the new commit, then rewrites only `first`, `mark` and `href` in
 // the layout's deck.js or slide file (`.github/cracktro.md` `deck`) and matching permalinks in its optional `tests` file.
-// An excerpt whose lines changed upstream is reported as "stale" and keeps its old pin:
+// An excerpt whose lines changed upstream is reported as "stale" and blocks all writes:
 // edit its `lines` (and `mark`) by hand, then repin again. Excerpts may come from several repositories; each
 // resolves `ref` in its own repository (`origin/<branch>` becomes `<branch>` for other repositories).
 // Sources come from local git objects (`git fetch origin` first), else `gh api` raw contents. No secrets.
@@ -37,6 +37,9 @@ const SLIDES = join(layout.deck, "deck");
 const DECKS = [join(layout.deck, "deck.js"), ...(existsSync(SLIDES) ? readdirSync(SLIDES).filter(f => f.endsWith(".js")).sort().map(f => join(SLIDES, f)) : [])];
 const SPEC = options.tests ? pathToFileURL(resolvePath(layout.root, options.tests)) : null;
 const PIN = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/blob\/([0-9a-f]{40})\/([^#?\s]+)\?plain=1#L(\d+)(?:-L(\d+))?$/;
+// Keep in step with the runtime's evidence kinds. Snapshots have source links, not comparable pins.
+const FILE = new Set(["yaml", "markdown"]);
+const SNAPSHOT = new Set(["run", "diff"]);
 const GH = String.raw`^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/`;
 // Generated-item kinds: href pattern (owner, repo, number, optional comment id); keep in step with runtime.js EVIDENCE_ITEM.
 const ITEM = {
@@ -47,6 +50,13 @@ const ITEM = {
   discussion: new RegExp(`${GH}discussions\\/(\\d+)(?:#discussioncomment-(\\d+))?$`),
 };
 
+class LiteralError extends Error {
+  constructor(message, offset) {
+    super(message);
+    this.offset = offset;
+  }
+}
+
 // Returns [start, end) of the object literal whose "{" is at `open`, skipping strings and comments.
 const literalEnd = (src, open) => {
   let depth = 0;
@@ -54,12 +64,17 @@ const literalEnd = (src, open) => {
     const c = src[i];
     if (c === '"' || c === "'" || c === "`") {
       for (i++; i < src.length && src[i] !== c; i++) if (src[i] === "\\") i++;
-    } else if (c === "/" && src[i + 1] === "/") i = src.indexOf("\n", i);
-    else if (c === "/" && src[i + 1] === "*") i = src.indexOf("*/", i) + 1;
-    else if (c === "{") depth++;
+    } else if (c === "/" && src[i + 1] === "/") {
+      i = src.indexOf("\n", i);
+      if (i < 0) break;
+    } else if (c === "/" && src[i + 1] === "*") {
+      i = src.indexOf("*/", i);
+      if (i < 0) break;
+      i++;
+    } else if (c === "{") depth++;
     else if (c === "}" && --depth === 0) return i + 1;
   }
-  throw new Error(`unterminated evidence literal at offset ${open}`);
+  throw new LiteralError("unterminated evidence literal", open);
 };
 
 const maskNonCode = src => {
@@ -95,17 +110,9 @@ const maskNonCode = src => {
   return chars.join("");
 };
 
-// The nested `source: {...}` literal of a generated-item config, as [start, end) offsets into its text.
-const sourceRange = text => {
-  const m = /\bsource:\s*\{/.exec(text);
-  if (!m) return null;
-  const start = m.index + m[0].length - 1;
-  return [start, literalEnd(text, start)];
-};
-
-const filePin = (cfg, title) => {
-  const pin = PIN.exec(cfg.href || "");
-  if (!pin) throw new Error(`"${title}": href is not a pinned ?plain=1 blob permalink: ${cfg.href}`);
+const filePin = cfg => {
+  const pin = typeof cfg.href === "string" && PIN.exec(cfg.href);
+  if (!pin) return null;
   const [, owner, repo, sha, path] = pin;
   return { owner, repo, sha, path };
 };
@@ -114,9 +121,9 @@ const filePin = (cfg, title) => {
 // comments and trailing commas. Deck text is never executed (no eval or Function); anything else throws.
 const ESCAPES = { n: "\n", r: "\r", t: "\t", b: "\b", f: "\f", v: "\v", 0: "\0" };
 const parseLiteral = text => {
-  let i = 0;
-  const fail = why => {
-    throw new Error(`evidence literal is not plain data (${why} at offset ${i}); use only strings, numbers, booleans, null, arrays and objects`);
+  let i = 0, sourceRange;
+  const fail = (why, field) => {
+    throw new LiteralError(`evidence literal is not plain data (${why}${field ? ` in ${field}` : ""}); use only strings, numbers, booleans, null, arrays and objects`, i);
   };
   const skip = () => {
     for (;;) {
@@ -126,11 +133,11 @@ const parseLiteral = text => {
       else return;
     }
   };
-  const string = () => {
+  const string = field => {
     const quote = text[i++];
     let out = "";
     while (i < text.length && text[i] !== quote) {
-      if (quote === "`" && text.startsWith("${", i)) fail("template expression");
+      if (quote === "`" && text.startsWith("${", i)) fail("template expression", field);
       if (text[i] !== "\\") {
         out += text[i++];
         continue;
@@ -146,79 +153,113 @@ const parseLiteral = text => {
         i++;
       }
     }
-    if (text[i] !== quote) fail("unterminated string");
+    if (text[i] !== quote) fail("unterminated string", field);
     i++;
     return out;
   };
-  const value = () => {
+  const value = field => {
     skip();
     const c = text[i];
-    if (c === '"' || c === "'" || c === "`") return string();
+    if (c === '"' || c === "'" || c === "`") return string(field);
     if (c === "[" || c === "{") {
       const close = c === "[" ? "]" : "}";
       const items = c === "[" ? [] : {};
       i++;
       for (skip(); text[i] !== close; skip()) {
-        if (i >= text.length) fail("unterminated literal");
-        if (c === "[") items.push(value());
+        if (i >= text.length) fail("unterminated literal", field);
+        let entry = field;
+        if (c === "[") items.push(value(entry));
         else {
           const quoted = /["'`]/.test(text[i]);
-          const key = quoted ? string() : /^[A-Za-z_$][\w$]*/.exec(text.slice(i))?.[0];
-          if (key === undefined) fail("unsupported key");
+          const key = quoted ? string(field) : /^[A-Za-z_$][\w$]*/.exec(text.slice(i))?.[0];
+          if (key === undefined) fail("unsupported key", field);
+          entry = field ? `${field}.${key}` : key;
           if (!quoted) i += key.length;
           skip();
-          if (text[i++] !== ":") fail("expected ':'");
-          const v = value();
+          if (text[i] !== ":") fail("expected ':'", entry);
+          i++;
+          skip();
+          const start = i;
+          const v = value(entry);
+          if (!field && key === "source") sourceRange = [start, i];
           if (key !== "__proto__") items[key] = v;
         }
         skip();
         if (text[i] === ",") i++;
-        else if (text[i] !== close) fail("expected ',' or closing bracket");
+        else if (text[i] !== close) fail("expected ',' or closing bracket", entry);
       }
       i++;
       return items;
     }
     const word = /^(?:true|false|null|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)(?![\w$.])/i.exec(text.slice(i))?.[0];
-    if (word === undefined) fail("expression");
+    if (word === undefined) fail("expression", field);
     i += word.length;
     return word === "true" ? true : word === "false" ? false : word === "null" ? null : Number(word);
   };
   const result = value();
   skip();
   if (i < text.length) fail("trailing code");
-  return result;
+  return { cfg: result, sourceRange };
 };
 
-const findConfigs = (src, file) => {
-  const out = [];
+const excerptError = cfg => {
+  if (!Array.isArray(cfg.lines) || !cfg.lines.length || cfg.lines.some(line => typeof line !== "string") ||
+    !Number.isInteger(cfg.first) || cfg.first < 1) return "excerpt needs lines and a 1-based first line";
+  if (cfg.file != null && typeof cfg.file !== "string") return "file must be a string";
+  if (cfg.mark != null && (!Array.isArray(cfg.mark) || cfg.mark.some(n => !Number.isInteger(n)))) return "mark must be an array of line numbers";
+};
+
+const findConfigs = (src, deckFile) => {
+  const file = relative(layout.deck, deckFile);
+  const location = offset => `${file}:${src.slice(0, offset).split("\n").length}`;
   const code = maskNonCode(src);
-  const literalStarts = new Set([...code.matchAll(/(?:\bevidence\s*:\s*|CracktroDeck\s*\.\s*evidence\s*\(\s*)\{/g)].map(m => m.index));
   // Forwarding an excerpt that is defined as a literal elsewhere, e.g. `evidence: stage.evidence` in a shared helper.
   const forwards = new Set([...code.matchAll(/\bevidence\s*:\s*[A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*\s*\??\.\s*evidence\b(?!\s*[\w$.?([])/g)].map(m => m.index));
-  const candidates = [...code.matchAll(/\b(?:CracktroDeck\s*\.\s*evidence\s*\(|evidence\s*:)/g)];
-  const invalid = candidates.filter(m => !literalStarts.has(m.index) && !forwards.has(m.index));
-  if (invalid.length) {
-    const lines = invalid.map(m => src.slice(0, m.index).split("\n").length);
-    throw new Error(`${file}:${lines.join(", ")}: unparsed evidence reference; evidence configs must be inline object literals`);
-  }
-  for (const m of code.matchAll(/(?:\bevidence\s*:\s*|CracktroDeck\s*\.\s*evidence\s*\(\s*)\{/g)) {
-    const start = m.index + m[0].length - 1,
-      end = literalEnd(src, start),
+  return [...code.matchAll(/\b(?:CracktroDeck\s*\.\s*evidence\s*\(|evidence\s*:)\s*/g)].flatMap(m => {
+    if (forwards.has(m.index)) return [];
+    const start = m.index + m[0].length;
+    const diagnostic = (status, note, offset = start) => ({ status, note, deckLine: location(offset) });
+    if (code[start] !== "{") return diagnostic("unverifiable", "unparsed evidence reference; evidence configs must be inline object literals", m.index);
+    let end, text, cfg, sourceRange;
+    try {
+      end = literalEnd(src, start);
       text = src.slice(start, end);
-    const cfg = parseLiteral(text);
-    const line = src.slice(0, start).split("\n").length,
-      call = m[0].startsWith("CracktroDeck");
-    if (ITEM[cfg.kind]) {
-      const it = ITEM[cfg.kind].exec(cfg.href || "");
-      if (!it) throw new Error(`"${cfg.title}": href is not a ${cfg.kind} link: ${cfg.href}`);
-      const [, owner, repo, number, id] = it;
-      const source = cfg.source && { ...filePin(cfg.source, `${cfg.title} source`), range: sourceRange(text) };
-      out.push({ start, end, text, cfg, owner, repo, number, id: id || "", item: cfg.kind, source, line, call });
-      continue;
+      ({ cfg, sourceRange } = parseLiteral(text));
+    } catch (error) {
+      if (!(error instanceof LiteralError)) throw error;
+      return diagnostic("unverifiable", error.message, end === undefined ? error.offset : start + error.offset);
     }
-    out.push({ start, end, text, cfg, ...filePin(cfg, cfg.title), line, call });
-  }
-  return out;
+    const line = location(start);
+    const entry = { start, end, text, cfg, deckFile, line, call: m[0].startsWith("CracktroDeck") };
+    const title = typeof cfg.title === "string" ? cfg.title : undefined;
+    const href = typeof cfg.href === "string" ? cfg.href : undefined;
+    const result = (status, note) => ({ ...diagnostic(status, note), title, href });
+    if (!title) return result("invalid-config", "title must be a non-empty string");
+    const error = excerptError(cfg);
+    if (error) return result("invalid-config", error);
+    if (typeof cfg.kind !== "string") return result("invalid-config", "kind must be a string");
+    if (SNAPSHOT.has(cfg.kind)) {
+      if (!/^https:\/\//.test(href)) return result("invalid-config", "href must be an https link to the source");
+      return result("skipped", `${cfg.kind} is a bundled snapshot; the source is not compared`);
+    }
+    if (Object.hasOwn(ITEM, cfg.kind)) {
+      const it = ITEM[cfg.kind].exec(href);
+      if (!it) return result("invalid-config", `href is not a ${cfg.kind} link: ${href ?? "(not a string)"}`);
+      const [, owner, repo, number, id] = it;
+      let source;
+      if (cfg.source) {
+        const pin = filePin(cfg.source);
+        if (!pin) return result("invalid-pin", `source href is not a pinned ?plain=1 blob permalink: ${typeof cfg.source.href === "string" ? cfg.source.href : "(not a string)"}`);
+        const error = excerptError(cfg.source);
+        if (error) return result("invalid-config", `source: ${error}`);
+        source = { ...pin, range: sourceRange };
+      }
+      return { ...entry, owner, repo, number, id: id || "", item: cfg.kind, source };
+    }
+    if (!FILE.has(cfg.kind)) return result("invalid-config", `unknown evidence kind: ${cfg.kind}`);
+    const pin = filePin(cfg);
+    return pin ? { ...entry, ...pin } : result("invalid-pin", `href is not a pinned ?plain=1 blob permalink: ${href ?? "(not a string)"}`);
+  });
 };
 
 const cache = new Map();
@@ -304,13 +345,9 @@ if (!["check", "repin", "mine"].includes(mode)) {
 }
 const decks = new Map();
 for (const file of DECKS) decks.set(file, await readFile(file, "utf8"));
-let configs;
-try {
-  configs = [...decks].flatMap(([file, text]) => findConfigs(text, relative(layout.deck, file)).map(c => ({ ...c, deckFile: file, line: `${relative(layout.deck, file)}:${c.line}` })));
-} catch (error) {
-  console.error(`evidence check: ${error.message}`);
-  process.exit(1);
-}
+const discovered = [...decks].flatMap(([file, text]) => findConfigs(text, file));
+const configs = discovered.filter(c => !c.status);
+const discoveryFailed = discovered.some(c => c.status && c.status !== "skipped");
 // Replaces [start, end) of an excerpt's file; callers go from the end of each file so earlier offsets stay valid.
 const splice = (c, text) => {
   const src = decks.get(c.deckFile);
@@ -322,7 +359,8 @@ const writeDecks = async () => {
 };
 const report = [];
 const hasSpec = SPEC !== null && existsSync(SPEC);
-let spec = hasSpec ? await readFile(SPEC, "utf8") : "";
+const originalSpec = hasSpec ? await readFile(SPEC, "utf8") : "";
+let spec = originalSpec;
 
 // Excerpt lines may carry ANSI colour codes an agent added for highlighting; keep in step with runtime.js ANSI_ESC.
 const ANSI_ESC = /\x1b\[([0-?]*)[ -/]*([@-~])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)?|\x1b[@-_]?/g;
@@ -345,7 +383,11 @@ const rewrite = (text, cfg, first, href) => {
 };
 
 if (mode === "check") {
-  for (const c of configs) {
+  for (const c of discovered) {
+    if (c.status) {
+      report.push(c);
+      continue;
+    }
     const { cfg, path, item, source, line } = c;
     const d = item ? drift(cfg.lines, cfg.first, await itemBody(c), cfg.kind) : drift(cfg.lines, cfg.first, await source_(c), "file at pin");
     if (path && cfg.file && cfg.file !== path) d.push(`file "${cfg.file}" != href path "${path}"`);
@@ -355,10 +397,17 @@ if (mode === "check") {
     }
     report.push({ deckLine: line, title: cfg.title, href: cfg.href, status: d.length ? "drift" : "ok", ...(d.length && { drift: d }) });
   }
+} else if (discoveryFailed) {
+  report.push(...discovered.filter(c => c.status));
 } else if (mode === "repin") {
   // Re-pins a file excerpt at `ref`; returns { text, href, status } or null when its lines are gone.
   const repinFile = async (text, cfg, pin) => {
-    const sha = await resolve(`${pin.owner}/${pin.repo}`, ref);
+    let sha;
+    try {
+      sha = await resolve(`${pin.owner}/${pin.repo}`, ref);
+    } catch (error) {
+      return { status: "unresolved", note: `could not resolve ${ref} in ${pin.owner}/${pin.repo}: ${error.message}` };
+    }
     const src = await source(pin.owner, pin.repo, sha, pin.path),
       first = locate(cfg.lines, src, cfg.first);
     if (!first) return { status: src ? "stale" : "missing", note: `excerpt not found verbatim in ${pin.path} at ${sha.slice(0, 7)}; old pin kept` };
@@ -405,8 +454,16 @@ if (mode === "check") {
     splice(c, text);
     report.unshift({ deckLine: c.line, title: cfg.title, status, href: cfg.href, ...(note && { note }) });
   }
-  await writeDecks();
-  if (hasSpec) await writeFile(SPEC, spec);
+  if (report.some(r => r.status !== "repinned" && r.status !== "unchanged")) {
+    for (const r of report) if (r.status === "repinned") {
+      r.status = "skipped";
+      r.note = "repin not written because another excerpt failed";
+    }
+  } else {
+    await writeDecks();
+    if (hasSpec && spec !== originalSpec) await writeFile(SPEC, spec);
+  }
+  report.push(...discovered.filter(c => c.status === "skipped"));
 } else {
   const { mine } = await import("./outcomes.mjs");
   const apply = args.includes("--apply"),
@@ -471,11 +528,17 @@ if (mode === "check") {
   }
 }
 
-const failed = report.filter(r => !["ok", "unchanged", "repinned", "found", "none", "applied"].includes(r.status));
+const passed = report.filter(r => ["ok", "unchanged", "repinned", "found", "none", "applied"].includes(r.status)).length;
+const skipped = report.filter(r => r.status === "skipped").length;
+const failed = report.length - passed - skipped;
 if (json) console.log(JSON.stringify(report, null, 2));
 else for (const r of report) {
+  if (["unverifiable", "invalid-config", "invalid-pin"].includes(r.status)) {
+    console.error(`evidence ${mode}: ${r.deckLine}: ${r.note} (${r.status})`);
+    continue;
+  }
   console.log(`${r.status}: ${r.title} (${r.deckLine})`);
   for (const detail of r.drift || (r.note ? [r.note] : [])) console.log(`  ${detail}`);
 }
-(json ? console.error : console.log)(`evidence ${mode}: ${report.length - failed.length} passed, ${failed.length} failed, ${report.length} checked`);
-process.exitCode = failed.length ? 1 : 0;
+(json ? console.error : console.log)(`evidence ${mode}: ${passed} passed, ${failed} failed, ${report.length} checked${skipped ? ` (${skipped} skipped)` : ""}`);
+process.exitCode = failed ? 1 : 0;
