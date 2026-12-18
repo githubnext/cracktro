@@ -22,6 +22,27 @@ declare namespace CracktroDeck {
     blocks?: ReadingBlock[];
     learning?: Learning;
   }
+  interface MetricValue {
+    value: number;
+    /** Display suffix only: 12.5 with unit "%" means 12.5%. */
+    unit?: string;
+    digits?: number;
+  }
+  interface Measurements {
+    format(metric: MetricValue): string;
+    create(config: {
+      kind: "measured" | "illustrative";
+      snapshot?: string;
+      window?: string;
+      metrics: (MetricValue & { label: string })[];
+      evidence?: Evidence;
+    }): {
+      label: string;
+      rows: [string, string][];
+      reading: ReadingSlide;
+      evidenceButton(): HTMLButtonElement | null;
+    };
+  }
   interface Learning {
     kind?: "information" | "demonstration" | "quiz" | "exercise" | "simulation" | "discussion" | "classroom-activity" | "reflection";
     requirement?: "optional" | "recommended" | "required";
@@ -2567,6 +2588,7 @@ interface Window {
   CracktroSim?: CracktroDeck.Sim.API;
   CracktroPhysics2D?: CracktroDeck.Physics2D.API;
   CracktroKnobs?: CracktroDeck.Knobs.API;
+  CracktroMeasurements?: CracktroDeck.Measurements;
   /** UAS parser and replay model (engine/uas.js), when a slide loads it. */
   CracktroUAS?: CracktroDeck.UAS.API;
   /** UAS explorer (engine/uas-explorer.js); engine/uas-modules.js registers the built-in views and tracks. */
