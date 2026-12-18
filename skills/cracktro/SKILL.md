@@ -268,7 +268,7 @@ Before calling a deck complete, run these gates in order:
 | `github-actions.md` | Understanding and explaining GitHub Actions CI/CD: Actions-only decks, pipeline, release or deploy slides. |
 | `storytelling.md` | Workflow-slide intent, evidence, narrative, concepts and review; routes to `story-*.md`. |
 | `mechanics.md` | Bands, stable header ids, steps, navigation, transitions, CSS, sound or workflow diagrams. |
-| [Slide shaders](mechanics.md#slide-shaders) | Optional WebGL fragment layers with accessible HTML/SVG fallbacks. |
+| `shaders.md` | Author WebGL fragment layers with accessible HTML/SVG fallbacks, slide lifecycle hooks, and verification. |
 | `content-rules.md` | Public copy, data, people, images or links; links to the separate gh-aw-only historical appendix. |
 | `workflow-prompts.md` | Optional `/agentic-workflows` prompt lines and phone dialogs. |
 | `data-refresh.md` | Reproducible measurements and per-slide refresh plans. |

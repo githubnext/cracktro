@@ -5,7 +5,7 @@
 window.CracktroDeck.slide({
   id: "feature-shaders",
   css: `
-    .ct-sh-board { display: grid; gap: 22px; }
+    .ct-sh-board { display: grid; gap: 22px; padding: 24px 32px; }
     .ct-sh-dispatch { display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: 1fr 1fr; column-gap: 24px; align-items: center; }
     .ct-sh-lane { color: #f0f6fc; font: 700 30px/1.15 var(--sans); }
     .ct-sh-lane small { display: block; margin-top: 6px; color: #9198a1; font: 400 21px/1.3 var(--mono); }
@@ -78,7 +78,7 @@ window.CracktroDeck.slide({
       return m.kind === "ready" ? -1 : m.kind === "done" ? DRAIN : Math.min(DRAIN, (t - m.since) / MS_PER_HOUR);
     };
 
-    let layer = null, load = null, colors = null, drawn = "";
+    let layer = null, load = null, ready = null, colors = null, drawn = "";
     const rgb = value => {
       const hex = /^#([0-9a-f]{6})$/i.exec(value.trim())?.[1];
       return hex ? hex.match(/../g).map(pair => parseInt(pair, 16) / 255) : [0.5, 0.5, 0.5];
@@ -122,13 +122,13 @@ window.CracktroDeck.slide({
     function release() {
       load?.abort();
       load = null;
+      ready = null;
       layer?.dispose();
       layer = null;
+      colors = null;
       drawn = "";
     }
-    let ready = null;
     function start() {
-      release();
       const entry = (load = new AbortController());
       ready = (async () => {
         try {
@@ -140,7 +140,10 @@ window.CracktroDeck.slide({
           readColors();
           paint(deck.now());
         } catch (error) {
-          if (!entry.signal.aborted) console.warn("Factory burst shader unavailable; showing the SVG board.", error);
+          if (!entry.signal.aborted) {
+            release();
+            console.warn("Factory burst shader unavailable; showing the SVG board.", error);
+          }
         }
       })();
     }
@@ -171,6 +174,7 @@ window.CracktroDeck.slide({
         "What: Nine manual triggers hit factories that run one job at a time and queue at most three. Sent to one factory, three are accepted and six are refused; split across three factories, all nine are accepted. Both lanes drain in 12 hours, so throughput rises from 6 to 18 runs a day. The model is illustrative.\nWhy: A fragment shader adds motion to dense state (stripes for running work, cracks for refused triggers) while SVG glyphs and lane labels still carry every state for screen readers, forced colors and machines without WebGL.\nWhen: Press → to fire the burst at one factory, then again to split it. With reduced motion (Q) each press shows the drained board.",
       el,
       enter(dir) {
+        release();
         st.enter(dir);
         start();
       },
@@ -181,9 +185,10 @@ window.CracktroDeck.slide({
         paint(t);
       },
       async still() {
+        const entry = load;
         st.still();
         await ready;
-        paint();
+        if (entry === load) paint();
       },
       steps: st.steps,
       onNext: st.onNext,
