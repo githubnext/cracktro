@@ -1,5 +1,13 @@
 {
   "slots": {
+    "2": {
+      "date": "2026-12-18",
+      "commit": "b66fd9ea8f046c0e460d7d90815dc9c09264e517",
+      "criteria": "1.2.x (none checked: browser scan did not run)",
+      "outcome": "Incomplete; no PR. Scaffold and preview server worked, but Chromium exited at launch, so no scan or reproduction ran.",
+      "evidence": "chrome_crashpad_handler: --database is required; SIGTRAP; scan before exited 1 (same as slots 13 and 14).",
+      "limitations": "No scan, no node tests, no after-scan, no assistive tech. Retry slot 2 when the browser launches."
+    },
     "7": {
       "date": "2026-12-09",
       "commit": "1da9a64540ebef1866870b50e7d237bbd6f7a42c",
