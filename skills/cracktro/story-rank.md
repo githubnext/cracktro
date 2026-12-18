@@ -27,8 +27,11 @@ deck without a discoverable layout; it is only read when using a stored Rank.
 
 ## Procedure
 
-The Rank runner handles browser work and keeps full records and captures on disk. Use
-`child-sessions.md` §Visual handoff: reviewers inspect files, the coordinator gets text only.
+The Rank runner handles browser work and keeps full records and captures on disk. For the initial
+rank and after every integrated merge or fix, dispatch the revision-bound, read-only handoff in
+`child-sessions.md` §Integrated revision verification with the full SHA, changed slide IDs and
+required host checks. Use §Visual handoff: reviewers inspect files, the coordinator gets text only.
+The coordinator retains merge and gate decisions and is the only session that stores ranks.
 
 **New slide gate**: Every new slide, including a title or band header, needs a
 current total of at least **80/100**. Judge any new title or header explicitly

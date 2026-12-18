@@ -20,13 +20,17 @@ Read only the relevant section at each gate; keep all required phases and checks
    per image. Across worktrees transfer files first. Reviewers inspect images and return text;
    do not reopen them. See `child-sessions.md` §Visual handoff. Keep editorial review separate.
 4. **Integrate.** Confirm SHA, owned files, checks and artifacts. Merge, sync scripts if reordered
-   (`scaffold.mjs --sync-scripts`), regenerate and commit captions, then archive the child before
+   (`scaffold.mjs --sync-scripts`), regenerate and commit captions, then archive the producer before
    starting the next. Refresh ranges and neighbours. Use `story-rank.md` §Parallel sessions for
-   conflicts. Re-extract with full motion and use a fresh reviewer on the merged revision. Only the
-   coordinator stores ranks.
-5. **Report.** Gate non-frozen slides including title and headers (`verify/ci.mjs --serve --tests`).
-   Missing, stale or sub-80 ranks fail. Keep story, evidence, voice, browser and host gates; report
-   blocked checks, skips and zero evidence separately (`SKILL.md` §Tests and pull requests).
+   conflicts. After every merge and every fix that changes the integrated revision, dispatch the
+   read-only post-merge verification handoff in `child-sessions.md` §Integrated revision verification
+   with the full SHA, changed slide IDs and required host checks. The child owns extraction, captures,
+   check execution and reviewer-input preparation; the coordinator owns merge and gate decisions.
+   Use fresh evidence and a fresh independent reviewer for that SHA. Only the coordinator stores ranks.
+5. **Report.** Apply the non-frozen slide, title and header gates to the Integrated verifier's results
+   for the current SHA (`verify/ci.mjs --serve --tests` is a required host check, not a coordinator
+   rerun). Missing, stale or sub-80 ranks fail. Keep story, evidence, voice, browser and host gates;
+   report blocked checks, skips and zero evidence separately (`SKILL.md` §Tests and pull requests).
 
 ## Compact output
 
