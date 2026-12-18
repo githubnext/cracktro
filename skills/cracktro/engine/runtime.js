@@ -5179,6 +5179,11 @@
   }
   function create(config = {}) {
     const h = chromeElement;
+    const savedPlacement = document.querySelector('meta[name="cracktro-slide-placement"]')?.getAttribute("content");
+    /** @type {{ bands?: string[], slides?: [string, {group: string, parent: string | null}][], chapters?: [string, number[]][] }} */
+    const placement = savedPlacement ? JSON.parse(decodeURIComponent(savedPlacement)) : {};
+    const placements = new Map(placement.slides);
+    const chapterPositions = new Map(placement.chapters);
     const { width: W = 1920, height: H = 1080, css = "", bands: BANDS_IN = {}, solo: SOLO = {}, prototypes: PROTO = {}, tours: TOURS = {}, last = null, scheme: SCHEME = "auto" } = config;
     const BANDS = bandSpecs(BANDS_IN);
     if (SCHEME !== "auto" && !Object.hasOwn(SCHEMES, SCHEME)) throw new Error(`CracktroDeck.create: scheme must be "dark", "light" or "auto", not ${JSON.stringify(SCHEME)}`);
@@ -5290,7 +5295,9 @@
         h("p", { class: "cr-lock-status", role: "status" }),
       ];
     }
-    const slides = authored.map(slide => {
+    const slides = authored.map(original => {
+      const position = placements.get(original.id);
+      const slide = position ? Object.assign(original, { group: position.group, under: undefined }) : original;
       if (slide.lock === undefined) return slide;
       const { id, group, key, under } = slide;
       const { tour, notBefore: day, afterSlides } = slide.lock ?? {};
@@ -5530,22 +5537,27 @@
     // config.last names the group that closes the deck (e.g. a finale), wherever its slides sit.
     const lastAt = last == null ? -1 : rows.findIndex(r => r.group === last);
     if (lastAt >= 0) rows.push(...rows.splice(lastAt, 1));
+    if (placement.bands) {
+      const order = new Map(placement.bands.map((group, i) => [group, i]));
+      rows.sort((a, b) => (order.get(a.group) ?? order.size) - (order.get(b.group) ?? order.size));
+    }
     // Columns (third level): a slide with `key` heads a vertical column of example slides that set `under: key`
     // (same group). Examples are numbered right after their parent; Up/Down walk the column, Left/Right the band.
     for (const r of rows) {
-      const kids = r.items.filter(s => s.under);
+      const parentId = s => placements.get(s.id)?.parent;
+      const isKid = s => !!(parentId(s) || s.under);
+      const kids = r.items.filter(isKid);
       if (!kids.length) continue;
       r.items = r.items.flatMap(s => {
-        if (s.under) return [];
-        if (!s.key) return [s];
-        const ks = kids.filter(k => k.under === s.key);
+        if (isKid(s)) return [];
+        const ks = kids.filter(k => parentId(k) ? parentId(k) === s.id : s.key && k.under === s.key);
         if (!ks.length) return [s];
         s.kids = ks;
         ks.forEach(k => (k.parent = s));
         return [s, ...ks];
       });
       const lost = kids.find(k => !k.parent);
-      if (lost) throw new Error(`slide under "${lost.under}" has no parent with that key in group "${r.group}"`);
+      if (lost) throw new Error(`slide #${lost.id} has no parent "${parentId(lost) || lost.under}" in group "${r.group}"`);
     }
     // the column a slide belongs to (its head), or null
     const colOf = s => s.parent || (s.kids?.length ? s : null);
@@ -5574,7 +5586,7 @@
       }
       for (const r of parts) {
         resetIndex();
-        const { title, subtitle: sub, kicker, question, icon, chapters } = BANDS[r.group],
+        const { title, subtitle: sub, kicker, question, icon, chapters: authoredChapters } = BANDS[r.group],
           part = parts.indexOf(r) + 1,
           c = THEME[r.group].accent,
           tops = r.items.filter(s => !s.parent);
@@ -5601,7 +5613,18 @@
             h("span", { class: "bh-t" }, heading)
           );
         };
-        const starts = chapters?.map(([id]) => tops.findIndex(s => s.id === id)) ?? [];
+        const positions = chapterPositions.get(r.group);
+        let chapters = positions && authoredChapters
+          ? tops.length < 2 ? undefined : authoredChapters.slice(0, Math.min(tops.length, positions.length))
+          : authoredChapters;
+        let starts = chapters?.map(([id], i) => positions
+          ? Math.min(positions[i], tops.length - chapters.length + i)
+          : tops.findIndex(s => s.id === id)) ?? [];
+        if (chapters) {
+          const ordered = chapters.map((chapter, i) => ({ chapter, start: starts[i] })).sort((a, b) => a.start - b.start);
+          chapters = ordered.map(({ chapter }) => chapter);
+          starts = ordered.map(({ start }) => start);
+        }
         if (chapters && (starts[0] !== 0 || starts.some((at, i) => i > 0 && at <= starts[i - 1])))
           throw new Error(`CracktroDeck.create: bands.${r.group}.chapters must start at the first main-line slide and follow slide order`);
         const cue = chapters ? h("p", { class: "bh-step-cue" }) : null;
@@ -9417,7 +9440,7 @@
     onRestyle = paintScheme;
     const smp = h(
       "dialog",
-      { class: "smp", "aria-labelledby": smpHead.id },
+      { class: "smp", "aria-labelledby": smpHead.id, "data-organize": "" },
       h(
         "div",
         { class: "smp-bar" },

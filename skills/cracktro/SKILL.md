@@ -232,6 +232,9 @@ Before calling a deck complete, run these gates in order:
 - `<slides>`: the canonical ordered slide metadata, including generated band
   headers; optional public Learning metadata for interactive tutorials
   (`slides.md`), and agent-only Frozen, Visualization, Evidence and Rank fields.
+  Use `node <skill-dir>/edit/cli.mjs --list` and `--moves <file|->` to inspect
+  and batch slide reorders or column/band moves; add `--dry-run` to preview
+  the layout without editing sources. See [slide editing](slides.md#editing).
   For learning journeys, use competency relationships rather than fixed branches;
   implement and report activity outcomes explicitly, without equating a visit with
   completion or demonstrated competence.

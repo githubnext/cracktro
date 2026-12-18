@@ -299,6 +299,62 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     assert.equal(heading, expected);
   }
   try {
+    await t.test("slide map stages drops and saved organization survives a reload", async () => {
+      const dir = join(workspace, "organized");
+      mkdirSync(join(dir, "deck"), { recursive: true });
+      const ids = ["one", "two", "three", "last"];
+      const index = join(dir, "index.html");
+      const tags = ids.map(id => `<script defer src="./deck/${id}.js"></script>`).join("\n");
+      const original = `<!doctype html><html><head><title>Organizer</title></head><body>
+<script defer src="./runtime.js"></script>
+${tags}
+<script defer src="./deck.js"></script>
+</body></html>`;
+      writeFileSync(index, original);
+      writeFileSync(join(dir, "runtime.js"), runtime);
+      writeFileSync(join(dir, "deck.js"), 'CracktroDeck.create({ bands: { core: { title: "Core", id: "core-header", chapters: [["one", "First"], ["two", "Later"]] } }, last: "close", loader: false });');
+      writeFileSync(join(dir, "slides.md"), ids.map(id => `### ${id} {#${id}}\n\n#### Summary\n\nAbout ${id}.\n\n#### Keywords\n\n${id}\n\n#### Captions\n\n- One ${id}.\n- Two ${id}.\n`).join("\n"));
+      for (const id of ids) writeFileSync(join(dir, "deck", `${id}.js`),
+        `CracktroDeck.slide({ id: "${id}", build: ({ h }) => ({ group: "${id === "last" ? "close" : "core"}", el: h("section", { class: "slide" }, h("h2", {}, "${id}")) }) });`);
+      const { server: previewServer, url } = await startPreview({ dir, port: 0, edit: true });
+      try {
+        const p = await page(url, 1000, 900);
+        assert.deepEqual(await p.evaluate(() => {
+          const q = selector => document.querySelector(selector);
+          const drop = (id, selector) => {
+            const dataTransfer = new DataTransfer();
+            q(`[data-slide="${id}"]`).dispatchEvent(new DragEvent("dragstart", { dataTransfer }));
+            const target = q(selector);
+            const accepted = !target.dispatchEvent(new DragEvent("dragover", { dataTransfer, cancelable: true }));
+            target.dispatchEvent(new DragEvent("drop", { dataTransfer, cancelable: true }));
+            return accepted;
+          };
+          q(".cr-smb").click();
+          q(".cr-smp-bar [aria-pressed=false]").click();
+          const mapHidden = getComputedStyle(q(".cr-smp-body")).display === "none";
+          const reorder = drop("three", '[aria-label="Place before one"]');
+          const nest = drop("three", '[data-slide="one"]');
+          const newBand = drop("two", '[aria-label="Create a new band before close"]');
+          return [mapHidden, reorder, nest, newBand, q(".cr-edit-save").disabled, q(".cr-edit-controls output").textContent];
+        }), [true, true, true, true, false, "Unsaved changes"]);
+        assert.equal(readFileSync(index, "utf8"), original);
+        await p.evaluate(() => document.querySelector(".cr-edit-save").click());
+        for (let i = 0; i < 50 && !readFileSync(index, "utf8").includes("cracktro-slide-placement"); i++)
+          await new Promise(done => setTimeout(done, 20));
+        assert.match(readFileSync(index, "utf8"), /cracktro-slide-placement/);
+        await p.send("Page.close");
+        const reopened = await page(url, 1000, 900);
+        assert.deepEqual(await reopened.evaluate(() => CracktroDeck.deck().rows.map(row =>
+          [row.group, row.items.map(s => [s.id, s.parent?.id ?? null])])), [
+          ["core", [["one", null], ["three", "one"]]],
+          ["new-band-1", [["two", null]]],
+          ["close", [["last", null]]],
+        ]);
+        await reopened.send("Page.close");
+      } finally {
+        await new Promise(done => previewServer.close(done));
+      }
+    });
     await t.test("traffic snapshots transfer buffers, report queued work and finish a seek before capture", async () => {
       const p = await page("interactive?traffic&motion=0#first");
       assert.deepEqual(await p.evaluate(async () => {

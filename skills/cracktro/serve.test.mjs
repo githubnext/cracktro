@@ -471,7 +471,7 @@ test("rooms serve only the public Repotown participant assets, without a second 
   assert.equal((await fetch(new URL("/.cracktro/city/api/state", url))).status, 404);
 });
 
-test("edit mode moves a slide in slides.md and index.html, only for same-origin JSON posts", async t => {
+test("edit mode saves a whole staged layout, only for current same-origin JSON posts", async t => {
   const cwd = fixture(t);
   const deck = join(cwd, "public/talk");
   const section = id => `### ${id} {#${id}}\n\n#### Summary\n\nAbout ${id}.\n\n#### Keywords\n\n${id}\n\n#### Captions\n\n- One ${id}.\n- Two ${id}.\n`;
@@ -479,33 +479,40 @@ test("edit mode moves a slide in slides.md and index.html, only for same-origin 
   mkdirSync(join(deck, "deck"));
   for (const id of ["one", "two", "three"]) writeFileSync(join(deck, "deck", `${id}.js`), `// ${id}`);
   const tags = ids => ids.map(id => `<script defer src="./deck/${id}.js"></script>\n`).join("");
-  writeFileSync(join(deck, "index.html"), `<body>\n${tags(["one", "two", "three"])}<script defer src="./deck.js"></script>\n</body>\n`);
+  const index = `<head>\n</head>\n<body>\n${tags(["one", "two", "three"])}<script defer src="./deck.js"></script>\n</body>\n`;
+  writeFileSync(join(deck, "index.html"), index);
   const plain = await preview(t, { cwd });
   assert.doesNotMatch((await get(plain.url, "/talk/")).body, /cracktro\/edit/);
   assert.equal((await get(plain.url, "/.cracktro/edit/client.js")).status, 404);
 
   const { url, edit } = await preview(t, { cwd, edit: true });
   assert.equal(edit, true);
-  assert.match((await get(url, "/talk/")).body, /<script defer src="\/\.cracktro\/edit\/client\.js"><\/script>\n<\/body>/);
-  assert.match((await get(url, "/.cracktro/edit/client.js")).body, /Move slide left/);
+  const page = (await get(url, "/talk/")).body;
+  assert.match(page, /<script type="module" src="\/\.cracktro\/edit\/client\.js"><\/script>\n<\/body>/);
+  assert.match((await get(url, "/.cracktro/edit/client.js")).body, /Organize slides/);
+  assert.equal((await get(url, "/.cracktro/edit/organize.mjs")).status, 200);
+  const revision = /name="cracktro-edit-revision" content="([^"]+)"/.exec(page)[1];
   const origin = new URL(url).origin;
-  const move = (body, headers = { Origin: origin, "Content-Type": "application/json" }) =>
-    fetch(new URL("/.cracktro/edit/move", url), { method: "POST", headers, body: JSON.stringify(body) });
-  const right = { ids: ["three"], before: ["two"] };
-  assert.equal((await move(right, { "Content-Type": "application/json" })).status, 403);
-  assert.equal((await move(right, { Origin: "http://evil.example", "Content-Type": "application/json" })).status, 403);
-  assert.equal((await move(right, { Origin: origin, "Content-Type": "text/plain" })).status, 415);
-  const unknown = await move({ ids: ["nope"], before: ["one"] });
+  const save = (body, headers = { Origin: origin, "Content-Type": "application/json" }) =>
+    fetch(new URL("/.cracktro/edit/save", url), { method: "POST", headers, body: JSON.stringify(body) });
+  const top = id => ({ id, kids: [] });
+  const before = [{ group: "core", slides: ["one", "two", "three"].map(top) }];
+  const after = [{ group: "core", slides: [{ id: "one", kids: ["three"] }] }, { group: "new-band-1", slides: [top("two")] }];
+  const draft = { revision, before, after };
+  assert.equal((await save(draft, { "Content-Type": "application/json" })).status, 403);
+  assert.equal((await save(draft, { Origin: "http://evil.example", "Content-Type": "application/json" })).status, 403);
+  assert.equal((await save(draft, { Origin: origin, "Content-Type": "text/plain" })).status, 415);
+  const unknown = await save({ ...draft, after: [{ group: "core", slides: [top("nope")] }] });
   assert.equal(unknown.status, 400);
-  assert.match(await unknown.text(), /no slide #nope/);
+  assert.match(await unknown.text(), /Unknown or duplicate slide #nope/);
+  assert.equal(readFileSync(join(deck, "index.html"), "utf8"), index);
 
-  assert.equal((await move(right)).status, 200);
+  assert.equal((await save(draft)).status, 200);
   const slides = readFileSync(join(deck, "slides.md"), "utf8");
   assert.deepEqual([...slides.matchAll(/\{#(\w+)\}/g)].map(m => m[1]), ["one", "three", "two"]);
-  assert.equal(readFileSync(join(deck, "index.html"), "utf8"), `<body>\n${tags(["one", "three", "two"])}<script defer src="./deck.js"></script>\n</body>\n`);
-
-  writeFileSync(join(deck, "deck.js"), `create({ bands: { b: { chapters: [["one", "Start"], ["two", "Later"]] } } });`);
-  assert.equal((await move({ ids: ["three"], before: ["one"], chapters: ["one", "three"] })).status, 200);
-  assert.equal(readFileSync(join(deck, "deck.js"), "utf8"), `create({ bands: { b: { chapters: [["three", "Start"], ["two", "Later"]] } } });`);
-  assert.equal((await move({ ids: ["one"], before: ["three"], chapters: ["four", "five"] })).status, 409);
+  const saved = readFileSync(join(deck, "index.html"), "utf8");
+  assert.ok(saved.includes(tags(["one", "three", "two"])));
+  assert.match(saved, /name="cracktro-slide-placement"/);
+  assert.equal((await save(draft)).status, 409);
+  assert.equal(readFileSync(join(deck, "index.html"), "utf8"), saved);
 });

@@ -26,6 +26,16 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Slide organization moves to the slide map
+
+The `--edit` preview no longer exposes the on-slide move buttons or
+`/.cracktro/edit/move` endpoint. Refresh the installed runtime with the normal
+scaffold update, then open the slide map (`G`) → **Organize slides**. Replace
+any direct calls to the old endpoint with the map's staged **Save** workflow.
+Verify that dropping a tile changes the draft and only Save updates source.
+Keep the saved `cracktro-slide-placement` metadata in `index.html` when
+publishing or manually editing a deck that uses these overrides.
+
 ## v0.5.13
 
 ### MSAGL and reflection are part of the Cracktro skill
