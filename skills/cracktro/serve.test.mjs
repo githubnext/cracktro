@@ -487,7 +487,7 @@ test("edit mode moves a slide in slides.md and index.html, only for same-origin 
   const { url, edit } = await preview(t, { cwd, edit: true });
   assert.equal(edit, true);
   assert.match((await get(url, "/talk/")).body, /<script defer src="\/\.cracktro\/edit\/client\.js"><\/script>\n<\/body>/);
-  assert.match((await get(url, "/.cracktro/edit/client.js")).body, /Move slide left/);
+  assert.match((await get(url, "/.cracktro/edit/client.js")).body, /Edit layout/);
   const origin = new URL(url).origin;
   const move = (body, headers = { Origin: origin, "Content-Type": "application/json" }) =>
     fetch(new URL("/.cracktro/edit/move", url), { method: "POST", headers, body: JSON.stringify(body) });

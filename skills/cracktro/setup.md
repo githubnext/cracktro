@@ -246,8 +246,8 @@ Respect a choice not to publish.
   that request it; see [optional live data](data-refresh.md#optional-live-data-on-the-presentation-stage).
   Use `--dir DIR --serve ROOT` when the preview needs files from a different
   root that contains the deck. A deck equal to the serve root opens at `/`; nested decks retain their path.
-  `--edit` adds an edit toolbar to the deck page whose ◀ / ▶ buttons move the current slide within its
-  band and rewrite the source files deterministically, without an agent (see [slides.md](slides.md) "Editing").
+  `--edit` enables **Slide map (G) → Edit layout**. Drag slides, nest examples or add bands, then
+  **Save** to rewrite the sources without an agent (see [slides.md](slides.md) "Editing").
   The server serves only files inside the resolved `serve` root, including symlink targets,
   and does not list directories. It refuses requests whose `Host` is not `127.0.0.1:PORT` or
   `localhost:PORT`, so DNS-rebinding pages cannot read it. Choose a root without private files: everything under it

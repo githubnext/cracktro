@@ -1,91 +1,217 @@
-// Edit mode toolbar for `serve.mjs --edit`: ◀ / ▶ move the current main-line slide within its band. The server
-// rewrites slides.md and index.html's slide script tags, then the page reloads on the moved slide. No agent involved.
+// Loaded only by the loopback --edit preview. The live map stays intact until Save reloads the deck.
 (() => {
-  const API = "/.cracktro/edit/move";
   const el = (tag, attrs = {}, text = "") => {
     const node = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    if (text) node.textContent = text;
+    node.textContent = text;
     return node;
   };
-  const block = s => [s.id, ...(s.kids || []).map(k => k.id)];
-
-  // What ◀ and ▶ would do on the current slide: a { ids, before } move for the server, or the reason it is disabled.
-  const plan = deck => {
-    const s = deck.slides[deck.current()];
-    const none = reason => ({ left: { reason }, right: { reason }, slide: s });
-    if (!s) return none("No slide is shown");
-    if (s.header) return none("Band headers come from bands in deck.js");
-    if (s.parent) return none(`Column examples follow their parent #${s.parent.id}`);
-    const row = deck.rows.find(r => r.items.includes(s));
-    const tops = row.items.filter(x => !x.parent);
-    const i = tops.indexOf(s);
-    // Chapter boundaries stay at their positions: swapping a chapter-start slide also swaps the ids in bands.chapters.
-    const chapters = row.header ? [...row.header.el.querySelectorAll(".bh-chapter")]
-      .map(c => deck.slides[Number(c.querySelector("li[data-go]")?.getAttribute("data-go"))]?.id).filter(Boolean) : [];
-    const side = (j, move) => {
-      if (j < 0 || j >= tops.length) return { reason: `${j < 0 ? "First" : "Last"} slide in its band` };
-      const pair = [s.id, tops[j].id];
-      return { move: pair.some(id => chapters.includes(id)) ? { ...move, chapters: pair } : move };
-    };
-    return {
-      slide: s,
-      left: side(i - 1, i > 0 && { ids: block(s), before: block(tops[i - 1]) }),
-      right: side(i + 1, i < tops.length - 1 && { ids: block(tops[i + 1]), before: block(s) }),
-    };
+  const button = (text, click, attrs) => {
+    const node = el("button", { type: "button", ...attrs }, text);
+    node.addEventListener("click", click);
+    return node;
   };
 
-  const init = deck => {
-    if (document.body.classList.contains("embed") || document.body.classList.contains("presenter")) return;
+  function init(deck) {
+    const map = document.querySelector("dialog.cr-smp");
+    if (!map || document.body.matches(".embed, .presenter")) return;
     const style = el("style");
     style.textContent = `
-      .cr-edit { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2147483000; display: flex; gap: 8px;
-        align-items: center; padding: 6px 10px; border: 1px solid #3d444d; border-radius: 10px; background: #151b23f0; color: #e6edf3;
-        font: 500 14px/1.2 -apple-system, "Segoe UI", sans-serif; }
-      .cr-edit b { font-weight: 600; color: #79c0ff; }
-      .cr-edit button { padding: 4px 10px; border: 1px solid #9198a1; border-radius: 6px; background: #21262d; color: #f0f6fc; font: inherit; cursor: pointer; }
-      .cr-edit button:disabled { opacity: .45; cursor: not-allowed; }
-      .cr-edit button:focus-visible { outline: 2px solid #79c0ff; outline-offset: 2px; }
-      .cr-edit output { max-width: 420px; color: #9198a1; }
+      .cr-smp.design .cr-smp-bar .cr-edit-open, .cr-smp.arranging > :not(.cr-edit), .cr-edit[hidden] { display: none; }
+      .cr-edit { display: flex; flex-direction: column; min-height: 0; height: 100%; font: 500 15px/1.4 var(--sans); }
+      .cr-edit header, .cr-edit form, .cr-edit h3, .cr-edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .cr-edit header { padding: 16px 24px; border-bottom: 1px solid #80889066; }
+      .cr-edit h2 { font: inherit; font-size: 20px; font-weight: 700; margin: 0 auto 0 0; }
+      .cr-edit output { flex-basis: 100%; }
+      .cr-edit main { overflow: auto; padding: 0 24px 24px; }
+      .cr-edit h3 { margin: 18px 0 8px; color: var(--c); font-size: 16px; }
+      .cr-edit :is(button,input) { padding: 6px 10px; color: inherit; font: inherit; background: #80889016;
+        border: 1px solid #80889099; border-radius: 7px; }
+      .cr-edit button { cursor: pointer; }
+      .cr-edit button:disabled { opacity: .5; cursor: default; }
+      .cr-edit .save { background: #1f7535; color: white; }
+      .cr-edit-row { align-items: stretch; gap: 4px; }
+      .cr-edit-col { display: flex; flex-direction: column; gap: 5px; width: 176px; }
+      .cr-edit .tile { text-align: left; cursor: grab; min-height: 58px; border-left: 4px solid var(--c); overflow-wrap: anywhere; }
+      .cr-edit .child { margin-left: 18px; min-height: 40px; }
+      .cr-edit .slot { border-style: dashed; padding: 4px; min-width: 28px; min-height: 36px; font-size: 13px; }
+      .cr-edit :is(button:hover,button:focus-visible,[aria-pressed=true],.over) { outline: 2px solid var(--c, currentColor); outline-offset: 1px; }
+      .cr-edit .over, .cr-edit [aria-pressed=true] { background: color-mix(in srgb, var(--c) 24%, transparent); }
     `;
-    const left = el("button", { type: "button", "aria-label": "Move slide left" }, "◀");
-    const right = el("button", { type: "button", "aria-label": "Move slide right" }, "▶");
-    const status = el("output", { "aria-live": "polite" });
-    const bar = el("div", { class: "cr-edit", role: "toolbar", "aria-label": "Edit slide order" });
-    bar.append(el("b", {}, "Edit"), left, right, status);
     document.head.append(style);
-    document.body.append(bar);
-    let current = plan(deck), busy = false;
-    const paint = () => {
-      current = plan(deck);
-      for (const [button, side] of [[left, current.left], [right, current.right]]) {
-        button.disabled = busy || !side.move;
-        button.title = side.reason || `Move #${current.slide.id} ${button === left ? "left" : "right"}`;
-      }
-      const reasons = [current.left, current.right].map(side => side.reason).filter(Boolean);
-      if (!busy) status.textContent = current.slide ? `#${current.slide.id}${reasons.length ? ` · ${[...new Set(reasons)].join(" · ")}` : ""}` : "";
+    const panel = el("div", { class: "cr-edit", hidden: "" });
+    const bar = el("header");
+    const body = el("main");
+    const form = el("form");
+    const name = el("input", { placeholder: "Band title", "aria-label": "Band title", required: "", maxlength: 80 });
+    const status = el("output", { "aria-live": "polite" });
+    const hint = "Drag or select a slide. Use + to move it on the main line, or drop on a slide to nest it.";
+    const original = deck.rows.map(r => ({
+      group: r.group, header: r.header?.id,
+      columns: r.items.filter(s => !s.parent).map(s => [s.id, ...(s.kids || []).map(k => k.id)]),
+    }));
+    const labels = new Map();
+    let rows, selected, dragging, busy = false;
+    const open = button("Edit layout", () => {
+      const tiles = map.querySelectorAll(".cr-smp-t");
+      deck.slides.forEach((s, i) => labels.set(s.id, tiles[i]?.querySelector("span")?.textContent || s.id));
+      rows = structuredClone(original);
+      selected = null;
+      name.value = "";
+      map.classList.add("arranging");
+      panel.hidden = false;
+      render(hint);
+      cancel.focus();
+    }, { class: "cr-smp-a11y cr-edit-open" });
+    const close = () => {
+      if (busy) return;
+      panel.hidden = true;
+      map.classList.remove("arranging");
+      if (map.open) open.focus();
     };
-    const send = async side => {
-      if (busy || !side.move) return;
-      busy = true;
-      paint();
+    const cancel = button("Cancel", close);
+    const save = button("Save", async () => {
+      if (busy || save.disabled) return;
+      busy = panel.inert = true;
       status.textContent = "Saving…";
       try {
-        const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(side.move) });
-        if (!res.ok) throw new Error((await res.text()).replace(/^\d+: /, "").trim() || `HTTP ${res.status}`);
-        location.hash = current.slide.id;
+        const res = await fetch("/.cracktro/edit/move", {
+          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ original, rows }),
+        });
+        if (!res.ok) throw new Error((await res.text()).trim() || `HTTP ${res.status}`);
         location.reload();
       } catch (error) {
-        busy = false;
-        paint();
-        status.textContent = `Not moved: ${error instanceof Error ? error.message : String(error)}`;
+        busy = panel.inert = false;
+        status.textContent = `Not saved: ${error.message}`;
+        save.focus();
       }
-    };
-    left.addEventListener("click", () => send(current.left));
-    right.addEventListener("click", () => send(current.right));
-    addEventListener("cracktro:slide", paint);
-    paint();
-  };
+    }, { class: "save" });
+    form.append(name, el("button", { type: "submit" }, "Add band"));
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const title = name.value.trim();
+      if (!title || /[{}]/.test(title)) {
+        status.textContent = "Enter a band title without braces.";
+        return;
+      }
+      const base = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "band";
+      let group = base;
+      for (let n = 2; labels.has(group) || rows.some(r => r.group === group) || Object.hasOwn(Object.prototype, group); n++)
+        group = `${base}-${n}`;
+      const at = map.querySelector('.cr-smp-row[data-last="true"]') ? rows.length - 1 : rows.length;
+      rows.splice(at, 0, { group, header: group, title, columns: [] });
+      name.value = "";
+      render(`Drop a slide in ${title} before saving.`);
+      body.querySelector(`[data-new="${group}"]`).scrollIntoView({ block: "nearest" });
+    });
+    bar.append(el("h2", {}, "Edit layout"), form, cancel, save, status);
+    panel.append(bar, body);
+    map.querySelector(".cr-smp-bar .cr-fz-x").before(open);
+    map.append(panel);
+    map.addEventListener("close", close);
+    map.addEventListener("keydown", e => {
+      if (panel.hidden) return;
+      e.stopImmediatePropagation();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+      }
+    }, true);
+
+    function move(id, row, parent, before) {
+      if (!id) {
+        status.textContent = "Select a slide to move first.";
+        return;
+      }
+      if (id === parent || id === before) return;
+      const from = rows.find(r => r.columns.some(c => c.includes(id)));
+      const column = from.columns.find(c => c.includes(id));
+      const head = column[0] === id;
+      if (parent && head && column.length > 1) {
+        status.textContent = "Move this slide's examples out first. Only one level of nesting is supported.";
+        return;
+      }
+      if (head) from.columns.splice(from.columns.indexOf(column), 1);
+      else column.splice(column.indexOf(id), 1);
+      if (parent) {
+        const target = row.columns.find(c => c[0] === parent);
+        target.splice(before ? target.indexOf(before) : target.length, 0, id);
+      } else {
+        const index = before ? row.columns.findIndex(c => c[0] === before) : row.columns.length;
+        row.columns.splice(index, 0, head ? column : [id]);
+      }
+      selected = dragging = null;
+      render(`Moved ${labels.get(id)}. Save to apply changes.`);
+      body.querySelector(`[data-slide="${CSS.escape(id)}"]`).focus();
+    }
+
+    function target(node, row, parent, before) {
+      node.addEventListener("dragover", e => {
+        if (!dragging) return;
+        e.preventDefault();
+        node.classList.add("over");
+        e.dataTransfer.dropEffect = "move";
+      });
+      node.addEventListener("dragleave", () => node.classList.remove("over"));
+      node.addEventListener("drop", e => {
+        e.preventDefault();
+        node.classList.remove("over");
+        move(dragging, row, parent, before);
+      });
+      return node;
+    }
+
+    function render(message) {
+      const empty = rows.find(r => r.header && !r.columns.length);
+      status.textContent = empty ? `Add a slide to ${empty.title || empty.group} before saving.` : message;
+      save.disabled = !!empty || JSON.stringify(original) === JSON.stringify(rows);
+      body.replaceChildren();
+      const bands = map.querySelectorAll(".cr-smp-row");
+      for (const row of rows) {
+        const index = original.findIndex(r => r.group === row.group);
+        const section = el("section");
+        const label = row.title || labels.get(row.header) || row.group;
+        section.style.setProperty("--c", bands[index]?.style.getPropertyValue("--c") || "currentColor");
+        const heading = el("h3", {}, label);
+        if (row.title) {
+          section.dataset.new = row.group;
+          if (!row.columns.length) heading.append(button("Remove", () => {
+            rows.splice(rows.indexOf(row), 1);
+            render(hint);
+            name.focus();
+          }));
+        }
+        const line = el("div", { class: "cr-edit-row" });
+        const slot = before => target(button(before ? "+" : `+ End of ${label}`, () => move(selected, row, null, before),
+          { class: "slot", "aria-label": before ? `Move before ${labels.get(before)}` : `Move to end of ${label}` }), row, null, before);
+        for (const column of row.columns) {
+          const [head] = column;
+          const stack = el("div", { class: "cr-edit-col" });
+          line.append(slot(head), stack);
+          for (const id of column) {
+            const child = id !== head;
+            const tile = button(labels.get(id), () => {
+              if (selected && selected !== id) return move(selected, row, head, child ? id : null);
+              selected = selected ? null : id;
+              body.querySelectorAll(".tile").forEach(t => t.setAttribute("aria-pressed", String(t.dataset.slide === selected)));
+              status.textContent = selected ? `Selected ${labels.get(id)}. Choose +, a parent, or an example to insert before.` : hint;
+            }, { class: child ? "tile child" : "tile", draggable: true, "data-slide": id, "aria-pressed": id === selected,
+              title: child ? "Drop before this example" : "Drop here to nest as the last example" });
+            tile.addEventListener("dragstart", e => {
+              dragging = id;
+              e.dataTransfer.setData("text/plain", id);
+              e.dataTransfer.effectAllowed = "move";
+            });
+            tile.addEventListener("dragend", () => { dragging = null; });
+            stack.append(target(tile, row, head, child ? id : null));
+          }
+        }
+        line.append(slot());
+        section.append(heading, line);
+        body.append(section);
+      }
+    }
+  }
 
   let started = false;
   const start = () => {

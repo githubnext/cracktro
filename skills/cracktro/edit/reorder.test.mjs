@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { moveSlides, slideSections, swapChapterIds } from "./reorder.mjs";
+import { arrangeSlides, moveSlides, slideSections, swapChapterIds } from "./reorder.mjs";
 
 const slide = (id, extra = "") => `### ${id[0].toUpperCase()}${id.slice(1)} {#${id}}\n\n#### Summary\n\nAbout ${id}.${extra}\n\n#### Keywords\n\n${id}\n\n#### Captions\n\n- One ${id}.\n- Two ${id}.\n`;
 const doc = ids => `# Slides\n\nPreamble.\n\n## Slides\n\n${ids.map(id => slide(id)).join("\n")}`;
@@ -46,4 +46,38 @@ test("swapChapterIds trades chapter-start ids only inside chapters arrays", () =
   assert.ok(out.includes(`slides: ["one", "two"]`));
   assert.equal(swapChapterIds(out, "two", "three"), src.replace(`[["one", "Start, here"], ["three"`, `[["three", "Start, here"], ["two"`));
   assert.equal(swapChapterIds(src, "four", "five"), src);
+});
+
+test("a map save carries examples, moves chapter boundaries and supports a second save", () => {
+  const ids = ["one", "kid", "two", "three", "four"];
+  const original = [{ group: "a", header: "intro", columns: [["one", "kid"], ["two"], ["three"], ["four"]] }];
+  const rows = [
+    { ...original[0], columns: [["two", "three"], ["four"]] },
+    { group: "more", title: 'More "examples"', header: "more", columns: [["one", "kid"]] },
+  ];
+  const src = `const BANDS = { a: { title: "Intro", chapters: [["one", "Start"], ["four", "End"]] } };\nCracktroDeck.create({ bands: BANDS });`;
+  const first = arrangeSlides(doc(["intro", ...ids]), src, ids, { original, rows });
+  assert.deepEqual(order(first.next), ["intro", "two", "three", "four", "more", "one", "kid"]);
+  assert.ok(first.source.includes('chapters: [["two", "Start"], ["four", "End"]]'));
+  assert.ok(first.source.includes('"more": ["More \\"examples\\"", "", "more"]'));
+  const second = arrangeSlides(first.next, first.source, ids, {
+    original: rows, rows: [rows[0], { ...rows[1], columns: [["kid"], ["one"]] }],
+  });
+  assert.deepEqual(order(second.next).slice(-2), ["kid", "one"]);
+  assert.equal(second.source.match(/positions:/g).length, 1);
+  assert.ok(second.source.includes('"kid":{"group":"more"}'));
+  assert.ok(second.source.includes('"three":{"group":"a","parent":"two"}'));
+});
+
+test("map saves reject lost, duplicate or unknown slides and empty bands", () => {
+  const ids = ["one", "two"];
+  const original = [{ group: "a", columns: [["one"], ["two"]] }];
+  const save = columns => arrangeSlides(doc(ids), "", ids, { original, rows: [{ group: "a", columns }] });
+  assert.throws(() => save([["one"]]), /every slide/);
+  assert.throws(() => save([["one", "one"]]), /duplicate slide/);
+  assert.throws(() => save([["one", "other"]]), /Unknown/);
+  assert.throws(() => save([]), /every slide/);
+  assert.throws(() => arrangeSlides(doc(ids), "", ids, {
+    original, rows: [...original, { group: "new", header: "new", title: "New", columns: [] }],
+  }), /Add a slide/);
 });

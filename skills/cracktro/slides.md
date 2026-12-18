@@ -127,7 +127,21 @@ The reading view receives structured metadata through `captions.js` on both stat
 
 Editing: add, remove or move one slide section in the same change as its `deck/<id>.js` file (and its `<script>` tag in `index.html`, in slide-list order) or `deck.js`, and update the Summary, Keywords, Captions and any Reading equivalent whenever the slide's message changes. Keep the Id; never renumber anything.
 
-Reordering without an agent: `node <skill-dir>/serve.mjs --edit` adds an Edit toolbar to the preview whose ◀ / ▶ buttons swap the current main-line slide with its neighbour in the same band. The server moves the whole `###` sections in this file (a column head carries its examples) and rewrites the `./deck/<id>.js` tags in `index.html` in the new order, as `scaffold.mjs --sync-scripts` does, then the page reloads on the moved slide. When one of the two slides starts a chapter in the band's `chapters` in `deck.js`, the two ids trade places there too, so chapter boundaries stay put. Buttons are disabled on band headers, column examples and a band's first or last slide, and the toolbar says why; moving a slide into another band still means editing its `group`. Moves accept only same-origin JSON posts from the loopback preview page, and need per-slide `deck/<id>.js` files.
+To arrange slides without an agent, run `node <skill-dir>/serve.mjs --edit` with the current runtime and
+open **Slide map (G) → Edit layout**. Drag a tile or select it and activate a destination:
+
+- **+** inserts on the main line, including across bands. A parent carries its examples.
+- A main-line tile nests the slide as its last example. An example inserts before it. Move examples
+  out with **+** before nesting their parent; columns are one level deep.
+- Enter a title and choose **Add band**, then move slides into it. Keep a main-line slide in each
+  band with a header, and at least one per chapter.
+
+**Cancel** or **Esc** discards the draft. **Save** posts once to the same-origin loopback preview,
+then reloads. It orders whole `###` sections and the matching `./deck/<id>.js` tags in `index.html`,
+updates chapter starts by position, and records changed placements in `deck.js`. This requires
+per-slide modules, a literal `CracktroDeck.create` or `load` config and, for new bands, a literal
+`BANDS` or `bands` object. New bands get a pinned header and a starter section; review its captions
+and refresh static-preview metadata as above.
 
 ## Slides
 

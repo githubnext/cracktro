@@ -5290,7 +5290,15 @@
         h("p", { class: "cr-lock-status", role: "status" }),
       ];
     }
+    const positionOf = id => id && config.positions && Object.hasOwn(config.positions, id) ? config.positions[id] : undefined;
     const slides = authored.map(slide => {
+      const position = positionOf(slide.id);
+      if (position) {
+        // Keys are local to the authored group. A moved column's examples refer to the head by id.
+        if (position.group !== slide.group) slide.key = undefined;
+        slide.group = position.group;
+        slide.under = position.parent;
+      }
       if (slide.lock === undefined) return slide;
       const { id, group, key, under } = slide;
       const { tour, notBefore: day, afterSlides } = slide.lock ?? {};
@@ -5537,8 +5545,10 @@
       if (!kids.length) continue;
       r.items = r.items.flatMap(s => {
         if (s.under) return [];
-        if (!s.key) return [s];
-        const ks = kids.filter(k => k.under === s.key);
+        const ks = kids.filter(k => {
+          const position = positionOf(k.id);
+          return position ? position.parent === s.id : k.under === s.key;
+        });
         if (!ks.length) return [s];
         s.kids = ks;
         ks.forEach(k => (k.parent = s));
@@ -9486,7 +9496,7 @@
           const id = `smp-b${b}`;
           return h(
             "section",
-            { class: "smp-row", "--c": c, "aria-labelledby": id },
+            { class: "smp-row", "--c": c, "aria-labelledby": id, "data-last": r.group === last ? "true" : null },
             h(
               "h3",
               { class: "smp-l", id, "data-n": r.start },

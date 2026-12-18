@@ -649,6 +649,56 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         await new Promise(resolve => previewServer.close(resolve));
       }
     });
+    await t.test("slide map layout edits stay local until Save and reload as bands and columns", async () => {
+      const dir = join(workspace, "edit");
+      mkdirSync(join(dir, "deck"), { recursive: true });
+      const ids = ["one", "two", "three"];
+      const markdown = ids.map(id => `### ${id} {#${id}}\n\n#### Summary\n\n${id}\n\n#### Keywords\n\n${id}\n\n#### Captions\n\n- One.\n- Two.\n`).join("\n");
+      writeFileSync(join(dir, "slides.md"), markdown);
+      writeFileSync(join(dir, "runtime.js"), runtime);
+      writeFileSync(join(dir, "deck.js"), `window.CracktroDeck.create({});`);
+      for (const id of ids) writeFileSync(join(dir, "deck", `${id}.js`),
+        `CracktroDeck.slide({id:"${id}",build:({h})=>({group:"story",el:h("section",{class:"slide"},h("h2",{},"${id}"))})});`);
+      writeFileSync(join(dir, "index.html"), `<body>\n<script defer src="./runtime.js"></script>\n${ids.map(id =>
+        `<script defer src="./deck/${id}.js"></script>`).join("\n")}\n<script defer src="./deck.js"></script>\n</body>`);
+      const preview = await startPreview({ dir, serve: dir, port: 0, edit: true });
+      try {
+        const p = await page(preview.url, 1400, 900);
+        const result = await p.evaluate(() => {
+          const q = selector => document.querySelector(selector);
+          if (q(".cr-edit").getClientRects().length || q(".cr-edit-open").getClientRects().length) throw Error("Editor visible on stage");
+          q(".cr-smb").click();
+          q(".cr-edit-open").click();
+          q('[data-slide="one"]').click();
+          q('[data-slide="two"]').click();
+          if (!q(".cr-edit .child")) throw Error("Selecting a destination did not nest the slide");
+          q(".cr-edit").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+          q(".cr-edit-open").click();
+          if (!q(".cr-edit .save").disabled || q(".cr-edit .child")) throw Error("Escape did not discard the draft");
+          const drag = (from, to) => {
+            const dataTransfer = new DataTransfer();
+            for (const [node, type] of [[from, "dragstart"], [to, "dragover"], [to, "drop"]])
+              node.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer }));
+          };
+          drag(q('[data-slide="one"]'), q('[data-slide="two"]'));
+          q(".cr-edit input").value = "New band";
+          q(".cr-edit form").requestSubmit();
+          drag(q('[data-slide="two"]'), q('[data-new="new-band"] .slot'));
+          return [q(".cr-edit .save").disabled, q('[data-new="new-band"] .child').textContent, q(".cr-smp-body").getClientRects().length];
+        });
+        assert.deepEqual(result, [false, "one", 0]);
+        assert.equal(readFileSync(join(dir, "slides.md"), "utf8"), markdown);
+        await p.evaluate(() => document.querySelector(".cr-edit .save").click());
+        for (let i = 0; i < 100 && !readFileSync(join(dir, "deck.js"), "utf8").includes("positions:"); i++)
+          await new Promise(resolve => setTimeout(resolve, 20));
+        const saved = await page(preview.url, 1400, 900);
+        assert.deepEqual(await saved.evaluate(() => CracktroDeck.deck().slides.map(s => [s.id, s.parent?.id || ""])),
+          [["three", ""], ["new-band", ""], ["two", ""], ["one", "two"]]);
+      } finally {
+        preview.server.closeAllConnections();
+        await new Promise(resolve => preview.server.close(resolve));
+      }
+    });
     await t.test("an opt-in band agenda reveals chapters and restores them when walking backwards", async () => {
       const p = await page("tutorial?motion=off", 1600, 900);
       const r = await p.evaluate(async () => {

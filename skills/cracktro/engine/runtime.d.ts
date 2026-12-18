@@ -544,6 +544,8 @@ declare namespace CracktroDeck {
     lightThemes?: Record<string, Partial<Theme>>;
     /** Band header slides: a [title, subtitle, id?] tuple or a {@link BandTemplate} the runtime renders as the band's title slide. */
     bands?: Record<string, [title: string, subtitle: string, id?: string] | BandTemplate>;
+    /** Slide map placement overrides by stable slide id. Omit parent for a main-line slide. */
+    positions?: Record<string, { group: string; parent?: string }>;
     solo?: Record<string, string>;
     prototypes?: Record<string, string>;
     tours?: Record<string, Tour>;

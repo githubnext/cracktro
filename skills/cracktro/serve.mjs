@@ -11,7 +11,7 @@ import { cloudflaredTunnel } from "./room/cloudflared.mjs";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
 import { participantAssets } from "./repotown/participant.mjs";
-import { moveSlides, swapChapterIds } from "./edit/reorder.mjs";
+import { arrangeSlides, moveSlides, swapChapterIds } from "./edit/reorder.mjs";
 import { slideFiles, syncSlideScripts } from "./scaffold.mjs";
 import createDebug from "./debug.mjs";
 import { createLiveData, LIVE_PREFIX, liveRepoQueries } from "./live-data.mjs";
@@ -26,8 +26,7 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
   A single positional directory is an alias for --dir.
   --serve <directory>  Preview root (requires a deck directory; default: deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
-  --edit               Edit mode: the deck gets buttons that move the current slide left or right,
-                       rewriting slides.md and index.html's slide script tags (see slides.md "Editing")
+  --edit               Edit layout in the slide map (G); Save writes the deck sources (see slides.md "Editing")
   --live-repo <owner/name>  Enable the server-side repo-stars query for a public GitHub repository
   --help               Show help without starting a server
 
@@ -112,8 +111,7 @@ export function parseCLI(args) {
 // With `room` (options for room/server.mjs startRoom, with `cert`/`key` as PEM file paths that are read here once),
 // also starts the participant listener and serves the presenter
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
-// With `edit`, the deck page also loads edit/client.js, whose buttons POST { ids, before } slide moves to
-// /.cracktro/edit/move; the server rewrites the slide list (moveSlides) and index.html's deck/<id>.js tags.
+// With `edit`, the slide map posts a complete draft to /.cracktro/edit/move.
 export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, liveRepo, liveQueries = {}, ...removed } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (removed.city || removed.standaloneCity) throw new Error("City modes moved to githubnext/repotown; see repotown.md");
@@ -178,9 +176,15 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     }
     const run = editing.then(async () => {
       const markdown = await readFile(slidesFile, "utf8");
-      let next;
+      let next, config, swapped;
+      const layout = move && Object.hasOwn(move, "rows");
+      if (layout) config = join(deck, "deck.js");
+      const source = layout ? await readFile(config, "utf8") : null;
       try {
-        next = moveSlides(markdown, move || {});
+        if (layout) {
+          ({ next, source: swapped } = arrangeSlides(markdown, source, slideFiles(deck, markdown), move));
+          if (source === swapped) config = undefined;
+        } else next = moveSlides(markdown, move || {});
       } catch (error) {
         throw failure(400, error.message);
       }
@@ -194,8 +198,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         throw failure(409, error.message);
       }
       // A swap of a band's chapter-start slide keeps the chapter boundary in place: deck.js's chapters trade the two ids.
-      let config, swapped;
-      if (move.chapters !== undefined) {
+      if (!layout && move.chapters !== undefined) {
         const [a, b] = Array.isArray(move.chapters) ? move.chapters : [];
         if (typeof a !== "string" || typeof b !== "string") throw failure(400, "chapters must be two slide ids");
         config = join(deck, "deck.js");
@@ -206,7 +209,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       await writeFile(slidesFile, next);
       if (synced !== html) await writeFile(index, synced);
       if (config) await writeFile(config, swapped);
-      log("edit: moved %o before %o", move.ids, move.before);
+      log("edit: saved slide order %o", ids);
     });
     editing = run.catch(() => {});
     await run;
@@ -377,7 +380,7 @@ if (isMain(import.meta.url)) {
       const { server, url, root, room, presenter, edit, liveUrl } = await startPreview(options);
       console.log(`preview: ${url}\nserve: ${root} (loopback only; Cache-Control: no-store)`);
       if (liveUrl && !room) console.log(`live preview (private): ${liveUrl}\n  Open this URL to enable server queries; do not share it.`);
-      if (edit) console.log("edit: ◀ / ▶ move the current slide and rewrite slides.md and index.html");
+      if (edit) console.log("edit: open the slide map (G), choose Edit layout, then Save");
       if (room) {
         console.log(`presenter: ${presenter}\n  Open this URL to run the room; it carries the presenter token, so do not share it.`);
         console.log(`room: ${room.join} (click the joined count in the deck's top-right corner to show the join QR code and the 6-character join code)`);

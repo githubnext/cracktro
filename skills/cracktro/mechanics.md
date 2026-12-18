@@ -166,6 +166,10 @@ The runtime builds rows from each slide's `group`:
    `under: "pattern"` moves immediately after its same-group
    `key: "pattern"` head, with sibling examples in source order. An orphan
    `under` throws. Columns work in any band.
+   The [slide map editor](slides.md) writes `positions` in the `create` config, keyed by slide id.
+   An entry `{ group, parent? }` overrides the slide's group and nesting; `parent` names a stable
+   slide id, not its `key`. Omitting `parent` puts the slide on the main line. Remove the entry
+   to use the module's placement again.
 4. A `BANDS` entry inserts a generated header before that group's slides.
    A group absent from `BANDS` has no header, even if named `intro` or
    `finale`. `SOLO` supplies row labels; it neither orders rows nor suppresses
