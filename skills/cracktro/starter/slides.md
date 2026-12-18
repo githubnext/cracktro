@@ -740,7 +740,7 @@ illustrative
 
 #### Summary
 
-Five statistical simulators explore a fictional review workflow. Population models who gets sampled, inference measures sampling uncertainty, Bayes updates a belief, regression predicts an outcome and causal modeling compares interventions.
+Would you cut extra reviews? Compare the observed merge gap with the effect of replaying each fictional pull request both ways. Survey responses, a bootstrap interval, sequential CI checks and held-out predictions show four other questions the same team can ask.
 
 #### Keywords
 
@@ -762,7 +762,7 @@ deck
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: overview-to-detail
-techniques: table, custom:live-simulation
+techniques: bar-chart, dot-plot, interval-plot, scatter-plot, custom:live-simulation
 composition: juxtaposed
 animation: custom:manual-advance
 devices: direct-labels
