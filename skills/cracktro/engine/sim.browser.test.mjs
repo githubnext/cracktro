@@ -31,6 +31,11 @@ window.Worker = class extends W { constructor(...a) { super(...a); workers.creat
 W.prototype.terminate = function () { workers.terminated++; return terminate.call(this); };
 </script>
 <script src="/runtime.js"></script><script src="/sim.js"></script><script src="/sim/example.js"></script>
+<script>
+CracktroDeck.slide({ id: "simulator-parent", build: ({ h }) => ({
+  group: "features", key: "simulators", el: h("section", { class: "slide" }, h("h1", {}, "Simulators")),
+}) });
+</script>
 <script src="/deck/feature-simulation.js"></script>
 <script>
 CracktroDeck.slide({ id: "start", build: ({ h }) => ({ group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Start")) }) });

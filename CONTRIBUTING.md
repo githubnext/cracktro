@@ -46,6 +46,8 @@ Bash, a browser, or an npm install. It exercises scaffolding and the build CLI i
 an isolated Git repository with spaces in paths and CRLF layout/slide sources,
 plus the dependency-free build API and adapter tests. This is a core-tooling
 smoke check, not full Windows coverage for browser, voice, or shell tooling.
+The standalone build package can import only files shipped from `build/`;
+shared build/editor code such as slide placement lives there.
 Run the same selection locally with:
 
 ```bash
