@@ -30,7 +30,7 @@ against that intent, what explains the outcome, and why it matters.
 | 2 | Mine evidence selected by intent | `story-evidence.md` | `evidence[]` |
 | 3 | Discover the story; write the thesis | `story-craft.md` §1–2 | `narrative.patterns`, `thesis`, `limits` |
 | 4 | Choose structure and devices; plan beats | `story-craft.md` §3–5 | `narrative.structure`, `techniques`, `beats[]` |
-| 5 | Choose snapshot or live delivery for measured data; explore ≥ 3 concepts and select one | `story-delight.md`, `visual-language.md`, `data-refresh.md` | `concepts[]`, `metaphor`, `visualization`; delivery choice in the measured slide's refresh plan |
+| 5 | Choose snapshot or live delivery for measured data; explore ≥ 3 concepts, screen metaphors for [simulation fit](story-delight.md#simulation-fit), and select one | `story-delight.md`, `visual-language.md`, `data-refresh.md` | `concepts[]`, `metaphor`, `visualization`; delivery choice in the measured slide's refresh plan |
 | 6 | Produce the slide for its chosen delivery mode; classify what shipped | `remake-card.md`, `slide-patterns.md`, `data-stories.md`, `mechanics.md` | `layout`, `interaction`, `deck.js`, `slides.md` Visualization; live binding and registered miner if selected |
 | 7 | Editorial review | `story-review.md` | `review` |
 
