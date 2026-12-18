@@ -1133,6 +1133,14 @@ test("show-evidence pins each flow node's evidence and steps from corner button 
   const marks = slide.el.descendants().filter(child => child.tag === "mark").map(child => child.textContent);
   assert.deepEqual(marks, Array.from(agent.mark, n => `${n}▶${agent.lines[n - agent.first]}`));
   assert.deepEqual(Array.from(slide.steps()), [0, 3]);
+  const board = slide.el.descendants().find(node => node.classList.contains("ct-ev"));
+  assert.match(board.getAttribute("aria-label"), /Three claims/);
+  slide.onNext();
+  assert.match(board.getAttribute("aria-label"), /proof moves onto the agent/);
+  slide.still();
+  assert.match(board.getAttribute("aria-label"), /Esc closes the panel/);
+  slide.onPrev();
+  assert.match(board.getAttribute("aria-label"), /Lines 9, 10, 11 are highlighted/);
 });
 
 test("starter chart builds an honest, accessible data story", () => {

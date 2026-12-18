@@ -334,12 +334,14 @@ Each item receives `cr-reveal-item` and exactly one state class:
 - Descendants marked `data-lit="1 3"` (space-separated steps, `0..n`) get
   `cr-reveal-lit` exactly at those steps: highlight a code line or the stage
   part it powers. The runtime ships no style for it; the slide's CSS does.
-- `reveal(el, n, { onStep(step, total, dir) {}, describe, stepNav })` runs
-  `onStep` after every change (construction, `enter`/`reset`, next, prev, `still`)
-  and forwards optional `describe` (function or string array) and `stepNav`.
-  Update step-driven state such as a figure's `aria-label` or a visualization
-  in `onStep`, and spread the helper as-is instead of re-wrapping
-  `enter`/`onNext`/`onPrev`/`still`.
+- `figure: { el: figure, labels }` sets the element's `aria-label` before
+  `onStep` on every paint. Supply one nonblank string per state, including
+  the opening frame (`labels[0]`) and the finished frame (`labels[n]`).
+  This does not announce steps: use `describe` separately for announcements
+  (a callback or an array starting with the first press, `describe[0]`).
+- `onStep(step, total, meta)` runs after every change (construction,
+  `enter`/`reset`, next, prev, `still`). Use it for other step-driven state
+  and spread the helper as-is instead of re-wrapping the navigation hooks.
 
 For bespoke state machines that do not use `data-step` DOM classes, use
 `CracktroDeck.stepper(total, onStep, { describe, stepNav })` (also passed to
@@ -364,7 +366,7 @@ const el = h("section", { class: "slide fig" },
   h("pre", {}, h("span", { "data-lit": "1" }, "id: …"), h("span", { "data-lit": "2 3" }, "group: …")),
   figure);
 const aria = ["Empty board", "Id set", "Group set", "Both set"];
-return { group: "story", el, ...reveal(el, 3, { onStep: s => figure.setAttribute("aria-label", aria[s]) }) };
+return { group: "story", el, ...reveal(el, 3, { figure: { el: figure, labels: aria } }) };
 ```
 Omitting `n`, or passing 0, makes **all items current and visible**, regardless
 of their marker numbers, and consumes no presses. Unmarked content is untouched.
