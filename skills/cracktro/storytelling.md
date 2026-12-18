@@ -36,6 +36,11 @@ against that intent, what explains the outcome, and why it matters.
 
 Stage 6's band and deck composition is a cross-slide pass after the slide stories exist; stage 7's Deck pass checks that composition. `story-rank.md` is a separate scoring and remake workflow, not an additional storytelling stage, and never replaces stage 7 review.
 
+When the story turns on how work passes between contributors, agents, CI and
+reviewers, consider a [RepoTown short film](repotown.md#direct-a-software-development-story).
+Follow one change through town. Use cutscenes to show who acts next and short
+broadcast messages to explain what changed or why the work stopped.
+
 For gh-aw evidence in stage 2, load [the execution-data playbook](gh-aw-data.md) through
 `story-evidence.md`. It covers CLI collection beyond GitHub objects, lifecycle and episode semantics,
 recorded graders, operational decisions and value-function design; research does not authorize grader execution.
