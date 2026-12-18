@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private Year in Review snapshot v1",
+  "type": "object",
+  "required": ["subject", "year", "events", "coverage", "provenance"],
+  "properties": {
+    "subject": { "type": "string", "pattern": "^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$" },
+    "year": { "type": "integer", "minimum": 2008, "maximum": 9999 },
+    "provenance": { "type": "object" },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["month", "status"],
+        "properties": {
+          "month": { "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$" },
+          "status": { "enum": ["complete", "partial", "missing"] }
+        }
+      }
+    },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } }
+  },
+  "$defs": {
+    "strings": { "type": "array", "items": { "type": "string" } },
+    "attribution": { "enum": ["human", "agent", "bot", "unknown"] },
+    "event": {
+      "type": "object",
+      "required": ["id", "date", "repo", "public", "kind", "actor", "actorType", "source"],
+      "dependentRequired": { "peer": ["peerType"] },
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "date": { "type": "string", "format": "date-time" },
+        "repo": { "type": "string", "pattern": "^[a-zA-Z0-9-]{1,39}/[a-zA-Z0-9_.-]{1,100}$" },
+        "public": { "type": "boolean" },
+        "kind": { "enum": ["commit", "pr", "review", "issue", "discussion", "repository", "release", "milestone", "deployment", "run", "workflow", "merge", "triage", "comment", "inline", "revision"] },
+        "actor": { "type": "string", "minLength": 1 },
+        "actorType": { "$ref": "#/$defs/attribution" },
+        "peer": { "type": "string" },
+        "peerType": { "$ref": "#/$defs/attribution" },
+        "context": { "type": "boolean" },
+        "agentic": { "type": "boolean" },
+        "changesRequested": { "type": "boolean" },
+        "source": { "type": "string", "minLength": 1 },
+        "files": { "$ref": "#/$defs/strings" },
+        "labels": { "$ref": "#/$defs/strings" },
+        "links": { "$ref": "#/$defs/strings" },
+        "size": { "type": "integer", "minimum": 0 },
+        "durationDays": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

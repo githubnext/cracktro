@@ -1,0 +1,147 @@
+{
+  "subject": "ExampleGuide",
+  "year": 2025,
+  "mode": "shareable",
+  "stories": [
+    {
+      "id": "opening",
+      "band": 1,
+      "headline": "A recurring partnership",
+      "detail": "ExampleGuide · 2025. More reviews for Peer 132d212d47.",
+      "points": [],
+      "chart": "journey",
+      "evidence": "year:collaboration",
+      "limitation": "12/12 complete months · Public activity only · Not a productivity measure"
+    },
+    {
+      "id": "shift",
+      "band": 2,
+      "headline": "The rhythm changed around Jul",
+      "detail": "Monthly actions averaged 2.0 before the split and 5.0 after.",
+      "points": [
+        {
+          "label": "Jan",
+          "value": 2
+        },
+        {
+          "label": "Feb",
+          "value": 2
+        },
+        {
+          "label": "Mar",
+          "value": 2
+        },
+        {
+          "label": "Apr",
+          "value": 2
+        },
+        {
+          "label": "May",
+          "value": 2
+        },
+        {
+          "label": "Jun",
+          "value": 2
+        },
+        {
+          "label": "Jul",
+          "value": 5
+        },
+        {
+          "label": "Aug",
+          "value": 5
+        },
+        {
+          "label": "Sep",
+          "value": 5
+        },
+        {
+          "label": "Oct",
+          "value": 5
+        },
+        {
+          "label": "Nov",
+          "value": 5
+        },
+        {
+          "label": "Dec",
+          "value": 5
+        }
+      ],
+      "chart": "timeline",
+      "limitation": "Exploratory split, not a significance test or an explanation.",
+      "sensitivity": "aggregate",
+      "evidence": "year:shift"
+    },
+    {
+      "id": "stewardship",
+      "band": 7,
+      "headline": "Supporting others became a larger thread",
+      "detail": "Reviews, integrations and triage as a percentage of actions in each half.",
+      "points": [
+        {
+          "label": "Jan-Jun",
+          "value": 50
+        },
+        {
+          "label": "Jul-Dec",
+          "value": 80
+        }
+      ],
+      "chart": "bars",
+      "limitation": "Not evidence of a promotion, title or authority.",
+      "sensitivity": "aggregate",
+      "evidence": "year:stewardship"
+    },
+    {
+      "id": "bridge",
+      "band": 11,
+      "headline": "Reviews with Peer 132d212d47 crossed projects",
+      "detail": "Repeated reviews in 2 projects. Showing up to five.",
+      "points": [
+        {
+          "label": "example/lantern",
+          "value": 18
+        },
+        {
+          "label": "example/comet",
+          "value": 12
+        }
+      ],
+      "chart": "bars",
+      "limitation": "Shared reviews are not evidence of adoption or influence.",
+      "sensitivity": "relationship",
+      "evidence": "year:bridge"
+    },
+    {
+      "id": "collaboration",
+      "band": 5,
+      "headline": "More reviews for Peer 132d212d47",
+      "detail": "You reviewed their work 6 times, then 24.",
+      "points": [
+        {
+          "label": "Jan-Jun",
+          "value": 6
+        },
+        {
+          "label": "Jul-Dec",
+          "value": 24
+        }
+      ],
+      "chart": "bars",
+      "limitation": "Review counts do not measure relationship quality.",
+      "sensitivity": "relationship",
+      "evidence": "year:collaboration"
+    },
+    {
+      "id": "reflection",
+      "band": 12,
+      "headline": "More reviews for Peer 132d212d47",
+      "detail": "You reviewed their work 6 times, then 24. Whose work would you like to see again?",
+      "points": [],
+      "chart": "journey",
+      "evidence": "year:collaboration",
+      "limitation": "12/12 complete months · Public activity only · Not a productivity measure"
+    }
+  ]
+}

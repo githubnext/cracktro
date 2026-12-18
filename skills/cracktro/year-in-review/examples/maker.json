@@ -1,0 +1,91 @@
+{
+  "subject": "ExampleMaker",
+  "year": 2025,
+  "mode": "shareable",
+  "stories": [
+    {
+      "id": "opening",
+      "band": 1,
+      "headline": "An idea made it out the door",
+      "detail": "ExampleMaker · 2025. An idea reached a release in example/lantern.",
+      "points": [],
+      "chart": "journey",
+      "evidence": "year:feature",
+      "limitation": "12/12 complete months · Public activity only · Not a productivity measure"
+    },
+    {
+      "id": "technology",
+      "band": 8,
+      "headline": "Rust appeared in the record",
+      "detail": "Commits and PRs touching languages absent from last year's measured files.",
+      "points": [
+        {
+          "label": "Rust",
+          "value": 12
+        }
+      ],
+      "chart": "bars",
+      "limitation": "File extensions indicate contact, not expertise or first-ever use.",
+      "sensitivity": "project",
+      "evidence": "year:technology"
+    },
+    {
+      "id": "craft",
+      "band": 6,
+      "headline": "The care behind the changes",
+      "detail": "12 of 13 commits and PRs carried care signals. Tags across all changes:",
+      "points": [
+        {
+          "label": "docs",
+          "value": 12
+        },
+        {
+          "label": "tests",
+          "value": 12
+        },
+        {
+          "label": "feature",
+          "value": 1
+        }
+      ],
+      "chart": "bars",
+      "limitation": "Heuristic tags overlap; untagged work is unknown.",
+      "sensitivity": "aggregate",
+      "evidence": "year:craft"
+    },
+    {
+      "id": "feature",
+      "band": 4,
+      "headline": "An idea reached a release in example/lantern",
+      "detail": "Issue, your merged pull request, then a linked team release. Month of each opening or publication.",
+      "points": [
+        {
+          "label": "Issue",
+          "value": 1
+        },
+        {
+          "label": "PR",
+          "value": 4
+        },
+        {
+          "label": "Release",
+          "value": 7
+        }
+      ],
+      "chart": "journey",
+      "limitation": "Linked artifacts establish a trail, not sole authorship.",
+      "sensitivity": "relationship",
+      "evidence": "year:feature"
+    },
+    {
+      "id": "reflection",
+      "band": 12,
+      "headline": "An idea reached a release in example/lantern",
+      "detail": "Issue, your merged pull request, then a linked team release. Month of each opening or publication. Which idea deserves the next chapter?",
+      "points": [],
+      "chart": "journey",
+      "evidence": "year:feature",
+      "limitation": "12/12 complete months · Public activity only · Not a productivity measure"
+    }
+  ]
+}

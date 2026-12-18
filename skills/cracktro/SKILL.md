@@ -1,10 +1,14 @@
 ---
 name: cracktro
-description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows, or of its GitHub Actions CI/CD when it has none. Mine GitHub issues and pull requests for workflow metrics such as time to merge, or Central Agentic Ops (CAO) for campaign and workflow behavior.
+description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); tell a GitHub user's Year in Review from sanitized evidence; export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows, or of its GitHub Actions CI/CD when it has none. Mine GitHub issues and pull requests for workflow metrics such as time to merge, or Central Agentic Ops (CAO) for campaign and workflow behavior.
 license: MIT
 ---
 
 # Cracktro talk deck
+
+For a GitHub user's **Year in Review**, start with the [private handoff and
+editorial playbook](year-in-review/SKILL.md) **instead of** repository discovery,
+scaffolding or general deck coordination. Never load raw activity into a story session.
 
 For analysis-only requests about [CAO](cao-mining.md) or [GitHub issues and PRs](github-usage-mining.md),
 use the linked mining guide and return findings without setting up or changing a deck.

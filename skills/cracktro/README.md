@@ -2,6 +2,10 @@
 
 Cracktro is an agent skill for creating and maintaining an interactive, browser-based talk deck. The starter deck demonstrates navigation, animated slides, sound, and presentation controls.
 
+For a personal GitHub retrospective, the [Year in Review playbook](year-in-review/SKILL.md)
+turns scoped activity into a standalone documentary. Try the three synthetic
+cuts, including a human operator steering agent-authored PRs, without a token.
+
 ## Requirements
 
 Start in the root of a Git repository. You need Git, Node.js, a GitHub CLI version with `gh skill` (currently in preview), and Python 3 for the local preview. Use a coding agent that supports repository skills; select Claude Opus 5.5 for deck work.

@@ -1,0 +1,99 @@
+{
+  "subject": "ExamplePilot",
+  "year": 2025,
+  "mode": "shareable",
+  "stories": [
+    {
+      "id": "opening",
+      "band": 1,
+      "headline": "A conversation in code",
+      "detail": "ExamplePilot · 2025. You came back after the agent revised.",
+      "points": [],
+      "chart": "journey",
+      "evidence": "year:iteration",
+      "limitation": "12/12 complete months · Public activity only · Not a productivity measure"
+    },
+    {
+      "id": "agents",
+      "band": 10,
+      "headline": "Agents enter this year's record in Q1",
+      "detail": "16 explicit interactions or workflow records, including 0 workflow signals. Observed quarters only.",
+      "points": [
+        {
+          "label": "Q1",
+          "value": 6
+        },
+        {
+          "label": "Q2",
+          "value": 3
+        },
+        {
+          "label": "Q3",
+          "value": 5
+        },
+        {
+          "label": "Q4",
+          "value": 2
+        }
+      ],
+      "chart": "timeline",
+      "limitation": "Generic bots are excluded. No inference about hidden AI use.",
+      "sensitivity": "relationship",
+      "evidence": "year:agents"
+    },
+    {
+      "id": "steering",
+      "band": 10,
+      "headline": "ExamplePilot guided work on 6 agent-authored PRs",
+      "detail": "6 comments and 6 reviews (6 requesting changes). A later agent commit was observed on 6 of those PRs.",
+      "points": [
+        {
+          "label": "PRs with your feedback",
+          "value": 6
+        },
+        {
+          "label": "With a later agent commit",
+          "value": 6
+        }
+      ],
+      "chart": "bars",
+      "limitation": "Sequence is not causation. Comments need not be instructions; revisions may be missing.",
+      "sensitivity": "relationship",
+      "evidence": "year:steering"
+    },
+    {
+      "id": "iteration",
+      "band": 10,
+      "headline": "You came back after the agent revised",
+      "detail": "On 4 PRs you commented, reviewed or merged again after a revision. Each step counts distinct PRs.",
+      "points": [
+        {
+          "label": "Your feedback",
+          "value": 6
+        },
+        {
+          "label": "Then an agent commit",
+          "value": 6
+        },
+        {
+          "label": "Then your return",
+          "value": 4
+        }
+      ],
+      "chart": "journey",
+      "limitation": "A return is not necessarily acceptance or proof of what changed.",
+      "sensitivity": "relationship",
+      "evidence": "year:iteration"
+    },
+    {
+      "id": "reflection",
+      "band": 12,
+      "headline": "You came back after the agent revised",
+      "detail": "The agent authored the PRs. You gave feedback on 6 and returned after revisions on 4. Which revision took the work in a new direction?",
+      "points": [],
+      "chart": "journey",
+      "evidence": "year:iteration",
+      "limitation": "12/12 complete months · Public activity only · Not a productivity measure"
+    }
+  ]
+}
