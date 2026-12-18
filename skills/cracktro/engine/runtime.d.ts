@@ -66,6 +66,17 @@ declare namespace CracktroDeck {
     reset(): void;
   }
 
+  type LazyEngineId = "graph" | "kinetic" | "repotown" | "uas";
+  type EngineHooks = Pick<Slide, "enter" | "leave" | "steps" | "onNext" | "onPrev" | "describe" | "remaining" | "still">;
+  interface LazyEngineOptions {
+    el: HTMLElement;
+    wait: HTMLElement;
+    steps: number;
+    prewarm?: "load" | "mount";
+    /** Mount synchronously once the engine is available. The base is the runtime directory. */
+    mount(base: string): EngineHooks & { prefetch?(): void | Promise<unknown> };
+    error(message: string): string;
+  }
   interface Slide {
     group: string;
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
@@ -1493,6 +1504,8 @@ declare namespace CracktroDeck {
     math(src: string, options?: { display?: boolean }): MathMLElement;
     /** Opens `cfg` in a modal phone dialog over the deck (replacing an open one) and returns its close function. While open the page is inert and deck keys, clicks and swipes are swallowed; Esc, Done or a backdrop click closes it and returns focus. */
     phone: ((cfg: Phone) => () => void) & { close(): void; isOpen(): boolean };
+    /** Share built-in script loads and forward visits to one mounted set of slide hooks. */
+    lazyEngine(id: LazyEngineId, options: LazyEngineOptions): Required<EngineHooks>;
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
     slide(module: SlideModule): void;
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */

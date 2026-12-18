@@ -502,6 +502,42 @@ or the last advance. Return `simulate({ type: "seek", t }).then(draw)` from
 calls when navigating away. For streaming state and simulation controls use
 [CracktroSim](simulator.md).
 
+### Lazy slide engines
+
+Use `CracktroDeck.lazyEngine(id, options)` in `build` for an optional engine.
+Use a literal `"graph"`, `"kinetic"`, `"repotown"` or `"uas"` so the scaffold
+can include its dependencies. The runtime loads only fixed scripts beside
+`runtime.js`, in dependency order, sharing requests across slides. No script URL
+or source is accepted.
+
+```js
+const wait = h("p", { role: "status" }, "Loading scene…");
+const el = h("section", { class: "slide" }, wait);
+return {
+  el, group: "examples",
+  ...window.CracktroDeck.lazyEngine("kinetic", {
+    el, wait, steps: 3, prewarm: "mount",
+    error: message => `Scene unavailable: ${message}`,
+    mount() {
+      const scene = window.CracktroKinetic.scene(spec);
+      scene.mount(el);
+      return scene.slide();
+    },
+  }),
+};
+```
+
+`steps` is the number of presses before the engine is ready. `mount(base)`
+runs synchronously once per slide after loading; resolve assets against the
+runtime directory `base`. Return hooks for `enter`, `leave`, `steps`, `onNext`,
+`onPrev`, `describe`, `remaining` and `still` as needed. A departed visit
+cannot enter after loading; release per-visit resources in `leave`. A failed
+load or mount shows `error(message)` in `wait` on entry and retries next visit.
+
+Omit `prewarm` for entry only (UAS). `"load"` fetches scripts from one slide
+away (City); `"mount"` also mounts and calls `prefetch()` if present (Graph
+and Kinetic). Keep expensive viewer or worker creation in `enter`.
+
 ### Same-origin interactive frames
 
 Use `CracktroDeck.interactiveFrame(host, { src, title, label })` for trusted

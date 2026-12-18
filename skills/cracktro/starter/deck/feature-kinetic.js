@@ -3,19 +3,6 @@
 // engine owns timing, line identity, layout moves, connectors and cleanup. kinetic.js loads when the deck reaches a
 // neighbouring slide or this one, so decks that never show a scene never fetch it. Illustrative content. CSS in .ct-kn.
 (() => {
-  const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
-  const base = () => new URL("../", SELF?.src || location.href).href;
-  let loading = /** @type {Promise<void> | null} */ (null);
-  const load = () =>
-    (loading ||= new Promise((ok, no) => {
-      if (/** @type {any} */ (window).CracktroKinetic) return ok(undefined);
-      const s = document.createElement("script");
-      s.src = new URL("kinetic.js", base()).href;
-      s.onload = () => ok(undefined);
-      s.onerror = () => no(new Error("could not load kinetic.js"));
-      document.head.appendChild(s);
-    }).catch(e => ((loading = null), Promise.reject(e))));
-
   const c = (/** @type {number} */ n, /** @type {string} */ t) => `\x1b[${n}m${t}\x1b[0m`;
   const k = (/** @type {string} */ t) => c(36, t);
   const MD = [
@@ -79,35 +66,6 @@
         head("Features · kinetic code", ["Code that ", em("moves with the story")], "Each press types, links or focuses the next idea; the engine animates the change between beats."),
         stage
       );
-      /** @type {any} */
-      let sc = null;
-      /** @type {any} */
-      let hooks = null;
-      let active = false;
-      let dir = 1;
-      const mount = async () => {
-        await load();
-        if (!sc) {
-          sc = /** @type {any} */ (window).CracktroKinetic.scene(scene());
-          hooks = sc.slide();
-          wait.hidden = true;
-          sc.mount(stage);
-        }
-        return sc;
-      };
-      const start = async () => {
-        try {
-          await mount();
-        } catch (e) {
-          wait.textContent = `The scene is unavailable here (${/** @type {Error} */ (e).message}). Serve the deck over http to load it.`;
-          return;
-        }
-        if (active) hooks.enter(dir);
-      };
-      globalThis.addEventListener?.("cracktro:slide", e => {
-        const all = el.parentElement?.children;
-        if (!sc && all && Math.abs([...all].indexOf(el) - /** @type {CustomEvent} */ (e).detail.index) === 1) mount().catch(() => {});
-      });
       return {
         id: "feature-kinetic",
         group: "features",
@@ -121,21 +79,16 @@
             { type: "code", text: `triage.lock.yml\n${LOCK.join("\n")}` },
           ],
         },
-        enter(/** @type {number | undefined} */ d) {
-          active = true;
-          dir = d ?? 1;
-          start();
-        },
-        leave(/** @type {number} */ d) {
-          active = false;
-          hooks?.leave(d);
-        },
-        steps: () => (hooks ? hooks.steps() : [0, STEPS]),
-        onNext: () => (hooks ? hooks.onNext() : false),
-        onPrev: () => (hooks ? hooks.onPrev() : false),
-        describe: (/** @type {number} */ step) => hooks?.describe(step),
-        remaining: () => (hooks ? hooks.remaining() : 0),
-        still: () => hooks?.still(),
+        ...window.CracktroDeck.lazyEngine("kinetic", {
+          el, wait, steps: STEPS, prewarm: "mount",
+          error: message => `The scene is unavailable here (${message}). Serve the deck over http to load it.`,
+          mount() {
+            const sc = /** @type {any} */ (window).CracktroKinetic.scene(scene());
+            const hooks = sc.slide();
+            sc.mount(stage);
+            return hooks;
+          },
+        }),
       };
     },
   });

@@ -2,25 +2,8 @@
 // replay worker (engine/uas.js on engine/sim.js). The engine files load beside runtime.js on first entry, so decks that
 // never show this slide never fetch them; the worker is created on enter and closed on leave (CSS in .ct-uas-*).
 (() => {
-  const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
-  // Slides live in deck/<id>.js; runtime.js and the engine files sit one level up.
-  const base = () => new URL("../", SELF?.src || location.href).href;
-  const ENGINE = ["sim.js", "uas.js", "uas-explorer.js", "uas-modules.js"];
-  const GLOBALS = { "sim.js": "CracktroSim", "uas.js": "CracktroUAS", "uas-explorer.js": "CracktroUASExplorer", "uas-modules.js": "CracktroUASModules" };
   // The deck rewrites the hash when it opens the slide, before the explorer loads: keep a shared `&uas=` link for it.
   const LINK = (typeof location !== "undefined" && /[#&]uas=([^&]*)/.exec(location.hash)?.[1]) || null;
-  let loading = /** @type {Promise<void> | null} */ (null);
-  const script = (/** @type {string} */ file) =>
-    new Promise((ok, no) => {
-      if (/** @type {any} */ (window)[GLOBALS[file]]) return ok(undefined);
-      const s = document.createElement("script");
-      s.src = new URL(file, base()).href;
-      s.onload = () => ok(undefined);
-      s.onerror = () => no(new Error(`could not load ${file}`));
-      document.head.appendChild(s);
-    });
-  // In order: each file reads the previous one's global when it runs.
-  const load = () => (loading ||= ENGINE.reduce((p, f) => p.then(() => script(f)), Promise.resolve()).catch(e => ((loading = null), Promise.reject(e))));
 
   // The guided story: each press moves the same explorer (and the same replay worker) to the next perspective.
   const STORY = [
@@ -55,23 +38,16 @@
         head("Features · recorded agent sessions", ["See ", em("inside"), " a multi-agent run"]),
         h("div", { class: "ct-demo ct-uas-board" }, host)
       );
-      /** @type {any} */
-      let inner = null;
-      let active = false;
-      const start = async () => {
-        try {
-          await load();
-        } catch (e) {
-          wait.textContent = `The UAS explorer is unavailable here (${/** @type {Error} */ (e).message}). Serve the deck over http to replay the recording.`;
-          return;
-        }
-        if (!inner) {
+      const lazy = window.CracktroDeck.lazyEngine("uas", {
+        el, wait, steps: STORY.length - 1,
+        error: message => `The UAS explorer is unavailable here (${message}). Serve the deck over http to replay the recording.`,
+        mount(base) {
           const X = /** @type {any} */ (window).CracktroUASExplorer;
-          inner = X.slide({
+          const inner = X.slide({
             id: "feature-uas-explorer",
             group: "features",
-            base: base(),
-            model: new URL("uas.js", base()).href,
+            base,
+            model: new URL("uas.js", base).href,
             sources: ["assets/uas/synthetic-fan-out.jsonl"],
             names: ["synthetic fan-out"],
             initial: { tracks: ["sessions", "inference", "context", "cost", "mcp", "security"] },
@@ -81,11 +57,10 @@
             // The story drives these; the audience still has view tabs, zoom, tracks, playback and full screen (f).
             controls: { split: false, session: false, search: false, filters: false, link: false, summary: false },
           });
-          wait.hidden = true;
           host.appendChild(inner.el);
-        }
-        if (active) inner.enter();
-      };
+          return inner;
+        },
+      });
       return {
         id: "feature-uas-explorer",
         group: "features",
@@ -93,18 +68,7 @@
         notes:
           "What: The UAS explorer replaying a synthetic five-agent recording: a branch graph of delegation, then context pressure for a parent and its child, the largest MCP response, cumulative cost and the security interventions. Parsing, indexing and replay run in a micro-simulator worker; every view reads the same logical clock and selection. The recording is a labelled synthetic fixture, not a real run.\nWhy: Agentic execution hides its mechanics; one explorer with several perspectives over the same trace shows who delegated, what the context held, where cost accrued and where controls intervened, without an overloaded dashboard.\nWhen: Press → for each perspective and ← to step back; click, filter or switch views freely, then use Return to story. ⌘/Alt+→ skips to the next slide.",
         el,
-        enter() {
-          active = true;
-          start();
-        },
-        leave() {
-          active = false;
-          inner?.leave();
-        },
-        steps: () => (inner?.steps ? inner.steps() : [0, STORY.length - 1]),
-        onNext: () => (inner ? inner.onNext() : false),
-        onPrev: () => (inner ? inner.onPrev() : false),
-        describe: () => inner?.describe?.(),
+        ...lazy,
       };
     },
   });
