@@ -71,9 +71,37 @@ green `main` doesn't mean this change is ready. `host: false` keeps fictional
 items from linking to GitHub. Leave and return to verify a fresh town.
 Don't also call `RepoTown.mount()` on this slide.
 
-For a narrated sequence of authored snapshots rather than a live experiment,
-see [the starter City slide](starter/deck/feature-city.js). It shows a failed
-check and recovery with step captions over a full-window town.
+## Direct a software development story
+
+Treat the town as a film set. Open wide so the audience can find the work,
+then follow one issue and its linked PR. Cut when responsibility changes or
+something blocks progress. Hold each shot long enough to read one **broadcast
+message**: a short on-screen caption that tells the audience something the
+buildings alone can't show.
+
+For example, storyboard the synthetic `demo/search` change above around
+**What's keeping the approved fix from merging?**
+
+| Cutscene | What to show | Broadcast message |
+|---|---|---|
+| Report | Focus the issue plot `i1`. | Contributor: Search ignores the label filter. |
+| Handoff | Follow the fix to PR `p2` as review finishes. | Reviewer: Approved. We're waiting on CI. |
+| Setback | Cut to the Actions factory as `r3` fails. | CI: A search with two labels still fails. |
+| Recovery | Return to `p2` for a revised patch, then show a new run passing. | Contributor: Both labels now match. CI passed. |
+| Payoff | Show the merge, then return to the original plot. | Maintainer: Fix merged. Issue closed. |
+
+Pause on the failure before revealing the fix. Let the audience predict the
+next move. End on the state that answers the opening question: a merge is not
+proof of deployment.
+
+For a scripted film, label it synthetic and follow the [starter City slide](starter/deck/feature-city.js):
+rebuild each step with `viewer.update(state(step))`, then `viewer.select(id)`
+on an entity in that snapshot. Keep IDs stable across cuts. Show the broadcast
+as a step caption over the town, not a room network message. Include the
+action and message in Reading view, and step backward to check that the shot
+and caption rewind together. For live play, cue cuts and messages from the
+observed state instead; never announce a failure or merge just because it's
+next in the storyboard.
 
 ### Adapter lifecycle
 
