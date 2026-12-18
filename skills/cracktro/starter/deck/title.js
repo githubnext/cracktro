@@ -88,7 +88,7 @@ window.CracktroDeck.slide({
         render(data, asOf) {
           if (typeof data?.repo !== "string" || data.repo.toLowerCase() !== "githubnext/cracktro") return;
           if (!Number.isSafeInteger(data.count) || data.count < 0) throw new Error("Invalid star count");
-          stars.textContent = `Live: ${data.count.toLocaleString("en-US")} stars · ${asOf.slice(0, 10)} UTC`;
+          stars.textContent = `Live: ${window.CracktroMeasurements.format({ value: data.count })} stars · ${asOf.slice(0, 10)} UTC`;
         },
         reset() { stars.textContent = ""; },
       },

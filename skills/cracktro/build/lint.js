@@ -16,7 +16,9 @@ const GLOBAL_DATA_ATTRS = new Set(["data-step", "data-band", "data-skin", "data-
 const ENGINE_SCRIPTS = new Set([
   "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
   "graph.js", "msagl.js", "kinetic.js", "plot.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js",
+  "measurements.js",
 ]);
+const FORMATTER_HINT = "format displayed numbers with CracktroMeasurements.format({ value, unit, digits }) from measurements.js (data-stories.md); for dates use Intl.DateTimeFormat or toLocaleDateString()";
 const ALLOWED_AT_TOKENS = new Set([
   "media", "keyframes", "supports", "layer", "container", "property", "font-face", "page", "scope",
   "starting-style", "import", "charset", "namespace", "type", "context", "id", "slide-index",
@@ -162,6 +164,16 @@ function matchingClose(list, openIndex) {
     else if (list[i].text === close && --depth === 0) return i;
   }
   return -1;
+}
+
+function isNewDateCallEndingAt(list, closeIndex) {
+  if (list[closeIndex]?.text !== ")") return false;
+  let depth = 0;
+  for (let i = closeIndex; i >= 0; i--) {
+    if (list[i].text === ")") depth++;
+    else if (list[i].text === "(" && --depth === 0) return list[i - 1]?.text === "Date" && list[i - 2]?.text === "new";
+  }
+  return false;
 }
 
 function isDomCallAt(list, i) {
@@ -346,7 +358,15 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
       }
     }
 
-    // 4. Track timers/rAF inside slide modules and pale inline .style.color in light-scheme decks
+    // 4. Displayed numbers share one formatter instead of per-slide Intl/toLocaleString helpers
+    if (tok.text === "Intl" && prev?.text !== "." && prev?.text !== "?." && next?.text === "." && list[i + 2]?.text === "NumberFormat") {
+      addFinding(findings, { rule: "deck/use-cracktro-formatter", file, line, slideId, message: `do not create Intl.NumberFormat in deck code; ${FORMATTER_HINT}` });
+    }
+    if ((tok.text === "." || tok.text === "?.") && next?.text === "toLocaleString" && list[i + 2]?.text === "(" && !isNewDateCallEndingAt(list, i - 1)) {
+      addFinding(findings, { rule: "deck/use-cracktro-formatter", file, line, slideId, message: `do not call toLocaleString() in deck code; ${FORMATTER_HINT}` });
+    }
+
+    // 5. Track timers/rAF inside slide modules and pale inline .style.color in light-scheme decks
     if (deckLightScheme && tok.text === "style" && next?.text === "." && list[i + 2]?.text === "color" && list[i + 3]?.text === "=" && typeof list[i + 4]?.value === "string") {
       const hex = /^#[0-9a-fA-F]{3,8}$/.exec(list[i + 4].value.trim())?.[0];
       const lum = hex ? hexLuminance(hex) : null;
@@ -365,7 +385,7 @@ function scanJsSafety(source, file, findings, { slideId, lineOffset = 0, isTest 
     if (tok.text === "requestAnimationFrame" && next?.text === "(") hasRaf = true;
     if (tok.text === "cancelAnimationFrame" && next?.text === "(") hasCancelRaf = true;
 
-    // 5. Collect SVG <defs> element IDs and aw.arrows(prefix) across the deck
+    // 6. Collect SVG <defs> element IDs and aw.arrows(prefix) across the deck
     if (svgDefIds && tok.text === "s" && next?.text === "(" && typeof list[i + 2]?.value === "string" && SVG_DEF_TAGS.has(list[i + 2].value) && list[i + 3]?.text === "," && list[i + 4]?.text === "{") {
       const close = matchingClose(list, i + 4);
       for (let j = i + 5; j > 0 && j < close; j++) {
