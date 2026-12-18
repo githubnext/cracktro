@@ -946,6 +946,8 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('new URL("../physics2d.js", base)'), ["sim", "physics2d"]);
   assert.deepEqual(optionalModules("window.CracktroPhysics2D"), ["sim", "physics2d"]);
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
+  assert.deepEqual(optionalModules("CracktroScenes.create([])"), ["scenes"]);
+  assert.deepEqual(engineFiles('<script defer src="./scenes.js"></script>'), [...CORE_ENGINE, "scenes.js"]);
   assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["repotown", "room"]);
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
   assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["room", "quiz"]);
@@ -954,7 +956,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "scenes", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {
