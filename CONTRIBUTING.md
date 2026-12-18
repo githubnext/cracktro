@@ -15,6 +15,10 @@ the skill belongs to the consuming repository and is not part of this checkout.
 3. Make the smallest fix, then run the nearest test. Expand to the full suite
    when the change crosses module boundaries.
 
+Use the Node.js version pinned in [`.node-version`](.node-version) to match CI.
+Node.js 26 must be at least [26.15.1](https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability)
+for the upstream `JSON.parse()` security fix.
+
 There is no root package manifest or install step for the Node tests; they use
 Node's built-in test runner. From the repository root, run the fast suite with
 `sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`) and the
@@ -41,7 +45,7 @@ The separate Performance workflow runs the performance suite only on pushes to
 node --test skills/cracktro/build/visualization.test.mjs
 ```
 
-CI also runs a focused portability job on `windows-latest` with Node 22, without
+CI also runs a focused portability job on `windows-latest` with the same Node pin, without
 Bash, a browser, or an npm install. It exercises scaffolding and the build CLI in
 an isolated Git repository with spaces in paths and CRLF layout/slide sources,
 plus the dependency-free build API and adapter tests. This is a core-tooling
