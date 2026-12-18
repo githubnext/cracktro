@@ -508,7 +508,7 @@ deck
 #### Visualization
 
 slide-type: guide
-analytical-intent: overview
+analytical-intent: comparison
 narrative-pattern: overview-to-detail
 techniques: custom:engine-catalog
 composition: single
