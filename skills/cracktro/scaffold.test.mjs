@@ -201,7 +201,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(41 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(43 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -243,6 +243,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-sound-and-skins",
     "feature-interaction",
     "feature-uas-explorer",
+    "feature-simulators",
+    "pde1d",
     "feature-data-story",
     "feature-graph",
     "feature-graph-flow",
@@ -267,9 +269,9 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 41);
-  const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 4);
-  assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments"]);
+  assert.equal(ids.length, 43);
+  const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 5);
+  assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments", "pde1d"]);
   for (const slide of lab) assert.ok(slide.illustrative && slide.reading[0].text && ids.includes(slide.id), slide.id);
   // a deleted slide file stays deleted while deck.js exists; a stray one is reported
   rmSync(join(dir, "deck/deck/title.js"));
@@ -281,7 +283,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", "pde1d", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
