@@ -24,10 +24,10 @@ const engineeringLab = (() => {
     .ct-lab.tutorial dl { font-size: 30px; }
   `;
 
-  function kit({ h }, tutorial = false) {
+  function kit({ h }, tutorial = false, { title: lab = "Engineering lab", trend } = {}) {
     return ({ engine, title, description, scenarios, steps, advanceBy, metrics, lesson }) => {
       const section = (...content) => h("section", { class: `slide ct-lab${tutorial ? " tutorial" : ""}` },
-        h("header", {}, `Engineering lab · ${engine}`, h("span", {}, tutorial ? "Up / Down: examples · Right: back to the talk" : "Arrow keys to change lesson")),
+        h("header", {}, `${lab} · ${engine}`, h("span", {}, tutorial ? "Up / Down: examples · Right: back to the talk" : "Arrow keys to change lesson")),
         h("h1", {}, title), h("p", {}, description), ...content);
       const base = {
         ...(tutorial ? { group: "features", under: "simulators" } : { group: "dark" }),
@@ -83,15 +83,17 @@ const engineeringLab = (() => {
         ready({ trial0 }, _, clock) {
           if (trial0.status === "FAILED") return fail(trial0.error ?? new Error("Worker failed to start"));
           const run = current = clock ?? trial0;
+          const plots = readings.map(() => trend?.());
           run.onFrame((frame, position) => {
             if (current !== run) return;
             if (frame.error) return fail(new Error(frame.error));
+            const step = (position ?? frame.position).step;
             readings.forEach((reading, i) => {
               const snapshot = clock ? frame[`trial${i}`] : frame;
               reading.replaceChildren(...metrics(snapshot.state).flatMap(([name, value]) =>
-                [h("dt", {}, name), h("dd", {}, String(value))]));
+                [h("dt", {}, name, plots[i]?.(name, value, step)), h("dd", {}, String(value))]));
             });
-            status.textContent = `Step ${(position ?? frame.position).step}`;
+            status.textContent = `Step ${step}`;
           });
           lock(false);
         },

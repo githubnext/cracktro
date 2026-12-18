@@ -153,6 +153,11 @@ export const OPTIONAL_ENGINE = {
   agents: { files: ["agents.js"], uses: ["CracktroSim.agents", "agents.js"], needs: ["sim"] },
   dynamics: { files: ["dynamics.js"], uses: ["CracktroSim.dynamics", "dynamics.js"], needs: ["sim"] },
   "monte-carlo": { files: ["monte-carlo.js"], uses: ["CracktroSim.monteCarlo", "monte-carlo.js"], needs: ["sim"] },
+  population: { files: ["population.js"], uses: ["CracktroSim.population", "population.js"], needs: ["sim"] },
+  inference: { files: ["inference.js"], uses: ["CracktroSim.inference", "inference.js"], needs: ["sim"] },
+  bayes: { files: ["bayes.js"], uses: ["CracktroSim.bayes", "bayes.js"], needs: ["sim"] },
+  regression: { files: ["regression.js"], uses: ["CracktroSim.regression", "regression.js"], needs: ["sim"] },
+  causal: { files: ["causal.js"], uses: ["CracktroSim.causal", "causal.js"], needs: ["sim"] },
   pde1d: { files: ["pde1d.js"], uses: ["CracktroSim.pde1d", "pde1d.js"], needs: ["sim"] },
   physics2d: { files: ["physics2d.js"], uses: ["CracktroPhysics2D", "physics2d.js"], needs: ["sim"] },
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
