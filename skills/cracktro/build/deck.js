@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deckSource } from "./layout.js";
 import { renderCaptions } from "./slides.js";
-import { readPlacement } from "../edit/reorder.mjs";
+import { readPlacement } from "./placement.js";
 
 const UNKNOWN = Symbol("dynamic expression");
 const identifier = /^[A-Za-z_$][\w$]*$/;
