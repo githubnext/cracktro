@@ -9,22 +9,28 @@ await import("./feature-statistics.js");
 
 function build(sim) {
   window.CracktroSim = sim;
-  const buttons = [], rows = {};
+  const buttons = [], rows = {}, charts = [];
   let status;
   function h(tag, attrs, ...children) {
     const el = {
       textContent: children[0],
+      style: {},
+      replaceChildren(...nodes) {
+        this.children = nodes;
+        this.textContent = nodes.map(node => node.textContent ?? node).join(" ");
+      },
       setAttribute(name, value) { attrs[name] = value; },
       getAttribute(name) { return attrs[name]; },
       addEventListener(name, handler) { this[name] = handler; },
     };
     if (tag === "button") buttons.push(el);
-    if (tag === "tr") rows[attrs["data-engine"]] = children[2];
+    if (tag === "article") rows[attrs["data-engine"]] = children.find(node => node.getAttribute("class") === "ct-stat-result");
+    if (tag === "svg") charts.push(el);
     if (attrs.role === "status") status = el;
     return el;
   }
-  const slide = definition.build({ h, head: () => null, em: text => text });
-  return { slide, buttons, rows, status };
+  const slide = definition.build({ h, s: h, head: () => null, em: text => text });
+  return { slide, buttons, rows, status, charts };
 }
 
 test("statistics keeps the five questions readable without workers", () => {
@@ -37,7 +43,7 @@ test("statistics keeps the five questions readable without workers", () => {
 });
 
 test("five independent workers advance together, stop at six checks and replay", async t => {
-  const { slide, buttons: [next, replay], rows, status } = build({
+  const { slide, buttons: [flip, next, replay], rows, status, charts } = build({
     ...CracktroSim,
     attach(slide, spec) {
       for (const options of Object.values(spec.sims))
@@ -62,7 +68,11 @@ test("five independent workers advance together, stop at six checks and replay",
   assert.match(rows.inference.textContent, /^-.*p = 0\./);
   assert.match(rows.bayes.textContent, /Fail · 8.3%/);
   assert.match(rows.regression.textContent, /^\d+\.\d+ min held-out/);
-  assert.match(rows.causal.textContent, /^-.*observed vs \d/);
+  assert.deepEqual(charts.map(chart => chart.children.length), [20, 4, 6, 13]);
+  assert.match(rows.causal.textContent, /^-.*Observed gap/);
+  flip.click();
+  assert.match(rows.causal.textContent, /^\+.*Paired effect/);
+  assert.equal(status.textContent.startsWith("Round 1"), true);
   for (let round = 2; round <= 6; round++) {
     await next.click();
     await waitFor(round);
