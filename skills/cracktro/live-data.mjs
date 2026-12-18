@@ -1,9 +1,11 @@
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import createDebug from "./debug.mjs";
 
 export const LIVE_PREFIX = "/.cracktro/live/";
 const QUERY_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const log = createDebug("cracktro:live");
 const run = promisify(execFile);
 const TIMEOUT = 5000;
 const MAX_BYTES = 64 * 1024;
@@ -15,9 +17,11 @@ export function miningScript(script, { args = [], cwd, timeout = 30_000 } = {}) 
     throw new Error("Live mining requires a local .mjs file URL and fixed string arguments");
   }
   const argv = [file, ...args];
+  log("mining script %s with %d args, timeout %dms", file, args.length, timeout);
   return {
     timeout,
     query: async ({ signal }) => {
+      log("run mining script %s", file);
       const { stdout } = await run(process.execPath, argv, {
         cwd, signal, timeout, maxBuffer: MAX_BYTES, encoding: "utf8", windowsHide: true,
         env: { ...process.env, GH_PROMPT_DISABLED: "1", NO_COLOR: "1" },
@@ -33,6 +37,7 @@ export function liveRepoQueries(repo) {
   }
   return {
     "repo-stars": async ({ signal }) => {
+      log("gh api repos/%s", repo);
       const { stdout } = await run("gh", [
         "api", "--hostname", "github.com", "--method", "GET", `repos/${repo}`,
         "--jq", "{repo: .full_name, count: .stargazers_count, visibility}",
@@ -42,6 +47,7 @@ export function liveRepoQueries(repo) {
       });
       const { repo: name, count, visibility } = JSON.parse(stdout);
       if (visibility !== "public" || typeof name !== "string" || !Number.isSafeInteger(count) || count < 0) {
+        log("repo-stars rejected %s: visibility %s", repo, visibility);
         throw new Error("Expected a public repository and a star count");
       }
       return { repo: name, count };
@@ -57,13 +63,26 @@ export function createLiveData(queries, warn) {
     }
     return [id, { query, timeout, pending: null, cached: null, expires: 0 }];
   }));
+  log("registered live queries: %s", [...entries.keys()].join(", ") || "none");
   if (!entries.size) return null;
 
   return async id => {
     const entry = entries.get(id);
-    if (!entry) return null;
-    if (entry.pending) return entry.pending;
-    if (Date.now() < entry.expires) return entry.cached;
+    if (!entry) {
+      log("unknown query %s", id);
+      return null;
+    }
+    if (entry.pending) {
+      log("%s joins the pending query", id);
+      return entry.pending;
+    }
+    if (Date.now() < entry.expires) {
+      log("%s served from cache (%d), %dms left", id, entry.cached.status, entry.expires - Date.now());
+      return entry.cached;
+    }
+
+    const started = Date.now();
+    log("%s query started, timeout %dms", id, entry.timeout);
 
     entry.pending = (async () => {
       const controller = new AbortController();
@@ -83,8 +102,10 @@ export function createLiveData(queries, warn) {
         if (Buffer.byteLength(body) > MAX_BYTES) throw new Error("Live query response is too large");
         entry.cached = { status: 200, body };
         entry.expires = Date.now() + 60_000;
-      } catch {
-        // Query errors can contain private payloads or credentials.
+        log("%s ok, %d chars in %dms, cached 60s", id, body.length, Date.now() - started);
+      } catch (error) {
+        log("%s failed after %dms (%s), unavailable for 15s", id, Date.now() - started, error?.name ?? typeof error);
+        // Query errors can contain private payloads or credentials; log only the error name.
         warn(`Live query "${id}" failed; the deck will keep its bundled content.`);
         entry.cached = UNAVAILABLE;
         entry.expires = Date.now() + 15_000;
