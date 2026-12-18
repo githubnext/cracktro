@@ -12,6 +12,7 @@ import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
+const statistics = ["population", "inference", "bayes", "regression", "causal"];
 
 test("CLI help works without a repository or deck and writes nothing", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-scaffold-help-"));
@@ -201,7 +202,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(43 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(44 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -244,6 +245,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-interaction",
     "feature-uas-explorer",
     "feature-simulators",
+    "feature-statistics",
     "pde1d",
     "feature-data-story",
     "feature-graph",
@@ -269,7 +271,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 43);
+  assert.equal(ids.length, 44);
   const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 5);
   assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments", "pde1d"]);
   for (const slide of lab) assert.ok(slide.illustrative && slide.reading[0].text && ids.includes(slide.id), slide.id);
@@ -283,7 +285,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", "pde1d", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -895,6 +897,7 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   const has = file => existsSync(join(dir, "talk", file));
   assert.equal(scaffold("--minimal").status, 0);
   for (const file of CORE_ENGINE) assert.ok(has(file), file);
+  for (const name of statistics) assert.ok(!has(`${name}.js`));
   for (const file of optional) assert.equal(has(file), false, file);
   assert.equal(has("assets/graph"), false);
   assert.equal(has("assets/uas"), false);
@@ -916,6 +919,8 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(has("assets/sim"), false);
   assert.equal(scaffold("--with", "pde1d,pipeline,agents,dynamics,monte-carlo").status, 0);
   for (const file of ["agents.js", "dynamics.js", "monte-carlo.js"]) assert.ok(has(file), file);
+  assert.equal(scaffold("--with", statistics.join(",")).status, 0);
+  for (const name of statistics) assert.ok(has(`${name}.js`), name);
   assert.ok(has("pde1d.js"));
   const bad = scaffold("--with", "graph,charts");
   assert.equal(bad.status, 1);
@@ -933,7 +938,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("CracktroSim.pde1d({})"), ["sim", "pde1d"]);
   assert.deepEqual(optionalModules("CracktroSim.pipeline({})"), ["sim", "pipeline"]);
-  for (const [helper, name] of [["agents", "agents"], ["dynamics", "dynamics"], ["monteCarlo", "monte-carlo"]]) {
+  for (const [helper, name] of [["agents", "agents"], ["dynamics", "dynamics"], ["monteCarlo", "monte-carlo"], ...statistics.map(name => [name, name])]) {
     assert.deepEqual(optionalModules(`CracktroSim.${helper}({})`), ["sim", name]);
     assert.deepEqual(optionalModules(`model: "./${name}.js"`), ["sim", name]);
   }
@@ -949,7 +954,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {

@@ -2022,6 +2022,132 @@ declare namespace CracktroDeck.Sim {
     flows: { name: string; value: number }[];
     history: { time: number; stocks: number[]; auxiliaries: number[]; flows: number[] }[];
   }
+  type Variable = { name: string; values: number[]; labels?: never }
+    | { name: string; labels: string[]; values?: never };
+  interface Dataset { columns: Variable[] }
+  interface Population { size: number; data?: Dataset }
+  interface Sample { data: Dataset; indices: number[] }
+  interface StatisticalResult { name: string; estimate: number; stderr?: number; low?: number; high?: number }
+  type PopulationAttribute = { name: string } & (
+    | { distribution: Distribution; expression?: never }
+    | { expression: StatisticalExpression; distribution?: never }
+  );
+  interface PopulationConfig {
+    population: Population;
+    mixture?: { data: Dataset; weights: number[] };
+    attributes?: PopulationAttribute[];
+    outcome: string;
+    cohort?: string;
+    count: number;
+    method?: "random" | "weighted" | "biased" | "cluster" | "stratified";
+    replacement?: boolean;
+    weight?: string;
+  }
+  interface PopulationState {
+    size: number;
+    draws: number;
+    sample: Sample;
+    populationMean: number;
+    populationVariance: number;
+    sampleMean?: number;
+    sampleVariance?: number;
+    error?: number;
+    bias?: StatisticalResult;
+    cohorts: { label: string; populationCount: number; sampleCount: number }[];
+    distance?: number;
+  }
+  type InferenceConfig = { batch?: number; alpha?: number; comparisons?: number } & (
+    | { method: "sampling"; data: Dataset; column: string; size: number }
+    | { method: "independent" | "paired"; data: Dataset; a: string; b: string }
+    | { method: "power"; size: number; effect: number }
+  );
+  interface InferenceState {
+    samples: number;
+    cutoff: number;
+    result?: StatisticalResult;
+    theoreticalSE?: number;
+    standardizedEffect?: number;
+    extreme?: number;
+    pValue?: number;
+    reject?: boolean;
+    falsePositive?: number;
+    familyError?: number;
+    adjustedFamilyError?: number;
+    power?: number;
+    falseNegative?: number;
+  }
+  type BayesConfig = (
+    | { family: "beta"; alpha: number; beta: number }
+    | { family: "normal"; mean: number; sd: number; noise: number }
+    | { family: "binary"; baseRate: number; sensitivity: number; falsePositive: number }
+  ) & (
+    | { data: Dataset; column: string; truth?: never; count?: never }
+    | { truth: number; count: number; data?: never; column?: never }
+  ) & { level?: number };
+  interface BayesDistribution extends StatisticalResult {
+    sd: number; alpha?: number; beta?: number;
+  }
+  interface BayesState {
+    family: BayesConfig["family"]; observations: number; last?: number; level: number;
+    prior: BayesDistribution; posterior: BayesDistribution; predictive: BayesDistribution;
+    likelihood: { successes?: number; mean?: number; sd?: number; logTrue?: number; logFalse?: number };
+  }
+  interface RegressionConfig {
+    data: Dataset;
+    predictors: string[];
+    response: string;
+    family?: "linear" | "logistic";
+    ridge?: number;
+    validation?: number;
+    test?: number;
+    predict?: number[];
+  }
+  interface RegressionScore {
+    name: string;
+    count: number;
+    rmse: number;
+    r2?: number;
+    logLoss?: number;
+  }
+  interface RegressionObservation {
+    index: number;
+    split: string;
+    fitted: number;
+    residual: number;
+    leverage?: number;
+    standardized?: number;
+    cook?: number;
+  }
+  interface RegressionState {
+    fits: number;
+    associations: { name: string; covariance: number; correlation: number }[];
+    coefficients: StatisticalResult[];
+    scores: RegressionScore[];
+    observations: RegressionObservation[];
+    prediction?: StatisticalResult;
+  }
+  type StatisticalExpression =
+    | { value: number }
+    | { ref: string; lag?: never }
+    | { op: "add" | "sub" | "mul" | "div" | "min" | "max"; args: [StatisticalExpression, StatisticalExpression] };
+  interface CausalConfig {
+    nodes: ({ name: string } & (
+      | { draw: Distribution; equation?: never; probability?: never }
+      | { equation: StatisticalExpression; draw?: never; probability?: never }
+      | { probability: StatisticalExpression; draw?: never; equation?: never }
+    ))[];
+    treatment: string; outcome: string; assumptions: string;
+    stratum?: string; selection?: string; batch?: number;
+  }
+  interface CausalState {
+    samples: number; assumptions: string; data: Dataset;
+    groups: {
+      name: string; counts: number[];
+      observed: StatisticalResult[]; interventions: StatisticalResult[];
+      association?: StatisticalResult; effect?: StatisticalResult;
+    }[];
+    standardized?: StatisticalResult;
+  }
   interface MonteCarloConfig {
     batch?: number; quantiles?: number[]; histogram?: { min: number; max: number; bins: number };
     experiments: {
@@ -2136,12 +2262,31 @@ declare namespace CracktroDeck.Sim {
     SERVICE: string;
     simulator<I, C>(def: Definition<I, C>): any;
     distributionType: Record<string, Field>;
+    statistics: {
+      types: Record<string, Record<string, Field>>;
+      validate(data: Dataset): number;
+      column(data: Dataset, name: string): number[];
+      update(m: { mean: number; m2: number }, x: number, n: number): void;
+      moments(values: number[], indices?: number[]): { mean: number; m2: number };
+      readonly reservoirSize: number;
+      slot(n: number, random: () => number): number;
+      quantile(sorted: ArrayLike<number>, p: number): number;
+      normalQuantile(p: number): number;
+      validateExpression(expr: StatisticalExpression, limit: number, visit: (ref: string) => void): number;
+      expression(expr: StatisticalExpression, resolve: (ref: string) => number): number;
+    };
+    operator(op: string): (x: number, y: number) => number;
     validateDistribution(d: Distribution): void;
     sample(d: Distribution, random: () => number): number;
     pipeline(config: PipelineConfig): { model: string; config: PipelineConfig };
     pipeline(config: WorkflowConfig): { model: string; config: WorkflowConfig };
     agents(config: AgentsConfig): { model: string; config: AgentsConfig };
     dynamics(config: DynamicsConfig): { model: string; config: DynamicsConfig };
+    population(config: PopulationConfig): { model: string; config: PopulationConfig };
+    inference(config: InferenceConfig): { model: string; config: InferenceConfig };
+    bayes(config: BayesConfig): { model: string; config: BayesConfig };
+    regression(config: RegressionConfig): { model: string; config: RegressionConfig };
+    causal(config: CausalConfig): { model: string; config: CausalConfig };
     monteCarlo(config: MonteCarloConfig): { model: string; config: MonteCarloConfig };
     /** Declare a worker-backed 1D finite-volume model for create() or attach(). */
     pde1d(config: Pde1dConfig): { model: string; config: Pde1dConfig };

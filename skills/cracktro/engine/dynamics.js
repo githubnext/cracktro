@@ -11,12 +11,6 @@
     return x;
   }
 
-  const operators = new Map([
-    ["add", (x, y) => x + y], ["sub", (x, y) => x - y],
-    ["mul", (x, y) => x * y], ["div", (x, y) => x / y],
-    ["min", Math.min], ["max", Math.max],
-  ]);
-
   // Resolve names once. An auxiliary can only read stocks, time and earlier auxiliaries:
   // feedback must pass through a stock, never an instantaneous algebraic cycle.
   function init({ interval = 1, historyLimit = 32, stocks = [], auxiliaries = [], flows = [] }) {
@@ -56,7 +50,7 @@
         if (ref === "time") return { time: true };
         invalid(`${name}: unknown or forward reference ${ref}`);
       }
-      if (!operators.has(op)) invalid(`${name}: unknown operator ${op}`);
+      CracktroSim.operator(op);
       return { op, left: compile(args[0], name, depth + 1), right: compile(args[1], name, depth + 1) };
     }
     const equations = auxiliaries.map(({ name, equation }, i) => {
@@ -90,7 +84,7 @@
         const source = e.lag ? s.samples.at(-e.lag)?.stocks ?? s.initial : stocks;
         return source[e.stock];
       }
-      return finite(operators.get(e.op)(read(e.left), read(e.right)), e.op);
+      return finite(CracktroSim.operator(e.op)(read(e.left), read(e.right)), e.op);
     }
     for (const { expr } of s.equations) auxiliaries.push(read(expr));
 
@@ -153,10 +147,7 @@
       Stock: { name: [1, "string"], initial: [2, "double", "optional"], capacity: [3, "double", "optional"] },
       Auxiliary: { name: [1, "string"], equation: [2, "Expression"] },
       Flow: { name: [1, "string"], from: [2, "string", "optional"], to: [3, "string", "optional"], rate: [4, "Expression"] },
-      Expression: {
-        value: [1, "double", "optional"], ref: [2, "string", "optional"], lag: [3, "uint32", "optional"],
-        op: [4, "string", "optional"], args: [5, "Expression", "repeated"],
-      },
+      Expression: CracktroSim.statistics.types.Expression,
       State: {
         time: [1, "double"], stocks: [2, "Metric", "repeated"], auxiliaries: [3, "Metric", "repeated"],
         flows: [4, "Metric", "repeated"], history: [5, "Sample", "repeated"],

@@ -903,6 +903,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `sim.js` | Micro-simulator infrastructure (`window.CracktroSim`), idle until a slide attaches a simulator; see `simulator.md` |
 | `pipeline.js` | [Discrete-event pipeline and workflow graphs](simulator.md#discrete-event-pipelines) (`CracktroSim.pipeline`, `--with pipeline` includes `sim`; `--with sim-demo` selects the same files); no page script tag. |
 | `agents.js`, `dynamics.js`, `monte-carlo.js` | [Engineering simulations](simulator.md#engineering-lab): select `--with agents`, `--with dynamics` or `--with monte-carlo`. Each includes `sim`; load only `sim.js` on the page. |
+| `population.js`, `inference.js`, `bayes.js`, `regression.js`, `causal.js` | [Statistical experiments](simulator.md#statistics-lab): select the required names, e.g. `--with population,inference`. Only load `sim.js` on the page. |
 | `pde1d.js` | Declarative one-dimensional PDE worker model (`CracktroSim.pde1d`, `--with pde1d` includes `sim`); no page script tag. See [simulator.md](simulator.md#declarative-1d-pdes) |
 | `physics2d.js` | Optional fixed-step 2D physics model for `sim.js` workers; see [2D physics](simulator.md#2d-physics) |
 | `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
