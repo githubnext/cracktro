@@ -42,7 +42,10 @@ include a literal `evidence: { ... }` in the config so the refresh checker can f
 `evidenceButton()` calls `CracktroDeck.evidence` or returns `null` without an excerpt.
 `CracktroMeasurements.format({ value, unit, digits })` also works alone: `digits`
 sets fixed decimal places and `unit` is a suffix, so `2.5` with `%` means `2.5%`,
-not `250%`. Keep raw numbers for plotting.
+not `250%`. Keep raw numbers for plotting. Format every displayed number with it:
+`build/cli.mjs --lint` rejects `Intl.NumberFormat` and `toLocaleString()` in deck
+code (`deck/use-cracktro-formatter`). Dates keep `Intl.DateTimeFormat` or
+`toLocaleDateString()`.
 
 ## 2. Encode for the task
 

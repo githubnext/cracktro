@@ -84,6 +84,45 @@ CracktroDeck.slide({
   assert.ok(findings.filter(f => f.rule === "deck/no-eval").length >= 5, "catches onclick=, inline eval, string timer, Blob Worker, dynamic import");
 });
 
+test("lintDeck requires the Cracktro formatter for displayed numbers", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/index.html", `<!doctype html><html><body>
+  <script src="./runtime.js"></script>
+  <script src="./measurements.js"></script>
+  <script src="./kit.js"></script>
+  <script src="./deck.js"></script>
+</body></html>`);
+  copyFileSync(join(SKILL_DIR, "engine/measurements.js"), join(ws.root, "deck/measurements.js"));
+  ws.write("deck/kit.js", `window.fmt = n => n.toLocaleString("en-US");`);
+  ws.write("deck/deck.js", `CracktroDeck.create({});`);
+  ws.write("deck/deck/nums.js", `
+CracktroDeck.slide({
+  id: "nums",
+  css: ".nums { display: grid; }",
+  build: ({ h }) => {
+    const nf = new Intl.NumberFormat("en-US");
+    const runs = 1234, rate = 2.5;
+    const when = new Date(Date.UTC(2026, 0, 1)).toLocaleString("en-US", { timeZone: "UTC" });
+    const ok = window.CracktroMeasurements.format({ value: rate, unit: "%", digits: 1 });
+    return {
+      id: "nums",
+      group: "main",
+      notes: "What: Numbers.\\nWhy: Formatting.\\nWhen: Now.",
+      el: h("section", { class: "slide nums" }, \`\${nf.format(runs)} \${runs?.toLocaleString()} \${ok} \${when}\`),
+    };
+  },
+});
+`);
+  const { findings } = lintDeck(join(ws.root, "deck"));
+  const formatter = findings.filter(f => f.rule === "deck/use-cracktro-formatter");
+  assert.deepEqual(formatter.map(f => [f.file.split(/[\\/]/).at(-1), f.line, f.severity]), [
+    ["kit.js", 1, "error"],
+    ["nums.js", 6, "error"],
+    ["nums.js", 14, "error"],
+  ], "flags Intl.NumberFormat and number toLocaleString(), not new Date().toLocaleString() or the engine's measurements.js");
+  assert.match(formatter[0].message, /CracktroMeasurements\.format/);
+});
+
 test("lintDeck enforces stepped-slide contracts, managed timers, and unique SVG <defs> IDs across slides", t => {
   const ws = makeWorkspace(t);
   ws.write("deck/deck.js", `CracktroDeck.create({});`);
