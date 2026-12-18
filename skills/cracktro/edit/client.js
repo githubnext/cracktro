@@ -1,105 +1,230 @@
-// Edit mode toolbar for `serve.mjs --edit`: ◀ / ▶ move the current main-line slide within its band. The server
-// rewrites slides.md and index.html's slide script tags, then the page reloads on the moved slide. No agent involved.
-(() => {
-  const API = "/.cracktro/edit/move";
-  const el = (tag, attrs = {}, text = "") => {
-    const node = document.createElement(tag);
-    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
-    if (text) node.textContent = text;
+import { placeSlide } from "./organize.mjs";
+
+const el = (tag, attrs = {}, text = "") => {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (text) node.textContent = text;
+  return node;
+};
+const button = (text, attrs = {}) => el("button", { type: "button", ...attrs }, text);
+
+function init(deck) {
+  if (document.body.classList.contains("embed") || document.body.classList.contains("presenter")) return;
+  const map = document.querySelector("dialog[data-organize]");
+  if (!map) {
+    console.warn("Cracktro: refresh the deck runtime to use the slide map organizer.");
+    return;
+  }
+  const bar = map.querySelector(".cr-smp-bar");
+  const body = map.querySelector(".cr-smp-body");
+  const design = map.querySelector(".cr-smp-d");
+  const revision = document.querySelector('meta[name="cracktro-edit-revision"]').content;
+  const saved = document.querySelector('meta[name="cracktro-slide-placement"]')?.content;
+  const chapters = new Map(saved ? JSON.parse(decodeURIComponent(saved)).chapters : []);
+  const label = s => s.el.querySelector("h1, h2, h3")?.textContent.trim() || s.id;
+  const titles = new Map(deck.slides.map(s => [s.id, label(s)]));
+  const bandTitles = new Map(deck.rows.map(row => [row.group, row.header?.el.querySelector("h2")?.textContent.trim() || row.group]));
+  const baseline = deck.rows.map(row => {
+    const tops = row.items.filter(s => !s.parent && !s.header);
+    const seats = chapters.get(row.group) ?? [...(row.header?.el.querySelectorAll(".bh-chapter") ?? [])].map(chapter =>
+      tops.indexOf(deck.slides[Number(chapter.querySelector("li[data-go]")?.getAttribute("data-go"))]));
+    return {
+      group: row.group,
+      ...(row.header && { header: row.header.id }),
+      ...(seats.length >= 2 && { chapters: seats }),
+      slides: tops.map(s => ({ id: s.id, kids: (s.kids ?? []).map(kid => kid.id) })),
+    };
+  });
+  let draft = baseline, picked = null, dragging = false, busy = false, active = false;
+  const toggle = button("Organize slides", { class: "cr-fz-x", "aria-pressed": "false" });
+  const save = button("Save", { class: "cr-edit-save" });
+  const discard = button("Discard changes");
+  const status = el("output", { "aria-live": "polite" });
+  const controls = el("div", { class: "cr-edit-controls" });
+  const board = el("div", { class: "cr-edit-board" });
+  const panel = el("section", { class: "cr-edit-panel", "aria-label": "Organize slides", hidden: "" });
+  controls.append(status, discard, save);
+  panel.append(el("p", {}, "Drag a tile or select it to pick it up. Drop at a marker to reorder, on a main-line tile to nest, or in a band gap to create a band."), board, controls);
+  bar.insertBefore(toggle, bar.lastElementChild);
+  map.append(panel);
+  const style = el("style");
+  style.textContent = `
+    .cr-smp.cr-edit-active > :is(.cr-smp-body, .cr-smp-d) { display: none; }
+    .cr-edit-panel { flex: 1; min-height: 0; padding: 0 24px 16px; overflow: auto; color: inherit; }
+    .cr-edit-panel p { margin: 0 0 12px; }
+    .cr-edit-board { display: grid; gap: 6px; }
+    .cr-edit-band { padding: 12px; border: 1px solid currentColor; border-radius: 12px; }
+    .cr-edit-band h3 { margin: 0 0 8px; }
+    .cr-edit-tiles, .cr-edit-kids { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 4px; }
+    .cr-edit-column { display: grid; gap: 6px; min-width: 0; }
+    .cr-edit-kids { padding-inline-start: 12px; border-inline-start: 1px dashed currentColor; }
+    .cr-edit-panel button { border: 1px solid currentColor; border-radius: 8px; padding: 6px 10px; background: transparent; color: inherit; font: inherit; }
+    .cr-edit-panel button:not(:disabled) { cursor: pointer; }
+    .cr-edit-panel .cr-edit-tile { cursor: grab; max-width: 18rem; text-align: start; }
+    .cr-edit-panel .cr-edit-slot { border-style: dashed; }
+    .cr-edit-panel .cr-edit-gap { width: 100%; }
+    .cr-edit-panel .cr-edit-over, .cr-edit-panel [aria-pressed=true] { outline: 2px solid var(--ui-accent, #58a6ff); outline-offset: -2px; }
+    .cr-edit-controls { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; background: light-dark(#fff, #161b22); border-radius: 10px; }
+    .cr-edit-controls output { flex: 1 1 12rem; }
+    .cr-edit-panel .cr-edit-save { background: light-dark(#0969da, #1f6feb); color: #fff; font-weight: 700; border-color: transparent; }
+    .cr-edit-panel button:disabled { opacity: .5; }
+  `;
+  document.head.append(style);
+
+  const changed = () => JSON.stringify(draft) !== JSON.stringify(baseline);
+  const nextBand = () => {
+    let n = 1;
+    while (draft.some(row => row.group === `new-band-${n}`)) n++;
+    return `new-band-${n}`;
+  };
+  const preview = target => picked && !busy ? placeSlide(draft, picked, target) : null;
+  const paint = (message = picked ? `Picked up ${titles.get(picked)}.` : changed() ? "Unsaved changes" : "No changes yet") => {
+    status.textContent = message;
+    save.disabled = discard.disabled = busy || !changed();
+    toggle.disabled = busy;
+    for (const tile of board.querySelectorAll("[data-slide]")) tile.setAttribute("aria-pressed", String(tile.dataset.slide === picked));
+  };
+  const focusTile = id => [...board.querySelectorAll("[data-slide]")].find(tile => tile.dataset.slide === id)?.focus();
+  const apply = target => {
+    const next = preview(target);
+    if (!next) return;
+    const id = picked;
+    draft = next;
+    picked = null;
+    dragging = false;
+    render();
+    focusTile(id);
+  };
+  const drop = (node, target) => {
+    node.addEventListener("dragover", event => {
+      if (!dragging || !preview(target)) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      node.classList.add("cr-edit-over");
+    });
+    node.addEventListener("dragleave", () => node.classList.remove("cr-edit-over"));
+    node.addEventListener("drop", event => {
+      if (!dragging || !preview(target)) return;
+      event.preventDefault();
+      apply(target);
+    });
+  };
+  const slot = (text, name, target, gap = false) => {
+    const node = button(text, { class: `cr-edit-slot${gap ? " cr-edit-gap" : ""}`, "aria-label": name });
+    node.addEventListener("click", () => {
+      if (preview(target)) apply(target);
+      else paint(picked ? "That drop is not available for this slide." : "Select a slide first.");
+    });
+    drop(node, target);
     return node;
   };
-  const block = s => [s.id, ...(s.kids || []).map(k => k.id)];
-
-  // What ◀ and ▶ would do on the current slide: a { ids, before } move for the server, or the reason it is disabled.
-  const plan = deck => {
-    const s = deck.slides[deck.current()];
-    const none = reason => ({ left: { reason }, right: { reason }, slide: s });
-    if (!s) return none("No slide is shown");
-    if (s.header) return none("Band headers come from bands in deck.js");
-    if (s.parent) return none(`Column examples follow their parent #${s.parent.id}`);
-    const row = deck.rows.find(r => r.items.includes(s));
-    const tops = row.items.filter(x => !x.parent);
-    const i = tops.indexOf(s);
-    // Chapter boundaries stay at their positions: swapping a chapter-start slide also swaps the ids in bands.chapters.
-    const chapters = row.header ? [...row.header.el.querySelectorAll(".bh-chapter")]
-      .map(c => deck.slides[Number(c.querySelector("li[data-go]")?.getAttribute("data-go"))]?.id).filter(Boolean) : [];
-    const side = (j, move) => {
-      if (j < 0 || j >= tops.length) return { reason: `${j < 0 ? "First" : "Last"} slide in its band` };
-      const pair = [s.id, tops[j].id];
-      return { move: pair.some(id => chapters.includes(id)) ? { ...move, chapters: pair } : move };
-    };
-    return {
-      slide: s,
-      left: side(i - 1, i > 0 && { ids: block(s), before: block(tops[i - 1]) }),
-      right: side(i + 1, i < tops.length - 1 && { ids: block(tops[i + 1]), before: block(s) }),
-    };
-  };
-
-  const init = deck => {
-    if (document.body.classList.contains("embed") || document.body.classList.contains("presenter")) return;
-    const style = el("style");
-    style.textContent = `
-      .cr-edit { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2147483000; display: flex; gap: 8px;
-        align-items: center; padding: 6px 10px; border: 1px solid #3d444d; border-radius: 10px; background: #151b23f0; color: #e6edf3;
-        font: 500 14px/1.2 -apple-system, "Segoe UI", sans-serif; }
-      .cr-edit b { font-weight: 600; color: #79c0ff; }
-      .cr-edit button { padding: 4px 10px; border: 1px solid #9198a1; border-radius: 6px; background: #21262d; color: #f0f6fc; font: inherit; cursor: pointer; }
-      .cr-edit button:disabled { opacity: .45; cursor: not-allowed; }
-      .cr-edit button:focus-visible { outline: 2px solid #79c0ff; outline-offset: 2px; }
-      .cr-edit output { max-width: 420px; color: #9198a1; }
-    `;
-    const left = el("button", { type: "button", "aria-label": "Move slide left" }, "◀");
-    const right = el("button", { type: "button", "aria-label": "Move slide right" }, "▶");
-    const status = el("output", { "aria-live": "polite" });
-    const bar = el("div", { class: "cr-edit", role: "toolbar", "aria-label": "Edit slide order" });
-    bar.append(el("b", {}, "Edit"), left, right, status);
-    document.head.append(style);
-    document.body.append(bar);
-    let current = plan(deck), busy = false;
-    const paint = () => {
-      current = plan(deck);
-      for (const [button, side] of [[left, current.left], [right, current.right]]) {
-        button.disabled = busy || !side.move;
-        button.title = side.reason || `Move #${current.slide.id} ${button === left ? "left" : "right"}`;
+  const tile = (id, target) => {
+    const node = button(titles.get(id) || id, { class: "cr-edit-tile", "data-slide": id, draggable: "true", title: target ? "Drop here to nest as an example" : "Drag to move this example" });
+    if (target) drop(node, target);
+    node.addEventListener("click", () => {
+      if (busy) return;
+      if (picked && picked !== id && target) {
+        if (preview(target)) apply(target);
+        else paint("A slide with examples cannot be nested.");
+        return;
       }
-      const reasons = [current.left, current.right].map(side => side.reason).filter(Boolean);
-      if (!busy) status.textContent = current.slide ? `#${current.slide.id}${reasons.length ? ` · ${[...new Set(reasons)].join(" · ")}` : ""}` : "";
-    };
-    const send = async side => {
-      if (busy || !side.move) return;
-      busy = true;
+      picked = picked === id ? null : id;
       paint();
-      status.textContent = "Saving…";
-      try {
-        const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(side.move) });
-        if (!res.ok) throw new Error((await res.text()).replace(/^\d+: /, "").trim() || `HTTP ${res.status}`);
-        location.hash = current.slide.id;
-        location.reload();
-      } catch (error) {
-        busy = false;
-        paint();
-        status.textContent = `Not moved: ${error instanceof Error ? error.message : String(error)}`;
-      }
-    };
-    left.addEventListener("click", () => send(current.left));
-    right.addEventListener("click", () => send(current.right));
-    addEventListener("cracktro:slide", paint);
-    paint();
-  };
-
-  let started = false;
-  const start = () => {
-    const deck = window.CracktroDeck?.deck?.();
-    if (started || !deck) return started;
-    started = true;
-    init(deck);
-    return true;
-  };
-  // A deck built by CracktroDeck.load() exists only later; its first slide event fires before create() returns.
-  if (!start()) {
-    const retry = () => setTimeout(() => {
-      if (start()) removeEventListener("cracktro:slide", retry);
     });
-    addEventListener("cracktro:slide", retry);
+    node.addEventListener("dragstart", event => {
+      if (busy) return event.preventDefault();
+      picked = id;
+      dragging = true;
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", id);
+      paint();
+    });
+    node.addEventListener("dragend", () => {
+      dragging = false;
+      picked = null;
+      board.querySelectorAll(".cr-edit-over").forEach(target => target.classList.remove("cr-edit-over"));
+      paint();
+    });
+    return node;
+  };
+  function render() {
+    const gap = band => slot("+ New band", `Create a new band ${band === null ? "at the end" : `before ${bandTitles.get(band) ?? band}`}`, { band, newGroup: nextBand() }, true);
+    board.replaceChildren(...draft.flatMap(({ group, slides }) => {
+      const title = bandTitles.get(group) ?? group.replace(/^new-band-/, "New band ");
+      const band = el("section", { class: "cr-edit-band", "aria-label": title });
+      const tiles = el("div", { class: "cr-edit-tiles" });
+      for (const { id, kids } of slides) {
+        tiles.append(slot("+", `Place before ${titles.get(id)}`, { band: group, before: id }));
+        const col = el("div", { class: "cr-edit-column" });
+        col.append(tile(id, { band: group, parent: id }));
+        if (kids.length) {
+          const list = el("div", { class: "cr-edit-kids", role: "group", "aria-label": `Examples for ${titles.get(id)}` });
+          for (const kid of kids) list.append(slot("+", `Place before example ${titles.get(kid)}`, { band: group, parent: id, before: kid }), tile(kid));
+          col.append(list);
+        }
+        tiles.append(col);
+      }
+      tiles.append(slot("+", `Place at the end of ${title}`, { band: group }));
+      band.append(el("h3", {}, title), tiles);
+      return [gap(group), band];
+    }), gap(null));
+    paint();
   }
-})();
+  const mode = on => {
+    active = on;
+    panel.hidden = !on;
+    body.hidden = on;
+    design.inert = on;
+    map.classList.toggle("cr-edit-active", on);
+    toggle.setAttribute("aria-pressed", String(on));
+    toggle.textContent = on ? "Back to slide map" : changed() ? "Organize slides (unsaved)" : "Organize slides";
+    if (on) render();
+  };
+  toggle.addEventListener("click", () => mode(!active));
+  map.addEventListener("close", () => { if (!map.open) mode(false); });
+  panel.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      if (!picked) return;
+      picked = null;
+      paint();
+      event.preventDefault();
+    }
+    event.stopPropagation();
+  });
+  discard.addEventListener("click", () => {
+    draft = baseline;
+    picked = null;
+    render();
+    toggle.focus();
+  });
+  save.addEventListener("click", async () => {
+    if (busy || !changed()) return;
+    busy = true;
+    paint("Saving…");
+    try {
+      const res = await fetch("/.cracktro/edit/save", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ revision, before: baseline, after: draft }),
+      });
+      if (!res.ok) throw new Error((await res.text()).replace(/^\d+: /, "").trim() || `HTTP ${res.status}`);
+      location.reload();
+    } catch (error) {
+      busy = false;
+      paint(`Not saved: ${error.message}`);
+    }
+  });
+}
+
+const start = () => {
+  const deck = window.CracktroDeck?.deck?.();
+  if (!deck) return false;
+  init(deck);
+  return true;
+};
+// An asynchronous load emits its first slide event before create() returns the controller.
+if (!start()) {
+  const retry = () => setTimeout(() => {
+    if (start()) removeEventListener("cracktro:slide", retry);
+  });
+  addEventListener("cracktro:slide", retry);
+}

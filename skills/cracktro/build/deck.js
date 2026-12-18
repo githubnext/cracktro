@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deckSource } from "./layout.js";
 import { renderCaptions } from "./slides.js";
+import { readPlacement } from "../edit/reorder.mjs";
 
 const UNKNOWN = Symbol("dynamic expression");
 const identifier = /^[A-Za-z_$][\w$]*$/;
@@ -122,10 +123,11 @@ function literal(list, start) {
   return [complete && list[i]?.text === close ? (close === "}" ? Object.fromEntries(entries) : entries.map(([, value]) => value)) : UNKNOWN, i + 1];
 }
 
-/** Extract conventional const/let/var BANDS and TOURS literals and literal slide id/group pairs. */
+/** Extract conventional band/tour literals and literal slide placements, without executing deck source. */
 export function parseDeckMetadata(source) {
   const list = tokens(source);
-  const metadata = { bands: {}, tours: {}, groups: {} };
+  const metadata = { bands: {}, tours: {}, groups: {}, links: Object.create(null), last: undefined };
+  const placementKeys = ["group", "key", "under"];
   const stack = [];
   for (let i = 0; i < list.length; i++) {
     const text = list[i].text;
@@ -138,17 +140,36 @@ export function parseDeckMetadata(source) {
       let before = i - 1;
       while (list[before]?.text === "(") before--;
       const returned = list[before]?.text === "return" || (list[before]?.text === ">" && list[before - 1]?.text === "=");
-      stack.push({ ids: new Set(), groups: new Set(), returnedGroups: new Set(), returned });
+      stack.push({ ids: new Set(), direct: new Map(), nested: new Map(), returned, config: list[i - 1]?.text === "(" && list[i - 2]?.text === "create" });
     } else if (text === "}" && stack.length) {
       const entry = stack.pop();
-      const groups = entry.groups.size ? entry.groups : entry.returnedGroups;
-      if (entry.ids.size === 1 && groups.size === 1) metadata.groups[[...entry.ids][0]] = [...groups][0];
-      // Only a returned slide's group crosses scopes; nested DOM/data ids belong to their own objects.
-      if (stack.length && !entry.ids.size && (entry.returned || entry.returnedGroups.size)) {
-        for (const group of groups) stack.at(-1).returnedGroups.add(group);
+      const values = field => entry.direct.get(field) ?? entry.nested.get(field);
+      if (entry.ids.size === 1 && values("group")?.size === 1) {
+        const [id] = entry.ids, [group] = values("group");
+        if (typeof group === "string") {
+          Object.defineProperty(metadata.groups, id, { value: group, enumerable: true, configurable: true, writable: true });
+          metadata.links[id] = Object.fromEntries(placementKeys.slice(1).flatMap(field => {
+            const options = values(field);
+            return options ? [[field, options.size === 1 ? [...options][0] : UNKNOWN]] : [];
+          }));
+        }
       }
-    } else if (["id", "group"].includes(list[i].string ? list[i].value : text) && list[i + 1]?.text === ":" && typeof list[i + 2]?.value === "string" && stack.length) {
-      stack.at(-1)[(list[i].value ?? text) === "id" ? "ids" : "groups"].add(list[i + 2].value);
+      // Only a returned slide's placement crosses scopes; nested DOM/data ids belong to their own objects.
+      if (stack.length && !entry.ids.size && (entry.returned || entry.nested.size)) {
+        const scope = stack.at(-1).nested;
+        for (const field of placementKeys) if (values(field)) scope.set(field, new Set([...(scope.get(field) ?? []), ...values(field)]));
+      }
+    } else if (list[i + 1]?.text === ":" && stack.length) {
+      const field = list[i].string ? list[i].value : text;
+      const entry = stack.at(-1);
+      const value = typeof list[i + 2]?.value === "string" && [",", "}"].includes(list[i + 3]?.text) ? list[i + 2].value : UNKNOWN;
+      if (field === "id" && typeof value === "string") entry.ids.add(value);
+      if (placementKeys.includes(field)) {
+        if (!entry.direct.has(field)) entry.direct.set(field, new Set());
+        entry.direct.get(field).add(value);
+      }
+      if (entry.config && field === "last") metadata.last = list[i + 2]?.text === "null" ? undefined : value;
+      if (entry.config && field === "bands" && list[i + 2]?.text !== "BANDS") metadata.bands = literal(list, i + 2)[0];
     }
   }
   return metadata;
@@ -168,6 +189,11 @@ export function inspectBands(deck, slides) {
   const titles = new Map();
   const ids = new Set(slides.map(slide => slide.id));
   const groups = new Map(Object.entries(metadata.groups).filter(([id]) => ids.has(id)));
+  const index = deck && join(deck, "index.html");
+  if (index && existsSync(index)) {
+    const placement = readPlacement(readFileSync(index, "utf8"));
+    for (const [id, { group }] of placement.slides ?? []) if (ids.has(id)) groups.set(id, group);
+  }
   const headers = new Set();
   if (record(metadata.bands)) for (const [band, spec] of Object.entries(metadata.bands)) {
     const title = Array.isArray(spec) ? spec[0] : spec?.title;

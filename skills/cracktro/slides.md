@@ -127,7 +127,31 @@ The reading view receives structured metadata through `captions.js` on both stat
 
 Editing: add, remove or move one slide section in the same change as its `deck/<id>.js` file (and its `<script>` tag in `index.html`, in slide-list order) or `deck.js`, and update the Summary, Keywords, Captions and any Reading equivalent whenever the slide's message changes. Keep the Id; never renumber anything.
 
-Reordering without an agent: `node <skill-dir>/serve.mjs --edit` adds an Edit toolbar to the preview whose ◀ / ▶ buttons swap the current main-line slide with its neighbour in the same band. The server moves the whole `###` sections in this file (a column head carries its examples) and rewrites the `./deck/<id>.js` tags in `index.html` in the new order, as `scaffold.mjs --sync-scripts` does, then the page reloads on the moved slide. When one of the two slides starts a chapter in the band's `chapters` in `deck.js`, the two ids trade places there too, so chapter boundaries stay put. Buttons are disabled on band headers, column examples and a band's first or last slide, and the toolbar says why; moving a slide into another band still means editing its `group`. Moves accept only same-origin JSON posts from the loopback preview page, and need per-slide `deck/<id>.js` files.
+## Editing
+
+To organize without an agent, start `node <skill-dir>/serve.mjs --edit`, open the slide map (`G`), and choose **Organize slides**. Drop a tile at a `+` marker to reorder it within or across bands, on a main-line slide to make it an example, or at **+ New band** to make a band at that position. You can also select a tile and click or activate its destination with the keyboard. A column head carries its examples and cannot itself become an example. Generated band headers aren't editable tiles.
+
+Drops only change the draft. **Save** reorders the whole `###` sections and the `./deck/<id>.js` script tags, stores band and column overrides in the `cracktro-slide-placement` metadata in `index.html`, and reloads the preview. **Discard changes** resets the draft. Closing the map keeps the draft until you reload or leave the page. Chapters keep their positions where they fit; authored chapter labels and slide scripts are not rewritten. If you later edit an organized slide's `group` or `under` by hand, update or remove its saved placement override too. Save needs the current runtime, split slide files, and a same-origin request to the loopback preview server.
+
+For scripts and agents, use `node <skill-dir>/edit/cli.mjs --list` to inspect the
+current layout. Batch moves as JSON, preview with `--dry-run`, then omit
+`--dry-run` to save:
+
+```sh
+node <skill-dir>/edit/cli.mjs --moves - --dry-run <<'JSON'
+[
+  {"id":"overview","before":"demo"},
+  {"id":"example","parent":"demo"},
+  {"id":"appendix","newGroup":"reference","band":"finale"}
+]
+JSON
+```
+
+`--moves` also accepts a file path. `<skill-dir>/edit/cli.mjs --help` lists
+the move forms, including moving to the end of a band. Use `--dir` for a deck
+outside the configured layout. For decks whose grouping can't be read as
+literal source metadata, use the slide map instead; the CLI doesn't execute
+slide code.
 
 ## Slides
 
