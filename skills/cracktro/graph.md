@@ -133,8 +133,9 @@ contract on the starter deck:
   only WebGL viewers are released. Set `release: true` to release SVG viewers too, or `release: false` to keep a
   WebGL viewer alive. `release()` does nothing while the slide is active.
 
-An embedding slide that creates `CracktroGraph.slide({ embed: true, ... })` itself should do the same: create it from
-a neighbour's `cracktro:slide` event, call its `prefetch()`, and forward `enter` and `leave`.
+For an embedding slide, use [the lazy engine adapter](mechanics.md#lazy-slide-engines) with
+`"graph"` and `prewarm: "mount"`. Append the embedded `CracktroGraph.slide` element and return its handle
+from `mount`; the adapter calls `prefetch()` on approach and forwards `enter` and `leave`.
 
 ## Tours
 

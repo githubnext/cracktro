@@ -937,6 +937,8 @@ test("scaffold copies optional engine modules and demo assets only when the deck
 test("optionalModules detects globals and file names and adds dependencies", () => {
   assert.deepEqual(optionalModules(""), []);
   assert.deepEqual(optionalModules('<script src="./codegraph.js"></script> CracktroSimulator mysim.js'), []);
+  assert.deepEqual(optionalModules(`CracktroDeck.lazyEngine("graph", {})`), ["graph"]);
+  assert.deepEqual(optionalModules(`CracktroDeck.lazyEngine( 'uas', {})`), ["sim", "uas"]);
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("CracktroSim.pde1d({})"), ["sim", "pde1d"]);
   assert.deepEqual(optionalModules("CracktroSim.pipeline({})"), ["sim", "pipeline"]);
@@ -1008,7 +1010,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const node = options => Object.assign(new TestElement("g"), { options });
   const aw = { icons: { github: ["M0 0Z"] }, agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
-  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
+  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
   const modules = [];
   api.slide = mod => modules.push(mod);
   const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" } };

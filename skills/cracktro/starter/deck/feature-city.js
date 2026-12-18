@@ -5,20 +5,6 @@
 // viewer is built on entry and released on leave. It fills the whole window behind the slide (backdrop: true) while
 // the header and step caption float over it. CSS in .ct-city-*.
 (() => {
-  const SELF = /** @type {HTMLScriptElement | null} */ (typeof document !== "undefined" && document.currentScript) || null;
-  // Slides live in deck/<id>.js; runtime.js and the engine files sit one level up.
-  const base = () => new URL("../", SELF?.src || location.href).href;
-  let loading = /** @type {Promise<void> | null} */ (null);
-  const load = () =>
-    (loading ||= new Promise((ok, no) => {
-      if (/** @type {any} */ (window).CracktroRepotown) return ok(undefined);
-      const s = document.createElement("script");
-      s.src = new URL("repotown.js", base()).href;
-      s.onload = () => ok(undefined);
-      s.onerror = () => no(new Error("could not load the Repotown adapter"));
-      document.head.appendChild(s);
-    }).catch(e => ((loading = null), Promise.reject(e))));
-
   // The story, one state per step (0 = the town before the story starts). Everything here is synthetic.
   const STORY = 4;
   /** @param {number} step */
@@ -125,9 +111,7 @@
         else { viewer.select(null); viewer.fit(); }
       };
       const st = steps(el, STORY, { onStep: (/** @type {number} */ i) => active && show(i) });
-      const mount = async () => {
-        await load();
-        if (!active) return;
+      const enter = async () => {
         city ||= /** @type {any} */ (window).CracktroRepotown.slide({
           id: "feature-city",
           embed: true,
@@ -138,27 +122,22 @@
           data: () => state(Number(el.dataset.step) || 0),
         });
         if (!city.el.isConnected) host.appendChild(city.el);
-        wait.hidden = true;
-        return city;
-      };
-      const start = async () => {
-        let current;
-        try {
-          current = await mount();
-        } catch (e) {
-          wait.hidden = false;
-          wait.textContent = `The city is unavailable here (${/** @type {Error} */ (e).message}). Serve the deck over http to load it.`;
-          return;
-        }
-        if (!active || !current) return;
+        const current = city;
         await current.enter();
         if (!active || city !== current) return;
         show(Number(el.dataset.step) || 0);
       };
-      // From a neighbouring slide, load repotown.js ahead of time; the viewer itself is built only on entry.
-      globalThis.addEventListener?.("cracktro:slide", e => {
-        const all = el.parentElement?.children;
-        if (all && Math.abs([...all].indexOf(el) - /** @type {CustomEvent} */ (e).detail.index) === 1) load().catch(() => {});
+      const lazy = window.CracktroDeck.lazyEngine("repotown", {
+        el, wait, steps: STORY, prewarm: "load",
+        error: message => `The city is unavailable here (${message}). Serve the deck over http to load it.`,
+        mount: () => ({
+          enter,
+          leave() {
+            city?.destroy();
+            city?.el.remove();
+            city = null;
+          },
+        }),
       });
       return {
         id: "feature-city",
@@ -171,14 +150,12 @@
           active = true;
           document.body.classList.add("ct-city-active");
           st.enter(dir);
-          start();
+          lazy.enter(dir ?? 1);
         },
-        leave() {
+        leave(/** @type {number} */ dir) {
           active = false;
           document.body.classList.remove("ct-city-active");
-          city?.destroy();
-          city?.el.remove();
-          city = null;
+          lazy.leave(dir);
         },
         steps: st.steps,
         // The focused city keeps ←/→ for panning, so the deck dock shows step buttons.

@@ -208,6 +208,7 @@ export function optionalModules(sources = "", selected = []) {
     for (const need of OPTIONAL_ENGINE[name].needs ?? []) add(need);
   };
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
+  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(graph|kinetic|repotown|uas)\1/g)) add(match[2]);
   for (const name of selected) add(name);
   return Object.keys(OPTIONAL_ENGINE).filter(name => names.has(name));
 }

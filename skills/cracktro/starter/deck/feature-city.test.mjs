@@ -10,7 +10,7 @@ test("city slide hides its synthetic badge and navigation dots while active", ()
   const bodyClasses = new Set();
   const element = (tag, attrs = {}, ...children) => ({ tag, attrs, children });
   const window = {
-    CracktroDeck: { slide(value) { module = value; } },
+    CracktroDeck: { slide(value) { module = value; }, lazyEngine: () => ({ enter() {}, leave() {} }) },
     CracktroRepotown: {},
   };
   const document = {
