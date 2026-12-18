@@ -31,10 +31,14 @@ test("CLI help works without a repository or deck and writes nothing", t => {
   }
 });
 
+// The runtime's built-in skins (CracktroDeck.skins), which the starters list by reference.
+const runtimeSource = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
+const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const PATTERNS"))} return BUILTIN_SKINS;`)();
+
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {
   let config;
-  runInNewContext(source, { window: { CracktroDeck: { create: value => (config = value), synth: () => ({}) } } });
+  runInNewContext(source, { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value), synth: () => ({}) } } });
   return config;
 };
 
@@ -472,6 +476,7 @@ test("minimal starter has a title, one generated band, content and finale in per
   const sandbox = {
     window: {
       CracktroDeck: {
+        skins: BUILTIN_SKINS,
         slide: mod => modules.push(mod),
         create: value => (config = value),
       },
@@ -523,7 +528,7 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   run("--scheme", "light");
   const read = file => readFileSync(join(dir, "talk", file), "utf8");
   let config;
-  runInNewContext(read("deck.js"), { window: { CracktroDeck: { create: value => (config = value) } } });
+  runInNewContext(read("deck.js"), { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value) } } });
   assert.equal(config.scheme, "light");
   assert.ok(Object.values(config.themes).every(theme => theme.light === undefined), "bands inherit light from the scheme");
   assert.deepEqual(parseSlides(read("slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
@@ -618,7 +623,7 @@ test("light starter skins stay light and keep text readable on the darkest tint"
   const runtime = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
   const { SCHEMES } = new Function(`${runtime.slice(runtime.indexOf("  const DEFAULT_THEME"), runtime.indexOf("  const PATTERNS"))} return { SCHEMES };`)();
   let config;
-  runInNewContext(starterDeck("Light", false, "light"), { window: { CracktroDeck: { create: value => (config = value) } } });
+  runInNewContext(starterDeck("Light", false, "light"), { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value) } } });
   const rgb = hex => hex.match(/\w\w/g).map(value => parseInt(value, 16));
   const luminance = color => {
     const [r, g, b] = color.map(value => {
@@ -1023,7 +1028,6 @@ class TestElement {
   }
 }
 
-const runtimeSource = readFileSync(join(ENGINE_DIR, "runtime.js"), "utf8");
 const reveal = runInNewContext(`${runtimeSource.slice(runtimeSource.indexOf("  const reveal ="), runtimeSource.indexOf("  // Show evidence:"))}\nreveal`);
 const slideParts = new Function("h", `${runtimeSource.slice(runtimeSource.indexOf("  // Slide parts:"), runtimeSource.indexOf("  /** @param {HTMLElement} el @param {number} [n]"))} return { kbd, keys, head, card };`);
 
@@ -1033,7 +1037,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const node = options => Object.assign(new TestElement("g"), { options });
   const aw = { icons: { github: ["M0 0Z"] }, agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
-  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
+  const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
   const modules = [];
   api.slide = mod => modules.push(mod);
   const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" },
@@ -1068,7 +1072,7 @@ test("the title preserves its snapshot and current reveal when live stars arrive
 test("new starter skins use non-grid patterns and keep text readable", () => {
   let config;
   runInNewContext(starterDeck("Themes"), {
-    window: { CracktroDeck: { synth: () => ({}), create: value => (config = value) } },
+    window: { CracktroDeck: { skins: BUILTIN_SKINS, synth: () => ({}), create: value => (config = value) } },
   });
   const rgb = hex => hex.match(/\w\w/g).map(value => parseInt(value, 16));
   const luminance = color => {
@@ -1405,6 +1409,7 @@ test("--modular splits minimal and light skeletons into deck/<id>.js modules", t
     const context = {
       window: {
         CracktroDeck: {
+          skins: BUILTIN_SKINS,
           slide: mod => modules.push(mod),
           create: value => (config = value),
         },
