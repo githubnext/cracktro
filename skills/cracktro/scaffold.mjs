@@ -162,8 +162,10 @@ export const OPTIONAL_ENGINE = {
   physics2d: { files: ["physics2d.js"], uses: ["CracktroPhysics2D", "physics2d.js"], needs: ["sim"] },
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
+  scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
+  measurements: { files: ["measurements.js"], uses: ["CracktroMeasurements", "measurements.js"] },
   // Deck lifecycle adapter and immutable upstream release, never rebuilt from local game sources.
   repotown: { files: ["repotown.js", "repotown/release.json", ...repotownFiles],
     uses: ["CracktroRepotown", "RepoTown", "repotown.js"], needs: ["room"] },
