@@ -300,6 +300,30 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     assert.equal(heading, expected);
   }
   try {
+    await t.test("mobile taps reveal one step at a time without leaving the slide or hijacking controls", async () => {
+      const p = await page("#first", 844, 390);
+      await p.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+      const tap = async () => {
+        const point = await p.evaluate(() => {
+          const { x, y, width, height } = document.querySelector(".snapshot-patch").getBoundingClientRect();
+          return { x: x + width / 2, y: y + height / 2 };
+        });
+        await p.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+        await p.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        return p.evaluate(() => [CracktroDeck.deck().state().id, step]);
+      };
+      assert.deepEqual(await tap(), ["first", 1]);
+      await p.evaluate(() => {
+        const button = document.createElement("button");
+        button.style.cssText = "position:absolute;inset:0";
+        button.onclick = () => button.remove();
+        document.querySelector(".snapshot-patch").append(button);
+      });
+      assert.deepEqual(await tap(), ["first", 1]);
+      assert.deepEqual(await tap(), ["first", 2]);
+      assert.deepEqual(await tap(), ["first", 2]);
+    });
+
     await t.test("slide map stages drops and saved organization survives a reload", async () => {
       const dir = join(workspace, "organized");
       mkdirSync(join(dir, "deck"), { recursive: true });
