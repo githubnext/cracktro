@@ -38,6 +38,41 @@ failed, and handle per-excerpt diagnostics for invalid or unverifiable configs.
 Verify that a stale excerpt blocks updates to a second, movable excerpt, then
 fix the stale excerpt and rerun to confirm both pins update.
 
+### Displayed numbers use the Cracktro formatter (`deck/use-cracktro-formatter`)
+
+- **What broke and who is affected:** `build/cli.mjs --lint` (and `lintDeck` /
+  `verify/ci.mjs`) now reports `deck/use-cracktro-formatter` as an error for
+  `Intl.NumberFormat` and `.toLocaleString(...)` in deck code: `deck.js`,
+  `deck/<id>.js`, inline scripts and other deck-owned scripts loaded by
+  `index.html`. Engine files and deck tests are exempt, and
+  `new Date(...).toLocaleString(...)` is allowed. Find usages with
+  `grep -rnE "Intl\.NumberFormat|toLocaleString\(" <deck>/deck.js <deck>/deck`.
+- **How to migrate:** Replace each call with
+  `window.CracktroMeasurements.format({ value, unit, digits })`, and delete
+  per-slide `fmt`/`nf` wrappers:
+
+  ```js
+  // before
+  const fmt = n => n.toLocaleString("en-US");
+  label.textContent = `${fmt(runs)} runs · ${Math.round(share).toLocaleString("en-US")}%`;
+  // after
+  const { format } = window.CracktroMeasurements;
+  label.textContent = `${format({ value: runs })} runs · ${format({ value: share, unit: "%", digits: 0 })}`;
+  ```
+
+  Use `digits` where the old code rounded (`Math.round` → `digits: 0`,
+  `toFixed(1)` → `digits: 1`). `format` throws on missing or non-finite values,
+  so show a dash (`—`) before calling it when a value can be absent. Load the
+  module by adding `<script defer src="./measurements.js"></script>` after
+  `runtime.js` in `<deck>/index.html`; scaffolding copies `measurements.js` once
+  the deck mentions `CracktroMeasurements` but does not edit an existing
+  `index.html`. Format dates with `Intl.DateTimeFormat` or
+  `toLocaleDateString()` instead.
+- **How to verify:** Run `node <skill-dir>/scaffold.mjs` and
+  `node <skill-dir>/build/cli.mjs --lint`; lint must exit 0 with zero
+  `deck/use-cracktro-formatter` errors. Open the changed slides and check that
+  their numbers still read the same.
+
 ## v0.6.0
 
 ### Slide organization moves to the slide map

@@ -14,7 +14,7 @@ import { isMain } from "./is-main.mjs";
 // create({ scheme: "auto" }), whose light mode follows the viewer's prefers-color-scheme or the slide map's switch.
 // --scheme dark keeps it dark for every viewer; --scheme light writes a light skeleton instead: deck.js sets
 // create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto.
-// A new index.html loads sim.js and plot.js when used after runtime.js and every deck/<id>.js in slide-list order before deck.js;
+// A new index.html loads sim.js, plot.js and measurements.js when used after runtime.js and every deck/<id>.js in slide-list order before deck.js;
 // each run warns about slide files index.html does not load.
 // captions.js is seeded from the canonical slide list only when missing; a docs build refreshes it after edits.
 // A deck README.md (from starter/README.md) explaining how to bootstrap a Cracktro update is written only when missing.
@@ -340,7 +340,7 @@ const validatePreviewUrl = (value, key) => {
   }
 };
 
-export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false) => {
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false, measurements = false) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   const { "social-title": socialTitle = title, "social-description": description = `An interactive presentation: ${title}.`, "social-image": image = "", "social-image-alt": imageAlt = "", "short-url": shortUrl = "" } = social;
   validatePreviewUrl(url, "url");
@@ -414,6 +414,7 @@ ${loaderBody(title)}
     <script defer src="./runtime.js"></script>
 ${sim ? `    <script defer src="./sim.js"></script>
 ` : ""}${plot ? `    <script defer src="./plot.js"></script>
+` : ""}${measurements ? `    <script defer src="./measurements.js"></script>
 ` : ""}    <script defer src="./captions.js"></script>
 ${voice ? `    <script defer src="./voice/index.js"></script>
 ` : ""}${slideScripts(slides)}    <script defer src="./deck.js"></script>
@@ -818,7 +819,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   const indexModules = optionalModules(deckSources(dir), selected);
   const indexWritten = write(index, starterIndex(title, people, engines, layout.url,
     slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme,
-    existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot")));
+    existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot"), indexModules.includes("measurements")));
   if (indexWritten) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));
   if (slideCount) wrote.push(`${relative(root, join(dir, "deck"))}/ (${slideCount} slides)`);
