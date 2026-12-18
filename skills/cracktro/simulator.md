@@ -254,7 +254,7 @@ away timing and capacity; the worker tests cover those separately.
 ## Statistics lab
 
 In the starter's Features band, open [#feature-statistics](starter/deck/feature-statistics.js)
-for all five engines on one slide. Six rounds loop at 2.5 seconds per round
+for all five engines on one slide. Six rounds loop at half a second per round
 (paused with reduced motion). **Pause** for a vote on cutting extra reviews, then choose
 **Replay each PR both ways** to compare the observed gap with the paired effect
 without advancing. **Next round** adds a CI check. **Replay from start** repeats
