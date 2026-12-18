@@ -482,6 +482,12 @@ Evidence dialogs also hold its clock and animations.
 or a frame delta. Capture `start = CracktroDeck.now()` in `enter` and use
 `t - start` for elapsed time; keep all timestamps on this same clock.
 
+### Slide shaders
+
+Use `loadShaderLayer` for optional WebGL visuals, not simulation, controls,
+or accessible content. Follow the [shader authoring guide](shaders.md) for
+GLSL files, uniforms, lifecycle hooks, fallbacks, and verification.
+
 ### Managed slide workers
 
 For one-off computations, put one synchronous or async function in a reviewed
