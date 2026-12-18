@@ -72,6 +72,11 @@ Examples are illustrative, not measured rates or forecasts.
 | **Agent population** · local interaction, competition, spatial spread | Give each type rules and a shared resource budget. Compare waiting and completions as runner supply changes. | `CracktroSim.agents(config)` → [agents.js](engine/agents.js), `--with agents` | Engineering [#agents](starter/deck/agents.js) |
 | **System dynamics** · stocks, flows, delay, feedback, saturation | Compare cumulative delivery and debt with and without maintenance. Use aggregate rates, not discrete jobs. | `CracktroSim.dynamics(config)` → [dynamics.js](engine/dynamics.js), `--with dynamics` | Engineering [#dynamics](starter/deck/dynamics.js) |
 | **Monte Carlo experiments** · project dates, uncertainty, quantiles | Pair alternative review times on the same trials. Compare finish percentiles and mean savings, not clock time. | `CracktroSim.monteCarlo(config)` → [monte-carlo.js](engine/monte-carlo.js), `--with monte-carlo` | Engineering [#experiments](starter/deck/experiments.js) |
+| **Population** · sampling bias, cohorts, stratification, clusters | [Generate or import a population](sim/population.md); compare its composition to the sample, not to another noisy draw. | `CracktroSim.population(config)` → [population.js](engine/population.js), `--with population` | Statistics [#population](sim/statistics/population.js) |
+| **Inference** · CLT, bootstrap, permutation, A/B tests, power | [Repeat an experiment](sim/inference.md); distinguish paired from independent units and sampling error from bias. | `CracktroSim.inference(config)` → [inference.js](engine/inference.js), `--with inference` | Statistics [#inference](sim/statistics/inference.js) |
+| **Bayes** · base rates, prior, likelihood, credible interval | [Update beliefs](sim/bayes.md) in sequence. Compare posterior uncertainty and predictive uncertainty. | `CracktroSim.bayes(config)` → [bayes.js](engine/bayes.js), `--with bayes` | Statistics [#bayes](sim/statistics/bayes.js) |
+| **Regression** · correlation, linear or logistic prediction, overfitting | [Fit and validate](sim/regression.md); check residuals and held-out error before interpreting a coefficient. | `CracktroSim.regression(config)` → [regression.js](engine/regression.js), `--with regression` | Statistics [#regression](sim/statistics/regression.js) |
+| **Causal** · DAG, confounding, Simpson's paradox, counterfactuals | [Specify mechanisms](sim/causal.md); compare conditioning with setting a variable. State identification assumptions. | `CracktroSim.causal(config)` → [causal.js](engine/causal.js), `--with causal` | Statistics [#causal](sim/statistics/causal.js) |
 | **Build → Test** · bursts, backlog, draining | Watch one stage feed another after a shock. One job every two seconds; press Right twice for two `Inject` bursts of eight. | `CracktroSim.pipeline(config)`, `--with pipeline` | Examples `#sim-work-queue` (despite the ID, not M/M/c) |
 | **Work queue** · M/M/c, wait, utilization, contention | One shared queue with Poisson arrivals and exponential service. Use a seed; vary `workers` between runs or call `Inject` and step. Rates are illustrative. | Copy [sim/work-queue.js](sim/work-queue.js), `--with sim` | [Attach example](#consuming-a-simulator-from-a-slide); Node [queue and journal tests](engine/sim.test.mjs) |
 | **Handshake** · protocol, TCP, packet loss, retries, timeout | Explain peer transitions one event at a time. Simplified open/close with fixed timeout, not a TCP stack. `Connect`, then `step()`; `DropNext` forces loss. | Copy [sim/handshake.js](sim/handshake.js), `--with sim` | Examples `#sim-handshake`, Right to connect and advance |
@@ -245,6 +250,90 @@ or arbitrary configurations.
 two parallel checks and up to two retries each. It checks that each job is in
 one phase, outstanding branch counts agree and retry limits hold. It abstracts
 away timing and capacity; the worker tests cover those separately.
+
+## Statistics lab
+
+In the starter's Features band, open [#feature-statistics](starter/deck/feature-statistics.js)
+for all five engines on one slide. Six rounds loop at half a second per round
+(paused with reduced motion). **Pause** for a vote on cutting extra reviews, then choose
+**Replay each PR both ways** to compare the observed gap with the paired effect
+without advancing. **Next round** adds a CI check. **Replay from start** repeats
+the same sequence. **Resume** restarts automatic updates. Use the individual
+lessons below to explore each method.
+
+Run the [five lessons](sim/statistics/index.html) directly from the skill:
+
+```sh
+node "$SKILL_DIR/serve.mjs" --dir "$SKILL_DIR/sim/statistics" --serve "$SKILL_DIR" --port 0
+```
+
+Use Left/Right to switch lessons, Tab to a button and Enter to advance or
+rewind. Predict the direction of change before advancing. Traces show up to
+16 displayed readings on **independent vertical scales**; compare the numbers,
+not trace heights. Rewind and replay to hold the random draws fixed. All
+scenarios are illustrative, not measurements of GitHub or RepoTown.
+
+**Build a slide.** Choose a catalog row and copy the first JSON object from
+its method guide as `config`. Run the scaffold with the indicated `--with`
+name(s); load only `sim.js` after `runtime.js`, never the worker scripts.
+Pass the helper's `{ model, config }` and a seed to `CracktroSim.attach`.
+For example, with the [inference config](sim/inference.md), `slide` and a
+text output element `out` from the slide builder:
+
+```js
+return CracktroSim.attach(slide, {
+  sims: { study: { ...CracktroSim.inference(config), seed: 42 } },
+  autostart: false,
+  ready({ study }) {
+    study.onFrame(({ state }) => { out.textContent = JSON.stringify(state); });
+    study.step().catch(error => { out.textContent = error.message; });
+  },
+  onError(error) { out.textContent = error.message; },
+});
+```
+
+**Compose workers, not estimates.** A `Dataset` has `columns`, each with a
+unique `name` and either finite numeric `values` or categorical `labels`.
+Align by row; omit neither observations nor missing cells silently. Encode
+binary outcomes as numbers 0 and 1. Limits: 32 columns, 10,000 rows, 50,000
+cells, 64 characters per name or label; individual models may impose smaller
+budgets. A `Population` has a `size` and optional imported `data`. A `Sample`
+has `data` and zero-based source `indices` (duplicates can be meaningful).
+Use the existing [distributions](engine/runtime.d.ts) and arithmetic trees,
+never callbacks. A `StatisticalResult` names an `estimate` and may include
+`stderr`, `low`, `high`; the method determines what those bounds mean.
+
+Example (`--with population,inference`): draw four of six review times, then
+study means of pairs drawn from **that sample**, not from all six reviews.
+Use the first config with `CracktroSim.population`, then pass the published
+`state.sample.data` to `CracktroSim.inference` as shown below.
+
+```json
+{
+  "population": { "size": 6, "data": { "columns": [
+    { "name": "hours", "values": [1, 2, 3, 4, 6, 20] }
+  ] } },
+  "outcome": "hours", "count": 4
+}
+```
+
+```js
+const second = CracktroSim.inference({
+  method: "sampling", data: state.sample.data, column: "hours", size: 2, batch: 500,
+});
+```
+
+In a two-slide deck, save the **data only** from the first slide's `onFrame`
+after a completed draw. On entry to the second slide reset its attached
+worker with `await study.reset({ config: second.config, seed: 42 })` before
+stepping. Provide a valid initial dataset for direct navigation and label
+it separately. Do not carry a worker across slides. Resampling a biased
+survey does not repair selection bias. Similarly, a [causal](sim/causal.md)
+snapshot's `data` can feed [regression](sim/regression.md), but fitting an
+association does not establish identification.
+
+Run `node --test "$SKILL_DIR/sim/statistics.test.mjs"` to exercise the
+catalog configurations, composition and replay without a deck.
 
 ## Engineering lab
 

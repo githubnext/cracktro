@@ -595,6 +595,115 @@
     max: [4, "double", "optional"], rate: [5, "double", "optional"], mean: [6, "double", "optional"],
     sd: [7, "double", "optional"], mode: [8, "double", "optional"], p: [9, "double", "optional"],
   };
+  const invalidStat = message => { throw fail("INVALID_ARGUMENT", message); };
+  const operators = new Map([
+    ["add", (x, y) => x + y], ["sub", (x, y) => x - y],
+    ["mul", (x, y) => x * y], ["div", (x, y) => x / y],
+    ["min", Math.min], ["max", Math.max],
+  ]);
+  function operator(op) {
+    const fn = operators.get(op);
+    if (!fn) throw fail("INVALID_ARGUMENT", `unknown operator ${op}`);
+    return fn;
+  }
+  /** @type {CracktroDeck.Sim.API["statistics"]} */
+  const statistics = {
+    types: {
+      Distribution: distributionType,
+      Expression: {
+        value: [1, "double", "optional"], ref: [2, "string", "optional"], lag: [3, "uint32", "optional"],
+        op: [4, "string", "optional"], args: [5, "Expression", "repeated"],
+      },
+      Variable: { name: [1, "string"], values: [2, "double", "repeated"], labels: [3, "string", "repeated"] },
+      Dataset: { columns: [1, "Variable", "repeated"] },
+      Population: { size: [1, "uint32"], data: [2, "Dataset"] },
+      Sample: { data: [1, "Dataset"], indices: [2, "uint32", "repeated"] },
+      StatisticalResult: {
+        name: [1, "string"], estimate: [2, "double"], stderr: [3, "double", "optional"],
+        low: [4, "double", "optional"], high: [5, "double", "optional"],
+      },
+    },
+    validate(data) {
+      const cols = data?.columns;
+      if (!cols?.length || cols.length > 32) invalidStat("expected 1–32 columns");
+      const names = new Set();
+      let rows = 0;
+      for (const { name, values = [], labels = [] } of cols) {
+        const n = values.length || labels.length;
+        if (!name?.trim() || name.length > 64 || names.has(name) || !n || n > 10000 ||
+            (rows && rows !== n) || n * cols.length > 50000 || (values.length && labels.length) ||
+            !values.every(Number.isFinite) || labels.some(x => x.length > 64))
+          invalidStat(`invalid dataset column ${name}: require unique names and aligned finite values or labels`);
+        names.add(name);
+        rows = n;
+      }
+      return rows;
+    },
+    column(data, name) {
+      const values = data.columns.find(c => c.name === name)?.values;
+      if (!values?.length) invalidStat(`expected numeric column ${name}`);
+      return values;
+    },
+    // Welford's recurrence for streaming observations and indexed subsets.
+    update(m, x, n) {
+      const d = x - m.mean;
+      m.mean += d / n;
+      m.m2 += d * (x - m.mean);
+      if (!Number.isFinite(m.m2)) invalidStat("non-finite moments; reduce the scale of the experiment");
+    },
+    moments(values, indices) {
+      const m = { mean: 0, m2: 0 };
+      const n = indices ? indices.length : values.length;
+      for (let i = 0; i < n; i++) statistics.update(m, values[indices ? indices[i] : i], i + 1);
+      return m;
+    },
+    // Algorithm R: share a slot across paired results, ignoring slots outside the reservoir.
+    reservoirSize: 2048,
+    slot(n, random) {
+      return n <= statistics.reservoirSize ? n - 1 : Math.floor(random() * n);
+    },
+    quantile(sorted, p) {
+      if (!sorted.length || !(p >= 0 && p <= 1)) invalidStat("expected observations and probability in [0, 1]");
+      return sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)];
+    },
+    normalQuantile(p) {
+      if (!(p > 0 && p < 1)) invalidStat("expected probability in (0, 1)");
+      // Invert the normal survival function (Abramowitz & Stegun 26.2.17).
+      let lo = 0, hi = 40;
+      for (let i = 0; i < 55; i++) {
+        const x = (lo + hi) / 2, t = 1 / (1 + 0.2316419 * x);
+        const q = Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI) * t *
+          (0.319381530 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+        if (q > Math.min(p, 1 - p)) lo = x; else hi = x;
+      }
+      return p === 0.5 ? 0 : p < 0.5 ? -hi : hi;
+    },
+    validateExpression(expr, limit, visit) {
+      let size = 0;
+      function check(e, depth) {
+        if (!e || ++size > limit || depth > 12 || e.lag !== undefined ||
+            [e.ref, e.value, e.op].filter(v => v !== undefined).length !== 1 ||
+            (e.args?.length ?? 0) !== (e.op === undefined ? 0 : 2)) invalidStat("invalid or oversized statistical expression");
+        if (e.ref !== undefined) visit(e.ref);
+        else if (e.op !== undefined) {
+          operator(e.op);
+          for (const arg of e.args) check(arg, depth + 1);
+        } else if (!Number.isFinite(e.value)) invalidStat("non-finite constant");
+      }
+      check(expr, 1);
+      return size;
+    },
+    // Worker models validate once before evaluating a tree for many rows.
+    expression(expr, resolve) {
+      function read(e) {
+        const x = e.ref !== undefined ? resolve(e.ref) : e.value !== undefined ? e.value :
+          operator(e.op)(read(e.args[0]), read(e.args[1]));
+        if (!Number.isFinite(x)) invalidStat("non-finite expression");
+        return x;
+      }
+      return read(expr);
+    },
+  };
   /** @param {CracktroDeck.Sim.Distribution} d */
   function validateDistribution(d) {
     const fields = Object.keys(d).length;
@@ -2107,7 +2216,12 @@
   return {
     Code, CODES, SimError, CancelToken, STATUS, CONTRACT, SERVICE, METHODS,
     compile, coerce, toJson, fromJson, toProto, serve, channel, prng, distributionType, validateDistribution, sample,
-    simulator, host, create, attach, closeAll, diagnostics, find, goto, knobs, CONTROLS,
+    statistics, operator, simulator, host, create, attach, closeAll, diagnostics, find, goto, knobs, CONTROLS,
+    population: (/** @type {CracktroDeck.Sim.PopulationConfig} */ config) => ({ model: SELF_URL ? new URL("population.js", SELF_URL).href : "population.js", config }),
+    inference: (/** @type {CracktroDeck.Sim.InferenceConfig} */ config) => ({ model: SELF_URL ? new URL("inference.js", SELF_URL).href : "inference.js", config }),
+    bayes: (/** @type {CracktroDeck.Sim.BayesConfig} */ config) => ({ model: SELF_URL ? new URL("bayes.js", SELF_URL).href : "bayes.js", config }),
+    regression: (/** @type {CracktroDeck.Sim.RegressionConfig} */ config) => ({ model: SELF_URL ? new URL("regression.js", SELF_URL).href : "regression.js", config }),
+    causal: (/** @type {CracktroDeck.Sim.CausalConfig} */ config) => ({ model: SELF_URL ? new URL("causal.js", SELF_URL).href : "causal.js", config }),
     /** Worker model options for create() or attach(); only the declaration crosses the wire. */
     pipeline: (/** @type {CracktroDeck.Sim.PipelineConfig | CracktroDeck.Sim.WorkflowConfig} */ config) => ({
       model: SELF_URL ? new URL("pipeline.js", SELF_URL).href : "pipeline.js", config,

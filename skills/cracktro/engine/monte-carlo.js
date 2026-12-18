@@ -4,7 +4,7 @@
 (() => {
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
-  const RESERVOIR = 2048;
+  const { reservoirSize: RESERVOIR, update, quantile, slot: reservoirSlot } = CracktroSim.statistics;
   const invalid = message => { throw new CracktroSim.SimError(CracktroSim.Code.INVALID_ARGUMENT, message); };
 
   function init({ batch = 1000, experiments = [], quantiles = [], histogram }) {
@@ -41,14 +41,6 @@
     };
   }
 
-  // Welford's recurrence, including the per-trial difference from experiment zero.
-  function update(m, x, n) {
-    const d = x - m.mean;
-    m.mean += d / n;
-    m.m2 += d * (x - m.mean);
-    if (!Number.isFinite(m.m2)) invalid("non-finite moments; reduce the scale of the experiment");
-  }
-
   function record(result, n, x, baseline, slot, histogram) {
     update(result.value, x, n);
     update(result.delta, x - baseline, n);
@@ -74,7 +66,7 @@
       // consume their slot, so a change of distribution cannot shift later inputs.
       for (let i = 0; i < uniforms.length; i++) uniforms[i] = ctx.random();
       // Algorithm R: retain the same uniformly sampled rows for every experiment.
-      const slot = n <= RESERVOIR ? n - 1 : Math.floor(ctx.random() * n);
+      const slot = reservoirSlot(n, ctx.random);
       let baseline;
       for (let j = 0; j < s.specs.length; j++) {
         const { name, inputs, operation, threshold, scale, offset } = s.specs[j];
@@ -117,7 +109,7 @@
         name: specs[i].name, mean: value.mean, variance, stderr,
         ciLow: value.mean - 1.96 * stderr, ciHigh: value.mean + 1.96 * stderr,
         deltaMean: delta.mean, deltaStderr: samples > 1 ? Math.sqrt(delta.m2 / (samples - 1) / samples) : 0,
-        quantiles: samples ? quantiles.map(p => sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)]) : [],
+        quantiles: samples ? quantiles.map(p => quantile(sorted, p)) : [],
         histogram: Array.from(counts),
       };
     }) };

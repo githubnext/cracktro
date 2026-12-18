@@ -1,6 +1,5 @@
 import { parseSlides } from "../build/slides.js";
 import { readPlacement } from "../build/placement.js";
-
 export { readPlacement, writePlacement } from "../build/placement.js";
 
 const FENCE = /^\s*(```|~~~)/;

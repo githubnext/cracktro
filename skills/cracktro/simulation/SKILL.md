@@ -13,6 +13,10 @@ Use the [engineering lab](../simulator.md#engineering-lab) to distinguish workfl
 routing (`pipeline`), individual decisions (`agents`), aggregate feedback
 (`dynamics`) and repeated sampling (`monteCarlo`). Adapt the configuration, not
 the worker lifecycle. Compare only matched steps or paired trials.
+For statistical experiments, use the [statistics lab](../simulator.md#statistics-lab):
+distinguish who enters a sample (`population`), repeated-study uncertainty
+(`inference`), posterior belief (`bayes`), prediction (`regression`) and the
+effect of changing a mechanism (`causal`).
 
 ## Decide first
 

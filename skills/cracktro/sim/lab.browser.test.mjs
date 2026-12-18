@@ -9,17 +9,18 @@ import { findChrome, launch } from "../perf/perf.mjs";
 import { startPreview } from "../serve.mjs";
 
 const chrome = findChrome();
-for (const starter of [false, true]) test(`${starter ? "starter column" : "engineering lab"}: keyboard advances, rewind, matched comparisons and worker teardown`, {
+for (const lab of ["engineering lab", "starter column", "statistics lab"]) test(`${lab}: keyboard advances, rewind, matched comparisons and worker teardown`, {
   skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)", timeout: 45000,
 }, async t => {
   const skill = fileURLToPath(new URL("../", import.meta.url));
+  const starter = lab === "starter column", statistics = lab === "statistics lab";
   const cwd = starter ? mkdtempSync(join(tmpdir(), "cracktro-lab-")) : skill;
   if (starter) {
     t.after(() => rmSync(cwd, { recursive: true, force: true }));
     execFileSync("git", ["init", "--quiet"], { cwd });
     execFileSync(process.execPath, [join(skill, "scaffold.mjs"), "--dir", "deck"], { cwd });
   }
-  const { server, url } = await startPreview({ cwd, dir: starter ? "deck" : "sim/lab", serve: ".", port: 0 });
+  const { server, url } = await startPreview({ cwd, dir: starter ? "deck" : statistics ? "sim/statistics" : "sim/lab", serve: ".", port: 0 });
   t.after(() => server.close());
   const browser = launch(chrome, []);
   t.after(() => browser.close());
@@ -56,8 +57,9 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
     const end = Date.now() + 6000;
     let status;
     do {
-      [status] = await text("[role=status]");
-      if (status === expected && old.every(id => !workers.has(id))) return;
+      [status] = await text("footer [role=status]");
+      if (status === expected && old.every(id => !workers.has(id)) &&
+          (await nodes("footer button:last-of-type[aria-disabled=false]")).length) return;
       await new Promise(resolve => setTimeout(resolve, 30));
     } while (Date.now() < end);
     assert.fail(`Expected ${expected} with fresh workers, saw ${status}`);
@@ -65,7 +67,7 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
   const controls = async () => {
     const end = Date.now() + 6000;
     do {
-      const buttons = await nodes("button");
+      const buttons = await nodes("footer button");
       if (buttons.length === 2) {
         const styles = await Promise.all(buttons.map(nodeId => send("CSS.getComputedStyleForNode", { nodeId })));
         if (styles.every(({ computedStyle }) => computedStyle.some(
@@ -77,7 +79,8 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
     assert.fail("Expected visible lab controls on the active slide");
   };
   let old = starter ? [...workers] : [];
-  for (const [count, steps] of [[1, 20], [2, 10], [2, 10], [1, 10]]) {
+  const lessons = statistics ? [[3, 20], [2, 10], [2, 1, 6], [2, 1], [1, 10]] : [[1, 20], [2, 10], [2, 10], [1, 10]];
+  for (const [count, steps, maxSteps] of lessons) {
     if (starter) await key("ArrowDown", 40);
     else if (old.length) await key("ArrowRight", 39);
     await waitFor("Step 0", old);
@@ -94,6 +97,7 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
     const after = await text("dd");
     assert.notDeepEqual(after, initial);
     assert.doesNotMatch(after.join(" "), /undefined|NaN|Infinity/);
+    if (statistics) assert.ok((await nodes("dt svg[role=img][aria-label]")).length);
     if (count === 2) assert.notDeepEqual(await text("article:first-child dd"), await text("article:last-child dd"));
     const { model } = await send("DOM.getBoxModel", { nodeId: rewind });
     assert.ok(Math.max(...model.border.filter((_, i) => i % 2)) <= (starter ? 775 : 900), "controls must fit above the dock");
@@ -103,5 +107,15 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
     await activate(advance);
     await waitFor(`Step ${steps}`);
     assert.deepEqual(await text("dd"), after);
+    if (maxSteps) {
+      for (let step = steps + 1; step <= maxSteps; step++) {
+        await activate(advance);
+        await waitFor(`Step ${step}`);
+      }
+      assert.deepEqual(await nodes("button[aria-disabled=true]"), [advance]);
+      await activate(rewind);
+      await waitFor("Step 0");
+      assert.deepEqual(await text("dd"), initial);
+    }
   }
 });

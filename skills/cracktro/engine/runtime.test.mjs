@@ -220,6 +220,36 @@ test("reveal mirrors the step, lights data-lit lists and reports every change", 
   assert.ok(el.lit.every(node => node.classes.has("deck-card")));
 });
 
+test("reveal labels the figure before onStep independently of press announcements", () => {
+  const attrs = {}, seen = [];
+  const el = { setAttribute(name, value) { attrs[name] = value; } };
+  const r = reveal(revealFixture([]), 2, {
+    figure: { el, labels: ["Empty", "Queued", "Done"] },
+    describe: ["Added job", "Finished job"],
+    onStep: step => seen.push([step, attrs["aria-label"]]),
+  });
+  r.onNext();
+  assert.equal(r.describe(1), "Added job");
+  r.onPrev();
+  r.enter(-1);
+  r.reset();
+  r.still();
+  assert.deepEqual(seen, [[0, "Empty"], [1, "Queued"], [0, "Empty"], [2, "Done"], [0, "Empty"], [2, "Done"]]);
+  const single = reveal(revealFixture([]), 0, { figure: { el, labels: ["Static"] } });
+  assert.equal(attrs["aria-label"], "Static");
+  assert.equal("describe" in single, false);
+});
+
+test("reveal rejects invalid figure bindings before painting", () => {
+  const root = revealFixture(["1"], [], {});
+  const el = { setAttribute() { assert.fail("unexpected label write"); } };
+  assert.throws(() => reveal(root, 1, { figure: { labels: ["A", "B"] } }), /figure\.el/);
+  for (const labels of [undefined, "AB", ["A"], ["A", "B", "C"], ["A", 1], [" ", "B"], [, "B"]]) {
+    assert.throws(() => reveal(root, 1, { figure: { el, labels } }), /figure\.labels/);
+  }
+  assert.equal(root.dataset.step, undefined);
+});
+
 test("reveal rejects invalid data-lit lists and onStep before changing classes", () => {
   for (const marker of ["3", "1 x", "-1", "1.5"]) {
     const el = revealFixture(["1"], [marker]);

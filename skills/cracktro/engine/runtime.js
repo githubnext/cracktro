@@ -416,7 +416,12 @@
   /** @param {HTMLElement} el @param {number} [n] @param {CracktroDeck.RevealOptions} [options] @returns {CracktroDeck.Reveal} */
   const reveal = (el, n = 0, options = {}) => {
     if (!Number.isInteger(n) || n < 0) throw new Error("CracktroDeck.reveal: step count must be a nonnegative integer");
-    const { onStep, describe, stillClass } = options ?? {};
+    const { onStep, describe, stillClass, figure } = options ?? {};
+    if (figure != null) {
+      if (typeof figure.el?.setAttribute !== "function") throw new Error("CracktroDeck.reveal: figure.el must be an element");
+      if (!Array.isArray(figure.labels) || figure.labels.length !== n + 1 || !Array.from(figure.labels).every(label => typeof label === "string" && label.trim()))
+        throw new Error(`CracktroDeck.reveal: figure.labels must contain a nonempty string for each step 0..${n}`);
+    }
     if (onStep != null && typeof onStep !== "function") throw new Error("CracktroDeck.reveal: onStep must be a function");
     if (describe != null && typeof describe !== "function" && (!Array.isArray(describe) || !describe.every(d => typeof d === "string")))
       throw new Error("CracktroDeck.reveal: describe must be an array of strings or a function");
@@ -446,6 +451,7 @@
       }
       for (const { node, at } of lit) node.classList.toggle("cr-reveal-lit", at.includes(i));
       if (el?.dataset) el.dataset.step = String(i);
+      if (figure) figure.el.setAttribute("aria-label", figure.labels[i]);
       onStep?.(i, n, { direction: dir, instant });
     };
     const reset = (dir = 1) => { i = dir < 0 ? n : 0; paint(dir < 0 ? -1 : 1, false); };
