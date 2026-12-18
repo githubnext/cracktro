@@ -13,6 +13,7 @@ import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
 const engine = (/** @type {string} */ p) => readFileSync(new URL(`../engine/${p}`, import.meta.url));
 const FILES = new Map([
   ["/runtime.js", Buffer.from(engine("runtime.js"))],
+  ["/plot.js", engine("plot.js")],
   ["/starter.js", Buffer.from(starterDeck("Lazy graphs", false, "dark"))],
   ...starterSlideFiles().map(([id, source]) => /** @type {[string, Buffer]} */ ([`/starter/${id}.js`, Buffer.from(source)])),
   ...["graph.js", "msagl.js", "assets/avatars/mona.jpg", "assets/avatars/ducky.jpg",
@@ -44,6 +45,7 @@ const W = window.Worker;
 window.Worker = function (...a) { __workers++; return new W(...a); };
 </script>
 <script defer src="/runtime.js"></script>
+<script defer src="/plot.js"></script>
 ${[...FILES.keys()].filter(p => p.startsWith("/starter/")).map(p => `<script defer src="${p}"></script>`).join("\n")}
 <script defer src="/starter.js"></script>`;
 

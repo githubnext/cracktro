@@ -190,6 +190,7 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   mkdirSync(workspace);
   const starter = new Map([
     ["/starter.js", starterDeck("Reveal tutorial")],
+    ["/plot.js", readFileSync(new URL("./plot.js", import.meta.url), "utf8")],
     ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
   ]);
   const workerScripts = new Map([

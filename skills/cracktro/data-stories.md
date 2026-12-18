@@ -46,6 +46,33 @@ not `250%`. Keep raw numbers for plotting.
 
 ## 2. Encode for the task
 
+### Shared coordinates for CSS and SVG
+
+Use `CracktroPlot.linear(domain, range)` to keep marks, ticks and reference lines
+on one scale. The scaffold copies `plot.js` when it sees `CracktroPlot` or
+`plot.js`, or with `--with plot`. New indexes load it automatically when selected.
+In an existing index, add `<script defer src="./plot.js"></script>` after
+`runtime.js` and before slide scripts.
+
+```js
+const height = CracktroPlot.linear([0, 16], [0, 100]);
+const bar = h("div", { style: { height: `${height.position(14)}%` } });
+const y = CracktroPlot.linear([0, 16], [360, 40]); // SVG y increases downward
+const median = y.reference(5.5);
+const rule = s("line", { x1: 60, x2: 920, y1: median.position, y2: median.position, stroke: "currentColor" });
+const labels = y.ticks(4).map(({ value, position }) => s("text", { x: 20, y: position }, String(value)));
+```
+
+Both pairs have finite endpoints and can run in either direction. The domain
+must have nonzero span. The default range is `[0, 1]`. Positions extrapolate
+outside the domain; choose limits that show all values. `reference(value)`
+returns `{ value, position }`; `ticks(n)` divides the domain into 1–1000 equal
+intervals and returns `n + 1` such records, including both ends. The slide owns
+units, rounding, annotations and accessible summaries. See the starter's
+[bar chart](starter/deck/feature-data-story.js) and [strip plot](starter/deck/feature-visual-concepts.js).
+
+### Choosing channels
+
 **Channel ranking for magnitude**, best first (Cleveland & McGill 1984, replicated by Heer & Bostock 2010; Munzner 2014):
 
 1. Position on a common scale
