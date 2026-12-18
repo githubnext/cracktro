@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
+import CracktroPlot from "./engine/plot.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
@@ -270,7 +271,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(tags, ["runtime.js", "sim.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
+  assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
   assert.equal(ids.length, 44);
   const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 5);
   assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments", "pde1d"]);
@@ -285,7 +286,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "plot", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -345,9 +346,10 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   const scripts = [...html.matchAll(/<script defer src="([^"]+)"><\/script>/g)].map(match => match[1]);
   assert.equal(scripts[0], "./runtime.js");
   assert.equal(scripts[1], "./sim.js");
-  assert.equal(scripts[2], "./captions.js");
+  assert.equal(scripts[2], "./plot.js");
+  assert.equal(scripts[3], "./captions.js");
   assert.equal(scripts.at(-1), "./deck.js");
-  assert.ok(scripts.slice(3, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
+  assert.ok(scripts.slice(4, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
@@ -775,7 +777,7 @@ test("scaffold copies a voice track kept outside the deck and loads it from the 
   assert.match(run(), /talk\/voice\/ \(2 files from recordings\/talk\)/);
   assert.deepEqual(readdirSync(join(dir, "talk/voice")).sort(), ["index.js", "title.webm"]);
   const scripts = [...readFileSync(join(dir, "talk/index.html"), "utf8").matchAll(/<script defer src="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(scripts.slice(0, 4), ["./runtime.js", "./sim.js", "./captions.js", "./voice/index.js"]);
+  assert.deepEqual(scripts.slice(0, 5), ["./runtime.js", "./sim.js", "./plot.js", "./captions.js", "./voice/index.js"]);
   assert.doesNotMatch(run(), /talk\/voice\//, "unchanged clips are not rewritten");
   writeFileSync(join(track, "title.webm"), "new clip");
   assert.match(run(), /talk\/voice\/ \(1 files from recordings\/talk\)/);
@@ -902,7 +904,8 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(has("assets/graph"), false);
   assert.equal(has("assets/uas"), false);
   assert.equal(has("assets/sim"), false);
-  assert.doesNotMatch(readFileSync(join(dir, "talk/index.html"), "utf8"), /sim\.js/);
+  assert.equal(has("plot.js"), false);
+  assert.doesNotMatch(readFileSync(join(dir, "talk/index.html"), "utf8"), /(?:sim|plot)\.js/);
   // an upgrade keeps the static deck static
   assert.equal(scaffold().status, 0);
   for (const file of optional) assert.equal(has(file), false, file);
@@ -946,6 +949,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('new URL("../physics2d.js", base)'), ["sim", "physics2d"]);
   assert.deepEqual(optionalModules("window.CracktroPhysics2D"), ["sim", "physics2d"]);
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
+  assert.deepEqual(optionalModules("CracktroPlot.linear([0, 16])"), ["plot"]);
   assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["repotown", "room"]);
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
   assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["room", "quiz"]);
@@ -954,7 +958,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {
@@ -1005,7 +1009,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
   const modules = [];
   api.slide = mod => modules.push(mod);
-  const context = { window: { CracktroDeck: api }, CracktroDeck: api, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" } };
+  const context = { window: { CracktroDeck: api }, CracktroDeck: api, CracktroPlot, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
   const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
@@ -1141,6 +1145,8 @@ test("starter chart builds an honest, accessible data story", () => {
   const chart = nodes.find(node => node.classList.contains("ct-chart"));
   const bars = nodes.filter(node => node.classList.contains("ct-chart-bar"));
   const lines = nodes.filter(node => node.classList.contains("ct-chart-line"));
+  assert.deepEqual(lines.map(line => line.attrs.style.bottom), ["50%", "34.375%"]);
+  assert.equal(bars.at(-1).attrs["--h"], "87.5%");
   const metrics = nodes.filter(node => node.classList.contains("ct-data-metric"));
   const states = () => metrics.map(node =>
     ["future", "current", "previous"].filter(state => node.classList.contains(`cr-reveal-${state}`)));
@@ -1227,6 +1233,9 @@ test("starter visualization demo morphs one dataset through three recorded conce
   const nodes = slide.el.descendants();
   const view = nodes.find(node => node.classList.contains("ct-vz"));
   const units = nodes.filter(node => node.classList.contains("ct-vz-u"));
+  assert.equal(units.at(-1).attrs["--dx"], "801.5px");
+  assert.equal(nodes.find(node => node.classList.contains("rule")).attrs.style.left, "355.625px");
+  assert.equal(nodes.find(node => node.classList.contains("gap")).attrs.style.width, "286.5px");
   assert.equal(units.length, 52, "one unit per minute of the eight runs");
   assert.equal(units.filter(node => node.classList.contains("hot")).length, 14);
   slide.enter(1);

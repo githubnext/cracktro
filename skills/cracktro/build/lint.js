@@ -15,7 +15,7 @@ const GLOBAL_ONLY_CLASSES = new Set(["slide", "active", "still", "light", "kiosk
 const GLOBAL_DATA_ATTRS = new Set(["data-step", "data-band", "data-skin", "data-mode", "data-theme"]);
 const ENGINE_SCRIPTS = new Set([
   "runtime.js", "captions.js", "reading.js", "voice.js", "diagnose.js", "debug.js",
-  "graph.js", "msagl.js", "kinetic.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js",
+  "graph.js", "msagl.js", "kinetic.js", "plot.js", "sim.js", "room.js", "quiz.js", "repotown.js", "treemap.js",
 ]);
 const ALLOWED_AT_TOKENS = new Set([
   "media", "keyframes", "supports", "layer", "container", "property", "font-face", "page", "scope",

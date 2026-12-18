@@ -15,8 +15,7 @@ window.CracktroDeck.slide({
     .slide.active .ct-chart-bar i { animation: ct-chart-grow .65s ease-out both; animation-delay: calc(var(--i) * 55ms); }
     @keyframes ct-chart-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
     .ct-chart-line { position: absolute; left: 0; right: 0; border-top: 2px dashed #c9d1d9; pointer-events: none; }
-    .ct-chart-line.target { bottom: 50%; }
-    .ct-chart-line.median { bottom: 34.375%; border-color: #9198a1; }
+    .ct-chart-line.median { border-color: #9198a1; }
     .ct .ct-chart-line.cr-reveal-item { outline: none; transform: none; }
     .ct .ct-chart-line.cr-reveal-item.cr-reveal-future { opacity: 0; }
     .ct-chart-line span { position: absolute; right: 0; bottom: 5px; padding: 2px 6px; background: #151b23; color: #e6edf3; font: 500 17px var(--mono); }
@@ -29,7 +28,10 @@ window.CracktroDeck.slide({
   `,
   build: ({ h, runDurations, runTable, head, em, at, steps }) => {
     const values = runDurations;
-    const bars = values.map((value, i) => h("span", { class: `ct-chart-bar${i === values.length - 1 ? " outlier" : ""}`, "--h": `${(value / 16) * 100}%`, "--i": i }, h("b", {}, String(value)), h("i", {})));
+    const y = CracktroPlot.linear([0, 16], [0, 100]);
+    const bars = values.map((value, i) => h("span", { class: `ct-chart-bar${i === values.length - 1 ? " outlier" : ""}`, "--h": `${y.position(value)}%`, "--i": i }, h("b", {}, String(value)), h("i", {})));
+    const line = (kind, { value, position }, label) =>
+      h("div", { class: `ct-chart-line ${kind}`, style: { bottom: `${position}%` } }, h("span", {}, `${value} MIN · ${label}`));
     const chart = h(
       "div",
       { class: "ct-chart", role: "img" },
@@ -40,9 +42,9 @@ window.CracktroDeck.slide({
         h(
           "div",
           { class: "ct-chart-y" },
-          [16, 12, 8, 4, 0].map(n => h("span", {}, String(n)))
+          y.ticks(4).reverse().map(({ value }) => h("span", {}, String(value)))
         ),
-        h("div", { class: "ct-chart-bars" }, bars, at(1, h("div", { class: "ct-chart-line target" }, h("span", {}, "8 MIN · EXAMPLE GUIDE"))), at(2, h("div", { class: "ct-chart-line median" }, h("span", {}, "5.5 MIN · MEDIAN"))))
+        h("div", { class: "ct-chart-bars" }, bars, at(1, line("target", y.reference(8), "EXAMPLE GUIDE")), at(2, line("median", y.reference(5.5), "MEDIAN")))
       ),
       h("div", { class: "ct-chart-axis", "aria-hidden": "true" }, h("span", {}, "RUN 1"), h("span", {}, "RUN 8"))
     );

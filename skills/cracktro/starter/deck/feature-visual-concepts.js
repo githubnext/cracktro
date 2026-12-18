@@ -32,14 +32,17 @@ window.CracktroDeck.slide({
     const values = runDurations;
     const total = values.reduce((a, b) => a + b, 0);
     const slow = values.length - 1;
-    const x = v => 60 + v * 53.75;
+    const x = CracktroPlot.linear([0, 16], [60, 920]);
+    const median = x.reference(5.5);
+    const next = x.reference(values[slow - 1]);
+    const longest = x.reference(values[slow]);
     const units = [];
     let n = 0;
     values.forEach((value, r) => {
       const tie = values.indexOf(value) !== r ? 1 : values.lastIndexOf(value) !== r ? -1 : 0;
       for (let k = 0; k < value; k++, n++) {
         const cx = 70 + r * 112;
-        const pos = { bx: cx - 11, by: 370 - (k + 1) * 24 + 2, dx: x(value) - 11, dy: 210 + tie * 20 - 11, ux: 194 + (n % 13) * 44 + 11, uy: 70 + Math.floor(n / 13) * 44 + 11 };
+        const pos = { bx: cx - 11, by: 370 - (k + 1) * 24 + 2, dx: x.position(value) - 11, dy: 210 + tie * 20 - 11, ux: 194 + (n % 13) * 44 + 11, uy: 70 + Math.floor(n / 13) * 44 + 11 };
         units.push(h("i", { class: `ct-vz-u${r === slow ? " hot" : ""}`, "--r": r, ...Object.fromEntries(Object.entries(pos).map(([key, v]) => [`--${key}`, `${v}px`])) }));
       }
     });
@@ -47,11 +50,11 @@ window.CracktroDeck.slide({
     const labels = [
       ...values.map((value, r) => label("bar", { left: `${70 + r * 112}px`, top: `${370 - value * 24 - 28}px`, transform: "translateX(-50%)" }, String(value), r === slow ? "hot" : "")),
       ...values.map((_, r) => label("bar", { left: `${70 + r * 112}px`, top: "380px", transform: "translateX(-50%)" }, `R${r + 1}`)),
-      ...[0, 4, 8, 12, 16].map(v => label("dot", { left: `${x(v)}px`, top: "380px", transform: "translateX(-50%)" }, v === 16 ? "16 MIN" : `${v}`)),
-      label("dot", { left: `${x(5.5)}px`, top: "70px" }, "", "rule"),
-      label("dot", { left: `${x(5.5) + 10}px`, top: "70px" }, "5.5 MIN · MEDIAN"),
-      label("dot", { left: `${x(8) + 18}px`, top: "250px", width: `${x(14) - x(8) - 36}px` }, "", "gap"),
-      label("dot", { left: `${x(11)}px`, top: "262px", transform: "translateX(-50%)" }, "6-MINUTE GAP", "hot"),
+      ...x.ticks(4).map(({ value, position }) => label("dot", { left: `${position}px`, top: "380px", transform: "translateX(-50%)" }, value === 16 ? "16 MIN" : `${value}`)),
+      label("dot", { left: `${median.position}px`, top: "70px" }, "", "rule"),
+      label("dot", { left: `${median.position + 10}px`, top: "70px" }, `${median.value} MIN · MEDIAN`),
+      label("dot", { left: `${next.position + 18}px`, top: "250px", width: `${longest.position - next.position - 36}px` }, "", "gap"),
+      label("dot", { left: `${(next.position + longest.position) / 2}px`, top: "262px", transform: "translateX(-50%)" }, `${longest.value - next.value}-MINUTE GAP`, "hot"),
       label("unit", { left: "194px", top: "262px" }, `${values[slow]} of ${total} minutes · ${Math.round((values[slow] / total) * 100)}% of all run time`, "big hot"),
       label("unit", { left: "194px", top: "306px" }, "■ = 1 minute · one run of eight"),
     ];
