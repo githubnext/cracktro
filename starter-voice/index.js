@@ -13,6 +13,7 @@ window.CracktroVoice = {"version":1,"config":"f2e0159be6a1","slides":{"title":["
   "feature-tooltips":["8b63cf2c",26.462],
   "feature-city":["61aded10",27.36],
   "feature-simulation":["2730cde4",23.22],
+  "feature-statistics":["0337f8c2",24.76],
   "feature-graph":["6f43aecc",37.368],
   "feature-graph-flow":["e5cca32c",21.393],
   "feature-diagram":["fa60e1ac",23.111],

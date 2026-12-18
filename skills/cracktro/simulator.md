@@ -253,6 +253,11 @@ away timing and capacity; the worker tests cover those separately.
 
 ## Statistics lab
 
+In the starter's Features band, open [#feature-statistics](starter/deck/feature-statistics.js)
+for all five engines on one slide. Choose **Next round** to add a CI check and
+compare the observed and assigned review effects. **Replay from start** repeats
+the same six rounds. Use the individual lessons below to explore each method.
+
 Run the [five lessons](sim/statistics/index.html) directly from the skill:
 
 ```sh
