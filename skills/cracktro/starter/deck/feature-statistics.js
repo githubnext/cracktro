@@ -99,7 +99,7 @@ window.CracktroDeck.slide({
       ] },
       notes: `What: Five statistical workers explore fictional PR reviews. Each round draws 20 survey answers, adds 1,000 paired permutations (agent minus baseline), observes one CI check, tests a new build split and simulates 500 PRs.
 Why: ${lesson} Difficulty is the only confounder here. Both review options are possible at each difficulty, and PRs do not affect each other.
-When: The six rounds loop every 2.5 seconds per round unless reduced motion is enabled. Pause for a vote before replaying each PR both ways. Compare the sign of the effect. The survey dots show short and long waits; the interval marks zero in white. With 90% sensitivity and 10% false alarms, the first CI failure raises risk from 1% to only 8.3%. Next round adds an independent pass given bug status. Green dots show held-out builds against perfect prediction.`,
+When: The six rounds loop at half a second per round unless reduced motion is enabled. Pause for a vote before replaying each PR both ways. Compare the sign of the effect. The survey dots show short and long waits; the interval marks zero in white. With 90% sensitivity and 10% false alarms, the first CI failure raises risk from 1% to only 8.3%. Next round adds an independent pass given bug status. Green dots show held-out builds against perfect prediction.`,
       enter() {
         if (!CracktroSim) return;
         current = null;
@@ -129,7 +129,7 @@ When: The six rounds loop every 2.5 seconds per round unless reduced motion is e
         reduced = window.CracktroDeck.reducedMotion();
         if (reduced && !previous) return setPlaying(false);
         return show(round % checks.length + 1);
-      }, 2500);
+      }, 500);
     }
     function setPlaying(active) {
       playing = active;

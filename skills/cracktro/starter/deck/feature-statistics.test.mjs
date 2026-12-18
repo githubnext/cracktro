@@ -44,7 +44,11 @@ test("statistics keeps the five questions readable without workers", () => {
 
 test("five workers loop together, pause, replay and stop on leave", async t => {
   const timers = new Set();
-  window.setTimeout = fn => { timers.add(fn); return fn; };
+  window.setTimeout = (fn, ms) => {
+    assert.equal(ms, 500);
+    timers.add(fn);
+    return fn;
+  };
   window.clearTimeout = fn => timers.delete(fn);
   const { slide, buttons: [flip, next, replay, playback], rows, status, charts } = build({
     ...CracktroSim,
