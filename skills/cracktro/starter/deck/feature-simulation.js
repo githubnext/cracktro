@@ -121,6 +121,7 @@
           id: "feature-simulation",
           group: "features",
           key: "simulations",
+          under: "simulators",
           reading: { blocks: [
             { type: "text", text: "Whole jobs move from preparation to human review. The chart counts only jobs waiting, not those in progress. At the illustrative defaults, 3 jobs arrive per hour, each agent prepares 1.25 per hour, and one reviewer clears up to 2.5 per hour. Two agents cannot keep up with arrivals. Four can, but then the review queue grows. In both cases the long-run merge rate is 2.5 jobs per hour. These rates are not measurements or a staffing forecast." },
           ] },

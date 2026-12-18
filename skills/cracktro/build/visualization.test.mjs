@@ -13,6 +13,13 @@ const TOURS = JSON.parse(readFileSync(here("./fixtures/visual-tours.json"), "utf
 const slide = (...viz) => ["### A {#a}", "", "#### Summary", "", "First.", "", "#### Keywords", "", "one", "", "#### Captions", "", "- c", "- d", "#### Visualization", ...viz].join("\n");
 const parse = (...viz) => parseSlides(slide(...viz), "s.md")[0].visualization;
 
+test("the starter simulator overview uses valid visualization metadata", () => {
+  const slides = parseSlides(readFileSync(here("../starter/slides.md"), "utf8"));
+  const overview = slides.find(slide => slide.id === "feature-simulators");
+  assert.ok(overview);
+  assert.deepEqual(overview.visualization["analytical-intent"], ["comparison"]);
+});
+
 test("parses classified, partial and custom Visualization metadata in canonical key order", () => {
   assert.deepEqual(
     parse(

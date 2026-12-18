@@ -89,6 +89,7 @@
       return {
         id: "feature-uas-explorer",
         group: "features",
+        under: "simulators",
         notes:
           "What: The UAS explorer replaying a synthetic five-agent recording: a branch graph of delegation, then context pressure for a parent and its child, the largest MCP response, cumulative cost and the security interventions. Parsing, indexing and replay run in a micro-simulator worker; every view reads the same logical clock and selection. The recording is a labelled synthetic fixture, not a real run.\nWhy: Agentic execution hides its mechanics; one explorer with several perspectives over the same trace shows who delegated, what the context held, where cost accrued and where controls intervened, without an overloaded dashboard.\nWhen: Press → for each perspective and ← to step back; click, filter or switch views freely, then use Return to story. ⌘/Alt+→ skips to the next slide.",
         el,

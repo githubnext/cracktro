@@ -221,7 +221,7 @@
   const BANDS = {
     features: {
       title: "Slides can answer back", subtitle: "Watch an idea take shape, then try a scene that responds to you.", id: "features", kicker: "Features",
-      chapters: [["feature-stage", "Watch a system run"], ["feature-data-story", "Look closer at the evidence"], ["feature-city", "Try a scene yourself"]],
+      chapters: [["feature-stage", "Watch a system run"], ["feature-simulators", "Choose a simulation engine"], ["feature-data-story", "Look closer at the evidence"], ["feature-city", "Try a scene yourself"]],
     },
     build: {
       title: "Prompt it, ship the folder", subtitle: "Start with a question, refine the slides, then publish the same deck you preview.", id: "build-with-the-skill", kicker: "Build with the skill",

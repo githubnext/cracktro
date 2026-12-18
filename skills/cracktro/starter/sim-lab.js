@@ -30,7 +30,7 @@ const engineeringLab = (() => {
         h("header", {}, `Engineering lab · ${engine}`, h("span", {}, tutorial ? "Up / Down: examples · Right: back to the talk" : "Arrow keys to change lesson")),
         h("h1", {}, title), h("p", {}, description), ...content);
       const base = {
-        ...(tutorial ? { group: "features", under: "simulations" } : { group: "dark" }),
+        ...(tutorial ? { group: "features", under: "simulators" } : { group: "dark" }),
         notes: `${description} ${lesson}`,
       };
       if (!window.CracktroSim) {

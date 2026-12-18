@@ -484,6 +484,38 @@ animation: staged-transition, ambient
 devices: pictograms, highlight, annotation
 continuity: the limits a person writes in #feature-tooltips become one agent factory in a city where every agent works beside Mona and Ducky
 
+### Choose the model that matches the process {#feature-simulators}
+
+#### Summary
+
+An overview of the simulator engines available in Cracktro: discrete-event pipelines, agent populations, system dynamics, Monte Carlo trials and one-dimensional fields, plus replayed UAS recordings. Each card points to a worked secondary slide that uses the engine's own typed state.
+
+#### Keywords
+
+simulation, simulator, micro-simulator, worker, pipeline, agents, system dynamics, Monte Carlo, PDE, UAS replay, engine catalog
+
+#### Captions
+
+- If I want to show a process, do I have to choose a domain-specific implementation?
+- No. Start with the model shape: whole jobs in stages, competing populations, stocks and flows, repeated trials or fields changing along a line.
+- What runs the examples?
+- A dedicated Web Worker owns the model and clock. The slide renders snapshots and keeps the controls, so the engine stays out of the drawing code.
+
+#### Reading
+
+deck
+
+#### Visualization
+
+slide-type: guide
+analytical-intent: comparison
+narrative-pattern: overview-to-detail
+techniques: custom:engine-catalog
+composition: single
+animation: progressive-reveal
+devices: direct-labels
+continuity: press Down for pipeline, agent population, dynamics, Monte Carlo, PDE and UAS replay worked examples
+
 ### More agents move the bottleneck {#feature-simulation}
 
 #### Notes
@@ -663,6 +695,42 @@ composition: single
 animation: custom:manual-advance
 devices: direct-labels
 continuity: move from the two time paths in #dynamics to many possible finish dates for the same project
+
+### How does a pulse spread? {#pde1d}
+
+#### Notes
+
+illustrative
+
+#### Summary
+
+Two one-dimensional field simulations start from the same pulse. One only diffuses; the other also advects to the right. Compare the peak, integral and location of the highest cell as the field evolves.
+
+#### Keywords
+
+simulation, PDE, partial differential equation, diffusion, advection, field, conservation, fixed-step
+
+#### Captions
+
+- These two lines start with the same pulse. What should diffusion do?
+- It lowers the peak and spreads the area across neighbouring cells.
+- And when advection joins it?
+- The whole profile shifts toward the right while diffusion still smooths the peak.
+
+#### Reading
+
+[{"type":"text","text":"The PDE model evolves a field along one-dimensional cells. The diffusion-only example has closed boundaries and a diffusion coefficient of 0.02. The paired example adds rightward advection at 0.35. Both preserve the illustrative field integral; the slide compares peak height and peak location rather than claiming a real physical material."}]
+
+#### Visualization
+
+slide-type: data
+analytical-intent: comparison, temporal
+narrative-pattern: transformation
+techniques: line-chart, big-number, custom:live-simulation
+composition: juxtaposed
+animation: custom:manual-advance
+devices: direct-labels
+continuity: move from discrete populations and sampled trials to a continuous field on one line
 
 ### Draw thousands of nodes, live {#feature-graph}
 
