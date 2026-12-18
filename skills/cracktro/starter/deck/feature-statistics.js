@@ -78,6 +78,7 @@ window.CracktroDeck.slide({
       h("div", { class: "ct-stat-track", "aria-hidden": "true" }, bar), explanation, flip);
     const advance = h("button", { type: "button", "aria-disabled": "true" }, "Next round");
     const rewind = h("button", { type: "button", "aria-disabled": "true" }, "Replay from start");
+    const playback = h("button", { type: "button", "aria-disabled": "true" }, "Pause");
     const status = h("span", { role: "status" }, "Load sim.js to run these examples.");
     const el = h("section", { class: "slide ct features ct-statistics" },
       head("Features · statistics", ["One review workflow, ", em("five questions")],
@@ -86,10 +87,10 @@ window.CracktroDeck.slide({
         h("div", { class: "ct-stat-board" }, ...charts.map((chart, i) =>
           h("article", { "data-engine": questions[i][0].toLowerCase() },
             h("small", {}, questions[i][0]), h("h3", {}, questions[i][1]), chart, readings[i])), hero),
-        h("footer", {}, advance, rewind, status)));
+        h("footer", {}, playback, advance, rewind, status)));
     const lesson = "Hard pull requests get extra review more often. The observed same-day merge rate looks worse with extra review, yet assigning each PR both ways in the model shows a benefit. Differences are in percentage points (pp).";
     const { CracktroSim } = window;
-    let current, round, paired = false;
+    let current, round, timer, playing, paired = false;
     const slide = {
       id: "feature-statistics", group: "features", el, steps: () => [0],
       reading: { blocks: [
@@ -98,9 +99,11 @@ window.CracktroDeck.slide({
       ] },
       notes: `What: Five statistical workers explore fictional PR reviews. Each round draws 20 survey answers, adds 1,000 paired permutations (agent minus baseline), observes one CI check, tests a new build split and simulates 500 PRs.
 Why: ${lesson} Difficulty is the only confounder here. Both review options are possible at each difficulty, and PRs do not affect each other.
-When: Ask for a vote before replaying each PR both ways. Compare the sign of the effect. The survey dots show short and long waits; the interval marks zero in white. With 90% sensitivity and 10% false alarms, the first CI failure raises risk from 1% to only 8.3%. Next round adds an independent pass given bug status. Green dots show held-out builds against perfect prediction.`,
+When: The six rounds loop every 2.5 seconds per round unless reduced motion is enabled. Pause for a vote before replaying each PR both ways. Compare the sign of the effect. The survey dots show short and long waits; the interval marks zero in white. With 90% sensitivity and 10% false alarms, the first CI failure raises risk from 1% to only 8.3%. Next round adds an independent pass given bug status. Green dots show held-out builds against perfect prediction.`,
       enter() {
         if (!CracktroSim) return;
+        current = null;
+        setPlaying(!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
         lock(true);
         paired = false;
         round = 0;
@@ -110,20 +113,34 @@ When: Ask for a vote before replaying each PR both ways. Compare the sign of the
         status.textContent = "Loading simulations...";
         readings.forEach((cell, i) => { cell.textContent = questions[i][2]; });
       },
-      leave() { current = null; lock(true); },
+      leave() { current = null; setPlaying(false); lock(true); },
     };
     if (!CracktroSim) {
-      advance.hidden = rewind.hidden = flip.hidden = true;
+      advance.hidden = rewind.hidden = flip.hidden = playback.hidden = true;
       explanation.textContent = "Compare similar PRs: harder changes attract extra review and take longer to merge.";
       return slide;
     }
+    function schedule() {
+      window.clearTimeout(timer);
+      if (playing && current && round)
+        timer = window.setTimeout(() => show(round % checks.length + 1), 2500);
+    }
+    function setPlaying(active) {
+      playing = active;
+      playback.textContent = playing ? "Pause" : "Resume";
+      status.setAttribute("aria-live", playing ? "off" : "polite");
+      readings[4].setAttribute("aria-live", playing ? "off" : "polite");
+      schedule();
+    }
     function lock(busy, step = 0) {
+      playback.setAttribute("aria-disabled", String(busy));
       advance.setAttribute("aria-disabled", String(busy || step === checks.length));
       rewind.setAttribute("aria-disabled", String(busy || step <= 1));
       flip.setAttribute("aria-disabled", String(busy));
     }
     function fail(error) {
       current = null;
+      setPlaying(false);
       lock(true);
       status.textContent = `Simulation unavailable: ${error.message}`;
     }
@@ -147,10 +164,12 @@ When: Ask for a vote before replaying each PR both ways. Compare the sign of the
       flip.textContent = paired ? "Show the observed gap" : "Replay each PR both ways";
       status.textContent = `Round ${round} of ${checks.length} · pp = percentage points`;
       lock(false, round);
+      schedule();
     }
     async function show(step) {
       const sims = current;
       if (!sims) return;
+      window.clearTimeout(timer);
       lock(true);
       round = 0;
       try {
@@ -162,6 +181,9 @@ When: Ask for a vote before replaying each PR both ways. Compare the sign of the
         if (current === sims) fail(error);
       }
     }
+    playback.addEventListener("click", () => {
+      if (playback.getAttribute("aria-disabled") === "false") setPlaying(!playing);
+    });
     advance.addEventListener("click", () => {
       if (advance.getAttribute("aria-disabled") === "false") return show(round + 1);
     });

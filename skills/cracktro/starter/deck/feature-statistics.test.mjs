@@ -42,8 +42,11 @@ test("statistics keeps the five questions readable without workers", () => {
   assert.match(slide.reading.blocks[1].text, /same-day merge/);
 });
 
-test("five independent workers advance together, stop at six checks and replay", async t => {
-  const { slide, buttons: [flip, next, replay], rows, status, charts } = build({
+test("five workers loop together, pause, replay and stop on leave", async t => {
+  const timers = new Set();
+  window.setTimeout = fn => { timers.add(fn); return fn; };
+  window.clearTimeout = fn => timers.delete(fn);
+  const { slide, buttons: [flip, next, replay, playback], rows, status, charts } = build({
     ...CracktroSim,
     attach(slide, spec) {
       for (const options of Object.values(spec.sims))
@@ -73,15 +76,32 @@ test("five independent workers advance together, stop at six checks and replay",
   flip.click();
   assert.match(rows.causal.textContent, /^\+.*Paired effect/);
   assert.equal(status.textContent.startsWith("Round 1"), true);
-  for (let round = 2; round <= 6; round++) {
-    await next.click();
-    await waitFor(round);
-    if (round === 2) assert.match(rows.bayes.textContent, /Pass · 1.0%/);
-  }
-  assert.equal(next.getAttribute("aria-disabled"), "true");
+  assert.equal(timers.size, 1);
+  await [...timers][0]();
+  await waitFor(2);
+  assert.match(rows.bayes.textContent, /Pass · 1.0%/);
+  playback.click();
+  assert.equal(timers.size, 0);
   await replay.click();
   await waitFor(1);
   assert.deepEqual(results(), first);
+  for (let round = 2; round <= 6; round++) {
+    await next.click();
+    await waitFor(round);
+    assert.equal(timers.size, 0);
+  }
+  assert.equal(next.getAttribute("aria-disabled"), "true");
+  playback.click();
+  await [...timers][0]();
+  await waitFor(1);
+  assert.deepEqual(results(), first);
   slide.leave();
+  assert.equal(timers.size, 0);
   assert.equal(slide.sims.sims, null);
+  window.matchMedia = () => ({ matches: true });
+  slide.enter();
+  await waitFor(1);
+  assert.equal(playback.textContent, "Resume");
+  assert.equal(timers.size, 0);
+  slide.leave();
 });
