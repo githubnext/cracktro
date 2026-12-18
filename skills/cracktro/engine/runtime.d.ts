@@ -22,6 +22,27 @@ declare namespace CracktroDeck {
     blocks?: ReadingBlock[];
     learning?: Learning;
   }
+  interface MetricValue {
+    value: number;
+    /** Display suffix only: 12.5 with unit "%" means 12.5%. */
+    unit?: string;
+    digits?: number;
+  }
+  interface Measurements {
+    format(metric: MetricValue): string;
+    create(config: {
+      kind: "measured" | "illustrative";
+      snapshot?: string;
+      window?: string;
+      metrics: (MetricValue & { label: string })[];
+      evidence?: Evidence;
+    }): {
+      label: string;
+      rows: [string, string][];
+      reading: ReadingSlide;
+      evidenceButton(): HTMLButtonElement | null;
+    };
+  }
   interface Learning {
     kind?: "information" | "demonstration" | "quiz" | "exercise" | "simulation" | "discussion" | "classroom-activity" | "reflection";
     requirement?: "optional" | "recommended" | "required";
@@ -66,6 +87,17 @@ declare namespace CracktroDeck {
     reset(): void;
   }
 
+  type LazyEngineId = "graph" | "kinetic" | "repotown" | "uas";
+  type EngineHooks = Pick<Slide, "enter" | "leave" | "steps" | "onNext" | "onPrev" | "describe" | "remaining" | "still">;
+  interface LazyEngineOptions {
+    el: HTMLElement;
+    wait: HTMLElement;
+    steps: number;
+    prewarm?: "load" | "mount";
+    /** Mount synchronously once the engine is available. The base is the runtime directory. */
+    mount(base: string): EngineHooks & { prefetch?(): void | Promise<unknown> };
+    error(message: string): string;
+  }
   interface Slide {
     group: string;
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
@@ -378,6 +410,8 @@ declare namespace CracktroDeck {
   }
 
   interface RevealOptions {
+    /** Accessible name for the figure at each step (0..n), applied before onStep. */
+    figure?: { el: Element; labels: readonly string[] };
     /** Called with the current step, total, and transition metadata after every change (construction, reset/enter, next, prev, still). */
     onStep?(step: number, total: number, meta: RevealStepMeta): void;
     /** Step announcements (`describe[step - 1]` or a callback) attached as `describe()` when provided. */
@@ -386,7 +420,7 @@ declare namespace CracktroDeck {
     stillClass?: string;
   }
 
-  interface StepperOptions extends RevealOptions {
+  interface StepperOptions extends Omit<RevealOptions, "figure"> {
     /** Optional slide or container element; mirrors `dataset.step` and toggles `cr-still` (plus `stillClass`) on `still()`. */
     el?: HTMLElement | null;
   }
@@ -1493,6 +1527,8 @@ declare namespace CracktroDeck {
     math(src: string, options?: { display?: boolean }): MathMLElement;
     /** Opens `cfg` in a modal phone dialog over the deck (replacing an open one) and returns its close function. While open the page is inert and deck keys, clicks and swipes are swallowed; Esc, Done or a backdrop click closes it and returns focus. */
     phone: ((cfg: Phone) => () => void) & { close(): void; isOpen(): boolean };
+    /** Share built-in script loads and forward visits to one mounted set of slide hooks. */
+    lazyEngine(id: LazyEngineId, options: LazyEngineOptions): Required<EngineHooks>;
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
     slide(module: SlideModule): void;
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */
@@ -2567,6 +2603,7 @@ interface Window {
   CracktroSim?: CracktroDeck.Sim.API;
   CracktroPhysics2D?: CracktroDeck.Physics2D.API;
   CracktroKnobs?: CracktroDeck.Knobs.API;
+  CracktroMeasurements?: CracktroDeck.Measurements;
   /** UAS parser and replay model (engine/uas.js), when a slide loads it. */
   CracktroUAS?: CracktroDeck.UAS.API;
   /** UAS explorer (engine/uas-explorer.js); engine/uas-modules.js registers the built-in views and tracks. */

@@ -163,8 +163,10 @@ export const OPTIONAL_ENGINE = {
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
+  scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
+  measurements: { files: ["measurements.js"], uses: ["CracktroMeasurements", "measurements.js"] },
   // Deck lifecycle adapter and immutable upstream release, never rebuilt from local game sources.
   repotown: { files: ["repotown.js", "repotown/release.json", ...repotownFiles],
     uses: ["CracktroRepotown", "RepoTown", "repotown.js"], needs: ["room"] },
@@ -207,6 +209,7 @@ export function optionalModules(sources = "", selected = []) {
     for (const need of OPTIONAL_ENGINE[name].needs ?? []) add(need);
   };
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
+  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(graph|kinetic|repotown|uas)\1/g)) add(match[2]);
   for (const name of selected) add(name);
   return Object.keys(OPTIONAL_ENGINE).filter(name => names.has(name));
 }

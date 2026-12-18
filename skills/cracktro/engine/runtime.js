@@ -416,7 +416,12 @@
   /** @param {HTMLElement} el @param {number} [n] @param {CracktroDeck.RevealOptions} [options] @returns {CracktroDeck.Reveal} */
   const reveal = (el, n = 0, options = {}) => {
     if (!Number.isInteger(n) || n < 0) throw new Error("CracktroDeck.reveal: step count must be a nonnegative integer");
-    const { onStep, describe, stillClass } = options ?? {};
+    const { onStep, describe, stillClass, figure } = options ?? {};
+    if (figure != null) {
+      if (typeof figure.el?.setAttribute !== "function") throw new Error("CracktroDeck.reveal: figure.el must be an element");
+      if (!Array.isArray(figure.labels) || figure.labels.length !== n + 1 || !Array.from(figure.labels).every(label => typeof label === "string" && label.trim()))
+        throw new Error(`CracktroDeck.reveal: figure.labels must contain a nonempty string for each step 0..${n}`);
+    }
     if (onStep != null && typeof onStep !== "function") throw new Error("CracktroDeck.reveal: onStep must be a function");
     if (describe != null && typeof describe !== "function" && (!Array.isArray(describe) || !describe.every(d => typeof d === "string")))
       throw new Error("CracktroDeck.reveal: describe must be an array of strings or a function");
@@ -446,6 +451,7 @@
       }
       for (const { node, at } of lit) node.classList.toggle("cr-reveal-lit", at.includes(i));
       if (el?.dataset) el.dataset.step = String(i);
+      if (figure) figure.el.setAttribute("aria-label", figure.labels[i]);
       onStep?.(i, n, { direction: dir, instant });
     };
     const reset = (dir = 1) => { i = dir < 0 ? n : 0; paint(dir < 0 ? -1 : 1, false); };
@@ -4758,6 +4764,86 @@
       pending.set(id, { resolve, reject });
     });
     return Object.assign(call, { pending: () => pending.size });
+  }
+
+  // Only these built-in scripts can be loaded. UAS reads each preceding global at registration time.
+  /** @type {Record<CracktroDeck.LazyEngineId, [string, string][]>} */
+  const engineScripts = {
+    graph: [["graph.js", "CracktroGraph"]],
+    kinetic: [["kinetic.js", "CracktroKinetic"]],
+    repotown: [["repotown.js", "CracktroRepotown"]],
+    uas: [["sim.js", "CracktroSim"], ["uas.js", "CracktroUAS"], ["uas-explorer.js", "CracktroUASExplorer"], ["uas-modules.js", "CracktroUASModules"]],
+  };
+  /** @type {Map<string, Promise<void>>} */
+  const engineLoads = new Map();
+  /** @type {CracktroDeck.API["lazyEngine"]} */
+  function lazyEngine(id, options) {
+    if (typeof id !== "string" || !Object.hasOwn(engineScripts, id)) throw new Error("CracktroDeck.lazyEngine: unknown engine");
+    const { el, wait, prewarm } = options;
+    const base = new URL(".", RUNTIME_SRC || location.href).href;
+    const load = async () => {
+      for (const [file, name] of engineScripts[id]) {
+        const ready = () => Reflect.get(window, name);
+        if (ready()) continue;
+        let pending = engineLoads.get(file);
+        if (!pending) {
+          pending = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = new URL(file, base).href;
+            script.onload = () => ready() ? resolve(undefined) : reject(new Error(`${file} did not register ${name}`));
+            script.onerror = () => reject(new Error(`could not load ${file}`));
+            document.head.appendChild(script);
+          }).finally(() => engineLoads.delete(file));
+          engineLoads.set(file, pending);
+        }
+        await pending;
+      }
+    };
+    /** @type {ReturnType<CracktroDeck.LazyEngineOptions["mount"]> | undefined} */
+    let inner;
+    let visit = 0;
+    const mount = () => {
+      inner ??= options.mount(base);
+      if (prewarm) window.removeEventListener("cracktro:slide", approach);
+      wait.hidden = true;
+      return inner;
+    };
+    async function approach(/** @type {Event} */ event) {
+      const index = Array.from(el.parentElement?.children || []).indexOf(el);
+      if (inner || index < 0 || Math.abs(index - /** @type {CustomEvent} */ (event).detail.index) !== 1) return;
+      try {
+        await load();
+        if (prewarm === "mount" && !inner) await mount().prefetch?.();
+        else window.removeEventListener("cracktro:slide", approach);
+      } catch (error) {
+        // Speculative failures must not interrupt the current slide. Entry retries and reports failures in place.
+        debugLog("cracktro:lazy")(id, error);
+      }
+    }
+    if (prewarm) window.addEventListener("cracktro:slide", approach);
+    return {
+      async enter(direction = 1) {
+        const current = ++visit;
+        try {
+          if (!inner) await load();
+          if (current === visit) await mount().enter?.(direction);
+        } catch (error) {
+          if (current !== visit) return;
+          wait.hidden = false;
+          wait.textContent = options.error(error instanceof Error ? error.message : String(error));
+        }
+      },
+      leave(direction) {
+        ++visit;
+        inner?.leave?.(direction);
+      },
+      steps: () => inner?.steps?.() ?? [0, options.steps],
+      onNext: () => inner?.onNext?.() ?? false,
+      onPrev: () => inner?.onPrev?.() ?? false,
+      describe: (step, total, direction) => inner?.describe?.(step, total, direction),
+      remaining: () => inner?.remaining?.() ?? 0,
+      still: () => inner?.still?.(),
+    };
   }
 
   // ---------- slide modules ----------
@@ -11782,5 +11868,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

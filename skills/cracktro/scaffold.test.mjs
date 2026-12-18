@@ -899,6 +899,7 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   const has = file => existsSync(join(dir, "talk", file));
   assert.equal(scaffold("--minimal").status, 0);
   for (const file of CORE_ENGINE) assert.ok(has(file), file);
+  assert.equal(has("measurements.js"), false);
   for (const name of statistics) assert.ok(!has(`${name}.js`));
   for (const file of optional) assert.equal(has(file), false, file);
   assert.equal(has("assets/graph"), false);
@@ -929,8 +930,9 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /unknown optional module charts/);
   // a slide that starts using a global receives its module on the next run
-  writeFileSync(join(dir, "talk/deck.js"), `${readFileSync(join(dir, "talk/deck.js"), "utf8")}\n// window.CracktroGraph\n`);
+  writeFileSync(join(dir, "talk/deck.js"), `${readFileSync(join(dir, "talk/deck.js"), "utf8")}\n// window.CracktroGraph window.CracktroMeasurements\n`);
   assert.equal(scaffold().status, 0);
+  assert.ok(has("measurements.js"));
   for (const file of ["graph.js", "msagl.js", "msagl-LICENSE.txt"]) assert.ok(has(file), file);
   assert.equal(has("assets/graph"), false);
 });
@@ -938,6 +940,8 @@ test("scaffold copies optional engine modules and demo assets only when the deck
 test("optionalModules detects globals and file names and adds dependencies", () => {
   assert.deepEqual(optionalModules(""), []);
   assert.deepEqual(optionalModules('<script src="./codegraph.js"></script> CracktroSimulator mysim.js'), []);
+  assert.deepEqual(optionalModules(`CracktroDeck.lazyEngine("graph", {})`), ["graph"]);
+  assert.deepEqual(optionalModules(`CracktroDeck.lazyEngine( 'uas', {})`), ["sim", "uas"]);
   assert.deepEqual(optionalModules('<script defer src="./sim.js"></script>'), ["sim"]);
   assert.deepEqual(optionalModules("CracktroSim.pde1d({})"), ["sim", "pde1d"]);
   assert.deepEqual(optionalModules("CracktroSim.pipeline({})"), ["sim", "pipeline"]);
@@ -950,6 +954,10 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules("window.CracktroPhysics2D"), ["sim", "physics2d"]);
   assert.deepEqual(optionalModules("window.CracktroTreemap"), ["treemap"]);
   assert.deepEqual(optionalModules("CracktroPlot.linear([0, 16])"), ["plot"]);
+  assert.deepEqual(optionalModules("CracktroScenes.create([])"), ["scenes"]);
+  assert.deepEqual(engineFiles('<script defer src="./scenes.js"></script>'), [...CORE_ENGINE, "scenes.js"]);
+  assert.deepEqual(engineFiles("window.CracktroMeasurements"), [...CORE_ENGINE, "measurements.js"]);
+  assert.deepEqual(optionalModules('<script defer src="./measurements.js"></script>'), ["measurements"]);
   assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["repotown", "room"]);
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
   assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["room", "quiz"]);
@@ -958,7 +966,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "treemap", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "scenes", "treemap", "measurements", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
 });
 
 class TestElement {
@@ -1006,7 +1014,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const node = options => Object.assign(new TestElement("g"), { options });
   const aw = { icons: { github: ["M0 0Z"] }, agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
-  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence };
+  const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
   const modules = [];
   api.slide = mod => modules.push(mod);
   const context = { window: { CracktroDeck: api }, CracktroDeck: api, CracktroPlot, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" } };
@@ -1137,6 +1145,14 @@ test("show-evidence pins each flow node's evidence and steps from corner button 
   const marks = slide.el.descendants().filter(child => child.tag === "mark").map(child => child.textContent);
   assert.deepEqual(marks, Array.from(agent.mark, n => `${n}▶${agent.lines[n - agent.first]}`));
   assert.deepEqual(Array.from(slide.steps()), [0, 3]);
+  const board = slide.el.descendants().find(node => node.classList.contains("ct-ev"));
+  assert.match(board.getAttribute("aria-label"), /Three claims/);
+  slide.onNext();
+  assert.match(board.getAttribute("aria-label"), /proof moves onto the agent/);
+  slide.still();
+  assert.match(board.getAttribute("aria-label"), /Esc closes the panel/);
+  slide.onPrev();
+  assert.match(board.getAttribute("aria-label"), /Lines 9, 10, 11 are highlighted/);
 });
 
 test("starter chart builds an honest, accessible data story", () => {

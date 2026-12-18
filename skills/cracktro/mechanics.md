@@ -334,22 +334,25 @@ Each item receives `cr-reveal-item` and exactly one state class:
 - Descendants marked `data-lit="1 3"` (space-separated steps, `0..n`) get
   `cr-reveal-lit` exactly at those steps: highlight a code line or the stage
   part it powers. The runtime ships no style for it; the slide's CSS does.
-- `reveal(el, n, { onStep(step, total, dir) {}, describe, stepNav })` runs
-  `onStep` after every change (construction, `enter`/`reset`, next, prev, `still`)
-  and forwards optional `describe` (function or string array) and `stepNav`.
-  Update step-driven state such as a figure's `aria-label` or a visualization
-  in `onStep`, and spread the helper as-is instead of re-wrapping
-  `enter`/`onNext`/`onPrev`/`still`.
+- `figure: { el: figure, labels }` sets the element's `aria-label` before
+  `onStep` on every paint. Supply one nonblank string per state, including
+  the opening frame (`labels[0]`) and the finished frame (`labels[n]`).
+  This does not announce steps: use `describe` separately for announcements
+  (a callback or an array starting with the first press, `describe[0]`).
+- `onStep(step, total, meta)` runs after every change (construction,
+  `enter`/`reset`, next, prev, `still`). Use it for other step-driven state
+  and spread the helper as-is instead of re-wrapping the navigation hooks.
 
 For bespoke state machines that do not use `data-step` DOM classes, use
-`CracktroDeck.stepper(total, onStep, { describe, stepNav })` (also passed to
+`CracktroDeck.stepper(total, { onStep, describe, el })` (also passed to
 `build` and `kit` as `stepper`):
 
 ```js
 build: ({ h, stepper }) => {
   const readout = h("output");
-  const step = stepper(3, (i, total) => { readout.textContent = `${i}/${total}`; }, {
-    describe: ["Baseline", "Queued", "Verified", "Shipped"],
+  const step = stepper(3, {
+    onStep(i, total) { readout.textContent = `${i}/${total}`; },
+    describe: ["Queued", "Verified", "Shipped"],
   });
   return { group: "story", el: h("section", { class: "slide" }, readout), ...step };
 }
@@ -357,14 +360,46 @@ build: ({ h, stepper }) => {
 
 `stepper` implements `enter(dir)` (`0` forward, `total` backward), `onNext()`,
 `onPrev()`, `steps(): [i, total]`, `still()` (jumps to `total`), `reset(dir)`
-and `index()`, eliminating drifted `onPrev`/`enter(-1)`/`still()` boilerplate.
+and `current()`, eliminating drifted `onPrev`/`enter(-1)`/`still()` boilerplate.
+
+**Timed steps.** For overlapping animation cues, load `<script defer src="./scenes.js"></script>`
+after `runtime.js` and before slide scripts. Re-run the scaffold to copy the
+module (detected from the script or `CracktroScenes`, or use `--with scenes`).
+Keep using `reveal` for ordinary reveals.
+
+```js
+build: ({ h }) => {
+  const bar = h("progress", { max: 1 });
+  const result = h("output", {}, "Verified");
+  const el = h("section", { class: "slide" }, bar, result);
+  const scene = CracktroScenes.create([
+    {}, // opening frame, before the first press
+    { fill: { duration: 800 }, fade: { delay: 600, duration: 400 } },
+  ], {
+    el, describe: ["Verify the build"], finishOnNext: true,
+    render(step, progress) {
+      bar.value = step ? progress.fill : 0;
+      result.style.opacity = step ? progress.fade : 0;
+    },
+  });
+  return { group: "story", el, ...scene };
+}
+```
+
+Each entry names cues local to that step. `delay` (default 0) and `duration`
+are milliseconds; duration 0 switches at the delay. Draw the whole frame from
+the step and each cue's linear 0–1 progress, without relying on earlier renders.
+The deck drives `tick` and `remaining()` tracks the last cue to finish. Next
+normally advances immediately; `finishOnNext: true` spends a press finishing
+an active step first. Prev, backward entry and reduced motion show completed
+steps; `still()` draws the completed final step. Forward entry starts over.
 
 ```js
 const el = h("section", { class: "slide fig" },
   h("pre", {}, h("span", { "data-lit": "1" }, "id: …"), h("span", { "data-lit": "2 3" }, "group: …")),
   figure);
 const aria = ["Empty board", "Id set", "Group set", "Both set"];
-return { group: "story", el, ...reveal(el, 3, { onStep: s => figure.setAttribute("aria-label", aria[s]) }) };
+return { group: "story", el, ...reveal(el, 3, { figure: { el: figure, labels: aria } }) };
 ```
 Omitting `n`, or passing 0, makes **all items current and visible**, regardless
 of their marker numbers, and consumes no presses. Unmarked content is untouched.
@@ -501,6 +536,42 @@ or the last advance. Return `simulate({ type: "seek", t }).then(draw)` from
 `still()` so capture waits for the final draw. Handle `AbortError` on outstanding
 calls when navigating away. For streaming state and simulation controls use
 [CracktroSim](simulator.md).
+
+### Lazy slide engines
+
+Use `CracktroDeck.lazyEngine(id, options)` in `build` for an optional engine.
+Use a literal `"graph"`, `"kinetic"`, `"repotown"` or `"uas"` so the scaffold
+can include its dependencies. The runtime loads only fixed scripts beside
+`runtime.js`, in dependency order, sharing requests across slides. No script URL
+or source is accepted.
+
+```js
+const wait = h("p", { role: "status" }, "Loading scene…");
+const el = h("section", { class: "slide" }, wait);
+return {
+  el, group: "examples",
+  ...window.CracktroDeck.lazyEngine("kinetic", {
+    el, wait, steps: 3, prewarm: "mount",
+    error: message => `Scene unavailable: ${message}`,
+    mount() {
+      const scene = window.CracktroKinetic.scene(spec);
+      scene.mount(el);
+      return scene.slide();
+    },
+  }),
+};
+```
+
+`steps` is the number of presses before the engine is ready. `mount(base)`
+runs synchronously once per slide after loading; resolve assets against the
+runtime directory `base`. Return hooks for `enter`, `leave`, `steps`, `onNext`,
+`onPrev`, `describe`, `remaining` and `still` as needed. A departed visit
+cannot enter after loading; release per-visit resources in `leave`. A failed
+load or mount shows `error(message)` in `wait` on entry and retries next visit.
+
+Omit `prewarm` for entry only (UAS). `"load"` fetches scripts from one slide
+away (City); `"mount"` also mounts and calls `prefetch()` if present (Graph
+and Kinetic). Keep expensive viewer or worker creation in `enter`.
 
 ### Same-origin interactive frames
 
