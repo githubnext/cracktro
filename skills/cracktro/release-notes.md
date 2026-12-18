@@ -26,6 +26,16 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Opt-in WebGL slide layers
+
+Slides can import `loadShaderLayer` from `shaders.js` to draw a reviewed
+GLSL fragment file with the slide clock. Scaffolding copies the helper only
+when requested or referenced. Keep accessible HTML/SVG as the fallback; see
+the [slide shader lifecycle](mechanics.md#slide-shaders). The starter adds
+`#feature-shaders`, a factory burst board drawn with
+`assets/shaders/factory-burst.frag`, with an F* proof of its shader decoding
+and queue model; existing decks are unchanged.
+
 ### Evidence repin no longer writes partial updates
 
 `refresh/evidence.mjs repin` used to update excerpts it could locate even when

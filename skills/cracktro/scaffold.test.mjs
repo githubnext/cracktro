@@ -216,7 +216,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(44 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(45 slides\), deck\/slides\.md/);
   const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -264,6 +264,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-data-story",
     "feature-graph",
     "feature-graph-flow",
+    "feature-shaders",
     "prompt-the-skill",
     "prompt-a-data-story",
     "data-driven-augmentation",
@@ -285,7 +286,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 44);
+  assert.equal(ids.length, 45);
   const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 5);
   assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments", "pde1d"]);
   for (const slide of lab) assert.ok(slide.illustrative && slide.reading[0].text && ids.includes(slide.id), slide.id);
@@ -299,7 +300,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "plot", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo"]);
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -920,6 +921,7 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(has("assets/uas"), false);
   assert.equal(has("assets/sim"), false);
   assert.equal(has("plot.js"), false);
+  assert.equal(has("shaders.js"), false);
   assert.doesNotMatch(readFileSync(join(dir, "talk/index.html"), "utf8"), /(?:sim|plot)\.js/);
   // an upgrade keeps the static deck static
   assert.equal(scaffold().status, 0);
@@ -944,9 +946,11 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /unknown optional module charts/);
   // a slide that starts using a global receives its module on the next run
-  writeFileSync(join(dir, "talk/deck.js"), `${readFileSync(join(dir, "talk/deck.js"), "utf8")}\n// window.CracktroGraph window.CracktroMeasurements\n`);
+  writeFileSync(join(dir, "talk/deck.js"), `${readFileSync(join(dir, "talk/deck.js"), "utf8")}\n// window.CracktroGraph window.CracktroMeasurements\nconst shaderModule = () => import("./shaders.js");\n`);
   assert.equal(scaffold().status, 0);
   assert.ok(has("measurements.js"));
+  assert.ok(has("shaders.js"));
+  assert.doesNotMatch(readFileSync(join(dir, "talk/index.html"), "utf8"), /shaders\.js/);
   for (const file of ["graph.js", "msagl.js", "msagl-LICENSE.txt"]) assert.ok(has(file), file);
   assert.equal(has("assets/graph"), false);
 });
@@ -980,7 +984,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "scenes", "treemap", "measurements", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "shader-demo", "sim-demo"])]));
 });
 
 class TestElement {
@@ -1023,6 +1027,7 @@ const runtimeSource = readFileSync(join(ENGINE_DIR, "runtime.js"), "utf8");
 const reveal = runInNewContext(`${runtimeSource.slice(runtimeSource.indexOf("  const reveal ="), runtimeSource.indexOf("  // Show evidence:"))}\nreveal`);
 const slideParts = new Function("h", `${runtimeSource.slice(runtimeSource.indexOf("  // Slide parts:"), runtimeSource.indexOf("  /** @param {HTMLElement} el @param {number} [n]"))} return { kbd, keys, head, card };`);
 
+const starterWarnings = [];
 function loadStarter(reducedMotion = false, testSound = {}) {
   let config;
   const node = options => Object.assign(new TestElement("g"), { options });
@@ -1031,7 +1036,8 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const api = { synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
   const modules = [];
   api.slide = mod => modules.push(mod);
-  const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" } };
+  const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" },
+    AbortController, console: { warn: (...args) => starterWarnings.push(args) } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
   const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
@@ -1207,7 +1213,7 @@ test("starter chart builds an honest, accessible data story", () => {
 });
 
 test("starter slides keep their in-slide steps under reduced motion", () => {
-  const ids = ["anatomy-of-a-slide", "data-driven-augmentation", "design-a-theme", "feature-data-story", "feature-sound-and-skins", "feature-stage", "feature-tooltips", "feature-visual-concepts", "how-the-voice-works", "prompt-a-data-story", "prompt-the-skill", "runtime-slide-parts", "show-evidence", "sound-is-data"];
+  const ids = ["anatomy-of-a-slide", "data-driven-augmentation", "design-a-theme", "feature-data-story", "feature-shaders", "feature-sound-and-skins", "feature-stage", "feature-tooltips", "feature-visual-concepts", "how-the-voice-works", "prompt-a-data-story", "prompt-the-skill", "runtime-slide-parts", "show-evidence", "sound-is-data"];
   const stepped = loadStarter(true).filter(slide => ids.includes(slide.id));
   assert.equal(stepped.length, ids.length);
   for (const slide of stepped) {
@@ -1217,6 +1223,36 @@ test("starter slides keep their in-slide steps under reduced motion", () => {
     slide.enter(-1);
     assert.deepEqual(Array.from(slide.steps()), [last, last], `${slide.id} enters backward at its last step`);
   }
+});
+
+test("starter factory burst refuses six runs on one factory, accepts all nine when split, and keeps its SVG fallback", async () => {
+  starterWarnings.length = 0;
+  const slide = loadStarter(true).find(item => item.id === "feature-shaders");
+  const nodes = slide.el.descendants();
+  const tiles = nodes.filter(node => node.getAttribute("class") === "ct-sh-unit");
+  const lanes = nodes.find(node => node.getAttribute("class") === "ct-sh-lanes");
+  const labels = nodes.filter(node => node.tag === "small");
+  const row = r => tiles.slice(r * 9, r * 9 + 9).map(tile => tile.dataset.state);
+  const ready = Array(9).fill("ready");
+  slide.enter(1);
+  assert.deepEqual([row(0), row(1)], [ready, ready]);
+  assert.match(lanes.getAttribute("aria-label"), /none sent yet/);
+  // Reduced motion: each press shows that lane's drained board.
+  assert.equal(slide.onNext(), true);
+  assert.deepEqual(row(0), [...Array(3).fill("finished"), ...Array(6).fill("refused")]);
+  assert.deepEqual(row(1), ready);
+  assert.equal(labels[0].textContent, "3 finished in 12 h · 6 refused");
+  assert.equal(slide.onNext(), true);
+  assert.deepEqual(row(1), Array(9).fill("finished"));
+  assert.equal(labels[1].textContent, "9 finished in 12 h · 0 refused");
+  assert.match(lanes.getAttribute("aria-label"), /all 9 accepted/);
+  assert.equal(slide.onPrev(), true);
+  assert.deepEqual(row(1), ready);
+  await slide.still();
+  assert.deepEqual([row(0).filter(state => state === "refused").length, row(1).filter(state => state === "finished").length], [6, 9]);
+  // Without a shader module (as without WebGL) the slide only warns; the SVG board stays complete.
+  slide.leave();
+  assert.ok(starterWarnings.every(([message]) => /Factory burst shader unavailable/.test(message)));
 });
 
 test("starter layered checks add one layer per step before the packet and still frame", () => {
@@ -1437,6 +1473,11 @@ test("--stage validates, refreshes engine/meta, and builds into an isolated stag
   const deck = join(dir, "website/static/cracktro");
   writeFileSync(join(deck, "runtime.js"), "// outdated engine\n");
   writeFileSync(join(deck, "captions.js"), "// stale captions\n");
+  const fragment = "precision mediump float; void main() { gl_FragColor = vec4(1.0); }\n";
+  mkdirSync(join(deck, "shaders"));
+  writeFileSync(join(deck, "shaders/backdrop.frag"), fragment);
+  const titleSlide = join(deck, "deck/title.js");
+  writeFileSync(titleSlide, `${readFileSync(titleSlide, "utf8")}\nconst loadShaders = () => import("../shaders.js");\n`);
   const rawHtml = readFileSync(join(deck, "index.html"), "utf8").replace('content="github"', 'content="mascots"');
   writeFileSync(join(deck, "index.html"), rawHtml);
 
@@ -1448,11 +1489,14 @@ test("--stage validates, refreshes engine/meta, and builds into an isolated stag
   assert.equal(readFileSync(join(deck, "runtime.js"), "utf8"), "// outdated engine\n");
   assert.equal(readFileSync(join(deck, "captions.js"), "utf8"), "// stale captions\n");
   assert.equal(readFileSync(join(deck, "index.html"), "utf8"), rawHtml);
+  assert.equal(existsSync(join(deck, "shaders.js")), false);
 
   // Staged output has refreshed runtime, people meta, captions, and JSON-LD slide metadata.
   const published = join(dir, "_cracktro-site/cracktro");
   assert.deepEqual(readdirSync(join(dir, "_cracktro-site")), ["cracktro"]);
   assert.equal(readFileSync(join(published, "runtime.js"), "utf8"), readFileSync(join(ENGINE_DIR, "runtime.js"), "utf8"));
+  assert.equal(readFileSync(join(published, "shaders.js"), "utf8"), readFileSync(join(ENGINE_DIR, "shaders.js"), "utf8"));
+  assert.equal(readFileSync(join(published, "shaders/backdrop.frag"), "utf8"), fragment);
   assert.doesNotMatch(readFileSync(join(published, "captions.js"), "utf8"), /stale captions/);
   const publishedHtml = readFileSync(join(published, "index.html"), "utf8");
   assert.match(publishedHtml, /<meta name="cracktro-people" content="github">/);

@@ -164,6 +164,7 @@ export const OPTIONAL_ENGINE = {
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
   scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
+  shaders: { files: ["shaders.js"], uses: ["shaders.js"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
   measurements: { files: ["measurements.js"], uses: ["CracktroMeasurements", "measurements.js"] },
@@ -186,6 +187,8 @@ export const OPTIONAL_ENGINE = {
   "graph-demo": { files: ["assets/graph/gh-aw-go.layout.cgl", "assets/graph/gh-aw-go.tour.json"], uses: ["assets/graph/gh-aw-go."], needs: ["graph"] },
   // Synthetic five-agent recording replayed by #feature-uas-explorer (written by uas/synthetic.mjs).
   "uas-demo": { files: ["assets/uas/synthetic-fan-out.jsonl"], uses: ["assets/uas/synthetic-fan-out.jsonl"], needs: ["uas"] },
+  // Factory burst fragment shader drawn by #feature-shaders.
+  "shader-demo": { files: ["assets/shaders/factory-burst.frag"], uses: ["assets/shaders/factory-burst.frag"], needs: ["shaders"] },
   // Preserve the explicit demo selector; the starter now uses the pipeline.
   "sim-demo": { files: [], uses: [], needs: ["pipeline"] },
 };

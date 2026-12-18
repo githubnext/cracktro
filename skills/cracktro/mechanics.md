@@ -481,6 +481,43 @@ Evidence dialogs also hold its clock and animations.
 or a frame delta. Capture `start = CracktroDeck.now()` in `enter` and use
 `t - start` for elapsed time; keep all timestamps on this same clock.
 
+### Slide shaders
+
+Use `loadShaderLayer` for optional WebGL visuals, not for simulation, controls,
+or accessible content. In a slide file under `deck/`, import the engine with
+`await import("../shaders.js")` on entry. The scaffold copies the module when
+it sees the reference (or with `--with shaders`). Keep GLSL ES 1.00 fragment
+source in a reviewed file in the deck, such as `shaders/backdrop.frag`, and
+call `await loadShaderLayer(host, "./shaders/backdrop.frag", { signal })`.
+The fragment URL resolves against the deck page and must be same-origin
+HTTP(S), without redirects. Never derive it from participant input.
+
+The host must be positioned and sized independently of the canvas. Keep an
+HTML/SVG fallback in place: the canvas is pointer-transparent and hidden from
+assistive technology. The loader returns `null` without WebGL and rejects on
+load or compile failure. Report unexpected errors and keep the fallback.
+Use a fresh `AbortController` per entry; abort any previous load and call
+`layer?.dispose()` on exit and before a restart. If exit occurs during the
+module import, skip setup once the entry's signal is aborted.
+
+Call `layer.draw(seconds, uniforms)` from the slide clock or when its data
+changes. The runner sets `u_time` (seconds) and `u_resolution` (buffer pixels,
+long edge capped at 1024); custom uniforms are floats or vectors of two to
+four floats. Use theme colors and draw a deterministic frame when
+`CracktroDeck.reducedMotion()` is true and in `still()`. If setup is pending,
+return its promise from `still()` so capture waits for the final draw. Hide
+the decorative canvas in forced colors.
+
+The starter's [factory burst slide](starter/deck/feature-shaders.js)
+(`#feature-shaders`) is a worked example: SVG tiles and lane labels carry
+every state, and `assets/shaders/factory-burst.frag` adds motion beneath them.
+Its [F* model](starter/deck/FeatureShaders.fst) proves that each tile is drawn
+from its own state, that the GLSL decodes the lane uniforms exactly as the
+slide packs them, and the queue figures the slide shows. Run
+`FSTAR_EXE=<path>/fstar.exe node --test starter/deck/feature-shaders.fstar.test.mjs`
+after changing either file; without F* the proof is skipped and reported as
+unverified, while the drift check still runs.
+
 ### Managed slide workers
 
 For one-off computations, put one synchronous or async function in a reviewed
