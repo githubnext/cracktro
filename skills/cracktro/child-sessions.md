@@ -246,6 +246,7 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 | Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks |
 | Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, compact records, calibration anchors and accessible capture paths | read-only; return scores and visual defects as text, never images or files |
 | Verifier | 7 | `SKILL.md` §Preview loop; `default-deck.md` §7; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
+| Integrated verifier | after every merge or fix | this guide §Integrated revision verification; `story-rank.md` §Procedure; `SKILL.md` §Preview loop; applicable Verifier check guides | exact integrated SHA, changed slide IDs, audience and required host checks | revision-scoped extraction, captures, check summary and fresh reviewer inputs; read-only |
 
 - No AWs (Actions-only, `default-deck.md` "Repository modes"): batch Intent + Evidence researchers per
   pipeline role, not AW cluster. Preload `github-actions.md`; drop `gh-aw-data.md`, `gh-aw-experiments.md`,
@@ -316,6 +317,41 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 - For a profile trial compare the same slide, revision and model. Check actual `toolTokenCount`
   (not just tool count), peak context, compactions, total input including reviewers and missed
   defects. Hosts may ignore filters. Report unavailable metrics rather than claiming savings.
+
+## Integrated revision verification
+
+After the initial ranking revision, every producer merge, and every later fix that changes the
+integrated deck, dispatch a fresh, read-only Integrated verifier child before judging or storing
+scores for that revision. One child may combine the Rank runner's browser work with the applicable
+Verifier checks. The coordinator supplies the full commit SHA, changed slide IDs, layout and host
+preview instructions, audience, required host checks, and relevant policy decisions. Do not make the
+coordinator repeat these tasks or assume checks from another revision still apply.
+
+The child confirms `HEAD` matches the supplied SHA before and after work, extracts with full motion,
+captures the changed slides (all rank candidates on the initial pass), runs every supplied applicable
+deterministic check, and prepares compact inputs for a fresh independent reviewer. Keep outputs in
+private scratch grouped by full SHA, slide ID, step and theme. The child makes no source or Rank
+changes, commits, merges or gate decisions. If the SHA changes during the work, or required browser,
+check or artifact access is unavailable, return `blocked`; do not present partial or stale evidence
+as a pass.
+
+Example sequence:
+
+| Pass | Revision and scope | Required work |
+|---|---|---|
+| Initial rank | `<sha-1>`; all non-frozen rank candidates | Full-motion extract and captures; run the supplied host checks; prepare reviewer inputs for that revision. |
+| Integrated remake | `<sha-2>` after the serial producer merge; changed slide IDs | Repeat extraction, captures and applicable checks on `<sha-2>`; prepare a fresh independent review. |
+| Fix | `<sha-3>` after a fix changes the revision; affected slide IDs | Repeat on `<sha-3>`. Do not reuse `<sha-2>` captures, check results or reviewer scores. |
+
+Return only a compact handoff: full SHA; slide IDs covered; each required check's `passed`,
+`failed` or `blocked` status and exit code; the first actionable failure; and exact reviewer-readable
+artifact paths verified readable by the assigned reviewer. Keep raw logs, image bytes and full
+extraction records on disk. A failure includes its log path; a blocker names the missing prerequisite
+or inaccessible artifact. The coordinator retains
+the merge and gate decisions and is the only session that stores ranks. Prefer a same-worktree
+read-only subagent when an isolated child cannot access the exact revision or reviewer artifacts;
+otherwise report the access blocker rather than forwarding unusable paths. Follow §Visual handoff
+for reviewer access and coverage.
 
 ## Brief template
 

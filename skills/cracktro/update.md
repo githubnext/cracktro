@@ -192,12 +192,18 @@ Plus:
      verified evidence.
 3. Merge each child → regenerate captions (`node <skill-dir>/scaffold.mjs --reading` or host build) →
    archive the finished child session (`archive_session`) before starting the next → rerun step 5.
+   After each merge, dispatch fresh revision-bound verification and reviewer-input preparation as
+   specified in `child-sessions.md` §Integrated revision verification. Repeat it after any fix that
+   changes the integrated SHA; never reuse earlier captures, check results or reviewer scores.
 
 ## 7. Story Rank again
 
 Always, even data-only refresh. Procedure: `<skill-dir>/story-rank.md`.
 
 - Fresh full-motion extract (`?motion=1`). Preview serves stale metadata → regenerate first.
+- Delegate the initial rank pass and every post-merge or post-fix revision to a fresh read-only child:
+  send the full integrated SHA, changed slide IDs and required host checks. The child owns extraction,
+  captures, checks and compact reviewer inputs; see `child-sessions.md` §Integrated revision verification.
 - Have the band reviewer confirm low scores against rendered captures. Flags ≠ scores.
 - `signals --fresh` if diff changed runtime, extractor or rubric, or stored ranks predate target.
   Else judge `signals` list (includes every step-6 slide).
