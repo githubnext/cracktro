@@ -13,7 +13,8 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
   only the affected range. For gaps use `rg -n '^#'` on one relevant guide, then read just that
   section. Never preload linked guides, checker source or example files.
 - Preserve id, band, order, structural slides and frozen content. Use small anchored editor
-  patches, not scripted text replacement. Keep helpers local; report shared changes needed.
+  patches, not scripted text replacement. Keep helpers local; report shared changes needed,
+  including simulator scaffold modules or script tags.
   Never stage generated captions, edit Rank fields, run `store`, push or open a PR.
 
 ## Make one point
@@ -33,6 +34,8 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
    an assertion, supporting evidence ids and a visual. Answer the incoming question, build to
    one Peak, release into the next question. No interaction or audio required to get the point.
 4. Explore at least three different concepts across three of 5/7/9/11 stars (clear to ambitious).
+   Screen metaphors for [simulation fit](story-delight.md#simulation-fit). If a simulation-backed
+   concept wins, build and verify it using the [simulation slide guide](simulation/SKILL.md).
    For measured slides, [decide snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
    in the refresh plan before choosing a concept.
    Vary the mechanic, not the paint. On data slides compare three different technique sets or

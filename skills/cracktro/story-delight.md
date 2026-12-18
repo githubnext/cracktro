@@ -4,6 +4,27 @@ Load from `storytelling.md` stage 5, after the thesis and beats exist. Output: `
 and the selected `metaphor`; for data slides also `visualization` (Data slides below). Delight is unexpected
 understanding, not decorative animation.
 
+## Simulation fit
+
+Screen each metaphor before scoring. Ask what the audience could change or advance, and what consequence
+they should be able to predict. If an evolving process (queues, retries, feedback, thresholds) or a computed
+what-if would explain a beat better than a fixed reveal, include a simulation-backed concept and compare it
+with a simpler alternative. Use slide steps for fixed beats, baked data for known results and CSS for
+decorative motion.
+
+For that concept, record the starting state, one meaningful lever, the observable consequence and the
+model's assumptions in `concepts[].mechanics`. Search the [model catalog](simulator.md#model-catalog) by
+cause and observable; configure a matching worker before considering a new model. For example, in a factory
+metaphor for CI and review, ask where work will queue if CI capacity doubles. Change capacity and show
+both queue lengths from the pipeline model rather than scripting where the jobs pile up.
+
+If that concept wins, build the simulation in stage 6 using the [simulation slide guide](simulation/SKILL.md).
+Map the lever and observable to the workflow in `metaphor.mapping[]` and record the prediction and reveal
+as `interaction` or `revelation` in `metaphor.mechanics[]`. The normal slide steps must show the consequence
+without requiring audience input.
+Say whether the model is faithful or illustrative, and keep model outputs distinct from measured evidence:
+showing a possible mechanism does not establish that it caused the observed outcome.
+
 ## Eleven-star exploration
 
 Adapted from Airbnb's eleven-star experience exercise (Chesky 2017, `story-craft.md` References): imagine
@@ -18,8 +39,8 @@ past feasibility, then work backward to what the runtime can do.
 
 Write at least three concepts with distinct metaphor worlds (the 5-star one may be `"none"`), covering at
 least three star levels. Then work backward from the 9 and 11 to features `runtime.js` and `deck.js` already
-support (canvas, SVG flows, steps, `evidence`, explorer patterns, sound, `ink`); keep the selected concept
-within them. No new runtime dependency.
+support (canvas, SVG flows, steps, `evidence`, explorer patterns, micro-simulators, sound, `ink`); keep the
+selected concept within them. No new runtime dependency.
 
 If a concept depends on reader input, use [interaction design](interaction-design.md) to choose the action
 and its visible consequence before scoring it against the noninteractive alternatives.

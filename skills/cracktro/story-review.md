@@ -45,9 +45,12 @@ publication; `honesty` and `grounding` need at least 2. The checker enforces the
 - **Metaphor substitution**: could this metaphor be applied unchanged to an unrelated workflow? If yes, it is
   not specific: return to stage 5. When a sibling workflow shares the mechanism (same issue format, same
   labels), the metaphor must hinge on what differs, or become a deliberate band motif in `deck.json`.
-- **Causality**: every "because", "led to", "prevented" or "saved" has an `impact` ledger entry with
-  `attribution`; otherwise rewrite as "after" or remove. The checker catches common causal verbs; read for
-  implied causality too ("so", "as", "since", "once").
+- **Simulation**: when the selected concept calls for a model, check that the planned lever drives a visible
+  model result rather than a scripted animation, and that assumptions and simulated results are distinct
+  from observed evidence. Record the verdict or missing evidence in `review.notes`.
+- **Causality**: every "because", "led to", "prevented" or "saved" about the real workflow has an `impact`
+  ledger entry with `attribution`; otherwise rewrite as "after" or remove. The checker catches common
+  causal verbs; read for implied causality too ("so", "as", "since", "once").
 - **Level check**: no activity number is presented as an outcome, no outcome as impact.
 - **Representativeness**: a single artifact (metonymy) is labelled as latest, typical or exceptional, with the
   selection rule in the notes.

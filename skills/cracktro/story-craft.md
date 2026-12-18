@@ -97,6 +97,10 @@ Recipes for charts, encoding and honest uncertainty: `data-stories.md`. Archetyp
 assertion is true at the step the audience sees it. The final beat answers "why it matters" and reconnects to
 intent (Labov's coda). Captions (`slides.md`) speak the beats, not the metaphor's vocabulary alone.
 
+If a beat turns on an evolving mechanism or a what-if, use its `visual` field to note what the audience
+could change or advance and what they should predict. Leave the metaphor and model choice to stage 5
+([Simulation fit](story-delight.md#simulation-fit)).
+
 ## 6. Band and deck composition
 
 A band is a sequence in the screenwriting sense: a run of scenes that culminates with more impact than any
