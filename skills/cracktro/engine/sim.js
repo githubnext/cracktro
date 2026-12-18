@@ -640,6 +640,11 @@
       m.m2 += d * (x - m.mean);
       if (!Number.isFinite(m.m2)) invalidStat("non-finite moments; reduce the scale of the experiment");
     },
+    // Algorithm R: share a slot across paired results, ignoring slots outside the reservoir.
+    reservoirSize: 2048,
+    slot(n, random) {
+      return n <= statistics.reservoirSize ? n - 1 : Math.floor(random() * n);
+    },
     quantile(sorted, p) {
       if (!sorted.length || !(p >= 0 && p <= 1)) invalidStat("expected observations and probability in [0, 1]");
       return sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)];

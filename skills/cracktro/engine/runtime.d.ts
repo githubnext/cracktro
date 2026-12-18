@@ -2147,10 +2147,13 @@ declare namespace CracktroDeck.Sim {
       validate(data: Dataset): number;
       column(data: Dataset, name: string): number[];
       update(m: {mean: number; m2: number}, x: number, n: number): void;
+      readonly reservoirSize: number;
+      slot(n: number, random: () => number): number;
       quantile(sorted: ArrayLike<number>, p: number): number;
       normalQuantile(p: number): number;
       expression(expr: DynamicsExpression, resolve: (ref: string) => number): number;
     };
+    arithmetic(op: string, x: number, y: number): number;
     validateDistribution(d: Distribution): void;
     sample(d: Distribution, random: () => number): number;
     pipeline(config: PipelineConfig): { model: string; config: PipelineConfig };
