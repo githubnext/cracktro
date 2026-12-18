@@ -12,6 +12,38 @@ Generic guidance for a deck slide that carries numbers: distributions, time seri
 - **Repeat the key number on purpose.** Say it in the title, the annotation and the voice caption. Redundancy helps recall (Borkin et al. 2016), and data videos repeat about half of their new facts (Amini et al. 2015).
 - **Expressive and effective.** The chart shows all of the data that matters and nothing it does not imply. For example, there is no line between unordered categories (Mackinlay 1986).
 
+### Share measurements between stage and reading view
+
+Load `<script defer src="./measurements.js"></script>` after `runtime.js` and before
+slide scripts. The scaffold copies this optional module when it sees the script or
+`CracktroMeasurements`, or with `--with measurements`. Set `#### Reading` to `deck`
+in the slide list. Inside the slide's `build({ h })`:
+
+```js
+const report = window.CracktroMeasurements.create({
+  kind: "illustrative",
+  snapshot: "2026-06-01 UTC",
+  window: "Previous 30 days",
+  metrics: [
+    { label: "Runs", value: 1200 },
+    { label: "Failure rate", value: 2.5, unit: "%", digits: 1 },
+  ],
+});
+const el = h("section", { class: "slide" },
+  h("h2", {}, "Run outcomes"),
+  h("p", {}, report.label, report.evidenceButton()),
+  report.rows.map(([name, value]) => h("p", {}, `${name}: ${value}`)));
+return { group: "build", el, reading: report.reading };
+```
+
+Use `kind: "measured"` only for sourced numbers with a refresh path. Pass optional
+`snapshot` and `window` as display text from that data. For a supporting excerpt,
+include a literal `evidence: { ... }` in the config so the refresh checker can find it.
+`evidenceButton()` calls `CracktroDeck.evidence` or returns `null` without an excerpt.
+`CracktroMeasurements.format({ value, unit, digits })` also works alone: `digits`
+sets fixed decimal places and `unit` is a suffix, so `2.5` with `%` means `2.5%`,
+not `250%`. Keep raw numbers for plotting.
+
 ## 2. Encode for the task
 
 **Channel ranking for magnitude**, best first (Cleveland & McGill 1984, replicated by Heer & Bostock 2010; Munzner 2014):
