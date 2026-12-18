@@ -34,6 +34,8 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
   await send("Target.setAutoAttach", { autoAttach: true, waitForDebuggerOnStart: false, flatten: true });
   await send("Emulation.setDeviceMetricsOverride", { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
   await send("Page.enable");
+  await send("DOM.enable");
+  await send("CSS.enable");
   const loaded = new Promise(resolve => browser.on(e => {
     if (e.sessionId === sessionId && e.method === "Page.loadEventFired") resolve();
   }));
@@ -41,7 +43,7 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
   await loaded;
   const { root } = await send("DOM.getDocument");
   const nodes = async selector => (await send("DOM.querySelectorAll", {
-    nodeId: root.nodeId, selector: `.ct-lab.active ${selector}`,
+    nodeId: root.nodeId, selector: `.stage > .ct-lab.active ${selector}`,
   })).nodeIds;
   const text = async selector => Promise.all((await nodes(selector)).map(async nodeId =>
     (await send("DOM.describeNode", { nodeId, depth: 1 })).node.children[0]?.nodeValue));
@@ -60,6 +62,20 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
     } while (Date.now() < end);
     assert.fail(`Expected ${expected} with fresh workers, saw ${status}`);
   };
+  const controls = async () => {
+    const end = Date.now() + 6000;
+    do {
+      const buttons = await nodes("button");
+      if (buttons.length === 2) {
+        const styles = await Promise.all(buttons.map(nodeId => send("CSS.getComputedStyleForNode", { nodeId })));
+        if (styles.every(({ computedStyle }) => computedStyle.some(
+          ({ name, value }) => name === "visibility" && value === "visible",
+        ))) return buttons;
+      }
+      await new Promise(resolve => setTimeout(resolve, 30));
+    } while (Date.now() < end);
+    assert.fail("Expected visible lab controls on the active slide");
+  };
   let old = starter ? [...workers] : [];
   for (const [count, steps] of [[1, 20], [2, 10], [2, 10], [1, 10]]) {
     if (starter) await key("ArrowDown", 40);
@@ -68,7 +84,7 @@ for (const starter of [false, true]) test(`${starter ? "starter column" : "engin
     assert.equal(workers.size, count);
     old = [...workers];
     const initial = await text("dd");
-    const [advance, rewind] = await nodes("button");
+    const [advance, rewind] = await controls();
     const activate = async nodeId => {
       await send("DOM.focus", { nodeId });
       await key("Enter", 13);

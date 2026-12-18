@@ -166,7 +166,10 @@ test("source-caption staleness compares generated data, not comments, formatting
 });
 
 test("standalone API needs no layout or whole skill", async t => {
-  const f = fixture(t, { layout: false });
+  const placement = encodeURIComponent(JSON.stringify({ slides: [["opening", { group: "saved" }]] }));
+  const html = HTML.replace("</head>", `<meta name="cracktro-slide-placement" content="${placement}">\n</head>`);
+  const f = fixture(t, { layout: false, html });
+  f.put(`web/static/${PAGE}deck.js`, 'CracktroDeck.slide({ id: "opening", build: () => ({ group: "original" }) });');
   const standalone = await import(pathToFileURL(join(vendor(f), "index.js")).href);
   const build = standalone.createBuild({
     root: f.root,
@@ -178,8 +181,10 @@ test("standalone API needs no layout or whole skill", async t => {
     base: "/project",
   });
   assert.equal(build.config.pageUrl, PAGE_URL);
-  assert.equal((await build.write()).slides.length, 2);
-  assert.equal(readFileSync(f.deck, "utf8"), HTML);
+  const result = await build.write();
+  assert.equal(result.slides.length, 2);
+  assert.deepEqual(result.order, [{ band: "saved", slides: ["opening", "ending"] }]);
+  assert.equal(readFileSync(f.deck, "utf8"), html);
 });
 
 test("standalone package exports resolve from only the production file whitelist", t => {
