@@ -132,7 +132,7 @@ test("setup guide and setup skill share the tool-checked release tarball install
   const skill = tarballScript(readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8"));
   assert.ok(guide && skill, "both documents include the tarball script");
   assert.equal(skill, guide);
-  assert.ok(guide.indexOf("command -v") < guide.indexOf("curl -fsSL"), "check tools before downloading");
+  assert.ok(guide.indexOf("command -v") < guide.indexOf("curl --disable"), "check tools before downloading");
   if (process.platform === "win32") return t.skip("POSIX shell script");
 
   const sha = "0123456789abcdef0123456789abcdef01234567";
@@ -146,9 +146,16 @@ test("setup guide and setup skill share the tool-checked release tarball install
   const bin = join(dir, "bin");
   mkdirSync(bin);
   const git = execFileSync("/bin/sh", ["-c", "command -v git"], { encoding: "utf8" }).trim();
-  writeFileSync(join(bin, "git"), `#!/bin/sh\n[ "$1" = ls-remote ] || exec ${shellQuote(git)} "$@"\nprintf '%s\\trefs/tags/v1.2.3\\n' ffffffffffffffffffffffffffffffffffffffff\nprintf '%s\\trefs/tags/v1.2.3^{}\\n' ${sha}\n`, { mode: 0o755 });
+  writeFileSync(join(bin, "git"), `#!/bin/sh
+[ "$1" = ls-remote ] || exec ${shellQuote(git)} "$@"
+[ "$PWD" != ${shellQuote(join(dir, "repo"))} ] &&
+  [ "$GIT_CONFIG_COUNT" = 0 ] && [ -z "\${GIT_CONFIG_PARAMETERS+x}" ] || exit 1
+printf '%s\\trefs/tags/v1.2.3\\n' ffffffffffffffffffffffffffffffffffffffff
+printf '%s\\trefs/tags/v1.2.3^{}\\n' ${sha}
+`, { mode: 0o755 });
   const flaky = join(dir, "curl-failed-once");
   writeFileSync(join(bin, "curl"), `#!/bin/sh
+[ "$1" = --disable ] || exit 1
 out= url=
 while [ $# -gt 0 ]; do case "$1" in -o) out=$2; shift ;; https://*) url=$1 ;; esac; shift; done
 [ -e ${shellQuote(flaky)} ] || { : > ${shellQuote(flaky)}; echo partial > "$out"; exit 56; }
@@ -157,7 +164,11 @@ case "$url" in *archive/${sha}.tar.gz) cp ${shellQuote(tarball)} "$out" ;; *) ex
   const repo = join(dir, "repo");
   mkdirSync(repo);
   const script = guide.replace("release=vX.Y.Z", "release=v1.2.3");
-  const run = spawnSync("/bin/sh", ["-c", script], { cwd: repo, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+  const run = spawnSync("/bin/sh", ["-c", script], { cwd: repo, encoding: "utf8", env: {
+    ...process.env, PATH: `${bin}:${process.env.PATH}`,
+    GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "http.extraHeader", GIT_CONFIG_VALUE_0: "Authorization: test",
+    GIT_CONFIG_PARAMETERS: "'http.extraHeader'='Authorization: test'",
+  } });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stderr, /cracktro: download failed; retry 1\/3/);
   assert.deepEqual(readdirSync(join(repo, ".agents/skills")), ["cracktro"]);
@@ -191,7 +202,8 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
   assert.match(text, /`release` from `\.github\/cracktro\.md`/);
   assert.match(text, /releases\/latest/);
   assert.match(text, /gh skill install githubnext\/cracktro "skills\/cracktro@\$tag_name" --agent universal --force/);
-  assert.match(text, /githubnext\/cracktro\/blob\/main\/skills\/cracktro\/setup\.md#install-with-git/);
+  assert.match(text, /curl --disable[^\n]+https:\/\/api\.github\.com\/repos\/githubnext\/cracktro\/releases\/latest/);
+  assert.match(text, /githubnext\/cracktro\/blob\/main\/skills\/cracktro\/setup\.md#when-saml-blocks-github-cli/);
   assert.match(text, /\.agents\/skills\/cracktro\/update\.md/);
   assert.doesNotMatch(text, /gh skill install[^\n]*--pin/);
 

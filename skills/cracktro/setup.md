@@ -35,14 +35,34 @@ Brand Grid research:
 gh skill install github/gh-aw brand-guidelines-research --agent universal --allow-hidden-dirs --pin main </dev/null
 ```
 
+### When SAML blocks GitHub CLI
+
+If `gh api` or `gh skill install` gets HTTP 403 because your enterprise SAML
+token cannot read the public Cracktro repository, don't retry with that token.
+If your organization permits anonymous access, get the latest stable release
+metadata without GitHub credentials:
+
+```sh
+curl --disable -fsSL --max-time 30 https://api.github.com/repos/githubnext/cracktro/releases/latest
+```
+
+For an existing pin, use `https://api.github.com/repos/githubnext/cracktro/releases/tags/<tag>`
+instead. Review the release, require `"immutable": true`, and use its exact
+`tag_name` with the [release tarball script](#fast-install-from-a-release-tarball).
+For a reinstall, keep the layout's existing pin; don't switch to latest.
+Do not pass an authorization header or token. If anonymous access is not
+permitted, the release cannot be verified, or the install fails, stop and
+report the problem rather than switching tags or retrying with the blocked token.
+
 ### Fast install from a release tarball
 
 Run this from the consuming repository root in a POSIX shell, replacing
 `vX.Y.Z` with the reviewed tag (the layout's `release` for a reinstall). It
 first checks that `git`, `curl`, `tar` and `awk` are available and stops with
-exit code 127 if one is missing; then use the `gh skill install` command above.
-It resolves the tag to its commit SHA with `git ls-remote` (ignoring inherited
-Git configuration), downloads `archive/<sha>.tar.gz` with timeouts and checks
+exit code 127 if one is missing; use the `gh skill install` command above only
+if it can access the repository. It resolves the tag to its commit SHA with
+`git ls-remote` (outside the consuming repository and without inherited Git
+configuration), downloads `archive/<sha>.tar.gz` with `curl` and checks
 the archive, retrying each network step up to three times with backoff. It
 unpacks only `skills/cracktro`, stages it beside `.agents/skills/cracktro/`
 and swaps it in only after a complete copy, and records `github-repo`, `github-ref`,
@@ -70,14 +90,20 @@ don't substitute a branch or an unverified source.
   }
   tmp=$(mktemp -d)
   trap 'rm -rf -- "$tmp"' EXIT
-  gitx() { GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 git "$@"; }
-  refs() { gitx ls-remote "$repo.git" "refs/tags/$release" "refs/tags/$release^{}" > "$tmp/refs"; }
+  gitx() (
+    unset GIT_CONFIG_PARAMETERS
+    GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_COUNT=0 GIT_TERMINAL_PROMPT=0 GIT_ASKPASS= git "$@"
+  )
+  refs() (
+    unset GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR
+    cd "$tmp" && gitx ls-remote "$repo.git" "refs/tags/$release" "refs/tags/$release^{}" > "$tmp/refs"
+  )
   retry refs
   sha=$(sort -k2 "$tmp/refs" | tail -n1 | cut -f1)
   case "$sha" in *[!0-9a-f]* | "") echo "cracktro: no tag $release" >&2; exit 1 ;; esac
   [ ${#sha} -eq 40 ] || { echo "cracktro: bad SHA for $release" >&2; exit 1; }
   download() {
-    curl -fsSL --connect-timeout 20 --max-time 300 -o "$tmp/release.tar.gz" "$repo/archive/$sha.tar.gz" &&
+    curl --disable -fsSL --connect-timeout 20 --max-time 300 -o "$tmp/release.tar.gz" "$repo/archive/$sha.tar.gz" &&
       tar -tzf "$tmp/release.tar.gz" "cracktro-$sha/skills/cracktro/SKILL.md" >/dev/null
   }
   retry download
@@ -141,13 +167,10 @@ branch ref installs an unversioned skill whose metadata records that ref.
 
 ### Install with Git
 
-Use this explicit alternative when your enterprise SAML token cannot read the
-public repository through `gh skill install`. If your organization permits
-anonymous access, open the [public releases page](https://github.com/githubnext/cracktro/releases)
-in a browser without the restricted account. Choose a reviewed, immutable
-release and replace `vX.Y.Z` below with its exact tag. For a reinstall, use
-the release pinned in `.github/cracktro.md`; for an upgrade, use the reviewed
-target tag.
+This alternative uses a temporary Git checkout instead of a tarball. For SAML
+errors, prefer the [anonymous `curl` fallback](#when-saml-blocks-github-cli).
+Replace `vX.Y.Z` with the exact tag of a reviewed, immutable release. For a
+reinstall, use the release pinned in `.github/cracktro.md`.
 
 Run this from the consuming repository root in a POSIX shell. The temporary
 Git checkout ignores inherited Git configuration (including URL-scoped
