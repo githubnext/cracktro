@@ -90,6 +90,21 @@ test("deck workflows dispatch four independent producers but integrate serially"
   assert.match(children, /same committed deck SHA/);
   assert.match(children, /Merge finished producers \*\*one at a time\*\* in planned order/);
   assert.match(children, /Before the next batch, commit regenerated captions, archive integrated producers and refresh\s+source ranges, neighbours/);
+  assert.match(children.replace(/\s+/g, " "), /keep four producers drafting .* queue only their `verify\/slide\.mjs` runs; never fall back to one producer at a time/);
+  assert.match(children.replace(/\s+/g, " "), /Never run `story\/check\.mjs`, `verify\/\*`, rank extraction or captures yourself/);
+});
+
+test("rechecks reuse the reviewer and near misses get a targeted fix instead of a remake", () => {
+  const read = file => readFileSync(join(SKILL, file), "utf8").replace(/\s+/g, " ");
+  const review = read("child-sessions-review.md");
+  assert.match(review, /"Fresh" means independent of the producer, not new per recheck/);
+  assert.match(review, /never grade the same slides again in a separate pass/);
+  const remake = read("story-rank-remake.md");
+  assert.match(remake, /### Near misses: targeted fix, not a remake/);
+  assert.match(remake, /\*\*75 to below 80\*\*.*keeps the selected concept.*skips concept exploration/);
+  assert.match(remake, /Still below 80 after one targeted fix.*full remake.*The 80 gate is unchanged/);
+  assert.match(read("remake-card.md"), /`Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check/);
+  assert.match(read("coordinator-card.md"), /75–79: `story-rank-remake\.md` §Near misses/);
 });
 
 test("both the inline kickoff and the producer's only preload require worker-local previews", () => {

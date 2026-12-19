@@ -20,7 +20,12 @@
   `blocked` with reasons. For ranking return a separate JSON array of `{id,scores,why,fix}` as text. The
   caller checks coverage, saves the array and sends only relevant defects to the producer, who may inspect
   one targeted crop only for an ambiguous finding.
-- Recheck changed frames; a fresh reviewer independently scores the merged slide. No image-capable reviewer
+- **Reuse reviewers for rechecks.** "Fresh" means independent of the producer, not new per recheck. Send a
+  recheck of the same slide (changed frames, or the new SHA's paths after a fix) to the reviewer id that
+  found the defect; a new reviewer reloads the whole rubric. Start a new one only for a band's first
+  integrated scoring (it must not be the producer's reviewer) or when the host cannot resume reviewers.
+- A fresh reviewer per band independently scores the merged slides; those scores are the Rank scores for
+  that SHA, so never grade the same slides again in a separate pass. No image-capable reviewer
   or missing required evidence: report blocked, never guess, skip review or silently pass it.
 - Profile trials: compare the same slide, revision and model; check actual `toolTokenCount` (not tool count),
   peak context, compactions, total input including reviewers, and missed defects. Hosts may ignore filters.
@@ -46,7 +51,7 @@ revision. It may combine the Rank runner's browser work with the applicable Veri
 |---|---|---|
 | Initial rank | `<sha-1>`; all non-frozen rank candidates | Full-motion extract and captures; run the supplied host checks; prepare reviewer inputs for that revision. |
 | Integrated remake | `<sha-2>` after the serial producer merge; changed slide IDs | Repeat extraction, captures and applicable checks on `<sha-2>`; prepare a fresh independent review. |
-| Fix | `<sha-3>` after a fix changes the revision; affected slide IDs | Repeat on `<sha-3>`. Do not reuse `<sha-2>` captures, check results or reviewer scores. |
+| Fix | `<sha-3>` after a fix changes the revision; affected slide IDs | Repeat on `<sha-3>`. Do not reuse `<sha-2>` captures, check results or reviewer scores; send the new paths to the `<sha-2>` band reviewer id for rescoring. |
 
 **Return** only: full SHA; slide IDs covered; each required check's `passed`, `failed` or `blocked` status and
 exit code; the first actionable failure (with its log path); exact artifact paths verified readable by the

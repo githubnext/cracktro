@@ -100,10 +100,12 @@ flowchart LR
   L --> G
   G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, up to four in parallel]
   P --> M[Serial merges and verification] --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
-  N2 -->|below 80| P
+  N2 -->|below 75| P
+  N2 -->|75-79| T[Targeted fix] --> M
 ```
 
 The coordinator merges after the theme, synth, shell and each producer; runs Editors, Rank runner and Rank
 reviewers on the merged branch; sends change requests and sub-80 slides to new producer children
 (`story-rank-remake.md`
- Remaking the selected slides); then runs the Verifier and prepares the PR itself.
+ Remaking the selected slides; 75–79 near misses get a targeted fix per §Near misses); then runs the
+Verifier and prepares the PR itself.

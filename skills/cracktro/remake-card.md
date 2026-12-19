@@ -2,6 +2,7 @@
 
 For a new slide or remake, use the brief's reviewed release, layout, audience, host rules and
 assigned files. Stop and report missing inputs, conflicting ownership or a different base.
+A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
 
 ## Read once, edit locally
 
