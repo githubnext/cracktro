@@ -23,8 +23,8 @@ dumps or full logs. Read only the relevant gate; never preload child guides.
    required host checks. The verifier extracts, captures and runs checks; use fresh evidence and a
    fresh independent reviewer for that SHA. Only the coordinator decides gates and stores ranks.
 5. **Report.** Gate non-frozen slides, title and headers on the verifier's current-SHA results.
-   Require `verify/ci.mjs --serve --tests` from the verifier; don't rerun it in the coordinator.
-   Missing, stale or sub-80 ranks fail. Keep story, evidence, voice, browser and host gates;
+   Require `verify/ci.mjs --serve --tests` from the verifier; run no checks in the coordinator.
+   Missing, stale or sub-80 ranks fail; 75–79: `story-rank-remake.md` §Near misses. Keep story, evidence, voice, browser and host gates;
    report blocked checks, skips and zero evidence separately (`SKILL.md` §Tests and pull requests).
 
 ## Compact output

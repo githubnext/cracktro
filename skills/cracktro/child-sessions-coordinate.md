@@ -14,7 +14,9 @@ and per-child commits assume isolated worktrees; the
   merge order and final report. It reads only `.cracktro-work/` files (briefs, `inventory.json`,
   `clusters.json`, `stories/deck.json`), short child replies, check summaries and capture paths
   (`coordinator-card.md`). Never load images, child transcripts or raw API output; open slide code only
-  for a merge conflict.
+  for a merge conflict. Never run `story/check.mjs`, `verify/*`, rank extraction or captures yourself, even
+  to double-check a reply: a reply missing evidence goes back to its child or to an Integrated verifier.
+  Coordinator-side checking fills its context and forces long compactions.
 - **Setup**: the coordinator writes `.github/cracktro.md` from the Layout scout's proposal, runs
   `node <skill-dir>/scaffold.mjs --minimal` itself (per-slide `deck/<id>.js` is the default) and commits
   both on the deck branch. The Shell builder
@@ -33,7 +35,9 @@ and per-child commits assume isolated worktrees; the
 - **Waiting**: end your turn; the host wakes the coordinator when a child goes idle. Never poll files with
   `sleep`; `read_agent` does not read child sessions.
 - **Concurrency**: run up to four independent slide producers in parallel, including their browser checks, for new
-  slides, updates and remakes, one isolated worktree per slide. Other roles: four research or story children
+  slides, updates and remakes, one isolated worktree per slide. If memory or ports force fewer browsers, keep
+  four producers drafting (most of their time) and queue only their `verify/slide.mjs` runs; never fall back
+  to one producer at a time. Other roles: four research or story children
   (no browser), two browser, voice or deck-loading children. In a shared `.git`, wait for each branch to
   initialize before creating the next. If the audience is missing, record the Layout scout's mined profile
   before launching audience-dependent work.

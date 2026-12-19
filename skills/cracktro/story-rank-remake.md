@@ -34,6 +34,14 @@ Record the arc (thesis, roles, transitions) with the ranked table in the session
 - Refresh each batch's band context from the merged slide fields so it sees updated neighbours.
 - After the remakes land, rerun procedure steps 1–5 and 7 ([story-rank-procedure.md](story-rank-procedure.md#procedure)) on the merged deck. Fresh reviewers inspect the remade slides' final frames independently of producer review. Record before and after totals.
 
+### Near misses: targeted fix, not a remake
+
+A merged slide scoring **75 to below 80** whose reviewer `fix` names at most two criteria gets a targeted fix, not a full remake:
+
+- Send one child (the slide's producer if still open, otherwise a new one) a `Targeted fix` brief: the row's scores, `why`, `fix` and visual findings, plus the slide's ranges. It keeps the selected concept, Visualization and voice unless the fix requires changing them, skips concept exploration and reruns the card's checks.
+- After merge, send the new SHA's captures to the band reviewer that scored it ([Visual handoff](child-sessions-review.md#visual-handoff)), not a new one.
+- Still below 80 after one targeted fix, or below 75 to begin with: full remake as above. The 80 gate is unchanged.
+
 ### Parallel sessions
 
 For isolated child branches. Shared-checkout subagents instead follow `child-sessions.md`'s disjoint outputs and serialized, pathspec-only commits; the coordinator integrates returned slide fields without a branch merge.

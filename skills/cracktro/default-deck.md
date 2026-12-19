@@ -122,7 +122,8 @@ refresh plans, voice, tours.
 ### 7. Review, verify and publish
 
 Editor per band, Rank runner and Rank reviewers per band, remake producers for change requests and sub-80
-slides, then the Verifier → [default-deck-review.md](default-deck-review.md): stage 7, checks, preview, PR.
+slides, except one targeted fix for eligible 75–79 near misses ([story-rank-remake.md](story-rank-remake.md#near-misses-targeted-fix-not-a-remake)),
+then the Verifier → [default-deck-review.md](default-deck-review.md): stage 7, checks, preview, PR.
 
 ## Execution contract
 
