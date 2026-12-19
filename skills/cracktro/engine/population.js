@@ -4,12 +4,19 @@
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
   const stats = CracktroSim.statistics;
-  const invalid = message => { throw new CracktroSim.SimError(CracktroSim.Code.INVALID_ARGUMENT, message); };
+  const { invalid } = stats;
+  const { limits } = stats.catalog.population;
 
   function subset(data, indices) {
-    return { columns: data.columns.map(({ name, values, labels }) => values?.length
-      ? { name, values: indices.map(i => values[i]) }
-      : { name, labels: indices.map(i => labels[i]) }) };
+    return { ...data, columns: data.columns.map(column => {
+      const kind = column.values?.length ? "values" : column.labels?.length ? "labels" : "booleans";
+      const selected = { ...column, [kind]: indices.map(i => column[kind][i]) };
+      if (column.missing?.length) {
+        const missing = new Set(column.missing);
+        selected.missing = indices.flatMap((row, i) => missing.has(row) ? [i] : []);
+      }
+      return selected;
+    }) };
   }
 
   function weightsFor(weights, size) {
@@ -34,24 +41,27 @@
 
   async function frame({ population, mixture, attributes }, ctx) {
     const { size, data } = population ?? {};
-    if (!size || size > 10000) invalid("population size must be 1–10000");
+    if (!size || size > limits.rows) invalid(`population size must be 1–${limits.rows}`);
     if (data) {
       if (mixture || attributes.length || stats.validate(data) !== size)
         invalid("imported data must match size and cannot include generators");
       return data;
     }
     const width = (mixture?.data?.columns.length ?? 0) + attributes.length;
-    if (!width || width > 32 || width * size > 50000) invalid("expected 1–32 attributes and at most 50000 cells");
-    const result = { columns: [] };
+    if (!width || width > limits.columns || width * size > limits.cells)
+      invalid(`expected 1–${limits.columns} attributes and at most ${limits.cells} cells`);
+    let result = { columns: [] };
     if (mixture) {
       const count = stats.validate(mixture.data);
       if (count > 64) invalid("at most 64 mixture components");
       const weights = weightsFor(mixture.weights, count);
       const rows = Array.from({ length: size }, () => weighted(weights, ctx.random));
-      result.columns = subset(mixture.data, rows).columns;
+      result = subset(mixture.data, rows);
     }
     const numeric = new Map();
-    for (const col of result.columns) if (col.values) numeric.set(col.name, col.values);
+    for (const col of result.columns) {
+      if (col.values?.length && !col.missing?.length) numeric.set(col.name, col.values);
+    }
     let work = 0;
     for (const { name, distribution, expression } of attributes) {
       if (!!distribution === !!expression) invalid(`${name}: supply a distribution or expression`);
@@ -81,7 +91,9 @@
     const rows = Array.from({ length: size }, (_, i) => i);
     if (!["random", "weighted", "biased", "cluster", "stratified"].includes(method))
       invalid("unknown sampling method");
-    const labels = data.columns.find(c => c.name === cohort)?.labels;
+    const groupColumn = data.columns.find(c => c.name === cohort);
+    if (groupColumn?.missing?.length) invalid("cannot group by a cohort with missing values");
+    const labels = groupColumn?.labels;
     if ((cohort !== undefined || method === "cluster" || method === "stratified") && !labels?.length)
       invalid("expected a categorical cohort column");
     const groups = new Map();
@@ -89,23 +101,25 @@
       if (!groups.has(label)) groups.set(label, []);
       groups.get(label).push(i);
     });
-    if (groups.size > 128) invalid("at most 128 cohorts");
+    if (groups.size > limits.cohorts) invalid(`at most ${limits.cohorts} cohorts`);
     const unequal = method === "weighted" || method === "biased";
     if (unequal !== (weight !== undefined)) invalid("weight is required only for weighted or biased sampling");
     const weights = unequal ? weightsFor(stats.column(data, weight), size) : undefined;
     const clusters = [...groups.values()];
     const available = method === "cluster" ? clusters.length : weights ? weights.filter(w => w > 0).length : size;
-    if (!count || count > 10000 || (!replacement && count > available))
+    if (!count || count > limits.rows || (!replacement && count > available))
       invalid("invalid draw count for eligible units");
     if (weights && size * count > 1000000) invalid("weighted work exceeds 1000000 row visits per pass");
     const maxRows = method !== "cluster" ? count : replacement
       ? count * Math.max(...clusters.map(g => g.length)) : size;
-    if (maxRows > 10000 || maxRows * data.columns.length > 50000) invalid("sample too large");
+    if (maxRows > limits.rows || maxRows * data.columns.length > limits.cells) invalid("sample too large");
     const { mean, m2 } = stats.moments(values);
+    const design = { method, count, replacement, cohort, weight, strata: method === "stratified" ? cohort : undefined };
     return {
       data, rows, clusters, groups, labels, weights, values, method, count, replacement,
       populationMean: mean, populationVariance: m2 / size,
-      draws: 0, averageError: 0, sample: { indices: [], data: { columns: [] } },
+      draws: 0, averageError: 0,
+      sample: { indices: [], data: { columns: [] }, design },
     };
   }
 
@@ -149,7 +163,7 @@
       indices = select(rows, count, replacement, random);
     }
     const { mean, m2 } = stats.moments(values, indices);
-    s.sample = { indices, data: subset(s.data, indices) };
+    s.sample = { indices, data: subset(s.data, indices), design: s.sample.design };
     s.sampleMean = mean;
     s.sampleVariance = indices.length > 1 ? m2 / (indices.length - 1) : undefined;
     s.error = mean - s.populationMean;
@@ -175,11 +189,15 @@
     };
   }
 
-  CracktroSim.simulator({
+  stats.register("population", {
     service: "cracktro.sim.v1.PopulationSurvey", model: "fixed-step",
-    capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
+    summarize: ({ populationMean, sampleMean, sample, bias, draws }) => ({
+      estimates: [{ name: "Population mean", estimate: populationMean },
+        ...(draws ? [{ name: "Sample mean", estimate: sampleMean }, bias] : [])],
+      warnings: sample.design.weight ? ["Unequal selection weights can bias the unweighted sample mean."] : [],
+      diagnostics: [`${draws} surveys; ${sample.indices.length} rows in the latest sample`],
+    }),
     types: {
-      ...stats.types,
       Config: {
         population: [1, "Population"], mixture: [2, "Mixture"], attributes: [3, "Attribute", "repeated"],
         outcome: [4, "string"], cohort: [5, "string", "optional"], count: [6, "uint32"],

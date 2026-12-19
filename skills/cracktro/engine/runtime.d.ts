@@ -2062,12 +2062,40 @@ declare namespace CracktroDeck.Sim {
     flows: { name: string; value: number }[];
     history: { time: number; stocks: number[]; auxiliaries: number[]; flows: number[] }[];
   }
-  type Variable = { name: string; values: number[]; labels?: never }
-    | { name: string; labels: string[]; values?: never };
-  interface Dataset { columns: Variable[] }
+  /** Missing indices are zero-based; retain a typed placeholder at every missing position. */
+  type Variable = { name: string; missing?: number[] } & (
+    | { values: number[]; labels?: never; booleans?: never }
+    | { labels: string[]; values?: never; booleans?: never }
+    | { booleans: boolean[]; values?: never; labels?: never }
+  );
+  type StatisticalEngine = "population" | "monteCarlo" | "inference" | "bayes" | "regression" | "causal";
+  interface StatisticalOrigin {
+    engine: StatisticalEngine; seed: number; step: number; algorithm: string;
+  }
+  interface StatisticalReport extends StatisticalOrigin {
+    source?: StatisticalOrigin;
+    assumptions: string[]; warnings: string[]; diagnostics: string[]; estimates: StatisticalResult[];
+    design?: SamplingDesign; model?: FittedModel;
+  }
+  interface StatisticalState { report: StatisticalReport }
+  type DataSource = Dataset | Population | Sample;
+  interface Individual { id: string }
+  interface Observation { individual: Individual; row: number }
+  interface SamplingDesign {
+    method: NonNullable<PopulationConfig["method"]>; replacement: boolean; count: number;
+    strata?: string; cohort?: string; weight?: string;
+  }
+  /** individual, arm and pair refer to columns by name. */
+  interface Dataset { columns: Variable[]; individual?: string; arm?: string; pair?: string; design?: SamplingDesign; source?: StatisticalOrigin }
   interface Population { size: number; data?: Dataset }
-  interface Sample { data: Dataset; indices: number[] }
-  interface StatisticalResult { name: string; estimate: number; stderr?: number; low?: number; high?: number }
+  interface Sample { data: Dataset; indices: number[]; design?: SamplingDesign }
+  interface Interval { low: number; high: number; level: number; kind: string }
+  interface HypothesisTest { statistic: number; pValue: number; alpha: number; reject: boolean }
+  interface FittedModel { family: string; coefficients: StatisticalResult[]; prediction?: StatisticalResult }
+  interface StatisticalResult {
+    name: string; estimate: number; stderr?: number; low?: number; high?: number;
+    interval?: Interval; test?: HypothesisTest;
+  }
   type PopulationAttribute = { name: string } & (
     | { distribution: Distribution; expression?: never }
     | { expression: StatisticalExpression; distribution?: never }
@@ -2083,7 +2111,7 @@ declare namespace CracktroDeck.Sim {
     replacement?: boolean;
     weight?: string;
   }
-  interface PopulationState {
+  interface PopulationState extends StatisticalState {
     size: number;
     draws: number;
     sample: Sample;
@@ -2097,11 +2125,11 @@ declare namespace CracktroDeck.Sim {
     distance?: number;
   }
   type InferenceConfig = { batch?: number; alpha?: number; comparisons?: number } & (
-    | { method: "sampling"; data: Dataset; column: string; size: number }
-    | { method: "independent" | "paired"; data: Dataset; a: string; b: string }
+    | { method: "sampling"; data: DataSource; column: string; size: number }
+    | { method: "independent" | "paired"; data: DataSource; a: string; b: string }
     | { method: "power"; size: number; effect: number }
   );
-  interface InferenceState {
+  interface InferenceState extends StatisticalState {
     samples: number;
     cutoff: number;
     result?: StatisticalResult;
@@ -2121,19 +2149,19 @@ declare namespace CracktroDeck.Sim {
     | { family: "normal"; mean: number; sd: number; noise: number }
     | { family: "binary"; baseRate: number; sensitivity: number; falsePositive: number }
   ) & (
-    | { data: Dataset; column: string; truth?: never; count?: never }
+    | { data: DataSource; column: string; truth?: never; count?: never }
     | { truth: number; count: number; data?: never; column?: never }
   ) & { level?: number };
   interface BayesDistribution extends StatisticalResult {
     sd: number; alpha?: number; beta?: number;
   }
-  interface BayesState {
+  interface BayesState extends StatisticalState {
     family: BayesConfig["family"]; observations: number; last?: number; level: number;
     prior: BayesDistribution; posterior: BayesDistribution; predictive: BayesDistribution;
     likelihood: { successes?: number; mean?: number; sd?: number; logTrue?: number; logFalse?: number };
   }
   interface RegressionConfig {
-    data: Dataset;
+    data: DataSource;
     predictors: string[];
     response: string;
     family?: "linear" | "logistic";
@@ -2158,7 +2186,7 @@ declare namespace CracktroDeck.Sim {
     standardized?: number;
     cook?: number;
   }
-  interface RegressionState {
+  interface RegressionState extends StatisticalState {
     fits: number;
     associations: { name: string; covariance: number; correlation: number }[];
     coefficients: StatisticalResult[];
@@ -2171,6 +2199,8 @@ declare namespace CracktroDeck.Sim {
     | { ref: string; lag?: never }
     | { op: "add" | "sub" | "mul" | "div" | "min" | "max"; args: [StatisticalExpression, StatisticalExpression] };
   interface CausalConfig {
+    /** Numeric exogenous rows shared by both worlds, cycled in source order. Defaults to one pass per batch. */
+    data?: DataSource;
     nodes: ({ name: string } & (
       | { draw: Distribution; equation?: never; probability?: never }
       | { equation: StatisticalExpression; draw?: never; probability?: never }
@@ -2179,7 +2209,7 @@ declare namespace CracktroDeck.Sim {
     treatment: string; outcome: string; assumptions: string;
     stratum?: string; selection?: string; batch?: number;
   }
-  interface CausalState {
+  interface CausalState extends StatisticalState {
     samples: number; assumptions: string; data: Dataset;
     groups: {
       name: string; counts: number[];
@@ -2195,7 +2225,7 @@ declare namespace CracktroDeck.Sim {
       threshold?: number; scale?: number; offset?: number;
     }[];
   }
-  interface MonteCarloState {
+  interface MonteCarloState extends StatisticalState {
     samples: number;
     results: {
       name: string; mean: number; variance: number; stderr: number; ciLow: number; ciHigh: number;
@@ -2303,6 +2333,21 @@ declare namespace CracktroDeck.Sim {
     simulator<I, C>(def: Definition<I, C>): any;
     distributionType: Record<string, Field>;
     statistics: {
+      register<I, C>(engine: StatisticalEngine, def: Definition<I, C> & {
+        summarize(state: any, config: C): Pick<StatisticalReport, "estimates" | "model"> & Partial<Pick<StatisticalReport, "warnings" | "diagnostics">>;
+      }): void;
+      powerFrom(state: MonteCarloState, experiment: string, size: number): InferenceConfig;
+      dataFrom(state: PopulationState | CausalState, target: "inference" | "bayes" | "regression" | "causal"): Dataset;
+      invalid(message: string): never;
+      dataset(source: DataSource): Dataset;
+      stream(seed: number, name: string): () => number;
+      replicate(ctx: Context, pending: { samples: number }, target: number, trial: (n: number) => void, work?: number): Promise<void>;
+      serialize(value: unknown): string;
+      catalog: Record<StatisticalEngine, {
+        purpose: string; inputs: string[]; outputs: string[]; next: StatisticalEngine[];
+        limits: Record<string, number>; assumptions: string[]; limitations: string[];
+        example: object; deterministic: boolean; replay: boolean;
+      }>;
       types: Record<string, Record<string, Field>>;
       validate(data: Dataset): number;
       column(data: Dataset, name: string): number[];

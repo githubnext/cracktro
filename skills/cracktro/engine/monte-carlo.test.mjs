@@ -14,6 +14,17 @@ const near = (x, y, tolerance = 1e-12) => assert.ok(Math.abs(x - y) < tolerance,
 const unit = { kind: "uniform", min: 0, max: 1 };
 const constant = value => ({ kind: "constant", value });
 
+test("named streams replay independently of draw order and other streams' consumption", () => {
+  const { stream } = CracktroSim.statistics;
+  const left = stream(42, "left"), right = stream(42, "right");
+  const a = [left()], b = [right(), right()];
+  a.push(left());
+  assert.deepEqual(b, Array.from({ length: 2 }, stream(42, "right")));
+  assert.deepEqual(a, Array.from({ length: 2 }, stream(42, "left")));
+  assert.notDeepEqual(a, b);
+  assert.notDeepEqual(a, Array.from({ length: 2 }, stream(43, "left")));
+});
+
 test("Bernoulli and Gaussian family samples have the requested moments", async t => {
   const sim = create(t, { batch: 50000, experiments: [
     { name: "flag", inputs: [{ kind: "bernoulli", p: 0.3 }] },
@@ -41,7 +52,8 @@ test("one trial: thresholds are inclusive, scaling follows thresholding and hist
   });
   await sim.ready;
   await sim.step();
-  const { results } = await stateAt(sim, 1);
+  const { results, report } = await stateAt(sim, 1);
+  assert.deepEqual(report.estimates, results.map(({ name, mean }) => ({ name, estimate: mean })));
   assert.deepEqual(results.map(r => r.mean), [-2, 4, 2]);
   assert.deepEqual(results.map(r => r.histogram), [[1, 0, 0, 0], [0, 0, 0, 1], [0, 0, 1, 0]]);
   assert.ok(results.every(r => r.variance === 0 && r.ciLow === r.mean && r.ciHigh === r.mean));
@@ -55,9 +67,14 @@ test("progressive π estimate: all-trial moments, mean interval and exact small-
   await sim.ready;
   const initial = await stateAt(sim, 0);
   assert.deepEqual(initial.results[0].quantiles, []);
+  assert.deepEqual(initial.report.estimates, []);
   for (const step of [1, 2, 100]) {
     await sim.step(step - sim.position.step);
-    const { samples, results: [pi] } = await stateAt(sim, step);
+    const { samples, results: [pi], report } = await stateAt(sim, step);
+    assert.deepEqual(report.estimates, [
+      { name: "π", estimate: pi.mean, stderr: pi.stderr, low: pi.ciLow, high: pi.ciHigh,
+        interval: { kind: "normal-mean", level: 0.95, low: pi.ciLow, high: pi.ciHigh } },
+    ]);
     assert.equal(samples, 1024 * step);
     const [under, outside, middle, inside] = pi.histogram;
     assert.deepEqual([under, middle, outside + inside], [0, 0, samples]);
@@ -114,7 +131,8 @@ test("seeded summaries including reservoir quantiles replay across checkpoints a
   const other = create(t, { ...config, batch: 7000 });
   await other.ready;
   await other.step();
-  assert.deepEqual(await stateAt(other, 1), expected);
+  assert.equal(expected.report.step, 70);
+  assert.deepEqual(await stateAt(other, 1), { ...expected, report: { ...expected.report, step: 1 } });
   await other.reset({ seed: 43 });
   await other.step();
   assert.notEqual((await stateAt(other, 1)).results[0].mean, wait.mean);
@@ -123,7 +141,7 @@ test("seeded summaries including reservoir quantiles replay across checkpoints a
 test("rejects invalid distributions, experiments and aggregation options with structured errors", async t => {
   const experiment = { name: "x", inputs: [unit] };
   for (const override of [
-    { batch: 0 }, { experiments: [] }, { experiments: [experiment, experiment] },
+    { batch: 0 }, { batch: 1_000_000_001 }, { experiments: [] }, { experiments: [experiment, experiment] },
     { experiments: [{ ...experiment, inputs: [{ kind: "bernoulli", p: 1.1 }] }] },
     { experiments: [{ ...experiment, inputs: [{ ...unit, p: 0.5 }] }] },
     { experiments: [{ ...experiment, inputs: [{ kind: "lognormal", mean: 1 }] }] },
@@ -136,6 +154,22 @@ test("rejects invalid distributions, experiments and aggregation options with st
     await assert.rejects(sim.ready, { codeName: "INVALID_ARGUMENT" });
     await sim.close();
   }
+});
+
+test("deadline retry publishes only the completed batch in a bounded frame and replays exactly", async t => {
+  const batch = 250_000;
+  const sim = create(t, { batch, experiments: [{ name: "x", inputs: [unit] }] });
+  await sim.ready;
+  await stateAt(sim, 0);
+  await assert.rejects(sim.step(1, { timeout: 1 }), { codeName: "DEADLINE_EXCEEDED" });
+  assert.equal(sim.latest().state.samples, 0);
+  await sim.step(1, { timeout: 10000 });
+  const state = await stateAt(sim, 1);
+  assert.equal(state.samples, batch);
+  assert.ok(Buffer.byteLength(JSON.stringify(state)) < 4096);
+  await sim.reset();
+  await sim.step(1, { timeout: 10000 });
+  assert.deepEqual(await stateAt(sim, 1), state);
 });
 
 test("a huge batch yields to cancellation without publishing partial trials", async t => {

@@ -3,7 +3,8 @@
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
   const { statistics } = CracktroSim;
-  const invalid = message => { throw new CracktroSim.SimError(CracktroSim.Code.INVALID_ARGUMENT, message); };
+  const { invalid } = statistics;
+  const limits = statistics.catalog.regression.limits;
   const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0);
   const sigmoid = x => x < 0 ? Math.exp(x) / (1 + Math.exp(x)) : 1 / (1 + Math.exp(-x));
   function finite(x) {
@@ -11,12 +12,12 @@
     return x;
   }
 
-  /** @param {CracktroDeck.Sim.RegressionConfig} config */
+  /** @param {CracktroDeck.Sim.RegressionConfig & {data: CracktroDeck.Sim.Dataset}} config */
   function init({ data, predictors, response, family = "linear", ridge = 0, validation = 0, test = 0, predict = [] }) {
     const n = statistics.validate(data);
-    if (n > 512 || !predictors.length || predictors.length > 8 || new Set(predictors).size !== predictors.length ||
+    if (n > limits.rows || !predictors.length || predictors.length > limits.predictors || new Set(predictors).size !== predictors.length ||
         predictors.includes(response) || predictors.includes("(intercept)"))
-      invalid("expected up to 512 rows and 1-8 distinct predictors excluding response and (intercept)");
+      invalid(`expected up to ${limits.rows} rows and 1-${limits.predictors} distinct predictors excluding response and (intercept)`);
     if (n - validation - test <= predictors.length + 1) invalid("too few training rows for residual degrees of freedom");
     if (!["linear", "logistic"].includes(family) || !(ridge >= 0 && ridge <= 1e6))
       invalid("expected linear or logistic family and ridge in [0, 1000000]");
@@ -167,7 +168,7 @@
         obs.cook = finite(obs.standardized ** 2 * h / (beta.length * (1 - h)));
       }
     }
-    /** @type {CracktroDeck.Sim.RegressionState} */
+    /** @type {Omit<CracktroDeck.Sim.RegressionState, "report">} */
     const state = { fits: s.state.fits + 1, associations, coefficients, scores, observations };
     if (predict.length) {
       const x = design(predict), eta = finite(dot(x, beta));
@@ -185,11 +186,15 @@
     s.pending = null;
   }
 
-  CracktroSim.simulator({
+  statistics.register("regression", {
     service: "cracktro.sim.v1.Regression", model: "fixed-step",
-    capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
+    summarize: (state, { family = "linear" }) => ({
+      model: state.fits ? { family, coefficients: state.coefficients, prediction: state.prediction } : undefined,
+      estimates: state.prediction ? [...state.coefficients, state.prediction] : state.coefficients,
+      diagnostics: state.scores.map(s => `${s.name}: n=${s.count}, RMSE=${s.rmse}`),
+      warnings: state.scores.length === 1 ? ["Training error alone does not measure held-out performance."] : [],
+    }),
     types: {
-      ...statistics.types,
       Config: {
         data: [1, "Dataset"], predictors: [2, "string", "repeated"], response: [3, "string"],
         family: [4, "string", "optional"], ridge: [5, "double", "optional"], validation: [6, "uint32"],
@@ -197,14 +202,14 @@
       },
       State: {
         fits: [1, "double"], associations: [2, "Association", "repeated"], coefficients: [3, "StatisticalResult", "repeated"],
-        scores: [4, "Score", "repeated"], observations: [5, "Observation", "repeated"], prediction: [6, "StatisticalResult"],
+        scores: [4, "Score", "repeated"], observations: [5, "RegressionObservation", "repeated"], prediction: [6, "StatisticalResult"],
       },
       Association: { name: [1, "string"], covariance: [2, "double"], correlation: [3, "double"] },
       Score: {
         name: [1, "string"], count: [2, "uint32"], rmse: [3, "double"],
         r2: [4, "double", "optional"], logLoss: [5, "double", "optional"],
       },
-      Observation: {
+      RegressionObservation: {
         index: [1, "uint32"], split: [2, "string"], fitted: [3, "double"], residual: [4, "double"],
         leverage: [5, "double", "optional"], standardized: [6, "double", "optional"], cook: [7, "double", "optional"],
       },

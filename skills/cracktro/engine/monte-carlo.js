@@ -4,25 +4,26 @@
 (() => {
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
-  const { reservoirSize: RESERVOIR, update, quantile, slot: reservoirSlot } = CracktroSim.statistics;
-  const invalid = message => { throw new CracktroSim.SimError(CracktroSim.Code.INVALID_ARGUMENT, message); };
+  const { statistics } = CracktroSim;
+  const { invalid, reservoirSize: RESERVOIR, update, quantile, slot: reservoirSlot } = statistics;
 
   function init({ batch = 1000, experiments = [], quantiles = [], histogram }) {
-    if (!batch) invalid("batch must be positive");
-    if (!experiments.length || experiments.length > 8) invalid("declare 1 to 8 experiments");
+    const limits = statistics.catalog.monteCarlo.limits;
+    if (!batch || batch > limits.batch) invalid(`batch must be between 1 and ${limits.batch}`);
+    if (!experiments.length || experiments.length > limits.experiments) invalid(`declare 1 to ${limits.experiments} experiments`);
     if (quantiles.length > 16 || quantiles.some(p => !(p >= 0 && p <= 1)))
       invalid("supply at most 16 quantile probabilities in [0, 1]");
     if (histogram) {
       const { min, max, bins } = histogram;
-      if (!(min < max && Number.isFinite(max - min) && bins >= 1 && bins <= 128))
-        invalid("histogram requires a finite range min < max and 1 to 128 bins");
+      if (!(min < max && Number.isFinite(max - min) && bins >= 1 && bins <= limits.bins))
+        invalid(`histogram requires a finite range min < max and 1 to ${limits.bins} bins`);
     }
     const names = new Set();
     const specs = experiments.map(({ name, inputs, operation = "sum", threshold, scale = 1, offset = 0 }) => {
       if (!name.trim() || name.length > 80 || names.has(name))
         invalid("experiment names must be nonempty, unique and at most 80 characters");
       names.add(name);
-      if (!inputs.length || inputs.length > 32) invalid(`${name}: declare 1 to 32 inputs`);
+      if (!inputs.length || inputs.length > limits.inputs) invalid(`${name}: declare 1 to ${limits.inputs} inputs`);
       inputs.forEach(CracktroSim.validateDistribution);
       if (!["sum", "sumSquares", "product", "min", "max"].includes(operation))
         invalid(`${name}: unknown operation`);
@@ -60,8 +61,7 @@
     const uniforms = new Float64Array(2 * s.width);
     let cursor;
     const draw = () => uniforms[cursor++];
-    while (next.samples < s.samples + s.batch) {
-      const n = ++next.samples;
+    await statistics.replicate(ctx, next, s.samples + s.batch, n => {
       // Reserve two uniforms per slot (Box-Muller uses both). Even constant inputs
       // consume their slot, so a change of distribution cannot shift later inputs.
       for (let i = 0; i < uniforms.length; i++) uniforms[i] = ctx.random();
@@ -89,8 +89,7 @@
         if (j === 0) baseline = x;
         record(next.results[j], n, x, baseline, slot, s.histogram);
       }
-      if ((n & 255) === 0 && ctx.shouldYield()) await ctx.yield();
-    }
+    });
     s.samples = next.samples;
     s.results = next.results;
     s.pending = null;
@@ -115,11 +114,19 @@
     }) };
   }
 
-  CracktroSim.simulator({
+  statistics.register("monteCarlo", {
     service: "cracktro.sim.v1.MonteCarlo", model: "monte-carlo",
-    capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
+    summarize: ({ samples, results }) => ({
+      estimates: samples ? results.map(({ name, mean, stderr, ciLow, ciHigh }) => samples > 1
+        ? { name, estimate: mean, stderr, low: ciLow, high: ciHigh,
+          interval: { kind: "normal-mean", level: 0.95, low: ciLow, high: ciHigh } }
+        : { name, estimate: mean }) : [],
+      warnings: samples < 2 ? ["Mean uncertainty requires at least two trials."] : [],
+      diagnostics: [`${samples} trials`, samples > RESERVOIR
+        ? `Quantiles estimated from a reservoir of ${RESERVOIR} trials.`
+        : "Exact nearest-rank quantiles."],
+    }),
     types: {
-      Distribution: CracktroSim.distributionType,
       Config: {
         batch: [1, "uint32", "optional"], experiments: [2, "Experiment", "repeated"],
         quantiles: [3, "double", "repeated"], histogram: [4, "Histogram"],

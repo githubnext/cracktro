@@ -3,7 +3,8 @@
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
   const { statistics } = CracktroSim;
-  const invalid = message => { throw new CracktroSim.SimError(CracktroSim.Code.INVALID_ARGUMENT, message); };
+  const { invalid } = statistics;
+  const limits = statistics.catalog.bayes.limits;
 
   // I_x(a,b) = P(Binomial(a+b-1,x) >= a). Scale all masses by the modal
   // mass and walk outwards so neither factorials nor tiny starting tails are needed.
@@ -38,8 +39,8 @@
     /** @type {CracktroDeck.Sim.Distribution} */
     let source;
     if (family === "beta") {
-      if (Object.keys(params).length !== 2 || ![params.alpha, params.beta].every(x => Number.isInteger(x) && x >= 1 && x <= 1000))
-        invalid("beta requires integer alpha and beta in [1, 1000]");
+      if (Object.keys(params).length !== 2 || ![params.alpha, params.beta].every(x => Number.isInteger(x) && x >= 1 && x <= limits.betaShape))
+        invalid(`beta requires integer alpha and beta in [1, ${limits.betaShape}]`);
       valid = binary;
       source = { kind: "bernoulli", p: truth };
     } else if (family === "normal") {
@@ -62,9 +63,9 @@
       values = statistics.column(data, column);
       if (!values.every(valid)) invalid("observations outside the model domain");
     } else {
-      if (column !== undefined || !(count >= 1 && count <= 10000) ||
+      if (column !== undefined || !(count >= 1 && count <= limits.observations) ||
           !(family === "beta" ? truth >= 0 && truth <= 1 : valid(truth)))
-        invalid("generation requires a valid truth and count in [1, 10000]");
+        invalid(`generation requires a valid truth and count in [1, ${limits.observations}]`);
       CracktroSim.validateDistribution(source);
     }
     const s = { family, params, level, values, source, count: values?.length ?? count,
@@ -116,11 +117,17 @@
       posterior: normal(spread), predictive: normal(Math.hypot(spread, noise)) };
   }
 
-  CracktroSim.simulator({
+  statistics.register("bayes", {
     service: "cracktro.sim.v1.Bayes", model: "fixed-step",
-    capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
+    summarize: state => ({
+      estimates: ["prior", "posterior", "predictive"].map(name => {
+        const { estimate, low, high } = state[name];
+        return { name, estimate, low, high,
+          interval: { kind: name === "predictive" ? "predictive" : "credible", level: state.level, low, high } };
+      }),
+      diagnostics: [`Observations: ${state.observations}`, `Interval level: ${state.level}`],
+    }),
     types: {
-      ...statistics.types,
       Config: {
         family: [1, "string"], data: [2, "Dataset"], column: [3, "string", "optional"],
         truth: [4, "double", "optional"], count: [5, "uint32", "optional"], level: [6, "double", "optional"],

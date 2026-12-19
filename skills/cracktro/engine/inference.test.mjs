@@ -82,6 +82,8 @@ test("known-sigma two-sided z power and independent family errors match normal t
   near(s.adjustedFamilyError, 1 - 0.99 ** 5, 0.004);
   // P(|Z - 2.5| >= 2.575829)
   near(s.power, 0.46978, 0.005);
+  assert.equal(s.power, 0.4681); // legacy seed 42
+  assert.deepEqual(s.report.estimates, [{ name: "Power", estimate: s.power }]);
   near(s.falseNegative + s.power, 1);
 });
 
@@ -92,13 +94,28 @@ test("reservoir, tail counts and decisions replay across batches, seek and reset
   assert.equal((await stateAt(sim, 0)).pValue, undefined);
   await sim.step(25);
   const expected = await stateAt(sim, 25);
+  assert.equal(expected.extreme, 1328); // legacy seed 42
+  assert.equal(expected.report.step, 25);
   await sim.step(3);
   await sim.seek({ step: 25 });
   assert.deepEqual(await stateAt(sim, 25), expected);
   await sim.reset({ seed: 42 });
   await sim.step(25);
   assert.deepEqual(await stateAt(sim, 25), expected);
-  assert.deepEqual(await run(t, { ...config, batch: 2500 }), expected);
+  assert.deepEqual(await run(t, { ...config, batch: 2500 }),
+    { ...expected, report: { ...expected.report, step: 1 } });
+});
+
+test("trial partitions preserve sampling, paired and power results", async t => {
+  for (const config of [sampling, { ...comparison([1, 2, 3], [3, 2, 7]), method: "paired" },
+    { method: "power", size: 64, effect: 0.25, comparisons: 3 }]) {
+    const sim = create(t, { ...config, batch: 317 });
+    await sim.ready;
+    await sim.step(9);
+    const expected = await stateAt(sim, 9);
+    assert.deepEqual(await run(t, { ...config, batch: 317 * 9 }),
+      { ...expected, report: { ...expected.report, step: 1 } });
+  }
 });
 
 test("invalid methods, designs and work budgets fail at initialization", async t => {
