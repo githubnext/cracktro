@@ -57,7 +57,7 @@ The Cracktro runtime provides several built-in options for viewers:
 These features provide options, not a guarantee that every deck or interaction
 is accessible. Content authors remain responsible for meaningful alternatives,
 labels, keyboard operation, and reviewing the rendered result.
-See the [runtime accessibility guide](skills/cracktro/mechanics.md#accessibility-settings-and-reading-view)
+See the [runtime accessibility guide](skills/cracktro/mechanics-ui.md#accessibility-settings-and-reading-view)
 for keyboard and reading-view details, and the [voice track guide](skills/cracktro/voice.md)
 for recorded narration setup.
 

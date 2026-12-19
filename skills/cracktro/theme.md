@@ -9,7 +9,7 @@ Viewers choose skins in three ways:
 - T cycles forward and Shift+T back.
 - A link chooses one with `?skin=<name>` or `#<id>&skin=<name>`.
 - The last pick persists in `localStorage["aw-skin"]`, keyed with the repo path
-  like every saved viewer preference (see `mechanics.md`).
+  like every saved viewer preference (see `mechanics-styling.md`).
 
 The tutorial starter ships these built-in skins, in this cycle order:
 
@@ -209,7 +209,7 @@ review the rendered slides with people who have color-vision deficiencies.
 
 Never add skin-specific styling logic to `runtime.js` or to slide code. If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 
-First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
+First load `SKILL.md` and `brand.md`. `mechanics-styling.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
 
 ## Steps
 

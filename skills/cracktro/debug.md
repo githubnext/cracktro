@@ -1,9 +1,8 @@
 # Debug logging
 
-Cracktro ships a micro, dependency-free logger modeled on the
-[`debug`](https://www.npmjs.com/package/debug) package. One source,
-`engine/debug.js`, runs as a browser classic script (`window.CracktroDebug`, works
-from `file://`) and as a Node module; Node ESM code imports it through `debug.mjs`.
+Dependency-free logger modeled on [`debug`](https://www.npmjs.com/package/debug).
+`engine/debug.js` is both a browser classic script (`window.CracktroDebug`,
+works from `file://`) and a Node module; Node ESM imports it via `debug.mjs`.
 
 ```js
 // Node (skills/cracktro/*.mjs and subfolders)
@@ -24,19 +23,19 @@ In `engine/runtime.js`, create loggers once with `debugLog("cracktro:<area>")`.
 | Node | `DEBUG=cracktro:* node skills/cracktro/scaffold.mjs ...`; `CRACKTRO_DEBUG` takes precedence over `DEBUG` |
 | Browser | `?debug=cracktro:*` on the deck URL (`?debug` alone means `cracktro:*`), or `localStorage.debug = "cracktro:*"` then reload, or `window.DEBUG` before `runtime.js` |
 
-Patterns are comma- or space-separated, `*` matches any text, and a `-` prefix
-excludes: `cracktro:*,-cracktro:nav`. Node writes to stderr, browsers to
-`console.debug` (enable the console's Verbose level). Each line ends with the
-milliseconds since that namespace's previous message.
+- Patterns: comma/space-separated, `*` wildcard, `-` excludes
+  (`cracktro:*,-cracktro:nav`).
+- Node writes to stderr; browsers to `console.debug` (enable Verbose).
 
 ## Cost when off
 
-The runtime does not fetch `debug.js` unless one of the browser switches is set;
-every logger is then one shared no-op. When set, it loads `debug.js` from beside
-`runtime.js` and replays messages logged before it arrived. In Node, a disabled
-logger call is a function call and one boolean check; pass arguments rather than
-building strings, and wrap costly values in a function or `log.enabled`.
-`build/` is a standalone dependency-free package and is not instrumented.
+- Browser: without a switch, `debug.js` is never fetched and every logger is a
+  shared no-op; with one, it loads beside `runtime.js` and replays earlier
+  messages.
+- Node: a disabled call is one function call plus a boolean check. Pass
+  arguments instead of building strings; wrap costly values in a function or
+  `log.enabled`.
+- `build/` is a standalone package and is not instrumented.
 
 ## Namespaces
 
@@ -61,7 +60,6 @@ adds logging to one area at a time and extends this table.
 
 ## Rendering diagnostics
 
-Logging traces runtime control flow. To find why something renders wrongly at
-a step or mid-animation (clipping, overlap, flicker, missing assets, undescribed
-step changes), open the deck with `?diagnose` and use
-`CracktroDeck.deck().diagnose()` or `verify/diagnose.mjs`; see `diagnose.md`.
+Logging traces control flow. For rendering defects (clipping, overlap, flicker,
+missing assets, undescribed step changes) use `?diagnose` with
+`CracktroDeck.deck().diagnose()` or `verify/diagnose.mjs` (`diagnose.md`).

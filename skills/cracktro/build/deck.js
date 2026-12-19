@@ -175,7 +175,7 @@ export function parseDeckMetadata(source) {
   return metadata;
 }
 
-// Tours with this many stops or fewer should list content slides, not bands with header slides (mechanics.md §Tours).
+// Tours with this many stops or fewer should list content slides, not bands with header slides (mechanics-ui.md §Tours).
 const SHORT_TOUR = 10;
 const record = value => value && typeof value === "object" && !Array.isArray(value);
 const strings = value => Array.isArray(value) && value.every(id => typeof id === "string");

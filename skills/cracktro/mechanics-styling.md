@@ -1,0 +1,127 @@
+# Cracktro mechanics: code, CSS, themes and sound
+
+Part of [Cracktro deck mechanics](mechanics.md).
+
+## Agentic source highlighting
+
+Cracktro ships no syntax highlighter: you colour code by writing ANSI SGR
+escapes into the text and render it with `CracktroDeck.ansi`:
+
+```js
+const R = "\x1b[0m", K = "\x1b[38;5;203m", S = "\x1b[32m", C = "\x1b[2;3m";
+const code = CracktroDeck.ansi([
+  `${C}# runs on every push${R}`,
+  `${K}on${R}: ${S}push${R}`,
+  `${K}permissions${R}: ${S}read-all${R}`,
+].join("\n"), { first: 12, mark: [13], label: "workflow.yml, lines 12-14" });
+```
+
+- Returns `pre.cr-ansi` with one `.cr-ansi-l[data-line]` per line. `first` adds
+  line numbers (`.cr-ansi-n`) from that value; `mark` lists absolute line
+  numbers rendered as `<mark>`; `label` sets `aria-label`.
+- Supported: `0` reset, `1` bold, `2` dim, `3` italic, `4`/`21` underline,
+  `7` inverse, `9` strike-through, `22`-`29` resets, `30`-`37`/`90`-`97`
+  foreground, `40`-`47`/`100`-`107` background, `39`/`49` default colours,
+  `38;5;n`/`48;5;n` (256 colours) and `38;2;r;g;b`/`48;2;r;g;b` (truecolor).
+  Style carries across lines until reset; other escapes are dropped.
+- Base colours are `--cr-ansi-0` to `--cr-ansi-15` (GitHub dark);
+  `--cr-ansi-fgd`/`--cr-ansi-bgd` are default text/panel colours. Rules have
+  zero specificity, so deck CSS wins. The panel stays dark in light bands.
+- `CracktroDeck.ansi.strip(text)` removes the codes (e.g. for copying).
+- Evidence `lines` and reading-view `code` blocks render the same codes;
+  `refresh/evidence.mjs` ignores them when comparing with pinned source.
+- Build output with DOM nodes only; never interpolate code into HTML.
+- `verify/diagnose.mjs scan` warns `unhighlighted-code` on a single-colour
+  multi-line `pre`/`code` block (`diagnose.md`).
+
+## Reserved runtime CSS classes
+
+Some runtime chrome uses unprefixed classes. Do not reuse these for authored
+elements or target them with broad overrides (common collisions, not an
+exhaustive list or a styling API):
+
+| Runtime feature | Reserved classes |
+| --- | --- |
+| Slide badges | `.proto` (research prototype), `.xbadge` (experimental) |
+| Stage and overlays | `.stage`, `.wash`, `.notes`, `.cc` (captions), `.skt` (status toast), `.lby` (lobby), `.evd` (evidence dialog) |
+| Navigation and status | `.progress`, `.dots`, `.drow`, `.arrows`, `.stp` (step indicator), `.vnb` (examples button), `.tourp` |
+| Dock controls | `.snd` (sound), `.fzb`, `.smb`, `.ntb`, `.ksb`, `.ccb`, `.vcb`, `.pwb`, `.wzb`, `.shb`, `.tmb`, `.drb`, `.ink-pad`, `.cr-toolbar`, `.cr-dock-action` |
+| Viewer mode and state | `.light`, `.compact-nav`, `.nav-idle`, `.kiosk`, `.embed`, `.presenter`, `.motion-off`, `.inking`, `.zooming`, `.touring` |
+
+- Use `.slide`, `.active`, `.leaving`, `.bh`, `.ch`, `.kicker` and `.line` only
+  in their documented roles. Leave the `fm-*` (flows), `cn-*` (concepts),
+  `cw-*` (crew), `hs-*` (history) and `ac-*` (activity) families to their
+  helpers. Prefixes such as `cr-*` are internal.
+- Shared deck CSS and slide-module CSS apply document-wide; slide scoping cannot
+  protect an element whose class runtime rules already target. Scope to your
+  own elements (`.demo-status .demo-badge`, not `.proto` or `.slide .proto`).
+- Avoid unscoped element rules (`text`, `svg`, `button`) and state rules
+  (`.on`, `.off`, `.head`).
+- Prefix slide-local classes and keyframes with the slide id, e.g.
+  `s-<slide-id>-label`, `s-<slide-id>-pulse`; even `.ac` can collide with a
+  deck-wide selector.
+
+## CSS layout pitfalls
+
+- `grid-template-rows: none` clears explicit tracks but does **not** disable
+  Grid or stop implicit `auto` rows stretching. Use explicit tracks,
+  `align-content: start`, or flex.
+- Lengths need units (`grid-auto-rows: 120px`, not `120`), including CSS strings
+  passed via `h(..., { style: ... })`. For a shrinkable body track use
+  `minmax(0, 1fr)` and `min-height: 0`; check fixed rows plus gaps/padding fit
+  1920×1080.
+- `:not(.lbl)` excludes only the exact `lbl` class, not `.demo-lbl`,
+  descendants or all SVG text; `text:not(.lbl)` can restyle labels. Use explicit
+  prefixed label/body selectors and inspect computed style.
+- SVG `text-anchor="start"` is a presentation attribute, so a matching CSS
+  `text-anchor: middle` overrides it. Scope text rules, set the anchor on a
+  specific label class (or inline), and inspect computed `text-anchor` before
+  moving coordinates.
+- Typography comes from `var(--sans)`, `var(--display)`, `var(--mono)` and
+  `"wdth" var(--wdth)`; canvas text uses `CracktroDeck.font(role)`.
+
+## Themes, sound and audio isolation
+
+`THEME[group]` controls a band's canvas, header and music:
+`{ base, pal, grid, ang, cell, accent, light?, blend?, red?, music, prog }`.
+
+- `ang` is in **radians** (the starter converts degrees).
+- `prog[step % prog.length]` transposes music in semitones along the band.
+- `light` changes text/chrome treatment; `blend: "multiply"` tints a light
+  canvas with the glows; `red` enables security-wash staging.
+- Check contrast against the brightest glow overlap, not just `base`.
+- `create({ scheme: "light" })` starts every band from the light default.
+  `scheme: "auto"` (default) follows `prefers-color-scheme`; in light mode
+  (also forced by a skin with `scheme: "light"`) dark-authored bands get a
+  derived light theme with deck CSS, inline and SVG colours mirrored
+  (`theme.md` Light decks and colour schemes).
+- Skins overlay in order: band theme, `skin.band`, `skin.dark` or
+  `skin.light`, then `skin.bands[group]`; `fixed` theme keys resist overrides.
+  T/Shift+T cycles skins; link `skin=...` and `aw-skin` storage select one.
+  Skin typography/tokens/sound are overlays too (`theme.md`).
+- Saved viewer preferences (`aw-*`, `cracktro-*` in localStorage) are keyed by
+  the first path segment, e.g. `aw-skin@/repo/` (GitHub Pages shares one origin
+  per owner); a site-root deck keeps bare names.
+
+Build `create`'s `sound` with `CracktroDeck.synth({ music, sounds, ... })`.
+Event lists use runtime voices (`tone`, `bell`, `pad`, `osc`, `click`, etc.);
+kit functions schedule through `K.cue`, `K.play` and `K.schedule` (`SynthDef`/
+`SynthKit` in the declaration file). `K` is the kit passed to
+`synth(K => ({ ... }))`, not the returned sound:
+
+| API | Contract |
+|---|---|
+| `sfx.<name>(...args)` | A named `sounds` entry: event list or callback `(t, ...args)`. Uses the 15-second cue window unless `{ always: true }`; optional `gap` throttles repeats in seconds. |
+| `K.play(fn)` | Unless muted, initializes/resumes audio and calls `fn(t)` at audio-context time + 0.01 seconds; no cue-window limit. |
+| `K.cue(fn)` | Like `play`, but drops calls more than 15 seconds after the last slide change or step. |
+| `K.schedule(events, t)` | Schedules events at absolute audio time `t` plus each event's `at`; it does not initialize audio or check mute. Call inside `play`/`cue`, not with a slide-clock timestamp. |
+
+- Audio times, durations and offsets are **seconds**, unlike slide `tick(t)`.
+- `master` is persistent (compressor/delay); `out` is a per-slide bus that every
+  slide change `cut()`s (fade and replace) so themes cannot leak. Put slide
+  sounds on `out`; only intentionally persistent audio (e.g. techno) uses
+  `master`. Timer ticks/rings use the echo-free `dry` bus via `play`, not a
+  slide-scoped cue.
+- Audio unlocks on a user gesture and respects persisted mute. M toggles sound.
+  A slide's `techno: 0..1` sets the built-in bed until the next slide without
+  it. Keep custom `Sound` implementations aligned with the declared interface.

@@ -1,14 +1,12 @@
 # qmd: hybrid search over large codebases
 
-[qmd](https://github.com/tobi/qmd) is a local search engine: SQLite BM25 full
-text plus vector embeddings, fused and reranked by small local GGUF models. Use
-it to *discover* where a concept lives in a codebase too large to read. It
-complements a language server (`lsp.md`): qmd answers "where is retry handled?"
-by meaning; LSP then gives exact definitions, references and call graphs for the
-symbols qmd surfaced. Use both when analyzing a large codebase.
+[qmd](https://github.com/tobi/qmd) is local search (SQLite BM25 + vector
+embeddings, reranked by small local GGUF models). Use it to *discover* where a
+concept lives in a codebase too large to read, then LSP (`lsp.md`) for exact
+definitions, references and callers of what it surfaced.
 
-Recipes below were checked against qmd 2.9.0. For anything else, run
-`qmd --help` or `qmd skills get qmd --full` (version-matched agent notes).
+Recipes are checked against qmd 2.9.0; otherwise see `qmd --help` or
+`qmd skills get qmd --full`.
 
 ## Install
 
@@ -19,23 +17,20 @@ npm install -g @tobilu/qmd@2.9.0
 qmd --version
 ```
 
-The first `embed`/`vsearch`/`query` downloads three models to
-`~/.cache/qmd/models/`: embeddings about 330 MB, reranker about 640 MB, and query
-expansion about 1.3 GB, for about 2.3 GB in total. Before downloading, check
-for at least 3 GB free, and stop and tell the user if there is less:
+The first `embed`/`vsearch`/`query` downloads ~2.3 GB of models to
+`~/.cache/qmd/models/` (`search`/BM25 needs none). Require ≥3 GB free; if
+less, stop and tell the user:
 
 ```bash
 mkdir -p ~/.cache/qmd && df -Pk ~/.cache/qmd | awk 'NR==2 { gb = $4 / 1048576; printf "%.1f GB free\n", gb; exit (gb < 3) }' \
   && qmd pull
 ```
 
-`search` (BM25) needs no model.
-
 ## Index a codebase
 
-Use a named index per repository (`--index`, stored in `~/.cache/qmd/`) so
-nothing is written to the checkout. `--mask` takes globs; braces or commas form
-a union. Add a context line: it is returned with every hit.
+Use a named `--index` per repository (in `~/.cache/qmd/`) so nothing is
+written to the checkout. `--mask` globs; braces or commas form a union. A
+context line is returned with every hit.
 
 ```bash
 cd "$REPO_DIR"
@@ -65,9 +60,9 @@ faster CPU run. Open a hit with `qmd $IDX get qmd://code/path/file.ts:120:40`
 
 ## With LSP
 
-1. `qmd query` to find candidate files and lines for a behaviour.
-2. LSP (`lsp.md`) on those symbols for definitions, references and callers.
-3. Cite the file and line from source, not a search snippet; scores are
-   relevance, not evidence.
+1. `qmd query` for candidate files and lines.
+2. LSP (`lsp.md`) on those symbols.
+3. Cite file and line from source, not a snippet; scores are relevance, not
+   evidence.
 
 For callers, impact or a whole-repository graph without language servers, see `codegraph.md`.

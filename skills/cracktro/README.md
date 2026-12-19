@@ -107,7 +107,7 @@ unchanged by default.
 The optional `node <skill-dir>/verify/shoot.mjs "<preview-url>"` command
 captures each slide's initial frame and actual consumed steps at 1280×720.
 It uses an existing Playwright/browser installation and installs nothing.
-See [mechanics.md](mechanics.md#settled-state-and-screenshot-automation) for
+See [mechanics-automation.md](mechanics-automation.md#settled-state-and-screenshot-automation) for
 options, prerequisites, settled-state APIs and chrome-free capture guidance.
 Optionally, [readme-gallery.md](readme-gallery.md) refreshes a README gallery
 of 5 slide screenshots uploaded as GitHub attachments.

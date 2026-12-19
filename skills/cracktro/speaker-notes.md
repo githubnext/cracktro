@@ -1,29 +1,27 @@
 # Cracktro speaker notes
 
-Use when adding or revising speaker notes. First load
-`SKILL.md` and its `content-rules.md`; those public-content,
-provenance and experimental-feature rules still apply.
+Use when adding or revising speaker notes. `SKILL.md` and `content-rules.md`
+(public content, provenance, experimental features) still apply.
 
 ## Audience and tone
 
-- Read the layout's `audience` summary and Audience section. Address those readers at their recorded
-  domain, product and tool familiarity; do not assume everyone is a developer or new to the topic.
-  Missing audience context: follow `setup.md` "Mine the audience" before drafting.
-- Match its tone with conversational speaking cues, not a script, sales pitch or changelog.
-  Notes are for the presenter and are never voiced; the recorded voice speaks
-  the slide's Captions, a separate two-host conversation (`voice.md`).
-  Prefer concrete verbs and short sentences; use “you” when it clarifies a choice.
-- Explain acronyms and mechanisms unfamiliar to these readers locally. For AW slides, distinguish
-  `gh aw` (workflow authoring/compiler) from Copilot (one possible agent runtime).
-- Aim for 55–95 words per slide. This is an editorial target, not a researched
-  threshold. Allow extra words when evidence or safety caveats would otherwise
-  be lost; never remove a limitation merely to hit the target.
+- Read the layout's `audience` summary and Audience section. Write for those
+  readers' recorded domain, product and tool familiarity; don't assume
+  developers or newcomers. Missing audience context: follow `setup.md` "Mine
+  the audience" before drafting.
+- Notes are presenter speaking cues in that tone — not a script, pitch or
+  changelog — and are never voiced (the recorded voice speaks Captions; see
+  `voice.md`). Concrete verbs, short sentences, “you” when it clarifies a
+  choice.
+- Explain acronyms and mechanisms unfamiliar to these readers in place.
+- Aim for 55–95 words (editorial target). Exceed it rather than drop an
+  evidence or safety caveat.
 
 ## Required structure
 
-Keep the slide's existing `notes` property; rewrite its text while preserving
-evidence and caveats. Use three newline-separated cues with these literal labels,
-in order:
+Rewrite the slide's existing `notes` property (lint rule
+`slides/speaker-notes-cues`) as three newline-separated cues with these
+literal labels, in order:
 
 1. **What:** Orient the listener to the visible diagram, code or chart. Name the
    important actors and direction of flow, not every label.
@@ -34,42 +32,34 @@ in order:
    or a decision it informs. For section maps, explain how to choose a topic;
    for measured examples, describe the reusable pattern, not a universal result.
 
-Complement the visual rather than reading it aloud. Preserve labels for
-synthetic data, measurement windows, attribution caveats, prototype status,
-experimental status and security boundaries. Distinguish measured results from
-animated examples; observed association is not sole causation.
+- Complement the visual; don't read it aloud.
+- Preserve labels for synthetic data, measurement windows, attribution
+  caveats, prototype/experimental status and security boundaries.
+- Distinguish measured results from animated examples; association is not
+  sole causation.
 
 ## Evidence behind the style
 
-These are applications of multimedia-learning research to spoken delivery,
-not evidence that this exact notes format improves learning:
-
-- **Coherence:** exclude irrelevant detail. **Signaling:** cue the structure
-  and important visual relationships. **Redundancy:** explain the graphic
-  instead of reciting all its displayed text. See Mayer, “Principles for Reducing
-  Extraneous Processing,” *The Cambridge Handbook of Multimedia Learning*
-  (2nd ed., 2014),
-  [chapter 12](https://www.cambridge.org/core/books/cambridge-handbook-of-multimedia-learning/principles-for-reducing-extraneous-processing-in-multimedia-learning-coherence-signaling-redundancy-spatial-contiguity-and-temporal-contiguity-principles/CD5B7AE1279A9AB81F8EEBB53DBEC86E).
-- **Personalization:** prefer conversational to formal wording. Effects have
-  boundary conditions, including learner expertise and lesson length; do not
-  claim a universal benefit. See Mayer, “Principles Based on Social Cues,”
-  same handbook (2014),
-  [chapter 14](https://www.cambridge.org/core/books/cambridge-handbook-of-multimedia-learning/principles-based-on-social-cues-in-multimedia-learning-personalization-voice-image-and-embodiment-principles/3841340D8AD820C26DBCD39AE664BCEC).
+Applications of multimedia-learning research, not evidence that this format
+improves learning: coherence (cut irrelevant detail), signaling (cue structure
+and key visual relationships), redundancy (explain the graphic, don't recite
+its text) — Mayer 2014,
+[ch. 12](https://www.cambridge.org/core/books/cambridge-handbook-of-multimedia-learning/principles-for-reducing-extraneous-processing-in-multimedia-learning-coherence-signaling-redundancy-spatial-contiguity-and-temporal-contiguity-principles/CD5B7AE1279A9AB81F8EEBB53DBEC86E);
+personalization (conversational wording, with boundary conditions such as
+expertise and lesson length; claim no universal benefit) —
+[ch. 14](https://www.cambridge.org/core/books/cambridge-handbook-of-multimedia-learning/principles-based-on-social-cues-in-multimedia-learning-personalization-voice-image-and-embodiment-principles/3841340D8AD820C26DBCD39AE664BCEC).
+Keep research URLs here, never in public notes.
 
 ## Authoring and verification
 
-1. Find the stable slide Id and read its summary in `slides.md`.
-   Inspect only that slide's block in `docs/public/cracktro/deck.js`.
-2. Read the current notes and matching content-rule exception before drafting.
-   Keep the slide's message and factual provenance; do not invent evidence.
-3. For a requested council, have two models draft independently before sharing
-   wording, then challenge each other's choices. Honor the requested vendors/models;
-   reconcile disagreements against the slide, implementation and public-content
-   rules, not majority vote.
-4. Read the cues aloud: can the intended reader explain what they see, why it matters
-   and when to use it without unrecorded prerequisites? Check each cue against the visual.
-5. Check literal cue order, advisory word count, acronym explanations and every
-   required illustrative/provenance caveat. Follow the cracktro skill's syntax,
-   browser and public-content checks.
-   Verify toolbar/N-key toggling, current-slide updates and mobile scrolling.
-   Keep research URLs in this skill, never in the public notes.
+1. Find the stable slide Id and summary in `slides.md`; read only that slide's
+   `<deck>/deck/<id>.js`, its current notes and the matching content-rule
+   exception. Keep its message and provenance; invent no evidence.
+2. For a requested council, two models (honor the requested vendors/models)
+   draft independently, then challenge each other. Reconcile against the
+   slide, implementation and public-content rules, not majority vote.
+3. Read the cues aloud: can the intended reader explain what, why and when
+   without unrecorded prerequisites? Check each cue against the visual.
+4. Check cue order, word count, acronyms and every illustrative/provenance
+   caveat; run the skill's syntax, browser and public-content checks; verify
+   toolbar/N-key toggling, current-slide updates and mobile scrolling.

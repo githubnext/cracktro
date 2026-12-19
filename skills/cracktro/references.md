@@ -81,7 +81,7 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 | Reference | Role in Cracktro |
 | --- | --- |
 | [GitHub Agentic Workflows](https://github.com/github/gh-aw) and its [original Cracktro deck](https://github.github.com/gh-aw/cracktro/) | The skill started in the original deck, whose diagrams and simulations supply [reference slide patterns](slide-patterns.md). Its [runner-queue experiment](https://github.com/github/gh-aw/commit/ae50a24902f7bab9c95882435649be945280bdf3) led to the slider-first example. |
-| Demoscene crack intros; [Microsoft ZoomIt](https://learn.microsoft.com/en-us/sysinternals/downloads/zoomit) | Demoscene intros inspired [title openings](slide-patterns.md#title-slide-a-demo-opening); ZoomIt is the precedent for [clearing slide ink when leaving zoom](mechanics.md#tours-presentation-and-overlays). |
+| Demoscene crack intros; [Microsoft ZoomIt](https://learn.microsoft.com/en-us/sysinternals/downloads/zoomit) | Demoscene intros inspired [title openings](slide-patterns.md#title-slide-a-demo-opening); ZoomIt is the precedent for [clearing slide ink when leaving zoom](mechanics-ui.md#tours-presentation-and-overlays). |
 | [Git branch graphs](https://git-scm.com/docs/git-log#Documentation/git-log.txt---graph); gh-aw Unified Agent Session recordings | Branch/fork marks inspired the [explorer's lanes](uas-explorer.md). UAS provides the replay data; the [recording guide](refresh/uas-recordings.md) documents `gh aw logs --format jsonl`. |
 | [`debug`](https://github.com/debug-js/debug) | Model for the [namespace logging API](debug.md); not a runtime dependency. |
 | [Kokoro-82M](https://github.com/hexgrad/kokoro) | Local [WebGPU voice generation](voice.md) uses its pinned ONNX export. |

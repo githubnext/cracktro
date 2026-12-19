@@ -424,10 +424,10 @@ description:
 - Each cluster is a band (`group`) with a header (`Band header (<band>):` in `slides`) naming the problem it
   solves; its `deck.json` arc states the band's theme, the dramatic question it opens and how its last slide
   answers it, and its slides follow the shape for its size (`story-craft.md` §6 Band shape). Render the header with
-  the band header template (`mechanics.md` §Band header template): put the theme in `kicker`, the problem in
+  the band header template (`mechanics-slides.md` §Band header template): put the theme in `kicker`, the problem in
   `subtitle` and the arc's dramatic question in `question`, instead of designing a custom header slide. Header titles render at about 150 px in a 960 px column: keep them to two or three short words
   (about 12 characters per line), e.g. "The pipeline", not "How a command runs". Inside a band, order AWs as a pipeline (intake before review before improvement) and, for more than
-  6, make the strongest AW the column head (`key`) and hang the rest `under` it (`mechanics.md`).
+  6, make the strongest AW the column head (`key`) and hang the rest `under` it (`mechanics-slides.md`).
   Band-header cards and the slide map use the normalized heading as their label, except that a heading longer
   than 32 characters uses the slide's nonempty `.kicker` text instead. Keep headings at 32 characters or fewer
   when the heading should appear there, or make the kicker a meaningful short label. Without a nonempty kicker,
@@ -597,7 +597,7 @@ adapt it to the context rather than assuming a silent starter. Prefer
 zero); pass `clock: false` to drop it.
 
 - One WebAudio context created on the first gesture; a persistent `master` gain into a compressor and delay;
-  a per-slide `out` bus that `cut()` fades and replaces, so themes never leak (`mechanics.md`, Audio
+  a per-slide `out` bus that `cut()` fades and replaces, so themes never leak (`mechanics-styling.md`, Audio
   isolation). Respect the mute state the runtime persists.
 - `MUSIC`: one short loop per band from the sound mood (tempo, mode, texture); `title` and `finale` themes
   bookend; each band's `THEME.prog` shifts semitones along its slides so the band evolves.
@@ -651,8 +651,8 @@ permission boundary between the read-only agent job and the write-scoped safe-ou
 detection checkpoint, and where a human approves. A one-line row of static boxes fails review.
 
 Icons: use only names in the runtime's `aw.icons` (check `Object.keys(CracktroDeck.aw.icons)` in preview);
-an unknown name throws when the slide builds. See `mechanics.md` for the
-accepted names, `AwIconName` type and reserved CSS namespace. Do not invent
+an unknown name throws when the slide builds. See `mechanics-diagrams.md` for the
+accepted names and `AwIconName` type, and `mechanics-styling.md` for the reserved CSS namespace. Do not invent
 Octicon names from another library. The runtime `h()` sets attributes as properties when they
 exist on the element; build SVG children with `s(tag, attrs, ...children)`. Set CSS variables as attributes or inside `style`
 (`h("div", { "--w": "40%" })` or `style: { "--w": "40%" }`). `aw.svg` and `aw.iconSvg` output carries no
@@ -681,7 +681,7 @@ For every slide, in the same change:
   inspiration, the flow explainer, one AW per band, finale) and
   `full`; include the solo title and inspiration groups explicitly in `full`. List `short` stops as
   content slide ids in `slides`, never `bands` or band header ids: a band named in `bands` brings its
-  header slide along, and a short tour should not spend stops on band titles (`mechanics.md` §Tours).
+  header slide along, and a short tour should not spend stops on band titles (`mechanics-ui.md` §Tours).
 
 Replace the scaffold's starter slides; keep `index.html` meta pointing at the layout's `url`.
 
