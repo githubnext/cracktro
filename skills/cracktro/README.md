@@ -71,12 +71,11 @@ also leaves a `README.md` in the deck folder that bootstraps [updates](update.md
    Reruns preserve existing deck, slide-list, HTML and captions content while
    refreshing engine assets; `--minimal` does not replace an existing tutorial.
 
-   Decks are scaffolded with `scheme: "auto"` (`--scheme auto`, the default):
-   authored dark, they switch to a derived light mode while the viewer's system
-   prefers light, and the slide map has a Light mode / Dark mode switch.
-   `--scheme dark` keeps the deck dark for every viewer. For a light deck, choose
-   `--scheme light`, which writes the same skeleton with `scheme: "light"`,
-   light skins and a light first-paint loader; it stays light for every viewer.
+   The tutorial starts with the GitHub skin, which follows the viewer's colour
+   preference in `--scheme auto`. Switch to `night` to see the original look.
+   Use `--scheme dark` to start with `night` and ignore the system preference.
+   `--scheme light` writes the light skeleton with the GitHub skin and a light
+   first-paint loader; it stays light for every viewer.
    Pass the flag on the first run: reruns keep the existing deck files.
 
 3. Run the preview command printed by the scaffold and open its URL. Use the

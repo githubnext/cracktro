@@ -1536,7 +1536,7 @@ declare namespace CracktroDeck {
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */
     registerToolbarButton(options: ToolbarButton): () => void;
     create(config?: Config): Controller;
-    /** Built-in skins, frozen data to list in `config.skins` (`skins: { github: CracktroDeck.skins.github }`) or spread and extend. `github`: GitHub Universe light (flat #f1f5f2 canvas, black Mona Sans at regular weight, GitHub green, --gh-* colour tokens); it forces light mode. */
+    /** Built-in skins, frozen data to list in `config.skins` (`skins: { github: CracktroDeck.skins.github }`) or spread and extend. `github`: GitHub Universe light and Primer dark, with flat canvases, GitHub green and scheme-specific --gh-* colour tokens. */
     readonly skins: Readonly<{ github: Readonly<Skin> }>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
     load(config: LoadConfig): Promise<Controller>;

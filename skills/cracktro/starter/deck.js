@@ -349,7 +349,7 @@
       band: { pattern: "none", glow: 0 },
       dark: { base: [13, 17, 23] },
     },
-    // Built-in: the GitHub Universe light look (theme.md, Built-in skins).
+    // Built-in: the GitHub look (theme.md, Built-in skins).
     github: window.CracktroDeck.skins.github,
   };
   window.CracktroDeck.create({

@@ -481,9 +481,10 @@ at `deck` without replacing talk content. `--dir DIR` overrides `deck`; relative
 repository root, and the scaffold refuses any directory outside that root or the OS temp folder. `--minimal` creates a title, generated band header, one content
 slide and finale instead; all scaffold modes write each starter slide as `<deck>/deck/<id>.js` with `scope: true`
 (`--modular` remains accepted for compatibility, and `node <skill-dir>/split-deck.mjs` splits legacy monolithic
-`deck.js` files into `<deck>/deck/<id>.js`); by default starters follow the viewer's colour preference (`--scheme auto`);
-`--scheme dark` keeps them dark and `--scheme light` creates the skeleton as a light deck (see `theme.md` Light
-decks and colour schemes). All modes seed missing captions once; host builds refresh served/emitted metadata,
+`deck.js` files into `<deck>/deck/<id>.js`). The tutorial and the `--scheme light` skeleton default to the GitHub
+skin; the tutorial follows the viewer's colour preference in `--scheme auto`. `--scheme dark` starts the
+tutorial in `night`, and `--minimal` with `--scheme auto` follows the
+viewer's colour preference without a skin (see [themes](theme.md)). All modes seed missing captions once; host builds refresh served/emitted metadata,
 not that source file. For static preview after edits, run `node <skill-dir>/scaffold.mjs --reading`
 (see [slide metadata](slides.md#format)), `--sync-scripts` to sync `<script defer src="./deck/<id>.js">`
 tags in `index.html` to `<slides>` order, or `--stage <out-dir>` to copy and refresh the deck into an

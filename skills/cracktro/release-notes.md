@@ -26,6 +26,16 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### GitHub skin follows the deck's colour scheme
+
+The built-in `github` skin no longer forces light mode. New tutorial and light
+starters select it by default; scaffolding does not overwrite existing decks.
+If an existing deck relied on the skin to force light, replace its skins entry
+with `github: { ...CracktroDeck.skins.github, scheme: "light" }`. Move any
+GitHub light token overrides to `lightTokens`. Verify with
+`?skin=github` under a dark system preference: an auto deck uses the `#0d1117`
+canvas, or keeps `#f1f5f2` if the skin still forces light.
+
 ### Statistical worker snapshots and batch limits
 
 The six [statistical factories](sim/catalog.md) still accept their existing

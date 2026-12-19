@@ -15,7 +15,7 @@ The tutorial starter ships these built-in skins, in this cycle order:
 
 | Name | Look |
 |---|---|
-| `night` | Original band colours, drifting glows and square grid (default). |
+| `night` | Original band colours, drifting glows and square grid (default for `--scheme dark`). |
 | `projector` | Quiet dots, still glows and heavier text for washed-out rooms. |
 | `retro` | Horizontal scanlines, monospace titles and square-wave sound. |
 | `blueprint` | Blue registration crosses and slow, subtle glows. |
@@ -26,7 +26,7 @@ The tutorial starter ships these built-in skins, in this cycle order:
 | `graphite` | A brighter neutral grey with subtle dark dots and no glow. |
 | `all-white` | Classic solid white canvas with no grid or glows. |
 | `all-dark` | Classic solid charcoal canvas with no grid or glows, even when the viewer prefers light. |
-| `github` | Built-in GitHub Universe light: flat pale-green canvas, black type and GitHub green (below). |
+| `github` | GitHub Universe light or Primer dark, with a flat canvas and GitHub green (default for the tutorial and light starter). |
 
 The classic skins turn off the pattern and glows across the tutorial deck.
 The patterned skins overlay dark bands only, preserving light-band readability. The
@@ -39,7 +39,8 @@ Pattern orientations use radians in `ang`: `0` keeps lines horizontal,
 New tutorial decks include them automatically; rerunning the scaffold preserves
 an existing `deck.js`, so add the entries to that deck's `SKINS` to adopt them.
 The minimal starter leaves skins to the author; the light starter lists
-`paper`, `print`, `sky` and `github`.
+`paper`, `print`, `sky` and `github`. A URL or saved viewer choice overrides
+the starter default.
 
 ### Built-in skins
 
@@ -55,25 +56,26 @@ skins: {
 skin: "github", // make it the default
 ```
 
-`github` is the GitHub Universe 2026 light look from the
-[factory mindset deck](https://github.com/githubnext/the-factory-mindset):
+`github` pairs the GitHub Universe 2026 light look from the
+[factory mindset deck](https://github.com/githubnext/the-factory-mindset) with a
+Primer dark palette:
 
-- `scheme: "light"` forces light mode in any deck; its `light` layer is a flat
-  `#f1f5f2` canvas with no pattern, glows or drift, and one GitHub-green accent
-  (`#08872b`, text-safe `#087f2a`) on every band. Override `bands` or `light`
-  for more hues; keep `accent[2]` at least 4.5:1 on `#f1f5f2`.
+- The skin follows the deck's scheme. Its `light` and `dark` layers use flat
+  `#f1f5f2` and `#0d1117` canvases respectively, with no pattern, glows or drift.
+  Override `bands`, `light` or `dark` for more hues; keep `accent[2]` at least
+  4.5:1 against the band canvas.
 - `type` sets Mona Sans and Monaspace Neon families. The deck still loads
   the faces (the starters do; see `type.faces` in their `deck.js`).
-- `css` sets titles and band headers to a regular weight, uses black two-tone
+- `css` sets titles and band headers to a regular weight, uses two-tone light-mode
   band titles and outlined tiles, and removes glows from the tiles.
-- `tokens` set `--ui-accent` and `--gh-*` colours slide CSS can read:
+- `tokens` (dark) and `lightTokens` (light) set `--ui-accent` and `--gh-*` colours slide CSS can read:
   `--gh-canvas`, `--gh-ink`, `--gh-ink-2`, `--gh-ink-3`, decorative
   `--gh-muted` and `--gh-rule`, and `--gh-green`, `--gh-blue`, `--gh-purple`,
   `--gh-pink`, `--gh-orange` and `--gh-mustard` for strokes, fills and large
   headings, each with a `-ink` variant at 4.5:1 or more for small text. Write
   slide CSS as `var(--gh-ink, #1f2328)` so other skins keep a fallback.
-- `sound` uses sine waves with a short echo; `loader` paints the first visit in
-  the same canvas.
+- `sound` uses sine waves with a short echo. The runtime derives the saved
+  loader colours from the selected scheme.
 
 To add a built-in, put its data next to `GITHUB_SKIN` in `runtime.js`, add it
 to `BUILTIN_SKINS` and its type to `API.skins` in `runtime.d.ts`, list it in
