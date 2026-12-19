@@ -75,6 +75,20 @@ test("paired bootstrap keeps rows together and sign flips give two extremes out 
   assert.deepEqual([s.result.estimate, s.result.low, s.result.high], [2, 1, 3]);
 });
 
+test("paired resampling depends only on within-row differences", async t => {
+  for (const size of [2, 9, 31]) {
+    const differences = Array.from({ length: size }, (_, i) => i % 5 - 1);
+    const paired = offsets => run(t, {
+      ...comparison(offsets, offsets.map((x, i) => x + differences[i])), method: "paired", batch: 2500,
+    });
+    const expected = await paired(differences.map(() => 0));
+    const shifted = await paired(differences.map((_, i) => (-1) ** i * (i + 1) * 1e10));
+    assert.deepEqual(shifted.result, expected.result);
+    assert.equal(shifted.extreme, expected.extreme);
+    assert.equal(shifted.standardizedEffect, expected.standardizedEffect);
+  }
+});
+
 test("known-sigma two-sided z power and independent family errors match normal theory", async t => {
   const s = await run(t, { method: "power", size: 25, effect: -0.5, comparisons: 5, batch: 100000 });
   near(s.falsePositive, 0.01, 0.002);

@@ -82,6 +82,19 @@ anonymized, agent-actionable issue here:
 /cracktro reflect on the "Create deck" session
 ```
 
+## Open the demo in GitHub Copilot
+
+In a checkout of this repository, run `node skills/cracktro/scaffold.mjs --with statistics`
+to generate `demo/`. In the Copilot app, enable project extensions for the trusted
+checkout and reload extensions. Ask **Open the `cracktro-deck` canvas at slide
+`feature-statistics`**. Click the deck to focus it, use the arrow keys to navigate,
+or press **G** for the slide map. Omit the slide to start at the title.
+
+Each panel serves just `demo/` on a temporary read-only loopback port. Cloud
+sessions need a host that routes canvas loopback traffic to the sandbox. If
+canvas tools or routing are unavailable, use a [private forwarded browser
+preview](skills/cracktro/README.md#preview-automation) instead.
+
 ## Acknowledgements
 
 The [research bibliography and acknowledgements](skills/cracktro/references.md)

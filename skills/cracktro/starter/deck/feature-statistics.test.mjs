@@ -42,7 +42,7 @@ test("statistics keeps the five questions readable without workers", () => {
   assert.match(slide.reading.blocks[1].text, /same-day merge/);
 });
 
-test("five workers loop together, pause, replay and stop on leave", async t => {
+test("five workers render shared reports, loop together, pause, replay and stop on leave", async t => {
   const timers = new Set();
   window.setTimeout = (fn, ms) => {
     assert.equal(ms, 500);
@@ -55,7 +55,24 @@ test("five workers loop together, pause, replay and stop on leave", async t => {
     attach(slide, spec) {
       for (const options of Object.values(spec.sims))
         options.worker = nodeWorker(new URL(`../../engine/${options.model}`, import.meta.url));
-      return CracktroSim.attach(slide, spec);
+      return CracktroSim.attach(slide, {
+        ...spec,
+        ready(workers) {
+          // Hide duplicate estimates; retain domain data for plots, counts and held-out scores.
+          const views = {};
+          for (const [name, worker] of Object.entries(workers)) {
+            views[name] = {
+              ...worker,
+              latest() {
+                const { position, state } = worker.latest();
+                const { report, sample, last, observations, scores, samples } = state;
+                return { position, state: { report, sample, last, observations, scores, samples } };
+              },
+            };
+          }
+          return spec.ready(views);
+        },
+      });
     },
   });
   t.after(() => slide.sims.close());
@@ -71,14 +88,21 @@ test("five workers loop together, pause, replay and stop on leave", async t => {
   await waitFor(1);
   const results = () => Object.values(rows).map(cell => cell.textContent);
   const first = results();
-  assert.match(rows.population.textContent, /vs 6 h overall/);
-  assert.match(rows.inference.textContent, /^-.*p = 0\./);
+  const { population, inference, regression, causal } = slide.sims.sims;
+  const [overall, survey] = population.latest().state.report.estimates;
+  const [difference] = inference.latest().state.report.estimates;
+  const [gap, effect] = causal.latest().state.report.estimates;
+  assert.equal(rows.population.textContent, `${survey.estimate.toFixed(1)} h surveyed vs ${overall.estimate} h overall`);
+  assert.equal(rows.inference.textContent, `${difference.estimate.toFixed(1)} min difference · p = ${difference.test.pValue.toFixed(3)}`);
+  assert.ok(charts[1].children[2].getAttribute("x1") < charts[1].children[2].getAttribute("x2"));
   assert.match(rows.bayes.textContent, /Fail · 8.3%/);
   assert.match(rows.regression.textContent, /^\d+\.\d+ min held-out/);
+  assert.match(charts[3].getAttribute("aria-label"), /linear regression/);
   assert.deepEqual(charts.map(chart => chart.children.length), [20, 4, 6, 13]);
-  assert.match(rows.causal.textContent, /^-.*Observed gap/);
+  assert.ok(gap.estimate < 0 && effect.estimate > 0);
+  assert.equal(rows.causal.textContent, `${(100 * gap.estimate).toFixed(1)} pp Observed gap`);
   flip.click();
-  assert.match(rows.causal.textContent, /^\+.*Paired effect/);
+  assert.equal(rows.causal.textContent, `+${(100 * effect.estimate).toFixed(1)} pp Paired effect`);
   assert.equal(status.textContent.startsWith("Round 1"), true);
   assert.equal(timers.size, 1);
   await [...timers][0]();
@@ -89,9 +113,13 @@ test("five workers loop together, pause, replay and stop on leave", async t => {
   await replay.click();
   await waitFor(1);
   assert.deepEqual(results(), first);
-  for (let round = 2; round <= 6; round++) {
-    await next.click();
+  const random = CracktroSim.prng(42);
+  for (let round = 1; round <= 6; round++) {
+    if (round > 1) await next.click();
     await waitFor(round);
+    const split = CracktroSim.statistics.partition(12, 4, 0, random);
+    const { observations } = regression.latest().state;
+    assert.deepEqual(observations.filter(row => row.split === "validation").map(row => row.index), split.validation);
     assert.equal(timers.size, 0);
   }
   assert.equal(next.getAttribute("aria-disabled"), "true");

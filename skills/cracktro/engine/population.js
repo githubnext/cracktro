@@ -4,20 +4,8 @@
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
   const stats = CracktroSim.statistics;
-  const { invalid } = stats;
+  const { invalid, subset } = stats;
   const { limits } = stats.catalog.population;
-
-  function subset(data, indices) {
-    return { ...data, columns: data.columns.map(column => {
-      const kind = column.values?.length ? "values" : column.labels?.length ? "labels" : "booleans";
-      const selected = { ...column, [kind]: indices.map(i => column[kind][i]) };
-      if (column.missing?.length) {
-        const missing = new Set(column.missing);
-        selected.missing = indices.flatMap((row, i) => missing.has(row) ? [i] : []);
-      }
-      return selected;
-    }) };
-  }
 
   function weightsFor(weights, size) {
     if (weights.length !== size || weights.some(w => !(w >= 0)) ||

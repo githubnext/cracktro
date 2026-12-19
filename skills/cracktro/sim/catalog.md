@@ -4,6 +4,15 @@ Generated from `CracktroSim.statistics.catalog`. Regenerate from the skill direc
 with `node sim/catalog.mjs`. Each JSON block is a runnable `config`; see the
 [composition guide](../simulator.md#statistics-lab) and [review lab](review/index.html).
 
+Run `node "$SKILL_DIR/scaffold.mjs" --dir talk --with statistics` for all six
+workers or select individual modules below. Load only `sim.js` after `runtime.js`.
+Pass the factory result and a seed to `CracktroSim.attach` in a slide module.
+
+Use `CracktroSim.statistics.dataFrom(state, target)` to pass observations.
+For fixed regression holdouts, spread `statistics.splitFrom(state, validationCount, testCount, seed)`
+into the fit configuration. For power, pass `statistics.powerFrom(pilotState, experimentName, size)`
+to `CracktroSim.inference`. These helpers accept completed snapshots' `state`, not live workers.
+
 ## population
 
 Generate or import individuals and select a sample.
@@ -47,7 +56,7 @@ Replicate paired scalar experiments using common random numbers.
 - Inputs: Distribution
 - Outputs: means, paired deltas, quantiles, histograms
 - Compose with: [inference](#inference)
-- Limits: batch: 1000000000, experiments: 8, inputs: 32, bins: 128, reservoir: 2048
+- Limits: batch: 1000000000, inputDraws: 1000000000, experiments: 8, inputs: 32, bins: 128, reservoir: 2048
 - Seed deterministic: true · replay: true
 - Assumptions: Independent trials; corresponding input slots share uniforms across experiments.
 - Limitations: Reservoir quantiles are approximate. Mean intervals use a normal approximation.
@@ -150,7 +159,7 @@ Split observations, fit linear or logistic models and score predictions.
 
 `CracktroSim.regression(config)` · `--with regression` · [worker](../engine/regression.js)
 
-- Inputs: Dataset, Sample, Population
+- Inputs: Dataset, Sample, Population, optional fixed partition
 - Outputs: coefficients, residuals, prediction
 - Compose with: —
 - Limits: rows: 512, predictors: 8
@@ -201,7 +210,7 @@ Compare factual associations to paired interventions in an ordered structural mo
 - Limits: batch: 1024, nodes: 24, retainedRows: 128
 - Seed deterministic: true · replay: true
 - Assumptions: Intervention worlds reuse each individual's exogenous noise.
-- Limitations: Numeric inputs cycle in row order. Only the first 128 units are published as data; group estimates use all units. Identification depends on the declared equations and assumptions.
+- Limitations: Inputs cycle in row order. Categorical identifiers and cohorts are metadata, not equation inputs. Only the first 128 units are published as data; group estimates use all units. Identification depends on the declared equations and assumptions.
 
 ```json
 {

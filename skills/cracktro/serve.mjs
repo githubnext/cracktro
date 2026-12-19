@@ -26,6 +26,7 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
   A single positional directory is an alias for --dir.
   --serve <directory>  Preview root (requires a deck directory; default: deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
+  --forwarded-origin <https-origin>  Also accept this exact private proxy host (read-only, deck root only)
   --edit               Organize slides in the slide map; Save updates slides.md and index.html
   --live-repo <owner/name>  Enable the server-side repo-stars query for a public GitHub repository
   --help               Show help without starting a server
@@ -86,6 +87,7 @@ export function parseCLI(args) {
     options: {
       dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" }, edit: { type: "boolean" },
       "live-repo": { type: "string" },
+      "forwarded-origin": { type: "string" },
       room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
       "cloudflared-tunnel": { type: "boolean" },
       "room-cert": { type: "string" }, "room-key": { type: "string" }, "room-max": { type: "string" },
@@ -106,6 +108,7 @@ export function parseCLI(args) {
     max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
   }) : undefined;
   const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port), ...(values.edit ? { edit: true } : {}), ...(values["live-repo"] !== undefined ? { liveRepo: values["live-repo"] } : {}) };
+  if (values["forwarded-origin"] !== undefined) options.forwardedOrigin = values["forwarded-origin"];
   return room ? { ...options, room } : options;
 }
 
@@ -114,7 +117,7 @@ export function parseCLI(args) {
 // also starts the participant listener and serves the presenter
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
 // With `edit`, the deck page loads the slide-map organizer. Only Save writes deck sources.
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, liveRepo, liveQueries = {}, ...removed } = {}) {
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, liveRepo, liveQueries = {}, forwardedOrigin, ...removed } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (removed.city || removed.standaloneCity) throw new Error("City modes moved to githubnext/repotown; see repotown.md");
   if (liveRepo !== undefined && Object.hasOwn(liveQueries, "repo-stars")) throw new Error("Specify repo-stars via liveRepo or liveQueries, not both");
@@ -143,6 +146,16 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     log("layout %s: deck %s serve %s (%s)", join(root, LAYOUT), deck, serve, layout.serve ? "layout serve" : "deck parent");
   }
   if (!inside(serve, deck)) throw new Error(`deck ${deck} is outside preview root ${serve}`);
+  let forwardedHost;
+  if (forwardedOrigin !== undefined) {
+    if (edit || roomOptions || liveData || !dir || serve !== deck)
+      throw new Error("--forwarded-origin requires matching --dir and --serve without edit, room or live data");
+    const proxy = URL.parse(forwardedOrigin);
+    if (!proxy || proxy.protocol !== "https:" || proxy.hostname.includes("*") ||
+        ![proxy.origin, `${proxy.origin}/`].includes(forwardedOrigin))
+      throw new Error("--forwarded-origin requires an exact HTTPS origin without credentials, path, query or fragment");
+    forwardedHost = proxy.host;
+  }
   const page = pagePath(serve, deck);
   const root = await realpath(serve);
   if (!(await stat(root)).isDirectory()) throw new Error(`preview root is not a directory: ${serve}`);
@@ -209,7 +222,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     let file;
     try {
       // DNS rebinding defense: a page on another hostname resolved to 127.0.0.1 still sends its own Host.
-      if (!hosts.has((req.headers.host || "").toLowerCase())) throw failure(403, "Host must be a loopback address");
+      if (!hosts.has((req.headers.host || "").toLowerCase())) throw failure(403, "Host is not allowed for this preview");
       const target = req.url || "";
       if (target.startsWith(LIVE_PREFIX)) {
         if (!liveData) throw failure(404, "Live data is not enabled");
@@ -322,6 +335,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   });
   const bound = server.address().port;
   hosts = new Set(["127.0.0.1", "localhost"].map(host => `${host}:${bound}`));
+  if (forwardedHost) hosts.add(forwardedHost);
   const url = `http://127.0.0.1:${bound}/${page ? `${page}/` : ""}`;
   const preview = { server, url, root, ...(liveToken ? { liveUrl: `${url}#live=${liveToken}` } : {}), ...(edit ? { edit: true } : {}) };
   log("listening on 127.0.0.1:%d (requested %d), allowed hosts %s", bound, port, [...hosts].join(" "));

@@ -63,10 +63,20 @@
       <dl>
         <dt>Posterior merge rate · first 16</dt><dd id="early"></dd>
         <dt>Posterior merge rate · all 128</dt><dd id="late"></dd>
+        <dt>Next mentored PR · probability of merge</dt><dd id="predictive"></dd>
       </dl>
       Means and 95% credible intervals update a Beta(1, 1) prior using simulated
       mentored outcomes. Treating responses as independent draws from one stable
       rate approximates the sample mix, not the whole project.
+    </section>
+    <section>
+      <h2>4 · Can we predict a merge?</h2>
+      <dl>
+        <dt>Held-out error · 32 PRs (RMSE)</dt><dd id="heldout"></dd>
+      </dl>
+      A logistic model learns from the other 96 PRs using newcomer status and
+      actual mentoring. The same rows stay held out when assignment changes.
+      Lower error means better predictions, not a larger mentoring effect.
     </section>
   </div>
 </main>

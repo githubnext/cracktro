@@ -51,6 +51,33 @@ test("population sample rows drive assignment and stay paired across interventio
   assert.ok(first.report.warnings.length);
 });
 
+test("stratified survey labels follow individuals through intervention and downstream composition", async t => {
+  const survey = create(t, {
+    population: { size: 4, data: { individual: "id", columns: [
+      { name: "id", labels: ["a", "b", "c", "d"] },
+      { name: "team", labels: ["red", "blue", "red", "blue"] },
+      { name: "U", values: [1, 2, 3, 4] },
+    ] } },
+    method: "stratified", cohort: "team", outcome: "U", count: 2,
+  }, CracktroSim.population);
+  await survey.ready;
+  await survey.step();
+  const { dataFrom } = CracktroSim.statistics;
+  const data = dataFrom(await stateAt(survey, 1), "causal");
+  const sim = create(t, { ...config, data, batch: 3, nodes: [config.nodes[0], config.nodes[2]] });
+  await sim.ready;
+  await sim.step();
+  const result = dataFrom(await stateAt(sim, 1), "inference");
+  assert.equal(result.individual, "id");
+  assert.equal(result.design.strata, "team");
+  for (const column of data.columns) {
+    const key = column.labels ? "labels" : "values";
+    assert.deepEqual(result.columns.find(c => c.name === column.name)[key], [...column[key], column[key][0]]);
+  }
+  const invalid = create(t, { ...config, data, nodes: [config.nodes[0], { name: "Y", equation: { ref: "team" } }] });
+  await assert.rejects(invalid.ready, /unknown or forward reference team/);
+});
+
 test("short batches continue across rows and wrap without losing position on replay", async t => {
   const sim = create(t, {
     ...config, batch: 2, data: { columns: [{ name: "U", values: [2, 5, 9] }] },

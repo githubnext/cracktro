@@ -23,11 +23,12 @@ window.CracktroDeck.slide({ id: "experiments", build: ({ simLab }) => simLab({
   steps: 10, advanceBy: "10,000 trials",
   metrics: state => {
     const [usual, faster] = state.results;
+    const mean = index => state.samples ? state.report.estimates[index].estimate.toFixed(2) : "—";
     const date = result => state.samples ? `April ${1 + Math.ceil(result.quantiles[0])}` : "—";
     return [
       ["Paired trials", state.samples],
-      ["Usual · mean days", state.samples ? usual.mean.toFixed(2) : "—"],
-      ["Faster · mean days", state.samples ? faster.mean.toFixed(2) : "—"],
+      ["Usual · mean days", mean(0)],
+      ["Faster · mean days", mean(1)],
       ["Usual · P90 finish", date(usual)],
       ["Faster · P90 finish", date(faster)],
       ["Mean days saved", state.samples ? (-faster.deltaMean).toFixed(2) : "—"],

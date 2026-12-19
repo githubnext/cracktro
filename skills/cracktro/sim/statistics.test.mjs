@@ -56,6 +56,44 @@ test("population sample passes through the wire as an inference dataset", async 
   assert.ok(Math.abs(result.estimate - mean) < 4 * theoreticalSE / Math.sqrt(samples));
 });
 
+test("a population split is immutable and reusable across regression workers, steps and resets", async t => {
+  const { splitFrom, catalog, serialize } = CracktroSim.statistics;
+  const survey = await open(t, CracktroSim.population({
+    ...catalog.population.example,
+    attributes: [...catalog.population.example.attributes,
+      { name: "y", expression: { op: "mul", args: [{ value: 3 }, { ref: "x" }] } }],
+  }));
+  await survey.step();
+  const sample = await stateAt(survey, 1);
+  const split = splitFrom(sample, 4, 3, 42);
+  assert.throws(() => split.partition.train.pop(), TypeError);
+  assert.deepEqual(split, splitFrom(sample, 4, 3, 42));
+  assert.notDeepEqual(split.partition, splitFrom(sample, 4, 3, 43).partition);
+  for (const ridge of [0, 1]) {
+    const config = { ...JSON.parse(serialize(split)), predictors: ["x"], response: "y", ridge };
+    const sim = await open(t, CracktroSim.regression(config));
+    await sim.step(2);
+    const state = await stateAt(sim, 2);
+    assert.equal(state.report.source.engine, "population");
+    assert.deepEqual(state.scores.map(s => s.count), [13, 4, 3]);
+    if (!ridge) assert.ok(state.scores[2].rmse < 1e-12);
+    for (const [group, rows] of Object.entries(split.partition))
+      assert.deepEqual(state.observations.filter(o => o.split === group).map(o => o.index), rows);
+    await sim.reset({ seed: 123 });
+    await sim.step();
+    assert.deepEqual((await stateAt(sim, 1)).observations, state.observations);
+  }
+});
+
+test("reset validates composition edges even without a factory adapter", async t => {
+  const config = CracktroSim.statistics.catalog.inference.example;
+  const sim = await open(t, CracktroSim.inference(config));
+  const source = { engine: "monteCarlo", seed: 42, step: 1, algorithm: "mulberry32" };
+  const bad = { ...config, data: { ...config.data, source } };
+  assert.throws(() => CracktroSim.inference(bad), /cannot pass monteCarlo rows/);
+  await assert.rejects(sim.reset({ config: bad }), /cannot pass monteCarlo rows/);
+});
+
 test("paired Monte Carlo pilot feeds the known-variance power experiment", async t => {
   const { catalog, powerFrom, serialize } = CracktroSim.statistics;
   const pilot = await open(t, CracktroSim.monteCarlo({ ...catalog.monteCarlo.example, batch: 50000 }));
@@ -68,6 +106,8 @@ test("paired Monte Carlo pilot feeds the known-variance power experiment", async
   const study = await open(t, CracktroSim.inference({ ...config, batch: 50000 }));
   await study.step();
   const { report, power } = await stateAt(study, 1);
+  assert.deepEqual(report.source, { engine: "monteCarlo", seed: 42, step: 1, algorithm: "mulberry32" });
+  await assert.rejects(study.reset({ config: { ...config, pilot: { ...config.pilot, engine: "population" } } }), /pilot/);
   // P(|Z + 2.5| > 1.96) = 0.7054, allowing for both pilot and test error.
   assert.ok(Math.abs(power - 0.7054) < 0.03);
   assert.deepEqual(JSON.parse(serialize(report)).estimates, [{ name: "Power", estimate: power }]);
@@ -93,6 +133,10 @@ test("seed 42 preserves the existing statistical and engineering lessons", async
     assert.equal(scenarios.length, expected.length);
     for (const [i, spec] of scenarios.entries()) {
       const sim = await open(t, spec);
+      if (id === "experiments") {
+        const initial = lesson.metrics(await stateAt(sim, 0));
+        assert.deepEqual(initial.slice(1, 3).map(([, value]) => value), ["—", "—"]);
+      }
       await sim.step(lesson.steps);
       const state = await stateAt(sim, lesson.steps);
       assert.ok(Math.abs(readout(state) - expected[i]) < 1e-10, `${id}: ${spec.label}`);
@@ -106,6 +150,11 @@ test("seed 42 preserves the existing statistical and engineering lessons", async
         assert.equal(interval.level, 1 - state.cutoff);
       }
       if (id === "regression") assert.deepEqual(state.report.model.coefficients, state.coefficients);
+      if (id === "experiments") {
+        const results = state.results.map(({ mean, ...rest }) => rest);
+        const metrics = lesson.metrics({ ...state, results });
+        assert.deepEqual(metrics.slice(1, 3).map(([, value]) => value), state.results.map(r => r.mean.toFixed(2)));
+      }
       assert.doesNotThrow(() => lesson.metrics(state));
       await sim.close();
     }

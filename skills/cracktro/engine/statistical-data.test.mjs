@@ -30,6 +30,13 @@ test("sample and population handles produce detached immutable datasets without 
   assert.throws(() => column(selected, "case"), /numeric/);
 });
 
+test("selection remaps missing positions and rejects out-of-frame indices", () => {
+  const frame = { columns: [{ name: "outcome", values: [0, 4], missing: [0] }] };
+  const { subset } = CracktroSim.statistics;
+  assert.deepEqual(subset(frame, [0, 1, 0]).columns[0], { name: "outcome", values: [0, 4, 0], missing: [0, 2] });
+  for (const indices of [[-1], [2], [0.1], Array(10001).fill(0)]) assert.throws(() => subset(frame, indices), invalid);
+});
+
 test("invalid handles, row misalignment, ambiguous storage and implicit missing values are rejected", () => {
   const data = { columns: [{ name: "x", values: [1, 2] }] };
   for (const source of [

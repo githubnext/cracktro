@@ -2127,7 +2127,7 @@ declare namespace CracktroDeck.Sim {
   type InferenceConfig = { batch?: number; alpha?: number; comparisons?: number } & (
     | { method: "sampling"; data: DataSource; column: string; size: number }
     | { method: "independent" | "paired"; data: DataSource; a: string; b: string }
-    | { method: "power"; size: number; effect: number }
+    | { method: "power"; size: number; effect: number; pilot?: StatisticalOrigin }
   );
   interface InferenceState extends StatisticalState {
     samples: number;
@@ -2160,6 +2160,7 @@ declare namespace CracktroDeck.Sim {
     prior: BayesDistribution; posterior: BayesDistribution; predictive: BayesDistribution;
     likelihood: { successes?: number; mean?: number; sd?: number; logTrue?: number; logFalse?: number };
   }
+  interface Partition { train: readonly number[]; validation: readonly number[]; test: readonly number[] }
   interface RegressionConfig {
     data: DataSource;
     predictors: string[];
@@ -2168,6 +2169,7 @@ declare namespace CracktroDeck.Sim {
     ridge?: number;
     validation?: number;
     test?: number;
+    partition?: Partition;
     predict?: number[];
   }
   interface RegressionScore {
@@ -2337,6 +2339,9 @@ declare namespace CracktroDeck.Sim {
         summarize(state: any, config: C): Pick<StatisticalReport, "estimates" | "model"> & Partial<Pick<StatisticalReport, "warnings" | "diagnostics">>;
       }): void;
       powerFrom(state: MonteCarloState, experiment: string, size: number): InferenceConfig;
+      checkRows(origin: StatisticalEngine, target: StatisticalEngine): void;
+      splitFrom(state: PopulationState | CausalState, validation: number, test: number, seed: number): { data: Dataset; partition: Partition };
+      partition(rows: number, validation: number, test: number, random: () => number): Partition;
       dataFrom(state: PopulationState | CausalState, target: "inference" | "bayes" | "regression" | "causal"): Dataset;
       invalid(message: string): never;
       dataset(source: DataSource): Dataset;
@@ -2351,10 +2356,13 @@ declare namespace CracktroDeck.Sim {
       types: Record<string, Record<string, Field>>;
       validate(data: Dataset): number;
       column(data: Dataset, name: string): number[];
+      subset(data: Dataset, indices: number[]): Dataset;
       update(m: { mean: number; m2: number }, x: number, n: number): void;
       moments(values: number[], indices?: number[]): { mean: number; m2: number };
       readonly reservoirSize: number;
       slot(n: number, random: () => number): number;
+      record(moments: { mean: number; m2: number }, reservoir: Float64Array, slot: number, value: number, n: number): void;
+      histogram(counts: Float64Array, spec: { min: number; max: number; bins: number }, value: number): void;
       quantile(sorted: ArrayLike<number>, p: number): number;
       normalQuantile(p: number): number;
       validateExpression(expr: StatisticalExpression, limit: number, visit: (ref: string) => void): number;

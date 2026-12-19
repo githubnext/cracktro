@@ -158,6 +158,7 @@ export const OPTIONAL_ENGINE = {
   bayes: { files: ["bayes.js"], uses: ["CracktroSim.bayes", "bayes.js"], needs: ["sim"] },
   regression: { files: ["regression.js"], uses: ["CracktroSim.regression", "regression.js"], needs: ["sim"] },
   causal: { files: ["causal.js"], uses: ["CracktroSim.causal", "causal.js"], needs: ["sim"] },
+  statistics: { files: [], uses: [], needs: ["monte-carlo", "population", "inference", "bayes", "regression", "causal"] },
   pde1d: { files: ["pde1d.js"], uses: ["CracktroSim.pde1d", "pde1d.js"], needs: ["sim"] },
   physics2d: { files: ["physics2d.js"], uses: ["CracktroPhysics2D", "physics2d.js"], needs: ["sim"] },
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
@@ -668,7 +669,8 @@ Create, sync, or stage a Cracktro deck; existing talk files are preserved.
   --modular           Compatibility alias (all starters now scaffold deck/<id>.js modules)
   --scheme MODE       auto (default), dark or light
   --with LIST         Also copy optional engine modules (comma-separated: ${Object.keys(OPTIONAL_ENGINE).join(", ")});
-                      otherwise only those the deck's sources reference are copied
+                      otherwise only those the deck's sources reference are copied.
+                      --with statistics includes sim and all six statistical workers
   --reading           Refresh captions.js (or legacy reading.js) from slides.md
   --sync-scripts      Rewrite ./deck/<id>.js script tags in index.html in slides.md order
   --validate-sources  Validate existing talk files without scaffolding

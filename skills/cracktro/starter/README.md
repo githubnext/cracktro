@@ -7,6 +7,21 @@ layout (paths, preview, publishing and the pinned `release`) is in
 are replaced on every scaffold run; edit `deck.js`, `deck/<id>.js` and the slide
 list instead.
 
+## Use the statistical engines
+
+From the repository root, run `node .agents/skills/cracktro/scaffold.mjs --with statistics`
+for the configured deck, or select just the workers you need with, for example,
+`--with population,inference`. The [catalog](https://github.com/githubnext/cracktro/blob/main/skills/cracktro/sim/catalog.md)
+has runnable configurations. For your installed version see `.agents/skills/cracktro/sim/catalog.md`.
+
+Load `sim.js` after `runtime.js` and before the slides, not the worker scripts.
+In a slide module, spread `CracktroSim.population(config)` and a fixed `seed`
+into a `CracktroSim.attach` simulation. Read `state.report` for estimates,
+assumptions and warnings. To analyze the same sample, pass
+`CracktroSim.statistics.dataFrom(state, "inference")` as the next worker's
+`data` after a completed draw. See `.agents/skills/cracktro/simulator.md`
+for the slide lifecycle and examples.
+
 ## Update Cracktro
 
 The Cracktro skill is local tooling and is not committed. To update this deck,

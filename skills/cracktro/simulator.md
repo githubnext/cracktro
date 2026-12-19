@@ -256,6 +256,47 @@ away timing and capacity; the worker tests cover those separately.
 Search the [generated statistical catalog](sim/catalog.md) for all six
 workers' assumptions, limits, replay support, compatible next steps and
 example configurations. Its source is `CracktroSim.statistics.catalog`.
+
+**Scaffold a statistical deck.** From the consuming repository, with
+`SKILL_DIR` pointing to the installed skill, start a minimal deck or refresh
+the engines in an existing one:
+
+```sh
+node "$SKILL_DIR/scaffold.mjs" --dir talk --minimal --with statistics
+node "$SKILL_DIR/serve.mjs" --dir talk --port 0
+```
+
+`statistics` copies all six workers and the shared host, not the lab slides.
+For a smaller deck use the catalog's individual names, such as
+`--with population,inference` or `--with monte-carlo,inference`. Direct
+`CracktroSim.population(...)` calls are detected on refresh; keep `--with`
+when using aliases or dynamic factory selection, including when staging.
+New pages load `sim.js` automatically. Existing pages are preserved: add
+`<script defer src="./sim.js"></script>` after `runtime.js` and before
+slide scripts if missing. Never load the six workers as page scripts.
+
+**Run a model.** In a slide module, select a factory, pass the catalog's
+JSON example or your own configuration, and attach it to the slide:
+
+```js
+const config = CracktroSim.statistics.catalog.monteCarlo.example;
+return CracktroSim.attach(slide, {
+  sims: { pilot: { ...CracktroSim.monteCarlo(config), seed: 42 } },
+  autostart: false,
+  ready({ pilot }) {
+    pilot.onFrame(({ state }) => {
+      if (state.samples) out.textContent = `Paired difference: ${state.results[1].deltaMean.toFixed(3)}`;
+    });
+    pilot.step().catch(error => { out.textContent = error.message; });
+  },
+  onError(error) { out.textContent = error.message; },
+});
+```
+
+Here `slide` and `out` are the slide and output element created by the
+builder. `attach` closes the worker on leave. Use a completed frame's
+`state` for the next engine, never text read back from `out`.
+
 Read `state.report` for seed, step, algorithm, assumptions, warnings,
 diagnostics and estimates alongside each worker's domain-specific state.
 Use `CracktroSim.statistics.dataFrom(state, "regression")` on a completed
@@ -283,8 +324,15 @@ and their potential outcomes do not. Then uncheck **Recruit volunteers** to
 change the sampling design. The [source](sim/review/review.js) passes a generated
 population's sample into causal equations, fits factual outcomes, bootstraps
 and permutes paired `Y(0)` and `Y(1)` columns, and sequentially updates a
-mentor-policy rate. The potential outcomes are synthetic, not observable pairs
+mentor-policy rate. A separate logistic fit predicts observed merges on 32
+held-out PRs. The potential outcomes are synthetic, not observable pairs
 in a real experiment.
+
+**Reuse a split.** `CracktroSim.statistics.splitFrom(state, 0, 32, 42)`
+returns frozen `{ data, partition }` from a completed population or causal
+survey, reserving zero validation and 32 test rows using seed 42. Spread it
+into [regression](sim/regression.md) configurations to hold the rows fixed
+across fits without coupling worker RNGs.
 
 **Plan from a pilot.** After stepping the [Monte Carlo example](sim/catalog.md#montecarlo),
 pass its completed state to inference:
@@ -295,7 +343,8 @@ const plan = CracktroSim.inference(CracktroSim.statistics.powerFrom(monteCarloSt
 
 This uses the paired policy-minus-baseline mean standardized by the SD of
 paired differences to plan a 25-pair z test. Pilot estimates are treated as
-known for power calculations, not predictive guarantees.
+known for power calculations, not predictive guarantees. The returned plan
+includes `pilot` so the inference report records the Monte Carlo source.
 
 In the starter's Features band, open [#feature-statistics](starter/deck/feature-statistics.js)
 for all five engines on one slide. Six rounds loop at half a second per round

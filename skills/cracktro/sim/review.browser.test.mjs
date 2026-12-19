@@ -49,7 +49,7 @@ test("review lab: randomizing changes association, not the paired worlds; replay
       assert.doesNotMatch(status, /failed/);
       if (status === "Study complete" && !workers.size) {
         const readings = {};
-        for (const id of ["frame", "sample", "slope", "effect", "interval", "pvalue", "early", "late"]) {
+        for (const id of ["frame", "sample", "slope", "effect", "interval", "pvalue", "early", "late", "predictive", "heldout"]) {
           readings[id] = await text(`#${id}`);
           assert.match(readings[id], /\d\.\d+/);
         }
@@ -63,9 +63,11 @@ test("review lab: randomizing changes association, not the paired worlds; replay
   assert.ok(+baseline.sample > +baseline.frame);
   assert.ok(+baseline.slope < 0 && +baseline.effect > 0);
   assert.notEqual(baseline.early, baseline.late);
+  assert.equal(baseline.predictive, baseline.late.split(" ")[0]);
+  assert.ok(+baseline.heldout > 0 && +baseline.heldout < 1);
   const randomized = await results("#random");
   assert.ok(+randomized.slope > 0);
-  assert.deepEqual({ ...randomized, slope: baseline.slope }, baseline);
+  assert.deepEqual({ ...randomized, slope: baseline.slope, heldout: baseline.heldout }, baseline);
   assert.deepEqual(await results("#random"), baseline);
   assert.ok(+(await results("#biased")).sample < +baseline.sample);
 });
