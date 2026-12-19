@@ -26,12 +26,14 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
      not over it.
    - **Product demo:** check the original screenshot at 100% for legibility
      and private data. Call `create_dither_patterns` then immediately
-     `create_full_screen_product_shot` with the local screenshot path as
+     `create_full_screen_product_shot` with the absolute screenshot path as
      `image`. For General, use `general-dither-patterns-1` (white); reserve
-     `general-dither-patterns-2` (green) for enterprise topics. Cover the
-     panel edge to edge with the pattern and fit the entire framed shot
-     above it. Keep the plain screenshot for other skins. Never use the
-     pattern alone.
+     `general-dither-patterns-2` (green) for enterprise topics. Choose the
+     frame for the captured UI (e.g. `general-product-landscape-5-dark-1`
+     for dark UI). Download each `images[0].url` separately. Inspect the
+     PNGs: these results can omit `dimensions`. A 1920×1080 capture produced
+     a 2400×1363 frame and a 2400×1260 pattern. Never stretch the frame to
+     match the pattern or use the pattern alone.
 4. **Bundle locally.** Inspect the output, then save only the selected images
    under the host's permitted deck asset directory, for example
    `<deck>/assets/brand/intro.png`. Use stable deck-relative URLs, not MCP
@@ -61,6 +63,23 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
    Leave the default layout intact. If artwork only works in light mode,
    add `[data-scheme="light"]` to both `html` selectors. Images do not
    recolour automatically.
+
+   **Product demo:** put the original (`img.plain`) and framed screenshot
+   (`img.framed`) in one `.demo-shot` figure with equivalent descriptive
+   alt text. Let only the pattern crop. Scope its padding and the image swap
+   to the skin so `T` restores the full-width original without a reload:
+
+   ```css
+   .demo-shot { margin: 0; }
+   .demo-shot img { display: block; width: 100%; height: auto; }
+   .demo-shot .framed { display: none; }
+   html[data-skin="github"] .demo-shot {
+     padding: 42px;
+     background: url("assets/brand/dither.png") center / cover no-repeat;
+   }
+   html[data-skin="github"] .demo-shot .plain { display: none; }
+   html[data-skin="github"] .demo-shot .framed { display: block; }
+   ```
 6. **Preview the slide.** Check `?skin=github` in light and dark, then switch
    away with `T`. Verify contrast, cropping, readable UI, no missing files
    and no leftover branding or empty panel in the fallback. Show the rendered
