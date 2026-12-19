@@ -43,8 +43,10 @@ The minimal starter leaves skins to the author; the light starter lists
 
 ### Built-in skins
 
-The runtime ships frozen skin data on `CracktroDeck.skins`. List one in
-`config.skins` like any other entry, or spread it to extend it:
+Built-in skins are JSON files in the engine's `skins/` folder, which the
+scaffold copies beside `runtime.js`. `CracktroDeck.skins.<name>` is a frozen
+reference, `{ builtin: "<name>" }`. List it in `config.skins` like any other
+entry, or spread it and add keys to extend it:
 
 ```js
 skins: {
@@ -75,8 +77,13 @@ skin: "github", // make it the default
 - `sound` uses sine waves with a short echo; `loader` paints the first visit in
   the same canvas.
 
-Built-in skins are authored as JSON in `engine/skins/<name>.json`, not in
-`runtime.js`; see [Designing a skin](#designing-a-skin).
+`create()` fetches `skins/<name>.json` for every built-in reference the deck
+lists and holds the first-paint loader until the files arrive, for up to 5
+seconds. Keys you add to the reference replace the file's top-level keys. To
+read a built-in's data, open its JSON file; the reference carries none.
+`fetch` cannot read files over `file://`, so serve the deck over HTTP (`serve.mjs`)
+for built-in skins. Over `file://` a built-in keeps only the keys you added
+and logs a console warning. See [Designing a skin](#designing-a-skin).
 
 ### Designing a skin
 
@@ -152,19 +159,22 @@ For a built-in skin, the JSON file is the source of truth:
 }
 ```
 
-`css` may be an array of lines; they are joined with newlines. Then:
+`css` may be an array of lines; the runtime joins them with newlines. Then:
 
-1. Run `node skills/cracktro/skins.mjs`. It validates every
-   `engine/skins/*.json` and rewrites the generated `cracktro-skins` block in
-   `runtime.js`. Decks read `CracktroDeck.skins` before `create()`, so the
-   data is inlined rather than fetched. Never edit that block by hand.
-2. Add the name to `skins` in `runtime.d.ts`, with a one-line description.
+1. Run `node skills/cracktro/skins.mjs` to validate every
+   `engine/skins/*.json` (allowed keys, `scheme`, theme layers, `--ld-*`
+   loader keys).
+2. Add the name to `BUILTIN_SKIN_NAMES` in `runtime.js` and to
+   `BuiltinSkinName` in `runtime.d.ts`.
 3. List it in the starters that should offer it (`starter/deck.js`,
    `starter/light/deck.js`) and extend the starter contrast tests in
    `scaffold.test.mjs`.
 4. Run `node --test skills/cracktro/skins.test.mjs skills/cracktro/scaffold.test.mjs`.
-   `skins.test.mjs` fails when `runtime.js` is stale or a skin is missing from
-   `runtime.d.ts`.
+   `skins.test.mjs` fails when `runtime.js` or `runtime.d.ts` names
+   different skins from the JSON files.
+
+`scaffold.mjs` copies every `engine/skins/*.json` into each deck's `skins/`
+folder with `runtime.js`; rerunning it refreshes them.
 
 ### Light decks and colour schemes
 
@@ -242,7 +252,7 @@ CSS rules, `light-dark()` values and styles changed after startup are not
 recolored. Keep labels, shapes or patterns alongside color-coded states and
 review the rendered slides with people who have color-vision deficiencies.
 
-Never add skin logic to `runtime.js` or to slide code (built-in skins there are data only). If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
+Never add skin logic to `runtime.js` or to slide code (built-in skins are data in `engine/skins/*.json`). If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 
 First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
 

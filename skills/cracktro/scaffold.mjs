@@ -3,7 +3,7 @@ import { isMain } from "./is-main.mjs";
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
 //   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
-// Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
+// Engine files (engine/: runtime.js, runtime.d.ts, skins/*.json, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
 // (OPTIONAL_ENGINE: simulator models, kinetic, treemap, repotown, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
 // index.html, deck.js or deck/<id>.js reference their globals or files, or --with names them. runtime.js is stamped
@@ -136,6 +136,8 @@ export const CORE_ENGINE = [
   // Mascot avatars drawn by CracktroDeck.aw person nodes (aw.developer, aw.maintainer, aw.contributor).
   "assets/avatars/mona.jpg",
   "assets/avatars/ducky.jpg",
+  // Built-in skins (CracktroDeck.skins): create() fetches skins/<name>.json from beside runtime.js.
+  ...readdirSync(join(ENGINE_DIR, "skins")).filter(file => file.endsWith(".json")).sort().map(file => `skins/${file}`),
 ];
 
 // Keep the complete release module graph, including the module worker, out of decks that don't use RepoTown.

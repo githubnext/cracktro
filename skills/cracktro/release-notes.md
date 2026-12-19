@@ -26,6 +26,20 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Built-in skins load from skins/*.json
+
+Breaking for code that reads built-in skin data. `CracktroDeck.skins.github`
+is now a frozen reference, `{ builtin: "github" }`, not the skin's data.
+`create()` fetches `skins/github.json` from beside `runtime.js`, and the
+scaffold copies the engine's `skins/` folder there. Decks that list
+`github: CracktroDeck.skins.github` or spread it (`{ ...CracktroDeck.skins.github, bands }`)
+keep working once the scaffold is rerun. Code that read fields such as
+`CracktroDeck.skins.github.light` should read `skins/github.json` instead.
+Built-in skins need HTTP serving; over `file://` they keep only the keys
+the deck adds and log a warning. Skin `css` may now be an array of lines.
+Verify with `?skin=github` over `serve.mjs`: the canvas is `#f1f5f2`. See
+[Designing a skin](theme.md#designing-a-skin).
+
 ### Built-in GitHub skin and skin CSS
 
 Not breaking. The runtime exports built-in skins on `CracktroDeck.skins`;

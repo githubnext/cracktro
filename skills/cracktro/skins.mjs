@@ -1,21 +1,16 @@
 #!/usr/bin/env node
-// Built-in skins (CracktroDeck.skins): one JSON file per skin in engine/skins/<name>.json is the source of truth.
-// Decks read CracktroDeck.skins.<name> synchronously before create(), so the data is inlined into engine/runtime.js
-// between the cracktro-skins markers. After editing or adding a JSON file, run:
-//   node skills/cracktro/skins.mjs          rewrite the generated block in runtime.js
-//   node skills/cracktro/skins.mjs --check  exit 1 when the block is stale (the tests run this check)
-// A skin file is the runtime's Skin shape (runtime.d.ts) with two authoring conveniences: top-level keys starting
-// with "$" ("$comment", "$schema") are dropped, and `css` may be an array of lines, joined with newlines.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Built-in skins (CracktroDeck.skins): one JSON file per skin in engine/skins/<name>.json. The scaffold copies them
+// beside a deck's runtime.js, which fetches the ones a deck lists when create() runs. Validate them with:
+//   node skills/cracktro/skins.mjs
+// A skin file is the runtime's Skin shape (runtime.d.ts) without `builtin`. Top-level keys starting with "$"
+// ("$comment", "$schema") are ignored, and `css` may be an array of lines (the runtime joins them with newlines).
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isMain } from "./is-main.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SKINS_DIR = join(HERE, "engine", "skins");
-export const RUNTIME_FILE = join(HERE, "engine", "runtime.js");
-const BEGIN = "  // cracktro-skins-begin";
-const END = "  // cracktro-skins-end";
 
 const THEME_KEYS = new Set(["base", "pal", "grid", "ang", "cell", "accent", "prog", "music", "red", "light", "blend", "pattern", "glow", "drift", "fixed", "wash"]);
 const TYPE_KEYS = new Set(["sans", "display", "mono", "width", "weight", "tracking", "features", "adjust", "faces"]);
@@ -47,7 +42,7 @@ function checkTokens(where, tokens, prefix = "--") {
   }
 }
 
-// Validates one skin file's parsed JSON and returns the runtime Skin: "$" keys dropped, a css array joined.
+// Validates one skin file's parsed JSON and returns it as the runtime applies it: "$" keys dropped, a css array joined.
 export function normalizeSkin(name, data) {
   if (!NAME.test(name)) throw new Error(`skin name ${JSON.stringify(name)} must be lowercase kebab-case (the file name, used in ?skin=<name>)`);
   const where = `skin ${name}`;
@@ -72,7 +67,7 @@ export function normalizeSkin(name, data) {
   return skin;
 }
 
-// Every engine/skins/*.json skin by name, in file-name order (the order of CracktroDeck.skins).
+// Every engine/skins/*.json skin by name, in file-name order.
 export function readSkins(dir = SKINS_DIR) {
   const files = readdirSync(dir).filter(file => file.endsWith(".json")).sort();
   return Object.fromEntries(files.map(file => {
@@ -87,43 +82,10 @@ export function readSkins(dir = SKINS_DIR) {
   }));
 }
 
-// The generated runtime.js block: a JSON object literal of every skin, between the markers.
-const literal = (value, indent = "") => {
-  if (Array.isArray(value) && value.every(v => v === null || typeof v !== "object")) return `[${value.map(v => JSON.stringify(v)).join(", ")}]`;
-  if (value === null || typeof value !== "object") return JSON.stringify(value);
-  const inner = `${indent}  `;
-  const items = Array.isArray(value) ? value.map(v => inner + literal(v, inner)) : Object.entries(value).map(([k, v]) => `${inner}${JSON.stringify(k)}: ${literal(v, inner)}`);
-  const [open, close] = Array.isArray(value) ? ["[", "]"] : ["{", "}"];
-  return items.length ? `${open}\n${items.join(",\n")}\n${indent}${close}` : `${open}${close}`;
-};
-export const renderSkins = skins => {
-  const body = literal(skins, "  ");
-  return `${BEGIN}: generated from engine/skins/*.json by \`node skills/cracktro/skins.mjs\`; edit the JSON, not this block.
-  const BUILTIN_SKIN_DATA = ${body};
-${END}`;
-};
-
-// runtime.js source with its generated block replaced by `skins`.
-export function syncRuntime(source, skins) {
-  const start = source.indexOf(BEGIN);
-  const end = source.indexOf(END, start);
-  if (start < 0 || end < 0) throw new Error("runtime.js has no cracktro-skins-begin/end markers");
-  return source.slice(0, start) + renderSkins(skins) + source.slice(end + END.length);
-}
-
 if (isMain(import.meta.url)) {
-  const check = process.argv.includes("--check");
   try {
-    const source = readFileSync(RUNTIME_FILE, "utf8");
-    const synced = syncRuntime(source, readSkins());
-    if (synced === source) console.log("skins: runtime.js is up to date");
-    else if (check) {
-      console.error("skins: runtime.js is stale; run node skills/cracktro/skins.mjs");
-      process.exit(1);
-    } else {
-      writeFileSync(RUNTIME_FILE, synced);
-      console.log("skins: updated runtime.js from engine/skins/*.json");
-    }
+    const names = Object.keys(readSkins());
+    console.log(`skins: ${names.length} valid (${names.join(", ")})`);
   } catch (error) {
     console.error(`skins: ${error.message}`);
     process.exit(1);

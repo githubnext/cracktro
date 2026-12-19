@@ -230,7 +230,12 @@ declare namespace CracktroDeck {
   }
 
   /** A data-only look (T, ?skin=<name>): theme overlays in order band < dark or light (by the band's own flag) < bands[group]; `light` itself never changes. In light mode a band authored dark takes its derived light theme, then `light`. A dual skin sets both `dark` and `light`; omit `light` to derive it. */
+  /** Names of the built-in skins: engine/skins/<name>.json, copied beside runtime.js by the scaffold. */
+  type BuiltinSkinName = "github";
+
   interface Skin {
+    /** A built-in skin (CracktroDeck.skins.<name>): create() fetches skins/<name>.json beside runtime.js, and this skin's other keys replace the file's. Over file:// the fetch fails and only the other keys apply. */
+    builtin?: BuiltinSkinName;
     title?: string;
     /** "light" forces light mode in any deck; "dark" forces dark mode in an auto deck without changing authored light bands. */
     scheme?: "dark" | "light";
@@ -249,7 +254,7 @@ declare namespace CracktroDeck {
     /** First-paint loader overrides for this skin: --ld-bg, --ld-fg, --ld-muted, --ld-accent, --ld-track, --ld-font, --ld-size. */
     loader?: LoaderTokens;
     /** Stylesheet applied only while this skin is active, after the deck CSS (and its derived light rules), so it can restyle runtime parts such as band headers. Not mirrored for light mode or color vision: write it for the skin's own scheme. */
-    css?: string;
+    css?: string | string[];
   }
 
   /** index.html #cracktro-loader CSS variables (--ld-*). */
@@ -1536,8 +1541,8 @@ declare namespace CracktroDeck {
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */
     registerToolbarButton(options: ToolbarButton): () => void;
     create(config?: Config): Controller;
-    /** Built-in skins (authored as engine/skins/<name>.json), frozen data to list in `config.skins` (`skins: { github: CracktroDeck.skins.github }`) or spread and extend. `github`: GitHub Universe light (flat #f1f5f2 canvas, black Mona Sans at regular weight, GitHub green, --gh-* colour tokens); it forces light mode. */
-    readonly skins: Readonly<{ github: Readonly<Skin> }>;
+    /** Built-in skin references to list in `config.skins` (`skins: { github: CracktroDeck.skins.github }`) or spread and extend (`{ ...CracktroDeck.skins.github, bands }`); each is `{ builtin: name }`, and create() fetches its data from skins/<name>.json beside runtime.js. `github`: GitHub Universe light (flat #f1f5f2 canvas, black Mona Sans at regular weight, GitHub green, --gh-* colour tokens); it forces light mode. */
+    readonly skins: Readonly<Record<BuiltinSkinName, Readonly<Skin>>>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
     load(config: LoadConfig): Promise<Controller>;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */

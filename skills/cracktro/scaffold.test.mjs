@@ -920,6 +920,7 @@ test("scaffold copies optional engine modules and demo assets only when the deck
   const has = file => existsSync(join(dir, "talk", file));
   assert.equal(scaffold("--minimal").status, 0);
   for (const file of CORE_ENGINE) assert.ok(has(file), file);
+  assert.ok(has("skins/github.json"), "built-in skins are copied with runtime.js");
   assert.equal(has("measurements.js"), false);
   for (const name of statistics) assert.ok(!has(`${name}.js`));
   for (const file of optional) assert.equal(has(file), false, file);

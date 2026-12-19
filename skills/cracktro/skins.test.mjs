@@ -3,17 +3,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { normalizeSkin, readSkins, RUNTIME_FILE, syncRuntime } from "./skins.mjs";
+import { normalizeSkin, readSkins } from "./skins.mjs";
 
-test("runtime.js inlines every engine/skins/*.json skin (run node skills/cracktro/skins.mjs after editing one)", () => {
-  const source = readFileSync(RUNTIME_FILE, "utf8");
-  assert.equal(syncRuntime(source, readSkins()), source);
-});
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
-test("runtime.d.ts types every built-in skin on CracktroDeck.skins", () => {
-  const types = readFileSync(new URL("./engine/runtime.d.ts", import.meta.url), "utf8");
-  const line = types.match(/readonly skins: Readonly<\{([^}]*)\}>/)[1];
-  for (const name of Object.keys(readSkins())) assert.match(line, new RegExp(`(^|[\\s,])"?${name}"?: Readonly<Skin>`), name);
+test("the runtime and its types name exactly the engine/skins/*.json skins", () => {
+  const names = Object.keys(readSkins());
+  const runtime = JSON.parse(read("./engine/runtime.js").match(/const BUILTIN_SKIN_NAMES = (\[[^\]]*\]);/)[1]);
+  assert.deepEqual([...runtime].sort(), names);
+  const union = read("./engine/runtime.d.ts").match(/type BuiltinSkinName = ([^;]+);/)[1];
+  assert.deepEqual(union.split("|").map(name => JSON.parse(name.trim())).sort(), names);
 });
 
 test("a skin file drops $ keys, joins css lines and rejects shapes the runtime ignores", () => {

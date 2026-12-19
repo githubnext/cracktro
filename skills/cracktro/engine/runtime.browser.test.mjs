@@ -241,6 +241,10 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         </script>`;
       return req.url.endsWith("?slow") ? setTimeout(() => res.end(body), 150) : res.end(body);
     }
+    if (/^\/skins\/[a-z0-9-]+\.json$/.test(req.url)) {
+      res.setHeader("Content-Type", "application/json");
+      return res.end(readFileSync(new URL(`.${req.url}`, import.meta.url)));
+    }
     const script = req.url === "/runtime.js" ? runtime : req.url === "/stamped.js" ? stampRuntime(runtime, "v1.2.3") : req.url === "/pdf.js" ? pdf : starter.get(req.url);
     res.setHeader("Content-Type", script ? "text/javascript" : "text/html");
     res.end(script || (req.url.startsWith("/tutorial?") ? `<!doctype html><meta charset="utf-8">
@@ -1405,7 +1409,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
           solid: data.every((channel, i) => channel === pixel[i % 4]),
           accent: root.getPropertyValue("--ui-accent").trim(), canvas: root.getPropertyValue("--gh-canvas").trim(),
           css: document.getElementById("cracktro-skin").textContent.includes(".bh-row li"),
-          frozen: Object.isFrozen(CracktroDeck.skins.github.light),
+          frozen: Object.isFrozen(CracktroDeck.skins.github) && CracktroDeck.skins.github.builtin === "github",
         };
       });
       assert.deepEqual(await probe(), {

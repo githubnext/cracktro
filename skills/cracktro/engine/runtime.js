@@ -951,70 +951,18 @@
       ...(th.wash ? { wash: th.wash.map(hex) } : {}),
     };
   };
-  // Built-in skins (CracktroDeck.skins): data a deck lists in config.skins like its own, e.g.
-  // `skins: { github: CracktroDeck.skins.github }`. Each is authored as engine/skins/<name>.json (see theme.md
-  // "Designing a skin"); skins.mjs inlines them below so decks can read them before create().
-  // cracktro-skins-begin: generated from engine/skins/*.json by `node skills/cracktro/skins.mjs`; edit the JSON, not this block.
-  const BUILTIN_SKIN_DATA = {
-    "github": {
-      "title": "GitHub",
-      "summary": "GitHub Universe light: flat pale-green canvas, black type and GitHub green",
-      "scheme": "light",
-      "light": {
-        "base": [241, 245, 242],
-        "pal": ["#dcf5e3", "#e6efff", "#ece6ff", "#ffe2f3"],
-        "grid": [0, 0, 0, 0, 0],
-        "pattern": "none",
-        "glow": 0,
-        "drift": 0,
-        "accent": ["#08872b", "#0fbf3e", "#087f2a", "#dcf5e3"]
-      },
-      "tokens": {
-        "--ui-accent": "#08872b",
-        "--gh-canvas": "#f1f5f2",
-        "--gh-ink": "#000000",
-        "--gh-ink-2": "#424a53",
-        "--gh-ink-3": "#59636e",
-        "--gh-muted": "#b0bac1",
-        "--gh-rule": "#d9d9d9",
-        "--gh-green": "#08872b",
-        "--gh-green-ink": "#087f2a",
-        "--gh-blue": "#168ffb",
-        "--gh-blue-ink": "#004fa4",
-        "--gh-purple": "#583af7",
-        "--gh-purple-ink": "#583af7",
-        "--gh-pink": "#f73678",
-        "--gh-pink-ink": "#cb2c62",
-        "--gh-orange": "#e96e12",
-        "--gh-orange-ink": "#b44d00",
-        "--gh-mustard": "#bba00a",
-        "--gh-mustard-ink": "#7f6d07"
-      },
-      "type": {
-        "sans": "\"Mona Sans\", -apple-system, \"Segoe UI\", sans-serif",
-        "display": "\"Mona Sans\", -apple-system, \"Segoe UI\", sans-serif",
-        "mono": "\"Monaspace Neon\", ui-monospace, Menlo, monospace"
-      },
-      "css": "html, body { background: var(--gh-canvas); }\nbody.light { color: var(--gh-ink); }\n.stage .ch { font-variation-settings: \"wght\" 400, \"wdth\" 100; }\nbody.light .l-grad .ch { background-image: linear-gradient(var(--lg, var(--gh-ink)), var(--lg, var(--gh-ink))); }\nbody.light .kicker { color: var(--gh-ink); font-weight: 400; letter-spacing: .14em; }\n.bh-head h2 { font-size: 140px; line-height: 1.04; letter-spacing: -0.035em; }\nbody.light .bh .l-grad .ch { background-image: linear-gradient(var(--gh-ink), var(--gh-ink)); }\nbody.light .bh-head h2 > .l-grad:not(:first-child):last-child .ch { background-image: linear-gradient(var(--bh), var(--bh)); }\nbody.light .bh-sub { color: var(--gh-ink-2); font-variation-settings: \"wght\" 400, \"wdth\" 100; }\nbody.light .bh-q { border-left-width: 2px; color: var(--bh2); font-variation-settings: \"wght\" 400, \"wdth\" 100; }\nbody.light .bh-mrow.on i:not(.hd) { box-shadow: none; }\nbody.light .bh-mrow i { border-radius: 0; }\nbody.light .bh-row li { border: 2px solid var(--gh-ink); border-radius: 12px; background: transparent; }\nbody.light .bh-row li:hover { border-color: var(--bh); background: transparent; }\nbody.light .bh-t { font-variation-settings: \"wght\" 400, \"wdth\" 100; }\nbody.light .bh-n { color: var(--bh2); font-weight: 400; }",
-      "sound": {
-        "wave": "sine",
-        "echo": 0.4
-      },
-      "loader": {
-        "--ld-bg": "#f1f5f2",
-        "--ld-fg": "#000000",
-        "--ld-muted": "#59636e",
-        "--ld-accent": "#08872b",
-        "--ld-track": "#0000001f"
-      }
-    }
-  };
-  // cracktro-skins-end
-  const deepFreeze = o => {
-    for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
-    return Object.freeze(o);
-  };
-  const BUILTIN_SKINS = deepFreeze(BUILTIN_SKIN_DATA);
+  // Built-in skins (CracktroDeck.skins): frozen references a deck lists in config.skins like its own skins, e.g.
+  // `skins: { github: CracktroDeck.skins.github }`, or spreads to extend (`{ ...CracktroDeck.skins.github, bands }`).
+  // Their data is engine/skins/<name>.json, copied beside this script by scaffold.mjs (theme.md "Designing a skin");
+  // create() fetches each one a deck lists and holds the first-paint loader until it arrives.
+  const BUILTIN_SKIN_NAMES = ["github"];
+  /** @type {Readonly<Record<CracktroDeck.BuiltinSkinName, Readonly<CracktroDeck.Skin>>>} */
+  const BUILTIN_SKINS = /** @type {any} */ (Object.freeze(Object.fromEntries(BUILTIN_SKIN_NAMES.map(name => [name, Object.freeze({ builtin: name })]))));
+  const fetchBuiltinSkin = (/** @type {string} */ name) =>
+    fetch(new URL(`skins/${name}.json`, RUNTIME_SRC || location.href)).then(r => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    });
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");
   // A skin is a data-only overlay on the band themes (see resolveTheme in create); a deck lists them in config.skins.
@@ -5480,8 +5428,27 @@
     // Skins (data only): config.skins maps a name to an overlay of band themes, chrome tokens, typography and
     // sound style; config.skin names the default (else the first). A link's `skin` param, then the viewer's
     // last pick (localStorage), choose the starting one. T cycles them.
-    const SKINS = config.skins || {};
+    /** @type {Record<string, CracktroDeck.Skin>} */
+    const SKINS = { ...config.skins };
     const SKIN_NAMES = Object.keys(SKINS);
+    // A built-in reference ({ builtin, ...overlay }) shows its overlay until skins/<builtin>.json arrives; then the
+    // overlay's keys replace the file's. A file that cannot load (file://, a missing skins/ folder) leaves the overlay.
+    const SKIN_REFS = SKIN_NAMES.filter(n => SKINS[n] && Object.hasOwn(SKINS[n], "builtin"));
+    const skinsLoaded = Promise.all(SKIN_REFS.map(n => {
+      const { builtin, ...overlay } = SKINS[n];
+      if (typeof builtin !== "string" || !BUILTIN_SKIN_NAMES.includes(builtin))
+        throw new Error(`CracktroDeck.create: skin ${JSON.stringify(n)} names unknown built-in ${JSON.stringify(builtin)}; choose from ${BUILTIN_SKIN_NAMES.join(", ")}`);
+      SKINS[n] = overlay;
+      return fetchBuiltinSkin(builtin).then(
+        data => {
+          const sk = { ...data, ...overlay };
+          if (sk.scheme !== undefined && !Object.hasOwn(SCHEMES, sk.scheme)) delete sk.scheme;
+          SKINS[n] = sk;
+          return n;
+        },
+        error => console.warn(`CracktroDeck: built-in skin "${builtin}" did not load from skins/${builtin}.json beside runtime.js (${error.message}); serve the deck over HTTP with the engine's skins/ folder`)
+      );
+    }));
     const skinOk = n => typeof n === "string" && Object.hasOwn(SKINS, n);
     const SKIN_DEFAULT = skinOk(config.skin) ? config.skin : SKIN_NAMES[0] || "";
     let skin = (() => {
@@ -5616,7 +5583,7 @@
       const tc = typeCss(type);
       if (typeEl.textContent !== tc.faces) typeEl.textContent = tc.faces;
       typeVarsEl.textContent = tc.rules;
-      const skinCss = typeof sk.css === "string" ? sk.css : "";
+      const skinCss = typeof sk.css === "string" ? sk.css : Array.isArray(sk.css) ? sk.css.join("\n") : "";
       if (skinCssEl.textContent !== skinCss) skinCssEl.textContent = skinCss;
       const root = document.documentElement;
       for (const k of tokenKeys) root.style.removeProperty(k);
@@ -9098,8 +9065,9 @@
     // shortcuts. Each entry is [keys, action]; a key is a string whose "+" joins a chord ("Shift+Home").
     /** @type {Array<[string[], string]>} */
     const SOUND_KEYS = config.sound ? [[["M"], "Sound on or off"]] : [];
+    const skinKeysText = () => `Theme: next or previous look (${SKIN_NAMES.map(n => SKINS[n].title || n).join(", ")})`;
     /** @type {[string[], string][]} */
-    const SKIN_KEYS = SKIN_NAMES.length > 1 ? [[["T", "Shift+T"], `Theme: next or previous look (${SKIN_NAMES.map(n => SKINS[n].title || n).join(", ")})`]] : [];
+    const SKIN_KEYS = SKIN_NAMES.length > 1 ? [[["T", "Shift+T"], skinKeysText()]] : [];
     /** @type {Array<[string[], string]>} */
     const WIZARD_KEYS = wizard ? [[["W"], `${wizard.title || "Wizard"}: choose your own workflow`]] : [];
     /** @type {Array<[string[], string]>} */
@@ -11657,7 +11625,22 @@
     if (EMBED) embedPlay();
     if (!readingMode) post({ t: "hello" }, true);
     requestAnimationFrame(frame);
-    dismissLoader();
+    // Built-in skins restyle the deck as they arrive, under the loader; it waits for them up to 5 s.
+    const skinsBefore = SKIN_KEYS[0]?.[1];
+    const skinsReady = skinsLoaded.then(loaded => {
+      if (!loaded.some(Boolean)) return;
+      if (loaded.includes(skin)) {
+        restyle();
+        fitTiles();
+      }
+      const dd = [...smpKeys.querySelectorAll("dd")].find(el => el.textContent === skinsBefore);
+      if (dd) dd.textContent = skinKeysText();
+    });
+    if (!SKIN_REFS.length) dismissLoader();
+    else Promise.race([skinsReady, new Promise(r => setTimeout(r, 5000))]).then(dismissLoader, error => {
+      console.error(error);
+      dismissLoader();
+    });
     // tour(name) starts a config.tours entry at its first slide; tour(null) shows every slide again
     function tour(name) {
       const v = name == null ? null : viewFrom({ tour: name });
