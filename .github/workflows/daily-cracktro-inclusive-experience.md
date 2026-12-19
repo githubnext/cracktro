@@ -109,7 +109,7 @@ safe-outputs:
       - "skills/cracktro/scaffold.mjs"
       - "skills/cracktro/*.test.mjs"
       - "skills/cracktro/a11y.md"
-      - "skills/cracktro/theme.md"
+      - "skills/cracktro/theme*.md"
       - "skills/cracktro/mechanics*.md"
       - "skills/cracktro/default-deck.md"
       - "skills/cracktro/slides.md"
@@ -122,7 +122,7 @@ safe-outputs:
 
 Read `AGENTS.md`, `CONTRIBUTING.md`, `skills/cracktro/a11y.md`, the
 "Accessibility settings and reading view" section of `skills/cracktro/mechanics-ui.md`
-and "Dark color-vision themes" in `skills/cracktro/theme.md`. Cracktro is the
+and "Dark color-vision themes" in `skills/cracktro/theme-schemes.md`. Cracktro is the
 reusable skill in `skills/cracktro/`; the generated deck is only a test fixture.
 
 The daily accessibility workflow already audits WCAG criteria. Your job is
@@ -213,7 +213,7 @@ Simulate exactly the persona numbered in `/tmp/gh-aw/cracktro-a11y/persona`:
 5. Implement it in reusable `skills/cracktro/` source within the owning layer
    (usually `engine/runtime.js` for the dialog and modes). Add a focused
    regression test in the nearest existing `*.test.mjs`, and update directly
-   related docs (`a11y.md`, `mechanics-ui.md`, `theme.md`). If a public API or
+   related docs (`a11y.md`, `mechanics-ui.md`, `theme-schemes.md`). If a public API or
    contract changes incompatibly, add migration guidance to
    `skills/cracktro/release-notes.md`.
 6. Run the nearest `node --test` and `sh .github/scripts/test.sh fast`. Scaffold a
