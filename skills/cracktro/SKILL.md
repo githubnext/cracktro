@@ -135,14 +135,14 @@ For a router row, load the router only when the task spans several parts; otherw
 | `remake-card.md` | Producing one assigned slide end to end. |
 | `child-sessions.md` | `child-sessions-*`: **coordinate** rules, ports · **handoff** inputs, skill · **roles** preloads, brief · **review** visual, integrated · **restart** checkpoints. |
 | `default-deck.md` | Gates and phase order for a repository's default talk; `default-deck-*` per phase: **context** · **inventory** · **evidence** · **arc** · **theme** · **synth** · **slides** · **review**. |
-| `update.md` | Updating or upgrading a deck; breaking changes in `release-notes.md`. |
+| `update.md` | Updating or upgrading a deck. |
 | `setup.md` | `setup-*`: **install** pin, SAML · **discover** docs, preview · **layout** `.github/cracktro.md`, scaffold, favicon · **publish** Pages · **build** host build, bundle · **verify** smoke, overflow. |
 | `storytelling.md` | `story-*`: **intent** · **evidence** · **craft** · **delight** · **review** · **dossier** storage, `check.mjs`. |
 | `story-rank.md` | Rubric, flags; `story-rank-*`: **procedure** extract, judge, store · **remake** band passes. |
 | `mechanics.md` | `mechanics-*`: **slides** files · **steps** · **lifecycle** transitions · **diagrams** · **styling** CSS · **ui** · **automation** `whenSettled`, verify CLIs. |
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
-| `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field · **references**. |
-| `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes** · **sources**. |
+| `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
+| `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes**. |
 | `theme.md` | `theme-*`: **skins** built-in, GitHub templates · **design** new skin · **schemes** light, color-vision. |
 | `simulator.md` | Every simulation. `simulator-*`: **catalog** · **engineering** · **statistics** (`sim/catalog.md`) · **pde** · **physics** · **authoring** · **slides** · **knobs** · **protocol**; concepts `simulation/SKILL.md`. |
 | `graph.md` | Graphs beyond ~40 nodes. `graph-*`: **slide** options, lazy · **input** nodes, `.cgl` · **layout** routing, precompute · **tours** · **viewer** API, skins · **demos**; engine `msagl/SKILL.md`. |
@@ -173,7 +173,6 @@ For a router row, load the router only when the task spans several parts; otherw
 | `workflow-prompts.md` · `asset-generator.md` | Prompt lines · GitHub-skin artwork MCP. |
 | `pdf.md` · `readme-gallery.md` | PDF, LinkedIn (`linkedin/README.md`) · PR screenshots. |
 | `deck-files.md` · `runtime-bugs.md` | File ownership, slide object · runtime defects, reflection. |
-| `references.md` | Bibliography. |
 
 ## People, content and colour
 
