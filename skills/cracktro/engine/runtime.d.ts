@@ -2062,6 +2062,30 @@ declare namespace CracktroDeck.Sim {
     flows: { name: string; value: number }[];
     history: { time: number; stocks: number[]; auxiliaries: number[]; flows: number[] }[];
   }
+  type StatisticalEngine = "population" | "monteCarlo" | "inference" | "bayes" | "regression" | "causal";
+  interface StatisticalDescriptor {
+    purpose: string;
+    inputs: string[];
+    outputs: string[];
+    to: StatisticalEngine[];
+    limits: string;
+    maxBatch: number;
+    assumptions: string[];
+    limitations: string;
+    example: string;
+  }
+  interface StatisticalReport {
+    engine: StatisticalEngine;
+    seed: number;
+    completed: number;
+    estimates: StatisticalResult[];
+    assumptions: string[];
+    warnings: string[];
+    diagnostics: { name: string; value: number }[];
+    algorithm: string;
+  }
+  interface StatisticalState { report: StatisticalReport }
+  type StatisticalInput = Dataset | Sample | (Population & { data: Dataset });
   type Variable = { name: string; values: number[]; labels?: never }
     | { name: string; labels: string[]; values?: never };
   interface Dataset { columns: Variable[] }
@@ -2083,7 +2107,7 @@ declare namespace CracktroDeck.Sim {
     replacement?: boolean;
     weight?: string;
   }
-  interface PopulationState {
+  interface PopulationState extends StatisticalState {
     size: number;
     draws: number;
     sample: Sample;
@@ -2101,7 +2125,7 @@ declare namespace CracktroDeck.Sim {
     | { method: "independent" | "paired"; data: Dataset; a: string; b: string }
     | { method: "power"; size: number; effect: number }
   );
-  interface InferenceState {
+  interface InferenceState extends StatisticalState {
     samples: number;
     cutoff: number;
     result?: StatisticalResult;
@@ -2127,7 +2151,7 @@ declare namespace CracktroDeck.Sim {
   interface BayesDistribution extends StatisticalResult {
     sd: number; alpha?: number; beta?: number;
   }
-  interface BayesState {
+  interface BayesState extends StatisticalState {
     family: BayesConfig["family"]; observations: number; last?: number; level: number;
     prior: BayesDistribution; posterior: BayesDistribution; predictive: BayesDistribution;
     likelihood: { successes?: number; mean?: number; sd?: number; logTrue?: number; logFalse?: number };
@@ -2158,7 +2182,7 @@ declare namespace CracktroDeck.Sim {
     standardized?: number;
     cook?: number;
   }
-  interface RegressionState {
+  interface RegressionState extends StatisticalState {
     fits: number;
     associations: { name: string; covariance: number; correlation: number }[];
     coefficients: StatisticalResult[];
@@ -2179,7 +2203,7 @@ declare namespace CracktroDeck.Sim {
     treatment: string; outcome: string; assumptions: string;
     stratum?: string; selection?: string; batch?: number;
   }
-  interface CausalState {
+  interface CausalState extends StatisticalState {
     samples: number; assumptions: string; data: Dataset;
     groups: {
       name: string; counts: number[];
@@ -2195,7 +2219,7 @@ declare namespace CracktroDeck.Sim {
       threshold?: number; scale?: number; offset?: number;
     }[];
   }
-  interface MonteCarloState {
+  interface MonteCarloState extends StatisticalState {
     samples: number;
     results: {
       name: string; mean: number; variance: number; stderr: number; ciLow: number; ciHigh: number;
@@ -2303,6 +2327,13 @@ declare namespace CracktroDeck.Sim {
     simulator<I, C>(def: Definition<I, C>): any;
     distributionType: Record<string, Field>;
     statistics: {
+      catalog: Record<StatisticalEngine, StatisticalDescriptor>;
+      engine<I, C>(id: StatisticalEngine, def: Definition<I, C>): void;
+      invalid(message: string): never;
+      dataset(input: StatisticalInput): Dataset;
+      stream(seed: number, name: string): () => number;
+      replicate(ctx: Context, next: { samples: number }, target: number, work: number, trial: (n: number) => void): Promise<void>;
+      serialize(value: unknown): string;
       types: Record<string, Record<string, Field>>;
       validate(data: Dataset): number;
       column(data: Dataset, name: string): number[];
