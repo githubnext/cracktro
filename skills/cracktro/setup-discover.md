@@ -58,7 +58,7 @@ Inspect the root and `docs/`, `website/`, `site/`, `www/`; read only needed conf
 | `--port 0` | OS-chosen port for concurrent previews; open the exact printed URL (not another agent's server) |
 | `--dir DIR` | Preview a deck without a layout; serves its parent by default |
 | `--serve ROOT` | With `--dir`, serve a different root containing the deck. Deck equal to root opens at `/` |
-| `--live-repo owner/name` | Server-side GitHub star count for slides that request it ([optional live data](data-refresh.md#optional-live-data-on-the-presentation-stage)) |
+| `--live-repo owner/name` | Server-side GitHub star count for slides that request it ([optional live data](data-refresh-live.md#optional-live-data-on-the-presentation-stage)) |
 | `--edit` | Adds **Organize slides** to the slide map (`G`); drag, then **Save** writes the draft ([Editing](slides.md#editing)) |
 
 - Responses send `Cache-Control: no-store`. Stop older previews first; after a stale-cache server,

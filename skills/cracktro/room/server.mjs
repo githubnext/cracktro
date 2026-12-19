@@ -13,7 +13,7 @@ import roomTransport from "./transport.cjs";
 export const LIMITS = Object.freeze({
   body: 1024, commandBody: 8192, activities: 200, slideTitle: 120,
   streamsPerParticipant: 2, presenterStreams: 8, maxParticipants: 5000, backlog: 64 * 1024,
-  // the pipe (see room.md): bodies and stream backlogs, frames per participant send, channels per stream
+  // the pipe (see room-pipe.md): bodies and stream backlogs, frames per participant send, channels per stream
   pipeBody: 1024 * 1024, pipeSend: 16 * 1024, pipeBacklog: 256 * 1024, pipeFrames: 64, pipeChannels: 4,
 });
 export const PRESENTER_PREFIX = "/.cracktro/room/api/";

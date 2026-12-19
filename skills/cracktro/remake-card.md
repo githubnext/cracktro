@@ -110,7 +110,7 @@ exact printed URL. Never use 4329 or a sibling's server. On `EADDRINUSE` retry w
 stop only your server on exit, even on failure. Never commit scratch. Report counts, exit codes,
 skips, blockers, failing ids, first cause and paths. Inspect one crop only for an ambiguous finding.
 
-For snapshot + live, also [verify both modes](data-refresh.md#verify-both-delivery-modes).
+For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-delivery-modes).
 
 ## Rank and return
 

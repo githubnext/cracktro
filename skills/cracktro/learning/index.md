@@ -1,7 +1,6 @@
 # Learning: task router
 
-Authoring/research only. No runtime, learner-state schema, model selection, or
-deck migration. Read [SKILL.md](SKILL.md), then load only the matching section.
+Scope and boundaries: [SKILL.md](SKILL.md). Load only the matching row.
 
 | Task | Read | Produce |
 | --- | --- | --- |

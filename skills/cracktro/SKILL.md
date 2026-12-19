@@ -126,7 +126,7 @@ Before calling a deck complete, run these gates in order:
 1. For a public repository, include at least one measured data story with a committed
    `refresh/<slug>.md` plan; keep source excerpts distinct from measured figures.
    When authoring a data slide, decide whether presentation-time freshness helps
-   the audience. Opt into the [`Slide.liveData` API](data-refresh.md#optional-live-data-on-the-presentation-stage)
+   the audience. Opt into the [`Slide.liveData` API](data-refresh-live.md#optional-live-data-on-the-presentation-stage)
    for supplemental metrics that can change without invalidating the story.
    Render a complete bundled snapshot first and add validated live data alongside
    it when available. Register a bounded, reviewed server-side query.
