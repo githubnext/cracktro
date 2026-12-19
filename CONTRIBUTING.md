@@ -127,8 +127,8 @@ The repository game is maintained in [githubnext/repotown](https://github.com/gi
 including its protocol models, performance checks and game tests. Cracktro
 consumes the checksum-pinned public browser modules and phone assets, not
 the upstream development tree or standalone server.
-See [repotown.md](skills/cracktro/repotown.md) for provenance, upgrade commands,
-deck migration and the room/participant contract. Run the integration tests here:
+See [repotown-release.md](skills/cracktro/repotown-release.md) for provenance, upgrade commands
+and deck migration, and [repotown.md](skills/cracktro/repotown.md) for the room/participant contract. Run the integration tests here:
 
 ```sh
 node --test skills/cracktro/repotown/repotown.test.mjs
@@ -148,7 +148,7 @@ node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser
 | Accessibility scan | `skills/cracktro/a11y/` and `skills/cracktro/a11y.md` | Rendered slide and dialog checks, axe and contrast lints, focus order and manual WCAG review |
 | Performance guard | `skills/cracktro/perf/` and `skills/cracktro/perf.md` | Browser startup, measurements, and performance budgets |
 | Slide staleness | `skills/cracktro/build/staleness.js`, `skills/cracktro/staleness/` and `skills/cracktro/staleness.md` | Evidence field parsing, Git drift collection, score bounds, verification baselines, freshness workflow template |
-| Micro-simulators | [Model catalog](skills/cracktro/simulator.md#model-catalog), `skills/cracktro/engine/sim.js`, `engine/sim.proto`, `skills/cracktro/sim.mjs` and `sim-worker.cjs` (Node harness), `skills/cracktro/sim/` (reference models, `fixtures/` test models), `engine/pipeline.js` (starter model) | Worker transport, model files only (no inline models), JSON wire contract, clock, backpressure, slide lifecycle |
+| Micro-simulators | [Model catalog](skills/cracktro/simulator-catalog.md#model-catalog), `skills/cracktro/engine/sim.js`, `engine/sim.proto`, `skills/cracktro/sim.mjs` and `sim-worker.cjs` (Node harness), `skills/cracktro/sim/` (reference models, `fixtures/` test models), `engine/pipeline.js` (starter model) | Worker transport, model files only (no inline models), JSON wire contract, clock, backpressure, slide lifecycle |
 | Diagnostic logging | `skills/cracktro/engine/debug.js`, `skills/cracktro/debug.mjs` and `skills/cracktro/debug.md` | Namespaces, `DEBUG` patterns, lazy loading in the runtime |
 | Kinetic code stories | `skills/cracktro/engine/kinetic.js`, `skills/cracktro/kinetic/` (demo deck, tests, `research.md`) and `skills/cracktro/kinetic.md` | Declarative scenes and beats, FLIP layouts, line diffs and keys, WAAPI timelines, seek and cancel, reduced motion, slide hooks |
 | Live room | `skills/cracktro/room/` (server, activity types in `activity.mjs`, QR encoder, phone page, demo decks, tests, shared `transport.cjs`), `skills/cracktro/engine/room.js`, `skills/cracktro/engine/quiz.js`, `skills/cracktro/serve.mjs` (`--room`) and `skills/cracktro/room.md` | Two listeners (loopback presenter API, participant listener), tokens and join codes, rate limits, WebSocket with SSE and long-poll fallbacks, slide sync, server-authoritative activities (quiz, vote, leaderboard: lifecycle, stretched timer deadline, scoring, reset), the pipe that relays opaque frames between the presenter window and participants, presence pill, join dialog and operator toolbar, quiz slides and soundtrack |
@@ -444,9 +444,9 @@ label events, CI approvals, fork associations, and failure recovery.
 
 ## Releases
 
-Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, then files the `## Unreleased` entries in [release-notes.md](skills/cracktro/release-notes.md) under the new version (`node skills/cracktro/release.mjs notes <tag>`), pushes that commit to `main`, and creates a `vMAJOR.MINOR.PATCH` tag and GitHub release at that commit with generated release notes. If `main` moved during the run, the push is rejected and nothing is released; rerun the workflow. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
+Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, then files the `## Unreleased` entries in [release-notes.md](docs/release-notes.md) under the new version (`node skills/cracktro/release.mjs notes <tag>`), pushes that commit to `main`, and creates a `vMAJOR.MINOR.PATCH` tag and GitHub release at that commit with generated release notes. If `main` moved during the run, the push is rejected and nothing is released; rerun the workflow. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
 
-Each release attaches a runtime-only bundle, `cracktro-runtime-vMAJOR.MINOR.PATCH.tar.gz`, built by `.github/scripts/runtime-bundle.mjs`, with a `SHA256SUMS` file and a build-provenance attestation. Its layout and verification steps are in [setup.md](skills/cracktro/setup.md#runtime-release-bundle).
+Each release attaches a runtime-only bundle, `cracktro-runtime-vMAJOR.MINOR.PATCH.tar.gz`, built by `.github/scripts/runtime-bundle.mjs`, with a `SHA256SUMS` file and a build-provenance attestation. Its layout and verification steps are in [setup-build.md](skills/cracktro/setup-build.md#runtime-release-bundle).
 
 ## Changes
 

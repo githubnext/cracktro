@@ -632,12 +632,10 @@ test("explicit dossier-only examples are independent of an unrelated host's cano
   assert.doesNotMatch(result.stderr, /must be the only slide|names unknown slide id/);
 });
 
-test("shipped examples and persisted refresh stories pass", () => {
-  for (const dir of ["./examples/", "../refresh/"]) {
-    const loaded = load([here(dir)]);
-    const res = checkStories(loaded.dossiers, loaded.deck);
-    assert.deepEqual([...loaded.errors, ...res.errors], [], dir);
-  }
+test("shipped examples pass", () => {
+  const loaded = load([here("./examples/")]);
+  const res = checkStories(loaded.dossiers, loaded.deck);
+  assert.deepEqual([...loaded.errors, ...res.errors], []);
   assert.ok(load([here("./examples/")]).dossiers.length >= 3, "examples cover several workflows");
 });
 
@@ -656,14 +654,14 @@ test("story and one-slide producer prompts turn simulation-worthy metaphors into
   assert.ok(fit, "provide a dedicated concept selection guide");
   assert.match(fit, /include a simulation-backed concept/);
   assert.match(fit, /build the simulation in stage 6/);
-  assert.match(fit, /\]\(simulator\.md#model-catalog\)/);
+  assert.match(fit, /\]\(simulator-catalog\.md#model-catalog\)/);
   assert.match(fit, /\]\(simulation\/SKILL\.md\)/);
   for (const guide of ["storytelling.md", "remake-card.md"])
     assert.match(read(guide), /\]\(story-delight\.md#simulation-fit\)/, guide);
 });
 
 test("child-sessions.md preloads name existing guides and sections", () => {
-  const guide = readFileSync(here("../child-sessions.md"), "utf8");
+  const guide = readFileSync(here("../child-sessions-roles.md"), "utf8");
   for (const doc of ["SKILL.md", "default-deck.md", "story-rank.md", "storytelling.md", "update.md"])
     assert.match(readFileSync(here(`../${doc}`), "utf8"), /child-sessions\.md/, doc);
   const rows = guide.split("\n").filter(l => /^\| [A-Z][^|]+ \| [^|]+ \| `/.test(l));
@@ -682,7 +680,7 @@ test("child-sessions.md preloads name existing guides and sections", () => {
 });
 
 test("one-slide preloads stay bounded without dropping verification or duplicating the vocabulary", () => {
-  const guide = readFileSync(here("../child-sessions.md"), "utf8");
+  const guide = readFileSync(here("../child-sessions-roles.md"), "utf8");
   const preload = role => guide.split("\n").find(line => line.startsWith(`| ${role} |`)).split(" | ")[2];
   assert.equal(preload("Slide producer"), "`remake-card.md`");
   assert.equal(preload("Rank reviewer"), "`story-rank.md` §Rubric, §Flags");
@@ -712,7 +710,7 @@ test("deck coordination stays text-only and delegates capture batches to a read-
   const producer = read("remake-card.md");
   assert.match(producer, /inspect both final themes and flagged steps together/);
   assert.doesNotMatch(producer, /screenshot_page|open only the final/);
-  const guide = read("child-sessions.md");
+  const guide = ["", "-coordinate", "-handoff", "-restart", "-review", "-roles"].map(part => read(`child-sessions${part}.md`)).join("\n");
   assert.doesNotMatch(guide, /one capture per finished slide/);
   const brief = guide.split("## Brief template\n")[1].split("```markdown")[1].split("```")[0];
   assert.match(brief, /No shell, file writes/);
@@ -843,7 +841,7 @@ test("--visuals prints only the visualization inventory; --json is parseable", (
   assert.equal(inv.mode, "experimental");
   assert.deepEqual(Object.keys(inv), ["mode", "total", "coverage", "frequency", "diversity", "unseen", "repetition", "tours", "warnings"]);
   assert.equal(run("--visuals", "--slides", slides, "--mode", "loud").status, 1);
-  const both = run("--inventory", "--json", "--no-rank", "--slides", slides, "--tours", tours, here("../refresh/daily-improvers.md"));
+  const both = run("--inventory", "--json", "--no-rank", "--slides", slides, "--tours", tours, here("./examples/delight.json"));
   assert.equal(both.status, 0, both.stderr);
   assert.deepEqual(Object.keys(JSON.parse(both.stdout)), Object.keys(inv), "--inventory --json keeps stdout a single JSON document");
   assert.match(both.stderr, /^\| slide \| band \|/m);

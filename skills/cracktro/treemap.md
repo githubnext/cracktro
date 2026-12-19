@@ -1,17 +1,13 @@
 # Hierarchical treemaps
 
-`engine/treemap.js` exposes `window.CracktroTreemap`: a full-screen-first
-explorer for weighted trees and forests. It complements the MSAGL
-[graph viewer](graph.md): use graphs for connections, treemaps for containment
-and relative size. No library, CDN, worker or package install is required.
-Load `runtime.js` first, then load `treemap.js` only on a slide that uses it.
-The scaffold copies `treemap.js` once the deck references `CracktroTreemap` or
-`treemap.js` (or with `--with treemap`), and never loads it eagerly.
+`engine/treemap.js` exposes `window.CracktroTreemap`, a full-screen-first canvas explorer for weighted trees and forests. Use the [graph viewer](graph.md) for connections, treemaps for containment and relative size.
+
+- No library, CDN, worker or install. Load `runtime.js` first, then `treemap.js` lazily from the owning slide only, never globally in deck HTML.
+- The scaffold copies `treemap.js` when the deck references `CracktroTreemap` or `treemap.js` (or `--with treemap`).
 
 ## Input
 
-Pass one nested tree, an array of nested roots (a forest), or a flat
-`{ nodes: [...] }` hierarchy:
+One nested tree, an array of roots (forest), or flat `{ nodes: [...] }`:
 
 ```js
 const data = [
@@ -21,7 +17,6 @@ const data = [
   ] },
   { id: "docs", label: "Documentation", value: 10 },
 ];
-// Equivalent flat input:
 const flat = { nodes: [
   { id: "services", label: "Services" },
   { id: "api", parent: "services", label: "API", value: 80 },
@@ -30,37 +25,21 @@ const flat = { nodes: [
 ] };
 ```
 
-Ids are unique strings (numbers are converted). Omitted ids receive traversal
-ids; provide explicit ids for stable integrations. `label` defaults to `name`,
-then id. `value` defaults to 1 and must be finite and nonnegative. Branch size
-is the sum of its descendant **leaf values**, not its own `value`. Zero-weight
-nodes remain searchable and keyboard-accessible but occupy no area; an
-all-zero or empty forest announces that it has no positive values.
-Flat parents may appear in any order; omitted/null parents denote roots.
-Empty/duplicate ids, unknown parents, cycles, shared nested objects, malformed
-children, invalid values and aggregate overflow throw descriptive errors.
-Input is not mutated. Optional `data` is retained for selection callbacks;
-`color` is a CSS canvas color, inherited by descendants unless overridden.
-Custom colors must preserve contrast with the active theme's tile text.
-`icon` names a bundled `CracktroDeck.aw.icons` Octicon. Paths are cached and
-painted as vectors inside the box header, using the icon's native 16/24-unit
-grid, theme text color and a reserved label offset. Unknown names throw before
-attaching viewer DOM. Icons on tiny boxes are culled with their labels and
-become visible when zoomed; no image requests or per-icon DOM are created.
+- `id`: unique string (numbers converted); omitted ids get traversal ids — set explicit ids for stable integrations.
+- `label` → `name` → id.
+- `value`: default 1, finite and ≥ 0. Branch size = sum of descendant **leaf values**, not its own `value`.
+- Zero-weight nodes stay searchable and keyboard-accessible but take no area; an all-zero or empty forest announces it.
+- Flat parents may appear in any order; omitted/null `parent` = root.
+- Throws descriptively on empty/duplicate ids, unknown parents, cycles, shared nested objects, malformed children, invalid values, aggregate overflow. Input is not mutated.
+- `data`: retained for selection callbacks.
+- `color`: CSS canvas color, inherited by descendants; must keep contrast with the theme's tile text.
+- `icon`: bundled `CracktroDeck.aw.icons` Octicon, painted as a cached vector in the box header (native 16/24 grid, theme text color). Unknown names throw before attaching DOM. Icons are culled with labels on tiny boxes; no image requests or per-icon DOM.
 
-## Cracktro theme, not a separate skin system
+## Theme
 
-The viewer inherits the active **Cracktro deck theme**. It does not own a skin
-picker or maintain a competing palette. `controller.skin(...)`, T / Shift+T
-outside the focused viewer, color-scheme changes, and inherited token changes
-repaint both the canvas and its controls. Colors and fonts continue following
-the original slide's theme while the viewer is in its body-level full-screen
-overlay.
-
-Set treemap tokens in the deck's existing `tokens` / `skins[name].tokens`:
+The viewer inherits the active Cracktro deck theme: no skin picker or own palette. `controller.skin(...)`, T / Shift+T outside the focused viewer, color-scheme and token changes repaint canvas and controls, including in the full-screen overlay. Set tokens in the deck's `tokens` / `skins[name].tokens`:
 
 ```js
-// Part of the existing CracktroDeck.create config:
 skins: {
   candy: {
     title: "Candy grove", scheme: "light",
@@ -86,9 +65,7 @@ skins: {
 | `--ctm-radius` | 8 CSS pixels (unitless; 0 makes square boxes) |
 | `--sans` | Cracktro typography |
 
-Colors are assigned at the first branching level, including through single-root
-wrappers. Descendants inherit that group's color unless the input overrides it.
-Set all eight palette tokens for a vibrant multicolor forest.
+Colors are assigned at the first branching level (through single-root wrappers) and inherited unless overridden. Set all eight palette tokens for a multicolor forest.
 
 ## Full-screen exploration
 
@@ -100,14 +77,8 @@ const viewer = CracktroTreemap.view(document.querySelector("#map"), data, {
 });
 ```
 
-Give the container an explicit height, such as `height:100dvh`. The viewer
-fills it, observes resizing, and scales its canvas for high-DPI displays.
-`screen: true` moves the viewer into a window-filling overlay on `body`,
-escaping transformed/letterboxed deck stages like the graph viewer.
-This does not request the browser's native full-screen permission or hide
-browser chrome. F, the toolbar, or Escape toggles/exits the overlay; exiting
-restores its original DOM position and focus. The overlay contains Tab focus,
-and handled input does not advance the underlying deck.
+- Give the container an explicit height (e.g. `height:100dvh`); the viewer fills it, observes resizes and scales for high DPI.
+- `screen: true` moves the viewer into a window-filling overlay on `body` (escapes transformed deck stages); not native browser full screen. F, toolbar or Escape toggles/exits and restores DOM position and focus. The overlay traps Tab; handled input doesn't advance the deck.
 
 | Action | Controls |
 |---|---|
@@ -121,28 +92,12 @@ and handled input does not advance the underlying deck.
 | Find any node | / focuses search; match label or id, then Tab to results |
 | Box details | Hover, keyboard focus in breadcrumbs/node list/search, or touch-and-hold (450 ms) |
 
-Clicking a leaf selects it and calls `onSelect(node)`; clicking empty canvas
-calls `onSelect(null)`. Search can focus leaves as well as branches.
-The live status shows the focused/selected node's value and leaf count.
-The themed tooltip shows label, id/path, formatted value, share of the current
-view and parent, direct child count, and leaf/file count. Aggregate tiles show
-the grouped range's own weight/count, not the entire parent's weight. Up to
-eight primitive `data` fields appear as extra details; an additional-fields
-count indicates more. Tooltip content is text/DOM, never interpolated HTML.
-Tooltips stay inside the viewer, follow its theme in full screen, and use
-`role="tooltip"` with `aria-describedby` for keyboard targets. Escape dismisses
-details first; navigation, dragging and zoom hide stale details. A touch hold
-opens details without drilling when released.
-Canvas is complemented by semantic toolbar/breadcrumb buttons, a live status
-and keyboard node list. Tab into that list reveals it visually; it contains the
-first 100 children by weight. Search reaches every node, including zero-weight
-nodes and children outside that list, and displays at most 50 matches.
-Paths deeper than 12 nodes show Forest plus the last 11 ancestors/current node;
-Up still traverses every level. Drilling has a soft 380 ms entrance; zoom and
-fit ease over 220 ms, while dragging tracks the pointer immediately. Transitions
-are interruptible, never gate navigation, and honor both
-`prefers-reduced-motion` and Cracktro's Q / `controller.motion(false)` setting.
-Set viewer `motion: false` to disable its motion independently.
+- Clicking a leaf calls `onSelect(node)`; empty canvas calls `onSelect(null)`. Search focuses leaves and branches.
+- Live status: focused/selected node's value and leaf count.
+- Tooltip: label, id/path, formatted value, share of current view and parent, direct child count, leaf/file count, up to eight primitive `data` fields (+ more-fields count). Aggregate tiles show the grouped range's own weight/count. Text/DOM only, never interpolated HTML; `role="tooltip"` + `aria-describedby`; stays inside the viewer. Escape dismisses details first; navigation/drag/zoom hide stale details; a touch hold opens details without drilling.
+- Accessibility: semantic toolbar/breadcrumb buttons, live status, keyboard node list (revealed on Tab; first 100 children by weight). Search reaches every node, shows ≤ 50 matches.
+- Paths deeper than 12 show Forest + the last 11; Up still walks every level.
+- Motion: drill 380 ms; zoom/fit 220 ms; drag immediate. Interruptible, never gates navigation; honors `prefers-reduced-motion`, Q / `controller.motion(false)`, and viewer `motion: false`.
 
 ## Deck lifecycle
 
@@ -158,75 +113,31 @@ CracktroDeck.slide({
 });
 ```
 
-`slide({ id, data, group?, title?, notes?, reading?, embed?, screen?, focus?, onSelect? })`
-creates the viewer lazily on entry. `leave()` exits full screen without
-discarding the user's branch/camera; re-entry restores exploration.
-`destroy()` releases it. `embed: true` returns a bare `div` for another slide;
-forward its `enter`, `leave` and `destroy` hooks. Load the treemap script lazily
-from the owning slide, not globally in the deck HTML.
-Viewer/slide `formatValue(value, node)`, `valueLabel` and `leafLabel` customize
-the status and tooltip (for example, formatted bytes, "Go file bytes" and
-"Go files").
-
-Standalone viewer methods:
-`focus(id)` (`null` means Forest), `up()`, `home()`, `back()`, `forward()`,
-`fit()`, `zoom(factor)`, `find(query, limit = 50)`,
-`fullscreen(boolean)`, `isFullscreen()`, `current()` (focused id),
-`camera()` (copy of `{ x, y, k }`), `stats()` (`{ nodes, drawn }`),
-`cancel()` (settle motion immediately), `destroy()`.
-`model` exposes normalized nodes and `byId`; treat it as read-only.
-`find()` returns normalized nodes, including original `data`.
-`normalize(input)` and `tiles(node, box, options)` also work via Node `require()`
-without a DOM.
+- `slide({ id, data, group?, title?, notes?, reading?, embed?, screen?, focus?, onSelect? })` creates the viewer lazily on entry. `leave()` exits full screen but keeps branch/camera; `destroy()` releases it.
+- `embed: true` returns a bare `div`; forward its `enter`, `leave`, `destroy` hooks.
+- `formatValue(value, node)`, `valueLabel`, `leafLabel` customize status and tooltip (e.g. bytes, "Go file bytes", "Go files").
+- Viewer methods: `focus(id)` (`null` = Forest), `up()`, `home()`, `back()`, `forward()`, `fit()`, `zoom(factor)`, `find(query, limit = 50)` (normalized nodes with `data`), `fullscreen(boolean)`, `isFullscreen()`, `current()`, `camera()` (copy of `{ x, y, k }`), `stats()` (`{ nodes, drawn }`), `cancel()` (settle motion), `destroy()`. `model` (`nodes`, `byId`) is read-only.
+- `normalize(input)` and `tiles(node, box, options)` work via Node `require()` without a DOM.
 
 ## Massive hierarchies
 
-Normalization/aggregation use iterative walks, so deeply nested hierarchies
-do not overflow the JavaScript stack. Siblings are ordered by weight and tiled
-by balanced binary splits along the longer axis. Prefix sums let viewport
-culling skip whole sibling ranges without visiting every leaf on every frame.
-Rendering is coalesced to animation frames with no per-tile DOM elements.
-Breadth-first expansion spreads the drawing budget across trees before adding
-deep detail, rather than spending it all in the first branch.
-Subpixel sibling ranges appear as aggregate tiles: **click to zoom** until
-their individual children emerge. Ancestor frames remain visible, and
-selection details do not depend on fitting labels into tiny rectangles.
-
-The default drawing budget is 4,000 rectangles and 32 hierarchy levels per
-frame. Deeper detail becomes available by drilling into a branch; zoom is
-limited to 65,536x. Budget-limited ranges remain aggregate tiles, not blank
-holes. Numeric weights use JavaScript doubles: values below representable
-precision relative to a sibling may have no drawable area.
-All input and search indexes stay in memory; initial normalization is
-synchronous and includes sorting (worst case O(n log n)). This is not a
-streaming/out-of-core viewer. Fetch/parse large JSON before creating it and
-partition datasets that exceed the host's available memory.
+- Iterative walks (no stack overflow on deep trees); siblings sorted by weight, tiled by balanced binary splits along the longer axis; prefix sums let culling skip sibling ranges; rendering coalesced per animation frame, no per-tile DOM; breadth-first budget spreads detail across trees.
+- Subpixel sibling ranges render as aggregate tiles: **click to zoom** until children emerge.
+- Budget: 4,000 rectangles and 32 levels per frame; zoom ≤ 65,536x. Budget-limited ranges stay aggregate tiles, not holes.
+- Weights are doubles: values below sibling precision may get no area.
+- Everything stays in memory; normalization is synchronous with sorting (O(n log n)). Not streaming: fetch/parse first, partition data that exceeds host memory.
 
 ## Demo slides and data
 
-The [Go folder demo slide](treemap/examples/gh-aw.html) maps **real tracked Go
-file bytes in github/gh-aw**, not call-graph weights or invented measurements.
-It starts in `pkg/`, with Home exposing the whole repository. It includes tests,
-fixtures and generated `.go` files. The footer links the exact source commit;
-selected files link to that revision. Its Candy, Neon and Grove dropdown calls
-the real Cracktro deck skin API: the slide, chrome, tiles and Octicons change
-together.
-
-`treemap/gh-aw-go.json` is a committed snapshot with provenance (repository,
-full commit SHA, commit date, file/folder counts, total bytes and test count).
-`treemap/gh-aw-go.mjs` regenerates it from GitHub tree metadata via `gh api`,
-rejecting truncated trees and missing byte sizes. No source checkout or network
-access is needed to **view** the demo. Refresh deliberately at a reviewed commit:
+- [Go folder demo](treemap/examples/gh-aw.html): **real tracked Go file bytes in github/gh-aw** (incl. tests, fixtures, generated `.go`), not invented data. Starts in `pkg/`; Home shows the repo; footer and selections link the exact commit; the Candy/Neon/Grove dropdown calls the real deck skin API.
+- `treemap/gh-aw-go.json`: committed snapshot with provenance (repository, full commit SHA, date, file/folder counts, total bytes, test count). `treemap/gh-aw-go.mjs` regenerates it via `gh api` tree metadata, rejecting truncated trees and missing sizes. Viewing needs no network. Refresh only at a reviewed commit:
 
 ```sh
 node skills/cracktro/treemap/gh-aw-go.mjs --ref <full-commit-sha>
 node skills/cracktro/treemap/gh-aw-go.mjs --check
 ```
 
-The [synthetic stress example](treemap/examples/index.html) generates a clearly
-labeled forest with over 25,000 invented nodes, not repository measurements.
-Serve both examples from the skill root, then open
-`/treemap/examples/gh-aw.html` for the real-data slide:
+- [Synthetic stress example](treemap/examples/index.html): a labeled forest of 25,000+ invented nodes. Serve both from the skill root, open `/treemap/examples/gh-aw.html` for the real-data slide:
 
 ```sh
 node skills/cracktro/serve.mjs --dir skills/cracktro/treemap/examples --serve skills/cracktro

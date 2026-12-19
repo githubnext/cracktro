@@ -70,7 +70,7 @@ line. `explore` = reading list; quote slide code from file itself.
 ## Graph for `graph.md`
 
 `graph/codegraph-export.mjs` reads index read-only, writes same `{ directed, nodes, edges, callSites,
-coverage }` as `lsp/lsp.mjs graph`. Then follow `lsp.md` §Build a code graph: groups, `icon`/`group`
+coverage }` as `lsp/lsp.mjs graph`. Then follow [lsp.md](lsp.md#build-a-code-graph): groups, `icon`/`group`
 traits, precomputed layout, tours.
 
 ```bash

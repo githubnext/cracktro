@@ -1,18 +1,9 @@
 # Edge routing
 
-This is an upstream API reference for Cracktro's pinned engine, not a deck
-integration recipe. For deck work, scaffold Cracktro and use
-[`graph.md`](../../graph.md) or [`diagram-layout.md`](../../diagram-layout.md);
-do not install or bundle `@msagl/core` directly.
+Upstream `@msagl/core` 1.1.25 API; not a deck entry point ([SKILL.md](../SKILL.md)). Source paths are relative to msagljs `modules/core/src/` at `51ec8f71`.
 
-Source paths are relative to `modules/core/src/` (msagljs `51ec8f71` /
-`@msagl/core` 1.1.25).
-
-Routing is configured on
-`settings.commonSettings.edgeRoutingSettings` (`routing/EdgeRoutingSettings.ts`).
-`layoutGeomGraph` routes every edge whose `curve` is `null` after placing the
-nodes. `routeEdges(gg, edges, cancelToken)` routes only the given edges
-(`layout/driver.ts:148`).
+- Configure on `settings.commonSettings.edgeRoutingSettings` (`routing/EdgeRoutingSettings.ts`).
+- `layoutGeomGraph` routes every edge with `curve == null` after placing nodes; `routeEdges(gg, edges, cancelToken)` routes only the given edges (`layout/driver.ts:148`).
 
 ## Modes (`routing/EdgeRoutingMode.ts`)
 
@@ -52,10 +43,7 @@ Edge labels are placed afterwards in every case.
 | `IncrementalRoutingThreshold` | 5 000 000 | keep | |
 | `KeepOriginalSpline` | false | | |
 
-Rectilinear routing ignores `Padding`. `routeEdges` calls
-`routeRectilinearEdges(gg, edges, token)` with `nodePadding = 1`,
-`cornerFitRadius = 3` and `edgeSeparation = 3`. To change them, call
-`routeRectilinearEdges` yourself (`layout/driver.ts:308`).
+Rectilinear ignores `Padding`: `routeEdges` calls `routeRectilinearEdges(gg, edges, token)` with `nodePadding = 1`, `cornerFitRadius = 3`, `edgeSeparation = 3`; call it yourself to change them (`layout/driver.ts:308`).
 
 ## Bundling (`routing/BundlingSettings.ts`)
 
@@ -66,7 +54,7 @@ s.commonSettings.edgeRoutingSettings.bundlingSettings.EdgeSeparation = 2
 
 | Field | Default | Notes |
 |---|---|---|
-| `EdgeSeparation` | 0.5 | The gap between edges inside a bundle. **Set it to about 2**: at 0.5 a bundle looks like a single thick strand. |
+| `EdgeSeparation` | 0.5 | Gap between edges in a bundle. **Use ~2**; 0.5 looks like one strand. |
 | `InkImportance` | 0.01 | Higher values merge more aggressively (less ink). |
 | `PathLengthImportance` | 500 | Higher values keep edges closer to their shortest paths. |
 | `CapacityOverflowCoefficient` | 1000 | The penalty for overfull channels. |
@@ -79,18 +67,12 @@ s.commonSettings.edgeRoutingSettings.bundlingSettings.EdgeSeparation = 2
 | `KeepOverlaps` | false | |
 | `StopAfterShortestPaths` | false | Debugging aid. |
 
-Bundling preconditions and failure mode: `BundleRouter.run` checks whether the
-padded node boundaries overlap. If they do, it sets `Status = Overlaps` and
-returns without any curves (`routing/spline/bundling/BundleRouter.ts:88-91`),
-silently. Use a layout that removes overlaps (FastIncremental and MDS do this by
-default), then check for edges with `curve == null` afterwards.
-
-Cost: 0.5 s for 200 nodes and 3 s for 1k nodes (force layout); 6.6 s for 1k
-nodes (layered). Keep bundling for small, dense graphs.
+- Overlapping padded boundaries make bundling silently return no curves ([gotchas](gotchas.md#bundling-silently-gives-up-on-overlaps)). FastIncremental and MDS remove overlaps by default; check `curve == null` afterwards.
+- Cost: 0.5 s / 200 nodes, 3 s / 1k (force); 6.6 s / 1k (layered). Keep bundling for small, dense graphs.
 
 ## Two-phase layout and re-routing
 
-Lay out nodes once, then try different routing modes without moving them:
+Lay out once, then route without moving nodes:
 
 ```js
 s.commonSettings.edgeRoutingSettings.EdgeRoutingMode = EdgeRoutingMode.None
@@ -100,7 +82,7 @@ s.commonSettings.edgeRoutingSettings.EdgeRoutingMode = EdgeRoutingMode.Spline
 routeEdges(gg, Array.from(gg.deepEdges), null)        // curves now
 ```
 
-After dragging a node, move it and re-route only its edges:
+After moving a node, re-route only its edges:
 
 ```js
 node.center = new Point(x, y)
@@ -109,31 +91,18 @@ for (const e of touched) e.requireRouting()           // clears curve + smoothed
 routeEdges(gg, touched, null)
 ```
 
-Both patterns were verified against 1.1.25. `routeEdges` doesn't update
-`gg.boundingBox`; call `gg.pumpTheBoxToTheGraphWithMargins()` if nodes moved.
+Both verified against 1.1.25. `routeEdges` doesn't update `gg.boundingBox`; call `gg.pumpTheBoxToTheGraphWithMargins()` if nodes moved.
 
 ## Arrowheads (`layout/core/arrowhead.ts`)
 
-- An edge is directed when `ge.targetArrowhead` and/or `ge.sourceArrowhead` is
-  set.
-- `Arrowhead.length` defaults to 5. Use `max(6, 5 × strokeWidth)`: 8 looks
-  right at a 1.5 px stroke.
-- After routing, the curve is trimmed by `length` at that end. So
-  `curve.end` is the arrowhead's base and `targetArrowhead.tipPosition` is its
-  tip, on the node boundary. For a source arrowhead, use `curve.start` and
-  `sourceArrowhead.tipPosition`.
-- Draw a triangle from base to tip. `@msagl/renderer-svg` uses a 25° apex angle
-  (`modules/renderer-svg/src/svgCreator.ts:169`). Cracktro's graph engine
-  provides the arrowhead rendering for deck work.
+- An edge is directed when `ge.targetArrowhead` and/or `ge.sourceArrowhead` is set.
+- `Arrowhead.length` defaults to 5; use `max(6, 5 × strokeWidth)` (8 at a 1.5 px stroke).
+- Routing trims the curve by `length`: `curve.end` is the base, `targetArrowhead.tipPosition` the tip on the node boundary (source end: `curve.start`, `sourceArrowhead.tipPosition`).
+- `@msagl/renderer-svg` draws a 25° apex triangle (`modules/renderer-svg/src/svgCreator.ts:169`); Cracktro's graph engine renders deck arrowheads.
 
 ## Edge labels
 
-- Give the label its size up front:
-  `new GeomLabel(edge.label, Rectangle.mkPP(new Point(0, 0), new Point(w, h)))`.
-- With `SugiyamaSplines`, the layered layout reserves a slot for each label,
-  and that gives the best result.
-- With any other mode, `EdgeLabelPlacement` places labels next to the routed
-  curve after routing.
-- Read the result from `geomEdge.label.center` or `.boundingBox`.
-- Every labelled edge must have a curve, or label placement throws. Leave
-  labels off when routing is `None`.
+- Size labels up front: `new GeomLabel(edge.label, Rectangle.mkPP(new Point(0, 0), new Point(w, h)))`.
+- `SugiyamaSplines` reserves a slot per label (best result); other modes place labels beside the curve afterwards (`EdgeLabelPlacement`).
+- Read `geomEdge.label.center` or `.boundingBox`.
+- Every labelled edge needs a curve ([gotchas](gotchas.md#labels-need-curves)).

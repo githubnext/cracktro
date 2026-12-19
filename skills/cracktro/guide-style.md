@@ -1,18 +1,36 @@
 # Guide slide style
 
-The secondary house style of the `/agentic-workflows` guide examples hanging under Turn Intent to Workflows: Ask once. The agent picks the guide (`gdr-`), The compiler corrects the agent (`gdl-`) and Personas test the guide. Agent fixes it (`gdp-`); Workflows evolve. Runs select. (`gde-`) uses the same style on the main line, right after Turn Intent to Workflows (no `under`). Load it to add or restyle a slide that explains **how to use** a gh-aw tool or process. Also follow `brand.md` (colour, type) and `mechanics.md` (columns, `under`).
+Load to add or restyle a slide that explains **how to use** a gh-aw tool or process. Reference
+slides: `gdr-` (Ask once. The agent picks the guide), `gdl-` (The compiler corrects the agent) and
+`gdp-` (Personas test the guide) hang under Turn Intent to Workflows; `gde-` (Workflows evolve.
+Runs select.) uses the style on the main line right after it. Also follow `brand.md` and
+`mechanics-slides.md` (columns, `under`).
 
-A guide slide teaches one usage pattern: the band's canvas, a title block (kicker, two-part heading, one plain sentence), one board that loops the process, and a mono caption identifying data as measured or synthetic when present. Do not label a conceptual process or diagram. Compared with `concept-style.md`, guide slides explain a mechanism step by step, may carry measured data, and use blue instead of green.
+A guide slide teaches one usage pattern step by step, may carry measured data and uses blue
+(versus green in `concept-style.md`). Never label a conceptual process or diagram.
 
 ## Ingredients
 
-1. **Column examples.** Guide slides take `group: "platform"` and `under: "intent"`, hanging in a column below Turn Intent to Workflows (`key: "intent"`); kids follow source order. In `slides.md` their sections follow the head's section. A guide slide in another band hangs under that band's matching column head (same `group`).
-2. **Theme.** The slide inherits its band's `THEME`; guide styles are dark-only for now; add `body.light` overrides if a guide slide moves to a light band.
-3. **Title block (`gd-head`).** `.kicker` naming the tool and the topic (`/agentic-workflows · authoring loop`), an `h2` whose second sentence is an `<em>` answer in blue, then one `p` (30px) explaining the mechanism with inline `code`. The `h2` text is the `slides.md` Heading.
-4. **One board (`gd-board`).** A 1700×600 rounded panel at `left: 110px; top: 340px`, children absolutely positioned in board pixels. Draw wires in one inline `s("svg", { viewBox: "0 0 1700 600" }, ...wireNodes)` using `s("path", { d })` for each wire. Shared parts: `gd-lab` (mono uppercase label), `gd-box` (+ `.on`), `gd-wire` (+ `.on`: blue, flowing dash), `gd-ok` (blue `✓`) and `gd-bad` (orange `✗`).
-5. **One looping process.** `tick(t)` drives a timed phase table (`PH` or a fixed cycle), throttled to 110 ms, starting ~1 s after entry; `enter()` resets every element. Show real artefacts where they exist (guide file names, real `gh aw compile` messages, measured counts), typed or revealed one step at a time.
-6. **Caption (`gd-cap`).** Mono, uppercase, at `top: 972px`; for measured data state `MEASURED · snapshot <date> · <window>`, and label a visualization derived from synthetic data `SYNTHETIC`. Leave conceptual flows and diagrams unlabelled. Keep it left of the sound button.
-7. **Notes.** What/Why/When cues per `speaker-notes.md`; disclose synthetic data only when the slide visualizes it, and mark the `slides.md` entry with Notes `illustrative` in that case. Measured numbers also need a `content-rules.md` Exception bullet and a refresh step.
+1. **Column.** `group: "platform"`, `under: "intent"` (head `key: "intent"`); kids follow source
+   order and their `slides.md` sections follow the head's. In another band, hang under that band's
+   matching column head.
+2. **Theme.** Inherit the band `THEME`. Guide styles are dark-only; add `body.light` overrides if a
+   guide slide moves to a light band.
+3. **Title block (`gd-head`).** `.kicker` naming tool and topic (`/agentic-workflows · authoring
+   loop`), an `h2` equal to the `slides.md` Heading whose second sentence is a blue `<em>` answer,
+   then one 30px `p` explaining the mechanism with inline `code`.
+4. **Board (`gd-board`).** 1700×600 rounded panel at `left: 110px; top: 340px`, children positioned
+   in board pixels. Wires: one `s("svg", { viewBox: "0 0 1700 600" }, ...)` of `s("path", { d })`.
+   Shared parts: `gd-lab` (mono uppercase label), `gd-box` (+`.on`), `gd-wire` (+`.on`: blue flowing
+   dash), `gd-ok` (blue `✓`), `gd-bad` (orange `✗`).
+5. **One looping process.** `tick(t)` drives a timed phase table, throttled to 110 ms, starting
+   ~1 s after entry; `enter()` resets every element. Show real artefacts (guide names, real
+   `gh aw compile` messages, measured counts), revealed one step at a time.
+6. **Caption (`gd-cap`).** Mono uppercase at `top: 972px`, left of the sound button. Measured data:
+   `MEASURED · snapshot <date> · <window>`; synthetic-derived visualization: `SYNTHETIC`.
+7. **Notes.** What/Why/When per `speaker-notes.md`. Only when the slide visualizes synthetic data,
+   disclose it and set Notes `illustrative` in `slides.md`. Measured numbers need a
+   `content-rules.md` exception and a refresh step.
 
 ## Layouts
 
@@ -25,7 +43,7 @@ A guide slide teaches one usage pattern: the band's canvas, a title block (kicke
 
 ## Colour
 
-Neutral canvas and text, one blue accent; orange only for an error or a problem, always with a `✗`/`✓` or text label (never red/green).
+One blue accent on neutral canvas/text; orange only for errors, always with `✗`/`✓` or a text label.
 
 | Role | Dark |
 |---|---|
@@ -37,12 +55,10 @@ Neutral canvas and text, one blue accent; orange only for an error or a problem,
 
 ## Motion
 
-Reuse the runtime's concept keyframes (`cn-l`, `cn-r`, `cn-lo`, `cn-ro`): the title block enters from the left (staggered `.12s`), the board from the right (`.1s`), the caption last (`.36s`); exits mirror them. Slide-level `up-in`/`down-in`/`leaving` animations are disabled, as in the concept style. Active state changes use `.25s` colour transitions; never animate layout per frame.
+Reuse concept keyframes (`cn-l`, `cn-r`, `cn-lo`, `cn-ro`): title block from the left (staggered `.12s`), board from the right (`.1s`), caption last (`.36s`); exits mirror them. Slide-level `up-in`/`down-in`/`leaving` are disabled. State changes use `.25s` colour transitions; never animate layout per frame.
 
 ## Checklist
 
-- `group` and `under` of the column head, explicit `id`, unused per-slide prefix (`gd<x>-`) on top of the shared `gd-` parts.
-- `h2` text equals the `slides.md` Heading; Summary has no aging counts or dates.
-- Blue accent only; orange only for errors, with a label.
-- `tick` loops indefinitely and `enter` resets; `node --check docs/public/cracktro/deck.js`.
-- Preview the `.stage` mid-loop and at the step carrying the message (SKILL.md Preview loop); nothing overflows the board.
+- Column head's `group`/`under`, explicit `id`, an unused per-slide prefix (`gd<x>-`) over the shared `gd-` parts.
+- `tick` loops indefinitely; `enter` resets.
+- Preview `.stage` mid-loop and at the message step ([Preview loop](SKILL.md#preview-loop)); nothing overflows the board.

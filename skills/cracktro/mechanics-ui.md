@@ -1,0 +1,141 @@
+# Cracktro mechanics: viewer UI, tours and overlays
+
+Part of [Cracktro deck mechanics](mechanics.md).
+
+## Deck toolbar buttons
+
+`CracktroDeck.registerToolbarButton` adds a button directly to the dock; call it
+from a deck script before or after `create()` or `load()`:
+
+```js
+const unregister = CracktroDeck.registerToolbarButton({
+  id: "workflow-editor",          // unique
+  label: "Edit workflow",         // nonempty: tooltip and accessible name
+  icon: ["M3 16 16 3 21 8 8 21H3Z"], // aw.icons name, or filled SVG paths on a 24-unit grid
+  visibility: "show",             // "show" (default), "kiosk" or "both"
+  onClick: ({ deck, button, mode }) => editorDialog.showModal(),
+});
+```
+
+- `onClick` runs in the user gesture; `mode` is `"show"` or `"kiosk"`.
+- Buttons follow the dock's idle fade and Tab order and stay out of the kiosk
+  lobby, reading view, embeds, presenter window, recordings and print.
+- Open editors in a native modal `<dialog>`: it keeps keys and swipes out of
+  slide navigation and holds kiosk rotation until closed. The deck owns the
+  editor and its data. `unregister()` removes the button.
+
+## Accessibility settings and reading view
+
+- The first Tab reveals **Accessibility settings**; Enter opens the dialog and
+  focuses **Low vision reading view**. Later Tabs go through the slide, then the
+  dock in visual order (rows top to bottom, left to right; re-sorted when width,
+  kiosk mode or visible tools change).
+- Slide dots are pointer-only, outside the Tab order; the map, search and typed
+  numbers reach the same slides.
+- Escape that no dialog, mode or focused widget uses (a graph clears its
+  selection first) releases focus so deck keys work; the next Tab resumes from
+  there.
+- The slide map (G or the dock grid button) has an **Accessibility** entry. The
+  grid icon sits between Notes and Search and stays visible when the dark dock
+  dims. The Examples button hugs the last visible control in its row, moving
+  left on desktop only when Clear drawings is visible.
+- **Disable animations** and Q update the same saved preference as
+  `controller.motion(false)`; a `motion=0` link applies without saving.
+- Reading view: `controller.setView("reading")` or `?view=reading#slide-id`;
+  `setView()` reads the mode; `"stage"` or **Back to stage** returns. It
+  reflows with light/dark palettes, authored captions and labeled navigation,
+  keeps the current slide and tour, and pauses stage animation, audio and kiosk
+  rotation without changing the motion preference. Presenter windows and embeds
+  stay in stage mode. Author reading content per `slides.md`.
+
+## Tours, presentation and overlays
+
+`tours` maps names to `{ title, summary, bands?, slides?, engine? }`.
+
+- List a column head when including its examples. Unknown ids/groups and orphan
+  examples warn. `#id&tour=name` opens a tour; custom views use the share/map
+  builder.
+- A stop should show content, not a band title. A group in `bands` also pulls in
+  its header slide. In a short tour (10 stops or fewer) list content slide ids
+  in `slides` only, with no `bands` and no header ids; keep `bands` for long
+  tours covering whole bands. Build checks warn on a listed header id, or on
+  `bands` that bring headers into a tour of 10 stops or fewer.
+- Jumping out of a tour parks its current slide; B resumes it, X forgets it.
+- `engine` (`codex`, `claude`, `copilot`, `pi` or `agy`) fixes the agent type
+  while the deck is open on the tour: `aw.pickEngine()` returns it in workflow
+  and random modes and `aw.tourEngine()` reports it. Explicit engines (e.g.
+  `engine: "copilot"`) stay. Starting or forgetting a tour with a different
+  engine reloads the deck on the new link; a jump out keeps the loaded engine
+  until X. PDF/video export of another tour uses the loaded engine. An unknown
+  engine warns and fixes nothing.
+
+Presentation and overlays:
+
+- S opens sharing (links, embed, PDF, video). Kiosk launch links open a
+  gesture-gated lobby before starting audio/fullscreen. K rotates main-line
+  slides; captions and voice are optional integrations.
+- P opens a linked presenter window that syncs navigation, steps, ink and
+  evidence panels. Embedded slides (`embed=1`) hide chrome and autoplay locally
+  without changing saved mute.
+- N opens speaker notes; Ctrl+1/2/3 give zoom, drawing and timer. The break
+  timer also has a dock button beside share, kept in kiosk mode. In a
+  `scheme: "auto"` deck the slide map bar has a switch labelled with the mode it
+  turns on (Light mode or Dark mode).
+- Leaving zoom erases the arrows and boxes drawn while zoomed, as in ZoomIt.
+- Evidence opens from the flow node representing its source (`evidence` on
+  `aw.agent`, `aw.person`, `aw.developer`/`maintainer`/`contributor` or
+  `aw.box`) or a `CracktroDeck.evidence` button. A slide-level `evidence` config
+  is deprecated (still rendered; `create` warns). The phone dialog is
+  `CracktroDeck.phone`. Both hold deck interaction while open.
+- New controls need a title/shortcut, accessible name and keyboard behavior;
+  runtime key changes also update the keyboard-map documentation.
+
+Evidence accepts only these `kind` values and link targets:
+
+| Kind | `href` |
+|---|---|
+| `yaml`, `markdown` | GitHub `/blob/<full-40-hex-SHA>/<path>?plain=1#L<first>-L<last>` matching the complete excerpt (single-line `#L<n>` allowed). |
+| `issue`, `pull` | GitHub `/issues/<n>` or `/pull/<n>`, respectively. |
+| `comment` | GitHub `/issues/<n>#issuecomment-<id>` or `/pull/<n>#issuecomment-<id>`. |
+| `review` | GitHub `/pull/<n>#discussion_r<id>` (a review comment, not a whole review). |
+| `discussion` | GitHub `/discussions/<n>`, optionally `#discussioncomment-<id>`. |
+| `diff`, `run` | An HTTPS source URL; the runtime does not enforce a particular path. Link the actual diff or recorded run. |
+
+All require `title`, nonempty string-array `lines`, 1-based `first`, and `mark`
+entries within the excerpt. Only `issue`, `pull`, `comment`, `review` and
+`discussion` accept `outcome` and a nested pinned `source`. Use `pull`, not
+`pr`, and `markdown`, not `md` (`Evidence` in `runtime.d.ts`).
+
+### Slide locks
+
+Set `lock` on a slide returned by `build()` or in `config.slides`, with a stable
+`id` (modules inherit theirs). All configured requirements must be met:
+
+- `lock: { notBefore: "2027-12-01" }`: opens at midnight UTC that day (e.g. an
+  Advent calendar).
+- `lock: { afterSlides: ["intro", "example"] }`: opens after those slides were
+  shown unlocked, in any order; no tour needed.
+- `lock: { tour: "intro" }`: opens after every stop of that tour is visited;
+  jumping to the last stop does not count.
+
+- A locked slide keeps its slot but shows a padlock, the requirements and, when
+  applicable, a **Start tour** button.
+- Progress is saved per deck page in the current browser; an unfinished tour
+  survives detours but not a reload. Unlocking reloads the deck on the current
+  slide. A deck left open across a date boundary needs a reload.
+- Reading mode, search, captions, voice and captures/exports use the
+  placeholder while locked.
+- This is a presentation gate, not access control: builders and assets still
+  ship to the browser. Never put confidential or embargoed content behind it.
+
+## Desktop layout in narrow preview panes
+
+`create({ forceDesktop: true })` uses the design width/height as a virtual CSS
+viewport; a link can instead set `?viewport=1920x1080` (`&viewport=...` after an
+existing query). Axes must be 320–16384 px. Slide design `width`/`height` and
+stage scaling are unchanged.
+
+It remaps px-based CSSOM width/height media features (including min/max and
+forward ranges) and orientation, including later-inserted head styles, and sets
+mobile viewport metadata. Other media queries, cross-origin stylesheets and
+JavaScript `matchMedia` are not emulated.

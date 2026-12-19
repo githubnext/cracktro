@@ -2,7 +2,7 @@
 
 Use as mechanism precedents, not endorsements or head-to-head rankings.
 Product descriptions != independent efficacy evidence.
-[Shared evidence rules](references.md#evidence-rules).
+[Shared evidence rules](SKILL.md#evidence-rules).
 
 | System | Reusable mechanism / adaptation | Assessment / evidence boundary |
 | --- | --- | --- |

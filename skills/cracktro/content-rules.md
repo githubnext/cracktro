@@ -1,50 +1,35 @@
 # Cracktro content rules
 
-Load before adding public text, data, avatars or images to `<deck>/deck.js`.
-Read `.github/cracktro.md` for the host's people mode, integrations and
-publishing policy. Historical gh-aw exceptions live separately in
-[default-deck.md](default-deck.md#gh-aw-reference-deck-only-policy-and-historical-exceptions);
-they are not defaults or requirements for a new deck.
+Load before adding public text, data, people, images or links. The host's people mode,
+integrations and publishing policy in `.github/cracktro.md` take precedence. Historical gh-aw
+exceptions live in
+[github/gh-aw `docs/src/cracktro/content-rules.md`](https://github.com/github/gh-aw/blob/main/docs/src/cracktro/content-rules.md)
+and are not defaults for a new deck.
 
 ## Reusable rules
 
-- Treat a published deck, including speaker notes, captions and bundled source,
-  as public. Never expose private repository data, credentials or identifying
-  details without authorization. Use synthetic data when visibility or
-  permission is uncertain.
-- Work IQ is HBI: [use only cleared, non-sensitive aggregates](workiq.md) in
-  decks, including private ones. Never write PII, private or sensitive data,
-  or raw Work IQ results to any file, even temporarily.
-- Do not invent measurements. A measured claim needs a reproducible source,
-  population, window, snapshot and refresh plan (`data-refresh.md`). Label a
-  visualization `SYNTHETIC` only when it is derived from synthetic data.
-  Conceptual diagrams, scenarios and metaphors need no `SYNTHETIC` or
-  `ILLUSTRATIVE` label. Notes should disclose synthetic data, not merely
-  conceptual content.
-- Default to `people: mascots`: `mona` is a maintainer and `ducky` a community
-  contributor; either can represent a developer. Never substitute a real
-  person's name, handle or avatar into that mode. `people: github` is a
-  host-specific opt-in requiring consent; `aw.who` and `aw.crew` then support
-  real logins and avatars. Record that choice in the layout.
-- Use the supplied official mascot assets, never generated or redrawn
-  imitations. Follow the
-  [mascot guidelines](https://brand.github.com/graphic-elements/mascots):
-  use them sparingly, never as logos, and use role icons for serious topics
-  such as security, enterprise and money.
-- Bundle diagrams and assets locally where possible. Any permitted remote
-  avatar, live widget or source link needs an explicit host policy; check
-  licensing and the host's network/privacy constraints. Do not inherit
-  gh-aw's repository or URL allowlist.
-- Use `refresh/evidence.md` to attach and verify short public source excerpts.
-  Evidence links and permitted repositories follow the host's policy; pinned
-  code links can contain a full SHA without putting that SHA in slide copy.
-- Refer to slides by heading and stable `#<id>`, not a fragile position.
-  Keep the canonical ordered list in `<slides>` rather than copying lists,
-  counts or summaries into hand-written metadata.
-- Validate the integrations the layout actually provides. An optional
-  layout `tests` path identifies host browser tests; no particular
-  `talk.spec.ts`, URL allowlist or asset allowlist ships as a universal policy.
-  Report unavailable checks separately from passes.
-
-Record a new deck's measured-data exceptions in that host's own policy, not
-in the installed skill's historical gh-aw record.
+- A published deck, including notes, captions and bundled source, is public. Never expose
+  private repository data, credentials or identifying details without authorization; use
+  synthetic data when visibility or permission is uncertain.
+- Work IQ is HBI: [only cleared, non-sensitive aggregates](workiq.md), even in private decks.
+  Never write PII, private data or raw Work IQ results to any file, even temporarily.
+- Never invent measurements. A measured claim needs a reproducible source, population, window,
+  snapshot and refresh plan (`data-refresh.md`).
+- Label a visualization `SYNTHETIC` only when derived from synthetic data. Conceptual diagrams,
+  scenarios and metaphors get no `SYNTHETIC` or `ILLUSTRATIVE` label; notes disclose synthetic
+  data, not conceptual content.
+- `people: mascots` (default): `mona` is a maintainer, `ducky` a community contributor; either can
+  be a developer. Never substitute a real name, handle or avatar. `people: github` is a host
+  opt-in requiring consent (real logins via `aw.who`/`aw.crew`); record it in the layout.
+- Use only the supplied official mascot assets, never generated or redrawn imitations. Per the
+  [mascot guidelines](https://brand.github.com/graphic-elements/mascots): sparingly, never as
+  logos, and role icons for serious topics (security, enterprise, money).
+- Bundle assets locally. Remote avatars, live widgets or source links need an explicit host
+  policy, licensing check and network/privacy review; never inherit gh-aw's allowlists.
+- Attach public source excerpts with `refresh/evidence.md`. Pinned code links may carry a full
+  SHA; slide copy should not.
+- Refer to slides by heading and `#<id>`, never position. Keep lists, counts and summaries only
+  in `<slides>`.
+- Validate only the integrations the layout provides; no `talk.spec.ts` or allowlist is
+  universal. Report unavailable checks separately from passes.
+- Record a deck's measured-data exceptions in the host's policy, not the installed skill.

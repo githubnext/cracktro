@@ -1,4 +1,4 @@
-// Room activities (room/activity.mjs, room.md "Activities"): the quiz and vote lifecycle, operator commands and their
+// Room activities (room/activity.mjs, room-activities.md "Activities"): the quiz and vote lifecycle, operator commands and their
 // authorization, slide sync, the timer's final-second slowdown on the server clock, scoring and answer locking,
 // resets and repeated or stale commands, late joins and reconnects, what participants may see, 64 participants
 // answering at once, and that engine/quiz.js and the phone page count down exactly like the server.

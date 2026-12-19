@@ -1,25 +1,13 @@
 # Reading results
 
-This is an upstream API reference for Cracktro's pinned engine, not a deck
-integration recipe. For deck work, scaffold Cracktro and use
-[`graph.md`](../../graph.md) or [`diagram-layout.md`](../../diagram-layout.md);
-do not install or bundle `@msagl/core` directly.
-
-After `layoutGeomGraph(gg)`, all geometry lives on the `Geom*` objects. Source
-paths are relative to `modules/core/src/`.
+Upstream `@msagl/core` 1.1.25 API; not a deck entry point ([SKILL.md](../SKILL.md)). After `layoutGeomGraph(gg)` all geometry lives on the `Geom*` objects. Source paths are relative to msagljs `modules/core/src/`.
 
 ## Coordinate system
 
-- **MSAGL is y-up.** With TB layered layout, the source nodes end up at the
-  **largest** y.
-- **The bounding box is shifted to the origin.** `layoutGeomGraph` moves the
-  bounding box (nodes plus `gg.margins`, default 10 on each side) so its
-  bottom-left corner is at (0, 0) (`shiftToFirstQuarter`, `layout/driver.ts`).
-- **Converting to screen space.** Use `x' = x - bb.left`,
-  `y' = bb.top - y`, where `bb = gg.boundingBox` (`top` is the larger y).
-- **The one built-in flip.** `layoutGraphWithSugiayma(gg, token, true)`
-  applies that flip itself (`layout/layered/layeredLayout.ts:56-59`), so its
-  results are already in screen coordinates.
+- Y-up: with TB layered, sources get the **largest** y.
+- `layoutGeomGraph` shifts the bounding box (nodes + `gg.margins`, 10 per side) so its bottom-left is (0, 0) (`shiftToFirstQuarter`, `layout/driver.ts`).
+- To screen: `x' = x - bb.left`, `y' = bb.top - y`, `bb = gg.boundingBox` (`top` is the larger y).
+- Only built-in flip: `layoutGraphWithSugiayma(gg, token, true)` (`layout/layered/layeredLayout.ts:56-59`).
 
 ## Nodes
 
@@ -30,9 +18,7 @@ for (const n of gg.nodesBreadthFirst) {     // includes nodes inside subgraphs
 }
 ```
 
-- Use `gg.shallowNodes` for the top level only.
-- Use `gg.findNode(id)` for lookup.
-- Subgraph nodes are `GeomGraph` instances, each with its own `boundingBox`.
+- `gg.shallowNodes`: top level only; `gg.findNode(id)`: lookup; subgraph nodes are `GeomGraph`s with their own `boundingBox`.
 
 ## Edges and curves
 
@@ -46,7 +32,7 @@ for (const e of gg.deepEdges) {
 }
 ```
 
-`e.curve` is one of these types:
+`e.curve` types:
 
 | Class | Comes from | Convert with |
 |---|---|---|
@@ -56,9 +42,7 @@ for (const e of gg.deepEdges) {
 | `Polyline` | Some router paths | `for (const pp of poly.skip(1)) L pp.point`; add `Z` when `poly.closed` |
 | `Ellipse` (arc) | Rectilinear corner arcs, self-loops | Sample `value(t)` from `parStart` to `parEnd`, or emit an SVG `A` arc |
 
-The renderer-svg conversion is in `modules/renderer-svg/src/svgCreator.ts`
-(around L530–620). The following upstream snippet illustrates the conversion;
-deck code should use Cracktro's graph APIs instead.
+Upstream conversion: `modules/renderer-svg/src/svgCreator.ts` (~L530–620). Illustration only; deck code uses Cracktro's graph APIs.
 
 ```js
 import {Curve, LineSegment, BezierSeg, Polyline} from '@msagl/core'
@@ -79,28 +63,15 @@ export function curveToPath(c, P) {           // P(point) -> "x y" in screen spa
 }
 ```
 
-Flipping y with an affine map preserves Bézier control points, so it's
-enough to convert each point.
+An affine y-flip preserves Bézier control points, so converting each point is enough.
 
 ## Arrowheads
 
-- **Where the curve stops.** Routing trims the curve by `arrowhead.length` at
-  each end that has an arrowhead. The curve ends at the arrowhead's **base**
-  (`curve.end` for the target, `curve.start` for the source), and the tip is
-  `arrowhead.tipPosition`, on the node boundary.
-- **Drawing the triangle.** Draw tip, base + n, base − n, where
-  `n ⟂ (tip − base)`. `|n| = |tip − base| · tan(θ)`, and
-  `@msagl/renderer-svg` uses θ = 12.5° (a 25° apex).
-- **Line caps.** If you draw the arrowhead as a line marker instead, keep the
-  stroke's `stroke-linecap` at `butt`, so the curve doesn't poke through the
-  head.
+- Base/tip: see [edge-routing](edge-routing.md#arrowheads-layoutcorearrowheadts).
+- Triangle: tip, base + n, base − n with `n ⟂ (tip − base)`, `|n| = |tip − base| · tan(θ)`; renderer-svg uses θ = 12.5° (25° apex).
+- Line-marker heads: keep `stroke-linecap: butt` so the curve doesn't poke through.
 
 ## Labels
 
-- `GeomLabel.center` and `.boundingBox` hold the placed label box. Its size is
-  whatever you passed to the constructor.
-- With `SugiyamaSplines`, labels sit in reserved slots beside their edges.
-  Otherwise `EdgeLabelPlacement` puts them close to the curve, avoiding
-  nodes and other labels.
-- MSAGL never draws text. Measure the text before layout, and draw it at
-  `label.center` after flipping y.
+- `GeomLabel.center`/`.boundingBox`: placed box, sized as constructed. Placement: [edge-routing](edge-routing.md#edge-labels).
+- MSAGL never draws text: measure before layout, draw at the flipped `label.center`.

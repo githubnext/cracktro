@@ -6,7 +6,7 @@ Select one card; instantiate for the task. Emit: **objective; learner fit;
 interaction; difficulty axis; expected behavior/evidence; feedback;
 adaptation trigger/fallback; independent assessment; failure mode; sources**.
 Cards combine fields for brevity, not to omit them. Patterns are design
-inferences, not validated modules; apply [evidence rules](references.md#evidence-rules).
+inferences, not validated modules; apply [evidence rules](SKILL.md#evidence-rules).
 Choose measures from [assessment](assessment.md#metric-reference).
 
 ## 1. Diagnostic entry assessment

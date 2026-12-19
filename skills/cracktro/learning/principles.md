@@ -1,7 +1,7 @@
 # Instruction: principle reference
 
 Choose by objective and prior knowledge. Sources support mechanisms under
-studied conditions, not every recipe below. [Evidence rules](references.md#evidence-rules).
+studied conditions, not every recipe below. [Evidence rules](SKILL.md#evidence-rules).
 
 | Need / principle | Author action | Limit / failure | Sources |
 | --- | --- | --- | --- |

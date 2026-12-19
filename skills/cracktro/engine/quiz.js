@@ -1,4 +1,4 @@
-// CracktroQuiz: live quiz, vote and leaderboard slides for the live room (room.md, "Live quizzes" and
+// CracktroQuiz: live quiz, vote and leaderboard slides for the live room (room-activities.md, "Live quizzes" and
 // "Activities"). Optional engine file, loaded after runtime.js and room.js:
 //
 //   CracktroQuiz.slide({ id, question, answers, correct, seconds })   a scored question (2-4 answers)

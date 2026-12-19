@@ -2,7 +2,7 @@
 
 Generated from `CracktroSim.statistics.catalog`. Regenerate from the skill directory
 with `node sim/catalog.mjs`. Each JSON block is a runnable `config`; see the
-[composition guide](../simulator.md#statistics-lab) and [review lab](review/index.html).
+[composition guide](../simulator-statistics.md#statistics-lab) and [review lab](review/index.html).
 
 Run `node "$SKILL_DIR/scaffold.mjs" --dir talk --with statistics` for all six
 workers or select individual modules below. Load only `sim.js` after `runtime.js`.

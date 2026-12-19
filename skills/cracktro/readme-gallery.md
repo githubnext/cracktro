@@ -28,11 +28,11 @@
 
 ## Refresh the README gallery
 
-Only on request. `verify/gallery.mjs` serves the layout's `serve` directory, opens its `page`,
-steps 5 slides to their final build and captures each `.stage` as a
-chrome-free 1920×1080 PNG (reduced motion). It then uploads each PNG as a
-GitHub user attachment and rewrites the README between two markers: the first
-slide full width, the other four two per row, each linking to `<url>#<id>`.
+Only on request. `verify/gallery.mjs` serves the layout's `serve`, opens its
+`page`, captures 5 slides' final builds as chrome-free 1920×1080 `.stage` PNGs
+(reduced motion), uploads them as GitHub user attachments and rewrites the
+README between two markers (first slide full width, others two per row, each
+linking to `<url>#<id>`).
 
 1. Add the markers once where the gallery belongs, usually after the intro:
 
@@ -41,11 +41,11 @@ slide full width, the other four two per row, each linking to `<url>#<id>`.
    <!-- cracktro-gallery:end -->
    ```
 
-2. Pick 5 stable slide ids (title or strongest visual first). Prefer slides
-   that read without narration; skip band headers and slides whose final
-   build hides content. Omit ids to take the first 5 non-header slides.
+2. Pick 5 stable ids (title or strongest visual first) that read without
+   narration; skip band headers and slides whose final build hides content.
+   No ids = first 5 non-header slides.
 
-3. Dry-run, which captures without uploading or editing:
+3. Dry-run (captures only):
 
    ```sh
    node <skill-dir>/verify/gallery.mjs <id1>,<id2>,<id3>,<id4>,<id5> --dry-run
@@ -62,20 +62,19 @@ slide full width, the other four two per row, each linking to `<url>#<id>`.
    `https://github.com/user-attachments/assets/` URLs and no local paths.
    Do not commit the PNGs; delete them or keep the output directory ignored.
 
-7. Publish the attachments. Fresh uploads return 404 to everyone else until a
-   saved issue or pull request body references them, so paste the generated
-   block into the README pull request's description (or a comment on it).
-   Then confirm each URL serves an image without authentication:
+7. Publish: fresh uploads 404 for everyone else until a saved issue/PR body
+   references them, so paste the block into the README PR's description (or a
+   comment on it). Then confirm each URL serves without authentication:
    `curl -sL -o /dev/null -w '%{http_code} %{content_type}\n' <url>` prints
    `200 image/png`.
 
-The block says it is generated; rerun the command rather than editing it.
+Never hand-edit the generated block; rerun the command.
 
 ## Snap slides
 
 - Every step of chosen slides, for reviewing builds:
   `node <skill-dir>/verify/shoot.mjs "<preview-url>" <id1>,<id2> --out <dir>`
-  (see [mechanics.md](mechanics.md#settled-state-and-screenshot-automation);
+  (see [mechanics-automation.md](mechanics-automation.md#settled-state-and-screenshot-automation);
   these are viewport PNGs, including chrome).
 - Final, chrome-free frames of any 5 slides: `gallery.mjs ... --dry-run --out <dir>`.
 - For pull requests, follow [PR screenshots](#pr-screenshots).

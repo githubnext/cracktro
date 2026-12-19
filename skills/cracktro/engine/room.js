@@ -9,7 +9,7 @@
 // presenter link. Elsewhere (Pages, PDF) nothing is shown and state() stays null. Handles are participant input:
 // they only ever reach the DOM as text, and avatars load only from avatars.githubusercontent.com or, for the anonymous
 // names mona and ducky, from this engine's assets/avatars. pipe(channel, handlers) relays opaque frames between this
-// window and participants over the same presenter stream (see "Pipe" in room.md); a game server uses it to reach phones.
+// window and participants over the same presenter stream (see room-pipe.md); a game server uses it to reach phones.
 // The audience window reports each slide change (op "slide") so phones follow the talk, activity(config) shows a live
 // quiz, vote or leaderboard on phones (see "Activities"), and the presenter window alone gets the operator toolbar
 // for the current activity's commands; the projected audience window and phones never show it.
@@ -320,7 +320,7 @@ body:is(.embed, .rec, .cracktro-reading) .crr-ops { display: none !important; }
   // ---------- activities and slide sync ----------
   /**
    * Shows an activity on phones, registering it once: `{ type: "quiz" | "vote" | "leaderboard", id, slide?, ...config }`
-   * (room.md, "Activities"). Both deck windows may call it; the room keeps an activity's state across repeats.
+   * (room-activities.md, "Activities"). Both deck windows may call it; the room keeps an activity's state across repeats.
    * Resolves to the room state, or null without a presenter token.
    */
   function activity(config) {

@@ -4,10 +4,9 @@ Load for an Actions-only default deck (`default-deck.md` "Repository modes"), an
 overview, or a CI, deploy or release slide. Map pipelines in `inventory.json` `actions[]`; give each
 pipeline a dossier and explain its trigger, jobs, permissions and products.
 
-Rules:
 - Read-only: never dispatch, rerun, cancel, enable or disable workflows, or read secret values. Fetch only
   needed logs.
-- Settings not visible in the repository (e.g. branch protection, required checks, environment reviewers,
+- Settings not visible in the repository (branch protection, required checks, environment reviewers,
   org policy) are unknown, not assumed.
 
 ## 1. Read one workflow
@@ -57,7 +56,7 @@ do not reproduce.
 
 ## 4. Explain it to newcomers
 
-For newcomers, tell one pipeline per slide: headline its promise, name the workflow, then show its trigger,
+One pipeline per slide: headline its promise, name the workflow, then show its trigger,
 job graph and visible product. Use 3–6 beats, not a step list; show gates and the boundary between read-only
 and write jobs. `aw.lanes`, `aw.process` and `aw.cues` can animate the flow, one Right/Space per stage.
 
@@ -77,5 +76,5 @@ Choose a shape supported by evidence:
 - **Guardrails:** permissions, pinning, provenance, environments across fleet, with evidence.
 
 Actions-only deck arc (`deck.json` `thesis`): how the repository verifies and ships changes. Group bands by
-pipeline role, each with its own question; use fewer bands when evidence is sparse (`default-deck.md`
+pipeline role, each with its own question; use fewer bands when evidence is sparse (`default-deck-arc.md`
 "Few AWs or none").

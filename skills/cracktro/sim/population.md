@@ -1,13 +1,10 @@
 # Population surveys
 
-Will more responses fix a biased survey? In the RepoTown lab, **Advance 20
-surveys** compares three designs. **Rewind to start** repeats the same draws.
-The buttons support Tab and Enter, and each reading has a text label. Predict
-the direction of the error before advancing.
+Will more responses fix a biased survey? The RepoTown lab's **Advance 20 surveys** compares three
+designs; **Rewind to start** repeats the same draws.
 
-Pass this object to `CracktroSim.population(config)` and spread the returned
-worker specification into `CracktroSim.create({ ...spec, seed: 42 })`. Await
-`sim.ready`, then `sim.step()`; subscribe to snapshots and close when done.
+Config for `CracktroSim.population(config)`; spread into
+`CracktroSim.create({ ...spec, seed: 42 })`, await `sim.ready`, then `sim.step()`.
 
 ```json
 {
@@ -21,22 +18,20 @@ worker specification into `CracktroSim.create({ ...spec, seed: 42 })`. Await
 }
 ```
 
-The frame mean is 6 hours. With replacement, volunteers average
-0.9 × 2 + 0.1 × 10 = 2.8 hours in expectation. The expected error is **−3.2
-hours**, not zero. Remove `weight` and change `method` to `random` to center
-the estimate on 6, or `stratified` to draw ten of each team every time.
-Repeated responses here represent independent draws, not 20 distinct people.
+Frame mean 6 h. With replacement, volunteers average 0.9 × 2 + 0.1 × 10 = 2.8 h in expectation:
+expected error **−3.2 h**, not zero. Remove `weight` and use `method: "random"` to center on 6, or
+`stratified` to draw ten of each team every time. Repeated responses are independent draws, not 20
+distinct people.
 
 ## Constructing a frame
 
-Import aligned numerical `values` or categorical `labels` as above, or omit
-`population.data` and generate one frame at initialization. A `mixture` picks
-one entire component row per member, independently with relative `weights`.
-This is a discrete joint distribution: team and baseline stay together. Add
-independent `distribution` draws and derive correlated attributes using earlier
-numeric columns (`add`, `sub`, `mul`, `div`, `min`, `max`; no lags or code).
-For example, this conditional normal mixture shares the same noise in both
-the `noise` and `hours` columns:
+Import aligned numeric `values` or categorical `labels` (above), or omit `population.data` to
+generate one frame at initialization:
+
+- `mixture` picks one whole component row per member, independently by relative `weights` (a
+  discrete joint distribution: team and baseline stay together).
+- `attributes` add independent `distribution` draws or `expression`s over earlier numeric columns
+  (`add`, `sub`, `mul`, `div`, `min`, `max`; no lags or code). Here `noise` feeds both columns:
 
 ```json
 {
@@ -53,14 +48,14 @@ the `noise` and `hours` columns:
 }
 ```
 
-Component counts fluctuate; import rows for exact quotas. Normal noise is
-unbounded. Use realistic scales and avoid extreme weight ratios: floating
-point and finite random resolution can make tiny probabilities unreachable.
+Component counts fluctuate (import rows for exact quotas); normal noise is unbounded. Use realistic
+scales and avoid extreme weight ratios: floating point and finite random resolution can make tiny
+probabilities unreachable.
 
 ## Designs and readings
 
-One step draws a fresh survey from the fixed frame. `replacement` defaults to
-false **within** a survey. `count` counts rows except for cluster sampling.
+One step draws a fresh survey from the fixed frame. `replacement` defaults to false **within** a
+survey. `count` counts rows, except for cluster sampling.
 
 | Method | Selection |
 | --- | --- |
@@ -69,31 +64,27 @@ false **within** a survey. `count` counts rows except for cluster sampling.
 | `cluster` | Uniformly draw `count` whole groups by categorical `cohort`, including every member each time. Unequal group sizes give variable sample sizes and can bias the unweighted mean. |
 | `stratified` | Within each `cohort`, draw uniformly with proportional quotas. A shared random start rounds cumulative quotas in first-seen order; total is exact but small groups may be missed. |
 
-`state.size`, `populationMean` and `populationVariance` (denominator N)
-describe the realized frame, not the generating law. At `draws: 0` the sample
-is empty. After a step, `sample.indices` are zero-based frame positions and
-`sample.data` is a reusable `Dataset` in draw order. `sampleMean` and
-`sampleVariance` (n − 1, absent for one row) are unweighted descriptions,
-not complex-survey uncertainty estimates. `error` is sample minus population
-mean. `bias.estimate` averages that signed error over surveys, not rows.
-One survey's error alone does not establish bias.
-
-With `cohort`, `cohorts` lists population and sample counts; `distance` is
-half the sum of absolute share differences (total variation, 0 to 1).
-Matching these shares need not balance other characteristics or fix
-within-group selection. This is a teaching model, not a weighting correction.
+- `state.size`, `populationMean`, `populationVariance` (denominator N) describe the realized frame,
+  not the generating law.
+- At `draws: 0` the sample is empty. After a step `sample.indices` are zero-based frame positions
+  and `sample.data` is a reusable `Dataset` in draw order.
+- `sampleMean`, `sampleVariance` (n − 1; absent for one row) are unweighted descriptions, not
+  complex-survey uncertainty. `error` = sample − population mean; `bias.estimate` averages signed
+  error over surveys, not rows. One survey's error does not establish bias.
+- With `cohort`, `cohorts` lists population and sample counts; `distance` = total variation (half
+  the sum of absolute share differences, 0–1). Matching shares need not balance other
+  characteristics or fix within-group selection. Teaching model, not a weighting correction.
 
 ## Limits and replay
 
-Use 1–10,000 rows in frame and worst-case sample, 1–32 unique columns,
-at most 50,000 cells per dataset, names and labels up to 64 characters,
-128 cohorts, 64 mixture rows, and expressions up to 64 nodes and depth 12.
-No missing or nonfinite values. Draw 1–10,000 eligible units (no more than
-available without replacement); weighted designs require size × count ≤
-1,000,000. Only the latest survey is published. Four checkpoints share the
-immutable frame. Cancellation runs between bounded surveys; initialization
-also yields during attribute generation. `seek({ step: 0 })` rewinds;
-`reset({ seed: 42 })` regenerates the same frame and draws for the same config.
+- Frame and worst-case sample 1–10,000 rows; 1–32 unique columns; ≤ 50,000 cells per dataset;
+  names and labels ≤ 64 characters; ≤ 128 cohorts, ≤ 64 mixture rows; expressions ≤ 64 nodes,
+  depth ≤ 12. No missing or nonfinite values.
+- Draw 1–10,000 eligible units (≤ available without replacement); weighted designs need
+  size × count ≤ 1,000,000.
+- Only the latest survey is published. Four checkpoints share the immutable frame. Cancellation
+  runs between bounded surveys; initialization also yields during attribute generation.
+- `seek({ step: 0 })` rewinds; `reset({ seed: 42 })` regenerates the same frame and draws.
 
 ## References
 

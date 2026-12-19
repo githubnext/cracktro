@@ -42,8 +42,8 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
    Vary the mechanic, not the paint. On data slides compare three different technique sets or
    compositions against the inventory and neighbours. Fit the task: aligned lengths for comparison,
    time in order for change, countable units for shares. Label directly; never rely on colour alone.
-   Explain why the winner beats the runner-up. For detail pick **one** `slide-patterns.md`
-   archetype or `data-stories.md` §8 recipe, not a tour of the catalogues.
+   Explain why the winner beats the runner-up. For detail pick **one** `slide-patterns-archetypes.md`
+   archetype or `data-story-recipes.md` recipe, not a tour of the catalogues.
 
 ## Dossier and slide list
 
@@ -110,7 +110,7 @@ exact printed URL. Never use 4329 or a sibling's server. On `EADDRINUSE` retry w
 stop only your server on exit, even on failure. Never commit scratch. Report counts, exit codes,
 skips, blockers, failing ids, first cause and paths. Inspect one crop only for an ambiguous finding.
 
-For snapshot + live, also [verify both modes](data-refresh.md#verify-both-delivery-modes).
+For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-delivery-modes).
 
 ## Rank and return
 
