@@ -26,7 +26,7 @@ Part of [diagram-layout.md](diagram-layout.md). Rules live there.
 | `length` | Arc length in px, for `stroke-dasharray` / `stroke-dashoffset` and `pathLength`. |
 | `segments` | `d` as arrays `["M", x, y]`, `["L", x, y]`, `["C", x1, y1, x2, y2, x, y]`; joining them gives `d`. |
 
-- Draw-on: set `stroke-dasharray` and `stroke-dashoffset` to `length`, transition offset to 0 when the edge's step becomes current, show the head when the stroke reaches it. With `reveal`, key CSS on the container's `data-step` ([mechanics.md](mechanics.md)) so every frame stays a static state.
+- Draw-on: set `stroke-dasharray` and `stroke-dashoffset` to `length`, transition offset to 0 when the edge's step becomes current, show the head when the stroke reaches it. With `reveal`, key CSS on the container's `data-step` ([mechanics-steps.md](mechanics-steps.md)) so every frame stays a static state.
 - Measure your own paths with exported `edgeRoute(d)`, `pathSegments(d)`, `pathLength(segments)`, `pointAlong(segments, frac)`.
 
 ### Bundled routing
