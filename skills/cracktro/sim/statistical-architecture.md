@@ -1,36 +1,35 @@
-# Statistical architecture and migration inventory
+# Statistical engine inventory and integration decisions
 
-The worker boundary is `sim.js` / `sim.proto` (as in #341). `create` and
-`attach` own worker lifecycle, deadlines, reset, watch, full state, seek and
-shutdown. Never start a nested worker or send code. Pipeline (including
-workflow graphs), agents, dynamics and the scalar Monte Carlo model from
-#343 already use this boundary. Leave pipeline, agents, dynamics, PDE/traffic,
-physics, UAS replay and custom workers (capacity, handshake, sky, work queue
-and the independent pi example) alone.
+At `fd7b918`, the simulator host already owns schema coercion, JSON transport,
+Mulberry32 state, deadlines, yielding, reset, disposal, watch, checkpoints and
+seek. Keep it. The pipeline (including workflow graphs), agents, dynamics,
+PDE/traffic, physics, UAS, work queue, handshake, capacity, sky and independent
+non-replayable teaching π workers are not statistical service implementations.
+Leave their lifecycles and seeds alone.
 
-Before migration:
-
-| Model | Reuse | Gap to close |
+| Worker | Reuse | Gap / decision |
 | --- | --- | --- |
-| Population | finite frame, mixture, derived attributes, random/weighted/biased/cluster/stratified selection, cohort distance | private column slicing and weights; sample indices lost when passing just data |
-| Monte Carlo | aligned uniforms, transformations, thresholds, paired deltas, Welford variance, reservoir ranks, histogram tails | private resumable batch loop; mean/ciLow/ciHigh rather than estimates; unbounded batch |
-| Inference | sample means, bootstrap, permutation/sign flip, standardized differences, normal power and family error | copied batch loop and reservoir recording; implicit arms |
-| Bayes | beta/binomial inversion, normal and binary likelihoods, sequential updates and prediction | column or generated truth; no common provenance |
-| Regression | correlation, shuffled partitions, Cholesky/IRLS, ridge, scores, residuals, influence and prediction | private partition, coefficients and scores only |
-| Causal | ordered structural expressions, shared exogenous noise, factual and paired interventions, strata and selection | copied batch loop, generated roots only, capped factual extract |
+| population | imported/mixture frames, expressions, weighted draws, clusters, strata, bias | publish row indices and data together; preserve column kinds through selection |
+| monteCarlo | aligned uniforms, paired deltas, histograms, online variance, Algorithm R, quantiles | extract its resumable batch driver; adapt mean/CI to common estimates |
+| inference | independent/paired bootstrap, permutation, sampling and power trials | keep trial math and draw order; replace private batch driver |
+| bayes | beta inversion, conjugate and binary updates, predictive distributions | consume selected data; keep sequential sufficient statistics |
+| regression | split, Cholesky, ridge/IRLS, residuals, prediction | consume selected data; retain fit diagnostics and scores |
+| causal | ordered DAG, shared exogenous noise, contrasts and grouped moments | accept external rows; replace private batch driver |
 
-Keep the existing mulberry32 sequence, distribution descriptors and draws,
-expression validator, normal quantile, moments, Algorithm R and nearest ranks
-in `CracktroSim.statistics` or the adjacent simulator API. Generalize these
-in place, not in another script or transport. Replace local error constructors
-with `statistics.invalid`. Keep domain-specific validation and interpretation
-in each engine. No legacy public shape is removed or deprecated; prefer
-`state.report` over reconstructing metadata from model-specific fields.
+Keep distribution validation/sampling, expressions, Welford updates, normal
+quantiles and reservoir slots in `CracktroSim.statistics` or their existing
+Sim exports. No new generator or transport. Replace repeated error factories,
+manual `.sample.data` unwrapping and per-model lifecycle declarations with
+`statistics.invalid`, `statistics.dataset` and `statistics.register`. Raw
+column datasets remain valid; prefer passing a sample directly to `data`.
+Generated populations must be materialized by population before reuse.
+Never infer a causal effect from a fitted coefficient.
 
-Composition passes values, not live workers: `data` accepts a Dataset, Sample
-or populated Population, normalized to a validated dataset before dispatch.
-Boolean columns normalize to 0/1; explicitly handle missing observations
-before fitting. A paired comparison uses aligned columns. Causal root nodes
-can bind a `column` from `data`. Monte Carlo estimates can parameterize
-power with an explicit standardized effect. The existing model-specific
-state remains available alongside the shared report.
+The six factories still return worker options. Each full domain state adds
+`report` (engine, seed, logical step, algorithm, assumptions, warnings,
+diagnostics, estimates); domain fields remain available. Only model code
+provides a trial function to `statistics.replicate(ctx, pending, target,
+trial, work)`. It increments `pending.samples` before each trial, yielding
+between trials; the model commits pending state only at the batch boundary.
+Named streams are derived separately from the seed; legacy draws use
+`ctx.random`. Catalog metadata lives on `statistics.catalog`, not in the UI.

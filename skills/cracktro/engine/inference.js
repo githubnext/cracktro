@@ -4,15 +4,14 @@
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
   const stats = CracktroSim.statistics;
-  const invalid = message => { throw new CracktroSim.SimError(CracktroSim.Code.INVALID_ARGUMENT, message); };
+  const { invalid, moments } = stats;
+  const { limits } = stats.catalog.inference;
   const normal = /** @type {const} */ ({ kind: "normal", mean: 0, sd: 1 });
-
-  const { moments } = stats;
 
   function design({ method, data, column, size, effect, a, b }) {
     if (method === "power" || method === "sampling") {
-      if (!(size >= 1 && size <= 10000) || a !== undefined || b !== undefined)
-        invalid("expected size 1 to 10000 and no A/B columns");
+      if (!(size >= 1 && size <= limits.size) || a !== undefined || b !== undefined)
+        invalid(`expected size 1 to ${limits.size} and no A/B columns`);
       if (method === "power") {
         if (data || column !== undefined || !Number.isFinite(effect) || !effect || Math.abs(effect) > 100)
           invalid("power requires a nonzero standardized effect of magnitude at most 100 and no data");
@@ -47,12 +46,12 @@
 
   function init(config) {
     const { method, batch = 100, alpha = 0.05, comparisons = 1 } = config;
-    if (!(alpha >= 0.0001 && alpha <= 0.5 && comparisons >= 1 && comparisons <= 100))
-      invalid("require alpha in [0.0001, 0.5] and 1 to 100 comparisons");
+    if (!(alpha >= 0.0001 && alpha <= 0.5 && comparisons >= 1 && comparisons <= limits.comparisons))
+      invalid(`require alpha in [0.0001, 0.5] and 1 to ${limits.comparisons} comparisons`);
     const spec = design(config);
     const work = method === "power" ? comparisons : spec.size;
-    if (!batch || batch > 100000 || batch * work > 1000000)
-      invalid("require batch 1 to 100000 and at most 1000000 units per step");
+    if (!batch || batch > limits.batch || batch * work > limits.work)
+      invalid(`require batch 1 to ${limits.batch} and at most ${limits.work} units per step`);
     const cutoff = alpha / comparisons;
     return {
       method, ...spec, batch, cutoff, work,
@@ -103,17 +102,8 @@
   async function step(s, ctx) {
     // Resume an interrupted batch at its PRNG position without exposing partial counts.
     const next = s.pending ??= structuredClone(s.totals);
-    let work = 0;
-    while (next.samples < s.totals.samples + s.batch) {
-      next.samples++;
-      if (s.method === "power") powerTrial(s, next, ctx.random);
-      else resample(s, next, ctx.random);
-      work += s.work;
-      if (work >= 1024) {
-        work = 0;
-        if (ctx.shouldYield()) await ctx.yield();
-      }
-    }
+    const trial = s.method === "power" ? powerTrial : resample;
+    await stats.replicate(ctx, next, s.totals.samples + s.batch, () => trial(s, next, ctx.random), s.work);
     s.totals = next;
     s.pending = null;
   }
@@ -141,11 +131,20 @@
     return { ...state, result, extreme, pValue, reject: pValue <= cutoff };
   }
 
-  CracktroSim.simulator({
+  stats.register("inference", {
     service: "cracktro.sim.v1.Inference", model: "fixed-step",
-    capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
+    summarize: ({ samples, result, power, cutoff, pValue, reject }) => ({
+      estimates: result ? [{
+        ...result,
+        interval: samples ? { kind: pValue === undefined ? "sampling" : "bootstrap",
+          level: 1 - cutoff, low: result.low, high: result.high } : undefined,
+        test: pValue === undefined ? undefined : { statistic: result.estimate, pValue, alpha: cutoff, reject },
+      }] : power === undefined ? [] : [{ name: "Power", estimate: power }],
+      diagnostics: [`${samples} trials`, `Per-test cutoff: ${cutoff}`],
+      warnings: pValue !== undefined && 1 / (samples + 1) > cutoff
+        ? ["Too few permutations to reach the per-test cutoff."] : [],
+    }),
     types: {
-      ...stats.types,
       Config: {
         method: [1, "string"], batch: [2, "uint32", "optional"], alpha: [3, "double", "optional"],
         comparisons: [4, "uint32", "optional"], data: [5, "Dataset"], column: [6, "string", "optional"],

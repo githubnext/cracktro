@@ -3,8 +3,8 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { CracktroSim, nodeWorker, stateAt } from "../sim.mjs";
 
-function create(t, config) {
-  const spec = CracktroSim.causal(config);
+function create(t, config, factory = CracktroSim.causal) {
+  const spec = factory(config);
   const sim = CracktroSim.create({ ...spec, seed: 42, worker: nodeWorker(new URL(spec.model, import.meta.url)) });
   t.after(() => sim.close());
   return sim;
@@ -18,6 +18,63 @@ const config = {
     { name: "Y", equation: { op: "add", args: [{ ref: "U" }, { ref: "A" }] } },
   ],
 };
+
+test("population sample rows drive assignment and stay paired across interventions", async t => {
+  const population = create(t, {
+    population: { size: 4, data: { columns: [
+      { name: "U", values: [1, 2, 4, 8] }, { name: "p", values: [0, 1, 0, 1] },
+    ] } },
+    outcome: "U", count: 3,
+  }, CracktroSim.population);
+  await population.ready;
+  await population.step();
+  const { sample } = await stateAt(population, 1);
+  const sim = create(t, {
+    data: sample, treatment: "A", outcome: "Y", stratum: "p",
+    assumptions: "Assignment follows p; treatment adds one for every unit.",
+    nodes: [{ name: "A", probability: { ref: "p" } }, config.nodes[2]],
+  });
+  await sim.ready;
+  assert.deepEqual((await stateAt(sim, 0)).report.estimates, []);
+  await sim.step();
+  const first = await stateAt(sim, 1);
+  assert.equal(first.samples, 3);
+  const [u, p] = sample.data.columns.map(c => c.values);
+  const [baseline, propensity, a, y, y0, y1] = first.data.columns.map(c => c.values);
+  assert.deepEqual(baseline, u);
+  assert.deepEqual(propensity, p);
+  assert.deepEqual(a, p);
+  assert.deepEqual(y, u.map((x, i) => x + p[i]));
+  assert.deepEqual(y0, u);
+  assert.deepEqual(y1, u.map(x => x + 1));
+  assert.equal(first.report.estimates.find(e => e.name === "paired effect").estimate, 1);
+  assert.ok(first.report.warnings.length);
+});
+
+test("short batches continue across rows and wrap without losing position on replay", async t => {
+  const sim = create(t, {
+    ...config, batch: 2, data: { columns: [{ name: "U", values: [2, 5, 9] }] },
+    nodes: [config.nodes[0], config.nodes[2]],
+  });
+  await sim.ready;
+  await sim.step(2);
+  const end = await stateAt(sim, 2);
+  assert.deepEqual(end.data.columns[0].values, [2, 5, 9, 2]);
+  await sim.seek({ step: 1 });
+  await sim.step();
+  assert.deepEqual(await stateAt(sim, 2), end);
+});
+
+test("reject categorical inputs, shadowed nodes, reserved outcomes and missing treatment mechanisms", async t => {
+  for (const column of [
+    { name: "team", labels: ["red"] }, { name: "U", values: [2] }, { name: "Y(0)", values: [0] },
+    { name: "A", values: [1] },
+  ]) {
+    const nodes = column.name === "A" ? config.nodes.slice(1) : config.nodes;
+    const sim = create(t, { ...config, nodes, data: { columns: [column] } });
+    await assert.rejects(sim.ready, { codeName: "INVALID_ARGUMENT" });
+  }
+});
 
 test("shared noise cancels exactly up to rounding; bounded rows and moments replay", async t => {
   const sim = create(t, config);

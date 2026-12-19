@@ -27,6 +27,7 @@ async function survey(t, options, n = 1) {
 
 test("census preserves row identity and uses distinct population and sample denominators", async t => {
   const s = await survey(t, {});
+  assert.deepEqual(s.sample.indices, [2, 1, 3, 0]); // legacy seed 42
   assert.equal(new Set(s.sample.indices).size, 4);
   assert.equal(CracktroSim.statistics.validate(s.sample.data), 4);
   for (const [i, row] of s.sample.indices.entries()) {
@@ -38,6 +39,39 @@ test("census preserves row identity and uses distinct population and sample deno
   assert.equal(s.sampleVariance, 64 / 3);
   assert.equal(s.distance, 0);
   assert.equal(s.error, 0);
+});
+
+test("sampling with replacement preserves boolean values and remaps repeated missing rows", async t => {
+  const flags = [false, true, true, false];
+  const population = { size: 4, data: { columns: [
+    ...base.population.data.columns, { name: "flag", booleans: flags, missing: [1, 3] },
+  ] } };
+  const { sample } = await survey(t, { population, count: 32, replacement: true });
+  assert.deepEqual(sample.design, { method: "random", count: 32, replacement: true, cohort: "team" });
+  const flag = sample.data.columns.at(-1);
+  assert.deepEqual(flag.booleans, sample.indices.map(i => flags[i]));
+  assert.deepEqual(flag.missing, sample.indices.flatMap((row, i) => row % 2 ? [i] : []));
+  await assert.rejects(create(t, { population, outcome: "flag" }).ready, { codeName: "INVALID_ARGUMENT" });
+});
+
+test("positive weight scaling preserves draw order and selection partitions eligible rows", async t => {
+  for (const replacement of [false, true]) {
+    const weights = Array.from({ length: 41 }, (_, i) => i % 7);
+    const eligible = weights.flatMap((w, i) => w ? [i] : []);
+    const draw = async scale => {
+      const { sample } = await survey(t, {
+        population: { size: weights.length, data: { columns: [
+          { name: "hours", values: weights }, { name: "w", values: weights.map(w => w * scale) },
+        ] } },
+        cohort: undefined, count: eligible.length, method: "weighted", weight: "w", replacement,
+      });
+      return sample.indices;
+    };
+    const indices = await draw(1);
+    assert.deepEqual(await draw(256), indices);
+    assert.ok(indices.every(i => weights[i] > 0));
+    if (!replacement) assert.deepEqual(indices.sort((a, b) => a - b), eligible);
+  }
 });
 
 test("whole clusters differ from proportional strata; fractional quotas still total count", async t => {

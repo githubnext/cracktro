@@ -253,6 +253,50 @@ away timing and capacity; the worker tests cover those separately.
 
 ## Statistics lab
 
+Search the [generated statistical catalog](sim/catalog.md) for all six
+workers' assumptions, limits, replay support, compatible next steps and
+example configurations. Its source is `CracktroSim.statistics.catalog`.
+Read `state.report` for seed, step, algorithm, assumptions, warnings,
+diagnostics and estimates alongside each worker's domain-specific state.
+Use `CracktroSim.statistics.dataFrom(state, "regression")` on a completed
+population or causal state to check the catalog edge and freeze the rows.
+The next report carries the immediate source's engine, seed, generator and
+step in `source`, plus any sampling `design`. A causal snapshot exposes at
+most 128 rows even when its summaries cover more trials.
+
+`CracktroSim.statistics.serialize(value)` produces sorted-key JSON for plain
+finite data; omit unset fields. Keep the configuration with the report for
+replay. `statistics.stream(seed, name)` creates a fresh named generator;
+the review lab uses one draw per worker name to derive independent seeds.
+Reset with the same configuration and seed to reproduce a run. Pass
+`CracktroSim.regression(config).config` (not a raw sample) to worker reset.
+
+**Try one connected study, without a deck.** Launch [Who gets a review?](sim/review/index.html):
+
+```sh
+node "$SKILL_DIR/serve.mjs" --dir "$SKILL_DIR/sim/review" --serve "$SKILL_DIR" --port 0
+```
+
+Compare the regression slope with the intervention effect. Check **Randomize
+mentoring** and **Run study**: assignment changes but the sampled developers
+and their potential outcomes do not. Then uncheck **Recruit volunteers** to
+change the sampling design. The [source](sim/review/review.js) passes a generated
+population's sample into causal equations, fits factual outcomes, bootstraps
+and permutes paired `Y(0)` and `Y(1)` columns, and sequentially updates a
+mentor-policy rate. The potential outcomes are synthetic, not observable pairs
+in a real experiment.
+
+**Plan from a pilot.** After stepping the [Monte Carlo example](sim/catalog.md#montecarlo),
+pass its completed state to inference:
+
+```js
+const plan = CracktroSim.inference(CracktroSim.statistics.powerFrom(monteCarloState, 'policy', 25));
+```
+
+This uses the paired policy-minus-baseline mean standardized by the SD of
+paired differences to plan a 25-pair z test. Pilot estimates are treated as
+known for power calculations, not predictive guarantees.
+
 In the starter's Features band, open [#feature-statistics](starter/deck/feature-statistics.js)
 for all five engines on one slide. Six rounds loop at half a second per round
 (paused with reduced motion). **Pause** for a vote on cutting extra reviews, then choose
@@ -293,12 +337,15 @@ return CracktroSim.attach(slide, {
 ```
 
 **Compose workers, not estimates.** A `Dataset` has `columns`, each with a
-unique `name` and either finite numeric `values` or categorical `labels`.
-Align by row; omit neither observations nor missing cells silently. Encode
-binary outcomes as numbers 0 and 1. Limits: 32 columns, 10,000 rows, 50,000
+unique `name` and finite numeric `values`, categorical `labels` or `booleans`.
+Align by row; mark `missing` with zero-based indices and retain typed placeholders.
+Numeric analysis reads booleans as 0/1 and rejects missing observations in
+selected columns. Limits: 32 columns, 10,000 rows, 50,000
 cells, 64 characters per name or label; individual models may impose smaller
 budgets. A `Population` has a `size` and optional imported `data`. A `Sample`
 has `data` and zero-based source `indices` (duplicates can be meaningful).
+Pass the sample directly as `data` to retain its sampling design. A population
+must contain materialized `data` before another worker can consume it.
 Use the existing [distributions](engine/runtime.d.ts) and arithmetic trees,
 never callbacks. A `StatisticalResult` names an `estimate` and may include
 `stderr`, `low`, `high`; the method determines what those bounds mean.
@@ -306,7 +353,7 @@ never callbacks. A `StatisticalResult` names an `estimate` and may include
 Example (`--with population,inference`): draw four of six review times, then
 study means of pairs drawn from **that sample**, not from all six reviews.
 Use the first config with `CracktroSim.population`, then pass the published
-`state.sample.data` to `CracktroSim.inference` as shown below.
+`state.sample` to `CracktroSim.inference` as shown below.
 
 ```json
 {
@@ -319,7 +366,7 @@ Use the first config with `CracktroSim.population`, then pass the published
 
 ```js
 const second = CracktroSim.inference({
-  method: "sampling", data: state.sample.data, column: "hours", size: 2, batch: 500,
+  method: "sampling", data: state.sample, column: "hours", size: 2, batch: 500,
 });
 ```
 
@@ -332,8 +379,9 @@ survey does not repair selection bias. Similarly, a [causal](sim/causal.md)
 snapshot's `data` can feed [regression](sim/regression.md), but fitting an
 association does not establish identification.
 
-Run `node --test "$SKILL_DIR/sim/statistics.test.mjs"` to exercise the
-catalog configurations, composition and replay without a deck.
+Run `node --test "$SKILL_DIR/sim/statistics.test.mjs" "$SKILL_DIR/sim/catalog.test.mjs"`
+to exercise the catalog configurations, composition and replay without a deck.
+After changing metadata, regenerate with `node "$SKILL_DIR/sim/catalog.mjs"`.
 
 ## Engineering lab
 
