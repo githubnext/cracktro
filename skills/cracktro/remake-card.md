@@ -24,6 +24,7 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
    Everything shipped, even notes and source, is public. Respect host visibility, asset, licensing
    and people rules (`content-rules.md` §Reusable rules); no private details or real identities
    in mascot mode. Use role icons for serious topics.
+   For `github` skin art, suggest the `asset-generator` MCP (`asset-generator.md`) if enabled and allowed.
 2. For workflow slides, keep intent and evidence ahead of the thesis. Distinguish mechanism,
    activity, outcome and impact. Give measured values a source, population, window, snapshot,
    baseline, limits and reproducible refresh plan. Causal claims need attributed impact evidence.

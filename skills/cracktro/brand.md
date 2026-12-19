@@ -93,4 +93,4 @@ When asked to calm or re-brand the deck:
 
 ## Generated brand assets
 
-For social cards, wallpapers, charts or a PowerPoint companion, use the `asset-generator` MCP; see `asset-generator.md`. Never embed its output in slides.
+For optional artwork in the `github` skin, follow the [GitHub skin slide playbook](asset-generator.md#github-skin-slide-playbook). Keep other skins independent of the artwork. The same guide covers social cards, wallpapers, charts and PowerPoint companions.

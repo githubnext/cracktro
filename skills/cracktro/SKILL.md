@@ -312,7 +312,7 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
 | [Git history visualization](git-history-visualization.md) | Extracting a module-by-milestone heatmap from Git and drilling into a real code diff, with a reproducible build recipe and research references. |
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
 | `staleness.md` | Slide staleness: Evidence manifests, drift and decay scoring, the staleness CLI and the freshness workflow. |
-| `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
+| [GitHub slide assets](asset-generator.md#github-skin-slide-playbook) | Branded artwork for `github` skin slides: check the optional `asset-generator` MCP first. Also covers setup and companion media. |
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan, light/dark slide contrast lint and manual WCAG checks. |
 | `diagnose.md` | Finding, explaining and fixing rendering or step-accessibility defects at any step or animation sub-step; the `verify/diagnose.mjs` CLI. |
@@ -347,7 +347,11 @@ accurate claim about a workflow's configuration.
 
 Keep a neutral canvas/text with one accent hue per slide (`brand.md`).
 The tutorial and light starters default to the GitHub skin, which supports both
-colour schemes. Without a skin that forces a scheme, `scheme: "auto"` follows the
+colour schemes. When targeting `github`, check for the optional `asset-generator`
+MCP and suggest it for [branded openers and product shots](asset-generator.md#github-skin-slide-playbook)
+if enabled and the host allows images.
+
+Without a skin that forces a scheme, `scheme: "auto"` follows the
 viewer's `prefers-color-scheme` (or the slide map's switch), deriving light mode
 from the dark deck. `"light"` forces light mode (use the light palette throughout) and
 `"dark"` stays dark for every viewer; use either only when the author asks for it. Every colour is then configured for both modes or
