@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { loadPlaywright, screenshotURL } from "../verify/shoot.mjs";
@@ -169,7 +169,10 @@ if (isMain(import.meta.url)) {
       const schemes = contrastSchemes(values.scheme);
       const url = new URL(positionals[0]);
       if (!["http:", "https:"].includes(url.protocol)) throw new Error("Serve the deck over HTTP(S) before scanning.");
-      const require = createRequire(resolve("package.json"));
+      const requireBase = process.env.CRACKTRO_NODE_MODULES
+        ? join(resolve(process.env.CRACKTRO_NODE_MODULES), "package.json")
+        : resolve("package.json");
+      const require = createRequire(requireBase);
       const axePath = require.resolve("axe-core/axe.min.js");
       const chromium = await loadPlaywright();
       const browser = await chromium.launch({

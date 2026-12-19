@@ -1,9 +1,11 @@
 // Dependency-free static linter for Cracktro decks, canonical slides, and consuming deck tests.
 // Never imports or evaluates deck or test code.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join, resolve } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
 import { loadSlides } from "./slides.js";
+import { inspectDeck } from "./deck.js";
 
 const IDENT = /^[A-Za-z_$][\w$]*$/;
 const DOM_PROPS = new Set(["innerHTML", "outerHTML"]);
@@ -1516,6 +1518,41 @@ export function lintDeck(deck, slides, options = {}) {
 
   if (resolvedSlides.length) {
     lintSlidesMetadata(resolvedSlides, slidesFile, { people, slideRecords, findings });
+    const isShippedDeck = deckDir.endsWith(`${sep}starter`)
+      || deckDir.includes(`${sep}starter${sep}`)
+      || deckDir.includes(`${sep}reference${sep}`)
+      || deckDir.includes(`${sep}examples${sep}`);
+    if (!isShippedDeck) {
+      const inspection = inspectDeck(deckDir, resolvedSlides, slidesFile);
+      for (const band of inspection.order) {
+        if (band.band === "(unbanded)") continue;
+        const spec = inspection.metadata.bands?.[band.band];
+        const solo = spec?.solo === true || ["title", "finale"].includes(band.band);
+        if (!solo && (band.slides.length < 3 || band.slides.length > 7)) {
+          addFinding(findings, {
+            rule: "deck/band-size",
+            severity: "warning",
+            file: join(deckDir, "slides.md"),
+            message: `band ${band.band} has ${band.slides.length} slide(s); plan 3 to 7 main-line slides per band (merge it into a neighbour, grow from evidence or split it)`,
+          });
+        }
+      }
+    }
+  }
+
+  const favicon = join(deckDir, "favicon.svg");
+  if (existsSync(favicon)) {
+    const starter = fileURLToPath(new URL("../starter/favicon.svg", import.meta.url));
+    const starterRoot = resolve(fileURLToPath(new URL("../starter", import.meta.url)));
+    const isStarterDeck = deckDir === starterRoot || deckDir.startsWith(`${starterRoot}${sep}`);
+    if (!isStarterDeck && readFileSync(favicon).equals(readFileSync(starter))) {
+      addFinding(findings, {
+        rule: "deck/starter-favicon",
+        severity: "warning",
+        file: favicon,
+        message: "favicon.svg is still the starter copy; replace it with a deck-specific favicon mined from the repository's icons and logo",
+      });
+    }
   }
 
   const errors = findings.filter(f => f.severity === "error");

@@ -548,6 +548,7 @@ test("the Rank gate runs by default and --no-rank explicitly bypasses it", t => 
   const skipped = run("--no-rank");
   assert.equal(skipped.status, 0, skipped.stdout + skipped.stderr);
   assert.match(skipped.stdout, /Rank gate disabled by --no-rank/);
+  assert.match(skipped.stdout, /story ranks: min n\/a, median n\/a, unranked 1/);
 });
 
 test("empty default dossier directories fall through to populated scratch stories", t => {

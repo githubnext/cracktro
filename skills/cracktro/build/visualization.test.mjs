@@ -87,6 +87,7 @@ test("unknown visualization enums retain allowed values and suggest only close u
   assert.doesNotMatch(vocabularyError("techniques", "setup"), /did you mean/, "do not invent semantic equivalences");
   assert.doesNotMatch(vocabularyError("techniques", "bot-plot"), /did you mean/, "dot-plot and box-plot are equally close");
   assert.equal(vocabularyError("techniques", "custom:file-tree"), "");
+  assert.equal(vocabularyError("techniques", "reference-line"), '"reference-line" is a devices term, not techniques');
 });
 
 test("slides without Visualization parse and index exactly as before", () => {
@@ -169,6 +170,16 @@ test("adjacent repeats form runs, unclassified slides break them and continuity 
   const bridged = parseSlides(FIXTURE.replace("techniques: sankey\ncomposition: single", "techniques: line-chart\ncomposition: single"));
   assert.ok(!visualInventory(bridged).repetition.pairs.some(p => p.a === "queue-weekly" || p.a === "queue-sources"));
   assert.ok(!visualInventory(parseSlides(FIXTURE), { mode: "analytical" }).warnings.some(w => / repeat /.test(w)), "analytical needs a run of 3");
+});
+
+test("three adjacent unclassified slides warn without --visuals", () => {
+  const slides = [
+    { id: "title", heading: "Title", summary: "Title.", illustrative: false, keywords: [], captions: [] },
+    { id: "one", heading: "One", summary: "Card grid.", illustrative: false, keywords: [], captions: [] },
+    { id: "two", heading: "Two", summary: "Card grid.", illustrative: false, keywords: [], captions: [] },
+    { id: "three", heading: "Three", summary: "Card grid.", illustrative: false, keywords: [], captions: [] },
+  ];
+  assert.ok(visualInventory(slides).warnings.some(warning => /3 adjacent unclassified slides/.test(warning)));
 });
 
 test("dominance thresholds follow the mode", () => {

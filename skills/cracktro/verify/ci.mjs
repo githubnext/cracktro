@@ -47,6 +47,9 @@ Replaces hand-rolled engine re-tests in consumer Playwright suites.
   --timeout <ms>       Browser load/settle timeout (default: 10000)
   --help               Show help without requiring a browser
 
+Coverage: this gate runs source/build/lint/voice checks and optional smoke/overflow.
+It does not run Story Rank, story/check, or favicon checks.
+
 Exit 0: clean; 1: validation, lint, voice, smoke or overflow failure; 2: usage or setup error.
 `;
 
@@ -250,6 +253,8 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
       log(`overflow: ${totalIssues === 0 ? "PASS" : `FAIL (${totalIssues} finding(s))`} across ${report.overflow.frames} frame(s)`);
     }
     log(`${report.ok ? "PASS" : "FAIL"}: cracktro CI gate`);
+    log("Coverage: lint, build, source/voice checks, and smoke/overflow when requested.");
+    log("Not covered: Story Rank, story/check, favicon.");
   } else {
     log(JSON.stringify(report, null, 2));
   }

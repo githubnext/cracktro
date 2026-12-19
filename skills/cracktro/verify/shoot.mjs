@@ -54,6 +54,10 @@ function npmGlobalRoot() {
 // Project, then this script, then global npm installs (including the copy bundled with @playwright/cli).
 export async function loadPlaywright(cwd = process.cwd(), globalRoot = npmGlobalRoot()) {
   const bases = [join(cwd, "package.json"), import.meta.url];
+  if (process.env.CRACKTRO_NODE_MODULES) {
+    const modules = resolve(process.env.CRACKTRO_NODE_MODULES);
+    bases.unshift(join(modules, "package.json"));
+  }
   if (globalRoot) bases.push(join(globalRoot, "package.json"), join(globalRoot, "@playwright/cli/package.json"));
   const resolvers = bases.map(base => createRequire(base));
   for (const name of ["playwright", "@playwright/test", "playwright-core"]) {

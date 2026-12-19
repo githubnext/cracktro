@@ -320,6 +320,12 @@ bands. A deliberate repeat recorded as
 primary technique use fewer than half as many distinct primary techniques. Tour repetition compares slides
 adjacent in the tour as listed; an unknown slide id, like an unclassified slide, breaks a run. All are soft warnings that never fail a check.
 
+Every content slide should carry `Visualization` metadata with at least `slide-type`
+and `composition` (classified or partial when the rest is intentionally absent).
+Without metadata, the default inventory also warns on three adjacent unclassified
+slides, so repeated text card grids cannot be hidden by an opt-in `--visuals`
+check.
+
 Scoring weights (§7): `analytical` breaks ties by `perception` and `accuracy`; `editorial` by the total;
 `experimental` by `originality` and `memorability`, provided `accuracy` is at least 2.
 

@@ -126,6 +126,9 @@ Before calling a deck complete, run these gates in order:
    source and snapshot. Never describe a zero-item evidence check as a pass when
    evidence references were not parsed.
 
+The `verify/ci.mjs` gate covers source/build/lint/voice checks and optional smoke/overflow.
+It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construction gate.
+
 ## Repository context
 
 - Resolve the consuming repository rather than hard-coding its owner, slug,

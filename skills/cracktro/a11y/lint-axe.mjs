@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
 import { createRequire } from "node:module";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import createDebug from "../debug.mjs";
@@ -221,7 +221,10 @@ if (isMain(import.meta.url)) {
       if (!["http:", "https:"].includes(url.protocol)) throw new Error("Serve the deck over HTTP(S) before linting.");
       const timeout = Number(values.timeout);
       if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer.");
-      const axePath = createRequire(resolve("package.json")).resolve("axe-core/axe.min.js");
+      const requireBase = process.env.CRACKTRO_NODE_MODULES
+        ? join(resolve(process.env.CRACKTRO_NODE_MODULES), "package.json")
+        : resolve("package.json");
+      const axePath = createRequire(requireBase).resolve("axe-core/axe.min.js");
       const tags = axeTags({ aaa: values.aaa, bestPractice: values["best-practice"] });
       log("linting %s timeout %dms, aaa %s, best-practice %s", url.href, timeout, !!values.aaa, !!values["best-practice"]);
       const report = await withDeckPage({ url: url.href, timeout }, (page, slides) => lintAxe(page, slides, { axePath, tags, timeout }));

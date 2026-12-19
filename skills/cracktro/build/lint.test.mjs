@@ -24,6 +24,87 @@ function makeWorkspace(t) {
   return { root, write };
 }
 
+test("lintDeck warns on 1- and 2-slide bands but exempts solo bands and the starter favicon", t => {
+  const ws = makeWorkspace(t);
+  ws.write("deck/deck.js", `
+const BANDS = {
+  title: { title: "Title", solo: true, id: "title" },
+  small: { title: "Small", id: "small-a" },
+  two: { title: "Two", id: "two-a" },
+};
+CracktroDeck.create({ bands: BANDS });
+CracktroDeck.slide({ id: "small-a", group: "small", build: () => ({ el: null }) });
+CracktroDeck.slide({ id: "two-a", group: "two", build: () => ({ el: null }) });
+CracktroDeck.slide({ id: "two-b", group: "two", build: () => ({ el: null }) });
+`);
+  copyFileSync(join(SKILL_DIR, "starter/favicon.svg"), join(ws.root, "deck/favicon.svg"));
+  const slides = parseSlides(`### Title {#title}
+
+#### Summary
+
+Title.
+
+#### Keywords
+
+title
+
+#### Captions
+
+- Title.
+- Continue.
+
+### Small {#small-a}
+
+#### Summary
+
+Small.
+
+#### Keywords
+
+small
+
+#### Captions
+
+- Small.
+- Continue.
+
+### One Two {#two-a}
+
+#### Summary
+
+One.
+
+#### Keywords
+
+two
+
+#### Captions
+
+- One.
+- Continue.
+
+### One Three {#two-b}
+
+#### Summary
+
+Two.
+
+#### Keywords
+
+two
+
+#### Captions
+
+- Two.
+- Continue.
+`);
+  const { findings } = lintDeck(join(ws.root, "deck"), slides);
+  assert.ok(findings.some(f => f.rule === "deck/band-size" && /small has 1 slide/.test(f.message)));
+  assert.ok(findings.some(f => f.rule === "deck/band-size" && /two has 2 slide/.test(f.message)));
+  assert.doesNotMatch(findings.filter(f => f.rule === "deck/band-size").map(f => f.message).join("\n"), /band solo/);
+  assert.ok(findings.some(f => f.rule === "deck/starter-favicon"));
+});
+
 test("all shipped starter and reference decks pass lintDeck with zero one-file-per-slide findings", () => {
   for (const rel of ["starter", "starter/light", "starter/minimal", "brand-grid/reference"]) {
     const deckDir = join(SKILL_DIR, rel);
@@ -407,7 +488,7 @@ test("waits", async () => { await page.waitForTimeout(100); });
   });
   assert.equal(warnRun.status, 0, warnRun.stderr);
   assert.match(warnRun.stderr, /test\/no-wall-clock-waits/);
-  assert.match(warnRun.stdout, /0 error\(s\), 1 warning\(s\)/);
+  assert.match(warnRun.stdout, /0 error\(s\), 2 warning\(s\)/);
 
   const strictRun = spawnSync(process.execPath, [cli, "--lint", "--strict", "--deck", "public/cracktro", "--tests", "tests"], {
     cwd: ws.root,
@@ -416,7 +497,7 @@ test("waits", async () => { await page.waitForTimeout(100); });
   assert.equal(strictRun.status, 1);
 
   const apiReport = runLint({ root: ws.root, deck: "public/cracktro", tests: ["tests"] });
-  assert.equal(apiReport.warnings.length, 1);
+  assert.equal(apiReport.warnings.length, 2);
 });
 
 test("lintDeck recognizes CracktroDeck.slide scope: true and stepper(N) contracts", t => {
