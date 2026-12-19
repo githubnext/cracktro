@@ -26,6 +26,27 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### gh-aw deck copies removed from the skill
+
+The skill no longer ships the gh-aw talk deck's per-slide refresh recipes
+(`refresh/<slug>.md`, `.sh`, `.mjs`), its `refresh/deck.json`, its slide list in
+`slides.md`, the "Exact references" table in `workflow-prompts.md` or the
+"gh-aw reference deck only" exceptions in `default-deck.md`. github/gh-aw owns
+the current versions under `docs/src/cracktro/`. `slides.md` remains the
+format reference (`#format`, `#editing`), and the shared helpers stay in
+`refresh/` (`repo.sh`, `repo.mjs`, `evidence.mjs`, `outcomes.mjs`, `brand.mjs`,
+`uas-recordings.mjs`).
+
+Affected hosts read or ran a per-slide recipe from the installed skill, for
+example `.github/skills/cracktro/refresh/<slug>.md` in a refresh plan, prompt
+or workflow. Move each plan the deck uses to the `refresh/` folder beside the
+layout's `slides` file and keep sourcing the shared helpers from the skill.
+Copy gh-aw recipes only from
+[github/gh-aw `docs/src/cracktro/refresh`](https://github.com/github/gh-aw/tree/main/docs/src/cracktro/refresh),
+then re-measure their baselines for your repository. Verify with
+`git grep -nE "skills/cracktro/refresh/[a-z0-9-]+\.(md|sh|mjs)"`: only the
+shared helpers above should match.
+
 ## v0.7.3
 
 ### GitHub skin follows the deck's colour scheme

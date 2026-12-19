@@ -2,8 +2,8 @@
 
 Load before adding public text, data, avatars or images to `<deck>/deck.js`.
 Read `.github/cracktro.md` for the host's people mode, integrations and
-publishing policy. Historical gh-aw exceptions live separately in
-[default-deck.md](default-deck.md#gh-aw-reference-deck-only-policy-and-historical-exceptions);
+publishing policy. Historical gh-aw exceptions live with that deck in
+[github/gh-aw `docs/src/cracktro/content-rules.md`](https://github.com/github/gh-aw/blob/main/docs/src/cracktro/content-rules.md);
 they are not defaults or requirements for a new deck.
 
 ## Reusable rules
@@ -47,4 +47,4 @@ they are not defaults or requirements for a new deck.
   Report unavailable checks separately from passes.
 
 Record a new deck's measured-data exceptions in that host's own policy, not
-in the installed skill's historical gh-aw record.
+in the installed skill.
