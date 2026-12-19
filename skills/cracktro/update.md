@@ -4,7 +4,7 @@ description: "Cracktro update playbook: new release, product changes, data refre
 
 # Update an existing Cracktro
 
-Use for: update, upgrade or refresh a deck; pick up new release/runtime; check deck uses Cracktro well.
+Use for: update, upgrade or refresh a deck; pick up a new release/runtime; check the deck uses Cracktro well.
 Update = upgrade = one pass. Pin already current: still run usage scan, product review, data refresh,
 checks and Story Rank.
 
@@ -15,14 +15,12 @@ Rules:
 
 - Coordinate from `<skill-dir>/coordinator-card.md`. Keep logs and captures on disk; send
   reviewers verified paths and collect text only. PR media is separate from required visual review.
-- Work from repo root. Scratch → ignored `.cracktro-work/update/`.
-- Never commit installed skill, scratch or screenshots.
-- Preserve existing worktree changes.
+- Scratch → ignored `.cracktro-work/update/`. Never commit installed skill, scratch or screenshots.
 - `#### Frozen` slide: no touch unless user names it.
 - No `.github/cracktro.md`: follow `setup.md`. Never guess paths, never scaffold replacement talk.
-- Read its `audience` summary and Audience section; backfill missing context via `setup.md`
-  "Mine the audience" before authoring. Preserve the intended readers unless the user changes them.
-  Use their goal, tone and familiarity to assess opportunities, evidence and slide complexity.
+- Read its `audience` summary and Audience section; backfill missing context via
+  [Mine the audience](setup-layout.md#mine-the-audience) before authoring. Keep the intended readers unless
+  the user changes them; judge opportunities, evidence and slide complexity by their goal, tone and familiarity.
 - Never invent data. Measured stays measured; label visualizations derived
   from synthetic data `SYNTHETIC` and leave conceptual visuals unlabelled.
 - Check can't run (missing browser, token, prereq): report as **blocked**, not pass.
@@ -41,8 +39,7 @@ Rules:
    gh api repos/githubnext/cracktro/releases/latest --jq '{tag_name, immutable, html_url}'
    ```
 
-   If SAML blocks `gh` and your organization permits anonymous access, fetch
-   the same metadata without a token:
+   SAML blocks `gh` and anonymous access is permitted:
 
    ```sh
    curl --disable -fsSL --max-time 30 https://api.github.com/repos/githubnext/cracktro/releases/latest
@@ -51,8 +48,7 @@ Rules:
    Stop + report if: unverifiable, not immutable (`"immutable": true` required), baseline unclear.
    Never guess pin, downgrade, branch, SHA or `--pin`.
 3. Read **every** release, baseline (exclusive) → target (inclusive), oldest first:
-   `gh release view <tag> -R githubnext/cracktro`. If SAML blocks `gh`, read the
-   `body` field from `curl --disable -fsSL --max-time 30 "https://api.github.com/repos/githubnext/cracktro/releases/tags/$tag"`
+   `gh release view <tag> -R githubnext/cracktro`. SAML blocks `gh`: read `body` from `curl --disable -fsSL --max-time 30 "https://api.github.com/repos/githubnext/cracktro/releases/tags/$tag"`
    with `tag` set to the exact release tag. Plus target's `<skill-dir>/release-notes.md`
    breaking entries. Missing detail → linked changelog/PR.
 4. Product the talk covers (not just Cracktro). Since deck's last documented update or evidence baseline:
@@ -125,22 +121,21 @@ node <skill-dir>/scaffold.mjs
 grep cracktro-release <deck>/runtime.js
 ```
 
-- Use actual installed `<skill-dir>`.
-- SAML blocks repo: use the anonymous `curl` fallback in `setup.md`, same tag.
+- Use the actual installed `<skill-dir>`.
+- SAML blocks repo: use the [anonymous `curl` fallback](setup-install.md#when-saml-blocks-github-cli), same tag.
   Install fails: stop + report; no method/tag switch.
 - No silent overwrite of local skill/runtime customizations.
 - Bump together: `release` in `.github/cracktro.md`, documented install command, CI/build/publish pins.
 - Stamp must equal target.
 - Scaffold refreshes engine only. Authored slides, shared deck code, HTML, captions kept → migrate in step 6.
-- Optional modules (`sim`, `pipeline`, `pde1d`, `physics2d`, `kinetic`, `treemap`, `graph`, `uas`) are copied only when `index.html`, `deck.js` or
-  `deck/<id>.js` reference their global or file (`CracktroSim`, `CracktroGraph`, `graph.js`, …). Cracktro's own
-  `#feature-*` demo data (`assets/graph/gh-aw-go.*`, `assets/uas/synthetic-fan-out.jsonl`) is copied only while a
-  slide still loads it by that path. The scaffold prints the modules it copied (`optional: …`) and never deletes
-  files that are already in the deck. Engine files it no longer copies (e.g. left by an older scaffold) can be
-  removed in the same change if nothing in the deck loads them.
-- To add an optional module later, write the slide that uses its global (adding its `<script>` tag, e.g. `sim.js`
-  after `runtime.js`), then rerun `node <skill-dir>/scaffold.mjs`. To copy it before any slide uses it, run
-  `node <skill-dir>/scaffold.mjs --with graph,uas` (names above, comma-separated; `uas`, `pipeline`, `pde1d` and `physics2d` bring `sim`).
+- Optional modules (`sim`, `pipeline`, `pde1d`, `physics2d`, `kinetic`, `treemap`, `graph`, `uas`) are copied
+  only when `index.html`, `deck.js` or `deck/<id>.js` reference their global or file (`CracktroSim`,
+  `CracktroGraph`, `graph.js`, …); Cracktro's `#feature-*` demo data (`assets/graph/gh-aw-go.*`,
+  `assets/uas/synthetic-fan-out.jsonl`) only while a slide loads it by that path. The scaffold prints
+  `optional: …` and never deletes deck files; remove engine files it no longer copies if nothing loads them.
+- Add a module: write the slide using its global (plus its `<script>` tag, e.g. `sim.js` after `runtime.js`)
+  and rerun `node <skill-dir>/scaffold.mjs`, or copy it ahead with `node <skill-dir>/scaffold.mjs --with graph,uas`
+  (comma-separated; `uas`, `pipeline`, `pde1d` and `physics2d` bring `sim`).
 - Pin unchanged: reinstall pinned release / rerun scaffold only to fix missing or stale tooling + engine.
 
 ## 5. Lint, build, fix all
@@ -175,11 +170,10 @@ Plus:
    - Target guides/starter = reference, never replacement for talk.
    - Monolithic `deck.js` or multi-slide `deck/*.js` flagged by `deck/one-file-per-slide`: run
      `node <skill-dir>/split-deck.mjs` (preview with `--dry-run`) to split into `<deck>/deck/<id>.js`,
-     lift shared helpers into `kit`, and update `index.html` `<script>` tags (`release-notes.md`).
-     Review the generated files and compare navigation, steps, and styling in the browser.
-     The split preserves existing slide order, not a conflicting `<slides>` order.
-     `scope: true` does not scope styles inserted inside a builder or shared CSS;
-     review those styles for collisions. `--check` alone does not establish behavioral equivalence.
+     lift shared helpers into `kit` and update `index.html` `<script>` tags (`release-notes.md`). It keeps
+     existing slide order, not a conflicting `<slides>` order. `scope: true` does not scope styles inserted
+     inside a builder or shared CSS; review those for collisions. `--check` alone does not prove
+     equivalence: compare navigation, steps and styling in the browser.
    - Deck composing SVG markup strings or passing `innerHTML`/`outerHTML` to `h()`/`s()`: the runtime
      throws at startup (`Pass DOM children instead of innerHTML` or `Pass SVG DOM children built with
      s() instead of markup strings`). Migrate per [release notes](release-notes.md) §v0.1.15 (search commands,
@@ -192,18 +186,16 @@ Plus:
      verified evidence.
 3. Merge each child serially → regenerate and commit captions (`node <skill-dir>/scaffold.mjs --reading`
    or host build) → archive the finished child session (`archive_session`) → rerun step 5.
-   After each merge, dispatch fresh revision-bound verification and reviewer-input preparation as
-   specified in `child-sessions.md` §Integrated revision verification. Repeat it after any fix that
-   changes the integrated SHA; never reuse earlier captures, check results or reviewer scores.
+   After each merge, and after any fix that changes the integrated SHA, dispatch a fresh read-only
+   Integrated verifier (`child-sessions-review.md` §Integrated revision verification) with the full SHA,
+   changed slide IDs and required host checks; never reuse earlier captures, check results or reviewer scores.
 
 ## 7. Story Rank again
 
 Always, even data-only refresh. Procedure: `<skill-dir>/story-rank.md`.
 
 - Fresh full-motion extract (`?motion=1`). Preview serves stale metadata → regenerate first.
-- Delegate the initial rank pass and every post-merge or post-fix revision to a fresh read-only child:
-  send the full integrated SHA, changed slide IDs and required host checks. The child owns extraction,
-  captures, checks and compact reviewer inputs; see `child-sessions.md` §Integrated revision verification.
+- Delegate the initial rank pass, like every later revision, to the Integrated verifier (step 6.3).
 - Have the band reviewer confirm low scores against rendered captures. Flags ≠ scores.
 - `signals --fresh` if diff changed runtime, extractor or rubric, or stored ranks predate target.
   Else judge `signals` list (includes every step-6 slide).
@@ -218,17 +210,15 @@ Remake, worst first, guide's per-pass limits, one child session per slide:
 Not: slide ranked last with sound scores.
 
 Child gets: compact inline brief, same reviewed release for child-local install, `remake-card.md`
-as its only skill preload, current source ranges and inputs per `child-sessions.md`
-(incl. shared-checkout fallback). Ranking session alone: merges, regenerates captions, runs
-`rank.mjs store` (`story-rank.md` §Parallel sessions). Archive each child session once merged and done
-(`child-sessions.md`). Re-rank remade slides, store, rerun step 5 after
-last merge. Preview or rank prereqs missing: report blocker; no guessed scores, no evidence-free remakes.
+as its only skill preload, current source ranges and inputs (`child-sessions-handoff.md`). Ranking session
+alone merges, regenerates captions and runs `rank.mjs store` (`story-rank.md` §Parallel sessions); merge,
+archive and re-verify as in step 6.3. Re-rank remade slides, store, rerun step 5 after the last merge.
+Preview or rank prereqs missing: report blocker; no guessed scores, no evidence-free remakes.
 
 ## 8. After captures + report
 
-Skipped PR captures in §2? Go straight to **Report**.
-Otherwise capture **after** for slides changed by code, data,
-runtime or remake. Same viewport and theme; pass changed IDs:
+Skipped PR captures in §2? Go straight to **Report**. Otherwise capture **after** for slides changed by
+code, data, runtime or remake, same viewport and theme:
 
 ```sh
 node <skill-dir>/verify/shoot.mjs <deck-url> <changed-ids> --out .cracktro-work/update/after

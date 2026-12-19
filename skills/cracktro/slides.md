@@ -118,10 +118,10 @@ After editing this list, regenerate static-preview metadata from the consuming r
 `node <skill-dir>/scaffold.mjs --reading` (add `--dir <deck>` for an explicit scaffold directory).
 It rewrites source-side `captions.js`, or `reading.js` for older pages loading that script, without
 replacing authored slides or HTML. Ordinary scaffold reruns only seed missing captions.
-See [setup](setup.md#4-check-integrations) for build versus static-preview wiring.
+See [setup](setup-discover.md#4-check-integrations) for build versus static-preview wiring.
 Build/source checks warn if source captions differ from the canonical list, or static `TOURS`/`BANDS`
 references are unknown/uncheckable; these diagnostics do not rewrite source or fail an otherwise valid build
-([build diagnostics](setup.md#other-static-builds-cli-or-javascript-api)).
+([build diagnostics](setup-build.md#other-static-builds-cli-or-javascript-api)).
 
 The reading view receives structured metadata through `captions.js` on both static and integrated sites, or through `reading.js` on static decks that already load it (see [setup.md](setup.md)). It shows each slide's authored Captions as a static transcript, one paragraph per turn, alongside the summary and any reading blocks. The transcript does not depend on kiosk CC or voice settings, and does not fall back to speaker notes. Captions supplement rather than replace a complete Reading equivalent for visual content. Without generated metadata, the view can still show a slide's directly supplied `reading` content.
 

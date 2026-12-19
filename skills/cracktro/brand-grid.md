@@ -13,7 +13,7 @@ Load when adding, configuring or reviewing a slide that shows third-party logos.
 
 ## Install in a deck
 
-Paths use gh-aw's layout; elsewhere replace `.github/skills/` with the installed skill directory (`.agents/skills/`), including in the research skill's commands. Brand research is a separate skill; install it per [setup.md](setup.md#install).
+Paths use gh-aw's layout; elsewhere replace `.github/skills/` with the installed skill directory (`.agents/skills/`), including in the research skill's commands. Brand research is a separate skill; install it per [setup-install.md](setup-install.md#install).
 
 ```bash
 node .github/skills/cracktro/brand-grid/catalog.mjs install --dir docs/public/cracktro   # <deck>

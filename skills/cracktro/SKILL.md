@@ -82,7 +82,7 @@ talk content.
 - During setup, prefer GitHub Pages for this static site. Scan existing Pages
   publishers and extend their upload job with a read-only preparation job;
   only when none exists, add a default-branch, path-filtered publishing workflow.
-  Follow `setup.md` Pages publishing, including branch-based publishers.
+  Follow `setup-publish.md` Pages publishing, including branch-based publishers.
 - Throughout this guide, `<skill-dir>` means the active installed skill
   directory; `<deck>`, `<slides>` and `<serve>` mean the layout values.
   `<tests>` means its optional host browser-spec path, not a bundled test.
@@ -102,7 +102,7 @@ talk content.
 Use the layout's `audience` summary and `## Audience` section throughout research,
 structure, slide design, evidence selection, captions, speaker notes and review.
 If audience context is missing or incomplete, mine it from the consuming repository
-and backfill the layout before planning or authoring slides. Follow `setup.md`
+and backfill the layout before planning or authoring slides. Follow `setup-layout.md`
 "Mine the audience"; do not wait for the user to supply it. Explicit user direction
 overrides mined assumptions; keep the layout current when the intended readers change.
 
@@ -156,8 +156,8 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
 - Installed skill paths vary by agent. The examples below use
   `.agents/skills/cracktro`; do not assume `.github/skills/cracktro` exists.
   If it is missing, rerun the pinned command in the layout's Skill section or
-  use the same tag with the [release tarball](setup.md#fast-install-from-a-release-tarball).
-  If SAML blocks `gh`, use the [anonymous `curl` fallback](setup.md#when-saml-blocks-github-cli).
+  use the same tag with the [release tarball](setup-install.md#fast-install-from-a-release-tarball).
+  If SAML blocks `gh`, use the [anonymous `curl` fallback](setup-install.md#when-saml-blocks-github-cli).
 - Published URLs come from layout `url` and the host's deployment settings.
   A reference-deck example is not evidence for the current host's layout.
 
@@ -270,7 +270,7 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
   live audience room's presence pill, join dialog and operator toolbar (`room.md`) and stays idle unless `serve.mjs --room` opened the deck. `quiz.js` (needs `room.js`) adds live quiz, vote and leaderboard slides with their own soundtrack; they run standalone without a room. Host-owned diagrams, social cards, voice clips or extensions
   follow its own content policy, not gh-aw's asset whitelist.
 - `<skill-dir>/build/`: layout/parser helpers, framework-neutral metadata
-  API/CLI, Vite plugin and Astro adapter; see `setup.md` Build integration.
+  API/CLI, Vite plugin and Astro adapter; see `setup-build.md` Build integration.
 - `<skill-dir>/tts/`, `perf/`, `refresh/`, `story/`, `starter/`: voice tooling,
   performance guard, data/evidence helpers, story validation and starter
   sources. These are implementation files, not a second host deck.

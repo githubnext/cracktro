@@ -22,20 +22,20 @@ release; [githubnext/cracktro](https://github.com/githubnext/cracktro) is the
 canonical source, and other copies may lag behind it.
 
 For a faster pinned install, use the
-[release tarball script](setup.md#fast-install-from-a-release-tarball): it
+[release tarball script](setup-install.md#fast-install-from-a-release-tarball): it
 checks for `git`, `curl`, `tar` and `awk`, then unpacks the release commit's
 tarball without `gh` API calls.
 
 If `gh skill install` gets HTTP 403 because your enterprise SAML token cannot
 read the public repository, use the
-[anonymous `curl` fallback](setup.md#when-saml-blocks-github-cli).
+[anonymous `curl` fallback](setup-install.md#when-saml-blocks-github-cli).
 
 The installed skill is local tooling: do not commit or vendor it. Rerun the
 same command (`--force` makes it idempotent) after a fresh clone, in a new
 worktree or in CI. Commit the generated deck and `.github/cracktro.md`; see
 [setup.md](setup.md) for the layout and
-[CI recipes](setup.md#build-integration). The optional `cracktro-setup` skill
-can reinstall it on demand; see [installation](setup.md#install). The scaffold
+[CI recipes](setup-build.md#build-integration). The optional `cracktro-setup` skill
+can reinstall it on demand; see [installation](setup-install.md#install). The scaffold
 also leaves a `README.md` in the deck folder that bootstraps [updates](update.md).
 
 ## Get started
@@ -135,7 +135,7 @@ consuming site's build:
   `node <skill-dir>/build/cli.mjs --root . --out-dir dist`.
 
 `<skill-dir>` is your actual installed directory; reinstall it before the host
-build. See [setup.md](setup.md#build-integration) for executable examples, CI
+build. See [setup-build.md](setup-build.md#build-integration) for executable examples, CI
 recipes, options and URL validation. Build output is enhanced without
 rewriting source HTML.
 For Vite `root`, `publicDir`, deployment `base` and host lint/test excludes,

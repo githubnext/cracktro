@@ -7,7 +7,7 @@ Use when adding or revising speaker notes. `SKILL.md` and `content-rules.md`
 
 - Read the layout's `audience` summary and Audience section. Write for those
   readers' recorded domain, product and tool familiarity; don't assume
-  developers or newcomers. Missing audience context: follow `setup.md` "Mine
+  developers or newcomers. Missing audience context: follow `setup-layout.md` "Mine
   the audience" before drafting.
 - Notes are presenter speaking cues in that tone — not a script, pitch or
   changelog — and are never voiced (the recorded voice speaks Captions; see

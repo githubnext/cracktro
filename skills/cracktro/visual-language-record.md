@@ -7,7 +7,7 @@ data slide.
 
 ## 6. Visualization preference
 
-The layout's optional `visualization` key (`.github/cracktro.md` front matter; `setup.md` §5) sets the appetite
+The layout's optional `visualization` key (`.github/cracktro.md` front matter; `setup-layout.md` §5) sets the appetite
 for novelty. Missing means `editorial`; any other value fails the build (`build/layout.js`). Every mode keeps the
 honesty and accessibility rules of `data-stories.md`: never trade accuracy for novelty.
 

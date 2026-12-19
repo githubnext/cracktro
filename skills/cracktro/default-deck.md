@@ -29,7 +29,7 @@ Phase 2 decides the mode from the inventory; record it as `inventory.json` `mode
 - Prerequisites: `.github/cracktro.md` exists (else `setup.md` first) and `scaffold.mjs` has run.
 - Read the layout's `audience` summary and Audience section before research; that reader profile sets the
   questions, band structure, evidence, tone and complexity. Backfill missing audience context via
-  `setup.md` "Mine the audience". Product users and deck readers may differ.
+  `setup-layout.md` "Mine the audience". Product users and deck readers may differ.
 - Research is read-only: `git`, `gh`, `jq`, `gh aw` read commands (AW decks only), and named CAO queries
   when authorized ([CAO mining](cao-mining.md)). Never dispatch, rerun, cancel, enable, disable or edit a
   workflow; never read secrets.

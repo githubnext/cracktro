@@ -74,7 +74,7 @@ node <skill-dir>/verify/shoot.mjs \
   (project, skill location or global npm root, including `@playwright/cli`) and
   installs nothing. Set `CHROME_PATH` for an existing browser (`playwright-core`
   needs one); `CRACKTRO_SHOOT_CHROME_ARGS` adds launch flags. `--help` needs no
-  browser packages. See [setup.md](setup.md#optional-screenshot-verification);
+  browser packages. See [setup.md](setup-verify.md#optional-screenshot-verification);
   for final-build captures or a README gallery see
   [readme-gallery.md](readme-gallery.md).
 - Report missing package/browser prerequisites separately from passing Node

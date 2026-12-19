@@ -1,0 +1,96 @@
+# Setup: host browser verification
+
+## Host browser smoke test
+
+If the host already uses Playwright, adapt this to its `baseURL`, integrated preview command and deck path.
+Record the file in optional layout `tests`; there is no universal spec location. For TypeScript checks,
+include the shipped `runtime.d.ts`.
+
+```ts
+import { expect, test } from "@playwright/test";
+
+test("Cracktro renders its slide inventory", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.goto("/project/cracktro/"); // actual base + deck path
+  await page.waitForFunction(() => !!window.CracktroDeck?.deck());
+  const state = await page.evaluate(() =>
+    window.CracktroDeck.deck().whenSettled({ timeout: 10000 })
+  );
+  const slides = await page.evaluate(() => window.CracktroDeck.deck().list());
+  expect(state.settled).toBe(true);
+  expect(slides.length).toBeGreaterThan(0);
+  expect(slides.every(slide => !!slide.id)).toBe(true);
+  expect(errors).toEqual([]);
+});
+```
+
+- Exclude browser specs from Vitest unit discovery (e.g. `**/*.spec.ts` only if all are browser tests).
+  When extending `test.exclude`, keep `configDefaults.exclude` from `vitest/config` and append the pattern
+  and the deck directory.
+- Add `<deck>/**`, `.agents/**` and `.github/skills/**` to every host linter, formatter, type checker and test
+  runner exclusion (ESLint global ignores). They hold standalone browser code and skill Node tests; Git ignores
+  do not stop working-tree scans. Never apply app-only rules to them or disable the skill's own tests.
+
+### Optional screenshot verification
+
+`node <skill-dir>/verify/shoot.mjs <deck-url> <slide-ids> --out screenshots` captures initial and
+consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-screenshot-automation)).
+
+- `--theme light|dark` sets the browser colour scheme before navigation; capture both for theme-dependent slides.
+- Needs an existing `playwright`, `@playwright/test` or `playwright-core` (project, skill or global, including
+  `@playwright/cli`) plus Chromium. `CHROME_PATH` names an existing executable (required by `playwright-core`)
+  but does not provide the module.
+- Installs nothing; `--help` needs no prerequisites. If unavailable, report screenshots as not run; never add
+  dependencies just for this check.
+
+### Registry blocked or no local install
+
+Verification never requires installing packages into the deck repository. Point at an existing reviewed
+install's `node_modules`:
+
+```bash
+export CRACKTRO_NODE_MODULES=/absolute/path/to/node_modules
+node <skill-dir>/verify/shoot.mjs <deck-url> --out screenshots
+```
+
+Or install outside the consuming repository with these exact pins:
+
+```bash
+npm install --prefix /absolute/path/to/tools --no-save --package-lock=false \
+  @playwright/cli@0.1.25 axe-core@4.11.1
+export CRACKTRO_NODE_MODULES=/absolute/path/to/tools/node_modules
+```
+
+- `scaffold --validate-sources`, build lint and slides metadata checks need neither. Browser smoke, overflow,
+  screenshot and axe checks skip or fail closed without them.
+- Verification launches via Playwright `chromium.launch()`: a fresh temporary profile per launch, removed on
+  close or failure, also with `CHROME_PATH` Chrome or Edge. Use the full executable path, e.g. PowerShell:
+
+  ```powershell
+  $env:CHROME_PATH = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+  ```
+
+- Never add `--user-data-dir` to `CRACKTRO_SHOOT_CHROME_ARGS` (whitespace-separated, not shell-quoted) or use a
+  persistent personal profile. When launching a browser directly instead, pass a unique temporary
+  `--user-data-dir` and remove it after exit, including on failure.
+- Profile isolation was verified with Chrome and Edge on macOS; Windows launches are untested.
+
+### Optional overflow verification
+
+`node <skill-dir>/verify/overflow.mjs <deck-url> [ids] [--json <file>] [--tolerance <stage-px>]` checks the
+initial frame and every consumed step for:
+
+- text/geometry outside the scaled stage (tolerance default 1 unscaled stage pixel);
+- in-stage text collisions, including text covered by a higher-painted background box;
+- text bleeding out of the card, pill or panel framing it.
+
+Omit comma-separated stable `ids` to check all slides. Prerequisites as for
+[screenshots](#optional-screenshot-verification).
+
+- Exit codes: **0** fits, **1** overflow, text overlap or text bleed, **2** tool/browser/runtime failure.
+- Overlap reports name both elements and the build step; JSON lists `overlaps` separately from overflow `findings`.
+- Uses text rectangles and sampled hit tests (can miss `pointer-events: none` covers); ignores small
+  intersections; not pixel-based.
+- `data-cracktro-overlap="ignore"` on an element or group allows intentional layering; it does not suppress
+  stage overflow.

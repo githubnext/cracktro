@@ -50,7 +50,7 @@ procedure](story-rank.md#procedure), revise and re-rank any below 80, store pass
 - With browser prerequisites, `node <skill-dir>/verify/overflow.mjs <deck-url>` across all initial and
   consumed steps exits 0. Exit 1: fix overflow, obvious text overlap or text bleeding out of its card. Exit 2:
   investigate the tool or runtime failure. Missing prerequisites: report as not run. Opt out only intentional
-  decoration, never text ([options and limits](setup.md#optional-overflow-verification)); it does not
+  decoration, never text ([options and limits](setup-verify.md#optional-overflow-verification)); it does not
   replace the preview loop.
 - Tests (the layout's optional `tests` path and documented runner) and the performance guard (`perf.md`)
   when available; otherwise report them as not run. Do not assume a `docs/` application or gh-aw's browser
