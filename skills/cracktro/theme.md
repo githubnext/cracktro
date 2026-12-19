@@ -2,7 +2,7 @@
 
 Paths are gh-aw's deck layout; in another repository read `.github/cracktro.md` (first run: `setup.md`) and substitute its `deck` and `slides`.
 
-A skin is **data only**: one entry in `SKINS` in `docs/public/cracktro/deck.js` (grep `const SKINS = `), passed to `CracktroDeck.create({ skins, skin, type, tokens })`.
+Skin styling is **data only**: one entry in `SKINS` in `docs/public/cracktro/deck.js` (grep `const SKINS = `), passed to `CracktroDeck.create({ skins, skin, type, tokens })`.
 
 Viewers choose skins in three ways:
 
@@ -44,7 +44,7 @@ the starter default.
 
 ### Built-in skins
 
-The runtime ships frozen skin data on `CracktroDeck.skins`. List one in
+The runtime ships frozen skins on `CracktroDeck.skins`. List one in
 `config.skins` like any other entry, or spread it to extend it:
 
 ```js
@@ -80,6 +80,50 @@ Primer dark palette:
 To add a built-in, put its data next to `GITHUB_SKIN` in `runtime.js`, add it
 to `BUILTIN_SKINS` and its type to `API.skins` in `runtime.d.ts`, list it in
 the starters, and extend the starter contrast tests in `scaffold.test.mjs`.
+
+#### GitHub slide templates
+
+`CracktroDeck.skins.github.slideTemplates` contains two opt-in factories. Call
+one from a slide module's `build` function. Selecting the skin does not add
+slides, and switching skins does not remove them. The artwork ships beside
+`runtime.js`; no asset downloads or extra script tags are needed.
+
+**`mona`** is a title slide inspired by [The Factory Mindset](https://github.com/githubnext/the-factory-mindset).
+Mona glides behind the GitHub Universe tessellation. Keep the title to one or
+two lines; `kicker` is optional.
+
+```js
+// deck/opening.js
+CracktroDeck.slide({
+  id: "opening",
+  build: () => CracktroDeck.skins.github.slideTemplates.mona({
+    group: "intro",
+    kicker: "Engineering at GitHub",
+    title: "Build a better loop",
+  }),
+});
+```
+
+**`floatingMona`** uses the full-body Mona from
+the [gh-aw deck](https://github.com/github/gh-aw). She enters from the left and
+bobs beside the content. It accepts the same options as `aw.concept`, except
+`mascot`, and defaults to `layout: "center"`.
+
+```js
+// deck/shorter-loop.js
+CracktroDeck.slide({
+  id: "shorter-loop",
+  build: () => CracktroDeck.skins.github.slideTemplates.floatingMona({
+    group: "intro",
+    kicker: "Feedback",
+    problem: "Slow checks delay every change.",
+    answer: "Shorten the loop.",
+  }),
+});
+```
+
+Both show stationary artwork under reduced motion. Use Mona sparingly and
+follow [GitHub's mascot guidelines](https://brand.github.com/graphic-elements/mascots).
 
 ### Light decks and colour schemes
 
@@ -157,7 +201,7 @@ CSS rules, `light-dark()` values and styles changed after startup are not
 recolored. Keep labels, shapes or patterns alongside color-coded states and
 review the rendered slides with people who have color-vision deficiencies.
 
-Never add skin logic to `runtime.js` or to slide code (built-in skins there are data only). If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
+Never add skin-specific styling logic to `runtime.js` or to slide code. If a look needs a new knob, add it to the runtime as data, with a default that keeps today's look. Then type it in `runtime.d.ts` and document it here.
 
 First load `SKILL.md` and `brand.md`. `mechanics.md` describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
 

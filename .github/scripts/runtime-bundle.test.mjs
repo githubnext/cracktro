@@ -26,6 +26,9 @@ test("unpacks with system tar into the deck layout, matching sources and the man
   for (const path of ["runtime.js", "runtime.d.ts", "pdf.js", "brand-grid.js", "sim.js", "shaders.js", "fonts/MonaSansVF.woff2", "assets/avatars/mona.jpg", "LICENSE"]) {
     assert.ok(expected.includes(path), path);
   }
+  for (const file of ["universe-mona.webp", "mona-full.png", "LICENSE.txt"]) {
+    assert.ok(expected.includes(`assets/github-skin/${file}`), file);
+  }
 
   assert.equal(runtimeRelease(readFileSync(RUNTIME_FILES.find(([path]) => path === "runtime.js")[1], "utf8")), null);
   assert.deepEqual(runtimeRelease(readFileSync(join(dir, "runtime.js"), "utf8")), { repo: "githubnext/cracktro", tag: "v1.2.3" });

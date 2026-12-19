@@ -193,6 +193,9 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     ["/plot.js", readFileSync(new URL("./plot.js", import.meta.url), "utf8")],
     ...starterSlideFiles().map(([id, source]) => [`/starter/${id}.js`, source]),
   ]);
+  const monaAssets = new Map(["universe-mona.webp", "mona-full.png"].map(file => [
+    `/mona-engine/assets/github-skin/${file}`, readFileSync(new URL(`./assets/github-skin/${file}`, import.meta.url)),
+  ]));
   const workerScripts = new Map([
     ["/slide-worker.js", readFileSync(new URL("./slide-worker.js", import.meta.url), "utf8")],
     ["/workers/traffic.js", `
@@ -220,6 +223,27 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   ]);
   const server = createServer((req, res) => {
     if (workerScripts.has(req.url)) return res.setHeader("Content-Type", "text/javascript"), res.end(workerScripts.get(req.url));
+    if (monaAssets.has(req.url)) {
+      res.setHeader("Content-Type", req.url.endsWith(".webp") ? "image/webp" : "image/png");
+      return res.end(monaAssets.get(req.url));
+    }
+    if (req.url === "/mona-engine/runtime.js") return res.setHeader("Content-Type", "text/javascript"), res.end(runtime);
+    if (req.url.startsWith("/mona-fixture/")) return res.setHeader("Content-Type", "text/html"), res.end(`<!doctype html>
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <body>
+      <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
+      <script src="/mona-engine/runtime.js"></script>
+      <script>
+        const { github } = CracktroDeck.skins;
+        CracktroDeck.slide({ id: "opening", build: () => github.slideTemplates.mona({
+          group: "intro", kicker: "Engineering", title: "Build a better loop",
+        }) });
+        CracktroDeck.slide({ id: "concept", build: ({ h }) => github.slideTemplates.floatingMona({
+          group: "intro", kicker: "Feedback", problem: "Slow checks delay every change.",
+          answer: "Shorten the loop.", visual: h("p", {}, "A worked example"),
+        }) });
+        CracktroDeck.create({ skins: { github }, skin: "github" });
+      </script>`);
     if (req.url === "/stamped") return res.setHeader("Content-Type", "text/html"), res.end(html.replace('src="/runtime.js"', 'src="/stamped.js"'));
     if (req.url === "/frame-child.html" || req.url === "/frame-child.html?slow") {
       res.setHeader("Content-Type", "text/html");
@@ -1427,6 +1451,51 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(after.canvas, "", "the skin's tokens are removed");
       assert.equal(after.css, false, "the skin's css is removed");
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
+    });
+    await t.test("GitHub Mona templates render bundled art and settle with reduced motion", async () => {
+      const p = await page("mona-fixture/?motion=off#opening", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const [opening, concept] = deck.slides;
+        const art = await Promise.all([opening, concept].map(async ({ el }) => {
+          const svgImage = el.querySelector("image");
+          const image = new Image();
+          image.src = svgImage.href.baseVal;
+          await image.decode();
+          return [new URL(image.src).pathname, image.naturalWidth, svgImage.closest("[aria-hidden=true]") !== null];
+        }));
+        const image = opening.el.querySelector("image");
+        const transform = () => image.transform.baseVal.getItem(0).matrix.e;
+        const title = {
+          heading: opening.el.querySelector("h1").textContent, position: transform(), remaining: opening.remaining(),
+          light: getComputedStyle(opening.el).backgroundColor,
+        };
+        deck.scheme("dark");
+        await deck.whenSettled();
+        title.dark = getComputedStyle(opening.el).backgroundColor;
+        deck.go(1);
+        await deck.whenSettled();
+        const mascot = concept.el.querySelector(".cn-mascot");
+        const copy = concept.el.querySelector(".cn-copy");
+        const still = getComputedStyle(mascot.querySelector("svg")).animationName === "none";
+        const noOverlap = copy.getBoundingClientRect().left >= mascot.getBoundingClientRect().right - 0.5;
+        const capture = await deck.capture("concept", { image: false });
+        deck.motion(true);
+        const bobbing = getComputedStyle(mascot.querySelector("svg")).animationName.includes("cn-bob");
+        deck.go(0);
+        const entering = opening.remaining() > 0 && transform() < 0;
+        await deck.whenSettled();
+        return { art, title, still, noOverlap, capture: capture.final, bobbing, entering, finished: transform() === 0 && opening.remaining() === 0 };
+      });
+      assert.deepEqual(result, {
+        art: [
+          ["/mona-engine/assets/github-skin/universe-mona.webp", 1085, true],
+          ["/mona-engine/assets/github-skin/mona-full.png", 411, true],
+        ],
+        title: { heading: "Build a better loop", position: 0, remaining: 0, light: "rgb(241, 245, 242)", dark: "rgb(13, 17, 23)" },
+        still: true, noOverlap: true, capture: "steps", bobbing: true, entering: true, finished: true,
+      });
+      await p.send("Page.close");
     });
     await t.test("a band template renders its context as the band's title slide and fits it above the tiles", async () => {
       const p = await page("?band=1&motion=off", 1600, 900);

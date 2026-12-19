@@ -31,9 +31,9 @@ test("CLI help works without a repository or deck and writes nothing", t => {
   }
 });
 
-// The runtime's built-in skins (CracktroDeck.skins), which the starters list by reference.
+// The runtime's GitHub skin data, without its DOM-dependent slide templates.
 const runtimeSource = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const PATTERNS"))} return BUILTIN_SKINS;`)();
+const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN });`)();
 
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {
@@ -624,8 +624,7 @@ test("an unknown --scheme fails before writing any file", t => {
 });
 
 test("light starter skins stay light and keep text readable on the darkest tint", () => {
-  const runtime = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-  const { SCHEMES } = new Function(`${runtime.slice(runtime.indexOf("  const DEFAULT_THEME"), runtime.indexOf("  const PATTERNS"))} return { SCHEMES };`)();
+  const { SCHEMES } = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const DEFAULT_THEME"), runtimeSource.indexOf("  const GITHUB_SKIN"))} return { SCHEMES };`)();
   let config;
   runInNewContext(starterDeck("Light", false, "light"), { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value) } } });
   const rgb = hex => hex.match(/\w\w/g).map(value => parseInt(value, 16));
@@ -668,8 +667,7 @@ test("light starter skins stay light and keep text readable on the darkest tint"
 });
 
 test("derived light bands of the dark starters keep text readable under every skin", () => {
-  const runtime = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-  const { SCHEMES, autoLight } = new Function(`${runtime.slice(runtime.indexOf("  const DEFAULT_THEME"), runtime.indexOf("  const PATTERNS"))} return { SCHEMES, autoLight };`)();
+  const { SCHEMES, autoLight } = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const DEFAULT_THEME"), runtimeSource.indexOf("  const GITHUB_SKIN"))} return { SCHEMES, autoLight };`)();
   const rgb = hex => {
     const s = hex.replace("#", "");
     return (s.length < 6 ? [...s].map(c => c + c).join("") : s).match(/\w\w/g).map(value => parseInt(value, 16));

@@ -136,6 +136,9 @@ export const CORE_ENGINE = [
   // Mascot avatars drawn by CracktroDeck.aw person nodes (aw.developer, aw.maintainer, aw.contributor).
   "assets/avatars/mona.jpg",
   "assets/avatars/ducky.jpg",
+  "assets/github-skin/universe-mona.webp",
+  "assets/github-skin/mona-full.png",
+  "assets/github-skin/LICENSE.txt",
 ];
 
 // Keep the complete release module graph, including the module worker, out of decks that don't use RepoTown.
