@@ -1,9 +1,8 @@
 # Execution traces and time-travel visualizations
 
-Load for slides that let readers navigate a program's execution history: recorded traces, replayed or
-reversible debugging, simulator history, or run-to-run comparison. Pair with
-[interaction design](interaction-design.md) for the reader action and [a11y](a11y.md) for controls.
-Evidence tags follow [visual language](visual-language.md): **[E]** measured, **[H]** heuristic or precedent.
+Load for slides navigating execution history: recorded traces, replay/reversible debugging, simulator history,
+run-to-run comparison. Pair with [interaction design](interaction-design.md) and [a11y](a11y.md). Tags: **[E]**
+measured, **[H]** heuristic or precedent ([visual language](visual-language.md)).
 
 ## 1. Classify the history first
 
@@ -28,8 +27,7 @@ boundary. [`diagnose.md`](diagnose.md) seeks slide states, not program execution
    detail shows its source, values and output. [E: EXTRAVIS]
 4. **Aggregate, then expand.** Start at phases, lanes or density; expand to calls, events, then values.
    Label each aggregate with its item count and keep its items one click away. [E: CrossCode]
-5. **Make rewind cheap.** Provide pause, seek, previous/next *meaningful* event and search. Rewind lets
-   readers skip ahead from the failure without fear of missing the moment. [E: back-stepping]
+5. **Make rewind cheap.** Provide pause, seek, previous/next *meaningful* event and search. [E: back-stepping]
 6. **Compare fairly.** Align runs on shared semantic events, not elapsed time. State matched inputs, seed,
    environment and capture boundary. Mark the first observed divergence and the eventual outcome; call
    the divergence a lead, not the cause. Keep the baseline visible. [E: TraceDiff; H: SpaceTime]
@@ -58,8 +56,8 @@ boundary. [`diagnose.md`](diagnose.md) seeks slide states, not program execution
 - [ ] Keyboard seek and step, visible focus, reduced-motion path, text description of the selection.
 - [ ] The presenter path reaches the conclusion without optional exploration.
 
-To evaluate a design, give readers a comprehension task against the plain timeline or debugger and
-measure correctness, time and false causal explanations. Preference and speed do not prove accuracy.
+Evaluate with a comprehension task against the plain timeline or debugger: measure correctness, time and false
+causal explanations. Preference and speed don't prove accuracy.
 
 ## 5. Evidence
 
