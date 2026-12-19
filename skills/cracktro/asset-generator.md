@@ -35,9 +35,8 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
 4. **Bundle locally.** Inspect the output, then save only the selected images
    under the host's permitted deck asset directory, for example
    `<deck>/assets/brand/intro.png`. Use stable deck-relative URLs, not MCP
-   result links or machine paths. Reuse the approved file: `create_wallpaper`
-   picks randomly unless you specify a compatible `theme` ID. Record that
-   ID and format if you need to regenerate it. Keep content accessible without
+   result links or machine paths. Reuse the approved file and record its
+   theme ID and format for regeneration. Keep content accessible without
    the decoration; describe the product screenshot in the slide's text.
 5. **Scope the artwork to the active skin.** For example, in the slide's
    injected CSS, give an opener with live copy a second, decorative child
@@ -61,10 +60,13 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
    Leave the default layout intact. If artwork only works in light mode,
    add `[data-scheme="light"]` to both `html` selectors. Images do not
    recolour automatically.
-6. **Preview the slide.** Check `?skin=github` in light and dark, then switch
-   away with `T`. Verify contrast, cropping, readable UI, no missing files
-   and no leftover branding or empty panel in the fallback. Show the rendered
-   slide to the user before committing.
+6. **Preview the slide.** Open `?skin=github` in light and dark. For repeatable
+   captures, run `verify/shoot.mjs` with `--theme light` and `--theme dark`
+   in separate `--out` directories. These set the browser preference; check
+   the effective `data-skin` and `data-scheme` on `<html>`. In the live deck,
+   press `T` to switch to another registered skin. Verify contrast, cropping,
+   readable UI, no missing files and no leftover branding or empty panel in
+   the fallback. Show the rendered slide to the user before committing.
 
 ## Setup
 
