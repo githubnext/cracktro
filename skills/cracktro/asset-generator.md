@@ -31,7 +31,9 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
 4. **Bundle locally.** Inspect the output, then save only the selected images
    under the host's permitted deck asset directory, for example
    `<deck>/assets/brand/intro.png`. Use stable deck-relative URLs, not MCP
-   result links or machine paths. Keep meaningful content accessible without
+   result links or machine paths. Reuse the approved file: `create_wallpaper`
+   picks randomly unless you specify a compatible `theme` ID. Record that
+   ID and format if you need to regenerate it. Keep content accessible without
    the decoration; describe the product screenshot in the slide's text.
 5. **Scope the artwork to the active skin.** For example, in the slide's
    injected CSS, apply a background to an existing decorative panel:
