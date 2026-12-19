@@ -932,7 +932,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `physics2d.js` | Optional fixed-step 2D physics model for `sim.js` workers; see [2D physics](simulator.md#2d-physics) |
 | `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
 | `kinetic.js` | Kinetic code-storytelling scenes (`window.CracktroKinetic`); loaded by a `<script defer src="./kinetic.js">` tag after `runtime.js` in decks that use it; see `kinetic.md` |
-| `plot.js` | Optional [CSS and SVG plot coordinates](data-stories.md#shared-coordinates-for-css-and-svg) (`window.CracktroPlot`, `--with plot`); load before slide scripts |
+| `plot.js` | Optional [CSS and SVG plot coordinates](data-story-apis.md#shared-coordinates-for-css-and-svg) (`window.CracktroPlot`, `--with plot`); load before slide scripts |
 | `scenes.js` | Timed stepper cues (`window.CracktroScenes`); load after `runtime.js` for [timed steps](mechanics.md) |
 | `shaders.js` | Opt-in [WebGL slide layers](shaders.md); import from a slide or select `--with shaders`. |
 | `room.js` | Live room presence pill and join dialog (`window.CracktroRoom`); loaded by a `<script src="./room.js">` tag after `runtime.js`, idle unless `serve.mjs --room` opened the deck; see `room.md` |

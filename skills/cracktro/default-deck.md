@@ -702,7 +702,7 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
   title (first slide)/finale (last slide, plus `finale`/`finale-*` IDs) solo bands.
   Bundled skill examples are not the host's story inventory.
 - Every new slide must earn a story rank of at least **80/100** before publishing
-  the deck. Judge the rendered slides using [the story rank procedure](story-rank.md#procedure),
+  the deck. Judge the rendered slides using [the story rank procedure](story-rank-procedure.md#procedure),
   revise and re-rank any slide below 80, and store the passing scores with
   `story/rank.mjs store`. Use `rank --all` to check the title and band headers
   as well as the other slides; missing or stale scores do not pass.

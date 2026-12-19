@@ -195,7 +195,7 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
   (stale); after confirming a slide's claims against changed evidence, record
   the baseline with `staleness.mjs verify --ids <id>`. See `staleness.md`.
 - Every new slide must earn a story rank of at least **80/100** before it
-  ships. Review the rendered slide using [the story rank procedure](story-rank.md#procedure),
+  ships. Review the rendered slide using [the story rank procedure](story-rank-procedure.md#procedure),
   revise and re-rank anything below 80, and store the passing score with
   `story/rank.mjs store`. A missing or stale score does not pass.
 - Add, remove, move, rename or reword a slide: update its `<slides>` section

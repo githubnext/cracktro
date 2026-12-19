@@ -26,7 +26,7 @@ See [story craft](story-craft.md#references) and [concept design](story-delight.
 
 ## Narrative visualization and graphical perception
 
-See [visual language](visual-language.md#references) and [data stories](data-stories.md#sources).
+See [visual language](visual-language.md#references) and [data stories](data-story-sources.md).
 For temporal charts, the [research synthesis and bibliography](temporal-charts/research.md#sources)
 separates evidence about tracking motion from evidence about comparing trends.
 The [interactive transit map](temporal-charts/demo.html) illustrates both tasks using original MIT-licensed code and synthetic counts; the cited papers are not bundled or relicensed.

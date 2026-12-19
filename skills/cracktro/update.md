@@ -188,7 +188,7 @@ Plus:
    - Keep in sync: canonical slide list, deferred script tags, notes, captions, evidence
      (`SKILL.md` §Agent navigation and maintenance).
    - One child session per slide, up to four in parallel with distinct preview ports (`--port 0`): `child-sessions.md` +
-     `story-rank.md` §Remaking the selected slides. Keep slide id, `<slides>` section, voice,
+     `story-rank-remake.md` §Remaking the selected slides. Keep slide id, `<slides>` section, voice,
      verified evidence.
 3. Merge each child serially → regenerate and commit captions (`node <skill-dir>/scaffold.mjs --reading`
    or host build) → archive the finished child session (`archive_session`) → rerun step 5.
@@ -198,7 +198,7 @@ Plus:
 
 ## 7. Story Rank again
 
-Always, even data-only refresh. Procedure: `<skill-dir>/story-rank.md`.
+Always, even data-only refresh. Procedure: `<skill-dir>/story-rank-procedure.md`.
 
 - Fresh full-motion extract (`?motion=1`). Preview serves stale metadata → regenerate first.
 - Delegate the initial rank pass and every post-merge or post-fix revision to a fresh read-only child:
@@ -220,7 +220,7 @@ Not: slide ranked last with sound scores.
 Child gets: compact inline brief, same reviewed release for child-local install, `remake-card.md`
 as its only skill preload, current source ranges and inputs per `child-sessions.md`
 (incl. shared-checkout fallback). Ranking session alone: merges, regenerates captions, runs
-`rank.mjs store` (`story-rank.md` §Parallel sessions). Archive each child session once merged and done
+`rank.mjs store` (`story-rank-remake.md` §Parallel sessions). Archive each child session once merged and done
 (`child-sessions.md`). Re-rank remade slides, store, rerun step 5 after
 last merge. Preview or rank prereqs missing: report blocker; no guessed scores, no evidence-free remakes.
 

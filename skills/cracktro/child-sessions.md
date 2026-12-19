@@ -58,7 +58,7 @@ overrides those rules with serialized Git writes and coordinator integration of 
   the host build), check it exits 0 and commit the result with the merge.
 - Merge finished producers **one at a time** in planned order, not completion order. When `slides.md`
   conflicts (or already diverged, such as a Rank-only `store` on the deck branch against a child's
-  caption edits), merge it with `story/merge-slides.mjs` (`story-rank.md` §Parallel sessions), never by
+  caption edits), merge it with `story/merge-slides.mjs` (`story-rank-remake.md` §Parallel sessions), never by
   taking a side: it keeps untouched sections and their ranks, takes the child's changed sections, drops
   their stale ranks and stops when both sides changed the same slide. On a generated captions conflict,
   take either side and regenerate; never hand-merge generated files. Preserve each assigned block in a
@@ -261,10 +261,10 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 | Shell builder | 6 | `default-deck.md` §Execution contract, §6; `mechanics.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
 | Slide producer | 5–6 | `remake-card.md` | its dossier, band and relevant audience, policy and evidence excerpts, source ranges | its slide block or module, its slide-list section (with Visualization), assigned refresh plan with `review.stage: plan`, recorded clip and voice index, dossier `concepts[]`, `layout`; commit |
 | Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code |
-| Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks |
+| Rank runner | 7 | `story-rank-procedure.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks |
 | Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, compact records, calibration anchors and accessible capture paths | read-only; return scores and visual defects as text, never images or files |
 | Verifier | 7 | `SKILL.md` §Preview loop; `default-deck.md` §7; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
-| Integrated verifier | after every merge or fix | this guide §Integrated revision verification; `story-rank.md` §Procedure; `SKILL.md` §Preview loop; applicable Verifier check guides | exact integrated SHA, changed slide IDs, audience and required host checks | revision-scoped extraction, captures, check summary and fresh reviewer inputs; read-only |
+| Integrated verifier | after every merge or fix | this guide §Integrated revision verification; `story-rank-procedure.md` §Procedure; `SKILL.md` §Preview loop; applicable Verifier check guides | exact integrated SHA, changed slide IDs, audience and required host checks | revision-scoped extraction, captures, check summary and fresh reviewer inputs; read-only |
 
 - No AWs (Actions-only, `default-deck.md` "Repository modes"): batch Intent + Evidence researchers per
   pipeline role, not AW cluster. Preload `github-actions.md`; drop `gh-aw-data.md`, `gh-aw-experiments.md`,
@@ -429,4 +429,4 @@ flowchart LR
 
 The coordinator merges after the theme, synth, shell and each slide producer; runs the Editors, the Rank runner
 and the Rank reviewers on the merged branch; sends change requests and sub-80 slides back to new slide-producer children
-(`story-rank.md` Remaking the selected slides); then runs the Verifier and prepares the PR itself.
+(`story-rank-remake.md` Remaking the selected slides); then runs the Verifier and prepares the PR itself.

@@ -1,0 +1,156 @@
+# Story rank: procedure
+
+Extract, judge, rank, confirm, select and store. The rubric and flags are in [story-rank.md](story-rank.md#rubric-0-3-each); its shared rules apply.
+
+## Tools (`story/`)
+
+| File | Role |
+|---|---|
+| `rank-extract.js` | Page-side extractor and capturer (`window.CracktroRank`; tests `rank-extract.test.mjs`). Needs a runtime with `controller.capture()` and `controller.motionState()`; otherwise it stops and asks for an update (`update.md`) |
+| `receive.mjs` | Loopback receiver that saves what the page POSTs |
+| `rank.mjs` | `signals`, `locate`, `total`, `rank`, `store` CLI (tests `rank.test.mjs`) |
+| `merge-slides.mjs` | Slide-by-slide `slides.md` merge for child branches ([story-rank-remake.md](story-rank-remake.md#parallel-sessions)) |
+| `build/rank.js` | Rubric criteria, `RUBRIC` version, `#### Rank` field parser |
+
+## Stored ranks (mandatory)
+
+Judged scores live in each slide's agent-only `#### Rank` field in `slides.md` (never published), so a slide is judged again only when it changed.
+
+- `fingerprint` hashes the deterministic inputs: the slide's `deck.js` block (split deck: `deck/<id>.js`'s `CracktroDeck.slide({ … })` block) plus its Heading, Notes, Summary, Captions and Visualization. Never the rendered text, which varies between runs on animated slides.
+- Block resolution: the outermost `{ … }` or bare `out.push({ … });` (top-level or inside a slides builder) that declares its `id:` literal; otherwise its method source, or its kicker text for slides built by a runtime helper such as `aw.concept`.
+- `signals` marks a record `cached` when the stored fingerprint matches, `rubric` equals `RUBRIC` in `build/rank.js` and the block resolved, then prints the ids left to judge. `rank` reuses stored scores of cached slides that `scores.json` omits; `store` writes fresh scores back.
+- A remake changes the slide's code or fields, so its Rank goes stale by itself.
+- Never edit a Rank field by hand; rerun `store`.
+- After changing the rubric (criteria, weights or anchors), bump `RUBRIC` so every older Rank goes stale.
+- Never cached: a slide whose id, methods and kicker match no single block (`deck block not found`).
+- Not hashed: shared top-level helpers outside slide blocks (`repoWidget`, `kpi`). After editing one, judge its calling slides again.
+
+## Read-only total
+
+Print one slide's weighted 0–100 total without changing `slides.md`:
+
+```bash
+node <skill-dir>/story/rank.mjs total <slide-id> --scores "$TMPDIR/slide-scores.json"
+```
+
+- The JSON is an array of `{ "id": "...", "scores": { ... } }` entries, as in `scores.json`; rubric values are validated.
+- Without `--scores`, prints the total from the stored Rank (or reports none).
+- `--slides` is for a deck without a discoverable layout; read only when using a stored Rank.
+
+## Procedure
+
+The Rank runner does browser work and keeps full records and captures on disk. For the initial rank and after every integrated merge or fix, dispatch the revision-bound, read-only handoff in `child-sessions.md` §Integrated revision verification with the full SHA, changed slide IDs and required host checks. Use §Visual handoff: reviewers inspect files; the coordinator gets text only. The coordinator keeps merge and gate decisions and is the only session that stores ranks.
+
+**New slide gate:** every new slide, including a title or band header, needs a current total of at least **80/100**.
+
+- Judge any new title or header explicitly in step 3 (the `judge:` list omits them), and use `rank --all` in step 4.
+- Review the rendered slide, revise anything below 80, and re-extract and re-rank before storing the passing score.
+- Missing or stale scores do not pass. Step 6 worst-slide selection is for remake passes, not new slides.
+
+### 1. Extract
+
+Capture what each slide shows at its first step and at its final frame.
+
+Headless (served deck URL and an existing Playwright install and browser; installs nothing). Forces `?motion=1`, emulates `prefers-reduced-motion: no-preference`; cannot capture or judge:
+
+```bash
+node <skill-dir>/story/rank.mjs signals --url "$DECK_URL" --out "$TMPDIR/rank/records.json"
+```
+
+Browser (needed for final-frame captures and scoring). From the repository root, with the layout's serve root:
+
+```bash
+node <skill-dir>/serve.mjs --port 0                                        # run async, attached
+node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # run async, attached
+```
+
+- `<rx>` is a free local port (default 4330). Only serve files safe to expose to local clients.
+- Open the preview URL with `?motion=1` in a dedicated ranking tab; remove any `motion=` from the URL hash (it wins over the query).
+- **Full motion (mandatory):** `CracktroDeck.deck().motionState().reduced` must be `false`, or reduced-motion slides score as `static`.
+  - `source: "deck"`: reload with `?motion=1`.
+  - `source: "system"`: `motion=1` cannot override it. Turn the setting off for the ranking browser or emulate `prefers-reduced-motion: no-preference` for that tab (CDP `Emulation.setEmulatedMedia`); never the viewer's own browser.
+  - Never toggle the deck's animations (Q, `controller.motion`): that persists the viewer's preference.
+  - The extractor refuses reduced motion, records motion state per record and stops if it changes mid-run. `CracktroRank.start({ accessibility: true })` extracts reduced variants for a separate accessibility check; `signals` rejects that extract.
+- Load the installed `story/rank-extract.js` as a script file (e.g. Playwright `page.addScriptTag({ path: extractorPath })`), never by evaluating fetched text.
+- In the page, keep each call short; poll, never block:
+
+```js
+CracktroDeck.deck().motionState(); // { reduced: false, ... } or fix it first
+CracktroRank.start();   // options: { settle, step, maxSteps, cap, only: [ids], accessibility }
+CracktroRank.state();   // poll until done (about 2 s per slide)
+fetch("http://127.0.0.1:<rx>/extract.json", { method: "POST", body: JSON.stringify(CracktroRank.result()) });
+```
+
+- Always POST the extract (a few hundred KB) to the receiver (`$TMPDIR/rank/extract.json`); never route it through the agent's context.
+- `text.first` is the slide entered forwards. `text.last`, `numbers` and `words.last` come from `controller.capture()`, the PDF final-frame path (every step taken, timed autoplay run out, looping or clock-driven slides held at `still()`).
+- Each record's `final` is `still`, `steps` or `indeterminate` (a `tick()` without `still()`, or steps that never run out); `signals` flags the last `unverified-final`.
+
+### 2. Signals
+
+```bash
+node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --out $TMPDIR/rank/records.json [--fresh]
+```
+
+- Joins each slide with its `slides.md` Summary, Captions, Visualization and stored Rank; marks band headers and the title slide (`kind`); fingerprints; sets `cached` (never with `--fresh`); adds flags; prints `judge: <ids>`.
+- Exits 1 on an extract without motion and final-frame state (older extractor or runtime) or taken under reduced motion: re-extract.
+- Stored ranks judged before this check may come from reduced-motion or mid-animation text: run one `--fresh` pass (and `store`) to set a verified baseline.
+
+### 3. Judge
+
+- Judge every `kind: "slide"` record on the `judge:` line (all with `--fresh`, used when asked to rerank). Give cached slides' stored scores to the reviewer only as band context.
+- Bands are separate (`storytelling.md` "Deck inventory"): one band per fresh reviewer subagent, all its slides in band order with heading and Summary. Split only bands above about 25 slides; never mix bands.
+- Give each reviewer only `story-rank.md` §Rubric and §Flags, the audience, calibration anchors and compact judging inputs (no source, full guide or transcript).
+- Each returns a JSON array of `{ id, scores, why, fix }`. One reviewer per batch, never one per criterion.
+
+### 4. Rank
+
+Concatenate the returned arrays into `scores.json`, then:
+
+```bash
+rank.mjs rank --records records.json --scores scores.json --summary --json out.json
+```
+
+- Omit `--scores` if all are cached. Validates scores, merges current cached scores and saves all scored rows worst first, including title and headers.
+- Stdout is only `{ranked,min,median,below,missing,path}`. Statistics exclude frozen slides. `below` lists sub-80 ids; `missing` lists unscored non-frozen slide-list ids, including missing extracts. Neither passes a gate unless empty.
+- Unscored content records still fail validation. Omit `--summary` for a table; use `--worst N` separately for eligible remake candidates.
+
+### 5. Confirm
+
+- Capture the final frame of the bottom 1.5×N and the anchors with `CracktroRank.shoot([ids])` (poll `state()`), not canvas screenshots. It uses `controller.capture()` like PDF export (theme background, grid, red wash; `pdf.js` lazy-loaded beside `runtime.js`) and POSTs a 1920×1080 JPEG to `$TMPDIR/rank/<id>.jpg` (about 1 s per slide, no stale or mid-transition frames).
+- `result()` is then `{ saved, indeterminate }`. A slide without a known final frame gets no JPEG; the runner captures it once its build visibly ends, or asks its author for a `still()`.
+- Return the paths to the same band reviewers in batches (not a new session per image). They return corrected scores where rendering contradicts the text.
+- Replace affected rows (never append duplicates), then rerun step 4.
+
+### 6. Select
+
+Take the N worst `slide` rows, at most three per band. When a band holds more, keep its three lowest, take the next slide from elsewhere and record the skipped ids. A [band arc pass](story-rank-remake.md#band-arc-pass) lifts the cap.
+
+### 7. Store
+
+```bash
+rank.mjs store --records records.json --scores scores.json
+```
+
+- Writes a `#### Rank` field (last in the section) for every freshly scored slide and revalidates `slides.md`.
+- Only the ranking (coordinating) session stores, and only from an extract of the merged deck. Never store scores judged before a child's change to that slide landed.
+- Commit it with the change that ranked or remade the slides. A Rank-only diff needs no voice rebuild (Captions are untouched).
+
+## `#### Rank` field
+
+Written by `store`, one `key: value` line each, in this order:
+
+```markdown
+#### Rank
+
+total: 71.2
+scores: thesis 2, arc 2, focus 2, encoding 2, evidence 1, voice 2, memorability 2
+fingerprint: 3f9c0a1b2d4e
+rubric: 1
+ranked: 2026-12-06
+why: One-line reason for the weakest criterion.
+fix: Recipe, archetype or technique to apply, plus a new action title.
+```
+
+- `scores` lists every criterion (`evidence -` when null). `total` is informational (`rank` recomputes it). `rubric` is the version the scores were judged under. `why` and `fix` are optional.
+- `build/slides.js` rejects unknown keys or criteria, scores outside 0–3, a malformed fingerprint, rubric or date, and a Rank that is not the section's last field.
+- The optional `#### Evidence` field (`staleness.md`) precedes Rank and is independent of it: staleness never changes ranks, and the fingerprint ignores Evidence.
