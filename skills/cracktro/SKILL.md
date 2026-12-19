@@ -339,7 +339,11 @@ accurate claim about a workflow's configuration.
 
 Keep a neutral canvas/text with one accent hue per slide (`brand.md`).
 The tutorial and light starters default to the GitHub skin, which supports both
-colour schemes. Without a skin that forces a scheme, `scheme: "auto"` follows the
+colour schemes. When targeting `github`, check for the optional `asset-generator`
+MCP and suggest it for [branded openers and product shots](asset-generator.md#github-skin-slide-playbook)
+if enabled and the host allows images.
+
+Without a skin that forces a scheme, `scheme: "auto"` follows the
 viewer's `prefers-color-scheme` (or the slide map's switch), deriving light mode
 from the dark deck. `"light"` forces light mode (use the light palette throughout) and
 `"dark"` stays dark for every viewer; use either only when the author asks for it. Every colour is then configured for both modes or

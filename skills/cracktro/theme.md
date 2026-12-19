@@ -77,8 +77,11 @@ Primer dark palette:
 - `sound` uses sine waves with a short echo. The runtime derives the saved
   loader colours from the selected scheme.
 
-For optional branded illustrations or product shots, follow the
-[GitHub skin slide playbook](asset-generator.md#github-skin-slide-playbook).
+When the author chooses `github`, check whether the `asset-generator` MCP
+(`asset-generator-mcp`) is enabled. If the host allows images and the tool
+is available, suggest a GitHub-branded opener or framed product screenshot
+using the [GitHub skin slide playbook](asset-generator.md#github-skin-slide-playbook).
+Otherwise use the skin's native typography and tokens.
 
 To add a built-in, put its data next to `GITHUB_SKIN` in `runtime.js`, add it
 to `BUILTIN_SKINS` and its type to `API.skins` in `runtime.d.ts`, list it in
