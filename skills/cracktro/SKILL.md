@@ -14,6 +14,13 @@ For an Azure Data Explorer (ADX/Kusto) dashboard URL or export, or any Kusto evi
 read-only queries through the Kusto MCP and keeps snapshots reproducible and publish-safe.
 ADX data is private: refuse ADX work in a public repository ([§1](adx-dashboard.md#1-tools-and-access)).
 
+For Microsoft 365 evidence via the Work IQ MCP, read [workiq.md](workiq.md) and
+run its repository check **before any Work IQ call**. Refuse
+workplace-data research unless the consuming checkout is confirmed private or
+internal. Treat Work IQ as HBI: never write PII, private or sensitive data, or
+raw results to files, even temporarily. Decks may store only cleared,
+non-sensitive aggregates. Analysis-only requests skip deck setup and authoring.
+
 Whenever you create or modify a simulation, **read [simulator.md](simulator.md)
 before choosing or writing a model**. Search its [model catalog](simulator.md#model-catalog)
 by the lesson or lever, reuse a matching worker and follow its scaffold and
@@ -292,6 +299,7 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
 | `cao-mining.md` | Mining Central Agentic Ops (CAO) campaign reliability, workflow failures, tool use and AI Credits via `gh cao` or read-only MCP. Analysis-only reports skip deck layout and authoring; slide evidence also follows the deck workflow. |
 | `ado-pipelines.md` | Inventorying or mining Azure DevOps agentic pipelines compiled by ado-aw (`# @ado-aw` lock files). |
 | `adx-dashboard.md` | Azure Data Explorer dashboards and Kusto evidence: reading `dashboard.json` (pages, tiles, queries, base queries, parameters, sources) with `adx/dashboard.mjs`, read-only bounded KQL via the Kusto MCP, derived queries, rule changes, snapshots and publish-safe provenance. |
+| `workiq.md` | Microsoft 365 HBI evidence: private/internal checkout guard, aggregate-only Work IQ reads, no PII in files, and reviewed snapshots. |
 | `refresh/evidence.md` | Creating, checking, mining or re-pinning Show evidence excerpts. |
 | `brand.md`, `theme.md` | Colour, contrast, skins, typography, glows and gradients. |
 | `concept-style.md`, `guide-style.md` | Header-less concept interludes or guide-slide examples. |
