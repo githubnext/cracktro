@@ -127,8 +127,8 @@ The repository game is maintained in [githubnext/repotown](https://github.com/gi
 including its protocol models, performance checks and game tests. Cracktro
 consumes the checksum-pinned public browser modules and phone assets, not
 the upstream development tree or standalone server.
-See [repotown.md](skills/cracktro/repotown.md) for provenance, upgrade commands,
-deck migration and the room/participant contract. Run the integration tests here:
+See [repotown-release.md](skills/cracktro/repotown-release.md) for provenance, upgrade commands
+and deck migration, and [repotown.md](skills/cracktro/repotown.md) for the room/participant contract. Run the integration tests here:
 
 ```sh
 node --test skills/cracktro/repotown/repotown.test.mjs

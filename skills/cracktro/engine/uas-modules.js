@@ -1,6 +1,6 @@
 // Built-in UAS explorer modules: composable timeline tracks and the views that consume the shared replay state.
 // Every module is registered through CracktroUASExplorer.register(); none is known to the explorer core or the
-// replay engine, so a new module is one more register() call (see ../uas-explorer.md, "Writing a module").
+// replay engine, so a new module is one more register() call (see ../uas-explorer-modules.md, "Writing a module").
 // Load order: sim.js, uas.js, uas-explorer.js, then this file. Node: require("./uas-modules.js").
 (function (root, factory) {
   const api = factory(root);

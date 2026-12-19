@@ -1,14 +1,13 @@
 # Playbook: experiments in flight
 
 Use during [default-deck](default-deck.md) inventory and band planning.
-Inspect only: don't dispatch, replay, edit workflows or change variant traffic.
-Check the deployed revision and installed `gh aw version` and `--help`.
+
+- Inspect only: don't dispatch, replay, edit workflows or change variant traffic.
+- Check the deployed revision, installed `gh aw version` and `--help`.
 
 ## 1. Find active trials
 
-Resolve `$REPO` with the repo helper from [the default deck](default-deck-context.md#repository-facts).
-Record the UTC snapshot time, CLI version, default branch, deployed source SHA
-and Actions workflow state:
+Resolve `$REPO` with the repo helper from [the default deck](default-deck-context.md#repository-facts). Record UTC snapshot time, CLI version, default branch, deployed source SHA and Actions workflow state:
 
 ```bash
 gh api "repos/$REPO" --jq .default_branch
@@ -16,19 +15,12 @@ gh workflow list -R "$REPO" --all --limit 100 --json name,path,state
 gh aw experiments list --repo "$REPO" --json
 ```
 
-Page the Actions REST endpoint if the workflow list hits its limit.
-`null` or `[]` means no git-backed ledger branches, not no trials.
-On failure, mark coverage unknown and list refs independently with
-`gh api --paginate "repos/$REPO/git/matching-refs/heads/experiments/"`.
-Match the ledger suffix to the workflow ID (typically lowercase, no hyphens).
-
-Parse frontmatter (`gh aw parse <file>` in a checkout at the deployed revision)
-for each workflow Markdown file with a deployed `.lock.yml`. Check both the
-compiled activation/picker and the authored configuration (including relevant
-imports). Record named keys under `experiments:` apart from `storage` and
-`broker-url`. Record variants, hypothesis, dates, storage, metric, guardrails,
-minimum samples and policy when present. `graders:` or `evals:` alone do not
-make a trial; generic artifact upload paths in a lock don't prove either ran.
+- Page the Actions REST endpoint if the workflow list hits its limit.
+- `null`/`[]` means no git-backed ledger branches, not no trials. On failure, mark coverage unknown and list refs with `gh api --paginate "repos/$REPO/git/matching-refs/heads/experiments/"`.
+- Ledger suffix ≈ workflow ID (typically lowercase, no hyphens).
+- For each workflow `.md` with a deployed `.lock.yml`, parse frontmatter (`gh aw parse <file>` at the deployed revision). Check both the compiled activation/picker and authored config (including imports).
+- Record named keys under `experiments:` except `storage` and `broker-url`, with variants, hypothesis, dates, storage, metric, guardrails, minimum samples and policy when present.
+- `graders:` or `evals:` alone don't make a trial; generic artifact upload paths in a lock don't prove either ran.
 
 | Lifecycle | Evidence | Include in band? |
 |---|---|---|
@@ -37,16 +29,12 @@ make a trial; generic artifact upload paths in a lock don't prove either ran.
 | Historical or paused | Past `end_date`, disabled workflow, removed trial or explicit stop; old state may still exist | No |
 | Unknown | Cannot verify deployed configuration, enabled state or dates | No; note the gap separately |
 
-Check weights and ramp stage: control-only traffic is not an active comparison.
-Exclude out-of-window control selections. Record each classification's source
-and reason. Label inactivity and missing coverage separately from lifecycle;
-neither a state branch nor a CLI recommendation proves traffic is running.
+- Control-only traffic (weights, ramp stage) isn't an active comparison; exclude out-of-window control selections.
+- Record each classification's source and reason. Label inactivity and missing coverage separately from lifecycle; neither a state branch nor a CLI recommendation proves traffic is running.
 
 ## 2. Mine current results
 
-For each git-backed workflow ledger, run the analyzer; use audit and logs to
-cross-check or fill gaps. Save machine output to ignored scratch and retain only
-publication-safe aggregates:
+Run the analyzer per git-backed ledger; cross-check or fill gaps with audit and logs. Machine output goes to ignored scratch; retain only publication-safe aggregates.
 
 ```bash
 gh aw experiments analyze "$LEDGER_SUFFIX" --repo "$REPO" --json
@@ -59,71 +47,42 @@ gh aw logs "$WORKFLOW_ID" --repo "$REPO" --ref "$RUN_REF" \
   --artifacts experiment,graders,evals,usage --json -o .cracktro-work/logs
 ```
 
-- A git ledger persists `state.jsonl` or legacy `state.json`. It holds
-  assignments, not all outcomes. For cache/broker storage, use run activation
-  summaries and `experiment` artifacts; don't sum cumulative counters across
-  runs. The CLI doesn't query the broker dataset. Use an authorized,
-  read-only deployment report if already available; otherwise label sampled
-  coverage. Don't contact the broker's assignment endpoint or read secrets.
-- For a sample, anchor on branch/window and recorded assignments, not
-  `--graders` or `--evals` filters (they hide excluded runs). Match workflow,
-  experiment, run ID and attempt/invocation when exposed; deduplicate retries.
-  Record window, snapshot, retention, caps, access gaps, concurrent treatments
-  and config changes. Show coverage only if a cohort cannot be matched.
-- **Graders** are deterministic measurements over recorded session evidence.
-  Read `grader_results.json` from the downloaded grader/conclusion artifacts
-  (packaging varies by version). Report metric ID, unit, direction, and valid
-  observations; missing, unavailable, error and invalid values are exclusions.
-  A valid zero or numeric observation that missed a threshold can still be
-  usable. `gh aw graders run` regrades separately; don't substitute new scores
-  for original telemetry.
-- **Evals** are judge answers about observable output, not deterministic
-  tests or proof that work landed. Inspect `evals.jsonl` in run artifacts or the
-  `evals/*` state branch when persisted. Report YES and NO over usable answers;
-  show UNKNOWN, not evaluated and missing separately when distinguishable.
-  Don't use workflow-wide totals as variant results. Only matched YES/NO
-  observations enter the variant comparison.
-- **Native metrics** include run success, duration, tokens and recorded AI
-  credits. Use their documented units and retain unavailable observations as
-  such. Adoption metrics need `analyze --adoption` (extra live GitHub reads);
-  record the observation/maturity window, and distinguish proposals from
-  decisions made by people. Without the opt-in collection, adoption is unknown.
-- Use `analyses[]` for each named trial, not one verdict per workflow.
-  Capture `variants[].count` (assigned), `observation_count` (usable when
-  supported), `excluded`, `min_samples`, `readiness`, `decision`, `reason_code`,
-  guardrails and effect/uncertainty when present. Verify the analyzer resolved
-  the expected config and metric: it can fall back to defaults. Assignment
-  readiness or a ramp advancing on assignments is not outcome readiness.
-  If the source is unsupported or missing, report that rather than guessing
-  a score or using a default threshold as if the authors set it.
+**Storage**
+- Git ledger: `state.jsonl` (legacy `state.json`) holds assignments, not all outcomes.
+- Cache/broker: use run activation summaries and `experiment` artifacts; don't sum cumulative counters across runs. The CLI doesn't query the broker dataset: use an already-available authorized read-only deployment report, else label sampled coverage. Never call the broker assignment endpoint or read secrets.
 
-Keep the CLI decision separate from readiness and lifecycle. `EXTEND` means
-more evidence or computation is required; `INCONCLUSIVE` does not establish
-a winner; `REJECT` indicates a regression or failed mandatory guardrail;
-`PROMOTE` is advisory and has not changed the workflow. Report effect size and
-its uncertainty with the method when available; don't announce a winner from
-assignment balance, an interim point estimate, or a missing comparison.
+**Sampling**
+- Anchor on branch/window and recorded assignments, not `--graders`/`--evals` filters (they hide excluded runs).
+- Match workflow, experiment, run ID and attempt/invocation when exposed; deduplicate retries.
+- Record window, snapshot, retention, caps, access gaps, concurrent treatments and config changes. Show coverage only if a cohort can't be matched.
+
+**Measurements**
+- **Graders**: deterministic measurements over recorded session evidence. Read `grader_results.json` from grader/conclusion artifacts (packaging varies by version). Report metric ID, unit, direction and valid observations; missing/unavailable/error/invalid are exclusions; a valid zero or threshold miss is usable. `gh aw graders run` regrades separately; never substitute it for original telemetry.
+- **Evals**: judge answers about observable output, not tests or proof work landed. Read `evals.jsonl` (run artifacts or `evals/*` state branch). Report YES/NO over usable answers; show UNKNOWN, not evaluated and missing separately. Only matched YES/NO observations enter the variant comparison; never workflow-wide totals.
+- **Native metrics**: run success, duration, tokens, recorded AI credits in documented units; keep unavailable observations as such.
+- **Adoption** needs `analyze --adoption` (extra live GitHub reads); record observation/maturity window; distinguish proposals from human decisions. Without it, adoption is unknown.
+
+**Analyses**
+- Use `analyses[]` per named trial, not one verdict per workflow. Capture `variants[].count` (assigned), `observation_count` (usable when supported), `excluded`, `min_samples`, `readiness`, `decision`, `reason_code`, guardrails and effect/uncertainty.
+- Verify the analyzer resolved the expected config and metric (it can fall back to defaults).
+- Assignment readiness, or a ramp advancing on assignments, isn't outcome readiness.
+- Unsupported/missing source → report it; never guess a score or present a default threshold as the authors'.
+
+**Decisions** (keep separate from readiness and lifecycle)
+- `EXTEND`: more evidence or computation required. `INCONCLUSIVE`: no winner. `REJECT`: regression or failed mandatory guardrail. `PROMOTE`: advisory; the workflow hasn't changed.
+- Report effect size and uncertainty with method when available; never announce a winner from assignment balance, an interim point estimate or a missing comparison.
 
 ## 3. Build and refresh the band
 
-Use one **Experiments** band for all verified ongoing trials, even when some
-results are pending. Keep the bands for the participating workflows intact.
-The minimum three slides answer:
+One **Experiments** band covers all verified ongoing trials, even with pending results; keep participating workflows' bands intact. Minimum three slides:
 
-1. **What are we testing?** Show the workflows, hypotheses, controls,
-   candidates and the assignment rule (balanced, weighted or ramped).
-2. **What have we learned so far?** Compare each trial separately, with
-   assigned/usable/excluded counts, the primary metric and available
-   guardrail results. If measurements are unavailable, show the missing
-   evidence and collection stage, not zero-height result bars.
-3. **What would change our mind?** Show the decision/readiness reason,
-   remaining sample or guardrail evidence, and the author's next decision.
-   If needed, add topical slides up to the normal seven-slide limit.
+1. **What are we testing?** Workflows, hypotheses, controls, candidates, assignment rule (balanced, weighted or ramped).
+2. **What have we learned so far?** Each trial separately: assigned/usable/excluded counts, primary metric, available guardrails. Missing measurements → show the missing evidence and collection stage, not zero-height bars.
+3. **What would change our mind?** Decision/readiness reason, remaining sample or guardrail evidence, the author's next decision.
 
-Pin the deployed declaration and representative public run evidence. Label
-window, snapshot, denominator and gaps. Follow [content rules](content-rules.md)
-and [data refresh](data-refresh.md). On refresh, rerun discovery, add or remove
-trials and omit the band if none qualifies. Record empty vs blocked discovery.
+- Add topical slides up to the normal seven-slide limit.
+- Pin the deployed declaration and representative public run evidence; label window, snapshot, denominator and gaps. Follow [content rules](content-rules.md) and [data refresh](data-refresh.md).
+- On refresh: rerun discovery, add/remove trials, omit the band if none qualifies; record empty vs blocked discovery.
 
 <!-- instruction-prefix-end -->
 
