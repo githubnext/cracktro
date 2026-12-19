@@ -10,8 +10,8 @@ import { isMain } from "./is-main.mjs";
 // with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
 // starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
-// authoring skeleton with --minimal. --scheme auto (the default) writes the dark starter with
-// create({ scheme: "auto" }), whose light mode follows the viewer's prefers-color-scheme or the slide map's switch.
+// authoring skeleton with --minimal. --scheme auto (the default) writes a dark-authored starter with
+// create({ scheme: "auto" }); the tutorial defaults to the GitHub skin.
 // --scheme dark keeps it dark for every viewer; --scheme light writes a light skeleton instead: deck.js sets
 // create({ scheme: "light" }) and index.html paints a light loader; the tutorial is dark or auto.
 // A new index.html loads sim.js, plot.js and measurements.js when used after runtime.js and every deck/<id>.js in slide-list order before deck.js;
@@ -466,7 +466,8 @@ const fill = (file, value, minimal, scheme) => {
     .join(value);
   if (scheme === "light" || file !== "deck.js") return text;
   if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter ${file} must call ${CREATE}`);
-  return text.replace(CREATE, `${CREATE}\n  scheme: "${scheme}",`);
+  const skin = !minimal && scheme === "auto" ? '\n    skin: "github",' : "";
+  return text.replace(CREATE, `${CREATE}\n    scheme: "${scheme}",${skin}`);
 };
 
 export const starterDeck = (title, minimal = false, scheme = "auto") => {

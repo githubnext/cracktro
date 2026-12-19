@@ -530,6 +530,7 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   let config;
   runInNewContext(read("deck.js"), { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value) } } });
   assert.equal(config.scheme, "light");
+  assert.equal(config.skin, "github");
   assert.ok(Object.values(config.themes).every(theme => theme.light === undefined), "bands inherit light from the scheme");
   assert.deepEqual(parseSlides(read("slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
   assert.deepEqual(["title", "first-idea", "next-step"].map(id => existsSync(join(dir, "talk/deck", `${id}.js`))), [true, true, true]);
@@ -545,16 +546,19 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   for (const [file, text] of Object.entries(before)) assert.equal(read(file), text, `${file} preserved on a dark rerun`);
 });
 
-test("scheme auto is the default: the dark starters follow prefers-color-scheme", t => {
+test("the default tutorial uses the GitHub skin and preserves explicit dark mode", t => {
   const dir = fixture(t);
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Dual"], { cwd: dir, encoding: "utf8" });
   const read = file => readFileSync(join(dir, "talk", file), "utf8");
   const deck = read("deck.js");
-  const darkDeck = starterDeck("Dual", false, "dark");
-  assert.equal(deckConfig(darkDeck).scheme, "dark", "--scheme dark opts out");
-  assert.equal(deck, darkDeck.replace('window.CracktroDeck.create({\n  scheme: "dark",', 'window.CracktroDeck.create({\n  scheme: "auto",'));
+  const dark = deckConfig(starterDeck("Dual", false, "dark"));
+  assert.equal(dark.scheme, "dark");
+  assert.equal(dark.skin ?? Object.keys(dark.skins)[0], "night", "--scheme dark opts out of the GitHub default");
   assert.equal(deck, starterDeck("Dual"));
-  assert.equal(deckConfig(deck).scheme, "auto");
+  const tutorial = deckConfig(deck);
+  assert.equal(tutorial.scheme, "auto");
+  assert.equal(tutorial.skin, "github");
+  assert.equal(tutorial.skins.github, BUILTIN_SKINS.github);
   assert.equal(deckConfig(starterDeck("Dual", true, "dark")).scheme, "dark");
   assert.ok(existsSync(join(dir, "talk/deck/title.js")), "the tutorial's slide files");
   assert.equal(deckConfig(starterDeck("Dual", true, "auto")).scheme, "auto");
@@ -638,7 +642,6 @@ test("light starter skins stay light and keep text readable on the darkest tint"
   };
   assert.ok(Object.keys(config.skins).length >= 2);
   for (const [name, skin] of Object.entries({ none: {}, ...config.skins })) {
-    assert.equal(skin.dark, undefined, `${name}: a light deck has no dark bands to skin`);
     assert.equal(skin.band, undefined, `${name}: overlay light bands only`);
     // {} is a band that only inherits the runtime's light default
     for (const theme of [{}, ...Object.values(config.themes)]) {

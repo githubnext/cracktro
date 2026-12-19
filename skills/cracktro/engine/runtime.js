@@ -953,19 +953,30 @@
   };
   // Built-in skins (CracktroDeck.skins): data a deck lists in config.skins like its own, e.g.
   // `skins: { github: CracktroDeck.skins.github }`. `github` is the GitHub Universe 2026 light look from the factory
-  // mindset deck (githubnext/the-factory-mindset): flat pale-green canvas, no glows or pattern, black type at regular
-  // weight, outlined band-header tiles and GitHub green. --gh-* hue tokens suit strokes, fills and large headings
+  // mindset deck (githubnext/the-factory-mindset), with a Primer dark counterpart. Both are flat, with regular-weight
+  // type, outlined band-header tiles and GitHub green. --gh-* hue tokens suit strokes, fills and large headings
   // (>= 3:1 on the canvas); --gh-*-ink tokens are the same hues at >= 4.5:1 for small text; --gh-muted and --gh-rule
   // are decorative greys, never text.
   const GITHUB_SKIN = {
     title: "GitHub",
-    summary: "GitHub Universe light: flat pale-green canvas, black type and GitHub green",
-    scheme: "light",
+    summary: "GitHub Universe light and Primer dark: flat canvas, regular type and GitHub green",
+    dark: {
+      base: [13, 17, 23], pattern: "none", glow: 0, drift: 0,
+      accent: ["#3fb950", "#2ea043", "#56d364", "#163820"],
+    },
     light: {
       base: [241, 245, 242], pal: ["#dcf5e3", "#e6efff", "#ece6ff", "#ffe2f3"], grid: [0, 0, 0, 0, 0],
       pattern: "none", glow: 0, drift: 0, accent: ["#08872b", "#0fbf3e", "#087f2a", "#dcf5e3"],
     },
     tokens: {
+      "--ui-accent": "#3fb950",
+      "--gh-canvas": "#0d1117", "--gh-ink": "#f0f6fc", "--gh-ink-2": "#c9d1d9", "--gh-ink-3": "#9198a1",
+      "--gh-muted": "#6e7681", "--gh-rule": "#3d444d",
+      "--gh-green": "#3fb950", "--gh-green-ink": "#56d364", "--gh-blue": "#58a6ff", "--gh-blue-ink": "#79c0ff",
+      "--gh-purple": "#a371f7", "--gh-purple-ink": "#d2a8ff", "--gh-pink": "#db61a2", "--gh-pink-ink": "#ff9bce",
+      "--gh-orange": "#f0883e", "--gh-orange-ink": "#ffa657", "--gh-mustard": "#d29922", "--gh-mustard-ink": "#e3b341",
+    },
+    lightTokens: {
       "--ui-accent": "#08872b",
       "--gh-canvas": "#f1f5f2", "--gh-ink": "#000000", "--gh-ink-2": "#424a53", "--gh-ink-3": "#59636e",
       "--gh-muted": "#b0bac1", "--gh-rule": "#d9d9d9",
@@ -980,24 +991,23 @@
     },
     css: `
       html, body { background: var(--gh-canvas); }
-      body.light { color: var(--gh-ink); }
+      html[data-scheme="light"] body.light, body:not(.light) { color: var(--gh-ink); }
       .stage .ch { font-variation-settings: "wght" 400, "wdth" 100; }
-      body.light .l-grad .ch { background-image: linear-gradient(var(--lg, var(--gh-ink)), var(--lg, var(--gh-ink))); }
-      body.light .kicker { color: var(--gh-ink); font-weight: 400; letter-spacing: .14em; }
+      html[data-scheme="light"] body.light .l-grad .ch { background-image: linear-gradient(var(--lg, var(--gh-ink)), var(--lg, var(--gh-ink))); }
+      html[data-scheme="light"] body.light .kicker { color: var(--gh-ink); font-weight: 400; letter-spacing: .14em; }
       .bh-head h2 { font-size: 140px; line-height: 1.04; letter-spacing: -0.035em; }
-      body.light .bh .l-grad .ch { background-image: linear-gradient(var(--gh-ink), var(--gh-ink)); }
-      body.light .bh-head h2 > .l-grad:not(:first-child):last-child .ch { background-image: linear-gradient(var(--bh), var(--bh)); }
-      body.light .bh-sub { color: var(--gh-ink-2); font-variation-settings: "wght" 400, "wdth" 100; }
+      html[data-scheme="light"] body.light .bh .l-grad .ch { background-image: linear-gradient(var(--gh-ink), var(--gh-ink)); }
+      html[data-scheme="light"] body.light .bh-head h2 > .l-grad:not(:first-child):last-child .ch { background-image: linear-gradient(var(--bh), var(--bh)); }
+      html[data-scheme="light"] body.light .bh-sub, body:not(.light) .bh-sub { color: var(--gh-ink-2); font-variation-settings: "wght" 400, "wdth" 100; }
       body.light .bh-q { border-left-width: 2px; color: var(--bh2); font-variation-settings: "wght" 400, "wdth" 100; }
       body.light .bh-mrow.on i:not(.hd) { box-shadow: none; }
       body.light .bh-mrow i { border-radius: 0; }
-      body.light .bh-row li { border: 2px solid var(--gh-ink); border-radius: 12px; background: transparent; }
-      body.light .bh-row li:hover { border-color: var(--bh); background: transparent; }
+      html[data-scheme="light"] body.light .bh-row li, body:not(.light) .bh-row li { border: 2px solid var(--gh-ink); border-radius: 12px; background: transparent; }
+      html[data-scheme="light"] body.light .bh-row li:hover, body:not(.light) .bh-row li:hover { border-color: var(--bh); background: transparent; }
       body.light .bh-t { font-variation-settings: "wght" 400, "wdth" 100; }
       body.light .bh-n { color: var(--bh2); font-weight: 400; }
     `,
     sound: { wave: "sine", echo: 0.4 },
-    loader: { "--ld-bg": "#f1f5f2", "--ld-fg": "#000000", "--ld-muted": "#59636e", "--ld-accent": "#08872b", "--ld-track": "#0000001f" },
   };
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
