@@ -58,7 +58,7 @@ test("renderSlideMarkdown produces canonical slides.md sections that pass parseS
   assert.equal(parsed[0].steps.length, 2);
   assert.equal(parsed[0].illustrative, true);
 
-  // Pair with a matching modular slide using scope: true + stepper(2) and confirm zero lint findings.
+  // Pair with a matching modular slide; the single-slide band should be the only warning.
   const deckDir = join(root, "deck");
   const modDir = join(deckDir, "deck");
   spawnSync("mkdir", ["-p", modDir]);
@@ -80,5 +80,11 @@ CracktroDeck.slide({
 });
 `);
   const report = lintDeck(deckDir, undefined, { slidesFile });
-  assert.deepEqual(report.findings, []);
+  assert.deepEqual(report.findings, [{
+    rule: "deck/band-size",
+    severity: "warning",
+    file: join(deckDir, "slides.md"),
+    line: 1,
+    message: "band safety has 1 slide(s); plan 3 to 7 main-line slides per band (merge it into a neighbour, grow from evidence or split it)",
+  }]);
 });
