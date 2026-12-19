@@ -1522,7 +1522,7 @@ in-slide steps, reveal, build, step pips, onNext, onPrev, return true, return fa
 
 [
   {"type":"text","text":"The stage films a slide with two steps, press by press, beside the onNext() handler that answers each press: true, true, then false, and only the third press turns the page. Then Command or Alt with the right arrow jumps from step 1 straight to the next slide, and step 2 never runs. This slide has four steps of its own, counted by the pips at the bottom of the screen."},
-  {"type":"table","caption":"What each press does","columns":["Keys","What happens"],"rows":[["→, Space or Enter","Runs the slide's next step (onNext returns true); with none left, turns to the next slide (onNext returns false)"],["← or Backspace","Steps back (onPrev); at the first step, turns to the previous slide"],["⌘+→ or ⌘+← (macOS), Alt+→ or Alt+← (Windows, Linux)","Changes slide at once, skipping any remaining steps"]]},
+  {"type":"table","caption":"What each press does","columns":["Keys","What happens"],"rows":[["→, Space or Enter","Runs the slide's next step (onNext returns true); with none left, turns to the next slide (onNext returns false)"],["← or Backspace","Steps back (onPrev); at the first step, turns to the previous slide"],["Tap the slide (touch)","Runs the next step without leaving the slide; with no step left, a tap does nothing, and a swipe turns the page"],["⌘+→ or ⌘+← (macOS), Alt+→ or Alt+← (Windows, Linux)","Changes slide at once, skipping any remaining steps"]]},
   {"type":"text","text":"Use steps for reveals and demos, one new idea per press; the skip keys mean a presenter is never stuck inside one."}
 ]
 
