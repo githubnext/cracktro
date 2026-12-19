@@ -86,7 +86,7 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 | [`debug`](https://github.com/debug-js/debug) | Model for the [namespace logging API](debug.md); not a runtime dependency. |
 | [Kokoro-82M](https://github.com/hexgrad/kokoro) | Local [WebGPU voice generation](voice.md) uses its pinned ONNX export. |
 | Microsoft's [MSAGL for JavaScript](https://github.com/microsoft/msagljs) | Supplies layout for the [Cracktro graph viewer and static diagrams](graph.md). The [MSAGL reference](msagl/SKILL.md) documents engine behavior; decks use Cracktro's scaffolded, pinned build. |
-| Landon Cox, [*Token Efficiency Is Security*](https://githubnext.com/posts/token-efficiency-is-security/) | Source for a [reference slide's subject](refresh/token-efficiency-is-security.md), not a runtime design source. |
+| Landon Cox, [*Token Efficiency Is Security*](https://githubnext.com/posts/token-efficiency-is-security/) | Source for a [gh-aw reference slide's subject](https://github.com/github/gh-aw/blob/main/docs/src/cracktro/refresh/token-efficiency-is-security.md), not a runtime design source. |
 
 ## Code analysis and code graph tours
 

@@ -112,7 +112,7 @@ Product rows:
 - Add/remove/reorder only if: distinct new takeaway, claim now obsolete, or story sequence changed.
 - No real story change: keep sequence + design.
 
-Data (always): refresh due measurements via per-slide plans in `data-refresh.md`, incl. dates, notes,
+Data (always): refresh due measurements via the host's per-slide plans (`data-refresh.md`), incl. dates, notes,
 evidence touched by changed values. Source unverifiable: keep last verified snapshot + date, report gap,
 never call it fresh.
 

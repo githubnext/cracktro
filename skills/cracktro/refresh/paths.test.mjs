@@ -9,7 +9,7 @@ import test from "node:test";
 const guide = readFileSync(new URL("./README.md", import.meta.url), "utf8");
 const discovery = guide.match(/```bash\n([\s\S]*?)```/)[1]
   .replace(/^export SKILL_DIR=.*\n/m, "");
-const syntaxCheck = readFileSync(new URL("./daily-improvers.md", import.meta.url), "utf8")
+const syntaxCheck = readFileSync(new URL("./evidence.md", import.meta.url), "utf8")
   .match(/`(node --check [^`]+)`/)[1];
 
 for (const layout of [

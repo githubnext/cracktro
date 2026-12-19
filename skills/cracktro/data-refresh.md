@@ -27,10 +27,10 @@ Never commit raw logs or expose private content on a public slide.
 
 - **Files:**
   - Plan: `refresh/<slug>.md`, where the slug is the kebab-case slide heading with no slide number (for example `scan-fix-learn`).
-  - Location: gh-aw keeps them in the skill's `refresh/`. An installed skill is overwritten by `gh skill update`, so other repositories keep their plans and helpers in a `refresh/` folder next to the `slides` file (for example `.github/cracktro/refresh/<slug>.md`) and source the helpers from the installed skill.
+  - Location: the `refresh/` folder beside the layout's `slides` file (for example `.github/cracktro/refresh/<slug>.md`), never the skill folder: an installed skill is overwritten by `gh skill update`. Plans and per-slide helpers live there and source the shared helpers from the installed skill.
   - Optional helper: `refresh/<slug>.sh` or `.mjs`. It must be read-only (gh, git and jq only; for Azure DevOps pipelines also the read-only `az` and `ado-aw` commands in `ado-pipelines.md` §2; for ADX dashboards also `adx/dashboard.mjs`, with Kusto run through the MCP as recorded in `adx-dashboard.md` §8), use no secrets, and print JSON. Run it once and confirm it reproduces the baseline.
   - Work IQ snapshots are refreshed manually in a confirmed private or internal checkout per [workiq.md](workiq.md#5-snapshots-and-refresh). Save only cleared, non-sensitive aggregates and non-sensitive provenance. Never write PII, private or sensitive data, or raw results to files, even in scratch. Do not script MCP calls or register Work IQ as a live feed.
-- **Repository:** never hard-code the slug. Commands write `-R "$REPO"`, `repos/$REPO/...` and `repo:$REPO` (double-quoted so it expands) after `. .github/skills/cracktro/refresh/repo.sh`; `.sh` helpers source `repo.sh`, `.mjs` helpers `import { repo } from "./repo.mjs"` and call `repo()` only on paths that need it (importing has no side effects). Both resolve `$REPO`, `$GH_REPO`, `$GITHUB_REPOSITORY`, `gh repo view`, then the `origin` remote. The `Repo` column says `$REPO`; name another repository only when the slide measures it (`scan-fix-learn`).
+- **Repository:** never hard-code the slug. Commands write `-R "$REPO"`, `repos/$REPO/...` and `repo:$REPO` (double-quoted so it expands) after `. <skill-dir>/refresh/repo.sh`; per-slide `.sh` helpers source the skill's `refresh/repo.sh`, `.mjs` helpers import `repo` from the skill's `refresh/repo.mjs` and call `repo()` only on paths that need it (importing has no side effects). Both resolve `$REPO`, `$GH_REPO`, `$GITHUB_REPOSITORY`, `gh repo view`, then the `origin` remote. The `Repo` column says `$REPO`; name another repository only when the slide measures it (`scan-fix-learn`).
 - **Front matter:**
   - `name: cracktro-refresh-<slug>`
   - `description: Recompute the measured data on the cracktro "<Title>" slide and update deck.js.`
@@ -54,9 +54,8 @@ Never commit raw logs or expose private content on a public slide.
 - **The slide** must state its data window and snapshot date in a caption or panel label.
 - **Derived math:** formalize and validate it in Lean on every add and every refresh ("Formalize refresh math in Lean" below). Report unchecked proofs as unverified.
 - **When adding or changing a data slide:** write or update its refresh skill and its Exception bullet in `content-rules.md` in the same change, and add a row to the table below. When a refresh shows that a published number is wrong (for example because of a result cap or a parsing bug), fix the slide, its notes, its `content-rules.md` Exception bullet and the plan's baseline together.
-- **Repo widgets** (`repoWidget(id, name, stars, cls)` in `deck.js`, used on Ponytail Reviewer, Read the hits, not the files and Skills): the slide shows the hard-coded `stars` default and fetches the live count on https pages only. Refresh the default with `gh api repositories/<id> --jq .stargazers_count` and update the snapshot date in the slide's Exception bullet.
+- **Repo widgets** (`repoWidget(id, name, stars, cls)` in `deck.js`): the slide shows the hard-coded `stars` default and fetches the live count on https pages only. Refresh the default with `gh api repositories/<id> --jq .stargazers_count` and update the snapshot date in the slide's Exception bullet.
 
-The wizard is not a slide: refresh it with `refresh/wizard.md`.
 Show evidence excerpts are not measured data: add, check and re-pin them with `refresh/evidence.md`.
 
 ## Choose snapshot or live at design time
@@ -173,46 +172,11 @@ for the live and bundled states, never the private link.
 
 ## Slide refresh plans
 
-| Slide | Refresh skill |
-|---|---|
-| Human Agent Processes | `refresh/human-agent-processes.md` |
-| Pull Request Review² | `refresh/pr-review-squared.md` |
-| Daily Improvers | `refresh/daily-improvers.md` |
-| Merge fast, unslop daily | `refresh/merge-fast-unslop-daily.md` |
-| Issue Monster | `refresh/issue-monster.md` |
-| Research · Assign · Observe | `refresh/research-assign-observe.md` |
-| Hunt · Falsify · Fix | `refresh/hunt-falsify-fix.md` |
-| Explore · Reuse · Lint | `refresh/explore-reuse-lint.md` |
-| Spec · Model · Test | `refresh/spec-model-test.md` |
-| Decide · Draft · Record | `refresh/decide-draft-record.md` |
-| PR Sous Chef | `refresh/pr-sous-chef.md` |
-| Spec-driven testing | `refresh/spec-driven-testing.md` |
-| Docs that heal | `refresh/docs-that-heal.md` |
-| Multi-device tester | `refresh/multi-device-tester.md` |
-| Findings that land | `refresh/findings-that-land.md` |
-| Personas · Probe · Patch | `refresh/personas-probe-patch.md` |
-| Personas test the guide. Agent fixes it. | `refresh/personas-probe-patch.md` (step 5.6) |
-| Workflows evolve. Runs select. | `refresh/workflows-evolve-runs-select.md` |
-| Chaos PR Bundle Fuzzer | `refresh/chaos-pr-bundle-fuzzer.md` |
-| Scan · Fix · Learn | `refresh/scan-fix-learn.md` |
-| CLI vs MCP | `refresh/cli-vs-mcp.md` |
-| Terminal Stylist | `refresh/terminal-stylist.md` |
-| Delight | `refresh/delight.md` |
-| Skills in review | `refresh/skills-in-review.md` |
-| Instructions Janitor | `refresh/instructions-janitor.md` |
-| Ponytail Reviewer | `refresh/ponytail-reviewer.md` |
-| Inlined Skills & Agents | `refresh/inlined-skills-agents.md` |
-| It’s ok to say no(op) | `refresh/its-ok-to-say-noop.md` |
-| Fuzzy schedules | `refresh/fuzzy-schedules.md` |
-| Week of daily runs | `refresh/week-of-daily-runs.md` |
-| Token efficiency is security | `refresh/token-efficiency-is-security.md` |
-| From Delivery to Value | `refresh/from-delivery-to-value.md` |
-| Deliver · Accept · Attribute | `refresh/deliver-accept-attribute.md` |
-| Delivered is not adopted | `refresh/delivered-is-not-adopted.md` |
-| Continuous Web Accessibility | `refresh/continuous-web-accessibility.md` |
-| Road to GA | `refresh/road-to-ga.md` |
-| Instrument · Debug · Repeat | `refresh/instrument-debug-repeat.md` |
-| Grade the session, not just the answer | `refresh/grade-the-session-not-just-the-answer.md` |
+Keep the table of a deck's refresh plans (`| Slide | Refresh skill |`, one row
+per measured slide) in the host's own `data-refresh.md` beside its `refresh/`
+folder, not in the skill. For a worked example, see the gh-aw deck's
+[refresh plans](https://github.com/github/gh-aw/blob/main/docs/src/cracktro/data-refresh.md)
+and [recipes](https://github.com/github/gh-aw/tree/main/docs/src/cracktro/refresh).
 
 ## Formalize refresh math in Lean
 

@@ -632,12 +632,10 @@ test("explicit dossier-only examples are independent of an unrelated host's cano
   assert.doesNotMatch(result.stderr, /must be the only slide|names unknown slide id/);
 });
 
-test("shipped examples and persisted refresh stories pass", () => {
-  for (const dir of ["./examples/", "../refresh/"]) {
-    const loaded = load([here(dir)]);
-    const res = checkStories(loaded.dossiers, loaded.deck);
-    assert.deepEqual([...loaded.errors, ...res.errors], [], dir);
-  }
+test("shipped examples pass", () => {
+  const loaded = load([here("./examples/")]);
+  const res = checkStories(loaded.dossiers, loaded.deck);
+  assert.deepEqual([...loaded.errors, ...res.errors], []);
   assert.ok(load([here("./examples/")]).dossiers.length >= 3, "examples cover several workflows");
 });
 
@@ -843,7 +841,7 @@ test("--visuals prints only the visualization inventory; --json is parseable", (
   assert.equal(inv.mode, "experimental");
   assert.deepEqual(Object.keys(inv), ["mode", "total", "coverage", "frequency", "diversity", "unseen", "repetition", "tours", "warnings"]);
   assert.equal(run("--visuals", "--slides", slides, "--mode", "loud").status, 1);
-  const both = run("--inventory", "--json", "--no-rank", "--slides", slides, "--tours", tours, here("../refresh/daily-improvers.md"));
+  const both = run("--inventory", "--json", "--no-rank", "--slides", slides, "--tours", tours, here("./examples/delight.json"));
   assert.equal(both.status, 0, both.stderr);
   assert.deepEqual(Object.keys(JSON.parse(both.stdout)), Object.keys(inv), "--inventory --json keeps stdout a single JSON document");
   assert.match(both.stderr, /^\| slide \| band \|/m);

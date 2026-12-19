@@ -38,7 +38,7 @@ node "$SKILL_DIR/serve.mjs"
 ```
 
 Open the **deck URL printed by the server**, then append the guide's slide
-fragment (for example `#daily-improvers`). Do not assume a port, `/cracktro/`
+fragment (`#<id>`). Do not assume a port, `/cracktro/`
 route, or published site base for local preview. The server owns the configured
 `serve`/`deck` mapping and cache behavior. Keep the process handle and stop your
 server after verification. Follow the preview loop in `../SKILL.md`; preserve
@@ -50,20 +50,21 @@ assume a docs build, npm project or `docs/tests/talk.spec.ts`. Commands labelled
 Report missing browser, dependencies or host tests separately from passed checks.
 Do not install dependencies or generate a deck just to satisfy those examples.
 
-## gh-aw example dossiers and data sources
+## Reusable helpers and per-slide recipes
 
-The named slide refresh guides in this directory (other than the reusable
-`evidence.md` guide) describe **gh-aw-specific example slides and historical
-measurements**. Their workflow names, dates, source paths such as
-`docs/astro.config.mjs`, content-rule exceptions, and baseline numbers are not
-generic starter-deck requirements. `docs/README.md`, `scripts/` checks and the
-Playwright talk spec refer to gh-aw when mentioned. Only update those host files
-if they exist and apply; do not create them in another repository.
+This directory ships only reusable refresh tooling: `evidence.md` (Show
+evidence excerpts and outcome mining), `uas-recordings.md`, the repository
+resolvers `repo.mjs` and `repo.sh`, and `brand.mjs`. Per-slide refresh recipes
+belong to the deck that owns the slide, in the `refresh/` folder beside the
+layout's `slides` file (see `../data-refresh.md`), never in the installed skill. For worked
+examples, see the gh-aw deck's recipes in
+[github/gh-aw `docs/src/cracktro/refresh`](https://github.com/github/gh-aw/tree/main/docs/src/cracktro/refresh);
+their workflow names, dates, source paths and baseline numbers belong to that
+deck and are not generic requirements.
 
 Changing authoring paths does not change the measured repository. Query helpers retain
 their documented repository resolution (`REPO`, `GH_REPO`, `GITHUB_REPOSITORY`,
-then checkout context). Confirm it before querying; use `REPO=github/gh-aw` to
-reproduce those GitHub snapshots from a different host. Local `git`, workflow-file
+then checkout context). Confirm it before querying. Local `git`, workflow-file
 and `gh aw` queries still require the appropriate source checkout and tooling;
 an environment variable does not supply another repository's history or files.
 Do not substitute host data for a historical cohort or treat missing data as zero.
@@ -73,10 +74,3 @@ Do not substitute host data for a historical cohort or treat missing data as zer
 manifest for the UAS explorer (`../uas-explorer.md`). It needs `gh aw` and
 access to the measured repository only at refresh time; playback reads the
 published JSONL files with no authentication.
-
-Two local-deck helpers are deliberately gh-aw-only, not reusable host commands:
-`wizard.mjs` still writes `docs/public/cracktro/wizard-data.js` and always fetches
-`githubnext/gh-aw-wizard`; `grade-the-session-not-just-the-answer.mjs` reads
-gh-aw's local registries, specification and `docs/public/cracktro/deck.js`.
-Use those recipes only in the matching gh-aw source layout. Their source and
-destination behavior is unchanged; setting `DECK_DIR` does not redirect them.

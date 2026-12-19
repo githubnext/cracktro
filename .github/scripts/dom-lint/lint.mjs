@@ -24,7 +24,6 @@ const evalAllowed = new Set([
   "skills/cracktro/graph/layout.mjs",
   // Pre-existing evaluation of deck object literals; replace with a literal parser.
   "skills/cracktro/refresh/evidence.mjs",
-  "skills/cracktro/refresh/grade-the-session-not-just-the-answer.mjs",
 ]);
 
 const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trimEnd();
