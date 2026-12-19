@@ -1,7 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { isMain } from '../is-main.mjs';
-import { github } from './github.mjs';
+import { diskCache, github } from './github.mjs';
 import { collectRemote } from './remote.mjs';
 import { readArchive, readGit } from './local.mjs';
 
@@ -54,15 +54,18 @@ export async function collect(options) {
     provenance.gaps.push({ source, reason, from: period[0].month, to: period.at(-1).month });
     for (const m of period) m.gap = true;
   }
+  function fail(source, e, period = months) {
+    // Local errors may contain paths, Git output or entire input records.
+    const safe = /^(rate limited|request budget|transport or invalid response|HTTP \d{3}|incomplete response|invalid page|incomplete results|truncated results|page limit|cursor limit|repository unavailable|invalid archive|git unavailable)$/;
+    gap(source, safe.test(e?.message) ? e.message : 'unavailable', period);
+  }
   async function attempt(source, task, period = months) {
     try {
       const result = await task();
       provenance.sources.push(source);
       return result;
     } catch (e) {
-      // Local errors may contain paths, Git output or entire input records.
-      const safe = /^(rate limited|request budget|transport or invalid response|HTTP \d{3}|incomplete response|invalid page|incomplete results|truncated results|page limit|cursor limit|repository unavailable|invalid archive|git unavailable)$/;
-      gap(source, safe.test(e.message) ? e.message : 'unavailable', period);
+      fail(source, e, period);
     }
   }
   function add({ repo, public: visible, kind, key, date, user, other, source, context = false, ...details }) {
@@ -88,7 +91,7 @@ export async function collect(options) {
     month.observed = true;
     return rows.get(id);
   }
-  const ctx = { api, start, end, months, subject, includePrivate, scope, self, allowed, add, attempt, gap, provenance,
+  const ctx = { api, now, start, end, months, subject, includePrivate, scope, self, allowed, add, attempt, fail, gap, provenance,
     knownCommit: (repo, sha) => rows.get(`${repo}:commit:${sha}`),
     agent: user => identity(user)[1] === 'agent' };
   if (!offline) await collectRemote(ctx);
@@ -113,8 +116,12 @@ if (isMain(import.meta.url)) {
     const string = { type: 'string' }, list = { ...string, multiple: true }, flag = { type: 'boolean' };
     const { values: v } = parseArgs({ options: {
       subject: string, year: string, month: string, out: string, repo: list, previous: flag, budget: string,
-      'include-private': flag, offline: flag, archive: list, git: list,
+      'include-private': flag, offline: flag, archive: list, git: list, cache: string, 'max-age': string, 'max-wait': string,
     } });
+    const number = (value, fallback) => value == null ? fallback : Number(value);
+    const maxAge = number(v['max-age'], 168), maxWait = number(v['max-wait'], 15);
+    if (![maxAge, maxWait].every(n => Number.isFinite(n) && n >= 0)) throw Error('Invalid cache or wait limit');
+    const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
     if (!v.out) throw Error('Expected --out');
     const git = v.git?.map(arg => {
       const i = arg.indexOf('=');
@@ -125,11 +132,13 @@ if (isMain(import.meta.url)) {
       subject: v.subject, year: Number(v.year), month: v.month === undefined ? undefined : Number(v.month),
       previous: v.previous, repos: v.repo, git,
       includePrivate: v['include-private'], offline: v.offline, archives: v.archive,
-      budget: v.budget == null ? undefined : Number(v.budget),
-      token: process.env.GH_TOKEN || process.env.GITHUB_TOKEN,
+      budget: v.budget == null ? undefined : Number(v.budget), token, maxWait: maxWait * 60000,
+      cache: v.cache && !v.offline ? diskCache(v.cache, token, { maxAge: maxAge * 3600000 }) : undefined,
     });
     await writeFile(v.out, JSON.stringify(data) + '\n', { flag: 'wx', mode: 0o600 });
-    console.error(`Saved ${data.events.length} events; inspect ${data.provenance.gaps.length} coverage gaps before use.`);
+    const { requests, cacheHits, gaps } = data.provenance;
+    console.error(`Saved ${data.events.length} events (${requests?.length ?? 0} requests, ${cacheHits ?? 0} cached); `
+      + `inspect ${gaps.length} coverage gaps before use.${v.cache && gaps.length ? ' Rerun with the same --cache to resume.' : ''}`);
   } catch (error) {
     console.error(error.code === 'EEXIST' ? 'Collection failed (EEXIST)' : 'Collection failed; see collection.md');
     process.exitCode = 1;

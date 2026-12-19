@@ -45,13 +45,17 @@ umask 077
 # Set PRIVATE to an existing private absolute directory and use a least-privilege
 # read token in the collector environment only. Replace the fictional scope.
 node collect.mjs --subject ExamplePilot --year 2025 --previous \
-  --repo example/lantern --out "$PRIVATE/raw.json"
+  --repo example/lantern --cache "$PRIVATE/cache" --out "$PRIVATE/raw.json"
+# Budget or rate-limit gaps? Rerun with the same --cache and a new --out: cached
+# reads replay, and only the unread layers reach GitHub.
 unset GH_TOKEN GITHUB_TOKEN
 node export.mjs prepare --raw "$PRIVATE/raw.json" --key "$PRIVATE/export.key" \
   --out "$PRIVATE/handoff"
 ```
 
-Inspect [collection scope, adapters, limits and gaps](collection.md) and the
+Collection is layered, not a crawl: an overview, then ranked waves that batch
+GraphQL and spend the budget on agent-PR timelines first. See
+[collection scope, waves, cache, limits and gaps](collection.md) and the
 [private schema](activity.schema.json). Stop on scope drift or unexplained
 gaps. `prepare` binds a fresh random 32-byte key to the snapshot and policy
 digest (so a later build cannot silently revert to a different mode) and creates a **new** handoff
