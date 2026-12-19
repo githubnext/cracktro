@@ -75,6 +75,26 @@ test("two-group logistic fit recovers empirical risks and log odds; ridge handle
   assert.ok(penalized.prediction.estimate > 0.5 && penalized.prediction.estimate < 1);
 });
 
+test("seeded splits index selected rows, not the original population", async t => {
+  const x = Array.from({ length: 12 }, (_, i) => i);
+  const population = { size: x.length, data: data({ x, y: x.map(i => 3 * i + 1) }) };
+  const spec = CracktroSim.population({ population, count: 8, outcome: "x" });
+  const survey = CracktroSim.create({ ...spec, seed: 42, worker: nodeWorker(new URL(spec.model, import.meta.url)) });
+  t.after(() => survey.close());
+  await survey.ready;
+  await survey.step();
+  const { sample } = await stateAt(survey, 1);
+  const sim = create(t, { data: sample, validation: 2, test: 2, predict: [5] });
+  await sim.ready;
+  assert.deepEqual((await stateAt(sim, 0)).report.estimates, []);
+  await sim.step();
+  const { observations, scores, report } = await stateAt(sim, 1);
+  assert.deepEqual(scores.map(s => [s.name, s.count]), [["train", 4], ["validation", 2], ["test", 2]]);
+  assert.deepEqual(observations.map(r => r.index), [2, 7, 1, 0, 6, 5, 3, 4]);
+  for (const row of observations) near(row.fitted, 3 * sample.indices[row.index] + 1);
+  near(report.estimates.find(e => e.name === "response").estimate, 16);
+});
+
 test("seeded splits are disjoint, exclude held-out outcomes, and replay beyond checkpoint eviction", async t => {
   const x = Array.from({ length: 20 }, (_, i) => i);
   const config = { data: data({ x, y: x }), validation: 5, test: 3 };

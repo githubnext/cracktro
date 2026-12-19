@@ -26,6 +26,17 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+### Statistical worker snapshots and batch limits
+
+The six [statistical factories](sim/catalog.md) still accept their existing
+examples. Re-scaffold `sim` and the worker modules together. Snapshots add
+`state.report`, samples include a design, and dataset columns can include
+empty repeated fields. Compare the domain fields you consume instead of
+requiring exact object keys. `report.step` differs across batch sizes even
+when the estimates agree. Monte Carlo batches above 1,000,000,000 are no
+longer accepted; split them across steps without resetting the worker.
+Check the final `state.samples` and paired estimates for the same seed.
+
 ## v0.7.2
 
 ### Built-in GitHub skin and skin CSS

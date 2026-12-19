@@ -5,15 +5,24 @@
   "use strict";
   const { CracktroSim } = /** @type {typeof globalThis & { CracktroSim: CracktroDeck.Sim.API }} */ (globalThis);
   const { statistics } = CracktroSim;
-  const invalid = message => { throw new CracktroSim.SimError(CracktroSim.Code.INVALID_ARGUMENT, message); };
+  const { invalid } = statistics;
+  const { limits } = statistics.catalog.causal;
   const moment = () => ({ n: 0, mean: 0, m2: 0 });
   const group = name => ({ name, observed: [moment(), moment()], interventions: [moment(), moment()], effect: moment() });
 
-  function init({ nodes = [], treatment, outcome, stratum, selection, assumptions, batch = 256 }) {
-    if (nodes.length < 2 || nodes.length > 24 || batch < 1 || batch > 1024)
-      invalid("declare 2–24 nodes and a batch of 1–1024");
+  function init({ nodes = [], treatment, outcome, stratum, selection, assumptions, batch, data }) {
+    const rows = data ? statistics.validate(data) : 0;
+    batch ??= rows || 256;
+    if (nodes.length < 2 || nodes.length > limits.nodes || batch < 1 || batch > limits.batch)
+      invalid(`declare 2–${limits.nodes} nodes and a batch of 1–${limits.batch}`);
     if (!assumptions.trim() || assumptions.length > 512) invalid("state identification assumptions in 1–512 characters");
-    const names = new Set(), descendants = new Set([treatment]);
+    const inputs = new Map();
+    for (const { name } of data?.columns ?? []) {
+      if ([treatment, outcome, "Y(0)", "Y(1)"].includes(name)) invalid(`reserved input name ${name}`);
+      inputs.set(name, statistics.column(data, name));
+    }
+    if (inputs.size + nodes.length + 2 > 32) invalid("causal output exceeds 32 columns");
+    const names = new Set(inputs.keys()), descendants = new Set([treatment]);
     let size = 0;
     for (const { name, draw, equation, probability } of nodes) {
       if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(name) || names.has(name))
@@ -37,11 +46,12 @@
     if (stratum) groups.push(group(`${stratum}=0`), group(`${stratum}=1`));
     if (selection) groups.push(group(`${selection}=1`));
     const columns = [...names, "Y(0)", "Y(1)"].map(name => ({ name, values: [] }));
-    return { nodes, treatment, outcome, stratum, selection, assumptions, batch, samples: 0, groups, columns };
+    return { inputs, rows, nodes, treatment, outcome, stratum, selection, assumptions, batch, samples: 0, groups, columns };
   }
 
-  function world(s, noise, intervention = undefined) {
+  function world(s, row, noise, intervention = undefined) {
     const values = new Map();
+    for (const [name, column] of s.inputs) values.set(name, column[row]);
     for (const [i, node] of s.nodes.entries()) {
       let x = noise[i];
       if (node.name === s.treatment && intervention !== undefined) x = intervention;
@@ -67,10 +77,11 @@
   async function step(s, ctx) {
     // Resume a yielded batch after a deadline without publishing partial groups.
     const next = s.pending ??= structuredClone({ samples: s.samples, groups: s.groups, columns: s.columns });
-    while (next.samples < s.samples + s.batch) {
+    await statistics.replicate(ctx, next, s.samples + s.batch, n => {
+      const row = s.rows ? (n - 1) % s.rows : 0;
       const noise = s.nodes.map(node => node.draw ? CracktroSim.sample(node.draw, ctx.random) :
         node.probability ? ctx.random() : 0);
-      const factual = world(s, noise);
+      const factual = world(s, row, noise);
       const binary = name => {
         const x = factual.get(name);
         if (x !== 0 && x !== 1) invalid(`${name}: expected 0 or 1`);
@@ -78,15 +89,14 @@
       };
       const a = binary(s.treatment), y = factual.get(s.outcome);
       // Consistency: the factual outcome already gives one potential outcome.
-      const other = world(s, noise, 1 - a).get(s.outcome);
+      const other = world(s, row, noise, 1 - a).get(s.outcome);
       const [y0, y1] = a ? [other, y] : [y, other];
       record(next.groups[0], a, y, y0, y1);
       if (s.stratum) record(next.groups[1 + binary(s.stratum)], a, y, y0, y1);
       if (s.selection && binary(s.selection)) record(next.groups.at(-1), a, y, y0, y1);
-      if (next.samples < 128)
+      if (n <= limits.retainedRows)
         [...factual.values(), y0, y1].forEach((x, i) => next.columns[i].values.push(x));
-      if ((++next.samples & 31) === 0 && ctx.shouldYield()) await ctx.yield();
-    }
+    }, 32);
     Object.assign(s, next, { pending: null });
   }
 
@@ -115,15 +125,18 @@
     return { samples, groups: summaries, standardized, assumptions, data: { columns } };
   }
 
-  CracktroSim.simulator({
+  statistics.register("causal", {
     service: "cracktro.sim.v1.Causal", model: "monte-carlo", dt: 1,
-    capabilities: { deterministic: true, checkpointing: true, backwardSeek: true, replay: true },
+    summarize: ({ groups, samples, standardized }) => ({
+      estimates: [groups[0].association, groups[0].effect, standardized].filter(Boolean),
+      warnings: samples && groups.some(g => !g.association) ? ["At least one group has an empty treatment arm."] : [],
+      diagnostics: [`${samples} paired units`],
+    }),
     types: {
-      ...statistics.types,
       Config: {
         nodes: [1, "Node", "repeated"], treatment: [2, "string"], outcome: [3, "string"],
         stratum: [4, "string", "optional"], selection: [5, "string", "optional"],
-        assumptions: [6, "string"], batch: [7, "uint32", "optional"],
+        assumptions: [6, "string"], batch: [7, "uint32", "optional"], data: [8, "Dataset"],
       },
       Node: { name: [1, "string"], draw: [2, "Distribution"], equation: [3, "Expression"], probability: [4, "Expression"] },
       State: {

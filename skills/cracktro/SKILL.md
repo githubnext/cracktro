@@ -15,8 +15,10 @@ by the lesson or lever, reuse a matching worker and follow its scaffold and
 `CracktroSim.attach` instructions. For branches and retries, interacting agents,
 stock-and-flow feedback or uncertainty estimates, start with the four runnable
 [engineering lab scenarios](simulator.md#engineering-lab). For sampling bias,
-A/B tests, Bayesian updates, prediction or interventions, use the
-[statistics lab and composition guide](simulator.md#statistics-lab).
+A/B tests, Bayesian updates, prediction or interventions, search the generated
+[statistical worker catalog](sim/catalog.md) for compatible inputs, outputs,
+limits and runnable configurations. Follow the
+[statistics lab and composition guide](simulator.md#statistics-lab) to connect workers.
 
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents. When a
 user or host explicitly configures tiered model routing to reduce cost, keep Opus-class

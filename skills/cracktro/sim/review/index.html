@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Who gets a review? · Cracktro statistics lab</title>
+<style>
+  body { margin: auto; max-width: 52rem; padding: 1rem; font: 1.05rem/1.5 system-ui; color: #1f2328; }
+  h1, h2 { line-height: 1.15; }
+  fieldset, section { border: 1px solid #818b98; padding: 1rem; border-radius: .5rem; }
+  fieldset { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+  button { font: inherit; padding: .4rem 1rem; color: white; background: #0969da; border: none; border-radius: .4rem; }
+  button:disabled { background: #59636e; }
+  section { margin-block: 1rem; }
+  h2 { margin: 0; font-size: 1.3rem; }
+  dd { margin: 0; font: bold 1.15rem/1.6 monospace; color: #0550ae; }
+  @media (min-width: 36rem) {
+    dl { display: grid; grid-template-columns: 1fr auto; }
+    dd { text-align: right; }
+  }
+</style>
+<script defer src="../../engine/sim.js"></script>
+<script defer src="review.js"></script>
+<main>
+  <h1>Who gets a review?</h1>
+  <p>Compare two agentic workflows in a fictional GitHub project: standard automated
+    agent review versus agent review with guided mentoring. Each developer submits
+    one pull request. Newcomers volunteer
+    more often, receive more mentoring and merge less often on day one.
+    Does mentoring hurt? Predict what will change if you randomize the offer.</p>
+  <form>
+    <fieldset>
+      <legend>Repeat with the same draws · seed 42</legend>
+      <label><input type="checkbox" id="biased" checked> Recruit volunteers</label>
+      <label><input type="checkbox" id="random"> Randomize mentoring</label>
+      <button>Run study</button>
+    </fieldset>
+  </form>
+  <p role="status"></p>
+  <div id="results" hidden>
+    <section>
+      <h2>1 · Who answered?</h2>
+      <dl>
+        <dt>Newcomer share · 1,000 developers</dt><dd id="frame"></dd>
+        <dt>Newcomer share · 128 responses</dt><dd id="sample"></dd>
+      </dl>
+      Volunteers have 4:1 sampling weights. Uncheck recruitment for a uniform draw.
+    </section>
+    <section>
+      <h2>2 · Association versus intervention</h2>
+      <dl>
+        <dt>Observed merge-rate gap · OLS slope</dt><dd id="slope"></dd>
+        <dt>Same developers, mentoring on vs off</dt><dd id="effect"></dd>
+        <dt>Paired 95% bootstrap interval</dt><dd id="interval"></dd>
+        <dt>Two-sided sign permutation p-value</dt><dd id="pvalue"></dd>
+      </dl>
+      All differences are proportions, guided minus standard agent review. The slope compares
+      different people. Only the model can replay both outcomes with shared luck.
+      We resample pairs 2,000 times and test a symmetric zero-effect null.
+      Neither procedure repairs selection bias.
+    </section>
+    <section>
+      <h2>3 · What if everyone had a mentor?</h2>
+      <dl>
+        <dt>Posterior merge rate · first 16</dt><dd id="early"></dd>
+        <dt>Posterior merge rate · all 128</dt><dd id="late"></dd>
+      </dl>
+      Means and 95% credible intervals update a Beta(1, 1) prior using simulated
+      mentored outcomes. Treating responses as independent draws from one stable
+      rate approximates the sample mix, not the whole project.
+    </section>
+  </div>
+</main>
+</html>

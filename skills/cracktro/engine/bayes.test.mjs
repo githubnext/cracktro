@@ -15,6 +15,30 @@ const binary = { family: "binary", baseRate: 0.01, sensitivity: 0.9, falsePositi
 const normal = { family: "normal", mean: 0, sd: 2, noise: 1 };
 const near = (x, y, tol = 1e-12) => assert.ok(Math.abs(x - y) < tol, `${x} not near ${y}`);
 
+test("population sample order drives sequential updates and predictive probabilities", async t => {
+  const values = Array.from({ length: 12 }, (_, i) => Number(i >= 6));
+  const spec = CracktroSim.population({ population: { size: 12, data: observed(...values).data },
+    outcome: "x", count: 8 });
+  const survey = CracktroSim.create({ ...spec, seed: 42, worker: nodeWorker(new URL(spec.model, import.meta.url)) });
+  t.after(() => survey.close());
+  await survey.ready;
+  await survey.step();
+  const { sample } = await stateAt(survey, 1);
+  const sim = create(t, CracktroSim.bayes({ ...binary, column: "x", data: sample }).config);
+  await sim.ready;
+  let odds = binary.baseRate / (1 - binary.baseRate);
+  for (const [i, row] of sample.indices.entries()) {
+    await sim.step();
+    const state = await stateAt(sim, i + 1);
+    assert.equal(state.last, values[row]);
+    odds *= values[row] ? 9 : 1 / 9;
+    const p = odds / (1 + odds);
+    near(state.posterior.estimate, p);
+    near(state.predictive.estimate, 0.1 + 0.8 * p);
+    near(state.report.estimates.find(e => e.name === "predictive").estimate, state.predictive.estimate);
+  }
+});
+
 test("uniform prior, analytic Beta(2,1) quantiles and a Beta(3,2) reference interval", async t => {
   const sim = create(t, { ...beta, ...observed(1, 0, 1) });
   await sim.ready;
@@ -96,7 +120,9 @@ test("maximal skew retains a bounded snapshot and narrow interval", async t => {
   await sim.step(10000);
   const state = await stateAt(sim, 10000);
   near(state.posterior.high, 1 - 0.0005 ** (1 / 10001));
-  assert.ok(JSON.stringify(state).length < 1024);
+  const { report, ...domain } = state;
+  assert.ok(JSON.stringify(domain).length < 1024);
+  assert.ok(JSON.stringify(report).length < 2048);
 });
 
 test("invalid observations, priors and ambiguous sources are rejected", async t => {

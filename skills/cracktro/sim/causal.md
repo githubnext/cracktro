@@ -82,7 +82,15 @@ Each node has exactly one mechanism:
 
 Use distinct roles: binary `treatment` A, numeric `outcome` Y, optionally
 binary `stratum` (not a descendant of A) and binary `selection` (keep ones).
-Each step draws `batch` independent units (1–1024, default 256). For each,
+Without external rows each step draws `batch` independent units (1–1024,
+default 256). With `data: survey.sample` (or a dataset or materialized
+population), each numeric or boolean input column is available by name
+before the first node. Keep treatment and outcome in the graph, not the
+input. `batch` defaults to the input row count; set it explicitly for more
+than 1,024 rows. The worker cycles through the rows in order, so additional
+passes generate fresh noise for the same individuals, not new individuals.
+Only the first 128 rows feed downstream analyses via `state.data`; group
+estimates use every trial. For each unit,
 reuse the entire noise vector in the factual and alternate treatment worlds.
 This coupling is a **model assumption**: shared thresholds imply monotone
 responses where probabilities increase. Marginal rates alone do not identify
