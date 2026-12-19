@@ -111,7 +111,7 @@ safe-outputs:
       - "skills/cracktro/a11y.md"
       - "skills/cracktro/theme*.md"
       - "skills/cracktro/mechanics*.md"
-      - "skills/cracktro/default-deck.md"
+      - "skills/cracktro/default-deck*.md"
       - "skills/cracktro/slides.md"
       - "skills/cracktro/voice.md"
       - "skills/cracktro/release-notes.md"

@@ -54,8 +54,9 @@ skin `light` layers of `scheme: "auto"` decks:
 
 Brand hero ramp (marketing moments: title, band headers, finale): Green 1–6 `#bfffd1 #8cf2a6 #5fed83 #0fbf3e #08872b #0a241b`; brand grays `#f2f5f3 #e4ebe6 #b6bfb8 #909692 #232925 #101411`. For other ramps use the Primer Brand scales (`blue.0–9`, `purple.0–9`, ...), staying within one scale.
 
-The green ramp is GitHub's hero and the starter's look. A deck about another product replaces it with that
-product's hero ramp (Theme designer, `default-deck.md` §5); the rest of this page still applies.
+This green ramp is GitHub's own hero and the starter's look. A deck about any other product replaces it
+with that product's hero ramp, researched by the Theme designer (`default-deck-theme.md`); the rules on this
+page (neutral canvas, one accent, no rainbow) still apply to it.
 
 ## Semantic hues
 

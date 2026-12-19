@@ -5,7 +5,7 @@ Load when creating or restyling a skin. Router and rules for every skin: [theme.
 
 ## Steps
 
-1. **Brief.** One line on the room or mood (bright projector, print, retro, calm kiosk) and what changes. Pick a short lowercase name (the URL value), a `title` and a `summary` (shown in the T toast, keyboard help and share dialog). For a product skin, research its visual identity first (`default-deck.md` §5 Theme designer): `node .github/skills/cracktro/refresh/brand.mjs <landing-url>` returns colour ramps, fonts and a `skin` seed (`base`, `pal`, `accents`, `uiAccent`). Drop the starter's green grid unless it is the product's identity.
+1. **Brief.** One line on the room or mood (bright projector, print, retro, calm kiosk) and what changes. Pick a short lowercase name (the URL value), a `title` and a `summary` (shown in the T toast, keyboard help and share dialog). For a product skin, research its visual identity first (`default-deck-theme.md` §Theme designer): `node .github/skills/cracktro/refresh/brand.mjs <landing-url>` returns colour ramps, fonts and a `skin` seed (`base`, `pal`, `accents`, `uiAccent`). Drop the starter's green grid unless it is the product's identity.
 2. **Background.** Override band themes in layers; later layers win:
    - `band` applies to every band.
    - `dark` or `light` applies by the band's own `light` flag.
@@ -57,7 +57,7 @@ Load when creating or restyling a skin. Router and rules for every skin: [theme.
    node -e 'const L=h=>{const c=h.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const r=(a,b)=>{const[x,y]=[L(a),L(b)].sort((p,q)=>q-p);return((x+.05)/(y+.05)).toFixed(2)};for(const bg of process.argv.slice(1))console.log(bg,"text",r("e6edf3",bg),"muted",r("8b949e",bg))' 030a18 06285e 0b3166
    ```
 7. **Add it** to `SKINS` in `deck.js` (entry order is the T cycle; default is `create({ skin })`, else the first entry), then `node --check docs/public/cracktro/deck.js`.
-8. **Favicon.** When the skin becomes the default (first) skin, redraw `favicon.svg` in its `base` and hero hue from the repository's own icons and logo, linked from `index.html` (`default-deck.md` §5 Favicon). A skin that only cycles in with T leaves it alone.
+8. **Favicon.** When the skin becomes the default (first) skin, redraw `favicon.svg` in its `base` and hero hue from the repository's own icons and logo, linked from `index.html` (`default-deck-theme.md` §Favicon). A skin that only cycles in with T leaves it alone.
 
 ## Example
 
