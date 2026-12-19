@@ -1,6 +1,6 @@
 ---
 name: year-in-review
-description: Select a personal GitHub Year in Review documentary from a sanitized Cracktro evidence report. Recognize product work, review, collaboration and human guidance of coding agents.
+description: Collect GitHub activity and build a personal Year in Review documentary from sanitized Cracktro evidence. Recognize product work, review, collaboration and human guidance of coding agents.
 ---
 
 # Year in Review
@@ -8,8 +8,7 @@ description: Select a personal GitHub Year in Review documentary from a sanitize
 **Start with the person, not a leaderboard.** One engineer may have shipped a
 feature; another may have spent the year shaping changes that appear under
 someone else's name. Especially on agent PRs, lead with the human decisions.
-This is a constrained Cracktro export, not permission to mine a person from
-an agent session. No repository discovery, arbitrary slide code, transcript,
+Stay within the requested scope. No arbitrary slide code, transcript,
 avatars, external media, voice, telemetry or live refresh in this path.
 
 ## Try the cuts (Node 24+, from this directory)
@@ -30,24 +29,34 @@ motion. Review notes, missing values and the evidence sidecar before sharing.
 
 ## Trust boundary and commands
 
-**Owner only, not the storytelling agent:** run collection and export in a
-private account or machine the agent cannot access. Use a fresh private
-directory outside the checkout, synced drives, agent workspace, logs and web
-root. A folder name or prompt does not isolate data. Never give the editor
-a shell, GitHub connection, token, repository, raw file, key or shared history.
-If a separate file-only session without those capabilities is unavailable,
-skip the agent; the deterministic cut works without it. Do not upload a
-personal report to a third party. Review organizational policy and consent
-first. Do not use this workflow to evaluate employees.
+**Run collection, preparation, build and validation in the current or a child
+agent session.** No separate machine, account or manual handoff is required.
+GitHub enforces the token's access permissions. Use the requested `--repo`
+scope even when the token can read more. Default to public data; use
+`--include-private` only on explicit request. Token access does not authorize
+publication. Respect organizational policy and consent; do not use this
+workflow to evaluate employees.
+
+Keep the cache, snapshots and export key in a private directory outside the
+checkout, synced drives and web root. Never print credentials, paste raw
+responses into chat or upload a personal report to a third party.
 
 ```sh
 umask 077
-# Set PRIVATE to an existing private absolute directory and use a least-privilege
-# read token in the collector environment only. Replace the fictional scope.
-node collect.mjs --subject ExamplePilot --year 2025 --previous \
-  --repo example/lantern --cache "$PRIVATE/cache" --out "$PRIVATE/raw.json"
-# Budget or rate-limit gaps? Rerun with the same --cache and a new --out: cached
+PRIVATE=$(mktemp -d) || exit 1
+# Replace the fictional scope. Use an existing token or the signed-in gh account.
+(
+  export GH_TOKEN
+  GH_TOKEN=${GH_TOKEN:-${GITHUB_TOKEN:-$(gh auth token)}} || exit 1
+  node collect.mjs --subject ExamplePilot --year 2025 --previous \
+    --repo example/lantern --cache "$PRIVATE/cache" --out "$PRIVATE/raw.json"
+)
+# Review scope, visibility and provenance locally before preparing the report.
+# Budget or rate-limit gaps? Repeat only the subshell with a new --out: cached
 # reads replay, and only the unread layers reach GitHub.
+```
+
+```sh
 unset GH_TOKEN GITHUB_TOKEN
 node export.mjs prepare --raw "$PRIVATE/raw.json" --key "$PRIVATE/export.key" \
   --out "$PRIVATE/handoff"
@@ -80,7 +89,10 @@ anonymity.** A year, a rare combination of aggregates or background knowledge
 can still identify someone. Withhold the handoff or the whole export if that
 risk is unacceptable. Do not weaken thresholds to get a story.
 
-## Editor session: input report only, output a JSON array only
+## Optional editorial pass: input report only, output a JSON array only
+
+For the automatic cut, skip to rendering. For a custom cut, use only
+`handoff/report.json` as story evidence, even in the same session.
 
 1. Read the sanitized candidates, their evidence, scope and limitations.
    Use the [questions and band catalog](catalog.md), [recipes](recipes.mjs)
@@ -91,7 +103,7 @@ risk is unacceptable. Do not weaken thresholds to get a story.
    follow a project or person, reveal a contrast, **put the payoff last**.
    Drop weak or redundant beats. A short cut is better than filling bands.
    If no candidate survives, decline publication.
-3. Return e.g. `["agents","steering"]` to the owner. This is the entire
+3. Output e.g. `["agents","steering"]`. This is the entire
    edit interface: order and selection drive the hook, evidence, reflection
    and chapter transitions. No free-form fields or arbitrary slide text.
    Keep human steering when showing agent activity. Distinguish **operator**
@@ -101,15 +113,15 @@ risk is unacceptable. Do not weaken thresholds to get a story.
 
 ## One-month analysis instead of a deck
 
-The **owner** substitutes `--month 11` for `--previous` in the collection
+Substitute `--month 11` for `--previous` in the collection
 example, then runs `prepare` as above. Check `provenance.gaps` privately.
-Use public-only credentials and the default shareable policy. The Node
+Keep public-only collection and the default shareable policy. The Node
 collector keeps API responses in process; do not substitute a `gh` pipeline
 whose stderr or GraphQL failure can bypass filtering. Test the boundary
 with `node --test collect.test.mjs year.test.mjs` before real data. If
-isolation or error containment fails, stop rather than forwarding logs.
+error containment fails, stop rather than forwarding logs.
 
-Give a fresh, file-only child session just `report.json` and this prompt:
+Analyze only `report.json` in the same session or pass it to a child with this prompt:
 
 > Analyze the supplied public monthly report for the named subject. Return
 > a private draft, not a deck or a post. Never query GitHub, request raw
@@ -127,20 +139,21 @@ Give a fresh, file-only child session just `report.json` and this prompt:
 > If no supported story survives, say so. Do not expose identifiers beyond
 > the approved subject, or include individual event details.
 
-## Owner: render, verify, release
+## Render, verify, release
 
-Save only the returned array to `cut.json` in the private directory. Omit
-`--plan` on both commands for an automatic cut. Use the same reviewed code,
+For an automatic cut, run both commands as shown. For a custom cut, save
+only the array to `cut.json` in the private directory and add
+`--plan "$PRIVATE/cut.json"` to both commands. Use the same reviewed code,
 snapshot, key, policy and cut for both. Never run editor-supplied code.
 
 ```sh
 node export.mjs build --raw "$PRIVATE/raw.json" --key "$PRIVATE/export.key" \
-  --plan "$PRIVATE/cut.json" --out "$PRIVATE/playback"
+  --out "$PRIVATE/playback"
 node export.mjs validate --raw "$PRIVATE/raw.json" --key "$PRIVATE/export.key" \
-  --plan "$PRIVATE/cut.json" --out "$PRIVATE/playback"
+  --out "$PRIVATE/playback"
 ```
 
-The owner process recomputes evidence from scratch; it never accepts the
+The exporter recomputes evidence from scratch; it never accepts the
 handoff as trusted input. It compares **every byte and path** to a fresh
 render, including embedded JSON, JS, CSS, notes, links, tooltips and engine
 assets. Extra maps, files, symlinks, hard links, edits or missing files fail.

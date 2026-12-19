@@ -6,9 +6,10 @@ license: MIT
 
 # Cracktro talk deck
 
-For a GitHub user's **Year in Review**, start with the [private handoff and
-editorial playbook](year-in-review/SKILL.md) **instead of** repository discovery,
-scaffolding or general deck coordination. Never load raw activity into a story session.
+For a GitHub user's **Year in Review**, follow the [collection and export
+playbook](year-in-review/SKILL.md) **instead of** scaffolding or general deck
+coordination. Run it in the current or a child session using the configured
+GitHub credential. Base the story on the sanitized report, not raw activity.
 
 For analysis-only requests about [CAO](cao-mining.md) or [GitHub issues and PRs](github-usage-mining.md),
 use the linked mining guide and return findings without setting up or changing a deck.

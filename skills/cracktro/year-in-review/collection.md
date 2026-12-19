@@ -1,15 +1,14 @@
 # Collect a private Year in Review snapshot
 
-**Owner only.** Follow the [isolation and consent rules](SKILL.md#trust-boundary-and-commands)
-first. The collector is not a tool for the editor. It runs locally under Node
-24+, separately from export and playback. Never commit, host, send or paste
-the result, its provenance or API responses into an agent session. Use a
-private directory outside the workspace, with owner-only permissions. All
+Agents can run the collector locally under Node 24+ with the configured
+GitHub token. Follow the [scope and credential guidance](SKILL.md#trust-boundary-and-commands).
+Inspect provenance locally; never commit, host or paste snapshots or API
+responses into chat. Use a private directory outside the checkout. All
 examples use fictional identifiers; run from this directory.
 
 ```sh
 umask 077
-# Supply GH_TOKEN (or GITHUB_TOKEN) through the owner's environment.
+# Set PRIVATE and supply GH_TOKEN (or GITHUB_TOKEN) as in the playbook.
 node collect.mjs --subject ExamplePilot --year 2025 --previous \
   --repo example/lantern --repo example/map --budget 1000 \
   --cache "$PRIVATE/cache" --max-wait 15 --out "$PRIVATE/raw.json"
@@ -46,7 +45,7 @@ beyond the first 100 are paged over REST.
 
 - `--cache DIR` keeps every successful response on disk, so a later run
   replays it at no request or rate-limit cost. Use a private directory beside
-  the snapshot, never the checkout, a synced drive or the agent workspace.
+  the snapshot, never the checkout, a synced drive or a web root.
   Entries are namespaced by a hash of the credential (a different token never
   reads another's entries) and written atomically with mode `0600`. Every REST
   read is projected onto an **allowlist** of the fields the collector uses, and
@@ -85,7 +84,8 @@ beyond the first 100 are paged over REST.
   account-wide discovery visible to the token. An unscoped read can see
   nonpublic contribution metadata **in memory** even in public-only mode.
   Use a public-only credential if those reads are not authorized.
-- GitHub.com only. No token lookup from the shell, Git remotes or a browser.
+- GitHub.com only. The collector reads `GH_TOKEN` or `GITHUB_TOKEN` from
+  its environment; it does not invoke `gh` itself.
   Anonymous REST is possible with explicit public scope, but GraphQL is then
   missing. Discovery and `--include-private` require authentication online.
   Grant only authorized repository reads (metadata, contents, issues, pull
