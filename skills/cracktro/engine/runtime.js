@@ -1013,7 +1013,9 @@
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
     return Object.freeze(o);
   };
-  const BUILTIN_SKINS = deepFreeze({ github: GITHUB_SKIN });
+  const BUILTIN_SKINS = deepFreeze({
+    github: { ...GITHUB_SKIN, slideTemplates: { mona: githubMona, floatingMona: githubFloatingMona } },
+  });
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");
   // A skin is a data-only overlay on the band themes (see resolveTheme in create); a deck lists them in config.skins.
@@ -1755,13 +1757,86 @@
         if (vis && vis.reset) vis.reset();
         if (enter) enter.call(slide, dir);
       },
-      tick(t) {
+    };
+    if (vis?.tick || tick) {
+      slide.tick = t => {
         if (vis && vis.tick) vis.tick(t);
         if (tick) tick.call(slide, t);
-      },
-    };
+      };
+    }
     return slide;
   };
+
+  /** GitHub Universe title hero, adapted from the Factory Mindset deck.
+   * @param {CracktroDeck.GitHubMonaOptions} options @returns {CracktroDeck.Slide} */
+  function githubMona({ title, kicker, ...meta }) {
+    const width = 1792, height = 472;
+    const tileWidth = height * 310 / 451, rowHeight = height * 1.03 / 3, rowWidth = rowHeight * 907 / 454;
+    const scale = width / (height * 3.2);
+    const shapes = {
+      d: "M453.32 453.297H841.977C841.026 433.828 837.558 418.62 824.435 403.865C809.635 387.207 790.619 373.109 781.825 351.963C754.695 286.642 826.293 244.713 867.566 210.307C890.594 191.11 884.587 163.096 884.587 163.096C884.587 163.096 911.083 136.057 905.96 117.291C900.838 98.5242 883.771 108.769 883.771 108.769C883.771 108.769 833.433 151.424 792.908 151.424C792.908 151.424 732.778 0 606.49 0H453.32V453.297Z",
+      m: "M906.579 241.403C906.579 209.831 892.005 190.475 873.828 176.695C877.409 173.907 879.517 169.329 878.814 164.298C877.998 158.541 873.284 153.894 867.55 153.146C859.753 152.149 853.09 158.019 852.704 165.567C846.063 163.187 840.261 162.031 836.454 161.646C834.822 161.487 833.439 160.445 832.804 158.903C825.144 140.295 774.805 27.3792 680.565 27.3792C638.227 27.3792 619.845 30.9149 590.562 40.7968C589.407 41.1821 588.092 41.5674 587.027 41.0007L582.584 35.5158C565.518 14.4828 544.802 0 496.503 0H453.281V453.297C453.281 453.297 637.501 453.297 692.962 453.297C885.795 393.553 906.579 282.359 906.579 241.403Z",
+    };
+    const tiles = [
+      ["ddd", "#c05200"], ["mmm", "#583af7"], ["dmd", "#5fed83"], ["mmm", "#bba00a"],
+      ["ddd", "#180e27"], ["mmm", "#ae85ff"], ["ddd", "#f73678"], ["mmm", "#c05200"],
+      ["dmd", "#583af7"], ["mmm", "#5fed83"], ["ddd", "#bba00a"],
+    ].map(([chars, fill]) => svgElement("g", { fill }, [...chars].map((char, row) =>
+      svgElement("svg", { x: row * .35 * rowWidth, y: height - (2.98 - .99 * row) * rowHeight,
+        width: rowWidth, height: rowHeight, viewBox: "0 0 907 454", overflow: "visible" },
+      svgElement("rect", { width: 454, height: 453.297 }), svgElement("path", { d: shapes[char] })))));
+    const size = height * 1.8;
+    const mona = svgElement("image", {
+      href: new URL("assets/github-skin/universe-mona.webp", RUNTIME_SRC || location.href).href,
+      x: width * .786 - size / 2, y: (height - size) / 2, width: size, height: size,
+    });
+    const art = svgElement("svg", { class: "gh-mona-art", viewBox: "0 0 1920 1080", "aria-hidden": "true", focusable: "false" },
+      svgElement("svg", { x: 64, y: 528, width, height, overflow: "hidden" },
+        svgElement("rect", { class: "gh-mona-band", width, height }), mona,
+        svgElement("g", { transform: `scale(${scale} 1)` }, [...tiles].reverse())),
+      svgElement("path", { class: "gh-mona-rules",
+        d: "M0 72H1920 M0 528H1920 M0 1000H1920 M64 0V1080 M1856 0V1080 M960 0V72 M960 1000V1080" }));
+    const duration = 3000;
+    const offset = (ms, span) => ms >= span ? 0 : 2 ** (-10 * Math.max(0, ms) / span);
+    const draw = ms => {
+      const common = offset(ms, duration) * 10;
+      tiles.forEach((tile, i) => {
+        const stagger = offset(ms, 1500 + 100 * i) * (20 * i + 20);
+        tile.setAttribute("transform", `translate(${(38 * i - 139) * tileWidth / 100 - (common + stagger) * width / (100 * scale)} 0)`);
+      });
+      mona.setAttribute("transform", `translate(${-width * offset(ms - 600, 2250)} 0)`);
+    };
+    let start = 0, elapsed = duration;
+    const still = () => draw(elapsed = duration);
+    still();
+    return {
+      ...meta,
+      el: h("section", { class: "slide gh-mona" }, art,
+        kicker && h("p", { class: "gh-mona-kicker" }, kicker),
+        h("h1", { class: "gh-mona-title" }, title)),
+      enter() {
+        if (reducedMotion()) return still();
+        start = now();
+        draw(elapsed = 0);
+      },
+      tick(t) {
+        if (elapsed < duration) draw(elapsed = reducedMotion() ? duration : Math.min(duration, Math.max(0, t - start)));
+      },
+      remaining: () => duration - elapsed,
+      still,
+    };
+  }
+
+  /** @param {Omit<CracktroDeck.AwConceptOptions, "mascot">} options @returns {CracktroDeck.Slide} */
+  function githubFloatingMona({ cls, ...options }) {
+    return awConcept({
+      layout: "center",
+      ...options,
+      cls: cls ? `gh-floating-mona ${cls}` : "gh-floating-mona",
+      mascot: new URL("assets/github-skin/mona-full.png", RUNTIME_SRC || location.href).href,
+    });
+  }
+
   // Tiles: an n×n board of green swatches and code glyphs (text, or aw.icons names) where `flips` random tiles turn
   // over every `every` ms and land as a glyph with probability `mix`, the factory turning code into features.
   /** @param {CracktroDeck.AwTilesOptions} [o] @returns {CracktroDeck.AwVisual} */
@@ -4558,6 +4633,20 @@
   @keyframes cn-pop { from { transform: scale(0); } }
   @keyframes cn-bob { 50% { transform: translateY(-14px); } }
   @keyframes cn-tile { from { transform: scale(0) rotate(-20deg); } }
+  /* GitHub skin slide templates also keep their layout under other skins. */
+  .gh-mona { color: var(--gh-ink, light-dark(#1f2328, #f0f6fc)); background: var(--gh-canvas, light-dark(#f1f5f2, #0d1117)); }
+  .gh-mona-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .gh-mona-band { fill: light-dark(#e9edec, #161b22); }
+  .gh-mona-rules { fill: none; stroke: var(--gh-rule, light-dark(#d9d9d9, #3d444d)); stroke-width: 2; }
+  .gh-mona-kicker { position: absolute; left: 96px; right: 96px; top: 24px; margin: 0;
+    font: 400 24px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+  .slide .gh-mona-title { position: absolute; left: 88px; right: 88px; top: 96px; margin: 0;
+    color: inherit; font: 800 152px/1.08 var(--display); font-variation-settings: "wght" 800, "wdth" 110;
+    letter-spacing: -.02em; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; }
+  .gh-floating-mona.cn-center .cn-copy { left: 360px; right: 100px; }
+  .gh-floating-mona.cn-split .cn-copy { left: 360px; width: 620px; }
+  .gh-floating-mona .cn-mascot { width: 360px; }
+  @media (prefers-reduced-motion: reduce) { .gh-floating-mona .cn-mascot svg { animation: none !important; } }
   /* aw.history: scrolling timeline (track translates, cards fade in as the playhead crosses them) */
   .hs { position: relative; overflow: hidden; font-family: var(--sans); color: #f0f6fc; --c: #4493f8;
     mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }

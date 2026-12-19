@@ -8,6 +8,8 @@ For this repository, Cracktro itself means the skill implementation in
 - Before opening a draft pull request, always fetch and merge the latest
   `origin/main` into the working branch. Resolve all conflicts, run the
   relevant tests, and push the merged branch before creating the draft.
+- Always attach at least one screenshot to every pull request. Capture the
+  relevant result, using a real browser for UI changes.
 - Find the smallest relevant `*.test.mjs` and run it with `node --test`; use
   `node --test` from the repository root for the broader suite.
 - When adding or changing GitHub Actions workflows or composite actions, run

@@ -252,6 +252,19 @@ declare namespace CracktroDeck {
     css?: string;
   }
 
+  /** The GitHub Universe title hero. Keep the heading to one or two lines above the artwork. */
+  interface GitHubMonaOptions extends Pick<Slide, "group" | "id" | "notes" | "reading" | "under"> {
+    title: string;
+    kicker?: string;
+  }
+
+  interface GitHubSlideTemplates {
+    /** A title slide with Mona gliding behind a tessellated banner. */
+    mona(options: GitHubMonaOptions): Slide;
+    /** A concept slide with Mona floating in at the left edge. Defaults to the center layout. */
+    floatingMona(options: Omit<AwConceptOptions, "mascot">): Slide;
+  }
+
   /** index.html #cracktro-loader CSS variables (--ld-*). */
   type LoaderTokens = Record<`--ld-${string}`, string>;
 
@@ -1536,8 +1549,8 @@ declare namespace CracktroDeck {
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */
     registerToolbarButton(options: ToolbarButton): () => void;
     create(config?: Config): Controller;
-    /** Built-in skins, frozen data to list in `config.skins` (`skins: { github: CracktroDeck.skins.github }`) or spread and extend. `github`: GitHub Universe light and Primer dark, with flat canvases, GitHub green and scheme-specific --gh-* colour tokens. */
-    readonly skins: Readonly<{ github: Readonly<Skin> }>;
+    /** Built-in skins to list in `config.skins` or spread and extend. `github`: GitHub Universe light and Primer dark, with opt-in slide templates. */
+    readonly skins: Readonly<{ github: Readonly<Skin & { slideTemplates: Readonly<GitHubSlideTemplates> }> }>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
     load(config: LoadConfig): Promise<Controller>;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */
