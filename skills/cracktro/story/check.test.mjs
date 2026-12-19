@@ -656,7 +656,7 @@ test("story and one-slide producer prompts turn simulation-worthy metaphors into
   assert.ok(fit, "provide a dedicated concept selection guide");
   assert.match(fit, /include a simulation-backed concept/);
   assert.match(fit, /build the simulation in stage 6/);
-  assert.match(fit, /\]\(simulator\.md#model-catalog\)/);
+  assert.match(fit, /\]\(simulator-catalog\.md#model-catalog\)/);
   assert.match(fit, /\]\(simulation\/SKILL\.md\)/);
   for (const guide of ["storytelling.md", "remake-card.md"])
     assert.match(read(guide), /\]\(story-delight\.md#simulation-fit\)/, guide);

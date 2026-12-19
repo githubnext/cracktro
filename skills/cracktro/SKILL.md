@@ -22,17 +22,17 @@ raw results to files, even temporarily. Decks may store only cleared,
 non-sensitive aggregates. Analysis-only requests skip deck setup and authoring.
 
 Whenever you create or modify a simulation, **read [simulator.md](simulator.md)
-before choosing or writing a model**. Search its [model catalog](simulator.md#model-catalog)
+before choosing or writing a model**. Search its [model catalog](simulator-catalog.md#model-catalog)
 by the lesson or lever, reuse a matching worker and follow its scaffold and
 `CracktroSim.attach` instructions. For branches and retries, interacting agents,
 stock-and-flow feedback or uncertainty estimates, start with the four runnable
-[engineering lab scenarios](simulator.md#engineering-lab). For sampling bias,
+[engineering lab scenarios](simulator-engineering.md#engineering-lab). For sampling bias,
 A/B tests, Bayesian updates, prediction or interventions, search the generated
 [statistical worker catalog](sim/catalog.md) for compatible inputs, outputs,
 limits and runnable configurations. Scaffold just the workers you need
 (`--with population,inference`, for example) or use `--with statistics`
 for all six. Only load `sim.js` after `runtime.js`, never the worker files. Follow the
-[statistics lab and composition guide](simulator.md#statistics-lab) to connect workers.
+[statistics lab and composition guide](simulator-statistics.md#statistics-lab) to connect workers.
 
 Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work, including subagents. When a
 user or host explicitly configures tiered model routing to reduce cost, keep Opus-class

@@ -164,7 +164,7 @@ you need the exact fractional-flow behavior until you migrate.
 For the original `#feature-simulation`, adapt the current
 [starter slide](starter/deck/feature-simulation.js), keeping the ID. Run
 `node <skill-dir>/scaffold.mjs --with pipeline`. For a custom slide, use
-[`CracktroSim.pipeline`](simulator.md#discrete-event-pipelines) with Preparation
+[`CracktroSim.pipeline`](simulator-engineering.md#discrete-event-pipelines) with Preparation
 and Review stages. Replace `agents`, `arrivals`/`prepRate` and `burst` inputs
 with `SetWorkers`, `SetTiming` (interval = time units per hour / hourly rate)
 and `Inject`. Plot `stages[i].queued` and `completed` as whole jobs, not

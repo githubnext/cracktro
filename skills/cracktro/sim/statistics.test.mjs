@@ -6,7 +6,9 @@ import { optionalModules } from "../scaffold.mjs";
 
 const read = url => readFileSync(url, "utf8");
 const skill = new URL("../SKILL.md", import.meta.url);
-const guide = new URL(read(skill).match(/\[simulator\.md\]\(([^)]+)\)/)[1], skill);
+const router = new URL(read(skill).match(/\[simulator\.md\]\(([^)]+)\)/)[1], skill);
+const routed = name => new URL(read(router).match(new RegExp(`\\[${name}\\.md\\]\\(([^)]+)\\)`))[1], router);
+const guide = routed("simulator-catalog");
 const catalog = read(guide).split("## Model catalog")[1].split("\n## ")[0];
 const configFrom = text => JSON.parse(text.match(/```json\r?\n([^`]+)```/)[1]);
 
@@ -40,7 +42,7 @@ for (const name of ["population", "inference", "bayes", "regression", "causal"])
 }
 
 test("population sample passes through the wire as an inference dataset", async t => {
-  const config = configFrom(read(guide).split("## Statistics lab")[1]);
+  const config = configFrom(read(routed("simulator-statistics")).split("## Statistics lab")[1]);
   const survey = await open(t, CracktroSim.population(config));
   await survey.step();
   const { sample } = await stateAt(survey, 1);
