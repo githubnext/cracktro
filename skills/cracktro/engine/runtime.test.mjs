@@ -78,7 +78,7 @@ test("learner state separates visits, completion and competency, and finds nonli
 const helpers = new Function("h", `${source.slice(source.indexOf("  const chromeClass"), source.indexOf("  // Split text"))}
 return { chromeClass, chromeClasses, chromeSelector, desktopViewport, desktopMedia, createSettler, slideTarget };`)(() => {});
 
-const colors = new Function(`${source.slice(source.indexOf("  const DEFAULT_THEME"), source.indexOf("  const PATTERNS"))}
+const colors = new Function(`${source.slice(source.indexOf("  const DEFAULT_THEME"), source.indexOf("  // Built-in skins"))}
 return { DEFAULT_THEME, VISION, visionRgb, visionTheme, luminance, hexRgb };`)();
 
 test("color-vision themes derive dark colors without mutating sources or changing luminance", () => {
