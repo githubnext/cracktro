@@ -77,6 +77,9 @@ Primer dark palette:
 - `sound` uses sine waves with a short echo. The runtime derives the saved
   loader colours from the selected scheme.
 
+For optional branded illustrations or product shots, follow the
+[GitHub skin slide playbook](asset-generator.md#github-skin-slide-playbook).
+
 To add a built-in, put its data next to `GITHUB_SKIN` in `runtime.js`, add it
 to `BUILTIN_SKINS` and its type to `API.skins` in `runtime.d.ts`, list it in
 the starters, and extend the starter contrast tests in `scaffold.test.mjs`.

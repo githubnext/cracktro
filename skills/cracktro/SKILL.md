@@ -304,7 +304,7 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
 | [Git history visualization](git-history-visualization.md) | Extracting a module-by-milestone heatmap from Git and drilling into a real code diff, with a reproducible build recipe and research references. |
 | `story-rank.md` | Cached scoring and focused slide/band improvement passes. |
 | `staleness.md` | Slide staleness: Evidence manifests, drift and decay scoring, the staleness CLI and the freshness workflow. |
-| `asset-generator.md` | Optional asset-generator MCP setup and output policy. |
+| [GitHub slide assets](asset-generator.md#github-skin-slide-playbook) | Branded artwork for `github` skin slides: check the optional `asset-generator` MCP first. Also covers setup and companion media. |
 | `voice.md` | Recorded voice integration and caption synchronization when available. |
 | `a11y.md` | Accessibility reviews and changes to content, controls, themes, media or motion; bundled axe scan, light/dark slide contrast lint and manual WCAG checks. |
 | `diagnose.md` | Finding, explaining and fixing rendering or step-accessibility defects at any step or animation sub-step; the `verify/diagnose.mjs` CLI. |
