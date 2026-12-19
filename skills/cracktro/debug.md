@@ -54,6 +54,7 @@ building strings, and wrap costly values in a function or `log.enabled`.
 | `cracktro:ci` | `verify/ci.mjs` | CI gate root, layout and options, build slide/band/warning counts, lint totals, recorded-voice check spawn, skip, status and timing, `--serve` preview URL, browser smoke and overflow results with timing, smoke failures, cleanup and final result |
 | `cracktro:brand` | `refresh/brand.mjs` | Landing-page and stylesheet fetches (origin and path only, redirect mode, timeout, byte limit, size and timing, HTTP rejections, oversize aborts, timeouts), skipped cross-origin or unparsable stylesheets, and the sniffed primary colour with colour, ramp and font counts |
 | `cracktro:live` | `live-data.mjs` | Registered live query ids, mining script and `gh api` repo-stars calls (script path or repo only), cache hits, joined in-flight queries, unknown ids, rejected repositories, and each query's success size or failure (error name only) with timing |
+| `cracktro:verify` | `verify/slide.mjs` | Single-browser slide verification: root, layout and options, lint totals or skip reason, auto-serve preview URL, own or external browser, smoke slide count, per-theme overflow counts and screenshot frames, diagnose exit code and signals record count (each with timing), aborting errors, cleanup and the final result |
 
 The [daily debug instrumentation workflow](../../.github/workflows/daily-cracktro-debug.md)
 adds logging to one area at a time and extends this table.
