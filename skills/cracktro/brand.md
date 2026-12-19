@@ -1,12 +1,12 @@
 # Brand: colour, titles and type
 
-Sources: https://brand.github.com/foundations/color, https://brand.github.com/foundations/typography, Primer Brand primitives (https://primer.style/brand/primitives/color) and Primer product dark tokens (https://primer.style/foundations/color). Load this file before changing any colour, gradient, glow, title or font in the deck.
+Load before changing any colour, gradient, glow, title or font. Sources: [GitHub color](https://brand.github.com/foundations/color), [typography](https://brand.github.com/foundations/typography), [Primer Brand primitives](https://primer.style/brand/primitives/color), [Primer product tokens](https://primer.style/foundations/color).
 
 ## Principle: neutral first, one accent
 
-GitHub's palette is mostly neutral with small moments of one hero colour. A slide should read as dark neutral canvas + white/grey text + **one** accent hue. The Wider Spectrum (purple, pink, coral, lime, ...) is for expressive illustration, not for headings or chrome.
+A slide reads as dark neutral canvas + white/grey text + **one** accent hue. The Wider Spectrum (purple, pink, coral, lime, ...) is for expressive illustration, not headings or chrome.
 
-- One accent hue per slide (normally the band accent). A second hue only when it encodes meaning (state, comparison); see Semantic hues.
+- One accent hue per slide (normally the band accent); a second only when it encodes meaning (Semantic hues).
 - Never more than three hues on one slide, neutrals excluded.
 - No rainbow: no multi-hue gradient (purple→blue→green, pink→purple→blue, ...) on text, borders, progress bars or backgrounds.
 - Glows (`box-shadow`, `drop-shadow`, `text-shadow`) are subtle, in the element's own hue, alpha ≤ `55`; never stack glows of different hues.
@@ -36,8 +36,8 @@ Dark product tokens (Primer dark; the deck's UI vocabulary):
 | Danger (red) | `#f85149`, light `#ff7b72` |
 | Done / AI (purple) | `#ab7df8`, light `#d2a8ff` |
 
-Light product tokens (Primer light), for decks created with `scheme: "light"` and for `lightThemes`,
-`lightTokens` and skin `light` layers of `scheme: "auto"` decks. The author chooses the scheme:
+Light product tokens (Primer light), for `scheme: "light"` decks and the `lightThemes`, `lightTokens` and
+skin `light` layers of `scheme: "auto"` decks:
 
 | Role | Hex |
 |---|---|
@@ -54,13 +54,12 @@ Light product tokens (Primer light), for decks created with `scheme: "light"` an
 
 Brand hero ramp (marketing moments: title, band headers, finale): Green 1–6 `#bfffd1 #8cf2a6 #5fed83 #0fbf3e #08872b #0a241b`; brand grays `#f2f5f3 #e4ebe6 #b6bfb8 #909692 #232925 #101411`. For other ramps use the Primer Brand scales (`blue.0–9`, `purple.0–9`, ...), staying within one scale.
 
-This green ramp is GitHub's own hero and the starter's look. A deck about any other product replaces it
-with that product's hero ramp, researched by the Theme designer (`default-deck.md` §5); the rules on this
-page (neutral canvas, one accent, no rainbow) still apply to it.
+The green ramp is GitHub's hero and the starter's look. A deck about another product replaces it with that
+product's hero ramp (Theme designer, `default-deck.md` §5); the rest of this page still applies.
 
 ## Semantic hues
 
-Keep meanings stable across the deck so colour carries information, not decoration:
+Keep meanings stable across the deck:
 
 - Green: GitHub / brand / success / merged.
 - Blue: neutral accent, links, information, "allowed" in allowed/blocked pairs.
@@ -75,13 +74,13 @@ Keep meanings stable across the deck so colour carries information, not decorati
 - Width stays `"wdth" 100`; other widths are reserved for events such as Universe.
 - No ligatures in headlines and body copy; no extra `letter-spacing` on Mona Sans (its optical sizing handles tracking). Tracking is allowed only on single-line mono uppercase labels.
 - No multiline uppercase mono.
-- No wavy text: never move letters along a sine or wave path. That rules out sine scrollers, per-letter bobbing or wobbling with staggered phases, and text laid along a curve that ripples. Text moves as one rigid line (a straight scroll, slide or fade). A per-letter entrance (`letters()`) is fine as long as each letter lands and then stays still.
+- No wavy text: no sine scrollers, per-letter bobbing or wobbling with staggered phases, or text on a rippling curve. Text moves as one rigid line (straight scroll, slide or fade). A per-letter entrance (`letters()`) is fine if each letter lands and stays still.
 
 ## Regularization pass
 
 When asked to calm or re-brand the deck:
 
-1. `grep -n 'linear-gradient\|l-grad' docs/public/cracktro/deck.js` and replace each multi-hue gradient with a single-hue ramp of the slide's accent (or solid `#f0f6fc`).
+1. Grep the deck sources for `linear-gradient\|l-grad` and replace each multi-hue gradient with a single-hue ramp of the slide's accent (or solid `#f0f6fc`).
 2. Grep for heavy glows (`drop-shadow`, `box-shadow: 0 0`, `text-shadow`) and drop or tone them to the element's hue.
 3. Per slide, count accent hues; remap decorative extra hues to neutrals (`#9198a1`, `#3d444d`) or the slide accent, keeping semantic pairs.
 4. Leave runtime chrome (`runtime.js`: progress bar, dots) neutral or single-hue too.
@@ -93,4 +92,4 @@ When asked to calm or re-brand the deck:
 
 ## Generated brand assets
 
-For optional artwork in the `github` skin, follow the [GitHub skin slide playbook](asset-generator.md#github-skin-slide-playbook). Keep other skins independent of the artwork. The same guide covers social cards, wallpapers, charts and PowerPoint companions.
+Optional `github`-skin artwork, social cards, wallpapers, charts and PowerPoint companions: [GitHub skin slide playbook](asset-generator.md#github-skin-slide-playbook). Keep other skins independent of the artwork.

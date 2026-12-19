@@ -362,7 +362,7 @@ Use resolved typography variables (`theme.md`), not hard-coded font families.
 Never make text wavy: no sine scrollers or per-letter bobbing (`brand.md`).
 Open with a demo-style title slide designed for the talk (`slide-patterns.md`
 "Title slide: a demo opening"). The GitHub skin includes opt-in
-[Mona title and concept templates](theme.md#github-slide-templates).
+[Mona title and concept templates](theme-skins.md#github-slide-templates).
 Never distinguish opposing states by red/green alone: prefer blue/orange with
 a label, icon, dash or other non-colour cue.
 

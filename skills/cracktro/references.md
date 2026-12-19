@@ -26,7 +26,7 @@ See [story craft](story-craft.md#references) and [concept design](story-delight.
 
 ## Narrative visualization and graphical perception
 
-See [visual language](visual-language.md#references) and [data stories](data-stories.md#sources).
+See [visual language](visual-language-references.md#references) and [data stories](data-stories.md#sources).
 For temporal charts, the [research synthesis and bibliography](temporal-charts/research.md#sources)
 separates evidence about tracking motion from evidence about comparing trends.
 The [interactive transit map](temporal-charts/demo.html) illustrates both tasks using original MIT-licensed code and synthetic counts; the cited papers are not bundled or relicensed.
@@ -74,14 +74,14 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 | --- | --- |
 | [GitHub Brand color](https://brand.github.com/foundations/color) and [typography](https://brand.github.com/foundations/typography); Primer [brand colors](https://primer.style/brand/primitives/color) and [product color tokens](https://primer.style/foundations/color) | Inform the [GitHub reference deck's palette and typography](brand.md). Use the consuming project's identity when making a new deck. |
 | [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Provides the [accessibility review checklist](a11y.md#wcag-22-review-checklist), including keyboard navigation, focus, and contrast. This is a review standard, not a claim of conformance. |
-| Gustavo Machado, Manuel Oliveira, and Leandro Fernandes, [*A Physiologically-based Model for Simulation of Color Vision Deficiency*](https://doi.org/10.1109/TVCG.2009.113) ([project page and matrices](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)) | Provides the color matrices used by the [dark color-vision themes](theme.md#dark-color-vision-themes), which compensate colors rather than simulate deficient vision. |
+| Gustavo Machado, Manuel Oliveira, and Leandro Fernandes, [*A Physiologically-based Model for Simulation of Color Vision Deficiency*](https://doi.org/10.1109/TVCG.2009.113) ([project page and matrices](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)) | Provides the color matrices used by the [dark color-vision themes](theme-schemes.md#dark-color-vision-themes), which compensate colors rather than simulate deficient vision. |
 
 ## Runtime precedents, inputs, and dependencies
 
 | Reference | Role in Cracktro |
 | --- | --- |
 | [GitHub Agentic Workflows](https://github.com/github/gh-aw) and its [original Cracktro deck](https://github.github.com/gh-aw/cracktro/) | The skill started in the original deck, whose diagrams and simulations supply [reference slide patterns](slide-patterns.md). Its [runner-queue experiment](https://github.com/github/gh-aw/commit/ae50a24902f7bab9c95882435649be945280bdf3) led to the slider-first example. |
-| Demoscene crack intros; [Microsoft ZoomIt](https://learn.microsoft.com/en-us/sysinternals/downloads/zoomit) | Demoscene intros inspired [title openings](slide-patterns.md#title-slide-a-demo-opening); ZoomIt is the precedent for [clearing slide ink when leaving zoom](mechanics.md#tours-presentation-and-overlays). |
+| Demoscene crack intros; [Microsoft ZoomIt](https://learn.microsoft.com/en-us/sysinternals/downloads/zoomit) | Demoscene intros inspired [title openings](slide-patterns-title.md#title-slide-a-demo-opening); ZoomIt is the precedent for [clearing slide ink when leaving zoom](mechanics.md#tours-presentation-and-overlays). |
 | [Git branch graphs](https://git-scm.com/docs/git-log#Documentation/git-log.txt---graph); gh-aw Unified Agent Session recordings | Branch/fork marks inspired the [explorer's lanes](uas-explorer.md). UAS provides the replay data; the [recording guide](refresh/uas-recordings.md) documents `gh aw logs --format jsonl`. |
 | [`debug`](https://github.com/debug-js/debug) | Model for the [namespace logging API](debug.md); not a runtime dependency. |
 | [Kokoro-82M](https://github.com/hexgrad/kokoro) | Local [WebGPU voice generation](voice.md) uses its pinned ONNX export. |

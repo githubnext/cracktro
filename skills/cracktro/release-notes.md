@@ -60,7 +60,7 @@ Not breaking. The runtime exports built-in skins on `CracktroDeck.skins`;
 only while the skin is active. New tutorial and light decks list `github`;
 rerunning the scaffold preserves an existing `deck.js`, so to adopt it add
 `github: CracktroDeck.skins.github` to that deck's skins (see the
-[theme guide](theme.md#built-in-skins)). Verify with `?skin=github`: the
+[theme guide](theme-skins.md#built-in-skins)). Verify with `?skin=github`: the
 canvas is `#f1f5f2` and `document.documentElement.dataset.skin` is `github`.
 
 ## v0.7.0

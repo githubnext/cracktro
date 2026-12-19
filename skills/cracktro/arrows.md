@@ -1,16 +1,13 @@
 # Arrows
 
-A broken arrow reads as a mistake from the back row: a head bent off its line,
-floating beside it, or pointing somewhere the line does not go. Use this guide
-whenever a slide draws an arrow, wire, jump arc or callout pointer in SVG.
-Node-link graphs beyond a handful of nodes are not drawn by hand: `graph.js`
-routes their edges and draws their arrowheads (`graph.md`).
+Use for any SVG arrow, wire, jump arc or callout pointer. A head bent off its line, floating beside it or
+pointing where the line does not go reads as a mistake from the back row. Node-link graphs beyond a handful
+of nodes are not hand-drawn: `graph.js` routes their edges and draws their heads (`graph.md`).
 
 ## Prefer markers
 
-Let the browser orient the head. A `marker-end` (or `marker-start`) with
-`orient="auto"` (`auto-start-reverse` for start heads) always follows the
-path's end tangent, including on curves, and moves with it when the path changes:
+Use `marker-end` (or `marker-start`) with `orient="auto"` (`auto-start-reverse` for start heads): the head
+follows the path's end tangent, including on curves, and moves with the path.
 
 ```html
 <defs><marker id="ct-x-ah" viewBox="0 0 10 10" refX="8" refY="5"
@@ -18,46 +15,37 @@ path's end tangent, including on curves, and moves with it when the path changes
 <path class="wire" d="M392 146C470 20 902 20 980 146" marker-end="url(#ct-x-ah)"/>
 ```
 
-Use the shared `aw.arrow`/`aw.arrows` builders (`mechanics.md`) where they fit.
-Give each slide's marker ids a slide prefix so they stay unique in the deck.
+- Use the shared `aw.arrow`/`aw.arrows` builders (`mechanics-diagrams.md`) where they fit.
+- Prefix marker ids per slide so they stay unique in the deck.
 
 ## Hand-drawn heads
 
-Draw a separate head only when a marker cannot do the job, for example to
-fade or delay the head while the line draws on. Then:
+Only when a marker cannot do the job (for example, fading or delaying the head while the line draws on):
 
 - Put the apex exactly on the shaft's end point.
-- Point it along the end tangent, not along the chord or "roughly down".
-  For a line it is the last segment; for `C` it is end minus the second
-  control point; for `Q` it is end minus the control point.
-- Make the two wings equal in length and symmetric around that tangent
-  (about 25–35° each side).
-- Recompute the head whenever you move the end point or a control point.
-
-`arrowHead(apex, dir, size, spread)` in `verify/arrows.mjs` returns a correct
-`M wing L apex L wing` path for a tangent `dir`; copy its maths into slide code
-that generates heads at runtime.
+- Point along the end tangent, not the chord: the last segment for a line, end minus the second control
+  point for `C`, end minus the control point for `Q`.
+- Make the wings equal and symmetric around the tangent, about 25–35° each side.
+- Recompute the head whenever the end point or a control point moves.
+- `arrowHead(apex, dir, size, spread)` in `verify/arrows.mjs` returns a correct `M wing L apex L wing` path;
+  copy its maths into slide code that generates heads at runtime.
 
 ## Lint
 
-Run the dependency-free linter on the deck's slide sources before review:
+Run on the deck's slide sources before review (dependency-free):
 
 ```bash
 node <skill-dir>/verify/arrows.mjs <deck>
 ```
 
-It finds three-point chevron heads in literal `<path d="…">` markup and
-`s("path", { d: "…" })` calls, pairs each
-with the shaft that starts or ends at its apex, and reports:
+It pairs each three-point chevron head (literal `<path d="…">` or `s("path", { d: "…" })`) with the shaft
+that starts or ends at its apex and reports:
 
-- **skewed**: the wings' bisector is more than `--max-skew` degrees (default 8)
-  off the shaft's end tangent, or both wings sit on one side. The message
-  includes a symmetric replacement `d`.
-- **detached**: the apex lies on the shaft's line but more than `--join` pixels
-  (default 6) past or short of its end.
+- **skewed**: the wings' bisector is more than `--max-skew` degrees (default 8) off the shaft's end tangent,
+  or both wings sit on one side. The message includes a symmetric replacement `d`.
+- **detached**: the apex lies on the shaft's line but more than `--join` pixels (default 6) past or short of
+  its end.
 
-Exit codes: **0** no broken arrows, **1** broken arrows found, **2** tool error.
-Paths with `${…}` placeholders or a `transform`, and arc (`A`) shaft ends, are
-skipped: check generated arrows by calling `lintArrows([{ d }])` on their path
-data in a test, and still review arrows on the rendered slide. Mark a deliberate
-exception with `data-cracktro-arrow="ignore"` on the head's `<path>`.
+Exit **0** clean, **1** broken arrows, **2** tool error. Paths with `${…}` placeholders or a `transform`, and
+arc (`A`) shaft ends, are skipped: test generated arrows with `lintArrows([{ d }])` and still review the
+rendered slide. Mark a deliberate exception with `data-cracktro-arrow="ignore"` on the head's `<path>`.

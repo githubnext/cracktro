@@ -1,13 +1,13 @@
 # Choose the reader's action
 
-Use this guide when a reader can answer a question by acting on a slide. Name the question, the thing
-they can change or inspect, and the difference they should notice. If a labelled still answers just as
-well, use it. Keep the conclusion on the presenter path; optional exploration tests it, never unlocks it.
+Use when a reader can answer a question by acting on a slide. Name the question, the thing they change or
+inspect, and the difference they should notice. If a labelled still answers as well, use the still. Keep
+the conclusion on the presenter path: optional exploration tests it, never unlocks it.
 
 ## Match the action to the question
 
-Choose one primary action. The source keys identify the observation behind each pattern; the design
-decisions are adaptations for Cracktro, not specifications of the original projects.
+Choose one primary action. Source keys ([P], [T], [O], [D]; see the license gate below) name the
+observation behind each row; the decisions are Cracktro adaptations, not the projects' specifications.
 
 | Intent and fit | Reader action and visible feedback | Pair with; avoid |
 |---|---|---|
@@ -18,23 +18,22 @@ decisions are adaptations for Cracktro, not specifications of the original proje
 | **Compare two runs** when the question is “what if only this changed?” [P, T]. | Keep the baseline visible. Vary one rule, replay the same starting case, then mark the first divergence as well as the eventual difference. For emergence, connect one local decision to the collective trend over many rounds. | Pair matched inputs and scales with a return to baseline. Hold randomness fixed for the comparison, then try other seeds before generalizing. Never present a model result as measured impact. |
 | **Hand a guided case to the reader** when a rule learned in one case may fail in another [T]. | Invite a prediction without requiring an answer. Reveal the result, then open the same state for free exploration. Invite the reader to find a counterexample and explain which assumption mattered. | Pair one suggested perturbation with a route back to the guided case. Avoid a blank sandbox, a compulsory quiz or a reset that discards the context of the reveal. |
 
-For recorded execution histories, reversible debugging, and comparisons between
-trace replays, also follow [execution trace and time-travel
-guidance](trace-exploration.md); it distinguishes recorded evidence from
-recomputed what-if runs.
+For recorded execution histories, reversible debugging and trace-replay comparisons, also follow
+[trace-exploration.md](trace-exploration.md) (recorded evidence vs recomputed what-if runs).
 
 ## Check the design in Cracktro
 
-- Use existing slide steps for known states, graph tours or evidence panels for inspection, and a
-  [simulation](simulation/SKILL.md) only for a computed process. Use rotation or an exploded view only
-  when it reveals a hidden relationship: retain the whole as a reference and label the exposed part.
-- Give the first action a visible verb and an informative starting state. Make the same decision possible
-  by keyboard and by a single tap without dragging, hovering or pinching. Keep focus on the active control;
-  give its consequence in words or a small table. Under reduced motion, preserve every meaningful before
-  and after state without the travel between them. Apply the [accessibility checks](a11y.md).
-- Compare neighbouring concepts by **what the reader learns to do**, not by widget or skin. Reuse a gesture
-  when it supports a fair comparison; otherwise change it only if the question changes. Keep encoding and
-  evidence decisions in [visual language](visual-language.md) and [story craft](story-craft.md).
+- Known states: slide steps. Inspection: graph tours or evidence panels. A computed process:
+  [simulation](simulation/SKILL.md). Rotation or an exploded view only when it reveals a hidden
+  relationship; keep the whole as a reference and label the exposed part.
+- Give the first action a visible verb and an informative starting state.
+- Make every decision possible by keyboard and by a single tap, without dragging, hovering or pinching.
+  Keep focus on the active control; state its consequence in words or a small table.
+- Under reduced motion, keep every meaningful before and after state, without the travel. Apply
+  [a11y.md](a11y.md).
+- Compare neighbouring concepts by **what the reader learns to do**, not by widget or skin. Change a
+  gesture only when the question changes. Encoding and evidence decisions belong to
+  [visual-language.md](visual-language.md) and [story-craft.md](story-craft.md).
 
 | Try the decision on… | A distinct action and a check on its meaning |
 |---|---|
@@ -46,10 +45,9 @@ recomputed what-if runs.
 
 ## Research scope and license gate
 
-Cracktro and its distributed skill are MIT-licensed. Following the repository's contribution boundary,
-contribute original guidance to the skill, not a deck or a port. The grants below are compatible with
-this **ideas-only** use; they do not relicense upstream material as MIT. No code, assets, prose, or visual
-identity is imported. References are for authors, not slide content.
+Cracktro is MIT-licensed; contribute original guidance, not a deck or a port. The grants below permit
+this **ideas-only** use and do not relicense upstream material as MIT. Import no code, assets, prose or
+visual identity. References are for authors, not slide content.
 
 | Key | First-party observation | License decision |
 |---|---|---|

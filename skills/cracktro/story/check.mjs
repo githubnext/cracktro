@@ -58,9 +58,9 @@ const STATUSES = ["measured", "illustrative"];
 const INTENT_SOURCES = ["frontmatter", "prompt", "inferred"];
 const REVIEW_STAGES = ["plan", "slide"];
 const REVIEWERS = ["editor", "self"];
-// Layout vocabulary: slide-patterns.md "## Archetypes" headings, the two house styles, or "custom".
+// Layout vocabulary: slide-patterns-archetypes.md "## Archetypes" headings, the two house styles, or "custom".
 export const ARCHETYPES = (() => {
-  const md = readFileSync(fileURLToPath(new URL("../slide-patterns.md", import.meta.url)), "utf8");
+  const md = readFileSync(fileURLToPath(new URL("../slide-patterns-archetypes.md", import.meta.url)), "utf8");
   const section = md.split(/^## Archetypes\s*$/m)[1]?.split(/^## /m)[0] ?? "";
   return [...section.matchAll(/^### (.+)$/gm)].map(m => m[1].trim()).concat(["Concept manifesto", "Guide board", "custom"]);
 })();
