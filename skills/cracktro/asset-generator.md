@@ -4,12 +4,20 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
 
 ## GitHub skin slide playbook
 
+**Generate once per visual, not per slide or colour scheme.** For a deck,
+the theme designer checks the catalog once and records approved assets,
+deck-relative paths, template and theme IDs, formats and usage limits in the theme brief.
+Pass only the relevant entries to each slide author. Make sure the files
+are available in the child's checkout, not just the coordinator's worktree.
+
 1. **Check the deck.** Use this workflow only for slides targeting the `github`
    skin ([built-in skins](theme.md#built-in-skins)). Read `.github/cracktro.md`
    and [content rules](content-rules.md). If the host disallows new images,
    keep the native slide. Do not change the deck's skin or relax its asset policy.
-2. **Check whether MCP is enabled.** Search the current session's tools for
-   `asset-generator` (including deferred tools). Call `list_templates` and
+   If approved local art already fits, skip to step 5.
+2. **Check whether MCP is enabled for new art.** Search the current session's
+   tools for `asset-generator` (including deferred tools). If the brief lacks
+   a verified template for this job, call `list_templates` and
    confirm it returns templates. If the catalog is saved to a file, search
    it for the relevant template rather than loading the whole file. Suggest
    the artwork that fits the slide and load the creator's schema before
@@ -88,7 +96,10 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
    the effective `data-skin` and `data-scheme` on `<html>`. In the live deck,
    press `T` to switch to another registered skin. Verify contrast, cropping,
    readable UI, no missing files and no leftover branding or empty panel in
-   the fallback. Show the rendered slide to the user before committing.
+   the fallback. Try CSS adjustments before generating a different asset.
+   In a child session, hand off preview paths to the coordinator rather than
+   publishing twice. The coordinator or solo author shows the rendered slide
+   to the user before committing the artwork.
 
 ## Setup
 
