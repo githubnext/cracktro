@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.7.3
+
 ### GitHub skin follows the deck's colour scheme
 
 The built-in `github` skin no longer forces light mode. New tutorial and light
