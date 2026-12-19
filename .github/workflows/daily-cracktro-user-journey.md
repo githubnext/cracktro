@@ -218,7 +218,7 @@ a viewer should discover is itself a quirk.
    regression test in the nearest existing `*.test.mjs` for each changed
    behavior and update directly related docs. If a public API or contract
    changes incompatibly, add migration guidance to
-   `docs/release-notes.md`.
+   `skills/cracktro/breaking-changes.md`.
 6. Run the nearest `node --test` and `sh .github/scripts/test.sh fast`.
    Scaffold a fresh `_site/a11y/after`, serve it with
    `node skills/cracktro/serve.mjs --dir _site/a11y/after --port 4330`, and

@@ -444,7 +444,7 @@ label events, CI approvals, fork associations, and failure recovery.
 
 ## Releases
 
-Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, then files the `## Unreleased` entries in [release-notes.md](docs/release-notes.md) under the new version (`node skills/cracktro/release.mjs notes <tag>`), pushes that commit to `main`, and creates a `vMAJOR.MINOR.PATCH` tag and GitHub release at that commit with generated release notes. If `main` moved during the run, the push is rejected and nothing is released; rerun the workflow. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
+Run the **Release** workflow from the Actions tab and choose a patch, minor, or major increment. It runs the fast Node.js tests, files the `## Unreleased` entries in [breaking-changes.md](skills/cracktro/breaking-changes.md) under the new tag, and pushes that commit to `main` if there are entries. It then creates the tag and GitHub release at the resulting commit. If `main` moves and the commit is rejected, rerun the workflow. The first release starts from `v0.0.0`. Long-running performance tests run separately on pushes to `main`.
 
 Each release attaches a runtime-only bundle, `cracktro-runtime-vMAJOR.MINOR.PATCH.tar.gz`, built by `.github/scripts/runtime-bundle.mjs`, with a `SHA256SUMS` file and a build-provenance attestation. Its layout and verification steps are in [setup-build.md](skills/cracktro/setup-build.md#runtime-release-bundle).
 

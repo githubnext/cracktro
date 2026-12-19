@@ -70,18 +70,17 @@ jobs:
           TAG="$(node .github/scripts/bump-version.mjs "$BUMP")"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-      # File the Unreleased release notes under the new tag on main, then release that commit.
-      - name: Commit release notes
-        id: notes
+      - name: File breaking changes
+        id: changes
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
         run: |
-          node skills/cracktro/release.mjs notes "$TAG"
-          if ! git diff --quiet -- docs/release-notes.md; then
+          node skills/cracktro/release.mjs breaking-changes "$TAG"
+          if ! git diff --quiet -- skills/cracktro/breaking-changes.md; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit --quiet -m "Release notes for $TAG" -- docs/release-notes.md
+            git commit --quiet -m "Breaking changes for $TAG" -- skills/cracktro/breaking-changes.md
             git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -100,5 +99,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
-          TARGET: ${{ steps.notes.outputs.sha }}
+          TARGET: ${{ steps.changes.outputs.sha }}
         run: gh release create "$TAG" dist/* --target "$TARGET" --generate-notes --title "$TAG"
