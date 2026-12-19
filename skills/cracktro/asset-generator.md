@@ -19,7 +19,11 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
    for security. Use only public, approved inputs.
    - **Title or section opener:** for a decorative panel, try
      `create_wallpaper` with `{"pillar":"general","format":"desktop"}`.
-     Keep the heading, copy and transitions live in the slide.
+     Omitting `theme` picks a random compatible design, which may include
+     a mascot. Inspect it against the host's policy. The result's `images[0]`
+     gives a download `url`, `dimensions` and the selected `theme`; pass that
+     ID as `theme` to repeat the design. Keep live copy beside the artwork,
+     not over it.
    - **Product demo:** check the original screenshot at 100% for legibility
      and private data. Call `create_dither_patterns` then immediately
      `create_full_screen_product_shot` with the local screenshot path as
@@ -31,16 +35,26 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
    result links or machine paths. Keep meaningful content accessible without
    the decoration; describe the product screenshot in the slide's text.
 5. **Scope the artwork to the active skin.** For example, in the slide's
-   injected CSS, apply a background to an existing decorative panel:
+   injected CSS, give an opener with live copy a second, decorative child
+   (`.intro-art`, `aria-hidden="true"`). Scope the extra column as well as
+   the image so other skins get the original single-column layout:
 
    ```css
+   .intro-art { display: none; }
+   html[data-skin="github"] .opener {
+     display: grid;
+     grid-template-columns: 4fr 5fr;
+     align-items: center;
+   }
    html[data-skin="github"] .intro-art {
+     display: block;
+     aspect-ratio: 16 / 9;
      background: url("assets/brand/intro.png") center / contain no-repeat;
    }
    ```
 
    Leave the default layout intact. If artwork only works in light mode,
-   add `[data-scheme="light"]` to the same `html` selector. Images do not
+   add `[data-scheme="light"]` to both `html` selectors. Images do not
    recolour automatically.
 6. **Preview the slide.** Check `?skin=github` in light and dark, then switch
    away with `T`. Verify contrast, cropping, readable UI, no missing files
