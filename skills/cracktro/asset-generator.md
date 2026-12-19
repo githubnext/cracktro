@@ -93,5 +93,5 @@ If tools are missing, say so and point here; never fall back to hand-drawn brand
 ## People, mascots and brand
 
 - No real people: speaker cards default to GitHub avatars; use placeholders or ask for the speaker's consent and image.
-- Mascots follow SKILL.md People rules; never generate or redraw them.
+- Mascots follow `content-rules.md`; never generate or redraw them.
 - If you sample generated art's colours, map them to the `brand.md` palette; add no new hues.

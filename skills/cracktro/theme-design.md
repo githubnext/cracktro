@@ -79,4 +79,4 @@ paper: {
 3. `getComputedStyle(document.documentElement).getPropertyValue("--display")` (and `--sans`, `--mono`, `--ui-accent`) and `CracktroDeck.font("mono")` resolve as designed.
 4. Turn sound on (M) and move across bands: the music, wave and echo match the brief.
 5. From `docs/`: `npm run check:cracktro` and `npx playwright test tests/talk.spec.ts -g "skin"` (cycles every skin). If you changed `runtime.js`, keep the perf guard green (`perf.md`).
-6. In the PR, attach the `.stage` captures for each skin (`SKILL.md` Pull requests).
+6. In the PR, attach the `.stage` captures for each skin (`SKILL.md` §Tests and pull requests).

@@ -64,7 +64,7 @@ Keep meanings stable across the deck:
 
 - Green: GitHub / brand / success / merged.
 - Blue: neutral accent, links, information, "allowed" in allowed/blocked pairs.
-- Orange: warning, blocked, cost of failure (pair with blue; never red/green alone, see the SKILL.md accessibility rule).
+- Orange: warning, blocked, cost of failure (pair with blue; never red/green alone, see `SKILL.md` §People, content and colour).
 - Red: danger and the security band only.
 - Purple: AI / agent / Copilot moments; not a general decoration colour.
 - Yellow/gold: attention and the cost band; the research-prototype badge.

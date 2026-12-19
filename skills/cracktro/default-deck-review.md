@@ -59,6 +59,6 @@ procedure](story-rank-procedure.md#procedure), revise and re-rank any below 80, 
 ## Publish
 
 - Update installed instructions per construction gate 5.
-- PR per `SKILL.md` Pull requests: inline captures of the title, inventory, one slide per band and the finale;
+- PR per `SKILL.md` §Tests and pull requests: inline captures of the title, inventory, one slide per band and the finale;
   list the context brief, cluster table, deck arc and story inventory in the description; name every strip
   derived from synthetic data.

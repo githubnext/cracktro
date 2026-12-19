@@ -1,0 +1,51 @@
+# Deck files, ownership and the slide object
+
+Load when you need to know which file owns what in a deck, where a fix belongs, or the
+shape of a slide object. Placeholders (`<deck>`, `<slides>`, `<skill-dir>`) come from
+`SKILL.md` §Deck layout.
+
+## Files and ownership
+
+| Path | Owns | Rules |
+|---|---|---|
+| `<deck>/index.html` | Classic deferred scripts, HTML/CSS `#cracktro-loader`, canonical/Open Graph/Twitter meta, `cracktro-people` meta (scaffold mirrors layout `people`), `AGENT GUIDE` markers | Hand-written; build metadata changes only the served or emitted copy. Deck-relative asset URLs. Never a second slide list. |
+| `<deck>/captions.js` | Generated captions and low-vision reading metadata from `<slides>` | Scaffold seeds it only when missing and never overwrites it; a build integration refreshes it. |
+| `<deck>/runtime.js`, `runtime.d.ts` | Copies of `<skill-dir>/engine/` | Fix runtime defects in the engine, then refresh with the scaffold; never hide a fix in one talk. |
+| `<deck>/deck/<id>.js` | One slide, `CracktroDeck.slide({ id, scope: true, css, build })` | One slide per file (lint `deck/one-file-per-slide`); loaded by `<script defer src="./deck/<id>.js">` before `deck.js`, in `<slides>` order ([mechanics-slides.md](mechanics-slides.md)). `--sync-scripts` rewrites the tags; `split-deck.mjs` (or `build/cli.mjs --split`) splits a legacy monolith. |
+| `<deck>/deck.js` | Shared CSS, the `kit` helpers, band themes, tours, skins, sound | Never inline slide definitions. |
+| `<slides>` | Canonical ordered slide metadata, band headers, optional public Learning metadata, agent-only Frozen, Visualization, Evidence and Rank | Format in [slides.md](slides.md). Reorder with `edit/cli.mjs --list` / `--moves <file\|->` (`--dry-run` previews; [slide editing](slides.md#editing)). Learning journeys use competency relationships; never equate a visit with completion. |
+| `<deck>/fonts/`, `assets/avatars/`, `pdf.js` | Shipped engine assets and licences | |
+| Optional engines | `uas*.js` + `assets/uas/` ([uas-explorer.md](uas-explorer.md)), `graph.js` + vendored `msagl.js` ([graph.md](graph.md)), `kinetic.js` ([kinetic.md](kinetic.md)), `treemap.js` ([treemap.md](treemap.md)), `repotown.js` ([repotown.md](repotown.md)), `room.js` and `quiz.js` ([room.md](room.md)), `sim.js` ([simulator.md](simulator.md)) | Each loads only on a slide or deck that opts in. `room.js` stays idle unless `serve.mjs --room` opened the deck; quizzes run standalone without a room. |
+| `<skill-dir>/build/` | Layout/parser helpers, metadata API/CLI, Vite plugin, Astro adapter | [setup-build.md](setup-build.md). |
+| `<skill-dir>/tts/`, `perf/`, `refresh/`, `story/`, `starter/` | Voice tooling, performance guard, data/evidence helpers, story validation, starter sources | Implementation files, not a second host deck. |
+
+Host-owned diagrams, social cards, voice clips or extensions follow the host's content
+policy, not gh-aw's asset whitelist.
+
+## Slide object
+
+The authoritative API is `<skill-dir>/engine/runtime.d.ts`.
+
+```js
+slides.push({
+  id: "review-loop",
+  group: "process",
+  key: "review",          // optional column head
+  // under: "review",    // alternatively, a same-group example of that head
+  notes: "What: ...\nWhy: ...\nWhen: ...",
+  el: h("section", { class: "slide demo-review" }, /* content */),
+  enter(dir) {},          // 1 forward, -1 back; reset local state here
+  tick(t) {},             // current-slide clock, paused while parked
+  onNext() {},            // true only when an in-slide step was consumed
+  onPrev() {},
+  steps() { return [done, total]; }, // required when onNext is supplied
+  stepNav: true,          // optional: dock step buttons, for content that keeps ←/→ when focused
+  still() {},             // optional finished frame for export
+});
+```
+
+- Use `CracktroDeck.now()` or `tick(t)`, never wall time, for timed slide state.
+- `h`, `letters`, `font`, `aw`, `synth` and `create` are runtime helpers: CSS namespaces in
+  [mechanics-styling.md](mechanics-styling.md), icons and diagrams in
+  [mechanics-diagrams.md](mechanics-diagrams.md), step contracts in [mechanics-steps.md](mechanics-steps.md).
+- `experimental` is an optional badge string; feature-registry validation belongs to the host.
