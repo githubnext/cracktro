@@ -61,4 +61,4 @@ Secondary sources (abstracts and excerpts read):
   Human-Computer Studies* 57(4), 247–262. https://doi.org/10.1006/ijhc.2002.1017 [H] review.
 
 Other works cited by short name (Barrio et al. 2016, van Wijk & van Selow 1999, Heer et al. 2009, Hullman et al.
-2011) are listed in `data-stories.md` Sources.
+2011) are listed in `data-story-sources.md`.

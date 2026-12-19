@@ -6,9 +6,8 @@ license: MIT
 
 # Cracktro reflection
 
-Goal: one session tree → one anonymized `githubnext/cracktro` issue. Each finding must be fixable by a
-coding agent that never saw the session. Run it after any deck build, update or debugging session,
-whether or not it succeeded.
+Goal: one session tree → one anonymized `githubnext/cracktro` issue whose findings a coding agent that never
+saw the session can fix. Run after any deck build, update or debugging session, successful or not.
 
 Rules:
 - Run in a fresh session or child chat, never inside the reviewed session (its context is too big).
@@ -78,12 +77,9 @@ Other hosts: `digest.mjs` can't parse their transcripts. Map the schema first
 (`jq -r '.type' <file> | sort | uniq -c`), find the fields for user text, tool calls, results and
 errors, then build the same sections with targeted `jq`. Keep each text item to a few hundred chars.
 
-Read in this order:
-1. Phase summaries (checkpoints or compactions): the fastest map of what went wrong.
-2. Digest sections, matched against the signals in step 3.
-3. Transcript slices by call id or time, only where a finding needs the exact command or output.
-
-Note any session you could not read; it goes in the issue.
+Read phase summaries (checkpoints, compactions) first, then digest sections against the step 3 signals, then
+transcript slices by call id or time only where a finding needs the exact command or output. List any session
+you could not read in the issue.
 
 ## 3. Leads
 
@@ -135,8 +131,7 @@ cd "$(cd "$W/main" && pwd -P)"
 
 - Use the real path (`pwd -P`). macOS `$TMPDIR` is a symlink, and some CLIs silently exit 0 there.
   Empty output where output was expected = failed reproduction, not a pass.
-- Code findings: reproduce with `--help`, a minimal input or the nearest `node --test`. Else cite
-  `path:line`.
+- Code findings: reproduce with `--help`, a minimal input or the nearest `node --test`; else cite `path:line`.
 - Re-run the deck's documented final checks with main's scripts against the consuming checkout
   (read-only; scratch output in `$W`). A pass on a visibly wrong deck = finding.
 - Doc findings: quote the sentence with `path:line`, or show `rg -n` in `skills/cracktro` finds no rule.

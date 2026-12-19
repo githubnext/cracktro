@@ -1,0 +1,75 @@
+# Data story sources
+
+Citations for [data-stories.md](data-stories.md). DOIs were checked against Crossref; most findings come from the abstracts. Books without a DOI (Bertin, Tufte, Duarte, Cairo) and the Cleveland–McGill ranking order are cited from standard knowledge, not re-read. Rules marked "design judgement" have no verified study.
+
+- Ajani, K. et al. 2022. Declutter and Focus. IEEE TVCG 28(10). https://doi.org/10.1109/tvcg.2021.3068337
+- Amini, F., Henry Riche, N., Lee, B., Hurter, C., Irani, P. 2015. Understanding Data Videos. CHI. https://doi.org/10.1145/2702123.2702431
+- Barrio, P., Goldstein, D., Hofman, J. 2016. Improving Comprehension of Numbers in the News. CHI. https://doi.org/10.1145/2858036.2858510
+- Bateman, S. et al. 2010. Useful Junk? CHI. https://doi.org/10.1145/1753326.1753716
+- Bertin, J. 1967/1983. Semiology of Graphics. Univ. of Wisconsin Press (book).
+- Borgo, R. et al. 2012. An Empirical Study on Using Visual Embellishments in Visualization. IEEE TVCG 18(12). https://doi.org/10.1109/tvcg.2012.197
+- Borkin, M. et al. 2013. What Makes a Visualization Memorable? IEEE TVCG 19(12). https://doi.org/10.1109/tvcg.2013.234
+- Borkin, M. et al. 2016. Beyond Memorability. IEEE TVCG 22(1). https://doi.org/10.1109/tvcg.2015.2467732
+- Borland, D., Taylor, R. 2007. Rainbow Color Map (Still) Considered Harmful. IEEE CG&A 27(2). https://doi.org/10.1109/mcg.2007.323435
+- Bostock, M. Object Constancy. https://bost.ocks.org/mike/constancy/
+- Cairo, A. 2019. How Charts Lie. W. W. Norton (book).
+- Chevalier, F. et al. 2016. Animations 25 Years Later. AVI. https://doi.org/10.1145/2909132.2909255
+- Cleveland, W., McGill, R. 1984. Graphical Perception. JASA 79(387). https://doi.org/10.1080/01621459.1984.10478080
+- Cohn, N. 2013. Visual Narrative Structure. Cognitive Science 37(3). https://doi.org/10.1111/cogs.12016
+- Correll, M., Bertini, E., Franconeri, S. 2020. Truncating the Y-Axis: Threat or Menace? CHI. https://doi.org/10.1145/3313831.3376222
+- Cowan, N. 2001. The magical number 4 in short-term memory. Behavioral and Brain Sciences 24(1). https://doi.org/10.1017/s0140525x01003922
+- Crameri, F., Shephard, G., Heron, P. 2020. The misuse of colour in science communication. Nature Communications 11. https://doi.org/10.1038/s41467-020-19160-7
+- Duarte, N. 2010. Resonate. Wiley (book).
+- Elavsky, F., Bennett, C., Moritz, D. 2022. Chartability. Computer Graphics Forum 41(3). https://doi.org/10.1111/cgf.14522
+- Flowers, J., Buhman, D., Turnage, K. 2005. Data sonification from the desktop. ACM TAP 2(4). https://doi.org/10.1145/1101530.1101544
+- Franconeri, S., Padilla, L., Shah, P., Zacks, J., Hullman, J. 2021. The Science of Visual Data Communication: What Works. Psychological Science in the Public Interest 22(3). https://doi.org/10.1177/15291006211051956
+- Haroz, S., Kosara, R., Franconeri, S. 2015. ISOTYPE Visualization. CHI. https://doi.org/10.1145/2702123.2702275
+- Haroz, S., Whitney, D. 2012. How Capacity Limits of Attention Influence Information Visualization Effectiveness. IEEE TVCG 18(12). https://doi.org/10.1109/tvcg.2012.233
+- Harrower, M., Brewer, C. 2003. ColorBrewer.org. The Cartographic Journal (reprint: https://doi.org/10.4324/9781351191234-18); https://colorbrewer2.org
+- Healey, C., Enns, J. 2012. Attention and Visual Memory in Visualization and Computer Graphics. IEEE TVCG 18(7). https://doi.org/10.1109/tvcg.2011.127
+- Heer, J., Bostock, M. 2010. Crowdsourcing Graphical Perception. CHI. https://doi.org/10.1145/1753326.1753357
+- Heer, J., Kong, N., Agrawala, M. 2009. Sizing the Horizon. CHI. https://doi.org/10.1145/1518701.1518897
+- Heer, J., Robertson, G. 2007. Animated Transitions in Statistical Data Graphics. IEEE TVCG 13(6). https://doi.org/10.1109/tvcg.2007.70539
+- Hullman, J., Adar, E., Shah, P. 2011. Benefitting InfoVis with Visual Difficulties. IEEE TVCG 17(12). https://doi.org/10.1109/tvcg.2011.175
+- Hullman, J., Diakopoulos, N. 2011. Visualization Rhetoric. IEEE TVCG 17(12). https://doi.org/10.1109/tvcg.2011.255
+- Hullman, J. et al. 2013. A Deeper Understanding of Sequence in Narrative Visualization. IEEE TVCG 19(12). https://doi.org/10.1109/tvcg.2013.119
+- Hullman, J., Resnick, P., Adar, E. 2015. Hypothetical Outcome Plots. PLOS ONE 10(11). https://doi.org/10.1371/journal.pone.0142444
+- Isenberg, P. et al. 2011. A Study on Dual-Scale Data Charts. IEEE TVCG 17(12). https://doi.org/10.1109/tvcg.2011.160
+- Kay, M., Kola, T., Hullman, J., Munson, S. 2016. When (ish) is My Bus? CHI. https://doi.org/10.1145/2858036.2858558
+- Knaflic, C. N. 2015. Storytelling with Data. Wiley. https://doi.org/10.1002/9781119055259
+- Kong, H.-K., Liu, Z., Karahalios, K. 2018. Frames and Slants in Titles of Visualizations on Controversial Topics. CHI. https://doi.org/10.1145/3173574.3174012 ; 2019, Trust and Recall of Information across Varying Degrees of Title-Visualization Misalignment. CHI. https://doi.org/10.1145/3290605.3300576
+- Kong, N., Agrawala, M. 2012. Graphical Overlays. IEEE TVCG 18(12). https://doi.org/10.1109/tvcg.2012.229
+- Kovesi, P. 2015. Bad Colour Maps Hide Big Features and Create False Anomalies. ASEG Extended Abstracts. https://doi.org/10.1071/aseg2015ab107
+- Lee, B., Henry Riche, N., Isenberg, P., Carpendale, S. 2015. More Than Telling a Story. IEEE CG&A 35(5). https://doi.org/10.1109/mcg.2015.99
+- Lundgard, A., Satyanarayan, A. 2022. Accessible Visualization via Natural Language Descriptions. IEEE TVCG 28(1). https://doi.org/10.1109/tvcg.2021.3114770
+- Machado, G., Oliveira, M., Fernandes, L. 2009. A Physiologically-based Model for Simulation of Color Vision Deficiency. IEEE TVCG 15(6). https://doi.org/10.1109/tvcg.2009.113
+- Mackinlay, J. 1986. Automating the Design of Graphical Presentations of Relational Information. ACM TOG 5(2). https://doi.org/10.1145/22949.22950
+- Mayer, R., Moreno, R. 2003. Nine Ways to Reduce Cognitive Load in Multimedia Learning. Educational Psychologist 38(1). https://doi.org/10.1207/s15326985ep3801_6
+- McKenna, S. et al. 2017. Visual Narrative Flow. Computer Graphics Forum 36(3). https://doi.org/10.1111/cgf.13195
+- Moreland, K. 2009. Diverging Color Maps for Scientific Visualization. ISVC. https://doi.org/10.1007/978-3-642-10520-3_9 ; 2016, Why We Use Bad Color Maps. Electronic Imaging. https://doi.org/10.2352/issn.2470-1173.2016.16.hvei-133
+- Munzner, T. 2014. Visualization Analysis and Design. CRC Press. https://doi.org/10.1201/b17511
+- Nuñez, J., Anderton, C., Renslow, R. 2018. Optimizing colormaps with consideration for color vision deficiency. PLOS ONE. https://doi.org/10.1371/journal.pone.0199239
+- Padilla, L., Kay, M., Hullman, J. 2021. Uncertainty Visualization. Wiley StatsRef. https://doi.org/10.1002/9781118445112.stat08296
+- Paivio, A. 1986. Mental Representations: A Dual Coding Approach. OUP. https://doi.org/10.1093/acprof:oso/9780195066661.001.0001
+- Palmer, S., Rock, I. 1994. Rethinking perceptual organization. Psychonomic Bulletin & Review 1(1). https://doi.org/10.3758/bf03200760
+- Pandey, A. et al. 2015. How Deceptive are Deceptive Visualizations? CHI. https://doi.org/10.1145/2702123.2702608
+- Ren, D., Brehmer, M., Lee, B., Höllerer, T., Choe, E. K. 2017. ChartAccent. IEEE PacificVis. https://doi.org/10.1109/pacificvis.2017.8031599
+- Robertson, G. et al. 2008. Effectiveness of Animation in Trend Visualization. IEEE TVCG 14(6). https://doi.org/10.1109/tvcg.2008.125
+- Rosvall, M., Bergstrom, C. 2010. Mapping Change in Large Networks. PLoS ONE. https://doi.org/10.1371/journal.pone.0008694
+- Saket, B., Endert, A., Demiralp, Ç. 2019. Task-Based Effectiveness of Basic Visualizations. IEEE TVCG 25(7). https://doi.org/10.1109/tvcg.2018.2829750
+- Satyanarayan, A., Heer, J. 2014. Authoring Narrative Visualizations with Ellipsis. Computer Graphics Forum. https://doi.org/10.1111/cgf.12392
+- Segel, E., Heer, J. 2010. Narrative Visualization: Telling Stories with Data. IEEE TVCG 16(6). https://doi.org/10.1109/tvcg.2010.179
+- Simons, D., Rensink, R. 2005. Change blindness: past, present, and future. Trends in Cognitive Sciences 9(1). https://doi.org/10.1016/j.tics.2004.11.006
+- Skau, D., Kosara, R. 2016. Arcs, Angles, or Areas. Computer Graphics Forum. https://doi.org/10.1111/cgf.12888
+- Stevens, S. S. 1957. On the psychophysical law. Psychological Review 64(3). https://doi.org/10.1037/h0046162
+- Stone, M., Szafir, D. A., Setlur, V. 2014. An Engineering Model for Color Difference as a Function of Size. CIC. https://doi.org/10.2352/cic.2014.22.1.art00045
+- Szafir, D. A. 2018. Modeling Color Difference for Visualization Design. IEEE TVCG 24(1). https://doi.org/10.1109/tvcg.2017.2744359
+- Teghtsoonian, M. 1965. The Judgment of Size. American Journal of Psychology 78. https://doi.org/10.2307/1420573
+- Treisman, A., Gelade, G. 1980. A feature-integration theory of attention. Cognitive Psychology 12(1). https://doi.org/10.1016/0010-0285(80)90005-5
+- Tufte, E. 1983/2001. The Visual Display of Quantitative Information. Graphics Press (book).
+- Tversky, B., Morrison, J., Bétrancourt, M. 2002. Animation: can it facilitate? IJHCS 57(4). https://doi.org/10.1006/ijhc.2002.1017
+- van Wijk, J., van Selow, E. 1999. Cluster and Calendar Based Visualization of Time Series Data. InfoVis. https://doi.org/10.1109/infvis.1999.801851
+- Weissgerber, T., Milic, N., Winham, S., Garovic, V. 2015. Beyond Bar and Line Graphs. PLOS Biology 13(4). https://doi.org/10.1371/journal.pbio.1002128
+- Wickham, H. 2010. A Layered Grammar of Graphics. JCGS 19(1). https://doi.org/10.1198/jcgs.2009.07098
+- Wilkinson, L. 2005. The Grammar of Graphics, 2nd ed. Springer. https://doi.org/10.1007/978-1-4757-3100-2
+- Zacks, J., Tversky, B. 1999. Bars and lines. Memory & Cognition 27(6). https://doi.org/10.3758/bf03201236

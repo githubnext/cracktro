@@ -7,7 +7,7 @@ transcripts, source dumps or full logs. Read only the relevant gate; never prelo
    reviewed release, base and Git identity. Missing layout or audience: `setup.md`. Apply
    `content-rules.md` before public content and `SKILL.md` §Construction gates before completion.
    New deck: `default-deck.md` §Rules, §Construction gates and §Execution contract; hold phase 4.
-   Refresh: `update.md` §§1–8 in order. Rank: `story-rank.md` §Procedure; delegate browser work.
+   Refresh: `update.md` §§1–8 in order. Rank: `story-rank-procedure.md` §Procedure; delegate browser work.
 2. **Dispatch.** In `child-sessions.md`, use §Coordinator rules, §Isolated child handoff and only
    the assigned role and brief; see §Small slide handoffs and §Shared-checkout subagent fallback.
    Run up to four independent producers in parallel. Give each `rank.mjs locate` ranges, host
@@ -17,7 +17,7 @@ transcripts, source dumps or full logs. Read only the relevant gate; never prelo
    first. Reviewers return text; don't reopen images. Keep editorial review separate.
 4. **Integrate.** Confirm SHA, ownership, checks and artifacts. Merge serially, sync reordered scripts
    (`scaffold.mjs --sync-scripts`), commit regenerated captions and archive. Refresh ranges and
-   neighbours per batch. Conflicts: `story-rank.md` §Parallel sessions.
+   neighbours per batch. Conflicts: `story-rank-remake.md` §Parallel sessions.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md` §Integrated revision verification) with full SHA, changed slide IDs and
    required host checks. The verifier extracts, captures and runs checks; use fresh evidence and a

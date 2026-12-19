@@ -119,7 +119,7 @@ export function extractErrors(extract) {
 // Slide blocks of the deck source: the outermost `{` ... `}` sections (or bare `out.push({` ... `});` statements and
 // per-slide `CracktroDeck.slide({` ... `});` files) at any indent that build slides, whether top-level (gh-aw), inside
 // a slides builder or one per deck/<id>.js file (starter). Shared helpers outside
-// these blocks (repoWidget, kpi) are not hashed (story-rank.md "Stored ranks").
+// these blocks (repoWidget, kpi) are not hashed (story-rank-procedure.md "Stored ranks").
 const OPEN = /^(\s*)(?:\{|[\w$.]+\.(?:push|slide)\(\{)$/;
 function blocksWithRanges(deck) {
   const blocks = [];

@@ -1,4 +1,4 @@
-// Stored story rank: the agent-only `#### Rank` field of a slides file section (../story-rank.md "Stored ranks").
+// Stored story rank: the agent-only `#### Rank` field of a slides file section (../story-rank-procedure.md "Stored ranks").
 // Single source of the rubric criteria for the parser (slides.js) and the story rank CLI (../story/rank.mjs).
 // Dependency-free; every result is plain JSON so agents can read it.
 

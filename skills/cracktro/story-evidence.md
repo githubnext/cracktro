@@ -1,31 +1,18 @@
 # Story stage 2: mine evidence selected by intent
 
-Load from `storytelling.md` stage 2. Input: `intent` with `questions[]`. Output: the dossier `evidence[]`
-ledger. Number rules still apply: every measured figure has a query in `refresh/<slug>.md` (`data-refresh.md`),
-public data only (`content-rules.md`), and anything not reproducible is dropped.
+Input: `intent` with `questions[]`. Output: the dossier `evidence[]` ledger. Every measured figure has a query in `refresh/<slug>.md` (`data-refresh.md`); public data only (`content-rules.md`); drop anything not reproducible.
 
-For gh-aw executions, first follow [the execution-data playbook](gh-aw-data.md): CLI prerequisites,
-bounded logs/audit queries, delivery versus adoption, outcomes, episodes, graders and value contracts.
-GitHub API output counts alone are insufficient; reuse the playbook's evidence without replaying graders.
-
-Plain Actions: skip gh-aw playbook. Use read-only run/job/release/deploy queries in
-[GitHub Actions guide](github-actions.md) §3. `skipped`, `cancelled`, `action_required`, `startup_failure` ≠
-failures; report apart.
-
-For issue and PR lifecycle signals (merge time, first human review, issue closure, backlog),
-use [the GitHub mining guide](github-usage-mining.md) for cohorts and calculations.
-Other repository signals (team shape, hotspots, dependencies, posture, adoption, bot/agent share):
-[repo analysis](repo-analysis.md) §3, validity §4. Repository-wide signals are context, not workflow impact
-without attribution.
+| Evidence | Guide |
+|---|---|
+| gh-aw executions (follow first; GitHub API output counts alone are insufficient; reuse its evidence without replaying graders) | [execution-data playbook](gh-aw-data.md): CLI prerequisites, bounded logs/audit queries, delivery vs adoption, outcomes, episodes, graders, value contracts |
+| Plain Actions (skip the gh-aw playbook) | [GitHub Actions guide](github-actions.md) §3 read-only run/job/release/deploy queries. `skipped`, `cancelled`, `action_required`, `startup_failure` are not failures; report them apart |
+| Issue and PR lifecycle (merge time, first human review, closure, backlog) | [GitHub mining guide](github-usage-mining.md) cohorts and calculations |
+| Team shape, hotspots, dependencies, posture, adoption, bot/agent share | [repo analysis](repo-analysis.md) §3, validity §4. Repository-wide signals are context, not workflow impact without attribution |
 
 ## Select, then collect
 
-Pick the 2 to 6 signals that answer `intent.questions[]`; do not collect the same metric set for every
-workflow. A review bot's story lives in review acceptance; a docs workflow's in coverage and staleness; a
-security scanner's in findings verified and fixed; a dispatcher's in hand-off latency.
-
-Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.json` and the raw cache in
-`.cracktro-work/raw/`, then the sources below.
+- Pick the 2 to 6 signals that answer `intent.questions[]`, not the same metric set for every workflow (review bot: review acceptance; docs: coverage and staleness; security scanner: findings verified and fixed; dispatcher: hand-off latency).
+- Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.json` and the `.cracktro-work/raw/` cache, then the sources below.
 
 | Source | Command (read-only) | Use for |
 |---|---|---|
@@ -46,8 +33,7 @@ Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.jso
 | Azure Data Explorer (Kusto) | `adx/dashboard.mjs` + read-only Kusto MCP per `adx-dashboard.md` | reproduced, derived or literal tile aggregates with bound filters, UTC windows and rule-change hashes |
 | Microsoft 365 (Work IQ) | Check the consuming checkout and use approved aggregate-only reads per [workiq.md](workiq.md) | cleared, non-sensitive aggregates only; never store PII or raw evidence, or treat ranked hits as counts |
 
-Respect caps (search stops at 1,000; tasks list at 500): window by date, batch, cache raw JSON.
-For CAO, cache only approved aggregates and coverage metadata.
+- Respect caps (search stops at 1,000; tasks list at 500): window by date, batch, cache raw JSON. For CAO, cache only approved aggregates and coverage metadata.
 
 ## Three levels: never promote a fact
 
@@ -59,29 +45,20 @@ For CAO, cache only approved aggregates and coverage metadata.
 | `outcome` | the repository state changed | 13 PRs merged, alerts closed |
 | `impact` | the change is attributable to the workflow and mattered | value report subtotal, a fix landed because of its finding |
 
-`impact` needs `attribution` (how the link is established: footer, closing reference, `attributed_value`,
-merged PR citing the finding). Absent evidence is unknown, not zero. A run success is not delivery; delivery is
-not adoption; adoption is not value.
+- `impact` needs `attribution` (footer, closing reference, `attributed_value`, merged PR citing the finding).
+- Absent evidence is unknown, not zero. A run success is not delivery; delivery is not adoption; adoption is not value.
 
 ## Ledger entry
 
 ```json
 { "id": "e2", "level": "outcome", "claim": "4 of 4 third-generation issues closed by merged PRs",
-  "value": "4/4", "source": "refresh/delight.md §4", "window": "2026-11-29..2026-12-04",
+  "value": "4/4", "source": "refresh/<slug>.md §4", "window": "2026-11-29..2026-12-04",
   "snapshot": "2026-12-04", "uncertainty": "small n; 2-day expiry closes unfixed issues" }
 ```
 
-- **Absence**: searched and not found is evidence. Record the query in `source`, `"value": "unknown"` (never
-  0) with its window, and say what would count.
-- **Derived**: a total or rate combining entries cites them in `derived_from: [ids]`; its window spans theirs.
-  Formalize its formula and arithmetic in Lean, check the proof, review the claim, the Lean statement and the
-  code that computes it for consistency, and name the file in an optional `proof` field (`lean.md` "Review
-  intent, Lean and code"). A proof verifies the math, not the counts it combines.
-- **Agent-declared**: reasons a workflow writes about itself (`report_incomplete`, noop messages) are
-  self-reports; say so in `uncertainty`. A red run is often a declared incomplete, not a crash: classify
-  failures with `gh run view <run> -R "$REPO" --log-failed` (or `gh aw audit`) before calling them crashes.
-
-Required: `id`, `level`, `claim`, `source`; `window` and `snapshot` for any count; `uncertainty` whenever n is
-small, a cap or fuzzy filter applied, or attribution is partial. Keep contradicting evidence in the ledger: it
-feeds `narrative.limits` and the Irony and Trade-off patterns. Synthetic dossiers keep `mechanism` evidence
-and label every invented quantity `SYNTHETIC` on the slide.
+- **Required:** `id`, `level`, `claim`, `source`; `window` and `snapshot` for any count; `uncertainty` whenever n is small, a cap or fuzzy filter applied, or attribution is partial.
+- **Absence:** searched and not found is evidence. Record the query in `source`, `"value": "unknown"` (never 0) with its window, and say what would count.
+- **Derived:** a total or rate cites its inputs in `derived_from: [ids]`; its window spans theirs. Formalize the formula and arithmetic in Lean, check the proof, review the claim, Lean statement and computing code for consistency, and name the file in an optional `proof` field (`lean.md` "Review intent, Lean and code"). A proof verifies the math, not the counts.
+- **Agent-declared:** reasons a workflow writes about itself (`report_incomplete`, noop messages) are self-reports; say so in `uncertainty`. A red run is often a declared incomplete: classify with `gh run view <run> -R "$REPO" --log-failed` (or `gh aw audit`) before calling it a crash.
+- Keep contradicting evidence: it feeds `narrative.limits` and the Irony and Trade-off patterns.
+- Synthetic dossiers keep `mechanism` evidence and label every invented quantity `SYNTHETIC` on the slide.

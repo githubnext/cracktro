@@ -20,7 +20,7 @@ rendered frames.
 ## Rank
 
 Every new slide must rank at least **80/100** before publishing: judge rendered slides with [the
-procedure](story-rank.md#procedure), revise and re-rank any below 80, store passing scores with
+procedure](story-rank-procedure.md#procedure), revise and re-rank any below 80, store passing scores with
 `story/rank.mjs store`. `rank --all` covers the title and band headers too; missing or stale scores fail.
 
 ## Checks
