@@ -1,17 +1,10 @@
 # Performance and workers
 
-This is an upstream API reference for Cracktro's pinned engine, not a deck
-integration recipe. For deck work, scaffold Cracktro and use
-[`graph.md`](../../graph.md) or [`diagram-layout.md`](../../diagram-layout.md);
-do not install or bundle `@msagl/core` directly.
+Upstream `@msagl/core` 1.1.25 benchmarks; not a deck entry point ([SKILL.md](../SKILL.md)). Deck layout choices follow [graph-layout.md](../../graph-layout.md); precompute large graphs so layout cost never reaches the presentation.
 
-## Benchmarks (`@msagl/core` 1.1.25)
+## Benchmarks
 
-Measured on Node 26 on an Apple-silicon laptop, in milliseconds. Each run
-built the geometry graph, ran `layoutGeomGraph`, and routed every edge.
-Nodes were 26–28 px tall. "DAG" means random layered DAGs with about 1.5
-edges per node; "network" means community-structured undirected graphs with
-about 1.25 edges per node.
+Node 26, Apple-silicon laptop, ms. Each run builds the geometry graph, runs `layoutGeomGraph` and routes every edge. Nodes 26–28 px tall. "DAG" = random layered DAGs, ~1.5 edges/node; "network" = community-structured undirected, ~1.25 edges/node.
 
 ### Layered (`SugiyamaLayoutSettings`) on DAGs
 
@@ -21,13 +14,9 @@ about 1.25 edges per node.
 | 1 000 | 446 | 1 870 | 373 | 557 |
 | 2 000 | 1 648 | 9 150 (620 MB) | 1 635 | 2 227 |
 
-- **Very wide output.** At 1k–2k nodes the layout is extremely wide (around
-  27k × 2k units). Prefer LR direction or a force layout there.
-- **Bundling is slow.** Layered with `SplineBundling` at 1k nodes took 6.6 s.
-- **Avoid layered layout for non-DAGs.** A 2k-node cyclic or undirected
-  network took **66 s**, because cycle removal and crossing reduction blow up.
-  Use layered layout only for graphs that are mostly DAGs, up to about 1000
-  nodes.
+- At 1k–2k nodes output is extremely wide (~27k × 2k units): prefer LR or force.
+- `SplineBundling` at 1k nodes: 6.6 s.
+- Non-DAGs: a 2k-node cyclic/undirected network took **66 s** (cycle removal and crossing reduction blow up). Layered only for mostly-DAGs up to ~1000 nodes.
 
 ### Force (`FastIncrementalLayoutSettings`) on networks
 
@@ -38,7 +27,7 @@ about 1.25 edges per node.
 | 10 000 | 3 771 | 3 693 | 6 408 | – |
 | 20 000 | 9 175 | 10 632 | 29 697 (913 MB) | – |
 
-Bundling took 486 ms at 200 nodes and 2 987 ms at 1k nodes.
+Bundling: 486 ms at 200 nodes, 2 987 ms at 1k.
 
 ### MDS (`MdsLayoutSettings`) on networks
 
@@ -51,35 +40,10 @@ Bundling took 486 ms at 200 nodes and 2 987 ms at 1k nodes.
 
 ### Takeaways
 
-- **Routing dominates on large graphs.** `Spline` routing is superlinear in
-  both time and memory. Above about 300 nodes use `Sleeve`, and above about
-  3000 use `StraightLine`. Above about 5000 nodes, pick MDS over force.
-- **Lay out first, route later.** With `EdgeRoutingMode.None`, show the nodes
-  first, then route in a second pass (see
-  [edge-routing](edge-routing.md#two-phase-layout-and-re-routing)).
-- **Silence console noise.** The library calls
-  `console.time`/`console.timeEnd` (for example `SplineRouter: …ms` and
-  `SleeveRouter CDT/routing`). Stub those out in the worker if the noise
-  matters.
+- Routing dominates on large graphs; `Spline` is superlinear in time and memory. Above ~300 nodes use `Sleeve`, above ~3000 `StraightLine`, above ~5000 nodes MDS over force.
+- Lay out with `EdgeRoutingMode.None` first, route in a second pass ([edge-routing](edge-routing.md#two-phase-layout-and-re-routing)).
 
 ## Cracktro worker and precompute path
 
-Cracktro already handles the worker lifecycle, cancellation and vendored
-engine. Run the scaffold from the consuming repository after discovering its
-layout:
-
-```sh
-node <skill-dir>/scaffold.mjs --with graph
-```
-
-For static diagrams, use `graph/diagram.mjs`; for a graph viewer, use
-`CracktroGraph` and precompute known data with `graph/layout.mjs`. The graph
-worker is an engine-owned file and imports only the scaffolded `msagl.js`.
-Do not create a custom worker, copy an upstream bundle, use Blob or inline
-worker source, or load MSAGL from a CDN. See [`graph.md`](../../graph.md) for
-the supported lifecycle and [`diagram-layout.md`](../../diagram-layout.md) for
-static diagrams.
-
-The benchmarks above describe upstream layout behavior only. Follow Cracktro's
-layout and routing choices in `graph.md`; for large graphs, precompute so
-layout cost does not affect the presentation.
+- Cracktro owns the worker lifecycle, cancellation and vendored engine: `node <skill-dir>/scaffold.mjs --with graph`, then `CracktroGraph` + `graph/layout.mjs` ([graph.md](../../graph.md)) or `graph/diagram.mjs` ([diagram-layout.md](../../diagram-layout.md)).
+- The graph worker is an engine file importing only the scaffolded `msagl.js`. Never create a custom worker, copy an upstream bundle, use Blob/inline worker source, or load MSAGL from a CDN.

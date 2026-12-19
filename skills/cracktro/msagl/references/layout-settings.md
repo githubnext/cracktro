@@ -1,20 +1,10 @@
 # Layout settings
 
-This is an upstream API reference for Cracktro's pinned engine, not a deck
-integration recipe. For deck work, scaffold Cracktro and use
-[`graph.md`](../../graph.md) or [`diagram-layout.md`](../../diagram-layout.md);
-do not install or bundle `@msagl/core` directly.
-
-Source paths are relative to `modules/core/src/` in
-[microsoft/msagljs](https://github.com/microsoft/msagljs) at `51ec8f71`. That
-code is identical to the `@msagl/core` 1.1.25 package.
+Upstream `@msagl/core` 1.1.25 API; not a deck entry point ([SKILL.md](../SKILL.md)). Source paths are relative to [microsoft/msagljs](https://github.com/microsoft/msagljs) `modules/core/src/` at `51ec8f71` (identical to 1.1.25).
 
 ## Building the geometry graph
 
-MSAGL keeps the logical graph (`Graph`, `Node`, `Edge`, `Label`) separate from
-its geometry (`GeomGraph`, `GeomNode`, `GeomEdge`, `GeomLabel`). A geometry
-object attaches itself to its logical object in its constructor, so creating it
-is enough:
+Logical (`Graph`, `Node`, `Edge`, `Label`) and geometry (`GeomGraph`, `GeomNode`, `GeomEdge`, `GeomLabel`) objects are separate; a geometry constructor attaches itself to its logical object.
 
 ```js
 import {Graph, Node, Edge, Label, GeomGraph, GeomNode, GeomEdge, GeomLabel,
@@ -33,26 +23,12 @@ edge.label = new Label(edge)
 new GeomLabel(edge.label, Rectangle.mkPP(new Point(0, 0), new Point(50, 14)))  // label size only
 ```
 
-- **Node size is the boundary curve.** Measure your text first, then build a
-  curve of that size centred anywhere. The layout moves it.
-  - Boxes: `CurveFactory.mkRectangleWithRoundedCorners(w, h, rx, ry, center)`.
-  - Ellipses: `mkEllipse(rx, ry, center)`.
-  - Circles: `mkCircle(r, center)`.
-  - Diamonds: `mkDiamond(w, h, center)`.
-  - Any other closed `Curve` or `Polyline` also works.
-- **Edge label boxes.** Construct `GeomLabel` with a `Rectangle` of the label's
-  size, as in `GeomLabel(label, Rectangle.mkPP(...))`; that constructor
-  argument is the label's bounding box. Labels are positioned only when the
-  edge has a curve (see [gotchas](gotchas.md#labels-need-curves)).
-- **Subgraphs.** Nest a `Graph` as a node and wrap it in its own `GeomGraph`.
-  Each subgraph is laid out recursively, and its `layoutSettings` default to
-  its parent's (`layout/driver.ts` `getSettingsFromAncestor`).
-- **Disconnected components** are laid out one by one. They are then packed
-  using `commonSettings.PackingAspectRatio` (default 1.5,
-  `layout/commonLayoutSettings.ts`).
-- **Self-loops and isolated nodes work**: both were verified in layered,
-  force and MDS layouts.
-- **Layout is deterministic**: `layoutGeomGraphDetailed` seeds its RNG with 1.
+- Node size = boundary curve, built at measured text size, centred anywhere: `CurveFactory.mkRectangleWithRoundedCorners(w, h, rx, ry, center)`, `mkEllipse(rx, ry, center)`, `mkCircle(r, center)`, `mkDiamond(w, h, center)`, or any closed `Curve`/`Polyline`.
+- Edge label box = the `Rectangle` passed to `GeomLabel`; positioned only when the edge has a curve ([gotchas](gotchas.md#labels-need-curves)).
+- Subgraphs: nest a `Graph` as a node with its own `GeomGraph`; laid out recursively, `layoutSettings` inherited (`layout/driver.ts` `getSettingsFromAncestor`).
+- Disconnected components are laid out separately, then packed by `commonSettings.PackingAspectRatio` (1.5).
+- Self-loops and isolated nodes work in layered, force and MDS.
+- Deterministic: `layoutGeomGraphDetailed` seeds its RNG with 1.
 
 ## Entry points (`layout/driver.ts`)
 
@@ -66,16 +42,9 @@ new GeomLabel(edge.label, Rectangle.mkPP(new Point(0, 0), new Point(50, 14)))  /
 | `routeSleeveEdges(...)` (`routing/sleeveRouter.ts:900`) | Sleeve routing. `routeEdges` calls it for `EdgeRoutingMode.Sleeve`. |
 | `geometryIsCreated(graph)`, `layoutIsCalculated(graph)` | Checks that every node has geometry, and that every node has geometry and every edge a curve. |
 
-If `gg.layoutSettings` is unset, `figureOutSettings` picks
-`FastIncrementalLayoutSettings` when the graph has more than 2000 nodes or
-4000 edges. Otherwise it picks `SugiyamaLayoutSettings` when any edge has an
-arrowhead, and `FastIncrementalLayoutSettings` when none does. Set the
-settings explicitly instead: those thresholds are far too high for layered
-layout of non-DAGs (see [performance](performance-and-workers.md)).
+Unset `gg.layoutSettings` → `figureOutSettings`: FastIncremental above 2000 nodes or 4000 edges, else Sugiyama if any edge has an arrowhead, else FastIncremental. Always set settings explicitly; those thresholds are far too high for layered non-DAGs ([performance](performance-and-workers.md)).
 
 ## Common settings (`layout/commonLayoutSettings.ts`)
-
-Every settings class has a `commonSettings` object:
 
 | Field | Default | Notes |
 |---|---|---|
@@ -85,17 +54,14 @@ Every settings class has a `commonSettings` object:
 
 ## Layered: `SugiyamaLayoutSettings` (`layout/layered/sugiyamaLayoutSettings.ts`)
 
-Best for DAGs and flow charts. Edges keep a consistent direction, and with
-`EdgeRoutingMode.SugiyamaSplines` (the default mode) the edges and their
-labels are routed inside the layered algorithm, through virtual nodes. That
-gives the best-looking curves and places labels in dedicated slots.
+For DAGs and flow charts. The default `SugiyamaSplines` routes edges and labels inside the algorithm through virtual nodes: best curves, dedicated label slots.
 
 | Field | Default | Recommended | Notes |
 |---|---|---|---|
 | `commonSettings.NodeSeparation` | 10 | ≈ 0.75 × node height (20 for 28 px nodes) | The horizontal gap between nodes in the same layer. |
 | `LayerSeparation` | 30 | ≈ 1.5 × node height (40) | The setter clamps values below 30 up to 30 (L134). |
 | `layerDirection` | `LayerDirectionEnum.TB` | TB, or LR for wide graphs | Also `BT` and `RL`. |
-| `commonSettings.edgeRoutingSettings.EdgeRoutingMode` | `SugiyamaSplines` | keep | Other modes route after layout and look worse: straight lines cross nodes and labels land in poor spots. `Rectilinear` is acceptable for flowcharts. |
+| `commonSettings.edgeRoutingSettings.EdgeRoutingMode` | `SugiyamaSplines` | keep | Other modes route after layout and look worse; `Rectilinear` is acceptable for flowcharts. |
 | `MaxNumberOfPassesInOrdering` | 24 | lower (e.g. 8) for > 500 nodes | Crossing-reduction passes. |
 | `BrandesThreshold` | 600 | keep | Above this node count the faster Brandes–Köpf x-coordinate assignment is used. |
 | `NoGainAdjacentSwapStepsBound` / `NoGainStepsForOrderingMultiplier` | 5 / 1 | keep | Ordering heuristics. |
@@ -105,20 +71,12 @@ gives the best-looking curves and places labels in dedicated slots.
 | `verticalConstraints`, `horizontalConstraints` | empty | | Pin up/down order, same-layer membership and left-right order. Constraints switch edge routing to `Spline`. |
 | `AspectRatio` | 0 | **does nothing** | `StretchToDesiredAspectRatio` (L504) is never called. Choose the direction instead. |
 
-The layered layout also switches to straight edges automatically when the
-result's aspect ratio is beyond 1:50 (`extremeAspectRatio`,
-`layeredLayout.ts:76`, used at L139).
-
-Auto-direction recipe (validated): lay out TB; if `boundingBox.width > 2 *
-height`, lay out again with LR. An 80-node, 2-layer DAG went from 1930 × 678 to
-1098 × 1048.
+- Aspect ratio beyond 1:50 → straight edges automatically (`extremeAspectRatio`, `layeredLayout.ts:76`, used at L139).
+- Auto-direction (validated): lay out TB; if `boundingBox.width > 2 * height`, re-run LR (80-node 2-layer DAG: 1930 × 678 → 1098 × 1048).
 
 ## Force: `FastIncrementalLayoutSettings` (`layout/incremental/iPsepColaSettings.ts`)
 
-This class is exported as both `FastIncrementalLayoutSettings` and
-`IPsepColaSetting` (`index.ts:86`). It is a stress-majorisation and force
-layout with overlap removal. It produces compact layouts and suits general
-networks up to about 5000 nodes. Its default edge routing mode is `Spline`.
+Exported as `FastIncrementalLayoutSettings` and `IPsepColaSetting` (`index.ts:86`). Stress-majorisation + force with overlap removal; compact; general networks up to ~5000 nodes. Default routing `Spline`.
 
 | Field | Default | Notes |
 |---|---|---|
@@ -136,13 +94,11 @@ networks up to about 5000 nodes. Its default edge routing mode is `Spline`.
 | `approximateRouting` | true | |
 | `clusterMargin`, `clusterGravity`, `attractiveInterClusterForceConstant` | 10, 1, 1 | Settings for subgraphs (clusters). |
 
-`IPsepColaSetting.CreateFastIncrementalLayoutSettings()` returns a preset for
-interactive layout. It gave similar results and timings in the benchmarks.
+`IPsepColaSetting.CreateFastIncrementalLayoutSettings()` is an interactive preset with similar results and timings.
 
 ## MDS: `MdsLayoutSettings` (`layout/mds/mDSLayoutSettings.ts`)
 
-Pivot MDS with overlap removal. It is the fastest layout for very large graphs
-(10k nodes in about 2 s).
+Pivot MDS with overlap removal; fastest for very large graphs (10k nodes ≈ 2 s).
 
 | Field | Default | Notes |
 |---|---|---|
@@ -157,10 +113,7 @@ Pivot MDS with overlap removal. It is the fastest layout for very large graphs
 
 ### Pinning the MDS scale
 
-Because PivotMDS assigns 200 to the scale, an average edge ends up 200 units
-long, whatever you configure. A 150-node network came out 4454 × 3311 units.
-`ScaleX`/`ScaleY` are accessors on the prototype, so shadow them on the
-instance:
+PivotMDS assigns scale 200 (average edge ≈ 200 units; a 150-node network came out 4454 × 3311). `ScaleX`/`ScaleY` are prototype accessors, so shadow them on the instance:
 
 ```js
 const s = new MdsLayoutSettings()
@@ -168,7 +121,5 @@ const scale = Math.max(40, 3 * nodeHeight) // ≈ 3 × node height looks right
 for (const k of ['ScaleX', 'ScaleY']) Object.defineProperty(s, k, {get: () => scale, set() {}, configurable: true})
 ```
 
-With a scale of 80 and 26 px nodes, the same graph came out 1823 × 1363 and
-looked well spaced. `layoutGeomGraph` passes `edgeLength = () => 1`, and the
-result is normalised to the average edge length, so per-edge lengths have no
-effect through this entry point.
+- Scale 80 with 26 px nodes: 1823 × 1363, well spaced.
+- `layoutGeomGraph` passes `edgeLength = () => 1` and normalises to the average edge length, so per-edge lengths have no effect through this entry point.

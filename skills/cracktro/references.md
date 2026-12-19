@@ -92,7 +92,7 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 
 These sources support the [LSP guide](lsp.md), the [qmd search guide](qmd.md), the [CodeGraph guide](codegraph.md) and the
 [graph viewer's](graph.md) code graphs and tours, including the starter deck's gh-aw Go dependency graph.
-The tour speed limits in [graph.md](graph.md), about 0.6 screens/s of pan and under one octave/s of zoom,
+The tour speed limits in [graph-tours.md](graph-tours.md), about 0.6 screens/s of pan and under one octave/s of zoom,
 are Cracktro's own heuristics, tuned in the browser and enforced by a viewer test. None of these sources
 states them.
 
@@ -107,7 +107,7 @@ states them.
 | Gordon Cormack, Charles Clarke and Stefan Büttcher, [*Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods*](https://doi.org/10.1145/1571941.1572114) (2009) | Background for qmd's hybrid `query`, which merges the lexical and vector rankings. |
 | Ulrik Brandes and Christian Pich, [*Eigensolver Methods for Progressive Multidimensional Scaling of Large Data*](https://doi.org/10.1007/978-3-540-70904-6_6) (2006) | PivotMDS, behind MSAGL's `mds` layout, which places the 1,937-node gh-aw graph quickly. Precompute layouts that large. |
 | Sergey Pupyrev, Lev Nachmanson, Sergey Bereg and Alexander Holroyd, [*Edge Routing with Ordered Bundles*](https://arxiv.org/abs/1209.4227) (2011) | MSAGL's bundled routing, which gathers dense dependency edges into readable channels. |
-| Jacques Bertin, *Semiology of Graphics*; Christopher Healey and James Enns, [*Attention and Visual Memory in Visualization and Computer Graphics*](https://doi.org/10.1109/TVCG.2011.127) (2012) | Basis for [graph.md](graph.md)'s advice to encode node kinds with icon shape and hue, which readers notice before reading labels. Use only a few distinct values. |
+| Jacques Bertin, *Semiology of Graphics*; Christopher Healey and James Enns, [*Attention and Visual Memory in Visualization and Computer Graphics*](https://doi.org/10.1109/TVCG.2011.127) (2012) | Basis for [graph-input.md](graph-input.md)'s advice to encode node kinds with icon shape and hue, which readers notice before reading labels. Use only a few distinct values. |
 | [GitHub Octicons](https://primer.style/octicons/) | The icon set for code graph nodes, available through `CracktroDeck.aw.icons`. |
 | Jarke van Wijk and Wim Nuij, [*Smooth and Efficient Zooming and Panning*](https://doi.org/10.1109/INFVIS.2003.1249004) (2003); d3's [`interpolateZoom`](https://d3js.org/d3-interpolate/zoom); Google Earth's fly-to | The tour camera's zoom out, pan and zoom in path (ρ = √2), with duration proportional to path length so perceived speed stays constant. |
 | Bay-Wei Chang and David Ungar, [*Animation: From Cartoons to the User Interface*](https://doi.org/10.1145/168642.168647) (1993) | Slow in and slow out: a tour stop accelerates once, cruises through its path nodes and decelerates once, instead of easing each hop. |
