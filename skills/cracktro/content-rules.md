@@ -12,6 +12,9 @@ they are not defaults or requirements for a new deck.
   as public. Never expose private repository data, credentials or identifying
   details without authorization. Use synthetic data when visibility or
   permission is uncertain.
+- Work IQ is HBI: [use only cleared, non-sensitive aggregates](workiq.md) in
+  decks, including private ones. Never write PII, private or sensitive data,
+  or raw Work IQ results to any file, even temporarily.
 - Do not invent measurements. A measured claim needs a reproducible source,
   population, window, snapshot and refresh plan (`data-refresh.md`). Label a
   visualization `SYNTHETIC` only when it is derived from synthetic data.
