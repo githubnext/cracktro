@@ -6,7 +6,8 @@ description: Design and evaluate research-grounded interactive learning experien
 # Learning experiences
 
 Use for competency acquisition and transfer, not ordinary talk decks.
-Authoring guidance only; no runtime or migration. [Task router](index.md).
+Authoring/research guidance only: no runtime, learner-state schema, model
+selection or deck migration. [Task router](index.md).
 
 ## Execute
 

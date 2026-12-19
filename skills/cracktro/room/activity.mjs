@@ -1,4 +1,4 @@
-// Room activities: the server-authoritative state behind live quizzes, unscored votes and the leaderboard (room.md,
+// Room activities: the server-authoritative state behind live quizzes, unscored votes and the leaderboard (room-activities.md,
 // "Activities"). Every activity type implements the same small contract, and room/server.mjs drives the current one:
 //
 //   type                      the id decks and phones name it by (data only: clients never send code)
@@ -273,7 +273,7 @@ const leaderboard = {
   },
 };
 
-/** Built-in activity types by id. Add a type here, with its phone view in room/phone/page.mjs (room.md, "Activities"). */
+/** Built-in activity types by id. Add a type here, with its phone view in room/phone/page.mjs (room-activities.md, "Activities"). */
 export const ACTIVITIES = Object.freeze({
   quiz: choice({ type: "quiz", scored: true }),
   vote: choice({ type: "vote", scored: false }),

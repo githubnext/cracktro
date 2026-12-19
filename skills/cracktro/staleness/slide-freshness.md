@@ -79,50 +79,45 @@ safe-outputs:
 # Cracktro slide freshness
 
 Read `.agents/skills/cracktro/staleness.md`, `.agents/skills/cracktro/slides.md` and
-`.agents/skills/cracktro/content-rules.md` before editing. Slide staleness is a deterministic
-heuristic (0 fresh, 1 stale) computed from Git evidence drift and time since the slide was last
-verified. It is independent of Story Rank: never edit `#### Rank` fields or reorder slides.
+`.agents/skills/cracktro/content-rules.md` before editing. Staleness (0 fresh, 1 stale) is a deterministic heuristic
+from Git evidence drift and time since last verification, independent of Story Rank: never edit `#### Rank` fields or
+reorder slides.
 
 ## Inputs
 
-- `/tmp/gh-aw/freshness/selection.json`: `{ head, budget, threshold, selected, frozen }`. Each
-  selected entry has the slide id, score, explanation, changed evidence, a `review` command (null when there is no evidence diff or the slide was never verified)
-  (`git diff -M <verified> <head> -- <paths>`) and rendering-only changes.
-- `/tmp/gh-aw/freshness/scores.md`: the full ranked table, for context only.
+- `/tmp/gh-aw/freshness/selection.json`: `{ head, budget, threshold, selected, frozen }`. Each selected entry has the
+  slide id, score, explanation, changed evidence, rendering-only changes and a `review` command
+  (`git diff -M <verified> <head> -- <paths>`; null when there is no evidence diff or the slide was never verified).
+- `/tmp/gh-aw/freshness/scores.md`: the full ranked table, context only.
 
 If `selected` is empty, call `noop` with the top three scores and stop.
 
 ## For each selected slide (stalest first, at most `budget`)
 
-1. Run `node .agents/skills/cracktro/staleness/staleness.mjs explain <id>` and the entry's
-   `review` command, if any. Read the slide's sections in the slides file and its deck file.
-2. List the slide's factual claims: numbers, names, flags, commands, file paths, behaviours,
-   dates. For each, decide from the evidence diff and current files whether it is **still true**,
-   **now false** (with the correct replacement) or **unverifiable** from the repository.
-3. Ignore `rendering` changes (the slide's own deck file changing) when judging facts; they are
-   presentation, not evidence.
-4. For **now false** claims, make the smallest edit that restores accuracy: change the word,
-   number or line in the slides file fields or deck file. Do not rewrite, restructure or
-   regenerate the slide, change its voice, or add new claims. Keep copy within layout limits and
-   `content-rules.md`.
-5. If a dependency was renamed, the verifier follows the rename. If one was deleted, find where
-   the evidence moved; update the manifest with
-   `staleness.mjs manifest --ids <id> --write` only when the new source genuinely supports the
-   claim, otherwise use `verify --prune` only after confirming the claim no longer relies on it.
-6. Only when every claim is still true or corrected, record the baseline:
-   `node .agents/skills/cracktro/staleness/staleness.mjs verify --ids <id>`. Never verify a slide
-   with an unverifiable or unresolved claim; leave its baseline unchanged and explain why.
+1. Run `node .agents/skills/cracktro/staleness/staleness.mjs explain <id>` and the entry's `review` command, if any.
+   Read the slide's sections in the slides file and its deck file.
+2. List its factual claims (numbers, names, flags, commands, file paths, behaviours, dates). Decide from the evidence
+   diff and current files whether each is **still true**, **now false** (with the replacement) or **unverifiable**
+   from the repository. Ignore `rendering` changes (the slide's own deck file); they are presentation, not evidence.
+3. For **now false** claims, make the smallest edit that restores accuracy (the word, number or line in the slides
+   file fields or deck file). Never rewrite, restructure or regenerate the slide, change its voice or add claims. Stay
+   within layout limits and `content-rules.md`.
+4. Renamed dependencies are followed by the verifier. For a deleted one, find where the evidence moved: update the
+   manifest with `staleness.mjs manifest --ids <id> --write` only when the new source genuinely supports the claim;
+   use `verify --prune` only after confirming the claim no longer relies on it.
+5. Only when every claim is still true or corrected, run
+   `node .agents/skills/cracktro/staleness/staleness.mjs verify --ids <id>`. Never verify a slide with an unverifiable
+   or unresolved claim; leave its baseline and explain why.
 
-Frozen slides (`#### Frozen`) are listed under `frozen` and are never selected. Do not edit or
-verify them, and never pass `--allow-frozen`.
+Frozen slides (`#### Frozen`, listed under `frozen`) are never selected: don't edit or verify them, and never pass
+`--allow-frozen`.
 
 ## Finish
 
 Run `node .agents/skills/cracktro/build/cli.mjs --check` and
-`node .agents/skills/cracktro/staleness/staleness.mjs score`. If the check fails, revert your
-edits for the offending slide and leave it unverified.
+`node .agents/skills/cracktro/staleness/staleness.mjs score`. If the check fails, revert your edits to the offending
+slide and leave it unverified.
 
-If any slide changed, open one draft pull request. The body has a table
-`Slide | Before | After | Claims checked | Corrections | Verified` and, per slide, the evidence
-commits reviewed and any claim left unverified with the reason. Otherwise call `noop` with what
-was reviewed and why nothing changed.
+If any slide changed, open one draft pull request whose body has a table
+`Slide | Before | After | Claims checked | Corrections | Verified` and, per slide, the evidence commits reviewed and
+any claim left unverified with the reason. Otherwise call `noop` with what was reviewed and why nothing changed.

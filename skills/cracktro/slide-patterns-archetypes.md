@@ -33,7 +33,7 @@ technique, composition and animation with `visual-language.md`; one archetype ho
 | "A turning-point idea" | Concept manifesto | `concept-style.md` |
 | "How to use a tool" | Guide board | `guide-style.md` |
 | "Who uses it" (customer logos) | Brand Grid | `brand-grid.md` |
-| "What do you think?" (the audience answers on their phones) | Live quiz, vote and leaderboard (`engine/quiz.js`) | `room.md` "Live quizzes"; demo deck `room/examples/quiz/` |
+| "What do you think?" (the audience answers on their phones) | Live quiz, vote and leaderboard (`engine/quiz.js`) | `room-activities.md` "Live quizzes"; demo deck `room/examples/quiz/` |
 
 ## Archetypes
 
