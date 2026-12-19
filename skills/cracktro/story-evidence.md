@@ -43,6 +43,7 @@ Reuse before querying: the slide's `refresh/<slug>.md` baselines, `inventory.jso
 | Structure | package manifests and lock files, imports, `CODEOWNERS`, workflow `uses:` and hand-off edges | dependency, call or ownership networks for a graph slide (`graph.md`) |
 | Artifacts | generated files, reports, discussions | discovery, specificity |
 | Azure DevOps (ado-aw) | `ado-aw list`/`audit`, `az devops invoke` (GET) per `ado-pipelines.md` | runs, gate/approval/detection outcomes, attributed PRs and work items |
+| Azure Data Explorer (Kusto) | `adx/dashboard.mjs` + read-only Kusto MCP per `adx-dashboard.md` | reproduced, derived or literal tile aggregates with bound filters, UTC windows and rule-change hashes |
 
 Respect caps (search stops at 1,000; tasks list at 500): window by date, batch, cache raw JSON.
 For CAO, cache only approved aggregates and coverage metadata.
