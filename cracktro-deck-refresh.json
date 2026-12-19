@@ -1,5 +1,5 @@
 {
-  "last_reviewed_commit": "9856d71",
+  "last_reviewed_commit": "4019df4",
   "entries": [
     {
       "date_utc": "2026-12-11",
@@ -105,6 +105,24 @@
         "not_checked": ["visual preview", "voice check (no captions changed)", "origin/main fetch (no git credentials; local origin/main equals HEAD base, nothing to merge)"]
       },
       "outcome": "Local branch cracktro-deck-refresh-2026-12-18-tap-step-row, commit 2a4a5f2 (slides.md only). PR withheld: create_pull_request requires passing tests and the fast suite has 5 failures (4 environment, 1 pre-existing on main). last_reviewed_commit left at 9856d71 because required validation did not fully pass. Next run: if story/check.test.mjs still fails on main, report it; re-check the tap row and the statistics Visualization after the Rank pass."
+    },
+    {
+      "date_utc": "2026-12-19",
+      "range": "9856d71..4019df4 (HEAD main; commits since 0a06035 touching skills/cracktro: 4000583 #365, 3d4ff9f #370, a810f40 #368, 4019df4 #373, release-notes commits)",
+      "classified": [
+        {"item": "steps-before-slides Reading table lacked the touch tap that runs the next in-slide step", "class": "missing", "commits": ["af2e437 (#362)"], "action": "fixed again: one Reading table row (earlier 12-18 branch was never published)"},
+        {"item": "feature-statistics Visualization says custom:manual-advance; #350 cycles rounds automatically", "class": "stale", "commits": ["0c0d09a (#350)"], "action": "not changed: agent-only metadata, would invalidate stored Rank"},
+        {"item": "factory burst shader slide, GitHub skin (starter deck.js already lists it), RepoTown cutscene docs, verify debug logging", "class": "none", "commits": ["4000583 (#365)", "3d4ff9f (#370)", "a810f40 (#368)", "4019df4 (#373)"]},
+        {"item": "live-room dot voting (#322) and toolbar buttons (#325) still have no starter slide", "class": "missing", "action": "deferred"}
+      ],
+      "slides_touched": ["steps-before-slides"],
+      "validation": {
+        "scaffold": "node skills/cracktro/scaffold.mjs ok; node --test scaffold.test.mjs 57 pass",
+        "fast": "sh .github/scripts/test.sh fast: 822 pass, 4 fail, 9 skipped; same 4 Chrome Crashpad SIGABRT failures as unmodified main (reading, temporal-charts demo, verify/diagnose, verify/overflow). story/check coordinator-card failure is fixed on main (#366)",
+        "blocked": "git fetch refused (no credentials, allowlist); compound shell commands refused",
+        "not_checked": ["visual preview", "voice (captions unchanged)", "origin/main merge (local origin/main is the base)"]
+      },
+      "outcome": "Branch cracktro-deck-refresh-2026-12-19-tap-step, commit b0f9437 (slides.md only); draft PR requested via create_pull_request."
     }
   ]
 }
