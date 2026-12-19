@@ -45,31 +45,43 @@ window.CracktroDeck.slide({
     const minutes = value => 335 + 72 * value;
     const questions = [
       ["Population", "Who reports their wait?", "Fast teams volunteer more often",
-        state => `${state.sampleMean.toFixed(1)} h surveyed vs ${state.populationMean} h overall`,
+        ({ report }) => {
+          const [population, sample] = report.estimates;
+          return `${sample.estimate.toFixed(1)} h surveyed vs ${population.estimate} h overall`;
+        },
         state => state.sample.data.columns[0].values.map((hours, i) =>
           dot(20 + i % 10 * 40, 16 + Math.floor(i / 10) * 32, hours === 2 ? 10 : 14, hours === 2 ? "currentColor" : "#ffca72"))],
       ["Inference", "Does the agent save time?", "Compare eight paired tasks",
-        state => `${state.result.estimate.toFixed(1)} min difference · p = ${state.pValue.toFixed(3)}`,
-        ({ result }) => [line(8, 32, 392, 32), line(minutes(0), 10, minutes(0), 54, "white"),
-          line(minutes(result.low), 32, minutes(result.high), 32, "currentColor", 12), dot(minutes(result.estimate), 32, 11, "white")]],
+        ({ report }) => {
+          const { estimate, test } = report.estimates[0];
+          return `${estimate.toFixed(1)} min difference · p = ${test.pValue.toFixed(3)}`;
+        },
+        ({ report }) => {
+          const { interval, estimate } = report.estimates[0];
+          return [line(8, 32, 392, 32), line(minutes(0), 10, minutes(0), 54, "white"),
+            line(minutes(interval.low), 32, minutes(interval.high), 32, "currentColor", 12), dot(minutes(estimate), 32, 11, "white")];
+        }],
       ["Bayes", "Red check. Real bug?", "Start with a 1% chance of a bug",
-        state => `${state.last ? "Fail" : "Pass"} · ${(100 * state.posterior.estimate).toFixed(1)}% bug risk`,
+        ({ report, last }) => {
+          const posterior = report.estimates.find(result => result.name === "posterior");
+          return `${last ? "Fail" : "Pass"} · ${(100 * posterior.estimate).toFixed(1)}% bug risk`;
+        },
         state => checks.map((failed, i) => s("text", {
           x: 35 + i * 66, y: 49, "text-anchor": "middle", "font-size": 48,
           fill: i >= state.observations ? "#52647c" : failed ? "#ff948a" : "#5fed83",
         }, i >= state.observations ? "·" : failed ? "×" : "✓"))],
       ["Regression", "Can we predict CI time?", "Fit eight builds, test on four",
-        state => `${state.scores[1].rmse.toFixed(2)} min held-out RMSE`,
+        ({ scores }) => `${scores.find(score => score.name === "validation").rmse.toFixed(2)} min held-out RMSE`,
         ({ observations }) => [line(10, 62, 390, 2), ...observations.map(({ fitted, residual, split }) =>
           dot(10 + fitted * 19, 62 - (fitted + residual) * 3, split === "train" ? 5 : 8, split === "train" ? "#8293ac" : "currentColor"))]],
       ["Causal", "Does extra review hurt same-day merges?", "Hard PRs get more review"],
     ];
     const readings = questions.map(([, , hint]) => h("div", { class: "ct-stat-result" }, hint));
     readings[4].setAttribute("aria-live", "polite");
-    const charts = ["20 survey responses: small dots wait 2 hours, large dots wait 10 hours",
+    const labels = ["20 survey responses: small dots wait 2 hours, large dots wait 10 hours",
       "95% bootstrap interval for minutes saved or lost, with a white line at zero",
-      "CI checks so far: crosses fail, ticks pass", "Predicted vs actual minutes; green dots are held-out builds"]
-      .map(label => s("svg", { viewBox: "0 0 400 66", role: "img", "aria-label": label }));
+      "CI checks so far: crosses fail, ticks pass", "Predicted vs actual minutes; green dots are held-out builds"];
+    const charts = labels.map(label => s("svg", { viewBox: "0 0 400 66", role: "img", "aria-label": label }));
     const flip = h("button", { type: "button", "aria-disabled": "true" }, "Replay each PR both ways");
     const bar = h("i", {});
     const explanation = h("p", {});
@@ -155,11 +167,14 @@ When: The six rounds loop at half a second per round unless reduced motion is en
       const frames = current.map(sim => sim.latest());
       if (!frames.every(frame => frame?.position.step === round)) return;
       charts.forEach((chart, i) => {
-        readings[i].textContent = questions[i][3](frames[i].state);
-        chart.replaceChildren(...questions[i][4](frames[i].state));
+        const { state } = frames[i];
+        readings[i].textContent = questions[i][3](state);
+        if (state.report.model) chart.setAttribute("aria-label", `${labels[i]} (${state.report.model.family} regression)`);
+        chart.replaceChildren(...questions[i][4](state));
       });
-      const { groups, samples } = frames[4].state;
-      const change = 100 * (paired ? groups[0].effect : groups[0].association).estimate;
+      const { report, samples } = frames[4].state;
+      const target = paired ? "paired effect" : "association";
+      const change = 100 * report.estimates.find(result => result.name === target).estimate;
       hero.setAttribute("data-paired", String(paired));
       readings[4].replaceChildren(h("strong", {}, `${change > 0 ? "+" : ""}${change.toFixed(1)} pp`),
         paired ? "Paired effect" : "Observed gap");
@@ -224,6 +239,7 @@ When: The six rounds loop at half a second per round unless reduced motion is en
           column: "failed", data: { columns: [{ name: "failed", values: checks }] },
         }), seed: 42 },
         regression: { ...CracktroSim.regression({
+          // Let the worker partition each round from its seeded stream, rather than fixing one holdout.
           predictors: ["tests"], response: "minutes", validation: 4,
           data: { columns: [
             { name: "tests", values: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120] },

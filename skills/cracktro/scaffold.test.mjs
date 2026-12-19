@@ -912,6 +912,22 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
   assert.equal(readFileSync(join(dir, "talk/deck.js"), "utf8"), "// preserved talk\n");
 });
 
+test("--with statistics installs every catalog worker but loads only the host on the page", async t => {
+  const { CracktroSim } = await import("./sim.mjs");
+  const dir = fixture(t);
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--minimal", "--with", "statistics"], { cwd: dir });
+  const page = readFileSync(join(dir, "talk/index.html"), "utf8");
+  assert.match(page, /src="\.\/runtime\.js"[\s\S]*src="\.\/sim\.js"[\s\S]*src="\.\/deck\.js"/);
+  const workers = Object.entries(CracktroSim.statistics.catalog).map(([id, entry]) => CracktroSim[id](entry.example).model);
+  for (const worker of workers) {
+    assert.deepEqual(readFileSync(join(dir, "talk", worker)), readFileSync(join(ENGINE_DIR, worker)));
+    assert.ok(!page.includes(`src="./${worker}"`));
+  }
+  assert.deepEqual(engineFiles("", ["statistics", "inference"]).filter(file => !CORE_ENGINE.includes(file)).sort(),
+    ["sim.js", "knobs.js", ...workers].sort());
+  assert.deepEqual(optionalModules("CracktroSim.statistics.dataFrom(state, 'bayes')"), ["sim"]);
+});
+
 test("scaffold copies optional engine modules and demo assets only when the deck uses them", t => {
   const dir = fixture(t);
   const scaffold = (...args) => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Static", ...args], { cwd: dir, encoding: "utf8" });

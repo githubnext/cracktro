@@ -4,6 +4,10 @@ Generated from `CracktroSim.statistics.catalog`. Regenerate from the skill direc
 with `node sim/catalog.mjs`. Each JSON block is a runnable `config`; see the
 [composition guide](../simulator.md#statistics-lab) and [review lab](review/index.html).
 
+Run `node "$SKILL_DIR/scaffold.mjs" --dir talk --with statistics` for all six
+workers or select individual modules below. Load only `sim.js` after `runtime.js`.
+Pass the factory result and a seed to `CracktroSim.attach` in a slide module.
+
 Use `CracktroSim.statistics.dataFrom(state, target)` to pass observations.
 For fixed regression holdouts, spread `statistics.splitFrom(state, validationCount, testCount, seed)`
 into the fit configuration. For power, pass `statistics.powerFrom(pilotState, experimentName, size)`

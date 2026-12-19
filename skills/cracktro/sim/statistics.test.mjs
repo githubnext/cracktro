@@ -133,6 +133,10 @@ test("seed 42 preserves the existing statistical and engineering lessons", async
     assert.equal(scenarios.length, expected.length);
     for (const [i, spec] of scenarios.entries()) {
       const sim = await open(t, spec);
+      if (id === "experiments") {
+        const initial = lesson.metrics(await stateAt(sim, 0));
+        assert.deepEqual(initial.slice(1, 3).map(([, value]) => value), ["—", "—"]);
+      }
       await sim.step(lesson.steps);
       const state = await stateAt(sim, lesson.steps);
       assert.ok(Math.abs(readout(state) - expected[i]) < 1e-10, `${id}: ${spec.label}`);
@@ -146,6 +150,11 @@ test("seed 42 preserves the existing statistical and engineering lessons", async
         assert.equal(interval.level, 1 - state.cutoff);
       }
       if (id === "regression") assert.deepEqual(state.report.model.coefficients, state.coefficients);
+      if (id === "experiments") {
+        const results = state.results.map(({ mean, ...rest }) => rest);
+        const metrics = lesson.metrics({ ...state, results });
+        assert.deepEqual(metrics.slice(1, 3).map(([, value]) => value), state.results.map(r => r.mean.toFixed(2)));
+      }
       assert.doesNotThrow(() => lesson.metrics(state));
       await sim.close();
     }

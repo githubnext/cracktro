@@ -20,6 +20,11 @@ effect of changing a mechanism (`causal`).
 
 Use the [generated statistical catalog](../sim/catalog.md) for all six
 factories, runnable configurations, composition edges, budgets and assumptions.
+Run `node "$SKILL_DIR/scaffold.mjs" --dir talk --with statistics` for all six,
+or select the catalog's module names, e.g. `--with monte-carlo,inference`.
+On an existing page, check that `sim.js` loads after `runtime.js` and before
+the slides. Never load worker files as page scripts. Pass the factory result
+and a fixed `seed` to `CracktroSim.attach`; use `onFrame` to render results.
 Pass completed snapshots to `CracktroSim.statistics.dataFrom` for observations,
 `splitFrom` for fixed regression holdouts, or `powerFrom` for a paired Monte
 Carlo pilot. Keep the seed and configuration with `state.report`. The

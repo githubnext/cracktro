@@ -256,6 +256,47 @@ away timing and capacity; the worker tests cover those separately.
 Search the [generated statistical catalog](sim/catalog.md) for all six
 workers' assumptions, limits, replay support, compatible next steps and
 example configurations. Its source is `CracktroSim.statistics.catalog`.
+
+**Scaffold a statistical deck.** From the consuming repository, with
+`SKILL_DIR` pointing to the installed skill, start a minimal deck or refresh
+the engines in an existing one:
+
+```sh
+node "$SKILL_DIR/scaffold.mjs" --dir talk --minimal --with statistics
+node "$SKILL_DIR/serve.mjs" --dir talk --port 0
+```
+
+`statistics` copies all six workers and the shared host, not the lab slides.
+For a smaller deck use the catalog's individual names, such as
+`--with population,inference` or `--with monte-carlo,inference`. Direct
+`CracktroSim.population(...)` calls are detected on refresh; keep `--with`
+when using aliases or dynamic factory selection, including when staging.
+New pages load `sim.js` automatically. Existing pages are preserved: add
+`<script defer src="./sim.js"></script>` after `runtime.js` and before
+slide scripts if missing. Never load the six workers as page scripts.
+
+**Run a model.** In a slide module, select a factory, pass the catalog's
+JSON example or your own configuration, and attach it to the slide:
+
+```js
+const config = CracktroSim.statistics.catalog.monteCarlo.example;
+return CracktroSim.attach(slide, {
+  sims: { pilot: { ...CracktroSim.monteCarlo(config), seed: 42 } },
+  autostart: false,
+  ready({ pilot }) {
+    pilot.onFrame(({ state }) => {
+      if (state.samples) out.textContent = `Paired difference: ${state.results[1].deltaMean.toFixed(3)}`;
+    });
+    pilot.step().catch(error => { out.textContent = error.message; });
+  },
+  onError(error) { out.textContent = error.message; },
+});
+```
+
+Here `slide` and `out` are the slide and output element created by the
+builder. `attach` closes the worker on leave. Use a completed frame's
+`state` for the next engine, never text read back from `out`.
+
 Read `state.report` for seed, step, algorithm, assumptions, warnings,
 diagnostics and estimates alongside each worker's domain-specific state.
 Use `CracktroSim.statistics.dataFrom(state, "regression")` on a completed
