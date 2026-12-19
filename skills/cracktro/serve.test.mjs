@@ -353,6 +353,21 @@ test("requests with a non-loopback Host are refused (DNS rebinding)", async t =>
   }
 });
 
+test("private forwarding allows one exact host only for a read-only deck root", async t => {
+  const cwd = fixture(t);
+  const options = { cwd, ...parseCLI(["public/talk", "--serve", "public/talk", "--forwarded-origin", "https://deck.example.test"]) };
+  const { url } = await preview(t, options);
+  const headers = { Host: "deck.example.test" };
+  assert.equal((await get(url, "/deck.js", { headers })).body, "// first");
+  assert.equal((await get(url, "/../secret", { headers })).status, 403);
+  assert.equal((await get(url, "/.cracktro/edit/save", { headers, method: "POST" })).status, 405);
+  assert.equal((await get(url, "/", { headers: { Host: "deck.example.test.evil" } })).status, 403);
+  for (const override of [{ serve: "public" }, { room: {} }, { edit: true }, { liveRepo: "githubnext/cracktro" },
+    { forwardedOrigin: "https://*.example.test" }, { forwardedOrigin: "https://deck.example.test/path" }]) {
+    await assert.rejects(preview(t, { ...options, ...override }), /--forwarded-origin/);
+  }
+});
+
 test("scaffold prints a runnable no-cache preview command for a layout-free deck", async t => {
   const cwd = fixture(t);
   rmSync(join(cwd, ".github/cracktro.md"));

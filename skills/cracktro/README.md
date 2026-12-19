@@ -94,6 +94,12 @@ Keep the slide list described in `.github/cracktro.md` in sync with the deck. Wh
 
 ## Preview automation
 
+For a private sandbox port, use the exact HTTPS origin assigned by the host:
+`node <skill-dir>/serve.mjs --dir demo --serve demo --port 4173 --forwarded-origin https://your-private-host.example`.
+Keep the port private: the proxy controls access, not the Host header. Only
+use a standalone deck directory containing files safe to share. This mode
+excludes edit, room and live queries. Open the forwarded URL, not localhost.
+
 For narrow preview panes, opt into `create({ forceDesktop: true })` or add
 `?viewport=1920x1080` to a preview URL. This preserves the design canvas while
 remapping supported CSS media dimensions; normal responsive behavior stays
