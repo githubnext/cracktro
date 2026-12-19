@@ -4,14 +4,15 @@ No docs framework, build, layout file or host test suite is needed. From the
 consuming repository, start the configured static preview:
 
 ```bash
-node <skill-dir>/serve.mjs
+node <skill-dir>/serve.mjs --port 0
 ```
 
-In another terminal, pass its actual deck URL (or the published static URL):
+In another terminal, set `DECK_URL` to the exact URL printed by this worker's
+server (or the published static URL):
 
 ```bash
-node <skill-dir>/verify/smoke.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/
-node <skill-dir>/verify/smoke.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/ title your-story
+node <skill-dir>/verify/smoke.mjs "$DECK_URL"
+node <skill-dir>/verify/smoke.mjs "$DECK_URL" title your-story
 ```
 
 Pass optional positional slide ids to smoke-check a subset while still validating
@@ -20,7 +21,7 @@ overflow + optional diagnostics, screenshots and full-motion story signals in on
 browser launch, with automatic loopback preview when no URL is given), run:
 
 ```bash
-node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --diagnose --signals <records.json>
+node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --diagnose --signals --json
 ```
 
 For whole-deck CI gating without hand-rolling Cracktro engine unit tests in the

@@ -55,7 +55,8 @@ Coordinating a deck? Use this kickoff yourself or include it inline when launchi
 Creating a deck, remaking slides or a multi-slide update runs as a coordinator
 with child sessions: discovery, research, story, skin, each slide and each
 review run in their own child session that preloads only its role's files
-(`child-sessions.md`). That guide also defines portable checkpoint/restart
+(`child-sessions.md`). Run up to four independent slide producers in parallel,
+each with its own preview port (`--port 0`); merge serially. That guide also defines portable checkpoint/restart
 handoffs and the read-only `story/handoff.mjs` reconciler. The coordinator
 plans, gates, merges and reports; it never produces slides inline when children
 or fresh subagents are available.
@@ -419,7 +420,7 @@ evaluation calls or run long blocking loops.
 For a narrow preview pane, `create({ forceDesktop: true })` or
 `?viewport=1920x1080` opts into virtual desktop CSS media dimensions without
 changing the design canvas. For single-slide authoring, run
-`node <skill-dir>/verify/slide.mjs <id> --out <dir> --diagnose --signals <records.json>`
+`node <skill-dir>/verify/slide.mjs <id> --out <dir> --diagnose --signals --json`
 to run static lint, stepped smoke, light/dark overflow, diagnostics, light/dark
 captures and full-motion story signals in a single browser launch. See
 `mechanics.md` for limits, `verify/shoot.mjs` for standalone captures, and

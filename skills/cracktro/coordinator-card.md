@@ -10,14 +10,14 @@ transcripts, source dumps or full logs. Read only the relevant gate; never prelo
    Refresh: `update.md` §§1–8 in order. Rank: `story-rank.md` §Procedure; delegate browser work.
 2. **Dispatch.** In `child-sessions.md`, use §Coordinator rules, §Isolated child handoff and only
    the assigned role and brief; see §Small slide handoffs and §Shared-checkout subagent fallback.
-   Give producers `rank.mjs locate` coordinates and host decisions, not source. Run one at a time;
-   preserve frozen and structural slides. Never edit slides inline.
+   Run up to four independent producers in parallel. Give each `rank.mjs locate` ranges, host
+   rules and a distinct preview port (`--port 0`). Preserve frozen and structural slides. No inline edits.
 3. **Review.** Follow `child-sessions.md` §Visual handoff. Batch readable capture paths for
    the existing read-only reviewer (`cracktro-review` if registered); transfer across worktrees
    first. Reviewers return text; don't reopen images. Keep editorial review separate.
-4. **Integrate.** Confirm SHA, owned files, checks and artifacts. Merge, sync reordered scripts
-   (`scaffold.mjs --sync-scripts`), commit regenerated captions, then archive before the next
-   producer. Refresh ranges and neighbours. For conflicts see `story-rank.md` §Parallel sessions.
+4. **Integrate.** Confirm SHA, ownership, checks and artifacts. Merge serially, sync reordered scripts
+   (`scaffold.mjs --sync-scripts`), commit regenerated captions and archive. Refresh ranges and
+   neighbours per batch. Conflicts: `story-rank.md` §Parallel sessions.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions.md` §Integrated revision verification) with full SHA, changed slide IDs and
    required host checks. The verifier extracts, captures and runs checks; use fresh evidence and a

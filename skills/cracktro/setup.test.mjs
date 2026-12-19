@@ -79,21 +79,27 @@ test("audience guidance reaches authoring, child handoffs and review", () => {
   assert.match(rank, /audience changes, run `signals --fresh`/, "do not reuse ranks for a different audience");
 });
 
-test("slide producers hand off sequentially across deck workflows", () => {
-  const children = readFileSync(new URL("./child-sessions.md", import.meta.url), "utf8");
-  const rank = readFileSync(new URL("./story-rank.md", import.meta.url), "utf8");
-  const deck = readFileSync(new URL("./default-deck.md", import.meta.url), "utf8");
-  const update = readFileSync(new URL("./update.md", import.meta.url), "utf8");
-  assert.match(children, /up to four research or story children \(no browser\)/);
-  assert.match(children, /at most \*\*two\*\* children\s+that open a browser/);
-  assert.match(children, /one slide producer at a time for every deck layout/);
-  assert.match(children, /merge.*regenerate captions.*archive.*before starting the next producer/is);
-  assert.match(children, /Slide producers, one at a time/);
-  assert.match(rank, /one remake child at a time for every deck layout/);
-  assert.match(rank, /merge.*regenerate captions.*archive.*before starting the next remake/is);
-  assert.match(rank, /band context from the merged slide fields so it sees updated neighbours/i);
-  assert.match(deck, /one Slide producer per slide, one at a time/);
-  assert.match(update, /one child session per slide, one at a time/i);
+test("deck workflows dispatch four independent producers but integrate serially", () => {
+  for (const path of ["SKILL.md", "coordinator-card.md", "default-deck.md", "story-rank.md", "update.md"]) {
+    const guide = readFileSync(join(SKILL, path), "utf8").replace(/\s+/g, " ");
+    assert.match(guide, /up to four [^.]*in parallel.{0,150}--port 0/i, path);
+  }
+  const children = readFileSync(join(SKILL, "child-sessions.md"), "utf8");
+  assert.match(children, /up to four independent slide producers in parallel, including their browser checks/);
+  assert.match(children, /same committed deck SHA/);
+  assert.match(children, /Merge finished producers \*\*one at a time\*\* in planned order/);
+  assert.match(children, /Before the next batch, commit regenerated captions, archive integrated producers and refresh\s+source ranges, neighbours/);
+});
+
+test("both the inline kickoff and the producer's only preload require worker-local previews", () => {
+  const brief = readFileSync(join(SKILL, "child-sessions.md"), "utf8").split("## Brief template")[1].split("## Pipeline")[0];
+  const card = readFileSync(join(SKILL, "remake-card.md"), "utf8");
+  for (const text of [brief, card]) {
+    assert.match(text, /distinct port per slide/i);
+    assert.match(text, /omit the URL/i);
+    assert.match(text, /serve\.mjs"? --port 0.*printed URL/s);
+  }
+  assert.match(card, /EADDRINUSE.*--port 0.*stop only your server/s);
 });
 
 test("the router table sends analysis-only GitHub and CAO mining past deck setup", () => {

@@ -86,7 +86,7 @@ field. A slide without measured data does not need it.
 
 The local preview server can run a read-only query on demand without blocking
 slide navigation. To try it on the starter title slide, run
-`node <skill-dir>/serve.mjs --live-repo githubnext/cracktro` and open the printed
+`node <skill-dir>/serve.mjs --port 0 --live-repo githubnext/cracktro` and open the printed
 **live preview (private)** URL. The server uses the operator's GitHub CLI authentication and only
 returns the repo name and star count for a public repository on GitHub.com.
 The title always shows its bundled star snapshot (9 on 2026-12-17, from
@@ -103,6 +103,7 @@ import { startPreview } from "./.github/skills/cracktro/serve.mjs";
 import { miningScript } from "./.github/skills/cracktro/live-data.mjs";
 
 const { liveUrl } = await startPreview({
+  port: 0,
   liveQueries: {
     "recent-runs": miningScript(new URL("./refresh/recent-runs.mjs", import.meta.url), {
       cwd: process.cwd(), args: ["--days", "7"],
