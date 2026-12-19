@@ -85,7 +85,20 @@
         {"status": "dismissed", "where": "engine/pdf.js:278", "category": "SVG data URL via img; scripts do not run"}
       ],
       "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-19",
+      "areas": ["a11y/", "learning/ (docs only)", "starter/ + sim/ test spawns", "lsp spawn", "repotown net/store.js mergePatch", "repotown link/url flow", "scaffold.mjs loader script", "runtime.js createLearning + aw-loader localStorage", "postMessage/Worker/importScripts/fetch/shell:/execSync/__proto__ greps"],
+      "commit": "main HEAD, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "engine/repotown/modules/net/store.js:82 mergePatch", "category": "prototype key: out[__proto__] only re-prototypes a fresh local object; no global pollution; low"},
+        {"status": "dismissed", "where": "repotown util.js:13 link() -> view.js:1248,1252,1257", "category": "http(s) validated"},
+        {"status": "dismissed", "where": "scaffold.mjs:290 loader script", "category": "own localStorage JSON; keys regex-filtered --ld-*; setProperty only"},
+        {"status": "dismissed", "where": "runtime.js:22 createLearning", "category": "JSON.parse in try, ids filtered against known set"},
+        {"status": "dismissed", "where": "a11y/lint-*.mjs, lsp/lsp.mjs:150, test spawns", "category": "http(s) enforced; shell false / argv arrays"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
-  "notes": "Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
+  "notes": "Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
 }
