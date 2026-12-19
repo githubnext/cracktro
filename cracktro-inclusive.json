@@ -39,6 +39,26 @@
       ],
       "topRemainingFrictionPoints": [],
       "followUp": "Rerun with working Chromium. No dedicated motor mode in source. Verify dock, dialog, graph and chart keyboard focus; 390 × 844 touch targets; timing and gesture alternatives."
+    },
+    "6": {
+      "utcDate": "2026-12-18",
+      "commit": "3d4ff9f76ce91e6c1e953f4793df82ef26feb469",
+      "persona": "Deaf or hard-of-hearing viewer",
+      "modesUsed": [],
+      "emulationsUsed": [],
+      "outcome": "Incomplete: the 45-slide fixture scaffolded and the local preview passed its readiness check. Chromium could not start for the axe baseline or named persona session. Runtime tests passed 38/38; no patch or PR.",
+      "journey": [
+        {
+          "slideId": null,
+          "step": null,
+          "mode": "Not reached",
+          "expected": "Open the title slide, find reading view through Accessibility settings with the keyboard, and compare the muted stage with captions to the reader transcript.",
+          "actual": "Both browser launches exited before navigation with chrome_crashpad_handler: --database is required. No slide or settings dialog was reached.",
+          "severity": "blocker (test infrastructure, not a product finding)"
+        }
+      ],
+      "topRemainingFrictionPoints": [],
+      "followUp": "Rerun with a working browser. Source-only leads: stage captions turn on auto-advancing kiosk, while reading view presents authored captions at the reader's pace. Check whether a muted viewer can follow at their own pace on stage, whether roll-up captions align with narration, and whether non-speech cues have visual equivalents."
     }
   },
   "findings": []
