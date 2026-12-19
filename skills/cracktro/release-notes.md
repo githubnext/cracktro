@@ -729,7 +729,7 @@ Runtime chrome outside slides is unchanged.
    once the loop ends. If it is blank (for example a packet fading out at
    `100%`) and the slide needs a visible resting state, add that state to the
    element's base style or end the keyframes on it.
-3. Clamp custom `tick` loops the same way (`mechanics.md`):
+3. Clamp custom `tick` loops the same way (`mechanics-lifecycle.md`):
    `const e = Math.min(t - start, 3 * cycle - 1)`.
 4. Code that counted `aw.process` cycles past 2 (`onCycle`, `cycleIndex`)
    must stop expecting later cycles.

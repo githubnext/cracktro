@@ -1,6 +1,6 @@
 # Cracktro slide performance guard
 
-Load when a change touches `runtime.js` (frame loop, background, transitions), adds slide animations, timers, `tick`, `requestAnimationFrame` loops or DOM built at runtime, or when the deck feels slow. Goal: no slide leaves work running off screen, grows without bound, or saturates the main thread.
+Load when a change touches `runtime.js` (frame loop, background, transitions), adds slide animations, timers, `tick`, `requestAnimationFrame` loops or runtime-built DOM, or when the deck feels slow. Goal: no slide leaves work running off screen, grows without bound, or saturates the main thread.
 
 ## Run
 
@@ -11,17 +11,17 @@ node --test .github/skills/cracktro/perf/unit.test.mjs  # fast guard tests, no b
 node --test .github/skills/cracktro/perf/perf.test.mjs  # slow browser regression tests on perf/fixture.html
 ```
 
-- Dependency-free Node (`perf/perf.mjs`; gh-aw aliases: `npm --prefix docs run perf:cracktro`, `test:cracktro-perf`): serves the layout's `serve` and opens its deck (`--root DIR --path /page.html` override; without both, a missing or invalid `.github/cracktro.md` exits 2), drives the real deck in headless Chrome over the DevTools pipe at 1920x1080, DPR 1.
-- Browser: needs Chrome or Chromium; `--chrome PATH` or `CHROME_PATH`, else `/usr/bin/chromium-browser`, `/usr/bin/chromium`, `google-chrome`, macOS Chrome/Chromium. Extra launch flags: repeat `--chrome-arg=...` or set `CRACKTRO_PERF_CHROME_ARGS`.
+- `perf/perf.mjs` is dependency-free. It serves the layout's `serve`, opens its deck, and drives it in headless Chrome over the DevTools pipe at 1920x1080, DPR 1. Override with `--root DIR --path /page.html`; without both, a missing or invalid `.github/cracktro.md` exits 2.
+- Browser: `--chrome PATH` or `CHROME_PATH`, else `/usr/bin/chromium-browser`, `/usr/bin/chromium`, `google-chrome`, macOS Chrome/Chromium. Extra launch flags: repeat `--chrome-arg=...` or set `CRACKTRO_PERF_CHROME_ARGS`.
 - No browser, or launch blocked (sandbox denial, crash, exit 2): stop and report the guard as not run with the error line. Never install another browser, weaken its sandbox, or retry by another route.
-- Progress: one line per slide (`ok|FAIL i/N #id ...`), one per phase and per completed revisit, and a `… <elapsed>s <phase>` heartbeat every `--heartbeat` ms (5000; 0 disables) naming slide `i/N` and revisit `r/R`. No line for well over 5 s means a hang. Each Chrome command fails after `--cdp-timeout` ms (60000); errors name the phase and elapsed time. Browser exit errors retain the beginning and end of stderr to aid diagnosis.
-- Numeric flags must be finite and >= 0; `--window` and `--cdp-timeout` > 0, `--revisits` an integer. Invalid values exit 2 before the server or browser starts.
-- `--json FILE` writes every per-slide row, tour snapshots and violations; keep reports under `$TMPDIR` or the session folder, never commit them.
-- Run it before a fix to capture findings and after the fix to verify; quote both in the PR.
+- Progress: one line per slide (`ok|FAIL i/N #id ...`), per phase and per revisit, plus a `… <elapsed>s <phase>` heartbeat every `--heartbeat` ms (5000; 0 disables). Silence well over 5 s means a hang. Each Chrome command fails after `--cdp-timeout` ms (60000).
+- Numeric flags must be finite and >= 0; `--window` and `--cdp-timeout` > 0; `--revisits` an integer. Invalid values exit 2 before anything starts.
+- `--json FILE` writes per-slide rows, tour snapshots and violations; keep it under `$TMPDIR` or the session folder, never commit it.
+- Run before and after a fix; quote both results in the PR.
 
 ## What it measures
 
-For every slide: navigate with the deck's own `go()`, wait `--settle` (1300 ms, covers transitions and staged light/dark swaps), then sample three times `--window` (800 ms) apart. Then tour the deck `--revisits` (2) more times and compare state back on the first slide after a forced GC.
+Per slide: navigate with the deck's `go()`, wait `--settle` (1300 ms), then sample three times `--window` (800 ms) apart. Then tour the deck `--revisits` (2) more times and compare state on the first slide after a forced GC.
 
 | Budget flag (default) | Measures | Typical cause |
 |---|---|---|
@@ -33,16 +33,15 @@ For every slide: navigate with the deck's own `go()`, wait `--settle` (1300 ms, 
 | `--max-tour-growth-elements` (100), `-listeners` (50), `-intervals` (0), `-heap-mb` (4) | Smallest per-tour increase after GC across revisits | Leaks on re-entry |
 | `page-errors` (0) | Uncaught page exceptions | Broken slide code |
 
-Attribution: an in-page probe wraps timers, `requestAnimationFrame` and each slide's `enter`/`tick`/`onNext`/`onPrev`/`onKey`, so work is charged to the slide that started it; the runtime's own frame loop is exempt. The browser test uses a long, finite Web Animation to verify offscreen attribution because the runtime caps infinite loops before the sample.
-
-Thresholds are runaway bounds, not tuning targets. Change a default only with measured evidence in the same PR; never raise one to pass a regression. Use flags only to make a slow or emulated environment run reliably (e.g. `--settle`), and say so.
+- Attribution: an in-page probe wraps timers, `requestAnimationFrame` and each slide's `enter`/`tick`/`onNext`/`onPrev`/`onKey`, charging work to the slide that started it; the runtime's own frame loop is exempt.
+- Thresholds are runaway bounds, not tuning targets. Change a default only with measured evidence in the same PR; never raise one to pass a regression. Use flags (e.g. `--settle`) only to make a slow or emulated environment reliable, and say so.
 
 ## Fix patterns
 
-- Hidden slides stay in the DOM with `visibility: hidden`; the runtime pauses every CSS animation (and `::before`/`::after`) outside `.active`/`.leaving`, and caps every infinite CSS or Web Animation in the current slide at `config.animationLoops` iterations per visit (default 8; `Infinity` leaves them uncapped), so infinite CSS loops need no cleanup. Scope entry effects to `.active` (mechanics.md).
-- Web Animations (`el.animate`), `setInterval`, `setTimeout` chains and rAF loops are not paused: drive them from `tick` (runs only for the current slide), or stop them when `enter` runs again and keep them bounded.
-- The background canvas renders base fill and glows at quarter resolution and repaints the grid only when its size, angle or colour changes; keep any new full-screen drawing cached or low-resolution.
-- Canvas `shadowBlur` re-blurs the shape's whole bounding box on every draw, in software on the main thread. Bake static glows once into an offscreen sprite and `drawImage` it; for moving or rotating outlines draw the glow as faint wider strokes (#supply-chain-hardening does both).
-- Never loop a CSS animation of `box-shadow`, `text-shadow` or a `blur()`/`drop-shadow()` filter: every frame re-rasterizes the glow. Draw it once in its own layer (a pseudo-element, or an SVG behind or masked over the diagram) and pulse only `opacity`; cross-fade two layers when the glow changes size (#need-to-know-enclaves). `talk.spec.ts` rejects such loops.
-- Graphs with hundreds or thousands of nodes: do not draw one SVG element per node and edge, or lay out on the main thread. Use `graph.js` (`graph.md`): layout runs in a worker or is precomputed, and the viewer switches to WebGL above its `threshold`. Load it lazily (`graph.md` Loading): nothing graph-related with the deck, data prefetched from a neighbour slide, WebGL released two slides away.
-- After a fix: `node --check` edited deck files, rerun the guard on the affected slides, then the whole deck, and capture `.stage` screenshots of changed slides (SKILL.md Preview loop).
+- The runtime pauses every CSS animation (and `::before`/`::after`) outside `.active`/`.leaving` and caps infinite CSS/Web Animations in the current slide at `config.animationLoops` iterations per visit (default 8; `Infinity` uncaps). Infinite CSS loops need no cleanup; scope entry effects to `.active` (mechanics-lifecycle.md).
+- Web Animations (`el.animate`), `setInterval`, `setTimeout` chains and rAF loops are not paused: drive them from `tick` (current slide only), or stop them when `enter` runs again, and keep them bounded.
+- Keep any new full-screen drawing cached or low-resolution (the background canvas draws fill and glows at quarter resolution and repaints its grid only on size, angle or colour change).
+- Canvas `shadowBlur` re-blurs the shape's whole bounding box on every draw, on the main thread. Bake static glows once into an offscreen sprite and `drawImage` it; for moving outlines draw faint wider strokes instead.
+- Never loop a CSS animation of `box-shadow`, `text-shadow` or a `blur()`/`drop-shadow()` filter (re-rasterized every frame). Draw the glow once in its own layer (pseudo-element, or SVG behind/masked over the diagram) and pulse only `opacity`; cross-fade two layers when the glow changes size.
+- Graphs with hundreds or thousands of nodes: never one SVG element per node/edge or main-thread layout. Use `graph.js` (`graph.md`): worker or precomputed layout, WebGL above its `threshold`, loaded lazily (`graph.md` Loading).
+- After a fix: rerun the guard on affected slides, then the whole deck, and capture `.stage` screenshots of changed slides (SKILL.md Preview loop).

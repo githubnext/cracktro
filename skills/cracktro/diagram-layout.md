@@ -185,7 +185,7 @@ Every edge's route is ready for SVG as it is, in the same slide-pixel space as t
 
 To draw an edge on during a reveal, set `stroke-dasharray` and `stroke-dashoffset` to its `length`, then
 transition the offset to 0 when the edge's step becomes current. Show the head once the stroke reaches it. With
-`reveal`, key the CSS on the container's `data-step` (`mechanics.md`) so every frame of the build stays a static
+`reveal`, key the CSS on the container's `data-step` (`mechanics-steps.md`) so every frame of the build stays a static
 state.
 
 `graph/diagram.mjs` also exports `edgeRoute(d)`, `pathSegments(d)`, `pathLength(segments)` and
@@ -244,7 +244,7 @@ window.CracktroDeck.slide({
 - Size the SVG to the frame (`width` and `height` equal `frame.w` and `frame.h`), so one SVG unit is one slide pixel.
 - Use the deck's colours and tokens (`brand.md`, `theme.md`) and one accent hue. Check light mode when the deck
   follows the viewer's colour scheme.
-- `step` values become `data-step`, so `reveal(el, n)` (`mechanics.md`) builds the diagram up one stage per press.
+- `step` values become `data-step`, so `reveal(el, n)` (`mechanics-steps.md`) builds the diagram up one stage per press.
   Give an edge the step of the later of its two ends. Add `lit` steps after the build to light one path or
   neighbourhood and dim the rest. The starter slide `#feature-graph-flow` is a complete example: `graph/flow.mjs`
   builds its spec, runs `layoutDiagram` and splices the `toJs` output into the slide (`--check` for CI).

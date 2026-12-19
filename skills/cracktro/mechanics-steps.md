@@ -1,0 +1,180 @@
+# Cracktro mechanics: navigation and steps
+
+Part of [Cracktro deck mechanics](mechanics.md).
+
+## Navigation and steps
+
+| Input | Effect |
+|---|---|
+| Cmd+Left/Right (macOS), Alt+Left/Right (Windows/Linux), horizontal swipe, dock previous/next | Change slides without running steps. |
+| Right/Space/Enter, Left/Backspace | Call `onNext`/`onPrev` first; `true` consumes the key, otherwise navigate. Left/Right follow the main line, skipping column examples. |
+| Up/Down | Walk a column's head and examples; outside a column or past its ends, change bands. Down lands at the next band's start; Up keeps the main-line position, clamped to the shorter band. |
+| PageUp/PageDown, Shift+Up/Down | Change bands. |
+| U | Return from an example to its head. |
+| Shift+Home | First slide of the band. |
+| Digits then Enter | Jump by position (prefer search or stable hashes for durable references). |
+| G, two-finger pinch in | Open the map (browser-zoomed pages keep native pinch). |
+| Tap on touch | Next step without leaving the slide. |
+
+Header and map tiles jump explicitly; canvas clicks do not advance. Notes,
+dialogs and form fields keep native gestures.
+
+**Step contract.**
+
+- Every slide with `onNext` must supply `steps(): [done, total]`.
+- `total` counts **consumable presses**, not nodes, cards, edges or events.
+- Keep `done < total` exactly while `onNext()` would return `true`; the next
+  press after completion navigates.
+- Toolbar pips (or `done/total` above 12) and the presenter readout use it.
+- When spreading or wrapping a stepped slide, keep its `steps` with
+  `onNext`/`onPrev`; overriding navigation means updating the count. Helpers
+  with differently named methods need explicit wiring (see `aw.history` below).
+- A stepped slide whose focused content keeps ←/→ (a graph viewer panning) sets
+  `stepNav: true`: the dock adds previous/next step buttons running the same
+  steps, disabled at either end.
+- For a sequence that plays automatically, use the [lifecycle and clock](mechanics-lifecycle.md) without
+  `onNext`, `onPrev` or `steps`, and set `#### Steps` to `none` in `slides.md`.
+- Consumed steps are announced to screen readers once settled. When newly
+  visible text does not convey a step, supply
+  `describe(step, total, direction)` or a `slides.md` `#### Steps` list
+  (`a11y.md` "Time-aware step descriptions").
+- Every step and animation sub-step is addressable as
+  `<id>@<step>[.<sub>|+<ms>]` for diagnostics (`diagnose.md`).
+
+### Opt-in per-step emphasis
+
+`CracktroDeck.reveal(el, n = 0)` (also `reveal` in builder/kit services) drives
+descendants marked `data-step="k"` (nonnegative integers, `0..n`). `n` counts
+presses, not elements; items may share a step.
+
+```js
+build: ({ h, reveal }) => {
+  const el = h("section", { class: "slide" },
+    h("h2", {}, "A readable build"),
+    h("div", { "data-step": 1 }, "First idea"),
+    h("div", { "data-step": 2 }, "Second idea"));
+  return { group: "story", el, ...reveal(el, 2) };
+}
+```
+
+- Returns `enter(dir)`, `onNext()`, `onPrev()`, `steps(): [done, n]`,
+  `still()` and `reset(dir = 1)`. Spread it before custom hooks and delegate to
+  its method when overriding one.
+- Forward entry/reset starts at 0, negative at `n`; `still()` jumps
+  synchronously to `n` (PDF/static export). Next/previous return `false` at the
+  bounds.
+- It installs no listeners and does not infer steps or change existing
+  `steps()` helpers.
+- Each item gets `cr-reveal-item` plus one of `cr-reveal-future` (dimmed),
+  `cr-reveal-current` (outlined/lifted) or `cr-reveal-previous` (full opacity,
+  no lift).
+- `n` omitted or 0: **all items current and visible**, regardless of markers;
+  no presses consumed. Unmarked content is untouched.
+- Only classes change, not focusability or ARIA visibility: future content is
+  dimmed, not hidden. Markup must exist before construction; invalid
+  counts/markers throw. Deck CSS can override the prefixed styles. Reduced
+  motion (OS or Q) removes transitions and lift, not states.
+- Mirrors the step as `el.dataset.step`, so CSS can key on
+  `.my-slide[data-step="3"]`.
+- `data-lit="1 3"` (space-separated steps, `0..n`) adds `cr-reveal-lit`
+  exactly at those steps, e.g. to light a code line and the stage part it
+  powers. The runtime ships no style for it.
+- `figure: { el: figure, labels }` sets that element's `aria-label` before
+  `onStep` on every paint: one nonblank string per state, `labels[0]` (opening)
+  through `labels[n]` (finished). It does not announce; use `describe` (a
+  callback, or an array starting at the first press, `describe[0]`).
+- `onStep(step, total, meta)` runs after every change (construction,
+  `enter`/`reset`, next, prev, `still`); use it instead of re-wrapping hooks.
+
+```js
+const el = h("section", { class: "slide fig" },
+  h("pre", {}, h("span", { "data-lit": "1" }, "id: …"), h("span", { "data-lit": "2 3" }, "group: …")),
+  figure);
+const aria = ["Empty board", "Id set", "Group set", "Both set"];
+return { group: "story", el, ...reveal(el, 3, { figure: { el: figure, labels: aria } }) };
+```
+
+For state machines without `data-step` classes, use
+`CracktroDeck.stepper(total, { onStep, describe, el })` (also `stepper` in
+`build`/`kit`). It implements `enter(dir)` (`0` forward, `total` backward),
+`onNext()`, `onPrev()`, `steps(): [i, total]`, `still()` (jumps to `total`),
+`reset(dir)` and `current()`:
+
+```js
+build: ({ h, stepper }) => {
+  const readout = h("output");
+  const step = stepper(3, {
+    onStep(i, total) { readout.textContent = `${i}/${total}`; },
+    describe: ["Queued", "Verified", "Shipped"],
+  });
+  return { group: "story", el: h("section", { class: "slide" }, readout), ...step };
+}
+```
+
+**Timed steps.** For overlapping animation cues, load
+`<script defer src="./scenes.js"></script>` after `runtime.js` and before slide
+scripts; re-run the scaffold to copy the module (detected from the script or
+`CracktroScenes`, or `--with scenes`). Use `reveal` for ordinary reveals.
+
+```js
+build: ({ h }) => {
+  const bar = h("progress", { max: 1 });
+  const result = h("output", {}, "Verified");
+  const el = h("section", { class: "slide" }, bar, result);
+  const scene = CracktroScenes.create([
+    {}, // opening frame, before the first press
+    { fill: { duration: 800 }, fade: { delay: 600, duration: 400 } },
+  ], {
+    el, describe: ["Verify the build"], finishOnNext: true,
+    render(step, progress) {
+      bar.value = step ? progress.fill : 0;
+      result.style.opacity = step ? progress.fade : 0;
+    },
+  });
+  return { group: "story", el, ...scene };
+}
+```
+
+- Each entry names cues local to that step; `delay` (default 0) and `duration`
+  are ms; duration 0 switches at the delay.
+- `render` must draw the whole frame from the step and each cue's linear 0–1
+  progress, never relying on earlier renders.
+- The deck drives `tick`; `remaining()` tracks the last cue to finish.
+- Next advances immediately unless `finishOnNext: true`, which spends a press
+  finishing an active step. Prev, backward entry and reduced motion show
+  completed steps; `still()` draws the completed final step; forward entry
+  starts over.
+
+Helper step contracts differ:
+
+- `aw.history` has one stop per event **plus a final end stop** (N events →
+  N+1 stops); use `history.steps()`, not `events.length`. Stopping autoplay
+  consumes a press. `reset(1)` starts before the first event, `reset(-1)` at
+  the end. A toggles autoplay; `.` jumps to the end. Wire it explicitly:
+
+```js
+const history = aw.history({ events });
+slides.push({
+  id: "project-history",
+  group: "context",
+  el: h("section", { class: "slide demo-history" }, history.el),
+  enter: dir => history.reset(dir),
+  tick: t => history.tick(t),
+  onNext: () => history.next(),
+  onPrev: () => history.prev(),
+  onKey: e => history.key(e),
+  steps: () => history.steps(),
+});
+```
+
+- `aw.process` and `aw.cues` animate a timeline/cue sheet with no `onNext`
+  contract or press count; a stepped wrapper reports its own consumed steps.
+- `aw.tiles`, `aw.race` and `aw.crew` are visual only. `aw.activity.show(date)`
+  paints a count grid up to a date without consuming presses; sync it from the
+  owning slide or `history`'s `onProgress`.
+
+Controller: `CracktroDeck.deck().step(direction = 1)` runs step-then-navigate
+and returns `true` only when a hook consumed the step. `next()`/`prev()` skip
+in-slide steps. `go(index, { restart: true })` replays forward `enter(1)`, even
+on the current slide or moving backwards; plain `go(index)` keeps
+direction-dependent entry.

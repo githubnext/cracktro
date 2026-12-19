@@ -852,7 +852,7 @@ node .agents/skills/cracktro/build/cli.mjs --root . --out-dir website/output --b
 
 CLI `--check`, normal builds and the build API automatically warn about stale source `captions.js`,
 unknown `TOURS`/`BANDS` references, and tours that stop on band header slides (a listed header id, or
-`bands` that bring headers into a tour of 10 stops or fewer; see `mechanics.md` §Tours). Checks read static literals without evaluating deck code;
+`bands` that bring headers into a tour of 10 stops or fewer; see `mechanics-ui.md` §Tours). Checks read static literals without evaluating deck code;
 dynamic declarations are reported as uncheckable, not proven valid. The CLI also prints canonical
 band → stable-ID order; confirm runtime order in preview when groups are dynamic.
 These warnings do not fail a valid build. Source captions stay unchanged: use
@@ -933,7 +933,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `knobs.js` | Hardware-style simulator controls (`window.CracktroKnobs`), loaded by `CracktroSim.knobs()` from beside `sim.js`; see `simulator.md` |
 | `kinetic.js` | Kinetic code-storytelling scenes (`window.CracktroKinetic`); loaded by a `<script defer src="./kinetic.js">` tag after `runtime.js` in decks that use it; see `kinetic.md` |
 | `plot.js` | Optional [CSS and SVG plot coordinates](data-stories.md#shared-coordinates-for-css-and-svg) (`window.CracktroPlot`, `--with plot`); load before slide scripts |
-| `scenes.js` | Timed stepper cues (`window.CracktroScenes`); load after `runtime.js` for [timed steps](mechanics.md) |
+| `scenes.js` | Timed stepper cues (`window.CracktroScenes`); load after `runtime.js` for [timed steps](mechanics-steps.md#opt-in-per-step-emphasis) |
 | `shaders.js` | Opt-in [WebGL slide layers](shaders.md); import from a slide or select `--with shaders`. |
 | `room.js` | Live room presence pill and join dialog (`window.CracktroRoom`); loaded by a `<script src="./room.js">` tag after `runtime.js`, idle unless `serve.mjs --room` opened the deck; see `room.md` |
 | `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
@@ -995,7 +995,7 @@ Host excludes must not disable the reusable skill's own tests.
 `node <skill-dir>/verify/shoot.mjs <deck-url> <slide-ids> --out screenshots` captures initial and consumed-step
 frames; pass `--theme light` or `--theme dark` to set the browser color scheme before navigation, and capture both
 when reviewing theme-dependent slides. See
-[mechanics](mechanics.md#settled-state-and-screenshot-automation). It needs an existing optional
+[mechanics](mechanics-automation.md#settled-state-and-screenshot-automation). It needs an existing optional
 `playwright`, `@playwright/test` or `playwright-core` installation (project, skill or global, including
 `@playwright/cli`) and Chromium. Set `CHROME_PATH` to an existing executable when needed
 (`playwright-core` requires it); `CHROME_PATH` alone does not provide the Playwright module.

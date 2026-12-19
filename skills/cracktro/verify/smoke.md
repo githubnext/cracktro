@@ -1,82 +1,68 @@
 # Static-host smoke check
 
-No docs framework, build, layout file or host test suite is needed. From the
-consuming repository, start the configured static preview:
+Needs no docs framework, build, layout file or host test suite. From the
+consuming repository:
 
 ```bash
 node <skill-dir>/serve.mjs --port 0
-```
-
-In another terminal, set `DECK_URL` to the exact URL printed by this worker's
-server (or the published static URL):
-
-```bash
+# in another terminal, DECK_URL = the exact URL this server printed (or the published URL)
 node <skill-dir>/verify/smoke.mjs "$DECK_URL"
-node <skill-dir>/verify/smoke.mjs "$DECK_URL" title your-story
+node <skill-dir>/verify/smoke.mjs "$DECK_URL" title your-story   # subset; id uniqueness still deck-wide
 ```
 
-Pass optional positional slide ids to smoke-check a subset while still validating
-deck-wide id uniqueness. For single-slide authoring (static lint + smoke + light/dark
-overflow + optional diagnostics, screenshots and full-motion story signals in one
-browser launch, with automatic loopback preview when no URL is given), run:
+Related one-launch commands:
 
 ```bash
+# single slide: lint + smoke + light/dark overflow (+ diagnostics, screenshots, story signals); auto-serves without a URL
 node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --diagnose --signals --json
-```
-
-For whole-deck CI gating without hand-rolling Cracktro engine unit tests in the
-consuming repository, run:
-
-```bash
+# whole-deck CI gate (never hand-roll engine unit tests in the host)
 node <skill-dir>/verify/ci.mjs --serve --tests
 ```
 
-Use the URL and port printed by the preview server, not a guessed `docs/` path.
-This command reuses `verify/shoot.mjs`'s browser harness: an existing optional
-`playwright`, `@playwright/test` or `playwright-core` installation resolved from
-the current project, the skill or global npm (including `@playwright/cli`).
-Use its existing Chromium install; if it is missing, the tools try installed
-Google Chrome and report that fallback on stderr. Set `CHROME_PATH` to select a
-specific existing browser instead (an explicit path is not automatically replaced).
-Missing packages or a browser are blocked checks; nothing installs automatically.
-See `node <skill-dir>/verify/smoke.mjs --help`.
+- Use the printed URL and port, never a guessed `docs/` path.
+- Browser harness = `verify/shoot.mjs`: an existing `playwright`,
+  `@playwright/test` or `playwright-core` (project, skill or global npm,
+  including `@playwright/cli`) with its Chromium; falls back to installed
+  Google Chrome (reported on stderr). `CHROME_PATH` selects a browser and is
+  never replaced. Missing packages or browser = blocked check; nothing
+  installs. See `--help`.
 
-The check loads the page at 1280x720 with reduced motion, requires at least one
-slide, rejects empty/duplicate ids, follows every runtime slide's stable hash
-link, and awaits `whenSettled()`. On each settled slide it rejects `svg` roots
-created outside the SVG namespace, unknown HTML elements where SVG children
-are expected, stringified DOM nodes (`[object HTML...Element]`, `[object SVG...Element]`)
-leaked into slide text, and incomplete stepped-slide contracts (`onNext`/`onPrev`
-without `enter` and valid `[current, total]` `steps()`). Embedded HTML in
-`foreignObject` is allowed. Console errors and uncaught page errors from initial
-load through the last slide also fail the command. Exit 0 means success; exit 1
-means a failed check or missing prerequisite.
+## What smoke checks
 
-This is a minimal navigation check, not an editorial, overflow, step-by-step,
-network-idle, audio playback or visual regression test. It checks the runtime
-slide list, not whether an omitted source slide was meant to be included.
-Use the step walk to check every initial frame and consumed step for console
-and uncaught page errors, and optionally save screenshots:
+At 1280x720 with reduced motion: at least one slide; no empty/duplicate ids;
+follows every runtime slide's stable hash link and awaits `whenSettled()`. On
+each settled slide it rejects:
 
-```bash
-node <skill-dir>/verify/walk.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/
-node <skill-dir>/verify/walk.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/ --out screenshots
-```
+- `svg` roots created outside the SVG namespace, and unknown HTML elements
+  where SVG children are expected (`foreignObject` HTML is allowed);
+- stringified DOM nodes (`[object HTML...Element]`, `[object SVG...Element]`)
+  in slide text;
+- incomplete stepped-slide contracts (`onNext`/`onPrev` without `enter` and
+  valid `[current, total]` `steps()`);
+- console or uncaught page errors from load through the last slide.
 
-Walk prints each position and the runtime step indicator when available. It
-uses reduced motion and settled states, not animation sub-steps; `--max-steps`
-limits a misbehaving slide. Pass slide ids to select a subset. See `--help`.
-Use `verify/overflow.mjs` for stage bounds and `verify/diagnose.mjs` for
-animation sub-steps.
+Exit 0 success; 1 failed check or missing prerequisite.
+
+It is a navigation check only — not editorial, overflow, per-step,
+network-idle, audio or visual regression — and checks the runtime slide list,
+not whether an omitted source slide was intended.
+
+- Every initial frame and consumed step (console/page errors, optional
+  screenshots; reduced motion, settled states, `--max-steps` bounds a
+  misbehaving slide; slide ids select a subset):
+
+  ```bash
+  node <skill-dir>/verify/walk.mjs http://127.0.0.1:4329/<deck-relative-to-serve>/ [--out screenshots]
+  ```
+
+- Stage bounds: `verify/overflow.mjs`. Animation sub-steps:
+  `verify/diagnose.mjs`.
 
 ## Voice remains a separate contract
 
-For an intentionally unrecorded deck, browser `speechSynthesis` can read authored
-captions without Python or generated clips; see [voice.md](../voice.md).
-Smoke does not require recordings and never generates or repairs them.
-
-If the host configures recorded voice, caption/slide edits still require
-matching recordings in the same change. Run the dependency-free
-`node <skill-dir>/tts/voice.mjs check` as well; smoke passing is not a waiver
-for stale, missing, unverified or orphan recordings. A blocked voice build must
-be reported, not silently replaced with browser speech.
+- Smoke never requires, generates or repairs recordings. Unrecorded decks can
+  use browser `speechSynthesis` on authored captions ([voice.md](../voice.md)).
+- If the host has recorded voice, caption/slide edits need matching
+  recordings in the same change; also run `node <skill-dir>/tts/voice.mjs check`.
+  Passing smoke does not waive stale, missing, unverified or orphan clips.
+  Report a blocked voice build; never silently substitute browser speech.

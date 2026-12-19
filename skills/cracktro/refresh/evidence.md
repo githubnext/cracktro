@@ -76,7 +76,7 @@ Invalid pins (`invalid-pin`), other invalid configs (`invalid-config`), and
 source drift (`drift`) are separate failures. Check reports each result and
 continues after these failures; any failure exits 1, including with `--json`.
 An empty deck reports zero checked. A missing layout is an error, never a fallback to
-a framework-specific deck path. ANSI highlighting codes in `lines` (`mechanics.md` "Agentic source highlighting")
+a framework-specific deck path. ANSI highlighting codes in `lines` (`mechanics-styling.md` "Agentic source highlighting")
 are ignored by the comparison. Evidence configs must be inline object literals:
 an excerpt held in a variable (`evidence: ev`) or passed as a variable
 (`CracktroDeck.evidence(cfg)`) now fails with the file and line instead of

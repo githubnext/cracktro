@@ -244,7 +244,7 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
   `deck/one-file-per-slide`), registered with
   `CracktroDeck.slide({ id, scope: true, css, build })` and loaded by a
   `<script defer src="./deck/<id>.js">` tag in `index.html` before `deck.js`,
-  in slide-list order (`mechanics.md` "Slide files"). The scaffold seeds
+  in slide-list order (`mechanics-slides.md` "Slide files"). The scaffold seeds
   per-slide files by default, warns when a file is not loaded or a tag names a
   missing file, and `--sync-scripts` rewrites `<script>` tags in `<slides>`
   order. Run `node <skill-dir>/split-deck.mjs` (or `build/cli.mjs --split`) to
@@ -287,7 +287,7 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
 | `default-deck.md` | Researching and producing a repository's default talk: its agentic workflows, or its GitHub Actions CI/CD when it has none. |
 | `github-actions.md` | Understanding and explaining GitHub Actions CI/CD: Actions-only decks, pipeline, release or deploy slides. |
 | `storytelling.md` | Workflow-slide intent, evidence, narrative, concepts and review; routes to `story-*.md`. |
-| `mechanics.md` | Bands, stable header ids, steps, navigation, transitions, CSS, sound or workflow diagrams. |
+| `mechanics.md` | Bands, stable header ids, steps, navigation, transitions, CSS, sound or workflow diagrams; routes to `mechanics-*.md`. |
 | `shaders.md` | Author WebGL fragment layers with accessible HTML/SVG fallbacks, slide lifecycle hooks, and verification. |
 | `content-rules.md` | Public copy, data, people, images or links; links to the separate gh-aw-only historical appendix. |
 | `workflow-prompts.md` | Optional `/agentic-workflows` prompt lines and phone dialogs. |
@@ -400,7 +400,7 @@ After each edit:
    `slide.remaining()` holds, not infinite loops or clocks.
    `deck.state()` reports the settled slide/step.
    Ordinary pushes take 800 ms, with additional light/dark or security
-   staging; see `mechanics.md`, not a fixed sleep.
+   staging; see `mechanics-lifecycle.md`, not a fixed sleep.
 5. Prefer structured diagnostics over screenshots for defects:
    `node <skill-dir>/verify/diagnose.mjs <url> scan <id> --errors`, then
    `explain` the reported element at its `firstSeen` address, fix the
@@ -423,7 +423,7 @@ changing the design canvas. For single-slide authoring, run
 `node <skill-dir>/verify/slide.mjs <id> --out <dir> --diagnose --signals --json`
 to run static lint, stepped smoke, light/dark overflow, diagnostics, light/dark
 captures and full-motion story signals in a single browser launch. See
-`mechanics.md` for limits, `verify/shoot.mjs` for standalone captures, and
+`mechanics-automation.md` for limits, `verify/shoot.mjs` for standalone captures, and
 `verify/walk.mjs` (`verify/smoke.md`) for interactive step walks.
 
 ## Tests and pull requests
@@ -466,7 +466,7 @@ slides.push({
 
 Use `CracktroDeck.now()` or `tick(t)`, not wall time, for timed slide state.
 `h`, `letters`, `font`, `aw`, `synth` and `create` are runtime helpers; see
-`mechanics.md` for CSS namespaces, icons and diagram/step contracts.
+`mechanics-styling.md`, `mechanics-diagrams.md` and `mechanics-steps.md` for CSS namespaces, icons and diagram/step contracts.
 `experimental` is an optional badge string; any feature-registry validation
 belongs to the host, not to a universal gh-aw registry.
 

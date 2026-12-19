@@ -18,7 +18,7 @@ path's end tangent, including on curves, and moves with it when the path changes
 <path class="wire" d="M392 146C470 20 902 20 980 146" marker-end="url(#ct-x-ah)"/>
 ```
 
-Use the shared `aw.arrow`/`aw.arrows` builders (`mechanics.md`) where they fit.
+Use the shared `aw.arrow`/`aw.arrows` builders (`mechanics-diagrams.md`) where they fit.
 Give each slide's marker ids a slide prefix so they stay unique in the deck.
 
 ## Hand-drawn heads

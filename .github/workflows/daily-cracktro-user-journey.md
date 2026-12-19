@@ -166,7 +166,7 @@ Record the goal number and the concrete variation you chose.
 15. **Learn the shortcuts**: open the help or tour, try every documented
     shortcut and control, and note any that are missing, wrong or broken.
 16. **Drive the deck from code**: use `CracktroDeck.deck()` and WebMCP as an
-    automation author would, following `mechanics.md`, and compare to the docs.
+    automation author would, following `mechanics-automation.md`, and compare to the docs.
 17. **Resume after an interruption**: present to the middle, reload, go
     offline (`context.setOffline`), come back online, and resume.
 18. **Make it yours as an author**: following the deck's own "make it yours"
