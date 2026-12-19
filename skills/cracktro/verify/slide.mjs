@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import createDebug from "../debug.mjs";
 import { isMain } from "../is-main.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -12,6 +13,8 @@ import { run as runDiagnose } from "./diagnose.mjs";
 import { verifyOverflow } from "./overflow.mjs";
 import { launchBrowser, loadPlaywright, shoot } from "./shoot.mjs";
 import { smoke } from "./smoke.mjs";
+
+const dbg = createDebug("cracktro:verify");
 
 export const HELP = `Usage: node <skill-dir>/verify/slide.mjs [url] [ids...] [options]
 
@@ -136,6 +139,8 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
   } = options;
   const layoutRoot = findLayoutRoot(root);
   const hasLayout = !!(layoutRoot && existsSync(join(layoutRoot, LAYOUT)));
+  dbg("verify root=%s layoutRoot=%s hasLayout=%s ids=%s themes=%s", root, layoutRoot, hasLayout, ids.length ? ids.join(",") : "(all)", themes.join(","));
+  dbg("options tolerance=%s timeout=%s lint=%s strict=%s diagnose=%s signals=%s out=%s url=%s", tolerance, timeout, lint, strict, diagnose, signals, outDir, options.url || "(auto-serve)");
   const summary = {
     ok: true,
     ids,
@@ -155,7 +160,10 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
       warnings: filtered.warnings.length,
       findings: filtered.findings,
     };
+    dbg("lint errors=%d warnings=%d (raw %d findings)", filtered.errors.length, filtered.warnings.length, rawLint.findings.length);
     if (filtered.errors.length || (strict && filtered.warnings.length)) summary.ok = false;
+  } else {
+    dbg("lint skipped: %s", !lint ? "--no-lint" : "no layout");
   }
 
   let preview = null;
@@ -166,26 +174,37 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     if (!url) {
       preview = await startPreview({ cwd: layoutRoot || root, port: 0 });
       url = preview.url;
+      dbg("preview started at %s", url);
     }
     summary.url = url;
     if (ownBrowser) {
       chromium ||= await loadPlaywright();
       browser = await launchBrowser(chromium);
+      dbg("launched own browser");
+    } else {
+      dbg("using external browser");
     }
 
+    const smokeStart = Date.now();
     summary.smoke = await smoke({ url, ids, timeout, browser, log: () => {} });
+    dbg("smoke slides=%s in %dms", summary.smoke?.slides, Date.now() - smokeStart);
 
     for (const theme of themes) {
+      const overflowStart = Date.now();
       const ov = await verifyOverflow({ url, ids, timeout, tolerance, theme, browser, log: () => {} });
       summary.overflow[theme] = ov;
+      dbg("overflow theme=%s frames=%s findings=%d overlaps=%d bleeds=%d in %dms", theme, ov.frames, ov.findings.length, ov.overlaps.length, ov.bleeds.length, Date.now() - overflowStart);
       if (ov.findings.length || ov.overlaps.length || ov.bleeds.length) summary.ok = false;
       if (outDir) {
         const themeOut = themes.length > 1 ? join(outDir, theme) : outDir;
+        const shootStart = Date.now();
         summary.screenshots[theme] = await shoot({ url, ids, outDir: themeOut, timeout, theme, browser, log: () => {} });
+        dbg("screenshots theme=%s dir=%s frames=%s in %dms", theme, themeOut, summary.screenshots[theme]?.frames, Date.now() - shootStart);
       }
     }
 
     if (diagnose) {
+      const diagStart = Date.now();
       const diag = await runDiagnose({
         url: diagnoseTargetUrl(url),
         command: "scan",
@@ -197,11 +216,14 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
         timeout: Math.max(timeout, 15000),
       }, { browser });
       summary.diagnose = diag.output;
+      dbg("diagnose exitCode=%s in %dms", diag.exitCode, Date.now() - diagStart);
       if (diag.exitCode !== 0) summary.ok = false;
     }
 
     if (signals) {
+      const signalsStart = Date.now();
       const extract = await extractURL({ url, ids, timeout, browser });
+      dbg("signals extracted records=%d in %dms; layout=%s", extract?.length, Date.now() - signalsStart, hasLayout);
       if (hasLayout) {
         const layout = loadLayout(layoutRoot);
         const slides = parseSlides(readFileSync(layout.slides, "utf8"), layout.slides);
@@ -211,11 +233,16 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
         summary.signals = { records: extract, missing: [] };
       }
     }
+  } catch (error) {
+    dbg("verification aborted: %s", error?.message);
+    throw error;
   } finally {
+    dbg("cleanup ownBrowser=%s preview=%s", ownBrowser, !!preview);
     if (ownBrowser && browser) await browser.close();
     if (preview) await new Promise(res => preview.server.close(res));
   }
 
+  dbg("result ok=%s json=%s", summary.ok, !!options.json);
   if (!options.json) {
     if (summary.lint) {
       for (const f of summary.lint.findings) log(`lint: ${formatFinding(f)}`);
