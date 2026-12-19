@@ -49,13 +49,13 @@ on stdin in non-interactive agent shells. In non-interactive
 use, bare `gh skill install githubnext/cracktro` only lists skills; it does not
 install one. Without `@version`, the CLI selects the latest tagged release
 (default-branch HEAD if no release exists). Pin a reviewed release for CI;
-see [setup](skills/cracktro/setup.md#install).
+see [setup](skills/cracktro/setup-install.md#install).
 For a faster pinned install that skips the `gh` API, download the release
 commit's tarball with the
-[tool-checked tarball script](skills/cracktro/setup.md#fast-install-from-a-release-tarball).
+[tool-checked tarball script](skills/cracktro/setup-install.md#fast-install-from-a-release-tarball).
 
 If your enterprise SAML token cannot access the public repository, use the
-[anonymous `curl` fallback](skills/cracktro/setup.md#when-saml-blocks-github-cli).
+[anonymous `curl` fallback](skills/cracktro/setup-install.md#when-saml-blocks-github-cli).
 
 In GitHub Actions (for example `copilot-setup-steps.yml`), reference this
 repository as an action; the action ref pins the installed release:
@@ -65,7 +65,7 @@ repository as an action; the action ref pins the installed release:
 - uses: githubnext/cracktro@vX.Y.Z
 ```
 
-See [setup](skills/cracktro/setup.md#install-with-github-actions) for inputs.
+See [setup](skills/cracktro/setup-install.md#install-with-github-actions) for inputs.
 
 See the [skill README](skills/cracktro/README.md) for more information.
 

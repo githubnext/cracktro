@@ -133,7 +133,7 @@ const tarballScript = text => {
 };
 
 test("setup guide and setup skill share the tool-checked release tarball install", t => {
-  const guide = tarballScript(readFileSync(join(ROOT, "skills/cracktro/setup.md"), "utf8"));
+  const guide = tarballScript(readFileSync(join(ROOT, "skills/cracktro/setup-install.md"), "utf8"));
   const skill = tarballScript(readFileSync(join(ROOT, "skills/cracktro-setup/SKILL.md"), "utf8"));
   assert.ok(guide && skill, "both documents include the tarball script");
   assert.equal(skill, guide);

@@ -29,7 +29,7 @@ deck without a discoverable layout; it is only read when using a stored Rank.
 
 The Rank runner handles browser work and keeps full records and captures on disk. For the initial
 rank and after every integrated merge or fix, dispatch the revision-bound, read-only handoff in
-`child-sessions.md` §Integrated revision verification with the full SHA, changed slide IDs and
+`child-sessions-review.md` §Integrated revision verification with the full SHA, changed slide IDs and
 required host checks. Use §Visual handoff: reviewers inspect files, the coordinator gets text only.
 The coordinator retains merge and gate decisions and is the only session that stores ranks.
 
@@ -164,7 +164,7 @@ Record the arc (thesis, roles, transitions) with the ranked table in the session
 Run up to four independent remakes in parallel (`create_session`, one slide each). Give each
 its own preview port (`--port 0`) and use only its own server's URL. Follow `child-sessions.md`
 §Coordinator rules for batch boundaries, port isolation and serial integration.
-Use `child-sessions.md` §Small slide handoffs and the inline brief template. Give the child the
+Use `child-sessions-handoff.md` §Small slide handoffs and the `child-sessions-roles.md` brief template. Give the child the
 same reviewed release and **only `remake-card.md` as skill preload**. Deliver its dossier, record,
 visual findings, audience and row (id, scores, why, fix, flags). Include just its own band in order, one
 line per neighbour (id, heading, Summary, Visualization). A parent-local path is not a handoff.

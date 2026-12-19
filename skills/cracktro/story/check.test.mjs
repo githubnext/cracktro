@@ -663,7 +663,7 @@ test("story and one-slide producer prompts turn simulation-worthy metaphors into
 });
 
 test("child-sessions.md preloads name existing guides and sections", () => {
-  const guide = readFileSync(here("../child-sessions.md"), "utf8");
+  const guide = readFileSync(here("../child-sessions-roles.md"), "utf8");
   for (const doc of ["SKILL.md", "default-deck.md", "story-rank.md", "storytelling.md", "update.md"])
     assert.match(readFileSync(here(`../${doc}`), "utf8"), /child-sessions\.md/, doc);
   const rows = guide.split("\n").filter(l => /^\| [A-Z][^|]+ \| [^|]+ \| `/.test(l));
@@ -682,7 +682,7 @@ test("child-sessions.md preloads name existing guides and sections", () => {
 });
 
 test("one-slide preloads stay bounded without dropping verification or duplicating the vocabulary", () => {
-  const guide = readFileSync(here("../child-sessions.md"), "utf8");
+  const guide = readFileSync(here("../child-sessions-roles.md"), "utf8");
   const preload = role => guide.split("\n").find(line => line.startsWith(`| ${role} |`)).split(" | ")[2];
   assert.equal(preload("Slide producer"), "`remake-card.md`");
   assert.equal(preload("Rank reviewer"), "`story-rank.md` §Rubric, §Flags");
@@ -712,7 +712,7 @@ test("deck coordination stays text-only and delegates capture batches to a read-
   const producer = read("remake-card.md");
   assert.match(producer, /inspect both final themes and flagged steps together/);
   assert.doesNotMatch(producer, /screenshot_page|open only the final/);
-  const guide = read("child-sessions.md");
+  const guide = ["", "-coordinate", "-handoff", "-restart", "-review", "-roles"].map(part => read(`child-sessions${part}.md`)).join("\n");
   assert.doesNotMatch(guide, /one capture per finished slide/);
   const brief = guide.split("## Brief template\n")[1].split("```markdown")[1].split("```")[0];
   assert.match(brief, /No shell, file writes/);

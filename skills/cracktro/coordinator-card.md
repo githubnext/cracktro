@@ -12,14 +12,14 @@ transcripts, source dumps or full logs. Read only the relevant gate; never prelo
    the assigned role and brief; see §Small slide handoffs and §Shared-checkout subagent fallback.
    Run up to four independent producers in parallel. Give each `rank.mjs locate` ranges, host
    rules and a distinct preview port (`--port 0`). Preserve frozen and structural slides. No inline edits.
-3. **Review.** Follow `child-sessions.md` §Visual handoff. Batch readable capture paths for
+3. **Review.** Follow `child-sessions-review.md` §Visual handoff. Batch readable capture paths for
    the existing read-only reviewer (`cracktro-review` if registered); transfer across worktrees
    first. Reviewers return text; don't reopen images. Keep editorial review separate.
 4. **Integrate.** Confirm SHA, ownership, checks and artifacts. Merge serially, sync reordered scripts
    (`scaffold.mjs --sync-scripts`), commit regenerated captions and archive. Refresh ranges and
    neighbours per batch. Conflicts: `story-rank.md` §Parallel sessions.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
-   (`child-sessions.md` §Integrated revision verification) with full SHA, changed slide IDs and
+   (`child-sessions-review.md` §Integrated revision verification) with full SHA, changed slide IDs and
    required host checks. The verifier extracts, captures and runs checks; use fresh evidence and a
    fresh independent reviewer for that SHA. Only the coordinator decides gates and stores ranks.
 5. **Report.** Gate non-frozen slides, title and headers on the verifier's current-SHA results.

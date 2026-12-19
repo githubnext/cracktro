@@ -30,7 +30,7 @@ Phase 2 decides mode from inventory; record `inventory.json` `mode`.
 - Prerequisites: `.github/cracktro.md` exists (else `setup.md` first) and `scaffold.mjs` has run.
 - Read its `audience` summary and Audience section before research. Use that reader profile for the
   questions, band structure, evidence, tone and complexity; backfill missing audience context via
-  `setup.md` "Mine the audience". Product users and deck readers may differ.
+  `setup-layout.md` "Mine the audience". Product users and deck readers may differ.
 - Read-only research: `git`, `gh`, `jq`, `gh aw` read commands (AW decks only), and named
   CAO queries when authorized ([CAO mining](cao-mining.md)). Never dispatch, rerun,
   cancel, enable, disable or edit a workflow; never read secrets.
@@ -731,7 +731,7 @@ Replace the scaffold's starter slides; keep `index.html` meta pointing at the la
 - With browser prerequisites, run `node <skill-dir>/verify/overflow.mjs <deck-url>` across all initial
   and consumed steps; require exit 0. Fix overflow, obvious text overlap or text bleeding out of its card (exit 1), investigate tool/runtime failures (exit 2),
   and report missing prerequisites as not run. Opt out only intentional decoration, never text.
-  See [setup](setup.md#optional-overflow-verification) for JSON/tolerance options and limitations;
+  See [setup](setup-verify.md#optional-overflow-verification) for JSON/tolerance options and limitations;
   this does not replace the preview loop.
 - Tests (the layout's optional `tests` path and documented runner) and the
   performance guard (`perf.md`) when available; otherwise report them as not

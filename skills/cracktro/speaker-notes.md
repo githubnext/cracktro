@@ -8,7 +8,7 @@ provenance and experimental-feature rules still apply.
 
 - Read the layout's `audience` summary and Audience section. Address those readers at their recorded
   domain, product and tool familiarity; do not assume everyone is a developer or new to the topic.
-  Missing audience context: follow `setup.md` "Mine the audience" before drafting.
+  Missing audience context: follow `setup-layout.md` "Mine the audience" before drafting.
 - Match its tone with conversational speaking cues, not a script, sales pitch or changelog.
   Notes are for the presenter and are never voiced; the recorded voice speaks
   the slide's Captions, a separate two-host conversation (`voice.md`).

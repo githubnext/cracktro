@@ -8,7 +8,8 @@ import { readLayout } from "./build/layout.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SKILL = fileURLToPath(new URL("./", import.meta.url));
-const setup = readFileSync(new URL("./setup.md", import.meta.url), "utf8");
+const setup = ["install", "discover", "layout", "publish", "build", "verify"]
+  .map(part => readFileSync(new URL(`./setup-${part}.md`, import.meta.url), "utf8")).join("\n");
 const workflow = setup.match(/```yaml\n(name: Publish cracktro to Pages[\s\S]*?)```/)?.[1];
 const preparation = setup.match(/- name: Prepare cracktro\n\s+run: \|\n((?: {10}.+\n)+)/)?.[1]
   .replace(/^ {10}/gm, "");
@@ -26,7 +27,7 @@ test("slide PR guides agree on inline screenshots and the no-upload fallback", (
 test("documented skill installs close stdin in agent shells", () => {
   for (const path of [
     "../../README.md", "README.md", "../cracktro-setup/SKILL.md",
-    "starter/README.md", "setup.md", "update.md", "staleness/slide-freshness.md",
+    "starter/README.md", "setup-install.md", "setup-layout.md", "setup-publish.md", "setup-build.md", "update.md", "staleness/slide-freshness.md",
   ]) {
     const text = readFileSync(new URL(path, import.meta.url), "utf8").replace(/\\\r?\n\s*/g, " ");
     const commands = text.split("\n").filter(line => /^\s*(?:run:\s*)?gh skill install /.test(line));
@@ -65,7 +66,7 @@ test("setup mines and persists audience context in the documented layout", () =>
 
 test("audience guidance reaches authoring, child handoffs and review", () => {
   for (const path of [
-    "SKILL.md", "default-deck.md", "child-sessions.md", "storytelling.md",
+    "SKILL.md", "default-deck.md", "child-sessions-roles.md", "storytelling.md",
     "story-review.md", "story-rank.md", "speaker-notes.md", "tts/personas.md", "update.md",
   ]) {
     const text = readFileSync(new URL(path, import.meta.url), "utf8");
@@ -73,7 +74,7 @@ test("audience guidance reaches authoring, child handoffs and review", () => {
   }
   const skill = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
   assert.match(skill, /Simplify the explanation, never the truth/);
-  const children = readFileSync(new URL("./child-sessions.md", import.meta.url), "utf8");
+  const children = readFileSync(new URL("./child-sessions-roles.md", import.meta.url), "utf8");
   assert.match(children, /## Context\nAudience:/, "include audience in the inline child brief");
   const rank = readFileSync(new URL("./story-rank.md", import.meta.url), "utf8");
   assert.match(rank, /audience changes, run `signals --fresh`/, "do not reuse ranks for a different audience");
@@ -84,7 +85,7 @@ test("deck workflows dispatch four independent producers but integrate serially"
     const guide = readFileSync(join(SKILL, path), "utf8").replace(/\s+/g, " ");
     assert.match(guide, /up to four [^.]*in parallel.{0,150}--port 0/i, path);
   }
-  const children = readFileSync(join(SKILL, "child-sessions.md"), "utf8");
+  const children = ["coordinate", "roles"].map(part => readFileSync(join(SKILL, `child-sessions-${part}.md`), "utf8")).join("\n");
   assert.match(children, /up to four independent slide producers in parallel, including their browser checks/);
   assert.match(children, /same committed deck SHA/);
   assert.match(children, /Merge finished producers \*\*one at a time\*\* in planned order/);
@@ -92,7 +93,7 @@ test("deck workflows dispatch four independent producers but integrate serially"
 });
 
 test("both the inline kickoff and the producer's only preload require worker-local previews", () => {
-  const brief = readFileSync(join(SKILL, "child-sessions.md"), "utf8").split("## Brief template")[1].split("## Pipeline")[0];
+  const brief = readFileSync(join(SKILL, "child-sessions-roles.md"), "utf8").split("## Brief template")[1].split("## Pipeline")[0];
   const card = readFileSync(join(SKILL, "remake-card.md"), "utf8");
   for (const text of [brief, card]) {
     assert.match(text, /distinct port per slide/i);
