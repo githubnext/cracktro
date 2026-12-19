@@ -1,6 +1,6 @@
 # Story rank: procedure
 
-Extract, judge, rank, confirm, select and store. The rubric and flags are in [story-rank.md](story-rank.md#rubric-0-3-each); its shared rules apply.
+Extract, judge, rank, confirm, select and store. The rubric and flags are in [story-rank.md](story-rank.md#rubric-03-each); its shared rules apply.
 
 ## Tools (`story/`)
 
