@@ -33,9 +33,11 @@ export function isPublicSampleCluster(cluster) {
 }
 
 /** Visibility of the GitHub repository checked out in the working directory: public, private, internal or undefined. */
-export function checkoutVisibility(run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 15000 })) {
+export function checkoutVisibility(run = (cmd, args, env) => execFileSync(cmd, args, { encoding: "utf8", env, stdio: ["ignore", "pipe", "ignore"], timeout: 15000 }), env = process.env) {
+  // GH_REPO would make gh report another repository; drop it so gh resolves the checkout's own remotes.
+  const { GH_REPO: _ignored, ...checkoutEnv } = env;
   try {
-    const value = String(run("gh", ["repo", "view", "--json", "visibility", "--jq", ".visibility"])).trim().toLowerCase();
+    const value = String(run("gh", ["repo", "view", "--json", "visibility", "--jq", ".visibility"], checkoutEnv)).trim().toLowerCase();
     return ["public", "private", "internal"].includes(value) ? value : undefined;
   } catch {
     return undefined;

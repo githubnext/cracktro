@@ -27,7 +27,7 @@ and construction gates still follow [SKILL.md](SKILL.md). Refresh plans follow
   copy the export or results into the public checkout. `adx/dashboard.mjs kql`
   enforces this check and fails closed. The MCP doesn't, so apply the same
   rule to every query you write by hand, including derived queries (§5). Don't
-  bypass it with `$REPO`, a different working directory or a fork. The only
+  bypass it with `$REPO`, `GH_REPO`, a different working directory or a fork. The only
   exception is Microsoft's public demo clusters (`help`, `samples`), and only
   when no `cluster("…")` reference in the query points elsewhere. A private
   repository can still publish Pages publicly, so §7 applies regardless.

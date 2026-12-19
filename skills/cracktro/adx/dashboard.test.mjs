@@ -86,6 +86,9 @@ test("private clusters compose only in a confirmed private or internal checkout"
   assert.equal(checkoutVisibility(() => "PRIVATE\n"), "private");
   assert.equal(checkoutVisibility(() => { throw new Error("no gh"); }), undefined);
   assert.equal(checkoutVisibility(() => "weird"), undefined);
+  let seen;
+  checkoutVisibility((cmd, args, env) => { seen = env; return "public"; }, { GH_REPO: "someone/private-repo", PATH: "/bin" });
+  assert.deepEqual(seen, { PATH: "/bin" }, "GH_REPO must not redirect the visibility check away from the checkout");
 });
 
 test("CLI prints the composed query as JSON", () => {
