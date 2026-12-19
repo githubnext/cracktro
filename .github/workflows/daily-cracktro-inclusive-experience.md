@@ -114,7 +114,7 @@ safe-outputs:
       - "skills/cracktro/default-deck*.md"
       - "skills/cracktro/slides.md"
       - "skills/cracktro/voice.md"
-      - "docs/release-notes.md"
+      - "skills/cracktro/breaking-changes.md"
   noop:
 ---
 
@@ -215,7 +215,7 @@ Simulate exactly the persona numbered in `/tmp/gh-aw/cracktro-a11y/persona`:
    regression test in the nearest existing `*.test.mjs`, and update directly
    related docs (`a11y.md`, `mechanics-ui.md`, `theme-schemes.md`). If a public API or
    contract changes incompatibly, add migration guidance to
-   `docs/release-notes.md`.
+   `skills/cracktro/breaking-changes.md`.
 6. Run the nearest `node --test` and `sh .github/scripts/test.sh fast`. Scaffold a
    fresh `_site/a11y/after`, run `sh .github/scripts/cracktro-a11y.sh scan after`,
    confirm no new axe violations, and repeat the persona journey on

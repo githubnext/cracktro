@@ -1,0 +1,89 @@
+# Cracktro breaking changes
+
+When upgrading, apply entries after your current pin through your target tag,
+oldest first. Update authored code by hand; scaffolding refreshes engine files.
+Use [the update playbook](update.md) for verification. Maintainers: put one
+short migration bullet per incompatible public change under `Unreleased`.
+The Release workflow files those bullets under the new tag.
+
+## Unreleased
+
+- Bibliographies moved to the repository's `docs/` directory. Update integrations that read `references.md`, `learning/references.md`, `visual-language-references.md` or `data-story-sources.md` from the installed skill. Learning evidence rules are in [learning/SKILL.md](learning/SKILL.md#evidence-rules).
+- Upgrade tooling should read this file from the target skill. Release tooling that used `release.mjs notes <tag>` should use `release.mjs breaking-changes <tag>`; verify that it files `Unreleased` entries under the new tag.
+- The gh-aw talk's per-slide refresh plans and slide list no longer ship in the skill. Copy needed plans from [github/gh-aw `docs/src/cracktro/refresh`](https://github.com/github/gh-aw/tree/main/docs/src/cracktro/refresh) to `refresh/` beside the deck's slides file, keep using the skill's shared helper modules, and re-measure the baselines.
+
+## v0.7.3
+
+- The built-in GitHub skin follows the deck's colour scheme. For the previous look set `github: { ...CracktroDeck.skins.github, scheme: "light" }` and move light token overrides to `lightTokens`. Check `?skin=github` with a dark system preference.
+- Statistical workers add snapshot fields and bounded Monte Carlo batches. Re-scaffold workers and `sim` together, compare consumed fields (not exact keys or `report.step` across batch sizes), and split batches so trials and total input draws each stay at or below 1 billion. Compare final estimates for the same seed.
+
+## v0.7.0
+
+- `refresh/evidence.mjs repin` writes nothing if any excerpt fails. Fix blocking excerpts before rerunning; treat `skipped` from `check --json` as not compared.
+- Deck lint rejects `Intl.NumberFormat` and numeric `.toLocaleString()`. Replace them with `CracktroMeasurements.format({ value, unit, digits })`, guard missing/non-finite values, and load `measurements.js` after `runtime.js`. Rerun lint and compare rendered labels.
+
+## v0.6.0
+
+- Replace the old slide-move buttons and `/.cracktro/edit/move` with the slide map (`G`) → **Organize slides** → **Save**. Preserve `cracktro-slide-placement` in `index.html`.
+
+## v0.5.13
+
+- Install `skills/cracktro` instead of `skills/msagljs` or `skills/cracktro-reflection`. Use `--with graph`, [MSAGL](msagl/SKILL.md), or `/cracktro reflect on the "<session description>" session` as applicable.
+- The scaffold no longer supplies `assets/sim/review-queue.js`; `--with sim-demo` now means `--with pipeline`. Keep old workers until migrated, or use `CracktroSim.pipeline` with `SetWorkers`, `SetTiming`, and `Inject`. Plot whole-job `queued` and `completed` counts.
+
+## v0.5.6
+
+- Recorded voices now preserve caption punctuation. Rebuild with `tts/voice.mjs build`, then run `tts/voice.mjs check`.
+
+## v0.5.5
+
+- Recorded voice requires Chromium WebGPU. Replace custom Qwen clips with Kokoro preset IDs in `tts/voice.json`; remove `voices`, `--python`, `--device`, `--jobs`, `--threads` and legacy venv setup. Run `tts/bootstrap.mjs`, then rebuild and check the entire voice track.
+- Deck lint requires one slide per module. Run `split-deck.mjs --dry-run`, then split, lift shared helpers into `kit`, and sync script tags. For imperative decks, split manually and run `scaffold.mjs --sync-scripts`. Verify navigation order, scoped styles, and lint.
+
+## v0.5.1
+
+- Remove repeated band-title prefixes from slide headings and the slides file. Preserve slide IDs, refresh ranks, and rerun `story/check.mjs`.
+
+## v0.4.1
+
+- City moved to Repotown. Replace `city.js`, `CracktroCity.slide`, and `--with city` with `repotown.js`, `CracktroRepotown.slide`, and `--with repotown`. Use `RepoTown` for other APIs after `CracktroRepotown.load()`. Keep its scaffolded directory intact, use built-in game IDs with data-only options, and expect state to restart on slide re-entry. Standalone City server flags moved upstream; WebMCP tools now use `repotown_city_*`. See the [integration guide](repotown.md).
+- City output handlers that need the changed target must wait for `workflow:delivered`, not `workflow:output` or `workflow:completed`. Match carriers on delivery/cancellation; use `workflow:memory` for completed repo-memory writes.
+- Room polls became activities. Use `CracktroQuiz` slides or `CracktroRoom.activity(...)` and `.act(id, ...)`; map open/close to start/lock, read `state().activity`, and post `/api/input { activity, round, choice }`. Use `slow: false` for the previous steady countdown.
+- City Ctrl/Cmd-click opens details, not a browser tab. Use middle-click, select then `O`, or the dialog's linked ID.
+
+## v0.4.0
+
+- Rename custom City map pin/tile `d`, now reserved for the dependency district. Update the corresponding grid cells.
+- Remove `.ccity-sound` references. City sound follows the deck; use `viewer.setSound(on)` or `CracktroDeck.deck().sound(on)` from a user gesture.
+- List City feature PRs in dependency order, bottom first. Do not sort by state; use `stack.conflict` to distinguish merge dependencies from missing approval. Remove assertions about a default-branch building.
+- City summaries add `blocked` and `features`. Open PRs require approval; cast a `developer` or call `world.approve(id)` before expecting a merge.
+- City agents spend AI Credits and can fail or hit caps. Handle `dispatch` returning `false` and `addWorkflow` throwing; use `economy: false` to preserve free, deterministic runs. Workflow definitions now include nullable `maxAic` and `maxDailyAic`.
+- Move inline simulator models into reviewed same-origin `.js` files that call `CracktroSim.simulator`. Pass URLs resolved at slide-script load; Node `nodeWorker` requires a file path or `file:` URL. `CracktroGraph.workerSource` is gone and `nodeSearch` ignores the second argument.
+- For decks still pinned to legacy City, move custom `scripts` and `systems` out of game options into a reviewed source module using `CracktroCity.registerGame`, or choose built-in IDs. When moving to Repotown, use its built-in games instead.
+
+## v0.3.2
+
+- Scaffolding copies optional modules only when their global/file is referenced or selected with `--with`. Explicitly select modules loaded by computed URLs and check the `optional:` summary.
+- SVG helpers reject markup-like child strings. Use `s()` to construct DOM nodes (see v0.1.15); text-label elements still accept literal strings.
+
+## v0.3.0
+
+- Overflow checks count text escaping its styled box. Make the text fit or grow the box; only intentional effects should use `data-cracktro-bleed="ignore"`. JSON consumers should include `bleeds`.
+- Graph viewers default to WebGL even for small graphs. Set `renderer: "svg"` for DOM-dependent code, or `"auto"` for the old threshold behavior.
+- Slide animations now stop after eight loops. Use `animationLoops: 3` to keep the previous cap or `Infinity` for endless motion. Update custom clamps to read `CracktroDeck.animationLoops()`.
+
+## v0.2.5
+
+- `scaffold.mjs --dir` and layout deck paths must stay inside the repo or OS temp directory. Move out-of-tree builds there and copy the result afterward.
+
+## v0.2.3
+
+- Infinite slide animations hold the last frame after three cycles. Check resting frames and update custom cycle clamps; v0.3.0 makes the cap configurable.
+
+## v0.2.1
+
+- Story Rank requires a refreshed runtime, full motion and confirmed final frames. Re-extract with `?motion=1`, rebuild the baseline, and handle `CracktroRank.shoot().result().indeterminate` using a canvas screenshot or a `still()` hook. Coordinators regenerate captions and merge Rank fields.
+
+## v0.1.15
+
+- Replace `innerHTML`/`outerHTML` inputs and concatenated SVG markup with DOM children: `h("div", {}, h("b", {}, name))`, `s("rect", { width: 40, height: 20 })`. Drawing helpers return nodes, not strings. Search authored deck files for those attributes and SVG tags; verify with `verify/smoke.mjs`.

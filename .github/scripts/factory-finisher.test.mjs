@@ -223,12 +223,13 @@ test("compiled accessibility publication permits scanner fixes and persists memo
   assert.match(branches[0], /^memory\/[^/]+$/);
 });
 
-test("compiled inclusive-experience publication keeps patches in reusable source and its own memory branch", () => {
+test("compiled inclusive-experience publication keeps patches within the skill and uses its own memory branch", () => {
   const lock = readFileSync(new URL("../workflows/daily-cracktro-inclusive-experience.lock.yml", import.meta.url), "utf8");
   const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));
   const pr = config.create_pull_request;
   assert.equal(pr.max, 1);
   assert.ok(pr.allowed_files.includes("skills/cracktro/engine/**"));
+  assert.ok(pr.allowed_files.includes("skills/cracktro/breaking-changes.md"));
   assert.ok(pr.allowed_files.every(path => path.startsWith("skills/cracktro/")));
   assert.match(lock, /factory-admission\.mjs accessibility start/);
   const branches = [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(match => match[1]);

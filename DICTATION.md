@@ -156,7 +156,7 @@ reading.js
 README.md
 rectilinear
 refresh/
-release-notes.md
+breaking-changes.md
 repo-analysis.md
 repo-memory
 report_incomplete
