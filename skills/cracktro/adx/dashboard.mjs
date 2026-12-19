@@ -2,7 +2,10 @@
 // Read-only Azure Data Explorer dashboard resolver (../adx-dashboard.md). It reads an exported
 // dashboard JSON file, joins pages, tiles, queries, base queries, parameters and data sources, and
 // composes one self-contained KQL query per tile. It never contacts a cluster and never runs code.
+// ADX data is private: composing a query for anything but a public sample cluster requires the current checkout to
+// be a private or internal GitHub repository, and fails closed when visibility cannot be confirmed.
 
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
@@ -13,6 +16,43 @@ const list = value => (Array.isArray(value) ? value : []);
 const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
 const mentions = (text, name) => new RegExp(`(^|[^A-Za-z0-9_])${escapeRegExp(name)}([^A-Za-z0-9_]|$)`, "u").test(text);
 const sha256 = text => createHash("sha256").update(text).digest("hex");
+
+const PUBLIC_SAMPLE_HOSTS = new Set(["help.kusto.windows.net", "samples.kusto.windows.net"]);
+
+/** True for Microsoft's public demo clusters, whose data may be shown anywhere. */
+export function isPublicSampleCluster(cluster) {
+  const text = String(cluster ?? "").trim().toLowerCase();
+  if (!text) return false;
+  if (!text.includes("://")) return text === "help" || text === "samples" || PUBLIC_SAMPLE_HOSTS.has(text.replace(/\/+$/u, ""));
+  try {
+    const url = new URL(text);
+    return url.protocol === "https:" && PUBLIC_SAMPLE_HOSTS.has(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** Visibility of the GitHub repository checked out in the working directory: public, private, internal or undefined. */
+export function checkoutVisibility(run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 15000 })) {
+  try {
+    const value = String(run("gh", ["repo", "view", "--json", "visibility", "--jq", ".visibility"])).trim().toLowerCase();
+    return ["public", "private", "internal"].includes(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Clusters named inside KQL with cluster("…"); a non-literal argument yields "". */
+export const referencedClusters = text => [...String(text).matchAll(/\bcluster\s*\(\s*(?:(['"])(.*?)\1)?/giu)].map(m => m[2] ?? "");
+
+/** Throw unless every cluster is a public sample or the checkout is confirmed private or internal. */
+export function assertPrivateCheckout(cluster, visibility, texts = []) {
+  const clusters = [cluster, ...texts.flatMap(referencedClusters)];
+  if (clusters.every(isPublicSampleCluster)) return;
+  if (visibility === "private" || visibility === "internal") return;
+  const why = visibility === "public" ? "this repository is public" : "the repository visibility could not be confirmed (run inside a GitHub checkout with gh signed in)";
+  throw new Error(`Refusing to compose an ADX query: ${why}. ADX dashboard data is private; work from a private or internal repository (adx-dashboard.md §1).`);
+}
 
 /** Page id from a raw id or a dashboard URL whose fragment selects the page. */
 export function selectedPage(pageOrUrl) {
@@ -179,7 +219,7 @@ export function literal(variable, values, declared) {
 }
 
 /** Compose a self-contained read-only KQL query for one tile. */
-export function compose(dashboard, tileId, { bind = {}, source: override } = {}) {
+export function compose(dashboard, tileId, { bind = {}, source: override, visibility } = {}) {
   const tile = list(dashboard.tiles).find(t => t.id === tileId);
   if (!tile) throw new Error(`Tile ${tileId} is not in tiles[]`);
   const query = queryFor(dashboard, tile);
@@ -187,6 +227,10 @@ export function compose(dashboard, tileId, { bind = {}, source: override } = {})
   const bases = baseQueryOrder(dashboard, query.text);
   const texts = [query.text, ...bases.map(b => b.text)];
   if (texts.some(hasControlCommand)) throw new Error(`Tile ${tileId} contains a management command; refusing to compose it`);
+  const source = resolveSource(dashboard, query.dataSource, override);
+  if (![source?.clusterUri, ...texts.flatMap(referencedClusters)].every(isPublicSampleCluster)) {
+    assertPrivateCheckout(source?.clusterUri, typeof visibility === "function" ? visibility() : visibility, texts);
+  }
   const declared = parameterVariables(dashboard);
   const used = new Set([...query.usedVariables, ...bases.flatMap(b => b.usedVariables)]);
   for (const name of declared.keys()) if (texts.some(t => mentions(t, name))) used.add(name);
@@ -195,7 +239,6 @@ export function compose(dashboard, tileId, { bind = {}, source: override } = {})
   if (missing.length) throw new Error(`Tile ${tileId}: bind ${missing.join(", ")} (use --bind name=value)`);
   const lets = [...used].sort().map(name => `let ${name} = ${literal(name, [].concat(bind[name]), declared.get(name))};`);
   const views = bases.map(b => `let ${b.variableName} = view () { ${b.text.trim().replace(/;+$/u, "")} };`);
-  const source = resolveSource(dashboard, query.dataSource, override);
   return {
     tileId,
     title: tile.title,
@@ -237,7 +280,7 @@ export function main(argv = process.argv.slice(2)) {
   const dashboard = JSON.parse(readFileSync(file, "utf8"));
   const result = command === "tiles"
     ? describe(dashboard, { page: selectedPage(values.page), url: values.page, redact: values.redact })
-    : compose(dashboard, values.tile, { bind: parseBinds(values.bind), source: values.source });
+    : compose(dashboard, values.tile, { bind: parseBinds(values.bind), source: values.source, visibility: () => checkoutVisibility() });
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   return 0;
 }

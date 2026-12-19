@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { compose, describe, selectedPage, urlParameters } from "./dashboard.mjs";
+import { checkoutVisibility, compose, describe, selectedPage, urlParameters } from "./dashboard.mjs";
 
 const fixturePath = fileURLToPath(new URL("./storm-events.dashboard.json", import.meta.url));
 const fixture = JSON.parse(readFileSync(fixturePath, "utf8"));
@@ -63,6 +63,29 @@ test("v20 exports with a query and data source on each tile resolve too", () => 
   assert.throws(() => compose(legacy, "t1"), /bind _startTime, _endTime/);
   assert.match(compose(legacy, "t1", { bind: january }).csl, /^let _endTime = datetime\(2007-02-01T00:00:00Z\);\nlet _startTime/);
   assert.equal(describe(legacy).tiles[0].source.database, "Samples");
+});
+
+test("private clusters compose only in a confirmed private or internal checkout", () => {
+  const priv = structuredClone(fixture);
+  priv.dataSources[0].clusterUri = "https://contoso.westus.kusto.windows.net/";
+  for (const visibility of ["public", undefined, () => undefined]) {
+    assert.throws(() => compose(priv, "tile-by-type", { bind: january, visibility }), /Refusing to compose an ADX query/);
+  }
+  for (const visibility of ["private", "internal", () => "private"]) {
+    assert.equal(compose(priv, "tile-by-type", { bind: january, visibility }).cluster, "https://contoso.westus.kusto.windows.net/");
+  }
+  let asked = false;
+  compose(fixture, "tile-by-type", { bind: january, visibility: () => { asked = true; return "public"; } });
+  assert.equal(asked, false, "public sample clusters need no visibility check");
+  const hop = structuredClone(fixture);
+  hop.queries.find(q => q.id === "q-by-type").text = 'cluster("contoso.kusto.windows.net").database("Ops").Events | count';
+  assert.throws(() => compose(hop, "tile-by-type", { bind: january, visibility: "public" }), /public/);
+  const dynamicHop = structuredClone(fixture);
+  dynamicHop.queries.find(q => q.id === "q-by-type").text = "cluster(_c).database('x').T | count";
+  assert.throws(() => compose(dynamicHop, "tile-by-type", { bind: january, visibility: "public" }), /public/);
+  assert.equal(checkoutVisibility(() => "PRIVATE\n"), "private");
+  assert.equal(checkoutVisibility(() => { throw new Error("no gh"); }), undefined);
+  assert.equal(checkoutVisibility(() => "weird"), undefined);
 });
 
 test("CLI prints the composed query as JSON", () => {

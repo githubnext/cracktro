@@ -12,6 +12,7 @@ use the linked mining guide and return findings without setting up or changing a
 For an Azure Data Explorer (ADX/Kusto) dashboard URL or export, or any Kusto evidence, read
 [adx-dashboard.md](adx-dashboard.md) before choosing a story: it resolves tiles to KQL, runs
 read-only queries through the Kusto MCP and keeps snapshots reproducible and publish-safe.
+ADX data is private: refuse ADX work in a public repository ([§1](adx-dashboard.md#1-tools-and-access)).
 
 Whenever you create or modify a simulation, **read [simulator.md](simulator.md)
 before choosing or writing a model**. Search its [model catalog](simulator.md#model-catalog)

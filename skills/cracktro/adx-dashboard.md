@@ -18,6 +18,19 @@ and construction gates still follow [SKILL.md](SKILL.md). Refresh plans follow
 | Run KQL | A Kusto MCP tool whose operation is `listKustoResultsPost` with `cluster`, `db` and `csl` | Open dashboard URLs, read dashboards by ID, export JSON or sign the browser in |
 | Join tiles to queries offline | `node <skill-dir>/adx/dashboard.mjs` (read-only, no network) | Run KQL or decide which filters the viewer used |
 
+- **Private repositories only.** ADX dashboards hold private data, so run
+  ADX work only from a private or internal GitHub repository. Before reading an
+  export or sending any KQL, check the checkout:
+  `gh repo view --json visibility --jq .visibility`. If it prints `public`, or
+  visibility can't be confirmed (no GitHub remote, `gh` not signed in), stop.
+  Tell the user to move the deck to a private or internal repository. Don't
+  copy the export or results into the public checkout. `adx/dashboard.mjs kql`
+  enforces this check and fails closed. The MCP doesn't, so apply the same
+  rule to every query you write by hand, including derived queries (§5). Don't
+  bypass it with `$REPO`, a different working directory or a fork. The only
+  exception is Microsoft's public demo clusters (`help`, `samples`), and only
+  when no `cluster("…")` reference in the query points elsewhere. A private
+  repository can still publish Pages publicly, so §7 applies regardless.
 - **Find the MCP.** The Kusto tool is usually an app or organization
   connector, so it may not appear in `~/.copilot/mcp-config.json`. Search the
   available tools for `listKustoResultsPost` (or a tool that takes `cluster`, `db`
@@ -119,6 +132,9 @@ as `cluster`, `db` and `csl`. The composer:
   and stops on a cycle;
 - fails when a used variable is unbound, a tile has no query, or any line is a
   management command;
+- refuses any non-sample cluster, including one reached through
+  `cluster("…")` or a non-literal `cluster(...)` call, unless `gh repo view`
+  reports the working directory's repository as `private` or `internal` (§1);
 - uses `--source <dataSourceId>` only when the user confirms that the selected
   data source differs from the parameter default.
 
@@ -150,7 +166,7 @@ read-only use:
 
 ## 5. Derive new queries to further the story
 
-You may write new read-only KQL when the dashboard doesn't answer the slide's
+In a confirmed private or internal repository only (§1), you may write new read-only KQL when the dashboard doesn't answer the slide's
 question, for example to drill into a spike, split by a dimension, compute a
 rate or compare a cohort. Use the tile's composed query as the starting point:
 
@@ -237,7 +253,8 @@ node <skill-dir>/adx/dashboard.mjs kql <skill-dir>/adx/storm-events.dashboard.js
   --bind _eventTypes=Hail --bind '_eventTypes=Thunderstorm Wind'
 ```
 
-The synthetic fixture uses the public `help`/`Samples` cluster and covers a
+The synthetic fixture uses the public `help`/`Samples` cluster, so it runs in
+any repository, public or private. It covers a
 v93 page fragment, an inline source, a parameter source, two chained base
 queries, a multi-select, a `datatable` tile and a Markdown tile. Send the
 composed `cluster`, `database` and `csl` to the MCP. The expected rows are
@@ -247,7 +264,8 @@ composed `cluster`, `database` and `csl` to the MCP. The expected rows are
 returns Hail 3 + 1 and Thunderstorm Wind 84 + 8. Both reconcile, and the
 first bucket is labeled `2006-12-31`, before the window (§5.5). This verifies
 joins, binding and the MCP path. It does not verify access to a private
-dashboard.
+dashboard. The tests also check that a private cluster is refused in a public
+or unknown checkout and composes in a private one.
 
 Microsoft references: [dashboards and JSON export](https://learn.microsoft.com/azure/data-explorer/azure-data-explorer-dashboards),
 [parameters](https://learn.microsoft.com/azure/data-explorer/dashboard-parameters),
