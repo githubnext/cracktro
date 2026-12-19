@@ -9,6 +9,10 @@ license: MIT
 For analysis-only requests about [CAO](cao-mining.md) or [GitHub issues and PRs](github-usage-mining.md),
 use the linked mining guide and return findings without setting up or changing a deck.
 
+For an Azure Data Explorer (ADX/Kusto) dashboard URL or export, or any Kusto evidence, read
+[adx-dashboard.md](adx-dashboard.md) before choosing a story: it resolves tiles to KQL, runs
+read-only queries through the Kusto MCP and keeps snapshots reproducible and publish-safe.
+
 Whenever you create or modify a simulation, **read [simulator.md](simulator.md)
 before choosing or writing a model**. Search its [model catalog](simulator.md#model-catalog)
 by the lesson or lever, reuse a matching worker and follow its scaffold and
@@ -286,6 +290,7 @@ It does not cover Story Rank, `story/check.mjs`, or the themed-favicon construct
 | `github-usage-mining.md` | Mining GitHub issue and PR usage patterns (time to merge, review wait, backlog). Analysis-only reports skip deck layout and authoring; slide evidence also follows the deck workflow. |
 | `cao-mining.md` | Mining Central Agentic Ops (CAO) campaign reliability, workflow failures, tool use and AI Credits via `gh cao` or read-only MCP. Analysis-only reports skip deck layout and authoring; slide evidence also follows the deck workflow. |
 | `ado-pipelines.md` | Inventorying or mining Azure DevOps agentic pipelines compiled by ado-aw (`# @ado-aw` lock files). |
+| `adx-dashboard.md` | Azure Data Explorer dashboards and Kusto evidence: reading `dashboard.json` (pages, tiles, queries, base queries, parameters, sources) with `adx/dashboard.mjs`, read-only bounded KQL via the Kusto MCP, derived queries, rule changes, snapshots and publish-safe provenance. |
 | `refresh/evidence.md` | Creating, checking, mining or re-pinning Show evidence excerpts. |
 | `brand.md`, `theme.md` | Colour, contrast, skins, typography, glows and gradients. |
 | `concept-style.md`, `guide-style.md` | Header-less concept interludes or guide-slide examples. |

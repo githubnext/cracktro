@@ -1,0 +1,33 @@
+{
+  "$schema": "https://dataexplorer.azure.com/static/d/schema/93/dashboard.json",
+  "schema_version": "93",
+  "id": "00000000-0000-4000-8000-000000000001",
+  "title": "Synthetic StormEvents fixture (public help/Samples)",
+  "pages": [
+    { "id": "page-storms", "name": "Storms" },
+    { "id": "page-notes", "name": "Notes" }
+  ],
+  "dataSources": [
+    { "id": "ds-samples", "name": "Samples", "kind": "manual-kusto", "scopeId": "kusto", "clusterUri": "https://help.kusto.windows.net/", "database": "Samples" }
+  ],
+  "parameters": [
+    { "id": "param-time", "kind": "duration", "displayName": "Time range", "beginVariableName": "_startTime", "endVariableName": "_endTime", "defaultValue": { "kind": "dynamic", "count": 7, "unit": "days" }, "showOnPages": { "kind": "all" } },
+    { "id": "param-types", "kind": "string", "displayName": "Event types", "variableName": "_eventTypes", "selectionType": "multi", "defaultValue": { "kind": "values", "values": ["Hail", "Thunderstorm Wind"] }, "showOnPages": { "kind": "all" } },
+    { "id": "param-source", "kind": "dataSource", "displayName": "Cluster", "defaultValue": { "kind": "dataSource", "dataSourceId": "ds-samples" }, "dataSource": { "kind": "dataSource", "values": { "kind": "all" } }, "showOnPages": { "kind": "all" } }
+  ],
+  "baseQueries": [
+    { "id": "base-window", "queryId": "q-base-window", "variableName": "WindowStorms" },
+    { "id": "base-typed", "queryId": "q-base-typed", "variableName": "TypedStorms" }
+  ],
+  "queries": [
+    { "id": "q-base-window", "dataSource": { "kind": "parameter", "parameterId": "param-source" }, "text": "StormEvents\n| where StartTime >= _startTime and StartTime < _endTime", "usedVariables": ["_startTime", "_endTime"] },
+    { "id": "q-base-typed", "dataSource": { "kind": "parameter", "parameterId": "param-source" }, "text": "WindowStorms\n| where EventType in (_eventTypes)", "usedVariables": ["WindowStorms", "_eventTypes"] },
+    { "id": "q-by-type", "dataSource": { "kind": "inline", "dataSourceId": "ds-samples" }, "text": "TypedStorms\n| summarize Events = count() by EventType\n| order by EventType asc", "usedVariables": ["TypedStorms"] },
+    { "id": "q-targets", "dataSource": { "kind": "parameter", "parameterId": "param-source" }, "text": "datatable(EventType: string, Target: long)\n[\n  \"Hail\", 10,\n  \"Thunderstorm Wind\", 100\n]", "usedVariables": [] }
+  ],
+  "tiles": [
+    { "id": "tile-by-type", "title": "Storm events by type", "pageId": "page-storms", "visualType": "column", "queryRef": { "kind": "query", "queryId": "q-by-type" }, "layout": { "x": 0, "y": 0, "width": 9, "height": 7 } },
+    { "id": "tile-targets", "title": "Targets", "pageId": "page-storms", "visualType": "table", "queryRef": { "kind": "query", "queryId": "q-targets" }, "layout": { "x": 9, "y": 0, "width": 6, "height": 7 } },
+    { "id": "tile-readme", "title": "About", "pageId": "page-notes", "visualType": "markdownCard", "markdownText": "Synthetic fixture for the Cracktro ADX guide.", "layout": { "x": 0, "y": 0, "width": 9, "height": 4 } }
+  ]
+}
