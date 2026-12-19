@@ -13,7 +13,7 @@ overrides those rules with serialized Git writes and coordinator integration of 
 
 - Before the first child, check the target: `gh repo view "$REPO" --json isArchived,pushedAt`. For an
   archived or inactive repository, tell the user (interactive) or state it (autopilot), and put the
-  retrospective window rule (`default-deck.md` §1) in every research brief.
+  retrospective window rule (`default-deck-context.md` §Window) in every research brief.
 - The coordinator owns the user conversation, the layout, the phase 4 gate, `stories/deck.json`, the merge
   order and the final report. It reads files under `.cracktro-work/` (briefs, `inventory.json`,
   `clusters.json`, `stories/deck.json`), short child replies, check summaries and capture paths only
@@ -251,19 +251,19 @@ Follow a reference only to answer a specific outstanding question, not as anothe
 | Role | Phase | Preload | Inputs | Writes, then stops |
 |---|---|---|---|---|
 | Layout scout | setup | `setup.md` | repository | proposed `.github/cracktro.md` and open questions in its reply; read-only |
-| Context researcher | 1 | `default-deck.md` §Rules, §1; `repo-analysis.md` §Frame the questions, §Qualify the repository first; `content-rules.md`; `brand.md` | repository, landing page | `context.md`, `brand.json`, `brand/` |
-| Inventory researcher | 2 | `default-deck.md` §Rules, §2; AW decks: `gh-aw-experiments.md`; Actions-only decks: `github-actions.md` §Read one workflow, §Map the pipeline; `ado-pipelines.md` only when `# @ado-aw` lock files exist | `context.md` | `inventory.json` |
+| Context researcher | 1 | `default-deck.md` §Rules; `default-deck-context.md`; `repo-analysis.md` §Frame the questions, §Qualify the repository first; `content-rules.md`; `brand.md` | repository, landing page | `context.md`, `brand.json`, `brand/` |
+| Inventory researcher | 2 | `default-deck.md` §Rules; `default-deck-inventory.md`; AW decks: `gh-aw-experiments.md`; Actions-only decks: `github-actions.md` §Read one workflow, §Map the pipeline; `ado-pipelines.md` only when `# @ado-aw` lock files exist | `context.md` | `inventory.json` |
 | Intent researcher | 3 | `storytelling.md`; `story-intent.md`; AW decks: `workflow-prompts.md`; Actions-only decks: `github-actions.md` §Intent and evidence | `context.md`, `inventory.json` rows of its batch | dossier `intent` per AW or pipeline |
-| Evidence researcher | 3 | `storytelling.md`; `story-evidence.md`; `default-deck.md` §3; `repo-analysis.md` §Collect per lens, §Check validity; Actions-only decks: `github-actions.md` §Intent and evidence; `data-refresh.md`; `refresh/evidence.md`; `content-rules.md` | dossiers with `intent`, `raw/` | dossier `evidence[]`, `raw/` cache, evidence ranges |
-| Story architect | 4 | `storytelling.md`; `story-craft.md`; `default-deck.md` §4; `slide-patterns.md` (archetype names only) | `context.md`, `inventory.json`, all dossiers | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions |
-| Theme designer | 5 | `default-deck.md` §5. Build the branded theme, §Theme designer; `brand.md`; `theme.md`; `mechanics-styling.md` §Themes | `context.md`, `brand.json`, `brand/`, band list from `stories/deck.json` | its own brand research in `brand/`, moodboard `theme.md`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, themed `favicon.svg` linked from `index.html` and `og.html`, captures; commit |
-| Synth designer | 5 | `default-deck.md` §Synth designer; `mechanics-styling.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | `MUSIC`, `THEME.prog` and `sound` sections of `deck.js`; commit |
-| Shell builder | 6 | `default-deck.md` §Execution contract, §6; `mechanics-slides.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
+| Evidence researcher | 3 | `storytelling.md`; `story-evidence.md`; `default-deck-evidence.md`; `repo-analysis.md` §Collect per lens, §Check validity; Actions-only decks: `github-actions.md` §Intent and evidence; `data-refresh.md`; `refresh/evidence.md`; `content-rules.md` | dossiers with `intent`, `raw/` | dossier `evidence[]`, `raw/` cache, evidence ranges |
+| Story architect | 4 | `storytelling.md`; `story-craft.md`; `default-deck-arc.md`; `slide-patterns.md` (archetype names only) | `context.md`, `inventory.json`, all dossiers | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions |
+| Theme designer | 5 | `default-deck-theme.md`; `brand.md`; `theme.md`; `mechanics-styling.md` §Themes | `context.md`, `brand.json`, `brand/`, band list from `stories/deck.json` | its own brand research in `brand/`, moodboard `theme.md`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, themed `favicon.svg` linked from `index.html` and `og.html`, captures; commit |
+| Synth designer | 5 | `default-deck-synth.md`; `mechanics-styling.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | `MUSIC`, `THEME.prog` and `sound` sections of `deck.js`; commit |
+| Shell builder | 6 | `default-deck.md` §Execution contract; `default-deck-slides.md`; `mechanics-slides.md`; `slide-patterns.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
 | Slide producer | 5–6 | `remake-card.md` | its dossier, band and relevant audience, policy and evidence excerpts, source ranges | its slide block or module, its slide-list section (with Visualization), assigned refresh plan with `review.stage: plan`, recorded clip and voice index, dossier `concepts[]`, `layout`; commit |
 | Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code |
 | Rank runner | 7 | `story-rank.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks |
 | Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, compact records, calibration anchors and accessible capture paths | read-only; return scores and visual defects as text, never images or files |
-| Verifier | 7 | `SKILL.md` §Preview loop; `default-deck.md` §7; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
+| Verifier | 7 | `SKILL.md` §Preview loop; `default-deck-review.md`; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
 | Integrated verifier | after every merge or fix | this guide §Integrated revision verification; `story-rank.md` §Procedure; `SKILL.md` §Preview loop; applicable Verifier check guides | exact integrated SHA, changed slide IDs, audience and required host checks | revision-scoped extraction, captures, check summary and fresh reviewer inputs; read-only |
 
 - No AWs (Actions-only, `default-deck.md` "Repository modes"): batch Intent + Evidence researchers per
@@ -277,7 +277,7 @@ Follow a reference only to answer a specific outstanding question, not as anothe
   Story architect may draft `deck.json` without a separate Narrative analyst; never combine research with
   slide production, and the Editor and Rank reviewers are always fresh.
 - The Theme designer is always a dedicated child, even for a small deck: it researches the repository's
-  visual identity itself and must not reuse the starter's green grid look (`default-deck.md` §5). Give it
+  visual identity itself and must not reuse the starter's green grid look (`default-deck-theme.md`). Give it
   web access for the landing page, docs and brand pages, and count it as a browser child.
 - Batch research children by cluster or by about five AWs each; deliver relevant `raw/` cache entries
   using the handoff above and coordinate queries so children do not repeat delivered cached work.

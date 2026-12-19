@@ -41,7 +41,7 @@ gh api "repos/$REPO/community/profile" --jq '{health_percentage, files: (.files 
 ```
 
 - Fork/mirror: upstream holds history + issues. Analyze upstream or say "mirror".
-- Archived or stale `pushedAt`: retrospective window (`default-deck.md` §1).
+- Archived or stale `pushedAt`: retrospective window (`default-deck-context.md` §Window).
 - Issues disabled or linked tracker (Jira, Azure Boards, mailing list): issue metrics N/A.
 - Squash/rebase merges: `merged_at` reliable; commit authorship rewritten. PR closed unmerged but change
   landed (cherry-pick, external merge bot): check commit `(#123)` refs before "rejected".

@@ -140,7 +140,7 @@ while the deck's larger question stays open (Gulino). Bands are the deck's secti
 - **Deck arc** (`deck.json` `thesis`): the repository's adoption of agentic engineering (Actions-only: how
   repo verifies + ships, `github-actions.md` §5). Open in medias res,
   then always give the product its own band right after the title: what the repository builds, for whom and
-  its headline features in action (`default-deck.md` deck skeleton step 2), so the audience knows what the
+  its headline features in action (`default-deck-arc.md` deck skeleton step 2), so the audience knows what the
   later bands keep running. Then escalate band by band, alternate measured "what is" and "what could be", put surprises after calmer slides,
   and close with an honest `unfinished` coda and a callback to the opening.
 - **Motifs** (`deck.json` `motifs`): two or three recurring elements showing progress or a new view.

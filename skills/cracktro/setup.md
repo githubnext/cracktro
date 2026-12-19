@@ -503,7 +503,7 @@ to existing talk HTML.
 Every deck must configure a favicon. The starter `favicon.svg` is a
 placeholder: replace it with one mined from the repository's theme (its own
 favicons, `manifest.json` icons and `theme_color`, logo and the deck skin's
-canvas and hero hue), following [Favicon](default-deck.md#5-build-the-branded-theme-and-synth)
+canvas and hero hue), following [Favicon](default-deck-theme.md#favicon)
 in the Theme designer steps. For an existing deck without one, add
 `favicon.svg` beside `index.html` and the
 `<link rel="icon" href="./favicon.svg" type="image/svg+xml">` tag to its

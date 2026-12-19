@@ -108,7 +108,7 @@ safe-outputs:
       - "skills/cracktro/tts/**"
       - "skills/cracktro/scaffold.mjs"
       - "skills/cracktro/*.test.mjs"
-      - "skills/cracktro/default-deck.md"
+      - "skills/cracktro/default-deck*.md"
       - "skills/cracktro/slides.md"
       - "skills/cracktro/voice.md"
   noop:

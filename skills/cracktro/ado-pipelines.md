@@ -57,7 +57,7 @@ get a `<prefix>_` prefix. Match job names by suffix.
 
 ## 3. Inventory (replaces `gh aw list` and `gh aw health`)
 
-For each detected source, record the same front-matter fields that `default-deck.md` stage 2 lists. Also
+For each detected source, record the same front-matter fields that `default-deck-inventory.md` lists. Also
 record these ado-aw fields:
 
 - `target`, one of `standalone`, `1es`, `job` or `stage`.
@@ -83,7 +83,7 @@ ado-aw list . --org "$ADO_ORG" --project "$ADO_PROJECT" --json > "$RAW/list.json
 - `uncompiled`: the source has no lock file.
 - `unregistered`: the lock file has no matching definition.
 - `disabled`: `queue_status` is not `enabled`.
-- Otherwise `active`, `dormant` or `failing`, as in `default-deck.md`, using agent runs only (section 4).
+- Otherwise `active`, `dormant` or `failing`, as in `default-deck-inventory.md`, using agent runs only (section 4).
 
 Use `RAW=".cracktro-work/raw/ado"` (run `mkdir -p "$RAW"`) for every cached response.
 

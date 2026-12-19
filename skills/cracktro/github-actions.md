@@ -77,5 +77,5 @@ Choose a shape supported by evidence:
 - **Guardrails:** permissions, pinning, provenance, environments across fleet, with evidence.
 
 Actions-only deck arc (`deck.json` `thesis`): how the repository verifies and ships changes. Group bands by
-pipeline role, each with its own question; use fewer bands when evidence is sparse (`default-deck.md`
+pipeline role, each with its own question; use fewer bands when evidence is sparse (`default-deck-arc.md`
 "Few AWs or none").

@@ -6,7 +6,7 @@ Check the deployed revision and installed `gh aw version` and `--help`.
 
 ## 1. Find active trials
 
-Resolve `$REPO` with the repo helper from [the default deck](default-deck.md).
+Resolve `$REPO` with the repo helper from [the default deck](default-deck-context.md#repository-facts).
 Record the UTC snapshot time, CLI version, default branch, deployed source SHA
 and Actions workflow state:
 

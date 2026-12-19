@@ -213,7 +213,7 @@ First load `SKILL.md` and `brand.md`. `mechanics-styling.md` describes the band 
 
 ## Steps
 
-1. **Brief.** Write one line on the room or mood (bright projector, print, retro, calm kiosk) and what changes. Pick a short lowercase name (the URL value), plus a `title` and `summary`. The T toast, keyboard help and share dialog show them. For a product skin, research the product's visual identity first (`default-deck.md` §5 Theme designer) and start from its landing page: `node .github/skills/cracktro/refresh/brand.mjs <landing-url>` returns its colour ramps, fonts and a `skin` seed (`base`, `pal`, `accents`, `uiAccent`). Do not keep the starter's green grid unless it is the product's identity.
+1. **Brief.** Write one line on the room or mood (bright projector, print, retro, calm kiosk) and what changes. Pick a short lowercase name (the URL value), plus a `title` and `summary`. The T toast, keyboard help and share dialog show them. For a product skin, research the product's visual identity first (`default-deck-theme.md` §Theme designer) and start from its landing page: `node .github/skills/cracktro/refresh/brand.mjs <landing-url>` returns its colour ramps, fonts and a `skin` seed (`base`, `pal`, `accents`, `uiAccent`). Do not keep the starter's green grid unless it is the product's identity.
 2. **Background.** Override band themes in layers; later layers win:
    - `band` applies to every band.
    - `dark` or `light` applies by the band's own `light` flag.
@@ -270,7 +270,7 @@ First load `SKILL.md` and `brand.md`. `mechanics-styling.md` describes the band 
    node -e 'const L=h=>{const c=h.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const r=(a,b)=>{const[x,y]=[L(a),L(b)].sort((p,q)=>q-p);return((x+.05)/(y+.05)).toFixed(2)};for(const bg of process.argv.slice(1))console.log(bg,"text",r("e6edf3",bg),"muted",r("8b949e",bg))' 030a18 06285e 0b3166
    ```
 7. **Add it** to `SKINS` in `deck.js`. Entry order is the T cycle. The default is `create({ skin })`, else the first entry. Then run `node --check docs/public/cracktro/deck.js`.
-8. **Favicon.** When the skin becomes the deck's first (default) skin, redraw `favicon.svg` in its `base` and hero hue from the repository's own icons and logo, and keep it linked from `index.html` (`default-deck.md` §5 Favicon). Every deck ships a favicon; a skin that only cycles in with T leaves it alone.
+8. **Favicon.** When the skin becomes the deck's first (default) skin, redraw `favicon.svg` in its `base` and hero hue from the repository's own icons and logo, and keep it linked from `index.html` (`default-deck-theme.md` §Favicon). Every deck ships a favicon; a skin that only cycles in with T leaves it alone.
 
 ## Example
 
