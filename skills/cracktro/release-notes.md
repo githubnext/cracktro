@@ -26,6 +26,8 @@ Each entry should tell an upgrading agent:
 
 ## Unreleased
 
+## v0.7.2
+
 ### Built-in GitHub skin and skin CSS
 
 Not breaking. The runtime exports built-in skins on `CracktroDeck.skins`;
