@@ -23,8 +23,11 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
    - **Product demo:** check the original screenshot at 100% for legibility
      and private data. Call `create_dither_patterns` then immediately
      `create_full_screen_product_shot` with the local screenshot path as
-     `image`. Layer the framed shot over the pattern in the demo panel.
-     Keep the plain screenshot for other skins. Never use the pattern alone.
+     `image`. For General, use `general-dither-patterns-1` (white); reserve
+     `general-dither-patterns-2` (green) for enterprise topics. Cover the
+     panel edge to edge with the pattern and fit the entire framed shot
+     above it. Keep the plain screenshot for other skins. Never use the
+     pattern alone.
 4. **Bundle locally.** Inspect the output, then save only the selected images
    under the host's permitted deck asset directory, for example
    `<deck>/assets/brand/intro.png`. Use stable deck-relative URLs, not MCP
@@ -73,7 +76,7 @@ If the tools are missing in a session, say so and point the user to this section
 - Respect host restrictions. For example, gh-aw's `docs/tests/talk.spec.ts` allows only avatars in `docs/public/cracktro/assets/`. Keep its `og-image.png` at 1200x630 outside `assets/` and ask before replacing it.
 - Everything else (promo cards, banners, wallpapers, `.pptx`) goes to the session `files/` folder or the user, not the repo, unless the user asks.
 
-## Workflow
+## Companion media workflow
 
 1. Search the deferred tools for `asset-generator` to load schemas; never guess arguments.
 2. Call `list_templates`, then `list_themes` (use `template: "slide-decks"` only for PowerPoint).
