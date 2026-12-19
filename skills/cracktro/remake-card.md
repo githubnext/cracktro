@@ -90,26 +90,25 @@ verdicts or scores.
 
 ## Render and verify
 
-Run from the host root with the brief's paths and a private `TMPDIR`. Run `node --check "$JS_FILE"`
-after each JS edit, and regenerate captions locally for preview. For recorded voice, check disk
-space (`voice.md` §Disk space), rebuild changed clips (`tts/voice.mjs build --slides "$SLIDE_ID"`),
-and run `node "$SKILL_DIR/tts/voice.mjs" check`. Report skips (including exit 2) and blockers;
-don't install a voice stack for preview.
+From your checkout root use a private `TMPDIR`. Run `node --check "$JS_FILE"` after each JS edit.
+In a shared checkout return slide fields to the coordinator and wait for integrated captions and
+voice. Otherwise regenerate captions locally. For recorded voice check disk space (`voice.md`),
+rebuild changed clips (`tts/voice.mjs build --slides "$SLIDE_ID"`) and run
+`node "$SKILL_DIR/tts/voice.mjs" check`. Never install voice for preview.
 
 ```bash
 node "$SKILL_DIR/story/check.mjs" --deck "$DECK_DIR" --slides "$SLIDES_FILE" --no-rank "$STORY_FILE"
 node "$SKILL_DIR/refresh/evidence.mjs"
-node "$SKILL_DIR/verify/slide.mjs" "$SLIDE_ID" --deck "$DECK_DIR" --slides "$SLIDES_FILE" \
-  --out "$TMPDIR/shots" --diagnose --signals "$TMPDIR/records.json" --json "$TMPDIR/verify.json"
+node "$SKILL_DIR/verify/slide.mjs" "$SLIDE_ID" --out "$TMPDIR/shots" \
+  --diagnose --signals --json > "$TMPDIR/verify.json"
 ```
 
-`verify/slide.mjs` starts an ephemeral preview when no URL is given and reuses one browser across
-scoped lint, stepped `smoke.mjs`, light/dark `overflow.mjs`, `diagnose.mjs scan --errors`,
-light/dark `shoot.mjs` captures and full-motion `rank.mjs signals --ids "$SLIDE_ID"`. Keep logs
-and step captures on disk per revision; report counts, exit codes, failing ids, first cause and
-paths. Do not open screenshots; inspect one crop only for an ambiguous finding. Use standalone
-`walk.mjs`, `diagnose.mjs explain`, `overflow.mjs` or `shoot.mjs` against a running preview only
-for isolated debugging. Never commit scratch files.
+**Distinct port per slide.** Omit the URL: verification binds an OS-assigned port, runs one
+browser and closes the server. Read `signals.records` from the JSON. For manual checks run
+`node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`) and use only its
+exact printed URL. Never use 4329 or a sibling's server. On `EADDRINUSE` retry with `--port 0`;
+stop only your server on exit, even on failure. Never commit scratch. Report counts, exit codes,
+skips, blockers, failing ids, first cause and paths. Inspect one crop only for an ambiguous finding.
 
 For snapshot + live, also [verify both modes](data-refresh.md#verify-both-delivery-modes).
 

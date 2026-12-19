@@ -161,7 +161,9 @@ Record the arc (thesis, roles, transitions) with the ranked table in the session
 
 ## Remaking the selected slides
 
-Run one remake child at a time for every deck layout (`create_session`, one slide each).
+Run up to four independent remakes in parallel (`create_session`, one slide each). Give each
+its own preview port (`--port 0`) and use only its own server's URL. Follow `child-sessions.md`
+§Coordinator rules for batch boundaries, port isolation and serial integration.
 Use `child-sessions.md` §Small slide handoffs and the inline brief template. Give the child the
 same reviewed release and **only `remake-card.md` as skill preload**. Deliver its dossier, record,
 visual findings, audience and row (id, scores, why, fix, flags). Include just its own band in order, one
@@ -177,10 +179,10 @@ kicker. If unresolved, get verified anchors from the rank runner; never guess or
 Keep the id, update the slide list and recorded voice together, preserve the hero/title slide and
 every band-title slide. Keep workflow stages 3–7 including three different concepts, classification
 and fresh editorial review. Read back only the short summary (changed id, Visualization, before
-and after notes, checks and outputs), not the transcript. Finish the child, merge its branch,
-regenerate captions and commit them, then archive it (`archive_session`) before starting the next remake.
-In the shared-checkout fallback, integrate and commit its output instead of merging. Refresh the next
-kickoff's band context from the merged slide fields so it sees updated neighbours. After the remakes
+and after notes, checks and outputs), not the transcript. Merge each branch in planned order,
+regenerate captions and commit them, then archive the child (`archive_session`).
+In the shared-checkout fallback, integrate and commit returned outputs instead of merging. Refresh
+each batch's band context from the merged slide fields so it sees updated neighbours. After the remakes
 land, rerun steps 1–5 and 7 on the merged deck. Have fresh reviewers inspect the remade slides'
 final frames independently of producer review. Record before and after totals.
 

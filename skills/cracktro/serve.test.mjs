@@ -85,6 +85,22 @@ function liveHeaders(liveUrl) {
   return { Authorization: `Bearer ${token}` };
 }
 
+test("four concurrent slide previews use distinct ports and serve only their own checkout", async t => {
+  const slides = ["intro", "scope", "results", "close"];
+  const workers = await Promise.all(slides.map(id => {
+    const cwd = fixture(t);
+    writeFileSync(join(cwd, "public/talk/index.html"), id);
+    return preview(t, { cwd });
+  }));
+  const urls = workers.map(({ url }) => new URL(url));
+  assert.equal(new Set(urls.map(url => url.port)).size, slides.length);
+  await Promise.all(urls.map(async (url, i) => {
+    const response = await get(url, url.pathname);
+    assert.equal(response.status, 200);
+    assert.equal(response.body, slides[i]);
+  }));
+});
+
 test("live queries require an authenticated same-origin request and a registered ID", async t => {
   const cwd = fixture(t);
   const path = "/.cracktro/live/repo-stars";

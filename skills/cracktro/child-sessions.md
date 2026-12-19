@@ -35,16 +35,16 @@ overrides those rules with serialized Git writes and coordinator integration of 
   order in one session and state that limitation at handoff. Never skip a role's checks.
 - Wait for children by ending your turn: the host wakes the coordinator with an idle notification when a
   child finishes. Never poll output files with `sleep`; `read_agent` does not read child sessions.
-- Concurrency: up to four research or story children (no browser) at a time; at most **two** children
-  that open a browser, build voice or load the deck (theme designer, shell, slide producer, rank runner,
-  verifier). Within that limit, run one slide producer at a time for every deck layout, including remakes.
-  Finish it, merge its branch,
-  regenerate captions and commit them, then archive it before starting the next producer from the updated
-  deck branch. In a shared checkout, integrate its output instead of merging its branch. In a shared `.git`,
-  start the first child and wait until its branch is initialized
-  before creating the second, so concurrent branch renames do not contend on shared refs. If the audience
-  is missing, get the Layout scout's mined profile and record it before launching audience-dependent
-  research or authoring.
+- Run up to four independent slide producers in parallel, including their browser checks, for new
+  slides, updates and remakes. Use one isolated worktree per slide. For other roles, keep the limits
+  of four research or story children (no browser) and two browser, voice or deck-loading children.
+  In a shared `.git`, wait for each branch to initialize before creating the next, not for the child
+  to finish. If the audience is missing, record the Layout scout's mined profile before launching
+  audience-dependent work.
+- Start each batch from the same committed deck SHA after the shell and prerequisites land. Assign
+  distinct slide IDs, source ranges, scratch directories and visual concepts. Defer slides that need
+  another producer's result to the next batch. Include the preview rule below in **every kickoff**;
+  producers do not preload this guide.
 - Commit identity: follow `SKILL.md`'s name/email check before the coordinator's first commit.
   When either is missing, give every committing brief the exact
   `git -c user.name=<name> -c user.email=<email> commit` form with the confirmed identity.
@@ -56,21 +56,36 @@ overrides those rules with serialized Git writes and coordinator integration of 
   voice clips; they may regenerate captions locally to preview but never stage them, and never run
   `rank.mjs store`. After merging a child, regenerate once (`node <skill-dir>/scaffold.mjs --reading` or
   the host build), check it exits 0 and commit the result with the merge.
-- Merge each finished slide producer before starting the next. When `slides.md`
+- Merge finished producers **one at a time** in planned order, not completion order. When `slides.md`
   conflicts (or already diverged, such as a Rank-only `store` on the deck branch against a child's
   caption edits), merge it with `story/merge-slides.mjs` (`story-rank.md` §Parallel sessions), never by
   taking a side: it keeps untouched sections and their ranks, takes the child's changed sections, drops
   their stale ranks and stops when both sides changed the same slide. On a generated captions conflict,
-  take either side and regenerate; never hand-merge generated files. Store ranks only after every child
-  that touched a ranked slide has merged and its slides were re-extracted and judged.
+  take either side and regenerate; never hand-merge generated files. Preserve each assigned block in a
+  monolithic `deck.js`. On a voice index conflict, start with the coordinator's index, rebuild the
+  child's entries from merged captions (`voice.md`) and check sync. Store ranks only after every
+  child that touched a ranked slide has merged and its slides were re-extracted and judged.
 - Close each child once it is done: after its branch has merged (or its reply was integrated) and no
   follow-up is pending, archive the child session (`archive_session` or the host's equivalent) before
-  starting the next one. Finished children left open keep their worktree, browser and voice model and
+  reusing its slot. Finished children left open keep their worktree, browser and voice model and
   count against the applicable concurrency limit. Never archive a child with
   unmerged commits, an open pull request or work still running.
 - After a child replies, check its stop condition (output file exists, check command exit 0, commit SHA),
   update the plan, and move on. Ask the child a follow-up only for a concrete defect; two round-trips at
   most, then fix it in a new child.
+
+### Preview ports
+
+Each slide must bind a **distinct port** from every other active worker, including the coordinator
+and verifiers. Worktrees share the host's ports. Run `verify/slide.mjs` without a URL: it binds
+loopback port `0` and closes its own server. For a separate preview run `node "$SKILL_DIR/serve.mjs" --port 0`
+in the worker's checkout (`--room-port 0` too if using `--room`). The OS assigns and holds the port
+in one operation. Never probe then release a port, use the default 4329, or derive ports from slot numbers.
+
+Keep the process handle and exact printed URL (including port and deck path) local to that slide.
+Use only that URL for its browser and standalone checks. On `EADDRINUSE`, retry with port `0` and
+read the new URL; never attach to or stop the existing listener. If a host preview cannot bind
+dynamically, serialize that check. Stop only your own servers on success, failure or cancellation.
 
 ## Checkpoint and restart
 
@@ -102,8 +117,9 @@ The handoff is JSON with this shape:
 }
 ```
 
-`plannedSlides` comes from the explicit plan, not from the slides currently loaded. List the active ID,
-unfinished work and checks still owed. Record per-slide checks with their exact commit SHA; a pass from
+`plannedSlides` comes from the explicit plan, not from the slides currently loaded. For parallel work,
+set `activeSlide` to the next ID to integrate and list every in-flight ID and its work in `unfinished`.
+List checks still owed. Record per-slide checks with their exact commit SHA; a pass from
 another revision is not current verification. `partialSave` describes whether the checkpoint record
 itself is incomplete, not whether slide work remains: an explicit partial save stays incomplete and
 cannot claim any slide verified. Scratch and raw evidence stay out of Git.
@@ -198,14 +214,16 @@ rather than assuming the child can read another session's cache.
 Use fresh `task` subagents (or the host's equivalent) sharing the coordinator's checkout when isolated
 children cannot bootstrap. Keep the same role boundaries, self-contained briefs, preloads and checks;
 state this fallback in the handoff. These agents share files, the index and HEAD: there are no child
-branches to merge. Use at most **two** active subagents, including research-only roles, and run dependent
-roles only after their inputs are complete. Run slide producers one at a time for every deck layout.
+branches to merge. Allow up to four slide producers to draft disjoint modules in parallel; keep the
+two-subagent limit for other roles. Serialize edits to a single-file deck. Distinct ports isolate
+listeners, **not files**.
 
-- Assign disjoint output paths. Producers write only their slide module and assigned refresh/voice
+- Assign disjoint output paths. Producers write only their slide module and assigned refresh
   files; return their canonical slide fields as a separate ignored per-slide text fragment or inline
-  reply. After each producer finishes, the coordinator alone integrates these into `slides.md`,
-  handles shared-shell changes, regenerates and commits captions, and archives the producer before
-  starting the next. The coordinator stores ranks only after the changed slides are re-judged.
+  reply. Wait for all writers to pause, then the coordinator alone integrates these into `slides.md`,
+  handles shared-shell changes, regenerates captions and updates recorded voice. Run producer checks
+  on the stable checkout using the same preview port rules. Commit and archive after checks; store
+  ranks only after the changed slides are re-judged.
   The Shell builder still owns shell setup in its earlier, sequential phase. Never let concurrent agents edit
   separate sections of the same file. No brief-generator or splice helper is required.
 - Default to subagents making no commits: the coordinator reviews and commits each completed ownership
@@ -269,8 +287,8 @@ Follow a reference only to answer a specific outstanding question, not as anothe
   it needs a shared helper, it defines it locally in its slide file and names it in its reply; the
   coordinator decides whether a shell child promotes it. A remake never deletes or edits the hero/title
   slide or band-title slides; these structural slides are outside the selected content slide's ownership.
-- For single-file and split decks alike, each slide producer starts from the deck branch after the
-  previous producer's work and regenerated captions are committed.
+- Before the next batch, commit regenerated captions, archive integrated producers and refresh
+  source ranges, neighbours and the visualization inventory from the merged deck.
 
 ## Small slide handoffs
 
@@ -374,6 +392,8 @@ Preload: <only this role's list; producer: remake-card.md alone>.
 Inputs: <inline or verified child-local destinations, delivery and return route>.
 Producer: <SKILL_DIR, DECK_DIR, SLIDE_ID, STORY_FILE, SLIDES_FILE and JS_FILE with ranges,
 CSS anchor, helper names, caption/voice commands and host checks>.
+Preview: distinct port per slide. Omit the URL for verify/slide.mjs; otherwise use serve.mjs --port 0
+and only its printed URL. Never share ports or stop another worker's server. Close yours on exit.
 
 ## Context
 Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.
@@ -402,8 +422,8 @@ flowchart LR
   I[Inventory] --> R
   R --> A[Story architect] --> G{Phase 4 gate}
   L --> G
-  G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, one at a time]
-  P --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
+  G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, up to four in parallel]
+  P --> M[Serial merges and verification] --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
   N2 -->|below 80| P
 ```
 
