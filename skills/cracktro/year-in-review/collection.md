@@ -8,10 +8,10 @@ examples use fictional identifiers; run from this directory.
 
 ```sh
 umask 077
-# Set PRIVATE and supply GH_TOKEN (or GITHUB_TOKEN) as in the playbook.
+# Set PRIVATE, CACHE and the collector credential as in the playbook.
 node collect.mjs --subject ExamplePilot --year 2025 --previous \
   --repo example/lantern --repo example/map --budget 1000 \
-  --cache "$PRIVATE/cache" --max-wait 15 --out "$PRIVATE/raw.json"
+  --cache "$CACHE" --max-wait 15 --out "$PRIVATE/raw.json"
 # Gaps from the budget or a rate limit: rerun with the same --cache, new --out.
 unset GH_TOKEN GITHUB_TOKEN
 ```
@@ -57,11 +57,20 @@ beyond the first 100 are paged over REST.
   paged list is cached only once every page validated. Failures, including
   `incomplete_results` pages, are never cached: a rerun retries exactly the gaps.
   `--max-age HOURS` (default 168) ignores older entries; `provenance.cacheOldest`
-  records the oldest replayed response. Delete the cache with the snapshot.
+  records the oldest replayed response. Keep the private cache separate from
+  staging so cleanup does not destroy resumable work. Expiry limits reuse,
+  not storage: remove the cache when the agreed retention window ends.
 - Keep each command identical across resumed runs (subject, year, scope,
   flags); only `--out` changes. Queries for an ongoing window omit their
   moving upper bound so their cache keys survive between runs. Each run writes
   a complete new snapshot; never merge snapshots by hand.
+- Compare `provenance.waves`, cache hits and unresolved gaps after each pass.
+  More gaps can mean a later wave was reached. Stop retrying an unchanged
+  cap: issue search splits dense time ranges, but the Actions run feed
+  currently queries whole months. A month exceeding 1,000 runs can remain
+  truncated even with a larger budget. Mark that source partial; `--month`
+  does not subdivide it. Don't treat a cached ongoing window as live data:
+  check `cacheOldest` and refresh with a shorter `--max-age` when needed.
 - Primary limits are tracked per resource (`core`, `search`, `graphql`) from
   the `x-ratelimit-*` headers. When a resource is exhausted, or GitHub returns
   a primary, secondary or `Retry-After` limit, the collector waits for the

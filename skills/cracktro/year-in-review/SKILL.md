@@ -11,6 +11,25 @@ someone else's name. Especially on agent PRs, lead with the human decisions.
 Stay within the requested scope. No arbitrary slide code, transcript,
 avatars, external media, voice, telemetry or live refresh in this path.
 
+## Find the story before spending the budget
+
+1. Confirm the person, UTC window and repositories. Ask what changed for
+   the person or the people using their work. Treat beginnings, turning
+   points, features, architecture, collaboration, quality and delivery as
+   questions, not a mandatory slide list. Pick one or two to investigate.
+2. Start with a bounded collection pass. The collector orders its own waves;
+   `--budget` limits requests, **not** which waves run. After each pass check
+   `provenance.waves`, cache age, gaps and timeline coverage privately.
+   Record what is supported, what is unknown, and which missing evidence
+   could change the story. Prefer a linked outcome to another volume count.
+3. Resume only when the next reads could settle a question. Reuse the cache
+   and choose a fresh output path. Stop if a pass makes no progress. A
+   rate reset can unblock reads; a hard result cap needs a narrower query,
+   not a bigger budget. See [resuming](collection.md#cache-rate-limits-and-resuming).
+4. Check the final snapshot before preparing the report. For a partial year,
+   state the cutoff and affected sources. Report observed counts, not rates,
+   full-year extrapolations or claims that something never happened.
+
 ## Try the cuts (Node 24+, from this directory)
 
 ```sh
@@ -37,28 +56,35 @@ scope even when the token can read more. Default to public data; use
 publication. Respect organizational policy and consent; do not use this
 workflow to evaluate employees.
 
-Keep the cache, snapshots and export key in a private directory outside the
-checkout, synced drives and web root. Never print credentials, paste raw
+Use separate private directories for the cache and disposable export staging,
+outside the checkout, synced drives and web root. Never print credentials, paste raw
 responses into chat or upload a personal report to a third party.
 
 ```sh
 umask 077
 PRIVATE=$(mktemp -d) || exit 1
+CACHE=$(mktemp -d) || exit 1  # retain this path for authorized retries
+RAW="$PRIVATE/raw-1.json"
 # Replace the fictional scope. Use an existing token or the signed-in gh account.
 (
   export GH_TOKEN
   GH_TOKEN=${GH_TOKEN:-${GITHUB_TOKEN:-$(gh auth token)}} || exit 1
-  node collect.mjs --subject ExamplePilot --year 2025 --previous \
-    --repo example/lantern --cache "$PRIVATE/cache" --out "$PRIVATE/raw.json"
+  node collect.mjs --subject ExamplePilot --year 2025 --budget 150 \
+    --repo example/lantern --cache "$CACHE" --out "$RAW"
 )
 # Review scope, visibility and provenance locally before preparing the report.
-# Budget or rate-limit gaps? Repeat only the subshell with a new --out: cached
-# reads replay, and only the unread layers reach GitHub.
+# To resume, set RAW="$PRIVATE/raw-2.json" and repeat only the subshell.
 ```
+
+Use `--previous` from the first pass only for a year-over-year question.
+Set `RAW` to the reviewed snapshot for all three export commands. For a
+public project where the name matters, ask once for explicit naming approval
+before `prepare`. If approved, use the same `--policy FILE` with `publicNames`
+on all three commands. A `--repo` filter alone is not naming permission.
 
 ```sh
 unset GH_TOKEN GITHUB_TOKEN
-node export.mjs prepare --raw "$PRIVATE/raw.json" --key "$PRIVATE/export.key" \
+node export.mjs prepare --raw "$RAW" --key "$PRIVATE/export.key" \
   --out "$PRIVATE/handoff"
 ```
 
@@ -89,10 +115,12 @@ anonymity.** A year, a rare combination of aggregates or background knowledge
 can still identify someone. Withhold the handoff or the whole export if that
 risk is unacceptable. Do not weaken thresholds to get a story.
 
-## Optional editorial pass: input report only, output a JSON array only
+## Edit the story: input report only, output a JSON array only
 
-For the automatic cut, skip to rendering. For a custom cut, use only
-`handoff/report.json` as story evidence, even in the same session.
+Review the automatic selection against these checks. Unless the user requested
+the automatic cut, use a custom plan when it removes filler or improves the
+sequence. Use only `handoff/report.json` as story evidence, even in the same
+session. Selection and ordering cannot change a card's text or chart.
 
 1. Read the sanitized candidates, their evidence, scope and limitations.
    Use the [questions and band catalog](catalog.md), [recipes](recipes.mjs)
@@ -111,10 +139,31 @@ For the automatic cut, skip to rendering. For a custom cut, use only
    (merge). A later commit supports a sequence, not proof of compliance.
    Never assign an agent's authored commits to the human or vice versa.
 
+### Before keeping a card
+
+- **Scope:** In a single-repository review omit `project` rankings. "All
+  actions were in the only project" describes the query, not the person.
+- **Turning points:** Prefer `shift` or `rhythm` for measured changes and
+  `feature` for a linked milestone. A partial month is not a decline. If
+  the only active month is incomplete, don't invent a trend or substitute
+  team milestones for the person's work. Say what evidence is missing.
+- **Attribution:** Check candidate, attempted and usable timeline counts.
+  Zero candidates does not rule out agent assistance on human-authored PRs.
+  Don't infer it from volume, workflow runs or a bot name. Keep personal
+  workflow touches distinct from team releases and deployments.
+- **Meaning:** A commit and its PR can both count. File and label tags
+  overlap; a docs or test touch does not measure effort or quality. Drop
+  near-universal tags unless they reveal a meaningful contrast.
+- **Pacing:** Read the opening, selected cards and reflection in order.
+  Prefer a timeline for change and a journey for a sequence over another
+  similar bar chart. The last ID supplies both framing cards, so choose
+  one with a concrete payoff. If only a weak or repetitive cut survives,
+  return a short evidence summary instead of padding the deck.
+
 ## One-month analysis instead of a deck
 
-Substitute `--month 11` for `--previous` in the collection
-example, then runs `prepare` as above. Check `provenance.gaps` privately.
+Add `--month 11` to the collection example without `--previous`, then
+run `prepare` as above. Check `provenance.gaps` privately.
 Keep public-only collection and the default shareable policy. The Node
 collector keeps API responses in process; do not substitute a `gh` pipeline
 whose stderr or GraphQL failure can bypass filtering. Test the boundary
@@ -147,9 +196,9 @@ only the array to `cut.json` in the private directory and add
 snapshot, key, policy and cut for both. Never run editor-supplied code.
 
 ```sh
-node export.mjs build --raw "$PRIVATE/raw.json" --key "$PRIVATE/export.key" \
+node export.mjs build --raw "$RAW" --key "$PRIVATE/export.key" \
   --out "$PRIVATE/playback"
-node export.mjs validate --raw "$PRIVATE/raw.json" --key "$PRIVATE/export.key" \
+node export.mjs validate --raw "$RAW" --key "$PRIVATE/export.key" \
   --out "$PRIVATE/playback"
 ```
 
@@ -162,6 +211,9 @@ output; never publish a partial folder. Transfer **only** the validated
 playback folder, without host-injected scripts, analytics, archives of the
 parent or unvalidated derivatives. Personal stays private. Remove the raw
 snapshot, key and staging copies according to the agreed retention policy.
+Keep the private cache only for the agreed retry or refresh window. Report
+the validated playback location, slide order, scope, cutoff and material
+gaps. Distinguish byte validation from completeness of the underlying data.
 
 ## Extending
 
