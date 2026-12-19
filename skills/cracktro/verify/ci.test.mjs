@@ -29,6 +29,7 @@ test("ci CLI parses flags and rejects conflicting options without a browser", ()
   const help = spawnSync(process.execPath, [CLI, "--help"], { encoding: "utf8" });
   assert.equal(help.status, 0, help.stderr);
   assert.match(help.stdout, /consumer-deck CI gate/);
+  assert.match(help.stdout, /does not run Story Rank, story\/check, or favicon/);
 
   const opts = parseCLI(["--serve", "--tests", "tests", "--strict"]);
   assert.equal(opts.serve, true);

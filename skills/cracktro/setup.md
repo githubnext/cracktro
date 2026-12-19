@@ -1000,6 +1000,30 @@ when reviewing theme-dependent slides. See
 The CLI installs nothing, and `--help` needs neither prerequisite. If unavailable, report screenshot
 verification as not run; do not add dependencies merely for this optional check.
 
+### Registry blocked or no local install
+
+When `npm install` is blocked by registry policy, verify does not require installing
+packages into the deck repository. If an existing reviewed install is available, point
+it at the directory that contains `node_modules`:
+
+```bash
+export CRACKTRO_NODE_MODULES=/absolute/path/to/node_modules
+node <skill-dir>/verify/shoot.mjs <deck-url> --out screenshots
+```
+
+For a one-off install outside the consuming repository, these are the exact optional
+browser packages and pins used by Cracktro verification:
+
+```bash
+npm install --prefix /absolute/path/to/tools --no-save --package-lock=false \
+  @playwright/cli@0.1.25 axe-core@4.11.1
+export CRACKTRO_NODE_MODULES=/absolute/path/to/tools/node_modules
+```
+
+Static `scaffold --validate-sources`, build lint, and slides metadata checks do not need
+these packages. Browser smoke, overflow, screenshots and axe checks are skipped or fail
+closed when their existing Playwright/Chromium or axe dependencies are unavailable.
+
 `shoot.mjs` (and the shared verification launch helper) uses Playwright's `chromium.launch()`,
 which creates a fresh temporary user-data directory for every launch and removes it on browser
 close or launch failure. This also applies when `CHROME_PATH` points to Chrome or Microsoft Edge:

@@ -114,6 +114,11 @@ export function vocabularyError(key, value, where = "") {
   if (ids.includes(value)) return "";
   const custom = CUSTOM_KEYS.includes(key);
   if (custom && value.startsWith("custom:")) return KEBAB.test(value.slice(7)) ? "" : `invalid custom name "${value}" in ${key}${where} (expected custom:<kebab-name>)`;
+  for (const [otherKey, otherIds] of Object.entries(VOCABULARY)) {
+    if (otherKey !== key && otherIds.includes(value)) {
+      return `"${value}" is a ${otherKey} term, not ${key}${where}`;
+    }
+  }
   return `unknown ${key} "${value}"${where} (expected one of ${ids.join(", ")}${custom ? ", or custom:<kebab-name>" : ""})${suggestion(value, ids)}`;
 }
 
@@ -349,6 +354,18 @@ export function visualInventory(slides, { tours = {}, mode = DEFAULT_MODE } = {}
 
   if (coverage.unclassified.length)
     warnings.push(`${coverage.unclassified.length} of ${slides.length} slides unclassified: frequencies and repetition are lower bounds; missing metadata is not evidence a technique is unused`);
+  let unclassifiedRun = [];
+  for (const slide of slides) {
+    if (!slide.visualization && !HEADER_TYPES.has(String(slide.visualization?.["slide-type"] ?? ""))) {
+      unclassifiedRun.push(slide.id);
+      if (unclassifiedRun.length === 3) {
+        warnings.push(`${unclassifiedRun.map(id => `#${id}`).join(", ")} are 3 adjacent unclassified slides; add \`Visualization\` metadata or vary the slide structures`);
+        unclassifiedRun = [];
+      }
+    } else {
+      unclassifiedRun = [];
+    }
+  }
   return { mode, total: slides.length, coverage, frequency, diversity, unseen, repetition: { pairs, runs }, tours: tourList, warnings };
 }
 

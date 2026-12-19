@@ -684,7 +684,11 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   }
   // With --json, stdout holds only the visualization inventory JSON; everything else goes to stderr.
   if (opts.noRank) info("notice: Rank gate disabled by --no-rank");
-  if (ranks) info(`story ranks: min ${ranks.min ?? "n/a"}, median ${ranks.median ?? "n/a"}, sub-80 ${ranks.below.length ? ranks.below.map(id => `#${id}`).join(", ") : "none"}`);
+  if (ranks || opts.noRank) {
+    const unranked = source?.slides.filter(slide => !slide.frozen && !(slide.rank?.rubric === RUBRIC)).length ?? 0;
+    if (!ranks || ranks.min === null) info(`story ranks: min n/a, median n/a, unranked ${unranked}`);
+    else info(`story ranks: min ${ranks.min}, median ${ranks.median}, sub-80 ${ranks.below.length ? ranks.below.map(id => `#${id}`).join(", ") : "none"}, unranked ${unranked}`);
+  }
   if (!paths.length) info("note: no host story dossiers configured; set layout `stories` or pass dossier paths (bundled examples are not checked)");
   else if (!loaded.deck) info("note: deck-wide checks skipped (no deck.json supplied)");
   if (opts.inventory && res.inventory.length) {
