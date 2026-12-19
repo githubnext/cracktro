@@ -42,6 +42,20 @@ untouched data before exploration, freeze the model and evaluate once. Rows
 can change roles across steps; random splits are inappropriate for temporal,
 clustered or duplicate builds that leak information across sets.
 
+To reuse the same split across workers, pass a `partition` instead of holdout
+counts. Its `train`, `validation` and `test` arrays must cover every zero-based
+row exactly once. For example, given a completed population snapshot with
+the columns above, reserve three validation and two test rows:
+
+```js
+const split = CracktroSim.statistics.splitFrom(survey, 3, 2, 42);
+const model = CracktroSim.regression({ ...split, predictors: ["unit", "integration"], response: "minutes" });
+```
+
+The split uses the named `regression.split` stream. Save the returned data
+and partition together: indices refer to sample order, not population IDs.
+With `partition`, subsequent steps and reseeding do not reshuffle rows.
+
 ## Reading a snapshot
 
 `fits` counts completed fits. Arrays start empty and describe only the latest

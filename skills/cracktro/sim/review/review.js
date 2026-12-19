@@ -54,10 +54,12 @@
         ],
       }));
       const rows = target => Sim.statistics.dataFrom(world, target);
-      const [[fit], [test], [early, late]] = await Promise.all([
+      const [[fit], [test], [early, late], [forecast]] = await Promise.all([
         run(Sim.regression({ data: rows("regression"), response: "merged", predictors: ["mentor"] })),
         run(Sim.inference({ data: rows("inference"), method: "paired", a: "Y(0)", b: "Y(1)", batch: 2000 })),
         run(Sim.bayes({ data: rows("bayes"), family: "beta", alpha: 1, beta: 1, column: "Y(1)" }), [16, 128]),
+        run(Sim.regression({ ...Sim.statistics.splitFrom(world, 0, 32, 42),
+          response: "merged", predictors: ["mentor", "newcomer"], family: "logistic", ridge: 0.1 })),
       ]);
       byId("frame").textContent = number(survey.populationMean);
       byId("sample").textContent = number(survey.sampleMean);
@@ -67,6 +69,8 @@
       byId("pvalue").textContent = number(test.pValue);
       byId("early").textContent = posterior(early);
       byId("late").textContent = posterior(late);
+      byId("predictive").textContent = number(late.predictive.estimate);
+      byId("heldout").textContent = number(forecast.scores.find(score => score.name === "test").rmse);
       byId("results").hidden = false;
       status.textContent = "Study complete";
     } catch (error) {

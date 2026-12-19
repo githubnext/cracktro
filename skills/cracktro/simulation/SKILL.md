@@ -18,6 +18,15 @@ distinguish who enters a sample (`population`), repeated-study uncertainty
 (`inference`), posterior belief (`bayes`), prediction (`regression`) and the
 effect of changing a mechanism (`causal`).
 
+Use the [generated statistical catalog](../sim/catalog.md) for all six
+factories, runnable configurations, composition edges, budgets and assumptions.
+Pass completed snapshots to `CracktroSim.statistics.dataFrom` for observations,
+`splitFrom` for fixed regression holdouts, or `powerFrom` for a paired Monte
+Carlo pilot. Keep the seed and configuration with `state.report`. The
+[review lab](../sim/review/index.html) compares observational and randomized
+assignment on the same developers. Adapt its [study](../sim/review/review.js)
+without putting calculations in the view.
+
 ## Decide first
 
 - Simulate when the point is an evolving process or a result computed from reader inputs.

@@ -142,6 +142,7 @@ test("rejects invalid distributions, experiments and aggregation options with st
   const experiment = { name: "x", inputs: [unit] };
   for (const override of [
     { batch: 0 }, { batch: 1_000_000_001 }, { experiments: [] }, { experiments: [experiment, experiment] },
+    { batch: 500_000_001, experiments: [experiment, { ...experiment, name: "other" }] },
     { experiments: [{ ...experiment, inputs: [{ kind: "bernoulli", p: 1.1 }] }] },
     { experiments: [{ ...experiment, inputs: [{ ...unit, p: 0.5 }] }] },
     { experiments: [{ ...experiment, inputs: [{ kind: "lognormal", mean: 1 }] }] },

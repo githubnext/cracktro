@@ -85,7 +85,9 @@ binary `stratum` (not a descendant of A) and binary `selection` (keep ones).
 Without external rows each step draws `batch` independent units (1–1024,
 default 256). With `data: survey.sample` (or a dataset or materialized
 population), each numeric or boolean input column is available by name
-before the first node. Keep treatment and outcome in the graph, not the
+before the first node. Categorical columns declared as individual, arm, pair,
+cohort or stratum labels travel with the exported rows. They cannot appear in
+equations; supply numeric indicators for those. Keep treatment and outcome in the graph, not the
 input. `batch` defaults to the input row count; set it explicitly for more
 than 1,024 rows. The worker cycles through the rows in order, so additional
 passes generate fresh noise for the same individuals, not new individuals.

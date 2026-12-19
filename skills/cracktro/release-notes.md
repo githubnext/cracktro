@@ -33,8 +33,10 @@ examples. Re-scaffold `sim` and the worker modules together. Snapshots add
 `state.report`, samples include a design, and dataset columns can include
 empty repeated fields. Compare the domain fields you consume instead of
 requiring exact object keys. `report.step` differs across batch sizes even
-when the estimates agree. Monte Carlo batches above 1,000,000,000 are no
-longer accepted; split them across steps without resetting the worker.
+when the estimates agree. Monte Carlo now limits both trials and total input
+draws per batch to 1,000,000,000. Multiply `batch` by the sum of all experiments'
+input counts. If above the limit, split the trials across steps without resetting
+the worker (e.g. two inputs allow 500,000,000 trials per step).
 Check the final `state.samples` and paired estimates for the same seed.
 
 ## v0.7.2

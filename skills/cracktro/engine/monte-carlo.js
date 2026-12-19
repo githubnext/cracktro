@@ -31,27 +31,24 @@
         invalid(`${name}: scale, offset and threshold must be finite`);
       return { name, inputs, operation, threshold, scale, offset };
     });
+    const work = specs.reduce((sum, spec) => sum + spec.inputs.length, 0);
+    if (batch * work > limits.inputDraws)
+      invalid(`reduce batch: at most ${limits.inputDraws} experiment inputs per step`);
     const results = specs.map(() => ({
       value: { mean: 0, m2: 0 }, delta: { mean: 0, m2: 0 },
       reservoir: new Float64Array(RESERVOIR),
       counts: new Float64Array(histogram ? histogram.bins + 2 : 0),
     }));
     return {
-      batch, specs, histogram, quantiles: quantiles.length ? quantiles : [0.5, 0.9, 0.99],
+      batch, specs, work, histogram, quantiles: quantiles.length ? quantiles : [0.5, 0.9, 0.99],
       samples: 0, results, width: Math.max(...specs.map(s => s.inputs.length)),
     };
   }
 
   function record(result, n, x, baseline, slot, histogram) {
-    update(result.value, x, n);
+    statistics.record(result.value, result.reservoir, slot, x, n);
     update(result.delta, x - baseline, n);
-    if (slot < RESERVOIR) result.reservoir[slot] = x;
-    if (histogram) {
-      const { min, max, bins } = histogram;
-      // Underflow, then equal-width [left, right) buckets, then overflow (including max).
-      const bin = x < min ? 0 : x >= max ? bins + 1 : Math.min(bins, 1 + Math.floor((x - min) / (max - min) * bins));
-      result.counts[bin]++;
-    }
+    if (histogram) statistics.histogram(result.counts, histogram, x);
   }
 
   async function step(s, ctx) {
@@ -89,7 +86,7 @@
         if (j === 0) baseline = x;
         record(next.results[j], n, x, baseline, slot, s.histogram);
       }
-    });
+    }, Math.max(4, s.work));
     s.samples = next.samples;
     s.results = next.results;
     s.pending = null;

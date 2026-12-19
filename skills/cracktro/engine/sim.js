@@ -623,7 +623,7 @@
       monteCarlo: {
         purpose: "Replicate paired scalar experiments using common random numbers.",
         inputs: ["Distribution"], outputs: ["means", "paired deltas", "quantiles", "histograms"], next: ["inference"],
-        limits: { batch: 1000000000, experiments: 8, inputs: 32, bins: 128, reservoir: 2048 },
+        limits: { batch: 1000000000, inputDraws: 1000000000, experiments: 8, inputs: 32, bins: 128, reservoir: 2048 },
         assumptions: ["Independent trials; corresponding input slots share uniforms across experiments."],
         limitations: ["Reservoir quantiles are approximate. Mean intervals use a normal approximation."],
         example: { experiments: [{ name: "baseline", inputs: [{ kind: "constant", value: 0 }] },
@@ -649,7 +649,7 @@
       },
       regression: {
         purpose: "Split observations, fit linear or logistic models and score predictions.",
-        inputs: ["Dataset", "Sample", "Population"], outputs: ["coefficients", "residuals", "prediction"], next: [],
+        inputs: ["Dataset", "Sample", "Population", "optional fixed partition"], outputs: ["coefficients", "residuals", "prediction"], next: [],
         limits: { rows: 512, predictors: 8 }, assumptions: ["Rows are independent; the chosen link and predictors specify the conditional mean."],
         limitations: ["Regression alone does not identify a causal effect."],
         example: { predictors: ["x"], response: "y", data: { columns: [{ name: "x", values: [1, 2, 3, 4] }, { name: "y", values: [2, 4, 5, 9] }] } },
@@ -660,7 +660,7 @@
         inputs: ["Dataset", "Sample", "Population", "DAG"], outputs: ["Dataset", "association", "paired effect"],
         next: ["inference", "bayes", "regression"], limits: { batch: 1024, nodes: 24, retainedRows: 128 },
         assumptions: ["Intervention worlds reuse each individual's exogenous noise."],
-        limitations: ["Numeric inputs cycle in row order. Only the first 128 units are published as data; group estimates use all units. Identification depends on the declared equations and assumptions."],
+        limitations: ["Inputs cycle in row order. Categorical identifiers and cohorts are metadata, not equation inputs. Only the first 128 units are published as data; group estimates use all units. Identification depends on the declared equations and assumptions."],
         example: { nodes: [{ name: "A", draw: { kind: "bernoulli", p: 0.5 } }, { name: "Y", equation: { ref: "A" } }],
           treatment: "A", outcome: "Y", assumptions: "Random assignment, no interference." },
         deterministic: true, replay: true,
@@ -683,6 +683,7 @@
           [def.state]: { ...def.types[def.state], report: [100, "StatisticalReport"] },
         },
         init(config, ctx) {
+          if (config.data?.source) statistics.checkRows(config.data.source.engine, engine);
           seed = ctx.seed;
           return def.init(config, ctx);
         },
@@ -695,26 +696,51 @@
           return { ...state, report: {
             engine, seed, step: at.step, algorithm: "mulberry32",
             assumptions: state.assumptions ? [...assumptions, state.assumptions] : assumptions,
-            design, source: at.config.data?.source, ...summary,
+            design, source: at.config.data?.source ?? at.config.pilot, ...summary,
           } };
         },
       });
     },
+    checkRows(origin, target) {
+      const entry = Object.hasOwn(statistics.catalog, origin) && statistics.catalog[origin];
+      if (!entry || !entry.outputs.includes("Dataset") || !entry.next.includes(target))
+        invalidStat(`cannot pass ${origin} rows to ${target}; check the statistical catalog`);
+    },
     dataFrom(state, target) {
       const report = state?.report;
-      if (!report || !["population", "causal"].includes(report.engine) ||
-          !statistics.catalog[report.engine].next.includes(target))
-        invalidStat(`cannot pass ${report?.engine ?? "unknown"} rows to ${target}; check the statistical catalog`);
+      statistics.checkRows(report?.engine, target);
       const { engine, seed, step, algorithm, design } = report;
       if (!step) invalidStat(`step ${engine} before composing its observations`);
       const data = "sample" in state ? statistics.dataset(state.sample) : statistics.dataset(state.data);
       return Object.freeze({ ...data, ...(design && { design: Object.freeze({ ...design }) }),
         source: Object.freeze({ engine, seed, step, algorithm }) });
     },
+    splitFrom(state, validation, test, seed) {
+      const data = statistics.dataFrom(state, "regression");
+      const rows = statistics.validate(data);
+      const partition = statistics.partition(rows, validation, test, statistics.stream(seed, "regression.split"));
+      for (const group of Object.values(partition)) Object.freeze(group);
+      return Object.freeze({ data, partition: Object.freeze(partition) });
+    },
+    partition(rows, validation, test, random) {
+      const { limits } = statistics.catalog.regression;
+      if (![rows, validation, test].every(Number.isInteger) || rows > limits.rows ||
+          validation < 0 || test < 0 || validation + test >= rows)
+        invalidStat(`expected 1–${limits.rows} rows and nonnegative holdout counts leaving training rows`);
+      const order = Array.from({ length: rows }, (_, i) => i);
+      if (validation || test) {
+        for (let i = rows - 1; i > 0; i--) {
+          const j = Math.floor(random() * (i + 1));
+          [order[i], order[j]] = [order[j], order[i]];
+        }
+      }
+      const n = rows - test - validation;
+      return { train: order.slice(0, n), validation: order.slice(n, n + validation), test: order.slice(n + validation) };
+    },
     powerFrom(state, experiment, size) {
       if (!Number.isInteger(size) || size < 1 || size > statistics.catalog.inference.limits.size)
         invalidStat("powerFrom requires an integer study size within the inference limit");
-      if (state?.report?.engine !== "monteCarlo" || !Array.isArray(state.results) || !(state.samples >= 2))
+      if (state?.report?.engine !== "monteCarlo" || !state.report.step || !Array.isArray(state.results) || !(state.samples >= 2))
         invalidStat("powerFrom requires at least two completed Monte Carlo trials");
       const result = state.results.find(r => r.name === experiment);
       if (!result || !(result.deltaStderr > 0))
@@ -722,7 +748,8 @@
       const effect = result.deltaMean / (result.deltaStderr * Math.sqrt(state.samples));
       if (!Number.isFinite(effect) || !effect || Math.abs(effect) > 100)
         invalidStat("paired standardized effect must be nonzero with magnitude at most 100");
-      return { method: "power", effect, size };
+      const { engine, seed, step, algorithm } = state.report;
+      return { method: "power", effect, size, pilot: { engine, seed, step, algorithm } };
     },
     types: {
       Distribution: distributionType,
@@ -748,6 +775,7 @@
       },
       Population: { size: [1, "uint32"], data: [2, "Dataset"] },
       Sample: { data: [1, "Dataset"], indices: [2, "uint32", "repeated"], design: [3, "SamplingDesign"] },
+      Partition: { train: [1, "uint32", "repeated"], validation: [2, "uint32", "repeated"], test: [3, "uint32", "repeated"] },
       Interval: { low: [1, "double"], high: [2, "double"], level: [3, "double"], kind: [4, "string"] },
       HypothesisTest: { statistic: [1, "double"], pValue: [2, "double"], alpha: [3, "double"], reject: [4, "bool"] },
       FittedModel: {
@@ -802,6 +830,24 @@
       if (col?.booleans?.length) return col.booleans.map(Number);
       if (!col?.values?.length) invalidStat(`expected numeric column ${name}`);
       return col.values;
+    },
+    // Input frames are validated once, before repeated selection or publication.
+    subset(data, indices) {
+      const { limits } = statistics.catalog.population;
+      const first = data.columns[0];
+      const rows = first?.values?.length || first?.labels?.length || first?.booleans?.length;
+      if (!rows || !Array.isArray(indices) || indices.length > limits.rows || indices.length * data.columns.length > limits.cells)
+        invalidStat("selection requires a populated dataset and indices within dataset limits");
+      for (const i of indices) if (!Number.isInteger(i) || i < 0 || i >= rows) invalidStat("invalid selection index");
+      return { ...data, columns: data.columns.map(column => {
+        const kind = column.values?.length ? "values" : column.labels?.length ? "labels" : "booleans";
+        const selected = { ...column, [kind]: indices.map(i => column[kind][i]) };
+        if (column.missing?.length) {
+          const missing = new Set(column.missing);
+          selected.missing = indices.flatMap((row, i) => missing.has(row) ? [i] : []);
+        }
+        return selected;
+      }) };
     },
     dataset(source) {
       if (!source || typeof source !== "object") invalidStat("expected a dataset, sample or population");
@@ -909,6 +955,15 @@
     get reservoirSize() { return statistics.catalog.monteCarlo.limits.reservoir; },
     slot(n, random) {
       return n <= statistics.reservoirSize ? n - 1 : Math.floor(random() * n);
+    },
+    record(moments, reservoir, slot, value, n) {
+      statistics.update(moments, value, n);
+      if (slot < reservoir.length) reservoir[slot] = value;
+    },
+    histogram(counts, { min, max, bins }, value) {
+      // Underflow, then equal-width [left, right) buckets, then overflow (including max).
+      const bin = value < min ? 0 : value >= max ? bins + 1 : Math.min(bins, 1 + Math.floor((value - min) / (max - min) * bins));
+      counts[bin]++;
     },
     quantile(sorted, p) {
       if (!sorted.length || !(p >= 0 && p <= 1)) invalidStat("expected observations and probability in [0, 1]");
@@ -2470,8 +2525,7 @@
       config = { ...config, data: statistics.dataset(source) };
     }
     const origin = config?.data?.source?.engine;
-    if (origin && (!Object.hasOwn(statistics.catalog, origin) || !statistics.catalog[origin].next.includes(engine)))
-      invalidStat(`cannot pass ${origin} rows to ${engine}; check the statistical catalog`);
+    if (origin) statistics.checkRows(origin, engine);
     return { model: SELF_URL ? new URL(file, SELF_URL).href : file, config };
   }
 

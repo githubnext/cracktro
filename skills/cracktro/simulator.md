@@ -283,8 +283,15 @@ and their potential outcomes do not. Then uncheck **Recruit volunteers** to
 change the sampling design. The [source](sim/review/review.js) passes a generated
 population's sample into causal equations, fits factual outcomes, bootstraps
 and permutes paired `Y(0)` and `Y(1)` columns, and sequentially updates a
-mentor-policy rate. The potential outcomes are synthetic, not observable pairs
+mentor-policy rate. A separate logistic fit predicts observed merges on 32
+held-out PRs. The potential outcomes are synthetic, not observable pairs
 in a real experiment.
+
+**Reuse a split.** `CracktroSim.statistics.splitFrom(state, 0, 32, 42)`
+returns frozen `{ data, partition }` from a completed population or causal
+survey, reserving zero validation and 32 test rows using seed 42. Spread it
+into [regression](sim/regression.md) configurations to hold the rows fixed
+across fits without coupling worker RNGs.
 
 **Plan from a pilot.** After stepping the [Monte Carlo example](sim/catalog.md#montecarlo),
 pass its completed state to inference:
@@ -295,7 +302,8 @@ const plan = CracktroSim.inference(CracktroSim.statistics.powerFrom(monteCarloSt
 
 This uses the paired policy-minus-baseline mean standardized by the SD of
 paired differences to plan a 25-pair z test. Pilot estimates are treated as
-known for power calculations, not predictive guarantees.
+known for power calculations, not predictive guarantees. The returned plan
+includes `pilot` so the inference report records the Monte Carlo source.
 
 In the starter's Features band, open [#feature-statistics](starter/deck/feature-statistics.js)
 for all five engines on one slide. Six rounds loop at half a second per round

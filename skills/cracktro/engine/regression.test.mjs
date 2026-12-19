@@ -21,6 +21,32 @@ async function fit(t, config) {
   return stateAt(sim, 1);
 }
 
+test("partitions cover each row once and draw only for holdouts", () => {
+  const { partition } = CracktroSim.statistics;
+  for (let rows = 1; rows <= 12; rows++) {
+    const indices = Array.from({ length: rows }, (_, i) => i);
+    for (let validation = 0; validation < rows; validation++) {
+      for (let held = 0; held + validation < rows; held++) {
+        let draws = 0;
+        const groups = partition(rows, validation, held, () => ++draws / rows);
+        assert.equal(draws, validation || held ? rows - 1 : 0);
+        if (!draws) assert.deepEqual(groups.train, indices);
+        assert.equal(groups.validation.length, validation);
+        assert.equal(groups.test.length, held);
+        assert.deepEqual(Object.values(groups).flat().sort((a, b) => a - b), indices);
+      }
+    }
+  }
+  for (const counts of [[3, -1, 0], [3, 0, 0.5], [3, 1, 2], [513, 0, 0]])
+    assert.throws(() => partition(...counts, () => 0), { codeName: "INVALID_ARGUMENT" });
+});
+
+test("fixed partitions reject leakage, incomplete or out-of-frame splits and ambiguous counts", async t => {
+  for (const test of [[2], [], [4]])
+    await assert.rejects(fit(t, { partition: { train: [0, 1, 2], test } }), { codeName: "INVALID_ARGUMENT" });
+  await assert.rejects(fit(t, { partition: { train: [0, 1, 2], test: [3] }, validation: 1 }), /holdout counts/);
+});
+
 test("NIST StRD Norris certified least squares fit", async t => {
   // https://www.itl.nist.gov/div898/strd/lls/data/LINKS/DATA/Norris.dat
   const result = await fit(t, { data: data({

@@ -13,12 +13,21 @@
   }
 
   /** @param {CracktroDeck.Sim.RegressionConfig & {data: CracktroDeck.Sim.Dataset}} config */
-  function init({ data, predictors, response, family = "linear", ridge = 0, validation = 0, test = 0, predict = [] }) {
+  function init({ data, predictors, response, family = "linear", ridge = 0, validation = 0, test = 0, partition, predict = [] }) {
     const n = statistics.validate(data);
     if (n > limits.rows || !predictors.length || predictors.length > limits.predictors || new Set(predictors).size !== predictors.length ||
         predictors.includes(response) || predictors.includes("(intercept)"))
       invalid(`expected up to ${limits.rows} rows and 1-${limits.predictors} distinct predictors excluding response and (intercept)`);
-    if (n - validation - test <= predictors.length + 1) invalid("too few training rows for residual degrees of freedom");
+    if (partition) {
+      if (validation || test) invalid("choose a fixed partition or holdout counts, not both");
+      const { train, validation: valid, test: held } = partition;
+      if (train.length + valid.length + held.length !== n) invalid("partition must cover every row");
+      const indices = [...train, ...valid, ...held];
+      if (new Set(indices).size !== n || indices.some(i => i >= n))
+        invalid("partition must contain each zero-based row index exactly once");
+    }
+    if ((partition?.train.length ?? n - validation - test) <= predictors.length + 1)
+      invalid("too few training rows for residual degrees of freedom");
     if (!["linear", "logistic"].includes(family) || !(ridge >= 0 && ridge <= 1e6))
       invalid("expected linear or logistic family and ridge in [0, 1000000]");
     if (predict.length && (predict.length !== predictors.length || !predict.every(Number.isFinite)))
@@ -27,7 +36,7 @@
     if (family === "logistic" && y.some(v => v !== 0 && v !== 1)) invalid("logistic response must be binary (0 or 1)");
     const columns = predictors.map(name => statistics.column(data, name));
     return {
-      predictors, columns, y, family, ridge, validation, test, predict,
+      predictors, columns, y, family, ridge, validation, test, partition, predict,
       state: { fits: 0, associations: [], coefficients: [], scores: [], observations: [] },
     };
   }
@@ -98,23 +107,11 @@
     invalid("logistic fit did not converge; check separation or try ridge");
   }
 
-  function split(s, ctx) {
-    const order = s.y.map((_, i) => i);
-    if (s.validation || s.test) {
-      for (let i = order.length - 1; i > 0; i--) {
-        const j = Math.floor(ctx.random() * (i + 1));
-        [order[i], order[j]] = [order[j], order[i]];
-      }
-    }
-    const n = order.length - s.test - s.validation;
-    return { train: order.slice(0, n), validation: order.slice(n, n + s.validation), test: order.slice(n + s.validation) };
-  }
-
   async function step(s, ctx) {
     const { y, columns, predictors, ridge, predict } = s;
     const logistic = s.family === "logistic";
     // Keep the permutation if a deadline interrupts the solve before publication.
-    const groups = s.pending ??= split(s, ctx);
+    const groups = s.pending ??= s.partition ?? statistics.partition(y.length, s.validation, s.test, ctx.random);
     const { train } = groups, n = train.length;
     const target = moments(y, train);
     if (!(target.m2 > 0)) invalid("constant training response; check the split");
@@ -198,7 +195,7 @@
       Config: {
         data: [1, "Dataset"], predictors: [2, "string", "repeated"], response: [3, "string"],
         family: [4, "string", "optional"], ridge: [5, "double", "optional"], validation: [6, "uint32"],
-        test: [7, "uint32"], predict: [8, "double", "repeated"],
+        test: [7, "uint32"], predict: [8, "double", "repeated"], partition: [9, "Partition"],
       },
       State: {
         fits: [1, "double"], associations: [2, "Association", "repeated"], coefficients: [3, "StatisticalResult", "repeated"],

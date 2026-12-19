@@ -16,16 +16,20 @@
     if (nodes.length < 2 || nodes.length > limits.nodes || batch < 1 || batch > limits.batch)
       invalid(`declare 2–${limits.nodes} nodes and a batch of 1–${limits.batch}`);
     if (!assumptions.trim() || assumptions.length > 512) invalid("state identification assumptions in 1–512 characters");
-    const inputs = new Map();
-    for (const { name } of data?.columns ?? []) {
+    const inputs = new Map(), labels = [];
+    for (const column of data?.columns ?? []) {
+      const { name } = column;
       if ([treatment, outcome, "Y(0)", "Y(1)"].includes(name)) invalid(`reserved input name ${name}`);
-      inputs.set(name, statistics.column(data, name));
+      if (column.labels?.length && [data.individual, data.arm, data.pair, data.design?.cohort, data.design?.strata].includes(name))
+        labels.push(column);
+      else inputs.set(name, statistics.column(data, name));
     }
-    if (inputs.size + nodes.length + 2 > 32) invalid("causal output exceeds 32 columns");
+    if (inputs.size + labels.length + nodes.length + 2 > statistics.catalog.population.limits.columns)
+      invalid("causal output exceeds dataset column limit");
     const names = new Set(inputs.keys()), descendants = new Set([treatment]);
     let size = 0;
     for (const { name, draw, equation, probability } of nodes) {
-      if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(name) || names.has(name))
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(name) || names.has(name) || labels.some(c => c.name === name))
         invalid("use unique identifiers of 1–32 characters");
       if ([draw, equation, probability].filter(Boolean).length !== 1)
         invalid(`${name}: choose draw, equation or probability`);
@@ -46,7 +50,7 @@
     if (stratum) groups.push(group(`${stratum}=0`), group(`${stratum}=1`));
     if (selection) groups.push(group(`${selection}=1`));
     const columns = [...names, "Y(0)", "Y(1)"].map(name => ({ name, values: [] }));
-    return { inputs, rows, nodes, treatment, outcome, stratum, selection, assumptions, batch, samples: 0, groups, columns };
+    return { inputs, labels, rows, nodes, treatment, outcome, stratum, selection, assumptions, batch, samples: 0, groups, columns };
   }
 
   function world(s, row, noise, intervention = undefined) {
@@ -104,7 +108,7 @@
     return { name, estimate: m.mean, stderr: m.n > 1 ? Math.sqrt(m.m2 / (m.n - 1) / m.n) : undefined };
   }
 
-  function publicState({ samples, groups, columns, assumptions, stratum }) {
+  function publicState({ samples, groups, columns, assumptions, stratum, labels, rows }, { config }) {
     const summaries = groups.map(({ name, observed, interventions, effect }) => {
       const counts = observed.map(m => m.n);
       const difference = observed[1].mean - observed[0].mean;
@@ -122,7 +126,13 @@
       name: "standardized difference",
       estimate: strata.reduce((sum, g) => sum + (g.counts[0] + g.counts[1]) / samples * g.association.estimate, 0),
     } : undefined;
-    return { samples, groups: summaries, standardized, assumptions, data: { columns } };
+    const { individual, arm, pair } = config.data ?? {};
+    const data = { columns, individual, arm, pair };
+    if (labels.length) {
+      const indices = Array.from({ length: Math.min(samples, limits.retainedRows) }, (_, i) => i % rows);
+      data.columns = [...statistics.subset({ columns: labels }, indices).columns, ...columns];
+    }
+    return { samples, groups: summaries, standardized, assumptions, data };
   }
 
   statistics.register("causal", {

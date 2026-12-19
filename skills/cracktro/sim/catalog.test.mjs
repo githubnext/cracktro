@@ -6,6 +6,9 @@ import { renderCatalog } from "./catalog.mjs";
 
 test("statistical reference matches public catalog; regenerate with node sim/catalog.mjs", () => {
   assert.equal(readFileSync(new URL("catalog.md", import.meta.url), "utf8").replaceAll("\r\n", "\n"), renderCatalog());
+  const skill = new URL("../simulation/SKILL.md", import.meta.url);
+  const link = readFileSync(skill, "utf8").match(/\]\(([^)]+\/catalog\.md)\)/)[1];
+  assert.equal(new URL(link, skill).href, new URL("catalog.md", import.meta.url).href);
 });
 
 for (const id of ["population", "monteCarlo", "inference", "bayes", "regression", "causal"]) {

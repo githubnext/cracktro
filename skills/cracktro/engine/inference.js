@@ -45,7 +45,12 @@
   }
 
   function init(config) {
-    const { method, batch = 100, alpha = 0.05, comparisons = 1 } = config;
+    const { method, batch = 100, alpha = 0.05, comparisons = 1, pilot } = config;
+    if (pilot) {
+      if (method !== "power" || pilot.engine !== "monteCarlo" || !pilot.step || pilot.algorithm !== "mulberry32" ||
+          !stats.catalog.monteCarlo.next.includes("inference"))
+        invalid("pilot requires a completed Monte Carlo experiment and method power");
+    }
     if (!(alpha >= 0.0001 && alpha <= 0.5 && comparisons >= 1 && comparisons <= limits.comparisons))
       invalid(`require alpha in [0.0001, 0.5] and 1 to ${limits.comparisons} comparisons`);
     const spec = design(config);
@@ -94,9 +99,7 @@
     if (method !== "sampling" && Math.abs(nullSum / size) >= Math.abs(estimate) * (1 - 1e-12))
       totals.extreme++;
     const value = sum / size;
-    stats.update(totals, value, totals.samples);
-    const slot = stats.slot(totals.samples, random);
-    if (slot < totals.reservoir.length) totals.reservoir[slot] = value;
+    stats.record(totals, totals.reservoir, stats.slot(totals.samples, random), value, totals.samples);
   }
 
   async function step(s, ctx) {
@@ -149,7 +152,7 @@
         method: [1, "string"], batch: [2, "uint32", "optional"], alpha: [3, "double", "optional"],
         comparisons: [4, "uint32", "optional"], data: [5, "Dataset"], column: [6, "string", "optional"],
         size: [7, "uint32", "optional"], effect: [8, "double", "optional"],
-        a: [9, "string", "optional"], b: [10, "string", "optional"],
+        a: [9, "string", "optional"], b: [10, "string", "optional"], pilot: [11, "StatisticalOrigin"],
       },
       State: {
         samples: [1, "double"], cutoff: [2, "double"], result: [3, "StatisticalResult"],

@@ -29,6 +29,11 @@ Generated from \`CracktroSim.statistics.catalog\`. Regenerate from the skill dir
 with \`node sim/catalog.mjs\`. Each JSON block is a runnable \`config\`; see the
 [composition guide](../simulator.md#statistics-lab) and [review lab](review/index.html).
 
+Use \`CracktroSim.statistics.dataFrom(state, target)\` to pass observations.
+For fixed regression holdouts, spread \`statistics.splitFrom(state, validationCount, testCount, seed)\`
+into the fit configuration. For power, pass \`statistics.powerFrom(pilotState, experimentName, size)\`
+to \`CracktroSim.inference\`. These helpers accept completed snapshots' \`state\`, not live workers.
+
 ${sections.join("\n\n")}
 `;
 }
