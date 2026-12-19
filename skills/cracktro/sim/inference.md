@@ -1,9 +1,8 @@
 # Statistical inference
 
-Pass this object to `CracktroSim.inference(config)` and spread its return value into
-`CracktroSim.create({ ...spec, seed: 42 })`. Await `ready`, then `step()` to add a
-batch. The [interactive lab](statistics/inference.js) compares one planned outcome
-with five using the same seed. Advance with the keyboard or rewind to replay.
+Config for `CracktroSim.inference(config)`; spread the result into
+`CracktroSim.create({ ...spec, seed: 42 })`, await `ready`, then each `step()` adds a batch. The
+[interactive lab](statistics/inference.js) compares one planned outcome with five on the same seed.
 
 ```json
 {
@@ -15,75 +14,62 @@ with five using the same seed. Advance with the keyboard or rewind to replay.
 }
 ```
 
-These are illustrative minutes per task, not workflow telemetry. The mean change
-is −2.375 minutes. Of 256 possible sign assignments, four are at least that
-extreme in absolute value. The simulated p-value should approach 0.015625:
-below 0.05 but above 0.01. Changing the number of planned comparisons changes
-the decision, not the evidence. Do not choose the family after seeing results.
+Illustrative minutes per task, not telemetry. Mean change −2.375 min; 4 of 256 sign assignments
+are at least that extreme in absolute value, so the simulated p-value should approach 0.015625
+(below 0.05, above 0.01). The number of planned comparisons changes the decision, not the evidence:
+fix the family before seeing results.
 
 ## Designs and readings
 
-- **Sampling distribution:** try `{ method: "sampling", data, column: "baseline",
-  size: 1 }`, then increase `size` to 25 and 100. Each trial averages that many
-  independent draws with replacement from the empirical population. Compare
-  `result.estimate` (average of trial means) and `result.stderr` (their sample
-  SD) with the population mean and `theoreticalSE` (population SD divided by
-  square root of size). The central limit theorem concerns the shape of the
-  standardized means, not the observations. Compare `low` and `high`, the
-  central sampling range, with mean ± 1.96 SE at default settings. This range
-  is **not** a confidence interval. Skew and rare events can delay convergence.
-- **Independent A/B:** set `method: "independent"` for two independent equal-size
-  groups, one numeric column per arm. Each trial bootstraps within arms and,
-  separately, randomly reassigns the pooled observations without replacement,
-  preserving arm sizes. Under the null, labels must be exchangeable; equal
-  means alone are insufficient. Use 0/1 for differences in success rates.
-- **Paired:** keep the two values for each independent unit in the same row.
-  Bootstrap whole rows and randomly swap labels within each pair for the null
-  distribution (equivalently, flip difference signs). This requires random
-  within-pair assignment under a sharp null or symmetric null differences.
-  Account for order, carryover and task clustering in the design.
-- **Power:** `{ method: "power", size: 25, effect: 0.5, comparisons: 5 }`
-  simulates independent two-sided known-SD normal tests. `size` counts independent
-  observations or pairs, **not** subjects per A/B arm. `effect` is the assumed
-  nonzero mean shift in SD units (magnitude at most 100). Compare a standard
-  normal draw with the same draw shifted by `effect * sqrt(size)` at the adjusted
-  critical value. `falsePositive` is the per-test null rejection rate; `power`
-  and `falseNegative` are the alternative rejection and miss rates. `familyError`
-  and `adjustedFamilyError` count trials with any false positive under the global
-  null before and after Bonferroni adjustment. For five independent tests at
-  0.05, expect about 22.6% versus 4.9%. Bonferroni bounds family error without
-  independence but can sacrifice power. This planning model does not estimate
-  the power of the permutation test from observed data.
+- **Sampling distribution** `{ method: "sampling", data, column: "baseline", size: 1 }`, then
+  `size` 25 and 100. Each trial averages `size` draws with replacement from the empirical
+  population. Compare `result.estimate` (mean of trial means) and `result.stderr` (their SD) with
+  the population mean and `theoreticalSE` (population SD ÷ √size). The CLT concerns the shape of
+  standardized means, not observations. `low`/`high` is the central sampling range (compare with
+  mean ± 1.96 SE), **not** a confidence interval. Skew and rare events delay convergence.
+- **Independent A/B** `method: "independent"`: two independent equal-size groups, one numeric
+  column per arm. Bootstraps within arms and, separately, reassigns pooled observations without
+  replacement, preserving arm sizes. The null requires exchangeable labels (equal means are not
+  enough). Use 0/1 for success-rate differences.
+- **Paired**: keep each unit's two values in one row. Bootstraps whole rows; the null swaps labels
+  within pairs (flips difference signs), requiring random within-pair assignment under a sharp null
+  or symmetric null differences. Account for order, carryover and task clustering in the design.
+- **Power** `{ method: "power", size: 25, effect: 0.5, comparisons: 5 }`: independent two-sided
+  known-SD normal tests. `size` counts independent observations or pairs, **not** subjects per arm;
+  `effect` is the assumed nonzero mean shift in SD units (|effect| ≤ 100), applied as a standard
+  normal draw shifted by `effect * sqrt(size)` at the adjusted critical value. `falsePositive` is
+  the per-test null rejection rate; `power`/`falseNegative` the alternative rejection/miss rates;
+  `familyError`/`adjustedFamilyError` count trials with any false positive under the global null
+  before/after Bonferroni (five independent tests at 0.05: ≈ 22.6% vs 4.9%). Bonferroni bounds
+  family error without independence but can cost power. Does not estimate the permutation test's
+  power from observed data.
 
-Both comparisons report `result.estimate` (mean B minus A), `standardizedEffect`
-(Cohen's d using pooled sample SD, or paired d-z using difference SD; omitted
-for zero SD), `result.stderr` (bootstrap SD) and a percentile bootstrap confidence
-interval (`low`, `high`). Counts include ties within relative tolerance 1e-12.
-`pValue` is `(extreme + 1) / (samples + 1)` for absolute differences at least
-as large as observed. `reject` means `pValue <= cutoff`. A p-value is not the
-probability the null is true. Non-rejection is not equivalence. Percentile
-intervals can under-cover with small, biased or discrete samples and do not
-invert the permutation test; the interval and test may disagree.
+Comparisons report `result.estimate` (mean B − A), `standardizedEffect` (Cohen's d with pooled
+sample SD, or paired d-z with difference SD; omitted for zero SD), `result.stderr` (bootstrap SD)
+and a percentile bootstrap CI (`low`, `high`).
+
+- Counts include ties within relative tolerance 1e-12. `pValue = (extreme + 1) / (samples + 1)`
+  for absolute differences at least as large as observed; `reject` means `pValue <= cutoff`.
+- A p-value is not the probability the null is true; non-rejection is not equivalence.
+- Percentile intervals can under-cover with small, biased or discrete samples and do not invert the
+  permutation test; interval and test may disagree.
 
 ## Limits and replay
 
-`samples` counts completed trials. `batch` defaults to 100 (1–100,000);
-`size` is 1–10,000; comparisons of columns need at least two rows. Use a
-shared `Dataset` with aligned finite numeric columns (up to 32 columns,
-10,000 rows, 50,000 cells). Avoid extreme scales. `alpha` defaults to 0.05
-(0.0001–0.5), `comparisons` to 1 (1–100); `cutoff = alpha / comparisons`
-also sets the combined tail mass for intervals. Each batch is limited to
-one million units: trials times size, rows per arm, or tests per family.
-
-The worker shares Monte Carlo's PRNG interface, normal sampler, running
-moments and uniform reservoir. Nearest-rank endpoints use at most 2,048
-trial values, so small tail probabilities may be unresolved even with many
-trials. All trials contribute to counts and moments. Resampled results appear
-after one trial, SD after two. Use enough trials to resolve the cutoff and
-preselect the run length; repeated peeking is not a sequential test.
-`cancel()` interrupts work without publishing partial batches. At most eight
-checkpoints support backward `seek({ step })`; `reset({ seed: 42 })` repeats
-the stream. Snapshots contain summaries only, never the input rows or reservoir.
+- `batch` default 100 (1–100,000); `size` 1–10,000; column comparisons need ≥ 2 rows. Shared
+  `Dataset` with aligned finite numeric columns (≤ 32 columns, 10,000 rows, 50,000 cells); avoid
+  extreme scales.
+- `alpha` default 0.05 (0.0001–0.5), `comparisons` default 1 (1–100); `cutoff = alpha /
+  comparisons` also sets the combined interval tail mass.
+- ≤ one million units per batch (trials × size, rows per arm, or tests per family).
+- Shares Monte Carlo's PRNG interface, normal sampler, running moments and uniform reservoir.
+  Nearest-rank endpoints use ≤ 2,048 trial values, so small tail probabilities may stay unresolved;
+  all trials still count toward counts and moments. Results appear after one trial, SD after two.
+- Choose enough trials to resolve the cutoff and fix the run length in advance; repeated peeking is
+  not a sequential test.
+- `cancel()` interrupts without publishing partial batches. ≤ 8 checkpoints support backward
+  `seek({ step })`; `reset({ seed: 42 })` repeats the stream. `samples` counts completed trials.
+  Snapshots hold summaries only, never input rows or the reservoir.
 
 ## References
 

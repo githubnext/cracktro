@@ -11,7 +11,7 @@ proof.
   shown with `CracktroDeck.explain`/`math`, and each threshold or regime claim
   the slide teaches (e.g. "at or above 1, the backlog grows"). Encode the
   model's `step` rule as a Lean `def` and prove the claim about it. For
-  [2D physics](simulator.md#pairing-physics-with-lean-and-mathml), import
+  [2D physics](simulator-physics.md#pairing-physics-with-lean-and-mathml), import
   `Physics2D` and reuse the generated `CracktroPhysics2D.laws` formulas instead
   of transcribing engine arithmetic.
 - **Evidence math**: every `math` in a node tooltip or Show evidence panel, and

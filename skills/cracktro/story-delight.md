@@ -13,7 +13,7 @@ with a simpler alternative. Use slide steps for fixed beats, baked data for know
 decorative motion.
 
 For that concept, record the starting state, one meaningful lever, the observable consequence and the
-model's assumptions in `concepts[].mechanics`. Search the [model catalog](simulator.md#model-catalog) by
+model's assumptions in `concepts[].mechanics`. Search the [model catalog](simulator-catalog.md#model-catalog) by
 cause and observable; configure a matching worker before considering a new model. For example, in a factory
 metaphor for CI and review, ask where work will queue if CI capacity doubles. Change capacity and show
 both queue lengths from the pipeline model rather than scripting where the jobs pile up.

@@ -43,7 +43,7 @@ const until = async fn => {
 };
 
 test("the simulator catalog links to real sources and covers every registered example", () => {
-  const guide = new URL("../simulator.md", import.meta.url);
+  const guide = new URL("../simulator-catalog.md", import.meta.url);
   const text = readFileSync(guide, "utf8");
   const catalog = text.split(/^## Model catalog\r?$/m)[1]?.split("\n## ")[0];
   assert.ok(catalog, "missing model catalog");
