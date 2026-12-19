@@ -10,7 +10,9 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
    keep the native slide. Do not change the deck's skin or relax its asset policy.
 2. **Check whether MCP is enabled.** Search the current session's tools for
    `asset-generator` (including deferred tools). Call `list_templates` and
-   confirm it returns templates. Load the selected creator's schema before
+   confirm it returns templates. If the catalog is saved to a file, search
+   it for the relevant template rather than loading the whole file. Suggest
+   the artwork that fits the slide and load the creator's schema before
    calling it. If tools are missing, access fails or the catalog is empty,
    report the blocker, link to [Setup](#setup) and continue with the skin's
    native typography and tokens. Do not auto-install or imitate brand art.
