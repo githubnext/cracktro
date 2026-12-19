@@ -1,8 +1,8 @@
 # Concept slide style
 
-The house style of the two "concept" slides, The factory mindset and Trust the process. Both are built with the runtime's concept helpers (`CracktroDeck.aw.concept`, `conceptTheme`, `tiles`, `race`; types in `runtime.d.ts`), which own the layout, colours, light overrides, motion and the `cn-*` CSS. Load this file to add a concept slide or a new live visual. Also follow `brand.md` (colour, type) and `mechanics-slides.md` (bands) and `mechanics-styling.md` (`THEME`, sound).
+Load to add a concept slide or a new live visual; also follow `brand.md` (colour, type), `mechanics-slides.md` (bands) and `mechanics-styling.md` (`THEME`, Sound). The runtime helpers `CracktroDeck.aw.concept`, `conceptTheme`, `tiles` and `race` (types in `runtime.d.ts`) own the layout, colours, light overrides, motion and `cn-*` CSS. References: The factory mindset, Trust the process.
 
-A concept slide states one idea of the talk as a manifesto: a light, quiet canvas, a problem line, a green answer line and one live visual metaphor. Use it sparingly, for the talk's turning points, never for product features, data or flows.
+A concept slide states one idea as a manifesto: light quiet canvas, a problem line, a green answer line, one live visual metaphor. Use it only for the talk's turning points, never for product features, data or flows.
 
 ## Recipe
 
@@ -29,7 +29,7 @@ A concept slide states one idea of the talk as a manifesto: a light, quiet canva
 "<id>": aw.conceptTheme({ ang: Math.PI / 8, accent: ["#56d364", "#2ea043", "#aff5b4", "#4493f8"], music: "<id>" }),
 ```
 
-`concept()` returns the slide object: pass the usual `notes`, `group`, `id`, `enter`, `tick`, `onKey` and the rest through; it resets the visual before your `enter(dir)` and ticks it before your `tick(t)`. The first `h2`, the problem line, names the slide and its `#id`.
+`concept()` returns the slide object and passes `notes`, `group`, `id`, `enter`, `tick`, `onKey` etc. through; it resets the visual before your `enter(dir)` and ticks it before your `tick(t)`. The first `h2` (the problem line) names the slide and its `#id`.
 
 ## Ingredients
 
@@ -42,7 +42,7 @@ A concept slide states one idea of the talk as a manifesto: a light, quiet canva
    - Your own: an element, or `{ el, reset(), tick(t) }`. Reset all state in `reset`; throttle `tick` (`if (t - last < 110) return;`); use `setTimeout` only for short flip halves. Add a deck class for its look; the split layout sizes and rounds it (`.cn-vis`).
 5. **Horizontal split motion.** The runtime moves elements in from the sides and back out the way they came; the slide itself takes no vertical band push or fade.
 6. **Own music.** One short synth `music` theme keyed by the theme's `music` that sonifies the metaphor (factory: metallic machinery ticks; trust: one heavy review `bell` against quick merge blips, then a resolving `pad`). Sync per-event `sfx` calls with visual events, sparingly (every 3rd blip).
-7. **Notes.** Read the slide aloud as a short manifesto. Conceptual numbers, durations and counts used only to explain the metaphor are not data and need no `SYNTHETIC` label or `Notes` marker. If a visualization is derived from synthetic data, label that visualization `SYNTHETIC` and mark the `slides.md` entry with Notes `illustrative`.
+7. **Notes.** A short manifesto read aloud. Numbers, durations and counts that only explain the metaphor are not data: no `SYNTHETIC` label or `Notes` marker. A visualization derived from synthetic data is labelled `SYNTHETIC` and its `slides.md` entry gets Notes `illustrative`.
 
 ## Layouts
 
@@ -55,7 +55,7 @@ Keep generous empty canvas: nothing above `top: 110px`, nothing in the bottom ~1
 
 ## Colour
 
-Neutral canvas and text, one green accent, a second hue only to encode a comparison. The runtime writes both the dark rules and the `body.light` overrides; a custom visual must too.
+Neutral canvas and text, one green accent, a second hue only to encode a comparison. A custom visual must write both dark rules and `body.light` overrides, as the runtime does.
 
 | Role | Dark | Light (`body.light`) |
 |---|---|---|
@@ -80,14 +80,13 @@ The runtime defines the shared keyframes; reuse them in deck CSS (guide slides d
 
 ## Mascot
 
-Optional and at most one per concept slide: `mascot: "<path>"` (or `{ href, width, height, rotate }`) leans a full-body image in from the bottom left (`.cn-mascot`), entering with `cn-l` and idling with `cn-bob`. Trust the process passes the only full-body asset, `assets/avatars/mona-full.png`; `content-rules.md` restricts that file to that slide, so other concept slides use no mascot. Never on serious topics.
+Optional, at most one: `mascot: "<path>"` (or `{ href, width, height, rotate }`) leans a full-body image in from the bottom left (`.cn-mascot`, enters with `cn-l`, idles with `cn-bob`). The only full-body asset, `assets/avatars/mona-full.png`, is restricted to Trust the process (`content-rules.md`), so other concept slides use no mascot. Never on serious topics.
 
 ## Checklist
 
-- `aw.concept` slide, `SOLO`, `aw.conceptTheme` `THEME` entry, the synth `music` entry and the `slides.md` section added together.
-- One accent (green); a second hue only for a labelled comparison.
+- Add together: the `aw.concept` slide, `SOLO`, the `aw.conceptTheme` `THEME` entry, the synth `music` entry and the `slides.md` section.
 - Answer line is the largest text; no `letters()`, gradients or glows.
-- A custom visual resets in `reset`, loops in `tick`, and has `body.light` rules; `node --check docs/public/cracktro/deck.js`.
+- A custom visual resets in `reset`, loops in `tick` and has `body.light` rules; `node --check` the deck file.
 - Preview the `.stage` mid-loop and after the last entry (SKILL.md Preview loop).
 
 Brand Grid slides (`brand-grid.md`) reuse this template, a header-less solo row on a light, gridless band, but pure white via `CracktroBrandGrid.theme()` and logos only.

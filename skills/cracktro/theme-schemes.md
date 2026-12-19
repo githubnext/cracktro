@@ -1,0 +1,65 @@
+# Cracktro light decks and color-vision themes
+
+Load when choosing a deck scheme, authoring light-mode colours, or touching color-vision compensation. Router and
+rules for every skin: [theme.md](theme.md).
+
+### Light decks and colour schemes
+
+Pick the scheme with `create({ scheme })` (or `scaffold.mjs --scheme`):
+
+| Scheme | Behaviour |
+|---|---|
+| `"dark"` | Dark for every viewer; `prefers-color-scheme` ignored. |
+| `"light"` | Forced light. Write colours, slide CSS and captures for a pale canvas. Bands start from the light default theme: `light: true`, base `#f6f8fa`, faint dark pattern ink, `glow: 0.5`, `blend: "multiply"` (additive glows cannot darken the canvas), Primer light blue accents. |
+| `"auto"` (default) | Author dark; switches live to derived light while the viewer prefers light. The slide map's Light/Dark mode switch (or `controller.scheme("light" \| "dark" \| null)`) overrides it; the pick is saved in `aw-scheme` until the viewer's preference changes, and the first-paint loader honours it. |
+
+- Skin `scheme: "light"` forces light while active, in any deck. Skin `scheme: "dark"` forces dark in an `auto` deck
+  without changing the saved preference; it does not darken a forced-light deck or a band authored light.
+- `<html data-scheme>`, `controller.scheme()` and window event `cracktro:scheme` (`detail.scheme`) report the mode
+  in effect.
+
+In light mode every band is light. A band authored light (`light: true` from its theme or the light scheme) keeps
+its theme plus the skin's `light` layer. A band authored dark becomes a *derived* light band:
+
+- Theme: the dark theme (with the skin's `band`, `dark`, `bands` layers) mirrored by `autoLight` in `runtime.js`:
+  same hues, each colour's contrast against black carried over to white, canvas at least as pale as `#f6f8fa`,
+  multiplying pastel glows, faint dark pattern ink, `accent[0..2]` dark enough for 4.5:1 on white. Then
+  `config.lightThemes[group]` and the skin's `light` layer override it, so a dual skin sets both `dark` and `light`.
+- Tokens: `config.tokens` and skin `tokens` are mirrored the same way (unless the deck scheme is light or the skin
+  forces light), then `config.lightTokens` and skin `lightTokens` override them.
+- CSS: deck CSS (`config.css`, slide modules' `css`), inline style colours and SVG colour attributes are mirrored
+  while the band shows (`body.cr-auto-light`). Rules scoped to `.light` (e.g. `body.light .card { ... }`),
+  `light-dark(light, dark)` values and `prefers-color-scheme` blocks are left alone and win; the stage's
+  `color-scheme` follows the band, so `light-dark()` resolves per band.
+- Not adjusted: canvas drawing, images, keyframes, nested CSS rules, styles slide code sets after start. In slide
+  code read `document.body.classList.contains("light")` or use `light-dark()`.
+
+Rules:
+
+- After changing these colours run the [slide contrast lint](a11y.md#lint-slide-contrast) in light and dark mode;
+  inspect canvas or image backgrounds it cannot measure.
+- `light: false` on a band theme means dark in dark mode, derived in light mode. Skins never change the authored
+  `light` flag.
+- `accent[2]`: on light bands, ≥ 4.5:1 against white (used as text); on dark bands, light with ≥ 4.5:1 against the
+  dark base (key-chip background).
+- Dots and crosses draw 2.5x the major grid alpha, too dark on a light canvas unless `grid[3]` and `grid[4]` drop
+  to match.
+
+### Dark color-vision themes
+
+- UI: **Slide map → Accessibility settings → Dark color-vision theme** → **Protan (red deficiency)**, **Deutan
+  (green deficiency)** or **Tritan (blue deficiency)**; **Off** restores original colours and scheme preference.
+- Persists per repository path in `aw-color-vision` (embeds do not save). Script API:
+  `controller.colorVision("off" | "protan" | "deutan" | "tritan")`. `<html data-color-vision>` reports it.
+- No hand-authored palettes: the runtime compensates dark band colours, chrome tokens, deck CSS, initial inline
+  styles and SVG colour attributes. It estimates lost colour information with the full-severity linear-sRGB
+  matrices from
+  [Machado, Oliveira and Fernandes (2009)](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html),
+  redistributes it into the other channels and preserves each colour's relative luminance (within 8-bit rounding).
+  It is an enhancement, not a simulation or a guarantee of distinguishability.
+- Selecting a family uses dark mode in an `auto` deck without overwriting the saved scheme. Authored light bands
+  are unchanged; forced-light decks and skins keep their light look and disable the selector. A saved family
+  resumes when a dark skin is selected again.
+- Not recoloured: images, slide-drawn canvases, keyframes, nested CSS rules, `light-dark()` values, styles changed
+  after startup. Keep labels, shapes or patterns alongside colour-coded states, and review rendered slides with
+  people who have color-vision deficiencies.

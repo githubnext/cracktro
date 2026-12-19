@@ -11,7 +11,7 @@ Pass only the relevant entries to each slide author. Make sure the files
 are available in the child's checkout, not just the coordinator's worktree.
 
 1. **Check the deck.** Use this workflow only for slides targeting the `github`
-   skin ([built-in skins](theme.md#built-in-skins)). Read `.github/cracktro.md`
+   skin ([built-in skins](theme-skins.md#built-in-skins)). Read `.github/cracktro.md`
    and [content rules](content-rules.md). If the host disallows new images,
    keep the native slide. Do not change the deck's skin or relax its asset policy.
    If approved local art already fits, skip to step 5.

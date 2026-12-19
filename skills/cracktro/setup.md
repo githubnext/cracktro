@@ -942,7 +942,7 @@ No top-level folder; paths match a scaffolded deck. Unpack directly into layout 
 | `assets/shaders/` | The factory burst fragment shader drawn by `#feature-shaders` |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |
 | `assets/avatars/` | Mona and Ducky mascots |
-| `assets/github-skin/` | Artwork and attribution for the [GitHub slide templates](theme.md#github-slide-templates) |
+| `assets/github-skin/` | Artwork and attribution for the [GitHub slide templates](theme-skins.md#github-slide-templates) |
 | `LICENSE` | Cracktro's MIT licence |
 | `manifest.json` | `version`, `tag` and each file's `path`, `size`, `sha256` |
 

@@ -1,18 +1,16 @@
 # Kinetic code storytelling
 
-`engine/kinetic.js` (`window.CracktroKinetic`) turns a declarative scene into an animated technical explanation. The scene is made of
-**panels** (code, text, trace, diagram) and **beats**; each press advances one beat. You write data, not animation code: the engine
-handles timing, line identity, layout moves, connectors, transfers, notes, cleanup, reduced motion and the slide hooks. Research and
-the design decisions behind it are in [kinetic/research.md](kinetic/research.md).
+`engine/kinetic.js` (`window.CracktroKinetic`) animates a declarative scene of **panels** (code, text, trace, diagram) and
+**beats**; each press advances one beat. Write data, not animation code: the engine handles timing, line identity, layout moves,
+connectors, transfers, notes, cleanup, reduced motion and slide hooks. Design rationale: [kinetic/research.md](kinetic/research.md).
 
-Use it when code is the subject and the explanation unfolds: building a file up, mapping source to output, following a call across
-files, or synchronising code with runtime events. For one static listing, use a plain code slide. For data, use a chart.
+Use it when code is the subject and the explanation unfolds (building a file up, source to output, a call across files, code synced
+with runtime events). One static listing → plain code slide; data → a chart.
 
 ## Load and author
 
-`kinetic.js` ships with the engine (the scaffold copies it beside `runtime.js` once the deck references
-`CracktroKinetic` or `kinetic.js`, or with `--with kinetic`). It is opt-in, so add it to `index.html` after `runtime.js`
-and before the slide scripts:
+The scaffold copies `kinetic.js` beside `runtime.js` once the deck references `CracktroKinetic` or `kinetic.js`, or with
+`--with kinetic`. It is opt-in: add it to `index.html` after `runtime.js` and before the slide scripts:
 
 ```html
 <script defer src="./runtime.js"></script>
@@ -39,14 +37,14 @@ K.slide({
 });
 ```
 
-`K.slide` registers `CracktroDeck.slide` with a heading, a stage and the scene's hooks. To place a scene inside your own slide layout,
-call `const sc = K.scene(cfg); sc.mount(stageEl);` and spread `sc.slide()` (`enter`, `leave`, `onNext`, `onPrev`, `steps`, `describe`,
-`remaining`, `still`) into the object `build` returns. The stage needs a size, for example `flex: 1; min-height: 0`. To avoid loading
-`kinetic.js` on every deck, a slide can load it lazily and report a constant step count until then
-(`starter/deck/feature-kinetic.js`).
-
-Colour code with ANSI SGR escapes, as with `CracktroDeck.ansi`: `\x1b[36m` for keys and `\x1b[90m` for comments, ending with `\x1b[0m`. Line keys,
-diffs and anchors compare the stripped text.
+- `K.slide` registers `CracktroDeck.slide` with a heading, a stage and the scene's hooks.
+- Inside your own layout: `const sc = K.scene(cfg); sc.mount(stageEl);` and spread `sc.slide()` (`enter`, `leave`, `onNext`,
+  `onPrev`, `steps`, `describe`, `remaining`, `still`) into the object `build` returns. The stage needs a size, e.g.
+  `flex: 1; min-height: 0`.
+- Lazy loading: a slide may load `kinetic.js` on demand and report a constant step count until then
+  (`starter/deck/feature-kinetic.js`).
+- Colour code with ANSI SGR escapes as in `CracktroDeck.ansi` (`\x1b[36m` keys, `\x1b[90m` comments, end `\x1b[0m`). Line keys,
+  diffs and anchors compare the stripped text.
 
 ## Scene
 
@@ -59,9 +57,9 @@ K.scene({
 });
 ```
 
-**State is sticky.** Each beat only states what changes; everything else carries over, except `type`, which applies to one beat. Every beat
-resolves up front, so any beat renders identically whether you step, seek, go back or jump there. Authoring mistakes such as unknown keys,
-bad ranges or anchors naming no panel throw an error that names the fix.
+- **State is sticky.** A beat states only what changes; everything carries over except `type`, which applies to one beat.
+- Beats resolve up front, so a beat renders identically whether reached by step, seek, back or jump.
+- Unknown keys, bad ranges or anchors naming no panel throw an error that names the fix.
 
 ### Panels and their beat keys
 
@@ -110,7 +108,7 @@ Portrait stages (height over 1.05 × width) turn columns into rows, so the same 
 
 ## Choreography presets
 
-Each preset returns a scene config, so you can pass it to `K.slide` or `K.scene`, or extend its `beats` and `panels` first.
+Each preset returns a scene config for `K.slide` or `K.scene`; extend its `beats` and `panels` first if needed.
 
 | Preset | Story | Input |
 |---|---|---|
@@ -122,20 +120,18 @@ Each preset returns a scene config, so you can pass it to `K.slide` or `K.scene`
 | `codeToTrace` | Code steps along with an execution trace | `{ code, trace: [{ lines, t, kind, text, say }] }` |
 
 Compose them by appending beats: `const cfg = K.inputToOutput(…); cfg.beats.push({ output: { src: v2 } });`.
-The demos in `kinetic/examples/deck/` cover one each of progressive YAML construction, Markdown-to-lock compilation, a cross-file walkthrough,
-agent execution with runtime events, and a safe-output request and execution.
+Demos in `kinetic/examples/deck/`: progressive YAML, Markdown-to-lock compilation, cross-file walkthrough, agent execution with
+runtime events, safe-output request and execution.
 
 ## Playback
 
-The deck drives scenes: `→` plays the next beat, `←` rewinds to the previous beat at 0.45× duration, and entering from the next slide
-lands on the last beat. A press during a transition finishes it immediately, so rapid presses never skip ahead or stack animations.
-Leaving the slide cancels everything, so nothing leaks between slides. Programmatic control: `sc.go(i)`, `next()`, `prev()`,
-`seek(i, ms)` (deterministic frame at time `ms` in beat `i`), `pause()`, `resume()`, `replay()`, `cancel()`, `play({ hold })` (autoplay)
-and `remaining()`.
-
-Reduced motion (`prefers-reduced-motion`, `?motion=off` or the deck toggle) shows every beat's end state with no animation. The root has
-`role="group"` and the scene `label`. Connectors, ghosts and notes are hidden from assistive technology. `describe` announces
-each beat's `say`, and `sc.reading()` gives the code and text for the reading view. Text stays real text, so search, copy and zoom work.
+- `→` plays the next beat; `←` rewinds to the previous beat at 0.45× duration; entering from the next slide lands on the last beat.
+- A press mid-transition finishes it immediately (rapid presses never skip or stack); leaving the slide cancels everything.
+- API: `sc.go(i)`, `next()`, `prev()`, `seek(i, ms)` (deterministic frame at `ms` in beat `i`), `pause()`, `resume()`, `replay()`,
+  `cancel()`, `play({ hold })` (autoplay), `remaining()`.
+- Reduced motion (`prefers-reduced-motion`, `?motion=off` or the deck toggle) shows each beat's end state without animation.
+- Accessibility: root has `role="group"` and the scene `label`; connectors, ghosts and notes are hidden from assistive technology;
+  `describe` announces each beat's `say`; `sc.reading()` feeds the reading view. Text stays real text (search, copy, zoom work).
 
 ## Timing ranges
 
@@ -165,7 +161,6 @@ or pass any `cubic-bezier()`.
 
 ## Tests
 
-`node --test skills/cracktro/kinetic/kinetic.test.mjs` covers the pure layer (ranges, diff keys, layouts, anchors, routes, resolve and presets).
-`node --test skills/cracktro/kinetic/kinetic.browser.test.mjs` runs the demo deck in Chrome. It checks stepping, rapid presses, seek
-determinism, back and forward, replay, leaving mid-animation, per-beat animation counts and timing, and a 390 × 844 reduced-motion
-viewport.
+- `node --test skills/cracktro/kinetic/kinetic.test.mjs`: pure layer (ranges, diff keys, layouts, anchors, routes, resolve, presets).
+- `node --test skills/cracktro/kinetic/kinetic.browser.test.mjs`: demo deck in Chrome (stepping, rapid presses, seek determinism,
+  back/forward, replay, leaving mid-animation, per-beat animation counts and timing, 390 × 844 reduced-motion viewport).
