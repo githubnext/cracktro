@@ -1,4 +1,4 @@
-# Annotated bibliography
+# Cracktro learning bibliography
 
 Dates below are publication dates. “Review/meta-analysis” summarizes a body of
 studies; “controlled study” describes an empirical comparison; “framework” or
@@ -6,30 +6,10 @@ studies; “controlled study” describes an empirical comparison; “framework�
 causal efficacy. Evidence strength is claim-specific and does not guarantee
 transfer to adult software engineering workshops.
 
-## Evidence rules
-
-Shared reference for all guides; carry task-specific caveats into outputs.
-
-- Distinguish empirical finding, framework, system description, local design
-  inference, and untested hypothesis. Source type is not a universal quality score.
-- Record population, intervention/version, comparator, outcome, delay,
-  assistance, uncertainty, and limitations. School/university averages do not
-  automatically transfer to short adult developer workshops.
-- Clicks, completion, chat length, time, logs, artifacts, and automated grades
-  are not proof of learning. Separate assisted performance from independent
-  retention/transfer; report access/environment failures separately.
-- Synthetic learners test assumptions, routes, and state consistency, not
-  human efficacy, demographics, cognitive load, or accessibility.
-- Do not infer stable traits from one response, prescribe learning styles,
-  gate on opaque predictions, or assume choice/games inherently teach.
-- Preserve exact R-identifiers, bibliographic metadata, DOI/source links, and
-  material qualifications when summarizing. Verify the source before adding
-  a stronger claim; avoid citation laundering through secondary summaries.
-
 ## Research backlog
 
 Phase 2 design hypotheses, not established findings. Use the
-[study protocol](assessment.md#run-a-study); preregister numerical thresholds,
+[study protocol](../skills/cracktro/learning/assessment.md#run-a-study); preregister numerical thresholds,
 non-inferiority margins, analysis, sample size, and stopping rules before data.
 
 | Hypothesis / comparison | Outcome / predeclared success criterion |

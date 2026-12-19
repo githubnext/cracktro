@@ -1,7 +1,7 @@
 # Adaptation: design decisions
 
 Produce conceptual decisions, not a learner-state schema or selected algorithm.
-[Evidence rules](references.md#evidence-rules).
+[Evidence rules](SKILL.md#evidence-rules).
 
 ## Separate the objects
 
@@ -60,4 +60,4 @@ non-adaptive content/practice; separate extra time/attention from policy effects
 Log eligibility, recommendation, choice, exposure, assistance, outcomes,
 missingness. Report uncertainty, subgroup effects, fallbacks, and harms.
 Use [assessment](assessment.md); unresolved thresholds/data requirements belong
-in the [research backlog](references.md#research-backlog).
+in the [research backlog](https://github.com/githubnext/cracktro/blob/main/docs/learning-references.md#research-backlog).

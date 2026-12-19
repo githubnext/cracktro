@@ -49,8 +49,10 @@ Rules:
    Never guess pin, downgrade, branch, SHA or `--pin`.
 3. Read **every** release, baseline (exclusive) → target (inclusive), oldest first:
    `gh release view <tag> -R githubnext/cracktro`. SAML blocks `gh`: read `body` from `curl --disable -fsSL --max-time 30 "https://api.github.com/repos/githubnext/cracktro/releases/tags/$tag"`
-   with `tag` set to the exact release tag. Plus target's `<skill-dir>/release-notes.md`
-   breaking entries. Missing detail → linked changelog/PR.
+   with `tag` set to the exact release tag. Plus the target tag's breaking entries in `docs/release-notes.md`
+   (not shipped in the skill): `gh api "repos/githubnext/cracktro/contents/docs/release-notes.md?ref=$tag" -H "Accept: application/vnd.github.raw"`;
+   SAML: `curl --disable -fsSL --max-time 30 "https://raw.githubusercontent.com/githubnext/cracktro/$tag/docs/release-notes.md"`.
+   Older tags keep it at `skills/cracktro/release-notes.md`. Missing detail → linked changelog/PR.
 4. Product the talk covers (not just Cracktro). Since deck's last documented update or evidence baseline:
    product release notes, changelog, docs, merged changes → shipped features, changed behavior, retired
    capabilities. Sources unavailable → say so; never "no changes".
@@ -170,13 +172,13 @@ Plus:
    - Target guides/starter = reference, never replacement for talk.
    - Monolithic `deck.js` or multi-slide `deck/*.js` flagged by `deck/one-file-per-slide`: run
      `node <skill-dir>/split-deck.mjs` (preview with `--dry-run`) to split into `<deck>/deck/<id>.js`,
-     lift shared helpers into `kit` and update `index.html` `<script>` tags (`release-notes.md`). It keeps
+     lift shared helpers into `kit` and update `index.html` `<script>` tags (release notes). It keeps
      existing slide order, not a conflicting `<slides>` order. `scope: true` does not scope styles inserted
      inside a builder or shared CSS; review those for collisions. `--check` alone does not prove
      equivalence: compare navigation, steps and styling in the browser.
    - Deck composing SVG markup strings or passing `innerHTML`/`outerHTML` to `h()`/`s()`: the runtime
      throws at startup (`Pass DOM children instead of innerHTML` or `Pass SVG DOM children built with
-     s() instead of markup strings`). Migrate per [release notes](release-notes.md) §v0.1.15 (search commands,
+     s() instead of markup strings`). Migrate per [release notes](https://github.com/githubnext/cracktro/blob/main/docs/release-notes.md) §v0.1.15 (search commands,
      before/after); scaffold never rewrites authored modules.
 2. Apply **adopt** rows, product slide changes, data refresh.
    - Keep in sync: canonical slide list, deferred script tags, notes, captions, evidence

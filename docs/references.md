@@ -7,13 +7,13 @@ planning references separate from sources whose influence is documented.
 
 ## Learning science and adaptive instruction
 
-Use the [learning task router](learning/index.md) for activity recipes,
+Use the [learning task router](../skills/cracktro/learning/index.md) for activity recipes,
 adaptation, assessment, system precedents, and the annotated bibliography.
 Load only the task-relevant guide; shared evidence rules live in the reference.
 
 ## Storytelling and presentation
 
-See [story craft](story-craft.md#references) and [concept design](story-delight.md).
+See [story craft](../skills/cracktro/story-craft.md#references) and [concept design](../skills/cracktro/story-delight.md).
 
 | Reference | Application in Cracktro |
 | --- | --- |
@@ -27,9 +27,9 @@ See [story craft](story-craft.md#references) and [concept design](story-delight.
 ## Narrative visualization and graphical perception
 
 See [visual language](visual-language-references.md#references) and [data stories](data-story-sources.md).
-For temporal charts, the [research synthesis and bibliography](temporal-charts/research.md#sources)
+For temporal charts, the [research synthesis and bibliography](../skills/cracktro/temporal-charts/research.md#sources)
 separates evidence about tracking motion from evidence about comparing trends.
-The [interactive transit map](temporal-charts/demo.html) illustrates both tasks using original MIT-licensed code and synthetic counts; the cited papers are not bundled or relicensed.
+The [interactive transit map](../skills/cracktro/temporal-charts/demo.html) illustrates both tasks using original MIT-licensed code and synthetic counts; the cited papers are not bundled or relicensed.
 
 | Reference | Application in Cracktro |
 | --- | --- |
@@ -46,13 +46,13 @@ The [interactive transit map](temporal-charts/demo.html) illustrates both tasks 
 
 ## Execution traces and time-travel debugging
 
-See [execution traces](trace-exploration.md#5-evidence) for the evidence table: Whyline, EXTRAVIS,
+See [execution traces](../skills/cracktro/trace-exploration.md#5-evidence) for the evidence table: Whyline, EXTRAVIS,
 CrossCode, ShiViz, TraceDiff, back-stepping, SpaceTime Programming, ZStep, Shneiderman's task taxonomy
 and Pernosco/WinDbg product precedents, each with its finding and limit.
 
 ## Simulation and reader interaction
 
-See [simulation design](simulation/SKILL.md#references) and [interaction design](interaction-design.md#research-scope-and-license-gate).
+See [simulation design](../skills/cracktro/simulation/SKILL.md#references) and [interaction design](../skills/cracktro/interaction-design.md#research-scope-and-license-gate).
 
 | Reference | Application in Cracktro |
 | --- | --- |
@@ -72,50 +72,50 @@ See [simulation design](simulation/SKILL.md#references) and [interaction design]
 
 | Reference | Application in Cracktro |
 | --- | --- |
-| [GitHub Brand color](https://brand.github.com/foundations/color) and [typography](https://brand.github.com/foundations/typography); Primer [brand colors](https://primer.style/brand/primitives/color) and [product color tokens](https://primer.style/foundations/color) | Inform the [GitHub reference deck's palette and typography](brand.md). Use the consuming project's identity when making a new deck. |
-| [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Provides the [accessibility review checklist](a11y.md#wcag-22-review-checklist), including keyboard navigation, focus, and contrast. This is a review standard, not a claim of conformance. |
-| Gustavo Machado, Manuel Oliveira, and Leandro Fernandes, [*A Physiologically-based Model for Simulation of Color Vision Deficiency*](https://doi.org/10.1109/TVCG.2009.113) ([project page and matrices](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)) | Provides the color matrices used by the [dark color-vision themes](theme-schemes.md#dark-color-vision-themes), which compensate colors rather than simulate deficient vision. |
+| [GitHub Brand color](https://brand.github.com/foundations/color) and [typography](https://brand.github.com/foundations/typography); Primer [brand colors](https://primer.style/brand/primitives/color) and [product color tokens](https://primer.style/foundations/color) | Inform the [GitHub reference deck's palette and typography](../skills/cracktro/brand.md). Use the consuming project's identity when making a new deck. |
+| [WCAG 2.2](https://www.w3.org/TR/WCAG22/) | Provides the [accessibility review checklist](../skills/cracktro/a11y.md#wcag-22-review-checklist), including keyboard navigation, focus, and contrast. This is a review standard, not a claim of conformance. |
+| Gustavo Machado, Manuel Oliveira, and Leandro Fernandes, [*A Physiologically-based Model for Simulation of Color Vision Deficiency*](https://doi.org/10.1109/TVCG.2009.113) ([project page and matrices](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html)) | Provides the color matrices used by the [dark color-vision themes](../skills/cracktro/theme-schemes.md#dark-color-vision-themes), which compensate colors rather than simulate deficient vision. |
 
 ## Runtime precedents, inputs, and dependencies
 
 | Reference | Role in Cracktro |
 | --- | --- |
-| [GitHub Agentic Workflows](https://github.com/github/gh-aw) and its [original Cracktro deck](https://github.github.com/gh-aw/cracktro/) | The skill started in the original deck, whose diagrams and simulations supply [reference slide patterns](slide-patterns.md). Its [runner-queue experiment](https://github.com/github/gh-aw/commit/ae50a24902f7bab9c95882435649be945280bdf3) led to the slider-first example. |
-| Demoscene crack intros; [Microsoft ZoomIt](https://learn.microsoft.com/en-us/sysinternals/downloads/zoomit) | Demoscene intros inspired [title openings](slide-patterns-title.md#title-slide-a-demo-opening); ZoomIt is the precedent for [clearing slide ink when leaving zoom](mechanics-ui.md#tours-presentation-and-overlays). |
-| [Git branch graphs](https://git-scm.com/docs/git-log#Documentation/git-log.txt---graph); gh-aw Unified Agent Session recordings | Branch/fork marks inspired the [explorer's lanes](uas-explorer.md). UAS provides the replay data; the [recording guide](refresh/uas-recordings.md) documents `gh aw logs --format jsonl`. |
-| [`debug`](https://github.com/debug-js/debug) | Model for the [namespace logging API](debug.md); not a runtime dependency. |
-| [Kokoro-82M](https://github.com/hexgrad/kokoro) | Local [WebGPU voice generation](voice.md) uses its pinned ONNX export. |
-| Microsoft's [MSAGL for JavaScript](https://github.com/microsoft/msagljs) | Supplies layout for the [Cracktro graph viewer and static diagrams](graph.md). The [MSAGL reference](msagl/SKILL.md) documents engine behavior; decks use Cracktro's scaffolded, pinned build. |
+| [GitHub Agentic Workflows](https://github.com/github/gh-aw) and its [original Cracktro deck](https://github.github.com/gh-aw/cracktro/) | The skill started in the original deck, whose diagrams and simulations supply [reference slide patterns](../skills/cracktro/slide-patterns.md). Its [runner-queue experiment](https://github.com/github/gh-aw/commit/ae50a24902f7bab9c95882435649be945280bdf3) led to the slider-first example. |
+| Demoscene crack intros; [Microsoft ZoomIt](https://learn.microsoft.com/en-us/sysinternals/downloads/zoomit) | Demoscene intros inspired [title openings](../skills/cracktro/slide-patterns-title.md#title-slide-a-demo-opening); ZoomIt is the precedent for [clearing slide ink when leaving zoom](../skills/cracktro/mechanics-ui.md#tours-presentation-and-overlays). |
+| [Git branch graphs](https://git-scm.com/docs/git-log#Documentation/git-log.txt---graph); gh-aw Unified Agent Session recordings | Branch/fork marks inspired the [explorer's lanes](../skills/cracktro/uas-explorer.md). UAS provides the replay data; the [recording guide](../skills/cracktro/refresh/uas-recordings.md) documents `gh aw logs --format jsonl`. |
+| [`debug`](https://github.com/debug-js/debug) | Model for the [namespace logging API](../skills/cracktro/debug.md); not a runtime dependency. |
+| [Kokoro-82M](https://github.com/hexgrad/kokoro) | Local [WebGPU voice generation](../skills/cracktro/voice.md) uses its pinned ONNX export. |
+| Microsoft's [MSAGL for JavaScript](https://github.com/microsoft/msagljs) | Supplies layout for the [Cracktro graph viewer and static diagrams](../skills/cracktro/graph.md). The [MSAGL reference](../skills/cracktro/msagl/SKILL.md) documents engine behavior; decks use Cracktro's scaffolded, pinned build. |
 | Landon Cox, [*Token Efficiency Is Security*](https://githubnext.com/posts/token-efficiency-is-security/) | Source for a [gh-aw reference slide's subject](https://github.com/github/gh-aw/blob/main/docs/src/cracktro/refresh/token-efficiency-is-security.md), not a runtime design source. |
 
 ## Code analysis and code graph tours
 
-These sources support the [LSP guide](lsp.md), the [qmd search guide](qmd.md), the [CodeGraph guide](codegraph.md) and the
-[graph viewer's](graph.md) code graphs and tours, including the starter deck's gh-aw Go dependency graph.
-The tour speed limits in [graph-tours.md](graph-tours.md), about 0.6 screens/s of pan and under one octave/s of zoom,
+These sources support the [LSP guide](../skills/cracktro/lsp.md), the [qmd search guide](../skills/cracktro/qmd.md), the [CodeGraph guide](../skills/cracktro/codegraph.md) and the
+[graph viewer's](../skills/cracktro/graph.md) code graphs and tours, including the starter deck's gh-aw Go dependency graph.
+The tour speed limits in [graph-tours.md](../skills/cracktro/graph-tours.md), about 0.6 screens/s of pan and under one octave/s of zoom,
 are Cracktro's own heuristics, tuned in the browser and enforced by a viewer test. None of these sources
 states them.
 
 | Reference | Application in Cracktro |
 |---|---|
-| Microsoft, [*Language Server Protocol Specification 3.17*](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/) | Defines the Content-Length framed JSON-RPC, `initialize` handshake, `documentSymbol`, `definition`, `references` and call hierarchy requests that [`lsp/lsp.mjs`](lsp/lsp.mjs) uses to extract symbol and call graphs. |
-| gh-aw [`tools.lsp`](https://github.com/github/gh-aw) (`actions/setup/js/lsp_client.cjs`, `lsp_mcp_*.cjs`) | The client that [`lsp.mjs`](lsp.md) distills: starting a server over stdio, opening documents and querying it per language. |
+| Microsoft, [*Language Server Protocol Specification 3.17*](https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/) | Defines the Content-Length framed JSON-RPC, `initialize` handshake, `documentSymbol`, `definition`, `references` and call hierarchy requests that [`lsp/lsp.mjs`](../skills/cracktro/lsp/lsp.mjs) uses to extract symbol and call graphs. |
+| gh-aw [`tools.lsp`](https://github.com/github/gh-aw) (`actions/setup/js/lsp_client.cjs`, `lsp_mcp_*.cjs`) | The client that [`lsp.mjs`](../skills/cracktro/lsp.md) distills: starting a server over stdio, opening documents and querying it per language. |
 | [typescript-language-server](https://github.com/typescript-language-server/typescript-language-server), [Pyright](https://github.com/microsoft/pyright) and [gopls](https://go.dev/gopls) | The servers used to evaluate the LSP recipes on TypeScript, Python and Go. gopls extracted the gh-aw package and file graph. |
-| Tobi Lütke, [qmd](https://github.com/tobi/qmd) | Local hybrid search over large codebases, used by the [qmd guide](qmd.md) to complement LSP. It fuses BM25 and vector results, then reranks them with a local model. |
-| Colby McHenry, [CodeGraph](https://github.com/colbymchenry/codegraph) (1.6.7) | The off-the-shelf code graph in [codegraph.md](codegraph.md): a tree-sitter index in SQLite, queried for callers, impact and affected tests, and exported for `graph.md` by `graph/codegraph-export.mjs`. On gh-aw, 98.8% of the gopls edges also appear in its file graph, and 97.9% of its edges appear in the gopls graph. |
+| Tobi Lütke, [qmd](https://github.com/tobi/qmd) | Local hybrid search over large codebases, used by the [qmd guide](../skills/cracktro/qmd.md) to complement LSP. It fuses BM25 and vector results, then reranks them with a local model. |
+| Colby McHenry, [CodeGraph](https://github.com/colbymchenry/codegraph) (1.6.7) | The off-the-shelf code graph in [codegraph.md](../skills/cracktro/codegraph.md): a tree-sitter index in SQLite, queried for callers, impact and affected tests, and exported for `graph.md` by `graph/codegraph-export.mjs`. On gh-aw, 98.8% of the gopls edges also appear in its file graph, and 97.9% of its edges appear in the gopls graph. |
 | Stephen Robertson and Hugo Zaragoza, [*The Probabilistic Relevance Framework: BM25 and Beyond*](https://doi.org/10.1561/1500000019) (2009) | Background for qmd's lexical `search`: use exact identifiers when you know the name. |
 | Gordon Cormack, Charles Clarke and Stefan Büttcher, [*Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods*](https://doi.org/10.1145/1571941.1572114) (2009) | Background for qmd's hybrid `query`, which merges the lexical and vector rankings. |
 | Ulrik Brandes and Christian Pich, [*Eigensolver Methods for Progressive Multidimensional Scaling of Large Data*](https://doi.org/10.1007/978-3-540-70904-6_6) (2006) | PivotMDS, behind MSAGL's `mds` layout, which places the 1,937-node gh-aw graph quickly. Precompute layouts that large. |
 | Sergey Pupyrev, Lev Nachmanson, Sergey Bereg and Alexander Holroyd, [*Edge Routing with Ordered Bundles*](https://arxiv.org/abs/1209.4227) (2011) | MSAGL's bundled routing, which gathers dense dependency edges into readable channels. |
-| Jacques Bertin, *Semiology of Graphics*; Christopher Healey and James Enns, [*Attention and Visual Memory in Visualization and Computer Graphics*](https://doi.org/10.1109/TVCG.2011.127) (2012) | Basis for [graph-input.md](graph-input.md)'s advice to encode node kinds with icon shape and hue, which readers notice before reading labels. Use only a few distinct values. |
+| Jacques Bertin, *Semiology of Graphics*; Christopher Healey and James Enns, [*Attention and Visual Memory in Visualization and Computer Graphics*](https://doi.org/10.1109/TVCG.2011.127) (2012) | Basis for [graph-input.md](../skills/cracktro/graph-input.md)'s advice to encode node kinds with icon shape and hue, which readers notice before reading labels. Use only a few distinct values. |
 | [GitHub Octicons](https://primer.style/octicons/) | The icon set for code graph nodes, available through `CracktroDeck.aw.icons`. |
 | Jarke van Wijk and Wim Nuij, [*Smooth and Efficient Zooming and Panning*](https://doi.org/10.1109/INFVIS.2003.1249004) (2003); d3's [`interpolateZoom`](https://d3js.org/d3-interpolate/zoom); Google Earth's fly-to | The tour camera's zoom out, pan and zoom in path (ρ = √2), with duration proportional to path length so perceived speed stays constant. |
 | Bay-Wei Chang and David Ungar, [*Animation: From Cartoons to the User Interface*](https://doi.org/10.1145/168642.168647) (1993) | Slow in and slow out: a tour stop accelerates once, cruises through its path nodes and decelerates once, instead of easing each hop. |
 
 ## Repository analysis
 
-This portfolio supports the [repository analysis playbook](repo-analysis.md), the
-[issue and PR mining guide](github-usage-mining.md) and the [GitHub Actions guide](github-actions.md).
+This portfolio supports the [repository analysis playbook](../skills/cracktro/repo-analysis.md), the
+[issue and PR mining guide](../skills/cracktro/github-usage-mining.md) and the [GitHub Actions guide](../skills/cracktro/github-actions.md).
 Each entry says what the source is good for and the pitfall it warns about or carries. Papers describe
 populations and associations, not rules for one repository: use them to choose questions and validity
 checks, not as benchmarks a deck must meet.
@@ -124,7 +124,7 @@ checks, not as benchmarks a deck must meet.
 
 | Reference | Good for | Watch out |
 | --- | --- | --- |
-| Eirini Kalliamvakou and colleagues, [*The Promises and Perils of Mining GitHub*](https://doi.org/10.1145/2597073.2597074) (MSR 2014) and [*An in-depth study*](https://doi.org/10.1007/s10664-015-9393-5) (EMSE 2016) | The checklist behind [qualifying a repository](repo-analysis.md#2-qualify-the-repository-first). | Most repositories are personal or inactive; PRs merged outside GitHub look unmerged; many projects track issues elsewhere. |
+| Eirini Kalliamvakou and colleagues, [*The Promises and Perils of Mining GitHub*](https://doi.org/10.1145/2597073.2597074) (MSR 2014) and [*An in-depth study*](https://doi.org/10.1007/s10664-015-9393-5) (EMSE 2016) | The checklist behind [qualifying a repository](../skills/cracktro/repo-analysis.md#2-qualify-the-repository-first). | Most repositories are personal or inactive; PRs merged outside GitHub look unmerged; many projects track issues elsewhere. |
 | Christian Bird and colleagues, [*The Promises and Perils of Mining Git*](https://doi.org/10.1109/MSR.2009.5069475) (MSR 2009) | History caveats for commit counts and authorship. | Rebases, squashes and imports rewrite who and when. |
 | Meiyappan Nagappan, Thomas Zimmermann and Christian Bird, [*Diversity in Software Engineering Research*](https://doi.org/10.1145/2491411.2491415) (FSE 2013) | Building a representative comparison sample. | Comparisons against "GitHub" in general are unfounded. |
 | Nuthan Munaiah and colleagues, [*Curating GitHub for Engineered Software Projects*](https://doi.org/10.1007/s10664-017-9512-6) (EMSE 2017); Ozren Dabic, Emad Aghajani and Gabriele Bavota, [*Sampling Projects in GitHub for MSR Studies*](https://arxiv.org/abs/2103.04682) (MSR 2021) and [SEART GitHub Search](https://seart-ghs.si.usi.ch/) | Filtering engineered projects and drawing matched samples by language, age, size and activity. | Filters encode assumptions; state the criteria. |
@@ -169,7 +169,7 @@ checks, not as benchmarks a deck must meet.
 | --- | --- | --- |
 | Bogdan Vasilescu and colleagues, [*Quality and Productivity Outcomes Relating to Continuous Integration in GitHub*](https://doi.org/10.1145/2786805.2786850) (FSE 2015); Michael Hilton and colleagues, [*Usage, Costs, and Benefits of Continuous Integration in Open-Source Projects*](https://doi.org/10.1145/2970276.2970358) (ASE 2016) | Questions a CI story can ask: throughput, caught defects, cost. | Travis CI era; check whether results hold for Actions. |
 | Moritz Beller, Georgios Gousios and Andy Zaidman, [*TravisTorrent*](https://doi.org/10.1109/MSR.2017.24) (MSR 2017); Thomas Durieux and colleagues, [*An Analysis of 35+ Million Jobs of Travis CI*](https://doi.org/10.1109/ICSME.2019.00044) (ICSME 2019) | Failure classes, restarts and flakiness. | Classify failures before computing rates. |
-| Timothy Kinsman and colleagues, [*How Do Software Developers Use GitHub Actions to Automate Their Workflows?*](https://arxiv.org/abs/2103.12224) (MSR 2021); Alexandre Decan and colleagues, [*On the Use of GitHub Actions in Software Development Repositories*](https://doi.org/10.1109/ICSME55016.2022.00029) (ICSME 2022) | Common workflow roles, triggers and actions, which inform [pipeline roles](github-actions.md#2-map-the-pipeline). | Usage counts aren't quality. |
+| Timothy Kinsman and colleagues, [*How Do Software Developers Use GitHub Actions to Automate Their Workflows?*](https://arxiv.org/abs/2103.12224) (MSR 2021); Alexandre Decan and colleagues, [*On the Use of GitHub Actions in Software Development Repositories*](https://doi.org/10.1109/ICSME55016.2022.00029) (ICSME 2022) | Common workflow roles, triggers and actions, which inform [pipeline roles](../skills/cracktro/github-actions.md#2-map-the-pipeline). | Usage counts aren't quality. |
 | Mairieli Wessel and colleagues, [*GitHub Actions: The Impact on the Pull Request Process*](https://doi.org/10.1007/s10664-023-10369-w) (EMSE 2023) | Before/after questions when Actions arrive. | Effects differ across projects. |
 | Islem Bouzenia and Michael Pradel, [*Resource Usage and Optimization Opportunities in Workflows of GitHub Actions*](https://doi.org/10.1145/3597503.3623303) (ICSE 2024) | Duration, cost and waste questions. | Billed minutes aren't public; use duration. |
 | Igibek Koishybayev and colleagues, [*Characterizing the Security of GitHub CI Workflows*](https://www.usenix.org/conference/usenixsecurity22/presentation/koishybayev) (USENIX Security 2022); GitHub Security Lab, [*Preventing pwn requests*](https://securitylab.github.com/resources/github-actions-preventing-pwn-requests/); [actionlint](https://github.com/rhysd/actionlint), [zizmor](https://github.com/zizmorcore/zizmor) | Permissions, pinning, untrusted input and `pull_request_target` checks. | Static findings are candidates; confirm before claiming a vulnerability. |
@@ -208,5 +208,5 @@ shipped feature.
 | [Agent Skills specification](https://agentskills.io/specification) | Format reference for skill packaging, not a slide-design influence. |
 
 Bartosz Ciechanowski's [*Mechanical Watch*](https://ciechanow.ski/mechanical-watch/)
-was considered but excluded at the [interaction guide's rights check](interaction-design.md#research-scope-and-license-gate).
+was considered but excluded at the [interaction guide's rights check](../skills/cracktro/interaction-design.md#research-scope-and-license-gate).
 No implementation was reviewed and no patterns were attributed to it.

@@ -1,6 +1,6 @@
 # Cracktro release notes
 
-Use these notes with the [deck update playbook](update.md). Apply entries for
+Use these notes with the [deck update playbook](../skills/cracktro/update.md). Apply entries for
 releases after your current pin through your target release, oldest first.
 These notes track breaking changes documented here; also review the release
 notes for the full upgrade range.
@@ -25,6 +25,17 @@ Each entry should tell an upgrading agent:
 - **How to verify:** give a targeted check and its expected result.
 
 ## Unreleased
+
+### Release notes and bibliographies moved out of the skill
+
+Installed skills no longer contain `release-notes.md`, `references.md`,
+`learning/references.md`, `visual-language-references.md` or
+`data-story-sources.md`. They live in the repository's `docs/` folder, and skill
+guides link to them on GitHub. Agents updating a deck read the target tag's
+`docs/release-notes.md` from GitHub as described in `update.md` step 3. Older
+tags keep it at `skills/cracktro/release-notes.md`. The learning evidence
+rules moved into `learning/SKILL.md#evidence-rules`. Repoint any integration
+that read these files from the installed skill directory.
 
 ### gh-aw deck copies removed from the skill
 
@@ -61,7 +72,7 @@ canvas, or keeps `#f1f5f2` if the skin still forces light.
 
 ### Statistical worker snapshots and batch limits
 
-The six [statistical factories](sim/catalog.md) still accept their existing
+The six [statistical factories](../skills/cracktro/sim/catalog.md) still accept their existing
 examples. Re-scaffold `sim` and the worker modules together. Snapshots add
 `state.report`, samples include a design, and dataset columns can include
 empty repeated fields. Compare the domain fields you consume instead of
@@ -81,7 +92,7 @@ Not breaking. The runtime exports built-in skins on `CracktroDeck.skins`;
 only while the skin is active. New tutorial and light decks list `github`;
 rerunning the scaffold preserves an existing `deck.js`, so to adopt it add
 `github: CracktroDeck.skins.github` to that deck's skins (see the
-[theme guide](theme-skins.md#built-in-skins)). Verify with `?skin=github`: the
+[theme guide](../skills/cracktro/theme-skins.md#built-in-skins)). Verify with `?skin=github`: the
 canvas is `#f1f5f2` and `document.documentElement.dataset.skin` is `github`.
 
 ## v0.7.0
@@ -91,7 +102,7 @@ canvas is `#f1f5f2` and `document.documentElement.dataset.skin` is `github`.
 Slides can import `loadShaderLayer` from `shaders.js` to draw a reviewed
 GLSL fragment file with the slide clock. Scaffolding copies the helper only
 when requested or referenced. Keep accessible HTML/SVG as the fallback; see
-the [shader authoring guide](shaders.md). The starter adds
+the [shader authoring guide](../skills/cracktro/shaders.md). The starter adds
 `#feature-shaders`, a factory burst board drawn with
 `assets/shaders/factory-burst.frag`, with an F* proof of its shader decoding
 and queue model; existing decks are unchanged.
@@ -183,9 +194,9 @@ code or remove a previously copied worker. Keep that file with your deck if
 you need the exact fractional-flow behavior until you migrate.
 
 For the original `#feature-simulation`, adapt the current
-[starter slide](starter/deck/feature-simulation.js), keeping the ID. Run
+[starter slide](../skills/cracktro/starter/deck/feature-simulation.js), keeping the ID. Run
 `node <skill-dir>/scaffold.mjs --with pipeline`. For a custom slide, use
-[`CracktroSim.pipeline`](simulator-engineering.md#discrete-event-pipelines) with Preparation
+[`CracktroSim.pipeline`](../skills/cracktro/simulator-engineering.md#discrete-event-pipelines) with Preparation
 and Review stages. Replace `agents`, `arrivals`/`prepRate` and `burst` inputs
 with `SetWorkers`, `SetTiming` (interval = time units per hour / hourly rate)
 and `Inject`. Plot `stages[i].queued` and `completed` as whole jobs, not
@@ -282,7 +293,7 @@ starts from authored options rather than resuming a parked simulation.
 `serve.mjs` City flags and programmatic City modes are removed; use Repotown's
 server for standalone play, live GitHub access, cloud tasks and history mining.
 The engine sources, game tools, protocol models and City maintenance workflows
-now belong upstream. See [Repotown integration](repotown.md) for examples,
+now belong upstream. See [Repotown integration](../skills/cracktro/repotown.md) for examples,
 participant behavior and release upgrade instructions. Verify with
 `node --test skills/cracktro/repotown/repotown.test.mjs` and the room integration
 tests; game source tests run upstream.

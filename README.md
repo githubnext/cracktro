@@ -97,5 +97,5 @@ preview](skills/cracktro/README.md#preview-automation) instead.
 
 ## Acknowledgements
 
-The [research bibliography and acknowledgements](skills/cracktro/references.md)
+The [research bibliography and acknowledgements](docs/references.md)
 credit the work that shaped Cracktro and explain how each source was used.

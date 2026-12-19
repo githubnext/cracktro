@@ -20,7 +20,7 @@ against human-coded responses; include abstention.
 ## Metric reference
 
 Suggested operational definitions, not a single validated instrument.
-[Evidence rules](references.md#evidence-rules).
+[Evidence rules](SKILL.md#evidence-rules).
 
 | Metric | Protocol / observations | Main threats |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ Keep engagement proxies separate; do not invent one weighted "learning score."
 1. Preregister hypothesis, primary outcome, meaningful effect/margin, scoring,
    sample size/attrition rationale, exclusions, missing-data handling, subgroup
    analyses, assignment, and stopping rule. Candidates:
-   [research backlog](references.md#research-backlog).
+   [research backlog](https://github.com/githubnext/cracktro/blob/main/docs/learning-references.md#research-backlog).
 2. Randomize learners/groups where feasible. Match content/exposure; plan
    clustering, contamination, consent/privacy/ethics.
 3. Use equivalent pre/post/delayed forms; counterbalance where practical.
@@ -71,4 +71,4 @@ and bounded correction; separate machine checks from human validation.
 | Review misconceptions | Sourced taxonomy -> discriminating task -> feedback/remediation; coverage gaps | Human-coded validation, precision/recall, remediation outcomes |
 | Improve experimentally | Versioned variants, preregistered comparison/outcomes, uncertainty | Human outcomes/ethics, not grader/completion optimization |
 
-Process provenance: [pinned upstream workshop](references.md#upstream-workshop).
+Process provenance: [pinned upstream workshop](https://github.com/githubnext/cracktro/blob/main/docs/learning-references.md#upstream-workshop).

@@ -1,12 +1,12 @@
 # Data stories: telling a story with measured data
 
-Rules for any slide that carries numbers (distributions, time series, heat maps, funnels, dashboards, fleet grids, cost meters) on author-driven, presenter-stepped, animated 1920×1080 slides. Each rule cites its source (author year; see [data-story-sources.md](data-story-sources.md)).
+Rules for any slide that carries numbers (distributions, time series, heat maps, funnels, dashboards, fleet grids, cost meters) on author-driven, presenter-stepped, animated 1920×1080 slides. Each rule cites its source (author year; see [data-story-sources.md](https://github.com/githubnext/cracktro/blob/main/docs/data-story-sources.md)).
 
 | When you need | Load |
 |---|---|
 | `CracktroMeasurements` (shared stage/reading numbers, `format`) or `CracktroPlot` (shared CSS/SVG scales) | [data-story-apis.md](data-story-apis.md) |
 | A step-by-step data story recipe (§8), incl. "Predict, then reveal" and Git history | [data-story-recipes.md](data-story-recipes.md) |
-| Full citations | [data-story-sources.md](data-story-sources.md) |
+| Full citations | [data-story-sources.md](https://github.com/githubnext/cracktro/blob/main/docs/data-story-sources.md) |
 
 - Load with `slide-patterns.md` (archetypes, step engines). Examples (`#id`) are gh-aw reference deck slides (`slide-patterns.md` "Reference deck: gh-aw"): reuse the technique, never the data.
 - Thesis and beats come from `storytelling.md`; this file shapes how the numbers are drawn.
@@ -120,4 +120,4 @@ Step-by-step recipes (distribution + median, threshold, heat map with playhead, 
 
 ## Sources
 
-Full citations: [data-story-sources.md](data-story-sources.md).
+Full citations: [data-story-sources.md](https://github.com/githubnext/cracktro/blob/main/docs/data-story-sources.md).

@@ -95,7 +95,7 @@ fix: Recipe or technique to apply, plus a new action title.
     - workflow-basics
   ```
 
-  An optional exercise may use `kind: exercise`, `requirement: optional`, and `completion: attempted`; a facilitated activity may use `kind: classroom-activity` and `completion: facilitator-approved`. Metadata is descriptive: it does not enforce requirements or assess answers. Write the interaction and its accessible feedback in the slide; scaffold practice and let learners test ideas without unnecessary distractions ([research](references.md#simulation-and-reader-interaction)).
+  An optional exercise may use `kind: exercise`, `requirement: optional`, and `completion: attempted`; a facilitated activity may use `kind: classroom-activity` and `completion: facilitator-approved`. Metadata is descriptive: it does not enforce requirements or assess answers. Write the interaction and its accessible feedback in the slide; scaffold practice and let learners test ideas without unnecessary distractions ([research](https://github.com/githubnext/cracktro/blob/main/docs/references.md#simulation-and-reader-interaction)).
 
   The build includes Learning in the generated reading metadata for integrated and static decks. Once regenerated, `CracktroDeck.deck().learning` provides:
   - `state()`: copies of `visited` slide IDs, `completed` slide IDs, and demonstrated `competencies`. A real stage or reading visit records visitation, not completion or competence; locked placeholders and exports do not count.

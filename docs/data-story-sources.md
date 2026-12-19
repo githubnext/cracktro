@@ -1,6 +1,6 @@
 # Data story sources
 
-Citations for [data-stories.md](data-stories.md). DOIs were checked against Crossref; most findings come from the abstracts. Books without a DOI (Bertin, Tufte, Duarte, Cairo) and the Cleveland–McGill ranking order are cited from standard knowledge, not re-read. Rules marked "design judgement" have no verified study.
+Citations for [data-stories.md](../skills/cracktro/data-stories.md). DOIs were checked against Crossref; most findings come from the abstracts. Books without a DOI (Bertin, Tufte, Duarte, Cairo) and the Cleveland–McGill ranking order are cited from standard knowledge, not re-read. Rules marked "design judgement" have no verified study.
 
 - Ajani, K. et al. 2022. Declutter and Focus. IEEE TVCG 28(10). https://doi.org/10.1109/tvcg.2021.3068337
 - Amini, F., Henry Riche, N., Lee, B., Hurter, C., Irani, P. 2015. Understanding Data Videos. CHI. https://doi.org/10.1145/2702123.2702431

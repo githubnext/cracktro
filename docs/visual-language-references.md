@@ -1,6 +1,6 @@
 # Visualization references
 
-Citations for the [visualization pattern language](visual-language.md) and its sub-files.
+Citations for the [visualization pattern language](../skills/cracktro/visual-language.md) and its sub-files.
 
 ## References
 

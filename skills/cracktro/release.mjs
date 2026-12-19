@@ -11,7 +11,7 @@ import { isMain } from "./is-main.mjs";
 export const CANONICAL_REPO = "githubnext/cracktro";
 export const RELEASE_TAG = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 export const SKILL_FILE = join(dirname(fileURLToPath(import.meta.url)), "SKILL.md");
-export const RELEASE_NOTES_FILE = join(dirname(fileURLToPath(import.meta.url)), "release-notes.md");
+export const RELEASE_NOTES_FILE = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "docs", "release-notes.md");
 
 // The one runtime.js line a release stamps; unversioned sources keep `(null)`.
 const MARKER = /\(null\); \/\/ cracktro-release$/m;
@@ -66,7 +66,7 @@ export const describeRelease = release =>
     ? `cracktro ${release.tag} (${CANONICAL_REPO})`
     : `cracktro unversioned (${release.repo ? `installed from ${release.repo}${release.ref ? ` at ${release.ref}` : ""}, not a ${CANONICAL_REPO} release tag` : "no gh skill install metadata; a source checkout or vendored copy"}); canonical releases: https://github.com/${CANONICAL_REPO}/releases`;
 
-// release-notes.md with its `## Unreleased` entries filed under `## <tag>` and a fresh empty `## Unreleased` above
+// docs/release-notes.md with its `## Unreleased` entries filed under `## <tag>` and a fresh empty `## Unreleased` above
 // them, as the Release workflow does when it cuts a tag. An empty Unreleased section is left as is.
 export const cutReleaseNotes = (text, tag) => {
   if (!RELEASE_TAG.test(tag)) throw new Error(`Expected a vMAJOR.MINOR.PATCH tag, got "${tag}"`);

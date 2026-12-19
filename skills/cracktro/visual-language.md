@@ -11,7 +11,7 @@ honesty, colour and accessibility rules of `data-stories.md`. Load only the file
 | §3 techniques: core technique cards and the other-technique table | [visual-language-techniques.md](visual-language-techniques.md) |
 | §4 composition and animation ids, §5 presentation devices | [visual-language-motion.md](visual-language-motion.md) |
 | §6 visualization preference (modes, thresholds), §7 dossier `visualization` record and scores, §8 `#### Visualization` field and inventory commands, §9 review tests | [visual-language-record.md](visual-language-record.md) |
-| Full citations for any source named here | [visual-language-references.md](visual-language-references.md#references) |
+| Full citations for any source named here | [visual-language-references.md](https://github.com/githubnext/cracktro/blob/main/docs/visual-language-references.md#references) |
 
 Evidence tags (all files): **[E]** measured in the cited study; **[H]** framework, taxonomy or expert heuristic
 (not tested for effectiveness); **[A]** Cracktro adaptation for presenter-driven animated SVG, untested. Never

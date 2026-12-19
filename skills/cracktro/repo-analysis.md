@@ -4,7 +4,7 @@ Load when: phase 1 to 3 research (`default-deck.md`); slide claims repo health, 
 popularity, supply chain; analysis-only report. Output: question-led findings with window, snapshot,
 validity notes; feed `context.md`, `inventory.json`, dossier `evidence[]` (`level: "context"` unless
 attributed). Distilled from MSR/ICSE/FSE/EMSE work and industry tools; sources + pitfalls in
-[references](references.md#repository-analysis).
+[references](https://github.com/githubnext/cracktro/blob/main/docs/references.md#repository-analysis).
 
 Rules:
 - Question first. Goal → question → 2 to 6 signals. Never dump every metric.
