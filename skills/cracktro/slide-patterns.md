@@ -1,7 +1,7 @@
 # Slide patterns: layouts that work
 
 Router for designing a new slide or reworking a weak one. Pick the archetype that fits the message, study a
-reference slide, then reuse the technique, never the content (`SKILL.md` "Talk content to write yourself").
+reference slide, then reuse the technique, never the content (`content-rules.md`).
 Run `storytelling.md` first for a workflow slide: its thesis, beats and selected concept choose the archetype.
 Load only what the task needs:
 

@@ -42,8 +42,8 @@ assigned files. Stop and report missing inputs, conflicting ownership or a diffe
    Vary the mechanic, not the paint. On data slides compare three different technique sets or
    compositions against the inventory and neighbours. Fit the task: aligned lengths for comparison,
    time in order for change, countable units for shares. Label directly; never rely on colour alone.
-   Explain why the winner beats the runner-up. For detail pick **one** `slide-patterns.md`
-   archetype or `data-stories.md` §8 recipe, not a tour of the catalogues.
+   Explain why the winner beats the runner-up. For detail pick **one** `slide-patterns-archetypes.md`
+   archetype or `data-story-recipes.md` recipe, not a tour of the catalogues.
 
 ## Dossier and slide list
 
