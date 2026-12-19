@@ -50,7 +50,7 @@ safe-outputs:
       - "skills/cracktro/**/*.js"
       - "skills/cracktro/**/*.mjs"
       - "skills/cracktro/**/*.test.mjs"
-      - "docs/release-notes.md"
+      - "skills/cracktro/breaking-changes.md"
   noop:
 ---
 
@@ -92,7 +92,7 @@ malicious or insecure code, and fix at most one finding per run with a small, re
    arrays and no shell, resolve and constrain paths, check `event.origin`, reject prototype keys,
    or remove the malicious code. Do not change intended behavior, public APIs or output unless
    the behavior itself is the vulnerability; if a public Cracktro API or contract must break,
-   update `docs/release-notes.md` with migration guidance.
+   update `skills/cracktro/breaking-changes.md` with migration guidance.
 5. Add a focused regression test in the nearest existing `*.test.mjs` that fails without the
    fix. Run `node --check` on edited files, the nearest `node --test` file and
    `sh .github/scripts/test.sh fast`. Do not include memory, generated decks or workflow files
