@@ -93,25 +93,24 @@ verdicts or scores.
 
 ## Render and verify
 
-Use a private `TMPDIR` from the checkout root. Run `node --check "$JS_FILE"` after each JS edit.
-Shared checkout: return slide fields and await integrated captions and voice. Otherwise regenerate
-captions locally. For recorded voice check disk space (`voice.md`),
-rebuild changed clips (`tts/voice.mjs build --slides "$SLIDE_ID"`) and run
-`node "$SKILL_DIR/tts/voice.mjs" check`. Never install voice to preview.
+From the checkout root, add `--shared` in shared checkouts:
 
 ```bash
-node "$SKILL_DIR/story/check.mjs" --deck "$DECK_DIR" --slides "$SLIDES_FILE" --no-rank "$STORY_FILE"
-node "$SKILL_DIR/refresh/evidence.mjs"
-node "$SKILL_DIR/verify/slide.mjs" "$SLIDE_ID" --out "$TMPDIR/shots" --sheet \
-  --diagnose --signals --brief --json "$TMPDIR/verify.json"
+node "$SKILL_DIR/card/finish.mjs" "$SLIDE_ID" --story "$STORY_FILE"
 ```
+
+Finish checks syntax, story, deck evidence and both themes, then refreshes only this slide's
+Reading and captions. `--shared` skips that write; return slide fields and await integrated
+captions and voice. Otherwise for recorded voice check disk space (`voice.md`), rebuild changed
+clips (`tts/voice.mjs build --slides "$SLIDE_ID"`) and run `node "$SKILL_DIR/tts/voice.mjs" check`.
+Never install voice to preview.
 
 **Distinct port per slide.** Omit the URL: verify binds port 0 and closes its server. For manual
 checks run `node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`); use only
 its printed URL. Never use 4329 or a sibling server. On `EADDRINUSE` retry with `--port 0`;
-stop only your server even on failure. Never commit scratch. Report counts, exit codes, skips,
-blockers, failing ids, first cause and paths from `--brief` and the JSON (`signals.records`).
-Review `$TMPDIR/shots/<id>.sheet.png` first; open full frames for marked or unclear cells.
+stop only your server even on failure. Report counts, exit codes, skips, blockers, failing ids,
+first cause and printed temporary paths (`verify.json` includes `signals.records`).
+Review `<id>.sheet.png` first; open full frames for marked or unclear cells.
 
 For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-delivery-modes).
 
@@ -133,9 +132,10 @@ default) only `story-rank.md` §Rubric and §Flags, audience, compact band conte
 full-motion record and exact paths. Have it inspect both final themes and flagged steps together,
 return text only (coverage plus `clean`, `blocked` with reason or `{slide,step,theme,defect,suggestedFix}`
 findings, separate from scores) and recheck fixes. No image access or delegation? Request a reviewer through
-the coordinator; if unavailable, report blocked. Save its `{id,scores,why,fix}` array and run
-`node "$SKILL_DIR/story/rank.mjs" total "$SLIDE_ID" --scores "$SCORES_FILE"`.
-Revise sub-80 work. Only the coordinator stores scores from the merged deck. Report `rank-total`,
+the coordinator; if unavailable, report blocked. Save its `{id,scores,why,fix}` array and rerun
+finish with `--scores "$SCORES_FILE"` (below 80 fails; revise). Finish lists commit candidates but
+stages nothing. Return ignored files separately; never commit scratch. Only the coordinator
+stores scores from the merged deck. Report `rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,
 `walk`, `smoke`, `overflow`, `diagnose`, `shoot-light`, `shoot-dark` and host checks separately
 as pass, skip with reason, or fail. Return outputs as the brief specifies.
