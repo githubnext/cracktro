@@ -4446,6 +4446,61 @@
   .awd-chip { display: inline-block; margin: 0 6px 4px 0; padding: 1px 8px; border-radius: 8px; background: #ffffff2e; font: 600 .8em var(--mono); }
   .awd-bot { display: flex; gap: 10px; align-items: center; color: #9198a1; font-size: .85em; } .awd-bot b { color: #f0f6fc; } .awd-bot p { margin: 0; }
   .awd-av { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #8957e5; color: #fff; }
+  /* Public sources use stage units on slides and native text sizes in the dialog, notes and reader. */
+  .cr-bib-footer { position: absolute; z-index: 5; right: 7%; bottom: 7%; max-width: 72%;
+    display: flex; justify-content: end; gap: 12px; overflow-x: auto; }
+  .cr-cite { color: light-dark(#0550ae, #79c0ff); background: light-dark(#fff, #151b23);
+    padding: .28em .55em; border: 1px solid currentColor; border-radius: .45em;
+    font: 600 ${W * .013}px/1.2 var(--sans); white-space: nowrap; }
+  .cr-bib-footer .cr-cite { font-size: ${W * .015}px; }
+  :not(.cr-bib-footer) > .cr-cite { margin-left: .35em; vertical-align: baseline; padding: .1em .3em; }
+  .cr-cite:hover, .cr-cite:focus-visible { text-decoration: underline; outline: 3px solid currentColor; outline-offset: -4px; }
+  .cr-bib-item { overflow-wrap: anywhere; white-space: normal; line-height: 1.45; text-align: start; }
+  .cr-bib-item + .cr-bib-item { margin-top: .7em; padding-top: .7em; border-top: 1px solid currentColor; }
+  .cr-bib-item strong { font-size: 1.12em; }
+  .cr-bib-item a { color: light-dark(#0550ae, #79c0ff); text-decoration: underline; }
+  .cr-bib-list h2 { margin: .85em 0 .4em; font-size: 1.1em; }
+  .cr-bib-back, .cr-bib-use { margin-top: .4em; }
+  .cr-bib-use { padding-left: .65em; border-left: .15em solid currentColor; }
+  .cr-bib-copy button { margin: .4em .6em 0 0; font: inherit; color: inherit; background: transparent;
+    padding: .15em .45em; border: 1px solid currentColor; border-radius: .3em; }
+  .cr-bib-copy textarea { width: 100%; font: inherit; padding: .4em; }
+  .slide.cr-bib-page { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 5%; gap: 2%;
+    color-scheme: light; color: #1f2328; background: #fff; visibility: visible; }
+  .slide.cr-bib-page h2 { font: 700 ${W * .03}px/1.2 var(--sans); margin: 0; }
+  .slide.cr-bib-page .cr-bib-index { font-size: ${W * .013}px; }
+  .evd .cr-bib-item { font-size: var(--evd-text-size); color-scheme: dark; }
+  .notes .cr-bib-item, .prv-notes .cr-bib-item { color-scheme: dark; }
+  .slide [data-bibliography-index] { min-height: 0; min-width: 0; max-height: ${H * .72}px; display: grid; grid-template-rows: minmax(0, 1fr); }
+  .slide .cr-bib-index { font: 400 ${W * .013}px/1.4 var(--sans); display: flex; flex-direction: column; min-height: 0; }
+  .cr-bib-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .75em; margin-bottom: .65em; }
+  .cr-bib-controls input { min-width: 0; flex: 1 1 12em; padding: .4em .7em; border: 1px solid currentColor; border-radius: .4em;
+    color: inherit; background: transparent; font: inherit; }
+  .cr-bib-controls input::placeholder { color: inherit; }
+  .cr-bib-controls select { color: inherit; background: light-dark(#fff, #151b23); font: inherit; max-width: 100%; padding: .4em; border-radius: .4em; }
+  .cr-bib-dialog { color-scheme: dark; font-size: var(--evd-text-size); }
+  body.light .cr-bib-dialog, body.light .cr-bib-dialog .cr-bib-item { color-scheme: light; background: #fff; color: #1f2328; }
+  .cr-bib-dialog .cr-bib-results { max-height: 60dvh; overflow-y: auto; overscroll-behavior: contain; padding: .2em .6em .2em .2em; }
+  .cr-bib-embed { position: fixed; right: 8px; top: 8px; z-index: 6; color: #f0f6fc; background: #151b23;
+    font: 600 14px/1.4 var(--sans); border: 1px solid #79c0ff; border-radius: .5em; padding: .4em .75em; }
+  .slide .cr-bib-results { overflow-y: auto; overscroll-behavior: contain; padding-right: .6em; touch-action: pan-y; }
+  .slide .cr-bib-results.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5em; }
+  .slide .cr-bib-results.pair .cr-bib-item { margin: 0; padding: 0; border: 0; }
+  @media (max-width: 720px) {
+    .slide .cr-bib-results.pair { display: block; }
+    .slide .cr-bib-results.pair .cr-bib-item + .cr-bib-item { margin-top: .7em; }
+    .slide .cr-bib-index { font-size: ${W * .033}px; }
+    .slide .cr-bib-controls { flex-wrap: nowrap; margin-bottom: .25em; }
+    .cr-bib-controls input { padding: .2em .4em; }
+    .cr-bib-footer .cr-cite { font-size: ${W * .031}px; }
+    .slide :not(.cr-bib-footer) > .cr-cite { font-size: ${W * .025}px; }
+  }
+  .cr-bib-index :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  .cracktro-reader .cr-bib-item a { color: inherit; }
+  @media print {
+    .cr-bib-controls, .cr-bib-copy { display: none; }
+    .cr-bib-item { break-inside: avoid; }
+  }
   /* --- show evidence: an in-slide button (stage px) opens a bundled excerpt over the held slide --- */
   .evb { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; color: #8b949e; opacity: .55;
     background: transparent; border: 1px solid #30363d; border-radius: 8px; cursor: pointer; pointer-events: auto; transition: opacity .2s, color .2s, background .2s, border-color .2s, box-shadow .3s; }
@@ -5958,8 +6013,8 @@
     }
     let learningStorage = null;
     try { learningStorage = localStorage; } catch {}
-    const learningMetadata = config.captions?.reading || window.CracktroReading || {};
-    const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: learningMetadata[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);
+    const publishedReading = config.captions?.reading || window.CracktroReading;
+    const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: publishedReading?.[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);
     // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
     // node that represents its source, so the proof opens in context.
     {
@@ -6060,6 +6115,7 @@
       const key = s ? `${cur}:${s[0]}/${s[1]}` : "";
       if (key === stpKey) return;
       stpKey = key;
+      paintCitations(cur, s?.[0] || 0);
       const nav = !!(s && slides[cur]?.stepNav);
       document.body.classList.toggle("step-nav", nav);
       stepPrevBtn.hidden = stepNextBtn.hidden = !nav;
@@ -6172,11 +6228,12 @@
     notesBtn.append(strokeIcon({}, svgElement("rect", { x: 4, y: 3, width: 16, height: 18, rx: 2 }), path("M8 8h8M8 12h8M8 16h5")));
     // Notes whose every line is "Label: text" (the What/Why/When convention) render as labelled cue blocks;
     // anything else stays plain text. Built with text nodes only, so notes are never parsed as HTML.
-    function renderNotes(text, el) {
+    function renderNotes(text, el, n) {
       const lines = text.split("\n").filter(l => l.trim());
       const cues = lines.map(l => /^([A-Z][A-Za-z]{0,15}):\s+(\S.*)$/.exec(l.trim()));
       if (!cues.length || cues.some(c => !c)) el.textContent = text;
       else el.replaceChildren(...cues.map(([, k, v]) => h("p", { class: "cue" }, h("span", { class: "cue-k" }, `${k}:`), " ", v)));
+      if (citations(n).length) el.append(sourceList(n));
     }
     function toggleNotes() {
       const visible = notes.classList.toggle("on");
@@ -7486,7 +7543,12 @@
       paintInk();
       const rule = locks.get(slides[n]);
       if (rule) paintLock(slides[n].el, rule);
-      renderNotes(slides[n].notes || "", notes);
+      renderNotes(slides[n].notes || "", notes, n);
+      if (citations(n).some(c => c.display)) paintCitations(n, slideSteps()?.[0] || 0);
+      if (isBibliography(n)) {
+        const host = slides[n].el.querySelector("[data-bibliography-index]");
+        if (host) host.replaceChildren(bibliographyIndex());
+      }
       notes.scrollTop = 0;
       paintPresenter(n);
       if (view) tourN.textContent = `${at + 1}/${len}`;
@@ -7637,6 +7699,7 @@
       }
       if (fz.open || smp.open || accessibility.open || shr.open || wizOpen() || evdOpen() || target.closest?.("dialog:modal")) return; // dialogs handle their own keys
       if (target.closest?.(".cr-notes") && !["n", "N", "Escape"].includes(e.key)) return;
+      if (target.closest?.(".cr-bib-index input, .cr-bib-copy textarea") || (target.closest?.(".cr-bib-index") && ["PageDown", "PageUp", "Home", "End", "ArrowUp", "ArrowDown", " "].includes(e.key))) return;
       if (inkKey(e)) {
         e.preventDefault();
         return;
@@ -7773,7 +7836,7 @@
       ty = null,
       pinch0 = null,
       ownsPinch = false;
-    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".cr-notes, dialog, input, textarea, select, [contenteditable]");
+    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".cr-notes, .cr-bib-index, .cr-cite, dialog, input, textarea, select, [contenteditable]");
     const pageZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
     const spread = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
     const webkitGestures = "GestureEvent" in window;
@@ -8228,7 +8291,7 @@
       pvPos.replaceChildren("Slide ", h("b", {}, String(at + 1)), ` / ${len}`);
       pvTtl.textContent = headingText(slides[n]) || slides[n].id;
       document.title = `Presenter · ${pvTtl.textContent}`;
-      renderNotes(slides[n].notes || "", pvNotes);
+      renderNotes(slides[n].notes || "", pvNotes, n);
       pvNotes.scrollTop = 0;
       pvFirst.disabled = prevTop(n) == null;
       const k = nextTop(n);
@@ -8870,6 +8933,187 @@
     });
     for (const t of ["touchstart", "touchend"]) tmr.addEventListener(t, e => e.stopPropagation(), { passive: true });
 
+    // ---------- public citations ----------
+    /** @returns {CracktroDeck.Citation[]} */
+    function citations(n) {
+      const s = slides[n];
+      return s && !locks.has(s) ? publishedReading?.[s.id]?.bibliography || [] : [];
+    }
+    const isBibliography = n => !locks.has(slides[n]) && publishedReading?.[slides[n].id]?.bibliographyIndex;
+    const sourceNumbers = new Map();
+    slides.forEach((_, n) => citations(n).forEach(({ ref }) => {
+      if (!sourceNumbers.has(ref)) sourceNumbers.set(ref, sourceNumbers.size + 1);
+    }));
+    const bibDialog = h("dialog", { class: "evd cr-bib-dialog", "aria-labelledby": "cr-bib-title" });
+    function openBibliography() {
+      const close = h("button", { class: "fz-x", type: "button", onclick: () => bibDialog.close() }, "Close · Esc");
+      bibDialog.replaceChildren(h("div", { class: "evd-b" },
+        h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "cr-bib-title" }, "Bibliography"), close),
+        bibliographyIndex(true)
+      ));
+      bibDialog.showModal();
+      bibDialog.querySelector("input")?.focus();
+    }
+    if (sourceNumbers.size) {
+      document.body.append(bibDialog);
+      bibDialog.addEventListener("click", e => { if (e.target === bibDialog) bibDialog.close(); });
+      if (!EMBED && !PRESENTER) registerToolbarButton({
+        id: "cr-bibliography", label: "Browse bibliography", onClick: openBibliography,
+        icon: ["M2 4h6a5 5 0 0 1 4 2 5 5 0 0 1 4-2h6v15h-6a5 5 0 0 0-4 2 5 5 0 0 0-4-2H2zm2 2v11h4l3 .5V7L8 6zm16 0h-4l-3 1v10.5l3-.5h4z"],
+      });
+    }
+    /** @param {CracktroDeck.Citation} cite */
+    function sourceInfo({ record: r, ref }) {
+      const names = r.author || r.editor || [];
+      const formatName = a => a.literal || [a.given, a["dropping-particle"], a["non-dropping-particle"], a.family, a.suffix].filter(Boolean).join(" ");
+      const authors = names.map(formatName);
+      const year = r.issued?.["date-parts"]?.[0]?.[0] || r.issued?.literal || r.issued?.raw;
+      const name = names[0]?.family || authors[0] || ref;
+      const short = [name + (authors.length > 1 ? " et al." : ""), year].filter(Boolean).join(", ");
+      const formatDate = date => date?.["date-parts"]?.map(parts => parts.map(part => String(part).padStart(2, "0")).join("-")).join("–");
+      const accessed = formatDate(r.accessed);
+      const detail = [
+        authors.join(", ") + (!r.author && r.editor ? " (ed.)" : ""), r.author && r.editor && `Edited by ${r.editor.map(formatName).join(", ")}`,
+        formatDate(r.issued) || year, r["container-title"], r["collection-title"], r.publisher, r["publisher-place"],
+        r.volume && `Vol. ${r.volume}`, r.issue && `Issue ${r.issue}`, r.number && `No. ${r.number}`, r.edition && `Edition ${r.edition}`,
+        r.page && `pp. ${r.page}`, r.version && `Version ${r.version}`, r.archive_location && `${r.archive || "Archive"}: ${r.archive_location}`,
+        r.type, r.genre, r.language, ...["ISBN", "ISSN", "PMID", "PMCID"].map(key => r[key] && `${key} ${r[key]}`), accessed && `Accessed ${accessed}`,
+      ].filter(Boolean).join(" · ");
+      const links = [];
+      if (r.DOI) links.push(`https://doi.org/${r.DOI.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "")}`);
+      if (r.URL && /^https?:\/\//i.test(r.URL) && URL.canParse(r.URL) && !links.includes(r.URL)) links.push(r.URL);
+      return { short, detail, links };
+    }
+    function copyCitation(text) {
+      const status = h("span", { role: "status" });
+      const field = h("textarea", { readOnly: true, hidden: true, rows: 3, value: text, "aria-label": "Citation to copy" });
+      const button = h("button", { type: "button", onclick: async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          status.textContent = "Copied";
+          field.hidden = true;
+        } catch {
+          status.textContent = "Copy the selected citation manually.";
+          field.hidden = false;
+          field.focus();
+          field.select();
+        }
+      } }, "Copy citation");
+      return h("div", { class: "cr-bib-copy" }, button, status, field);
+    }
+    /** @param {CracktroDeck.Citation} cite */
+    function sourceEntry(cite, index = false, copy = !EMBED) {
+      const { detail, links } = sourceInfo(cite);
+      const text = [cite.record.title || cite.ref, detail, ...links, !index && cite.locator].filter(Boolean).join(". ");
+      return h("article", { class: "cr-bib-item", "data-ref": cite.ref },
+        h("strong", {}, `[${sourceNumbers.get(cite.ref)}] ${cite.record.title || cite.ref}`),
+        detail ? h("div", {}, detail) : null,
+        links.map(href => h("div", {}, h("a", { href, target: "_blank", rel: "noopener noreferrer" }, href))),
+        !pdfBusy && copy ? copyCitation(text) : null
+      );
+    }
+    /** @param {CracktroDeck.Citation} c */
+    function sourceUse(c) {
+      return h("div", { class: "cr-bib-use" },
+        h("b", {}, [c.role, c.locator, c.step && `Step ${c.step}`, c.element && `#${c.element}`,
+          c.evidence && `Evidence: ${c.evidence}`, c.measurement && `Measurement: ${c.measurement}`].filter(Boolean).join(" · ")),
+        c.claim ? h("div", {}, `Claim: ${c.claim}`) : null,
+        c.note ? h("div", {}, c.note) : null);
+    }
+    function sourceList(n) {
+      return h("section", { class: "cr-bib-list" }, h("h2", {}, "References"), citations(n).map(c => {
+        const entry = sourceEntry(c);
+        entry.append(sourceUse(c));
+        return entry;
+      }));
+    }
+    function bibliographyIndex(dialog = false, selection = null) {
+      const works = new Map();
+      const groups = new Set();
+      slides.forEach((s, i) => {
+        if ((selection && !selection.has(i)) || (EMBED && !isBibliography(cur) && i !== cur)) return;
+        for (const c of citations(i)) {
+          groups.add(s.group);
+          if (!works.has(c.ref)) works.set(c.ref, { entry: sourceEntry(c, true, dialog || !EMBED), uses: new Map() });
+          const { uses } = works.get(c.ref);
+          if (!uses.has(i)) uses.set(i, []);
+          uses.get(i).push(c);
+        }
+      });
+      const entries = [];
+      for (const { entry, uses } of works.values()) {
+        for (const [i, refs] of uses) {
+          const s = slides[i], label = `${rowName(s.group)} · ${i + 1}. ${readHeading(s)}`;
+          const back = EMBED ? label : h("a", { href: hashFor(i), onclick: e => {
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            if (dialog) bibDialog.close();
+            if (readingMode) readGo(i);
+            else go(i);
+          } }, label);
+          entry.append(h("div", { class: "cr-bib-back", "data-slide-index": i }, back, refs.map(sourceUse)));
+        }
+        entries.push(entry);
+      }
+      const count = h("span", { role: "status" });
+      const search = h("input", { type: "search", placeholder: "Search references", "aria-label": "Search references" });
+      const scope = h("select", { "aria-label": "Bibliography scope" },
+        h("option", { value: "" }, "All slides"),
+        citations(cur).length ? h("option", { value: "current" }, "This slide") : null,
+        [...groups].map(group => h("option", { value: `band:${group}` }, rowName(group))));
+      const list = h("div", { class: `cr-bib-results${!pdfBusy && entries.length === 2 ? " pair" : ""}`, role: "region", "aria-label": "References", tabIndex: 0 }, entries);
+      const filter = () => {
+        const terms = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+        let total = 0;
+        for (const item of entries) {
+          let inScope = false;
+          let text = item.dataset.ref;
+          for (const child of item.children) {
+            if (child.classList.contains("cr-bib-back")) {
+              const i = Number(child.dataset.slideIndex);
+              child.hidden = !!scope.value && (scope.value === "current" ? i !== cur : `band:${slides[i].group}` !== scope.value);
+              if (!child.hidden) inScope = true;
+            }
+            if (terms.length && !child.hidden) text += ` ${child.textContent.toLowerCase()}`;
+          }
+          text = text.toLowerCase();
+          item.hidden = !inScope || !terms.every(term => text.includes(term));
+          if (!item.hidden) total++;
+        }
+        count.textContent = total ? `${total} reference${total === 1 ? "" : "s"}` : "No references found";
+        list.scrollTop = 0;
+      };
+      search.addEventListener("input", filter);
+      scope.addEventListener("change", filter);
+      filter();
+      return h("div", { class: "cr-bib-index" }, (dialog || !EMBED) && !pdfBusy ? h("div", { class: "cr-bib-controls" }, search, dialog && !EMBED ? scope : null, count) : null, list);
+    }
+    function paintCitations(n, step) {
+      const refs = citations(n).filter(c => c.display === "inline" || c.display === "footer");
+      if (!refs.length) return;
+      const root = slides[n].el;
+      let footer = root.querySelector(".cr-bib-footer");
+      if (!footer) {
+        footer = h("div", { class: "cr-bib-footer" });
+        root.append(footer);
+        refs.forEach(c => {
+          const target = c.element && c.display !== "footer" && root.querySelector(`#${CSS.escape(c.element)}`);
+          const inline = target instanceof HTMLElement && !target.closest("a, button, input, select, textarea, [role=button]");
+          const { short } = sourceInfo(c);
+          const number = `[${sourceNumbers.get(c.ref)}]`;
+          const text = inline ? number : `${number} ${short}`;
+          const trigger = h(EMBED ? "span" : "button", {
+            class: "cr-cite", "data-step-citation": c.step || 0, title: c.record.title,
+            ...(!EMBED && { type: "button", "aria-haspopup": "dialog", "aria-label": `Show reference ${number}: ${c.record.title}`,
+              onclick: e => { e.stopPropagation(); evidenceShow?.(evidenceCfg.get(trigger), trigger); } }),
+          }, text);
+          evidenceCfg.set(trigger, { citation: c });
+          (inline ? target : footer).append(trigger);
+        });
+      }
+      for (const marker of root.querySelectorAll(".cr-cite")) marker.hidden = !pdfBusy && Number(marker.dataset.stepCitation) > step;
+    }
+
     // ---------- evidence ----------
     // The panel a slide's CracktroDeck.evidence(cfg) button opens (see helpers). While it is open the slide holds:
     // no tick, its CSS animations paused, and on close its clock skips the time held, so tick(t) continues from the
@@ -8904,7 +9148,7 @@
       evdOutT = setTimeout(() => evdHide(true), 300);
     }
     // a slide's evidence triggers in document order: evidence buttons and aw nodes drawn with `tooltip` or `evidence`
-    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip]")];
+    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite")];
     const evbCfg = b => {
       const tip = AW_TOOLTIP.get(b.getAttribute("data-aw-tooltip") || "");
       return evidenceCfg.get(b) || tip?.ev || tip;
@@ -8916,7 +9160,7 @@
       // a peer's panel leaves this audience window's kiosk view as it is
       if (kiosk && !peer) setKiosk(false);
       const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
-      const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null;
+      const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null || !!cfg.citation;
       evd.classList.toggle(EVD_TIP, tip);
       if (tip) {
         // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
@@ -8936,13 +9180,17 @@
             eqs = h("p", { class: "evd-note" }, `Could not render the math: ${/** @type {Error} */ (e).message}`);
           }
         }
+        if (cfg.citation) {
+          eqs = sourceEntry(cfg.citation);
+          eqs.append(sourceUse(cfg.citation));
+        }
         evd.setAttribute("aria-describedby", "evd-d");
         evd.replaceChildren(
           h(
             "div",
             { class: "evd-b" },
-            h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.title), close),
-            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": "Explanation" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
+            h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cfg.citation ? `Reference · ${cfg.citation.ref}` : cfg.title), close),
+            h("div", { class: "evd-d", id: "evd-d", tabIndex: 0, role: "region", "aria-label": cfg.citation ? "Citation" : "Explanation" }, eqs, typeof cfg.text === "string" && cfg.steps == null ? h("p", { class: "evd-note" }, evidenceText(cfg.text)) : null)
           )
         );
       } else {
@@ -9075,7 +9323,7 @@
     }
     evd.addEventListener("keydown", e => {
       if (e.key !== "Tab") return;
-      const f = [...evd.querySelectorAll("button, a[href], [tabindex='0']")];
+      const f = [...evd.querySelectorAll("button, a[href], textarea:not([hidden]), [tabindex='0']")];
       const i = f.indexOf(/** @type {any} */ document.activeElement),
         to = e.shiftKey ? (i <= 0 ? f.length - 1 : i - 1) : i === f.length - 1 ? 0 : i + 1;
       e.preventDefault();
@@ -9726,17 +9974,19 @@
             last = slides.indexOf(band[band.length - 1]) + 1,
             all = band.map(s => {
               const n = slides.indexOf(s),
+                works = new Set(citations(n).map(c => c.ref)).size,
+                destination = `Go to slide ${n + 1}: ${label(s) || rowName(r.group)}${works ? `, ${works} reference${works === 1 ? "" : "s"}` : ""}`,
                 t = h(
                   "button",
                   {
                     class: `smp-t${s.header ? " hd" : s.parent ? " sub" : ""}`,
                     type: "button",
-                    "aria-label": `Go to slide ${n + 1}: ${label(s) || rowName(r.group)}`,
-                    title: `Go to slide ${n + 1}: ${label(s) || rowName(r.group)} (arrows to move, Enter)`,
+                    "aria-label": destination,
+                    title: `${destination} (arrows to move, Enter)`,
                     onclick: () => (smpDesign ? smpPick([n], !smpSel.has(n)) : (smp.close(), go(n))),
                   },
                   h("b", {}, String(n + 1).padStart(2, "0"), s.kids ? h("i", { title: `${s.kids.length} examples below` }, `↓${s.kids.length}`) : null),
-                  h("span", {}, label(s) || rowName(r.group))
+                  h("span", {}, label(s) || rowName(r.group), works ? ` [${works}]` : "")
                 );
               smpTiles[n] = t;
               return t;
@@ -10126,6 +10376,8 @@
         shrPdfCount.textContent = err ? `${n} slide${n === 1 ? "" : "s"}` : `${order.length < n ? `${order.length} of ` : ""}${n} slide${n === 1 ? "" : "s"}`;
         shrPdfWhat.textContent = vid
           ? `play their steps in real time, ${vidLength(order || [])}, recorded from this tab by the browser: share this tab when it asks`
+          : order?.some(i => citations(i).length || isBibliography(i))
+          ? "each at its last step, with references on additional pages as needed"
           : "each at its last step, rendered in this browser into one file that fits a LinkedIn document post";
         shrPagesRow.setAttribute("aria-invalid", String(!!err));
         if (!pdfRun && !vidRun) {
@@ -10352,15 +10604,63 @@
       await pdfFrame(); // the background repaints with the slide's theme
       return final;
     }
-    async function pdfPage(lib, n, out) {
+    async function pdfPages(lib, n, out, run) {
       const s = slides[n];
       if ((await finishSlide(n)) === "indeterminate" && !s.still) {
         clockOff -= 60000; // best effort: tick-driven builds run a minute ahead
         await pdfFrame();
         await pdfSettle(s.el);
       }
-      await paintSlideFrame(lib, s, out);
-      return { jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) };
+      return renderPdfPages(lib, s, out, run, isBibliography(n) && s.el.querySelector(".cr-bib-results"));
+    }
+    async function pdfReferences(lib, order, out, run) {
+      const el = h("section", { class: "slide cr-bib-page", "aria-hidden": "true" },
+        h("h2", {}, "References"), bibliographyIndex(false, new Set(order)));
+      stage.append(el);
+      try {
+        return await renderPdfPages(lib, { el, group: slides[cur].group }, out, run, el.querySelector(".cr-bib-results"));
+      } finally {
+        el.remove();
+      }
+    }
+    async function renderPdfPages(lib, s, out, run, list) {
+      const pages = [];
+      const capture = async () => {
+        await paintSlideFrame(lib, s, out);
+        pages.push({ jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) });
+      };
+      // The PDF renderer clones computed styles, not scroll offsets. Pack whole works onto each
+      // page; an unusually long entry continues on the next page with one line of overlap.
+      if (!list?.clientHeight || list.scrollHeight <= list.clientHeight) await capture();
+      else {
+        const items = [...list.children];
+        list.replaceChildren();
+        try {
+          for (const item of items) {
+            if (run.cancelled) break;
+            list.append(item);
+            if (list.scrollHeight <= list.clientHeight) continue;
+            if (list.childElementCount > 1) {
+              item.remove();
+              await capture();
+              list.replaceChildren(item);
+            }
+            if (item.offsetHeight <= list.clientHeight) continue;
+            const stride = Math.max(list.clientHeight / 2, list.clientHeight - parseFloat(getComputedStyle(item).lineHeight));
+            for (let offset = 0; !run.cancelled; offset += stride) {
+              item.style.transform = `translateY(-${offset}px)`;
+              await capture();
+              if (offset + list.clientHeight >= item.offsetHeight) break;
+            }
+            item.remove();
+          }
+          if (list.childElementCount && !run.cancelled) await capture();
+        } finally {
+          for (const item of items) item.style.removeProperty("transform");
+          list.replaceChildren(...items);
+        }
+      }
+      return pages;
     }
     // controller.capture: one slide's final frame, text and optional image, with the shown slide restored after.
     let capBusy = false;
@@ -10490,12 +10790,16 @@
           if (run.cancelled) return;
           say(`Rendering slide ${i + 1} of ${order.length}: ${label(slides[n])}`);
           try {
-            pages.push(await pdfPage(lib, n, out));
+            pages.push(...await pdfPages(lib, n, out, run));
           } catch (e) {
             if (e instanceof Error && e.name !== "SecurityError") e.message = `${label(slides[n])}: ${e.message}`;
             throw e;
           }
           bar((i + 1) / order.length);
+        }
+        if (!run.cancelled && order.some(n => citations(n).length) && !order.some(n => isBibliography(n) && slides[n].el.querySelector("[data-bibliography-index]"))) {
+          say("Rendering references…");
+          pages.push(...await pdfReferences(lib, order, out, run));
         }
         if (run.cancelled) return;
         say("Writing the PDF…");
@@ -10974,7 +11278,7 @@
 
     // ---------- embed ----------
     // An embed link (?slide=<id>&embed=1; the share dialog writes the iframe code) shows one slide as an illustration:
-    // no chrome, no sound service, no keys, touches, clicks or hash changes. Like kiosk mode it plays on its own: the
+    // no navigation or sound. A cited slide can expose its references outside the inert stage. Like kiosk mode it plays on its own: the
     // slide's steps (onNext) run every quarter kiosk interval, each once a timed slide's remaining() autoplay is over;
     // after the last step (or for a slide without steps) the
     // slide holds, then replays from its entrance. Scrolling back into view replays it; out of view, the timer stops.
@@ -11602,6 +11906,7 @@
     const reader = h("main", { class: "cracktro-reader", hidden: true, "aria-label": "Low vision reading view" },
       h("div", { class: "cracktro-read-controls" },
         readButton("Back to stage", () => setDisplayMode("stage", true, true)),
+        sourceNumbers.size ? readButton("Browse bibliography", openBibliography) : null,
         h("label", {}, "Color palette", readPalette)
       ),
       readStatus,
@@ -11616,7 +11921,6 @@
     if (!EMBED && !PRESENTER) document.body.append(reader);
     const allReadSlides = slides.map((_, i) => i);
     let readOrder = [], readAt = -1, readCurrent = -1;
-    const publishedReading = CAP.reading || window.CracktroReading;
     const readHeading = s => (!locks.has(s) && publishedReading?.[s.id]?.heading) || headingText(s) || s.id;
     function readGo(n) {
       if (n == null) return;
@@ -11668,7 +11972,9 @@
       readBlocks.replaceChildren(
         ...(summary ? [h("p", {}, summary)] : []),
         ...blocks.map(readBlock),
-        ...(!blocks.length && (meta?.needsDetail || (!summary && !captions.length)) ? [h("p", {}, "A full reading version is not available for this slide.")] : []),
+        ...(!isBibliography(n) && !blocks.length && (meta?.needsDetail || (!summary && !captions.length)) ? [h("p", {}, "A full reading version is not available for this slide.")] : []),
+        ...(isBibliography(n) ? [bibliographyIndex()] : []),
+        ...(citations(n).length ? [sourceList(n)] : []),
         ...(captions.length ? [h("section", { "aria-labelledby": "cracktro-read-captions" },
           h("h2", { id: "cracktro-read-captions" }, "Closed captions"),
           captions.map(turn => h("p", {}, turn))
@@ -11745,7 +12051,12 @@
       setDisplayMode("reading");
     }
     followHash();
-    if (EMBED) embedPlay();
+    if (EMBED) {
+      if (sourceNumbers.size && (citations(cur).length || isBibliography(cur))) document.body.append(h("button", {
+        class: "cr-bib-embed", type: "button", "aria-haspopup": "dialog", onclick: openBibliography,
+      }, "References"));
+      embedPlay();
+    }
     if (!readingMode) post({ t: "hello" }, true);
     requestAnimationFrame(frame);
     dismissLoader();

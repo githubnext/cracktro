@@ -1,7 +1,6 @@
 # Deck coordinator: text only
 
-Keep decisions, IDs, check summaries and artifact paths, never images, transcripts, source
-dumps or full logs. Read only the relevant gate; never preload child guides.
+Keep decisions, IDs, summaries and paths only. Read only the relevant gate, not child guides.
 
 1. **Scope.** Confirm layout, audience summary and Audience section, visibility, host policies,
    reviewed release, base and Git identity. Missing layout or audience: `setup.md`. Apply
@@ -18,6 +17,7 @@ dumps or full logs. Read only the relevant gate; never preload child guides.
 4. **Integrate.** Confirm SHA, ownership, checks and artifacts. Merge serially, sync reordered scripts
    (`scaffold.mjs --sync-scripts`), commit regenerated captions and archive. Refresh ranges and
    neighbours per batch. Conflicts: `story-rank-remake.md` §Parallel sessions.
+   Merge shared records once; require `bibliography.mjs check` from the verifier.
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md` §Integrated revision verification) with full SHA, changed slide IDs and
    required host checks. The verifier extracts, captures and runs checks; use fresh evidence and a
@@ -39,4 +39,4 @@ node "$SKILL_DIR/story/rank.mjs" rank --records "$RECORDS" --scores "$SCORES_FIL
   --slides "$SLIDES_FILE" --summary --json "$RANKED_FILE"
 ```
 
-Read selected rows only. Never paste the table or capture data into chat.
+Read selected rows only; never paste the table or captures.

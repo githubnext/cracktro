@@ -31,6 +31,8 @@ data: data/benchmarks.csv
 - `verified: <full commit sha> <YYYY-MM-DD>` (optional): revision and date the claims were last checked. Absent =
   never verified. Never hand-edit it; `staleness.mjs verify` writes it and normalizes the manifest (sorted by kind, then
   path).
+- `bibliography: <12 hex characters>`: `verify` records this fingerprint for slides citing
+  [public references](bibliography.md). Review changed sources and their claims before re-verifying.
 - Other lines: `<kind>: <repository-relative path> [weight=N]`, kind ∈ `code`, `docs`, `config`, `data`. Files or
   directories (trailing `/` optional); a directory aggregates every file beneath it.
 - `weight=N` overrides the kind default; `weight=0` keeps a reference without scoring it.

@@ -18,6 +18,7 @@ import { basename, join, relative } from "node:path";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
 import { CRITERIA, RUBRIC, formatRank, summarizeRanks, total } from "../build/rank.js";
+import { researchFingerprint } from "../build/bibliography.js";
 
 export { CRITERIA, RUBRIC, total };
 
@@ -176,6 +177,7 @@ export function fingerprint(record, code) {
     summary: record.summary,
     captions: record.captions,
     visualization: record.visualization,
+    bibliography: researchFingerprint(record),
     code: code ?? null,
   };
   return createHash("sha256").update(JSON.stringify(seen)).digest("hex").slice(0, 12);
@@ -218,6 +220,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [] } 
       summary: slide?.summary ?? null,
       captions: slide?.captions ?? [],
       visualization: slide?.visualization ?? null,
+      ...(slide?.bibliography ? { bibliography: slide.bibliography } : {}),
       text: r.text,
       final: r.final,
     };

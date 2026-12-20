@@ -1,0 +1,10 @@
+{
+  "id": "alce-code",
+  "type": "software",
+  "title": "ALCE",
+  "author": [{ "literal": "Princeton Natural Language Processing" }],
+  "issued": { "date-parts": [[2024, 10, 9]] },
+  "archive": "GitHub",
+  "archive_location": "246c476a4edfc564266b7346b6e29ef4861ae937",
+  "URL": "https://github.com/princeton-nlp/ALCE/blob/246c476a4edfc564266b7346b6e29ef4861ae937/eval.py#L355-L376"
+}

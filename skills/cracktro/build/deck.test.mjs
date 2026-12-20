@@ -136,7 +136,7 @@ test("the shipped starter resolves band headers and slide groups in canonical or
   const slides = loadSlides(new URL("../starter/slides.md", import.meta.url));
   const result = inspectDeck(dir, slides);
   assert.deepEqual(result.warnings, []);
-  assert.deepEqual(result.order.map(({ band }) => band), ["intro", "features", "build", "move", "show", "finale"]);
+  assert.deepEqual(result.order.map(({ band }) => band), ["intro", "features", "build", "cite", "move", "show", "finale"]);
   assert.deepEqual(result.order.flatMap(({ slides }) => slides), slides.map(({ id }) => id));
   assert.deepEqual(result.order[0].slides, ["title"]);
   assert.deepEqual(result.order.at(-1).slides, ["make-it-yours"]);

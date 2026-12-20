@@ -18,6 +18,7 @@
     "lint.js",
     "split.js",
     "slides.js",
+    "bibliography.js",
     "visualization.js",
     "rank.js",
     "staleness.js",
@@ -28,6 +29,7 @@
     "./vite": "./vite.js",
     "./astro": "./integration.js",
     "./slides": "./slides.js",
+    "./bibliography": "./bibliography.js",
     "./layout": "./layout.js",
     "./lint": "./lint.js",
     "./split": "./split.js"

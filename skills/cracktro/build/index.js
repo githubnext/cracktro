@@ -3,8 +3,11 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
-import { injectSlideMetadata, loadSlides, renderCaptions, shortLink } from "./slides.js";
+import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink } from "./slides.js";
 import { inspectDeck } from "./deck.js";
+import { aggregateBibliography, writeBibliography } from "./bibliography.js";
+
+export { aggregateBibliography, checkBibliography, loadRegistry } from "./bibliography.js";
 
 export { findLayoutRoot, loadLayout, readLayout } from "./layout.js";
 export { captionHash, injectSlideMetadata, loadSlides, parseSlides, renderCaptions, renderSlideIndex, serializeJsonLd, shortLink, slideParts } from "./slides.js";
@@ -109,7 +112,8 @@ export function createBuild(options = {}) {
     const diagnostics = inspectDeck(config.deck, slides, config.slidesFile);
     for (const warning of diagnostics.warnings) if (!reported.has(warning)) (options.warn ?? console.warn)(`cracktro: ${warning}`);
     reported = new Set(diagnostics.warnings);
-    return { html: injectSlideMetadata(html, slides, config.pageUrl, config.shortUrl), captions: renderCaptions(slides), slides, ...diagnostics };
+    const bibliography = aggregateBibliography(slides, diagnostics.order);
+    return { html: injectSlideMetadata(html, slides, config.pageUrl, config.shortUrl), captions: renderCaptions(slides), slides, bibliography, ...diagnostics };
   };
   const validate = async () => render(await readFile(config.indexFile, "utf8"));
   const write = async (outDir = config.outDir) => {
@@ -120,6 +124,8 @@ export function createBuild(options = {}) {
     const result = render(await readFile(indexFile, "utf8"));
     await writeFile(indexFile, result.html);
     await writeFile(captionsFile, result.captions);
+    if (result.html.includes('src="./reading.js"')) await writeFile(join(output, config.page, "reading.js"), renderReading(result.slides));
+    writeBibliography(join(output, config.page), result.bibliography);
     return { ...result, indexFile, captionsFile };
   };
 

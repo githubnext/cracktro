@@ -38,6 +38,9 @@
 - **Theme designer** is always a dedicated browser child with web access (landing page, docs, brand pages). It
   researches the repository's visual identity itself and never reuses the starter's green grid look
   (`default-deck-theme.md`).
+- **Cited work:** researchers must inspect authoritative sources, reuse or register verified
+  [CSL records](bibliography.md), and map each to slide ids, roles and limitations. Assign
+  one writer per new record. Producers own uses in their Markdown, not generated metadata.
 - **Research batches**: by cluster or about five AWs; deliver relevant `raw/` cache entries and coordinate
   queries so children do not repeat cached work.
 - **Slide producer**: one per slide. Owns its `deck/<id>.js` (single-file deck: its block and slide CSS in

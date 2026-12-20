@@ -5,6 +5,29 @@ to design choices a deck author can use. The linked guides hold the full
 citation lists and explain where the evidence stops. The final section keeps
 planning references separate from sources whose influence is documented.
 
+## Bibliographies and citation practice
+
+See [authoring a bibliography](../skills/cracktro/bibliography.md). These are
+design precedents, not bundled dependencies or claims of full conformance.
+
+| Reference | Application in Cracktro |
+| --- | --- |
+| [Citation Style Language](https://docs.citationstyles.org/en/stable/specification.html) and [CSL-JSON schema](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json) | Exchange structured records rather than styled strings. Keep local provenance and slide-specific usage outside each record. |
+| [Pandoc citations](https://pandoc.org/MANUAL.html#citations), [Quarto citations](https://quarto.org/docs/authoring/citations.html) and [Zotero export](https://www.zotero.org/support/kb/exporting) | Reuse library keys, put locators on individual citations and generate the bibliography from uses. No Pandoc, Quarto or library account required. |
+| [Typst bibliography](https://typst.app/docs/reference/model/bibliography/) and [Schema.org citation](https://schema.org/citation) | Like Typst, separate a reusable library from the rendered list. Cracktro derives uses from ordered slide Markdown, not a document-wide citation syntax. Emit cited `CreativeWork`s on each slide's `hasPart` entry, not private research notes. |
+| [Crossref content negotiation](https://www.crossref.org/documentation/retrieve-metadata/content-negotiation/), [DataCite content negotiation](https://support.datacite.org/docs/datacite-content-resolver) and [arXiv identifiers](https://info.arxiv.org/help/arxiv_identifier_for_services.html) | Prefer persistent identifiers to search links. Retrieve metadata explicitly, check the version and store a reviewed snapshot for offline use. |
+| [FORCE11 data citation principles](https://doi.org/10.25490/a97f-egyk) and [software citation principles](https://doi.org/10.7717/peerj-cs.86) | Credit the data and software actually used, down to the version, independently of a paper that describes them. |
+| [Citation File Format](https://citation-file-format.github.io/), [GitHub's `CITATION.cff` guidance](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-citation-files) and [CodeMeta](https://codemeta.github.io/) | Look for creator-supplied citation metadata and a preferred citation; don't confuse project ownership with authorship. |
+| [CiTO](https://sparontologies.github.io/cito/current/cito.html) and [W3C Web Annotation](https://www.w3.org/TR/annotation-model/) | Describe why a slide cites a work and what the citation targets. The local role and target vocabulary is not an ontology serialization. |
+| Gao et al., [*Enabling Large Language Models to Generate Text with Citations*](https://arxiv.org/abs/2305.14627) (2023), [ALCE implementation](https://github.com/princeton-nlp/ALCE) | Review support for claims separately from relevance of individual citations. An editorial check, not an automatic truth score. |
+
+Cracktro's roles, step and element targets, reverse links and compact author/year
+labels are local choices, not CSL styles. A full processor would require checking
+processor and stylesheet licenses, locale data, disambiguation and compatibility
+against CSL fixtures; keep that optional and build-time only. Defer RIS and
+other import formats until round-trip tests cover repeated authors, types,
+version identifiers and lossy conversions; use reviewed CSL-JSON for exchange.
+
 ## Learning science and adaptive instruction
 
 Use the [learning task router](../skills/cracktro/learning/index.md) for activity recipes,

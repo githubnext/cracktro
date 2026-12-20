@@ -6,11 +6,24 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseSlides } from "../build/slides.js";
-import { checkBandSlides, checkDossier, checkRanks, checkStories, checkVisualConsistency, defaultPaths, extractStories, load, publicDataWarnings, rankSummary } from "./check.mjs";
+import { checkBandSlides, checkCitationLinks, checkDossier, checkRanks, checkStories, checkVisualConsistency, defaultPaths, extractStories, load, publicDataWarnings, rankSummary } from "./check.mjs";
 import { RUBRIC } from "../build/rank.js";
 import { VOCABULARY } from "../build/visualization.js";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
+
+test("citation links resolve against the owning slide's ledger, not other slides' evidence", () => {
+  const dossiers = [{ where: "one", story: { id: "one", evidence: [
+    { id: "excerpt", references: ["paper"], source: "pinned excerpt" },
+    { id: "metric", source: "refresh command", value: 0 },
+  ] } }];
+  const citation = { ref: "paper", evidence: "excerpt", measurement: "metric" };
+  const check = entry => checkCitationLinks(dossiers, [{ id: "one", bibliography: [entry] }]);
+  assert.deepEqual(check(citation), []);
+  assert.match(check({ ...citation, measurement: "excerpt" }).join(), /missing measurement/);
+  assert.match(check({ ...citation, evidence: "wrong" }).join(), /unknown evidence/);
+  assert.match(checkCitationLinks(dossiers, [{ id: "two", bibliography: [citation] }]).join(), /#one missing citation/);
+});
 
 test("CLI help works without a repository or deck and writes nothing", t => {
   const root = mkdtempSync(join(tmpdir(), "cracktro-story-help-"));

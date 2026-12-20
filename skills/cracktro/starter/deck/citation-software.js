@@ -1,0 +1,25 @@
+window.CracktroDeck.slide({
+  id: "citation-software",
+  build: ({ h, head, em }) => {
+    const el = h("section", { class: "slide ct cite" },
+      head("Cite sources · software", ["What counts as ", em("support?")], "ALCE scores citation quality separately from correctness."),
+      h("div", { class: "ct-cols" },
+        h("div", { class: "ct-steps" },
+          h("div", {}, h("div", {},
+            h("p", {}, "Find the references"),
+            h("p", {}, "A sentence gets no credit for support if citations are missing or point outside the document set."))),
+          h("div", {}, h("div", {},
+            h("p", {}, "Check the passages"),
+            h("p", { id: "alce-evaluator" }, "The evaluator checks the cited passages together against the sentence.")))),
+        h("div", { class: "ct-body" },
+          h("pre", { class: "ct-code" },
+            h("b", {}, "#### Bibliography"), "\n\n- ref: alce-code\n  role: implementation\n  locator: lines 355–376\n  display: inline\n  element: alce-evaluator"),
+          h("p", { class: "ct-note" }, "Open the inline citation for the code. The footer cites the same paper as before."))));
+    return {
+      id: "citation-software",
+      group: "cite",
+      notes: "What: The ALCE evaluator checks cited passages together after rejecting missing or out-of-range references.\nWhy: The paper explains the metric, but the code shows how the evaluator handles an invalid reference.\nWhen: Open the inline citation for the pinned implementation, then compare its annotation with the paper’s in the footer.",
+      el,
+    };
+  },
+});

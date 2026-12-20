@@ -8,7 +8,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
 import { inspectDeck } from "./deck.js";
-import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, shortLink } from "./slides.js";
+import { aggregateBibliography, writeBibliography } from "./bibliography.js";
+import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, renderReading, shortLink } from "./slides.js";
 
 /**
  * @param {{ page?: string, shortUrl?: string }} [options] `page`: deck path under the site root with a trailing slash;
@@ -25,9 +26,10 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
   let pageUrl = "";
   let reported = new Set();
   const diagnose = (slides, warn = console.warn) => {
-    const warnings = inspectDeck(fileURLToPath(new URL(PAGE, publicDir)), slides, loadLayout().slides).warnings;
+    const { warnings, order } = inspectDeck(fileURLToPath(new URL(PAGE, publicDir)), slides, loadLayout().slides);
     for (const warning of warnings) if (!reported.has(warning)) warn(warning);
     reported = new Set(warnings);
+    return order;
   };
 
   return {
@@ -72,14 +74,17 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
       "astro:build:done": async ({ dir, logger }) => {
         const file = new URL(`${PAGE}index.html`, dir);
         const slides = loadSlides();
-        diagnose(slides, message => logger.warn(message));
+        const order = diagnose(slides, message => logger.warn(message));
         for (const { id, line, sourceFile } of missingReading(slides)) {
           logger.warn(`${sourceFile ?? "slides.md"}:${line}: #${id} needs a Reading equivalent for its visualization`);
         }
-        await writeFile(file, injectSlideMetadata(await readFile(file, "utf8"), slides, pageUrl, SHORT));
+        const html = injectSlideMetadata(await readFile(file, "utf8"), slides, pageUrl, SHORT);
+        await writeFile(file, html);
+        if (html.includes('src="./reading.js"')) await writeFile(new URL("reading.js", file), renderReading(slides));
         logger.info(`added ${slides.length} slides to ${fileURLToPath(file)} JSON-LD and slide index`);
         const captions = new URL(CAPTIONS, dir);
         await writeFile(captions, renderCaptions(slides));
+        writeBibliography(fileURLToPath(new URL(".", file)), aggregateBibliography(slides, order));
         logger.info(`generated ${fileURLToPath(captions)} from slides.md captions and reading content`);
       },
     },

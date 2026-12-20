@@ -449,6 +449,35 @@ export function checkBandSlides(deck, slides) {
   return { errors, warnings };
 }
 
+// The ledger owns excerpt and measurement provenance. Never publish its contents with a citation.
+export function checkCitationLinks(dossiers, slides) {
+  const errors = [];
+  const byId = new Map(slides.map(slide => [slide.id, slide]));
+  for (const { story, where } of dossiers) {
+    if (!Array.isArray(story?.evidence)) continue;
+    const slide = byId.get(story.id);
+    const ledger = new Map(story.evidence.map(item => [item?.id, item]));
+    for (const item of story.evidence) {
+      if (item?.references === undefined) continue;
+      if (!Array.isArray(item.references) || !item.references.every(str)) {
+        errors.push(`${where}: evidence ${item.id} references must be a list of reference ids`);
+        continue;
+      }
+      for (const ref of item.references) {
+        if (!slide?.bibliography?.some(c => c.ref === ref && (c.evidence === item.id || c.measurement === item.id)))
+          errors.push(`${where}: #${story.id} missing citation ${ref} for evidence ${item.id}`);
+      }
+    }
+    for (const citation of slide?.bibliography || []) {
+      if (citation.evidence && !ledger.has(citation.evidence))
+        errors.push(`${where}: ${citation.ref} cites unknown evidence ${citation.evidence}`);
+      if (citation.measurement && ledger.get(citation.measurement)?.value === undefined)
+        errors.push(`${where}: ${citation.ref} cites missing measurement ${citation.measurement}`);
+    }
+  }
+  return errors;
+}
+
 const AUTHORITATIVE = "slides.md Visualization is authoritative for the implemented slide; update it or the dossier";
 
 // Dossiers with a top-level `visualization` against the slides file: the selected concept's visual must match the slide's
@@ -692,6 +721,7 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   const info = opts.json ? console.error : console.log;
   let ranks;
   if (source) {
+    errors.push(...checkCitationLinks(loaded.dossiers, source.slides));
     res.warnings.push(...checkVisualConsistency(loaded.dossiers, source.slides));
     if (!opts.noRank) {
       errors.push(...checkRanks(source.slides));

@@ -75,7 +75,7 @@ rg -n "CracktroDeck\.create\(" <deck>
 node <skill-dir>/story/check.mjs --inventory
 ```
 
-Also record: slide count, bands; `#### Visualization`/`Rank`/`Evidence`/`Frozen` in `<slides>`;
+Also record: slide count, bands; `#### Visualization`/`Bibliography`/`Rank`/`Evidence`/`Frozen` in `<slides>`;
 `<deck>/refresh/` plans; optional engines loaded (graph, kinetic, treemap, UAS explorer, simulation,
 voice); host build/test/CI hooks. Search deck, scripts, CI for each API/command a diff row names
 (breaking-change entries name affected APIs).
@@ -119,6 +119,8 @@ Product rows:
 Data (always): refresh due measurements via the host's per-slide plans (`data-refresh.md`), incl. dates, notes,
 evidence touched by changed values. Source unverifiable: keep last verified snapshot + date, report gap,
 never call it fresh.
+For [cited sources](bibliography.md), review changed records against all citing slides before
+re-verifying. Don't silently replace editions or rewrite unchanged records from the network.
 
 ## 4. New runtime
 

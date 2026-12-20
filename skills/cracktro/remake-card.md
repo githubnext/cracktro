@@ -28,6 +28,7 @@ A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun
    (`content-rules.md` §Reusable rules); no private details or real identities in mascot mode.
    Use role icons for serious topics. For `github` skin art, suggest the `asset-generator` MCP
    (`asset-generator.md`) if enabled and allowed.
+   Recheck [citations](bibliography.md) against the edited claims, elements and steps.
 2. On workflow slides, put intent and evidence before thesis. Distinguish mechanism,
    activity, outcome and impact. Give measured values a source, population, window, snapshot,
    baseline, limits and reproducible refresh plan. Causal claims need attributed impact evidence.

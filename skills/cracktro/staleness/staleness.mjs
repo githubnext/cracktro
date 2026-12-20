@@ -11,7 +11,8 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
-import { parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
+import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
+import { researchFingerprint } from "../build/bibliography.js";
 import { formatEvidence, normalizePath, resolveConfig, scoreSlide } from "../build/staleness.js";
 import createDebug from "../debug.mjs";
 
@@ -174,6 +175,10 @@ export function scoreAll({ slides, root, head, now, config, deck, positions }) {
     const base = evidence?.verified ? resolveRev(root, evidence.verified.rev) : null;
     const changes = base ? evidenceChanges(root, base, head, evidence?.dependencies.map(dep => dep.path) || []) : {};
     const result = scoreSlide({ evidence, changes, now, config, baseline: !evidence?.verified || !!base });
+    if (evidence?.verified && evidence.bibliography !== researchFingerprint(slide)) {
+      result.drift = result.score = 1;
+      result.reasons.unshift("bibliography or claim links changed since verification");
+    }
     const rendering = base && deck ? renderingDrift(root, base, head, deck, slide.id) : [];
     return { id: slide.id, heading: slide.heading, position: positions?.get(slide.id) ?? index + 1, frozen: slide.frozen ?? null, ...result, rendering };
   });
@@ -251,7 +256,7 @@ export function inferManifest({ slide, tracked, source = "", exclude = new Set()
     if (path && !exclude.has(path) && !existing.has(path) && (files.has(path) || dirs.has(path))) found.add(path);
   }
   const dependencies = [...(slide.evidence?.dependencies || []), ...[...found].sort().map(path => ({ kind: /** @type {any} */ (inferKind(path)), path }))];
-  return { ...(slide.evidence?.verified ? { verified: slide.evidence.verified } : {}), dependencies };
+  return { ...slide.evidence, dependencies };
 }
 
 const fmt = (/** @type {number} */ n) => n.toFixed(2);
@@ -398,7 +403,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
   if (o.now && !DATE.test(o.now)) throw new Error(`--now must be YYYY-MM-DD, got ${o.now}`);
   const now = o.now ?? new Date();
   const text = readSlidesMarkdown(file);
-  const slides = parseSlides(text, file);
+  const slides = loadSlides(file);
   const byId = new Map(slides.map(slide => [slide.id, slide]));
   const positions = new Map(slides.map((slide, index) => [slide.id, index + 1]));
   const ids = o.ids ? o.ids.split(",").map(id => id.trim()).filter(Boolean) : null;
@@ -481,6 +486,8 @@ export function main(argv = process.argv.slice(2), log = console.log) {
       if (change?.status !== "deleted" && !exists(change?.status === "renamed" && change.renamedTo ? change.renamedTo : path)) changes[path] = { status: "missing" };
     }
     const next = rebaseline({ id, evidence, changes, rev, date, prune: !!o.prune });
+    const bibliography = researchFingerprint(slide);
+    if (bibliography) next.evidence.bibliography = bibliography;
     manifests.set(id, next.evidence);
     notes.push(`#${id}: verified at ${rev.slice(0, 12)} on ${date}${next.notes.length ? ` (${next.notes.join("; ")})` : ""}`);
   }

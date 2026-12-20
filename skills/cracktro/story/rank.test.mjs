@@ -30,6 +30,17 @@ const rec = over => ({
 });
 const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
 
+test("rank signals depend on cited versions and claim links but not display or deck order", () => {
+  const entry = { ref: "code", role: "implementation", record: { id: "code", version: "1" } };
+  const other = { ref: "paper", role: "supporting" };
+  const target = bibliography => ({ id: "s", summary: "Example", captions: [], bibliography });
+  const fp = slides => signals([rec()], slides).records[0].fingerprint;
+  const initial = fp([target([entry, other])]);
+  assert.equal(fp([{ id: "other" }, target([other, { ...entry, display: "footer" }])]), initial);
+  assert.notEqual(fp([target([{ ...entry, record: { id: "code", version: "2" } }, other])]), initial);
+  assert.notEqual(fp([target([entry, { ...other, claim: "Changed" }])]), initial);
+});
+
 test("topic labels are short and verbless; action titles are not", () => {
   assert.equal(topicLabel("Cost controls"), true);
   assert.equal(topicLabel("Budgets stop runaway runs"), false);
