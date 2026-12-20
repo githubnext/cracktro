@@ -1869,6 +1869,8 @@ declare namespace CracktroDeck.BrandGrid {
     resolved: Resolved;
     /** Validation of sampled frames (computed on first read). */
     readonly report: Report;
+    /** `[0, 2]` before the final reveal, `[1, 2]` at it, and `[2, 2]` during departure. */
+    steps(): [number, number];
     /** Jump to a timeline time in seconds (previews, recordings, tests). */
     seek(t: number): void;
   }
