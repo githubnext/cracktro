@@ -486,6 +486,27 @@ test("the CLI exits on a missing or disconnected cloudflared instead of falling 
   assert.match(disconnected.stderr, /cloudflared exited unexpectedly .*code 17/);
 });
 
+test("room status reports whether a preview has a live room", async t => {
+  const cwd = fixture(t);
+  const path = "/.cracktro/room/api/status";
+  const disabled = await preview(t, { cwd });
+  const status = await get(disabled.url, path);
+  assert.equal(status.status, 200);
+  assert.match(status.headers["content-type"], /^application\/json/);
+  assert.equal(status.headers["cache-control"], "no-store");
+  assert.deepEqual(JSON.parse(status.body), { room: false });
+  assert.equal((await get(disabled.url, `${path}?other=1`)).status, 404);
+  assert.equal((await get(disabled.url, path, { method: "HEAD" })).status, 404);
+  assert.equal((await get(disabled.url, path, { method: "POST" })).status, 405);
+  assert.equal((await get(disabled.url, "/.cracktro/room/api/state")).status, 404);
+
+  const live = await preview(t, { cwd, room: { host: "127.0.0.1", port: 0 } });
+  const liveStatus = await get(live.url, path);
+  assert.equal(liveStatus.status, 200);
+  assert.deepEqual(JSON.parse(liveStatus.body), { room: true, count: 0 });
+  assert.equal((await get(live.url, "/.cracktro/room/api/state")).status, 401);
+});
+
 test("rooms serve only the public Repotown participant assets, without a second room", async t => {
   const { url, room } = await preview(t, { cwd: fixture(t), room: { host: "127.0.0.1", port: 0 } });
   for (const file of ["phone.html", "phone.js", "phone.css"]) {

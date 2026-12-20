@@ -249,6 +249,11 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         return;
       }
       if (live && (req.url || "").startsWith(PRESENTER_PREFIX)) return await live.room.presenter(req, res);
+      if (!live && req.method === "GET" && target === `${PRESENTER_PREFIX}status`) {
+        res.writeHead(200, { "Content-Type": TYPES[".json"] });
+        res.end('{"room":false}');
+        return;
+      }
       if (edit && (req.url || "").split("?")[0] === EDIT_SAVE) return await editSave(req, res);
       if (req.method !== "GET" && req.method !== "HEAD") {
         res.setHeader("Allow", "GET, HEAD");
