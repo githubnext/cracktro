@@ -88,7 +88,7 @@ steps:
   - name: Prepare the accessibility tooling and select today's persona
     run: |
       set -eu
-      npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund axe-core@4.11.1
+      npm ci --prefix skills/cracktro --ignore-scripts --no-audit --no-fund
       mkdir -p /tmp/gh-aw/cracktro-a11y
       node --input-type=module -e 'console.log(Math.floor(Date.now() / 86_400_000) % 8 + 1)' > /tmp/gh-aw/cracktro-a11y/persona
 safe-outputs:
@@ -194,7 +194,8 @@ Simulate exactly the persona numbered in `/tmp/gh-aw/cracktro-a11y/persona`:
 2. Run `node skills/cracktro/scaffold.mjs --dir _site/a11y/before --title Cracktro`,
    `sh .github/scripts/cracktro-a11y.sh start`, then
    `sh .github/scripts/cracktro-a11y.sh scan before` for a compliance baseline in
-   `/tmp/gh-aw/cracktro-a11y/before.json`. The deck is at
+   `/tmp/gh-aw/cracktro-a11y/before.json`. If the report says `scanner: built-in`,
+   only solid-color text contrast was checked; other axe criteria are not verified. The deck is at
    `http://127.0.0.1:4329/before/`.
 3. Simulate the persona with `playwright-cli -s=cracktro-persona` (`open`,
    `snapshot`, `press`, `resize`, and `run-code` for `page.emulateMedia`,
