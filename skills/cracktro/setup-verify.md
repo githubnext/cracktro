@@ -59,7 +59,7 @@ consuming project's dependencies:
 
 ```bash
 npm ci --prefix "$SKILL_DIR" --ignore-scripts --no-audit --no-fund
-"$SKILL_DIR/node_modules/.bin/playwright-cli" install-browser chromium
+"$SKILL_DIR/node_modules/.bin/playwright" install chromium
 ```
 
 - `scaffold --validate-sources`, build lint and slides metadata checks need neither. Browser smoke, overflow,

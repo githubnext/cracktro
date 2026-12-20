@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
 import { execFileSync } from "node:child_process";
-import { mkdir } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -130,12 +130,63 @@ export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 100
   return count;
 }
 
-export async function captureSlides(page, slides, { outDir, timeout = 10000, maxSteps = 1000, log = console.log }) {
+const fileId = id => id.replace(/[^a-zA-Z0-9_-]+/g, "-") || "slide";
+
+export async function captureSlides(page, slides, { outDir, timeout = 10000, maxSteps = 1000, log = console.log, onFrame }) {
   return walkSlides(page, slides, { timeout, maxSteps, async visit({ slide, step, state }) {
-    const name = `${String(slide.index + 1).padStart(3, "0")}-${slide.id.replace(/[^a-zA-Z0-9_-]+/g, "-") || "slide"}-step-${String(step).padStart(2, "0")}.png`;
-    await page.screenshot({ path: join(outDir, name), animations: "disabled" });
+    const name = `${String(slide.index + 1).padStart(3, "0")}-${fileId(slide.id)}-step-${String(step).padStart(2, "0")}.png`;
+    const path = join(outDir, name);
+    await page.screenshot({ path, animations: "disabled" });
+    onFrame?.({ id: slide.id, step, path });
     log(`${slide.id} step ${step}${state.steps ? ` [${state.steps.join("/")}]` : ""}: ${name}`);
   } });
+}
+
+// Compose only this run's frames, in a blank page isolated from the deck's styles and scripts.
+export async function writeSheets(browser, outDir, slides, themes) {
+  const page = await browser.newPage({ deviceScaleFactor: 1 });
+  const paths = [];
+  try {
+    for (const [id, frames] of slides) {
+      const path = join(outDir, `${fileId(id)}.sheet.png`);
+      if (paths.includes(path)) throw new Error(`Duplicate sheet filename for slide "${id}": ${path}`);
+      const columns = Math.max(...frames.map(f => f.step)) + 1;
+      const width = Math.min(32000, Math.max(1600, columns * 100));
+      const height = (Math.ceil((width / columns - 8) * 9 / 16) + 32) * themes.length;
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => {
+        const canvas = document.createElement("canvas");
+        canvas.width = innerWidth;
+        canvas.height = innerHeight;
+        canvas.style.display = "block";
+        document.body.style.margin = "0";
+        document.body.replaceChildren(canvas);
+      });
+      for (const { theme, step, path, marked } of frames) {
+        const png = await readFile(path, "base64");
+        await page.evaluate(async ({ png, columns, row, rows, step, theme, marked }) => {
+          const image = new Image();
+          image.src = `data:image/png;base64,${png}`;
+          await image.decode();
+          const ctx = document.querySelector("canvas").getContext("2d");
+          const w = innerWidth / columns, h = innerHeight / rows;
+          const x = Math.round(step * w), y = row * h;
+          const width = Math.round((step + 1) * w) - x;
+          ctx.fillStyle = marked ? "#b62324" : "#24292f";
+          ctx.fillRect(x, y, width, h);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 16px sans-serif";
+          ctx.fillText(`${marked ? "! " : ""}${step}/${theme}`, x + 8, y + 20, width - 16);
+          ctx.drawImage(image, x + 4, y + 28, width - 8, h - 32);
+        }, { png, columns, row: themes.indexOf(theme), rows: themes.length, step, theme, marked });
+      }
+      await page.screenshot({ path });
+      paths.push(path);
+    }
+    return paths;
+  } finally {
+    await page.close();
+  }
 }
 
 export async function launchBrowser(chromium, env = process.env) {
@@ -224,10 +275,10 @@ export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, b
   });
 }
 
-export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, theme = "light", log = console.log, ...options }) {
+export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, theme = "light", log = console.log, onFrame, ...options }) {
   return withDeckPage({ ...options, timeout, theme }, async (page, selected) => {
     await mkdir(outDir, { recursive: true });
-    const count = await captureSlides(page, selected, { outDir, timeout, maxSteps, log });
+    const count = await captureSlides(page, selected, { outDir, timeout, maxSteps, log, onFrame });
     log(`Captured ${count} frames from ${selected.length} slides at 1280x720 in ${outDir}`);
     return { slides: selected.length, frames: count };
   });

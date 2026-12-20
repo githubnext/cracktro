@@ -463,13 +463,44 @@
       const p = source.split(/[\s,/]+/).filter(Boolean).map(Number);
       return p.length >= 3 ? [p[0] * (modern ? 255 : 1), p[1] * (modern ? 255 : 1), p[2] * (modern ? 255 : 1), p[3] ?? 1] : null;
     };
-    const textSurface = (/** @type {Element} */ el, /** @type {Element} */ sl) => {
-      let alpha = 0, decorated = false;
+    /** Composite a pixel over a background, then apply the group's opacity. */
+    const over = (/** @type {number[]} */ pixel, /** @type {number[]} */ bg, opacity = 1) => {
+      const a = pixel[3], b = (1 - a) * (bg[3] ?? 1), alpha = a + b;
+      if (!alpha) return [0, 0, 0, 0];
+      return [...pixel.slice(0, 3).map((v, i) => (v * a + bg[i] * b) / alpha), alpha * opacity];
+    };
+    // Use the resolved band, not a canvas frame still easing from the previous slide.
+    /** @returns {number[][]} */
+    const bandColors = () => {
+      const { base, grid, pattern } = bridge.theme();
+      if (pattern === "none") return [base];
+      const [r, g, b, minor, major] = grid;
+      // Match the renderer's heavier dot/cross ink and both strokes at grid intersections.
+      const alphas = new Set(pattern === "dots" || pattern === "cross" ?
+        [Math.min(1, minor * 4), Math.min(1, major * 2.5)] : [minor, major]);
+      if (pattern === "grid") {
+        for (const a of [minor, major]) for (const b of [minor, major]) alphas.add(a + b * (1 - a));
+      }
+      const colors = [base];
+      for (const a of alphas) if (a > 0) colors.push(over([r, g, b, a], base));
+      return colors;
+    };
+    const textSurface = (/** @type {Element} */ el, /** @type {Element} */ sl, /** @type {number[][]} */ colors) => {
+      const cs = style(el), svg = el instanceof SVGTextContentElement;
+      let ink = rgba(svg ? cs.fill : cs.color);
+      if (ink && svg) ink[3] *= Number(cs.fillOpacity);
+      if (ink && ink[3] < 0.05) ink = null;
+      let surface = [0, 0, 0, 0], decorated = false;
       for (let n = el; n && n !== stage; n = n.parentElement) {
         const s = style(n);
-        const bg = rgba(s.backgroundColor);
-        const layer = bg?.[3] ?? 0;
-        alpha = (layer + alpha * (1 - layer)) * Number(s.opacity);
+        const bg = rgba(s.backgroundColor) ?? [0, 0, 0, 0];
+        const layer = bg[3];
+        // Compare the same stack with and without a glyph. Opacity dims the whole subtree, including its panels.
+        const opacity = Number(s.opacity);
+        if (layer || opacity !== 1) {
+          surface = over(surface, bg, opacity);
+          if (ink) ink = over(ink, bg, opacity);
+        }
         const border = ["Top", "Right", "Bottom", "Left"].some(side =>
           parseFloat(/** @type {any} */ (s)[`border${side}Width`]) > 0 &&
           /** @type {any} */ (s)[`border${side}Style`] !== "none" &&
@@ -478,7 +509,8 @@
           ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].some(corner => parseFloat(/** @type {any} */ (s)[`border${corner}Radius`]) > 0);
         if (n === sl) break;
       }
-      return { alpha, decorated };
+      const contrast = ink && Math.min(...colors.map(c => ratio(over(ink, c), over(surface, c))));
+      return { alpha: surface[3], decorated, contrast };
     };
     const opacityToSlide = (/** @type {Element} */ el, /** @type {Element} */ sl) => {
       let opacity = 1;
@@ -513,8 +545,12 @@
       const f = (/** @type {number} */ v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
       return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
     };
-    /** Text color against the nearest opaque background; null when a gradient, image or nothing decides it. */
-    const contrast = (/** @type {Element} */ el) => {
+    const ratio = (/** @type {number[]} */ fg, /** @type {number[]} */ bg) => {
+      const a = lum(fg), b = lum(bg);
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    };
+    // Only solid paint can establish invisibility; poor contrast on a pattern need not hide the whole label.
+    const solidContrast = (/** @type {Element} */ el) => {
       const fg = rgba(style(el).color);
       if (!fg || fg[3] < 0.05) return null;
       for (let a = /** @type {Element | null} */ (el); a; a = a.parentElement) {
@@ -522,9 +558,7 @@
         if (s.backgroundImage !== "none") return null;
         const bg = rgba(s.backgroundColor);
         if (bg && bg[3] >= 0.95) {
-          const mix = fg.slice(0, 3).map((v, i) => v * fg[3] + bg[i] * (1 - fg[3]));
-          const [l1, l2] = [lum(mix), lum(bg)].sort((x, y) => y - x);
-          return { ratio: r2((l1 + 0.05) / (l2 + 0.05)), fg: s === style(el) ? null : undefined, by: a };
+          return { ratio: r2(ratio(over(fg, bg), bg)), by: a };
         }
         if (bg && bg[3] > 0.05) return null;
         if (a === stage) break;
@@ -578,7 +612,7 @@
       if (text && transparent(s.color) && !painted(el, s)) return { visible: false, cause: "transparent-color", by: el, opacity: r2(opacity) };
       if (text && parseFloat(s.fontSize) < 1) return { visible: false, cause: "font-size", by: el, opacity: r2(opacity) };
       if (text) {
-        const k = contrast(el);
+        const k = solidContrast(el);
         if (k && k.ratio < 1.25) return { visible: false, cause: "low-contrast", by: k.by, contrast: k.ratio, opacity: r2(opacity) };
       }
       // occlusion: hit-test the visible part's center and corners against later-painted, opaque boxes
@@ -740,13 +774,24 @@
       const fading = (/** @type {Element} */ el) => movingAncestor(el, /^opacity$|^all$/);
       const anyMotion = (/** @type {Element} */ el) => moving(el) || fading(el);
       const cause = (/** @type {{el: Element, a: Animation} | null} */ m) => m && { animation: animName(m.a), element: eid(m.el), ...animInfo(m.a, T), props: undefined };
-      /** @type {{el: Element, rect: any, text: string, op: number, surface: {alpha: number, decorated: boolean}}[]} */
+      const colors = settled ? bandColors() : [];
+      /** @type {{el: Element, rect: any, text: string, op: number, surface: ReturnType<typeof textSurface> | null, pattern: boolean}[]} */
       const texts = [];
       /** @type {{el: Element, rect: any}[]} */
       const covers = [];
       for (const [el, v] of vis) {
-        if (!v.visible) continue;
+        if (!v.visible && v.cause !== "low-contrast") continue;
         const s = style(el), text = ownText(el);
+        const surface = text && settled ? textSurface(el, sl, colors) : null;
+        let pattern = false;
+        if (surface && !el.closest(".cr-reveal-future, [aria-hidden=true]") && !fading(el)) {
+          const { contrast } = surface;
+          const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
+          const need = large ? 3 : 4.5;
+          if (contrast != null && contrast < need) add({ kind: "a11y", rule: "contrast", severity: "warning", element: eid(el), text: text.slice(0, 40), contrast: r2(contrast), need, source: site(el) });
+          pattern = colors.length > 1 && !(large && contrast != null && contrast >= need);
+        }
+        if (!v.visible) continue;
         const raw = text ? textRect(el) : el.getBoundingClientRect();
         if (!raw) continue;
         const b = toStage(raw, sb);
@@ -785,10 +830,7 @@
               }
             }
           }
-          texts.push({ el, rect: clipRect(el, textInkRect(el, raw)).rect, text, op: v.opacity, surface: textSurface(el, sl) });
-          const k = contrast(el);
-          const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
-          if (settled && k && k.ratio < (large ? 3 : 4.5) && v.opacity > 0.9 && !fading(el)) add({ kind: "a11y", rule: "contrast", severity: "warning", element: eid(el), text: text.slice(0, 40), contrast: k.ratio, need: large ? 3 : 4.5, source: site(el) });
+          texts.push({ el, rect: clipRect(el, textInkRect(el, raw)).rect, text, op: v.opacity, surface, pattern });
         } else if (painted(el, s) && !transparent(s.backgroundColor) && v.opacity > 0.5 && el !== sl) covers.push({ el, rect: clipRect(el, el.getBoundingClientRect()).rect });
       }
       // text/text and text/box overlap
@@ -816,18 +858,21 @@
             };
           });
         for (const a of texts) {
-          if (a.surface.alpha >= 0.95 || ignored(a.el, "see-through-text")) continue;
+          if (!a.surface || a.surface.alpha >= 0.95 || ignored(a.el, "see-through-text")) continue;
           const overlappingGraphics = graphics.filter(g => !g.el.contains(a.el) && !a.el.contains(g.el) && area(a.rect, g.rect));
           const graphic = overlappingGraphics.find(g =>
             !g.opaquePlate || g.rect.left > a.rect.left || g.rect.top > a.rect.top || g.rect.right < a.rect.right || g.rect.bottom < a.rect.bottom);
           const otherText = texts.find(b => b !== a && !a.el.contains(b.el) && !b.el.contains(a.el) && area(a.rect, b.rect));
-          if (!a.surface.decorated && !graphic && !otherText) continue;
-          if (a.el instanceof SVGTextContentElement && graphic && hasTextHalo(a.el) && overlappingGraphics.every(g => g.lineLike || g.opaquePlate) && !a.surface.decorated && !otherText) continue;
+          // With no offending graphic, any remaining overlap is a fully covering opaque SVG plate.
+          const onPattern = a.pattern && !overlappingGraphics.length;
+          if (!a.surface.decorated && !graphic && !otherText && !onPattern) continue;
+          if (a.el instanceof SVGTextContentElement && hasTextHalo(a.el) && overlappingGraphics.every(g => g.lineLike || g.opaquePlate) && !a.surface.decorated && !otherText) continue;
           add({
             kind: "see-through-text", rule: "see-through-text", severity: "error", element: eid(a.el), text: a.text.slice(0, 40),
             selector: eid(a.el), step: /** @type {NonNullable<typeof pos>} */ (pos).step,
             alpha: r2(a.surface.alpha), ...(graphic && { behind: eid(graphic.el) }), ...(otherText && { other: eid(otherText.el) }),
-            source: site(a.el), hint: "give the text an opaque --surface background; labels that cross SVG marks need a 4–6px --surface stroke halo",
+            source: site(a.el), hint: onPattern && !otherText ? "text sits on the band pattern; give it an opaque --surface panel" :
+              "give the text an opaque --surface background; labels that cross SVG marks need a 4–6px --surface stroke halo",
           });
         }
       }

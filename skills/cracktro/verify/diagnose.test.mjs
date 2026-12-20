@@ -264,6 +264,23 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   assert.deepEqual(announced.live.slice(0, 2), ["status", "polite"]);
   assert.equal(announced.live[2], announced.log.at(-1)[2]);
 
+  await open("band-pattern.html?diagnose");
+  for (const theme of ["light", "dark"]) {
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+    const dots = await d("scan", "band-dots");
+    const exposed = dots.findings.filter(f => f.rule === "see-through-text");
+    assert.deepEqual(exposed.map(f => f.text), ["Plain paragraph", "Muted paragraph"], theme);
+    assert.ok(exposed.every(f => f.severity === "error" && /band pattern.*--surface/.test(f.hint)));
+    assert.deepEqual((await d("scan", "band-plain")).findings, [], theme);
+    // Light: #767676 on the #ccc dots fails, not on white. Dark: #999 on #333 fails, not on the darker dots.
+    const dimmed = theme === "light" ? 2.76 : 3.52;
+    assert.deepEqual(dots.findings.filter(f => f.rule === "contrast").map(f => [f.text, f.severity, f.need, f.contrast]), [
+      ["Muted paragraph", "warning", 4.5, theme === "light" ? 2.83 : 4.43],
+      ["Dimmed child", "warning", 4.5, dimmed],
+      ["Dimmed ancestor", "warning", 4.5, dimmed],
+    ], theme);
+  }
+
   // Use the shipped starter and its fonts: Mona Sans's content area extends well above its visible capitals.
   await open("band-header.html?diagnose");
   await js("document.fonts.ready");

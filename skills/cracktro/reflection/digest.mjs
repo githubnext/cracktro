@@ -9,8 +9,8 @@
 //
 // Digest mode follows create_session children recursively and prints, per session: user
 // messages, failed tools, non-zero shell exits, warnings from Cracktro commands, skill files
-// read, delegations and checkpoints. --redact replaces repository, path, branch, people and id
-// terms with placeholders. Leaks mode exits 1 when the draft still contains any of them.
+// read, generated script leads, delegations and checkpoints. --redact replaces repository,
+// path, branch, people and id terms with placeholders. Leaks mode exits 1 if any remain.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { readSlidesMarkdown } from "../build/slides.js";
@@ -63,11 +63,34 @@ function argSummary(args) {
   return clip(key ?? JSON.stringify(args), 200);
 }
 
+// Index calls, not scripts: only inspecting the original request can establish intent or reuse.
+const SCRIPT_FILE = /\.(?:[cm]?[jt]s|py|sh|bash|rb|ps1|awk|jq)$/i;
+function scriptForm(tool, args) {
+  if (tool === "create" || tool === "edit") return SCRIPT_FILE.test(args?.path) ? "file edit" : null;
+  if (tool === "apply_patch") {
+    const patch = typeof args === "string" ? args : args?.input ?? args?.patch;
+    if (typeof patch !== "string") return null;
+    for (const match of patch.matchAll(/^\*\*\* (?:Add|Update|Delete) File: (.+)$/gm)) {
+      if (SCRIPT_FILE.test(match[1].trim())) return "file edit";
+    }
+    return null;
+  }
+  const command = args?.command;
+  if (tool !== "bash" || typeof command !== "string") return null;
+  for (const match of command.matchAll(/(?:>>?|\btee\s+(?:-a\s+)?)\s*["']?([^\s"'<>;|&]+)/g)) {
+    if (SCRIPT_FILE.test(match[1])) return "file edit";
+  }
+  if (/\b(?:python[23]?|node|ruby|bash|sh|perl)\b[^;\n|&]*<</.test(command)) return "heredoc";
+  if (/\b(?:python[23]?|node|ruby|bash|sh|perl)\s+(?:--[\w=-]+\s+)*(?:-[cep]|--eval|--print)(?:\s|=)/.test(command)) return "inline";
+  if (/\|\s*(?:jq|awk|sed|python[23]?|node|perl)\b/.test(command)) return "pipeline";
+  return null;
+}
+
 export function digest(events, { id } = {}) {
   const starts = new Map();
   const out = {
     id, meta: {}, counts: { tools: {}, turns: 0, compactions: 0 },
-    userMessages: [], failedTools: [], shellFailures: [], warnings: [], skillFiles: [],
+    userMessages: [], failedTools: [], shellFailures: [], warnings: [], skillFiles: [], scriptCandidates: [],
     skillVersions: [], subagents: [], children: [], taskComplete: [], issues: [], branches: [],
   };
   const warnings = new Map();
@@ -107,6 +130,8 @@ export function digest(events, { id } = {}) {
       case "tool.execution_start": {
         starts.set(data.toolCallId, data);
         out.counts.tools[data.toolName] = (out.counts.tools[data.toolName] ?? 0) + 1;
+        const form = scriptForm(data.toolName, data.arguments);
+        if (form) out.scriptCandidates.push({ form, at: event.timestamp, toolCallId: data.toolCallId });
         const path = data.arguments?.path;
         if (data.toolName === "view" && typeof path === "string") {
           const match = path.match(/skills\/(cracktro[\w-]*\/.+)$/);
@@ -292,6 +317,7 @@ export function render(sessions) {
     const parentMeta = sessions.find(item => item.id === session.parent)?.meta ?? {};
     const meta = { ...session.meta, repository: session.meta.repository ?? parentMeta.repository };
     const tools = Object.entries(counts.tools).sort((a, b) => b[1] - a[1]).map(([name, n]) => `${name} ${n}`).join(", ");
+    const scripts = Object.entries(Object.groupBy(session.scriptCandidates ?? [], item => item.form));
     lines.push(
       `- Started ${meta.started ?? "?"} · Copilot ${meta.copilotVersion ?? "?"} · model ${meta.model ?? "?"}`,
       `- Repository ${meta.repository ?? "?"} · branch ${meta.branch ?? "?"}`,
@@ -304,6 +330,8 @@ export function render(sessions) {
       ...list("Failed tool calls", session.failedTools, item => `[${item.at} ${item.toolCallId}] ${item.tool} \`${item.args}\` → ${item.error}`),
       ...list("Non-zero shell exits", session.shellFailures, item => `[${item.at} ${item.toolCallId}] exit ${item.exitCode} \`${item.command}\` → ${item.output}`),
       ...list("Warnings from Cracktro commands", session.warnings),
+      ...list("Generated script candidates by form", scripts, ([form, calls]) =>
+        `${form}: ${calls.length} call(s); sample ids: ${calls.slice(0, 3).map(call => call.toolCallId).join(", ")}`),
       ...list("Cracktro skill files read", session.skillFiles),
       ...list("Child sessions", session.children, item => `${item.name ?? item.tool} ${item.id ?? "(id unknown)"}: ${clip(item.kickoff, 200)}`),
       ...list("Subagents", session.subagents, item => `${item.name ?? "?"} (${item.toolCalls ?? "?"} tools, ${Math.round((item.durationMs ?? 0) / 1000)}s): ${clip(item.prompt, 300)}`),

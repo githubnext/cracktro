@@ -1,11 +1,17 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
 import createDebug from "../debug.mjs";
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { findChrome } from "../perf/perf.mjs";
 // Sniff a product landing page for its brand: colour tokens, dominant hues and font families, plus a
 // suggested dark skin. Read-only; fetches the page and up to 4 same-origin stylesheets, sends no secrets.
 //   node .github/skills/cracktro/refresh/brand.mjs <landing-url> > brand.json
+//   node .github/skills/cracktro/refresh/brand.mjs --image logo.png [avatar.svg] > brand.json
 // The result informs, never overrides, brand.md: neutral canvas, one accent hue per slide, no logos.
-import { pathToFileURL } from "node:url";
 
 const log = createDebug("cracktro:brand");
 // Log only origin and path: query strings can carry tokens. Call only when log.enabled.
@@ -73,7 +79,7 @@ export function ramps(css) {
   return Object.fromEntries(Object.entries(out).filter(([, r]) => r.primary && chromatic(r.primary)));
 }
 
-export function extractBrand({ url = "", html = "", css = [] }) {
+export function extractBrand({ url = "", html = "", css = [], pixels }) {
   const all = [html, ...css].join("\n");
   const meta = name => html.match(new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]*content=["']([^"']+)`, "i"))?.[1] || "";
   const counts = new Map();
@@ -81,8 +87,7 @@ export function extractBrand({ url = "", html = "", css = [] }) {
     const h = normHex(m[0]);
     counts.set(h, (counts.get(h) || 0) + 1);
   }
-  const colors = [...counts]
-    .filter(([h]) => chromatic(h))
+  const colors = (pixels ? [...pixels] : [...counts].filter(([h]) => chromatic(h)))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 12)
     .map(([hex, n]) => ({ hex, n, hue: hsl(hex).h }));
@@ -97,7 +102,7 @@ export function extractBrand({ url = "", html = "", css = [] }) {
   const names = Object.keys(r).sort((a, b) => /brand/.test(b) - /brand/.test(a) || freq(r[b].primary) - freq(r[a].primary));
   const theme = meta("theme-color").trim();
   const themeColor = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(theme) ? normHex(theme) : "";
-  const primary = r[names[0]]?.primary || themeColor || colors[0]?.hex || "#8250df";
+  const primary = r[names[0]]?.primary || themeColor || colors.find(c => chromatic(c.hex))?.hex || colors[0]?.hex || "#8250df";
   return {
     url,
     site: meta("og:site_name"),
@@ -205,13 +210,48 @@ export async function sniff(url) {
   return brand;
 }
 
+function imageTag(file) {
+  const type = { ".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".svg": "svg+xml" }[extname(file).toLowerCase()];
+  if (!type) throw new Error(`${file}: expected a PNG, JPEG or SVG file`);
+  const stat = statSync(file);
+  if (!stat.isFile() || stat.size > 16 * 1024 * 1024) throw new Error(`${file}: expected a file of at most 16 MiB`);
+  // Only base64 image bytes enter the page. Never navigate to an SVG or insert its markup.
+  return `<img src="data:image/${type};base64,${readFileSync(file, "base64")}">`;
+}
+
+function sniffImages(files) {
+  const images = files.map(imageTag);
+  const chrome = findChrome();
+  if (!chrome) throw new Error("Image sampling needs Chrome or Chromium; set CHROME_PATH to its executable.");
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-brand-"));
+  try {
+    const page = join(dir, "index.html");
+    copyFileSync(new URL("./brand-image.js", import.meta.url), join(dir, "brand-image.js"));
+    writeFileSync(page, `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'self'">
+      <script src="brand-image.js" defer></script><body>${images.join("")}<output></output>`);
+    const dom = execFileSync(chrome, [
+      "--headless", "--no-first-run", "--disable-background-networking", "--disable-extensions",
+      `--user-data-dir=${join(dir, "profile")}`, "--dump-dom", pathToFileURL(page).href,
+    ], { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
+    const result = dom.match(/<output>([^<]+)<\/output>/)?.[1];
+    if (!result) throw new Error("Chrome returned no image samples");
+    const { failed, pixels } = JSON.parse(result);
+    if (failed !== undefined) throw new Error(`${files[failed]}: could not decode image`);
+    if (!pixels.length) throw new Error("No visible pixels in the supplied images");
+    return extractBrand({ pixels });
+  } finally {
+    rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
+  }
+}
+
 async function main() {
-  const url = process.argv[2];
-  if (!url) {
-    console.error("usage: brand.mjs <landing-url>");
+  const [source, ...files] = process.argv.slice(2);
+  const image = source === "--image";
+  if (!source || (image ? files.length < 1 || files.length > 2 : files.length)) {
+    console.error("usage: brand.mjs <landing-url> | --image <file> [<file>]");
     process.exit(2);
   }
-  process.stdout.write(`${JSON.stringify(await sniff(url), null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(image ? sniffImages(files) : await sniff(source), null, 2)}\n`);
 }
 
 if (isMain(import.meta.url)) {

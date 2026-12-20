@@ -1,0 +1,139 @@
+#!/usr/bin/env node
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { findLayoutRoot, loadLayout } from "../build/layout.js";
+import { loadSlides } from "../build/slides.js";
+import { defaultPaths, load } from "../story/check.mjs";
+import { verifySlide } from "../verify/slide.mjs";
+
+const usage = "Usage: node <skill-dir>/card/finish.mjs <id> [--story FILE] [--scores FILE] [--shared]";
+const tool = name => fileURLToPath(new URL(`../${name}`, import.meta.url));
+const line = text => text.trim().replace(/\s*\r?\n\s*/g, "; ");
+
+function run(args, { reportFailure = false } = {}) {
+  const { status, error, signal, stdout, stderr } = spawnSync(process.execPath, args, { encoding: "utf8" });
+  if (error) throw error;
+  if (status !== 0 && !(reportFailure && status === 1 && stdout.trim())) {
+    const syntax = stderr.match(/^SyntaxError: .+/m);
+    if (syntax) throw new Error(`${stderr.split("\n")[0]}: ${syntax[0]}`);
+    const cause = stderr.match(/^(?:error|Error): .+/m)?.[0];
+    throw new Error(cause ?? (stderr.trim() || stdout.trim() || `node exited with ${signal ?? status}`));
+  }
+  return { status, stdout: stdout.trim(), stderr: stderr.trim() };
+}
+
+function checkEvidence() {
+  const result = run([tool("refresh/evidence.mjs"), "check", "--json"], { reportFailure: true });
+  const panels = JSON.parse(result.stdout);
+  const failed = panels.find(p => p.status !== "ok" && p.status !== "skipped");
+  if (failed) throw new Error(`${failed.deckLine}: ${failed.status}: ${failed.drift?.[0] ?? failed.note}`);
+  if (result.status) throw new Error(result.stderr);
+  const skipped = panels.filter(p => p.status === "skipped");
+  const passed = panels.length - skipped.length;
+  const reason = skipped.length ? `; ${skipped.length} skipped: ${line(skipped[0].note)}` : "";
+  console.log(`${passed ? "PASS" : "SKIP"} evidence: ${passed} of ${panels.length} panels checked${reason}`);
+}
+
+function storyFile(root, id, file) {
+  const paths = file ? [resolve(file)] : defaultPaths(root);
+  if (!paths.length) return;
+  const { dossiers, errors } = load(paths);
+  const matches = dossiers.filter(d => d.story?.id === id);
+  if (matches.length !== 1) {
+    throw new Error(errors[0] ?? `Expected one dossier for #${id} in ${paths.join(", ")}, found ${matches.length}`);
+  }
+  return matches[0].where.replace(/#\d+$/, "");
+}
+
+let step = "usage";
+async function finish() {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: {
+      help: { type: "boolean", short: "h" },
+      story: { type: "string" },
+      scores: { type: "string" },
+      shared: { type: "boolean" },
+    },
+  });
+  if (values.help) {
+    console.log(`${usage}
+Check one local slide and save both themes, diagnostics and signals under the temporary directory.
+--story selects a dossier instead of layout discovery. --scores totals a review without storing Rank.
+--shared skips the generated captions write. No files are staged or committed.`);
+    return;
+  }
+  const [id] = positionals;
+  if (positionals.length !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || values.story === "" || values.scores === "") {
+    throw new Error(usage);
+  }
+  step = "layout";
+  const { root, deck, slides } = loadLayout(findLayoutRoot(process.cwd()));
+  const path = file => relative(root, file);
+  const slideJs = join(deck, "deck", `${id}.js`);
+  const js = existsSync(slideJs) ? slideJs : join(deck, "deck.js");
+
+  step = "syntax";
+  run(["--check", js]);
+  console.log(`PASS syntax: ${path(js)}`);
+
+  step = "story-check";
+  const slide = loadSlides(slides).find(slide => slide.id === id);
+  if (!slide) throw new Error(`Unknown slide #${id} in ${path(slides)}`);
+  const story = storyFile(root, id, values.story);
+  const check = run([tool("story/check.mjs"), "--deck", deck, "--slides", slides, "--no-rank", ...(story ? [story] : [])]);
+  console.log(`PASS story-check: no rank gate; ${check.stdout.split("\n").at(-1)}${check.stderr ? `; ${line(check.stderr)}` : ""}`);
+
+  step = "evidence";
+  checkEvidence();
+
+  step = "verify";
+  const dir = mkdtempSync(join(tmpdir(), `cracktro-${id}-`));
+  const jsonFile = join(dir, "verify.json");
+  const brief = [];
+  const result = await verifySlide({
+    root, ids: [id], themes: ["light", "dark"], diagnose: true, signals: true,
+    outDir: join(dir, "shots"), sheet: true, brief: true, jsonFile,
+  }, { log: message => brief.push(message) });
+  const report = `${brief.join("; ")}; ${jsonFile}; ${result.sheets[0]}`;
+  if (!result.ok) throw new Error(report);
+  if (result.signals.missing.length) throw new Error(`No signals for #${id}; ${jsonFile}`);
+  console.log(`PASS verify: ${report}`);
+
+  step = "reading";
+  if (values.shared) console.log("SKIP reading: shared checkout; coordinator regenerates captions");
+  else {
+    const reading = run([tool("scaffold.mjs"), "--reading", "--only", id]);
+    console.log(`PASS reading: ${line(reading.stdout)}${reading.stderr ? `; ${line(reading.stderr)}` : ""}`);
+  }
+
+  step = "rank-total";
+  let total;
+  if (values.scores) {
+    total = Number(run([tool("story/rank.mjs"), "total", id, "--scores", resolve(values.scores)]).stdout);
+    if (total < 80) throw new Error(`${total}/100 is below the required 80`);
+    console.log(`PASS rank-total: ${total}/100`);
+  } else console.log("SKIP rank-total: no --scores");
+
+  const css = join(deck, "deck", `${id}.css`);
+  const sources = [];
+  const handoff = values.scores ? [path(resolve(values.scores))] : [];
+  for (const file of [js, existsSync(css) && css, slide.sourceFile ?? slides, story].filter(Boolean)) {
+    const name = path(file);
+    if (name.startsWith(`.cracktro-work${sep}`) || name.startsWith(`..${sep}`) || isAbsolute(name)) handoff.push(name);
+    else sources.push(name);
+  }
+  console.log(`Commit candidates${values.shared ? " (coordinator only)" : ""}: ${JSON.stringify(sources)}; handoff only: ${JSON.stringify(handoff)}`);
+  console.log(`PASS ${id}${total ? ` ${total}/100` : ""}`);
+}
+
+try {
+  await finish();
+} catch (error) {
+  console.error(`FAIL ${step}: ${line(error.message)}`);
+  process.exitCode = step === "usage" ? 2 : 1;
+}

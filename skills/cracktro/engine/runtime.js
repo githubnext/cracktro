@@ -11826,6 +11826,7 @@
       const bridge = {
         controller,
         stage,
+        theme: () => THEME[slides[cur].group],
         enabled: DIAGNOSE,
         errors: diagErrors,
         site: el => diagSites.get(el) ?? null,

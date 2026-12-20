@@ -171,7 +171,7 @@ them:
 
 ```bash
 npm ci --prefix skills/cracktro --ignore-scripts --no-audit --no-fund
-skills/cracktro/node_modules/.bin/playwright-cli install-browser chromium
+skills/cracktro/node_modules/.bin/playwright install chromium
 ```
 
 Homebrew has disabled its `chromium` cask because it fails Gatekeeper checks.
@@ -288,7 +288,7 @@ Node.js, npm, `jq`, and Playwright CLI:
 npm ci --prefix skills/cracktro --ignore-scripts --no-audit --no-fund
 export PATH="$PWD/skills/cracktro/node_modules/.bin:$PATH"
 export CRACKTRO_A11Y_STATE="$(mktemp -d)"
-playwright-cli install-browser chromium
+playwright install chromium
 node skills/cracktro/scaffold.mjs --dir _site/a11y/before --title Cracktro
 sh .github/scripts/cracktro-a11y.sh start
 sh .github/scripts/cracktro-a11y.sh scan before

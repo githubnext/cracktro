@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { readTable } from "./table.mjs";
 
 const CLI = fileURLToPath(new URL("./evidence.mjs", import.meta.url));
 
@@ -100,6 +101,55 @@ test("evidence drift fails in both human and JSON modes", t => {
     if (args.length) assert.equal(JSON.parse(result.stdout)[0].status, "drift");
     else assert.match(result.stdout, /L1: deck/);
   }
+});
+
+test("evidence checks both table pins, not unrelated commits, alongside deck excerpts", t => {
+  const f = fixture(t);
+  f.deck("A reproducible claim.");
+  const commit = (...files) => {
+    f.git("add", ...files);
+    f.git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-m", "update");
+    return f.git("rev-parse", "HEAD");
+  };
+  writeFileSync(join(f.root, "base.tsv"), "id\tvalue\na\t1\n");
+  writeFileSync(join(f.root, "latest.tsv"), "id\tvalue\na\t2\n");
+  const pin = commit("base.tsv", "latest.tsv");
+  const measurement = readTable("base.tsv", { root: f.root, join: "latest.tsv:id" });
+  writeFileSync(join(f.root, "stats.json"), JSON.stringify(measurement));
+  commit("stats.json");
+  const check = () => f.run("check", "--measurement", "stats.json", "--json");
+  const ok = check();
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  assert.deepEqual(JSON.parse(ok.stdout).map(r => r.status), ["ok", "ok"]);
+
+  writeFileSync(join(f.root, "latest.tsv"), "id\tvalue\na\t3\n");
+  const dirty = check();
+  assert.equal(dirty.status, 1);
+  assert.match(dirty.stdout, /uncommitted file/);
+  const next = commit("latest.tsv");
+  const changed = check();
+  assert.equal(changed.status, 1);
+  const [excerpt, result] = JSON.parse(changed.stdout);
+  assert.equal(excerpt.status, "ok");
+  assert.equal(result.status, "drift");
+  assert.deepEqual(result.drift, [`latest.tsv: source commit ${pin} != ${next}`]);
+
+  writeFileSync(join(f.root, "base.tsv"), "id\tvalue\na\t4\n");
+  commit("base.tsv");
+  const human = f.run("--measurement", "stats.json");
+  assert.equal(human.status, 1);
+  assert.match(human.stdout, /drift: Measurement \(stats\.json\)[\s\S]*base\.tsv: source commit/);
+});
+
+test("unverifiable measurements do not hide other checks or silently pass", t => {
+  const f = fixture(t);
+  f.deck("A reproducible claim.");
+  writeFileSync(join(f.root, "raw.tsv"), "id\tvalue\na\t1\n");
+  const data = readTable("raw.tsv", { root: f.root });
+  writeFileSync(join(f.root, "untracked.json"), JSON.stringify(data));
+  const result = f.run("check", "--measurement", "missing.json", "--measurement", "untracked.json", "--json");
+  assert.equal(result.status, 1);
+  assert.deepEqual(JSON.parse(result.stdout).map(r => r.status), ["ok", "unverifiable", "invalid-pin"]);
 });
 
 test("evidence repins the optional host test file, not a guessed docs spec", t => {
