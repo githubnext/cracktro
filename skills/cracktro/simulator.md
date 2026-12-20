@@ -27,9 +27,9 @@ slides). The starter's `feature-simulation` slide uses the pipeline worker.
 
 The scaffold copies `sim.js` (and `knobs.js`) when `index.html`, `deck.js` or `deck/<id>.js`
 references `CracktroSim` or `sim.js`, or with `--with sim`; a new `index.html` loads it right after
-`runtime.js`. It stays idle until a slide attaches a simulator. On an existing page add
-`<script defer src="./sim.js"></script>` after the runtime tag and rerun the scaffold. Load only
-`sim.js` on the page: never load worker or model files as page scripts.
+`runtime.js`. The scaffold also adds the `sim.js` tag after `runtime.js` on an existing page when
+needed. It stays idle until a slide attaches a simulator. Load only `sim.js` on the page: never load
+worker or model files as page scripts.
 
 ## When to use one
 
