@@ -1,5 +1,5 @@
 {
-  "last_reviewed_commit": "4019df4",
+  "last_reviewed_commit": "0d0e7ac",
   "entries": [
     {
       "date_utc": "2026-12-11",
@@ -123,6 +123,25 @@
         "not_checked": ["visual preview", "voice (captions unchanged)", "origin/main merge (local origin/main is the base)"]
       },
       "outcome": "Branch cracktro-deck-refresh-2026-12-19-tap-step, commit b0f9437 (slides.md only); draft PR requested via create_pull_request."
+    },
+    {
+      "date_utc": "2026-12-20",
+      "range": "4019df4..0d0e7ac (about 30 commits under skills/cracktro; starter-touching: f297f09 #378 GitHub skin default, f6ae864 #413, 04f4777 #377)",
+      "classified": [
+        {"item": "tutorial opens in the GitHub skin (scaffold writes skin github); design-a-theme 'still Night' labels describe the static miniature and its live readout already names the real skin", "class": "none", "commits": ["f297f09 (#378)"]},
+        {"item": "feature-statistics and experiments read report.estimates; figures match code", "class": "none", "commits": ["04f4777 (#377)"]},
+        {"item": "feature-statistics Visualization says custom:manual-advance; rounds cycle every half second", "class": "stale", "action": "not changed: agent-only metadata, would invalidate stored Rank"},
+        {"item": "Mona templates, scaffold --root, optional page modules, solo-band lint, Brand Grid, see-through diagnostics, zero-slide-impact runtime changes", "class": "none"},
+        {"item": "live-room dot voting (#322) and toolbar buttons (#325) still have no starter slide", "class": "missing", "action": "deferred"},
+        {"item": "tap-step Reading row PR #374 was closed unmerged with no comments", "class": "declined", "action": "not re-proposed"}
+      ],
+      "slides_touched": [],
+      "validation": {
+        "scaffold": "node skills/cracktro/scaffold.mjs ok; only the pre-existing feature-crew Reading warning",
+        "tests": "scaffold.test.mjs 60 pass; feature-statistics.test.mjs 2 pass; sh .github/scripts/test.sh fast 881 pass, 4 fail, 9 skipped (Chrome Crashpad SIGABRT at launch: reading, temporal-charts demo, verify/diagnose, verify/overflow, environment-blocked)",
+        "not_checked": ["visual preview", "voice", "origin/main merge (no git credentials)"]
+      },
+      "outcome": "noop: no starter slide needed an edit; last_reviewed_commit advanced to 0d0e7ac."
     }
   ]
 }
