@@ -26,8 +26,12 @@ import { join, relative, resolve as resolvePath } from "node:path";
 import { promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
+import createDebug from "../debug.mjs";
 import { repo as currentRepo, repoRoot } from "./repo.mjs";
 
+const log = createDebug("cracktro:evidence");
+// Failure reason without the command line or stderr: exit code, errno code or error name.
+const why = error => error?.code ?? error?.name ?? "error";
 const sh = promisify(execFile);
 const layout = loadLayout(findLayoutRoot(process.cwd()) || repoRoot());
 const ROOT = pathToFileURL(`${layout.root}/`);
@@ -353,14 +357,20 @@ const findConfigs = (src, deckFile) => {
 const cache = new Map();
 const source = async (owner, repo, sha, path) => {
   const key = `${owner}/${repo}@${sha}:${path}`;
-  if (!cache.has(key)) {
+  if (cache.has(key)) log("source cache hit %s", key);
+  else {
     let text;
+    const t0 = log.enabled ? Date.now() : 0;
     try {
       text = (await sh("git", ["cat-file", "-p", `${sha}:${path}`], { cwd: ROOT, maxBuffer: 1 << 26 })).stdout;
-    } catch {
+      log("source %s via git cat-file (%dms)", key, log.enabled ? Date.now() - t0 : 0);
+    } catch (gitError) {
+      log("source %s not in local git (%s); trying gh api", key, why(gitError));
       try {
         text = (await sh("gh", ["api", "-H", "Accept: application/vnd.github.raw", `repos/${owner}/${repo}/contents/${path}?ref=${sha}`], { maxBuffer: 1 << 26 })).stdout;
-      } catch {
+        log("source %s via gh api (%dms)", key, log.enabled ? Date.now() - t0 : 0);
+      } catch (ghError) {
+        log("source %s missing: gh api failed (%s, %dms)", key, why(ghError), log.enabled ? Date.now() - t0 : 0);
         text = null; // the file does not exist at that commit
       }
     }
@@ -385,14 +395,18 @@ const discussionBody = async (owner, repo, number, id) => {
 // Body lines of a generated item (CRLF normalised, one trailing newline dropped); null when missing or unreadable.
 const itemBody = async ({ item, owner, repo, number, id }) => {
   const key = `${item}:${owner}/${repo}#${number}:${id}`;
-  if (!cache.has(key)) {
+  if (cache.has(key)) log("%s body cache hit %s#%s", item, `${owner}/${repo}`, number);
+  else {
     let text;
+    const t0 = log.enabled ? Date.now() : 0;
     try {
       const r = `repos/${owner}/${repo}`;
       if (item === "discussion") text = await discussionBody(owner, repo, number, id);
       else text = await gh(["api", item === "comment" ? `${r}/issues/comments/${id}` : item === "review" ? `${r}/pulls/comments/${id}` : `${r}/issues/${number}`, "--jq", ".body"]);
       text = text?.replace(/\r\n/g, "\n").replace(/\n$/, "") ?? null;
-    } catch {
+      log("%s %s/%s#%s%s body %s (%dms)", item, owner, repo, number, id ? `:${id}` : "", text === null ? "not found" : "fetched", log.enabled ? Date.now() - t0 : 0);
+    } catch (error) {
+      log("%s %s/%s#%s%s body unreadable (%s, %dms)", item, owner, repo, number, id ? `:${id}` : "", why(error), log.enabled ? Date.now() - t0 : 0);
       text = null;
     }
     cache.set(key, text === null ? null : text.split("\n"));
@@ -410,9 +424,13 @@ const resolve = async (slug, ref) => {
     if (slug.toLowerCase() === currentRepo().toLowerCase()) {
       try {
         sha = (await sh("git", ["rev-parse", "--verify", `${ref}^{commit}`], { cwd: ROOT })).stdout.trim();
-      } catch {}
-    }
+        log("resolved %s in %s via local git: %s", ref, slug, sha);
+      } catch (error) {
+        log("local git cannot resolve %s (%s); falling back to gh api", ref, why(error));
+      }
+    } else log("%s is not the current repository; resolving %s via gh api", slug, ref);
     if (!sha) sha = (await sh("gh", ["api", `repos/${slug}/commits/${ref.replace(/^origin\//, "")}`, "--jq", ".sha"])).stdout.trim();
+    log("resolved sha for %s in %s: %s", ref, slug, sha);
     if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`could not resolve ${ref} in ${slug} to a full commit SHA`);
     shas.set(key, sha);
   }
@@ -436,6 +454,9 @@ for (const file of DECKS) decks.set(file, await readFile(file, "utf8"));
 const discovered = [...decks].flatMap(([file, text]) => findConfigs(text, file));
 const configs = discovered.filter(c => !c.status);
 const discoveryFailed = discovered.some(c => c.status && c.status !== "skipped");
+log("mode %s ref %s root %s: %d deck files, %d excerpts (%d usable)", mode, ref, layout.root, DECKS.length, discovered.length, configs.length);
+for (const c of discovered) if (c.status) log("excerpt at %s not checked: %s (%s)", c.deckLine, c.status, c.note);
+if (discoveryFailed) log("discovery failed; no excerpts will be checked or rewritten");
 // Replaces [start, end) of an excerpt's file; callers go from the end of each file so earlier offsets stay valid.
 const splice = (c, text) => {
   const src = decks.get(c.deckFile);
@@ -542,12 +563,15 @@ if (mode === "check") {
     splice(c, text);
     report.unshift({ deckLine: c.line, title: cfg.title, status, href: cfg.href, ...(note && { note }) });
   }
+  log(() => ["repin results: %o", report.map(r => `${r.deckLine}=${r.status}`)]);
   if (report.some(r => r.status !== "repinned" && r.status !== "unchanged")) {
+    log("repin blocked: an excerpt is stale, missing or unresolved; nothing written");
     for (const r of report) if (r.status === "repinned") {
       r.status = "skipped";
       r.note = "repin not written because another excerpt failed";
     }
   } else {
+    log("repin writing %d deck file(s)%s", [...decks].filter(([f, t]) => t !== saved.get(f)).length, hasSpec && spec !== originalSpec ? " and the tests file" : "");
     await writeDecks();
     if (hasSpec && spec !== originalSpec) await writeFile(SPEC, spec);
   }
@@ -569,7 +593,9 @@ if (mode === "check") {
     const { cfg, path, item, call } = c;
     const id = WORKFLOW.exec(path || "")?.[1];
     if (item || call || !id || skip.has(id) || (slide && !cfg.title.includes(slide))) continue;
+    const t0 = log.enabled ? Date.now() : 0;
     const found = await mine(`${c.owner}/${c.repo}`, id, kinds, runs);
+    log("mine %s/%s workflow %s: %d candidate(s) (%dms)", c.owner, c.repo, id, found.length, log.enabled ? Date.now() - t0 : 0);
     // Not an item another slide shows, nor one whose excerpt repeats another's (boilerplate comments).
     const best = found.find(f => !skip.has(f.href) && !used.has(f.href) && !used.has(f.lines.join("\n")));
     if (best) used.add(best.href).add(best.lines.join("\n"));
