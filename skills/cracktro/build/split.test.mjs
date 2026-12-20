@@ -194,6 +194,95 @@ test("splitDeck preserves the merged services argument for an existing kit", t =
   assert.equal(registered[0].build(kit).el.textContent, "Hello world");
 });
 
+test("splitDeck preserves slide comments and resolves only top-level IIFE returns", t => {
+  const ws = makeWorkspace(t);
+  ws.write("talk/deck.js", `window.CracktroDeck.create({
+    slides: ({ h }) => [
+      // First section
+      { id: "opening", el: h("div", {}, "Opening") } /* opening tail */,
+      // History section
+      (() => {
+        // Explain the helper.
+        function helper() { return { id: "the-story", value: 42 }; }
+        return {
+          id: "history",
+          el: h("div", {}, String(helper().value)),
+        };
+        // Body tail
+      })() /* history tail */,
+      // Last section
+      (() => {
+        const helper = () => ({ id: "nested" });
+        return { el: h("h1", {}, "A heading") };
+      })(),
+      // Array tail
+    ],
+  });\n`);
+  const dir = join(ws.root, "talk");
+  const result = splitDeck(dir);
+  assert.deepEqual(result.slidesCreated, ["opening", "history", "a-heading"]);
+  const opening = readFileSync(join(dir, "deck/opening.js"), "utf8");
+  const history = readFileSync(join(dir, "deck/history.js"), "utf8");
+  const heading = readFileSync(join(dir, "deck/a-heading.js"), "utf8");
+  for (const comment of ["First section", "opening tail"]) assert.ok(opening.includes(comment));
+  for (const comment of ["History section", "Explain the helper.", "Body tail", "history tail"]) assert.ok(history.includes(comment));
+  for (const comment of ["Last section", "Array tail"]) assert.ok(heading.includes(comment));
+  assert.match(history, /id: "the-story"/);
+  assert.doesNotMatch(history, /return\s*{\s*id: "history"/);
+  const registered = [];
+  const sandbox = { window: { CracktroDeck: { slide: slide => registered.push(slide) } } };
+  for (const file of [opening, history, heading]) runInNewContext(file, sandbox);
+  assert.equal(registered[1].build({ h: fakeH }).el.textContent, "42");
+});
+
+test("splitDeck uses authored canonical ids and reports inferred fallbacks", t => {
+  const ws = makeWorkspace(t);
+  const slide = (heading, id, summary) => `### ${heading} {#${id}}
+
+#### Summary
+
+${summary}
+
+#### Keywords
+
+${id}
+
+#### Captions
+
+- One.
+- Two.
+`;
+  ws.write("talk/slides.md", [
+    slide("Intro", "intro", "Intro summary."),
+    slide("Band", "band", "Band header (story): A section."),
+    slide("Customers", "customers", "Customers summary."),
+    slide("Other band", "other-band", "Another section."),
+    slide("End", "end", "End summary."),
+  ].join("\n"));
+  ws.write("talk/deck.js", `const BANDS = { other: ["Other", "", "other-band"] };
+window.CracktroDeck.create({ bands: BANDS, slides: ({ h }) => [
+  { id: "intro" },
+  (() => { function nested() { return { id: "wrong" }; } return makeSlide(); })(),
+  { id: "end" },
+] });\n`);
+  const dir = join(ws.root, "talk");
+  const result = splitDeck(dir, { dryRun: true });
+  assert.deepEqual(result.slidesCreated, ["intro", "customers", "end"]);
+  const cli = spawnSync(process.execPath, [SPLIT_CLI, "--deck", "talk", "--dry-run"], { cwd: ws.root, encoding: "utf8" });
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.match(cli.stdout, /customers.*canonical/);
+
+  ws.write("fallback/deck.js", `window.CracktroDeck.create({ slides: ({ h }) => [
+    { el: h("h1", {}, "Named heading") }, { el: h("div") }
+  ] });\n`);
+  for (const args of [[SPLIT_CLI], [BUILD_CLI, "--split"]]) {
+    const output = spawnSync(process.execPath, [...args, "--deck", "fallback", "--dry-run"], { cwd: ws.root, encoding: "utf8" });
+    assert.equal(output.status, 0, output.stderr);
+    assert.match(output.stdout, /named-heading.*heading.*fallback/i);
+    assert.match(output.stdout, /slide-2.*fallback/i);
+  }
+});
+
 test("split-deck.mjs and build/cli.mjs --split split multi-slide deck/*.js modules and support --check", t => {
   const ws = makeWorkspace(t);
   ws.write("quiz/index.html", `<!doctype html>

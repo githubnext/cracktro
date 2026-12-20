@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { findLayoutRoot, loadLayout } from "./layout.js";
 import { loadSlides } from "./slides.js";
+import { inspectBands } from "./deck.js";
 
 const DECK_GLOBAL_ROOTS = new Set(["window", "globalThis", "self", "root"]);
 const RUNTIME_SERVICES = new Set([
@@ -1033,6 +1034,7 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
 
     parsed.array.elements.forEach((elem, index) => {
       let slideId = null;
+      let idSource = "static";
       let isBlockBody = false;
       let bodyText = "";
       let bodyTokens = elem.tokens;
@@ -1042,22 +1044,21 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
         isBlockBody = true;
         const innerTokens = elem.tokens.slice(iife.bodyOpenTok + 1, iife.bodyCloseTok);
         bodyTokens = innerTokens;
-        // Find returned object inside IIFE to extract & strip `id`
         let retObj = null;
         for (let k = 0; k < innerTokens.length; k++) {
-          if (innerTokens[k].text === "return" && innerTokens[k + 1]?.text === "{") {
-            retObj = parseObjectLiteral(innerTokens, k + 1);
-            if (retObj) {
-              slideId = resolveStaticId(retObj.props.get("id"), scopeInfo.constStrings);
-              break;
-            }
+          if (innerTokens[k].text === "return") {
+            retObj = innerTokens[k + 1]?.text === "{" ? parseObjectLiteral(innerTokens, k + 1) : null;
           }
+          const close = matchingClose(innerTokens, k);
+          if (close > k) k = close;
         }
-        const rawBlock = source.slice(innerTokens[0].start, innerTokens.at(-1).end);
+        slideId = resolveStaticId(retObj?.props.get("id"), scopeInfo.constStrings);
+        const blockStart = elem.tokens[iife.bodyOpenTok].end;
+        const rawBlock = source.slice(blockStart, elem.tokens[iife.bodyCloseTok].start);
         const cleanedBlock = slideId && retObj?.props.has("id")
-          ? removeObjectEntryFromSlice(rawBlock, innerTokens[0].start, retObj, "id")
+          ? removeObjectEntryFromSlice(rawBlock, blockStart, retObj, "id")
           : rawBlock;
-        bodyText = reindentBlock(cleanedBlock, "");
+        bodyText = reindentBlock(cleanedBlock.trim(), "");
       } else if (elem.tokens[0]?.text === "{") {
         const startInList = elem.startTok;
         const obj = parseObjectLiteral(list, startInList);
@@ -1085,13 +1086,18 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
 
       if (!slideId && canonicalIds.length === parsed.array.elements.length && !usedSlideIds.has(canonicalIds[index])) {
         slideId = canonicalIds[index];
+        idSource = "canonical";
       }
       if (!slideId) {
         const slug = inferHeadingSlug(elem.tokens);
-        if (slug && !usedSlideIds.has(slug)) slideId = slug;
+        if (slug && !usedSlideIds.has(slug)) {
+          slideId = slug;
+          idSource = "heading fallback";
+        }
       }
       if (!slideId) {
         slideId = `slide-${index + 1}`;
+        idSource = "positional fallback";
       }
       if (usedSlideIds.has(slideId)) {
         throw new Error(`duplicate slide id "${slideId}" while splitting deck.js`);
@@ -1127,10 +1133,18 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
         buildParamText = allParams.length ? `{ ${allParams.join(", ")} }` : "";
       }
 
+      const leading = source.slice(list[elem.startTok - 1].end, elem.startChar).trim();
+      const next = list[elem.endTok + 1];
+      let trailing = source.slice(elem.endChar, next.start).trim();
+      if (index === parsed.array.elements.length - 1 && next.text === ",") {
+        trailing += `\n${source.slice(next.end, list[parsed.array.end].start).trim()}`;
+      }
+      const content = buildSlideFileText({ slideId, scope, buildParamText, isBlockBody, bodyText });
       slideFiles.push({
         id: slideId,
+        idSource,
         relPath: `deck/${slideId}.js`,
-        content: buildSlideFileText({ slideId, scope, buildParamText, isBlockBody, bodyText }),
+        content: `${leading ? `${leading}\n` : ""}${content}${trailing.trim() ? `${trailing.trim()}\n` : ""}`,
       });
     });
 
@@ -1437,7 +1451,9 @@ export function splitDeck(deckOrOptions = {}, extraOptions = {}) {
 
   const scope = options.scope !== false;
   const dryRun = Boolean(options.dryRun);
-  const canonicalIds = slidesFile && existsSync(slidesFile) ? loadSlides(slidesFile).map(s => s.id) : [];
+  const canonicalSlides = slidesFile && existsSync(slidesFile) ? loadSlides(slidesFile) : [];
+  const headers = canonicalSlides.length ? inspectBands(deckDir, canonicalSlides).headers : new Set();
+  const canonicalIds = canonicalSlides.filter(slide => !headers.has(slide.id)).map(slide => slide.id);
 
   const written = [];
   const updated = [];
@@ -1531,6 +1547,7 @@ export function splitDeck(deckOrOptions = {}, extraOptions = {}) {
     deckDir,
     changed: Boolean(deckJsPlan.changed || splitModules.size > 0 || nextIndexHtml !== null),
     slidesCreated: allNewSlideFiles.map(s => s.id),
+    slideIds: allNewSlideFiles.map(s => ({ id: s.id, source: s.idSource ?? "static" })),
     created: written,
     written,
     updated,
