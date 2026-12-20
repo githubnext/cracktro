@@ -136,7 +136,7 @@ replacing talk content.
 | `--dir DIR` | Overrides `deck`; relative to the repository root; refuses paths outside it or the OS temp folder |
 | `--minimal` | Title, generated band header, one content slide and finale |
 | `--scheme light\|dark\|auto` | Tutorial and light skeleton use the GitHub skin; `auto` follows viewer preference; `dark` starts in `night`; `--minimal --scheme auto` has no skin ([themes](theme.md)) |
-| `--reading` | Refresh source captions/metadata for static preview ([slide metadata](slides.md#format)) |
+| `--reading [--only <id>]` | Refresh source captions/metadata for static preview for all slides or just one ([slide metadata](slides.md#format)) |
 | `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |
 | `--stage <out-dir>` | Copy and refresh the deck into an empty staging tree; tracked sources untouched |
 
