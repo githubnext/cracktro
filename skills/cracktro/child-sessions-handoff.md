@@ -55,8 +55,10 @@ disjoint modules in parallel; two subagents for other roles. Serialize edits to 
 ports isolate listeners, **not files**.
 
 - **Outputs**: disjoint paths. Producers write only their slide module and assigned refresh files, and return
-  canonical slide fields as an ignored per-slide fragment or inline reply. After all writers pause, the
-  coordinator alone integrates `slides.md`, shared-shell changes, captions and recorded voice, then runs
+  canonical slide fields as an ignored per-slide fragment or inline reply. Tell producers: your scaffolded
+  stub `deck/<id>.js` already exists; overwrite or edit it in place. Never delete a file `index.html` loads.
+  After all writers pause, the coordinator alone integrates `slides.md`, shared-shell changes, captions and
+  recorded voice, then runs
   producer checks on the stable checkout (same port rules), commits and archives. Store ranks only after
   changed slides are re-judged. The Shell builder still owns shell setup in its earlier sequential phase.
   Never let concurrent agents edit separate sections of one file.

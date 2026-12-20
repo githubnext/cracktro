@@ -1,42 +1,43 @@
 # One slide: producer card
 
-For a new slide or remake, use the brief's reviewed release, layout, audience, host rules and
-assigned files. Stop and report missing inputs, ownership conflicts or a different base.
+Use the brief's reviewed release, layout, audience, host rules and assigned files. Report missing
+inputs, ownership conflicts or a different base and stop.
 A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check;
 `Migration`: same, for its rows plus their verify steps.
 
 ## Read once, edit locally
 
-- Start with the assigned `### ... {#id}` Summary, then its JS block, local CSS and dossier.
-  Use the brief's one-based inclusive `view_range`. Check the id before editing;
-  `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"` refreshes shifted ranges. Never dump a
-  whole deck, runtime, diff, rank extract or tool spill file.
-- After compaction resume from the id, decisions, changed anchors and outstanding checks. Reopen
-  only the affected range. For gaps use `rg -n '^#'` on one relevant guide, then read just that
-  section. Never preload linked guides, checker source or example files.
-- Preserve id, band, order, structural slides and frozen content. Use small anchored edits,
-  not scripted text replacement. Keep helpers local; report shared changes needed,
-  incl. simulator modules or script tags.
-  Never stage generated captions, edit Rank fields, run `store`, push or open a PR.
+- Read the assigned `### ... {#id}` Summary, then its JS block, local CSS and dossier.
+  Use the brief's one-based inclusive `view_range`; check the id before editing.
+  `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"` refreshes ranges. Never dump a whole deck,
+  runtime, diff, rank extract or tool spill file.
+- Your scaffold stub `deck/<id>.js` already exists; overwrite or edit it in place.
+  Never delete a file `index.html` loads.
+- After compaction resume from id, decisions, changed anchors and pending checks; reopen only
+  the affected range. For gaps run `rg -n '^#'` on a guide, then read that section.
+  Never preload linked guides, checker source or example files.
+- Preserve id, band, order, structural slides and frozen content. Use small anchored edits, not
+  scripted replacement. Keep helpers local; report shared changes needed, including simulator
+  modules or script tags. Never stage generated captions, edit Rank fields, run `store`, push or open a PR.
 
 ## Make one point
 
-1. Address the supplied audience, not the product's assumed users. Keep what is true. Check each
-   claim against the delivered evidence and data plan; flag gaps, never invent measurements.
-   Everything shipped, even notes and source, is public. Respect host visibility, asset, licensing
-   and people rules (`content-rules.md` §Reusable rules); no private details or real identities
-   in mascot mode. Use role icons for serious topics.
-   For `github` skin art, suggest the `asset-generator` MCP (`asset-generator.md`) if enabled and allowed.
-2. For workflow slides, keep intent and evidence ahead of the thesis. Distinguish mechanism,
+1. Address the supplied audience, not assumed users. Keep what is true. Check claims against
+   delivered evidence and data plan; flag gaps, never invent measurements. Everything shipped,
+   including notes and source, is public. Respect host visibility, asset, licensing and people rules
+   (`content-rules.md` §Reusable rules); no private details or real identities in mascot mode.
+   Use role icons for serious topics. For `github` skin art, suggest the `asset-generator` MCP
+   (`asset-generator.md`) if enabled and allowed.
+2. On workflow slides, put intent and evidence before thesis. Distinguish mechanism,
    activity, outcome and impact. Give measured values a source, population, window, snapshot,
    baseline, limits and reproducible refresh plan. Causal claims need attributed impact evidence.
-   Attach Show evidence to the relevant node (`refresh/evidence.md`). Label a visualization
-   **SYNTHETIC** only when it is derived from synthetic data; leave conceptual material unlabelled.
+   Attach Show evidence to its node (`refresh/evidence.md`). Label a visualization **SYNTHETIC**
+   only when derived from synthetic data; leave conceptual material unlabelled.
    In the slide list, Notes is `illustrative` only when notes disclose that synthetic data, otherwise omit it.
-3. State a finding in a unique heading, never prefixed by the band's title. Plan 2–5 beats, each
+3. State a finding in a unique heading, never prefixed by the band title. Plan 2–5 beats, each
    an assertion, supporting evidence ids and a visual. Answer the incoming question, build to
-   one Peak, release into the next question. No interaction or audio required to get the point.
-4. Explore at least three different concepts across three of 5/7/9/11 stars (clear to ambitious).
+   one Peak, release into the next question. The point needs no interaction or audio.
+4. Explore at least three distinct concepts across three of 5/7/9/11 stars (clear to ambitious).
    Screen metaphors for [simulation fit](story-delight.md#simulation-fit). If a simulation-backed
    concept wins, build and verify it using the [simulation slide guide](simulation/SKILL.md).
    For measured slides, [decide snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
@@ -44,8 +45,8 @@ A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun
    Vary the mechanic, not the paint. On data slides compare three different technique sets or
    compositions against the inventory and neighbours. Fit the task: aligned lengths for comparison,
    time in order for change, countable units for shares. Label directly; never rely on colour alone.
-   Explain why the winner beats the runner-up. For detail pick **one** `slide-patterns-archetypes.md`
-   archetype or `data-story-recipes.md` recipe, not a tour of the catalogues.
+   Explain why the winner beats the runner-up. Pick **one** `slide-patterns-archetypes.md`
+   archetype or `data-story-recipes.md` recipe for detail, not a tour.
 
 ## Dossier and slide list
 

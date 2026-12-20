@@ -721,6 +721,14 @@ test("one-slide preloads stay bounded without dropping verification or duplicati
   assert.doesNotMatch(template, /quantile-dotplot|verify\/shoot\.mjs/);
 });
 
+test("producer guidance preserves scaffolded slide modules", () => {
+  for (const file of ["remake-card.md", "child-sessions-handoff.md"]) {
+    const guide = readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+    assert.match(guide, /stub `deck\/<id>\.js` already exists; overwrite or edit it in place/, file);
+    assert.match(guide, /Never delete a file `index\.html` loads/, file);
+  }
+});
+
 test("deck coordination stays text-only and delegates capture batches to a read-only reviewer", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8");
   const intro = read("SKILL.md").split("## Deck layout")[0];
