@@ -332,6 +332,25 @@ test("total validates and prints a score file without storing it", async t => {
   await assert.rejects(main(["total", "s", "--scores", file], () => {}), /unknown criterion extra/);
 });
 
+test("total accepts a single-object score file and explains the expected shape", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-single-score-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "scores.json");
+  writeFileSync(file, JSON.stringify({ id: "s", scores: { ...full, evidence: null }, why: "Clear." }));
+  const arrayOutput = [];
+  writeFileSync(file, JSON.stringify([{ id: "s", scores: { ...full, evidence: null }, why: "Clear." }]));
+  assert.equal(await main(["total", "s", "--scores", file], line => arrayOutput.push(line)), 0);
+  writeFileSync(file, JSON.stringify({ id: "s", scores: { ...full, evidence: null }, why: "Clear." }));
+  const objectOutput = [];
+  assert.equal(await main(["total", "s", "--scores", file], line => objectOutput.push(line)), 0);
+  assert.deepEqual(objectOutput, arrayOutput);
+  writeFileSync(file, JSON.stringify({ id: "other", scores: full }));
+  await assert.rejects(
+    main(["total", "s", "--scores", file], () => {}),
+    /has no entry for slide "s".*expected.*"scores".*"thesis"/
+  );
+});
+
 test("receiver keeps names inside its folder and decodes data URLs", async () => {
   const { fileName, decode } = await import("./receive.mjs");
   assert.equal(fileName("/extract.json"), "extract.json");

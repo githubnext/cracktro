@@ -313,6 +313,13 @@ export function table(rows) {
 }
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));
+const SCORE_SHAPE = '[{"id":"slide-id","scores":{"thesis":2,"arc":2,"focus":2,"encoding":2,"evidence":1,"voice":2,"memorability":2},"why":"one-line reason"}]';
+const readScores = f => {
+  const value = read(f);
+  if (Array.isArray(value)) return value;
+  if (value && typeof value === "object") return [value];
+  throw new Error(`scores file ${f} must be ${SCORE_SHAPE}`);
+};
 
 // Return coordinates, not source, so the coordinator can hand off one slide without reading the deck.
 function locate(id, options) {
@@ -371,8 +378,8 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (cmd === "total") {
     if (positionals.length !== 1) throw new Error("total needs exactly one slide id");
     if (o.scores) {
-      const selected = read(o.scores).filter(s => s.id === positionals[0]);
-      if (!selected.length) throw new Error(`scores file ${o.scores} has no entry for slide "${positionals[0]}"`);
+      const selected = readScores(o.scores).filter(s => s?.id === positionals[0]);
+      if (!selected.length) throw new Error(`scores file ${o.scores} has no entry for slide "${positionals[0]}"; expected ${SCORE_SHAPE}`);
       const errors = validate([{ id: positionals[0] }], selected);
       if (errors.length) throw new Error(errors.join("; "));
       log(String(total(selected[0].scores)));
@@ -411,7 +418,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (cmd === "rank" || cmd === "store") {
     if (!o.records || (cmd === "store" && !o.scores)) throw new Error(`${cmd} needs --records FILE${cmd === "store" ? " --scores FILE" : " [--scores FILE]"}`);
     const records = read(o.records),
-      fresh = o.scores ? read(o.scores) : [];
+      fresh = o.scores ? readScores(o.scores) : [];
     const errors = validate(records, fresh);
     const slides = load();
     const scores = cmd === "rank" ? merge(records, fresh, slides) : fresh;
