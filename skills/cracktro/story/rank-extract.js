@@ -12,6 +12,12 @@
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const text = el => (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
   const words = t => (t ? t.split(" ").length : 0);
+  // The runtime animates kickers and headline letters even on an otherwise static slide.
+  const moving = el => !!el.getAnimations?.({ subtree: true }).some(a => {
+    const target = a.effect?.target;
+    return a.playState === "running" && target && target !== el && !target.closest(".kicker, .ch") &&
+      !("transitionProperty" in a);
+  });
   const NUM = /(?:^|[^\w#-])(\d[\d,.]*\s?(?:%|×|x\b|k\b|M\b|ms\b|s\b|min\b|h\b|d\b)?)/g;
   let run = null;
   // controller.capture and motionState arrived together; an older runtime would fall back to guessed timings
@@ -68,12 +74,17 @@
         await wait(50);
       }
       if (reenter && deck.current() === 0 && typeof s.enter === "function") s.enter(1);
+      // Sample before settling: a short in-slide build may already be over at capture.
+      let animated = typeof s.tick === "function" || moving(s.el);
       await wait(settle);
+      animated ||= moving(s.el);
       const first = text(s.el);
       let steps = 0;
       while (steps < maxSteps && typeof s.onNext === "function" && s.onNext()) {
         steps++;
+        animated ||= moving(s.el);
         await wait(step);
+        animated ||= moving(s.el);
       }
       await wait(settle);
       const marks = {
@@ -97,7 +108,8 @@
         parent: meta.parent,
         steps,
         stepped: typeof s.onNext === "function" || typeof s.onKey === "function",
-        animated: typeof s.tick === "function",
+        animated,
+        simulation: !!s.sims,
         evidence: !!s.evidence || !!s.el.querySelector(".cr-evb, .evb, .fm-evidence"),
         experimental: s.experimental || null,
         notesIllustrative: /illustrative|synthetic|simulated/i.test(s.notes || ""),

@@ -45,7 +45,7 @@ Flags direct attention; they never score.
 | Flag | Meaning |
 |---|---|
 | `topic-title` | Heading is four words or fewer with no verb: likely a label, not a finding |
-| `static` | No in-slide steps and no `tick`: nothing builds |
+| `static` | No in-slide steps, animation or simulation detected |
 | `text-heavy` | More than 170 words visible at the last step |
 | `bullet-list` | Six or more list items and little drawing |
 | `unlabelled-numbers` | Three or more data values, no Show evidence and no visible `SYNTHETIC` label when values are generated |
@@ -53,3 +53,23 @@ Flags direct attention; they never score.
 | `captions-read-slide` | Over 60% of caption vocabulary is printed on the slide |
 | `unclassified-visual` | Numbers or a canvas but no `#### Visualization` field |
 | `unverified-final` | The runtime could not confirm the final frame (`final: "indeterminate"`): `text.last` may be mid-animation; judge from a canvas screenshot of the ended build |
+
+## Deck liveness
+
+For a complete deck, require `rank --summary` → `liveness.pass` **in addition to** individual scores.
+At least half the non-frozen content slides must be live, with no three quiet ones in a row.
+Use the full extract in presentation order. Titles and band headers neither count nor break a run;
+an empty sample cannot pass. A partial extract cannot certify the deck.
+
+Counts are slides, not objects. A simulation animating a chart can count in all three categories
+but contributes only once to `live` (simulation or animation):
+
+- `simulations`: runtime `slide.sims` or `custom:live-simulation` in Visualization techniques or animation.
+- `animations`: a `tick` hook or sampled running descendant animation, excluding slide entrances on the
+  root, kicker and letter effects, CSS transitions and slides marked only `none` or `ambient`.
+- `data`: Visualization `slide-type: data`. A static chart is data, not motion. Steps alone don't count.
+
+Watch the change in full motion: hooks and metadata are signals, not proof. Reject decorative loops
+and empty ticks. Start with `longestQuiet`: turn a claim into a prediction, show the mechanism move,
+then hold the consequence so the audience can read it. Keep a reduced-motion equivalent. Don't invent
+data or force a simulation where an animated comparison tells the story better.

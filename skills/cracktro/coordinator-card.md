@@ -26,6 +26,7 @@ After verification, dispatch [blind visits](playtest/SKILL.md), then [bounded va
    fresh independent reviewer for that SHA. Only the coordinator decides gates and stores ranks.
 5. **Report.** Gate non-frozen slides, title and headers on the verifier's current-SHA results.
    Require `verify/ci.mjs --serve --tests` from the verifier; run no checks in the coordinator.
+   Require and report [deck liveness](story-rank.md#deck-liveness) from the full `rank --summary`.
    Missing, stale or sub-80 ranks fail; 75–79: `story-rank-remake.md` §Near misses. Keep story, evidence, voice, browser and host gates;
    report blocked checks, skips and zero evidence separately (`SKILL.md` §Tests and pull requests).
 

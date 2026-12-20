@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
+import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -249,6 +249,24 @@ test("store writes a parseable Rank field; rank reuses only current stored ranks
   assert.deepEqual(merge([{ ...records[0], cached: false }], [], [slide]), []);
 });
 
+test("liveness counts overlapping story devices once and detects quiet stretches in deck order", () => {
+  const data = { "slide-type": "data" };
+  const slides = ["title", "sim", "chart", "steps", "ambient", "model", "motion"].map(id => ({ id, captions: [] }));
+  slides[1].visualization = { ...data, techniques: ["custom:live-simulation"] };
+  slides[2].visualization = data;
+  slides[4].visualization = { animation: ["ambient"] };
+  const { records } = signals(slides.map(({ id }) => rec({
+    id, animated: ["sim", "ambient", "motion"].includes(id), simulation: id === "model",
+  })), slides);
+  assert.deepEqual(liveness(records), {
+    content: 6, simulations: 2, animations: 2, data: 2, live: 3, longestQuiet: ["chart", "steps", "ambient"], complete: true, pass: false,
+  });
+  const [title, sim, chart, steps, ambient, model, motion] = records;
+  assert.equal(liveness([title, sim, chart, steps, model, ambient, motion]).pass, true);
+  assert.equal(liveness([sim, chart, steps]).pass, false);
+  assert.equal(liveness([title]).pass, false);
+});
+
 test("rank --summary keeps detailed scores on disk and reports deck coverage, not just remake candidates", async t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-summary-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -259,7 +277,7 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   writeFileSync(slides, writeRanks(text, new Map([["body", { scores: full, ranked: "2026-12-07", fingerprint: "0123456789ab", rubric: RUBRIC }]])));
   writeFileSync(records, JSON.stringify([
     { id: "s", kind: "title" }, { id: "header", kind: "header" },
-    { id: "body", kind: "slide", cached: true }, { id: "ice", kind: "slide", frozen: true },
+    { id: "body", kind: "slide", cached: true, animated: true }, { id: "ice", kind: "slide", frozen: true },
   ]));
   const title = { id: "s", scores: { ...full, thesis: 0, arc: 0 }, why: "Missing thesis and arc." };
   writeFileSync(scores, JSON.stringify([title, { id: "ice", scores: title.scores, why: "Locked." }]));
@@ -267,7 +285,8 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   const lines = [];
   assert.equal(await main(args, line => lines.push(line)), 0);
   assert.deepEqual(lines.map(line => JSON.parse(line)), [
-    { ranked: 2, min: 63.6, median: 81.8, below: ["s"], missing: ["header", "absent"], path: out },
+    { ranked: 2, min: 63.6, median: 81.8, below: ["s"], missing: ["header", "absent"], path: out,
+      liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], complete: false, pass: false } },
   ]);
   const rows = JSON.parse(readFileSync(out, "utf8"));
   assert.equal(rows.length, 3);
@@ -438,7 +457,10 @@ test("rank and store accept piped scores without creating per-slide scratch file
   const input = JSON.stringify([{ id: "s", scores: full }]);
   const ranked = run(["rank", "--summary", ...args], input);
   assert.equal(ranked.status, 0, ranked.stderr);
-  assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], missing: [] });
+  assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], missing: [],
+    liveness: { content: 1, simulations: 0, animations: 0, data: 0, live: 0, longestQuiet: ["s"], complete: true, pass: false } });
+  const table = run(["rank", ...args], input);
+  assert.match(table.stdout, /Liveness: REVISE .*0\/1 live.*Longest quiet run: s/);
   const stored = run(["store", ...args], input);
   assert.equal(stored.status, 0, stored.stderr);
   assert.match(stored.stdout, /stored 1 Rank/);
