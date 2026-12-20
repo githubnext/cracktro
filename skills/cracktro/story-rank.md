@@ -32,6 +32,7 @@ without a dossier. Ranking never replaces stage 7 review of a remade slide.
 | `memorability` | 1 | One unexpected moment of understanding; distinct from the other slides in its band | Interchangeable with its band neighbours |
 
 - Total = weighted sum ÷ weighted maximum × 100 (`null` leaves the denominator). Ties: lower `thesis + arc`, then more flags, then id.
+- For `rank.mjs total <slide-id> --scores FILE`, the scores JSON can be a single entry or an array of entries with shape `[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]`. The criterion names are keys in the `scores` object; `rank` and `store` require an array.
 - Scores of 0 or 1 need a one-line `why`. Every slide gets a one-line `fix` naming the `data-stories.md` §8 recipe, `slide-patterns.md` archetype or `visual-language.md` technique to apply, plus a new action title.
 - Judge from the record (`text.first`, `text.last`, `steps`, `marks`, `numbers`, `summary`, `captions`, `visualization`, `flags`, `final`) plus final-frame captures. Unknown is not zero: when the record cannot show a criterion (a canvas animation with no text), score from a capture, never guess low.
 - Use the full range; a decent slide is mostly 2s.
