@@ -229,7 +229,11 @@ export async function withBrowserPage({ url, timeout = 10000, chromium, browser,
   try {
     page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "reduce", colorScheme: theme });
     const errors = [];
-    page.on("pageerror", error => errors.push(error.message));
+    page.on("pageerror", error => {
+      // Surface the author's call site even when a runtime helper threw first.
+      const frame = error.stack?.match(/\/(deck(?:\/[^/?#\s]+)?\.js)(?:[?#][^\s)]*?)?(:\d+:\d+)\)?$/m);
+      errors.push(frame ? `${error.message} (${frame[1]}${frame[2]})` : error.message);
+    });
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     page.setDefaultTimeout(timeout);
     const started = Date.now();

@@ -19,7 +19,7 @@ import { parseArgs } from "node:util";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const UUID = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
+const UUID = /\b(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/gi;
 const EMAIL = /\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+\b/g;
 const TMP = /(?:\/private)?\/var\/folders\/[^\s/]+\/[^\s/]+\/T|\/tmp(?=\/)/g;
 const PATH = /(?:\/[\w.@~+-]+)+\/([\w.@+-]+)/g;
@@ -28,7 +28,7 @@ const SAFE_EMAIL = /^(?:\d+\+)?Copilot@users\.noreply\.github\.com$/i;
 const SAFE = new Set(["githubnext", "cracktro", "githubnext/cracktro", "main", "github", "copilot"]);
 // A command that runs one of the skill's scripts, not one that only reads its docs.
 const CRACKTRO_COMMAND = /\bnode\s+(?:--\S+\s+)*\S*(?:cracktro\S*|scaffold|serve|story\/\w+|verify\/\w+|build\/cli|refresh\/\w+|tts\/\w+)\.mjs\b/;
-const WARNING = /^\s*(?:warning|error|note|\w*Error)\b|\bERR_[A-Z_]+|\bENOENT\b|\bstale\b/i;
+const WARNING = /^\s*(?:warning|error|note|\w*Error)\b|\bERR_[A-Z_]+|\bENOENT\b/i;
 const GENERIC_SLIDES = new Set(["title", "intro", "agenda", "summary", "finale", "outro", "closing", "next-step", "questions"]);
 
 const clip = (text, max) => {
@@ -157,8 +157,11 @@ export function digest(events, { id } = {}) {
         }
         const command = start.arguments?.command;
         if (typeof command === "string" && CRACKTRO_COMMAND.test(command)) {
+          // Help/version probes often share a command with docs about stale ranks.
+          const runsCheck = command.split(/[;&|\n]/).some(part =>
+            CRACKTRO_COMMAND.test(part) && !/\s--(?:help|version)\b/.test(part));
           for (const line of text.split("\n")) {
-            if (!WARNING.test(line)) continue;
+            if (!WARNING.test(line) && !(runsCheck && /\bstale\b/i.test(line))) continue;
             const key = clip(line.replace(PATH, "…/$1"), 200);
             warnings.set(key, (warnings.get(key) ?? 0) + 1);
           }
@@ -169,7 +172,7 @@ export function digest(events, { id } = {}) {
         if (name === "rename_branch") branches.add(text.match(/renamed to "([^"]+)"/)?.[1] ?? start.arguments?.name);
         if (typeof command === "string") for (const match of command.matchAll(/\bgit\s+(?:-C\s+\S+\s+)?(?:checkout\s+-[bB]|switch\s+-[cC]|branch\s+-[mM])\s+([\w.][\w./-]*)/g)) branches.add(match[1]);
         if (/^(create_session|open_pr_session|open_issue_session|fork_session)$/.test(name)) {
-          const child = text.match(/\b(?:session_id|id)\b:?\s*"?([0-9a-f-]{36})|sessions\/([0-9a-f-]{36})/i)?.slice(1).find(Boolean);
+          const child = text.match(/(?:\b(?:session_id|id)\b:?\s*"?|sessions\/)([0-9a-f-]{36}|[0-9a-f]{32})\b/i)?.[1];
           out.children.push({ id: child ?? null, tool: name, name: start.arguments?.name, kickoff: argSummary(start.arguments) });
         }
         if (name === "task") {
@@ -310,7 +313,7 @@ export function render(sessions) {
     const parent = session.parent ? ` (child of ${label.get(session.parent)})` : "";
     lines.push(`## ${label.get(session.id)} ${session.id}${parent}`, "");
     if (session.missing) {
-      lines.push("Not available in the local session state; inspect it with get_session or session_store_sql.", "");
+      lines.push("Not available in the local session state. On remote hosts, pass the local session-state folder ID or directory instead of the app ID. Otherwise inspect it with get_session or session_store_sql.", "");
       continue;
     }
     const { counts } = session;

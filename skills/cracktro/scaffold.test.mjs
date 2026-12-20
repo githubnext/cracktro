@@ -1556,6 +1556,28 @@ test("--modular splits minimal and light skeletons into deck/<id>.js modules", t
   assert.equal(modularStarterDeck("Tutorial", false, "auto"), starterDeck("Tutorial", false, "auto"));
 });
 
+test("--stage leaves the output path available for retry after missing index hooks", t => {
+  const dir = fixture(t);
+  const url = "https://example.org/talk/";
+  execFileSync("node", [SCAFFOLD, "--dir", "talk", "--minimal"], { cwd: dir });
+  const index = join(dir, "talk/index.html");
+  const stage = () => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--page-url", url, "--stage", "dist"], { cwd: dir, encoding: "utf8" });
+  writeFileSync(index, "<html><head></head></html>");
+  const failed = stage();
+  assert.equal(failed.status, 1);
+  assert.match(failed.stderr, /exactly one PresentationDigitalDocument/);
+  assert.equal(existsSync(join(dir, "dist")), false);
+
+  writeFileSync(index, `<script type="application/ld+json">{"@type":"PresentationDigitalDocument","url":"${url}"}</script>
+<!--
+@slide-index-begin
+@slide-index-end
+-->`);
+  const retry = stage();
+  assert.equal(retry.status, 0, retry.stderr);
+  assert.match(readFileSync(join(dir, "dist/talk/index.html"), "utf8"), /"hasPart"/);
+});
+
 test("--stage publishes a deck whose layout serve is the deck itself at the staging root", t => {
   const dir = fixture(t);
   mkdirSync(join(dir, ".github"), { recursive: true });

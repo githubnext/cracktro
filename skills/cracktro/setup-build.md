@@ -144,6 +144,20 @@ and, without explicit `deck`, the source under `<publicDir>/<page>`. An HTTP(S) 
 - Malformed slides, duplicate IDs, missing hooks or URL mismatches fail the build. The API refuses source
   files as output.
 
+For a handwritten `index.html` without a starter, put these hooks in `<head>`, replacing the example
+URL with the exact deck URL. Keep the markers on separate lines. `scaffold.mjs --stage dist` checks
+the hooks before creating `dist`, so after fixing a hook error you can retry the same command.
+
+```html
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"PresentationDigitalDocument","url":"https://example.org/talk/"}
+</script>
+<!--
+@slide-index-begin
+@slide-index-end
+-->
+```
+
 ## Runtime release bundle
 
 For local runtime files without vendoring the skill, pin a release asset. Releases with runtime bundles (e.g. `v0.1.0`) attach:

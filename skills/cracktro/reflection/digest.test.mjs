@@ -79,6 +79,19 @@ test("collects a session tree into Cracktro reflection evidence", t => {
   assert.match(render(missing), /Not available in the local session state/);
 });
 
+test("help probes do not turn stale-rank guidance into warnings or hide command errors", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  writeSession(state, CHILD, [
+    start("probe", "bash", { command: "node skills/cracktro/story/rank.mjs --help; head story-rank-procedure.md" }),
+    done("probe", { result: { content: "error: unsupported option\n- A remake makes the Rank stale." } }),
+    start("check", "bash", { command: "node scaffold.mjs --version && node story/check.mjs" }),
+    done("check", { result: { content: "#cue: stale Rank" } }),
+  ]);
+  const [session] = collect([CHILD], { root: state });
+  assert.deepEqual(session.warnings, ["error: unsupported option", "#cue: stale Rank"]);
+});
+
 test("indexes successful and failed helper calls without publishing their source in the index", t => {
   const state = fixture();
   t.after(() => rmSync(state, { recursive: true, force: true }));
@@ -127,6 +140,23 @@ test("redacts and detects identifying terms from the session", t => {
   assert.ok(findLeaks("the widgetry deck", terms).includes("<repo>: widgetry"));
   assert.ok(findLeaks("pushed acme/widget-talk", terms).includes("<branch>: acme/widget-talk"), "renamed branches are identifying");
   assert.deepEqual(findLeaks("the widgetry deck", sensitiveTerms(sessions, ["widgetry"])), []);
+});
+
+test("discovers compact host session IDs without redacting part of a commit SHA", t => {
+  const id = "0123456789abcdef0123456789abcdef";
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  writeSession(state, CHILD, [
+    start("c2", "create_session", {}),
+    done("c2", { result: { content: `Created session (id: ${id})` } }),
+  ]);
+  writeSession(state, id, []);
+  const sessions = collect([ROOT], { root: state });
+  assert.deepEqual(sessions.map(session => session.id), [ROOT, CHILD, id]);
+  const sha = `${id}12345678`;
+  const text = `Session ${id} at ${sha}`;
+  assert.equal(redact(text, []), `Session <id> at ${sha}`);
+  assert.deepEqual(findLeaks(text, []), [`<id>: ${id}`]);
 });
 
 test("the CLI prints usage, rejects unknown options and gates drafts on leaks", t => {
