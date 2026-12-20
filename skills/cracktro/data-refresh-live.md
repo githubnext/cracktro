@@ -1,7 +1,39 @@
 # Optional live data on the presentation stage
 
-Part of [data-refresh.md](data-refresh.md). Use only for slides whose refresh plan records
-`Data delivery: snapshot + live` ([decision](data-refresh.md#choose-snapshot-or-live-at-design-time)).
+Part of [data-refresh.md](data-refresh.md). Table snapshots work with either delivery mode. Use live queries only for
+slides whose refresh plan records `Data delivery: snapshot + live` ([decision](data-refresh.md#choose-snapshot-or-live-at-design-time)).
+
+## Measure a results table
+
+Run from the [host repository root](refresh/README.md). Record the command in the refresh plan. Save only
+audience-safe data, outside the published preview root:
+
+```bash
+mkdir -p research
+node "$SKILL_DIR/refresh/table.mjs" results.md --table 2 > research/results.json
+node "$SKILL_DIR/refresh/evidence.mjs" check --measurement research/results.json
+```
+
+`table.mjs` prints `{ source, rows }`. Each row maps unique headers to **strings**; parse numbers and units explicitly
+in the miner. `--table` is 1-based (default 1). Use Markdown pipe tables with a dash divider and `\|` for literal
+pipes, or plain TSV with a header and one record per line (no quoting or embedded tabs). Fenced examples don't count.
+
+For a reviewed Node refresh script, import `readTable` from the active skill's `refresh/table.mjs`:
+
+```js
+const { source, rows } = readTable("results.md", { table: 2, join: "previous.tsv:id", groupBy: "category" });
+```
+
+- `--join previous.tsv:id` matches every row by exact `id` against the first table in the other file. Keys there
+  must be unique and non-empty. Missing matches fail. The matching record is nested under `joined`; `source.join`
+  records its table and join column. `--group-by category` returns `rows` keyed by category, each value a row array.
+- Keep `source` even when saving only an aggregate. It records the checkout-relative `file`, last `commit` that
+  changed the file, `table` index and input `rowCount`. Untracked or edited inputs have `commit: null` and cannot
+  pass evidence checks. Commit the sources and regenerate the measurement; don't hand-edit the pin.
+- Repeat `--measurement FILE` to check multiple snapshots alongside [Show evidence excerpts](refresh/evidence.md).
+  The checker compares each source commit and row count, including joined inputs, not the derived figures. Use the
+  same checkout with full history; unrelated commits don't invalidate a pin. Never replace the pinned snapshot with
+  a live response.
 
 ## Try it
 
