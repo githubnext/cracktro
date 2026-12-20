@@ -525,6 +525,23 @@ export const syncSlideScripts = (html, ids) => {
   });
 };
 
+// These optional modules are page scripts; the other optional engines load lazily or as workers.
+export const syncOptionalScripts = (html, modules = []) => {
+  const missing = ["sim", "plot", "measurements"].filter(name =>
+    modules.includes(name) && !new RegExp(`<script\\b[^>]*\\ssrc=["']\\./${name}\\.js["'][^>]*>\\s*<\\/script\\s*>`, "i").test(html));
+  if (!missing.length) return html;
+
+  const lineEnding = html.includes("\r\n") ? "\r\n" : "\n";
+  const runtime = /<script\b(?=[^>]*\ssrc=["']\.\/runtime\.js["'])[^>]*><\/script\s*>/i.exec(html);
+  const deck = /<script\b(?=[^>]*\ssrc=["']\.\/deck(?:\/[^"']+)?\.js["'])[^>]*><\/script\s*>/i.exec(html);
+  const anchor = runtime ?? deck;
+  if (!anchor) throw new Error('cracktro: index.html has no runtime.js or deck.js script tag for optional modules');
+  const lineStart = html.lastIndexOf("\n", anchor.index - 1) + 1;
+  const indent = /^[ \t]*/.exec(html.slice(lineStart, anchor.index))[0];
+  const tags = missing.map(name => `${indent}<script defer src="./${name}.js"></script>`).join(lineEnding);
+  return html.slice(0, anchor.index + anchor[0].length) + lineEnding + tags + html.slice(anchor.index + anchor[0].length);
+};
+
 const pathExistsOrLink = target => {
   try {
     lstatSync(target);
@@ -627,6 +644,7 @@ export async function stageDeck({
   const engines = enginesMode(layout.engines);
   const stagedIndex = join(stagedDeck, "index.html");
   let html = syncMeta(syncPeopleMeta(readFileSync(stagedIndex, "utf8"), people), "engines", engines);
+  html = syncOptionalScripts(html, modules);
   const ids = slideFiles(stagedDeck, readFileSync(slidesFile, "utf8"));
   if (syncScripts) html = syncSlideScripts(html, ids);
   writeFileSync(stagedIndex, html);
@@ -674,11 +692,11 @@ Create, sync, or stage a Cracktro deck; existing talk files are preserved.
   --minimal           Start with a minimal authoring skeleton
   --modular           Compatibility alias (all starters now scaffold deck/<id>.js modules)
   --scheme MODE       auto (default), dark or light
-  --with LIST         Also copy optional engine modules (comma-separated: ${Object.keys(OPTIONAL_ENGINE).join(", ")});
+  --with LIST         Copy optional modules and load page modules (comma-separated: ${Object.keys(OPTIONAL_ENGINE).join(", ")});
                       otherwise only those the deck's sources reference are copied.
                       --with statistics includes sim and all six statistical workers
   --reading           Refresh captions.js (or legacy reading.js) from slides.md
-  --sync-scripts      Rewrite ./deck/<id>.js script tags in index.html in slides.md order
+  --sync-scripts      Sync slide tags to slides.md order and add tags for detected page modules
   --validate-sources  Validate existing talk files without scaffolding
   --stage OUT_DIR     Validate, refresh engine/meta, and build into a fresh staging directory
                       (optional: --base PATH, --page PATH, --page-url URL, --site ORIGIN)
@@ -769,9 +787,10 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       }
       const ids = slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : "");
       const html = readFileSync(index, "utf8");
-      const synced = syncSlideScripts(html, ids);
+      const modules = optionalModules(deckSources(dir), selected);
+      const synced = syncOptionalScripts(syncSlideScripts(html, ids), modules);
       if (synced !== html) writeFileSync(index, synced);
-      console.log(`cracktro: synced ${ids.length} slide script(s) in ${relative(root, index)}`);
+      console.log(`cracktro: synced ${ids.length} slide script(s) and optional module tags in ${relative(root, index)}`);
     }
     if (o.reading) {
       if (/^Minimal authoring skeleton:/m.test(readFileSync(slidesFile, "utf8"))) {
@@ -861,10 +880,11 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   const slides = loadReadingSlides();
   if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(slides));
-  const html = readFileSync(index, "utf8");
+  const originalHtml = readFileSync(index, "utf8");
+  const html = syncOptionalScripts(originalHtml, indexModules);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
-  if (synced !== html) writeFileSync(index, synced);
+  if (synced !== originalHtml) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);

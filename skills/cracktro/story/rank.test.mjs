@@ -68,6 +68,7 @@ test("flags name static, unlabelled-number and caption-reading slides", () => {
   const f = flags(rec({ heading: "Safe outputs", steps: 0, numbers: ["12", "40%", "3×"], text: { last: "alpha bravo charlie delta" } }), { captions: ["alpha bravo charlie delta"] });
   assert.deepEqual(f, ["topic-title", "static", "unlabelled-numbers", "captions-read-slide", "unclassified-visual"]);
   assert.deepEqual(flags(rec({ header: true, steps: 0 })), []);
+  assert.equal(flags(rec({ evidence: true, numbers: ["12", "40%", "3×"] })).includes("unlabelled-numbers"), false);
   assert.equal(overlap(["nothing shared here"], "other words only"), 0);
 });
 
@@ -323,11 +324,20 @@ test("total validates and prints a score file without storing it", async t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-score-total-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, "scores.json");
-  writeFileSync(file, JSON.stringify([{ id: "s", scores: { ...full, evidence: null } }]));
+  const score = { id: "s", scores: { ...full, evidence: null }, why: "" };
+  writeFileSync(file, JSON.stringify([score]));
   const output = [];
   assert.equal(await main(["total", "s", "--scores", file], line => output.push(line)), 0);
   assert.deepEqual(output, ["100"]);
-  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), [{ id: "s", scores: { ...full, evidence: null } }]);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), [score]);
+  writeFileSync(file, JSON.stringify(score));
+  assert.equal(await main(["total", "s", "--scores", file], line => output.push(line)), 0);
+  assert.deepEqual(output, ["100", "100"]);
+  assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), score);
+  for (const input of [score, [score], null, [null]]) {
+    writeFileSync(file, JSON.stringify(input));
+    await assert.rejects(main(["total", "missing", "--scores", file], () => {}), /no entry for slide "missing".*\[{"id","scores":\{thesis,arc,focus,encoding,evidence,voice,memorability\},"why"}\]/);
+  }
   writeFileSync(file, JSON.stringify([{ id: "s", scores: { ...full, evidence: null, extra: 2 } }]));
   await assert.rejects(main(["total", "s", "--scores", file], () => {}), /unknown criterion extra/);
 });
@@ -347,7 +357,7 @@ test("total accepts a single-object score file and explains the expected shape",
   writeFileSync(file, JSON.stringify({ id: "other", scores: full }));
   await assert.rejects(
     main(["total", "s", "--scores", file], () => {}),
-    /has no entry for slide "s".*expected.*"scores".*"thesis"/
+    /has no entry for slide "s".*expected.*"scores".*thesis.*"why"/
   );
 });
 

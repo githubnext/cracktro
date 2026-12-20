@@ -313,12 +313,12 @@ export function table(rows) {
 }
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));
-const SCORE_SHAPE = '[{"id":"slide-id","scores":{"thesis":2,"arc":2,"focus":2,"encoding":2,"evidence":1,"voice":2,"memorability":2},"why":"one-line reason"}]';
+const SCORE_SHAPE = '[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]';
 const readScores = f => {
   const value = read(f);
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object") return [value];
-  throw new Error(`scores file ${f} must be ${SCORE_SHAPE}`);
+  return [];
 };
 
 // Return coordinates, not source, so the coordinator can hand off one slide without reading the deck.

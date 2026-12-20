@@ -343,6 +343,7 @@ export function extractStories(markdown) {
 export function load(paths) {
   const dossiers = [];
   const errors = [];
+  const warnings = [];
   let deck = null;
   const files = [];
   for (const p of paths) {
@@ -353,7 +354,12 @@ export function load(paths) {
       throw new Error(`Story source does not exist: ${p}. ${guidance}`);
     }
     if (statSync(p).isDirectory()) {
-      for (const f of readdirSync(p).sort()) if (/\.(json|md)$/.test(f)) files.push(join(p, f));
+      const refreshDirectory = basename(p) === "refresh";
+      for (const f of readdirSync(p).sort()) {
+        if (refreshDirectory) {
+          if (f === "deck.json" || (f.endsWith(".md") && extractStories(readFileSync(join(p, f), "utf8")).length)) files.push(join(p, f));
+        } else if (/\.(json|md)$/.test(f)) files.push(join(p, f));
+      }
     } else files.push(p);
   }
   for (const f of files) {
@@ -370,7 +376,23 @@ export function load(paths) {
       }
     });
   }
-  return { dossiers, deck, errors };
+  const sourceKind = dossier => {
+    const parts = dossier.where.replace(/#\d+$/, "").split(/[\\/]/);
+    const filename = parts.at(-1);
+    if (dossier.persisted && parts.at(-2) === "refresh" && filename.endsWith(".md")) return "refresh";
+    if (!dossier.persisted && parts.at(-3) === ".cracktro-work" && parts.at(-2) === "stories" && filename.endsWith(".json")) return "scratch";
+    return "";
+  };
+  const refreshIds = new Set(dossiers
+    .filter(dossier => sourceKind(dossier) === "refresh")
+    .map(dossier => dossier.story?.id)
+    .filter(Boolean));
+  const currentDossiers = dossiers.filter(dossier => {
+    if (sourceKind(dossier) !== "scratch" || !refreshIds.has(dossier.story?.id)) return true;
+    warnings.push(`stale scratch dossier ${dossier.where}; delete it`);
+    return false;
+  });
+  return { dossiers: currentDossiers, deck, errors, warnings };
 }
 
 export function defaultPaths(root = findLayoutRoot(process.cwd()), deck = "") {
@@ -396,9 +418,12 @@ export function defaultPaths(root = findLayoutRoot(process.cwd()), deck = "") {
       const inventory = join(dirname(target), "deck.json");
       return basename(target) !== "deck.json" && existsSync(inventory) ? [target, inventory] : [target];
     }
+    const refreshDirectory = basename(target) === "refresh";
     const populated = readdirSync(target).some(f =>
       statSync(join(target, f)).isFile() &&
-      ((f.endsWith(".json") && f !== "deck.json") || (f.endsWith(".md") && extractStories(readFileSync(join(target, f), "utf8")).length))
+      (refreshDirectory
+        ? f.endsWith(".md") && extractStories(readFileSync(join(target, f), "utf8")).length
+        : (f.endsWith(".json") && f !== "deck.json") || (f.endsWith(".md") && extractStories(readFileSync(join(target, f), "utf8")).length))
     );
     if (populated) return includeRefresh([target]);
   }
@@ -642,6 +667,7 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
     return 1;
   }
   const res = paths.length ? checkStories(loaded.dossiers, loaded.deck, { publish: opts.publish }) : { errors: [], warnings: [], inventory: [] };
+  res.warnings.push(...loaded.warnings);
   const errors = [...loaded.errors, ...res.errors];
   const checkBands = loaded.deck && (!opts.paths.length || opts.deck || opts.slides);
   if (paths.length && !loaded.dossiers.length) {

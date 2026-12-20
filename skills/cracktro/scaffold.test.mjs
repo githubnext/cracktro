@@ -931,6 +931,30 @@ test("scaffold refreshes all engine files without replacing the talk", t => {
   assert.equal(readFileSync(join(dir, "talk/deck.js"), "utf8"), "// preserved talk\n");
 });
 
+test("--with measurements adds its script tag to an existing deck before slide scripts", t => {
+  const dir = fixture(t);
+  const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--minimal", ...args], { cwd: dir, encoding: "utf8" });
+  run();
+  const index = join(dir, "talk/index.html");
+  assert.doesNotMatch(readFileSync(index, "utf8"), /src="\.\/measurements\.js"/);
+
+  run("--with", "measurements");
+  let html = readFileSync(index, "utf8");
+  assert.match(html, /runtime\.js[\s\S]*measurements\.js[\s\S]*deck\/title\.js[\s\S]*deck\.js/);
+  assert.equal((html.match(/src="\.\/measurements\.js"/g) ?? []).length, 1);
+  assert.equal(existsSync(join(dir, "talk/measurements.js")), true);
+
+  run("--with", "measurements");
+  html = readFileSync(index, "utf8");
+  assert.equal((html.match(/src="\.\/measurements\.js"/g) ?? []).length, 1);
+
+  writeFileSync(index, html.replace(/^.*src="\.\/measurements\.js".*\r?\n?/m, ""));
+  run("--sync-scripts", "--with", "measurements");
+  html = readFileSync(index, "utf8");
+  assert.match(html, /runtime\.js[\s\S]*measurements\.js[\s\S]*deck\/title\.js[\s\S]*deck\.js/);
+  assert.equal((html.match(/src="\.\/measurements\.js"/g) ?? []).length, 1);
+});
+
 test("--with statistics installs every catalog worker but loads only the host on the page", async t => {
   const { CracktroSim } = await import("./sim.mjs");
   const dir = fixture(t);
@@ -1521,7 +1545,7 @@ test("--stage validates, refreshes engine/meta, and builds into an isolated stag
   const rawHtml = readFileSync(join(deck, "index.html"), "utf8").replace('content="github"', 'content="mascots"');
   writeFileSync(join(deck, "index.html"), rawHtml);
 
-  const res = spawnSync("node", [SCAFFOLD, "--stage", "_cracktro-site"], { cwd: dir, encoding: "utf8" });
+  const res = spawnSync("node", [SCAFFOLD, "--stage", "_cracktro-site", "--with", "measurements"], { cwd: dir, encoding: "utf8" });
   assert.equal(res.status, 0, res.stderr);
   assert.match(res.stdout, /staged _cracktro-site\/cracktro\//);
 
@@ -1540,6 +1564,8 @@ test("--stage validates, refreshes engine/meta, and builds into an isolated stag
   assert.doesNotMatch(readFileSync(join(published, "captions.js"), "utf8"), /stale captions/);
   const publishedHtml = readFileSync(join(published, "index.html"), "utf8");
   assert.match(publishedHtml, /<meta name="cracktro-people" content="github">/);
+  assert.match(publishedHtml, /runtime\.js[\s\S]*measurements\.js[\s\S]*deck\/title\.js[\s\S]*deck\.js/);
+  assert.equal(readFileSync(join(published, "measurements.js"), "utf8"), readFileSync(join(ENGINE_DIR, "measurements.js"), "utf8"));
   const ld = JSON.parse(publishedHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(ld.url, url);
   assert.ok(ld.hasPart.length >= 4);

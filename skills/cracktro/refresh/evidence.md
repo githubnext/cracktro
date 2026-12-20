@@ -20,6 +20,7 @@ claim. File and generated-item excerpts must be regenerable by `evidence.mjs`.
   Clicking the node (dashed halo) opens the panel in context. One excerpt per node, not one per slide.
 - A bundled excerpt alone renders nothing. With no flow, draw the node the claim is about (the workflow's agent, its
   safe output); otherwise place `CracktroDeck.evidence(cfg)` beside the claim or on the demo step that makes it.
+- Author CSS for a `CracktroDeck.evidence` button must target `.cr-evb`, the runtime-rendered class, not `.evb`.
 - The slide-level `evidence` field (top-right button) is deprecated: it renders but `create` warns. Never add one;
   move existing ones onto their node when touching the slide.
 - Captions don't change (no voice rebuild); add `show evidence` to the slide's Keywords in `slides.md`.
