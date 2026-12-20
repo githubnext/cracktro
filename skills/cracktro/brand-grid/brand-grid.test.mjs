@@ -335,6 +335,60 @@ test("strict compliance excludes every unresearched, unknown or restricted real 
   assert.ok(draft.brands.every(b => b.draft && registry[b.id]?.status !== "restricted"));
 });
 
+test("internal compliance fades unknown brands without overriding explicit restrictions", () => {
+  const local = ["unknown", "restricted-opacity", "blocked"].map(id => ({ id, aspect: 1, src: `${id}.svg` }));
+  const variants = transforms => [{ id: "local", asset: { kind: "local" }, approved: "unknown", background: "unknown", transforms }];
+  const cat = BG.catalog({ local, registry: {
+    "restricted-opacity": { id: "restricted-opacity", status: "unknown", variants: variants({ opacity: "prohibited" }) },
+    blocked: { id: "blocked", status: "restricted" },
+  } });
+  const ids = ["unknown", "restricted-opacity", "blocked", "missing"];
+  const options = { compliance: "internal" };
+  const resolved = BG.resolve(ids, cat, options);
+  assert.deepEqual(resolved.brands.map(b => b.id), ids.slice(0, 2));
+  assert.deepEqual(resolved.review.map(r => r.id), ids);
+  assert.equal(resolved.brands[0].allow.opacity, true);
+  assert.equal(resolved.brands[0].allow.move, false);
+  assert.equal(resolved.brands[0].allow.scale, false);
+  assert.equal(resolved.brands[1].allow.opacity, false);
+  assert.equal(BG.resolve(ids, cat, { compliance: "draft" }).brands[0].allow.opacity, false);
+  assert.equal(BG.resolve(ids, cat).brands.length, 0);
+  assert.deepEqual(BG.resolve(["unknown", "unknown"], cat, options).review.map(r => r.id), ["unknown", "unknown"]);
+
+  const p = BG.plan(resolved.brands, options);
+  const report = BG.validate(p, resolved);
+  assert.equal(report.compliance, "internal");
+  assert.equal(report.notForPublicUse, true);
+  assert.deepEqual(report.review.map(r => r.id), ids);
+  assert.deepEqual(report.errors, []);
+  const partial = { enter: false, exit: false };
+  for (const step of p.steps) {
+    const item = step.items.get("unknown");
+    if (!item || !(item.kind in partial) || !item.dur) continue;
+    const t = step.t0 + item.delay + item.dur / 2;
+    if (t < step.t0 || t > step.t1) continue;
+    const logo = BG.sample(p, t).logos.find(l => l.id === "unknown");
+    if (logo && logo.opacity > 0 && logo.opacity < 1) partial[item.kind] = true;
+  }
+  assert.deepEqual(partial, { enter: true, exit: true });
+  const positions = new Map();
+  for (let t = 0; t < p.duration; t += 0.02) {
+    for (const l of BG.sample(p, t).logos) {
+      if (l.id !== "unknown" || l.opacity <= 0) continue;
+      const rect = [l.x, l.y, l.w, l.h];
+      if (positions.has(l.id)) assert.deepEqual(rect, positions.get(l.id));
+      positions.set(l.id, rect);
+    }
+  }
+  assert.ok(positions.has("unknown"));
+  const draftReport = BG.validate(BG.plan([], { compliance: "draft" }));
+  assert.equal(draftReport.compliance, "draft");
+  assert.equal(draftReport.notForPublicUse, true);
+  const strict = BG.validate(BG.plan([], {}));
+  assert.equal(strict.compliance, "strict");
+  assert.equal(strict.notForPublicUse, false);
+});
+
 test("local assets take precedence over upstream glyphs with the same id", () => {
   const cat = BG.catalog({ upstream, local: [{ id: "git", name: "Git (local)", aspect: 2, render: { kind: "img", src: "logos/git.svg" } }] });
   assert.equal(cat.get("git").source, "local");
@@ -550,6 +604,16 @@ test("slide(): rendering, navigation and the overlay hook share the timeline", (
     const local = BG.synthetic(40, { seed: 7 });
     const renders = [];
     const mk = (ids, config = {}) => BG.slide({ brands: ids, local, upstream, registry, ...config });
+    const unknown = [{ id: "unresearched", aspect: 1, src: "unresearched.svg" }];
+    const internal = BG.slide({ brands: ["unresearched"], local: unknown, compliance: "internal" });
+    const draft = BG.slide({ brands: ["unresearched"], local: unknown, compliance: "draft" });
+    assert.ok(!internal.el.children.some(c => c.className === "bgd-tag draft"));
+    assert.ok(draft.el.children.some(c => c.className === "bgd-tag draft"));
+    assert.equal(internal.plan.frame.content.h, draft.plan.frame.content.h + draft.plan.options.labelBand);
+    assert.equal(internal.report.notForPublicUse, true);
+    const syntheticInternal = mk([local[0].id], { compliance: "internal", syntheticLabel: "Synthetic" });
+    assert.ok(syntheticInternal.el.children.some(c => c.className === "bgd-tag" && c.textContent === "Synthetic"));
+    assert.equal(syntheticInternal.plan.frame.content.h, draft.plan.frame.content.h);
     const s = mk(
       local.map(b => b.id),
       { onRender: (t, plan) => renders.push([t, plan]) }
