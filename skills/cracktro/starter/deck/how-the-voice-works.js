@@ -44,7 +44,7 @@ window.CracktroDeck.slide({
   `,
   build: ({ h, head, em, at, steps }) => {
     const ID = "how-the-voice-works";
-    // this slide's Captions in slides.md; the generated caption script wins when the deck has it (as in runtime.js)
+    // This slide's Captions; the generated caption script wins when the deck has it (as in runtime.js).
     const CAPS = [
       "Last week you recorded the voice. Today you change one caption. Does the recording still say the old words?",
       "Never. Each clip carries a fingerprint of its words; change one and a browser voice takes over.",
@@ -91,7 +91,7 @@ window.CracktroDeck.slide({
       h(
         "div",
         { class: "ct-vo-col" },
-        h("div", { class: "ct-lbl" }, "slides.md · Captions"),
+        h("div", { class: "ct-lbl" }, "slides/<id>.md · Captions"),
         list,
         at(1, h("div", { class: "ct-vo-hash" }, h("small", {}, "caption hash"), hLive, h("span", { class: "ct-vo-tag" }, "changed")))
       ),
@@ -141,7 +141,7 @@ window.CracktroDeck.slide({
       h("div", { class: "ct-vo-body" }, fig, term)
     );
     const aria = [
-      `This slide's captions in slides.md: ${lines.length} lines, alternating hosts A and B.`,
+      `This slide's Markdown captions: ${lines.length} lines, alternating hosts A and B.`,
       `voice.mjs build records them as voice/${ID}.webm and stamps voice/index.js with their caption hash, ${was}. The shipped track was recorded from these exact captions, so its caption hash matches.`,
       `Press V: runtime.js hashes the live captions, ${was}, finds the same hash in the table, and the recording plays.`,
       `Peak: "${FROM}" becomes "${TO}" in one caption. The live hash is now ${now}, the table still says ${was}, so the stale recording is muted and a local browser voice reads the new words.`,

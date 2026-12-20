@@ -13,6 +13,7 @@
 // terms with placeholders. Leaks mode exits 1 when the draft still contains any of them.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
+import { readSlidesMarkdown } from "../build/slides.js";
 import { basename, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { spawnSync } from "node:child_process";
@@ -246,7 +247,7 @@ export function checkoutTerms(dir) {
   const layout = join(root, ".github", "cracktro.md");
   if (existsSync(layout)) {
     const file = readFileSync(layout, "utf8").match(/^slides:\s*(\S+)/m)?.[1];
-    if (file && existsSync(join(root, file))) slides.push(readFileSync(join(root, file), "utf8"));
+    if (file && existsSync(join(root, file))) slides.push(readSlidesMarkdown(join(root, file)));
   }
   const text = [name && `-c user.name="${name}" -c`, email, ...slides].filter(Boolean).join(" ");
   return { meta, branches, events: [{ data: { text } }] };

@@ -96,7 +96,7 @@ window.CracktroDeck.slide({
               h("div", { class: "ct-pp-run" }, "$ node scaffold.mjs"),
               ln("2", h("b", {}, "docs/public/"), "serve"),
               ln("1", ["└ ", h("b", {}, seg("cracktro/"))], "deck"),
-              ln("", "  ├ index.html · deck.js · deck/ · slides.md", "talk", h("s", { class: "keep" }, "✓ kept")),
+              ln("", "  ├ index.html · deck.js · deck/ · slides/", "talk", h("s", { class: "keep" }, "✓ kept")),
               ln("4", "  └ runtime.js · pdf.js · fonts/", "engine", h("s", { class: "new" }, "↻ recopied"))
             )
           )
@@ -143,7 +143,7 @@ window.CracktroDeck.slide({
       id: "preview-and-publish",
       group: "build",
       notes:
-        "What: The layout file .github/cracktro.md names the deck folder (deck) and the folder serve.mjs serves (serve); scaffold.mjs writes the deck there, serve.mjs previews it at /cracktro/ with no build, and the published url keeps the same /cracktro/ path behind a different origin. The paths are example values.\nWhy: The deck is static files inside a folder your docs site already publishes, so what you preview is what ships; the layout records the paths once instead of guessing them per repository.\nWhen: Follow the layout's Before publishing steps for each change; for an engine update, rerun the scaffold: it recopies runtime.js, pdf.js and fonts/ and writes talk files (index.html, deck.js, deck/, slides.md) only when they are missing.",
+        "What: The layout file .github/cracktro.md names the deck folder (deck) and the folder serve.mjs serves (serve); scaffold.mjs writes the deck there, serve.mjs previews it at /cracktro/ with no build, and the published url keeps the same /cracktro/ path behind a different origin. The paths are example values.\nWhy: The deck is static files inside a folder your docs site already publishes, so what you preview is what ships; the layout records the paths once instead of guessing them per repository.\nWhen: Follow the layout's Before publishing steps for each change; for an engine update, rerun the scaffold: it recopies runtime.js, pdf.js and fonts/ and writes talk files (index.html, deck.js, deck/, slides/, slides.md) only when they are missing.",
       el,
       enter: st.enter,
       steps: st.steps,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
-import { parseSlides } from "../build/slides.js";
+import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -291,6 +291,8 @@ test("locate emits only current slide coordinates for single-file and split layo
     slides: { file: "script.md", range: [19, 32] },
     js: { file: join("talk", "deck", "second.js"), range: [2, 8] },
   });
+  splitSlidesFile(join(dir, "script.md"));
+  assert.deepEqual(locate("second").slides, { file: join("slides", "second.md"), range: [1, 14] });
 });
 
 test("locate refuses to guess a helper block without a unique source probe", async t => {

@@ -2,7 +2,9 @@
 // generated reading-view and kiosk caption metadata.
 // Dependency-free so the Astro config, the dev server and the Playwright tests share one implementation.
 
-import { readFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
 import { parseVisualization, visualTag } from "./visualization.js";
 import { parseRank } from "./rank.js";
@@ -37,7 +39,7 @@ const FENCE = /^\s*(```|~~~)/;
  * @typedef {import("./staleness.js").Evidence} Evidence
  * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
  * @typedef {{ kind?: string, requirement?: string, completion?: string, teaches?: string[], assesses?: string[], requires?: string[] }} Learning
- * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, evidence?: Evidence, rank?: Rank }} Slide
+ * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, sourceFile?: string, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, evidence?: Evidence, rank?: Rank }} Slide
  * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `evidence` only with a `#### Evidence` field; `rank` only with a `#### Rank` field; `steps` only with a `#### Steps` field (`none` is an empty array).
  */
 
@@ -49,16 +51,34 @@ const FENCE = /^\s*(```|~~~)/;
  * @returns {Slide[]}
  */
 export function parseSlides(text, source = "slides.md") {
+  return parseDocument(text, source);
+}
+
+/** A single file can require competencies taught elsewhere. Validate those after assembly. */
+export function parseSlideFragment(text, source = "fragment") {
+  const slides = parseDocument(text, source, [], true);
+  if (slides.length !== 1 || text.split(/(?<=\n)/, slides[0].line - 1).join("").trim())
+    throw new Error(`${source} must contain exactly one slide section and no preamble`);
+  return slides[0];
+}
+
+/**
+ * @param {string} text
+ * @param {string} source
+ * @param {{ start: number, path: string }[]} [parts]
+ * @param {boolean} [fragment]
+ */
+function parseDocument(text, source, parts = [], fragment = false) {
   const lines = text.split(/\r?\n/);
+  const location = index => {
+    const part = parts.findLast(part => part.start <= index);
+    return part ? `${part.path}:${index - part.start + 1}` : `${source}:${index + 1}`;
+  };
   const fail = (/** @type {number} */ index, /** @type {string} */ message) => {
-    throw new Error(`${source}:${index + 1}: ${message}`);
+    throw new Error(`${location(index)}: ${message}`);
   };
 
-  let start = 0;
-  for (let fenced = false; start < lines.length; start++) {
-    if (FENCE.test(lines[start])) fenced = !fenced;
-    else if (!fenced && lines[start].startsWith("### ")) break;
-  }
+  const start = firstUnfenced(lines, line => line.startsWith("### "));
   if (start === lines.length) throw new Error(`${source}: no slides (expected "### <Heading> {#<id>}" sections)`);
 
   /** @type {{ index: number, heading: string, id: string, fields: Map<string, { index: number, lines: { index: number, text: string }[] }> }[]} */
@@ -102,6 +122,7 @@ export function parseSlides(text, source = "slides.md") {
   const headings = new Map();
   /** @type {Map<string, number>} */
   const summaries = new Map();
+  const first = line => parts.length ? `first at ${location(line - 1)}` : `first on line ${line}`;
   for (const { index, heading, id, fields } of blocks) {
     if (!heading) fail(index, "empty Heading");
     if (!ID.test(id)) fail(index, `invalid Id "${id}" for "${heading}" (expected lowercase kebab-case)`);
@@ -139,13 +160,17 @@ export function parseSlides(text, source = "slides.md") {
     }
     if (captions.length < 2) fail(at("Captions"), `Captions for "${heading}" need at least two speaker turns ("- " list items)`);
     const headingKey = heading.toLowerCase();
-    if (headings.has(headingKey)) fail(index, `duplicate Heading "${heading}" (first on line ${headings.get(headingKey)})`);
-    if (summaries.has(summary)) fail(at("Summary"), `duplicate Summary for "${heading}" (first on line ${summaries.get(summary)})`);
+    if (headings.has(headingKey)) fail(index, `duplicate Heading "${heading}" (${first(headings.get(headingKey))})`);
+    if (summaries.has(summary)) fail(at("Summary"), `duplicate Summary for "${heading}" (${first(summaries.get(summary))})`);
     ids.set(id, index + 1);
     headings.set(headingKey, index + 1);
     summaries.set(summary, at("Summary") + 1);
     /** @type {Slide} */
     const slide = { id, heading, illustrative: notes === "illustrative", summary, keywords, captions, line: index + 1 };
+    if (parts.length) {
+      slide.sourceFile = parts[slides.length].path;
+      slide.line = 1;
+    }
     if (frozen) slide.frozen = frozen;
     // Steps: item k describes in-slide step k for the step announcer (time-aware accessibility); not voiced.
     if (fields.has("Steps")) {
@@ -188,6 +213,7 @@ export function parseSlides(text, source = "slides.md") {
     if (stored) slide.rank = parseRank(stored.lines, { fail, heading, index: stored.index });
     slides.push(slide);
   }
+  if (fragment) return slides;
   const competencies = new Set(slides.flatMap(slide => [...(slide.learning?.teaches || []), ...(slide.learning?.assesses || [])]));
   for (const block of blocks) {
     const learning = block.fields.get("Learning");
@@ -260,12 +286,151 @@ const needsReading = slide => {
 /** Slides whose declared visualization needs more than the summary and has no reading equivalent declared. */
 export const missingReading = slides => slides.filter(slide => !slide.reading && needsReading(slide));
 
+const SLIDE_MARKER = "<!-- cracktro:slides -->";
+const partPath = (file, id) => join(dirname(file), "slides", `${id}.md`);
+
+function firstUnfenced(lines, matches) {
+  let fenced = false;
+  for (const [i, line] of lines.entries()) {
+    if (FENCE.test(line)) fenced = !fenced;
+    else if (!fenced && matches(line)) return i;
+  }
+  return lines.length;
+}
+
+function slideIndex(file, text) {
+  if (!text.includes(SLIDE_MARKER)) return;
+  const lines = text.split(/\r?\n/);
+  const marker = firstUnfenced(lines, line => line === SLIDE_MARKER);
+  if (marker === lines.length) return;
+  if (firstUnfenced(lines, line => line.startsWith("### ")) < marker)
+    throw new Error(`${file}: cannot mix inline slides and a slide index`);
+  const preamble = text.split(/(?<=\n)/, marker).join("");
+  const ids = new Set();
+  for (const line of lines.slice(marker + 1)) {
+    if (!line.trim()) continue;
+    const id = /^- \[([a-z0-9-]+)\]\(slides\/\1\.md\)$/.exec(line)?.[1];
+    if (!id || !ID.test(id) || ids.has(id)) throw new Error(`${file}: invalid or duplicate slide link: ${line}`);
+    ids.add(id);
+  }
+  if (!ids.size) throw new Error(`${file}: empty slide index`);
+  return { preamble, ids };
+}
+
+export function slideSourceFiles(file) {
+  const index = slideIndex(file, readFileSync(file, "utf8"));
+  return index ? [file, ...Array.from(index.ids, id => partPath(file, id))] : [file];
+}
+
+function readPart(file, id) {
+  const path = partPath(file, id);
+  if (!lstatSync(dirname(path)).isDirectory() || !lstatSync(path).isFile())
+    throw new Error(`${path}: expected a regular slide file, no symbolic links`);
+  const text = readFileSync(path, "utf8");
+  // Check section boundaries here, but resolve Learning prerequisites across the whole deck.
+  if (parseSlide(text.split(/\r?\n/, 1)[0])?.[1] !== id || text.includes("\n### "))
+    throw new Error(`${path}: expected exactly one slide starting with the heading for #${id}`);
+  return text;
+}
+
+/** Expand an ordered index for consumers that edit the canonical Markdown as a whole. */
+export function readSlidesMarkdown(file) {
+  return readDocument(file).markdown;
+}
+
+function readDocument(file) {
+  const path = file instanceof URL ? fileURLToPath(file) : file;
+  const text = readFileSync(path, "utf8");
+  const index = slideIndex(path, text);
+  if (!index) return { markdown: text, parts: [], index };
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  let result = index.preamble;
+  const parts = [];
+  let start = result.split("\n").length - 1;
+  for (const id of index.ids) {
+    if (result && !result.endsWith("\n")) {
+      result += eol;
+      start++;
+    }
+    const body = readPart(path, id);
+    parts.push({ start, path: partPath(path, id), body });
+    result += body;
+    start += body.split("\n").length - 1;
+  }
+  return { markdown: result, parts, index };
+}
+
+/** Seed a fresh index without replacing an existing deck or slide file. */
+export function createSlidesFile(file, markdown) {
+  if (lstatSync(file, { throwIfNoEntry: false })) throw new Error(`Refusing to overwrite ${file}`);
+  writeParts(file, markdown);
+}
+
+/** Convert once, validating the existing files on subsequent runs. */
+export function splitSlidesFile(file) {
+  const original = readFileSync(file, "utf8");
+  const index = slideIndex(file, original);
+  if (index) {
+    loadSlides(file);
+    return;
+  }
+  writeParts(file, original);
+}
+
+/** Preserve the existing storage format when editing a deck. */
+export function writeSlidesMarkdown(file, text, original) {
+  const { markdown, index, parts } = readDocument(file);
+  if (markdown !== original) throw new Error(`${file}: slide sources changed; reload before saving`);
+  if (!index) return writeFileSync(file, text);
+  writeParts(file, text, index, new Map(parts.map(part => [part.path, part.body])));
+}
+
+function writeParts(file, text, index, previous = new Map()) {
+  const slides = parseSlides(text, file);
+  const starts = [0, ...Array.from(text.matchAll(/\n/g), match => match.index + 1)];
+  const offsets = slides.map(slide => starts[slide.line - 1]);
+  const preamble = text.slice(0, offsets[0]);
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const ids = slides.map(slide => slide.id);
+  const dir = join(dirname(file), "slides");
+  mkdirSync(dir, { recursive: true });
+  if (!lstatSync(dir).isDirectory()) throw new Error(`${dir}: expected a directory, no symbolic links`);
+  const changes = [];
+  for (const [i, { id }] of slides.entries()) {
+    const path = partPath(file, id);
+    const body = text.slice(offsets[i], offsets[i + 1]);
+    const exists = previous.has(path);
+    if (exists && previous.get(path).trimEnd() === body.trimEnd()) continue;
+    if (!exists && lstatSync(path, { throwIfNoEntry: false })) throw new Error(`Refusing to overwrite ${path}`);
+    changes.push({ path, body, exists });
+  }
+  const created = [];
+  try {
+    for (const { path, body, exists } of changes) {
+      writeFileSync(path, body, { flag: exists ? "w" : "wx" });
+      if (!exists) created.push(path);
+    }
+    if (!index || preamble !== index.preamble || [...index.ids].join("\n") !== ids.join("\n")) {
+      const links = ids.map(id => `- [${id}](slides/${id}.md)`);
+      const manifest = preamble + [SLIDE_MARKER, ...links, ""].join(eol);
+      const temp = `${file}.${process.pid}.tmp`;
+      writeFileSync(temp, manifest, { flag: "wx" });
+      created.push(temp);
+      renameSync(temp, file);
+    }
+  } catch (error) {
+    for (const path of created) unlinkSync(path);
+    throw error;
+  }
+}
+
 /**
  * Reads and parses the canonical slide list (fresh on every call); defaults to the deck layout's `slides`.
  * @param {URL | string} [file]
  */
 export function loadSlides(file = loadLayout().slides) {
-  return parseSlides(readFileSync(file, "utf8"), file instanceof URL ? file.pathname : file);
+  const { markdown, parts } = readDocument(file);
+  return parseDocument(markdown, file instanceof URL ? file.pathname : file, parts);
 }
 
 /**

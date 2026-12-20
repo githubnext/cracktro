@@ -54,10 +54,10 @@ window.CracktroDeck.slide({
     const talk = h(
       "div",
       { class: "ct-miy-talk", role: "img" },
-      h("div", { class: "ct-miy-lbl" }, h("span", { class: "was" }, "This tutorial · ", count), h("span", { class: "now" }, "Your talk · deck/ slides + slides.md")),
+      h("div", { class: "ct-miy-lbl" }, h("span", { class: "was" }, "This tutorial · ", count), h("span", { class: "now" }, "Your talk · deck/ + slides/")),
       field,
       blank,
-      at(1, h("p", { class: "ct-miy-note" }, "Delete each slide with its slides.md section; keep one as a reference if you like."))
+      at(1, h("p", { class: "ct-miy-note" }, "Remove each slide's files and index link; keep one as a reference if you like."))
     );
     const keep = (name, text) => h("div", { class: "ct-miy-keep" }, h("code", {}, name), h("span", {}, text));
     const stays = h(
@@ -82,7 +82,7 @@ window.CracktroDeck.slide({
     const aria = () =>
       [
         `A miniature of this tutorial: ${n} slides, one row per band, one tile per slide; this closing slide is outlined. Beside it, what stays: runtime.js, the SKINS and THEME data in deck.js, and the cracktro skill.`,
-        "The tutorial's tiles collapse into one blank slide while runtime.js, SKINS, THEME and the skill stay. Delete each slide with its slides.md section; keep one as a reference if you like.",
+        "The tutorial's tiles collapse into one blank slide while runtime.js, SKINS, THEME and the skill stay. Remove each slide's files and index link; keep one as a reference if you like.",
         "Peak: the prompt types in, Use the cracktro skill to replace the tutorial with a talk about your topic, and the blank slide takes your topic as its title.",
         "Release: rerunning the scaffold refreshes runtime.js and never overwrites deck.js or slides.md, so your talk stays while the engine updates.",
       ][Number(el.dataset.step)];
@@ -110,7 +110,7 @@ window.CracktroDeck.slide({
         });
       });
       n = list.length;
-      count.textContent = `${n} slides in deck/ + slides.md`;
+      count.textContent = `${n} slides in deck/ + slides/`;
     };
     const paint = () => talk.setAttribute("aria-label", aria());
     const st = steps(el, 3, { onStep: paint });
@@ -118,7 +118,7 @@ window.CracktroDeck.slide({
       id: "make-it-yours",
       group: "finale",
       notes:
-        "What: The hand-off. A miniature of this tutorial, read live from the deck, collapses into one blank slide while runtime.js, the skins and themes, and the skill stay; the prompt then types in and titles that slide.\nWhy: The tutorial is scaffolding: the engine, skins and skill stay, and only the content is yours to write. The scaffold writes deck.js, deck/ and slides.md only when they are missing, so rerunning it updates the engine without touching your talk.\nWhen: Keep a slide or two as a reference, delete the rest (their deck/<id>.js files and script tags) together with their slide list sections, and ask the skill for your first real slide with the prompt on screen.",
+        "What: The hand-off. A miniature of this tutorial, read live from the deck, collapses into one blank slide while runtime.js, the skins and themes, and the skill stay; the prompt then types in and titles that slide.\nWhy: The tutorial is scaffolding: the engine, skins and skill stay, and only the content is yours to write. The scaffold writes deck.js, deck/, slides/ and slides.md only when they are missing, so rerunning it updates the engine without touching your talk.\nWhen: Keep a slide or two as a reference, delete the rest (their deck/<id>.js files and script tags) together with their Markdown files and index links, and ask the skill for your first real slide with the prompt on screen.",
       el,
       enter(dir) {
         build();

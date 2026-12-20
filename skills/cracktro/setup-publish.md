@@ -99,7 +99,7 @@ on:
       - '.github/cracktro.md'
       - '.github/workflows/cracktro-pages.yml'
       - 'website/static/cracktro/**'
-      # Include the slides path separately when it lives outside the deck.
+      # For external slides, include the slides path and its sibling slides/*.md.
   workflow_dispatch:
 
 permissions: {}

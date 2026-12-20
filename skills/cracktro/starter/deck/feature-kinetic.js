@@ -27,7 +27,7 @@
     `    ${k("needs")}: agent`,
     `    ${k("permissions")}: { ${k("issues")}: write }`,
   ];
-  // One beat per caption in slides.md; STEPS keeps the step count right before kinetic.js loads.
+  // One beat per caption in slides/feature-kinetic.md; STEPS keeps the step count right before kinetic.js loads.
   const scene = () => {
     const K = /** @type {any} */ (window).CracktroKinetic;
     return {

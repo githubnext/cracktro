@@ -2,6 +2,31 @@
 
 The format reference for a deck's slide list: the layout's `slides` file (see [setup.md](setup.md)), not this file. That file is the single ordered list of slides, in reading order. Slides are linked by their stable Id (`#<id>`), never by position: the deck is a grid of bands and columns, so numbers shift whenever a slide is added or moved. Never write slide numbers anywhere; refer to a slide by its Id or heading (and CSS prefix). Legacy `#N` links still open the Nth slide and are rewritten to its `#<id>`.
 
+## One file per slide
+
+Run `node <skill-dir>/split-slides.mjs` from the consuming repository (or pass
+`--slides path/to/talk.md`). The configured file keeps its preamble and becomes
+an ordered Markdown index. Each link points to one file beside the index, in
+`slides/`, named after the stable Id, including generated band headers:
+
+```markdown
+<!-- cracktro:slides -->
+- [title](slides/title.md)
+- [your-story](slides/your-story.md)
+- [first-idea](slides/first-idea.md)
+```
+
+Start each file with its matching `###` heading and use the fields below.
+Edit only that file for content changes. To reorder, move links, not files;
+to add or remove, change both the link and its file. Only listed files load.
+Keep the marker and exact link syntax. Don't mix links and inline sections.
+Commit the index and files together; the layout's `slides` path stays the same.
+
+The splitter validates the list before conversion, refuses to overwrite existing
+slide files and can be rerun. Unsplit lists still work. Host integrations should
+use `loadSlides(file)` rather than passing the index text to `parseSlides`.
+For a combined Markdown string use `readSlidesMarkdown(file)` from `build/slides.js`.
+
 ## Format
 
 Each slide is one `###` section titled `<Heading> {#<id>}`, followed by `####` fields in this order; nothing else follows the first slide:

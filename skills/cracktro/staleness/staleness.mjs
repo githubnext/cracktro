@@ -6,12 +6,12 @@ import { isMain } from "../is-main.mjs";
 // Independent of Story Rank: it reads and writes only the `#### Evidence` field.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
-import { parseSlides } from "../build/slides.js";
+import { parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
 import { formatEvidence, normalizePath, resolveConfig, scoreSlide } from "../build/staleness.js";
 import createDebug from "../debug.mjs";
 
@@ -397,7 +397,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
   if (!head) throw new Error(`cannot resolve --head ${o.head ?? "HEAD"} in ${root}`);
   if (o.now && !DATE.test(o.now)) throw new Error(`--now must be YYYY-MM-DD, got ${o.now}`);
   const now = o.now ?? new Date();
-  const text = readFileSync(file, "utf8");
+  const text = readSlidesMarkdown(file);
   const slides = parseSlides(text, file);
   const byId = new Map(slides.map(slide => [slide.id, slide]));
   const positions = new Map(slides.map((slide, index) => [slide.id, index + 1]));
@@ -435,7 +435,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
 
   if (cmd === "manifest") {
     const tracked = nul(git(root, ["ls-files", "-z"])).filter(Boolean);
-    const exclude = new Set([toRepoPath(root, file)]);
+    const exclude = new Set(slideSourceFiles(file).map(path => toRepoPath(root, path)));
     if (deck) exclude.add(toRepoPath(root, join(deck, "deck.js")));
     const manifests = new Map();
     for (const slide of slides) {
@@ -452,7 +452,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
     if (o.write && manifests.size) {
       const next = writeEvidence(text, manifests);
       parseSlides(next, file);
-      writeFileSync(file, next);
+      writeSlidesMarkdown(file, next, text);
       log(`wrote ${manifests.size} Evidence fields in ${file}`);
     } else if (manifests.size) log("dry run: pass --write to store them");
     return 0;
@@ -486,7 +486,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
   }
   const next = writeEvidence(text, manifests);
   parseSlides(next, file);
-  writeFileSync(file, next);
+  writeSlidesMarkdown(file, next, text);
   notes.forEach(note => log(note));
   log(`stored ${manifests.size} verification baselines in ${file}`);
   return 0;

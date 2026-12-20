@@ -77,7 +77,7 @@ window.CracktroDeck.slide({
   `,
   build: ({ h, s, dockIcon, keys, head, em, at, steps }) => {
     const ID = "kiosk-captions-and-voice";
-    // this slide's Captions in slides.md; the generated reading data wins when the deck has it
+    // This slide's Captions; the generated reading data wins when the deck has it.
     const CAPS = [
       "A lobby screen has nobody next to it to press the arrow. So how does it move on?",
       "Press K and every slide gets a fifteen second clock.",

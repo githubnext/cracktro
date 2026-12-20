@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { parseSlides, renderSlideIndex, slideParts } from "./slides.js";
+import { loadSlides, parseSlides, readSlidesMarkdown, renderSlideIndex, slideParts } from "./slides.js";
 import { KEYS, TECHNIQUES, THRESHOLDS, renderVisualInventory, visualInventory, visualTag, visualizationMode, vocabularyError } from "./visualization.js";
 
 const here = p => fileURLToPath(new URL(p, import.meta.url));
@@ -14,7 +14,7 @@ const slide = (...viz) => ["### A {#a}", "", "#### Summary", "", "First.", "", "
 const parse = (...viz) => parseSlides(slide(...viz), "s.md")[0].visualization;
 
 test("the starter simulator overview uses valid visualization metadata", () => {
-  const slides = parseSlides(readFileSync(here("../starter/slides.md"), "utf8"));
+  const slides = loadSlides(here("../starter/slides.md"));
   const overview = slides.find(slide => slide.id === "feature-simulators");
   assert.ok(overview);
   assert.deepEqual(overview.visualization["analytical-intent"], ["comparison"]);
@@ -91,7 +91,7 @@ test("unknown visualization enums retain allowed values and suggest only close u
 });
 
 test("slides without Visualization parse and index exactly as before", () => {
-  for (const source of [FIXTURE, readFileSync(here("../starter/slides.md"), "utf8")]) {
+  for (const source of [FIXTURE, readSlidesMarkdown(here("../starter/slides.md"))]) {
     const slides = parseSlides(source);
     assert.ok(slides.length > 0);
     const firstSlide = source.split("\n").slice(0, slides[0].line - 1).join("\n").length;

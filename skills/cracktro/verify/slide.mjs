@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 import createDebug from "../debug.mjs";
 import { isMain } from "../is-main.mjs";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { deckSource, findLayoutRoot, LAYOUT, loadLayout } from "../build/layout.js";
 import { formatFinding, runLint } from "../build/lint.js";
-import { parseSlides } from "../build/slides.js";
+import { loadSlides } from "../build/slides.js";
 import { startPreview } from "../serve.mjs";
 import { extractURL, signals as computeSignals } from "../story/rank.mjs";
 import { run as runDiagnose } from "./diagnose.mjs";
@@ -238,7 +238,7 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
       dbg("signals extracted records=%d in %dms; layout=%s", extract?.length, Date.now() - signalsStart, hasLayout);
       if (hasLayout) {
         const layout = loadLayout(layoutRoot);
-        const slides = parseSlides(readFileSync(layout.slides, "utf8"), layout.slides);
+        const slides = loadSlides(layout.slides);
         const deck = deckSource(layout.deck);
         summary.signals = computeSignals(extract, slides, deck, { ids });
       } else {

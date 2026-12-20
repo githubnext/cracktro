@@ -56,7 +56,9 @@ and per-child commits assume isolated worktrees; the
   regenerate once (`node <skill-dir>/scaffold.mjs --reading` or the host build), check exit 0 and commit
   with the merge.
 - **Merging**: Merge finished producers **one at a time** in planned order, not completion order.
-  - `slides.md` conflicts or divergence (e.g. a Rank-only `store` against a child's caption edits): use
+  - For split decks, resolve link order in the index and use `story/merge-slides.mjs --fragment`
+    only on conflicting `slides/<id>.md` files. Validate the assembled deck before committing.
+  - Monolithic `slides.md` conflicts or divergence (e.g. a Rank-only `store` against a child's caption edits): use
     `story/merge-slides.mjs` (`story-rank-remake.md` §Parallel sessions), never take a side. It keeps untouched
     sections and ranks, takes the child's changed sections, drops their stale ranks and stops when both
     sides changed one slide.

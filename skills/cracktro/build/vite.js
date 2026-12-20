@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { createBuild } from "./index.js";
 import { findLayoutRoot } from "./layout.js";
+import { slideSourceFiles } from "./slides.js";
 
 /**
  * Ready Vite adapter; no Vite runtime import and no Astro requirement.
@@ -23,7 +24,7 @@ export default function cracktro(options = {}) {
     },
     async buildStart() {
       await build.validate();
-      this.addWatchFile(build.config.slidesFile);
+      for (const file of slideSourceFiles(build.config.slidesFile)) this.addWatchFile(file);
       this.addWatchFile(build.config.indexFile);
     },
     async configureServer(server) {
@@ -36,9 +37,18 @@ export default function cracktro(options = {}) {
         if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i, tag => `${tag}\n<head>${client}</head>`);
         return html.replace(/^(\s*<!doctype\b[^>]*>\s*)?/i, prefix => `${prefix}${client}\n`);
       }));
-      server.watcher.add([build.config.slidesFile, build.config.indexFile]);
+      let sources = slideSourceFiles(build.config.slidesFile);
+      server.watcher.add([...sources, build.config.indexFile]);
       const reload = file => {
-        if (file === build.config.slidesFile || file === build.config.indexFile) {
+        if (file === build.config.slidesFile) {
+          try {
+            sources = slideSourceFiles(file);
+            if (sources.length > 1) server.watcher.add(sources.slice(1));
+          } catch (error) {
+            server.config.logger.error(error.message);
+          }
+        }
+        if (sources.includes(file) || file === build.config.indexFile) {
           server.ws.send({ type: "full-reload", path: `${build.config.base}${build.config.page}` });
         }
       };

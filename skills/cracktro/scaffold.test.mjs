@@ -10,7 +10,7 @@ import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
-import { injectSlideMetadata, parseSlides, renderCaptions } from "./build/slides.js";
+import { injectSlideMetadata, loadSlides, parseSlides, readSlidesMarkdown, renderCaptions, writeSlidesMarkdown } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
@@ -221,7 +221,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
   assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(45 slides\), deck\/slides\.md/);
-  const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
+  const slides = loadSlides(join(dir, "deck/slides.md"));
+  assert.deepEqual(readdirSync(join(dir, "deck/slides")).sort(), slides.map(s => `${s.id}.md`).sort());
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
     slides.slice(1, 6).map(slide => slide.id),
@@ -369,7 +370,7 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   assert.equal(scripts[4], "./captions.js");
   assert.equal(scripts.at(-1), "./deck.js");
   assert.ok(scripts.slice(5, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
-  const slides = parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"));
+  const slides = loadSlides(join(dir, "deck/slides.md"));
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
   assert.equal(injectSlideMetadata(enhanced, slides, url, "https://gh.io/talk?a=1&b=2"), enhanced);
@@ -467,7 +468,8 @@ test("minimal starter has a title, one generated band, content and finale in per
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", 'Small "talk"', "--minimal"], { cwd: dir, encoding: "utf8" });
   const read = file => readFileSync(join(dir, "talk", file), "utf8");
   const deck = read("deck.js");
-  const slides = parseSlides(read("slides.md"));
+  const slides = loadSlides(join(dir, "talk/slides.md"));
+  assert.match(read("slides/your-story.md"), /^### Your story \{#your-story\}/);
   assert.deepEqual(slides.map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
   assert.equal(slides[0].heading, 'Small "talk"');
   assert.equal(slides[1].summary.startsWith("Band header (Your story):"), true);
@@ -532,7 +534,8 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   assert.equal(config.scheme, "light");
   assert.equal(config.skin, "github");
   assert.ok(Object.values(config.themes).every(theme => theme.light === undefined), "bands inherit light from the scheme");
-  assert.deepEqual(parseSlides(read("slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
+  assert.deepEqual(loadSlides(join(dir, "talk/slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
+  assert.match(read("slides/title.md"), /^### Bright \{#title\}/);
   assert.deepEqual(["title", "first-idea", "next-step"].map(id => existsSync(join(dir, "talk/deck", `${id}.js`))), [true, true, true]);
   assert.equal(existsSync(join(dir, "talk/deck/feature-stage.js")), false, "no tutorial slide files");
   const html = read("index.html");
@@ -740,7 +743,7 @@ test("--reading refreshes static captions and reading metadata without replacing
   run("--title", "Test");
   const deckPath = join(dir, "deck/deck.js");
   const captionsPath = join(dir, "deck/captions.js");
-  const slidesPath = join(dir, "deck/slides.md");
+  const slidesPath = join(dir, "deck/slides/title.md");
   const original = readFileSync(captionsPath, "utf8");
   writeFileSync(deckPath, "// keep this deck\n");
   writeFileSync(slidesPath, readFileSync(slidesPath, "utf8").replace("Welcome to Cracktro!", "Welcome to the updated talk!"));
@@ -760,7 +763,7 @@ test("scaffold defaults the starter title to the repository name", t => {
   });
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>sample-project<\/title>/);
   assert.match(readFileSync(join(dir, "deck/deck.js"), "utf8"), /const TITLE = "sample-project";/);
-  assert.equal(parseSlides(readFileSync(join(dir, "deck/slides.md"), "utf8"))[0].heading, "sample-project");
+  assert.equal(loadSlides(join(dir, "deck/slides.md"))[0].heading, "sample-project");
 });
 
 test("readLayout parses front matter keys", () => {
@@ -781,7 +784,7 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   assert.ok(existsSync(join(dir, "site/static/talk/runtime.js")));
   assert.ok(existsSync(join(dir, ".github/talk/slides.md")));
   assert.ok(!existsSync(join(dir, "site/static/talk/slides.md")));
-  const slides = parseSlides(readFileSync(join(dir, ".github/talk/slides.md"), "utf8"));
+  const slides = loadSlides(join(dir, ".github/talk/slides.md"));
   assert.equal(readFileSync(join(dir, "site/static/talk/captions.js"), "utf8"), renderCaptions(slides));
 });
 
@@ -1514,7 +1517,8 @@ test("--sync-scripts rewrites slide script tags in slides.md order and combines 
   writeFileSync(join(dir, "talk/deck/middle-point.js"), 'window.CracktroDeck.slide({ id: "middle-point", build: ({ h }) => ({ group: "story", el: h("section") }) });\n');
   rmSync(join(dir, "talk/deck/first-idea.js"));
   const slidesPath = join(dir, "talk/slides.md");
-  writeFileSync(slidesPath, readFileSync(slidesPath, "utf8").replace("{#first-idea}", "{#middle-point}").replace("Replace this with the first point", "Updated middle caption"));
+  const original = readSlidesMarkdown(slidesPath);
+  writeSlidesMarkdown(slidesPath, original.replace("{#first-idea}", "{#middle-point}").replace("Replace this with the first point", "Updated middle caption"), original);
   const indexPath = join(dir, "talk/index.html");
   writeFileSync(indexPath, readFileSync(indexPath, "utf8").replace("./deck/first-idea.js", "./deck/stale.js"));
 

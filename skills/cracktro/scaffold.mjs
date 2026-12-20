@@ -8,7 +8,7 @@ import { isMain } from "./is-main.mjs";
 // (OPTIONAL_ENGINE: simulator models, kinetic, treemap, repotown, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
 // index.html, deck.js or deck/<id>.js reference their globals or files, or --with names them. runtime.js is stamped
 // with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
-// deck.js, deck/<id>.js, slides.md) are written only when missing; they start as the self-teaching tutorial in
+// deck.js, deck/<id>.js, slides.md and slides/<id>.md) are seeded once from the self-teaching tutorial in
 // starter/ (a cracktro about cracktro: shared deck.js plus one deck/<id>.js file per slide), or a small single-file
 // authoring skeleton with --minimal. --scheme auto (the default) writes a dark-authored starter with
 // create({ scheme: "auto" }); the tutorial defaults to the GitHub skin.
@@ -36,7 +36,7 @@ import { parseArgs } from "node:util";
 import { buildDeck, resolveBuildOptions } from "./build/index.js";
 import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
-import { loadSlides, missingReading, parseSlides, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
+import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
 
@@ -105,6 +105,10 @@ export function validateDeckSources(root, deckDir, slidesFile) {
     if (!stat.isFile()) {
       throw new Error(`Required cracktro source is not a regular file: ${relative(repo, file)}`);
     }
+  }
+  for (const part of slideSourceFiles(slides).slice(1)) {
+    checkPath(part);
+    if (!lstatSync(part).isFile()) throw new Error(`Required cracktro source is not a regular file: ${relative(repo, part)}`);
   }
   const scan = directory => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -395,8 +399,8 @@ ${scheme === "dark" ? "" : `${scheme === "light" ? loaderLight : loaderAuto}
   <body>
     <!-- AGENT GUIDE
       Talk content: deck.js (shared styles, themes, sound and the slide kit) and deck/<id>.js (one slide each, loaded
-      by the tags below in slide order). Canonical slide descriptions and caption turns: slides.md (or the layout's
-      slides path). Update both together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
+      by the tags below in slide order). The slides.md index (or the layout's slides path) links to slides/<id>.md.
+      Update code and Markdown together; preserve stable slide ids. Runtime and fonts are refreshed by scaffold.mjs.
       The docs build fills the slide index below and JSON-LD hasPart from the canonical slide list.
 
       Keyboard (outside dialogs and text fields):
@@ -463,18 +467,17 @@ const variant = (minimal, scheme) => {
   return scheme === "light" ? "light" : minimal ? "minimal" : "";
 };
 const CREATE = "window.CracktroDeck.create({";
-const fill = (file, value, minimal, scheme) => {
-  const text = readFileSync(join(STARTER, variant(minimal, scheme), file), "utf8")
-    .split(file.endsWith(".js") ? '"%TITLE%"' : "%TITLE%")
-    .join(value);
-  if (scheme === "light" || file !== "deck.js") return text;
-  if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter ${file} must call ${CREATE}`);
+const fillDeck = (title, minimal, scheme) => {
+  const text = readFileSync(join(STARTER, variant(minimal, scheme), "deck.js"), "utf8")
+    .split('"%TITLE%"').join(JSON.stringify(String(title)));
+  if (scheme === "light") return text;
+  if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter deck.js must call ${CREATE}`);
   const skin = !minimal && scheme === "auto" ? '\n    skin: "github",' : "";
   return text.replace(CREATE, `${CREATE}\n    scheme: "${scheme}",${skin}`);
 };
 
 export const starterDeck = (title, minimal = false, scheme = "auto") => {
-  const deck = fill("deck.js", JSON.stringify(String(title)), minimal, scheme);
+  const deck = fillDeck(title, minimal, scheme);
   if (variant(minimal, scheme)) return deck;
   // Keep the tutorial self-contained while sharing the lab controls with sim/lab/index.html.
   return readFileSync(join(STARTER, "sim-lab.js"), "utf8") + "\n" + deck;
@@ -482,7 +485,9 @@ export const starterDeck = (title, minimal = false, scheme = "auto") => {
 
 export const modularStarterDeck = (title, minimal = true, scheme = "auto") => starterDeck(title, minimal, scheme);
 
-export const starterSlides = (title, minimal = false, scheme = "auto") => fill("slides.md", String(title).replace(/\s+/g, " ").trim(), minimal, scheme);
+export const starterSlides = (title, minimal = false, scheme = "auto") =>
+  readSlidesMarkdown(join(STARTER, variant(minimal, scheme), "slides.md"))
+    .split("%TITLE%").join(String(title).replace(/\s+/g, " ").trim());
 
 // Slide file ids (deck/<id>.js) in slide-list order; files the list does not name follow alphabetically.
 export const orderSlideFiles = (ids, markdown = "") => {
@@ -496,7 +501,7 @@ export const slideFiles = (dir, markdown) =>
 // Starter slide modules, [id, source] in slide order, for the tutorial, --minimal, or --scheme light.
 export const starterSlideFiles = (minimal = false, scheme = "auto") => {
   const sub = join(STARTER, variant(minimal, scheme));
-  return slideFiles(sub, readFileSync(join(sub, "slides.md"), "utf8")).map(id => [id, readFileSync(join(sub, "deck", `${id}.js`), "utf8")]);
+  return slideFiles(sub, readSlidesMarkdown(join(sub, "slides.md"))).map(id => [id, readFileSync(join(sub, "deck", `${id}.js`), "utf8")]);
 };
 export const modularStarterSlideFiles = (scheme = "auto") => starterSlideFiles(true, scheme);
 
@@ -645,7 +650,7 @@ export async function stageDeck({
   const stagedIndex = join(stagedDeck, "index.html");
   let html = syncMeta(syncPeopleMeta(readFileSync(stagedIndex, "utf8"), people), "engines", engines);
   html = syncOptionalScripts(html, modules);
-  const ids = slideFiles(stagedDeck, readFileSync(slidesFile, "utf8"));
+  const ids = slideFiles(stagedDeck, readSlidesMarkdown(slidesFile));
   if (syncScripts) html = syncSlideScripts(html, ids);
   writeFileSync(stagedIndex, html);
   for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, stagedIndex)}: ${warning}`);
@@ -776,7 +781,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }
   const loadReadingSlides = () => {
     const slides = loadSlides(slidesFile);
-    for (const { id, line } of missingReading(slides)) console.warn(`${relative(root, slidesFile)}:${line}: #${id} needs a Reading equivalent for its visualization`);
+    for (const { id, line, sourceFile } of missingReading(slides)) console.warn(`${relative(root, sourceFile ?? slidesFile)}:${line}: #${id} needs a Reading equivalent for its visualization`);
     return slides;
   };
   if (o["sync-scripts"] || o.reading) {
@@ -785,7 +790,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
         console.error(`scaffold: missing ${relative(root, index)}; run scaffold.mjs first`);
         process.exit(1);
       }
-      const ids = slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : "");
+      const ids = slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : "");
       const html = readFileSync(index, "utf8");
       const modules = optionalModules(deckSources(dir), selected);
       const synced = syncOptionalScripts(syncSlideScripts(html, ids), modules);
@@ -849,10 +854,11 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     return true;
   }).length;
   const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
-  const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
+  const slidesWritten = !existsSync(slidesFile);
+  if (slidesWritten) createSlidesFile(slidesFile, starterSlides(title, o.minimal, o.scheme));
   const indexModules = optionalModules(deckSources(dir), selected);
   const indexWritten = write(index, starterIndex(title, people, engines, layout.url,
-    slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme,
+    slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : ""), o.scheme,
     existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot"), indexModules.includes("measurements")));
   if (indexWritten) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));
@@ -885,7 +891,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
   if (synced !== originalHtml) writeFileSync(index, synced);
-  for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
+  for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
 }

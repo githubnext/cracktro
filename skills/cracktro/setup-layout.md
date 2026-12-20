@@ -142,6 +142,8 @@ replacing talk content.
 
 - Every mode writes starter slides as `<deck>/deck/<id>.js` with `scope: true` (`--modular` still accepted).
   `node <skill-dir>/split-deck.mjs` splits a legacy monolithic `deck.js`.
+- Fresh decks use [one Markdown file per slide](slides.md#one-file-per-slide),
+  including band headers. For existing inline lists, run `node <skill-dir>/split-slides.mjs`.
 - Captions are seeded once; host builds refresh served/emitted metadata, never that source file.
 
 ### Favicon and social card
