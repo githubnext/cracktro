@@ -7,6 +7,7 @@ Load when adding, configuring or reviewing a slide that shows third-party logos.
 - Show only real, consenting customers, one logo each. Never duplicate a logo, invent a customer or imply that turnover means newly acquired customers.
 - Keep the logo field free of captions, cards, borders and shadows. If you opt into a centre overlay, keep it inside `reserve` and label what it measures. The background is pure white `#FFFFFF` in every theme; it cannot be overridden.
 - Public decks use `compliance: "strict"` (the default): only `verified` brands with an approved white-background variant are shown, and every excluded brand is reported. `draft` previews unknown brands with conservative fallbacks and a "Draft" tag; never publish a draft.
+- In draft mode, glyphs whose resolved fill has less than 1.1:1 contrast on white are excluded with a reason in `report.excluded`, even if the colour is approved. Other fills below 3:1 still warn. Local SVG and image artwork is not excluded by this threshold because it renders its own colours.
 - A missing or `unknown` record means research, not a guess: run the Brand Guidelines Research skill for those brands only.
 - `validate()` covers layout and motion only. Legal permission, trademark authorization and showcase consent always need human review (`report.review`).
 - Synthetic demonstration data (`BrandGrid.synthetic`) must say so in the notes and the accessible name; reference decks never mix it with real brands.
