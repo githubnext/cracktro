@@ -13,7 +13,8 @@ const data = {
 };
 const first = h("section", { class: "slide" }, h("h1", {}, "First claim"), h("p", { id: "chart", "data-step": 1 }, "Chart"));
 const exported = { paper: '@article{paper,\n  title = {{An example <paper>}}\n}\n', data: '@misc{data,\n  title = {{Observations}}\n}\n' };
-const noIndex = new URLSearchParams(location.search).has("noIndex");
+const params = new URLSearchParams(location.search);
+const noIndex = params.has("noIndex");
 const copied = h("output", { id: "copied", hidden: true });
 document.body.append(copied);
 Object.defineProperty(navigator, "clipboard", { value: {
@@ -34,12 +35,12 @@ create({
   slides: [
     { id: "first", group: "Research", el: first, notes: "Why: Review the results.", ...reveal(first, 1) },
     { id: "second", group: "Discussion", el: h("section", { class: "slide" }, h("h1", {}, "Other claim")) },
-    noIndex ? { id: "uncited", group: "Discussion", el: h("section", { class: "slide" }, h("h1", {}, "Conclusion")) } :
+    noIndex ? { id: params.has("collision") ? "bibliography" : "uncited", group: "Discussion", el: h("section", { class: "slide" }, h("h1", {}, "Conclusion")) } :
       { id: "works", group: "Discussion", el: h("section", { class: "slide" },
         h("header", {}, h("h1", {}, "Bibliography"), h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
         h("div", { "data-bibliography-index": "" })) },
   ],
-  captions: { reading: {
+  captions: { reading: params.has("uncited") ? {} : {
     first: { heading: "First claim", bibliography: [{ ...paper, display: "footer" }, data], bibliographyBibtex: exported },
     second: { heading: "Other claim", bibliography: [{ ...paper, claim: "The second claim", role: "methodology" }] },
     works: { heading: "Bibliography", bibliographyIndex: true },

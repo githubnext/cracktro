@@ -15,7 +15,7 @@ citations, bibliography, references, research, software
 
 #### Reading
 
-[{"type":"text","text":"The three stops are a research result with a footer citation, a software example with an inline citation and the bibliography generated from both slides."}]
+[{"type":"text","text":"A research result uses a footer citation and a software example uses an inline citation. The bibliography at the end of the deck collects both sources."}]
 
 #### Visualization
 

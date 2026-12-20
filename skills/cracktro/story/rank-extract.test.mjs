@@ -52,6 +52,12 @@ const fast = { settle: 0, step: 0 };
 // results come from the page realm: compare them as plain data
 const plain = async p => JSON.parse(JSON.stringify(await p));
 
+test("the built-in bibliography does not count as an authored story slide", async () => {
+  const { rank, slides } = page();
+  slides[1].el.classList = { contains: name => name === "cr-bib-auto" };
+  assert.deepEqual((await plain(rank.extract(fast))).map(r => r.id), ["a"]);
+});
+
 test("extract records the runtime's final frame, step count and motion state", async () => {
   const { rank } = page({ finals: { b: "indeterminate" } });
   const records = await plain(rank.extract(fast));

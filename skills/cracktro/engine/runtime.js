@@ -4469,6 +4469,12 @@
     color-scheme: light; color: #1f2328; background: #fff; visibility: visible; }
   .slide.cr-bib-page h2 { font: 700 ${W * .03}px/1.2 var(--sans); margin: 0; }
   .slide.cr-bib-page .cr-bib-index { font-size: ${W * .013}px; }
+  .slide.cr-bib-auto { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: ${H * .022}px;
+    padding: ${H * .055}px ${W * .047}px ${H * .09}px; color: light-dark(#1f2328, #f0f6fc); }
+  .cr-bib-auto > header { display: flex; align-items: center; gap: ${W * .016}px; }
+  .cr-bib-auto > header h2 { margin: 0; font: 700 ${W * .042}px/1.05 var(--display); }
+  .slide.cr-bib-auto [data-bibliography-index] { max-height: none; }
+  .slide.cr-bib-auto .cr-bib-index { font-size: ${W / 60}px; }
   .evd .cr-bib-item { font-size: var(--evd-text-size); color-scheme: dark; }
   .notes .cr-bib-item, .prv-notes .cr-bib-item { color-scheme: dark; }
   .slide [data-bibliography-index] { min-height: 0; min-width: 0; max-height: ${H * .72}px; display: grid; grid-template-rows: minmax(0, 1fr); }
@@ -6025,6 +6031,23 @@
     let learningStorage = null;
     try { learningStorage = localStorage; } catch {}
     const publishedReading = config.captions?.reading || window.CracktroReading;
+    // Append after band placement and ID assignment so authored links and slide numbers stay stable.
+    let autoBibliography = -1;
+    if (slides.some((_, n) => citations(n).length) && !slides.some(s => publishedReading?.[s.id]?.bibliographyIndex)) {
+      let id = "bibliography";
+      for (let k = 2; slides.some(s => s.id === id) || Object.hasOwn(publishedReading, id); k++) id = `bibliography-${k}`;
+      const row = rows.at(-1);
+      const appendix = {
+        id, group: row.group, band: rows.length - 1, step: slides.length - row.start,
+        el: h("section", { class: "slide cr-bib-auto" },
+          h("header", {}, h("h2", {}, "Bibliography"),
+            h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
+          h("div", { "data-bibliography-index": "" })),
+      };
+      autoBibliography = slides.length;
+      row.items.push(appendix);
+      slides.push(appendix);
+    }
     const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: publishedReading?.[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);
     // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
     // node that represents its source, so the proof opens in context.
@@ -8951,7 +8974,7 @@
       const s = slides[n];
       return s && !locks.has(s) ? publishedReading?.[s.id]?.bibliography || [] : [];
     }
-    const isBibliography = n => !locks.has(slides[n]) && publishedReading?.[slides[n].id]?.bibliographyIndex;
+    const isBibliography = n => n === autoBibliography || (!locks.has(slides[n]) && publishedReading?.[slides[n].id]?.bibliographyIndex);
     const sourceNumbers = new Map();
     slides.forEach((_, n) => citations(n).forEach(({ ref }) => {
       if (!sourceNumbers.has(ref)) sourceNumbers.set(ref, sourceNumbers.size + 1);
@@ -10822,7 +10845,9 @@
           if (run.cancelled) return;
           say(`Rendering slide ${i + 1} of ${order.length}: ${label(slides[n])}`);
           try {
-            pages.push(...await pdfPages(lib, n, out, run));
+            if (n === autoBibliography && order.some(i => citations(i).length))
+              pages.push(...await pdfReferences(lib, order, out, run));
+            else pages.push(...await pdfPages(lib, n, out, run));
           } catch (e) {
             if (e instanceof Error && e.name !== "SecurityError") e.message = `${label(slides[n])}: ${e.message}`;
             throw e;

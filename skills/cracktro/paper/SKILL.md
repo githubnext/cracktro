@@ -135,11 +135,10 @@ Merge verified CSL records once; use existing theme, synth and shell children.
 Every paper deck must generate a [bibliography](../bibliography.md): register
 the exact edition of the paper and any other works actually used, link each
 attribution or evidence claim to a slide-level citation with a locator, and
-include a generated References slide (`Bibliography: index`). Regenerate the
-browser citation metadata and standalone CSL-JSON and BibTeX exports from
-the same registry. Put the download icons beside the heading and give the
-scrollable index the remaining slide space. A source link in the README alone
-does not meet this gate.
+let the runtime append its built-in Bibliography after the last authored slide.
+Do not author a separate index. Regenerate the browser citation metadata and
+standalone CSL-JSON and BibTeX exports from the same registry. A source link
+in the README alone does not meet this gate.
 Give each [slide producer](../remake-card.md) one ID, audience, band question,
 objective, neighbor summaries, claim/evidence subset, reference IDs with
 locators and limitations, interaction spec and assigned ranges. Require original

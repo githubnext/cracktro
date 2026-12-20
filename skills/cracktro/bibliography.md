@@ -112,18 +112,17 @@ whole slide. For example, with a registered `alce-code` and that element:
   locator: lines 355-376
 ```
 
-For a generated references slide, supply normal heading, summary, keywords and
-captions. Use only `index` in its Bibliography field and add an empty element
-with the `data-bibliography-index` attribute in its slide module. Put an optional
-`data-bibliography-downloads` host beside the heading for compact CSL-JSON and
-BibTeX download icons. They use generated citation metadata and work when the
-deck is opened from disk. Regenerate older captions to enable BibTeX.
+Cracktro automatically adds **Bibliography** after the last authored slide
+when at least one unlocked slide cites a work. No extra slide module or
+Markdown entry is needed. Unused registry records stay private. The link is
+`#bibliography` (or a numbered suffix if taken). The scrollable index includes
+slide backlinks and compact CSL-JSON and BibTeX downloads beside the title.
+Regenerate older captions for offline BibTeX. **Copy citation** remains in
+**Browse bibliography**.
 
-Give the index the remaining slide space with `grid-template-rows: auto
-minmax(0, 1fr)` and `max-height: none` on the index host, as in the
-[starter slide](starter/deck/bibliography.js). The index scrolls internally;
-**Copy citation** stays available in **Browse bibliography**, off the slide.
-Don't manually number citations or maintain a second list.
+An existing custom index overrides the automatic slide. For a custom layout,
+use `index` alone in its Bibliography field and provide a `data-bibliography-index`
+host and an optional `data-bibliography-downloads` host beside the heading.
 
 ```markdown
 #### Bibliography
