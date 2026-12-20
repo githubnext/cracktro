@@ -133,9 +133,10 @@ test("brief CLI saves full JSON and a labelled 3x2 sheet marking overflow and no
         const el = h("section", { class: "slide" }, label);
         const dark = matchMedia("(prefers-color-scheme: dark)").matches;
         const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        label.style.cssText = "position:absolute;top:300px;background:white;font:32px sans-serif;white-space:nowrap";
+        label.style.cssText = "position:absolute;top:300px;font:32px sans-serif;white-space:nowrap";
         return { group: "intro", el, ...stepper(2, { onStep(step) {
           label.style.left = reduced && !dark && step === 1 ? "1900px" : "200px";
+          label.style.background = "white";
           label.style.color = dark && step === 2 ? "#aaa" : "black";
         } }) };
       },
@@ -150,6 +151,7 @@ test("brief CLI saves full JSON and a labelled 3x2 sheet marking overflow and no
   const summary = JSON.parse(readFileSync(join(root, "reports/out.json"), "utf8"));
   assert.equal(summary.ok, false);
   assert.equal(summary.diagnose.themes.light.errors, 0);
+  assert.deepEqual(summary.diagnose.themes.light.findings, []);
   assert.equal(summary.diagnose.themes.dark.findings[0].rule, "contrast");
   assert.deepEqual(summary.sheets, [join(root, "shots/title.sheet.png")]);
   for (const theme of ["light", "dark"]) assert.equal(readdirSync(join(root, "shots", theme)).length, 3);
