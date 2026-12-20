@@ -17,6 +17,8 @@
     .ct.nav { --ac: #79c0ff; --ac2: #4493f8; }
     .ct.show { --ac: #e3b341; --ac2: #d29922; }
     .ct.build { --ac: #d2a8ff; --ac2: #ab7df8; }
+    .ct.cite { --ac: #56d4dd; --ac2: #39c5cf; }
+    .ct.cite .cr-lede { color: inherit; }
     .ct.features { --ac: #5fed83; --ac2: #0fbf3e; }
     .ct.home { --ac: #5fed83; --ac2: #0fbf3e; }
     .ct h2 { margin: 0; font: 700 84px/1.04 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
@@ -204,6 +206,16 @@
       music: "build",
       prog: [0, 2, 4, 5, 7],
     },
+    cite: {
+      base: [7, 15, 18],
+      pal: ["#06343a", "#05282f", "#062c39", "#083037"],
+      grid: [86, 212, 221, 0.03, 0.075],
+      ang: -15 * RADIANS_PER_DEGREE,
+      cell: 36,
+      accent: ["#56d4dd", "#39c5cf", "#b3f0ff", "#0a6772"],
+      music: "build",
+      prog: [0, 2, 5, 7],
+    },
     finale: {
       base: [9, 14, 12],
       pal: ["#0a3d1f", "#0a2e1a", "#06331a", "#0b3a24"],
@@ -226,6 +238,10 @@
     build: {
       title: "Prompt it, ship the folder", subtitle: "Start with a question, refine the slides, then publish the same deck you preview.", id: "build-with-the-skill", kicker: "Build with the skill",
       chapters: [["prompt-the-skill", "Ask for a story"], ["data-driven-augmentation", "Refine what the audience sees"], ["preview-and-publish", "Ship what you preview"]],
+    },
+    cite: {
+      title: "Follow a claim to its source", subtitle: "Trace a finding from the paper to the code that measures it.", id: "cite-sources", kicker: "Cite sources",
+      chapters: [["citation-research", "Read the finding"], ["citation-software", "Check the evaluator"], ["bibliography", "Browse the sources"]],
     },
     move: {
       title: "Read, skip or jump", subtitle: "Walk the story with the arrows, or go straight to a slide by name.", id: "navigate", kicker: "Navigate",

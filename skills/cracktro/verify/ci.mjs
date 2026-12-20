@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
   findLayoutRoot,
+  checkBibliography,
   formatFinding,
   injectSlideMetadata,
   inspectDeck,
@@ -139,6 +140,10 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
   const pageUrl = layout.url || "https://cracktro.local/deck/";
   injectSlideMetadata(indexHtml, slides, pageUrl, layout.shortUrl);
   renderCaptions(slides);
+  if (slides.some(slide => slide.bibliography || slide.bibliographyIndex)) {
+    const metadata = indexHtml.includes('src="./reading.js"') ? "reading.js" : "captions.js";
+    checkBibliography(slides, await readFile(join(layout.deck, metadata), "utf8"));
+  }
   const deckDiagnostics = inspectDeck(layout.deck, slides, layout.slides);
   report.build = {
     slides: slides.length,

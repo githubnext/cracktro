@@ -9,6 +9,7 @@ import { loadLayout } from "./layout.js";
 import { parseVisualization, visualTag } from "./visualization.js";
 import { parseRank } from "./rank.js";
 import { parseEvidence } from "./staleness.js";
+import { parseBibliography, resolveBibliography } from "./bibliography.js";
 
 // A slide: `### <Heading> {#<id>}`, then `#### <Field>` sections in FIELDS order.
 // Frozen is the slide's front matter: a reason it is locked, so automatic passes (ranking, remakes, arc reorders) never select, edit or move it.
@@ -26,7 +27,7 @@ const parseSlide = (/** @type {string} */ line) => {
 };
 // `#### <Field>` -> field name.
 const parseField = (/** @type {string} */ line) => (line.startsWith("#### ") ? line.slice(5).trimEnd() : undefined);
-const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Steps", "Reading", "Learning", "Visualization", "Evidence", "Rank"];
+const FIELDS = ["Frozen", "Notes", "Summary", "Keywords", "Captions", "Steps", "Reading", "Learning", "Visualization", "Bibliography", "Evidence", "Rank"];
 const REQUIRED = ["Summary", "Keywords", "Captions"];
 const NOTES = new Set(["illustrative"]);
 // A stable `#id` link anchor: lowercase kebab-case.
@@ -39,7 +40,8 @@ const FENCE = /^\s*(```|~~~)/;
  * @typedef {import("./staleness.js").Evidence} Evidence
  * @typedef {{ type: "text" | "code", text: string } | { type: "table", caption: string, columns: string[], rows: (string | number)[][] }} ReadingBlock
  * @typedef {{ kind?: string, requirement?: string, completion?: string, teaches?: string[], assesses?: string[], requires?: string[] }} Learning
- * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, sourceFile?: string, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, evidence?: Evidence, rank?: Rank }} Slide
+ * @typedef {{ ref: string, role: string, note?: string, claim?: string, locator?: string, step?: number, element?: string, evidence?: string, measurement?: string, display?: "inline" | "footer", record?: ReturnType<typeof import("./bibliography.js").normalizeRecord> }} Citation
+ * @typedef {{ id: string, heading: string, illustrative: boolean, summary: string, keywords: string[], captions: string[], line: number, sourceFile?: string, frozen?: string, steps?: string[], reading?: ReadingBlock[] | "deck", learning?: Learning, visualization?: Visualization, bibliography?: Citation[], bibliographyIndex?: boolean, evidence?: Evidence, rank?: Rank }} Slide
  * `frozen` (the reason) is present only when the slide has a `#### Frozen` field; `visualization` only with a `#### Visualization` field; `evidence` only with a `#### Evidence` field; `rank` only with a `#### Rank` field; `steps` only with a `#### Steps` field (`none` is an empty array).
  */
 
@@ -207,6 +209,8 @@ function parseDocument(text, source, parts = [], fragment = false) {
     if (learning) slide.learning = parseLearning(learning, fail, heading);
     const visual = fields.get("Visualization");
     if (visual) slide.visualization = parseVisualization(visual.lines, { fail, heading, index: visual.index });
+    const bibliography = fields.get("Bibliography");
+    if (bibliography) parseBibliography(bibliography, slide, fail);
     const manifest = fields.get("Evidence");
     if (manifest) slide.evidence = parseEvidence(manifest.lines, { fail, heading, index: manifest.index });
     const stored = fields.get("Rank");
@@ -430,7 +434,7 @@ function writeParts(file, text, index, previous = new Map()) {
  */
 export function loadSlides(file = loadLayout().slides) {
   const { markdown, parts } = readDocument(file);
-  return parseDocument(markdown, file instanceof URL ? file.pathname : file, parts);
+  return resolveBibliography(parseDocument(markdown, file instanceof URL ? file.pathname : file, parts), file);
 }
 
 /**
@@ -446,6 +450,9 @@ export function slideParts(slides, pageUrl) {
     name: slide.heading,
     description: slide.summary.replace(/^Band header \([^)]*\):\s*/, ""),
     keywords: slide.keywords.join(", "),
+    ...(slide.bibliography ? { citation: Array.from(new Map(slide.bibliography.map(({ ref, record }) => [ref, {
+      "@type": "CreativeWork", identifier: record?.DOI || ref, name: record?.title, url: record?.URL || (record?.DOI ? `https://doi.org/${record.DOI}` : undefined),
+    }])).values()) } : {}),
     url: `${pageUrl}#${slide.id}`,
   }));
 }
@@ -478,7 +485,8 @@ export function renderSlideIndex(slides, indent = "") {
     .map((slide, i) => {
       const band = /^Band header \(([^)]*)\):/.exec(slide.summary)?.[1];
       const viz = slide.visualization ? `  [${commentText(visualTag(slide.visualization))}]` : "";
-      return `${indent}${String(i + 1).padStart(3, " ")}. #${slide.id}  ${commentText(slide.heading)}${band ? `  [band: ${commentText(band)}]` : ""}${viz}\n`;
+      const refs = slide.bibliography?.map(entry => `${entry.ref} (${entry.role})`).join(", ");
+      return `${indent}${String(i + 1).padStart(3, " ")}. #${slide.id}  ${commentText(slide.heading)}${band ? `  [band: ${commentText(band)}]` : ""}${viz}${refs ? `  [references: ${commentText(refs)}]` : ""}\n`;
     })
     .join("");
 }
@@ -583,11 +591,17 @@ export function renderCaptions(slides) {
 
 /** @param {Slide[]} slides */
 function readingData(slides, includeCaptions = false) {
+  for (const slide of slides) for (const entry of slide.bibliography || []) {
+    if (!entry.record || entry.record.id !== entry.ref)
+      throw new Error(`#${slide.id}: unresolved citation ${entry.ref}; use loadSlides() before publishing`);
+  }
   return Object.fromEntries(slides.map(slide => [slide.id, {
     heading: slide.heading,
     summary: slide.summary.replace(/^Band header \([^)]*\):\s*/, ""),
     ...(Array.isArray(slide.reading) ? { blocks: slide.reading } : {}),
     ...(slide.learning ? { learning: slide.learning } : {}),
+    ...(slide.bibliography ? { bibliography: slide.bibliography } : {}),
+    ...(slide.bibliographyIndex ? { bibliographyIndex: true } : {}),
     ...(slide.reading === "deck" || needsReading(slide) ? { needsDetail: true } : {}),
     ...(includeCaptions ? { captions: slide.captions } : {}),
     ...(includeCaptions && slide.steps?.length ? { steps: slide.steps } : {}),

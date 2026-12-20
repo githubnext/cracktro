@@ -2,6 +2,9 @@ import { resolve } from "node:path";
 import { createBuild } from "./index.js";
 import { findLayoutRoot } from "./layout.js";
 import { slideSourceFiles } from "./slides.js";
+import { registryFiles } from "./bibliography.js";
+
+const sourcesFor = file => [...slideSourceFiles(file), ...registryFiles(file)];
 
 /**
  * Ready Vite adapter; no Vite runtime import and no Astro requirement.
@@ -24,7 +27,7 @@ export default function cracktro(options = {}) {
     },
     async buildStart() {
       await build.validate();
-      for (const file of slideSourceFiles(build.config.slidesFile)) this.addWatchFile(file);
+      for (const file of sourcesFor(build.config.slidesFile)) this.addWatchFile(file);
       this.addWatchFile(build.config.indexFile);
     },
     async configureServer(server) {
@@ -37,12 +40,12 @@ export default function cracktro(options = {}) {
         if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i, tag => `${tag}\n<head>${client}</head>`);
         return html.replace(/^(\s*<!doctype\b[^>]*>\s*)?/i, prefix => `${prefix}${client}\n`);
       }));
-      let sources = slideSourceFiles(build.config.slidesFile);
+      let sources = sourcesFor(build.config.slidesFile);
       server.watcher.add([...sources, build.config.indexFile]);
       const reload = file => {
         if (file === build.config.slidesFile) {
           try {
-            sources = slideSourceFiles(file);
+            sources = sourcesFor(file);
             if (sources.length > 1) server.watcher.add(sources.slice(1));
           } catch (error) {
             server.config.logger.error(error.message);

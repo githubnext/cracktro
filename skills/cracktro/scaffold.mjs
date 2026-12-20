@@ -34,6 +34,8 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createBuild } from "./build/index.js";
+import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
+import { inspectBands } from "./build/deck.js";
 import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
@@ -637,7 +639,12 @@ export async function stageDeck({
     throw new Error(`--voice ${voice} has no index.js; build it with tts/voice.mjs (see voice.md)`);
   }
   mkdirSync(dirname(stagedDeck), { recursive: true });
-  cpSync(dir, stagedDeck, { recursive: true });
+  const registry = registryDirectory(slidesFile);
+  const authoring = new Set([registry, `${registry}-provenance`]);
+  if (existsSync(registry) || result.slides.some(slide => slide.bibliographyIndex)) {
+    for (const file of slideSourceFiles(slidesFile)) authoring.add(resolve(file));
+  }
+  cpSync(dir, stagedDeck, { recursive: true, filter: path => !authoring.has(resolve(path)) });
   for (const file of voiceFiles) {
     mkdirSync(voiceDir, { recursive: true });
     copyFileSync(join(voiceSource, file), join(voiceDir, file));
@@ -658,6 +665,7 @@ export async function stageDeck({
 
   writeFileSync(indexFile, result.html);
   writeFileSync(captionsFile, result.captions);
+  writeBibliography(stagedDeck, result.bibliography);
   if (html.includes('src="./reading.js"')) {
     writeFileSync(join(stagedDeck, "reading.js"), renderReading(result.slides));
   }
@@ -869,6 +877,9 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
         }
       }
       writeFileSync(file, generated);
+      if (o.only === undefined && (slides.some(slide => slide.bibliography) || existsSync(join(dir, "bibliography.csl.json")))) {
+        writeBibliography(dir, aggregateBibliography(slides, inspectBands(dir, slides).order));
+      }
       console.log(`cracktro: generated ${relative(root, file)}${o.only ? ` for #${o.only}` : ""}`);
     }
     process.exit(0);
@@ -920,7 +931,12 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   }).length;
   const deckWritten = write(deckFile, starterDeck(title, o.minimal, o.scheme));
   const slidesWritten = !existsSync(slidesFile);
-  if (slidesWritten) createSlidesFile(slidesFile, starterSlides(title, o.minimal, o.scheme));
+  if (slidesWritten) {
+    for (const source of registryFiles(join(STARTER, variant(o.minimal, o.scheme), "slides.md"))) {
+      write(join(registryDirectory(slidesFile), basename(source)), readFileSync(source, "utf8"));
+    }
+    createSlidesFile(slidesFile, starterSlides(title, o.minimal, o.scheme));
+  }
   const indexModules = optionalModules(deckSources(dir), selected);
   const indexWritten = write(index, starterIndex(title, people, engines, layout.url,
     slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : ""), o.scheme,
@@ -950,7 +966,10 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
   const slides = loadReadingSlides();
-  if (!existsSync(captionsFile)) writeFileSync(captionsFile, renderCaptions(slides));
+  if (!existsSync(captionsFile)) {
+    writeFileSync(captionsFile, renderCaptions(slides));
+    if (slides.some(slide => slide.bibliography)) writeBibliography(dir, aggregateBibliography(slides, inspectBands(dir, slides).order));
+  }
   const originalHtml = readFileSync(index, "utf8");
   const html = syncOptionalScripts(originalHtml, indexModules);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));

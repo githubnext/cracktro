@@ -6,9 +6,10 @@ import { createServer } from "node:http";
 import { dirname, join, relative, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildDeck, createBuild, renderCaptions, resolveBuildOptions } from "./index.js";
+import { aggregateBibliography, buildDeck, checkBibliography, createBuild, renderCaptions, resolveBuildOptions } from "./index.js";
 import cracktro from "./vite.js";
-import { loadSlides, readSlidesMarkdown, splitSlidesFile, writeSlidesMarkdown } from "./slides.js";
+import { loadSlides, parseSlides, readSlidesMarkdown, renderReading, splitSlidesFile, writeSlidesMarkdown } from "./slides.js";
+import { validateRecords } from "./bibliography.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE = "talks/portable/";
@@ -63,6 +64,84 @@ function fixture(t, { layout = true, html = HTML } = {}) {
   if (layout) put(".github/cracktro.md", `---\ndeck: web/static/${PAGE.slice(0, -1)}\nslides: content/talk.md\nserve: web/static\nurl: ${PAGE_URL}\n---\n`);
   return { root, put, deck, slides, output, options: { root, outDir: "web/output", base: "/project/" } };
 }
+
+const paper = JSON.parse(readFileSync(join(HERE, "../starter/references/alce.json"), "utf8"));
+const cite = `\n#### Bibliography\n\n- ref: alce\n  role: supporting\n  locator: page 6465\n  claim: Citation support is a separate criterion.\n`;
+
+test("parallel split-slide edits resolve one record offline; moving and removing uses rebuilds backlinks", async t => {
+  const f = fixture(t);
+  splitSlidesFile(f.slides);
+  const opening = join(f.root, "content/slides/opening.md");
+  const ending = join(f.root, "content/slides/ending.md");
+  const index = readFileSync(f.slides, "utf8");
+  const first = readFileSync(opening, "utf8") + cite;
+  writeFileSync(opening, first);
+  assert.throws(() => loadSlides(f.slides), /opening.md.*unresolved citation alce/);
+  f.put("content/references/import.json", JSON.stringify([paper, { id: "unused", type: "webpage", title: "Not cited", URL: "https://example.org/" }]));
+  const second = readFileSync(ending, "utf8") + cite.replace("supporting", "counterpoint");
+  writeFileSync(ending, second);
+  assert.equal(readFileSync(opening, "utf8"), first);
+  assert.equal(readFileSync(f.slides, "utf8"), index);
+  const result = await buildDeck(f.options);
+  const out = name => JSON.parse(readFileSync(join(dirname(result.indexFile), name), "utf8"));
+  assert.deepEqual(out("bibliography.json"), result.bibliography);
+  assert.deepEqual(out("bibliography.csl.json"), [paper]);
+  assert.deepEqual(result.bibliography.usages, { alce: ["opening", "ending"] });
+  assert.match(result.html, /\[references: alce \(counterpoint\)\]/);
+  assert.match(result.html, /"citation":\[\{"@type":"CreativeWork"/);
+  for (const text of [result.captions, renderReading(result.slides)]) {
+    checkBibliography(result.slides, text);
+    assert.doesNotMatch(text, /Not cited/);
+    assert.throws(() => checkBibliography(result.slides, text.replace("counterpoint", "attribution")), /stale/);
+  }
+  assert.match(renderCaptions(result.slides.slice(1)), /10\.18653/);
+  const original = readSlidesMarkdown(f.slides);
+  const reordered = original.slice(0, original.indexOf("### ")) + second + "\n" + first;
+  writeSlidesMarkdown(f.slides, reordered, original);
+  const moved = loadSlides(f.slides);
+  const order = [{ band: "intro", slides: ["ending"] }, { band: "closing", slides: ["opening"] }];
+  const aggregate = aggregateBibliography(moved, order);
+  assert.deepEqual(aggregate.bands, { intro: ["alce"], closing: ["alce"] });
+  assert.deepEqual(aggregate.usages.alce, ["ending", "opening"]);
+  writeSlidesMarkdown(f.slides, second, readSlidesMarkdown(f.slides));
+  const remaining = loadSlides(f.slides);
+  assert.deepEqual(aggregateBibliography(remaining).usages.alce, ["ending"]);
+  assert.throws(() => checkBibliography(remaining, result.captions), /opening/);
+});
+
+test("monolithic bibliography migration preserves claim links; malformed annotations fail at source", t => {
+  const f = fixture(t);
+  const source = SLIDES + cite + "  element: chart\n  step: 2\n  evidence: ev-result\n  measurement: sample\n  display: inline\n";
+  f.put("content/references/alce.json", JSON.stringify(paper));
+  writeFileSync(f.slides, source);
+  const before = loadSlides(f.slides);
+  splitSlidesFile(f.slides);
+  assert.equal(readSlidesMarkdown(f.slides), source);
+  assert.deepEqual(loadSlides(f.slides)[1].bibliography, before[1].bibliography);
+  for (const change of ["page -1", "page 10-2", "figure 0", "table", "unknown 1"])
+    assert.throws(() => parseSlides(source.replace("page 6465", change)), /locator/);
+  assert.throws(() => parseSlides(source.replace("supporting", "made-up")), /role/);
+  assert.throws(() => parseSlides(source.replace("step: 2", "step: 0")), /step/);
+  assert.throws(() => parseSlides(source + "  note: private: draft\n"), /sensitive/);
+  assert.throws(() => parseSlides(source + "  role: supporting\n"), /unique/);
+});
+
+test("CSL validation normalizes identifiers and rejects ambiguous or sensitive metadata", () => {
+  assert.throws(() => renderCaptions(parseSlides(SLIDES + cite)), /unresolved citation/);
+  const preprint = { id: "preprint", type: "article", title: paper.title, URL: "https://arxiv.org/abs/2305.14627v1" };
+  assert.throws(() => validateRecords([preprint, { ...preprint, id: "pdf", URL: "https://arxiv.org/pdf/2305.14627v1.pdf" }]), /duplicate/);
+  assert.throws(() => validateRecords([{ ...preprint, archive: "arXiv", archive_location: "2305.14627v2" }]), /conflicting/);
+  const doi = { ...paper, DOI: `https://doi.org/${paper.DOI.toUpperCase()}` };
+  assert.equal(validateRecords([doi]).get("alce").DOI, paper.DOI);
+  assert.throws(() => validateRecords([paper, { ...doi, id: "alias" }]), /duplicate.*DOI/);
+  assert.throws(() => validateRecords([paper, { ...paper, title: "Other", DOI: "10.1234/other", URL: "https://example.org" }]), /duplicate.*id/);
+  for (const invalid of [
+    { title: "" }, { type: "unknown" }, { author: [{}] }, { issued: { "date-parts": [[2024, 2, 31]] } },
+    { note: "for internal review" }, { private: true }, { author: [{ literal: "Group", email: "hidden" }] },
+    { URL: "javascript:alert(1)" }, { URL: "https://user:pass@example.org" }, { URL: "https://127.0.0.1" },
+    { URL: "https://private.internal/" }, { URL: "https://example.org/?token=secret" }, { URL: "https://doi.org/10.1234/different" },
+  ]) assert.throws(() => validateRecords([{ ...paper, ...invalid }]));
+});
 
 test("split slide edits touch only the named file and reordering changes only the index", t => {
   const f = fixture(t);

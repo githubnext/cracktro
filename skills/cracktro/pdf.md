@@ -9,7 +9,10 @@ suitable; new slide content follows normal authoring and content rules.
 
 - The Share dialog's PDF exporter makes one **static image page** per selected
   slide, in deck order: steps advanced, `still()` frame when supplied, one
-  bookmark per slide, PDF title from the HTML document title.
+  bookmark per page, PDF title from the HTML document title.
+- A [bibliography](bibliography.md) slide can span several pages. Without one,
+  the exporter appends references for just the selected slides. Check the
+  resulting page count before publishing a carousel.
 - Default 1920 × 1080 stage → 16:9 JPEG pages at 960 × 540 pt; other stage
   sizes export at their aspect ratio. No page-layout or portrait control.
 - Rasterized: no selectable/searchable text, live links, tags or reading

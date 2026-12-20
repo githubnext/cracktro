@@ -4,6 +4,7 @@
 
 - Inputs: the dossier, deck and visualization inventories (`story/check.mjs --inventory`, plus `--tours FILE` when the deck has tours), `deck.json`, the slide's `slides.md` Visualization field, and a `.stage` capture of every step (`SKILL.md` Preview loop).
 - Also read the layout's `audience` summary and Audience section (or their delivered brief).
+- For cited slides, check claims against the cited passages; optionally run the [ALCE-inspired review](bibliography.md#optional-citation-review).
 - Inspect every supplied step directly from accessible files; report missing captures as blocked.
 - Output: the dossier `review` object and concrete text change requests, not images.
 - `review.stage`: `plan` before production (score `visual` on planned motion, at most 2); `slide` once reviewed on captures. A producer may persist the plan-stage dossier in `refresh/<slug>.md`; the phase-7 Editor updates that same Story block to `slide`. Ordinary checks allow `plan`; `story/check.mjs --publish` requires `slide`.

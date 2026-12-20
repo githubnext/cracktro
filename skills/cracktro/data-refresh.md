@@ -7,6 +7,7 @@ only the plan for the slide you are refreshing. Read its `## Story` section for 
 |---|---|
 | Live data on stage (`Slide.liveData`, `--live-repo`, registered queries, verifying both modes) | [data-refresh-live.md](data-refresh-live.md) |
 | Show evidence excerpts (not measured data): add, check, re-pin | [refresh/evidence.md](refresh/evidence.md) |
+| Cite a dataset or method alongside its reproducible measurement | [Bibliography](bibliography.md); keep the refresh plan and check the cited version when refreshing |
 | Proving derived figures | [lean.md](lean.md) and "Formalize refresh math in Lean" below |
 
 ## Log downloads and scratch

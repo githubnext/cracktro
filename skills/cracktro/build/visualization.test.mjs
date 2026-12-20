@@ -95,7 +95,7 @@ test("slides without Visualization parse and index exactly as before", () => {
     const slides = parseSlides(source);
     assert.ok(slides.length > 0);
     const firstSlide = source.split("\n").slice(0, slides[0].line - 1).join("\n").length;
-    const withoutViz = source.slice(0, firstSlide) + source.slice(firstSlide).replace(/\n#### Visualization\n[^]*?(?=\n### |$)/g, "");
+    const withoutViz = source.slice(0, firstSlide) + source.slice(firstSlide).replace(/\n#### Visualization\n[^]*?(?=\n####? |$)/g, "");
     const plainDeck = parseSlides(withoutViz);
     const unlined = (/** @type {any[]} */ list) => list.map(({ line, visualization, rank, ...rest }) => rest);
     assert.deepEqual(unlined(plainDeck), unlined(slides));

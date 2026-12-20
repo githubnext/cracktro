@@ -32,7 +32,7 @@ const WEIGHT = /^weight=(\d+(?:\.\d+)?)$/;
 /**
  * @typedef {"code" | "docs" | "config" | "data"} Kind
  * @typedef {{ kind: Kind, path: string, weight?: number }} Dependency
- * @typedef {{ verified?: { rev: string, date: string }, dependencies: Dependency[] }} Evidence
+ * @typedef {{ verified?: { rev: string, date: string }, bibliography?: string, dependencies: Dependency[] }} Evidence
  * @typedef {typeof DEFAULTS} Config
  * @typedef {{ status: "unchanged" | "modified" | "renamed" | "deleted" | "added", added?: number, deleted?: number, baseLines?: number, renamedTo?: string }} Change
  * @typedef {{ kind: Kind, path: string, weight: number, status: Change["status"] | "unknown", drift: number, churn?: number, baseLines?: number, renamedTo?: string }} DependencyDrift
@@ -56,6 +56,11 @@ export function parseEvidence(lines, { fail, heading, index }) {
     const match = LINE.exec(line.text);
     if (!match) fail(line.index, `Evidence for ${label} must be "key: value" lines (verified, ${KINDS.join(", ")}): ${line.text}`);
     const [, key, value] = /** @type {RegExpExecArray} */ (match);
+    if (key === "bibliography") {
+      if (evidence.bibliography || !/^[a-f0-9]{12}$/.test(value)) fail(line.index, `invalid or duplicate bibliography fingerprint for ${label}`);
+      evidence.bibliography = value;
+      continue;
+    }
     if (key === "verified") {
       if (evidence.verified) fail(line.index, `repeated Evidence key "verified" for ${label}`);
       const [rev, date, ...rest] = value.split(/\s+/);
@@ -99,6 +104,7 @@ export function normalizePath(/** @type {string} */ path) {
 export function formatEvidence(evidence) {
   const out = [];
   if (evidence.verified) out.push(`verified: ${evidence.verified.rev} ${evidence.verified.date}`);
+  if (evidence.bibliography) out.push(`bibliography: ${evidence.bibliography}`);
   const sorted = [...evidence.dependencies].sort(
     (a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
   );

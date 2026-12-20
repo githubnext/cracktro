@@ -5,6 +5,11 @@
 - `build/` has no framework or third-party runtime dependency and is not an npm package: use the installed
   skill, never a vendored copy. Host builds copy static deck files; helpers enhance served/emitted HTML and
   captions, never source HTML.
+- [Bibliographies](bibliography.md) resolve offline from the `references/` folder
+  beside the slide list. Include it in build inputs. Keep source Markdown and
+  acquisition sidecars outside the public tree; deploy only the generated
+  metadata and approved deck assets. Run `bibliography.mjs check --published DIR`
+  on the final deck directory, not the parent site.
 - Every build environment installs the layout `release` first; in CI, before builds that import
   `<skill-dir>` (Vite/Astro). Replace the example version:
 

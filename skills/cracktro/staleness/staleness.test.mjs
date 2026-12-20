@@ -56,6 +56,31 @@ const fail = (index, message) => {
 };
 
 describe("Evidence field", () => {
+  it("verification tracks only a slide's own bibliography, including removal", () => {
+    const { root, write, commit } = repo();
+    const file = join(root, "slides.md");
+    const ref = { id: "manual", title: "Manual", type: "webpage", URL: "https://example.org/" };
+    const cite = "\n#### Bibliography\n- ref: manual\n  role: implementation\n";
+    write("slides.md", slide("a") + cite + "\n" + slide("b"));
+    write("references/manual.json", JSON.stringify(ref));
+    commit("sources");
+    const run = args => {
+      const output = [];
+      assert.equal(main([...args, "--slides", file, "--root", root, "--deck", root, "--now", "2026-01-01"], line => output.push(line)), 0);
+      return output.join("\n");
+    };
+    run(["verify", "--ids", "a,b", "--date", "2026-01-01"]);
+    const verified = readFileSync(file, "utf8");
+    assert.match(verified, /bibliography: [a-f0-9]{12}/);
+    const scores = () => JSON.parse(run(["score", "--json"])).map(row => row.score);
+    write("slides.md", verified.replace(cite, cite + "  display: footer\n"));
+    assert.deepEqual(scores(), [0, 0]);
+    write("references/manual.json", JSON.stringify({ ...ref, version: "2" }));
+    assert.deepEqual(scores(), [1, 0]);
+    write("slides.md", verified.replace(cite, ""));
+    assert.deepEqual(scores(), [1, 0]);
+  });
+
   it("parses verified and dependencies, and round-trips through formatEvidence", () => {
     const [s] = parseSlides(slide("a", `verified: ${"a".repeat(40)} 2026-01-01\ndocs: README.md\ncode: ./src/ weight=5`));
     assert.deepEqual(s.evidence, { verified: { rev: "a".repeat(40), date: "2026-01-01" }, dependencies: [{ kind: "docs", path: "README.md" }, { kind: "code", path: "src", weight: 5 }] });

@@ -152,6 +152,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `uas-explorer.md` | Recorded agent sessions. `uas-explorer-*`: **slide** · **data** · **modules**; acquire: `refresh/uas-recordings.md`. |
 | `repotown.md` | RepoTown cutscenes or game; `repotown-release.md` vendoring, upgrades. |
 | `data-refresh.md` | Measurements and refresh plans; `data-refresh-live.md` live data on stage. |
+| `bibliography.md` | Research, cite or audit public sources; CSL-JSON registry, slide citations and bibliography index. |
 | `brand.md` · `brand-grid.md` | Colour, accent, typography · logo grids. |
 | `concept-style.md` · `guide-style.md` | Concept interludes · guide-slide examples. |
 | `interaction-design.md` | Choosing the reader's action on a slide. |

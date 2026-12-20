@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
@@ -370,6 +370,7 @@ test("splitDeck preserves slide registration order even when metadata differs", 
   const ws = makeWorkspace(t);
   ws.write("talk/index.html", '<script defer src="./deck.js"></script>\n');
   ws.write("talk/slides.md", readSlidesMarkdown(join(HERE, "../starter/slides.md")));
+  cpSync(join(HERE, "../starter/references"), join(ws.root, "talk/references"), { recursive: true });
   ws.write("talk/deck.js", `window.CracktroDeck.create({
     slides: () => [{ id: "feature-stage" }, { id: "title" }],
   });\n`);

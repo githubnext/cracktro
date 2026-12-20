@@ -2,6 +2,10 @@
 
 ## Visual handoff
 
+Check opt-in citation markers at each relevant step. For a separate research
+review, use the [claim and source rubric](bibliography.md#optional-citation-review);
+never infer support from screenshots or count citations as evidence.
+
 - Keep screenshots out of coordinator and producer context. The capturing role writes them to private
   scratch grouped by revision, slide id, step and theme; reuse captures only for the same revision and
   rendering settings.

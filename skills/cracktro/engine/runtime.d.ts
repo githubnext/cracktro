@@ -62,8 +62,38 @@ declare namespace CracktroDeck {
     demonstrate(competency: string): void;
     activities(competency?: string): { id: string; learning: Learning; missing: string[]; ready: boolean }[];
   }
+  /** One published use of a bundled CSL-JSON record. Step numbers start at one. */
+  interface Citation {
+    ref: string;
+    role: string;
+    note?: string;
+    locator?: string;
+    claim?: string;
+    step?: number;
+    element?: string;
+    evidence?: string;
+    measurement?: string;
+    display?: "inline" | "footer";
+    record: {
+      title: string;
+      author?: { literal?: string; given?: string; family?: string }[];
+      editor?: { literal?: string; given?: string; family?: string }[];
+      issued?: { "date-parts"?: (number | string)[][]; literal?: string; raw?: string };
+      accessed?: { "date-parts"?: number[][] };
+      DOI?: string;
+      URL?: string;
+      publisher?: string;
+      "container-title"?: string;
+      [field: string]: unknown;
+    };
+  }
   /** `steps[k - 1]` describes in-slide step k (slides.md `#### Steps`), announced when the step settles. */
-  type ReadingIndex = Record<string, ReadingSlide & { heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[] }>;
+  type ReadingIndex = Record<string, ReadingSlide & {
+    heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[];
+    bibliography?: Citation[];
+    /** Populate the slide's [data-bibliography-index] with the cited works and slide backlinks. */
+    bibliographyIndex?: boolean;
+  }>;
   interface StageVisibility { source: "cracktro"; visible: boolean }
   interface InteractiveFrameOptions { src: string; title: string; label?: string }
   type InteractiveFrameCommand = "next-step" | "previous-step";
@@ -1568,7 +1598,7 @@ declare namespace CracktroDeck {
     animationLoops(): number;
     /** The current slide's clock in ms, `performance.now()` less the time it spent parked by a jump out of a tour (the clock `tick(t)` gets); slide code times its steps with it so a resumed tour continues from the exact step it left. */
     now(): number;
-    /** True when the page loaded as an embedded slide (`?slide=<id>&embed=1`): one slide, no chrome, input or sound. */
+    /** True when the page loaded as an embedded slide (`?slide=<id>&embed=1`): one inert, silent slide with optional references outside the stage. */
     readonly embed: boolean;
     /** True in the presenter window (`#<id>&presenter=<sid>`, <sid> pairing it with the audience window that opened it): live slide beside notes, next slide, timer and controls, synced with the audience window. */
     readonly presenter: boolean;

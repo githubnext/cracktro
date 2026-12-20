@@ -220,8 +220,11 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(45 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(48 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
+  const references = JSON.parse(readFileSync(join(dir, "deck/bibliography.json"), "utf8"));
+  assert.deepEqual(references.bands.cite, ["alce", "alce-code"]);
+  assert.deepEqual(references.usages.alce, ["citation-research", "citation-software"]);
   assert.deepEqual(readdirSync(join(dir, "deck/slides")).sort(), slides.map(s => `${s.id}.md`).sort());
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
@@ -291,7 +294,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 45);
+  assert.equal(ids.length, 48);
   const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 5);
   assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments", "pde1d"]);
   for (const slide of lab) assert.ok(slide.illustrative && slide.reading[0].text && ids.includes(slide.id), slide.id);
@@ -1554,6 +1557,27 @@ test("--modular splits minimal and light skeletons into deck/<id>.js modules", t
   }
   assert.equal(modularStarterSlideFiles().length, 3);
   assert.equal(modularStarterDeck("Tutorial", false, "auto"), starterDeck("Tutorial", false, "auto"));
+});
+
+test("--stage publishes cited records without the authoring registry, provenance or agent-only Markdown", async t => {
+  const root = fixture(t);
+  const dir = join(root, "talk");
+  const url = "https://example.org/talk/";
+  mkdirSync(join(root, ".github"), { recursive: true });
+  writeFileSync(join(root, LAYOUT), `---\ndeck: talk\nserve: .\nurl: ${url}\n---\n`);
+  execFileSync(process.execPath, [SCAFFOLD, "--title", "Sources"], { cwd: root });
+  const slidesFile = join(dir, "slides.md");
+  const source = join(dir, "slides/citation-research.md");
+  writeFileSync(source, readFileSync(source, "utf8") + "\n#### Evidence\n\ndocs: local-review.md\n");
+  mkdirSync(join(dir, "references-provenance"));
+  writeFileSync(join(dir, "references-provenance/alce.json"), "{}");
+  const { stagedDeck } = await stageDeck({ root, dir, slidesFile, stageDir: "out", pageUrl: url });
+  for (const file of ["slides.md", "slides/citation-research.md", "references", "references-provenance"])
+    assert.equal(existsSync(join(stagedDeck, file)), false, file);
+  const captions = readFileSync(join(stagedDeck, "captions.js"), "utf8");
+  assert.doesNotMatch(captions, /local-review/);
+  assert.match(captions, /10\.18653/);
+  assert.equal(JSON.parse(readFileSync(join(stagedDeck, "bibliography.csl.json"), "utf8")).length, 2);
 });
 
 test("--stage leaves the output path available for retry after missing index hooks", t => {

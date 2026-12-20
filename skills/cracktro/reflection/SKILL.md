@@ -6,6 +6,10 @@ license: MIT
 
 # Cracktro reflection
 
+For [bibliography](../bibliography.md) work, distinguish lookup failures, stale
+records or links, conflicting parallel edits and unsupported claims. Report
+the failure pattern, not private queries, excerpts, records or source URLs.
+
 Goal: one session tree → one anonymized `githubnext/cracktro` issue whose findings a coding agent that never
 saw the session can fix. Run after any deck build, update or debugging session, successful or not.
 

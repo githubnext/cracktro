@@ -1,0 +1,17 @@
+{
+  "id": "alce",
+  "type": "paper-conference",
+  "title": "Enabling Large Language Models to Generate Text with Citations",
+  "author": [
+    { "family": "Gao", "given": "Tianyu" },
+    { "family": "Yen", "given": "Howard" },
+    { "family": "Yu", "given": "Jiatong" },
+    { "family": "Chen", "given": "Danqi" }
+  ],
+  "issued": { "date-parts": [[2023, 12]] },
+  "container-title": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing",
+  "publisher": "Association for Computational Linguistics",
+  "page": "6465-6488",
+  "DOI": "10.18653/v1/2023.emnlp-main.398",
+  "URL": "https://aclanthology.org/2023.emnlp-main.398/"
+}

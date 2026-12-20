@@ -1,0 +1,215 @@
+import assert from "node:assert/strict";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { randomUUID } from "node:crypto";
+import { provenanceDirectory, run } from "../bibliography.mjs";
+import { loadSlides, renderCaptions } from "../build/slides.js";
+import { aggregateBibliography, loadRegistry, writeBibliography } from "../build/bibliography.js";
+import { acquire } from "./acquire.mjs";
+import { publicURL } from "./public.mjs";
+import { bibtex, parseBibtex } from "./bibtex.mjs";
+
+function fixture(t) {
+  const dir = join(import.meta.dirname, `.test-${randomUUID()}`);
+  mkdirSync(join(dir, ".github"), { recursive: true });
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: deck\n---\n");
+  mkdirSync(join(dir, "deck"));
+  const slides = join(dir, "deck", "slides.md");
+  writeFileSync(slides, ["one", "two"].map(id =>
+    `### Slide ${id} {#${id}}\n\n#### Summary\n\nSummary ${id}.\n\n#### Keywords\n\nslide, ${id}\n\n` +
+    `#### Captions\n\n- First turn\n- Second turn\n\n#### Bibliography\n\n- ref: ${id}\n  role: further-reading\n`
+  ).join("\n"));
+  const cli = (args, get = () => assert.fail("unexpected network request")) => run(["--slides", slides, ...args], get);
+  return { dir, slides, cli };
+}
+
+const book = { id: "one", type: "book", title: "A & B {C}", author: [{ literal: "A and B" }], ISBN: "978-0-306-40615-7" };
+const site = { id: "two", type: "webpage", title: "Guide", URL: "https://example.org/" };
+
+test("offline import, slide-scoped CSL and escaped BibTeX; stale captions fail check", async t => {
+  const { dir, slides, cli } = fixture(t);
+  const path = join(dir, "input.json");
+  writeFileSync(path, JSON.stringify([site, book, { ...site, id: "unused", URL: "https://example.org/unused" }]));
+  await cli(["import", path]);
+  await cli(["check"]);
+  assert.deepEqual(JSON.parse(await cli(["list"])).map(record => record.id), ["one", "two", "unused"]);
+  assert.deepEqual(JSON.parse(await cli(["usages", "one"])), ["one"]);
+  assert.deepEqual(JSON.parse(await cli(["usages", "unused"])), []);
+  await assert.rejects(cli(["usages", "absent"]), /unknown/);
+  assert.deepEqual(JSON.parse(await cli(["export"])).map(record => record.id), ["one", "two"]);
+  assert.deepEqual(JSON.parse(await cli(["export", "--slide", "two"])), [site]);
+  const standalone = await cli(["export", "--slide", "two", "--format", "reading"]);
+  assert.match(standalone, /"role":"further-reading","record":\{"URL":"https:\/\/example.org\/"/);
+  assert.doesNotMatch(standalone, /"one"|unused|retrieved/);
+  const bib = await cli(["export", "--format", "bibtex", "--slide", "one"]);
+  assert.match(bib, /^@book\{one,/);
+  assert.ok(bib.includes("title = {{A \\& B \\{C\\}}}"));
+  assert.ok(bib.includes("author = {{A and B}}"));
+  assert.doesNotMatch(bib, /Guide|unused/);
+  const captions = join(dir, "deck", "captions.js");
+  const text = renderCaptions(loadSlides(slides));
+  writeFileSync(captions, text);
+  await cli(["check"]);
+  const published = join(dir, "deck");
+  await assert.rejects(cli(["check", "--published", published]), /missing or stale bibliography export/);
+  writeBibliography(published, aggregateBibliography(loadSlides(slides)));
+  await cli(["check", "--published", published]);
+  writeFileSync(join(published, "bibliography.csl.json"), "[]");
+  await assert.rejects(cli(["check", "--published", published]), /missing or stale bibliography export/);
+  writeFileSync(captions, text.replace("Guide", "Stale"));
+  await assert.rejects(cli(["check"]), /stale/);
+});
+
+test("batch import validates all records before writing", async t => {
+  const { dir, slides, cli } = fixture(t);
+  const path = join(dir, "input.json");
+  writeFileSync(path, JSON.stringify([book, { ...book, id: "another" }]));
+  await assert.rejects(cli(["import", path]), /duplicate/);
+  assert.equal(loadRegistry(slides).size, 0);
+});
+
+test("DOI acquisition strips provider extras; refresh applies only an explicitly previewed snapshot", async t => {
+  const { slides, cli } = fixture(t);
+  const DOI = "10.1234/abc";
+  const provider = title => async (url, accept) => {
+    assert.equal(url, `https://api.crossref.org/works/${DOI}/transform/application/vnd.citationstyles.csl+json`);
+    assert.match(accept, /csl/);
+    return JSON.stringify({ DOI, title, type: "article-journal", author: [{ family: "Li", ORCID: "not-public" }], note: "private" });
+  };
+  await cli(["add", DOI, "--id", "one"], provider("Initial"));
+  assert.doesNotMatch(JSON.stringify(loadRegistry(slides).get("one")), /private|not-public/);
+  const file = join(provenanceDirectory(slides), "one.json");
+  assert.match(file, /\.github[/\\]cracktro-provenance/);
+  assert.equal(JSON.parse(readFileSync(file)).source, `doi:${DOI}`);
+  await assert.rejects(cli(["refresh", "one", "--apply"]), /preview/);
+  const diff = await cli(["refresh", "one"], provider("Revised"));
+  assert.match(diff, /Initial/);
+  assert.match(diff, /Revised/);
+  assert.equal(loadRegistry(slides).get("one").title, "Initial");
+  await cli(["refresh", "one", "--apply"]);
+  assert.equal(loadRegistry(slides).get("one").title, "Revised");
+});
+
+test("reject unsafe URLs and floating arXiv identifiers before requesting data", async () => {
+  for (const input of ["http://example.org/", "https://127.1/", "https://[::1]/", "https://a.local/",
+    "https://user:secret@example.org/", "https://example.org/?token=secret", "https://example.org:8443/"]) {
+    assert.throws(() => publicURL(input), /public HTTPS/);
+  }
+  await assert.rejects(acquire("arXiv:2301.00001", () => assert.fail()), /version/);
+  const { record } = await acquire("arXiv:2301.00001v2", async () =>
+    '<meta name="citation_title" content="One &amp; Two"><meta name="citation_author" content="Li">');
+  assert.equal(record.title, "One & Two");
+  assert.equal(record.archive_location, "2301.00001v2");
+});
+
+test("edition and revision lookups check identity and omit provider-only fields", async () => {
+  const ISBN = "9780306406157";
+  const edition = await acquire(`isbn:${ISBN}`, async url => {
+    if (url === `https://openlibrary.org/isbn/${ISBN}.json`) return JSON.stringify({
+      isbn_13: [ISBN], title: "Sample", publish_date: "June 1990", authors: [{ key: "/authors/OL123A" }],
+    });
+    assert.equal(url, "https://openlibrary.org/authors/OL123A.json");
+    return JSON.stringify({ name: "A. Author" });
+  });
+  assert.deepEqual(edition.record.author, [{ literal: "A. Author" }]);
+  assert.deepEqual(edition.record.issued, { "date-parts": [[1990]] });
+  await assert.rejects(acquire(`isbn:${ISBN}`, async () => "{}"), /different ISBN/);
+  const sha = "f".repeat(40);
+  await assert.rejects(acquire("github:org/project@abcd", () => assert.fail()), /full commit/);
+  const { record } = await acquire(`github:org/project@${sha}`, async url => {
+    if (url.endsWith(".cff")) throw Object.assign(new Error("not found"), { statusCode: 404 });
+    return JSON.stringify({ sha, commit: { committer: { email: "private@example.org", date: "2026-03-04T00:00:00Z" } } });
+  });
+  assert.equal(record.archive_location, sha);
+  assert.doesNotMatch(JSON.stringify(record), /private/);
+});
+
+test("BibTeX import balances nested groups, quoted fields and organizational names; export round-trips", async t => {
+  const { dir, cli } = fixture(t);
+  const path = join(dir, "input.bib");
+  writeFileSync(path, String.raw`@article{one, title="The {Big {API}}, \"quoted\"",
+    author = {Li, Bo and {Research and Design} and Ada Lovelace},
+    journal = {A \& B}, year = 2025, doi="10.1234/abc", number=2}
+    @book{two, title = {An {Example} with "quotes"}, isbn = {9780306406157}}`);
+  await cli(["import", path]);
+  const records = JSON.parse(await cli(["list"]));
+  assert.equal(records[0].title, 'The Big API, "quoted"');
+  assert.equal(records[1].title, 'An Example with "quotes"');
+  assert.deepEqual(records[0].author, [{ family: "Li", given: "Bo" }, { literal: "Research and Design" }, { family: "Lovelace", given: "Ada" }]);
+  assert.deepEqual(parseBibtex(await cli(["export", "--format", "bibtex"])), records);
+  assert.deepEqual(parseBibtex(bibtex([book])), [book]);
+});
+
+test("unsupported BibTeX constructs fail closed", () => {
+  for (const input of [
+    '@string{key="name"}', '@book{x,title="a" # "b"}', '@book{x,title=missing}',
+    '@book{x,title={unclosed}', '@book{x,title={a}, title="b"}', '@book{x,title={a},note="private"}',
+    String.raw`@book{x,title={\input{file}}}`,
+  ]) assert.throws(() => parseBibtex(input), /BibTeX/);
+});
+
+test("DataCite fallback retains attribution and verifies the DOI", async () => {
+  const doi = "10.1234/abc";
+  const data = { doi, types: { resourceTypeGeneral: "Dataset" }, titles: [{ title: "Results" }],
+    publicationYear: 2020, creators: [{ name: "Open Data" }], version: "2" };
+  const provider = async url => {
+    if (url.includes("crossref.org")) throw Object.assign(new Error("not found"), { statusCode: 404 });
+    assert.equal(url, `https://api.datacite.org/dois/${doi}`);
+    return JSON.stringify({ data: { attributes: data } });
+  };
+  const { record } = await acquire(doi, provider);
+  assert.equal(record.type, "dataset");
+  assert.deepEqual(record.author, [{ literal: "Open Data" }]);
+  data.doi = "10.1234/def";
+  await assert.rejects(acquire(doi, provider), /unexpected DOI/);
+});
+
+test("GitHub URL pins HEAD once and reads only software CFF metadata at that commit", async t => {
+  const { cli, slides } = fixture(t);
+  const sha = "a".repeat(40);
+  const calls = [];
+  const get = async url => {
+    calls.push(url);
+    if (url.includes("/commits/")) return JSON.stringify({ sha });
+    assert.equal(url, `https://raw.githubusercontent.com/org/project/${sha}/CITATION.cff`);
+    return `cff-version: 1.2.0
+title: "Original: Tool"
+authors:
+  - family-names: Li
+    given-names: Bo
+    email: private@example.org
+  - name: 'A & B'
+version: 1.2.3
+date-released: 2024-03-12
+doi: 10.1234/code
+preferred-citation:
+  title: Other title`;
+  };
+  await cli(["add", "https://github.com/org/project", "--id", "one"], get);
+  const record = loadRegistry(slides).get("one");
+  assert.equal(record.title, "Original: Tool");
+  assert.deepEqual(record.author, [{ family: "Li", given: "Bo" }, { literal: "A & B" }]);
+  assert.equal(record.archive_location, sha);
+  assert.equal(record.version, "1.2.3");
+  assert.equal(record.DOI, "10.1234/code");
+  await cli(["refresh", "one"], get);
+  assert.deepEqual(calls.filter(url => url.includes("/commits/")), ["HEAD", sha].map(ref => `https://api.github.com/repos/org/project/commits/${ref}`));
+  await assert.rejects(acquire("https://github.com/org/project", async url =>
+    url.endsWith(".cff") ? "title: !unsafe xyz\nauthors:\n  - name: A" : JSON.stringify({ sha })), /unsupported CFF/);
+});
+
+test("failed refresh preserves the active record and provenance; sidecars cannot redirect requests", async t => {
+  const { cli, slides } = fixture(t);
+  const path = join(provenanceDirectory(slides), "one.json");
+  await cli(["add", "https://example.org/", "--id", "one"], async () => "<title>Original</title>");
+  const initial = readFileSync(path, "utf8");
+  await cli(["refresh", "one"], async () => "<title>Candidate</title>");
+  await assert.rejects(cli(["refresh", "one"], async () => { throw new Error("offline"); }), /offline/);
+  await assert.rejects(cli(["refresh", "one", "--apply"]), /preview/);
+  assert.equal(loadRegistry(slides).get("one").title, "Original");
+  assert.equal(readFileSync(path, "utf8"), initial);
+  writeFileSync(path, JSON.stringify({ ...JSON.parse(initial), source: "https://127.0.0.1/" }));
+  await assert.rejects(cli(["refresh", "one"]), /no matching/);
+});

@@ -1,0 +1,44 @@
+const { h, create, reveal } = CracktroDeck;
+const paper = {
+  ref: "paper", role: "supporting", locator: "Section 3", claim: "The first claim", note: "See the comparison.",
+  record: {
+    title: "An example <paper>", author: [{ family: "Chen", given: "A." }],
+    issued: { "date-parts": [[2026, 2, 5]] }, DOI: "10.1000/example", URL: "https://example.org/paper",
+    volume: "12", issue: "3", "publisher-place": "Paris",
+  },
+};
+const data = {
+  ref: "data", role: "data-source", step: 1, element: "chart", display: "inline",
+  record: { title: "Observations", author: [{ literal: "Data Lab" }], URL: "javascript:void(0)" },
+};
+const first = h("section", { class: "slide" }, h("h1", {}, "First claim"), h("p", { id: "chart", "data-step": 1 }, "Chart"));
+const noIndex = new URLSearchParams(location.search).has("noIndex");
+const copied = h("output", { id: "copied", hidden: true });
+document.body.append(copied);
+Object.defineProperty(navigator, "clipboard", { value: {
+  async writeText(text) {
+    if (noIndex) throw new Error("Clipboard permission denied");
+    copied.textContent = text;
+  },
+} });
+const appendix = h("output", { id: "appendix", hidden: true });
+document.body.append(appendix);
+new MutationObserver(records => {
+  for (const record of records) for (const node of record.addedNodes) {
+    if (node.matches?.(".cr-bib-page")) appendix.textContent = node.textContent;
+  }
+}).observe(document.body, { childList: true, subtree: true });
+create({
+  css: ".slide { padding: 8%; font-size: 36px; display: grid; grid-template-rows: auto 1fr; } [data-bibliography-index] { max-height: 410px; }",
+  slides: [
+    { id: "first", group: "Research", el: first, notes: "Why: Review the results.", ...reveal(first, 1) },
+    { id: "second", group: "Discussion", el: h("section", { class: "slide" }, h("h1", {}, "Other claim")) },
+    noIndex ? { id: "uncited", group: "Discussion", el: h("section", { class: "slide" }, h("h1", {}, "Conclusion")) } :
+      { id: "works", group: "Discussion", el: h("section", { class: "slide" }, h("h1", {}, "Bibliography"), h("div", { "data-bibliography-index": "" })) },
+  ],
+  captions: { reading: {
+    first: { heading: "First claim", bibliography: [{ ...paper, display: "footer" }, data] },
+    second: { heading: "Other claim", bibliography: [{ ...paper, claim: "The second claim", role: "methodology" }] },
+    works: { heading: "Bibliography", bibliographyIndex: true },
+  } },
+});
