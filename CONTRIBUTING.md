@@ -17,8 +17,9 @@ the skill belongs to the consuming repository and is not part of this checkout.
 
 Use the Node.js 24 LTS version pinned in [`.node-version`](.node-version) to match CI.
 
-There is no root package manifest or install step for the Node tests; they use
-Node's built-in test runner. From the repository root, run the fast suite with
+The Node tests use Node's built-in test runner and do not require an npm
+install. Optional browser tooling is locked in `skills/cracktro/package-lock.json`.
+From the repository root, run the fast suite with
 `sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`) and the
 long-running browser performance suite with `sh .github/scripts/test.sh perf`.
 Both generate the configured demo. The demo's voice track lives outside the skill in `starter-voice/`
@@ -169,21 +170,21 @@ browser from a regular macOS terminal. Do not rely on the sandbox to download
 them:
 
 ```bash
-brew install playwright-cli
-playwright-cli install-browser chromium --with-deps
+npm ci --prefix skills/cracktro --ignore-scripts --no-audit --no-fund
+skills/cracktro/node_modules/.bin/playwright install chromium
 ```
 
 Homebrew has disabled its `chromium` cask because it fails Gatekeeper checks.
-Use Playwright's matching Chromium build instead. The sandbox needs the
-Homebrew bin directory on `PATH` and access to the browser cache (by default
+Use Playwright's matching Chromium build instead. The sandbox needs access
+to Node.js and the browser cache (by default
 `~/Library/Caches/ms-playwright`). If you set `PLAYWRIGHT_BROWSERS_PATH`, use
 the same sandbox-accessible location for installation and for the session.
 
 Check from inside the sandbox that the preinstalled browser launches:
 
 ```bash
-playwright-cli -s=cracktro-check open about:blank --browser=chromium
-playwright-cli -s=cracktro-check close
+skills/cracktro/node_modules/.bin/playwright-cli -s=cracktro-check open about:blank --browser=chromium
+skills/cracktro/node_modules/.bin/playwright-cli -s=cracktro-check close
 ```
 
 The Node browser and performance tests that launch Chrome directly do not
@@ -284,10 +285,10 @@ To reproduce the daily workflow on a fresh starter deck in this checkout, use
 Node.js, npm, `jq`, and Playwright CLI:
 
 ```bash
-npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund axe-core@4.11.1 @playwright/cli@0.1.25
-export PATH="$PWD/node_modules/.bin:$PATH"
+npm ci --prefix skills/cracktro --ignore-scripts --no-audit --no-fund
+export PATH="$PWD/skills/cracktro/node_modules/.bin:$PATH"
 export CRACKTRO_A11Y_STATE="$(mktemp -d)"
-playwright-cli install-browser chromium
+playwright install chromium
 node skills/cracktro/scaffold.mjs --dir _site/a11y/before --title Cracktro
 sh .github/scripts/cracktro-a11y.sh start
 sh .github/scripts/cracktro-a11y.sh scan before

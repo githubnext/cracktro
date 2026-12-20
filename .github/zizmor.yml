@@ -18,7 +18,3 @@ rules:
       - daily-cracktro-user-journey.lock.yml:682:14
       - daily-cracktro-user-journey.lock.yml:691:14
       - weekly-cracktro-dictation.lock.yml:634:14
-      # These accessibility setup steps install exactly axe-core@4.11.1
-      # (no dependencies) with lifecycle scripts disabled.
-      - daily-cracktro-accessibility.lock.yml:648:11
-      - daily-cracktro-inclusive-experience.lock.yml:648:11

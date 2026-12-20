@@ -25,13 +25,32 @@ case "${1:-}" in
     deck=${2:-}
     case "$deck" in ''|*[!a-z0-9-]*) echo "Specify a generated deck directory name." >&2; exit 2;; esac
     test -f "$root/$deck/index.html" || { echo "Scaffold $root/$deck first." >&2; exit 1; }
-    playwright() {
-      PLAYWRIGHT_MCP_OUTPUT_DIR="$state" playwright-cli -s=cracktro-a11y "$@"
-    }
-    trap 'playwright close >/dev/null' EXIT
-    playwright open --browser=chromium "$base/$deck/"
-    playwright --raw run-code --filename=skills/cracktro/a11y/scan.js > "$state/$deck.json"
-    jq -e '{axe, states: (.states | length), rules: ([.states[].violations[].id] | unique)} |
+    skill="$PWD/skills/cracktro"
+    state=$(cd "$state" && pwd)
+    if test -f "$skill/node_modules/axe-core/axe.min.js"; then
+      (
+        cd "$skill"
+        playwright() {
+          PLAYWRIGHT_MCP_OUTPUT_DIR="$state" node_modules/.bin/playwright-cli -s=cracktro-a11y "$@"
+        }
+        trap 'playwright close >/dev/null' EXIT
+        playwright open --browser=chromium "$base/$deck/"
+        playwright --raw run-code --filename=a11y/scan.js > "$state/$deck.json"
+      )
+    else
+      status=0
+      node "$skill/a11y/lint-contrast.mjs" "$base/$deck/" --json > "$state/$deck-contrast.json" || status=$?
+      case "$status" in 0|1) ;; *) exit "$status";; esac
+      jq 'def rules($findings):
+        if ($findings | length) == 0 then [] else [{
+          id: "color-contrast", criteria: ["wcag143"], nodes: ($findings | length),
+          examples: ($findings[:2] | map(. + {failureSummary: .reason}))
+        }] end;
+        {axe: null, scanner, states: [.scans[] | .scheme as $scheme | .slides[]? |
+          {state: "slide:\(.id):\($scheme)", violations: rules(.violations), incomplete: rules(.incomplete)}]}' \
+        "$state/$deck-contrast.json" > "$state/$deck.json"
+    fi
+    jq -e '{axe, scanner: (.scanner // "axe-core"), states: (.states | length), rules: ([.states[].violations[].id] | unique)} |
       select(.states > 0)' "$state/$deck.json"
     ;;
   stop)

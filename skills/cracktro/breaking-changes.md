@@ -8,6 +8,7 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- The contrast CLI no longer downloads tooling on demand. Run the [locked browser setup](a11y.md#run-the-browser-scan) once per skill installation, or point `CRACKTRO_NODE_MODULES` at a reviewed install. If axe-core is missing, JSON reports `scanner: built-in`; don't treat that contrast-only result as a full axe audit.
 - The update playbook now runs `node <skill-dir>/split-slides.mjs`. After conversion, `slides.md` is an ordered index, not inline slide text. Commit its sibling `slides/<id>.md` files too. Switch raw-file integrations to `loadSlides(file)` and include `slides/*.md` in build triggers. Unsplit decks remain supported.
 
 ## v0.8.1
