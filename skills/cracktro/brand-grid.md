@@ -124,6 +124,7 @@ Custom overlays: use `reserve` and `slide(config).onRender(t, plan)` (called bef
 
 - Reduced motion: static final composition, instant departure.
 - Next: final reveal (E), then departure (F), then leave. Prev during departure returns to E, otherwise replays from a deterministic reset. Entering backwards shows E. ⌘/⌥ arrows leave at any time.
+- `steps()` reports `[0, 2]` before E, `[1, 2]` at E (including autoplay and backward entry), and `[2, 2]` during departure. Prev from departure returns to `[1, 2]`; replay resets to `[0, 2]`.
 - A fixed pool of logo nodes is created once and reused; no timers, one `tick` drives everything. `still()` draws the final composition for exports.
 
 ## Reference slides and lab

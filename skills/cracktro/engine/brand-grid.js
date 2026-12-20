@@ -1420,6 +1420,9 @@
       resolved,
       notes: config.notes,
       group: config.group,
+      steps() {
+        return [departing ? 2 : local(now()) >= p.marks.E ? 1 : 0, 2];
+      },
       enter(dir) {
         build();
         lastT = NaN;
