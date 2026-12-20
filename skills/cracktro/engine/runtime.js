@@ -4507,7 +4507,11 @@
   .evb svg { width: 20px; height: 20px; flex: none; }
   .evb:hover, .evb:focus-visible, .evb.cue { opacity: 1; color: #79c0ff; background: #4493f826; border-color: #4493f8; box-shadow: 0 0 18px #4493f866; }
   .evb:focus-visible { outline: 4px solid #ab7df8; outline-offset: 4px; }
-  .evb-slot { position: absolute; right: 110px; top: 76px; z-index: 5; }
+  .evb.evb-slot { position: absolute; right: 110px; top: 76px; z-index: 5; display: inline-flex; align-items: center; gap: 10px;
+    width: auto; height: auto; min-height: 48px; padding: 8px 18px; border: 2px solid #58a6ff; border-radius: 999px; opacity: 1;
+    background: #14345c; color: #f0f6fc; box-shadow: 0 4px 14px #0006; font: 650 22px/1.2 var(--sans); white-space: nowrap; }
+  .evb.evb-slot svg { width: 24px; height: 24px; color: #a5d6ff; }
+  .evb.evb-slot:is(:hover, :focus-visible, .cue) { color: #fff; background: #1c497d; border-color: #a5d6ff; box-shadow: 0 4px 18px #0008; }
   .evb-slot.evb-low { top: 150px; }
   body.evd-hold .slide.active, body.evd-hold .slide.active * { animation-play-state: paused !important; }
   .evd { width: min(1180px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 2px solid #4493f8; border-radius: 16px; background: #0d1117; color: #f0f6fc;
@@ -5981,6 +5985,8 @@
           if (s.evidence) {
             const b = evidence(s.evidence);
             b.classList.add("cr-evb-slot");
+            b.removeAttribute("aria-label");
+            b.append("Evidence");
             if (PROTO[s.group] || s.experimental) b.classList.add("cr-evb-low");
             s.el.append(b);
           }

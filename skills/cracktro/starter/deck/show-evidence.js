@@ -19,7 +19,8 @@ window.CracktroDeck.slide({
     .ct-ev-svg .ct-ev-ring { fill: none; stroke: var(--ac); stroke-width: 4; }
     .ct-ev-s[data-step="0"] .ct-ev-ask, .ct-ev-s:is([data-step="1"], [data-step="2"]) .ct-ev-tie, .ct-ev-s[data-step="3"] .ct-ev-ring { opacity: 1; }
     .ct-ev-old, .ct-ev-held { position: absolute; top: 16px; right: 20px; padding: 6px 16px; border-radius: 12px; font: 600 20px/1.3 var(--mono); opacity: 0; transition: opacity .45s ease; }
-    .ct-ev-old { border: 1px solid #3d444d; background: #151b23; color: #c9d1d9; }
+    .ct-ev-old { border: 2px solid #58a6ff; border-radius: 999px; background: #14345c; color: #f0f6fc;
+      box-shadow: 0 4px 14px #0006; font: 650 22px/1.2 var(--sans); }
     .ct-ev-held { border: 1px solid var(--ac); color: var(--ac); }
     .ct-ev-s[data-step="0"] .ct-ev-old, .ct-ev-s[data-step="2"] .ct-ev-held { opacity: 1; }
     .ct-ev-s[data-step="2"] .ct-ev-flow { opacity: .5; filter: saturate(.4); }
@@ -142,7 +143,7 @@ window.CracktroDeck.slide({
     const board = h(
       "div",
       { class: "ct-ev", role: "group" },
-      h("div", { class: "ct-demo ct-ev-flow" }, h("div", { class: "ct-demo-label" }, "Live · click a node"), h("span", { class: "ct-ev-old", "aria-hidden": "true" }, "Show evidence"), h("span", { class: "ct-ev-held", "aria-hidden": "true" }, "❚❚ held"), svg),
+      h("div", { class: "ct-demo ct-ev-flow" }, h("div", { class: "ct-demo-label" }, "Live · click a node"), h("span", { class: "ct-ev-old", "aria-hidden": "true" }, "Evidence"), h("span", { class: "ct-ev-held", "aria-hidden": "true" }, "❚❚ held"), svg),
       stage
     );
     const el = h(
@@ -152,7 +153,7 @@ window.CracktroDeck.slide({
       board
     );
     const aria = [
-      "Three claims on a flow: runs daily, can only read, asks for review. A single deprecated Show evidence button sits in the slide's corner and cannot say which claim it proves.",
+      "Three claims on a flow: runs daily, can only read, asks for review. A single deprecated Evidence button sits in the slide's corner and cannot say which claim it proves.",
       `The proof moves onto the agent node: aw.agent takes an evidence config that bundles ${ev.lines.length} verbatim lines of daily-doc-updater.md and links lines ${ev.first} to ${last} at commit ${sha}.`,
       `Peak: clicking the agent opens the Show evidence panel over the slide. Lines ${ev.mark.join(", ")} are highlighted, the link lands on lines ${ev.first} to ${last} at commit ${sha}, and the slide behind it holds still.`,
       "Esc closes the panel; focus returns to the agent node and the flow resumes on the same step. Every node is live: click one to open its own excerpt.",
