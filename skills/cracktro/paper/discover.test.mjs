@@ -56,11 +56,14 @@ test("versioned PDF URL: report partial evidence and unresolvable candidates hon
   assert.equal(result.candidates[0].source, undefined);
 });
 
-test("HTML scan ignores scripts and does not follow arbitrary page links", async () => {
+test("HTML scan ignores scripts, styles and comments without joining URL fragments", async () => {
   const result = await discover("https://example.org/paper", {
     resolve: false,
     async fetchPaper() {
       return Buffer.from(`<title>Example</title><script>throw Error("https://github.com/no/no")</script>
+        https://git<!-- https://github.com/hidden/comment -->hub.com/not/a-link
+        https://github.com/not/<style>/* https://github.com/hidden/style */</style>a-link
+        https://github.com/<script></script>not/a-link
         <a href="https://gitlab.com/team/project/">Code</a> https://github.com/org/code.git`);
     },
   });

@@ -63,6 +63,16 @@ function* pdfStrings(bytes) {
   }
 }
 
+// Scan disjoint spans so ignored markup cannot join fragments into a URL.
+function* htmlSpans(text) {
+  let start = 0;
+  for (const block of text.matchAll(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi)) {
+    yield text.slice(start, block.index);
+    start = block.index + block[0].length;
+  }
+  yield text.slice(start);
+}
+
 function scan(bytes, location, result) {
   if (!bytes.length) throw new Error("empty paper");
   const pdf = bytes.subarray(0, 5).toString() === "%PDF-";
@@ -74,8 +84,8 @@ function scan(bytes, location, result) {
   const format = pdf ? "pdf" : html ? "html" : "text";
   result.documents.push({ location, format, sha256: createHash("sha256").update(bytes).digest("hex") });
   if (pdf) result.warnings.push("PDF link scan only; check unlinked text, scans and unsupported encodings manually.");
-  const body = html ? text.replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, "") : text;
-  for (const part of pdf ? pdfStrings(bytes) : [body]) {
+  const parts = pdf ? pdfStrings(bytes) : html ? htmlSpans(text) : [text];
+  for (const part of parts) {
     for (const match of part.matchAll(/\bhttps?:\/\/(?:www\.)?(github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|code\.google\.com)\/([\w-]+\/[\w-][\w.-]*)(?:\/(?:tree|blob|commit)\/([a-f\d]{40})\b)?/gi)) {
       const host = match[1].toLowerCase();
       const repo = match[2].replace(/\.+$/, "").replace(/\.git$/i, "");
