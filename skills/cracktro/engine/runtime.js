@@ -5986,7 +5986,7 @@
             const b = evidence(s.evidence);
             b.classList.add("cr-evb-slot");
             b.removeAttribute("aria-label");
-            b.append("Show evidence");
+            b.append("Evidence");
             if (PROTO[s.group] || s.experimental) b.classList.add("cr-evb-low");
             s.el.append(b);
           }

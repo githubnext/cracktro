@@ -143,7 +143,7 @@ window.CracktroDeck.slide({
     const board = h(
       "div",
       { class: "ct-ev", role: "group" },
-      h("div", { class: "ct-demo ct-ev-flow" }, h("div", { class: "ct-demo-label" }, "Live · click a node"), h("span", { class: "ct-ev-old", "aria-hidden": "true" }, "Show evidence"), h("span", { class: "ct-ev-held", "aria-hidden": "true" }, "❚❚ held"), svg),
+      h("div", { class: "ct-demo ct-ev-flow" }, h("div", { class: "ct-demo-label" }, "Live · click a node"), h("span", { class: "ct-ev-old", "aria-hidden": "true" }, "Evidence"), h("span", { class: "ct-ev-held", "aria-hidden": "true" }, "❚❚ held"), svg),
       stage
     );
     const el = h(
@@ -153,7 +153,7 @@ window.CracktroDeck.slide({
       board
     );
     const aria = [
-      "Three claims on a flow: runs daily, can only read, asks for review. A single deprecated Show evidence button sits in the slide's corner and cannot say which claim it proves.",
+      "Three claims on a flow: runs daily, can only read, asks for review. A single deprecated Evidence button sits in the slide's corner and cannot say which claim it proves.",
       `The proof moves onto the agent node: aw.agent takes an evidence config that bundles ${ev.lines.length} verbatim lines of daily-doc-updater.md and links lines ${ev.first} to ${last} at commit ${sha}.`,
       `Peak: clicking the agent opens the Show evidence panel over the slide. Lines ${ev.mark.join(", ")} are highlighted, the link lands on lines ${ev.first} to ${last} at commit ${sha}, and the slide behind it holds still.`,
       "Esc closes the panel; focus returns to the agent node and the flow resumes on the same step. Every node is live: click one to open its own excerpt.",

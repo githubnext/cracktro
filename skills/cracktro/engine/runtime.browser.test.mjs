@@ -2338,7 +2338,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         return { resting, label, focused, opens: dialog.open && dialog.querySelector("#evd-t").textContent === "Slide evidence",
           inline: { label: inline.getAttribute("aria-label"), text: inline.textContent, display: getComputedStyle(inline).display } };
       });
-      assert.equal(result.label, "Show evidence");
+      assert.equal(result.label, "Evidence");
       assert.equal(result.resting.opacity, "1", "the corner control is not dimmed at rest");
       assert.match(result.resting.background, /^rgb\(/, "an opaque fill keeps the label legible over the slide");
       assert.ok(result.resting.height >= 48, "the corner control has a comfortable target at stage size");
