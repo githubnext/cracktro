@@ -8,7 +8,7 @@ Extract, judge, rank, confirm, select and store. The rubric and flags are in [st
 |---|---|
 | `rank-extract.js` | Page-side extractor and capturer (`window.CracktroRank`; tests `rank-extract.test.mjs`). Needs a runtime with `controller.capture()` and `controller.motionState()`; otherwise it stops and asks for an update (`update.md`) |
 | `receive.mjs` | Loopback receiver that saves what the page POSTs |
-| `rank.mjs` | `signals`, `locate`, `total`, `rank`, `store` CLI (tests `rank.test.mjs`) |
+| `rank.mjs` | `signals`, `locate`, `total`, `score`, `rank`, `store` CLI (tests `rank.test.mjs`) |
 | `merge-slides.mjs` | Slide-by-slide `slides.md` merge for child branches ([story-rank-remake.md](story-rank-remake.md#parallel-sessions)) |
 | `build/rank.js` | Rubric criteria, `RUBRIC` version, `#### Rank` field parser |
 
@@ -20,7 +20,7 @@ Judged scores live in each slide's agent-only `#### Rank` field in `slides.md` (
 - Block resolution: the outermost `{ … }` or bare `out.push({ … });` (top-level or inside a slides builder) that declares its `id:` literal; otherwise its method source, or its kicker text for slides built by a runtime helper such as `aw.concept`.
 - `signals` marks a record `cached` when the stored fingerprint matches, `rubric` equals `RUBRIC` in `build/rank.js` and the block resolved, then prints the ids left to judge. `rank` reuses stored scores of cached slides that `scores.json` omits; `store` writes fresh scores back.
 - A remake changes the slide's code or fields, so its Rank goes stale by itself.
-- Never edit a Rank field by hand; rerun `store`.
+- Never edit a Rank field by hand; rerun `store` or `score --store`.
 - After changing the rubric (criteria, weights or anchors), bump `RUBRIC` so every older Rank goes stale.
 - Never cached: a slide whose id, methods and kicker match no single block (`deck block not found`).
 - Not hashed: shared top-level helpers outside slide blocks (`repoWidget`, `kpi`). After editing one, judge its calling slides again.
@@ -36,6 +36,18 @@ node <skill-dir>/story/rank.mjs total <slide-id> --scores "$TMPDIR/slide-scores.
 - The JSON is an array of `{ "id": "...", "scores": { ... } }` entries, as in `scores.json`; a single `{ "id", "scores", "why" }` object is also accepted. The expected shape is `[{ "id": "slide-id", "scores": { "thesis": 2, "arc": 2, "focus": 2, "encoding": 2, "evidence": 1, "voice": 2, "memorability": 2 }, "why": "one-line reason" }]`; rubric values are validated.
 - Without `--scores`, prints the total from the stored Rank (or reports none).
 - `--slides` is for a deck without a discoverable layout; read only when using a stored Rank.
+
+## Record one review
+
+Pipe the reviewer's JSON directly into `score` to save and total one slide. Only the coordinator adds `--store`, after reviewing the merged slide:
+
+```bash
+printf '%s\n' "$REVIEW_JSON" | node "$SKILL_DIR/story/rank.mjs" score "$SLIDE_ID" --scores - --store
+```
+
+- `score` reads stdin by default, or use `--scores FILE`. `--scores -` also works with `total`, `rank` and `store`.
+- Use the single object or array above. `score` validates the review before writing, saves just the requested entry as a one-element array in `.cracktro-work/rank/<slide-id>.json` under the nearest layout root (otherwise the working directory), and prints only the numeric total. Never commit or force-add this scratch file.
+- Without `--store`, no deck is needed or changed. With `--store`, the command also updates the slide's `#### Rank`. Pass `--records FILE` to use the fingerprint from the merged deck's current `signals` output. Otherwise the CLI fingerprints the slide fields and its unique `id:` block in the configured deck. For helper-built slides without a unique block, supply `--records`. `--slides FILE`, `--deck FILE` and `--date YYYY-MM-DD` override the defaults.
 
 ## Procedure
 
@@ -137,7 +149,7 @@ rank.mjs store --records records.json --scores scores.json
 
 ## `#### Rank` field
 
-Written by `store`, one `key: value` line each, in this order:
+Written by `store` or `score --store`, one `key: value` line each, in this order:
 
 ```markdown
 #### Rank
