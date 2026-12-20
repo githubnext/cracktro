@@ -14,11 +14,21 @@ Related one-launch commands:
 
 ```bash
 # single slide: lint + smoke + light/dark overflow (+ diagnostics, screenshots, story signals); auto-serves without a URL
-node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --diagnose --signals --json
+node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --sheet --diagnose --signals --brief --json report.json
 # whole-deck CI gate (never hand-roll engine unit tests in the host)
 node <skill-dir>/verify/ci.mjs --serve --tests
 ```
 
+- `--brief` prints one line per slide and checked theme. `overflow` includes overlaps and
+  bleeds; `diagnose` counts errors/warnings. `skip` means not checked. Flags are advisory;
+  lint and diagnose warnings fail only with `--strict`. Diagnose scans both themes even
+  if `--themes` limits screenshots and overflow.
+- `--json report.json` saves the full report alongside text output. Use `--json=FILE` for
+  an ambiguous filename. Bare `--json` still prints only JSON; don't combine it with `--brief`.
+- `--sheet` requires `--out`. Review `<dir>/<id>.sheet.png` first: columns start at step 0,
+  rows follow `--themes`, and a red border and `!` mark overflow, overlap, bleed or diagnose
+  findings (including warnings and the span from first to last sighting). Inspect marked
+  or unclear cells at full size in the individual PNGs.
 - Use the printed URL and port, never a guessed `docs/` path.
 - Browser harness = `verify/shoot.mjs`: an existing `playwright`,
   `@playwright/test` or `playwright-core` (project, skill or global npm,

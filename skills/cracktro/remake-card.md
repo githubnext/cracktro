@@ -93,25 +93,25 @@ verdicts or scores.
 
 ## Render and verify
 
-From your checkout root use a private `TMPDIR`. Run `node --check "$JS_FILE"` after each JS edit.
-In a shared checkout return slide fields to the coordinator and wait for integrated captions and
-voice. Otherwise regenerate captions locally. For recorded voice check disk space (`voice.md`),
+Use a private `TMPDIR` from the checkout root. Run `node --check "$JS_FILE"` after each JS edit.
+Shared checkout: return slide fields and await integrated captions and voice. Otherwise regenerate
+captions locally. For recorded voice check disk space (`voice.md`),
 rebuild changed clips (`tts/voice.mjs build --slides "$SLIDE_ID"`) and run
 `node "$SKILL_DIR/tts/voice.mjs" check`. Never install voice to preview.
 
 ```bash
 node "$SKILL_DIR/story/check.mjs" --deck "$DECK_DIR" --slides "$SLIDES_FILE" --no-rank "$STORY_FILE"
 node "$SKILL_DIR/refresh/evidence.mjs"
-node "$SKILL_DIR/verify/slide.mjs" "$SLIDE_ID" --out "$TMPDIR/shots" \
-  --diagnose --signals --json > "$TMPDIR/verify.json"
+node "$SKILL_DIR/verify/slide.mjs" "$SLIDE_ID" --out "$TMPDIR/shots" --sheet \
+  --diagnose --signals --brief --json "$TMPDIR/verify.json"
 ```
 
-**Distinct port per slide.** Omit the URL: verification binds an OS-assigned port, runs one
-browser and closes the server. Read `signals.records` from the JSON. For manual checks run
-`node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`) and use only its
-exact printed URL. Never use 4329 or a sibling server. On `EADDRINUSE` retry with `--port 0`;
-stop only your server on exit, even on failure. Never commit scratch. Report counts, exit codes,
-skips, blockers, failing ids, first cause and paths. Inspect one crop only if a finding is ambiguous.
+**Distinct port per slide.** Omit the URL: verify binds port 0 and closes its server. For manual
+checks run `node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`); use only
+its printed URL. Never use 4329 or a sibling server. On `EADDRINUSE` retry with `--port 0`;
+stop only your server even on failure. Never commit scratch. Report counts, exit codes, skips,
+blockers, failing ids, first cause and paths from `--brief` and the JSON (`signals.records`).
+Review `$TMPDIR/shots/<id>.sheet.png` first; open full frames for marked or unclear cells.
 
 For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-delivery-modes).
 

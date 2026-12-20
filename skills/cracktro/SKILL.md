@@ -209,8 +209,8 @@ After each edit:
    `explain` and fix the named `source` ([diagnose.md](diagnose.md)).
 6. Capture `.stage` (1920×1080); verify the hash did not advance.
 
-One slide, one browser launch: `node <skill-dir>/verify/slide.mjs <id> --out <dir> --diagnose
---signals --json`.
+One slide, one browser launch: `node <skill-dir>/verify/slide.mjs <id> --out <dir> --sheet
+--diagnose --signals --brief --json report.json` ([output guide](verify/smoke.md)).
 
 ## Tests and pull requests
 

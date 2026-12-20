@@ -2,7 +2,8 @@
 import createDebug from "../debug.mjs";
 import { isMain } from "../is-main.mjs";
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { deckSource, findLayoutRoot, LAYOUT, loadLayout } from "../build/layout.js";
 import { formatFinding, runLint } from "../build/lint.js";
@@ -11,8 +12,8 @@ import { startPreview } from "../serve.mjs";
 import { extractURL, signals as computeSignals } from "../story/rank.mjs";
 import { run as runDiagnose } from "./diagnose.mjs";
 import { verifyOverflow } from "./overflow.mjs";
-import { launchBrowser, loadPlaywright, shoot } from "./shoot.mjs";
-import { smoke } from "./smoke.mjs";
+import { launchBrowser, loadPlaywright, shoot, withDeckPage, writeSheets } from "./shoot.mjs";
+import { checkSlides } from "./smoke.mjs";
 
 const dbg = createDebug("cracktro:verify");
 
@@ -31,6 +32,7 @@ ephemeral loopback server from the nearest .github/cracktro.md layout.
 
   --root <dir>         Repository root for static lint & auto-serve (default: cwd)
   --out <dir>          Capture PNG frames per slide/step (into <dir>/<theme> if >1 theme)
+  --sheet              Also write <dir>/<id>.sheet.png with labelled steps and themes
   --themes <list>      Comma-separated themes: light, dark, or light,dark
                        (default: light,dark when --out is set, else light)
   --tolerance <px>     Allowed stage overflow in px (default: 1)
@@ -38,7 +40,9 @@ ephemeral loopback server from the nearest .github/cracktro.md layout.
   --signals            Also extract full-motion story signals & flags
   --no-lint            Skip static build/lint checks
   --strict             Fail on lint or diagnose warnings too
-  --json               Print structured JSON summary to stdout
+  --brief              Print one line per slide and theme with the first failure
+  --json [file]        Save full JSON to a file, or print it to stdout if bare
+                       (use --json=file for ambiguous names; --brief needs a file with --json)
   --timeout <ms>       Load and settle timeout (default: 10000)
   --help               Show help without requiring a browser
 
@@ -50,24 +54,37 @@ function isDeckUrl(value) {
 }
 
 export function parseCLI(args) {
+  // parseArgs has no optional values. Preserve `--json <slide-id>` and `--json <url>`.
+  const end = args.indexOf("--");
+  const jsonArgs = args.map((arg, i) => {
+    if (arg !== "--json" || (end >= 0 && i > end)) return arg;
+    const next = args[i + 1];
+    const file = next && !next.startsWith("-") && !isDeckUrl(next)
+      && (args.includes("--brief") || /[/\\]|\.json$/i.test(next));
+    return file ? arg : "--json=";
+  });
   const { values, positionals } = parseArgs({
-    args,
+    args: jsonArgs,
     allowPositionals: true,
     options: {
       help: { type: "boolean" },
       root: { type: "string" },
       out: { type: "string" },
+      sheet: { type: "boolean" },
       themes: { type: "string" },
       tolerance: { type: "string", default: "1" },
       diagnose: { type: "boolean" },
       signals: { type: "boolean" },
       "no-lint": { type: "boolean" },
       strict: { type: "boolean" },
-      json: { type: "boolean" },
+      brief: { type: "boolean" },
+      json: { type: "string" },
       timeout: { type: "string", default: "10000" },
     },
   });
   if (values.help) return { help: true };
+  if (values.sheet && !values.out) throw new Error("--sheet requires --out <dir>.");
+  if (values.brief && values.json === "") throw new Error("Use --brief --json <file> to keep JSON off stdout.");
   let url = null;
   let rawIds = positionals;
   if (positionals.length && isDeckUrl(positionals[0])) {
@@ -95,13 +112,16 @@ export function parseCLI(args) {
     ids,
     root: resolve(values.root ?? process.cwd()),
     outDir: values.out ? resolve(values.out) : null,
+    sheet: !!values.sheet,
     themes,
     tolerance,
     diagnose: !!values.diagnose,
     signals: !!values.signals,
     lint: !values["no-lint"],
     strict: !!values.strict,
-    json: !!values.json,
+    brief: !!values.brief,
+    json: values.json === "",
+    jsonFile: values.json ? resolve(values.json) : null,
     timeout,
   };
 }
@@ -124,11 +144,73 @@ function diagnoseTargetUrl(rawUrl) {
   return u.href.replace(/diagnose=(?=&|#|$)/, "diagnose");
 }
 
+function slideFindings(summary, id, theme) {
+  const ov = summary.overflow[theme];
+  const overflow = [];
+  for (const [kind, findings] of [["overflow", ov?.findings], ["overlap", ov?.overlaps], ["bleed", ov?.bleeds]]) {
+    for (const f of findings ?? []) if (f.slide === id) overflow.push({ ...f, kind });
+  }
+  const scan = summary.diagnose?.themes[theme];
+  const diagnose = scan && (scan.slides ?? [scan]).find(s => s.slide === id);
+  return { overflow, diagnose };
+}
+
+export function briefLines(summary, ids, strict) {
+  const themes = new Set([...Object.keys(summary.overflow), ...Object.keys(summary.diagnose?.themes ?? {})]);
+  const lines = [];
+  for (const id of ids) {
+    const lint = summary.lint?.findings.filter(f => !f.slideId || f.slideId === id);
+    const rules = lint && [...new Set(lint.map(f => f.rule))];
+    const failure = lint?.find(f => f.severity === "error" || strict);
+    const record = summary.signals?.records.find(r => r.id === id);
+    for (const theme of themes) {
+      const { overflow, diagnose } = slideFindings(summary, id, theme);
+      const ov = overflow.sort((a, b) => a.step - b.step)[0];
+      const diag = diagnose?.findings.find(f => f.severity === "error" || strict);
+      let first = "-";
+      if (failure) first = formatFinding(failure);
+      else if (ov) first = `${ov.kind} step ${ov.step}: ${ov.selector}`;
+      else if (diag) first = `${diag.rule ?? diag.kind} at ${diag.firstSeen}: ${diag.selector ?? diag.element ?? diag.message ?? ""}`;
+      const failed = failure || ov || diagnose?.errors || (strict && diagnose?.warnings);
+      const fields = [
+        id, theme, failed ? "FAIL" : "ok",
+        `lint=${rules ? rules.join(",") || "-" : "skip"}`,
+        `overflow=${summary.overflow[theme] ? overflow.length : "skip"}`,
+        `diagnose=${diagnose ? `${diagnose.errors}/${diagnose.warnings}` : "skip"}`,
+        `flags=${record?.flags ? record.flags.join(",") || "-" : "skip"}`,
+      ];
+      if (record) fields.push(`captionOverlap=${record.captionOverlap ?? "-"}`, `final=${record.final}`);
+      lines.push([...fields, `first=${first}`].join(" ").replace(/\s+/g, " ").trim());
+    }
+  }
+  return lines;
+}
+
+function markFrames(summary, slides, themes) {
+  for (const [id, frames] of slides) {
+    for (const theme of themes) {
+      const { overflow, diagnose } = slideFindings(summary, id, theme);
+      const steps = new Set(overflow.map(f => f.step));
+      // Scan coalesces recurring findings, and some kinds only carry sub-step addresses.
+      const spans = (diagnose?.findings ?? []).map(f => {
+        const first = f.step ?? Number(f.firstSeen?.match(/@(\d+)/)?.[1]);
+        const last = f.lastSeen ? Number(f.lastSeen.match(/@(\d+)/)?.[1]) : first;
+        return { first, last };
+      });
+      for (const frame of frames) {
+        if (frame.theme !== theme) continue;
+        frame.marked = steps.has(frame.step) || spans.some(({ first, last }) => frame.step >= first && frame.step <= last);
+      }
+    }
+  }
+}
+
 export async function verifySlide(options, { chromium, browser: externalBrowser, log = console.log } = {}) {
   const {
     ids = [],
     root = process.cwd(),
     outDir = null,
+    sheet = false,
     themes = outDir ? ["light", "dark"] : ["light"],
     tolerance = 1,
     diagnose = false,
@@ -137,6 +219,7 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     strict = false,
     timeout = 10000,
   } = options;
+  if (sheet && !outDir) throw new Error("--sheet requires --out <dir>.");
   const layoutRoot = findLayoutRoot(root);
   const hasLayout = !!(layoutRoot && existsSync(join(layoutRoot, LAYOUT)));
   dbg("verify root=%s layoutRoot=%s hasLayout=%s ids=%s themes=%s", root, layoutRoot, hasLayout, ids.length ? ids.join(",") : "(all)", themes.join(","));
@@ -167,6 +250,8 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
   }
 
   let preview = null;
+  const frames = new Map();
+  let verifiedIds;
   let browser = externalBrowser || null;
   const ownBrowser = !browser;
   try {
@@ -186,7 +271,11 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     }
 
     const smokeStart = Date.now();
-    summary.smoke = await smoke({ url, ids, timeout, browser, log: () => {} });
+    summary.smoke = await withDeckPage({ url, ids, timeout, browser }, (page, selected, allSlides) => {
+      verifiedIds = selected.map(slide => slide.id);
+      if (sheet) for (const id of verifiedIds) frames.set(id, []);
+      return checkSlides(page, selected, { timeout, allSlides });
+    });
     dbg("smoke slides=%s in %dms", summary.smoke?.slides, Date.now() - smokeStart);
 
     for (const theme of themes) {
@@ -198,7 +287,10 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
       if (outDir) {
         const themeOut = themes.length > 1 ? join(outDir, theme) : outDir;
         const shootStart = Date.now();
-        summary.screenshots[theme] = await shoot({ url, ids, outDir: themeOut, timeout, theme, browser, log: () => {} });
+        summary.screenshots[theme] = await shoot({
+          url, ids, outDir: themeOut, timeout, theme, browser, log: () => {},
+          onFrame: sheet ? frame => frames.get(frame.id).push({ ...frame, theme }) : undefined,
+        });
         dbg("screenshots theme=%s dir=%s frames=%s in %dms", theme, themeOut, summary.screenshots[theme]?.frames, Date.now() - shootStart);
       }
     }
@@ -213,7 +305,6 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
           args: ids,
           samples: 1,
           limit: 40,
-          errorsOnly: !strict,
           strict,
           theme,
           timeout: Math.max(timeout, 15000),
@@ -230,6 +321,11 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
         themes,
       };
       dbg("diagnose completed both themes in %dms", Date.now() - diagStart);
+    }
+
+    if (sheet) {
+      markFrames(summary, frames, themes);
+      summary.sheets = await writeSheets(browser, outDir, frames, themes);
     }
 
     if (signals) {
@@ -255,7 +351,13 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
   }
 
   dbg("result ok=%s json=%s", summary.ok, !!options.json);
-  if (!options.json) {
+  if (options.jsonFile) {
+    await mkdir(dirname(options.jsonFile), { recursive: true });
+    await writeFile(options.jsonFile, JSON.stringify(summary, null, 2) + "\n");
+  }
+  if (options.brief) {
+    for (const line of briefLines(summary, verifiedIds, strict)) log(line);
+  } else if (!options.json) {
     if (summary.lint) {
       for (const f of summary.lint.findings) log(`lint: ${formatFinding(f)}`);
     }
@@ -270,12 +372,14 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     for (const [theme, sc] of Object.entries(summary.screenshots)) {
       log(`screenshots (${theme}): ${sc.frames} frame(s) from ${sc.slides} slide(s)`);
     }
+    for (const path of summary.sheets ?? []) log(`sheet: ${path}`);
     if (summary.diagnose) {
       for (const [theme, result] of Object.entries(summary.diagnose.themes)) {
         log(`diagnose (${theme}): ${result.errors ?? 0} error(s), ${result.warnings ?? 0} warning(s)`);
         const findings = result.findings ?? result.slides?.flatMap(slide => slide.findings ?? []) ?? [];
-        for (const f of findings.filter(finding => finding.rule === "see-through-text")) {
-          log(`  SEE-THROUGH-TEXT (${theme}): ${f.selector} at ${f.firstSeen} (step ${f.step})`);
+        for (const f of findings) {
+          if (f.rule === "see-through-text") log(`  SEE-THROUGH-TEXT (${theme}): ${f.selector} at ${f.firstSeen} (step ${f.step})`);
+          if (f.rule === "contrast") log(`  CONTRAST ${f.severity} (${theme}): ${f.element} at ${f.firstSeen} (${f.contrast}:1, need ${f.need}:1)`);
         }
       }
     }
