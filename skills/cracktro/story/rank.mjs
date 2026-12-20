@@ -371,8 +371,10 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (cmd === "total") {
     if (positionals.length !== 1) throw new Error("total needs exactly one slide id");
     if (o.scores) {
-      const selected = read(o.scores).filter(s => s.id === positionals[0]);
-      if (!selected.length) throw new Error(`scores file ${o.scores} has no entry for slide "${positionals[0]}"`);
+      const input = read(o.scores);
+      const scores = Array.isArray(input) ? input : input && typeof input === "object" ? [input] : [];
+      const selected = scores.filter(s => s?.id === positionals[0]);
+      if (!selected.length) throw new Error(`scores file ${o.scores} has no entry for slide "${positionals[0]}"; expected [{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]`);
       const errors = validate([{ id: positionals[0] }], selected);
       if (errors.length) throw new Error(errors.join("; "));
       log(String(total(selected[0].scores)));

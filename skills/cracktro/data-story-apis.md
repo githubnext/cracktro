@@ -6,7 +6,7 @@ Optional engine modules for numbers on data slides. Rules for using them: [data-
 
 `CracktroMeasurements` builds the stage label, rows and reading table from one metrics config.
 
-- Load `<script defer src="./measurements.js"></script>` after `runtime.js` and before slide scripts. The scaffold copies it when it sees the script or `CracktroMeasurements`, or with `--with measurements`.
+- The scaffold copies and loads `measurements.js` when it sees the script or `CracktroMeasurements`, or with `--with measurements`. On an existing index it adds the script tag after `runtime.js` and before slide scripts.
 - Set `#### Reading` to `deck` in the slide list.
 
 Inside the slide's `build({ h })`:
@@ -38,8 +38,7 @@ return { group: "build", el, reading: report.reading };
 
 `CracktroPlot.linear(domain, range)` keeps marks, ticks and reference lines on one scale.
 
-- The scaffold copies `plot.js` when it sees `CracktroPlot` or `plot.js`, or with `--with plot`; new indexes load it automatically when selected.
-- In an existing index, add `<script defer src="./plot.js"></script>` after `runtime.js` and before slide scripts.
+- The scaffold copies and loads `plot.js` when it sees `CracktroPlot` or `plot.js`, or with `--with plot`; on an existing index it adds the tag after `runtime.js` and before slide scripts.
 
 ```js
 const height = CracktroPlot.linear([0, 16], [0, 100]);

@@ -2,22 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { flags } from "./rank.mjs";
 
 const source = readFileSync(new URL("./rank-extract.js", import.meta.url), "utf8");
 
 // A fake page: one four-step slide whose text depends on reduced motion, as a reducedMotion() variant would.
-function page({ reduced = false, source: why = reduced ? "system" : "none", capture = true, finals = {}, flip = false, runtimeEvidence = false } = {}) {
+function page({ reduced = false, source: why = reduced ? "system" : "none", capture = true, finals = {}, flip = false, evidenceButton = null } = {}) {
   let cur = -1, motion = { reduced, animationsOff: why === "deck", prefersReduced: why === "system", source: why };
   const slide = id => {
-    const s = {
-      id,
-      step: 0,
-      el: {
-        innerText: "",
-        querySelectorAll: sel => ({ length: sel === "li" ? 2 : 0 }),
-        querySelector: selector => runtimeEvidence && selector === ".cr-evb, .evb, .fm-evidence" ? {} : null,
-      },
-    };
+    const s = { id, step: 0, el: { innerText: "", querySelectorAll: sel => ({ length: sel === "li" ? 2 : 0 }), querySelector: sel => id === "a" && evidenceButton && sel.split(",").some(part => part.trim() === `.${evidenceButton.className}`) ? evidenceButton : null } };
     s.paint = () => (s.el.innerText = motion.reduced ? `${id} reduced` : `${id} step ${s.step}`);
     s.enter = () => ((s.step = 0), s.paint());
     s.onNext = () => s.step < 4 && (s.step++, s.paint(), true);
@@ -70,9 +63,21 @@ test("extract records the runtime's final frame, step count and motion state", a
   assert.deepEqual(records[0].numbers, ["4", "12%", "3"]);
 });
 
-test("extract detects a runtime-rendered cr-evb evidence button", async () => {
-  const records = await plain(page({ runtimeEvidence: true }).rank.extract(fast));
-  assert.equal(records[0].evidence, true);
+test("extract recognizes runtime and legacy evidence buttons when flagging numbers", async () => {
+  const element = () => ({ setAttribute(name, value) { if (name === "class") this.className = value; }, append() {}, addEventListener() {} });
+  globalThis.window = {};
+  globalThis.document = { createElement: element, createElementNS: element };
+  globalThis.location = { search: "", hash: "" };
+  globalThis.matchMedia = () => ({ matches: false });
+  globalThis.MutationObserver = class { observe() {} };
+  await import("../engine/runtime.js");
+  const button = window.CracktroDeck.evidence({ kind: "issue", title: "Evidence", href: "https://github.com/acme/demo/issues/1", first: 1, lines: ["Source"] });
+  assert.equal(button.className, "cr-evb");
+  for (const evidenceButton of [button, { className: "evb" }, { className: "fm-evidence" }, null]) {
+    const [record] = await plain(page({ evidenceButton }).rank.extract(fast));
+    assert.equal(record.evidence, evidenceButton !== null);
+    assert.equal(flags(record).includes("unlabelled-numbers"), evidenceButton === null);
+  }
 });
 
 test("extract refuses reduced motion unless an accessibility review asks for it", async () => {
