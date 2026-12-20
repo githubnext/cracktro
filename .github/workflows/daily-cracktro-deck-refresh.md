@@ -56,6 +56,7 @@ safe-outputs:
     allowed-files:
       - "skills/cracktro/starter/deck.js"
       - "skills/cracktro/starter/slides.md"
+      - "skills/cracktro/starter/slides/*.md"
       - "skills/cracktro/starter/deck/*.js"
       - "skills/cracktro/*.test.mjs"
   noop:
@@ -63,7 +64,7 @@ safe-outputs:
 
 # Daily Cracktro default deck refresh
 
-The default deck is the starter tutorial in `skills/cracktro/starter/` (`deck.js`, `slides.md`
+The default deck is the starter tutorial in `skills/cracktro/starter/` (`deck.js`, the `slides.md` index, `slides/<id>.md`
 and one `deck/<id>.js` per slide). `skills/cracktro/scaffold.mjs` copies it into `demo/`
 (see `.github/cracktro.md`), which the unit tests use and `.github/workflows/pages.yml`
 publishes. Your job is to review recent Cracktro changes and make one focused update to the
@@ -86,10 +87,10 @@ starter deck so it accurately shows what Cracktro can do today.
      or tutorial slide should demonstrate but does not.
    - **None**: internal refactor, docs-only, or already shown.
    Prefer fixing stale content over adding slides. Pick at most one missing feature per run.
-4. Edit only the starter: update the affected `deck/<id>.js` slides, the matching `slides.md`
-   section (Heading `{#id}`, Summary, Keywords, Captions; its order is the slide order) and
+4. Edit only the starter: update the affected `deck/<id>.js` slides, the matching `slides/<id>.md`
+   files (Heading `{#id}`, Summary, Keywords, Captions) and
    `deck.js` (`BANDS`, `THEME`, skins) only when needed. A new slide needs a new
-   `deck/<id>.js` and a `slides.md` section in the right band, following existing slides and
+   `deck/<id>.js`, `slides/<id>.md` and a link in `slides.md` in the right band, following existing slides and
    how `scaffold.mjs` loads them. Keep the tutorial voice, follow
    `slide-patterns.md` and `content-rules.md`, use mascots and synthetic data labelled
    illustrative, and never invent measured numbers. Do not edit `demo/`, engine, build or

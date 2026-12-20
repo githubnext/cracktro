@@ -61,6 +61,14 @@ test("--changed drops the Rank of slides whose code changed without a slides.md 
   assert.equal(parseSlides(text).find(s => s.id === "b").rank, undefined);
 });
 
+test("only single-slide merges may defer cross-file prerequisites", () => {
+  const quiz = slide("quiz", "Quiz") + "#### Learning\nrequires:\n  - basics\n";
+  const input = { base: quiz, ours: quiz, theirs: quiz };
+  assert.match(mergeSlides(input).conflicts[0], /unknown competency/);
+  assert.deepEqual(mergeSlides({ ...input, fragment: true }).conflicts, []);
+  assert.match(mergeSlides({ base, ours: base, theirs: base, fragment: true }).conflicts[0], /exactly one slide/);
+});
+
 test("real conflicts are reported, never guessed", () => {
   const edit = (a, b) => file(slide("a", a, 50), slide("b", b, 60), slide("c", "C one"));
   assert.deepEqual(mergeSlides({ base, ours: edit("A ours", "B one"), theirs: edit("A theirs", "B one") }).conflicts, ["#a: both sides changed its fields"]);

@@ -1,8 +1,8 @@
-// Every slide is two halves: deck/<id>.js draws it, slides.md describes it; a rename changes both and keeps the id
+// Every slide is two halves: deck/<id>.js draws it, slides/<id>.md describes it; a rename changes both and keeps the id
 window.CracktroDeck.slide({
   id: "anatomy-of-a-slide",
   css: `
-    /* Every slide is two halves (#anatomy-of-a-slide): deck/<id>.js | this slide on stage | slides.md, lit field by field */
+    /* Every slide is two halves (#anatomy-of-a-slide): deck/<id>.js | this slide on stage | slides/<id>.md, lit field by field */
     .ct-an-body { display: grid; grid-template-columns: 1fr 400px 1fr; gap: 22px 30px; align-items: start; min-height: 0; }
     .ct-an-file { border: 1px solid #30363d; border-radius: 18px; background: #0d1117e8; overflow: hidden; }
     .ct-an-tab { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 20px; border-bottom: 1px solid #30363d; font: 500 20px/1.2 var(--mono); }
@@ -68,7 +68,7 @@ window.CracktroDeck.slide({
     const listFile = at(
       2,
       file(
-        "slides.md",
+        "slides/<id>.md",
         "describes it",
         ln("2 3", "### ", title(), " ", h("b", { "data-lit": "3", class: "ct-an-p" }, `{#${ID}}`)),
         ln("", "#### Summary"),
@@ -109,7 +109,7 @@ window.CracktroDeck.slide({
         deckFile,
         stage,
         listFile,
-        at(4, h("div", { class: "ct-an-commit" }, h("code", {}, "1 commit"), h("span", {}, "deck/<id>.js + slides.md"), h("b", {}, `the id stays, so #${ID} still opens it`)))
+        at(4, h("div", { class: "ct-an-commit" }, h("code", {}, "1 commit"), h("span", {}, "deck/<id>.js + slides/<id>.md"), h("b", {}, `the id stays, so #${ID} still opens it`)))
       )
     );
     const st = steps(el, 4);
@@ -117,7 +117,7 @@ window.CracktroDeck.slide({
       id: "anatomy-of-a-slide",
       group: "build",
       notes:
-        "What: This slide on stage between its two halves: the deck/<id>.js file that draws it and its slides.md section that search, captions and voice read. Each step lights one half's fields and the parts of the slide they power; the peak renames the slide in both halves while its id and link stay put.\nWhy: The slide list is what agents, search and captions read; changing both halves in one commit keeps links, search and voice honest. This slide was renamed from \"Anatomy of a slide\" exactly this way.\nWhen: Every time you add, move, rename or reword a slide; keep the id when the heading changes.",
+        "What: This slide on stage between its two halves: the deck/<id>.js file that draws it and its slides/<id>.md file that search, captions and voice read. Each step lights one half's fields and the parts of the slide they power; the peak renames the slide in both halves while its id and link stay put.\nWhy: The slide list is what agents, search and captions read; changing both halves in one commit keeps links, search and voice honest. This slide was renamed from \"Anatomy of a slide\" exactly this way.\nWhen: Every time you add, move, rename or reword a slide; keep the id when the heading changes.",
       el,
       enter(dir) {
         st.enter(dir);

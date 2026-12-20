@@ -6,7 +6,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "no
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { lintDeck, lintDeckTests, parseSlides, runLint } from "./index.js";
-import { renderCaptions, renderReading } from "./slides.js";
+import { renderCaptions, renderReading, splitSlidesFile } from "./slides.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILL_DIR = join(HERE, "..");
@@ -484,6 +484,11 @@ chart
   const githubReport = lintDeck(join(ws.root, "deck"), slides, { slidesFile, people: "github" });
   assert.ok(!githubReport.findings.some(f => f.message.includes("@octocat")));
   assert.ok(githubReport.findings.some(f => f.message.includes("raw URL")));
+  splitSlidesFile(slidesFile);
+  const split = lintDeck(join(ws.root, "deck"));
+  const finding = split.findings.find(f => f.rule === "slides/step-count-sync");
+  assert.equal(finding.file, join(ws.root, "deck/slides/chart.md"));
+  assert.equal(finding.line, 1);
 });
 
 test("lintDeckTests catches positional slide hashes, string eval, unsafe DOM, and wall-clock sleeps", t => {

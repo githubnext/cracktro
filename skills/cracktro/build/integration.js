@@ -73,8 +73,8 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         const file = new URL(`${PAGE}index.html`, dir);
         const slides = loadSlides();
         diagnose(slides, message => logger.warn(message));
-        for (const { id, line } of missingReading(slides)) {
-          logger.warn(`slides.md:${line}: #${id} needs a Reading equivalent for its visualization`);
+        for (const { id, line, sourceFile } of missingReading(slides)) {
+          logger.warn(`${sourceFile ?? "slides.md"}:${line}: #${id} needs a Reading equivalent for its visualization`);
         }
         await writeFile(file, injectSlideMetadata(await readFile(file, "utf8"), slides, pageUrl, SHORT));
         logger.info(`added ${slides.length} slides to ${fileURLToPath(file)} JSON-LD and slide index`);

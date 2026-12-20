@@ -452,7 +452,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
     if (o.write && manifests.size) {
       const next = writeEvidence(text, manifests);
       parseSlides(next, file);
-      writeSlidesMarkdown(file, next);
+      writeSlidesMarkdown(file, next, text);
       log(`wrote ${manifests.size} Evidence fields in ${file}`);
     } else if (manifests.size) log("dry run: pass --write to store them");
     return 0;
@@ -486,7 +486,7 @@ export function main(argv = process.argv.slice(2), log = console.log) {
   }
   const next = writeEvidence(text, manifests);
   parseSlides(next, file);
-  writeSlidesMarkdown(file, next);
+  writeSlidesMarkdown(file, next, text);
   notes.forEach(note => log(note));
   log(`stored ${manifests.size} verification baselines in ${file}`);
   return 0;

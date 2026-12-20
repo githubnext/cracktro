@@ -487,8 +487,7 @@ test("the #feature-graph story quotes the gh-aw graph's own numbers and ids", ()
   calls(LOCK_FILES[1], LOCK_FILES[2]);
   const fmt = (/** @type {number} */ n) => n.toLocaleString("en-US");
   const quoted = [f.nodes, f.edges, f.workflow, f.cli];
-  const md = read(new URL("../starter/slides.md", import.meta.url));
-  const start = md.indexOf("{#feature-graph}"), entry = md.slice(start, md.indexOf("\n### ", start));
+  const entry = read(new URL("../starter/slides/feature-graph.md", import.meta.url));
   const slide = read(new URL("../starter/deck/feature-graph.js", import.meta.url));
   for (const n of quoted) assert.ok(entry.includes(fmt(n)), `the summary mentions ${fmt(n)}`);
   for (const n of [f.nodes, f.edges, f.workflow, f.cli]) assert.ok(slide.includes(fmt(n)), `the speaker notes mention ${fmt(n)}`);
@@ -543,8 +542,7 @@ test("the #feature-graph-flow demo is a small layered flow laid out at design ti
   const caps = Flow.captions(g);
   assert.equal(caps.length, order.length + 3, "one caption per reveal step");
   for (const n of [f.nodes, f.edges, f.tests, f.gateInputs]) assert.ok(caps.join(" ").includes(String(n)), `the captions mention ${n}`);
-  const md = read(new URL("../starter/slides.md", import.meta.url));
-  const entry = md.slice(md.indexOf("{#feature-graph-flow}"), md.indexOf("{#build-with-the-skill}"));
+  const entry = read(new URL("../starter/slides/feature-graph-flow.md", import.meta.url));
   for (const n of [f.nodes, f.edges, f.tests, f.gateInputs]) assert.ok(entry.includes(String(n)), `the summary mentions ${n}`);
   const slide = read(new URL("../starter/deck/feature-graph-flow.js", import.meta.url));
   assert.doesNotMatch(slide, /"graph\.js"|\.CracktroGraph|innerHTML|assets\/graph\//, "no layout engine or assets at run time");

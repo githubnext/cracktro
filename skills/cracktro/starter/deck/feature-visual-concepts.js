@@ -70,7 +70,7 @@ window.CracktroDeck.slide({
       h(
         "pre",
         { class: "ct-code" },
-        h("i", {}, "# this slide in slides.md"),
+        h("i", {}, "# slides/<id>.md"),
         "\n#### Visualization\nslide-type: data\nanalytical-intent: comparison, distribution,\n  part-to-whole\nnarrative-pattern: transformation\ntechniques: ",
         h("b", {}, "bar-chart, strip-plot, unit-chart"),
         "\ncomposition: sequential\nanimation: morph"

@@ -7,6 +7,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { lintDeck, splitDeck } from "./index.js";
+import { readSlidesMarkdown } from "./slides.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SPLIT_CLI = join(HERE, "..", "split-deck.mjs");
@@ -368,7 +369,7 @@ window.CracktroDeck.create({ slides });
 test("splitDeck preserves slide registration order even when metadata differs", t => {
   const ws = makeWorkspace(t);
   ws.write("talk/index.html", '<script defer src="./deck.js"></script>\n');
-  ws.write("talk/slides.md", readFileSync(join(HERE, "../starter/slides.md"), "utf8"));
+  ws.write("talk/slides.md", readSlidesMarkdown(join(HERE, "../starter/slides.md")));
   ws.write("talk/deck.js", `window.CracktroDeck.create({
     slides: () => [{ id: "feature-stage" }, { id: "title" }],
   });\n`);

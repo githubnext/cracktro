@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
-import { captionHash, missingReading, parseSlides, renderCaptions, renderReading } from "./build/slides.js";
+import { captionHash, loadSlides, missingReading, parseSlides, renderCaptions, renderReading } from "./build/slides.js";
 import { findChrome, launch, serve } from "./perf/perf.mjs";
 
 const source = reading => `### Example {#example}
@@ -64,7 +64,7 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   const dir = mkdtempSync(join(tmpdir(), "cracktro-reading-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   execFileSync("git", ["init", "--quiet", dir]);
-  const slide = parseSlides(readFileSync(new URL("./starter/slides.md", import.meta.url), "utf8")).find(s => s.id === "accessibility-reading-and-voice");
+  const slide = loadSlides(new URL("./starter/slides.md", import.meta.url)).find(s => s.id === "accessibility-reading-and-voice");
   const voice = join(dir, "voice");
   mkdirSync(voice);
   writeFileSync(join(voice, "index.js"), `window.CracktroVoice = ${JSON.stringify({ version: 1, slides: { [slide.id]: [captionHash(slide.captions), 1] } })};\n`);

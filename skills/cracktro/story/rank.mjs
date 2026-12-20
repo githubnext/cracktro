@@ -434,9 +434,10 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(ranked)) throw new Error(`--date must be YYYY-MM-DD, got ${ranked}`);
       const known = new Set(slides.map(s => s.id));
       const ranks = new Map(fresh.filter(s => known.has(s.id)).map(s => [s.id, { scores: s.scores, fingerprint: byId.get(s.id).fingerprint, rubric: RUBRIC, ranked, why: s.why, fix: s.fix }]));
-      const text = writeRanks(readSlidesMarkdown(file), ranks);
+      const original = readSlidesMarkdown(file);
+      const text = writeRanks(original, ranks);
       parseSlides(text, String(file));
-      writeSlidesMarkdown(file, text);
+      writeSlidesMarkdown(file, text, original);
       log(`stored ${ranks.size} Rank fields in ${file}`);
       return 0;
     }

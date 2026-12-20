@@ -51,7 +51,9 @@ For isolated child branches. Shared-checkout subagents instead follow `child-ses
 - The coordinator merges each child branch, then regenerates captions once (`node <skill-dir>/scaffold.mjs --reading`, or the configured host build) and commits them with the merge.
 
 For [split Markdown](slides.md#one-file-per-slide), merge independent files normally.
-Use the procedure below on each conflicting `slides/<id>.md`, never on the index.
+Use the procedure below on each conflicting `slides/<id>.md` with `--fragment`,
+never on the index. This defers cross-slide Learning checks until `scaffold.mjs --reading`
+validates the whole deck. Run it before committing.
 Resolve index order against the deck and keep every intended link exactly once.
 
 When `slides.md` diverged (a Rank-only `store` on the coordinator's branch, slide edits on the child's), merge it slide by slide during the conflicted or uncommitted `git merge <child>`:

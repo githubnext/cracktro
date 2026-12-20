@@ -74,15 +74,31 @@ test("split slide edits touch only the named file and reordering changes only th
   assert.equal(readSlidesMarkdown(f.slides), source);
   const manifest = readFileSync(f.slides, "utf8");
   const first = readFileSync(opening, "utf8");
-  writeSlidesMarkdown(f.slides, source.replace("A useful ending", "New ending"));
+  const updated = source.replace("A useful ending", "New ending");
+  writeSlidesMarkdown(f.slides, updated, source);
+  assert.throws(() => writeSlidesMarkdown(f.slides, source.replace("A portable opening", "New opening"), source), /sources changed/);
   assert.equal(readFileSync(f.slides, "utf8"), manifest);
   assert.equal(readFileSync(opening, "utf8"), first);
   const last = readFileSync(ending, "utf8");
   assert.match(last, /^### New ending/);
-  writeSlidesMarkdown(f.slides, source.slice(0, source.indexOf(first)) + last + "\n\n" + first);
+  writeSlidesMarkdown(f.slides, source.slice(0, source.indexOf(first)) + last + "\n\n" + first, updated);
   assert.deepEqual(loadSlides(pathToFileURL(f.slides)).map(s => s.id), ["ending", "opening"]);
   assert.equal(readFileSync(ending, "utf8"), last);
   assert.equal(readFileSync(opening, "utf8"), first);
+});
+
+test("split decks validate Learning across files and report physical source lines on rerun", t => {
+  const f = fixture(t);
+  const source = SLIDES.replace("### A useful", "#### Learning\n\nteaches:\n  - build\n\n### A useful") +
+    "\n#### Learning\n\nrequires:\n  - build\n";
+  writeFileSync(f.slides, source);
+  splitSlidesFile(f.slides);
+  assert.deepEqual(loadSlides(f.slides)[1].learning.requires, ["build"]);
+  splitSlidesFile(f.slides);
+  const ending = join(f.root, "content/slides/ending.md");
+  const invalid = readFileSync(ending, "utf8").replace("  - build", "  - missing");
+  writeFileSync(ending, invalid);
+  assert.throws(() => splitSlidesFile(f.slides), /ending\.md:19: unknown competency "missing"/);
 });
 
 test("migration refuses collisions before writing, and the index rejects mismatched or unsafe links", t => {

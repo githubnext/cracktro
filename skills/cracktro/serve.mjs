@@ -208,7 +208,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       } catch (error) {
         throw failure(409, error.message);
       }
-      if (next.markdown !== markdown) writeSlidesMarkdown(slidesFile, next.markdown);
+      if (next.markdown !== markdown) writeSlidesMarkdown(slidesFile, next.markdown, markdown);
       if (synced !== html) await writeFile(index, synced);
       log("edit: saved organization for %d slide files", next.ids.length);
     });

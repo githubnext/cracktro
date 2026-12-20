@@ -116,8 +116,8 @@ export function runCLI(args = process.argv.slice(2), cwd = process.cwd()) {
   const updated = writePlacement(syncSlideScripts(html, next.ids), next.placement);
   if (values["dry-run"]) return console.log(JSON.stringify(after, null, 2));
   if (JSON.stringify(before) === JSON.stringify(after)) return console.log("Slide layout unchanged.");
+  if (next.markdown !== markdown) writeSlidesMarkdown(layout.slides, next.markdown, markdown);
   if (updated !== html) writeFileSync(index, updated);
-  if (next.markdown !== markdown) writeSlidesMarkdown(layout.slides, next.markdown);
   console.log(`Saved slide organization for ${files.length} slides.`);
 }
 

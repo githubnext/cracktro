@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deckSources, engineFiles } from "./scaffold.mjs";
@@ -55,11 +55,13 @@ test("scaffold and build CLIs work with spaced paths and CRLF sources", t => {
   }
 
   const slidesFile = join(root, "content/talk notes.md");
-  const markdown = readFileSync(slidesFile, "utf8");
+  const markdown = readSlidesMarkdown(slidesFile);
   const slides = parseSlides(markdown);
   assert.equal(slides[0].heading, "A portable talk");
   const caption = "Captions refreshed from CRLF sources.";
   const authoredSlides = markdown.replace(slides[0].captions[0], caption).replace(/\r?\n/g, "\r\n");
+  // Recreate a legacy checkout to exercise both refresh and migration.
+  renameSync(join(root, "content/slides"), join(root, "starter-originals"));
   writeFileSync(slidesFile, authoredSlides);
   assert.match(run(SCAFFOLD), /new: none/);
   assert.equal(readFileSync(deckFile, "utf8"), authoredDeck);

@@ -2,20 +2,18 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
-import { parseSlides, readSlidesMarkdown, writeSlidesMarkdown } from "../build/slides.js";
+import { parseSlideFragment, parseSlides, readSlidesMarkdown, writeSlidesMarkdown } from "../build/slides.js";
 import { isMain } from "../is-main.mjs";
 
 const offsets = text => [0, ...[...text.matchAll(/\n/g)].map(match => match.index + 1)];
 
 export function applyFragment(text, fragment) {
   const slides = parseSlides(text);
-  const incoming = parseSlides(fragment, "fragment");
-  if (incoming.length !== 1 || fragment.slice(0, offsets(fragment)[incoming[0].line - 1]).trim())
-    throw new Error("fragment must contain exactly one slide section and no preamble");
-  if (incoming[0].rank) throw new Error("fragment must not contain Rank; the coordinator owns ranks");
+  const incoming = parseSlideFragment(fragment);
+  if (incoming.rank) throw new Error("fragment must not contain Rank; the coordinator owns ranks");
 
   const starts = offsets(text);
-  const index = slides.findIndex(slide => slide.id === incoming[0].id);
+  const index = slides.findIndex(slide => slide.id === incoming.id);
   const section = fragment.trimEnd();
   let result;
   if (index < 0) {
@@ -40,8 +38,9 @@ export function main(argv = process.argv.slice(2)) {
   });
   if (!values.fragment) throw new Error("usage: apply-fragment.mjs --fragment FILE [--slides FILE]");
   const file = values.slides || loadLayout().slides;
-  const result = applyFragment(readSlidesMarkdown(file), readFileSync(values.fragment, "utf8"));
-  writeSlidesMarkdown(file, result);
+  const original = readSlidesMarkdown(file);
+  const result = applyFragment(original, readFileSync(values.fragment, "utf8"));
+  writeSlidesMarkdown(file, result, original);
   console.log(`apply-fragment: updated ${file}`);
 }
 

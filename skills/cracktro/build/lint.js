@@ -1310,6 +1310,7 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
   for (const slide of slides) {
     if (/^Band header \([^)]*\):/.test(slide.summary)) headerIds.add(slide.id);
     const line = slide.line ?? 1;
+    const file = slide.sourceFile ?? slidesFile;
 
     // 1. Public-copy hygiene in Summary, Keywords, Captions (slides.md §Format & content-rules.md)
     const fields = [
@@ -1322,7 +1323,7 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
       if (/https?:\/\//i.test(text)) {
         addFinding(findings, {
           rule: "slides/public-copy-hygiene",
-          file: slidesFile,
+          file,
           line,
           slideId: slide.id,
           message: `${fieldName} contains a raw URL; keep URLs out of Summary, Keywords, and spoken Captions`,
@@ -1331,7 +1332,7 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
       if (/\b[0-9a-f]{40}\b/i.test(text)) {
         addFinding(findings, {
           rule: "slides/public-copy-hygiene",
-          file: slidesFile,
+          file,
           line,
           slideId: slide.id,
           message: `${fieldName} contains a 40-char commit SHA; keep full SHAs in pinned evidence links, not slide copy`,
@@ -1343,7 +1344,7 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
           if (!ALLOWED_AT_TOKENS.has(handle.toLowerCase())) {
             addFinding(findings, {
               rule: "slides/public-copy-hygiene",
-              file: slidesFile,
+              file,
               line,
               slideId: slide.id,
               message: `${fieldName} mentions "@${handle}" while layout people mode is "mascots" (content-rules.md)`,
@@ -1357,7 +1358,7 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
     if (/\bslide\s+#?\d+\b/i.test(captionsText)) {
       addFinding(findings, {
         rule: "slides/public-copy-hygiene",
-        file: slidesFile,
+        file,
         line,
         slideId: slide.id,
         message: "Captions refer to a slide by number; refer to ideas or stable names instead of fragile positions",
@@ -1392,7 +1393,7 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
     if (Array.isArray(slide.steps) && Number.isInteger(rec.stepTotal) && slide.steps.length !== rec.stepTotal) {
       addFinding(findings, {
         rule: "slides/step-count-sync",
-        file: slidesFile,
+        file,
         line,
         slideId: slide.id,
         message: `slides.md "#### Steps" lists ${slide.steps.length} item(s), but ${basename(rec.file)} declares ${rec.stepTotal} step(s)`,
