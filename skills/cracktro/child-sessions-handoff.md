@@ -69,9 +69,10 @@ ports isolate listeners, **not files**.
   `node <skill-dir>/story/apply-fragment.mjs --fragment .cracktro-work/fragments/<id>.md`.
   It replaces the matching slide or appends a new one, preserving the other sections; it drops the replaced
   slide's stale Rank. Fragments must not contain Rank. The layout selects the index or inline list, or pass
-  `--slides <file>`. After applying a fragment, refresh just its metadata with
-  `node <skill-dir>/scaffold.mjs --reading --only <id>`. Serialize these writes: even a one-slide refresh
-  updates the shared `captions.js` (legacy `reading.js`). Use `--reading` alone for a full refresh.
+  `--slides <file>`. For the first integrated static preview, run `node <skill-dir>/scaffold.mjs --reading`
+  without `--only` unless `captions.js` (legacy `reading.js`) already covers the other slides. Add
+  `--sync-scripts` in the same invocation when adding slide modules. For subsequent single-slide edits,
+  use `--reading --only <id>`. Serialize writes to the shared script.
 - **Commits**: by default subagents make none; the coordinator commits each completed ownership set. If agents
   must commit, serialize **all** Git mutations (add, commit, merge, rebase, checkout), one writer at a time.
   Stage new owned files explicitly and put every option before `--`:

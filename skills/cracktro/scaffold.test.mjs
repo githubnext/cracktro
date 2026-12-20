@@ -785,7 +785,11 @@ ${steps}#### Reading
     } else createSlidesFile(file, source);
     const original = loadSlides(file);
     writeFileSync(output, render(original));
-    const refresh = id => execFileSync(process.execPath, [SCAFFOLD, "--reading", "--only", id], { cwd: dir });
+    const refresh = id => {
+      const result = spawnSync(process.execPath, [SCAFFOLD, "--reading", "--only", id], { cwd: dir, encoding: "utf8" });
+      assert.equal(result.status, 0, result.stderr);
+      return result.stderr;
+    };
     for (const steps of ["#### Steps\n- Highlight B.\n", ""]) {
       const updated = slide("a", "Pending A") + slide("b", "Updated <B> & more", steps);
       writeSlidesMarkdown(file, updated, readSlidesMarkdown(file));
@@ -794,9 +798,9 @@ ${steps}#### Reading
       assert.equal(readSlidesMarkdown(file), updated);
     }
     rmSync(output);
-    refresh("b");
+    assert.match(refresh("b"), /creating metadata for #b only.*--reading without --only/);
     assert.equal(readFileSync(output, "utf8"), render([loadSlides(file)[1]]));
-    refresh("a");
+    assert.doesNotMatch(refresh("a"), /creating metadata/);
     assert.equal(readFileSync(output, "utf8"), render(loadSlides(file)));
   });
 }
@@ -1109,6 +1113,10 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("window.CracktroMeasurements"), [...CORE_ENGINE, "measurements.js"]);
   assert.deepEqual(optionalModules('<script defer src="./measurements.js"></script>'), ["measurements"]);
   assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["repotown", "room"]);
+  assert.deepEqual(optionalModules('<title>RepoTown</title> h("div", {}, "Welcome to RepoTown. Start here.")'), []);
+  for (const source of ["RepoTown.mount(el)", "window.RepoTown", "RepoTown['games']", "RepoTown?.mount(el)"]) {
+    assert.deepEqual(optionalModules(source), ["repotown", "room"]);
+  }
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
   assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["room", "quiz"]);
   assert.deepEqual(optionalModules('fetch("assets/uas/synthetic-fan-out.jsonl")'), ["sim", "uas", "uas-demo"]);

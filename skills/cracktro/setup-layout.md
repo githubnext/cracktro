@@ -138,7 +138,7 @@ replacing talk content.
 | `--scheme light\|dark\|auto` | Tutorial and light skeleton use the GitHub skin; `auto` follows viewer preference; `dark` starts in `night`; `--minimal --scheme auto` has no skin ([themes](theme.md)) |
 | `--reading [--only <id>]` | Refresh source captions/metadata for static preview for all slides or just one ([slide metadata](slides.md#format)) |
 | `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |
-| `--stage <out-dir>` | Build existing sources without starter content into a new path; source files untouched. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |
+| `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |
 
 - Fresh scaffolds write starter slides as `<deck>/deck/<id>.js` with `scope: true` (`--modular` still accepted).
   `node <skill-dir>/split-deck.mjs` splits a legacy monolithic `deck.js`.
