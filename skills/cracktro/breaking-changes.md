@@ -8,6 +8,7 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- A bare `RepoTown` mention no longer selects the game bundle. If you pass the global indirectly (for example, `const game = RepoTown`), use `window.RepoTown` or scaffold with `--with repotown`.
 - The update playbook now runs `node <skill-dir>/split-slides.mjs`. After conversion, `slides.md` is an ordered index, not inline slide text. Commit its sibling `slides/<id>.md` files too. Switch raw-file integrations to `loadSlides(file)` and include `slides/*.md` in build triggers. Unsplit decks remain supported.
 
 ## v0.8.1

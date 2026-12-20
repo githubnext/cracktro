@@ -16,7 +16,7 @@ Read `.github/cracktro.md` for deck and slide-list paths; adjust the installed s
 node .agents/skills/cracktro/scaffold.mjs --with repotown
 ```
 
-- The scaffold detects `CracktroRepotown`, `RepoTown` or `repotown.js` (or `--with repotown`) and copies the adapter, upstream browser modules, worker, assets, license, release manifest and room client. Everything is served locally; viewers never download executable code from GitHub or a CDN.
+- The scaffold detects `CracktroRepotown`, `RepoTown.mount` and other member access, `window.RepoTown` or `repotown.js`, not the name alone in a title. Use `--with repotown` for indirect references. It copies the adapter, upstream browser modules, worker, assets, license, release manifest and room client. Everything is served locally; viewers never download executable code from GitHub or a CDN.
 - In `index.html` load `runtime.js`, then `<script defer src="./repotown.js"></script>`, then deferred slide scripts, then `deck.js`.
 
 Save as `deck/ci-tour.js`:

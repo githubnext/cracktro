@@ -178,7 +178,7 @@ export const OPTIONAL_ENGINE = {
   measurements: { files: ["measurements.js"], uses: ["CracktroMeasurements", "measurements.js"] },
   // Deck lifecycle adapter and immutable upstream release, never rebuilt from local game sources.
   repotown: { files: ["repotown.js", "repotown/release.json", ...repotownFiles],
-    uses: ["CracktroRepotown", "RepoTown", "repotown.js"], needs: ["room"] },
+    uses: ["CracktroRepotown", "repotown.js"], needs: ["room"] },
   // Graphs (window.CracktroGraph, graph.md): graph.js is loaded by a slide that shows a graph; its dedicated layout
   // worker imports the vendored MSAGL layout core (msagl.js, written by graph/vendor.mjs) from beside it.
   graph: { files: ["graph.js", "msagl.js", "msagl-LICENSE.txt"], uses: ["CracktroGraph", "graph.js", "msagl.js"] },
@@ -220,6 +220,8 @@ export function optionalModules(sources = "", selected = []) {
     for (const need of OPTIONAL_ENGINE[name].needs ?? []) add(need);
   };
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
+  // RepoTown is also a common slide title. Match the game global, not prose.
+  if (/\b(?:window|globalThis|self)\s*\??\.\s*RepoTown\b|\bRepoTown\s*(?:\??\.[\w$]|\[|\?\.\[)/.test(sources)) add("repotown");
   for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(graph|kinetic|repotown|uas)\1/g)) add(match[2]);
   for (const name of selected) add(name);
   return Object.keys(OPTIONAL_ENGINE).filter(name => names.has(name));
@@ -736,14 +738,14 @@ Create, sync, or stage a Cracktro deck; existing talk files are preserved.
   --dir DIR           Deck directory (default: the repository layout's deck)
   --title TEXT        Title for a new deck
   --voice DIR         Recorded voice track (default: the layout's voice)
-  --minimal           Start with a minimal authoring skeleton
+  --minimal           Start with title, band header, one content slide and finale
   --modular           Compatibility alias (all starters now scaffold deck/<id>.js modules)
   --scheme MODE       auto (default), dark or light
   --with LIST         Copy optional modules and load page modules (comma-separated: ${Object.keys(OPTIONAL_ENGINE).join(", ")});
                       otherwise only those the deck's sources reference are copied.
                       --with statistics includes sim and all six statistical workers
   --reading           Refresh captions.js (or legacy reading.js) from slides.md
-  --only ID           With --reading, refresh just this slide's generated metadata
+  --only ID           With --reading, refresh just this slide (even in a new file)
   --sync-scripts      Sync slide tags to slides.md order and add tags for detected page modules
   --validate-sources  Validate existing talk files without scaffolding
   --stage OUT_DIR     Validate, refresh engine/meta, and build into a new directory (no starter)
@@ -867,6 +869,8 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
           console.error(`scaffold: cannot update ${relative(root, file)}: ${error.message}; run --reading without --only to regenerate it`);
           process.exit(1);
         }
+      } else if (o.only !== undefined && slides.length > 1) {
+        console.warn(`scaffold: ${relative(root, file)} is missing; creating metadata for #${o.only} only. Run --reading without --only for a full deck preview.`);
       }
       writeFileSync(file, generated);
       console.log(`cracktro: generated ${relative(root, file)}${o.only ? ` for #${o.only}` : ""}`);

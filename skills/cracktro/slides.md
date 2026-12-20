@@ -145,8 +145,9 @@ It rewrites source-side `captions.js`, or `reading.js` for older pages loading t
 replacing authored slides or HTML. Ordinary scaffold reruns only seed missing captions.
 Add `--only <id>` to update one slide's captions, step descriptions and reading metadata while keeping
 other entries as generated. The command validates the whole list (indexed or inline); it does not author
-`#### Reading`. If the script is missing, `--only` creates it with just that slide. Serialize writes to
-the shared script and use a full refresh after removing or reordering slides.
+`#### Reading`. If the script is missing, `--only` creates it with just that slide and warns if other
+slides are omitted. For a first full static preview, run `--reading` without `--only`; combine it with
+`--sync-scripts` for new slide modules. Serialize writes and refresh fully after removals or reordering.
 See [setup](setup-discover.md#4-check-integrations) for build versus static-preview wiring.
 Build/source checks warn if source captions differ from the canonical list, or static `TOURS`/`BANDS`
 references are unknown/uncheckable; these diagnostics do not rewrite source or fail an otherwise valid build
