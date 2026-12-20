@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.8.1
+
 - Brand Grid draft previews exclude glyphs with resolved fill contrast below 1.1:1 on white. Check `report.excluded` and replace invisible glyphs with suitable local artwork; remove any redundant upstream colour filtering.
 
 ## v0.8.0
