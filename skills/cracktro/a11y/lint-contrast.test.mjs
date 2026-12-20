@@ -208,6 +208,8 @@ test("built-in contrast checks normal and large text, and does not guess on grad
   #large-fail { color: #aaa; }
   #boundary-pass { color: #767676; }
   #gradient { background: linear-gradient(white, black); }
+  #opacity-wrap { opacity: .5; }
+  #opaque-background { background: white; }
 </style>
 <body class="light">
 <section class="active">
@@ -216,6 +218,7 @@ test("built-in contrast checks normal and large text, and does not guess on grad
   <p id="large-pass">Large text</p>
   <p id="large-fail">Faint large text</p>
   <p id="gradient">On a gradient</p>
+  <div id="opacity-wrap"><p id="opaque-background">Behind group opacity</p></div>
   <p hidden>Hidden text</p>
 </section>
 <script>
@@ -233,5 +236,5 @@ test("built-in contrast checks normal and large text, and does not guess on grad
     ["#normal-fail", 4.5], ["#large-fail", 3],
   ]);
   assert.ok(report.violations[0].ratio > 4.47 && report.violations[0].ratio < 4.49);
-  assert.deepEqual(report.incomplete.map(({ target }) => target[0]), ["#gradient"]);
+  assert.deepEqual(report.incomplete.map(({ target }) => target[0]), ["#gradient", "#opaque-background"]);
 });

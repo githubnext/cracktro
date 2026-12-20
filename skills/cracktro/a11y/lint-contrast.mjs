@@ -185,11 +185,12 @@ async function scanFrame({ index, scheme, useAxe }) {
           if (!matrix.is2D || matrix.b || matrix.c) complex = true;
           else scale *= Math.abs(matrix.d);
         }
-        if (bg) continue;
-        const color = parseRGB(css.backgroundColor);
-        if (css.backgroundImage !== "none" || !color || (color[3] > 0 && color[3] < 1)) complex = true;
         if (ancestor === document.body && hasStagePaint) complex = true;
-        if (color?.[3] === 1) bg = color;
+        if (!bg) {
+          const color = parseRGB(css.backgroundColor);
+          if (css.backgroundImage !== "none" || !color || (color[3] > 0 && color[3] < 1)) complex = true;
+          if (color?.[3] === 1) bg = color;
+        }
       }
       const target = [selector(el)];
       if (complex || !fg || fg[3] < 1 || !bg) {
