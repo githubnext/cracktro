@@ -90,6 +90,30 @@ test("capacity comes from the brand constraints, not the brand count", () => {
   assert.ok(big.maxPresent <= big.capacity.capacity * 2, "rotation never keeps more than the swapping pairs alive");
 });
 
+test("draft fallback width scales minimum height by resolved artwork aspect", () => {
+  const local = [
+    { id: "square", aspect: 1, src: "square.svg" },
+    { id: "wide", aspect: 13, src: "wide.svg" },
+    { id: "wider", aspect: 100, src: "wider.svg" },
+  ];
+  const cat = BG.catalog({ local });
+  const ids = local.map(b => b.id);
+  const options = { compliance: "draft", minLogoHeight: 12, fallback: { minWidth: 160 } };
+  const resolved = BG.resolve(ids, cat, options);
+  assert.equal(resolved.brands.length, 3);
+  assert.ok(resolved.brands.every(b => b.draft));
+  assert.deepEqual(resolved.brands.map(b => b.minH), [48, 160 / 13, 12]);
+  const mixed = BG.resolve(ids.slice(0, 2), cat, options);
+  const capacity = BG.capacity(mixed.brands, options);
+  const old = BG.resolve(ids.slice(0, 2), cat, { compliance: "draft", minLogoHeight: 12 });
+  assert.equal(old.brands[1].minH, 48);
+  assert.ok(capacity.cols >= 8);
+  assert.ok(capacity.cols > BG.capacity(old.brands, options).cols);
+  assert.equal(BG.resolve(ids, cat, { ...options, compliance: "strict" }).brands.length, 0);
+  for (const minWidth of [0, -1, Infinity, NaN, "160", null])
+    assert.throws(() => BG.resolve(ids, cat, { ...options, fallback: { minWidth } }), /fallback\.minWidth/);
+});
+
 test("reserve removes edge-touching cells before density and makes room for a single logo", () => {
   const { p, resolved } = deck(1, {
     stage: { width: 498, height: 498 },
@@ -446,6 +470,15 @@ const okVariant = (id, kind, extra = {}) => ({
 });
 const fixture = (variants, svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="${BLUE}"><circle cx="50" cy="50" r="50"/></svg>`, fill = BLUE) =>
   BG.catalog({ upstream, local: [{ id: "git", name: "Git (local)", aspect: 1, fill, svg }], registry: { git: { id: "git", status: "verified", variants, issues: [] } } });
+
+test("verified minimum size takes precedence over draft fallback width", () => {
+  const cat = fixture([okVariant("mark", "local", { minSize: { status: "verified", widthPx: 90 } })]);
+  for (const compliance of ["draft", "strict"]) {
+    const r = BG.resolve(["git"], cat, { compliance, minLogoHeight: 12, fallback: { minWidth: 20 } });
+    assert.equal(r.brands[0].minH, 90);
+    assert.equal(r.brands[0].draft, false);
+  }
+});
 
 test("a variant applies only to the artwork its id selects", () => {
   const cat = fixture([okVariant("glyph", "simple-icons"), okVariant("mark", "local")]);
