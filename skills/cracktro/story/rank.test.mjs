@@ -68,6 +68,7 @@ test("flags name static, unlabelled-number and caption-reading slides", () => {
   const f = flags(rec({ heading: "Safe outputs", steps: 0, numbers: ["12", "40%", "3×"], text: { last: "alpha bravo charlie delta" } }), { captions: ["alpha bravo charlie delta"] });
   assert.deepEqual(f, ["topic-title", "static", "unlabelled-numbers", "captions-read-slide", "unclassified-visual"]);
   assert.deepEqual(flags(rec({ header: true, steps: 0 })), []);
+  assert.equal(flags(rec({ evidence: true, numbers: ["12", "40%", "3×"] })).includes("unlabelled-numbers"), false);
   assert.equal(overlap(["nothing shared here"], "other words only"), 0);
 });
 
