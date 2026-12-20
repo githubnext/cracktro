@@ -1,20 +1,20 @@
 # One slide: producer card
 
 Use the brief's reviewed release, layout, audience, host rules and assigned files. Report missing
-inputs, ownership conflicts or a different base and stop. For a `Targeted fix`, apply only its fix,
-keep the concept, skip step 4 and rerun every check; for `Migration`, do the same for its rows
-plus their verify steps.
+inputs, ownership conflicts or a different base and stop.
+A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check;
+`Migration`: same, for its rows plus their verify steps.
 
 ## Read once, edit locally
 
 - Read the assigned `### ... {#id}` Summary, then its JS block, local CSS and dossier.
   Use the brief's one-based inclusive `view_range`; check the id before editing.
-  `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"` refreshes shifted ranges. Never dump a
-  whole deck, runtime, diff, rank extract or tool spill file.
+  `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"` refreshes ranges. Never dump a whole deck,
+  runtime, diff, rank extract or tool spill file.
 - Your scaffold stub `deck/<id>.js` already exists; overwrite or edit it in place.
   Never delete a file `index.html` loads.
 - After compaction resume from id, decisions, changed anchors and pending checks; reopen only
-  the affected range. For gaps run `rg -n '^#'` on one guide, then read that section.
+  the affected range. For gaps run `rg -n '^#'` on a guide, then read that section.
   Never preload linked guides, checker source or example files.
 - Preserve id, band, order, structural slides and frozen content. Use small anchored edits, not
   scripted replacement. Keep helpers local; report shared changes needed, including simulator
@@ -22,7 +22,7 @@ plus their verify steps.
 
 ## Make one point
 
-1. Address the supplied audience, not assumed users. Keep what is true. Check each claim against
+1. Address the supplied audience, not assumed users. Keep what is true. Check claims against
    delivered evidence and data plan; flag gaps, never invent measurements. Everything shipped,
    including notes and source, is public. Respect host visibility, asset, licensing and people rules
    (`content-rules.md` §Reusable rules); no private details or real identities in mascot mode.
@@ -37,12 +37,12 @@ plus their verify steps.
 3. State a finding in a unique heading, never prefixed by the band title. Plan 2–5 beats, each
    an assertion, supporting evidence ids and a visual. Answer the incoming question, build to
    one Peak, release into the next question. The point needs no interaction or audio.
-4. Explore three distinct concepts across three of 5/7/9/11 stars (clear to ambitious).
+4. Explore at least three distinct concepts across three of 5/7/9/11 stars (clear to ambitious).
    Screen metaphors for [simulation fit](story-delight.md#simulation-fit). If a simulation-backed
    concept wins, build and verify it using the [simulation slide guide](simulation/SKILL.md).
    For measured slides, [decide snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
    in the refresh plan before choosing a concept.
-   Vary the mechanic, not the paint. On data slides compare three technique sets or
+   Vary the mechanic, not the paint. On data slides compare three different technique sets or
    compositions against the inventory and neighbours. Fit the task: aligned lengths for comparison,
    time in order for change, countable units for shares. Label directly; never rely on colour alone.
    Explain why the winner beats the runner-up. Pick **one** `slide-patterns-archetypes.md`
