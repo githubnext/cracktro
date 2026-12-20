@@ -1,7 +1,7 @@
 # Child sessions: keep the coordinator's context small
 
 Load when creating a deck (`default-deck.md`), remaking slides (`story-rank.md`) or updating a deck with
-several slide changes (`update.md`). One **coordinator** plans, gates and merges; every research, story,
+any slide change or release migration (`update.md`). One **coordinator** plans, gates and merges; every research, story,
 production and review task runs in its own **child session** that preloads only its role's files and replies
 with a short summary. Load only the part you need:
 

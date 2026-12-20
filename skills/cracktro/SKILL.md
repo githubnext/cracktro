@@ -25,7 +25,7 @@ task ([routing](#routing-load-one-file-per-task)).
 - **One assigned slide**: after the brief's version check, preload only `remake-card.md` plus the
   supplied layout and audience. **Rank reviewer**: only `story-rank.md` §Rubric and §Flags.
   Neither restarts this guide.
-- **Coordinating a deck** (create, remake, multi-slide update): use or inline this kickoff:
+- **Coordinating a deck** (create, remake, update or upgrade with slide migration): use or inline this kickoff:
 
   > Read §Deck layout and §Audience, then `coordinator-card.md` before any phase guide.
   > Load only the current gate's sections, never the producer card or whole playbooks.
@@ -34,8 +34,8 @@ task ([routing](#routing-load-one-file-per-task)).
 
   Each discovery, research, story, skin, slide and review task runs in its own child session
   (`child-sessions.md`). Run up to four independent slide producers in parallel, each with its
-  own preview port (`--port 0`); merge serially. The coordinator never produces slides inline
-  when children or fresh subagents are available.
+  own preview port (`--port 0`); merge serially. The coordinator never produces or migrates slides
+  inline when children or fresh subagents are available, even for one slide.
 - Delegate research, graph/layout precomputation and verification early, before large outputs
   fill the coordinator's context; do not wait for compaction to split the work. Children get
   their own inputs and release install, never coordinator paths (`child-sessions-handoff.md`).

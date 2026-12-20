@@ -7,7 +7,7 @@ dumps or full logs. Read only the relevant gate; never preload child guides.
    reviewed release, base and Git identity. Missing layout or audience: `setup.md`. Apply
    `content-rules.md` before public content and `SKILL.md` §Construction gates before completion.
    New deck: `default-deck.md` §Rules, §Construction gates and §Execution contract; hold phase 4.
-   Refresh: `update.md` §§1–8 in order. Rank: `story-rank-procedure.md` §Procedure; delegate browser work.
+   Refresh: `update.md` §§1–8 in order; migrations in children. Rank: `story-rank-procedure.md` §Procedure; delegate browser work.
 2. **Dispatch.** Use `child-sessions-coordinate.md` §Coordinator rules, `child-sessions-handoff.md`
    and only the assigned role and brief in `child-sessions-roles.md`.
    Run up to four independent producers in parallel. Give each `rank.mjs locate` ranges, host
