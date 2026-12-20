@@ -112,10 +112,17 @@ whole slide. For example, with a registered `alce-code` and that element:
   locator: lines 355-376
 ```
 
-For a generated references slide, supply normal heading, summary, keywords and
-captions. Use only `index` in its Bibliography field and add an empty element
-with the `data-bibliography-index` attribute in its slide module. Don't manually
-number citations or maintain a second list.
+Cracktro automatically adds **Bibliography** after the last authored slide
+when at least one unlocked slide cites a work. No extra slide module or
+Markdown entry is needed. Unused registry records stay private. The link is
+`#bibliography` (or a numbered suffix if taken). The scrollable index includes
+slide backlinks and compact CSL-JSON and BibTeX downloads beside the title.
+Regenerate older captions for offline BibTeX. **Copy citation** remains in
+**Browse bibliography**.
+
+An existing custom index overrides the automatic slide. For a custom layout,
+use `index` alone in its Bibliography field and provide a `data-bibliography-index`
+host and an optional `data-bibliography-downloads` host beside the heading.
 
 ```markdown
 #### Bibliography

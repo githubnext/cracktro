@@ -4,7 +4,7 @@ Reorder links here; edit each `slides/<id>.md` by stable Id, never by position. 
 `<Heading> {#<id>}` per slide, then `####` fields Notes (optional: `illustrative`), Summary, Keywords, Captions,
 Visualization (optional, agent-only: `key: value` lines classifying the drawn visualization; see the skill's
 `visual-language.md`), and Bibliography (optional: slide annotations for the CSL records in `references/`,
-or `index` to generate a bibliography).
+automatically collected in a final bibliography).
 Band headers are generated from `BANDS` in deck.js (they have no deck/ file); list them too, with a Summary starting `Band header (<band>):`.
 Replace each Markdown file together with its `deck/<id>.js` module and script tag in index.html.
 For a new talk without the tutorial, run `scaffold.mjs --minimal` before editing. The scaffold never overwrites
@@ -51,7 +51,6 @@ existing talk files; it seeds captions.js once, and the docs build refreshes cap
 - [cite-sources](slides/cite-sources.md)
 - [citation-research](slides/citation-research.md)
 - [citation-software](slides/citation-software.md)
-- [bibliography](slides/bibliography.md)
 - [navigate](slides/navigate.md)
 - [bands-lines-and-columns](slides/bands-lines-and-columns.md)
 - [steps-before-slides](slides/steps-before-slides.md)

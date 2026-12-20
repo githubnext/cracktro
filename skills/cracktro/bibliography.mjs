@@ -11,7 +11,7 @@ import {
   aggregateBibliography, checkBibliography, checkBibliographyExports, loadRegistry, normalizeRecord, registryDirectory, validateRecords,
 } from "./build/bibliography.js";
 import { acquire, matchesSource } from "./bibliography/acquire.mjs";
-import { bibtex, parseBibtex } from "./bibliography/bibtex.mjs";
+import { bibtex, parseBibtex } from "./build/bibtex.js";
 
 const help = `Usage: node bibliography.mjs [--slides FILE] COMMAND
   add SOURCE [--id ID]     Fetch DOI, ISBN, versioned arXiv, github:owner/repo@SHA or HTTPS metadata

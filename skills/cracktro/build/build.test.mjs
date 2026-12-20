@@ -10,6 +10,7 @@ import { aggregateBibliography, buildDeck, checkBibliography, createBuild, rende
 import cracktro from "./vite.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, renderReading, splitSlidesFile, writeSlidesMarkdown } from "./slides.js";
 import { validateRecords } from "./bibliography.js";
+import { bibtex } from "./bibtex.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE = "talks/portable/";
@@ -93,6 +94,10 @@ test("parallel split-slide edits resolve one record offline; moving and removing
     checkBibliography(result.slides, text);
     assert.doesNotMatch(text, /Not cited/);
     assert.throws(() => checkBibliography(result.slides, text.replace("counterpoint", "attribution")), /stale/);
+    const assignment = JSON.parse(text.slice(text.indexOf(" = ") + 3).trimEnd().slice(0, -1));
+    const reading = assignment.reading ?? assignment;
+    assert.deepEqual(reading.opening.bibliographyBibtex, { alce: bibtex([paper]) });
+    assert.throws(() => checkBibliography(result.slides, text.replace("@inproceedings{alce", "@misc{alce")), /stale BibTeX download/);
   }
   assert.match(renderCaptions(result.slides.slice(1)), /10\.18653/);
   const original = readSlidesMarkdown(f.slides);

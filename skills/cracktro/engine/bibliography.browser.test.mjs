@@ -38,8 +38,23 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   await page.goto(`${url}#works`);
   const index = page.locator(".active .cr-bib-index");
   await index.waitFor();
+  assert.equal(await page.locator(".cr-bib-auto").count(), 0, "custom indexes are not duplicated");
   assert.equal(await index.locator("article").count(), 2);
   assert.equal(await index.locator("[data-ref=paper] .cr-bib-back").count(), 2);
+  assert.equal(await index.getByRole("button", { name: "Copy citation" }).count(), 0);
+  const exports = page.getByRole("navigation", { name: "Citation downloads" });
+  async function exportCitation(format, filename) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"), exports.getByRole("link", { name: `Download ${format}` }).press("Enter"),
+    ]);
+    assert.equal(download.suggestedFilename(), filename);
+    return readFile(await download.path(), "utf8");
+  }
+  const records = JSON.parse(await exportCitation("CSL-JSON", "bibliography.csl.json"));
+  assert.deepEqual(records.map(record => record.title), ["An example <paper>", "Observations"]);
+  const bibtex = await exportCitation("BibTeX", "bibliography.bib");
+  assert.equal(bibtex.match(/@article\{paper,/g)?.length, 1);
+  assert.match(bibtex, /@misc\{data,/);
   await index.getByRole("searchbox").pressSequentially("methodology");
   assert.equal(await index.locator("article:visible").count(), 1);
   await index.getByRole("link", { name: /Other claim/ }).click();
@@ -56,6 +71,14 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   assert.ok(Number(pdf.match(/\/Type \/Pages .*\/Count (\d+)/)?.[1]) >= 4, "the reference list continues on another page");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${url}?noIndex#uncited`);
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**#bibliography");
+  await page.locator(".active.cr-bib-auto").getByRole("heading", { name: "Bibliography" }).waitFor();
+  assert.equal(await index.locator("article").count(), 2);
+  assert.equal(await exports.getByRole("link").count(), 2);
+  assert.equal(await page.getByRole("button", { name: "Next slide", exact: true }).isDisabled(), true);
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForURL("**#uncited");
   await page.getByRole("button", { name: "Browse bibliography" }).click();
   assert.equal(await dialog.locator("article").count(), 2);
   await dialog.getByRole("combobox").selectOption({ label: "Discussion" });
@@ -90,5 +113,12 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   assert.doesNotMatch(await dialog.innerText(), /The second claim/);
   await page.goto(`${url}?embed=1&slide=uncited&noIndex`);
   assert.equal(await page.locator(".cr-bib-embed, .active .cr-bib-footer").count(), 0);
+  await page.goto(`${url}?noIndex&collision#bibliography`);
+  await page.locator(".active").getByRole("heading", { name: "Conclusion" }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**#bibliography-2");
+  await page.goto(`${url}?noIndex&uncited#uncited`);
+  assert.equal(await page.locator(".cr-bib-auto").count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Next slide", exact: true }).isDisabled(), true);
   assert.deepEqual(errors, []);
 });
