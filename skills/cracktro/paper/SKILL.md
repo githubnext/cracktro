@@ -55,7 +55,7 @@ private output namespace; keep the test bank out of Git and authoring inputs.
 
 | Child | Return |
 |---|---|
-| Paper | Claims, definitions, mathematical model and assumptions, novelty vs prior art, methods, discoveries, negative results, exceptions and exact locators. |
+| Paper | Claims, definitions, mathematical model and assumptions, novelty vs prior art, methods, discoveries, negative results, exceptions and exact locators. Inventory every figure and panel, including appendices. Pair each with its caption, page, private visual reference and what the reader should notice. |
 | Repository | Confirm companion vs reimplementation, commit and license; trace paper equations to files, tests, notebooks, configs, environments, benchmarks, seeds, expected outputs and known drift. No code? Record search and alternative evidence. |
 | Data | Pin snapshot/version, checksum and access terms. Trace figure/table to units, cohort, splits, exclusions, estimand, baseline, variability, statistical tests, missingness and reproduction gaps. |
 | Literature | Trace historical antecedents, related work, contrary evidence, later replications and corrections. Record search terms/date, scope mismatches and which inference changes. |
@@ -86,6 +86,10 @@ inputs), **hypothetical** (untested prediction). A proposed rerun isn't a result
 Check graph cycles, missing prerequisites, incompatible populations and disputed
 claims. Send conflicts back to the owning researcher; drop unsupported inferences.
 
+Carry the figure inventory into the dossier. Link each panel to its evidence
+IDs and the comparison, mechanism or exception it shows. Check the caption
+against the marks and surrounding text; flag missing or unreadable panels.
+
 ## 3. Compete on story, not truth
 
 Dispatch fresh storytellers with identical dossier and audience, no other arcs.
@@ -99,6 +103,12 @@ concept progression, audience fit and memorable recall cues. Record reasons,
 rejected alternatives and unresolved tradeoffs. Coordinator selects or combines,
 checks dependencies again and owns `stories/deck.json` and the phase gate.
 
+**Plan illustrated slides for every in-scope figure.** Each candidate maps
+figures and panels to slide objectives; record the selected slide IDs in the
+private inventory. Combine related panels or split a dense figure across
+steps or slides. Use optional dives for supporting evidence. Explain any
+duplicate or out-of-scope omission; never cut a panel that changes the conclusion.
+
 ## 4–5. Design, then produce
 
 One designer per band: [interaction](../interaction-design.md), [learning](../learning/index.md),
@@ -111,6 +121,15 @@ expected numerical cases, sensitivity, reset, keyboard path, reading equivalent
 and what would falsify the explanation. If fidelity is infeasible, use a
 disclosed simplification, pinned recording or evidence-backed visual. Never
 substitute a toy result for measured data. No runtime dependencies.
+
+Give producers the assigned panels, captions and visual takeaways. Make the
+figure's argument at least as clear as in the paper, not a bullet summary,
+caption alone or a shrunken PDF page. Redraw from verified evidence or use a
+credited crop when rights permit. For example, show the baseline, reveal the
+comparison on the same axes, then label the gap and its uncertainty while both
+remain visible. For a diagram, trace one path before revealing the full system.
+Preserve meaningful scales, units, legends, direction and caveats. Never invent
+values to redraw a plot. Describe the same visual relationship in Reading.
 
 Merge verified CSL records once; use existing theme, synth and shell children.
 Give each [slide producer](../remake-card.md) one ID, audience, band question,
@@ -130,14 +149,15 @@ justify non-applicable checks explicitly.
 
 | Role | Gate |
 |---|---|
-| fidelity | Resolve every slide → claim → evidence → passage, including caveats, credit and contradiction. Run `bibliography.mjs check` and `story/check.mjs`. |
+| fidelity | Resolve every slide → claim → evidence → passage, including caveats, credit and contradiction. Check the reverse mapping too: account for every figure and panel against the inventory. Run `bibliography.mjs check` and `story/check.mjs`. |
 | numbers | Recompute units, denominators, uncertainty, rounding and comparisons against pinned observations. |
 | simulation | Compare known cases, limits, seeds, approximations and recorded output to independent calculations. |
-| story | Check transitions and prerequisites; use [fresh rank reviewers](../story-rank-procedure.md), not an invented score. |
+| story | Compare each rendered illustration at presentation size with the original figure and caption, side by side. Without narration, can the audience identify the same takeaway, supporting marks and limits at least as easily? Record the comparison by figure and slide ID. Check transitions and prerequisites; use [fresh rank reviewers](../story-rank-procedure.md), not an invented score. |
 | interaction | [Walk](../verify/smoke.md), operate every control, step, reset and back path in a browser; check actual outcomes. |
 | accessibility | [A11y](../a11y.md), [performance](../perf.md), both themes, reduced motion, visual captures and host CI. |
 
-Unsupported claims, wrong results, misleading models or broken actions block
+Missing figure coverage, weaker visual explanations, unsupported claims,
+wrong results, misleading models or broken actions block
 release. Dispatch isolated repairs and re-audit. Then [playtest](../playtest/SKILL.md)
 and [optimize](../optimize/SKILL.md); keep the last verified revision.
 
