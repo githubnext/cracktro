@@ -109,12 +109,21 @@ test("a deck that fails to start reports the page error with the timeout", async
   const listeners = {};
   const page = {
     on(type, listener) { listeners[type] = listener; }, setDefaultTimeout() {},
-    async goto() { listeners.pageerror(new Error("Pass DOM children instead of innerHTML")); return { ok: () => true }; },
+    async goto() {
+      listeners.pageerror({
+        message: "Pass DOM children instead of innerHTML",
+        stack: `TypeError: Pass DOM children instead of innerHTML
+    at populateElement (https://example.test/talk/runtime.js:151:33)
+    at Object.build (https://example.test/talk/deck/title.js?v=3:12:5)
+    at https://example.test/talk/deck.js:42:1`,
+      });
+      return { ok: () => true };
+    },
     async waitForFunction() { throw new Error("page.waitForFunction: Timeout 10000ms exceeded."); },
   };
   const chromium = { async launch() { return { async newPage() { return page; }, async close() {} }; } };
   await assert.rejects(withDeckPage({ url: "https://example.test/", chromium }, assert.fail),
-    /^Error: Browser errors:\nPass DOM children instead of innerHTML\npage\.waitForFunction: Timeout/);
+    /^Error: Browser errors:\nPass DOM children instead of innerHTML \(deck\/title\.js:12:5\)\npage\.waitForFunction: Timeout/);
 });
 
 test("CLI validates URLs, ids and safety options", () => {

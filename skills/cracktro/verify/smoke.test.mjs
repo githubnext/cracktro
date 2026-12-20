@@ -49,6 +49,10 @@ test("smoke exercises real static runtime hash links and detects browser failure
       res.setHeader("Content-Type", "text/javascript");
       return res.end(runtime);
     }
+    if (req.url === "/talk/deck/title.js") {
+      res.setHeader("Content-Type", "text/javascript");
+      return res.end('CracktroDeck.h("div", null, "Title");');
+    }
     if (req.url === "/favicon.ico") {
       res.writeHead(204);
       return res.end();
@@ -61,9 +65,9 @@ test("smoke exercises real static runtime hash links and detects browser failure
     res.setHeader("Content-Type", "text/html");
     res.end(`<!doctype html><link rel="icon" href="data:,"><body><script src="/runtime.js"></script>
 <template id="art"><svg><rect width="10" height="10"/><foreignObject width="10" height="10"><div><custom-label>Label</custom-label><unknownhtml>HTML</unknownhtml></div></foreignObject></svg></template>
+${mode === "exception" ? '<script src="./deck/title.js"></script>' : ""}
 <script>
 ${mode === "console" ? 'console.error("startup console failure");' : ""}
-${mode === "exception" ? 'setTimeout(() => { throw new Error("uncaught startup failure"); }, 0);' : ""}
 const { h } = CracktroDeck;
 const svg = document.getElementById("art").content.firstElementChild;
 CracktroDeck.create({
@@ -95,7 +99,7 @@ ${mode === "broken" ? 'addEventListener("hashchange", () => { if (location.hash.
   await assert.rejects(smoke({ url, ids: ["missing"], timeout: 5000, chromium, log() {} }), /Unknown slide id "missing"/);
   for (const [mode, message] of [
     ["console", /startup console failure/],
-    ["exception", /uncaught startup failure/],
+    ["exception", /Cannot convert undefined or null to object \(deck\/title\.js:1:\d+\)/],
     ["enter", /slide entry failure/],
     ["broken", /Slide id "last slide" did not resolve/],
     ["svg-root", /Slide id "last slide".*<svg>.*namespace/],

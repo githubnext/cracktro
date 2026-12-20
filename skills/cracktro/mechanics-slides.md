@@ -10,15 +10,17 @@ Each slide file registers one slide module before `deck.js` runs:
 // deck/title.js
 window.CracktroDeck.slide({
   id: "title",
-  scope: true, // optional; scopes selectors & @keyframes under #slide-title
+  scope: true, // optional; scopes selectors and prefixes keyframe names
   css: `.ti-logo { width: 64px; }`, // optional; appended after create({ css })
   build: ({ h, uid, url, brand }) => {
-    const gradId = uid("glow"); // "slide-title-glow" (collision-free SVG <defs> id)
-    return { group: "intro", el: h("div", "ti-logo", brand), /* fill: url("glow") */ };
+    const gradId = uid("glow"); // "cr-title-glow" (scoped SVG <defs> id)
+    return { group: "intro", el: h("div", { class: "ti-logo" }, brand), /* fill: url("glow") */ };
   },
 });
 ```
 
+- The built-in `h` and `s` take an attributes object before children. Use `h("span", {}, "Text")`,
+  not `null` or a class string in the second slot.
 - `index.html` loads `runtime.js`, then one `<script defer src="./deck/<id>.js">`
   per slide in slide-list order, then `deck.js`. A file the page does not load
   is not in the deck; the scaffold warns about unloaded files and tags naming
@@ -41,13 +43,18 @@ window.CracktroDeck.slide({
     unchanged.
   - It refuses unsafe IDs, conflicting output files and missing script anchors
     rather than writing a partial migration.
-- `scope: true` rewrites `css` selectors under `#slide-<id>` (root/ancestor
+- `scope: true` marks the slide element with `data-slide-scope="<id>"` and
+  rewrites `css` selectors under `[data-slide-scope="<id>"]` (root/ancestor
   theme selectors such as `body.light` or `.still` stay outside) and prefixes
   `@keyframes` names plus matching `animation` / `animation-name` declarations.
   It applies only to the module's `css`, not to styles inserted by a builder or
   kept in shared deck CSS.
-- `uid(suffix)` returns `"slide-<id>-<suffix>"` and `url(suffix)` returns
-  `"url(#slide-<id>-<suffix>)"`; use them for SVG `<marker>`, `<clipPath>`,
+- A slide's URL hash is not a DOM id. For browser checks, target `.slide.active`
+  or a specific accessible role, such as a link, rather than matching text that
+  may also appear in the live status region.
+- `uid(suffix)` returns `"cr-<safeId>-<suffix>"` and `url(suffix)` returns
+  `"url(#cr-<safeId>-<suffix>)"` (`safeId` replaces characters outside
+  `[a-zA-Z0-9_-]` with `-`); use them for SVG `<marker>`, `<clipPath>`,
   `<linearGradient>`, `<mask>` and `<filter>` ids.
 - `deck.js` keeps the shared CSS and calls `create({ kit, ... })` without
   `slides`. `kit({ h, ... })` returns shared helpers and data, merged into the

@@ -10,6 +10,9 @@ node <skill-dir>/verify/smoke.mjs "$DECK_URL"
 node <skill-dir>/verify/smoke.mjs "$DECK_URL" title your-story   # subset; id uniqueness still deck-wide
 ```
 
+Page errors include the first `deck/<id>.js` or `deck.js` location in the browser stack when available,
+even if startup times out. Check that line first when a runtime helper throws.
+
 Related one-launch commands:
 
 ```bash
