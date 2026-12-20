@@ -16,7 +16,7 @@ const NUMERIC = new Set(["edition", "version", "number", "volume", "issue", "pag
 const object = value => value && typeof value === "object" && !Array.isArray(value);
 
 function publicText(value, key) {
-  if (typeof value !== "string" || !value.trim() || /[\x00-\x1f\x7f]|(?:github_pat_|gh[pousr]_)\w{12,}|[\w.+-]+@[\w.-]+\.\w+|\b(?:confidential|private|internal.only)\s*:|\b(?:file|javascript|data):\/\/|(?:password|secret|token)\s*=/i.test(value))
+  if (typeof value !== "string" || !value.trim() || /[\x00-\x1f\x7f]|(?:github_pat_|gh[pousr]_)\w{12,}|(?:^|[^\w.+-])[\w.+-]+@[\w.-]+\.\w|\b(?:confidential|private|internal.only)\s*:|\b(?:file|javascript|data):\/\/|(?:password|secret|token)\s*=/i.test(value))
     throw new Error(`invalid or sensitive bibliography ${key}`);
   if (key !== "URL") for (const [url] of value.matchAll(/https?:\/\/[^\s]+/gi)) publicURL(url);
   return value.trim();
@@ -164,9 +164,10 @@ export function parseBibliography(field, slide, fail) {
       continue;
     }
     const entry = entries.at(-1);
-    const pair = /^  (role|note|locator|claim|step|element|evidence|measurement|display):\s+(.+?)\s*$/.exec(text);
-    if (!entry || !pair || Object.hasOwn(entry, pair[1])) fail(index, "expected - ref: id or a unique indented Bibliography field");
-    const [, key, value] = pair;
+    const pair = /^  (role|note|locator|claim|step|element|evidence|measurement|display):/.exec(text);
+    const rest = pair && text.slice(pair[0].length);
+    if (!entry || !pair || !/^\s/.test(rest) || !rest.trim() || Object.hasOwn(entry, pair[1])) fail(index, "expected - ref: id or a unique indented Bibliography field");
+    const key = pair[1], value = rest.trim();
     if (key === "locator") {
       const range = LOCATOR.exec(value.replace(/^[\w.-]+, (?=lines? )/i, ""));
       if (value !== "abstract" && (!range || Number(range[1]) > Number(range[2]))) fail(index, "invalid source locator");
@@ -234,9 +235,12 @@ export function checkBibliographyExports(dir, expected) {
 }
 
 export function checkBibliography(slides, text) {
-  const assignment = /^(?:[ \t]*\/\/[^\n]*\n)*\s*window\.(CracktroCaptions|CracktroReading)\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(text);
+  const source = text.replace(/^(?:[ \t]*\/\/[^\n]*\n)*/, "").trim();
+  const assignment = /^window\.(CracktroCaptions|CracktroReading)\s*=\s*/.exec(source);
   if (!assignment) throw new Error("expected generated reading or caption metadata");
-  const data = JSON.parse(assignment[2]);
+  const value = source.slice(assignment[0].length).replace(/;$/, "").trimEnd();
+  if (!value.startsWith("{") || !value.endsWith("}")) throw new Error("expected generated reading or caption metadata");
+  const data = JSON.parse(value);
   const reading = assignment[1] === "CracktroReading" ? data : data.reading;
   const expected = new Map(slides.map(s => [s.id, s]));
   for (const id of new Set([...expected.keys(), ...Object.keys(reading)])) {

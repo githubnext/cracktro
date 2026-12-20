@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { randomUUID } from "node:crypto";
 import { provenanceDirectory, run } from "../bibliography.mjs";
 import { loadSlides, renderCaptions } from "../build/slides.js";
-import { aggregateBibliography, loadRegistry, writeBibliography } from "../build/bibliography.js";
+import { aggregateBibliography, checkBibliography, loadRegistry, normalizeRecord, parseBibliography, writeBibliography } from "../build/bibliography.js";
 import { acquire } from "./acquire.mjs";
 import { publicURL } from "./public.mjs";
 import { bibtex, parseBibtex } from "./bibtex.mjs";
@@ -27,6 +27,26 @@ function fixture(t) {
 
 const book = { id: "one", type: "book", title: "A & B {C}", author: [{ literal: "A and B" }], ISBN: "978-0-306-40615-7" };
 const site = { id: "two", type: "webpage", title: "Guide", URL: "https://example.org/" };
+
+test("bibliography validation handles long inputs and keeps metadata boundaries", () => {
+  const long = "+".repeat(30000);
+  assert.equal(normalizeRecord({ ...site, title: long }).title, long);
+  assert.throws(() => normalizeRecord({ ...site, title: `${long}@example.org` }), /sensitive/);
+  assert.throws(() => normalizeRecord({ ...site, title: "prefix a.b+c@example.org" }), /sensitive/);
+  assert.equal(normalizeRecord({ ...site, title: "a@.b" }).title, "a@.b");
+
+  const fail = (_index, message) => { throw new Error(message); };
+  const field = text => ({ lines: [{ index: 1, text: "- ref: two" }, { index: 2, text }] });
+  const slide = {};
+  parseBibliography(field("  role:  further-reading  "), slide, fail);
+  assert.equal(slide.bibliography[0].role, "further-reading");
+  assert.throws(() => parseBibliography(field(`  role: ${" ".repeat(30000)}`), {}, fail), /expected/);
+  assert.throws(() => parseBibliography(field(`  role: a${" ".repeat(30000)}`), {}, fail), /role/);
+
+  checkBibliography([], "// generated\nwindow.CracktroReading = {} ; \n");
+  assert.throws(() => checkBibliography([], `window.CracktroReading={{}}${" ".repeat(30000)}x`), /expected/);
+  assert.throws(() => checkBibliography([], "window.CracktroReading = {}; extra"), /expected/);
+});
 
 test("offline import, slide-scoped CSL and escaped BibTeX; stale captions fail check", async t => {
   const { dir, slides, cli } = fixture(t);
@@ -155,7 +175,8 @@ test("DataCite fallback retains attribution and verifies the DOI", async () => {
   const data = { doi, types: { resourceTypeGeneral: "Dataset" }, titles: [{ title: "Results" }],
     publicationYear: 2020, creators: [{ name: "Open Data" }], version: "2" };
   const provider = async url => {
-    if (url.includes("crossref.org")) throw Object.assign(new Error("not found"), { statusCode: 404 });
+    if (url === `https://api.crossref.org/works/${doi}/transform/application/vnd.citationstyles.csl+json`)
+      throw Object.assign(new Error("not found"), { statusCode: 404 });
     assert.equal(url, `https://api.datacite.org/dois/${doi}`);
     return JSON.stringify({ data: { attributes: data } });
   };
