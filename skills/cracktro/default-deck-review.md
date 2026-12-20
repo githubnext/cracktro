@@ -45,6 +45,8 @@ procedure](story-rank-procedure.md#procedure), revise and re-rank any below 80, 
   evidence-backed slide click each evidence node (or button) and verify its highlighted excerpt and source
   link. Check the skin cycle (T) and sound toggle; no console warnings from `create` (tours, ids, deprecated
   slide `evidence`).
+- Legibility: inspect every step in light and dark; text boxes have opaque backgrounds, opacity stays off
+  text containers, and SVG labels crossing chart marks use an opaque surface or a `--surface` halo.
 - `node <skill-dir>/verify/arrows.mjs <deck>` exits 0; fix each skewed or detached arrowhead per
   [arrows](arrows.md), then check the rendered arrows.
 - With browser prerequisites, `node <skill-dir>/verify/overflow.mjs <deck-url>` across all initial and

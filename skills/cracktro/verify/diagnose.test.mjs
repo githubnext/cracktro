@@ -94,6 +94,7 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   assert.deepEqual(list.map(s => [s.id, s.steps, s.source]), [
     ["clean", 3, "deck/clean.js"], ["transient-overlap", 2, "deck/transient-overlap.js"], ["clip-parent", 1, "deck/clip-parent.js"], ["flicker", 2, "deck/flicker.js"],
     ["assets", 1, "deck/assets.js"], ["code", 1, "deck/code.js"], ["transient-text", 2, "deck/transient-text.js"], ["described", 2, "deck/described.js"], ["authored-steps", 3, "deck/authored-steps.js"],
+    ["see-through-text", 1, "deck/see-through-text.js"],
   ]);
   // the timeline lists each animation boundary as an addressable sub-step without annotations in the deck
   const timeline = await d("timeline", "transient-overlap");
@@ -113,6 +114,21 @@ test("diagnostics address, seek, localize and explain rendering and accessibilit
   for (const { id } of list) scans[id] = await d("scan", id, { samples: 1 });
   const kinds = id => scans[id].findings.map(f => `${f.severity}:${f.rule || f.kind}`).sort();
   for (const id of ["clean", "described", "authored-steps", "transient-text"]) assert.deepEqual(scans[id].findings, [], `${id} has no rendering defects`);
+  assert.deepEqual(scans["see-through-text"].findings.filter(f => f.rule === "see-through-text").map(f => f.text).sort(), [
+    "Dimmed card over chart", "Label over a line", "Tinted text card",
+  ]);
+  const surfaces = scans["see-through-text"].findings.filter(f => f.rule === "see-through-text");
+  assert.ok(surfaces.every(f => f.severity === "error" && f.source.startsWith("deck/see-through-text.js:") && f.selector && f.step === 0));
+  assert.deepEqual(surfaces.map(f => [f.text, f.alpha]).sort(([a], [b]) => a.localeCompare(b)), [
+    ["Dimmed card over chart", 0.4], ["Label over a line", 0], ["Tinted text card", 0.1],
+  ]);
+  for (const theme of ["light", "dark"]) {
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+    const themed = await d("scan", "see-through-text", { samples: 1 });
+    assert.deepEqual(themed.findings.filter(f => f.rule === "see-through-text").map(f => f.text).sort(), [
+      "Dimmed card over chart", "Label over a line", "Tinted text card",
+    ], `${theme} theme catches the translucent surfaces but accepts opaque and halo fixes`);
+  }
   assert.deepEqual(kinds("transient-overlap"), ["error:overlap"]);
   const overlap = scans["transient-overlap"].findings[0];
   assert.equal(overlap.transient, true);

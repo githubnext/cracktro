@@ -970,6 +970,7 @@
     },
     tokens: {
       "--ui-accent": "#3fb950",
+      "--surface": "#0d1117",
       "--gh-canvas": "#0d1117", "--gh-ink": "#f0f6fc", "--gh-ink-2": "#c9d1d9", "--gh-ink-3": "#9198a1",
       "--gh-muted": "#6e7681", "--gh-rule": "#3d444d",
       "--gh-green": "#3fb950", "--gh-green-ink": "#56d364", "--gh-blue": "#58a6ff", "--gh-blue-ink": "#79c0ff",
@@ -978,6 +979,7 @@
     },
     lightTokens: {
       "--ui-accent": "#08872b",
+      "--surface": "#f1f5f2",
       "--gh-canvas": "#f1f5f2", "--gh-ink": "#000000", "--gh-ink-2": "#424a53", "--gh-ink-3": "#59636e",
       "--gh-muted": "#b0bac1", "--gh-rule": "#d9d9d9",
       "--gh-green": "#08872b", "--gh-green-ink": "#087f2a", "--gh-blue": "#168ffb", "--gh-blue-ink": "#004fa4",
@@ -5694,9 +5696,10 @@
     // Tokens are authored for the deck's scheme (a light-mode skin's own for light); in light mode a dark deck's are
     // mirrored like its CSS, then config.lightTokens and the skin's lightTokens configure them explicitly.
     const tokensFor = (sk, mode) => {
-      if (mode !== "light") return Object.fromEntries(Object.entries({ ...config.tokens, ...sk.tokens }).map(([k, v]) => [k, visionValue(String(v))]));
+      const defaults = { "--surface": mode === "light" ? "#ffffff" : "#151b23" };
+      if (mode !== "light") return Object.fromEntries(Object.entries({ ...defaults, ...config.tokens, ...sk.tokens }).map(([k, v]) => [k, visionValue(String(v))]));
       const lightOf = t => (SCHEME === "light" ? t : Object.fromEntries(Object.entries(t || {}).map(([k, v]) => [k, mirrorValue(String(v))])));
-      return { ...lightOf(config.tokens), ...(sk.scheme === "light" ? sk.tokens : lightOf(sk.tokens)), ...config.lightTokens, ...sk.lightTokens };
+      return { ...defaults, ...lightOf(config.tokens), ...(sk.scheme === "light" ? sk.tokens : lightOf(sk.tokens)), ...config.lightTokens, ...sk.lightTokens };
     };
     const paintSkin = () => {
       const sk = SKINS[skin] || {};

@@ -33,3 +33,7 @@ and are not defaults for a new deck.
 - Validate only the integrations the layout provides; no `talk.spec.ts` or allowlist is
   universal. Report unavailable checks separately from passes.
 - Record a deck's measured-data exceptions in the host's policy, not the installed skill.
+- Keep text readable over patterns and charts: use an opaque `--surface` behind
+  bordered, tinted or rounded text containers; never dim the whole text box with
+  `opacity`; give SVG labels crossing marks an opaque surface or a `--surface`
+  stroke halo. Check dimmed text contrast in both themes.

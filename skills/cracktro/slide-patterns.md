@@ -38,6 +38,7 @@ Reference slides, prefixes and helpers named in these files come from the **gh-a
 - **Stepped, then looping.** Presenter steps (→/Space) carry the argument; an idle loop keeps a parked slide alive. `enter(dir)` resets everything; `dir < 0` lands on the last step.
 - **One step per state.** When boxes show the same thing changing (queued → running → complete), show the first state on entry and update one box in place per advance; Back restores the previous state. Use `onNext`, `onPrev` and `steps()` (`mechanics-steps.md`), not a timer. Keep boxes side by side only for a direct comparison.
 - **Honest labels.** Data visualizations carry a mono `SYNTHETIC · …` or `MEASURED · snapshot …` caption or tag; conceptual diagrams and flows need none. A flow node carrying `evidence` opens the real file it represents (`refresh/evidence.md`).
+- **Legible labels.** Text cards use an opaque `var(--surface)` (tints mix into it, never `transparent`); never put `opacity` below 1 on a text box. SVG labels crossing marks get an opaque surface or a 4–6px `--surface` stroke halo.
 - **Fixed geometry** on the 1920×1080 stage: titles from `left: 110px; top: 80px` (gh-aw `.slide-head`), content between ~`top: 300px` and ~`960px`, captions near `top: 972–1006px`, `110px` side margins.
 
 ## Anti-patterns

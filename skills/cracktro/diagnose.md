@@ -123,6 +123,7 @@ and `hint`.
 |---|---|---|
 | `overlap` | Two legible text elements share space. Mid-animation findings carry `transient`, `cause` (the animation, its keyframes and timing) and `duration`. | Error when settled, or when transient for ≥100 ms with a cause; otherwise warning. |
 | `covered` | An opaque painted box sits in front of text (stacking order). | As `overlap`. |
+| `see-through-text` | Text has less than 0.95 composite background alpha and a border, tint or radius, or overlaps graphics/text without a solid surface. An SVG label crossing marks may use an opaque 4–6px stroke halo. | Error, settled only. |
 | `clipped` | `by` is the ancestor whose `overflow`/`clip-path` cuts the text; `visibleFraction` gives how much is still visible. Text may exceed the box by up to a quarter em per edge. | Error when settled and the ancestor does not scroll. |
 | `text-overflow` | HTML text spills out of its own box (`spill` in design pixels). SVG text has no equivalent layout box; clipping is reported separately. | Error when settled. |
 | `svg-text-distortion` | Visible SVG text is stretched unevenly or sheared, for example when an axis is drawn in a stretched `preserveAspectRatio="none"` chart. Preserve the SVG aspect ratio or render labels as HTML beside the plot. For intentional distortion, set `data-cracktro-text-distortion="ignore"` on the text or its container. | Warning, settled only. |
@@ -139,6 +140,7 @@ and `hint`.
 - Suppress intentional effects on the element or an ancestor:
   `data-cracktro-overlap="ignore"` (deliberate card stack),
   `data-cracktro-overflow="ignore"` (marquee, crop),
+  `data-cracktro-see-through-text="ignore"` (intentional text over a texture),
   `data-cracktro-highlight="ignore"` (ASCII art, plain `pre` output).
 - Never reported: text inside its own card/button, items dimmed by `reveal()`
   before their step (`explain` gives `reveal-future`), `aria-hidden`
@@ -187,6 +189,9 @@ part of the entrance (`entrance`) or still in the settled entrance DOM (`dom`).
 - `overlap`, `contrast` and visibility thresholds are heuristics; contrast
   ignores background images and gradients. Without `--axe`, only built-in a11y
   rules run.
+- `see-through-text` runs at settled positions to avoid catching a background
+  mid-transition. `verify/slide.mjs --diagnose` scans every step in both light
+  and dark themes.
 - Source locations need `?diagnose` from page load; bundled decks point at the
   served file (no source maps).
 - Assumes the default 1920×1080 stage.

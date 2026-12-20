@@ -74,6 +74,7 @@ test("verifySlide runs lint, smoke, light/dark overflow & screenshots, diagnose,
 
   assert.equal(summary.ok, true, JSON.stringify(summary));
   assert.equal(launches, 1, "smoke, light/dark overflow, light/dark screenshots, diagnose, and signals must share one Chromium launch");
+  assert.deepEqual(Object.keys(summary.diagnose.themes), ["light", "dark"]);
   assert.equal(summary.smoke.slides, 1);
   assert.equal(readdirSync(join(outDir, "light")).some(f => f.endsWith(".png")), true);
   assert.equal(readdirSync(join(outDir, "dark")).some(f => f.endsWith(".png")), true);

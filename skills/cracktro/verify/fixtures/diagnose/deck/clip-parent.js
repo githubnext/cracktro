@@ -2,7 +2,7 @@
 window.CracktroDeck.slide({
   id: "clip-parent",
   css: `
-    .cp-window { position: relative; width: 420px; height: 200px; overflow: hidden; border: 2px solid #30363d; }
+    .cp-window { position: relative; width: 420px; height: 200px; overflow: hidden; border: 2px solid #30363d; background: var(--surface); color: light-dark(#1f2328, #e6edf3); }
     .cp-wide { white-space: nowrap; }
     .cp-gone { position: absolute; left: 500px; top: 20px; }
   `,

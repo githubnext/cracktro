@@ -121,7 +121,7 @@ const keep = (filter, item) => !filter || new RegExp(filter, "i").test([item.ele
 const slim = (findings, o) => findings.filter(f => (!o.errorsOnly || f.severity === "error") && keep(o.filter, f));
 
 /** Opens the deck with ?diagnose, waits for it to settle and passes `call(method, ...args)` into diagnose.js. */
-export async function withDiagnostics({ url, timeout = 15000, axe, chromium, browser, viewport = { width: 1280, height: 720 } }, visit) {
+export async function withDiagnostics({ url, timeout = 15000, axe, theme = "light", chromium, browser, viewport = { width: 1280, height: 720 } }, visit) {
   const ownBrowser = !browser;
   if (ownBrowser) {
     chromium ||= await loadPlaywright();
@@ -130,6 +130,7 @@ export async function withDiagnostics({ url, timeout = 15000, axe, chromium, bro
   let page;
   try {
     page = await browser.newPage({ viewport, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+    await page.emulateMedia({ colorScheme: theme });
     page.setDefaultTimeout(timeout);
     const response = await page.goto(url, { waitUntil: "load", timeout });
     if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);

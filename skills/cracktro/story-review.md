@@ -29,6 +29,7 @@ Score each 0–3 in `review.scores`; justify low scores in `review.notes`. Any 0
 
 ## Tests
 
+- **Legible boxes**: inspect every step in light and dark. Text containers have opaque surfaces; no text box is dimmed with `opacity`; SVG labels crossing chart marks have a surface or halo.
 - **Audience fit**: can the layout's primary readers explain takeaway, mechanism and evidence at their recorded level? Check tone, prerequisites, jargon, code/chart complexity, pacing, relevance. Request concrete changes; never remove sources, uncertainty or caveats to simplify.
 - **Metaphor removal**: strip the metaphor. If the remaining story is not interesting and ledger-supported, the metaphor hides a weak thesis: return to stage 3.
 - **Metaphor substitution**: if the metaphor fits an unrelated workflow unchanged, return to stage 5. When a sibling workflow shares the mechanism (same issue format, labels), the metaphor must hinge on what differs or become a deliberate band motif in `deck.json`.
