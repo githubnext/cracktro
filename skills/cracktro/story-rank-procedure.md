@@ -33,7 +33,7 @@ Print one slide's weighted 0–100 total without changing `slides.md`:
 node <skill-dir>/story/rank.mjs total <slide-id> --scores "$TMPDIR/slide-scores.json"
 ```
 
-- The JSON is an array of `{ "id": "...", "scores": { ... } }` entries, as in `scores.json`; rubric values are validated.
+- The JSON is an array of `{ "id": "...", "scores": { ... } }` entries, as in `scores.json`; a single `{ "id", "scores", "why" }` object is also accepted. The expected shape is `[{ "id": "slide-id", "scores": { "thesis": 2, "arc": 2, "focus": 2, "encoding": 2, "evidence": 1, "voice": 2, "memorability": 2 }, "why": "one-line reason" }]`; rubric values are validated.
 - Without `--scores`, prints the total from the stored Rank (or reports none).
 - `--slides` is for a deck without a discoverable layout; read only when using a stored Rank.
 
