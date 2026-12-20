@@ -94,6 +94,18 @@ test("deck workflows dispatch four independent producers but integrate serially"
   assert.match(children.replace(/\s+/g, " "), /Never run `story\/check\.mjs`, `verify\/\*`, rank extraction or captures yourself/);
 });
 
+test("slide migrations always run in per-slide child sessions, never in the coordinator", () => {
+  const read = file => readFileSync(join(SKILL, file), "utf8").replace(/\s+/g, " ");
+  const update = read("update.md");
+  assert.match(update, /\*\*Slide migration is child-session work, always\*\*/);
+  assert.match(update, /one Slide producer child per affected slide\*\* with a `Migration` brief/);
+  assert.doesNotMatch(update, /apply migration by hand/);
+  assert.match(read("coordinator-card.md"), /§§1–8 in order; migrations in children/);
+  assert.match(read("SKILL.md"), /never produces or migrates slides inline/);
+  assert.match(read("child-sessions-roles.md"), /\*\*Slide migration\*\* \(`update\.md` §6\.1\)/);
+  assert.match(read("remake-card.md"), /`Migration`: same, for its rows plus their verify steps/);
+});
+
 test("rechecks reuse the reviewer and near misses get a targeted fix instead of a remake", () => {
   const read = file => readFileSync(join(SKILL, file), "utf8").replace(/\s+/g, " ");
   const review = read("child-sessions-review.md");

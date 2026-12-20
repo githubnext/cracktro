@@ -15,6 +15,10 @@ Rules:
 
 - Coordinate from `<skill-dir>/coordinator-card.md`. Keep logs and captures on disk; send
   reviewers verified paths and collect text only. PR media is separate from required visual review.
+- **Slide migration is child-session work, always** (`child-sessions.md`), even for one small
+  slide. The coordinator edits only pins, install commands, config and CI, and runs scaffold; it never
+  opens, edits or checks authored slide code (`deck/*.js`, slide blocks in `deck.js`, slide CSS).
+  Reading slide code and migration output fills the coordinator's context and forces compactions.
 - Scratch → ignored `.cracktro-work/update/`. Never commit installed skill, scratch or screenshots.
 - `#### Frozen` slide: no touch unless user names it.
 - No `.github/cracktro.md`: follow `setup.md`. Never guess paths, never scaffold replacement talk.
@@ -145,7 +149,8 @@ grep cracktro-release <deck>/runtime.js
 ## 5. Lint, build, fix all
 
 Run every applicable check. Fix each finding at source. No silencing, no loosened threshold, no ignore —
-except guide-documented opt-out for intentional decoration.
+except guide-documented opt-out for intentional decoration. Findings in slide code go to that slide's
+migration child (§6.1), never an inline coordinator fix.
 
 ```sh
 node <skill-dir>/scaffold.mjs --reading   # static deck; host build regenerates captions itself
@@ -168,12 +173,18 @@ Plus:
 
 ## 6. Apply findings
 
-1. Each **affects deck** row, oldest release first: apply migration by hand where scaffold doesn't, run
-   its verify check, record result in `diff.md`.
-   - **unclear** row: read code to resolve; never assume unused.
+1. Each **affects deck** row, oldest release first. Deck-wide rows (pins, config, CI, scaffold output):
+   coordinator applies them. Rows touching authored slide code: group by slide and dispatch **one
+   Slide producer child per affected slide** with a `Migration` brief (`child-sessions-roles.md`
+   §Brief template): its diff rows with migration and verify steps, `rank.mjs locate` ranges, reviewed
+   release, distinct preview port. Up to four in parallel with distinct preview ports (`--port 0`);
+   the child applies them, runs each verify check and the card checklist, and replies with SHA and
+   results. Record each result in `diff.md`.
+   - **unclear** row: dispatch it to the slide's migration child to resolve from code; never assume unused.
    - Target guides/starter = reference, never replacement for talk.
-   - Monolithic `deck.js` or multi-slide `deck/*.js` flagged by `deck/one-file-per-slide`: run
-     `node <skill-dir>/split-deck.mjs` (preview with `--dry-run`) to split into `<deck>/deck/<id>.js`,
+   - Monolithic `deck.js` or multi-slide `deck/*.js` flagged by `deck/one-file-per-slide`: one dedicated
+     child runs `node <skill-dir>/split-deck.mjs` (preview with `--dry-run`) before any per-slide
+     migration child starts, to split into `<deck>/deck/<id>.js`,
      lift shared helpers into `kit` and update `index.html` `<script>` tags. It keeps
      existing slide order, not a conflicting `<slides>` order. `scope: true` does not scope styles inserted
      inside a builder or shared CSS; review those for collisions. `--check` alone does not prove

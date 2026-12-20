@@ -44,6 +44,9 @@
   `deck.js`) and its `<slides>` section. Never edits shared shell, `index.html`, other slides or Rank fields,
   or commits `captions.js`. A needed shared helper is defined locally and named in the reply; the coordinator
   decides on promotion. A remake never deletes or edits the hero/title slide or band-title slides.
+- **Slide migration** (`update.md` §6.1): a Slide producer with a `Migration` brief, one per affected
+  slide, even for a one-line API rename. Inline its release-migration rows (API, migration, verify)
+  in `<Slide: ...>`. The coordinator never applies slide migrations itself.
 - Before the next batch, commit regenerated captions, archive integrated producers and refresh
   source ranges, neighbours and the visualization inventory from the merged deck.
 

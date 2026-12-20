@@ -1,21 +1,22 @@
 # One slide: producer card
 
 For a new slide or remake, use the brief's reviewed release, layout, audience, host rules and
-assigned files. Stop and report missing inputs, conflicting ownership or a different base.
-A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
+assigned files. Stop and report missing inputs, ownership conflicts or a different base.
+A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check;
+`Migration`: same, for its rows plus their verify steps.
 
 ## Read once, edit locally
 
 - Start with the assigned `### ... {#id}` Summary, then its JS block, local CSS and dossier.
-  Use the brief's one-based inclusive `view_range` coordinates. Check the id before editing;
+  Use the brief's one-based inclusive `view_range`. Check the id before editing;
   `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"` refreshes shifted ranges. Never dump a
   whole deck, runtime, diff, rank extract or tool spill file.
 - After compaction resume from the id, decisions, changed anchors and outstanding checks. Reopen
   only the affected range. For gaps use `rg -n '^#'` on one relevant guide, then read just that
   section. Never preload linked guides, checker source or example files.
-- Preserve id, band, order, structural slides and frozen content. Use small anchored editor
-  patches, not scripted text replacement. Keep helpers local; report shared changes needed,
-  including simulator scaffold modules or script tags.
+- Preserve id, band, order, structural slides and frozen content. Use small anchored edits,
+  not scripted text replacement. Keep helpers local; report shared changes needed,
+  incl. simulator modules or script tags.
   Never stage generated captions, edit Rank fields, run `store`, push or open a PR.
 
 ## Make one point
@@ -95,7 +96,7 @@ From your checkout root use a private `TMPDIR`. Run `node --check "$JS_FILE"` af
 In a shared checkout return slide fields to the coordinator and wait for integrated captions and
 voice. Otherwise regenerate captions locally. For recorded voice check disk space (`voice.md`),
 rebuild changed clips (`tts/voice.mjs build --slides "$SLIDE_ID"`) and run
-`node "$SKILL_DIR/tts/voice.mjs" check`. Never install voice for preview.
+`node "$SKILL_DIR/tts/voice.mjs" check`. Never install voice to preview.
 
 ```bash
 node "$SKILL_DIR/story/check.mjs" --deck "$DECK_DIR" --slides "$SLIDES_FILE" --no-rank "$STORY_FILE"
@@ -107,9 +108,9 @@ node "$SKILL_DIR/verify/slide.mjs" "$SLIDE_ID" --out "$TMPDIR/shots" \
 **Distinct port per slide.** Omit the URL: verification binds an OS-assigned port, runs one
 browser and closes the server. Read `signals.records` from the JSON. For manual checks run
 `node "$SKILL_DIR/serve.mjs" --port 0` (add `--room-port 0` with `--room`) and use only its
-exact printed URL. Never use 4329 or a sibling's server. On `EADDRINUSE` retry with `--port 0`;
+exact printed URL. Never use 4329 or a sibling server. On `EADDRINUSE` retry with `--port 0`;
 stop only your server on exit, even on failure. Never commit scratch. Report counts, exit codes,
-skips, blockers, failing ids, first cause and paths. Inspect one crop only for an ambiguous finding.
+skips, blockers, failing ids, first cause and paths. Inspect one crop only if a finding is ambiguous.
 
 For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-delivery-modes).
 
