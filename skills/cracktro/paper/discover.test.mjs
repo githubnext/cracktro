@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
@@ -85,4 +87,99 @@ test("local CLI reads bytes as data, hashes the file and leaves links offline by
   assert.ok(result.candidates.some(c => c.repo === "example/project"));
   assert.ok(result.candidates.every(c => !c.source));
   assert.deepEqual(result.warnings, []);
+});
+
+test("an explicit dump never substitutes the abstract for a missing PDF", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "paper-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const dump = join(dir, "missing");
+  await assert.rejects(discover("1706.03762v1", {
+    dump, resolve: false,
+    async fetchPaper(url) {
+      if (url.includes("/pdf/")) throw new Error("offline");
+      return Buffer.from("<title>Example</title>");
+    },
+  }), /requires a PDF.*Abstract only.*offline/);
+  assert.equal(existsSync(dump), false);
+});
+
+// Small, offline PDF with native text and vector paths, not page screenshots.
+function fixturePdf(streams) {
+  const kids = streams.map((_, i) => `${5 + i * 2} 0 R`).join(" ");
+  const panel = "0 0 140 45 re S 20 0 30 25 re f BT /F 10 Tf 60 10 Td (42%) Tj ET";
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    `<< /Type /Pages /Kids [${kids}] /Count ${streams.length} >>`,
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Type /XObject /Subtype /Form /BBox [0 0 140 45] /Resources << /Font << /F 3 0 R >> >>
+        /Length ${panel.length} >>\nstream\n${panel}\nendstream`,
+    ...streams.flatMap((stream, i) => [
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 300]
+          /Resources << /Font << /F 3 0 R >> /XObject << /Panel 4 0 R >> >>
+          /Contents ${6 + i * 2} 0 R >>`,
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    ]),
+  ];
+  let pdf = "%PDF-1.4\n", offsets = "0000000000 65535 f \n";
+  for (const [i, object] of objects.entries()) {
+    offsets += `${String(pdf.length).padStart(10, "0")} 00000 n \n`;
+    pdf += `${i + 1} 0 obj\n${object}\nendobj\n`;
+  }
+  return Buffer.from(`${pdf}xref\n0 ${objects.length + 1}\n${offsets}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`);
+}
+
+test("dump pairs adjacent vector plots, preserves table cells and flags textless pages without external tools", t => {
+  const dir = mkdtempSync(join(tmpdir(), "paper dump "));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = join(dir, "input.pdf"), out = join(dir, "dump");
+  const pdf = fixturePdf([
+    `q 1 0 0 1 20 155 cm /Panel Do 1 0 0 1 0 50 cm /Panel Do Q
+     220 155 140 95 re S
+     BT /F 10 Tf 20 135 Td (Fig. 1. Control) Tj 200 0 Td (Fig. 2. Treatment) Tj ET
+     BT /F 10 Tf 20 80 Td (See the detailed example in) Tj 0 -12 Td (Figure 2. Although the rate is 96.8%, check the baseline.) Tj ET`,
+    `BT /F 10 Tf 30 250 Td (Table 1: Results) Tj ET
+     30 170 200 60 re S 130 170 m 130 230 l S 30 200 m 230 200 l S
+     BT /F 10 Tf 40 210 Td (Group) Tj 100 0 Td (Rate) Tj -100 -30 Td (Control) Tj 100 0 Td (96.8%) Tj ET`,
+    "0 0 1 rg 30 30 300 200 re f",
+    `BT /F 10 Tf 30 250 Td (Table IV: Partial rules) Tj ET
+     30 170 m 230 170 l S 30 200 m 230 200 l S 30 230 m 230 230 l S
+     BT /F 10 Tf 40 210 Td (Group) Tj 100 0 Td (Rate) Tj -100 -30 Td (Control) Tj 100 0 Td (99.9%) Tj ET`,
+    `BT /F 10 Tf 60 205 Td (Panel title) Tj ET
+     q 140 0 0 100 30 100 cm BI /W 1 /H 1 /BPC 8 /CS /RGB /F /AHx ID 0080FF> EI Q
+     BT /F 10 Tf 30 80 Td (Fig. 3. Bitmap) Tj ET`,
+  ]);
+  writeFileSync(input, pdf);
+  const args = [fileURLToPath(new URL("discover.mjs", import.meta.url)), input, "--dump", out];
+  const result = spawnSync(process.execPath, args, { encoding: "utf8", env: { ...process.env, PATH: dir } });
+  if (result.stderr.includes("--dump requires the optional paper reader")) return t.skip(result.stderr.trim());
+  assert.equal(result.status, 0, result.stderr);
+  const read = path => readFileSync(join(out, path), "utf8");
+  const index = JSON.parse(readFileSync(JSON.parse(result.stdout).dump, "utf8"));
+  assert.deepEqual(readFileSync(join(out, "source.pdf")), pdf);
+  assert.equal(index.document.sha256, createHash("sha256").update(pdf).digest("hex"));
+  assert.equal(index.pages.length, 5);
+  const [plots, table, scan, partial, bitmap] = index.pages;
+  assert.match(read(plots.text), /96\.8%/);
+  assert.deepEqual(plots.visuals.map(v => v.label), ["Fig. 1", "Fig. 2"]);
+  const [left, right] = plots.visuals;
+  assert.ok(left.bbox[2] < right.bbox[0], "independent left/right crops");
+  assert.ok(left.bbox[1] < 50 && left.bbox[3] > 165, "both stacked panels and their caption");
+  const labels = JSON.parse(read(plots.blocks)).filter(block => block.visual === left.image);
+  assert.deepEqual(labels.map(block => block.text), ["42%", "42%"]);
+  assert.ok(labels[0].bbox[1] < labels[1].bbox[1]);
+  assert.deepEqual(table.visuals[0].rows, [["Group", "Rate"], ["Control", "96.8%"]]);
+  assert.match(read(table.visuals[0].layout), /Control\s+96\.8%/);
+  assert.match(scan.warnings.join(" "), /verify visually.*No local Tesseract/);
+  assert.equal(read(scan.text).trim(), "");
+  assert.equal(partial.visuals[0].method, "context");
+  assert.equal(partial.visuals[0].rows, undefined);
+  assert.match(read(partial.visuals[0].layout), /Control\s+99\.9%/);
+  assert.match(partial.warnings.join(" "), /check context/);
+  assert.equal(bitmap.visuals[0].method, "image");
+  const title = JSON.parse(read(bitmap.blocks)).find(block => block.text === "Panel title");
+  assert.ok(bitmap.visuals[0].bbox[1] < title.bbox[1], "keep the native panel title above the bitmap");
+  for (const path of [...index.sheets, ...index.pages.flatMap(p => [p.image, ...p.visuals.map(v => v.image)])]) {
+    assert.equal(readFileSync(join(out, path)).toString("ascii", 1, 4), "PNG");
+  }
+  assert.notEqual(spawnSync(process.execPath, args).status, 0, "never overwrite a reviewed dump");
 });
