@@ -1,5 +1,21 @@
 [
   {
+    "id": "comm-alley-book",
+    "citation": "Michael Alley (2013). The Craft of Scientific Presentations: Critical Steps to Succeed and Critical Errors to Avoid. Springer.",
+    "url": "https://doi.org/10.1007/978-1-4419-8279-7",
+    "version": "Second edition; publisher synopsis and Crossref chapter metadata only.",
+    "retrieved": "2026-12-20",
+    "locator": "Book description, assertion-evidence paragraph; see Critical Error 7, pp. 129–170, DOI suffix _11.",
+    "method": "Practitioner guidance with examples.",
+    "population": "No experimental sample in synopsis.",
+    "finding": "Proposes succinct assertions supported by visual evidence instead of topic headings with bullet lists.",
+    "limitations": "Design precedent, not an effect estimate. Chapter text not independently retrieved.",
+    "application": "Baseline for scientific explanation, not a mandate for suspense or transition scenes.",
+    "instruction": "Compare a proposed effect against a clear message with a labelled graphic.",
+    "hypothesis": "Blind graders compare supported explanations after matched static and animated presentations.",
+    "kind": "precedent"
+  },
+  {
     "id": "comm-alley-2006",
     "citation": "Michael Alley, Madeline Schreiber, Katrina Ramsdell and John Muffo. How the Design of Headlines in Presentation Slides Affects Audience Retention. 2006. Technical Communication 53(2), 225-234.",
     "url": "https://www.writing.engr.psu.edu/alley_et_al_2006.pdf",
