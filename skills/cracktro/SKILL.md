@@ -211,6 +211,8 @@ After each edit:
 
 One slide, one browser launch: `node <skill-dir>/verify/slide.mjs <id> --out <dir> --sheet
 --diagnose --signals --brief --json report.json` ([output guide](verify/smoke.md)).
+Check text contrast in both themes: `node <skill-dir>/a11y/lint-contrast.mjs <url> --slides <id>`
+([first-use setup is automatic](a11y.md#lint-slide-contrast)).
 
 ## Tests and pull requests
 
