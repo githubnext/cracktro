@@ -389,6 +389,41 @@ test("internal compliance fades unknown brands without overriding explicit restr
   assert.equal(strict.notForPublicUse, false);
 });
 
+test("draft excludes invisible glyph fills but keeps low-contrast visible glyphs", () => {
+  const rows = [
+    "faint|Faint|f001|F4F4F4|0|0|100|100|0||",
+    "visible|Visible|f002|EEEEEE|0|0|100|100|0||",
+    "approved|Approved|f003|000000|0|0|100|100|0||",
+  ].join("\n");
+  const glyph = { id: "glyph", asset: { kind: "simple-icons" }, approved: "verified", background: "verified",
+    colors: { status: "verified", fills: ["#FFFFFF"] }, minSize: { status: "verified", heightPx: 40 },
+    clearSpace: { status: "verified", ratio: 0.25 }, transforms: { status: "verified" } };
+  const cat = BG.catalog({
+    upstream: { ...upstream, rows: `${upstream.rows}\n${rows}` },
+    local: [{ id: "artwork", aspect: 1, fill: "#FFFFFF", svg: '<svg viewBox="0 0 1 1"><path fill="#000" d="M0 0h1v1H0z"/></svg>' }],
+    registry: { approved: { id: "approved", status: "verified", variants: [glyph] } },
+  });
+  const ids = ["si:sony", "si:unity", "si:faint", "si:visible", "si:approved", "local:artwork"];
+  const draft = BG.resolve(ids, cat, { compliance: "draft" });
+  assert.deepEqual(draft.brands.map(b => b.id), ["si:visible", "local:artwork"]);
+  for (const id of ["si:sony", "si:unity", "si:faint", "si:approved"]) {
+    assert.match(draft.excluded.find(e => e.id === id).reasons.join("; "), /contrast on white.*1\.1:1/);
+  }
+  assert.ok(draft.warnings.some(w => /si:visible:.*contrast on white/.test(w)));
+  assert.deepEqual(BG.validate(BG.plan(draft.brands), draft).excluded, draft.excluded);
+
+  const internal = BG.resolve(ids, cat, { compliance: "internal" });
+  assert.deepEqual(internal.brands.map(b => b.id), ["si:visible", "local:artwork"]);
+  for (const id of ["si:sony", "si:unity", "si:faint", "si:approved"]) {
+    assert.match(internal.excluded.find(e => e.id === id).reasons.join("; "), /contrast on white.*1\.1:1/);
+  }
+
+  const strict = BG.resolve(["si:sony", "si:unity", "si:approved"], cat);
+  assert.deepEqual(strict.brands.map(b => b.id), ["si:approved"]);
+  assert.ok(strict.warnings.some(w => /si:approved: approved colour #FFFFFF/.test(w)));
+  assert.ok(strict.excluded.every(e => e.reasons.some(r => /brand-guidelines-research/.test(r))));
+});
+
 test("local assets take precedence over upstream glyphs with the same id", () => {
   const cat = BG.catalog({ upstream, local: [{ id: "git", name: "Git (local)", aspect: 2, render: { kind: "img", src: "logos/git.svg" } }] });
   assert.equal(cat.get("git").source, "local");
