@@ -2,6 +2,10 @@
 
 Keep decisions, IDs, summaries and paths only. Read only the relevant gate, not child guides.
 
+For [papers](paper/SKILL.md) use scientific discovery and arc selection instead of
+repository inventory and clustering. After integrated verification, dispatch
+[blind visits](playtest/SKILL.md) before [bounded variants](optimize/SKILL.md).
+
 1. **Scope.** Confirm layout, audience summary and Audience section, visibility, host policies,
    reviewed release, base and Git identity. Missing layout or audience: `setup.md`. Apply
    `content-rules.md` before public content and `SKILL.md` §Construction gates before completion.

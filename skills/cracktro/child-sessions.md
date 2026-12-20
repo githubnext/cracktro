@@ -7,6 +7,7 @@ with a short summary. Load only the part you need:
 
 | When you need to… | Load |
 |---|---|
+| research a paper, run blind browser sessions, or compare revisions | [Paper2Cracktro](paper/SKILL.md), [playtest](playtest/SKILL.md), [optimize](optimize/SKILL.md) respectively |
 | create, wait for, batch, merge or archive children; preview ports (§Coordinator rules, §Preview ports) | [child-sessions-coordinate.md](child-sessions-coordinate.md) |
 | deliver inputs and the skill to isolated children, run without isolation, or pass slide ranges (§Isolated child handoff, §Shared-checkout subagent fallback, §Small slide handoffs) | [child-sessions-handoff.md](child-sessions-handoff.md) |
 | pick a role's preloads, write a kickoff brief or see the pipeline (§Roles and preloads, §Brief template, §Pipeline) | [child-sessions-roles.md](child-sessions-roles.md) |

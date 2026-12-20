@@ -1,6 +1,6 @@
 ---
 name: cracktro
-description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows, or of its GitHub Actions CI/CD when it has none. Mine GitHub issues and pull requests for workflow metrics such as time to merge, or Central Agentic Ops (CAO) for campaign and workflow behavior.
+description: Create, update, preview, and verify an interactive cracktro talk deck (slides, SVG diagrams, transitions, WebAudio sound, skins, voice track, speaker notes); turn papers into interactive research decks (Paper2Cracktro), playtest or optimize narratives; export static PDFs or LinkedIn carousels; on first deck use, discover the repository's docs layout and generate a default deck of its agentic workflows, or of its GitHub Actions CI/CD when it has none. Mine GitHub issues and pull requests for workflow metrics such as time to merge, or Central Agentic Ops (CAO) for campaign and workflow behavior.
 license: MIT
 ---
 
@@ -11,6 +11,10 @@ skill is separate from the consuming repository's talk. Load only the routed fil
 task ([routing](#routing-load-one-file-per-task)).
 
 ## Start here
+
+- **Paper, arXiv or PDF to deck**: [Paper2Cracktro](paper/SKILL.md) replaces the
+  repository inventory and default arc. **Any deck**: [playtest](playtest/SKILL.md)
+  for diagnosis; [optimize](optimize/SKILL.md) for bounded revisions.
 
 - **Analysis only** ([CAO](cao-mining.md), [GitHub issues and PRs](github-usage-mining.md),
   Work IQ): return findings without deck setup or authoring.
@@ -136,6 +140,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `remake-card.md` | Producing one assigned slide end to end. |
 | `child-sessions.md` | `child-sessions-*`: **coordinate** rules, ports · **handoff** inputs, skill · **roles** preloads, brief · **review** visual, integrated · **restart** checkpoints. |
 | `default-deck.md` | Gates and phase order for a repository's default talk; `default-deck-*` per phase: **context** · **inventory** · **evidence** · **arc** · **theme** · **synth** · **slides** · **review**. |
+| `paper/SKILL.md` · `playtest/SKILL.md` · `optimize/SKILL.md` | Scientific storytelling · blind browser sessions · controlled narrative experiments. |
 | `update.md` | Updating or upgrading a deck. |
 | `setup.md` | `setup-*`: **install** pin, SAML · **discover** docs, preview · **layout** `.github/cracktro.md`, scaffold, favicon · **publish** Pages · **build** host build, bundle · **verify** smoke, overflow. |
 | `storytelling.md` | `story-*`: **intent** · **evidence** · **craft** · **delight** · **review** · **dossier** storage, `check.mjs`. |

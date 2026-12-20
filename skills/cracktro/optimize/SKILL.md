@@ -1,0 +1,104 @@
+---
+name: cracktro-optimize
+description: Iteratively improve any Cracktro slide, band or deck using bounded narrative experiments, independent verification and comparable browser playtests.
+---
+
+# Improve a verified narrative
+
+Use [coordinator rules](../coordinator-card.md), not an in-place rewrite.
+No paper required. Pin the original, audience, locked assessment, public
+[playtest protocol](../playtest/SKILL.md), primary outcome, minimum meaningful
+gain, target and budgets **before** baseline. Freeze protected slides and
+host requirements. Separate formative tuning from untouched confirmation.
+
+1. Verify and playtest baseline. A fresh aggregator groups observations by
+   task, slide and category, counting distinct affected sessions / exposed
+   sessions. Prioritize blockers, then high-frequency consequential errors
+   and prerequisites affecting downstream tasks. Preserve counterevidence.
+2. Brief two independent proposers on the same sanitized findings. Request
+   a minimal and a structural alternative. Each names finding IDs, level,
+   bounded files/IDs, mechanism, predicted metric change, risk, rollback and
+   falsifier. Don't send test items, keys or transcripts.
+3. Branch **each** from the same retained SHA. Slide: try a new encoding,
+   worked example, explanation or affordance. Band: reorder prerequisites,
+   regroup examples or move a peak. Deck: change hook, pacing or audience
+   path; split, merge, replace, reorder or add bands only with evidence.
+   Recheck the dependency graph and transitions. Update deck metadata,
+   shell, script order, tours, notes and references through their owners.
+   One isolated producer per affected slide; coordinator integrates serially.
+4. Repeat all [six audits](../paper/SKILL.md#68-audit-playtest-improve) on
+   the exact variant, with equivalent domain evidence for non-paper decks.
+   Require current [story ranks](../story-rank.md), not proxy engagement.
+   Reject unsupported claims, false results, misleading simulations, broken
+   interactions and failed checks **before** optimizing. Missing evidence
+   stops comparison; never count skipped checks as passes.
+5. Use fresh testers and the same controlled conditions; keep score anchors
+   fixed. Compare to the parent, not the previous rejected sibling. Retain
+   the strongest verified gain meeting the margin with no dimension worse;
+   ties prefer the first (smaller) change. Keep rejected attempts. If results
+   are noisy or incomparable, abstain and replicate within budget. Stop at
+   target, plateau or first exhausted cap. Promote only the retained SHA
+   after independent confirmation; archive other branches and private logs.
+
+## Outcome contract
+
+**Scientific fidelity is a veto**, never a term in a weighted score. For
+each other dimension specify the denominator, rater, anchors and direction
+in advance; report separately on [0,1], higher better. Example anchors:
+
+| Key | Evidence |
+|---|---|
+| `coverage` | fraction of assertions with complete, valid source trails |
+| `coherence` | fraction of transitions whose motivating question readers recover |
+| `progression` | prerequisite edges taught or legitimately assumed before use |
+| `comprehension` | mean unaided explanation credit across the fixed panel |
+| `transfer` | mean unassisted novel-task credit, distinct from recall |
+| `usability` | tasks discovered and completed without hints |
+| `engagement` | anchored interest reports, not clicks or elapsed time |
+| `accessibility` | equivalent tasks completed across required modalities |
+| `reproducibility` | specified reference cases independently matched |
+
+Keep assisted and prediction/reasoning results separate. Use [existing
+Monte Carlo and inference tools](../simulator-statistics.md) for seeded
+sensitivity analysis, paired differences for matched observations or
+independent-arm intervals for randomized comparisons. Respect clustering,
+predeclare sequential stopping and adjust repeated comparisons; don't
+treat repeated model calls as independent human samples. The deterministic
+acceptance rule is a regression policy, not a significance test.
+
+## Host adapter
+
+[experiment.mjs](../story/experiment.mjs) exports `optimize(config, host)`.
+Use from a reviewed host source module, not the browser or an imported
+participant script. Without a programmatic host execute the dispatches
+above using the same ledger and caps. Example configuration:
+
+```json
+{
+  "baseline": {"revision":"<verified SHA>", "url":"<isolated preview>"},
+  "protocol":{"task":"Compare both policies and explain a reversal","form":"A","seconds":180},
+  "sealed":"<grader-only handle>", "ledger":"private/trial.jsonl",
+  "metric":"usability", "margin":0.1, "target":0.95,
+  "budget":{"iterations":2,"sessions":90,"milliseconds":3600000,"units":120,"patience":1}
+}
+```
+
+Create the private directory first. Use a new ledger per experiment.
+`host.agents` records model, effort, prompt revision, browser, seed and
+environment (no secrets). `cost(role,input)` reserves a positive integer
+upper bound in declared resource units (e.g. CPU-minutes); `run(role,input,
+{signal,units,count})` starts an isolated job, enforces the reservation, cancels
+on abort and cleans up previews. For jobs launching children implement
+`sessionCount(role,input)` to reserve the whole subtree (default one);
+don't hide producer fan-out behind a single reservation.
+Use [child handoff](../child-sessions-handoff.md). No automatic Git writes.
+
+- Audit and [playtester/assess](../playtest/SKILL.md) roles return the contracts above.
+- `aggregate` returns `{scores, findings}`; the runner derives comprehension
+  and transfer from the panel rather than trusting aggregate estimates.
+- `propose` returns `{level, change, ...}`. `modify` returns `{revision,url}`
+  for the isolated, integrated result, never a moving shared preview.
+- Read JSONL in order: reservations, baseline, parent, modifications, reports,
+  observations, decisions, retained revision and stop. `improved` means eligible,
+  not promoted. Incomplete rounds do not replace the incumbent. `best` is
+  absent when the baseline cannot fit. No scores are invented for blocked runs.

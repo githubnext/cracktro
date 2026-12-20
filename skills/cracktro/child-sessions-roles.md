@@ -10,6 +10,10 @@
 
 | Role | Phase | Preload | Inputs | Writes, then stops |
 |---|---|---|---|---|
+| Paper researchers, synthesizer, storytellers, narrative judge, designers and scientific auditors | paper 1–6 | assigned row of [paper](paper/SKILL.md) | only named inputs | one private artifact per child |
+| Assessment researcher | before story | `learning/assessment.md` | pinned sources, audience only | formative set and separate sealed bank |
+| Playtester | after verification | inline [blind brief](playtest/SKILL.md#blind-brief) **only**, not this guide or SKILL.md | rendered URL, profile and task | observations; close browser before questions |
+| Aggregator, proposers and variant editors | optimization | [experiment contract](optimize/SKILL.md) | deidentified results or one bounded proposal | separate reports or isolated patch; never approve own work |
 | Layout scout | setup | `setup-discover.md`; `setup-layout.md` | repository | proposed `.github/cracktro.md` and open questions in its reply; read-only |
 | Context researcher | 1 | `default-deck.md` §Rules; `default-deck-context.md`; `repo-analysis.md` §Frame the questions, §Qualify the repository first; `content-rules.md`; `brand.md` | repository, landing page | `context.md`, `brand.json`, `brand/` |
 | Inventory researcher | 2 | `default-deck.md` §Rules; `default-deck-inventory.md`; AW decks: `gh-aw-experiments.md`; Actions-only decks: `github-actions.md` §Read one workflow, §Map the pipeline; `ado-pipelines.md` only when `# @ado-aw` lock files exist | `context.md` | `inventory.json` |
