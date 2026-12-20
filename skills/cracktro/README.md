@@ -3,6 +3,11 @@
 An agent skill for creating and maintaining an interactive, browser-based talk deck. The starter
 deck demonstrates navigation, animated slides, sound and presentation controls.
 
+Try “Turn arXiv:1706.03762 into an interactive talk for programmers”
+([Paper2Cracktro](paper/SKILL.md)), “playtest this deck without reading its source”
+([playtesting](playtest/SKILL.md)), or “improve the weakest transition in two rounds”
+([optimization](optimize/SKILL.md)).
+
 ## Requirements
 
 A Git repository root, Git, Node.js, a GitHub CLI with `gh skill` (preview), and a coding agent
