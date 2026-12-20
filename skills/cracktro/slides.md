@@ -117,7 +117,11 @@ A field's lines join with spaces, so long text may wrap. The skill's `build/slid
 After editing this list, regenerate static-preview metadata from the consuming repository root with
 `node <skill-dir>/scaffold.mjs --reading` (add `--dir <deck>` for an explicit scaffold directory).
 It rewrites source-side `captions.js`, or `reading.js` for older pages loading that script, without
-replacing authored slides or HTML. Ordinary scaffold reruns only seed missing captions.
+replacing authored slides or HTML. Add `--only <id>` to refresh just that slide's captions, steps and
+reading metadata, preserving other entries in the existing generated file. The slide must exist in the
+canonical list and the generated file must already exist and contain a JSON assignment; otherwise run
+the full `--reading` refresh. This is still a shared file write: serialize refreshes and other writes to it.
+Ordinary scaffold reruns only seed missing captions.
 See [setup](setup-discover.md#4-check-integrations) for build versus static-preview wiring.
 Build/source checks warn if source captions differ from the canonical list, or static `TOURS`/`BANDS`
 references are unknown/uncheckable; these diagnostics do not rewrite source or fail an otherwise valid build

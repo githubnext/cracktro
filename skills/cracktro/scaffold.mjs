@@ -2,7 +2,7 @@
 import { isMain } from "./is-main.mjs";
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--root DIR] [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
+//   node <skill-dir>/scaffold.mjs [--root DIR] [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading [--only ID] | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
 // (OPTIONAL_ENGINE: simulator models, kinetic, treemap, repotown, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
@@ -657,6 +657,36 @@ export async function stageDeck({
   return { ...result, outDir: config.outDir, stagedDeck, modules, release };
 }
 
+function refreshOneReading(file, slide, legacy) {
+  const name = legacy ? "CracktroReading" : "CracktroCaptions";
+  const text = readFileSync(file, "utf8");
+  const match = new RegExp(`(^|\\n)(\\s*window\\.${name}\\s*=\\s*)([\\s\\S]*?)(;\\s*)$`).exec(text);
+  let data;
+  try {
+    data = JSON.parse(match?.[3]);
+  } catch {
+    throw new Error(`${file}: expected a generated ${name} JSON assignment; run --reading to regenerate it`);
+  }
+  const record = value => value !== null && typeof value === "object" && !Array.isArray(value);
+  if (!record(data) || (!legacy && (!record(data.scripts) || !record(data.reading) || (data.steps !== undefined && !record(data.steps))))) {
+    throw new Error(`${file}: invalid ${name} data; run --reading to regenerate it`);
+  }
+  const generated = (legacy ? renderReading : renderCaptions)([slide]);
+  const fresh = JSON.parse(generated.slice(generated.indexOf(" = ") + 3, generated.lastIndexOf(";")));
+  if (legacy) {
+    data[slide.id] = fresh[slide.id];
+  } else {
+    data.scripts[slide.id] = fresh.scripts[slide.id];
+    data.reading[slide.id] = fresh.reading[slide.id];
+    if (fresh.steps) (data.steps ??= {})[slide.id] = fresh.steps[slide.id];
+    else if (data.steps) {
+      delete data.steps[slide.id];
+      if (!Object.keys(data.steps).length) delete data.steps;
+    }
+  }
+  return text.slice(0, match.index) + match[1] + match[2] + serializeJsonLd(data) + match[4];
+}
+
 if (isMain(import.meta.url)) {
   const { values: o } = parseArgs({
     options: {
@@ -669,6 +699,7 @@ if (isMain(import.meta.url)) {
       modular: { type: "boolean", default: false },
       scheme: { type: "string", default: "auto" },
       reading: { type: "boolean", default: false },
+      only: { type: "string" },
       "sync-scripts": { type: "boolean", default: false },
       "validate-sources": { type: "boolean", default: false },
       stage: { type: "string" },
@@ -696,6 +727,7 @@ Create, sync, or stage a Cracktro deck; existing talk files are preserved.
                       otherwise only those the deck's sources reference are copied.
                       --with statistics includes sim and all six statistical workers
   --reading           Refresh captions.js (or legacy reading.js) from slides.md
+  --only ID           With --reading, refresh only this slide's entry
   --sync-scripts      Sync slide tags to slides.md order and add tags for detected page modules
   --validate-sources  Validate existing talk files without scaffolding
   --stage OUT_DIR     Validate, refresh engine/meta, and build into a fresh staging directory
@@ -709,6 +741,10 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (o.version) {
     console.log(describeRelease(installedRelease()));
     process.exit(0);
+  }
+  if (o.only !== undefined && (!o.only || !o.reading || o.stage !== undefined || o["validate-sources"] || o["sync-scripts"])) {
+    console.error("scaffold: --only requires --reading and cannot be combined with --stage, --validate-sources or --sync-scripts");
+    process.exit(1);
   }
   if (!SCHEMES.includes(o.scheme)) {
     console.error(`scaffold: --scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(o.scheme)}`);
@@ -798,7 +834,19 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       }
       const legacy = existsSync(index) && readFileSync(index, "utf8").includes('src="./reading.js"');
       const file = legacy ? join(dir, "reading.js") : captionsFile;
-      writeFileSync(file, (legacy ? renderReading : renderCaptions)(loadReadingSlides()));
+      try {
+        const slides = loadReadingSlides();
+        if (o.only !== undefined) {
+          const slide = slides.find(slide => slide.id === o.only);
+          if (!slide) throw new Error(`unknown slide id ${JSON.stringify(o.only)}`);
+          writeFileSync(file, refreshOneReading(file, slide, legacy));
+        } else {
+          writeFileSync(file, (legacy ? renderReading : renderCaptions)(slides));
+        }
+      } catch (error) {
+        console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
+        process.exit(1);
+      }
       console.log(`cracktro: generated ${relative(root, file)}`);
     }
     process.exit(0);

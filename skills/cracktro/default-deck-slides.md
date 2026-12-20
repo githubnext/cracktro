@@ -62,7 +62,7 @@ they clarify the thesis; follow the router's history rule.
 
 - `slides` section: Heading `{#id}`; Notes (`illustrative` only when notes disclose synthetic data-derived
   visuals, otherwise empty); Summary; Keywords (workflow id, trigger, safe outputs, cluster,
-  `show evidence`); Captions.
+  `show evidence`); Captions; and a `#### Reading` equivalent for visual content.
 - Speaker notes per `speaker-notes.md`; a "Measured:" sentence names the window.
 - `refresh/<slug>.md` (and optional read-only helper) per measured strip, with the dossier in its
   `## Story` block at `review.stage: plan` pending the phase 7 Editor's capture review, plus the host's
