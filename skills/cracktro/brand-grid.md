@@ -1,12 +1,14 @@
 # Brand Grid
 
-Load when adding, configuring or reviewing a slide that shows third-party logos. The space the logos fill and their turnover carry the scale, without captions or numbers by default. Engine: `engine/brand-grid.js` (`window.CracktroBrandGrid`, types `CracktroDeck.BrandGrid` in `engine/runtime.d.ts`); opt-in, `scaffold.mjs` never copies it. Brand rules come from `.github/skills/brand-guidelines-research/SKILL.md`; never put a logo on a slide without its record.
+Load when adding, configuring or reviewing a slide that shows third-party logos. The space the logos fill and their turnover carry the scale, without captions or numbers by default. Engine: `engine/brand-grid.js` (`window.CracktroBrandGrid`, types `CracktroDeck.BrandGrid` in `engine/runtime.d.ts`); opt-in, `scaffold.mjs` never copies it. Brand rules for public decks come from `.github/skills/brand-guidelines-research/SKILL.md`; research every logo before publishing.
 
 ## Rules (mandatory)
 
 - Show only real, consenting customers, one logo each. Never duplicate a logo, invent a customer or imply that turnover means newly acquired customers.
 - Keep the logo field free of captions, cards, borders and shadows. If you opt into a centre overlay, keep it inside `reserve` and label what it measures. The background is pure white `#FFFFFF` in every theme; it cannot be overridden.
 - Public decks use `compliance: "strict"` (the default): only `verified` brands with an approved white-background variant are shown, and every excluded brand is reported. `draft` previews unknown brands with conservative fallbacks and a "Draft" tag; never publish a draft.
+- `compliance: "internal"` is for internal-only decks where brand compliance is explicitly out of scope, never for public use. It admits unresearched brands with preview fallbacks and permits fades when opacity permission is unknown, without a Draft tag or its reserved band. Explicit opacity prohibitions and other restrictions still apply; logos never move or resize while visible. Synthetic-data labels remain independent.
+- In draft and internal modes, glyphs whose resolved fill has less than 1.1:1 contrast on white are excluded with a reason in `report.excluded`, even if the colour is approved. Other fills below 3:1 still warn. Local SVG and image artwork is not excluded by this threshold because it renders its own colours.
 - A missing or `unknown` record means research, not a guess: run the Brand Guidelines Research skill for those brands only.
 - `validate()` covers layout and motion only. Legal permission, trademark authorization and showcase consent always need human review (`report.review`).
 - Synthetic demonstration data (`BrandGrid.synthetic`) must say so in the notes and the accessible name; reference decks never mix it with real brands.
@@ -69,6 +71,18 @@ Give every Brand Grid slide its own `group`, list it in `solo` and set `themes[g
 
 `capacity()` computes how many logos fit at once (stage, margins, reserved bands, each brand's minimum size, aspect and clear space, `spacing`/`density`, 40 px `minLogoHeight` floor) by deterministic grid packing. A 1920×1080 stage saturates at about 81–106 synthetic logos. Keep three numbers apart in notes and reviews: **brands** (all listed, one customer each), **capacity** (most at once) and **brands shown over time** (throughput, bounded by `throughputMax`).
 
+For draft previews with very wide unresearched logos, set for example:
+
+```js
+compliance: "draft",
+minLogoHeight: 12,
+fallback: { minHeight: 48, minWidth: 160 },
+```
+
+For an unknown minimum size, `minWidth` (a positive finite number in stage px) makes the fallback height `max(minLogoHeight, min(minHeight, minWidth / aspect))`, using the resolved artwork's width-to-height aspect. It is a target for the **logo width**, not the cell width: clear space and spacing are added separately, and the recognition floor can make the logo wider. `minHeight` defaults to 48; omitting `minWidth` preserves the fixed-height fallback. The default 40 px `minLogoHeight` may need lowering for wide logos; check legibility at the actual display size. Verified minimums are unchanged. These are draft assumptions, not verified guidelines: research the brands before publishing in strict mode.
+
+For an internal-only wall, use `compliance: "internal"` instead; no fabricated registry records or DOM changes are needed. Both preview modes use the same size and clear-space fallbacks. `validate(plan, resolved)` and `slide.report` expose `compliance` and `notForPublicUse`; internal mode lists every requested brand in `report.review`, including exclusions. Pass the same compliance option to both `resolve()` and `plan()` when using them separately. A false `notForPublicUse` is not legal approval: public decks still require strict mode, research and human review.
+
 ## Storytelling sequence
 
 One plan per slide, sampled deterministically (`sample(plan, t)`) by the slide, validator and recorder:
@@ -116,7 +130,7 @@ Custom overlays: use `reserve` and `slide(config).onRender(t, plan)` (called bef
 
 ## Brand constraints in motion
 
-- Logos never move, resize or flip while visible; they fade in and out of fixed slots. Brands without verified opacity permission appear and leave instantly.
+- Logos never move, resize or flip while visible; they fade in and out of fixed slots. Brands without opacity permission appear and leave instantly, except for unknown permission in internal mode.
 - `validate(plan)` checks minimum size, aspect ratio, clear space (including the reserve), clipping, opacity and duplicates in sampled frames; exposure below `exposureMin` is a warning. The report also lists exclusions and items needing human review.
 - Sizes and clear space are in stage px (`stage`, default 1920×1080); a brand minimum beats `maxLogoHeight`/`maxLogoWidth`. The stage scales to the window (a 40 px logo at 960×540 is 20 CSS px), and the plan does not re-plan on resize. `report.minDisplayScale` is the smallest safe scale; `validate(plan, resolved, { displayScale })` warns below it. Present and record at or above it.
 
@@ -124,6 +138,7 @@ Custom overlays: use `reserve` and `slide(config).onRender(t, plan)` (called bef
 
 - Reduced motion: static final composition, instant departure.
 - Next: final reveal (E), then departure (F), then leave. Prev during departure returns to E, otherwise replays from a deterministic reset. Entering backwards shows E. ⌘/⌥ arrows leave at any time.
+- `steps()` reports `[0, 2]` before E, `[1, 2]` at E (including autoplay and backward entry), and `[2, 2]` during departure. Prev from departure returns to `[1, 2]`; replay resets to `[0, 2]`.
 - A fixed pool of logo nodes is created once and reused; no timers, one `tick` drives everything. `still()` draws the final composition for exports.
 
 ## Reference slides and lab

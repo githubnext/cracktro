@@ -47,8 +47,8 @@
     maxLogoHeight: 220,
     maxLogoWidth: 520,
     optical: 0.75, // 0 = each logo fills its cell, 1 = equal visual area (optical balance)
-    compliance: "strict", // strict: verified brands only; draft: unknown metadata gets conservative fallbacks, flagged
-    fallback: { minHeight: 48, clear: 0.5 }, // draft-mode assumptions for unknown minimum size / clear space
+    compliance: "strict", // strict: verified brands only; draft/internal: unknown metadata gets preview fallbacks
+    fallback: { minHeight: 48, clear: 0.5 }, // preview assumptions for unknown minimum size / clear space
     mode: "auto",
     maxVisible: Infinity,
     reserve: null, // { w, h } stage px kept clear at the centre of the content rect
@@ -261,9 +261,8 @@
   // ---------- compliance resolution ----------
   // Turns brand ids into renderable brands with mechanically enforceable constraints. Strict mode (public decks)
   // includes a brand only when its registry record is verified for an approved white-background variant; unknown and
-  // restricted brands are excluded and surfaced to the author with the reasons. Draft mode includes them with
-  // conservative fallbacks and marks the slide as a draft. Transformations the guidelines do not address are treated
-  // as prohibited (instant, static appearances), never as permitted.
+  // restricted brands are excluded and surfaced to the author with the reasons. Draft and internal modes admit
+  // unknown brands with fallbacks; internal additionally permits unknown opacity for non-public use.
   const RULES = ["scale", "move", "opacity", "clip", "rotate", "recolor", "effects"];
 
   const CONSTRAINTS = ["minSize", "clearSpace", "colors"];
@@ -308,7 +307,10 @@
 
   function resolve(list, cat, options = {}) {
     const o = merge(DEFAULTS, options);
-    const draft = o.compliance === "draft";
+    if (o.fallback.minWidth !== undefined && (!Number.isFinite(o.fallback.minWidth) || o.fallback.minWidth <= 0))
+      throw new Error("BrandGrid: fallback.minWidth must be a positive finite number");
+    const internal = o.compliance === "internal";
+    const draft = o.compliance === "draft" || internal;
     const brands = [], excluded = [], warnings = [], review = [];
     const seen = new Set();
     for (const item of list || []) {
@@ -319,11 +321,13 @@
       // one appearance per brand, whatever the spelling (`acme`, `local:acme` and `si:acme` are the same brand)
       const key = entry ? entry.id : String(spec.id);
       if (seen.has(key)) {
+        if (internal) review.push({ id: spec.id, detail: "duplicate brand: human review is still required" });
         excluded.push({ id: spec.id, reasons: ["duplicate: a brand appears once (never duplicate logos to suggest scale)"] });
         continue;
       }
       seen.add(key);
       if (!entry) {
+        if (internal) review.push({ id: spec.id, detail: "brand not in catalog: human review is required" });
         excluded.push({ id: spec.id, reasons: ["not in the upstream or local catalog"] });
         continue;
       }
@@ -353,12 +357,14 @@
       }
       const allow = {};
       for (const r of RULES) allow[r] = v?.transforms?.[r] === "allowed";
+      if (internal && (v?.transforms?.opacity == null || v.transforms.opacity === "unknown")) allow.opacity = true;
       // minimum size and clear space: verified values, else draft fallbacks
       const ms = v?.minSize || {};
       const cs = v?.clearSpace || {};
       const msOk = ms.status === "verified" && (ms.heightPx || ms.widthPx);
       const csOk = cs.status === "verified" && (cs.ratio != null || cs.minPx > 0);
-      let minH = msOk ? Math.max(ms.heightPx || 0, (ms.widthPx || 0) / entry.aspect) : o.fallback.minHeight;
+      let minH = msOk ? Math.max(ms.heightPx || 0, (ms.widthPx || 0) / entry.aspect)
+        : o.fallback.minWidth === undefined ? o.fallback.minHeight : Math.min(o.fallback.minHeight, o.fallback.minWidth / entry.aspect);
       minH = Math.max(minH, o.minLogoHeight);
       const clear = csOk ? { ratio: cs.ratio ?? 0, basis: cs.basis || "height", minPx: cs.minPx || 0 } : { ratio: o.fallback.clear, basis: "height", minPx: 0 };
       // colour on white
@@ -377,7 +383,8 @@
       if (fill && entry.render.kind !== "img") {
         const c = contrast(fill);
         const approved = v?.colors?.status === "verified" && okFill(fill);
-        if (c < 3 && !approved) (draft ? warnings : reasons).push(`${spec.id}: colour ${fill} has ${c.toFixed(2)}:1 contrast on white and is not an approved white-background colour`);
+        if (draft && entry.render.kind === "glyph" && c < 1.1) reasons.push(`${spec.id}: colour ${fill} has ${c.toFixed(2)}:1 contrast on white, below the 1.1:1 preview visibility threshold`);
+        else if (c < 3 && !approved) (draft ? warnings : reasons).push(`${spec.id}: colour ${fill} has ${c.toFixed(2)}:1 contrast on white and is not an approved white-background colour`);
         else if (c < 3) warnings.push(`${spec.id}: approved colour ${fill} has only ${c.toFixed(2)}:1 contrast on white`);
       }
       if (v?.aspect && Math.abs(entry.aspect - v.aspect) / v.aspect > 0.03)
@@ -395,7 +402,7 @@
         excluded.push({ id: spec.id, name: entry.name, status: rec?.status || "unresearched", reasons: reasons.concat(unresolved), issues });
         continue;
       }
-      if (unresolved.length) warnings.push(`${spec.id}: draft fallback for ${unresolved.join("; ")}`);
+      if (unresolved.length) warnings.push(`${spec.id}: ${internal ? "internal" : "draft"} fallback for ${unresolved.join("; ")}`);
       brands.push({
         id: spec.id,
         priority,
@@ -1097,6 +1104,8 @@
     }
     return {
       ok: errors.length === 0,
+      compliance: o.compliance,
+      notForPublicUse: o.compliance !== "strict",
       errors,
       warnings,
       minDisplayScale: minScale,
@@ -1287,7 +1296,7 @@
     }
     // logos only by default: the synthetic-data label lives in the accessible name and notes unless asked on stage
     if (o.synthetic && config.syntheticLabel) el.appendChild(Object.assign(document.createElement("div"), { className: "bgd-tag", textContent: config.syntheticLabel }));
-    if (resolved.brands.some(b => b.draft) || o.compliance === "draft")
+    if (o.compliance !== "internal" && (resolved.brands.some(b => b.draft) || o.compliance === "draft"))
       el.appendChild(Object.assign(document.createElement("div"), { className: "bgd-tag draft", textContent: "Draft: brand compliance not validated" }));
     const needsFont = resolved.brands.some(b => b.render.kind === "glyph");
 
@@ -1420,6 +1429,9 @@
       resolved,
       notes: config.notes,
       group: config.group,
+      steps() {
+        return [departing ? 2 : local(now()) >= p.marks.E ? 1 : 0, 2];
+      },
       enter(dir) {
         build();
         lastT = NaN;

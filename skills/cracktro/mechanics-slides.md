@@ -34,6 +34,9 @@ window.CracktroDeck.slide({
   `--dry-run`, then run lint and browser/navigation checks.
   - The split keeps registration order even if `<slides>` differs; reconcile
     the two deliberately.
+  - Review the reported slide IDs, especially heading and positional fallbacks.
+    Positional canonical IDs exclude generated band headers and require the
+    remaining slide count to match the authored array.
   - `--check` reports whether a split is needed, not whether behavior is
     unchanged.
   - It refuses unsafe IDs, conflicting output files and missing script anchors

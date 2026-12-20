@@ -1689,10 +1689,10 @@ declare namespace CracktroDeck.BrandGrid {
     /** Minimum logo height in stage px (verified minimum, draft fallback, and the recognition floor). */
     minH: number;
     clear: { ratio: number; basis: "height" | "width" | "min-side" | "max-side"; minPx: number };
-    /** Transformations the guidelines permit; anything else is instant or static. */
+    /** Effective motion permissions; internal mode may assume unknown opacity is allowed. */
     allow: Record<Rule, boolean>;
     synthetic: boolean;
-    /** Shown with draft fallbacks (draft compliance only). */
+    /** Shown with unverified fallbacks (draft or internal compliance). */
     draft: boolean;
     issues: string[];
   }
@@ -1753,8 +1753,10 @@ declare namespace CracktroDeck.BrandGrid {
     maxLogoHeight?: number;
     maxLogoWidth?: number;
     optical?: number;
-    compliance?: "strict" | "draft";
-    fallback?: { minHeight: number; clear: number };
+    /** Public decks must use strict. Internal mode is not for public use. */
+    compliance?: "strict" | "draft" | "internal";
+    /** Preview assumptions; minWidth optionally scales unknown minimum heights by artwork aspect. */
+    fallback?: { minHeight?: number; minWidth?: number; clear?: number };
     mode?: ModeId | "auto";
     maxVisible?: number;
     /** Overlay area at the centre of the content rect (stage px), kept free of logos. Defaults to 480 x 240 when a counter is set. */
@@ -1832,6 +1834,10 @@ declare namespace CracktroDeck.BrandGrid {
 
   interface Report {
     ok: boolean;
+    /** Compliance mode used to plan the slide. */
+    compliance: "strict" | "draft" | "internal";
+    /** Preview modes are not for public use; false does not imply legal approval. */
+    notForPublicUse: boolean;
     /** Constraint violations in sampled frames (intermediate animation states included). */
     errors: Finding[];
     warnings: string[];
@@ -1869,6 +1875,8 @@ declare namespace CracktroDeck.BrandGrid {
     resolved: Resolved;
     /** Validation of sampled frames (computed on first read). */
     readonly report: Report;
+    /** `[0, 2]` before the final reveal, `[1, 2]` at it, and `[2, 2]` during departure. */
+    steps(): [number, number];
     /** Jump to a timeline time in seconds (previews, recordings, tests). */
     seek(t: number): void;
   }

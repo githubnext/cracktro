@@ -78,6 +78,7 @@ try {
       } else {
         const modePrefix = check ? "needs split" : effectiveDryRun ? "dry-run" : "split";
         console.log(`cracktro: ${modePrefix} ${rel(res.deckDir)} (${res.slidesCreated.length} slide file(s))`);
+        for (const [index, slide] of res.slideIds.entries()) console.log(`  slide ${index + 1}: ${slide.id} (${slide.source})`);
         for (const f of res.written) console.log(`  create ${rel(f)}`);
         for (const f of res.updated) console.log(`  update ${rel(f)}`);
         for (const f of res.removed) console.log(`  remove ${rel(f)}`);

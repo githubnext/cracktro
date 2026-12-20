@@ -27,3 +27,8 @@ Rules for every room change:
 - Never share the `presenter:` URL; it carries the presenter token.
 - Without a running room, `room.js` adds no UI and quiz slides run locally without scoring.
 
+For local verification, start the preview without `--room` and run
+`node <skill-dir>/verify/smoke.mjs <preview-url>`. The room status probe returns
+`{"room":false}` normally; other unavailable room APIs and missing resources
+still report errors.
+

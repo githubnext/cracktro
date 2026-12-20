@@ -110,6 +110,94 @@ const maskNonCode = src => {
   return chars.join("");
 };
 
+// `SynthDef.music` is a map whose keys are arbitrary track names, not citation fields.
+// Mask only direct `evidence` keys in that map; keep track values visible and never
+// evaluate deck source.
+const maskSynthMusic = (src, code) => {
+  const chars = code.split("");
+  const skipSpace = index => {
+    while (/\s/.test(code[index] ?? "")) index++;
+    return index;
+  };
+  const previousCode = index => {
+    while (index >= 0 && /\s/.test(code[index])) index--;
+    return code[index];
+  };
+  const configOpen = call => {
+    const argument = skipSpace(call);
+    if (code[argument] === "{") return argument;
+    const arrow = /^(?:[A-Za-z_$][\w$]*|\(\s*(?:[A-Za-z_$][\w$]*)?\s*\))\s*=>\s*\(\s*/.exec(code.slice(argument));
+    if (!arrow) return -1;
+    const open = skipSpace(argument + arrow[0].length);
+    if (code[open] !== "{") return -1;
+    try {
+      return code[skipSpace(literalEnd(src, open))] === ")" ? open : -1;
+    } catch {
+      return -1;
+    }
+  };
+  const maskTrackNames = open => {
+    let end;
+    try {
+      end = literalEnd(src, open);
+    } catch {
+      return;
+    }
+
+    let braces = 0, brackets = 0, parens = 0;
+    for (let i = open + 1; i < end - 1; i++) {
+      const identifier = code.startsWith("evidence", i) && !/[\w$]/.test(code[i + 8] ?? "");
+      if (braces === 0 && brackets === 0 && parens === 0 && identifier &&
+        ["{", ","].includes(previousCode(i - 1))) {
+        const colon = skipSpace(i + 8);
+        if (code[colon] === ":") {
+          for (let j = i; j < i + 8; j++) if (chars[j] !== "\n") chars[j] = " ";
+        }
+      }
+
+      if (code[i] === "{") braces++;
+      else if (code[i] === "}") braces--;
+      else if (code[i] === "[") brackets++;
+      else if (code[i] === "]") brackets--;
+      else if (code[i] === "(") parens++;
+      else if (code[i] === ")") parens--;
+    }
+  };
+  for (const match of code.matchAll(/\bCracktroDeck\s*\.\s*synth\s*\(/g)) {
+    const open = configOpen(match.index + match[0].lastIndexOf("(") + 1);
+    if (open < 0) continue;
+    let end;
+    try {
+      end = literalEnd(src, open);
+    } catch {
+      continue;
+    }
+
+    let braces = 0, brackets = 0, parens = 0;
+    for (let i = open + 1; i < end - 1; i++) {
+      if (braces === 0 && brackets === 0 && parens === 0 && (code.startsWith("music", i) || src[i] === "'" || src[i] === '"')) {
+        const identifier = code.startsWith("music", i) && !/[\w$]/.test(code[i + 5] ?? "");
+        const quoted = !identifier && /^(['"])music\1/.exec(src.slice(i));
+        if ((identifier || quoted) && ["{", ","].includes(previousCode(i - 1))) {
+          const colon = skipSpace(i + (identifier ? 5 : quoted[0].length));
+          const value = skipSpace(colon + 1);
+          if (code[colon] === ":" && code[value] === "{") {
+            maskTrackNames(value);
+          }
+        }
+      }
+
+      if (code[i] === "{") braces++;
+      else if (code[i] === "}") braces--;
+      else if (code[i] === "[") brackets++;
+      else if (code[i] === "]") brackets--;
+      else if (code[i] === "(") parens++;
+      else if (code[i] === ")") parens--;
+    }
+  }
+  return chars.join("");
+};
+
 const filePin = cfg => {
   const pin = typeof cfg.href === "string" && PIN.exec(cfg.href);
   if (!pin) return null;
@@ -212,7 +300,7 @@ const excerptError = cfg => {
 const findConfigs = (src, deckFile) => {
   const file = relative(layout.deck, deckFile);
   const location = offset => `${file}:${src.slice(0, offset).split("\n").length}`;
-  const code = maskNonCode(src);
+  const code = maskSynthMusic(src, maskNonCode(src));
   // Forwarding an excerpt that is defined as a literal elsewhere, e.g. `evidence: stage.evidence` in a shared helper.
   const forwards = new Set([...code.matchAll(/\bevidence\s*:\s*[A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*\s*\??\.\s*evidence\b(?!\s*[\w$.?([])/g)].map(m => m.index));
   return [...code.matchAll(/\b(?:CracktroDeck\s*\.\s*evidence\s*\(|evidence\s*:)\s*/g)].flatMap(m => {
