@@ -515,6 +515,32 @@ test("default checks include refresh story blocks and --publish requires slide r
   assert.match(publish.stderr, /publication needs review\.stage "slide"/);
 });
 
+test("refresh plans replace duplicate scratch dossiers and ignore other JSON files", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-promoted-story-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github", "cracktro.md"), "---\ndeck: public/talk\nserve: public\n---\n");
+  const refresh = join(root, "public", "talk", "refresh");
+  const scratch = join(root, ".cracktro-work", "stories");
+  mkdirSync(refresh, { recursive: true });
+  mkdirSync(scratch, { recursive: true });
+  const story = valid();
+  writeFileSync(join(refresh, "sample.md"), `# Refresh\n\n## Story\n\n\`\`\`json story\n${JSON.stringify(story, null, 2)}\n\`\`\`\n`);
+  writeFileSync(join(refresh, "data.json"), "{not a story dossier");
+  writeFileSync(join(scratch, "sample-slide.json"), JSON.stringify(story));
+
+  assert.deepEqual(defaultPaths(root), [scratch, refresh]);
+  const refreshOnly = load([refresh]);
+  assert.deepEqual(refreshOnly.errors, []);
+  assert.equal(refreshOnly.dossiers.length, 1);
+
+  const result = spawnSync(process.execPath, [here("./check.mjs")], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, /warning: stale scratch dossier .*\.cracktro-work[\\/]stories[\\/]sample-slide\.json; delete it/);
+  assert.match(result.stdout, /1 dossier\(s\), 0 error\(s\)/);
+  assert.doesNotMatch(result.stderr, /duplicate slide id|invalid JSON/);
+});
+
 test("story lint rejects a repeated band title from slides alone even without rank checks", t => {
   const root = mkdtempSync(join(tmpdir(), "cracktro-band-title-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
