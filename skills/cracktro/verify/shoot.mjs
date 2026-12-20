@@ -100,14 +100,23 @@ export function screenshotURL(url) {
   return target.href;
 }
 
+async function settleSlide(page, slide, timeout, phase, index) {
+  try {
+    await page.evaluate(async ({ index, timeout }) => {
+      const deck = window.CracktroDeck.deck();
+      if (index !== undefined) deck.go(index, { restart: true });
+      await deck.whenSettled({ timeout });
+    }, { timeout, ...(index === undefined ? {} : { index }) });
+  } catch (cause) {
+    const detail = cause instanceof Error ? `: ${cause.message}` : "";
+    throw new Error(`Slide "${slide.id}" failed to settle ${phase}${detail}`, { cause });
+  }
+}
+
 export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 1000, visit }) {
   let count = 0;
   for (const slide of slides) {
-    await page.evaluate(async ({ index, timeout }) => {
-      const deck = window.CracktroDeck.deck();
-      deck.go(index, { restart: true });
-      await deck.whenSettled({ timeout });
-    }, { index: slide.index, timeout });
+    await settleSlide(page, slide, timeout, "on entry", slide.index);
     let step = 0;
     for (;;) {
       const state = await page.evaluate(() => window.CracktroDeck.deck().state());
@@ -117,14 +126,14 @@ export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 100
       const consumed = await page.evaluate(() => window.CracktroDeck.deck().step(1));
       if (!consumed) {
         dbg("slide %s settled after %d steps", slide.id, step);
-        await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
+        await settleSlide(page, slide, timeout, "while finishing");
         break;
       }
       if (++step > maxSteps) {
         dbg("slide %s exceeded max-steps %d", slide.id, maxSteps);
         throw new Error(`Slide "${slide.id}" exceeded --max-steps=${maxSteps}; check onNext()/steps().`);
       }
-      await page.evaluate(timeout => window.CracktroDeck.deck().whenSettled({ timeout }), timeout);
+      await settleSlide(page, slide, timeout, `after step ${step}`);
     }
   }
   return count;

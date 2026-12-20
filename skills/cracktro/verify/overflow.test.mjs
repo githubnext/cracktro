@@ -253,12 +253,12 @@ test("rendered scaled stages detect overflow and text collisions on actual build
 
 test("verification reuses browser loading, closes on errors and persists JSON reports", async () => {
   const workspace = mkdtempSync(join(tmpdir(), "cracktro-overflow-api-"));
-  let closed = 0, walked = false, listener;
+  let closed = 0, walked = false, listener, settleFailure;
   const findings = [{ selector: "#long", kinds: ["text"], text: "too long", bounds: { left: 1800, top: 10, right: 2000, bottom: 50 }, overflow: { left: 0, top: 0, right: 80, bottom: 0 } }];
   const overlaps = [{ kind: "cover", selector: "#subtitle", otherSelector: "#card", text: "and publishing", width: 100, height: 20 }];
   const bleeds = [{ selector: "#sub", text: "no saved token", boxSelector: "#card", overflow: { left: 0, top: 0, right: 0, bottom: 6 } }];
   const deck = {
-    index: 0, go(index) { this.index = index; walked = true; }, async whenSettled() {},
+    index: 0, go(index) { this.index = index; walked = true; }, async whenSettled() { if (settleFailure) throw settleFailure; },
     state() { return { index: this.index, settled: true }; }, step() { return false; },
     kiosk() {}, tour() {}, motion() {}, setView() {}, list() { return [{ id: "fixture", index: 0 }]; },
   };
@@ -300,5 +300,11 @@ test("verification reuses browser loading, closes on errors and persists JSON re
     assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 1, "CLI runner fails on text bleed alone");
     bleeds.length = 0;
     assert.equal(await run(["https://example.test/"], () => {}, { chromium }), 0, "CLI runner succeeds when every frame fits");
+    settleFailure = new Error("runtime timeout");
+    await assert.rejects(run(["https://example.test/"], () => {}, { chromium }), error => {
+      assert.match(error.message, /Slide "fixture" failed to settle on entry: runtime timeout/);
+      assert.equal(error.cause, settleFailure);
+      return true;
+    });
   } finally { rmSync(workspace, { recursive: true, force: true }); }
 });
