@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
+const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
 const fixture = readFileSync(new URL("./pdf.browser.fixture.html", import.meta.url), "utf8");
 const script = readFileSync(new URL("./pdf.browser.fixture.js", import.meta.url), "utf8");
 
@@ -68,7 +69,7 @@ function launch(workspace) {
   };
 }
 
-test("PDF picture preserves text and inlines image and CSS URLs", {
+test("PDF pictures preserve styles and assets and a failed export retries with srcdoc blocked", {
   skip: !process.env.CHROME_PATH && "Set CHROME_PATH to run the optional real-browser checks",
   timeout: 30000,
 }, async () => {
@@ -79,9 +80,9 @@ test("PDF picture preserves text and inlines image and CSS URLs", {
       res.setHeader("Content-Type", "text/html");
       return res.end(fixture);
     }
-    if (req.url === "/pdf.js") {
+    if (req.url === "/pdf.js" || req.url === "/runtime.js") {
       res.setHeader("Content-Type", "text/javascript");
-      return res.end(pdf);
+      return res.end(req.url === "/pdf.js" ? pdf : runtime);
     }
     if (req.url === "/pdf-picture.js") {
       res.setHeader("Content-Type", "text/javascript");
@@ -135,12 +136,16 @@ test("PDF picture preserves text and inlines image and CSS URLs", {
     }
     assert.ok(result, "PDF picture fixture did not finish");
     assert.equal(result.compatMode, "CSS1Compat");
+    assert.match(result.stageStyle, /border-top-left-radius:3px/);
     assert.equal(result.literal, result.url);
     assert.match(result.imageSrc, /^data:image\/svg\+xml/);
     assert.match(result.backgroundImage, /background-image:url\("data:image\/svg\+xml/);
     assert.deepEqual(result.backgroundPixel, [226, 74, 54, 255]);
     assert.deepEqual(result.imagePixel, [226, 74, 54, 255]);
     assert.deepEqual(result.pseudoPixel, [31, 136, 61, 255]);
+    assert.match(result.failure, /PDF export failed: One: the slide picture did not load/);
+    assert.match(result.retry, /Downloaded .+ \(1 page,/);
+    assert.equal(result.onePage, true);
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

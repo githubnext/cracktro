@@ -58,6 +58,22 @@ This green ramp is GitHub's own hero and the starter's look. A deck about any ot
 with that product's hero ramp, researched by the Theme designer (`default-deck-theme.md`); the rules on this
 page (neutral canvas, one accent, no rainbow) still apply to it.
 
+### Sample a product palette
+
+Run either command from the consuming repository, substituting the installed skill path:
+
+```sh
+node .github/skills/cracktro/refresh/brand.mjs https://example.com > brand.json
+node .github/skills/cracktro/refresh/brand.mjs --image logo.png avatar.svg > brand.json
+```
+
+`--image` takes one or two local PNG, JPEG or SVG files (16 MiB each at most). It needs Chrome or
+Chromium (`CHROME_PATH` if not auto-detected). A headless canvas samples each image at up to 512 px
+on its longest side, skips fully transparent pixels and groups nearby colours. SVGs are loaded as
+images, not pages. The JSON has the same fields as URL mode: `colors` lists up to 12 dominant
+colours (`hex`, sampled pixel count `n`, `hue`), including neutrals; `primary` prefers a chromatic
+colour, and `skin` suggests readable accents. Page metadata, `ramps` and `fonts` are empty.
+
 ## Semantic hues
 
 Keep meanings stable across the deck:
@@ -76,6 +92,27 @@ Keep meanings stable across the deck:
 - No ligatures in headlines and body copy; no extra `letter-spacing` on Mona Sans (its optical sizing handles tracking). Tracking is allowed only on single-line mono uppercase labels.
 - No multiline uppercase mono.
 - No wavy text: no sine scrollers, per-letter bobbing or wobbling with staggered phases, or text on a rippling curve. Text moves as one rigid line (straight scroll, slide or fade). A per-letter entrance (`letters()`) is fine if each letter lands and stays still.
+
+### Subset a local font
+
+Use Python 3 with FontTools and Brotli (`python3 -m pip install 'fonttools[woff]'` in a virtual
+environment). The CLI installs nothing.
+
+```sh
+node .github/skills/cracktro/refresh/fonts.mjs Brand.ttf --text path/to/deck --out Brand.subset.woff2
+```
+
+`--text` accepts a UTF-8 file or a deck directory. It reads literal characters, never executes slides,
+and scans `.js`, `.mjs`, `.md`, `.html`, `.json` and `.txt` recursively, skipping hidden directories,
+`engine` and `node_modules`. For the tightest subset, supply a text file of the rendered copy, including
+dynamic labels, escaped characters and translations. Check stderr for characters missing from the font.
+The output defaults to `<font-stem>.subset.woff2` beside the source and never overwrites an existing file.
+
+Check the licence **before** modifying or shipping a font. The tool warns about unknown or non-OFL
+licences and Reserved Font Names in font metadata or adjacent `OFL.txt`, `LICENSE` or
+`<family>-LICENSE.txt` notices. This is a heuristic, not permission. The subset retains font names;
+if a name is reserved, rename the modified font internally or obtain permission before distribution.
+Ship the required copyright and licence notices alongside it.
 
 ## Regularization pass
 

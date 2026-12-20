@@ -35,6 +35,9 @@ Before launching each child:
    by an authorized host. List each destination relative to the child root and verify it exists first.
    - Slide producer: seed its dossier as `.cracktro-work/stories/<slide-id>.json` in its worktree (create the
      ignored directory) and name that file as `STORY_FILE`.
+     Include `#### Captions` and any required `#### Reading` in the assigned `slides/<id>.md` (or inline
+     `slides.md` section). For an isolated static preview run
+     `node <skill-dir>/scaffold.mjs --reading --only <id>`. Do not stage the generated script.
    - A committed input may arrive on the named base branch once its prerequisite commit is merged.
    - Keep scratch ignored: never force-add `.cracktro-work/` or commit raw/private evidence to transport it.
    - Reference paths only after delivery is confirmed; expand repository-relative paths in the child.
@@ -57,15 +60,18 @@ ports isolate listeners, **not files**.
 - **Outputs**: disjoint paths. Producers write only their slide module and assigned refresh files, and return
   canonical slide fields as an ignored per-slide fragment or inline reply. Tell producers: your scaffolded
   stub `deck/<id>.js` already exists; overwrite or edit it in place. Never delete a file `index.html` loads.
-  After all writers pause, the coordinator alone integrates `slides.md`, shared-shell changes, captions and
-  recorded voice, then runs
-  producer checks on the stable checkout (same port rules), commits and archives. Store ranks only after
+  Include `#### Captions` and any required `#### Reading` in the fragment. After all writers pause, the
+  coordinator alone integrates the slide sources, shared-shell changes, captions and recorded voice, then
+  runs producer checks on the stable checkout (same port rules), commits and archives. Store ranks only after
   changed slides are re-judged. The Shell builder still owns shell setup in its earlier sequential phase.
   Never let concurrent agents edit separate sections of one file.
   To integrate each complete single-slide fragment, run from the host root:
   `node <skill-dir>/story/apply-fragment.mjs --fragment .cracktro-work/fragments/<id>.md`.
   It replaces the matching slide or appends a new one, preserving the other sections; it drops the replaced
-  slide's stale Rank. Fragments must not contain Rank. The layout selects `slides.md`, or pass `--slides <file>`.
+  slide's stale Rank. Fragments must not contain Rank. The layout selects the index or inline list, or pass
+  `--slides <file>`. After applying a fragment, refresh just its metadata with
+  `node <skill-dir>/scaffold.mjs --reading --only <id>`. Serialize these writes: even a one-slide refresh
+  updates the shared `captions.js` (legacy `reading.js`). Use `--reading` alone for a full refresh.
 - **Commits**: by default subagents make none; the coordinator commits each completed ownership set. If agents
   must commit, serialize **all** Git mutations (add, commit, merge, rebase, checkout), one writer at a time.
   Stage new owned files explicitly and put every option before `--`:

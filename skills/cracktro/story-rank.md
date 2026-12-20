@@ -17,7 +17,7 @@ without a dossier. Ranking never replaces stage 7 review of a remade slide.
 - **Child sessions (mandatory):** the ranking session only ranks, plans the arc, coordinates and stores. Every remake runs in its own child session (`create_session`, one slide each), even for one slide or in autopilot; use `child-sessions.md`'s fallback when isolated sessions are unavailable or cannot obtain their inputs. Inline remakes bloat the ranking context until compaction loses the ranking state. Reviewers are fresh subagents.
 - **Parallel remakes:** run up to four independent remakes in parallel, each with its own preview server (`--port 0`) and only its own URL; integrate them serially ([story-rank-remake.md](story-rank-remake.md)).
 - **Frozen slides:** a `slides.md` section with a `#### Frozen` field (its reason) is locked. `rank.mjs` marks it `frozen` and `--worst` skips it. Never select it for a remake, edit its code, Captions or voice, or move it in a band arc pass, unless an explicit request names it.
-- **Ownership:** only the ranking session runs `store` and commits `#### Rank` fields and the generated captions file. Keep records, scores and ranked tables in the session's files folder, never in the repository.
+- **Ownership:** only the ranking session runs `store` or `score --store` and commits `#### Rank` fields and the generated captions file. Keep records, scores and ranked tables in the session's files folder or ignored scratch, never in commits.
 
 ## Rubric (0–3 each)
 
@@ -32,7 +32,7 @@ without a dossier. Ranking never replaces stage 7 review of a remade slide.
 | `memorability` | 1 | One unexpected moment of understanding; distinct from the other slides in its band | Interchangeable with its band neighbours |
 
 - Total = weighted sum ÷ weighted maximum × 100 (`null` leaves the denominator). Ties: lower `thesis + arc`, then more flags, then id.
-- For `rank.mjs total <slide-id> --scores FILE`, the scores JSON can be a single entry or an array of entries with shape `[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]`. The criterion names are keys in the `scores` object; `rank` and `store` require an array.
+- For `rank.mjs total <slide-id> --scores FILE` or [recording one review](story-rank-procedure.md#record-one-review) with `score`, the scores JSON can be a single entry or an array of entries with shape `[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]`. Use `--scores -` for stdin. The criterion names are keys in the `scores` object; send an array for batch `rank` and `store`.
 - Scores of 0 or 1 need a one-line `why`. Every slide gets a one-line `fix` naming the `data-stories.md` §8 recipe, `slide-patterns.md` archetype or `visual-language.md` technique to apply, plus a new action title.
 - Judge from the record (`text.first`, `text.last`, `steps`, `marks`, `numbers`, `summary`, `captions`, `visualization`, `flags`, `final`) plus final-frame captures. Unknown is not zero: when the record cannot show a criterion (a canvas animation with no text), score from a capture, never guess low.
 - Use the full range; a decent slide is mostly 2s.

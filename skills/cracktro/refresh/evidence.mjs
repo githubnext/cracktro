@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Check, re-pin or mine every Show evidence excerpt bundled in deck.js and its deck/<id>.js slide files (slide and flow-node `evidence: {...}` fields and
 // `CracktroDeck.evidence({...})` calls) against its public source. Run from the repo root:
-//   node <skill-dir>/refresh/evidence.mjs [check] [--json]         check: summary, exit 1 on failures
+//   node <skill-dir>/refresh/evidence.mjs [check] [--measurement FILE] [--json]   summary, exit 1 on failures
 //   node <skill-dir>/refresh/evidence.mjs repin [ref] [--json]    re-pin at ref (default origin/main)
 //   node <skill-dir>/refresh/evidence.mjs mine [--apply] [--slide TEXT] [--kinds issue,pull,...] [--skip HREF|ID,...] [--runs N]
 // repin finds each excerpt verbatim at the new commit, then rewrites only `first`, `mark` and `href` in
@@ -23,11 +23,12 @@ import { execFile } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve as resolvePath } from "node:path";
-import { promisify } from "node:util";
+import { parseArgs, promisify } from "node:util";
 import { pathToFileURL } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import createDebug from "../debug.mjs";
 import { repo as currentRepo, repoRoot } from "./repo.mjs";
+import { readTable } from "./table.mjs";
 
 const log = createDebug("cracktro:evidence");
 // Failure reason without the command line or stderr: exit code, errno code or error name.
@@ -439,15 +440,27 @@ const resolve = async (slug, ref) => {
 
 const json = process.argv.includes("--json");
 const args = process.argv.slice(2).filter(a => a !== "--json"),
-  mode = args[0] || "check",
+  mode = args[0]?.startsWith("--measurement") ? "check" : args[0] || "check",
   ref = mode === "repin" ? args[1] || "origin/main" : "origin/main",
   opt = name => {
     const i = args.indexOf(name);
     return i < 0 ? undefined : args[i + 1];
   };
-if (!["check", "repin", "mine"].includes(mode)) {
-  console.error("usage: evidence.mjs [check | repin [ref] | mine [--apply] [--slide TEXT] [--kinds issue,pull,comment,review,discussion] [--skip HREF|WORKFLOW_ID,...] [--runs N]] [--json]");
+if (!["check", "repin", "mine"].includes(mode) || (mode !== "check" && args.some(a => a.startsWith("--measurement")))) {
+  console.error("usage: evidence.mjs [check [--measurement FILE] | repin [ref] | mine [--apply] [--slide TEXT] [--kinds issue,pull,comment,review,discussion] [--skip HREF|WORKFLOW_ID,...] [--runs N]] [--json]");
   process.exit(2);
+}
+let measurements = [];
+if (mode === "check") {
+  try {
+    const { values } = parseArgs({ args: args[0] === "check" ? args.slice(1) : args, options: {
+      measurement: { type: "string", multiple: true },
+    } });
+    measurements = values.measurement ?? [];
+  } catch (error) {
+    console.error(`evidence check: ${error.message}`);
+    process.exit(2);
+  }
 }
 const decks = new Map();
 for (const file of DECKS) decks.set(file, await readFile(file, "utf8"));
@@ -491,6 +504,28 @@ const rewrite = (text, cfg, first, href) => {
   return out;
 };
 
+// Measurements can be aggregates: check their input pins, not the derived values.
+async function checkMeasurement(file) {
+  const entry = { deckLine: file, title: "Measurement" };
+  try {
+    const { source } = JSON.parse(await readFile(resolvePath(layout.root, file), "utf8"));
+    const drift = [];
+    for (const pin of source?.join === undefined ? [source] : [source, source.join]) {
+      if (!pin || typeof pin.file !== "string" || !pin.file || !Number.isSafeInteger(pin.table) || pin.table < 1 ||
+          !Number.isSafeInteger(pin.rowCount) || pin.rowCount < 0)
+        return { ...entry, status: "invalid-config", note: "measurement source needs file, table and rowCount" };
+      if (typeof pin.commit !== "string" || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(pin.commit))
+        return { ...entry, status: "invalid-pin", note: `${pin.file}: measurement source needs a full commit SHA` };
+      const current = readTable(pin.file, { root: layout.root, table: pin.table }).source;
+      if (pin.commit !== current.commit) drift.push(`${pin.file}: source commit ${pin.commit} != ${current.commit ?? "uncommitted file"}`);
+      if (pin.rowCount !== current.rowCount) drift.push(`${pin.file}: source row count ${pin.rowCount} != ${current.rowCount}`);
+    }
+    return drift.length ? { ...entry, status: "drift", drift } : { ...entry, status: "ok" };
+  } catch (error) {
+    return { ...entry, status: "unverifiable", note: error.message };
+  }
+}
+
 if (mode === "check") {
   for (const c of discovered) {
     if (c.status) {
@@ -506,6 +541,7 @@ if (mode === "check") {
     }
     report.push({ deckLine: line, title: cfg.title, href: cfg.href, status: d.length ? "drift" : "ok", ...(d.length && { drift: d }) });
   }
+  for (const file of measurements) report.push(await checkMeasurement(file));
 } else if (discoveryFailed) {
   report.push(...discovered.filter(c => c.status));
 } else if (mode === "repin") {

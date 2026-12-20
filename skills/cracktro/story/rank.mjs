@@ -4,17 +4,18 @@ import { isMain } from "../is-main.mjs";
 // slides by storytelling quality and stores the ranks in the slides file. Usage and rubric: ../story-rank.md.
 //   node rank.mjs signals --extract extract.json [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
 //   node rank.mjs signals --url <deck> [--out records.json] [--fresh] [--slides FILE] [--deck deck.js]
-//   node rank.mjs total <slide-id> [--scores scores.json] [--slides FILE]
+//   node rank.mjs total <slide-id> [--scores FILE|-] [--slides FILE]
+//   node rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]
 //   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
-//   node rank.mjs rank --records records.json [--scores scores.json] [--worst 10] [--all] [--summary] [--json out.json] [--slides FILE]
-//   node rank.mjs store --records records.json --scores scores.json [--date YYYY-MM-DD] [--slides FILE]
+//   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary] [--json out.json] [--slides FILE]
+//   node rank.mjs store --records records.json --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]
 // Exit 0 ok, 1 invalid input, 2 tool error.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { basename, join, relative } from "node:path";
-import { deckSource, loadLayout } from "../build/layout.js";
+import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
 import { CRITERIA, RUBRIC, formatRank, summarizeRanks, total } from "../build/rank.js";
 
@@ -229,13 +230,13 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [] } 
   return { records, missing };
 }
 
-// Validates judged scores against the records; returns errors (empty when valid).
+// Without records, check the review itself before selecting a single slide.
 export function validate(records, scores) {
   const errors = [],
-    ids = new Set(records.map(r => r.id)),
+    ids = records && new Set(records.map(r => r.id)),
     seen = new Set();
   for (const s of scores) {
-    if (!ids.has(s.id)) errors.push(`${s.id}: unknown slide id`);
+    if (ids && !ids.has(s.id)) errors.push(`${s.id}: unknown slide id`);
     if (seen.has(s.id)) errors.push(`${s.id}: scored twice`);
     seen.add(s.id);
     for (const [k, c] of Object.entries(CRITERIA)) {
@@ -243,8 +244,8 @@ export function validate(records, scores) {
       if (v === null && c.nullable) continue;
       if (!Number.isInteger(v) || v < 0 || v > 3) errors.push(`${s.id}: ${k} must be an integer 0–3${c.nullable ? " or null" : ""}, got ${JSON.stringify(v)}`);
     }
-    for (const k of Object.keys(s.scores || {})) if (!(k in CRITERIA)) errors.push(`${s.id}: unknown criterion ${k}`);
-    if (Object.values(s.scores || {}).some(v => v !== null && v <= 1) && !String(s.why || "").trim()) errors.push(`${s.id}: a score of 0 or 1 needs a "why"`);
+    for (const k of Object.keys(s.scores || {})) if (!Object.hasOwn(CRITERIA, k)) errors.push(`${s.id}: unknown criterion ${k}`);
+    if (Object.values(s.scores || {}).some(v => v === 0 || v === 1) && !String(s.why || "").trim()) errors.push(`${s.id}: a score of 0 or 1 needs a "why"`);
   }
   return errors;
 }
@@ -313,13 +314,49 @@ export function table(rows) {
 }
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));
+const readDeck = file => file ? readFileSync(file, "utf8") : deckSource(loadLayout().deck);
 const SCORE_SHAPE = '[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]';
-const readScores = f => {
-  const value = read(f);
-  if (Array.isArray(value)) return value;
-  if (value && typeof value === "object") return [value];
-  return [];
-};
+const scoreSource = f => f === "-" ? "stdin" : `scores file ${f}`;
+function readScores(f, onlyId) {
+  let value;
+  try {
+    value = read(f === "-" ? 0 : f);
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) throw error;
+    throw new Error(`invalid JSON in ${scoreSource(f)}: ${error.message}; expected ${SCORE_SHAPE}`);
+  }
+  const entries = Array.isArray(value) ? value : [value];
+  const rows = onlyId === undefined ? entries : entries.filter(s => s?.id === onlyId);
+  for (const s of rows) {
+    if (typeof s?.id !== "string" || !s.id || !s.scores || typeof s.scores !== "object" || Array.isArray(s.scores) ||
+        (s.why != null && typeof s.why !== "string") || (s.fix != null && typeof s.fix !== "string"))
+      throw new Error(`invalid entry in ${scoreSource(f)}; expected ${SCORE_SHAPE}`);
+  }
+  return rows;
+}
+
+function scoreRecord(slide, options) {
+  if (options.records) {
+    const record = read(options.records).find(r => r.id === slide.id);
+    if (!record) throw new Error(`unknown slide id "${slide.id}" in ${options.records}`);
+    return record;
+  }
+  const code = sourceOf(deckBlocks(readDeck(options.deck)), null, slide.id);
+  if (!code) throw new Error(`no unique block for "${slide.id}"; supply current --records from signals`);
+  return { id: slide.id, fingerprint: fingerprint({ ...slide, visualization: slide.visualization ?? null }, code) };
+}
+
+function prepareRanks(file, slides, records, fresh, date) {
+  const byId = new Map(records.map(r => [r.id, r]));
+  const ranked = date ?? new Date().toISOString().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ranked)) throw new Error(`--date must be YYYY-MM-DD, got ${ranked}`);
+  const known = new Set(slides.map(s => s.id));
+  const ranks = new Map(fresh.filter(s => known.has(s.id)).map(s => [s.id, { scores: s.scores, fingerprint: byId.get(s.id).fingerprint, rubric: RUBRIC, ranked, why: s.why, fix: s.fix }]));
+  const original = readSlidesMarkdown(file);
+  const text = writeRanks(original, ranks);
+  parseSlides(text, String(file));
+  return { text, original, count: ranks.size };
+}
 
 // Return coordinates, not source, so the coordinator can hand off one slide without reading the deck.
 function locate(id, options) {
@@ -362,8 +399,9 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
+    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
   });
+  if (o.store && cmd !== "score") throw new Error("--store is only available for score");
   if (o.ids !== undefined && cmd !== "signals") throw new Error("--ids is only available for signals");
   if (o.summary && cmd !== "rank") throw new Error("--summary is only available for rank");
   if (o.summary && o.worst !== undefined) throw new Error("--summary covers the deck; use --worst separately");
@@ -377,26 +415,43 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     log(JSON.stringify(locate(positionals[0], o)));
     return 0;
   }
-  if (cmd === "total") {
-    if (positionals.length !== 1) throw new Error("total needs exactly one slide id");
-    if (o.scores) {
-      const selected = readScores(o.scores).filter(s => s?.id === positionals[0]);
-      if (!selected.length) throw new Error(`scores file ${o.scores} has no entry for slide "${positionals[0]}"; expected ${SCORE_SHAPE}`);
-      const errors = validate([{ id: positionals[0] }], selected);
-      if (errors.length) throw new Error(errors.join("; "));
-      log(String(total(selected[0].scores)));
-    } else {
-      const slide = load().find(s => s.id === positionals[0]);
-      if (!slide) throw new Error(`unknown slide id "${positionals[0]}" in ${file}`);
+  if (cmd === "total" || cmd === "score") {
+    if (positionals.length !== 1) throw new Error(`${cmd} needs exactly one slide id`);
+    const [id] = positionals;
+    if (cmd === "total" && !o.scores) {
+      const slide = load().find(s => s.id === id);
+      if (!slide) throw new Error(`unknown slide id "${id}" in ${file}`);
       if (!slide.rank) throw new Error(`slide "${slide.id}" has no stored Rank in ${file}`);
       log(String(total(slide.rank.scores)));
+      return 0;
     }
+    if (cmd === "score" && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error("score needs a lowercase kebab-case slide id");
+    const source = o.scores ?? "-";
+    const rows = readScores(source, cmd === "total" ? id : undefined);
+    const entry = rows.find(s => s.id === id);
+    if (!entry) throw new Error(`${scoreSource(source)} has no entry for slide "${id}"; expected ${SCORE_SHAPE}`);
+    const errors = validate(null, rows);
+    if (errors.length) throw new Error(`${errors.join("; ")}; expected ${SCORE_SHAPE}`);
+    if (cmd === "score") {
+      let update;
+      if (o.store) {
+        const slides = load();
+        const slide = slides.find(s => s.id === id);
+        if (!slide) throw new Error(`unknown slide id "${id}" in ${file}`);
+        update = prepareRanks(file, slides, [scoreRecord(slide, o)], [entry], o.date);
+      }
+      const dir = join(findLayoutRoot(process.cwd()) || process.cwd(), ".cracktro-work", "rank");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, `${id}.json`), JSON.stringify([entry], null, 2) + "\n");
+      if (update) writeSlidesMarkdown(file, update.text, update.original);
+    }
+    log(String(total(entry.scores)));
     return 0;
   }
   if (positionals.length) throw new Error(`${cmd || "rank"} does not accept positional arguments`);
   if (cmd === "signals") {
     if (!!o.extract === !!o.url) throw new Error("signals needs exactly one of --extract FILE or --url URL");
-    const deck = o.deck ? readFileSync(o.deck, "utf8") : deckSource(loadLayout().deck);
+    const deck = readDeck(o.deck);
     const timeout = Number(o.timeout);
     if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer");
     const ids = o.ids ? o.ids.split(",").map(s => s.trim()).filter(Boolean) : [];
@@ -434,16 +489,9 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       return 1;
     }
     if (cmd === "store") {
-      const byId = new Map(records.map(r => [r.id, r]));
-      const ranked = o.date ?? new Date().toISOString().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(ranked)) throw new Error(`--date must be YYYY-MM-DD, got ${ranked}`);
-      const known = new Set(slides.map(s => s.id));
-      const ranks = new Map(fresh.filter(s => known.has(s.id)).map(s => [s.id, { scores: s.scores, fingerprint: byId.get(s.id).fingerprint, rubric: RUBRIC, ranked, why: s.why, fix: s.fix }]));
-      const original = readSlidesMarkdown(file);
-      const text = writeRanks(original, ranks);
-      parseSlides(text, String(file));
+      const { text, original, count } = prepareRanks(file, slides, records, fresh, o.date);
       writeSlidesMarkdown(file, text, original);
-      log(`stored ${ranks.size} Rank fields in ${file}`);
+      log(`stored ${count} Rank fields in ${file}`);
       return 0;
     }
     const ranked = rank(records, scores);
@@ -457,8 +505,9 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     } else log(table(rows));
     return 0;
   }
-  log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE] [--slides FILE] | rank --records FILE [--scores FILE] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE [--date YYYY-MM-DD] [--slides FILE]");
-  log("       rank.mjs rank --records FILE [--scores FILE] --summary [--json FILE] [--slides FILE]");
+  log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
+  log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
+  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--json FILE] [--slides FILE]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   return cmd ? 1 : 0;
 }

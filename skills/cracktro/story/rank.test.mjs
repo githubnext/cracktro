@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -361,6 +361,96 @@ test("total accepts a single-object score file and explains the expected shape",
     main(["total", "s", "--scores", file], () => {}),
     /has no entry for slide "s".*expected.*"scores".*thesis.*"why"/
   );
+});
+
+function scoreFixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-score-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slides = join(dir, "slides.md");
+  const scratch = join(dir, ".cracktro-work", "rank", "s.json");
+  const cli = fileURLToPath(new URL("./rank.mjs", import.meta.url));
+  const run = (args, input) => spawnSync(process.execPath, [cli, ...args], { cwd: dir, input, encoding: "utf8" });
+  return { dir, slides, scratch, run };
+}
+
+test("score pipes one review into scratch and stores a current Rank in a split deck", t => {
+  const { dir, slides, scratch, run } = scoreFixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: .\nslides: slides.md\n---\n");
+  const deck = 'CracktroDeck.slide({\n  id: "s",\n});\n';
+  writeFileSync(join(dir, "deck.js"), deck);
+  writeFileSync(slides, MD);
+  splitSlidesFile(slides);
+  const index = readFileSync(slides, "utf8");
+  const entry = { id: "s", scores: { ...full, thesis: 0 }, why: `It's a "topic".`, fix: "Show the trend." };
+  const result = run(["score", "s", "--scores", "-", "--store"], JSON.stringify([entry]));
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), "81.8");
+  assert.deepEqual(JSON.parse(readFileSync(scratch, "utf8")), [entry]);
+  assert.equal(readFileSync(slides, "utf8"), index);
+  const [slide] = parseSlides(readFileSync(join(dir, "slides", "s.md"), "utf8"));
+  assert.equal(slide.rank.why, entry.why);
+  assert.equal(slide.rank.fix, entry.fix);
+  assert.equal(signals([rec({ heading: slide.heading })], [slide], deck).records[0].cached, true);
+  assert.equal(run(["total", "s"]).stdout.trim(), "81.8");
+});
+
+test("score accepts file or default stdin and only stores the named review with --store", t => {
+  const { dir, slides, scratch, run } = scoreFixture(t);
+  const entry = { id: "s", scores: full };
+  const input = JSON.stringify([entry, { id: "other", scores: full }]);
+  const result = run(["score", "s"], input);
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(readFileSync(scratch, "utf8")), [entry]);
+  assert.equal(run(["total", "s", "--scores", "-"], input).stdout.trim(), "100");
+  writeFileSync(slides, MD);
+  writeFileSync(join(dir, "scores.json"), JSON.stringify(entry));
+  writeFileSync(join(dir, "records.json"), JSON.stringify([{ id: "s", fingerprint: "0123456789ab" }]));
+  const args = ["score", "s", "--scores", "scores.json", "--store", "--records", "records.json", "--slides", slides];
+  const stored = run([...args, "--date", "2026-12-07"]);
+  assert.equal(stored.status, 0, stored.stderr);
+  const before = readFileSync(slides, "utf8");
+  const [slide] = parseSlides(before);
+  assert.equal(slide.rank.fingerprint, "0123456789ab");
+  assert.equal(slide.rank.ranked, "2026-12-07");
+  const invalid = run([...args, "--date", "today"]);
+  assert.notEqual(invalid.status, 0);
+  assert.match(invalid.stderr, /--date/);
+  assert.equal(readFileSync(slides, "utf8"), before);
+});
+
+test("rank and store accept piped scores without creating per-slide scratch files", t => {
+  const { dir, slides, scratch, run } = scoreFixture(t);
+  writeFileSync(slides, MD);
+  writeFileSync(join(dir, "records.json"), JSON.stringify([{ id: "s", kind: "slide", fingerprint: "0123456789ab" }]));
+  const args = ["--records", "records.json", "--scores", "-", "--slides", slides];
+  const input = JSON.stringify([{ id: "s", scores: full }]);
+  const ranked = run(["rank", "--summary", ...args], input);
+  assert.equal(ranked.status, 0, ranked.stderr);
+  assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], missing: [] });
+  const stored = run(["store", ...args], input);
+  assert.equal(stored.status, 0, stored.stderr);
+  assert.match(stored.stdout, /stored 1 Rank/);
+  assert.deepEqual(parseSlides(readFileSync(slides, "utf8"))[0].rank.scores, full);
+  assert.equal(existsSync(scratch), false);
+});
+
+test("score rejects malformed input and unsafe ids before writing scratch or ranks", t => {
+  const { dir, slides, run } = scoreFixture(t);
+  writeFileSync(slides, MD);
+  const entry = { id: "s", scores: full };
+  for (const input of ["[", "null", "[null]", "[]", JSON.stringify([entry, null]), JSON.stringify([entry, entry]),
+    JSON.stringify({ id: "s", scores: { ...full, thesis: 0 } }), JSON.stringify({ id: "other", scores: full })]) {
+    const result = run(["score", "s", "--scores", "-", "--store", "--slides", slides], input);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /expected .*"id".*"scores".*thesis.*memorability.*"why"/);
+    assert.equal(result.stdout, "");
+  }
+  const unsafe = run(["score", "../outside"], JSON.stringify({ ...entry, id: "../outside" }));
+  assert.notEqual(unsafe.status, 0);
+  assert.match(unsafe.stderr, /slide id/);
+  assert.equal(existsSync(join(dir, ".cracktro-work")), false);
+  assert.equal(readFileSync(slides, "utf8"), MD);
 });
 
 test("receiver keeps names inside its folder and decodes data URLs", async () => {

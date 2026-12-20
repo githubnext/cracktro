@@ -35,5 +35,6 @@ edits or feature work), or when a deck session has ended and needs a reflection.
 
 To review a completed deck session and its child sessions, start a **fresh** session and
 follow [reflection/SKILL.md](reflection/SKILL.md). It reviews the skill and tooling, not the
-deck's story or design, and files at most one anonymized issue. Never run it inside the
-session being reviewed.
+deck's story or design. Inspect generated helpers, including successful ones, group them by
+task across sessions and check for gaps in current Cracktro tools. File at most one anonymized
+issue. Never run the reflection inside the session being reviewed.

@@ -10,7 +10,7 @@ import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
-import { injectSlideMetadata, loadSlides, parseSlides, readSlidesMarkdown, renderCaptions, writeSlidesMarkdown } from "./build/slides.js";
+import { createSlidesFile, injectSlideMetadata, loadSlides, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, writeSlidesMarkdown } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
@@ -24,7 +24,7 @@ test("CLI help works without a repository or deck and writes nothing", t => {
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, "");
     assert.match(result.stdout, /Usage: node <skill-dir>\/scaffold\.mjs/);
-    for (const option of ["--root", "--dir", "--title", "--voice", "--minimal", "--scheme", "--reading", "--validate-sources", "--version", "--help", "-h"]) {
+    for (const option of ["--root", "--dir", "--title", "--voice", "--minimal", "--scheme", "--reading", "--only", "--validate-sources", "--version", "--help", "-h"]) {
       assert.ok(result.stdout.includes(option), option);
     }
     assert.deepEqual(readdirSync(dir), []);
@@ -752,6 +752,68 @@ test("--reading refreshes static captions and reading metadata without replacing
   run("--reading");
   assert.match(readFileSync(captionsPath, "utf8"), /Welcome to the updated talk/);
   assert.equal(readFileSync(deckPath, "utf8"), "// keep this deck\n");
+});
+
+for (const legacy of [false, true]) {
+  const name = legacy ? "inline slides and reading.js" : "split slides and captions.js";
+  test(`--reading --only b refreshes just b's captions, Reading and steps (${name})`, t => {
+    const dir = fixture(t);
+    mkdirSync(join(dir, ".github"));
+    mkdirSync(join(dir, "talk"));
+    writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nslides: .github/list.md\n---\n");
+    const file = join(dir, ".github/list.md");
+    const output = join(dir, legacy ? "talk/reading.js" : "talk/captions.js");
+    const render = legacy ? renderReading : renderCaptions;
+    const slide = (id, value, steps = "") => `### Slide ${id} {#${id}}
+#### Summary
+${id}: ${value}
+#### Keywords
+${id}
+#### Captions
+- What changed?
+- ${value}
+${steps}#### Reading
+[{"type":"text","text":"${value}"}]
+`;
+    const source = slide("a", "Original A") + slide("b", "Original B");
+    if (legacy) {
+      writeFileSync(join(dir, "talk/index.html"), '<script defer src="./reading.js"></script>');
+      writeFileSync(file, source);
+    } else createSlidesFile(file, source);
+    const original = loadSlides(file);
+    writeFileSync(output, render(original));
+    const refresh = id => execFileSync(process.execPath, [SCAFFOLD, "--reading", "--only", id], { cwd: dir });
+    for (const steps of ["#### Steps\n- Highlight B.\n", ""]) {
+      const updated = slide("a", "Pending A") + slide("b", "Updated <B> & more", steps);
+      writeSlidesMarkdown(file, updated, readSlidesMarkdown(file));
+      refresh("b");
+      assert.equal(readFileSync(output, "utf8"), render([original[0], loadSlides(file)[1]]));
+      assert.equal(readSlidesMarkdown(file), updated);
+    }
+    rmSync(output);
+    refresh("b");
+    assert.equal(readFileSync(output, "utf8"), render([loadSlides(file)[1]]));
+    refresh("a");
+    assert.equal(readFileSync(output, "utf8"), render(loadSlides(file)));
+  });
+}
+
+test("--only rejects invalid requests without replacing existing captions", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, "talk"));
+  writeFileSync(join(dir, "talk/slides.md"), starterSlides("Original", true));
+  const output = join(dir, "talk/captions.js");
+  const invalid = "window.CracktroCaptions = notJSON;\n";
+  writeFileSync(output, invalid);
+  const reject = (args, message) => {
+    const result = spawnSync(process.execPath, [SCAFFOLD, "--dir", "talk", ...args], { cwd: dir, encoding: "utf8" });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, message);
+    assert.equal(readFileSync(output, "utf8"), invalid);
+  };
+  reject(["--only", "title"], /--only requires --reading/);
+  reject(["--reading", "--only", "missing"], /unknown slide.*missing/);
+  reject(["--reading", "--only", "title"], /captions\.js.*--reading/);
 });
 
 test("scaffold defaults the starter title to the repository name", t => {

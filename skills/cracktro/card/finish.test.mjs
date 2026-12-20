@@ -1,0 +1,107 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { findChrome } from "../perf/perf.mjs";
+import { loadPlaywright } from "../verify/shoot.mjs";
+
+const here = file => fileURLToPath(new URL(file, import.meta.url));
+
+function fixture(t, chrome) {
+  const cwd = mkdtempSync(join(realpathSync(tmpdir()), "cracktro card "));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const read = file => readFileSync(join(cwd, file), "utf8");
+  const write = (file, text) => writeFileSync(join(cwd, file), text);
+  const env = { ...process.env, TMPDIR: cwd, TMP: cwd, TEMP: cwd, DEBUG: "", CHROME_PATH: chrome };
+  mkdirSync(join(cwd, ".github"));
+  write(".github/cracktro.md", "---\ndeck: public/talk\nslides: slides.md\n---\n");
+  execFileSync(process.execPath, [here("../scaffold.mjs"), "--minimal", "--title", "Fixture"], { cwd, env });
+  const run = (...args) => spawnSync(process.execPath, [here("./finish.mjs"), ...args], { cwd, env, encoding: "utf8" });
+  return { cwd, read, write, run };
+}
+
+test("syntax errors stop the card before even a missing story is checked", t => {
+  const { read, write, run } = fixture(t);
+  const captions = read("public/talk/captions.js");
+  write("public/talk/deck/title.js", "const bad = ;\n");
+  const result = run("title", "--story", "missing.json");
+  assert.equal(result.status, 1);
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /^FAIL syntax: .*title\.js:1: SyntaxError: .+\n$/);
+  assert.equal(read("public/talk/captions.js"), captions);
+  for (const id of ["../title", "title,first-idea", ""]) assert.equal(run(id).status, 2);
+});
+
+test("a wrong dossier and unverifiable evidence stop before the browser", t => {
+  const { read, write, run } = fixture(t);
+  const wrong = run("title", "--story", here("../story/examples/delight.json"));
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stderr, /^FAIL story-check: .*#title/);
+  const js = "public/talk/deck/title.js";
+  write(js, read(js) + '\nCracktroDeck.evidence({kind: "run", lines: makeLines()});\n');
+  const result = run("title");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^FAIL evidence: .*unverifiable/);
+  assert.doesNotMatch(result.stdout, /verify|reading|Commit candidates/);
+});
+
+test("finish checks both themes and refreshes only the target; shared scores never stage files or change captions", async t => {
+  let chromium;
+  try {
+    chromium = await loadPlaywright();
+  } catch (error) {
+    return t.skip(error.message);
+  }
+  const chrome = findChrome() || chromium.executablePath();
+  if (!existsSync(chrome)) return t.skip(`No Chromium at ${chrome}`);
+  const { cwd, read, write, run } = fixture(t, chrome);
+  const edit = (file, before, after) => write(file, read(file).replace(before, after));
+  edit("slides/title.md", "Welcome to this presentation.", "New opening.");
+  edit("slides/first-idea.md", "What is the one idea to remember?", "Pending neighbour.");
+  const result = run("title");
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const lines = result.stdout.trim().split("\n");
+  assert.deepEqual(lines.map(l => l.split(":")[0]), [
+    "PASS syntax", "PASS story-check", "SKIP evidence", "PASS verify", "PASS reading",
+    "SKIP rank-total", "Commit candidates", "PASS title",
+  ]);
+  assert.match(lines[3], /title light ok .*title dark ok /);
+  const report = JSON.parse(readFileSync(lines[3].split("; ").at(-2), "utf8"));
+  assert.deepEqual(report.signals.records.map(r => r.id), ["title"]);
+  assert.deepEqual(Object.keys(report.diagnose.themes), ["light", "dark"]);
+  assert.ok(existsSync(report.sheets[0]));
+  const captions = read("public/talk/captions.js");
+  assert.match(captions, /New opening/);
+  assert.doesNotMatch(captions, /Pending neighbour/);
+  assert.match(lines[6], /public[\\\/]+talk[\\\/]+deck[\\\/]+title\.js.*slides[\\\/]+title\.md/);
+  assert.doesNotMatch(lines[6], /captions\.js|first-idea|verify\.json/);
+
+  execFileSync("git", ["init", "-q"], { cwd });
+  write(".gitignore", ".cracktro-work/\n");
+  const story = ".cracktro-work/stories/title.json";
+  const scores = ".cracktro-work/rank/title.json";
+  for (const dir of ["stories", "rank"]) mkdirSync(join(cwd, ".cracktro-work", dir), { recursive: true });
+  const dossier = JSON.parse(readFileSync(here("../story/examples/delight.json"), "utf8"));
+  write(story, JSON.stringify({ ...dossier, id: "title" }));
+  const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
+  write(scores, JSON.stringify([{ id: "title", scores: full }]));
+  edit("slides/title.md", "New opening.", "Shared draft.");
+  const shared = run("title", "--shared", "--story", story, "--scores", scores);
+  assert.equal(shared.status, 0, shared.stderr || shared.stdout);
+  assert.match(shared.stdout, /^SKIP reading: shared checkout/m);
+  assert.match(shared.stdout, /handoff only: .*rank.*title\.json.*stories.*title\.json/);
+  assert.match(shared.stdout, /PASS title 100\/100\n$/);
+  assert.equal(read("public/talk/captions.js"), captions);
+  assert.doesNotMatch(read("slides/title.md"), /#### Rank/);
+  assert.equal(execFileSync("git", ["ls-files"], { cwd, encoding: "utf8" }), "");
+
+  write(scores, JSON.stringify({ id: "title", scores: { ...full, thesis: 0, arc: 0 }, why: "No thesis or arc." }));
+  const low = run("title", "--shared", "--scores", scores);
+  assert.equal(low.status, 1);
+  assert.match(low.stdout, /^PASS story-check: .*1 dossier/m);
+  assert.match(low.stderr, /^FAIL rank-total: .*below the required 80/m);
+  assert.doesNotMatch(low.stdout, /Commit candidates|PASS title/);
+});
