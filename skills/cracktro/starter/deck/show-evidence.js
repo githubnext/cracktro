@@ -19,7 +19,8 @@ window.CracktroDeck.slide({
     .ct-ev-svg .ct-ev-ring { fill: none; stroke: var(--ac); stroke-width: 4; }
     .ct-ev-s[data-step="0"] .ct-ev-ask, .ct-ev-s:is([data-step="1"], [data-step="2"]) .ct-ev-tie, .ct-ev-s[data-step="3"] .ct-ev-ring { opacity: 1; }
     .ct-ev-old, .ct-ev-held { position: absolute; top: 16px; right: 20px; padding: 6px 16px; border-radius: 12px; font: 600 20px/1.3 var(--mono); opacity: 0; transition: opacity .45s ease; }
-    .ct-ev-old { border: 1px solid #3d444d; background: #151b23; color: #c9d1d9; }
+    .ct-ev-old { border: 2px solid #58a6ff; border-radius: 999px; background: #14345c; color: #f0f6fc;
+      box-shadow: 0 4px 14px #0006; font: 650 22px/1.2 var(--sans); }
     .ct-ev-held { border: 1px solid var(--ac); color: var(--ac); }
     .ct-ev-s[data-step="0"] .ct-ev-old, .ct-ev-s[data-step="2"] .ct-ev-held { opacity: 1; }
     .ct-ev-s[data-step="2"] .ct-ev-flow { opacity: .5; filter: saturate(.4); }

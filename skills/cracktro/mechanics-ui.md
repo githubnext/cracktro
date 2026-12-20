@@ -85,7 +85,8 @@ Presentation and overlays:
 - Evidence opens from the flow node representing its source (`evidence` on
   `aw.agent`, `aw.person`, `aw.developer`/`maintainer`/`contributor` or
   `aw.box`) or a `CracktroDeck.evidence` button. A slide-level `evidence` config
-  is deprecated (still rendered; `create` warns). The phone dialog is
+  is deprecated (it still renders a labeled **Show evidence** button in the
+  top-right corner; `create` warns). The phone dialog is
   `CracktroDeck.phone`. Both hold deck interaction while open.
 - New controls need a title/shortcut, accessible name and keyboard behavior;
   runtime key changes also update the keyboard-map documentation.

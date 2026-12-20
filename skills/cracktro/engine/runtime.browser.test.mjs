@@ -2323,6 +2323,29 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(keyboard.top, frame.overflow, "End reaches the end of the explanation");
       assert.equal(keyboard.closeTop, before.closeTop);
     });
+    await t.test("slide-level evidence is a visible labeled corner button", async () => {
+      const p = await page("?motion=0#red", 1280, 720);
+      const result = await p.evaluate(() => {
+        const button = document.querySelector(".slide.active .cr-evb-slot");
+        const inline = document.querySelector(".fixture .cr-evb");
+        const style = getComputedStyle(button);
+        const resting = { opacity: style.opacity, background: style.backgroundColor, height: button.offsetHeight };
+        const label = button.textContent;
+        button.focus();
+        const focused = style.outlineStyle === "solid" && parseFloat(style.outlineWidth) > 0;
+        button.click();
+        const dialog = document.querySelector("dialog.cr-evd");
+        return { resting, label, focused, opens: dialog.open && dialog.querySelector("#evd-t").textContent === "Slide evidence",
+          inline: { label: inline.getAttribute("aria-label"), text: inline.textContent, display: getComputedStyle(inline).display } };
+      });
+      assert.equal(result.label, "Show evidence");
+      assert.equal(result.resting.opacity, "1", "the corner control is not dimmed at rest");
+      assert.match(result.resting.background, /^rgb\(/, "an opaque fill keeps the label legible over the slide");
+      assert.ok(result.resting.height >= 48, "the corner control has a comfortable target at stage size");
+      assert.equal(result.focused, true);
+      assert.equal(result.opens, true);
+      assert.deepEqual(result.inline, { label: "Show evidence", text: "", display: "inline-grid" });
+    });
     await t.test("flow node evidence opens the Show evidence panel from the node, and interactive nodes get a halo", async () => {
       const p = await page("?motion=0", 1280, 720);
       const result = await p.evaluate(async () => {
