@@ -2,7 +2,32 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { DIMENSIONS, profile } from "./profile.mjs";
+import { adventureEvidence, DIMENSIONS, profile } from "./profile.mjs";
+import { opportunities } from "./timeline.mjs";
+
+test("closed-loop evidence binds graded visits to the reviewed route, inventory and safeguards", () => {
+  const input = review(band("mechanism"));
+  const attempt = { interactive: true, discovery: true, correct: false, grader: "assessor", assisted: false };
+  const row = { id: "mechanism-1", role: "experiment", seconds: 25, cognitive: 2, interaction: 2, visual: 1,
+    activity: "compare", purpose: "test", mechanic: "slider", significance: "prediction",
+    payoff: "boundary", evidence: "frame 2", content: true, progress: true, discovery: true,
+    alternative: true, bridge: true, mode: "explore", behavior: "exploration" };
+  const visit = { version: 1, revision: "abc", channel: "agent", inventory: [], decisions: {},
+    bands: [{ id: "mechanism", rows: [row], attempts: [attempt] }] };
+  const plan = { pin: "protocol", inventoryPin: opportunities([], {}).pin,
+    independent: true, comparable: true, uncertainty: 0.2 };
+  const result = () => adventureEvidence(input, visit, plan);
+  assert.equal(result().verifiedDiscovery, 0);
+  assert.equal(result().roleFitness, 1);
+  attempt.correct = null;
+  assert.equal(result().status, "missing");
+  attempt.correct = true;
+  input.bands[0].slides[0].scores.fidelity = 0;
+  assert.equal(result().status, "incomparable");
+  input.bands[0].slides[0].scores.fidelity = 3;
+  row.id = "unreviewed";
+  assert.equal(result().status, "incomparable");
+});
 
 function unit(level, id, overrides = {}) {
   const scores = Object.fromEntries(DIMENSIONS[level].map(key => [key, 3]));

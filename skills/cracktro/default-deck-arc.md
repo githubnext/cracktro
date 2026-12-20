@@ -6,6 +6,8 @@ writes `clusters.json`, dossier `narrative` and `stories/deck.json`. The coordin
 
 ## Band order
 
+Run [Adventure Design](adventure.md) across the skeleton. Counts below are illustrative.
+
 Title → product → `intro` → inspiration → job-to-be-done bands → campaign bands → experiments band →
 closing band → finale ([deck skeleton](#deck-skeleton)).
 
@@ -16,7 +18,7 @@ closing band → finale ([deck skeleton](#deck-skeleton)).
   its AWs across bands.
 - Header: the campaign's display name (or its outcome, within the header length rule); theme: the outcome;
   question: how one orchestrator carries that outcome across repositories.
-- Plan 3 to 7 main-line slides from the evidence:
+- Plan from the evidence:
   - Dispatch flow (the band's Establisher): orchestrator selects and ranks targets within the CAO policy,
     dispatches workers that each act on one repository, ending at the review or live gate (`aw.lanes`,
     `aw.edges`, `aw.process`). Pin the orchestrator's `dispatch-workflow` and the worker's `safe-outputs`
@@ -25,15 +27,14 @@ closing band → finale ([deck skeleton](#deck-skeleton)).
   - Rollout: targets reached and each target's `review` or `live` mode, from `cao.json` and dispatch runs;
     label `experimental` campaigns.
   - Results: dispatches, worker runs and outcomes over the window.
-- More than 7 slides: split into bands by worker. Evidence for fewer than 3 (e.g. a disabled campaign with no
-  runs): keep its own band with the dispatch flow, its workers on one roster and the rollout policy; never pad.
+- With sparse evidence show the dispatch policy and roster; never pad.
 - Order campaign bands by measured activity. In a control repository, campaign bands are the workflow bands;
   cluster only the remaining standalone AWs.
 
 ## Experiments band
 
 With at least one verified in-flight experiment, add one `experiments` band after the workflow/campaign bands
-and before the closing band. Tell the trial, evidence and decision story in 3 to 7 slides, even if results are
+and before the closing band. Tell the trial, evidence and decision story, even if results are
 pending ([build the band](gh-aw-experiments.md#3-build-and-refresh-the-band)). Participating workflows stay in
 their normal bands; never pool unlike experiments. None qualifies: omit the band and record whether discovery
 was complete or blocked.
@@ -54,11 +55,9 @@ Cluster the remaining AWs by job-to-be-done: safe outputs first, then trigger, t
 | releases, deploys, incident follow-up | Release and operations |
 | workflows that maintain workflows or instructions | Meta |
 
-- 3 to 7 clusters, each a band of 3 to 7 main-line slides (`story-craft.md` §6 Band size): its AW slides
+- Each cluster becomes a band (`story-craft.md` §6 Band size): its AW slides
   plus, where evidence supports them, a mechanism flow, a roster or a measured result.
-- Fewer than 3 slides: merge into the neighbouring band whose question it answers (or a "More workflows" band
-  with a real question). More than 7: split into two bands with separate questions, or hang the rest under a
-  column head. Never pad a band with a slide the evidence does not support.
+- Merge overlapping questions; split distinct ones. Put optional elaboration under a column head.
 - Inside a band, order AWs as a pipeline (intake before review before improvement). More than 6: make the
   strongest AW the column head (`key`) and hang the rest `under` it (`mechanics-slides.md`).
 - Over about 40 AWs: per-AW slides for the active ones with the most measured impact; the rest go on the
@@ -73,7 +72,7 @@ Cluster the remaining AWs by job-to-be-done: safe outputs first, then trigger, t
 
 - Each band (`group`) has a header (`Band header (<band>):` in `slides`) naming the problem it solves. Its
   `deck.json` arc states the theme, the dramatic question and how the last slide answers it; slides follow
-  the shape for its size (`story-craft.md` §6 Band shape).
+  the shape of the investigation (`story-craft.md` §6 Band shape).
 - Render it with the [band header template](mechanics-slides.md#band-header-template): theme in `kicker`,
   problem in `subtitle`, the arc's question in `question`; no custom header slide.
 - Titles render at about 150 px in a 960 px column: two or three short words (about 12 characters per line),
@@ -96,7 +95,7 @@ Cluster the remaining AWs by job-to-be-done: safe outputs first, then trigger, t
 
 ## Deck skeleton
 
-`deck.json` bands and slide ids; non-AW slides need no dossier. Headed bands hold 3 to 7 main-line slides;
+`deck.json` bands and slide ids; non-AW slides need no dossier. Headed bands follow the question;
 title, inspiration and finale are `solo: true`.
 
 1. **Title**: its own solo band (e.g. `group: "title"`) per the router's Structure Hero rule: repository
@@ -123,7 +122,7 @@ title, inspiration and finale are `solo: true`.
    representative AW traced end to end through swimlanes for the activation, agent (read-only tools) and
    safe-output (write-scoped) jobs, a travelling token and one stepped beat per stage, ending at the human
    gate and the merged/closed outcome. Pin its `on:` + `safe-outputs:` excerpt as evidence.
-6. **One band per cluster**: header, then 3 to 7 main-line slides, one per AW, each a different
+6. **One band per cluster**: header, then main-line slides, one per AW, each a different
    `slide-patterns.md` archetype. A band whose AWs work differently (`workflow_run` repair loop, cross-repo
    hand-off, slash-command dialogue) gets its own mechanism flow. Then the campaign bands, each opening on its
    dispatch flow, and the experiments band.

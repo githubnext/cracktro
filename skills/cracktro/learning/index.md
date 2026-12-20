@@ -4,6 +4,7 @@ Scope and boundaries: [SKILL.md](SKILL.md). Load only the matching row.
 
 | Task | Read | Produce |
 | --- | --- | --- |
+| Compose learning across bands | [Adventure Design](../adventure.md) | Scene roles, discovery, payoff and transfer test |
 | Author an activity | [Recipe cards](recipes.md) | Objective, task, evidence, feedback, independent check |
 | Choose instruction | [Principle reference](principles.md) | Strategy, learner fit, limitation, citation |
 | Design nonlinear routes | [Adaptation](adaptive.md) | Competency graph, decision triggers, uncertainty, fallback |

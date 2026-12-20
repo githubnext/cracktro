@@ -36,8 +36,8 @@ A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun
    only when derived from synthetic data; leave conceptual material unlabelled.
    In the slide list, Notes is `illustrative` only when notes disclose that synthetic data, otherwise omit it.
 3. State a finding in a unique heading, never prefixed by the band title. Plan 2–5 beats, each
-   an assertion, supporting evidence ids and a visual. Answer the incoming question, build to
-   one Peak, release into the next question. The point needs no interaction or audio.
+   an assertion, supporting evidence ids and a visual. Beats can coexist on a still.
+   Serve the [assigned role](adventure.md); the point needs no interaction or audio.
 4. Explore at least three distinct concepts across three of 5/7/9/11 stars (clear to ambitious).
    Screen metaphors for [simulation fit](story-delight.md#simulation-fit). If a simulation-backed
    concept wins, build and verify it using the [simulation slide guide](simulation/SKILL.md).

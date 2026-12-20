@@ -2,7 +2,7 @@
 
 Load when generating a workflow slide or band (`default-deck.md` phases 1 to 6), reworking a weak workflow slide, or refreshing a slide whose `refresh/<slug>.md` has a `## Story` block. Load each stage guide only when you reach it.
 
-Every workflow slide answers, as one story: what the workflow does, why it was created, how it performed against that intent, what explains the outcome, and why it matters.
+Discover the [band adventure](adventure.md) before assigning scenes. Across the workflow story answer what the workflow does, why it was created, how it performed, what explains the outcome and why it matters. Each slide need only do its assigned job.
 
 - Discover the narrative before choosing the metaphor. The metaphor explains; it never decorates. Evidence is explorable, not merely visible. Never trade empirical accuracy for drama or novelty.
 - Read the layout's `audience` and Audience section before stage 1 (`SKILL.md` "Audience (authoring context)"). Goal selects questions and evidence; prior knowledge orders the band and prerequisites; tone and complexity choose metaphors, visualizations, code detail and pacing. Dossier `visualization.audience` specializes that profile for the slide's task, never replaces it. Review against it in stage 7. Audience fit never lowers the evidence standard.
@@ -76,7 +76,7 @@ Dossiers are agent-facing: PR, issue and task numbers may appear in `source`, `p
 ## Three levels
 
 - Workflow: one distinctive narrative identity from its own intent and history.
-- Band: an arc over related workflows (`deck.json` `bands[].arc`): one theme and dramatic question in 3 to 7 main-line slides (`story-craft.md` §6), with thematic relation, contrast, complementary capability and a transition line from each slide to the next. Never concatenate independent stories.
+- Band: an arc over related workflows (`deck.json` `bands[].arc`): one theme and motivating question (`story-craft.md` §6), with progression, contrast and a transition from each slide to the next. Never concatenate independent stories.
 - Deck: the repository's adoption of agentic engineering (`deck.json` `thesis`; Actions-only: how the repo verifies and ships, `github-actions.md` §5): pacing, escalating complexity, recurring `motifs`, callbacks, surprise and alternating intensity (`story-craft.md` §6).
 
 ## Refresh policy

@@ -4,6 +4,7 @@ Input: `intent` with `questions[]`. Output: the dossier `evidence[]` ledger. Eve
 
 | Evidence | Guide |
 |---|---|
+| Scientific warrants and counterevidence | [Paper argument map](paper/SKILL.md#argument-map); [adventure review](adventure.md) |
 | Papers, datasets, software and other public sources | [Bibliography](bibliography.md): check primary sources and hand off stable ids, roles, locators and supported claims, not just links |
 | gh-aw executions (follow first; GitHub API output counts alone are insufficient; reuse its evidence without replaying graders) | [execution-data playbook](gh-aw-data.md): CLI prerequisites, bounded logs/audit queries, delivery vs adoption, outcomes, episodes, graders, value contracts |
 | Plain Actions (skip the gh-aw playbook) | [GitHub Actions guide](github-actions.md) §3 read-only run/job/release/deploy queries. `skipped`, `cancelled`, `action_required`, `startup_failure` are not failures; report them apart |

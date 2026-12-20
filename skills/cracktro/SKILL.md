@@ -10,7 +10,9 @@ A dependency-free browser deck of horizontal bands, published at the layout's `u
 skill is separate from the consuming repository's talk. Load only the routed file for the
 task ([routing](#routing-load-one-file-per-task)).
 
-**Tell a story the audience can watch unfold.** Plan the visual change that makes each turning
+**Every band is an adventure. Every deck is a journey. Every slide serves a purpose.**
+Use [Adventure Design](adventure.md) when planning or reviewing bands and decks.
+Choose a still when it serves the scene best. Plan the visual change that makes each turning
 point click: let a queue build, a trace fork or a chart reveal the outlier. Use stillness for
 contrast, not a procession of static cards with animated headings.
 

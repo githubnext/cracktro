@@ -7,6 +7,9 @@ planning references separate from sources whose influence is documented.
 
 ## Bibliographies and citation practice
 
+See the [adventure evidence index](adventure/README.md) for the annotated
+source-to-decision map and [implementation report](adventure/report.md).
+
 See [authoring a bibliography](../skills/cracktro/bibliography.md). These are
 design precedents, not bundled dependencies or claims of full conformance.
 

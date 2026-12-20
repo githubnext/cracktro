@@ -1436,9 +1436,10 @@ export function lintDeck(deck, slides, options = {}) {
   const storyInventory = existsSync(storyInventoryFile)
     ? JSON.parse(readFileSync(storyInventoryFile, "utf8"))
     : null;
-  const storySoloBands = new Set(
+  const plannedBands = new Set(
     Array.isArray(storyInventory?.bands)
-      ? storyInventory.bands.filter(band => band?.solo === true && typeof band.id === "string").map(band => band.id)
+      ? storyInventory.bands.filter(band => band?.solo === true ||
+        (typeof band?.arc === "string" && band.arc.trim())).map(band => band.id)
       : [],
   );
 
@@ -1543,15 +1544,14 @@ export function lintDeck(deck, slides, options = {}) {
         const configuredSolo = runtimeSolo && typeof runtimeSolo === "object"
           && !Array.isArray(runtimeSolo) && Object.hasOwn(runtimeSolo, band.band);
         const solo = spec?.solo === true
-          || storySoloBands.has(band.band)
           || configuredSolo
           || ["title", "finale"].includes(band.band);
-        if (!solo && (band.slides.length < 3 || band.slides.length > 7)) {
+        if (!solo && !plannedBands.has(band.band) && (band.slides.length < 3 || band.slides.length > 7)) {
           addFinding(findings, {
             rule: "deck/band-size",
             severity: "warning",
             file: join(deckDir, "slides.md"),
-            message: `band ${band.band} has ${band.slides.length} slide(s); plan 3 to 7 main-line slides per band (merge it into a neighbour, grow from evidence or split it)`,
+            message: `band ${band.band} has ${band.slides.length} slide(s) without a documented arc; check its question, progression and payoff, not its length`,
           });
         }
       }

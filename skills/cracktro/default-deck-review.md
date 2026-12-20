@@ -36,8 +36,7 @@ procedure](story-rank-procedure.md#procedure), revise and re-rank any below 80, 
     each band with a distinct mechanism has its own.
   - A slide → band → archetype table (from `--inventory`) shows no archetype twice in a band and no two
     adjacent slides alike; captures of a band side by side do not look like one template.
-  - Every headed band has 3 to 7 main-line slides answering its `deck.json` question in the shape for its
-    size; `story/check.mjs` prints no band-size warning.
+  - Every headed band answers its `deck.json` question; inspect [coverage and pacing](adventure-profile.md) on the complete route.
   - `document.querySelector('link[rel~="icon"]')` resolves to the deck's `favicon.svg`, which loads, is not
     the starter's glyph (unless that is the product's identity) and uses the skin's `base` and hero hue
     ([Favicon](default-deck-theme.md#favicon)).

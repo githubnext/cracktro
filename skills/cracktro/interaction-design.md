@@ -6,6 +6,8 @@ the conclusion on the presenter path: optional exploration tests it, never unloc
 
 ## Match the action to the question
 
+Check [band rhythm and static substitution](adventure.md) before adding another control.
+
 Choose one primary action. Source keys ([P], [T], [O], [D]; see the license gate below) name the
 observation behind each row; the decisions are Cracktro adaptations, not the projects' specifications.
 

@@ -1,3 +1,5 @@
+import { diagnose } from "./timeline.mjs";
+
 // Private, single-reviewer judgments. Never infer audience outcomes from slide features.
 export const DIMENSIONS = Object.freeze({
   slide: Object.freeze(["role", "fidelity", "clarity", "craft", "accessibility", "interaction", "contribution"]),
@@ -76,4 +78,26 @@ export function profile(input) {
   const roles = { total: slides.length, unknown: slides.filter(s => s.scores.role === null).length,
     fulfilled: slides.filter(s => s.scores.role >= 2).length };
   return { ...input, deck, bands, coverage, roles, vetoes };
+}
+
+// Called by the independent aggregator, never by the author or the blind tester.
+export function adventureEvidence(review, visit, protocol) {
+  const { revision, channel, bands, coverage, roles, vetoes, deck } = profile(review);
+  const report = diagnose(visit);
+  const sameRoute = bands.length === report.bands.length && bands.every((band, index) => {
+    const observed = report.bands[index];
+    return band.id === observed.id && band.slides.length === observed.rows.length &&
+      band.slides.every((slide, i) => slide.id === observed.rows[i].id);
+  });
+  if (!sameRoute || report.revision !== revision || report.channel !== channel ||
+      !["agent", "human-observation"].includes(channel) || report.coverage.pin !== protocol.inventoryPin ||
+      vetoes.length || bands.some(b => b.slides.some(s => s.missing.includes("accessibility"))))
+    return { status: "incomparable" };
+  const { attempted, correct, unmeasured } = report.outcomes.discovery;
+  if (!attempted || unmeasured || !coverage.substantive || roles.unknown || deck.unknown.includes("fidelity") ||
+      bands.some(b => b.unknown.length || b.slides.some(s => s.unknown.length))) return { status: "missing" };
+  return { revision, pin: protocol.pin, channel: channel === "agent" ? "synthetic" : "human",
+    independent: protocol.independent, comparable: protocol.comparable, consent: protocol.consent,
+    coverage: coverage.covered / coverage.substantive, roleFitness: roles.fulfilled / roles.total,
+    verifiedDiscovery: correct / attempted, uncertainty: protocol.uncertainty };
 }

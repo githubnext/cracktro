@@ -1,5 +1,20 @@
 # Paper discovery and ten benchmark cases
 
+## Journey comparison
+
+Open [journey.html](fixture/journey.html) locally with `?condition=A`, `B`,
+`C` or `D`. Cases 1 and 2 below form a six-scene deck with two complete bands:
+weighted influence and target alignment. All show the same synthetic inputs,
+comparisons and limits. A uses static assertion and evidence, B animates the
+paired encodings, C requires a reveal on every scene to inspect both states,
+D alternates explanation, reversible investigation and reflection. These
+experimental controls are not examples of release certification.
+
+Run `node --test skills/cracktro/paper/fixture/journey.browser.test.mjs` from
+the root. See [results and human protocol](https://github.com/githubnext/cracktro/blob/main/docs/adventure/report.md).
+
+## Discovery protocol
+
 Run from the repository root. Link discovery alone needs no install, browser
 or deck. For PDF research add [**`--dump <new-directory>`**](dump.md) to the
 discovery command; it also saves the original, page text, renders and visuals.

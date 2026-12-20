@@ -92,10 +92,19 @@ against the marks and surrounding text; flag missing or unreadable panels.
 
 ## 3. Compete on story, not truth
 
+Use [Adventure Design](../adventure.md) and the argument map below. For algorithms
+contrast traces and a failing invariant; systems, follow a bottleneck under load;
+theory, break an assumption and recover the theorem. For experiments compare
+controlled conditions; statistics, vary sample or estimator and inspect uncertainty;
+observational work, contrast confounding accounts without claiming intervention.
+For surveys reconcile definitions and missing studies; replication, align versions
+and compare discrepancies; negative results, distinguish exclusion bounds from
+absence of evidence. Let questions, not section headings, determine the route.
+
 Dispatch fresh storytellers with identical dossier and audience, no other arcs.
 Vary the lens (mechanism, surprising counterexample, practical consequence).
 Each returns a hook, discoveries, prerequisites taught vs assumed, ordered bands
-with motivating questions and slide objectives, peaks, transitions, experiments,
+with motivating questions and slide objectives, optional peaks, transitions, experiments,
 optional dives and final transferable takeaway. Derive boundaries from changes
 in the scientific question. **No prescribed band count or paper-section mapping.**
 An independent judge compares blind candidates on fidelity (veto), coherence,
@@ -113,7 +122,7 @@ duplicate or out-of-scope omission; never cut a panel that changes the conclusio
 
 One designer per band: [interaction](../interaction-design.md), [learning](../learning/index.md),
 [simulator catalog first](../simulator-catalog.md), then [worker contract](../simulator.md).
-Prefer **Predict → Experiment → Observe → Explain → Challenge**. Match an
+For guided inquiry try **Predict → Experiment → Observe → Explain → Challenge**. Match an
 algorithm to a step trace, relationships to a manipulable graph, estimates to
 repeatable experiments or worker micro-simulations, boundaries to counterexamples
 and transfer quizzes. Specify controls, units, defaults, seed, invariant,
@@ -121,6 +130,30 @@ expected numerical cases, sensitivity, reset, keyboard path, reading equivalent
 and what would falsify the explanation. If fidelity is infeasible, use a
 disclosed simplification, pinned recording or evidence-backed visual. Never
 substitute a toy result for measured data. No runtime dependencies.
+
+### Argument map
+
+Use `author({source,audience,adventure:true}, host)` for new scientific
+journeys. Legacy artifact handles still work without this option. Synthesis
+returns the existing dossier with these private arrays (see
+[working contract](coordinate.test.mjs)):
+
+- `questions`: `{id,question}`; `claims`: `{id,question,statement,kind,support,
+  challenge,warrant,assumptions,competitors,counterexamples,uncertainty,negative,
+  scope,implications,open}`. Use question ID and arrays of supporting and
+  contrary evidence IDs. Include mathematical and methodological conditions;
+  explain gaps rather than inventing exceptions or negative findings.
+- `evidence`: `{id,reference,version,locator,result,limit,kind}`. Resolve the
+  bibliography ID and precise panel/table/equation or dataset slice. Pin
+  `inputs,revision,run` for reproduced or reanalyzed results (data hash,
+  companion SHA, environment and run manifest). Use the five provenance
+  labels above; a claim needs matching support. Structural checks cannot
+  verify a passage, warrant or run. Review them independently.
+- Selected substantive bands add `question,arc,payoff,claims:[{claim,slide}]`
+  alongside ordered slide IDs. Cover every claim, including contrary results.
+  Keep shell punctuation outside this production plan. Freeze the [engine
+  inventory](../adventure-profile.md#timeline) and send each designer the
+  relevant comparisons. Review the assembled argument in both directions.
 
 Give producers the assigned panels, captions and visual takeaways. Make the
 figure's argument at least as clear as in the paper, not a bullet summary,
