@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { readSlidesMarkdown } from "../build/slides.js";
 import { findChrome } from "../perf/perf.mjs";
 import { loadPlaywright } from "./shoot.mjs";
 import { briefLines, parseCLI, verifySlide } from "./slide.mjs";
@@ -33,6 +37,12 @@ test("slide CLI parses optional URL, slide ids, and theme defaults without a bro
   assert.equal(parseCLI(["--json", "report.json"]).jsonFile, join(process.cwd(), "report.json"));
   assert.throws(() => parseCLI(["title", "--brief", "--json"]), /--json <file>/);
   assert.throws(() => parseCLI(["title", "--sheet"]), /requires --out/);
+
+  assert.equal(parseCLI(["--watch", "title"]).brief, true);
+  assert.throws(() => parseCLI(["--watch", "title", "--json"]), /--json <file>/);
+  for (const args of [[], ["title,close"], ["https://example.org/", "title"], ["../title"]]) {
+    assert.throws(() => parseCLI(["--watch", ...args]), /one local slide id/);
+  }
 });
 
 test("brief output isolates slides and themes and reports only a failing first cause", () => {
@@ -81,6 +91,63 @@ async function fixture(t) {
   assert.equal(res.status, 0, res.stderr || res.stdout);
   return { baseChromium, chrome, root };
 }
+
+test("watch reloads one local slide once per save, including atomic replacements, CSS and both Markdown formats", async t => {
+  const setup = await fixture(t);
+  if (!setup) return;
+  const { root, chrome } = setup;
+  const deck = join(root, "public/cracktro");
+  const js = join(deck, "deck/title.js");
+  const original = readFileSync(js, "utf8");
+  const slides = join(root, "slides.md");
+  const part = join(root, "slides/title.md");
+  const child = spawn(process.execPath, [CLI, "--watch", "title", "--json", "report.json"], {
+    cwd: root, env: { ...process.env, CHROME_PATH: chrome, DEBUG: "" }, timeout: 30000,
+  });
+  const closed = once(child, "close");
+  t.after(async () => { child.kill(); await closed; });
+  let stderr = "";
+  child.stderr.on("data", chunk => { stderr += chunk; });
+  const output = createInterface({ input: child.stdout });
+  const lines = [];
+  output.on("line", line => lines.push(line));
+  const results = output[Symbol.asyncIterator]();
+  const next = async expected => {
+    const { value } = await results.next();
+    assert.match(value ?? "", expected, `${stderr}\n${lines.join("\n")}`);
+    return JSON.parse(readFileSync(join(root, "report.json"), "utf8"));
+  };
+  const clean = /^title light ok /;
+  const first = await next(clean);
+  writeFileSync(`${js}.tmp`, original.replace("scope: true,", 'scope: true, css: `.minimal h1 { position: absolute; left: 2000px; }`,'));
+  renameSync(`${js}.tmp`, js);
+  const edited = await next(/^title light FAIL .*overflow=[1-9]/);
+  assert.equal(edited.url, first.url);
+  assert.equal(edited.overflow.light.findings[0].slide, "title");
+  writeFileSync(js, original);
+  assert.equal((await next(clean)).url, first.url);
+  writeFileSync(join(deck, "deck/title.css"), ".slide { color: black; }");
+  await next(clean);
+  const body = readFileSync(part, "utf8");
+  writeFileSync(part, body.replace("#### Summary", "#### Invalid"));
+  await once(child.stderr, "data", { signal: AbortSignal.timeout(10000) });
+  assert.match(stderr, /title ERROR .*Invalid/);
+  writeFileSync(part, body);
+  await next(clean);
+  const inline = readSlidesMarkdown(slides);
+  writeFileSync(slides, inline);
+  await next(clean);
+  const revised = inline.replace("{#title}", "revised {#title}");
+  writeFileSync(slides, revised);
+  await next(clean);
+  writeFileSync(slides, revised.replace("{#your-story}", "another {#your-story}"));
+  writeFileSync(join(deck, "deck/your-story.js"), "// unrelated edit");
+  await delay(800);
+  child.kill();
+  await closed;
+  assert.equal(lines.length, 7, lines.join("\n"));
+  assert.equal(stderr.match(/title ERROR/g)?.length, 1, stderr);
+});
 
 test("verifySlide runs lint, smoke, light/dark overflow & screenshots, diagnose, and signals in one browser launch", async t => {
   const setup = await fixture(t);

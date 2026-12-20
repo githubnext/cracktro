@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 import createDebug from "../debug.mjs";
 import { isMain } from "../is-main.mjs";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, watch } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { deckSource, findLayoutRoot, LAYOUT, loadLayout } from "../build/layout.js";
 import { formatFinding, runLint } from "../build/lint.js";
 import { loadSlides } from "../build/slides.js";
+import { slideSections } from "../edit/reorder.mjs";
 import { startPreview } from "../serve.mjs";
 import { extractURL, signals as computeSignals } from "../story/rank.mjs";
 import { run as runDiagnose } from "./diagnose.mjs";
-import { verifyOverflow } from "./overflow.mjs";
+import { checkOverflow, verifyOverflow } from "./overflow.mjs";
 import { launchBrowser, loadPlaywright, shoot, withDeckPage, writeSheets } from "./shoot.mjs";
 import { checkSlides } from "./smoke.mjs";
 
@@ -41,8 +42,10 @@ ephemeral loopback server from the nearest .github/cracktro.md layout.
   --no-lint            Skip static build/lint checks
   --strict             Fail on lint or diagnose warnings too
   --brief              Print one line per slide and theme with the first failure
+  --watch              Recheck one local slide on JS, CSS or Markdown edits
+                       (implies --brief; no URL; Ctrl+C to stop)
   --json [file]        Save full JSON to a file, or print it to stdout if bare
-                       (use --json=file for ambiguous names; --brief needs a file with --json)
+                       (use --json=file for ambiguous names; --brief and --watch need a file)
   --timeout <ms>       Load and settle timeout (default: 10000)
   --help               Show help without requiring a browser
 
@@ -78,13 +81,16 @@ export function parseCLI(args) {
       "no-lint": { type: "boolean" },
       strict: { type: "boolean" },
       brief: { type: "boolean" },
+      watch: { type: "boolean" },
       json: { type: "string" },
       timeout: { type: "string", default: "10000" },
     },
   });
   if (values.help) return { help: true };
   if (values.sheet && !values.out) throw new Error("--sheet requires --out <dir>.");
-  if (values.brief && values.json === "") throw new Error("Use --brief --json <file> to keep JSON off stdout.");
+  if ((values.brief || values.watch) && values.json === "") {
+    throw new Error(`Use ${values.watch ? "--watch" : "--brief"} --json <file> to keep JSON off stdout.`);
+  }
   let url = null;
   let rawIds = positionals;
   if (positionals.length && isDeckUrl(positionals[0])) {
@@ -96,6 +102,9 @@ export function parseCLI(args) {
     rawIds = positionals.slice(1);
   }
   const ids = [...new Set(rawIds.flatMap(s => s.split(",")).map(s => s.trim()).filter(Boolean))];
+  if (values.watch && (url || ids.length !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(ids[0]))) {
+    throw new Error("--watch requires one local slide id and no URL.");
+  }
   const defaultThemes = values.out ? "light,dark" : "light";
   const themes = [...new Set((values.themes ?? defaultThemes).split(",").map(s => s.trim()).filter(Boolean))];
   if (!themes.length || themes.some(t => t !== "light" && t !== "dark")) {
@@ -119,7 +128,8 @@ export function parseCLI(args) {
     signals: !!values.signals,
     lint: !values["no-lint"],
     strict: !!values.strict,
-    brief: !!values.brief,
+    brief: !!(values.brief || values.watch),
+    watch: !!values.watch,
     json: values.json === "",
     jsonFile: values.json ? resolve(values.json) : null,
     timeout,
@@ -270,19 +280,30 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
       dbg("using external browser");
     }
 
+    const overflow = async (theme, page, selected) => {
+      const start = Date.now();
+      const settings = { timeout, tolerance, log: () => {} };
+      const ov = page
+        ? await checkOverflow(page, selected, settings)
+        : await verifyOverflow({ url, ids, theme, browser, ...settings });
+      dbg("overflow theme=%s frames=%s findings=%d overlaps=%d bleeds=%d in %dms", theme, ov.frames, ov.findings.length, ov.overlaps.length, ov.bleeds.length, Date.now() - start);
+      return ov;
+    };
     const smokeStart = Date.now();
-    summary.smoke = await withDeckPage({ url, ids, timeout, browser }, (page, selected, allSlides) => {
+    summary.smoke = await withDeckPage({ url, ids, timeout, browser }, async (page, selected, allSlides) => {
       verifiedIds = selected.map(slide => slide.id);
       if (sheet) for (const id of verifiedIds) frames.set(id, []);
-      return checkSlides(page, selected, { timeout, allSlides });
+      const smoke = await checkSlides(page, selected, { timeout, allSlides });
+      dbg("smoke slides=%s in %dms", smoke.slides, Date.now() - smokeStart);
+      // The light overflow walk restarts the slide, so watch can reuse this fresh reduced-motion page.
+      if (options.watch && themes[0] === "light") {
+        summary.overflow.light = await overflow("light", page, selected);
+      }
+      return smoke;
     });
-    dbg("smoke slides=%s in %dms", summary.smoke?.slides, Date.now() - smokeStart);
 
     for (const theme of themes) {
-      const overflowStart = Date.now();
-      const ov = await verifyOverflow({ url, ids, timeout, tolerance, theme, browser, log: () => {} });
-      summary.overflow[theme] = ov;
-      dbg("overflow theme=%s frames=%s findings=%d overlaps=%d bleeds=%d in %dms", theme, ov.frames, ov.findings.length, ov.overlaps.length, ov.bleeds.length, Date.now() - overflowStart);
+      const ov = summary.overflow[theme] ??= await overflow(theme);
       if (ov.findings.length || ov.overlaps.length || ov.bleeds.length) summary.ok = false;
       if (outDir) {
         const themeOut = themes.length > 1 ? join(outDir, theme) : outDir;
@@ -395,11 +416,87 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
   return summary;
 }
 
+// Watch directories rather than inodes: editors often save by replacing the file.
+// Compare inputs so duplicate notifications, unrelated slides and our own outputs are ignored.
+function slideVersion({ deck, slides }, id) {
+  const markdown = existsSync(slides) ? readFileSync(slides, "utf8") : "";
+  const { sections } = slideSections(markdown);
+  const files = [
+    join(deck, "deck.js"),
+    join(deck, "deck", `${id}.js`),
+    join(deck, "deck", `${id}.css`),
+    ...readdirSync(deck).filter(name => name.endsWith(".css")).sort().map(name => join(deck, name)),
+  ];
+  if (!sections.length) files.push(join(dirname(slides), "slides", `${id}.md`));
+  const versions = files.map(file => {
+    const stat = statSync(file, { throwIfNoEntry: false });
+    return [file, stat?.ino, stat?.mtimeMs, stat?.size];
+  });
+  return JSON.stringify([versions, sections.length ? sections.filter(s => s.id === id) : markdown]);
+}
+
+async function watchSlide(options) {
+  const root = findLayoutRoot(options.root);
+  if (!root) throw new Error(`--watch requires a local ${LAYOUT} layout.`);
+  const layout = loadLayout(root);
+  const dirs = new Set([layout.deck, join(layout.deck, "deck"), dirname(layout.slides), join(dirname(layout.slides), "slides")]);
+  const controller = new AbortController();
+  let changed = Promise.withResolvers();
+  let timer, browser, failure;
+  const stop = () => {
+    controller.abort();
+    clearTimeout(timer);
+    changed.resolve();
+  };
+  const fail = error => {
+    if (controller.signal.aborted) return;
+    failure = error;
+    stop();
+  };
+  const preview = await startPreview({ cwd: root, port: 0 });
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  try {
+    browser = await launchBrowser(await loadPlaywright());
+    browser.once("disconnected", () => fail(new Error("Chromium disconnected.")));
+    for (const dir of dirs) {
+      if (!existsSync(dir)) continue;
+      watch(dir, { signal: controller.signal }, (_, name) => {
+        if (name && !/\.(js|css|md)$/.test(name) && join(dir, name) !== layout.slides) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => changed.resolve(), 50);
+      }).on("error", fail);
+    }
+    let previous;
+    while (!controller.signal.aborted) {
+      const version = slideVersion(layout, options.ids[0]);
+      if (version !== previous) {
+        previous = version;
+        try {
+          await verifySlide({ ...options, url: preview.url }, { browser });
+        } catch (error) {
+          if (!controller.signal.aborted) console.error(`${options.ids[0]} ERROR ${error.message.replace(/\s+/g, " ")}`);
+        }
+      }
+      await changed.promise;
+      changed = Promise.withResolvers();
+    }
+    if (failure) throw failure;
+  } finally {
+    stop();
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
+    await Promise.all([browser?.close(), new Promise(res => preview.server.close(res))]);
+  }
+}
+
 if (isMain(import.meta.url)) {
   try {
     const options = parseCLI(process.argv.slice(2));
     if (options.help) {
       console.log(HELP);
+    } else if (options.watch) {
+      await watchSlide(options);
     } else {
       const summary = await verifySlide(options);
       process.exitCode = summary.ok ? 0 : 1;

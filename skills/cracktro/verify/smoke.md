@@ -15,10 +15,19 @@ Related one-launch commands:
 ```bash
 # single slide: lint + smoke + light/dark overflow (+ diagnostics, screenshots, story signals); auto-serves without a URL
 node <skill-dir>/verify/slide.mjs <slide-id> --out <dir> --sheet --diagnose --signals --brief --json report.json
+# edit loop: one local slide, immediate check then brief results on save
+node <skill-dir>/verify/slide.mjs --watch <slide-id>
 # whole-deck CI gate (never hand-roll engine unit tests in the host)
 node <skill-dir>/verify/ci.mjs --serve --tests
 ```
 
+- `--watch` takes one id and no URL. It keeps the layout's preview server and Chromium
+  running, loads a fresh page per check, and implies `--brief`. Save `deck/<id>.js`,
+  `deck/<id>.css`, shared `deck.js` or a deck-root CSS file, or edit that slide's
+  Markdown section (including split `slides/<id>.md`). Rapid saves coalesce; checks
+  never overlap. Errors go to stderr and the next edit retries. Stop with Ctrl+C.
+  Use `--json report.json` rather than bare `--json` to refresh a full report on each
+  completed check. Use the one-shot command for an exit code.
 - `--brief` prints one line per slide and checked theme. `overflow` includes overlaps and
   bleeds; `diagnose` counts errors/warnings. `skip` means not checked. Flags are advisory;
   lint and diagnose warnings fail only with `--strict`. Diagnose scans both themes even
