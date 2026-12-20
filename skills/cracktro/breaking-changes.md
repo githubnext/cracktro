@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.8.0
+
 - Bibliographies moved to the repository's `docs/` directory. Update integrations that read `references.md`, `learning/references.md`, `visual-language-references.md` or `data-story-sources.md` from the installed skill. Learning evidence rules are in [learning/SKILL.md](learning/SKILL.md#evidence-rules).
 - Upgrade tooling should read this file from the target skill. Release tooling that used `release.mjs notes <tag>` should use `release.mjs breaking-changes <tag>`; verify that it files `Unreleased` entries under the new tag.
 - The gh-aw talk's per-slide refresh plans and slide list no longer ship in the skill. Copy needed plans from [github/gh-aw `docs/src/cracktro/refresh`](https://github.com/github/gh-aw/tree/main/docs/src/cracktro/refresh) to `refresh/` beside the deck's slides file, keep using the skill's shared helper modules, and re-measure the baselines.
