@@ -1,6 +1,10 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, mkdirSync, writeFileSync } from "node:fs";
 import { get } from "node:https";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { inflateSync } from "node:zlib";
 import { acquire } from "../bibliography/acquire.mjs";
 import { publicLookup, publicURL } from "../bibliography/public.mjs";
@@ -83,7 +87,7 @@ function scan(bytes, location, result) {
   const html = /<(?:!doctype html|html|meta|title)\b/i.test(text);
   const format = pdf ? "pdf" : html ? "html" : "text";
   result.documents.push({ location, format, sha256: createHash("sha256").update(bytes).digest("hex") });
-  if (pdf) result.warnings.push("PDF link scan only; check unlinked text, scans and unsupported encodings manually.");
+  if (pdf) result.warnings.push("PDF repository candidates come from link scanning only; check unlinked text, scans and unsupported encodings manually.");
   const parts = pdf ? pdfStrings(bytes) : html ? htmlSpans(text) : [text];
   for (const part of parts) {
     for (const match of part.matchAll(/\bhttps?:\/\/(?:www\.)?(github\.com|gitlab\.com|bitbucket\.org|codeberg\.org|code\.google\.com)\/([\w-]+\/[\w-][\w.-]*)(?:\/(?:tree|blob|commit)\/([a-f\d]{40})\b)?/gi)) {
@@ -104,12 +108,35 @@ function scan(bytes, location, result) {
   return text;
 }
 
-export async function discover(input, { resolve, fetchPaper = download, getMetadata } = {}) {
+function dumpPdf(dir, bytes, result) {
+  if (!bytes) throw new Error(`--dump requires a PDF. ${result.warnings.join(" ") || "Supply a direct PDF or local file."}`);
+  try {
+    import.meta.resolve("pdfjs-dist/package.json");
+    import.meta.resolve("@napi-rs/canvas");
+  } catch (error) {
+    if (error.code !== "ERR_MODULE_NOT_FOUND") throw error;
+    throw new Error("--dump requires the optional paper reader; run npm ci --prefix <skill-dir>/paper --ignore-scripts (see paper/dump.md)");
+  }
+  mkdirSync(dir, { mode: 0o700 });
+  writeFileSync(join(dir, "source.pdf"), bytes);
+  writeFileSync(join(dir, "discovery.json"), JSON.stringify(result, null, 2));
+  const helper = fileURLToPath(new URL("./dump.mjs", import.meta.url));
+  // Keep PDF.js diagnostics off the discovery JSON stream.
+  const child = spawnSync(process.execPath, ["--disallow-code-generation-from-strings", helper, dir], {
+    stdio: ["ignore", 2, 2],
+  });
+  if (child.error) throw child.error;
+  if (child.status !== 0) throw new Error(`PDF dump failed (${child.signal ?? child.status}); do not use partial output in ${dir}`);
+  result.dump = join(dir, "index.json");
+}
+
+export async function discover(input, { resolve, fetchPaper = download, getMetadata, dump } = {}) {
   const url = /^[a-z][\w+.-]*:\/\//i.test(input) ? publicURL(input) : null;
   const arxiv = url && /^(?:www\.)?arxiv\.org$/i.test(url.hostname);
   let id = identifier.exec(arxiv ? url.pathname.replace(/^\/(?:abs|pdf|html)\//, "") : input)?.[1];
   if (!id && (arxiv || /^arxiv:/i.test(input))) throw new Error("expected an arXiv identifier");
   const result = { input, documents: [], candidates: [], warnings: [] };
+  let pdfBytes;
   if (id) {
     if (!/v\d+$/.test(id)) {
       const page = (await fetchPaper(`https://arxiv.org/abs/${id}`)).toString("utf8");
@@ -126,12 +153,15 @@ export async function discover(input, { resolve, fetchPaper = download, getMetad
       const bytes = await fetchPaper(pdf);
       if (bytes.subarray(0, 5).toString() !== "%PDF-") throw new Error("not a PDF");
       scan(bytes, pdf, result);
+      pdfBytes = bytes;
     } catch (error) {
       result.warnings.push(`Abstract only; ${pdf}: ${error.message}`);
     }
   } else {
     const location = url?.href ?? input;
-    const text = scan(url ? await fetchPaper(location) : await read(createReadStream(input)), location, result);
+    const bytes = url ? await fetchPaper(location) : await read(createReadStream(input));
+    const text = scan(bytes, location, result);
+    if (result.documents[0].format === "pdf") pdfBytes = bytes;
     result.source = location;
     if (url && result.documents[0].format === "html") {
       try {
@@ -154,21 +184,25 @@ export async function discover(input, { resolve, fetchPaper = download, getMetad
     }
     if (github.length > 5) result.warnings.push("Only the first five GitHub links were resolved.");
   }
+  if (dump !== undefined) dumpPdf(dump, pdfBytes, result);
   return result;
 }
 
 if (isMain(import.meta.url)) {
-  const [input, flag, ...extra] = process.argv.slice(2);
-  if (!input || input.startsWith("--") || extra.length || ![undefined, "--resolve", "--no-resolve"].includes(flag)) {
-    console.error("Usage: node discover.mjs <arXiv ID | public HTTPS URL | local paper> [--resolve | --no-resolve]");
-    process.exitCode = 1;
-  } else {
-    try {
-      const result = await discover(input, { resolve: flag && flag === "--resolve" });
-      console.log(JSON.stringify(result, null, 2));
-    } catch (error) {
-      console.error(error.message);
-      process.exitCode = 1;
+  try {
+    const { positionals, values } = parseArgs({
+      allowPositionals: true,
+      options: { resolve: { type: "boolean" }, "no-resolve": { type: "boolean" }, dump: { type: "string" } },
+    });
+    if (positionals.length !== 1 || !positionals[0] || (values.resolve && values["no-resolve"])) {
+      throw new Error("Usage: node discover.mjs <arXiv ID | public HTTPS URL | local paper> [--resolve | --no-resolve] [--dump <new-directory>]");
     }
+    const result = await discover(positionals[0], {
+      resolve: values["no-resolve"] ? false : values.resolve, dump: values.dump,
+    });
+    console.log(JSON.stringify(result, null, 2));
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
   }
 }
