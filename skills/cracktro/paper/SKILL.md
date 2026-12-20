@@ -15,11 +15,26 @@ artifacts in private scratch outside the served tree. Return handles and blocker
 
 ## 1. Discover before outlining
 
+**For PDFs, [set up the local Node.js reader](dump.md) and dump once before dispatch.**
+Use a new private directory outside the repository and served tree. The same
+command discovers the source and extracts the exact bytes it hashed.
+
 ```sh
-node <skill-dir>/paper/discover.mjs 1706.03762v7 > discovery.json
-node <skill-dir>/paper/discover.mjs https://example.org/paper.pdf --no-resolve
-node <skill-dir>/paper/discover.mjs ./local.pdf
+node <skill-dir>/paper/discover.mjs 1706.03762v7 --dump "$scratch/paper"
+node <skill-dir>/paper/discover.mjs https://example.org/paper.pdf --no-resolve --dump "$scratch/public"
+node <skill-dir>/paper/discover.mjs ./local.pdf --dump "$scratch/local"
 ```
+
+Read `index.json` and skim **all** contact sheets for missed panels, tables,
+equations and scans. Check page warnings and crop boundaries. Share the same
+read-only dump handle with the researchers, not repeated PDF downloads or
+full transcripts. Search page text, open the relevant crops, then verify
+claims against the rendered page and original. Record the PDF page, printed
+locator, digest and relevant paths. OCR, inferred cells, graph readings and
+caption matches are leads, not ground truth. Flag disagreements and withhold
+unverified values. If extraction fails, report the gap and review the original
+manually; never promote an abstract or partial dump to full-paper evidence.
+For non-PDF sources omit `--dump` and retain the reviewed original.
 
 Inspect `documents` (location, format, SHA-256), `source`, proposed CSL
 `record`, `candidates` and `warnings`. Version unpinned arXiv inputs before
@@ -128,7 +143,8 @@ and [optimize](../optimize/SKILL.md); keep the last verified revision.
 
 **Automation.** [coordinate.mjs](coordinate.mjs) exports `author({source,
 audience}, host)` for session-capable hosts. `source` is the pinned discovery
-handle. `host.run(role, brief)` starts one fresh child per call, returning
+handle (include the read-only dump index for PDFs). `host.run(role, brief)`
+starts one fresh child per call, returning
 private artifact handles (assessment: `{sealed, formative}`; slide: `{id,base,
 commit}`; audits as above). `select` records the coordinator's choice and
 returns `{bands:[{slides:[id,...], ...}]}`; `prepare` integrates references

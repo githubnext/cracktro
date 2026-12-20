@@ -49,6 +49,9 @@ See [story craft](../skills/cracktro/story-craft.md#references) and [concept des
 
 ## From research papers to interactive stories
 
+For extraction choices and limitations see the [PDF reader comparison](../skills/cracktro/paper/dump.md#why-combine-readers)
+and the [PromptPex check](../skills/cracktro/paper/dump.md#live-check-promptpex-v2).
+
 ### Authoring systems and their evaluations
 
 These are design precedents, not dependencies. The links pin the source

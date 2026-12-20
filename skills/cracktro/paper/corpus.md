@@ -1,6 +1,8 @@
 # Paper discovery and ten benchmark cases
 
-Run from the repository root. No install, browser or deck required.
+Run from the repository root. Link discovery alone needs no install, browser
+or deck. For PDF research add [**`--dump <new-directory>`**](dump.md) to the
+discovery command; it also saves the original, page text, renders and visuals.
 
 ```sh
 node skills/cracktro/paper/discover.mjs 1706.03762

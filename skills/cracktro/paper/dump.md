@@ -87,10 +87,14 @@ are **not** independent parses; recheck ambiguous evidence in another viewer.
 
 Reading order, paragraph boundaries, text metrics and caption pairing are
 heuristics. Complex columns, nested forms and unusual fonts may need manual
-review. Only simple, fully ruled tables yield inferred cells. Partial rules,
-merged cells and borderless tables need visual review; use a specialist
-reader as a second opinion. [Tesseract](https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html)
-is optional for scans, not a replacement for the original PDF.
+review. The alternatives below are reference points, not runtime dependencies.
+
+| Technique | When it helps |
+|---|---|
+| [PDFMiner layout analysis](https://pdfminersix.readthedocs.io/en/latest/topic/converting_pdf_to_text.html) and [pdfplumber](https://github.com/jsvine/pdfplumber) | A second parser can help check columns, glyph positions and table cells. The Node reader instead joins positioned text runs locally, without a Python environment. |
+| [PDFFigures 2.0](https://github.com/allenai/pdffigures2) | Pair a caption with the rendered region it describes. Extracting embedded bitmaps alone misses vector charts and can separate a plot from its labels or legend. |
+| [Tesseract](https://tesseract-ocr.github.io/tessdoc/ImproveQuality.html) and [OCRmyPDF](https://ocrmypdf.readthedocs.io/en/latest/cookbook.html) | Prefer selective local OCR over replacing good native text. Only the optional Tesseract executable is used here. For difficult scans, check skew and language before trusting OCR. |
+| [Docling](https://arxiv.org/abs/2408.09869) | A learned layout and table recognizer can provide a second opinion for partial rules, spanning headers and borderless tables. The local reader avoids model downloads and infers cells only for simple, fully ruled grids. |
 
 ## Live check: [PromptPex v2](https://arxiv.org/abs/2503.05070v2)
 

@@ -33,7 +33,9 @@ function checkText(text, image, entry, root) {
 function thumbnail(image, width, height) {
   const scale = Math.min(1, width / image.width, height / image.height);
   const small = createCanvas(Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));
-  small.getContext("2d").drawImage(image, 0, 0, small.width, small.height);
+  const ctx = small.getContext("2d");
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(image, 0, 0, small.width, small.height);
   return small;
 }
 
