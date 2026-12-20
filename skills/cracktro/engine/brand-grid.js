@@ -308,6 +308,8 @@
 
   function resolve(list, cat, options = {}) {
     const o = merge(DEFAULTS, options);
+    if (o.fallback.minWidth !== undefined && (!Number.isFinite(o.fallback.minWidth) || o.fallback.minWidth <= 0))
+      throw new Error("BrandGrid: fallback.minWidth must be a positive finite number");
     const draft = o.compliance === "draft";
     const brands = [], excluded = [], warnings = [], review = [];
     const seen = new Set();
@@ -358,7 +360,8 @@
       const cs = v?.clearSpace || {};
       const msOk = ms.status === "verified" && (ms.heightPx || ms.widthPx);
       const csOk = cs.status === "verified" && (cs.ratio != null || cs.minPx > 0);
-      let minH = msOk ? Math.max(ms.heightPx || 0, (ms.widthPx || 0) / entry.aspect) : o.fallback.minHeight;
+      let minH = msOk ? Math.max(ms.heightPx || 0, (ms.widthPx || 0) / entry.aspect)
+        : o.fallback.minWidth === undefined ? o.fallback.minHeight : Math.min(o.fallback.minHeight, o.fallback.minWidth / entry.aspect);
       minH = Math.max(minH, o.minLogoHeight);
       const clear = csOk ? { ratio: cs.ratio ?? 0, basis: cs.basis || "height", minPx: cs.minPx || 0 } : { ratio: o.fallback.clear, basis: "height", minPx: 0 };
       // colour on white

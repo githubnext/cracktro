@@ -69,6 +69,16 @@ Give every Brand Grid slide its own `group`, list it in `solo` and set `themes[g
 
 `capacity()` computes how many logos fit at once (stage, margins, reserved bands, each brand's minimum size, aspect and clear space, `spacing`/`density`, 40 px `minLogoHeight` floor) by deterministic grid packing. A 1920×1080 stage saturates at about 81–106 synthetic logos. Keep three numbers apart in notes and reviews: **brands** (all listed, one customer each), **capacity** (most at once) and **brands shown over time** (throughput, bounded by `throughputMax`).
 
+For draft previews with very wide unresearched logos, set for example:
+
+```js
+compliance: "draft",
+minLogoHeight: 12,
+fallback: { minHeight: 48, minWidth: 160 },
+```
+
+For an unknown minimum size, `minWidth` (a positive finite number in stage px) makes the fallback height `max(minLogoHeight, min(minHeight, minWidth / aspect))`, using the resolved artwork's width-to-height aspect. It is a target for the **logo width**, not the cell width: clear space and spacing are added separately, and the recognition floor can make the logo wider. `minHeight` defaults to 48; omitting `minWidth` preserves the fixed-height fallback. The default 40 px `minLogoHeight` may need lowering for wide logos; check legibility at the actual display size. Verified minimums are unchanged. These are draft assumptions, not verified guidelines: research the brands before publishing in strict mode.
+
 ## Storytelling sequence
 
 One plan per slide, sampled deterministically (`sample(plan, t)`) by the slide, validator and recorder:

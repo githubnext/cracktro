@@ -1754,7 +1754,8 @@ declare namespace CracktroDeck.BrandGrid {
     maxLogoWidth?: number;
     optical?: number;
     compliance?: "strict" | "draft";
-    fallback?: { minHeight: number; clear: number };
+    /** Draft assumptions; minWidth optionally scales unknown minimum heights by artwork aspect. */
+    fallback?: { minHeight?: number; minWidth?: number; clear?: number };
     mode?: ModeId | "auto";
     maxVisible?: number;
     /** Overlay area at the centre of the content rect (stage px), kept free of logos. Defaults to 480 x 240 when a counter is set. */
