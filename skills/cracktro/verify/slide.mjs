@@ -23,7 +23,7 @@ Verify one or more slides end-to-end in a single Chromium browser launch:
   2. Hash smoke, SVG namespace, DOM-string leak, and stepped-slide contract
   3. Overflow, text overlap, and box-bleed across every consumed step
   4. Optional step-by-step screenshots (--out) across themes
-  5. Optional animation/accessibility sub-step scan (--diagnose)
+  5. Optional animation/accessibility and text-surface scans in both themes (--diagnose)
   6. Optional story-rank signals & deterministic flags (--signals)
 
 If [url] is omitted (first positional is not http:/https:/file:), starts an
@@ -205,19 +205,31 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
 
     if (diagnose) {
       const diagStart = Date.now();
-      const diag = await runDiagnose({
-        url: diagnoseTargetUrl(url),
-        command: "scan",
-        args: ids,
-        samples: 1,
-        limit: 40,
-        errorsOnly: !strict,
-        strict,
-        timeout: Math.max(timeout, 15000),
-      }, { browser });
-      summary.diagnose = diag.output;
-      dbg("diagnose exitCode=%s in %dms", diag.exitCode, Date.now() - diagStart);
-      if (diag.exitCode !== 0) summary.ok = false;
+      const themes = {};
+      for (const theme of ["light", "dark"]) {
+        const diag = await runDiagnose({
+          url: diagnoseTargetUrl(url),
+          command: "scan",
+          args: ids,
+          samples: 1,
+          limit: 40,
+          errorsOnly: !strict,
+          strict,
+          theme,
+          timeout: Math.max(timeout, 15000),
+        }, { browser });
+        themes[theme] = diag.output;
+        dbg("diagnose theme=%s exitCode=%s", theme, diag.exitCode);
+        if (diag.exitCode !== 0) summary.ok = false;
+      }
+      const light = themes.light;
+      summary.diagnose = {
+        ...light,
+        errors: Object.values(themes).reduce((total, result) => total + (result.errors ?? 0), 0),
+        warnings: Object.values(themes).reduce((total, result) => total + (result.warnings ?? 0), 0),
+        themes,
+      };
+      dbg("diagnose completed both themes in %dms", Date.now() - diagStart);
     }
 
     if (signals) {
@@ -259,9 +271,13 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
       log(`screenshots (${theme}): ${sc.frames} frame(s) from ${sc.slides} slide(s)`);
     }
     if (summary.diagnose) {
-      const errs = summary.diagnose.errors ?? 0;
-      const warns = summary.diagnose.warnings ?? 0;
-      log(`diagnose: ${errs} error(s), ${warns} warning(s)`);
+      for (const [theme, result] of Object.entries(summary.diagnose.themes)) {
+        log(`diagnose (${theme}): ${result.errors ?? 0} error(s), ${result.warnings ?? 0} warning(s)`);
+        const findings = result.findings ?? result.slides?.flatMap(slide => slide.findings ?? []) ?? [];
+        for (const f of findings.filter(finding => finding.rule === "see-through-text")) {
+          log(`  SEE-THROUGH-TEXT (${theme}): ${f.selector} at ${f.firstSeen} (step ${f.step})`);
+        }
+      }
     }
     if (summary.signals) {
       const flagged = summary.signals.records.filter(r => r.flags?.length);

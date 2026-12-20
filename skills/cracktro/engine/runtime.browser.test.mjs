@@ -1428,19 +1428,25 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
           skin: deck.skin(), scheme: deck.scheme(), pixel,
           solid: data.every((channel, i) => channel === pixel[i % 4]),
           accent: root.getPropertyValue("--ui-accent").trim(), canvas: root.getPropertyValue("--gh-canvas").trim(),
+          surface: root.getPropertyValue("--surface").trim(),
           css: document.getElementById("cracktro-skin").textContent.includes(".bh-row li"),
           frozen: Object.isFrozen(CracktroDeck.skins.github.light),
         };
       });
       assert.deepEqual(await probe(), {
         skin: "github", scheme: "dark", pixel: [13, 17, 23, 255], solid: true,
-        accent: "#3fb950", canvas: "#0d1117", css: true, frozen: true,
+        accent: "#3fb950", canvas: "#0d1117", surface: "#0d1117", css: true, frozen: true,
       });
+      await p.evaluate(() => CracktroDeck.deck().skin("night"));
+      assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--surface").trim()), "#151b23");
+      await p.evaluate(() => CracktroDeck.deck().skin("github"));
       await p.evaluate(() => CracktroDeck.deck().scheme("light"));
       assert.deepEqual(await probe(), {
         skin: "github", scheme: "light", pixel: [241, 245, 242, 255], solid: true,
-        accent: "#08872b", canvas: "#f1f5f2", css: true, frozen: true,
+        accent: "#08872b", canvas: "#f1f5f2", surface: "#f1f5f2", css: true, frozen: true,
       });
+      await p.evaluate(() => CracktroDeck.deck().skin("night"));
+      assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--surface").trim()), "#ffffff");
       await p.evaluate(() => {
         const deck = CracktroDeck.deck();
         deck.scheme(null);

@@ -457,10 +457,57 @@
       return { rect: out, by, empty: out.right - out.left < 1 || out.bottom - out.top < 1 };
     };
     const rgba = (/** @type {string} */ c) => {
-      const m = /rgba?\(([^)]+)\)/.exec(c);
-      if (!m) return null;
-      const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
-      return p.length >= 3 ? [p[0], p[1], p[2], p[3] ?? 1] : null;
+      const m = /rgba?\(([^)]+)\)/.exec(c), modern = /^color\(\s*srgb\s+([^)]+)\)$/.exec(c);
+      const source = (m ?? modern)?.[1];
+      if (!source) return null;
+      const p = source.split(/[\s,/]+/).filter(Boolean).map(Number);
+      return p.length >= 3 ? [p[0] * (modern ? 255 : 1), p[1] * (modern ? 255 : 1), p[2] * (modern ? 255 : 1), p[3] ?? 1] : null;
+    };
+    const textSurface = (/** @type {Element} */ el, /** @type {Element} */ sl) => {
+      let alpha = 0, decorated = false;
+      for (let n = el; n && n !== stage; n = n.parentElement) {
+        const s = style(n);
+        const bg = rgba(s.backgroundColor);
+        const layer = bg?.[3] ?? 0;
+        alpha = (layer + alpha * (1 - layer)) * Number(s.opacity);
+        const border = ["Top", "Right", "Bottom", "Left"].some(side =>
+          parseFloat(/** @type {any} */ (s)[`border${side}Width`]) > 0 &&
+          /** @type {any} */ (s)[`border${side}Style`] !== "none" &&
+          !transparent(/** @type {any} */ (s)[`border${side}Color`]));
+        decorated ||= layer > 0 || s.backgroundImage !== "none" || border ||
+          ["TopLeft", "TopRight", "BottomRight", "BottomLeft"].some(corner => parseFloat(/** @type {any} */ (s)[`border${corner}Radius`]) > 0);
+        if (n === sl) break;
+      }
+      return { alpha, decorated };
+    };
+    const opacityToSlide = (/** @type {Element} */ el, /** @type {Element} */ sl) => {
+      let opacity = 1;
+      for (let n = el; n && n !== stage; n = n.parentElement) {
+        opacity *= Number(style(n).opacity);
+        if (n === sl) break;
+      }
+      return opacity;
+    };
+    const svgPainted = (/** @type {Element} */ el, /** @type {Element} */ sl) => {
+      const s = style(el);
+      if (s.display === "none" || s.visibility === "hidden" || opacityToSlide(el, sl) < 0.05) return false;
+      const fill = rgba(s.fill), stroke = rgba(s.stroke);
+      return s.fill !== "none" && (fill?.[3] ?? 1) * Number(s.fillOpacity) > 0.05 ||
+        s.stroke !== "none" && (stroke?.[3] ?? 1) * Number(s.strokeOpacity) > 0.05;
+    };
+    const svgFillAlpha = (/** @type {Element} */ el, /** @type {Element} */ sl) => {
+      const s = style(el), fill = rgba(s.fill);
+      return s.fill !== "none" && !s.fill.startsWith("url(") ? (fill?.[3] ?? 0) * Number(s.fillOpacity) * opacityToSlide(el, sl) : 0;
+    };
+    const svgStrokeAlpha = (/** @type {Element} */ el, /** @type {Element} */ sl) => {
+      const s = style(el), stroke = rgba(s.stroke);
+      return s.stroke !== "none" ? (stroke?.[3] ?? 0) * Number(s.strokeOpacity) * opacityToSlide(el, sl) : 0;
+    };
+    const hasTextHalo = (/** @type {Element} */ el) => {
+      if (!(el instanceof SVGTextContentElement)) return false;
+      const s = style(el), stroke = rgba(s.stroke);
+      return s.paintOrder.split(/\s+/).includes("stroke") && parseFloat(s.strokeWidth) >= 4 &&
+        s.stroke !== "none" && (stroke?.[3] ?? 1) >= 0.95;
     };
     const lum = (/** @type {number[]} */ c) => {
       const f = (/** @type {number} */ v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -693,7 +740,7 @@
       const fading = (/** @type {Element} */ el) => movingAncestor(el, /^opacity$|^all$/);
       const anyMotion = (/** @type {Element} */ el) => moving(el) || fading(el);
       const cause = (/** @type {{el: Element, a: Animation} | null} */ m) => m && { animation: animName(m.a), element: eid(m.el), ...animInfo(m.a, T), props: undefined };
-      /** @type {{el: Element, rect: any, text: string, op: number}[]} */
+      /** @type {{el: Element, rect: any, text: string, op: number, surface: {alpha: number, decorated: boolean}}[]} */
       const texts = [];
       /** @type {{el: Element, rect: any}[]} */
       const covers = [];
@@ -738,7 +785,7 @@
               }
             }
           }
-          texts.push({ el, rect: clipRect(el, textInkRect(el, raw)).rect, text, op: v.opacity });
+          texts.push({ el, rect: clipRect(el, textInkRect(el, raw)).rect, text, op: v.opacity, surface: textSurface(el, sl) });
           const k = contrast(el);
           const large = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
           if (settled && k && k.ratio < (large ? 3 : 4.5) && v.opacity > 0.9 && !fading(el)) add({ kind: "a11y", rule: "contrast", severity: "warning", element: eid(el), text: text.slice(0, 40), contrast: k.ratio, need: large ? 3 : 4.5, source: site(el) });
@@ -750,6 +797,40 @@
         const minW = Math.min(a.right - a.left, b.right - b.left), minH = Math.min(a.bottom - a.top, b.bottom - b.top);
         return w >= Math.max(4 * sb.sx, minW / 4) && h >= Math.max(4 * sb.sy, minH / 4) ? { w: w / sb.sx, h: h / sb.sy, x: Math.max(a.left, b.left) + w / 2, y: Math.max(a.top, b.top) + h / 2 } : null;
       };
+      if (settled) {
+        const graphics = [...sl.querySelectorAll("canvas, img, video, iframe, svg image, svg path, svg line, svg polyline, svg polygon, svg rect, svg circle, svg ellipse, svg use")]
+          .filter(el => !el.closest("defs, clipPath, mask, marker, pattern, symbol") &&
+            (el.localName !== "path" || el.hasAttribute("d")) &&
+            (el.localName !== "use" || el.hasAttribute("href") || el.hasAttribute("xlink:href")) &&
+            (["canvas", "img", "video", "iframe"].includes(el.localName) || svgPainted(el, sl)))
+          .map(el => {
+              const r = el.getBoundingClientRect();
+            const stroke = el.namespaceURI === "http://www.w3.org/2000/svg" ? parseFloat(style(el).strokeWidth) / 2 || 0 : 0;
+            const fillAlpha = svgFillAlpha(el, sl), strokeAlpha = svgStrokeAlpha(el, sl);
+            return {
+              el, fillAlpha,
+              opaquePlate: el.localName === "rect" && fillAlpha >= 0.95,
+              lineLike: el.localName === "line" && strokeAlpha >= 0.05 ||
+                ["path", "polyline"].includes(el.localName) && fillAlpha < 0.05 && strokeAlpha >= 0.05,
+              rect: { left: r.left - stroke, top: r.top - stroke, right: r.right + stroke, bottom: r.bottom + stroke },
+            };
+          });
+        for (const a of texts) {
+          if (a.surface.alpha >= 0.95 || ignored(a.el, "see-through-text")) continue;
+          const overlappingGraphics = graphics.filter(g => !g.el.contains(a.el) && !a.el.contains(g.el) && area(a.rect, g.rect));
+          const graphic = overlappingGraphics.find(g =>
+            !g.opaquePlate || g.rect.left > a.rect.left || g.rect.top > a.rect.top || g.rect.right < a.rect.right || g.rect.bottom < a.rect.bottom);
+          const otherText = texts.find(b => b !== a && !a.el.contains(b.el) && !b.el.contains(a.el) && area(a.rect, b.rect));
+          if (!a.surface.decorated && !graphic && !otherText) continue;
+          if (a.el instanceof SVGTextContentElement && graphic && hasTextHalo(a.el) && overlappingGraphics.every(g => g.lineLike || g.opaquePlate) && !a.surface.decorated && !otherText) continue;
+          add({
+            kind: "see-through-text", rule: "see-through-text", severity: "error", element: eid(a.el), text: a.text.slice(0, 40),
+            selector: eid(a.el), step: /** @type {NonNullable<typeof pos>} */ (pos).step,
+            alpha: r2(a.surface.alpha), ...(graphic && { behind: eid(graphic.el) }), ...(otherText && { other: eid(otherText.el) }),
+            source: site(a.el), hint: "give the text an opaque --surface background; labels that cross SVG marks need a 4–6px --surface stroke halo",
+          });
+        }
+      }
       const overlapFinding = (/** @type {any} */ a, /** @type {any} */ b, /** @type {string} */ kind, /** @type {any} */ o) => {
         const m = anyMotion(a.el) || anyMotion(b.el);
         // a confirmed collision: both legible; mid-animation ones carry the responsible animation

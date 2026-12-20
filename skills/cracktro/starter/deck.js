@@ -27,7 +27,7 @@
     .ct-row { display: grid; grid-template-columns: 330px 1fr; gap: 24px; align-items: center; padding: 12px 0; border-top: 1px solid #30363d; font-size: 28px; color: #c9d1d9; }
     .ct-row:first-of-type { border-top: 0; }
     .ct code, .ct-code { font-family: var(--mono); color: var(--ac); }
-    .ct-code { margin: 0; padding: 24px 28px; border-radius: 18px; background: #0d1117e8; border: 1px solid #30363d; color: #c9d1d9;
+    .ct-code { margin: 0; padding: 24px 28px; border-radius: 18px; background: var(--surface); border: 1px solid #30363d; color: #c9d1d9;
       font-size: 24px; line-height: 1.5; white-space: pre; overflow: hidden; }
     .ct-code b { color: var(--ac); font-weight: 500; }
     .ct-code i { color: #8b949e; font-style: normal; }
@@ -44,11 +44,11 @@
 
     /* stacked tiers (Prompt the skill) */
     .ct-tiers { display: grid; gap: 18px; }
-    .ct-tier { display: grid; grid-template-columns: 300px 1fr; gap: 28px; align-items: center; padding: 22px 30px; border-radius: 20px; background: #151b23e0; border: 1px solid #30363d; }
+    .ct-tier { display: grid; grid-template-columns: 300px 1fr; gap: 28px; align-items: center; padding: 22px 30px; border-radius: 20px; background: var(--surface); border: 1px solid #30363d; }
     .ct-tier .ct-lbl { font: 500 21px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ac); }
     .ct-tier b { display: block; font: 700 32px/1.2 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; margin-top: 6px; letter-spacing: 0; text-transform: none; }
     .ct-chips { display: flex; flex-wrap: wrap; gap: 10px; }
-    .ct-chips span { padding: 6px 14px; border-radius: 999px; border: 1px solid #3d444d; background: #0d1117; font: 400 22px/1.3 var(--mono); color: #c9d1d9; }
+    .ct-chips span { padding: 6px 14px; border-radius: 999px; border: 1px solid #3d444d; background: var(--surface); font: 400 22px/1.3 var(--mono); color: #c9d1d9; }
     .ct-chips span b { display: inline; font: inherit; color: var(--ac); margin: 0; }
 
     /* live status rows (Kiosk, captions and voice; Design a theme) */
@@ -63,7 +63,7 @@
     .ct-steps p:first-child { color: #f0f6fc; font-weight: 600; }
     .ct-steps .ct-code { margin-top: 10px; font-size: 22px; padding: 14px 20px; }
     /* Showcase: layered checks, animated hand-off, stepped loop and synthetic data story. */
-    .ct-demo { min-height: 0; border: 1px solid #3fb95055; border-radius: 24px; background: #0d1117e8; overflow: hidden; }
+    .ct-demo { min-height: 0; border: 1px solid #3fb95055; border-radius: 24px; background: var(--surface); overflow: hidden; }
     .ct-demo-label { color: #8cf2a6; font: 500 20px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
     @keyframes ct-orbit-spin { to { transform: rotate(360deg); } }
     .ct-flow-board { padding: 26px 36px 30px; }

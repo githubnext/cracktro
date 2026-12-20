@@ -59,6 +59,8 @@ skin: "github", // make it the default
   `--gh-ink-2`, `--gh-ink-3`, decorative `--gh-muted` and `--gh-rule`, and `--gh-green`, `--gh-blue`,
   `--gh-purple`, `--gh-pink`, `--gh-orange`, `--gh-mustard` for strokes, fills and large headings, each with a
   `-ink` variant at ≥ 4.5:1 for small text. Write `var(--gh-ink, #1f2328)` so other skins keep a fallback.
+- Every skin receives an opaque `--surface` by default in both schemes; the GitHub skin matches it to
+  `--gh-canvas`. Use it for text containers and keep any skin override opaque.
 - `sound` uses sine waves with a short echo; loader colours derive from the selected scheme.
 
 When the author chooses `github` and the `asset-generator` MCP (`asset-generator-mcp`) is enabled and the host

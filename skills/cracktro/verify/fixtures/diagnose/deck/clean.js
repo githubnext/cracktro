@@ -7,7 +7,7 @@ window.CracktroDeck.slide({
     .cl-card { position: absolute; left: 140px; top: 300px; width: 700px; padding: 30px; border-radius: 16px; background: #161b22; }
     .cl-in { animation: cl-slide .5s ease-out both; }
     @keyframes cl-slide { from { transform: translateX(-1200px); } to { transform: none; } }
-    .cl-fit { position: absolute; left: 140px; top: 700px; width: 700px; overflow: hidden; border: 2px solid #8b949e; }
+    .cl-fit { position: absolute; left: 140px; top: 700px; width: 700px; overflow: hidden; border: 2px solid #8b949e; background: var(--surface); color: light-dark(#1f2328, #e6edf3); }
     .cl-fit p { margin: 0; font-size: 40px; line-height: 1; }
     .cl-list { position: absolute; left: 1000px; top: 300px; display: grid; gap: 24px; }
   `,
