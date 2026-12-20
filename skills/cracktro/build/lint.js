@@ -1,7 +1,7 @@
 // Dependency-free static linter for Cracktro decks, canonical slides, and consuming deck tests.
 // Never imports or evaluates deck or test code.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join, resolve, sep } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
 import { loadSlides } from "./slides.js";
@@ -1422,13 +1422,24 @@ function lintSlidesMetadata(slides, slidesFile, { people = "mascots", slideRecor
  * Statically lint a Cracktro deck directory and canonical slides list without evaluating deck code.
  * @param {string} deck Deck directory path
  * @param {import("./slides.js").Slide[]} [slides] Parsed canonical slides (loaded from slidesFile if omitted)
- * @param {{ slidesFile?: string, people?: "mascots" | "github" }} [options]
+ * @param {{ slidesFile?: string, people?: "mascots" | "github", storyInventoryFile?: string }} [options]
  */
 export function lintDeck(deck, slides, options = {}) {
   const deckDir = resolve(deck);
   const slidesFile = options.slidesFile ? resolve(options.slidesFile) : join(deckDir, "slides.md");
+  const storyInventoryFile = options.storyInventoryFile
+    ? resolve(options.storyInventoryFile)
+    : join(deckDir, "stories", "deck.json");
   const resolvedSlides = slides ?? (existsSync(slidesFile) ? loadSlides(slidesFile) : []);
   const people = options.people ?? "mascots";
+  const storyInventory = existsSync(storyInventoryFile)
+    ? JSON.parse(readFileSync(storyInventoryFile, "utf8"))
+    : null;
+  const storySoloBands = new Set(
+    Array.isArray(storyInventory?.bands)
+      ? storyInventory.bands.filter(band => band?.solo === true && typeof band.id === "string").map(band => band.id)
+      : [],
+  );
 
   const findings = [];
   const keyframeRegistry = new Map();
@@ -1527,7 +1538,13 @@ export function lintDeck(deck, slides, options = {}) {
       for (const band of inspection.order) {
         if (band.band === "(unbanded)") continue;
         const spec = inspection.metadata.bands?.[band.band];
-        const solo = spec?.solo === true || ["title", "finale"].includes(band.band);
+        const runtimeSolo = inspection.metadata.solo;
+        const configuredSolo = runtimeSolo && typeof runtimeSolo === "object"
+          && !Array.isArray(runtimeSolo) && Object.hasOwn(runtimeSolo, band.band);
+        const solo = spec?.solo === true
+          || storySoloBands.has(band.band)
+          || configuredSolo
+          || ["title", "finale"].includes(band.band);
         if (!solo && (band.slides.length < 3 || band.slides.length > 7)) {
           addFinding(findings, {
             rule: "deck/band-size",
@@ -1620,7 +1637,15 @@ export function runLint({ root, deck, slides, tests } = {}) {
   const defaultSlides = deck ? join(deckDir, "slides.md") : (layout?.slides ?? join(deckDir, "slides.md"));
   const slidesFile = resolve(resolvedRoot, slides ?? defaultSlides);
   const parsedSlides = existsSync(slidesFile) ? loadSlides(slidesFile) : [];
-  const deckResult = lintDeck(deckDir, parsedSlides, { slidesFile, people: layout?.people ?? "mascots" });
+  const storySource = layout?.stories && existsSync(layout.stories) ? layout.stories : join(deckDir, "stories");
+  const storyInventoryFile = existsSync(storySource) && statSync(storySource).isDirectory()
+    ? join(storySource, "deck.json")
+    : basename(storySource) === "deck.json" ? storySource : join(dirname(storySource), "deck.json");
+  const deckResult = lintDeck(deckDir, parsedSlides, {
+    slidesFile,
+    people: layout?.people ?? "mascots",
+    storyInventoryFile,
+  });
   const testTargets = tests ? (Array.isArray(tests) ? tests : [tests]).map(t => resolve(resolvedRoot, t)) : [];
   const testResult = testTargets.length ? lintDeckTests(testTargets) : { files: [], findings: [], errors: [], warnings: [] };
   const findings = [...deckResult.findings, ...testResult.findings];
