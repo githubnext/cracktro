@@ -155,6 +155,43 @@ together before branching children. Already split: validates without rewriting.
 Update any host code parsing raw index text to use `loadSlides(file)` from the
 target build package. See [one file per slide](slides.md#one-file-per-slide).
 
+To verify preservation before making slide edits, save the original monolithic
+file before splitting:
+
+```sh
+mkdir -p .cracktro-work/update
+cp path/to/slides.md .cracktro-work/update/slides.before.md
+node <skill-dir>/split-slides.mjs
+```
+
+Save this as `.cracktro-work/update/verify-split.mjs` to compare the saved file
+with the expanded split list. Adjust the import if Cracktro is installed
+somewhere other than `.agents/skills/cracktro`:
+
+```js
+import { readSlidesMarkdown } from "../../.agents/skills/cracktro/build/slides.js";
+
+const [beforePath, splitPath] = process.argv.slice(2);
+if (!beforePath || !splitPath) throw new Error("Pass the saved and split slide paths.");
+
+if (readSlidesMarkdown(beforePath) !== readSlidesMarkdown(splitPath)) {
+  console.error("Mismatch: split Markdown differs from the original.");
+  process.exitCode = 1;
+} else {
+  console.log("Exact Markdown round-trip.");
+}
+```
+
+Run it with the saved path and configured `<slides>` path immediately after
+splitting, before intentional slide edits:
+
+```sh
+node .cracktro-work/update/verify-split.mjs .cracktro-work/update/slides.before.md path/to/slides.md
+```
+
+At that point any mismatch is a failed preservation check. Later fragment edits
+or index reordering intentionally produce a mismatch.
+
 ## 5. Lint, build, fix all
 
 Run every applicable check. Fix each finding at source. No silencing, no loosened threshold, no ignore —

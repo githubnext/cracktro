@@ -155,12 +155,15 @@ test("split slide edits touch only the named file and reordering changes only th
   const first = readFileSync(opening, "utf8");
   const updated = source.replace("A useful ending", "New ending");
   writeSlidesMarkdown(f.slides, updated, source);
+  assert.notEqual(readSlidesMarkdown(f.slides), source, "a changed slide fragment differs from the original Markdown");
   assert.throws(() => writeSlidesMarkdown(f.slides, source.replace("A portable opening", "New opening"), source), /sources changed/);
   assert.equal(readFileSync(f.slides, "utf8"), manifest);
   assert.equal(readFileSync(opening, "utf8"), first);
   const last = readFileSync(ending, "utf8");
   assert.match(last, /^### New ending/);
-  writeSlidesMarkdown(f.slides, source.slice(0, source.indexOf(first)) + last + "\n\n" + first, updated);
+  const reordered = source.slice(0, source.indexOf(first)) + last + "\n\n" + first;
+  writeSlidesMarkdown(f.slides, reordered, updated);
+  assert.notEqual(readSlidesMarkdown(f.slides), updated, "a reordered slide index differs from the original Markdown");
   assert.deepEqual(loadSlides(pathToFileURL(f.slides)).map(s => s.id), ["ending", "opening"]);
   assert.equal(readFileSync(ending, "utf8"), last);
   assert.equal(readFileSync(opening, "utf8"), first);

@@ -6,7 +6,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, withBrowserPage, withDeckPage } from "./shoot.mjs";
+import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, walkSlides, withBrowserPage, withDeckPage } from "./shoot.mjs";
 
 test("CLI help works without optional browser packages", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./shoot.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
@@ -176,13 +176,17 @@ test("screenshot links disable kiosk lobby, embed and presenter modes in query a
   assert.equal(new URL(screenshotURL("https://example.test/#kiosk=1&embed=1")).hash, "");
 });
 
-function fakePage(totals, reported = true) {
-  let index = 0, done = 0, settled = false;
+function fakePage(totals, reported = true, { failSettleAt, cause } = {}) {
+  let index = 0, done = 0, settled = false, settleCount = 0;
   const shots = [], calls = [];
   const deck = {
     go(i, options) { done = i < index && !options?.restart ? totals[i] : 0; index = i; settled = false; calls.push(["go", i, options]); },
     state: () => ({ index, id: `s${index}`, steps: reported ? [done, totals[index]] : null, settled }),
-    async whenSettled() { settled = true; calls.push(["settle", index, done]); },
+    async whenSettled() {
+      calls.push(["settle", index, done]);
+      if (++settleCount === failSettleAt) throw cause;
+      settled = true;
+    },
     step() {
       settled = false;
       if (done < totals[index]) { done++; return true; }
@@ -221,6 +225,22 @@ test("walking reverse selection resets reverse-final entrances to forward initia
 test("walking supports slides that consume steps without a steps indicator", async () => {
   const page = fakePage([2], false);
   assert.equal(await captureSlides(page, [{ index: 0, id: "unreported" }], { outDir: "screenshots", log() {} }), 3);
+});
+
+test("settle failures identify the slide and traversal phase while preserving the cause", async () => {
+  for (const { id, totals, failSettleAt, phase } of [
+    { id: "entry-slide", totals: [0], failSettleAt: 1, phase: "on entry" },
+    { id: "advanced-slide", totals: [1], failSettleAt: 2, phase: "after step 1" },
+    { id: "finishing-slide", totals: [0], failSettleAt: 2, phase: "while finishing" },
+  ]) {
+    const cause = new Error("runtime timeout");
+    const page = fakePage(totals, true, { failSettleAt, cause });
+    await assert.rejects(walkSlides(page, [{ index: 0, id }], { visit: async () => {} }), error => {
+      assert.match(error.message, new RegExp(`Slide "${id}" failed to settle ${phase}: runtime timeout`));
+      assert.equal(error.cause, cause);
+      return true;
+    });
+  }
 });
 
 test("walking fails on unbounded onNext instead of looping forever", async () => {

@@ -94,3 +94,15 @@ Omit comma-separated stable `ids` to check all slides. Prerequisites as for
   intersections; not pixel-based.
 - `data-cracktro-overlap="ignore"` on an element or group allows intentional layering; it does not suppress
   stage overflow.
+
+If a full-deck run stops on a settle timeout, the error names the slide and whether
+it failed on entry, after a step, or while finishing. Rerun that slide by its
+stable ID to narrow diagnosis:
+
+```bash
+node <skill-dir>/verify/overflow.mjs <deck-url> problem-slide
+```
+
+A targeted pass covers only the requested IDs; report it as a subset pass, not
+as a successful full-deck overflow check. Keep the original full run reported
+as failed or incomplete.
