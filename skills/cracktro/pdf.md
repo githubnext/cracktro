@@ -87,6 +87,9 @@ suitable; new slide content follows normal authoring and content rules.
 
 - Incomplete frame: fix the slide's final state (deterministic `still()`,
   `mechanics-lifecycle.md`), re-export, re-inspect.
+- If export reports **the slide picture did not load**, retry **Download PDF**
+  without reloading the deck. If it repeats, use **Current** on the named slide
+  to isolate the failure.
 - On browser, download, asset or canvas failure, report the error and slide;
   never present a partial or unverified file as complete. Give the actual file
   location and any accessibility or format limitation.
