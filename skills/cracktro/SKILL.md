@@ -10,6 +10,10 @@ A dependency-free browser deck of horizontal bands, published at the layout's `u
 skill is separate from the consuming repository's talk. Load only the routed file for the
 task ([routing](#routing-load-one-file-per-task)).
 
+**Tell a story the audience can watch unfold.** Plan the visual change that makes each turning
+point click: let a queue build, a trace fork or a chart reveal the outlier. Use stillness for
+contrast, not a procession of static cards with animated headings.
+
 ## Start here
 
 - **Paper, arXiv or PDF to deck**: [Paper2Cracktro](paper/SKILL.md) replaces the
@@ -92,7 +96,8 @@ Before calling a deck complete, in order:
    [data-refresh-live.md](data-refresh-live.md#optional-live-data-on-the-presentation-stage).
 2. `story/rank.mjs` on every non-frozen slide, including the title and band headers. Store every
    score at **80/100 or higher** in `<slides>`; revise and re-rank lower ones. A missing or stale
-   score does not pass.
+   score does not pass. Also require and report full-deck `rank --summary` liveness
+   ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
 4. `index.html` links a themed `favicon.svg` mined from the repository, not the starter glyph

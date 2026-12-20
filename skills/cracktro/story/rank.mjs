@@ -87,13 +87,51 @@ export function topicLabel(heading) {
   return words(h) <= 4 && !VERB.test(h.replace(/\b(Actions|Workflows|Agents|Agentic|GitHub|Ops|Tools|Outputs|Skills)\b/g, ""));
 }
 
+function activity(r, visual = r.visualization) {
+  const simulation = !!r.simulation || !!visual?.techniques?.includes("custom:live-simulation") ||
+    !!visual?.animation?.includes("custom:live-simulation");
+  const animation = !!r.animated && (!visual?.animation?.length || visual.animation.some(a => a !== "none" && a !== "ambient"));
+  return { simulation, animation, data: visual?.["slide-type"] === "data" };
+}
+
+// Use presentation order, not score order. A moving data simulation is still only one live slide.
+export function liveness(records, slides = []) {
+  const extracted = new Set(records.map(r => r.id));
+  const complete = slides.every(s => s.frozen || extracted.has(s.id));
+  let content = 0, simulations = 0, animations = 0, data = 0, live = 0;
+  let quiet = [], longest = [];
+  for (const r of records) {
+    if (r.kind !== "slide" || r.frozen) continue;
+    content++;
+    const a = activity(r);
+    if (a.simulation) simulations++;
+    if (a.animation) animations++;
+    if (a.data) data++;
+    if (a.simulation || a.animation) {
+      live++;
+      quiet = [];
+    } else {
+      quiet.push(r.id);
+      if (quiet.length > longest.length) longest = quiet;
+    }
+  }
+  const pass = complete && content > 0 && live * 2 >= content && longest.length < 3;
+  return { content, simulations, animations, data, live, longestQuiet: longest, complete, pass };
+}
+
+function activityReport(a) {
+  const verdict = !a.complete ? "INCOMPLETE" : a.pass ? "PASS" : "REVISE";
+  return `Liveness: ${verdict} — ${a.live}/${a.content} live; ${a.simulations} simulations, ${a.animations} animations, ${a.data} data representations. Longest quiet run: ${a.longestQuiet.join(", ") || "none"}.`;
+}
+
 // Deterministic flags a judge must look at; they never score by themselves.
 // Only content slides are flagged: band headers and the title slide are judged on their own terms.
 export function flags(r, slide, kind = r.header ? "header" : "slide") {
   const f = [];
   if (kind === "slide") {
     if (topicLabel(r.heading)) f.push("topic-title");
-    if (r.steps === 0 && !r.animated) f.push("static");
+    const { animation, simulation } = activity(r, slide?.visualization);
+    if (r.steps === 0 && !animation && !simulation) f.push("static");
     if (r.words.last > 170) f.push("text-heavy");
     if (r.marks.list >= 6 && r.marks.svg < 40 && r.marks.canvas === 0) f.push("bullet-list");
     if (r.numbers.length >= 3 && !r.evidence && !r.labelIllustrative && !r.notesIllustrative) f.push("unlabelled-numbers");
@@ -209,6 +247,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [] } 
       kind,
       steps: r.steps,
       animated: r.animated,
+      simulation: !!r.simulation,
       evidence: r.evidence,
       illustrative: !!(slide?.illustrative || r.notesIllustrative),
       frozen: !!slide?.frozen,
@@ -500,12 +539,13 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const ranked = rank(records, scores);
     const rows = o.worst ? worst(ranked, Number(o.worst)) : (o.all || o.summary) ? ranked : ranked.filter(r => r.kind === "slide");
     if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
+    const pulse = liveness(records, slides);
     if (o.summary) {
       const current = rows.filter(r => !r.frozen);
       const scored = new Set(current.map(r => r.id));
       const missing = slides.filter(s => !s.frozen && !scored.has(s.id)).map(s => s.id);
-      log(JSON.stringify({ ranked: current.length, ...summarizeRanks(current), missing, path: o.json }));
-    } else log(table(rows));
+      log(JSON.stringify({ ranked: current.length, ...summarizeRanks(current), missing, liveness: pulse, path: o.json }));
+    } else log(`${table(rows)}\n\n${activityReport(pulse)}`);
     return 0;
   }
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");

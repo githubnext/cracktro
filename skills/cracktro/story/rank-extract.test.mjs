@@ -45,7 +45,7 @@ function page({ reduced = false, source: why = reduced ? "system" : "none", capt
     fetch: async (url, init) => (posts.push([url, init.body]), { ok: true }),
   });
   vm.runInContext(source, context);
-  return { rank: window.CracktroRank, posts };
+  return { rank: window.CracktroRank, posts, slides };
 }
 
 const fast = { settle: 0, step: 0 };
@@ -61,6 +61,21 @@ test("extract records the runtime's final frame, step count and motion state", a
   ]);
   assert.deepEqual(records[0].motion, { reduced: false, animationsOff: false, prefersReduced: false, source: "none" });
   assert.deepEqual(records[0].numbers, ["4", "12%", "3"]);
+});
+
+test("extract distinguishes attached simulations and brief step animations from slide transitions", async () => {
+  const { rank, slides: [a, b] } = page();
+  a.sims = {};
+  const effect = { target: { closest: () => null } };
+  a.el.getAnimations = () => [
+    { playState: "running", effect: { target: a.el } },
+    { playState: "running", effect: { target: { closest: selector => selector.includes(".kicker") } } },
+    { playState: "running", effect, transitionProperty: "opacity" },
+  ];
+  b.el.getAnimations = () => b.step === 2 ? [{ playState: "running", effect }] : [];
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => [r.simulation, r.animated]), [[true, false], [false, true]]);
+  assert.ok(!flags({ ...records[0], steps: 0 }).includes("static"));
 });
 
 test("extract recognizes runtime and legacy evidence buttons when flagging numbers", async () => {
