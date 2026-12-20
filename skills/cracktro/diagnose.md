@@ -123,7 +123,7 @@ and `hint`.
 |---|---|---|
 | `overlap` | Two legible text elements share space. Mid-animation findings carry `transient`, `cause` (the animation, its keyframes and timing) and `duration`. | Error when settled, or when transient for ≥100 ms with a cause; otherwise warning. |
 | `covered` | An opaque painted box sits in front of text (stacking order). | As `overlap`. |
-| `see-through-text` | Text has less than 0.95 composite background alpha and a border, tint or radius, or overlaps graphics/text without a solid surface. An SVG label crossing marks may use an opaque 4–6px stroke halo. | Error, settled only. |
+| `see-through-text` | Text has less than 0.95 composite background alpha and a border, tint or radius, or sits over graphics, other text or the band's pattern. Give it an opaque `--surface` panel. An SVG label crossing marks may use an opaque 4–6px stroke halo. | Error, settled only. |
 | `clipped` | `by` is the ancestor whose `overflow`/`clip-path` cuts the text; `visibleFraction` gives how much is still visible. Text may exceed the box by up to a quarter em per edge. | Error when settled and the ancestor does not scroll. |
 | `text-overflow` | HTML text spills out of its own box (`spill` in design pixels). SVG text has no equivalent layout box; clipping is reported separately. | Error when settled. |
 | `svg-text-distortion` | Visible SVG text is stretched unevenly or sheared, for example when an axis is drawn in a stretched `preserveAspectRatio="none"` chart. Preserve the SVG aspect ratio or render labels as HTML beside the plot. For intentional distortion, set `data-cracktro-text-distortion="ignore"` on the text or its container. | Warning, settled only. |
@@ -134,6 +134,12 @@ and `hint`.
 | `unhighlighted-code` | A visible `pre`, or multi-line `code`, with at least two lines renders all its text in one colour (line-number gutters excluded). Colour it with ANSI SGR escapes and `CracktroDeck.ansi` (`mechanics-styling.md` "Agentic source highlighting"). `lines` gives the line count. | Warning, settled only. |
 | `a11y` | `rule` is one of `image-alt`, `name`, `img-name`, `contrast`, `undescribed-change`, or any axe rule. | Per rule; axe `minor` is a warning. |
 
+- `a11y` / `contrast` warns on settled text below 4.5:1 (3:1 for text at
+  least 24px, or bold at least 18.66px). It composites foreground alpha,
+  panel colours and ancestor opacity, then reports the lowest ratio across
+  the band canvas and its dots, crosses, lines or grid. Large text meeting
+  3:1 is exempt from the **pattern-only** `see-through-text` check.
+  Use `scan` without `--errors` to see warnings.
 - Collision checks use a font-ink estimate for single-line, axis-aligned HTML
   text; wrapped, rotated and SVG text, clipping, overflow and snapshot boxes
   use full text-range bounds.
@@ -186,9 +192,11 @@ part of the entrance (`entrance`) or still in the settled entrance DOM (`dom`).
   Animations) is seekable. Canvas, WebGL and `requestAnimationFrame` motion is
   captured as-is; the pinned slide clock steadies most clock-driven slides.
 - Runtime exceptions are reported on every slide, not attributed to one.
-- `overlap`, `contrast` and visibility thresholds are heuristics; contrast
-  ignores background images and gradients. Without `--axe`, only built-in a11y
-  rules run.
+- `overlap`, `contrast` and visibility thresholds are heuristics. Background
+  images and gradients don't stop the contrast check, but it uses the solid
+  colours and band underneath, not the image pixels, gradient stops or moving
+  glows. Check those visually in both themes. Without `--axe`, only built-in
+  a11y rules run.
 - `see-through-text` runs at settled positions to avoid catching a background
   mid-transition. `verify/slide.mjs --diagnose` scans every step in both light
   and dark themes.

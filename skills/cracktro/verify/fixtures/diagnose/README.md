@@ -21,6 +21,13 @@ animation sub-step; a settled screenshot shows nothing wrong.
 
 The deck intentionally logs one 404 for the missing image.
 
+`band-pattern.html` isolates two slides for `verify/slide.mjs --diagnose`
+without that 404. `band-dots` has two `see-through-text` errors, a control
+on `--surface`, and three `contrast` warnings: muted text fails against the
+dots in light mode and the canvas in dark mode, and two labels are dimmed
+directly or by a parent over a gradient. `band-plain` repeats the plain
+and panel paragraphs with `pattern: "none"` and has no findings.
+
 Game fixtures and game diagnostics tests now belong to
 [Repotown](https://github.com/githubnext/repotown). Cracktro's integration
 tests cover the pinned release and its shared room connection.

@@ -822,6 +822,7 @@ declare namespace CracktroDeck {
   interface DiagnoseBridge {
     controller: Controller;
     stage: HTMLElement;
+    theme(): Theme;
     enabled: boolean;
     errors: DiagnosticError[];
     site(el: Element): string | null;
