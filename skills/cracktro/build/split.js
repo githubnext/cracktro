@@ -239,6 +239,7 @@ function parseObjectLiteral(list, braceIdx) {
         valueStartTok: valStart,
         valueEndTok: j - 1,
         commaTok: list[j]?.text === "," ? j : -1,
+        commaStart: list[j]?.text === "," ? list[j].start : -1,
         tokens: list.slice(valStart, j),
       };
       if (propName) props.set(propName, entry);
@@ -261,6 +262,7 @@ function parseObjectLiteral(list, braceIdx) {
           valueStartTok: propStartTok,
           valueEndTok: bEnd,
           commaTok,
+          commaStart: commaTok >= 0 ? list[commaTok].start : -1,
           tokens: list.slice(propStartTok, bEnd + 1),
         };
         if (propName) props.set(propName, entry);
@@ -283,6 +285,7 @@ function parseObjectLiteral(list, braceIdx) {
         valueStartTok: propStartTok,
         valueEndTok: j - 1,
         commaTok: list[j]?.text === "," ? j : -1,
+        commaStart: list[j]?.text === "," ? list[j].start : -1,
         tokens: [keyTok],
       };
       if (propName) props.set(propName, entry);
@@ -689,15 +692,15 @@ function removeObjectEntryFromSlice(source, baseOffset, obj, propName) {
   if (idx < 0) return source;
   const entry = obj.entries[idx];
   let cutStart = entry.keyStart - baseOffset;
-  let cutEnd = (entry.commaTok >= 0 ? obj.tokens_end ?? 0 : 0);
-  // Compute cutEnd directly from token character offsets:
-  const lastTokEnd = entry.tokens.at(-1).end;
-  cutEnd = lastTokEnd - baseOffset;
+  const valueStart = entry.tokens[0].start - baseOffset;
+  const valueEnd = entry.tokens.at(-1).end - baseOffset;
+  let cutEnd = valueEnd;
   if (entry.commaTok >= 0) {
-    // Advance past comma
-    const afterVal = source.indexOf(",", cutEnd);
-    if (afterVal >= 0) cutEnd = afterVal + 1;
+    cutEnd = entry.commaStart - baseOffset + 1;
   }
+  const trivia = source.slice(cutStart, valueStart) + source.slice(valueEnd, cutEnd);
+  const comments = trivia.match(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g);
+  if (comments) return source.slice(0, cutStart) + comments.join("\n") + "\n" + source.slice(cutEnd);
   // Consume leading horizontal whitespace + newline if on its own line
   let lineStart = cutStart;
   while (lineStart > 0 && (source[lineStart - 1] === " " || source[lineStart - 1] === "\t")) lineStart--;
@@ -1047,7 +1050,9 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
         let retObj = null;
         for (let k = 0; k < innerTokens.length; k++) {
           if (innerTokens[k].text === "return") {
-            retObj = innerTokens[k + 1]?.text === "{" ? parseObjectLiteral(innerTokens, k + 1) : null;
+            retObj = innerTokens[k + 1]?.text === "{" && innerTokens[k].line === innerTokens[k + 1].line
+              ? parseObjectLiteral(innerTokens, k + 1)
+              : null;
           }
           const close = matchingClose(innerTokens, k);
           if (close > k) k = close;

@@ -205,7 +205,7 @@ test("splitDeck preserves slide comments and resolves only top-level IIFE return
         // Explain the helper.
         function helper() { return { id: "the-story", value: 42 }; }
         return {
-          id: "history",
+          id: /* stable id */ "history" /* retain, comma */,
           el: h("div", {}, String(helper().value)),
         };
         // Body tail
@@ -225,7 +225,7 @@ test("splitDeck preserves slide comments and resolves only top-level IIFE return
   const history = readFileSync(join(dir, "deck/history.js"), "utf8");
   const heading = readFileSync(join(dir, "deck/a-heading.js"), "utf8");
   for (const comment of ["First section", "opening tail"]) assert.ok(opening.includes(comment));
-  for (const comment of ["History section", "Explain the helper.", "Body tail", "history tail"]) assert.ok(history.includes(comment));
+  for (const comment of ["History section", "Explain the helper.", "stable id", "retain, comma", "Body tail", "history tail"]) assert.ok(history.includes(comment));
   for (const comment of ["Last section", "Array tail"]) assert.ok(heading.includes(comment));
   assert.match(history, /id: "the-story"/);
   assert.doesNotMatch(history, /return\s*{\s*id: "history"/);
