@@ -380,7 +380,8 @@
       if (fill && entry.render.kind !== "img") {
         const c = contrast(fill);
         const approved = v?.colors?.status === "verified" && okFill(fill);
-        if (c < 3 && !approved) (draft ? warnings : reasons).push(`${spec.id}: colour ${fill} has ${c.toFixed(2)}:1 contrast on white and is not an approved white-background colour`);
+        if (draft && entry.render.kind === "glyph" && c < 1.1) reasons.push(`${spec.id}: colour ${fill} has ${c.toFixed(2)}:1 contrast on white, below the 1.1:1 draft visibility threshold`);
+        else if (c < 3 && !approved) (draft ? warnings : reasons).push(`${spec.id}: colour ${fill} has ${c.toFixed(2)}:1 contrast on white and is not an approved white-background colour`);
         else if (c < 3) warnings.push(`${spec.id}: approved colour ${fill} has only ${c.toFixed(2)}:1 contrast on white`);
       }
       if (v?.aspect && Math.abs(entry.aspect - v.aspect) / v.aspect > 0.03)
