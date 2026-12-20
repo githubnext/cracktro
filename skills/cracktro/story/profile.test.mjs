@@ -7,7 +7,7 @@ import { opportunities } from "./timeline.mjs";
 
 test("closed-loop evidence binds graded visits to the reviewed route, inventory and safeguards", () => {
   const input = review(band("mechanism"));
-  const attempt = { interactive: true, discovery: true, correct: false, grader: "assessor", assisted: false };
+  const attempt = { task: "gap", interactive: true, discovery: true, correct: false, grader: "assessor", assisted: false };
   const row = { id: "mechanism-1", role: "experiment", seconds: 25, cognitive: 2, interaction: 2, visual: 1,
     activity: "compare", purpose: "test", mechanic: "slider", significance: "prediction",
     payoff: "boundary", evidence: "frame 2", content: true, progress: true, discovery: true,
@@ -15,10 +15,20 @@ test("closed-loop evidence binds graded visits to the reviewed route, inventory 
   const visit = { version: 1, revision: "abc", channel: "agent", inventory: [], decisions: {},
     bands: [{ id: "mechanism", rows: [row], attempts: [attempt] }] };
   const plan = { pin: "protocol", inventoryPin: opportunities([], {}).pin,
+    route: [{ id: "mechanism", substantive: true, slides: ["mechanism-1"], tasks: ["gap"] }],
     independent: true, comparable: true, uncertainty: 0.2 };
   const result = () => adventureEvidence(input, visit, plan);
   assert.equal(result().verifiedDiscovery, 0);
   assert.equal(result().roleFitness, 1);
+  delete attempt.assisted;
+  assert.equal(result().status, "missing");
+  attempt.assisted = false;
+  input.bands[0].substantive = false;
+  assert.equal(result().status, "incomparable");
+  input.bands[0].substantive = true;
+  visit.bands.push({ id: "other", rows: [{ ...row, id: "other-1" }], attemps: [attempt] });
+  assert.throws(result, /Unexpected timeline/);
+  visit.bands.pop();
   attempt.correct = null;
   assert.equal(result().status, "missing");
   attempt.correct = true;

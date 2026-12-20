@@ -8,6 +8,11 @@ test("all four journeys preserve both scientific contrasts with keyboard and red
   catch (error) { return t.skip(error.message); }
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
+  const invalid = await browser.newPage();
+  const error = invalid.waitForEvent("pageerror", { timeout: 4000 });
+  await invalid.goto(new URL("journey.html?condition=d", import.meta.url).href);
+  assert.match((await error).message, /Expected journey condition/);
+  await invalid.close();
   const pairs = [["6.000", "2.144"], ["2.144", "4.152"], ["9.856", "7.848"],
     ["2/2", "2/2"], ["2/2", "0/2"], ["0/2", "2/2"]];
   for (const condition of "ABCD") {
@@ -33,6 +38,7 @@ test("all four journeys preserve both scientific contrasts with keyboard and red
         actions++;
       } else assert.equal(await button.count(), 0);
       assert.deepEqual((await values.allTextContents()).map(s => s.split(" ").find(x => /\d/.test(x))), pair);
+      assert.equal(await slide.locator(".pair span").count(), condition === "A" ? 0 : 4);
       const end = slide.locator("p").last();
       await end.click({ trial: true });
       const box = await end.boundingBox();

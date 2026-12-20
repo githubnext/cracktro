@@ -52,12 +52,16 @@ posttest, independent outcome grading or human participants in this diagnostic.
 All four visits connected scale and pairing and mentioned synthetic scope.
 No verified discovery rate can be inferred. Elapsed times include driver
 overhead, not reading time, frame rate or performance superiority. Reduced
-motion removes the animation treatment; repeat at full motion to compare it.
+motion removes the animation treatment; B also adds bars, so A versus B
+is a bundled contrast. To isolate motion, keep the bars static in the control.
 No winner promoted. Keep A as the reference. Reject using these visible
 questions as independent tests. Next comparison: hold labels fixed, collect
 predictions before disclosure, and test near ties on independent inputs.
 The [runner controls](../../skills/cracktro/story/experiment.test.mjs)
 exercise synthetic acceptance, vetoes, uncertainty and rollback separately.
+After these visits the fixture retained A/B values, labelled weights and
+clarified stale scoring targets versus training loss. The visits above
+describe the pinned version, not fresh reader evidence for those edits.
 
 ## Optional human study
 

@@ -37,7 +37,7 @@ export async function author({ source, audience, adventure = false }, { run, sel
     ["assessment", "paper", "repository", "data", "literature"], 4, role => run(role, structuredClone(brief)));
   if (!assessment?.sealed || !assessment.formative) throw new Error("Missing independent assessment");
   if (![paper, repository, data, literature].every(Boolean)) throw new Error("Missing research report");
-  const dossier = await run("synthesis", { ...brief, paper, repository, data, literature, adventure });
+  const dossier = await run("synthesis", { ...brief, paper, repository, data, literature, ...(adventure && { adventure }) });
   if (!dossier) throw new Error("Missing scientific dossier");
   if (adventure) checkArgument(dossier);
   const common = { dossier, audience };

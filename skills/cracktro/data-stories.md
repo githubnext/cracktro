@@ -72,7 +72,7 @@ Temporal charts: [research summary and offline demo](temporal-charts/research.md
 - **Stage compound changes:** scale, then position, then colour; every intermediate frame a valid chart; short simple tweens (Heer & Robertson 2007).
 - **Choose motion by the question:** "which way did it move?" may use playback on a fixed map (Griffin et al. 2006); "which peaked twice?" needs visible history (trace, heat map, aligned panels). Playback starts on request, labels the time, and can pause or step. In reduced motion and reading view the static chart still answers the question.
 - Discrete click-to-step navigation with animated transitions is fine (McKenna et al. 2017).
-- **Reveal when you say it:** time each reveal to the spoken line; never print the narration on the slide (Mayer & Moreno 2003); pair the visual with a short verbal anchor (Paivio 1986); voice captions (`slides.md`) name the Peak number at the step that shows it.
+- **Reveal when you say it:** time each reveal to the spoken line; never print the narration on the slide (Mayer & Moreno 2003); pair the visual with a short verbal anchor (Paivio 1986); voice captions (`slides.md`) name the key observation when visible.
 - **Predict, then reveal:** once or twice per talk, ask for a guess before the Peak (Hullman et al. 2011). Use sparingly.
 
 ## 5. Honesty and uncertainty
@@ -116,7 +116,7 @@ Step-by-step recipes (distribution + median, threshold, heat map with playhead, 
 7. Each data value is labelled measured (n, period, source, evidence, refresh) or `SYNTHETIC` (persistent); big numbers have a perspective; conceptual numbers need no label. Unknown is not zero: a count no query measured shows as a bound (`≤ 2`) or `?`, with the reason in the notes, never as 0.
 8. Scale kind matches the data (sequential, diverging, categorical), is uniform and colour-blind safe; status is never colour-only.
 9. Each chart state has a four-level `aria-label`; reduced motion shows each step's final state from the first step; nothing flashes; sound is redundant.
-10. Voice captions name the Peak number at the step that reveals it.
+10. Voice captions name the key number when visible, if applicable.
 
 ## Sources
 

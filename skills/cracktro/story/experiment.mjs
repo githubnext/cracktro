@@ -94,7 +94,7 @@ export function compare(base, variant, metric, margin) {
   const gain = outcome(variant, metric) - incumbent;
   if (metric === discovery && gain <= 0 && variant.adventure.verifiedDiscovery > base.adventure.verifiedDiscovery)
     return "uncertain";
-  return gain > 0 && gain >= margin ? "improved" : "plateau";
+  return gain > 0 && gain + Number.EPSILON >= margin ? "improved" : "plateau";
 }
 
 export async function optimize({ baseline, protocol, sealed, metric, margin, target, budget, ledger, adventure }, host) {

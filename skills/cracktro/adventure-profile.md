@@ -44,7 +44,7 @@ with double ratings, inspect disagreement and test against held-out outcomes.
 |---|---|---|
 | Scene `role` | Assigned task succeeds at intended step | Depends on brief; H |
 | `fidelity` | Claim, warrant, scope and source agree | Requires expert audit; comm-toulmin-2003 |
-| `clarity` | Reader identifies comparison and units | Audience-specific; comm-rougier-2014 |
+| `clarity` | Reader identifies the term, relationship or next step; states units if relevant | Audience-specific; comm-rougier-2014 |
 | `craft` | Legible alignment, hierarchy and finish on captures | Taste varies; ux-visawi |
 | `accessibility` | Equivalent keyboard, reduced-motion and reading result | Inspection cannot certify all access; H |
 | `interaction` | Action is found, consequence read and reset | Prior familiarity; museum-allen-2004 |
@@ -54,13 +54,13 @@ with double ratings, inspect disagreement and test against held-out outcomes.
 | `progression` | Each inference has its prerequisites in time | Expertise varies; learn-r5 |
 | `curiosity` | Names a specific unresolved gap | Not performance; learn-gruber-curiosity |
 | `appeal` | Reports inviting, readable visual treatment | Halo effect; ux-perceived-usability |
-| `discovery` | Justifies a correct insight before disclosure | Needs independent key; learn-danek-wiley |
+| `discovery` | Justifies a stated conclusion from evidence or, in inquiry, derives it before disclosure | Only independent pre-reveal insights count for discovery rate; learn-danek-wiley |
 | `interaction` | Completes meaningful comparison and returns | Dwell is ambiguous; museum-sandifer-2003 |
 | `pacing` | Can follow changes and inspect evidence without rushing | Subjective time; story-editing-density |
 | `contrast` | Explains the purpose of variation or repetition | Novelty fades; ux-novelty-over-time |
 | `engineFit` | Substitution comparison supports selected technique | Counterfactual unless tested; story-tversky-animation |
 | `payoff` | Connects resolution, evidence and limits to question | Surprise insufficient; comm-dahlstrom-2014 |
-| `understanding` | Correctly explains the mechanism unaided | Not transfer; learn-r13 |
+| `understanding` | Explains the mechanism, uses the definition or states the argument's scope unaided | Not transfer; learn-r13 |
 | `memory` | Recalls central relationship at specified delay | Recognition differs; story-borkin-recall |
 | Deck `coherence` | Connects bands to one defensible thesis | Order effects; story-segel-heer |
 | `progression` | Uses earlier insight to explain later result | Prior knowledge; learn-r22 |
@@ -115,7 +115,8 @@ test). Last four / applicable = semantic liveness. A spinning chart or inert
 control is not exploration. This distribution is **not** a quality gate.
 
 Freeze ordered `{id,band,benefit,engine,reviewer}` inventory entries before
-variants. Save `coverage.pin` externally and supply as top-level `pin` on
+variants. Initialize feasible opportunities as `missed` with a baseline reason;
+the digest binds feasibility, not the eventual solution. Save `coverage.pin` externally and supply as top-level `pin` on
 replays. `decisions` maps opportunity ID to `{status,reason}`. `exploited`
 and suitable `alternative` count as addressed; justified `rejected` and
 `missed` remain in feasible denominator. `infeasible` and `unknown` (including
@@ -125,7 +126,12 @@ reclassification before comparing, not after seeing results.
 Each attempt has booleans `interactive`, `discovery` (attempted). Optional
 boolean probes: `perceived`, `predict`, `alternatives`, `hypothesis`, `boundary`,
 `consequence`, `question`, `resolution`, `support`, `limits`, `transfer`,
-`coherence`, `journey`, `synthesis`. Score substantive explanations, not clicks.
+`coherence`, `journey`, `synthesis`. On applicable visits code `curious`,
+`appeal`, `progression`, `rushed`, `slow`, `friction`, `fatigue`, `monotony`,
+`overload`, `weakTransition`, `satisfying`, `continue`, `motifUseful` and
+`staticLoss` (benefit lost in the substitution trial). These count yes /
+measured, not a single good/bad scale. Separate perceived from observed
+responses. Score substantive explanations, not clicks.
 For discovery add independent `grader` code, `correct`, `assisted`; report
 correct / attempted with incorrect, unmeasured and help strata separately.
 For interaction only: `unaided`, `help`, `recovered`, `reset`, `alternate`,

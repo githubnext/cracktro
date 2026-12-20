@@ -123,6 +123,16 @@ async function adventureTrial(t, change = evidence => evidence) {
   return { config, host };
 }
 
+test("discovery accepts a decimal margin exactly but not a smaller gain", async t => {
+  for (const value of [0.7, 0.69999]) {
+    const { config, host } = await adventureTrial(t, e => ({
+      ...e, verifiedDiscovery: e.revision === "base" ? 0.6 : value,
+    }));
+    config.budget.iterations = 1;
+    assert.equal((await optimize(config, host)).best.revision, value === 0.7 ? "minimal" : "base");
+  }
+});
+
 test("discovery uses cleared independent measures and preserves the audit veto", async t => {
   const { config, host } = await adventureTrial(t);
   const { best, stop } = await optimize(config, host);

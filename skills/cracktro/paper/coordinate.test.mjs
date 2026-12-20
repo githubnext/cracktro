@@ -51,6 +51,7 @@ test("only the assessment custodian gets the bank; adaptive slides merge in plan
   const host = {
     async run(role, input) {
       roles.push(role);
+      if (role === "synthesis") assert.ok(!Object.hasOwn(input, "adventure"));
       assert.doesNotMatch(JSON.stringify(input), /secret/);
       switch (role) {
         case "assessment": return { sealed: "secret", formative: "practice" };

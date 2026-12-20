@@ -43,6 +43,11 @@ test("alternative techniques count, rejected and missing opportunities are visib
   assert.equal(coverage.feasible, 2);
   assert.equal(coverage.distribution.unknown, 1);
   input.pin = coverage.pin;
+  input.decisions.x.status = "exploited";
+  assert.equal(diagnose(input).coverage.pin, coverage.pin);
+  input.decisions.x.status = "infeasible";
+  assert.throws(() => diagnose(input), /Changed/);
+  input.decisions.x.status = "alternative";
   input.inventory.pop();
   assert.throws(() => diagnose(input), /Changed/);
 });

@@ -120,6 +120,10 @@ bank separate. `aggregate` additionally receives `adventure`; return
 `adventure: adventureEvidence(review, visit, protocol)` from `story/profile.mjs`
 using matched review and observed timeline inputs. Supply `protocol` fields
 `pin,inventoryPin,independent,comparable,uncertainty` and human `consent`.
+Independently prepare `protocol.route` for the revision from the approved
+manifest: ordered `{id,substantive,slides:[slideId],tasks:[taskId]}` bands.
+Use opaque `task` codes on discovery attempts in that order, including repeats;
+require known assistance and a discovery scene. Never expose the sealed form.
 Attest independence and comparability only after checking full exposure and
 the locked design. Never recode a browser agent as a human participant.
 

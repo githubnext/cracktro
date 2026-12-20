@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const read = path => readFileSync(new URL(`../../docs/adventure/${path}`, import.meta.url), "utf8");
 const index = read("README.md");
 const files = ["communication", "museum", "games", "narrative", "experience", "learning"];
 

@@ -8,6 +8,11 @@ const text = value => typeof value === "string" && value.trim().length > 0;
 const boolean = value => typeof value === "boolean";
 const seconds = value => Number.isFinite(value) && value >= 0;
 
+function only(value, fields) {
+  if (!value || typeof value !== "object" || Array.isArray(value) ||
+      Object.keys(value).some(key => !fields.includes(key))) throw new Error("Unexpected timeline field or record");
+}
+
 function counts(values) {
   return Object.fromEntries(Object.entries(Object.groupBy(values, value => value))
     .map(([key, entries]) => [key, entries.length]));
@@ -33,6 +38,9 @@ export function timeline(rows) {
   const discoveries = [], switches = [];
   let elapsed = 0, lastDiscovery, lastMode;
   for (const row of rows) {
+    only(row, ["id", "role", "activity", "purpose", "mechanic", "significance", "payoff", "evidence",
+      "seconds", "cognitive", "visual", "interaction", "content", "progress", "discovery", "bridge",
+      "alternative", "behavior", "mode"]);
     if (!["id", "role", "activity", "purpose", "mechanic", "significance", "payoff", "evidence"]
       .every(key => text(row[key])) || ids.has(row.id) || !seconds(row.seconds) ||
       !["cognitive", "visual", "interaction"].every(key => [0, 1, 2, 3].includes(row[key])) ||
@@ -74,29 +82,41 @@ export function timeline(rows) {
 }
 
 export function opportunities(inventory, decisions) {
+  if (!Array.isArray(inventory) || !decisions || typeof decisions !== "object" || Array.isArray(decisions))
+    throw new Error("Invalid opportunity inventory or decisions");
   const ids = new Set();
   const rows = inventory.map(item => {
+    only(item, ["id", "band", "benefit", "engine", "reviewer"]);
     if (![item.id, item.band, item.benefit, item.engine, item.reviewer].every(text) || ids.has(item.id))
       throw new Error("Invalid opportunity inventory");
     ids.add(item.id);
     const decision = Object.hasOwn(decisions, item.id) ? decisions[item.id] : { status: "unknown" };
-    if (!dispositions.includes(decision.status) || (decision.status !== "unknown" && !text(decision.reason)))
+    only(decision, ["status", "reason"]);
+    const pending = decision.status === "unknown" && decision.reason === undefined;
+    if (!dispositions.includes(decision.status) || (!pending && !text(decision.reason)))
       throw new Error(`Invalid decision: ${item.id}`);
     return { ...item, status: decision.status, reason: decision.reason };
   });
   if (Object.keys(decisions).some(id => !ids.has(id))) throw new Error("Opportunity outside inventory");
-  const pin = createHash("sha256").update(JSON.stringify(inventory.map(
-    ({ id, band, benefit, engine, reviewer }) => [id, band, benefit, engine, reviewer]))).digest("hex");
+  const pin = createHash("sha256").update(JSON.stringify(rows.map(
+    ({ id, band, benefit, engine, reviewer, status }) => [id, band, benefit, engine, reviewer,
+      ["unknown", "infeasible"].includes(status) ? status : "feasible"]))).digest("hex");
   return { pin, rows, distribution: counts(rows.map(row => row.status)),
     addressed: rows.filter(row => ["exploited", "alternative"].includes(row.status)).length,
     feasible: rows.filter(row => !["unknown", "infeasible"].includes(row.status)).length };
 }
 
-export function diagnose({ version, revision, channel, bands, inventory, decisions, pin }) {
+export function diagnose(input) {
+  only(input, ["version", "revision", "channel", "bands", "inventory", "decisions", "pin"]);
+  const { version, revision, channel, bands, inventory, decisions, pin } = input;
   if (version !== 1 || !text(revision) || !["plan", "agent", "human-observation", "human-report"].includes(channel) ||
       !Array.isArray(bands) || !bands.length || new Set(bands.map(b => b.id)).size !== bands.length ||
       bands.some(b => !text(b.id) || !Array.isArray(b.rows) || !b.rows.length))
     throw new Error("Invalid experience scope");
+  for (const band of bands) {
+    only(band, ["id", "rows", "attempts"]);
+    if (band.attempts !== undefined && !Array.isArray(band.attempts)) throw new Error("Invalid attempts");
+  }
   const coverage = opportunities(inventory, decisions);
   if (pin !== undefined && pin !== coverage.pin) throw new Error("Changed opportunity inventory");
   if (inventory.some(item => !bands.some(b => b.id === item.band))) throw new Error("Unknown opportunity band");
@@ -109,7 +129,9 @@ export function diagnose({ version, revision, channel, bands, inventory, decisio
 // One channel and scope per call. No participant identifiers or free-text responses.
 export function observations(attempts) {
   const probes = ["perceived", "predict", "alternatives", "hypothesis", "boundary", "consequence",
-    "question", "resolution", "support", "limits", "transfer", "coherence", "journey", "synthesis"];
+    "question", "resolution", "support", "limits", "transfer", "coherence", "journey", "synthesis",
+    "curious", "appeal", "progression", "rushed", "slow", "friction", "fatigue", "monotony", "overload",
+    "weakTransition", "satisfying", "continue", "motifUseful", "staticLoss"];
   const actions = ["unaided", "help", "recovered", "reset", "alternate"];
   const interactive = attempts.filter(a => a.interactive);
   function summarize(rows, fields) {
@@ -122,7 +144,10 @@ export function observations(attempts) {
   }
 
   for (const a of attempts) {
+    only(a, [...probes, ...actions, "interactive", "discovery", "firstSeconds", "errors", "correct",
+      "assisted", "grader", "task"]);
     if (!boolean(a.interactive) || !boolean(a.discovery) ||
+      (a.task != null && !text(a.task)) || (a.grader != null && !text(a.grader)) ||
       (!a.interactive && [...actions, "firstSeconds", "errors"].some(key => a[key] != null)) ||
       (a.firstSeconds != null && !seconds(a.firstSeconds)) ||
       (a.errors != null && (!Number.isSafeInteger(a.errors) || a.errors < 0)) ||
@@ -145,4 +170,3 @@ if (isMain(import.meta.url)) {
   const input = JSON.parse(readFileSync(process.argv[2], "utf8"));
   console.log(JSON.stringify(diagnose(input), null, 2));
 }
-

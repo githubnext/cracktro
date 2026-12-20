@@ -9,6 +9,7 @@ Extract, judge, rank, confirm, select and store. The rubric and flags are in [st
 | `rank-extract.js` | Page-side extractor and capturer (`window.CracktroRank`; tests `rank-extract.test.mjs`). Needs a runtime with `controller.capture()` and `controller.motionState()`; otherwise it stops and asks for an update (`update.md`) |
 | `receive.mjs` | Loopback receiver that saves what the page POSTs |
 | `rank.mjs` | `signals`, `locate`, `total`, `score`, `rank`, `store` CLI (tests `rank.test.mjs`) |
+| `rank.mjs adventure --review FILE`, `timeline.mjs FILE` | [Role fitness, band gaps, journey review and pacing](adventure-profile.md); private, not cached slide totals |
 | `merge-slides.mjs` | Slide-by-slide `slides.md` merge for child branches ([story-rank-remake.md](story-rank-remake.md#parallel-sessions)) |
 | `build/rank.js` | Rubric criteria, `RUBRIC` version, `#### Rank` field parser |
 

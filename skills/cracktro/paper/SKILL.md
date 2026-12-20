@@ -155,6 +155,8 @@ returns the existing dossier with these private arrays (see
   inventory](../adventure-profile.md#timeline) and send each designer the
   relevant comparisons. Review the assembled argument in both directions.
 
+### Figure handoff
+
 Give producers the assigned panels, captions and visual takeaways. Make the
 figure's argument at least as clear as in the paper, not a bullet summary,
 caption alone or a shrunken PDF page. Redraw from verified evidence or use a

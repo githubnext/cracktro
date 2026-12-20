@@ -73,7 +73,7 @@ verdicts or scores.
   only for techniques, composition and animation. Optional devices and free-text continuity.
 - Keep JS `notes` as three newline-separated speaking cues: `What:`, `Why:`, `When:`. Captions
   are a separate conversation, one `- ` turn per speaker. Odd Host frames or asks; even Builder
-  answers with mechanism, example or trade-off. Respond to the previous turn, name the Peak,
+  answers with mechanism, example or trade-off. Respond to the previous turn, name the key observation or prerequisite,
   keep caveats, no names or recitation, about 30 words per turn at most.
 
 ## Runtime contract

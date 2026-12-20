@@ -105,6 +105,9 @@ two
   assert.ok(findings.some(f => f.rule === "deck/band-size" && /two has 2 slide/.test(f.message)));
   assert.doesNotMatch(findings.filter(f => f.rule === "deck/band-size").map(f => f.message).join("\n"), /band solo/);
   assert.ok(findings.some(f => f.rule === "deck/starter-favicon"));
+  ws.write("deck/stories/deck.json", JSON.stringify({ bands: [{ id: "two", arc: "Compare before and after" }] }));
+  const planned = lintDeck(join(ws.root, "deck"), slides);
+  assert.ok(!planned.findings.some(f => f.rule === "deck/band-size" && /two has/.test(f.message)));
 });
 
 test("band-size lint exempts story-inventory and runtime-configured solo bands", t => {
