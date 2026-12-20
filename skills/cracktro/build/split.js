@@ -1241,7 +1241,11 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
       const firstArg = list[reg.call.argOpenTok + 1];
       const spec = firstArg?.text === "{" ? parseObjectLiteral(list, reg.call.argOpenTok + 1) : null;
       let slideId = resolveStaticId(spec?.props.get("id"), scopeInfo.constStrings);
-      if (!slideId && reg.call.api === "CracktroQuiz" && reg.call.method === "leaderboard") slideId = "leaderboard";
+      let idSource = "static";
+      if (!slideId && reg.call.api === "CracktroQuiz" && reg.call.method === "leaderboard") {
+        slideId = "leaderboard";
+        idSource = "built-in";
+      }
       if (!slideId) {
         throw new Error(`cannot auto-split registration in deck.js at line ${reg.call.line}: missing static string "id"`);
       }
@@ -1256,7 +1260,7 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
       const body = aliasLines.length
         ? `(() => {\n  ${aliasLines.join("\n  ")}\n  ${reindentBlock(rawCall, "  ")}${rawCall.endsWith(";") ? "" : ";"}\n})();\n`
         : `${reindentBlock(rawCall, "")}${rawCall.endsWith(";") ? "" : ";"}\n`;
-      slideFiles.push({ id: slideId, relPath: `deck/${slideId}.js`, content: body });
+      slideFiles.push({ id: slideId, idSource, relPath: `deck/${slideId}.js`, content: body });
       cuts.push({ start: list[reg.startTok].start, end: list[reg.endTok].end });
     }
     let updatedDeckJs = source;
@@ -1288,8 +1292,10 @@ function planMultiSlideModuleSplit(source, fileName) {
     const firstArg = list[call.argOpenTok + 1];
     const spec = firstArg?.text === "{" ? parseObjectLiteral(list, call.argOpenTok + 1) : null;
     let slideId = resolveStaticId(spec?.props.get("id"), scopeInfo.constStrings);
+    let idSource = "static";
     if (!slideId && call.api === "CracktroQuiz" && call.method === "leaderboard" && (firstArg?.text === ")" || (spec && !spec.props.has("id")))) {
       slideId = "leaderboard";
+      idSource = "built-in";
     }
     if (!slideId) {
       throw new Error(
@@ -1298,6 +1304,7 @@ function planMultiSlideModuleSplit(source, fileName) {
     }
     registrations.push({
       id: slideId,
+      idSource,
       call,
       startTok: call.startTok,
       endTok,
@@ -1368,6 +1375,7 @@ function planMultiSlideModuleSplit(source, fileName) {
 
     return {
       id: reg.id,
+      idSource: reg.idSource,
       relPath: `deck/${reg.id}.js`,
       content,
     };
@@ -1552,7 +1560,7 @@ export function splitDeck(deckOrOptions = {}, extraOptions = {}) {
     deckDir,
     changed: Boolean(deckJsPlan.changed || splitModules.size > 0 || nextIndexHtml !== null),
     slidesCreated: allNewSlideFiles.map(s => s.id),
-    slideIds: allNewSlideFiles.map(s => ({ id: s.id, source: s.idSource ?? "static" })),
+    slideIds: allNewSlideFiles.map(s => ({ id: s.id, source: s.idSource })),
     created: written,
     written,
     updated,

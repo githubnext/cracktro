@@ -328,6 +328,7 @@ window.CracktroDeck.slide({
     encoding: "utf8",
   });
   assert.equal(runSplit.status, 0, runSplit.stderr);
+  assert.match(runSplit.stdout, /leaderboard \(built-in\)/);
   assert.equal(existsSync(join(ws.root, "quiz/deck/questions.js")), false, "removed bundled multi-slide module");
   for (const id of ["q-one", "q-poll", "leaderboard"]) {
     assert.equal(existsSync(join(ws.root, `quiz/deck/${id}.js`)), true, `created deck/${id}.js`);
