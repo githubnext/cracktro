@@ -829,6 +829,8 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
   });
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvoice: recordings/talk\n---\n");
   assert.equal(loadLayout(dir).voice, join(dir, "recordings/talk"));
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nstories: research\n---\n");
+  assert.equal(loadLayout(dir).stories, join(dir, "research"));
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvisualization: experimental # thresholds\n---\n");
   assert.equal(loadLayout(dir).visualization, "experimental");
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvisualization: fancy\n---\n");

@@ -172,8 +172,9 @@ const BANDS = {
 For a produced default talk, plan headed bands of 3–7 main-line slides around
 one theme and dramatic question (`story-craft.md` §6). Title, inspiration and
 standalone finale are header-less `solo: true` entries in the **story
-inventory**; that editorial `solo` is neither a runtime option nor `SOLO`. The
-tutorial/minimal starter illustrates APIs, not this band-size requirement.
+inventory**; this editorial field is distinct from the runtime `solo` map. The
+band-size lint honors both declarations. The tutorial/minimal starter illustrates
+APIs, not this band-size requirement.
 
 ### Worked examples from gh-aw, not host requirements
 
