@@ -171,6 +171,10 @@ seek for deterministic models, and prompt `close()` during a long step. Referenc
 `engine/sim.browser.test.mjs` (slide lifecycle in Chrome, main-thread responsiveness with three
 heavy simulators; prerequisites in `perf.md`).
 
+Run only reviewed model files in the Node harness. A `worker_threads` worker is not a
+security boundary, and Node's permission flags do not apply to browser workers.
+See [script isolation](script-isolation.md) for the host controls needed when testing deck code.
+
 ## Performance and limitations
 
 Each simulator is a separate OS thread: a handful per slide is fine, dozens are not. Other limits

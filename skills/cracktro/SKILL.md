@@ -24,6 +24,9 @@ task ([routing](#routing-load-one-file-per-task)).
   unless the checkout is private or internal. HBI: never write PII, private data or raw results
   to files, even temporarily; decks keep only cleared aggregates.
 - **Any simulation change**: read [simulator.md](simulator.md) before choosing or writing a model.
+- **Running skill scripts**: use the narrowest applicable profile in
+  [script isolation](script-isolation.md). Node permissions are a guardrail for trusted code,
+  not a sandbox for untrusted decks or scripts.
 - Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work and subagents (tiering:
   `child-sessions-coordinate.md`).
 - **One assigned slide**: after the brief's version check, preload only `remake-card.md` plus the

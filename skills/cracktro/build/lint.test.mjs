@@ -1,10 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { lintDeck, lintDeckTests, parseSlides, runLint } from "./index.js";
 import { renderCaptions, renderReading, splitSlidesFile } from "./slides.js";
 
@@ -550,6 +552,24 @@ test("waits", async () => { await page.waitForTimeout(100); });
   assert.match(warnRun.stderr, /test\/no-wall-clock-waits/);
   assert.match(warnRun.stdout, /0 error\(s\), 2 warning\(s\)/);
 
+  const permissionArgs = [
+    "--permission",
+    `--allow-fs-read=${vendorDir}`,
+    `--allow-fs-read=${join(ws.root, "public/cracktro")}`,
+  ];
+  const lintArgs = [cli, "--lint", "--deck", "public/cracktro", "--tests", "tests"];
+  const runRestricted = (...flags) => spawnSync(process.execPath, [...permissionArgs, ...flags, ...lintArgs], {
+    cwd: ws.root,
+    encoding: "utf8",
+  });
+  const denied = runRestricted();
+  assert.equal(denied.status, 1, denied.stderr);
+  assert.match(denied.stderr, /--allow-fs-read/);
+  const restricted = runRestricted(`--allow-fs-read=${join(ws.root, "tests")}`);
+  assert.equal(restricted.status, 0, restricted.stderr);
+  assert.equal(restricted.stdout, warnRun.stdout);
+  assert.equal(restricted.stderr, warnRun.stderr);
+
   const strictRun = spawnSync(process.execPath, [cli, "--lint", "--strict", "--deck", "public/cracktro", "--tests", "tests"], {
     cwd: ws.root,
     encoding: "utf8",
@@ -558,6 +578,22 @@ test("waits", async () => { await page.waitForTimeout(100); });
 
   const apiReport = runLint({ root: ws.root, deck: "public/cracktro", tests: ["tests"] });
   assert.equal(apiReport.warnings.length, 2);
+});
+
+test("the offline Node permission profile denies loopback HTTP", async t => {
+  const server = createServer((_request, response) => response.end("local fixture"));
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const client = join(HERE, "fixtures", "loopback-http.mjs");
+  const url = `http://127.0.0.1:${server.address().port}/`;
+  const run = (...flags) => promisify(execFile)(process.execPath, [...flags, client, url], { timeout: 5000 });
+
+  const allowed = await run("--permission", "--allow-net");
+  assert.equal(allowed.stdout.trim(), "local fixture");
+  await assert.rejects(run("--permission"), { code: 1, stderr: "ERR_ACCESS_DENIED\n" });
 });
 
 test("lintDeck recognizes CracktroDeck.slide scope: true and stepper(N) contracts", t => {
