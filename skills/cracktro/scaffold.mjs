@@ -33,7 +33,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { buildDeck, resolveBuildOptions } from "./build/index.js";
+import { createBuild } from "./build/index.js";
 import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
@@ -576,7 +576,7 @@ const checkNoSymlinkAncestors = (base, target) => {
 
 /**
  * Validate source talk files, copy the deck into a fresh staging directory, refresh engine/meta/voice assets there
- * without mutating the source tree, and enhance the staged HTML + captions via buildDeck.
+ * without mutating the source tree, and emit the rendered HTML + captions.
  */
 export async function stageDeck({
   root,
@@ -614,10 +614,21 @@ export async function stageDeck({
     ...(site ? { site } : {}),
     warn,
   };
-  const config = resolveBuildOptions(buildOpts);
+  const { config, render } = createBuild(buildOpts);
   const stagedDeck = join(config.outDir, config.page);
-  mkdirSync(dirname(stagedDeck), { recursive: true });
-  cpSync(dir, stagedDeck, { recursive: true });
+  const indexFile = join(stagedDeck, "index.html");
+  const captionsFile = join(stagedDeck, "captions.js");
+  const sources = deckSources(dir);
+  const modules = optionalModules(sources, selected);
+  const people = peopleMode(layout.people);
+  const engines = enginesMode(layout.engines);
+  let html = syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines);
+  html = syncOptionalScripts(html, modules);
+  const ids = slideFiles(dir, readSlidesMarkdown(slidesFile));
+  if (syncScripts) html = syncSlideScripts(html, ids);
+  for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
+  // Render before creating the destination so invalid source hooks don't block a retry.
+  const result = render(html);
 
   const voiceSource = voice ? resolve(repo, voice) : layout.voice ? resolve(repo, layout.voice) : "";
   const voiceDir = join(stagedDeck, "voice");
@@ -625,14 +636,14 @@ export async function stageDeck({
   if (voice && !voiceFiles.length && resolve(voiceSource) !== resolve(join(dir, "voice"))) {
     throw new Error(`--voice ${voice} has no index.js; build it with tts/voice.mjs (see voice.md)`);
   }
+  mkdirSync(dirname(stagedDeck), { recursive: true });
+  cpSync(dir, stagedDeck, { recursive: true });
   for (const file of voiceFiles) {
     mkdirSync(voiceDir, { recursive: true });
     copyFileSync(join(voiceSource, file), join(voiceDir, file));
   }
 
   const release = installedRelease();
-  const sources = deckSources(stagedDeck);
-  const modules = optionalModules(sources, selected);
   for (const file of engineFiles(sources, selected)) {
     mkdirSync(dirname(join(stagedDeck, file)), { recursive: true });
     if (file === "runtime.js" && release.tag) {
@@ -645,21 +656,12 @@ export async function stageDeck({
     writeFileSync(join(stagedDeck, "README.md"), deckReadme());
   }
 
-  const people = peopleMode(layout.people);
-  const engines = enginesMode(layout.engines);
-  const stagedIndex = join(stagedDeck, "index.html");
-  let html = syncMeta(syncPeopleMeta(readFileSync(stagedIndex, "utf8"), people), "engines", engines);
-  html = syncOptionalScripts(html, modules);
-  const ids = slideFiles(stagedDeck, readSlidesMarkdown(slidesFile));
-  if (syncScripts) html = syncSlideScripts(html, ids);
-  writeFileSync(stagedIndex, html);
-  for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, stagedIndex)}: ${warning}`);
-
-  const result = await buildDeck(buildOpts);
+  writeFileSync(indexFile, result.html);
+  writeFileSync(captionsFile, result.captions);
   if (html.includes('src="./reading.js"')) {
     writeFileSync(join(stagedDeck, "reading.js"), renderReading(result.slides));
   }
-  return { ...result, outDir: config.outDir, stagedDeck, modules, release };
+  return { ...result, indexFile, captionsFile, outDir: config.outDir, stagedDeck, modules, release };
 }
 
 // Read only the generated JSON assignment, never execute a deck's script.
@@ -744,7 +746,8 @@ Create, sync, or stage a Cracktro deck; existing talk files are preserved.
   --only ID           With --reading, refresh just this slide's generated metadata
   --sync-scripts      Sync slide tags to slides.md order and add tags for detected page modules
   --validate-sources  Validate existing talk files without scaffolding
-  --stage OUT_DIR     Validate, refresh engine/meta, and build into a fresh staging directory
+  --stage OUT_DIR     Validate, refresh engine/meta, and build into a new directory (no starter)
+                      Handwritten index.html: see setup-build.md, Required metadata hooks
                       (optional: --base PATH, --page PATH, --page-url URL, --site ORIGIN)
   --version           Print the installed release identity
   -h, --help          Show this help without reading a deck layout

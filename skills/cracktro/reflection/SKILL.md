@@ -60,7 +60,8 @@ sections per session:
 1. Cracktro issues the session already filed
 2. User messages, including child replies and kickoffs
 3. Failed tools and non-zero shell exits, each with time and call id
-4. Cracktro script warnings and errors, deduplicated with `×N` counts, paths stripped
+4. Cracktro script warnings and errors, deduplicated with `×N` counts, paths stripped.
+   Help/version probes alone do not count mentions of `stale` in accompanying docs as warnings.
 5. Skill files read; subagent prompts; checkpoints or compaction summaries; final summaries
 6. Generated script candidates, **including successful calls**: file writes and patches, inline
    commands, heredocs and pipelines. Keep call ids for local inspection, not script bodies.
@@ -71,7 +72,9 @@ Copilot:
 mkdir -p "$W" && node <skill-dir>/reflection/digest.mjs <session-id> > "$W/digest.md"
 ```
 
-It recurses into `create_session` children. The script index samples call ids per form; `--json`
+It recurses into `create_session` children. On remote hosts the app session ID may differ from
+the local session-state folder name. If a child is missing, ask it for its local folder ID and
+pass that as an additional target to the same command. The script index samples call ids per form; `--json`
 includes all detected `scriptCandidates`. These are leads, not counts of distinct scripts.
 For a session that isn't stored locally, use `session_store_sql`
 (`turns`, `tool_executions`, `checkpoints`, `tool_requests`) or
@@ -214,7 +217,7 @@ node <skill-dir>/reflection/digest.mjs --leaks "$W/issue.md" --checkout <consumi
 - `--checkout`, any host: remote owner and name, local branches, Git identity, checkout path, layout
   slide ids.
 - Copilot session ids: add the terms found in the logs.
-- Always: flags UUIDs, emails, and home, `$TMPDIR` or agent-state paths.
+- Always: flags UUIDs (including compact 32-hex session IDs), emails, and home, `$TMPDIR` or agent-state paths.
 - `--allow <term>`: accept a generic word flagged by mistake.
 - It can't see product names or story content. Reread the draft for those by hand.
 
