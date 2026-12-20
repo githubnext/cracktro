@@ -51,9 +51,11 @@ async function resolveDoi(doi, get) {
 }
 
 function plain(text) {
-  return text.replace(/<[^>]*>/g, "").replace(/&(?:amp|quot|apos|lt|gt|#39);/g,
+  const decoded = text.replace(/&(?:amp|quot|apos|lt|gt|#39);/g,
     entity => ({ "&amp;": "&", "&quot;": '"', "&apos;": "'", "&lt;": "<", "&gt;": ">", "&#39;": "'" })[entity])
     .replace(/\s+/g, " ").trim();
+  if (/<[a-z!/?]/i.test(decoded)) throw new Error("expected plain text page metadata; import a reviewed CSL record instead");
+  return decoded;
 }
 
 function meta(html, key) {

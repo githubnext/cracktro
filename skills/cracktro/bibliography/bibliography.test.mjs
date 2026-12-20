@@ -124,6 +124,14 @@ test("reject unsafe URLs and floating arXiv identifiers before requesting data",
   assert.equal(record.archive_location, "2301.00001v2");
 });
 
+test("page metadata rejects markup after entity decoding but retains comparisons", async () => {
+  for (const html of ['<title>Guide <em>draft</em></title>', '<meta name="citation_title" content="Guide &lt;em&gt;">']) {
+    await assert.rejects(acquire(site.URL, async () => html), /plain text/);
+  }
+  const { record } = await acquire(site.URL, async () => "<title>1 &lt; 2 &amp; 3 &gt; 2</title>");
+  assert.equal(record.title, "1 < 2 & 3 > 2");
+});
+
 test("edition and revision lookups check identity and omit provider-only fields", async () => {
   const ISBN = "9780306406157";
   const edition = await acquire(`isbn:${ISBN}`, async url => {

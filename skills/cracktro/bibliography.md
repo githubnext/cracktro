@@ -132,7 +132,9 @@ CSL, then DataCite on HTTP 404/406), versioned arXiv id, public HTTPS page,
 ISBN (`isbn:9780306406157`, Open Library) or GitHub repository. Requests use
 public IPv4 over HTTPS with no credentials, query or fragment; redirects
 must meet the same rules. Import reviewed records instead when offline or
-when a provider is unavailable. Remove unsupported fields, not attribution.
+when a provider is unavailable. Page and arXiv metadata must be plain text;
+if the provider includes markup, import a reviewed CSL record instead.
+Remove unsupported fields, not attribution.
 
 ```sh
 node skills/cracktro/bibliography.mjs import reviewed.json
