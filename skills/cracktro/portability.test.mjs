@@ -5,7 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { deckSources, engineFiles } from "./scaffold.mjs";
-import { parseSlides } from "./build/slides.js";
+import { parseSlides, readSlidesMarkdown } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
@@ -64,8 +64,16 @@ test("scaffold and build CLIs work with spaced paths and CRLF sources", t => {
   assert.match(run(SCAFFOLD), /new: none/);
   assert.equal(readFileSync(deckFile, "utf8"), authoredDeck);
   assert.equal(readFileSync(slidesFile, "utf8"), authoredSlides);
+  const split = fileURLToPath(new URL("./split-slides.mjs", import.meta.url));
+  run(split);
+  const manifest = readFileSync(slidesFile, "utf8");
+  assert.match(manifest, /- \[title\]\(slides\/title.md\)\r\n/);
+  assert.ok(!manifest.includes(caption));
+  assert.equal(readSlidesMarkdown(slidesFile), authoredSlides);
+  run(split);
+  assert.equal(readFileSync(slidesFile, "utf8"), manifest);
   assert.match(run(SCAFFOLD, ["--validate-sources"]), /source files validated/);
-  run(SCAFFOLD, ["--reading"]);
+  run(SCAFFOLD, ["--reading", "--sync-scripts"]);
   assert.ok(readFileSync(join(deck, "captions.js"), "utf8").includes(caption));
 
   const args = ["--base", "/project/", "--out-dir", "site output"];

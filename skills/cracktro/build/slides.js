@@ -2,7 +2,9 @@
 // generated reading-view and kiosk caption metadata.
 // Dependency-free so the Astro config, the dev server and the Playwright tests share one implementation.
 
-import { readFileSync } from "node:fs";
+import { lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
 import { parseVisualization, visualTag } from "./visualization.js";
 import { parseRank } from "./rank.js";
@@ -54,11 +56,7 @@ export function parseSlides(text, source = "slides.md") {
     throw new Error(`${source}:${index + 1}: ${message}`);
   };
 
-  let start = 0;
-  for (let fenced = false; start < lines.length; start++) {
-    if (FENCE.test(lines[start])) fenced = !fenced;
-    else if (!fenced && lines[start].startsWith("### ")) break;
-  }
+  const start = firstUnfenced(lines, line => line.startsWith("### "));
   if (start === lines.length) throw new Error(`${source}: no slides (expected "### <Heading> {#<id>}" sections)`);
 
   /** @type {{ index: number, heading: string, id: string, fields: Map<string, { index: number, lines: { index: number, text: string }[] }> }[]} */
@@ -260,12 +258,131 @@ const needsReading = slide => {
 /** Slides whose declared visualization needs more than the summary and has no reading equivalent declared. */
 export const missingReading = slides => slides.filter(slide => !slide.reading && needsReading(slide));
 
+const SLIDE_MARKER = "<!-- cracktro:slides -->";
+const partPath = (file, id) => join(dirname(file), "slides", `${id}.md`);
+
+function firstUnfenced(lines, matches) {
+  let fenced = false;
+  for (const [i, line] of lines.entries()) {
+    if (FENCE.test(line)) fenced = !fenced;
+    else if (!fenced && matches(line)) return i;
+  }
+  return lines.length;
+}
+
+function slideIndex(file, text) {
+  if (!text.includes(SLIDE_MARKER)) return;
+  const lines = text.split(/\r?\n/);
+  const marker = firstUnfenced(lines, line => line === SLIDE_MARKER);
+  if (marker === lines.length) return;
+  if (firstUnfenced(lines, line => line.startsWith("### ")) < marker)
+    throw new Error(`${file}: cannot mix inline slides and a slide index`);
+  const preamble = text.split(/(?<=\n)/, marker).join("");
+  const ids = new Set();
+  for (const line of lines.slice(marker + 1)) {
+    if (!line.trim()) continue;
+    const id = /^- \[([a-z0-9-]+)\]\(slides\/\1\.md\)$/.exec(line)?.[1];
+    if (!id || !ID.test(id) || ids.has(id)) throw new Error(`${file}: invalid or duplicate slide link: ${line}`);
+    ids.add(id);
+  }
+  if (!ids.size) throw new Error(`${file}: empty slide index`);
+  return { preamble, ids };
+}
+
+export function slideSourceFiles(file) {
+  const index = slideIndex(file, readFileSync(file, "utf8"));
+  return index ? [file, ...Array.from(index.ids, id => partPath(file, id))] : [file];
+}
+
+function readPart(file, id) {
+  const path = partPath(file, id);
+  if (!lstatSync(dirname(path)).isDirectory() || !lstatSync(path).isFile())
+    throw new Error(`${path}: expected a regular slide file, no symbolic links`);
+  const text = readFileSync(path, "utf8");
+  const slides = parseSlides(text, path);
+  if (slides.length !== 1 || slides[0].id !== id || slides[0].line !== 1)
+    throw new Error(`${path}: expected exactly one slide starting with the heading for #${id}`);
+  return text;
+}
+
+/** Expand an ordered index for consumers that edit the canonical Markdown as a whole. */
+export function readSlidesMarkdown(file) {
+  const path = file instanceof URL ? fileURLToPath(file) : file;
+  const text = readFileSync(path, "utf8");
+  const index = slideIndex(path, text);
+  if (!index) return text;
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  let result = index.preamble;
+  for (const id of index.ids) {
+    if (result && !result.endsWith("\n")) result += eol;
+    result += readPart(path, id);
+  }
+  return result;
+}
+
+/** Convert once, validating the existing files on subsequent runs. */
+export function splitSlidesFile(file) {
+  const original = readFileSync(file, "utf8");
+  const index = slideIndex(file, original);
+  if (index) {
+    for (const id of index.ids) readPart(file, id);
+    return;
+  }
+  writeParts(file, original);
+}
+
+/** Preserve the existing storage format when editing a deck. */
+export function writeSlidesMarkdown(file, text) {
+  const index = slideIndex(file, readFileSync(file, "utf8"));
+  if (!index) return writeFileSync(file, text);
+  writeParts(file, text, index);
+}
+
+function writeParts(file, text, index) {
+  const slides = parseSlides(text, file);
+  const starts = [0, ...Array.from(text.matchAll(/\n/g), match => match.index + 1)];
+  const offsets = slides.map(slide => starts[slide.line - 1]);
+  const preamble = text.slice(0, offsets[0]);
+  const eol = text.includes("\r\n") ? "\r\n" : "\n";
+  const ids = slides.map(slide => slide.id);
+  const dir = join(dirname(file), "slides");
+  mkdirSync(dir, { recursive: true });
+  if (!lstatSync(dir).isDirectory()) throw new Error(`${dir}: expected a directory, no symbolic links`);
+  const changes = [];
+  for (const [i, { id }] of slides.entries()) {
+    const path = partPath(file, id);
+    const body = text.slice(offsets[i], offsets[i + 1]);
+    const exists = index?.ids.has(id);
+    if (exists && readPart(file, id).trimEnd() === body.trimEnd()) continue;
+    if (!exists && lstatSync(path, { throwIfNoEntry: false })) throw new Error(`Refusing to overwrite ${path}`);
+    changes.push({ path, body, exists });
+  }
+  const created = [];
+  try {
+    for (const { path, body, exists } of changes) {
+      writeFileSync(path, body, { flag: exists ? "w" : "wx" });
+      if (!exists) created.push(path);
+    }
+    if (!index || preamble !== index.preamble || [...index.ids].join("\n") !== ids.join("\n")) {
+      const links = ids.map(id => `- [${id}](slides/${id}.md)`);
+      const manifest = preamble + [SLIDE_MARKER, ...links, ""].join(eol);
+      const temp = `${file}.${process.pid}.tmp`;
+      writeFileSync(temp, manifest, { flag: "wx" });
+      created.push(temp);
+      renameSync(temp, file);
+    }
+  } catch (error) {
+    for (const path of created) unlinkSync(path);
+    throw error;
+  }
+}
+
 /**
  * Reads and parses the canonical slide list (fresh on every call); defaults to the deck layout's `slides`.
  * @param {URL | string} [file]
  */
 export function loadSlides(file = loadLayout().slides) {
-  return parseSlides(readFileSync(file, "utf8"), file instanceof URL ? file.pathname : file);
+  return parseSlides(readSlidesMarkdown(file), file instanceof URL ? file.pathname : file);
 }
 
 /**

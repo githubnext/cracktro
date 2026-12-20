@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { loadLayout } from "../build/layout.js";
-import { parseSlides } from "../build/slides.js";
+import { parseSlides, readSlidesMarkdown, writeSlidesMarkdown } from "../build/slides.js";
 import { isMain } from "../is-main.mjs";
 
 const offsets = text => [0, ...[...text.matchAll(/\n/g)].map(match => match.index + 1)];
@@ -40,8 +40,8 @@ export function main(argv = process.argv.slice(2)) {
   });
   if (!values.fragment) throw new Error("usage: apply-fragment.mjs --fragment FILE [--slides FILE]");
   const file = values.slides || loadLayout().slides;
-  const result = applyFragment(readFileSync(file, "utf8"), readFileSync(values.fragment, "utf8"));
-  writeFileSync(file, result);
+  const result = applyFragment(readSlidesMarkdown(file), readFileSync(values.fragment, "utf8"));
+  writeSlidesMarkdown(file, result);
   console.log(`apply-fragment: updated ${file}`);
 }
 

@@ -36,7 +36,7 @@ import { parseArgs } from "node:util";
 import { buildDeck, resolveBuildOptions } from "./build/index.js";
 import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
-import { loadSlides, missingReading, parseSlides, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
+import { loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
 
@@ -105,6 +105,10 @@ export function validateDeckSources(root, deckDir, slidesFile) {
     if (!stat.isFile()) {
       throw new Error(`Required cracktro source is not a regular file: ${relative(repo, file)}`);
     }
+  }
+  for (const part of slideSourceFiles(slides).slice(1)) {
+    checkPath(part);
+    if (!lstatSync(part).isFile()) throw new Error(`Required cracktro source is not a regular file: ${relative(repo, part)}`);
   }
   const scan = directory => {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
@@ -645,7 +649,7 @@ export async function stageDeck({
   const stagedIndex = join(stagedDeck, "index.html");
   let html = syncMeta(syncPeopleMeta(readFileSync(stagedIndex, "utf8"), people), "engines", engines);
   html = syncOptionalScripts(html, modules);
-  const ids = slideFiles(stagedDeck, readFileSync(slidesFile, "utf8"));
+  const ids = slideFiles(stagedDeck, readSlidesMarkdown(slidesFile));
   if (syncScripts) html = syncSlideScripts(html, ids);
   writeFileSync(stagedIndex, html);
   for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, stagedIndex)}: ${warning}`);
@@ -785,7 +789,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
         console.error(`scaffold: missing ${relative(root, index)}; run scaffold.mjs first`);
         process.exit(1);
       }
-      const ids = slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : "");
+      const ids = slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : "");
       const html = readFileSync(index, "utf8");
       const modules = optionalModules(deckSources(dir), selected);
       const synced = syncOptionalScripts(syncSlideScripts(html, ids), modules);
@@ -852,7 +856,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   const slidesWritten = write(slidesFile, starterSlides(title, o.minimal, o.scheme));
   const indexModules = optionalModules(deckSources(dir), selected);
   const indexWritten = write(index, starterIndex(title, people, engines, layout.url,
-    slideFiles(dir, existsSync(slidesFile) ? readFileSync(slidesFile, "utf8") : ""), o.scheme,
+    slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : ""), o.scheme,
     existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot"), indexModules.includes("measurements")));
   if (indexWritten) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));
@@ -885,7 +889,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
   if (synced !== originalHtml) writeFileSync(index, synced);
-  for (const warning of unloadedSlides(html, slideFiles(dir, readFileSync(slidesFile, "utf8")))) console.warn(`${relative(root, index)}: ${warning}`);
+  for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
 }

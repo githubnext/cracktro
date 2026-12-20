@@ -146,6 +146,13 @@ grep cracktro-release <deck>/runtime.js
   (comma-separated; `uas`, `pipeline`, `pde1d` and `physics2d` bring `sim`).
 - Pin unchanged: reinstall pinned release / rerun scaffold only to fix missing or stale tooling + engine.
 
+Even when the pin is unchanged, run `node <skill-dir>/split-slides.mjs` before
+starting slide work. This mechanical conversion keeps the layout path and slide
+contents intact. Commit the ordered index and sibling `slides/<id>.md` files
+together before branching children. Already split: validates without rewriting.
+Update any host code parsing raw index text to use `loadSlides(file)` from the
+target build package. See [one file per slide](slides.md#one-file-per-slide).
+
 ## 5. Lint, build, fix all
 
 Run every applicable check. Fix each finding at source. No silencing, no loosened threshold, no ignore —

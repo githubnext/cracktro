@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildDeck, createBuild, renderCaptions, resolveBuildOptions } from "./index.js";
 import cracktro from "./vite.js";
+import { loadSlides, readSlidesMarkdown, splitSlidesFile, writeSlidesMarkdown } from "./slides.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE = "talks/portable/";
@@ -62,6 +63,42 @@ function fixture(t, { layout = true, html = HTML } = {}) {
   if (layout) put(".github/cracktro.md", `---\ndeck: web/static/${PAGE.slice(0, -1)}\nslides: content/talk.md\nserve: web/static\nurl: ${PAGE_URL}\n---\n`);
   return { root, put, deck, slides, output, options: { root, outDir: "web/output", base: "/project/" } };
 }
+
+test("split slide edits touch only the named file and reordering changes only the index", t => {
+  const f = fixture(t);
+  const opening = join(f.root, "content/slides/opening.md");
+  const ending = join(f.root, "content/slides/ending.md");
+  const source = "```markdown\n### Ignore {#example}\n```\n" + SLIDES.trimEnd();
+  writeFileSync(f.slides, source);
+  splitSlidesFile(f.slides);
+  assert.equal(readSlidesMarkdown(f.slides), source);
+  const manifest = readFileSync(f.slides, "utf8");
+  const first = readFileSync(opening, "utf8");
+  writeSlidesMarkdown(f.slides, source.replace("A useful ending", "New ending"));
+  assert.equal(readFileSync(f.slides, "utf8"), manifest);
+  assert.equal(readFileSync(opening, "utf8"), first);
+  const last = readFileSync(ending, "utf8");
+  assert.match(last, /^### New ending/);
+  writeSlidesMarkdown(f.slides, source.slice(0, source.indexOf(first)) + last + "\n\n" + first);
+  assert.deepEqual(loadSlides(pathToFileURL(f.slides)).map(s => s.id), ["ending", "opening"]);
+  assert.equal(readFileSync(ending, "utf8"), last);
+  assert.equal(readFileSync(opening, "utf8"), first);
+});
+
+test("migration refuses collisions before writing, and the index rejects mismatched or unsafe links", t => {
+  const f = fixture(t);
+  const existing = f.put("content/slides/ending.md", "keep this");
+  assert.throws(() => splitSlidesFile(f.slides), /Refusing to overwrite/);
+  assert.equal(readFileSync(f.slides, "utf8"), SLIDES);
+  assert.equal(readFileSync(existing, "utf8"), "keep this");
+  rmSync(existing);
+  splitSlidesFile(f.slides);
+  const manifest = readFileSync(f.slides, "utf8");
+  writeFileSync(existing, readFileSync(join(dirname(existing), "opening.md")));
+  assert.throws(() => loadSlides(f.slides), /ending.md: expected exactly one slide/);
+  writeFileSync(f.slides, manifest.replace("slides/ending.md", "../ending.md"));
+  assert.throws(() => loadSlides(f.slides), /invalid or duplicate slide link/);
+});
 
 function vendor(f) {
   const dir = join(f.root, ".agents/skills/cracktro/build");

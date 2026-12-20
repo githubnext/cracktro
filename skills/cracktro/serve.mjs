@@ -7,6 +7,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
+import { readSlidesMarkdown, writeSlidesMarkdown } from "./build/slides.js";
 import { cloudflaredTunnel } from "./room/cloudflared.mjs";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
@@ -190,7 +191,8 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       throw failure(400, "Edit request is not valid JSON");
     }
     const run = editing.then(async () => {
-      const [markdown, html] = await Promise.all([readFile(slidesFile, "utf8"), readFile(index, "utf8")]);
+      const html = await readFile(index, "utf8");
+      const markdown = readSlidesMarkdown(slidesFile);
       if (draft?.revision !== editRevision(html, markdown)) throw failure(409, "Deck sources changed. Reload the preview before saving.");
       const files = loadedSlideIds(html);
       const existing = new Set(slideFiles(deck, markdown));
@@ -206,8 +208,8 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       } catch (error) {
         throw failure(409, error.message);
       }
+      if (next.markdown !== markdown) writeSlidesMarkdown(slidesFile, next.markdown);
       if (synced !== html) await writeFile(index, synced);
-      if (next.markdown !== markdown) await writeFile(slidesFile, next.markdown);
       log("edit: saved organization for %d slide files", next.ids.length);
     });
     editing = run.catch(() => {});
@@ -302,7 +304,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       let body = await file.readFile();
       if (edit && path === index) {
         const html = body.toString("utf8");
-        const markdown = await readFile(slidesFile, "utf8");
+        const markdown = readSlidesMarkdown(slidesFile);
         const tag = `<meta name="cracktro-edit-revision" content="${editRevision(html, markdown)}">\n${EDIT_TAG}\n`;
         const at = html.search(/<\/body>/i);
         body = Buffer.from(at < 0 ? `${html}\n${tag}` : `${html.slice(0, at)}${tag}${html.slice(at)}`);

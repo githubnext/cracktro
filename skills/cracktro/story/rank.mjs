@@ -15,7 +15,7 @@ import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { basename, join, relative } from "node:path";
 import { deckSource, loadLayout } from "../build/layout.js";
-import { parseSlides } from "../build/slides.js";
+import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
 import { CRITERIA, RUBRIC, formatRank, summarizeRanks, total } from "../build/rank.js";
 
 export { CRITERIA, RUBRIC, total };
@@ -317,7 +317,7 @@ const read = f => JSON.parse(readFileSync(f, "utf8"));
 // Return coordinates, not source, so the coordinator can hand off one slide without reading the deck.
 function locate(id, options) {
   const file = options.slides ?? loadLayout().slides;
-  const text = readFileSync(file, "utf8");
+  const text = readSlidesMarkdown(file);
   const slides = parseSlides(text, file);
   const index = slides.findIndex(s => s.id === id);
   if (index < 0) throw new Error(`unknown slide id "${id}" in ${file}`);
@@ -342,8 +342,10 @@ function locate(id, options) {
   if (!range) throw new Error(`no unique block for "${id}" in ${js}; check the source anchors or supply a current --extract`);
   const next = slides[index + 1];
   const last = next ? next.line - 1 : text.replace(/\n$/, "").split("\n").length;
+  const part = slideSourceFiles(file)[index + 1];
+  const first = slides[index].line;
   return {
-    slides: { file: relative(process.cwd(), file), range: [slides[index].line, last] },
+    slides: { file: relative(process.cwd(), part ?? file), range: part ? [1, last - first + 1] : [first, last] },
     js: { file: relative(process.cwd(), js), range },
   };
 }
@@ -361,7 +363,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   let file = o.slides;
   const load = () => {
     file ??= loadLayout().slides;
-    return parseSlides(readFileSync(file, "utf8"), String(file));
+    return loadSlides(file);
   };
   if (cmd === "locate") {
     if (positionals.length !== 1) throw new Error("locate needs exactly one slide id");
@@ -432,9 +434,9 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(ranked)) throw new Error(`--date must be YYYY-MM-DD, got ${ranked}`);
       const known = new Set(slides.map(s => s.id));
       const ranks = new Map(fresh.filter(s => known.has(s.id)).map(s => [s.id, { scores: s.scores, fingerprint: byId.get(s.id).fingerprint, rubric: RUBRIC, ranked, why: s.why, fix: s.fix }]));
-      const text = writeRanks(readFileSync(file, "utf8"), ranks);
+      const text = writeRanks(readSlidesMarkdown(file), ranks);
       parseSlides(text, String(file));
-      writeFileSync(file, text);
+      writeSlidesMarkdown(file, text);
       log(`stored ${ranks.size} Rank fields in ${file}`);
       return 0;
     }

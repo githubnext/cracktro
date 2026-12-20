@@ -5,6 +5,7 @@ import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { parseDeckMetadata } from "../build/deck.js";
+import { readSlidesMarkdown, writeSlidesMarkdown } from "../build/slides.js";
 import { loadedSlideIds, slideFiles, syncSlideScripts } from "../scaffold.mjs";
 import { placeSlide } from "./organize.mjs";
 import { organizeDeck, readPlacement, writePlacement } from "./reorder.mjs";
@@ -104,7 +105,7 @@ export function runCLI(args = process.argv.slice(2), cwd = process.cwd()) {
   if (values.dir === undefined && !root) throw new Error("No .github/cracktro.md found; pass --dir");
   const layout = root ? loadLayout(root) : { deck: resolve(cwd, values.dir), slides: resolve(cwd, values.dir, "slides.md") };
   const index = join(layout.deck, "index.html");
-  const html = readFileSync(index, "utf8"), markdown = readFileSync(layout.slides, "utf8");
+  const html = readFileSync(index, "utf8"), markdown = readSlidesMarkdown(layout.slides);
   const files = loadedSlideIds(html), existing = new Set(slideFiles(layout.deck, markdown));
   if (!files.length || new Set(files).size !== files.length || files.some(id => !existing.has(id)))
     throw new Error("Organizing needs unique per-slide deck/<id>.js files loaded by index.html");
@@ -116,7 +117,7 @@ export function runCLI(args = process.argv.slice(2), cwd = process.cwd()) {
   if (values["dry-run"]) return console.log(JSON.stringify(after, null, 2));
   if (JSON.stringify(before) === JSON.stringify(after)) return console.log("Slide layout unchanged.");
   if (updated !== html) writeFileSync(index, updated);
-  if (next.markdown !== markdown) writeFileSync(layout.slides, next.markdown);
+  if (next.markdown !== markdown) writeSlidesMarkdown(layout.slides, next.markdown);
   console.log(`Saved slide organization for ${files.length} slides.`);
 }
 

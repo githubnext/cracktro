@@ -118,7 +118,8 @@ Before calling a deck complete, in order:
 - `#### Frozen` locks a slide until a request names it. `#### Rank` is written only by
   `story/rank.mjs store`; `#### Evidence` tracks staleness (`staleness.md`).
 - Every add/move/rename/reword updates its `<slides>` entry in the same change
-  ([slides.md](slides.md)). Summaries are durable takeaways, not counts or dates.
+  ([slides.md](slides.md)). When `<slides>` is an index, edit the linked `slides/<id>.md`;
+  change the index only for membership or order. Summaries are durable takeaways, not counts or dates.
 - Never start a content heading with its band title (**Tokens expire after one hour**, not
   **Security: Tokens expire after one hour**).
 - Captions are a Host/Builder voice script (`voice.md`), never a reading of on-slide text;

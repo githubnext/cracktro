@@ -5,7 +5,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseSlides } from "../build/slides.js";
+import { loadSlides, parseSlides, splitSlidesFile } from "../build/slides.js";
 import { applyFragment } from "./apply-fragment.mjs";
 
 const cli = fileURLToPath(new URL("./apply-fragment.mjs", import.meta.url));
@@ -34,6 +34,22 @@ fingerprint: 000000000000
 rubric: 1
 ranked: 2026-01-01
 `;
+
+test("split decks apply a replacement and append a new linked slide", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-fragments-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const file = join(root, "slides.md");
+  writeFileSync(file, slide("a", "Original") + rank);
+  splitSlidesFile(file);
+  for (const id of ["a", "b"]) {
+    writeFileSync(join(root, "fragment.md"), slide(id, `Updated ${id}`));
+    const run = spawnSync(process.execPath, [cli, "--slides", file, "--fragment", "fragment.md"], { cwd: root, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+  }
+  assert.deepEqual(loadSlides(file).map(s => s.captions[0]), ["Updated a", "Updated b"]);
+  assert.doesNotMatch(readFileSync(join(root, "slides/a.md"), "utf8"), /#### Rank/);
+  assert.match(readFileSync(file, "utf8"), /- \[b\]\(slides\/b.md\)/);
+});
 
 test("apply two fragments in either order without changing the third section, and pass story check", t => {
   const root = mkdtempSync(join(tmpdir(), "cracktro-fragments-"));
