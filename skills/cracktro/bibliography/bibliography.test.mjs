@@ -8,7 +8,7 @@ import { loadSlides, renderCaptions } from "../build/slides.js";
 import { aggregateBibliography, checkBibliography, loadRegistry, normalizeRecord, parseBibliography, writeBibliography } from "../build/bibliography.js";
 import { acquire } from "./acquire.mjs";
 import { publicURL } from "./public.mjs";
-import { bibtex, parseBibtex } from "./bibtex.mjs";
+import { bibtex, parseBibtex } from "../build/bibtex.js";
 
 function fixture(t) {
   const dir = join(import.meta.dirname, `.test-${randomUUID()}`);

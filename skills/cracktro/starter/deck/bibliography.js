@@ -1,8 +1,15 @@
 window.CracktroDeck.slide({
   id: "bibliography",
-  build: ({ h, head }) => {
-    const el = h("section", { class: "slide ct cite" },
-      head("Cite sources · index", ["Bibliography"], "Both slides cite the paper. It appears here just once."),
+  css: `
+    .ct.ct-bibliography { padding: 60px 90px 100px; gap: 24px; grid-template-rows: auto minmax(0, 1fr); }
+    .ct-bibliography header { display: flex; align-items: center; gap: 30px; }
+    .ct-bibliography [data-bibliography-index] { max-height: none; }
+    .ct-bibliography .cr-bib-index { font-size: 32px; }
+  `,
+  build: ({ h }) => {
+    const el = h("section", { class: "slide ct cite ct-bibliography" },
+      h("header", {}, h("h2", {}, "Bibliography"),
+        h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
       h("div", { "data-bibliography-index": "" }));
     return {
       id: "bibliography",

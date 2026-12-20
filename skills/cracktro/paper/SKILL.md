@@ -132,6 +132,14 @@ Preserve meaningful scales, units, legends, direction and caveats. Never invent
 values to redraw a plot. Describe the same visual relationship in Reading.
 
 Merge verified CSL records once; use existing theme, synth and shell children.
+Every paper deck must generate a [bibliography](../bibliography.md): register
+the exact edition of the paper and any other works actually used, link each
+attribution or evidence claim to a slide-level citation with a locator, and
+include a generated References slide (`Bibliography: index`). Regenerate the
+browser citation metadata and standalone CSL-JSON and BibTeX exports from
+the same registry. Put the download icons beside the heading and give the
+scrollable index the remaining slide space. A source link in the README alone
+does not meet this gate.
 Give each [slide producer](../remake-card.md) one ID, audience, band question,
 objective, neighbor summaries, claim/evidence subset, reference IDs with
 locators and limitations, interaction spec and assigned ranges. Require original
@@ -149,7 +157,7 @@ justify non-applicable checks explicitly.
 
 | Role | Gate |
 |---|---|
-| fidelity | Resolve every slide → claim → evidence → passage, including caveats, credit and contradiction. Check the reverse mapping too: account for every figure and panel against the inventory. Run `bibliography.mjs check` and `story/check.mjs`. |
+| fidelity | Resolve every slide → claim → evidence → passage, including caveats, credit and contradiction. Check the reverse mapping too: account for every figure and panel against the inventory. Run `bibliography.mjs check` against generated captions and exports, open the References slide in the browser, and run `story/check.mjs`. |
 | numbers | Recompute units, denominators, uncertainty, rounding and comparisons against pinned observations. |
 | simulation | Compare known cases, limits, seeds, approximations and recorded output to independent calculations. |
 | story | Compare each rendered illustration at presentation size with the original figure and caption, side by side. Without narration, can the audience identify the same takeaway, supporting marks and limits at least as easily? Record the comparison by figure and slide ID. Check transitions and prerequisites; use [fresh rank reviewers](../story-rank-procedure.md), not an invented score. |

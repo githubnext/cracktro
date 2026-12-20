@@ -4,6 +4,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { bibtex } from "./bibtex.js";
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]*$/;
 const ROLES = new Set(["supporting", "methodology", "data-source", "design-inspiration", "implementation", "counterpoint", "further-reading", "attribution"]);
@@ -234,6 +235,10 @@ export function checkBibliographyExports(dir, expected) {
   }
 }
 
+export function bibliographyBibtex(slide) {
+  return Object.fromEntries(slide.bibliography.map(({ ref, record }) => [ref, bibtex([record])]));
+}
+
 export function checkBibliography(slides, text) {
   const source = text.replace(/^(?:[ \t]*\/\/[^\n]*\n)*/, "").trim();
   const assignment = /^window\.(CracktroCaptions|CracktroReading)\s*=\s*/.exec(source);
@@ -247,6 +252,9 @@ export function checkBibliography(slides, text) {
     const slide = expected.get(id), exported = reading[id];
     if (!isDeepStrictEqual(slide?.bibliography, exported?.bibliography) || slide?.bibliographyIndex !== exported?.bibliographyIndex)
       throw new Error(`#${id}: missing or stale exported bibliography; regenerate with scaffold.mjs --reading`);
+    if (exported?.bibliographyBibtex !== undefined && (!slide?.bibliography ||
+        !isDeepStrictEqual(bibliographyBibtex(slide), exported.bibliographyBibtex)))
+      throw new Error(`#${id}: stale BibTeX download metadata; regenerate with scaffold.mjs --reading`);
   }
 }
 

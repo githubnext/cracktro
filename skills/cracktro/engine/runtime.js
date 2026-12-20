@@ -4472,6 +4472,11 @@
   .evd .cr-bib-item { font-size: var(--evd-text-size); color-scheme: dark; }
   .notes .cr-bib-item, .prv-notes .cr-bib-item { color-scheme: dark; }
   .slide [data-bibliography-index] { min-height: 0; min-width: 0; max-height: ${H * .72}px; display: grid; grid-template-rows: minmax(0, 1fr); }
+  .slide [data-bibliography-downloads] { display: inline-flex; align-items: center; gap: .4em; font: 600 ${W * .016}px/1 var(--mono); }
+  .cr-bib-download { display: inline-flex; align-items: center; gap: .35em; padding: .45em .6em; border: 1px solid currentColor;
+    border-radius: .4em; color: inherit; text-decoration: none; white-space: nowrap; }
+  .cr-bib-download svg { width: 1em; height: 1em; }
+  .cr-bib-download:hover { text-decoration: underline; }
   .slide .cr-bib-index { font: 400 ${W * .013}px/1.4 var(--sans); display: flex; flex-direction: column; min-height: 0; }
   .cr-bib-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .75em; margin-bottom: .65em; }
   .cr-bib-controls input { min-width: 0; flex: 1 1 12em; padding: .4em .7em; border: 1px solid currentColor; border-radius: .4em;
@@ -4495,10 +4500,10 @@
     .cr-bib-footer .cr-cite { font-size: ${W * .031}px; }
     .slide :not(.cr-bib-footer) > .cr-cite { font-size: ${W * .025}px; }
   }
-  .cr-bib-index :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  :is(.cr-bib-index, [data-bibliography-downloads]) :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
   .cracktro-reader .cr-bib-item a { color: inherit; }
   @media print {
-    .cr-bib-controls, .cr-bib-copy { display: none; }
+    .cr-bib-controls, .cr-bib-copy, .slide [data-bibliography-downloads] { display: none; }
     .cr-bib-item { break-inside: avoid; }
   }
   /* --- show evidence: an in-slide button (stage px) opens a bundled excerpt over the held slide --- */
@@ -7553,7 +7558,8 @@
       if (citations(n).some(c => c.display)) paintCitations(n, slideSteps()?.[0] || 0);
       if (isBibliography(n)) {
         const host = slides[n].el.querySelector("[data-bibliography-index]");
-        if (host) host.replaceChildren(bibliographyIndex());
+        if (host) host.replaceChildren(bibliographyIndex({ copy: false }));
+        slides[n].el.querySelector("[data-bibliography-downloads]")?.replaceChildren(...bibliographyDownloads());
       }
       notes.scrollTop = 0;
       paintPresenter(n);
@@ -8955,7 +8961,7 @@
       const close = h("button", { class: "fz-x", type: "button", onclick: () => bibDialog.close() }, "Close · Esc");
       bibDialog.replaceChildren(h("div", { class: "evd-b" },
         h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "cr-bib-title" }, "Bibliography"), close),
-        bibliographyIndex(true)
+        bibliographyIndex({ dialog: true })
       ));
       bibDialog.showModal();
       bibDialog.querySelector("input")?.focus();
@@ -9033,14 +9039,34 @@
         return entry;
       }));
     }
-    function bibliographyIndex(dialog = false, selection = null) {
+    function bibliographyDownloads() {
+      if (EMBED || pdfBusy) return [];
+      const records = new Map(), entries = new Map();
+      slides.forEach((s, n) => {
+        for (const { ref, record } of citations(n)) {
+          records.set(ref, record);
+          const tex = publishedReading?.[s.id]?.bibliographyBibtex?.[ref];
+          if (tex) entries.set(ref, tex);
+        }
+      });
+      if (!records.size) return [];
+      const link = (format, badge, file, type, text) => h("a", {
+        class: "cr-bib-download", href: `data:${type};charset=utf-8,${encodeURIComponent(text)}`,
+        download: file, title: `Download ${format}`, "aria-label": `Download ${format}`,
+      }, strokeIcon({ "aria-hidden": "true" }, path("M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4")), badge);
+      const links = [link("CSL-JSON", "CSL", "bibliography.csl.json", "application/json", `${JSON.stringify([...records.values()], null, 2)}\n`)];
+      if (entries.size === records.size) links.push(link("BibTeX", "BIB", "bibliography.bib", "text/plain",
+        [...records.keys()].map(ref => entries.get(ref)).join("\n")));
+      return links;
+    }
+    function bibliographyIndex({ dialog = false, selection = null, copy = dialog || !EMBED } = {}) {
       const works = new Map();
       const groups = new Set();
       slides.forEach((s, i) => {
         if ((selection && !selection.has(i)) || (EMBED && !isBibliography(cur) && i !== cur)) return;
         for (const c of citations(i)) {
           groups.add(s.group);
-          if (!works.has(c.ref)) works.set(c.ref, { entry: sourceEntry(c, true, dialog || !EMBED), uses: new Map() });
+          if (!works.has(c.ref)) works.set(c.ref, { entry: sourceEntry(c, true, copy), uses: new Map() });
           const { uses } = works.get(c.ref);
           if (!uses.has(i)) uses.set(i, []);
           uses.get(i).push(c);
@@ -10621,7 +10647,7 @@
     }
     async function pdfReferences(lib, order, out, run) {
       const el = h("section", { class: "slide cr-bib-page", "aria-hidden": "true" },
-        h("h2", {}, "References"), bibliographyIndex(false, new Set(order)));
+        h("h2", {}, "References"), bibliographyIndex({ selection: new Set(order) }));
       stage.append(el);
       try {
         return await renderPdfPages(lib, { el, group: slides[cur].group }, out, run, el.querySelector(".cr-bib-results"));

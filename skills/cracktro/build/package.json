@@ -19,6 +19,7 @@
     "split.js",
     "slides.js",
     "bibliography.js",
+    "bibtex.js",
     "visualization.js",
     "rank.js",
     "staleness.js",

@@ -91,6 +91,8 @@ declare namespace CracktroDeck {
   type ReadingIndex = Record<string, ReadingSlide & {
     heading: string; needsDetail?: boolean; captions?: string[]; steps?: string[];
     bibliography?: Citation[];
+    /** Generated BibTeX entries keyed by the slide's cited reference IDs. */
+    bibliographyBibtex?: Record<string, string>;
     /** Populate the slide's [data-bibliography-index] with the cited works and slide backlinks. */
     bibliographyIndex?: boolean;
   }>;

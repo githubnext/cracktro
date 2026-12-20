@@ -9,7 +9,7 @@ import { loadLayout } from "./layout.js";
 import { parseVisualization, visualTag } from "./visualization.js";
 import { parseRank } from "./rank.js";
 import { parseEvidence } from "./staleness.js";
-import { parseBibliography, resolveBibliography } from "./bibliography.js";
+import { bibliographyBibtex, parseBibliography, resolveBibliography } from "./bibliography.js";
 
 // A slide: `### <Heading> {#<id>}`, then `#### <Field>` sections in FIELDS order.
 // Frozen is the slide's front matter: a reason it is locked, so automatic passes (ranking, remakes, arc reorders) never select, edit or move it.
@@ -600,7 +600,10 @@ function readingData(slides, includeCaptions = false) {
     summary: slide.summary.replace(/^Band header \([^)]*\):\s*/, ""),
     ...(Array.isArray(slide.reading) ? { blocks: slide.reading } : {}),
     ...(slide.learning ? { learning: slide.learning } : {}),
-    ...(slide.bibliography ? { bibliography: slide.bibliography } : {}),
+    ...(slide.bibliography ? {
+      bibliography: slide.bibliography,
+      bibliographyBibtex: bibliographyBibtex(slide),
+    } : {}),
     ...(slide.bibliographyIndex ? { bibliographyIndex: true } : {}),
     ...(slide.reading === "deck" || needsReading(slide) ? { needsDetail: true } : {}),
     ...(includeCaptions ? { captions: slide.captions } : {}),

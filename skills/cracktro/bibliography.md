@@ -114,8 +114,16 @@ whole slide. For example, with a registered `alce-code` and that element:
 
 For a generated references slide, supply normal heading, summary, keywords and
 captions. Use only `index` in its Bibliography field and add an empty element
-with the `data-bibliography-index` attribute in its slide module. Don't manually
-number citations or maintain a second list.
+with the `data-bibliography-index` attribute in its slide module. Put an optional
+`data-bibliography-downloads` host beside the heading for compact CSL-JSON and
+BibTeX download icons. They use generated citation metadata and work when the
+deck is opened from disk. Regenerate older captions to enable BibTeX.
+
+Give the index the remaining slide space with `grid-template-rows: auto
+minmax(0, 1fr)` and `max-height: none` on the index host, as in the
+[starter slide](starter/deck/bibliography.js). The index scrolls internally;
+**Copy citation** stays available in **Browse bibliography**, off the slide.
+Don't manually number citations or maintain a second list.
 
 ```markdown
 #### Bibliography

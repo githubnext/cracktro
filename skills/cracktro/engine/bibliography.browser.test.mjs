@@ -40,6 +40,20 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   await index.waitFor();
   assert.equal(await index.locator("article").count(), 2);
   assert.equal(await index.locator("[data-ref=paper] .cr-bib-back").count(), 2);
+  assert.equal(await index.getByRole("button", { name: "Copy citation" }).count(), 0);
+  const exports = page.getByRole("navigation", { name: "Citation downloads" });
+  async function exportCitation(format, filename) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"), exports.getByRole("link", { name: `Download ${format}` }).press("Enter"),
+    ]);
+    assert.equal(download.suggestedFilename(), filename);
+    return readFile(await download.path(), "utf8");
+  }
+  const records = JSON.parse(await exportCitation("CSL-JSON", "bibliography.csl.json"));
+  assert.deepEqual(records.map(record => record.title), ["An example <paper>", "Observations"]);
+  const bibtex = await exportCitation("BibTeX", "bibliography.bib");
+  assert.equal(bibtex.match(/@article\{paper,/g)?.length, 1);
+  assert.match(bibtex, /@misc\{data,/);
   await index.getByRole("searchbox").pressSequentially("methodology");
   assert.equal(await index.locator("article:visible").count(), 1);
   await index.getByRole("link", { name: /Other claim/ }).click();
