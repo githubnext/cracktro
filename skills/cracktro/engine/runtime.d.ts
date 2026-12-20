@@ -1754,6 +1754,7 @@ declare namespace CracktroDeck.BrandGrid {
     maxLogoWidth?: number;
     optical?: number;
     compliance?: "strict" | "draft";
+    /** Draft assumptions; minWidth optionally scales unknown minimum heights by artwork aspect. */
     fallback?: { minHeight?: number; minWidth?: number; clear?: number };
     mode?: ModeId | "auto";
     maxVisible?: number;

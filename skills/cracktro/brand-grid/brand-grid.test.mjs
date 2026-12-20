@@ -112,6 +112,13 @@ test("draft fallback width scales minimum height by resolved artwork aspect", ()
   assert.equal(BG.resolve(ids, cat, { ...options, compliance: "strict" }).brands.length, 0);
   for (const minWidth of [0, -1, Infinity, NaN, "160", null])
     assert.throws(() => BG.resolve(ids, cat, { ...options, fallback: { minWidth } }), /fallback\.minWidth/);
+
+  const wall = Array.from({ length: 99 }, (_, i) => ({ id: `square-${i}`, aspect: 1, src: "square.svg" })).concat(local[1]);
+  const wallResolved = BG.resolve(wall.map(b => b.id), BG.catalog({ local: wall }), options);
+  const plan = BG.plan(wallResolved.brands, options);
+  assert.ok(plan.capacity.cols >= 8);
+  assert.ok(plan.visible > 20);
+  assert.deepEqual(BG.validate(plan, wallResolved).errors, []);
 });
 
 test("reserve removes edge-touching cells before density and makes room for a single logo", () => {
