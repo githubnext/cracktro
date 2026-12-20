@@ -98,7 +98,19 @@
         {"status": "dismissed", "where": "a11y/lint-*.mjs, lsp/lsp.mjs:150, test spawns", "category": "http(s) enforced; shell false / argv arrays"}
       ],
       "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-20",
+      "areas": ["adx/dashboard.mjs", "workiq/check-repo.mjs", "is-main.mjs", "debug.mjs", "msagl/", "engine/diagnose.js fetch", "postMessage repo-wide"],
+      "commit": "e9b2b54, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "adx/dashboard.mjs:36,163-210", "category": "execFileSync argv; KQL literals validated/quoted; operator JSON file; no network"},
+        {"status": "dismissed", "where": "workiq/check-repo.mjs:8-27", "category": "execFileSync argv, URL regex, -- separator"},
+        {"status": "dismissed", "where": "engine/diagnose.js:310", "category": "fetch of deck own script/css URLs, text only"},
+        {"status": "dismissed", "where": "postMessage sites", "category": "workers/MessageChannel/BroadcastChannel only; no window message handlers"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
-  "notes": "Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
+  "notes": "Run8: adx, workiq, is-main, debug.mjs clean. Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
 }
