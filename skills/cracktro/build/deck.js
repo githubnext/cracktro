@@ -126,15 +126,21 @@ function literal(list, start) {
 /** Extract conventional band/tour literals and literal slide placements, without executing deck source. */
 export function parseDeckMetadata(source) {
   const list = tokens(source);
-  const metadata = { bands: {}, tours: {}, groups: {}, links: Object.create(null), last: undefined };
+  const metadata = { bands: {}, solo: {}, tours: {}, groups: {}, links: Object.create(null), last: undefined };
   const placementKeys = ["group", "key", "under"];
   const stack = [];
+  let soloMap;
   for (let i = 0; i < list.length; i++) {
     const text = list[i].text;
     if (["const", "let", "var"].includes(text) && ["BANDS", "TOURS"].includes(list[i + 1]?.text) && list[i + 2]?.text === "=") {
       const [value, end] = literal(list, i + 3);
       const expression = [".", "[", "(", "?", "+", "-", "*", "/", "&", "|", "=", "!", "%", "<", ">", "in", "instanceof"].includes(list[end]?.text);
       metadata[list[i + 1].text === "BANDS" ? "bands" : "tours"] = expression ? UNKNOWN : value;
+    }
+    if (["const", "let", "var"].includes(text) && list[i + 1]?.text === "solo" && list[i + 2]?.text === "=") {
+      const [value, end] = literal(list, i + 3);
+      const expression = [".", "[", "(", "?", "+", "-", "*", "/", "&", "|", "=", "!", "%", "<", ">", "in", "instanceof"].includes(list[end]?.text);
+      soloMap = expression ? UNKNOWN : value;
     }
     if (text === "{") {
       let before = i - 1;
@@ -170,6 +176,11 @@ export function parseDeckMetadata(source) {
       }
       if (entry.config && field === "last") metadata.last = list[i + 2]?.text === "null" ? undefined : value;
       if (entry.config && field === "bands" && list[i + 2]?.text !== "BANDS") metadata.bands = literal(list, i + 2)[0];
+      if (entry.config && field === "solo") {
+        metadata.solo = list[i + 2]?.text === "solo" ? soloMap : literal(list, i + 2)[0];
+      }
+    } else if (stack.at(-1)?.config && text === "solo" && [",", "}"].includes(list[i + 1]?.text)) {
+      metadata.solo = soloMap;
     }
   }
   return metadata;

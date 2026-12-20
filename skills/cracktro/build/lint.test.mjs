@@ -105,6 +105,61 @@ two
   assert.ok(findings.some(f => f.rule === "deck/starter-favicon"));
 });
 
+test("band-size lint exempts story-inventory and runtime-configured solo bands", t => {
+  const ws = makeWorkspace(t);
+  ws.write(".github/cracktro.md", `---
+deck: deck
+stories: stories
+---
+`);
+  ws.write("deck/deck.js", `
+const solo = { runtimeSolo: "Runtime solo" };
+CracktroDeck.create({ solo });
+CracktroDeck.slide({ id: "inventory-slide", group: "inventorySolo" });
+CracktroDeck.slide({ id: "runtime-slide", group: "runtimeSolo" });
+`);
+  ws.write("stories/deck.json", JSON.stringify({
+    thesis: "A test.",
+    bands: [
+      { id: "inventorySolo", solo: true, slides: ["inventory-slide"] },
+      { id: "runtimeSolo", slides: ["runtime-slide"] },
+    ],
+  }));
+  ws.write("deck/slides.md", `### Inventory solo {#inventory-slide}
+
+#### Summary
+
+Inventory band.
+
+#### Keywords
+
+inventory
+
+#### Captions
+
+- Inventory.
+- Done.
+
+### Runtime solo {#runtime-slide}
+
+#### Summary
+
+Runtime band.
+
+#### Keywords
+
+runtime
+
+#### Captions
+
+- Runtime.
+- Done.
+`);
+
+  const findings = runLint({ root: ws.root }).findings.filter(f => f.rule === "deck/band-size");
+  assert.deepEqual(findings, []);
+});
+
 test("all shipped starter and reference decks pass lintDeck with zero one-file-per-slide findings", () => {
   for (const rel of ["starter", "starter/light", "starter/minimal", "brand-grid/reference"]) {
     const deckDir = join(SKILL_DIR, rel);
