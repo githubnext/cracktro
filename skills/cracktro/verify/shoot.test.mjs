@@ -246,17 +246,24 @@ test("the shared harness catches console and page errors from initial navigation
 });
 
 test("loadPlaywright falls back to the global npm root, including @playwright/cli's bundled copy", async () => {
-  const { mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
+  const { copyFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
   const { join } = await import("node:path");
-  const { loadPlaywright } = await import("./shoot.mjs");
+  const { pathToFileURL } = await import("node:url");
   const root = mkdtempSync(join(tmpdir(), "cracktro-global-"));
   try {
+    const skill = join(root, "skill");
+    mkdirSync(join(skill, "engine"), { recursive: true });
+    mkdirSync(join(skill, "verify"));
+    for (const file of ["verify/shoot.mjs", "debug.mjs", "is-main.mjs", "engine/debug.js"]) {
+      copyFileSync(new URL(`../${file}`, import.meta.url), join(skill, file));
+    }
     const pkg = join(root, "@playwright/cli/node_modules/playwright-core");
     mkdirSync(pkg, { recursive: true });
     writeFileSync(join(pkg, "package.json"), JSON.stringify({ name: "playwright-core", main: "index.js" }));
     writeFileSync(join(pkg, "index.js"), "exports.chromium = { fake: 'global' };");
-    const chromium = await loadPlaywright(join(root, "project"), root);
+    const { loadPlaywright: loadIsolatedPlaywright } = await import(pathToFileURL(join(skill, "verify/shoot.mjs")).href);
+    const chromium = await loadIsolatedPlaywright(join(root, "project"), root);
     assert.equal(chromium.fake, "global");
   } finally {
     rmSync(root, { recursive: true, force: true });

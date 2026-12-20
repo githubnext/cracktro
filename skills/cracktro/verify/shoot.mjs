@@ -23,7 +23,7 @@ Always uses a 1280x720 viewport, reduced motion and the runtime's settled API.
   --help            Show help without requiring a browser
 
 Uses an existing optional playwright, @playwright/test or playwright-core install
-resolved from the current project, this script or the global npm root (including
+resolved from this skill, the current project or the global npm root (including
 @playwright/cli). No dependency is installed.
 If the Playwright browser is missing, tries installed Google Chrome; set
 CHROME_PATH to explicitly select an existing Chromium executable.
@@ -51,17 +51,17 @@ function npmGlobalRoot() {
   try { return execFileSync("npm", ["root", "-g"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; }
 }
 
-// Project, then this script, then global npm installs (including the copy bundled with @playwright/cli).
+// Prefer the skill's locked tools unless an explicit modules directory is set.
 export async function loadPlaywright(cwd = process.cwd(), globalRoot = npmGlobalRoot()) {
-  const bases = [join(cwd, "package.json"), import.meta.url];
+  const bases = [import.meta.url, join(cwd, "package.json")];
   if (process.env.CRACKTRO_NODE_MODULES) {
     const modules = resolve(process.env.CRACKTRO_NODE_MODULES);
     bases.unshift(join(modules, "package.json"));
   }
   if (globalRoot) bases.push(join(globalRoot, "package.json"), join(globalRoot, "@playwright/cli/package.json"));
   const resolvers = bases.map(base => createRequire(base));
-  for (const name of ["playwright", "@playwright/test", "playwright-core"]) {
-    for (const require of resolvers) {
+  for (const require of resolvers) {
+    for (const name of ["playwright", "@playwright/test", "playwright-core"]) {
       let entry;
       try { entry = require.resolve(name); } catch { continue; }
       const mod = await import(pathToFileURL(entry).href);

@@ -54,12 +54,12 @@ export CRACKTRO_NODE_MODULES=/absolute/path/to/node_modules
 node <skill-dir>/verify/shoot.mjs <deck-url> --out screenshots
 ```
 
-Or install outside the consuming repository with these exact pins:
+Or install from the skill's locked dependency manifest without changing the
+consuming project's dependencies:
 
 ```bash
-npm install --prefix /absolute/path/to/tools --no-save --package-lock=false \
-  @playwright/cli@0.1.25 axe-core@4.11.1
-export CRACKTRO_NODE_MODULES=/absolute/path/to/tools/node_modules
+npm ci --prefix "$SKILL_DIR" --ignore-scripts --no-audit --no-fund
+"$SKILL_DIR/node_modules/.bin/playwright-cli" install-browser chromium
 ```
 
 - `scaffold --validate-sources`, build lint and slides metadata checks need neither. Browser smoke, overflow,

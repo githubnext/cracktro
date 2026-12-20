@@ -1,14 +1,13 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
-import { createRequire } from "node:module";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { loadPlaywright, screenshotURL } from "../verify/shoot.mjs";
+import { launchBrowser, loadPlaywright, screenshotURL } from "../verify/shoot.mjs";
+import { resolveAxePath } from "./axe-path.mjs";
 
 const HELP = `Usage: node <skill-dir>/a11y/lint-contrast.mjs <deck-url> [--scheme light|dark|both] [--json]
 
-Scan each slide and its forward reveals using Chromium and axe-core. Both
+Scan each slide and its forward reveals using Chromium and axe-core (or the
+built-in solid-color text checker if axe-core is unavailable). Both
 color schemes are checked by default; unsupported schemes are reported as skipped.
 Exit 1 for measured contrast failures, 2 if the scan cannot complete.
 Unmeasured contrast is reported for manual review and does not fail the lint.`;
@@ -39,7 +38,7 @@ export function contrastFindings({ violations, incomplete }, step) {
   return findings;
 }
 
-async function scanFrame({ index, scheme }) {
+async function scanFrame({ index, scheme, useAxe }) {
   const deck = window.CracktroDeck.deck();
   const state = await deck.whenSettled({ timeout: 10000 });
   const { el: root, id } = deck.slides[index];
@@ -78,6 +77,7 @@ async function scanFrame({ index, scheme }) {
       const layer = a ? document.createElement("div") : null;
       if (layer) {
         layer.setAttribute("aria-hidden", "true");
+        layer.setAttribute("data-cracktro-contrast-layer", "");
         Object.assign(layer.style, {
           position: "fixed", left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
           zIndex: style.zIndex, pointerEvents: "none", backgroundColor: `rgba(${r}, ${g}, ${b}, ${a / 255})`,
@@ -94,9 +94,77 @@ async function scanFrame({ index, scheme }) {
       });
       canvas.style.setProperty("visibility", "hidden", "important");
     }
-    return await window.axe.run(root, { runOnly: ["color-contrast"], resultTypes: ["violations", "incomplete"] });
+    return useAxe
+      ? await window.axe.run(root, { runOnly: ["color-contrast"], resultTypes: ["violations", "incomplete"] })
+      : scanSolidText();
   } finally {
     for (const undo of restore) undo();
+  }
+
+  function scanSolidText() {
+    const violations = [], incomplete = [];
+    const parseRGB = color => {
+      const match = color.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+      return match && [Number(match[1]), Number(match[2]), Number(match[3]), Number(match[4] ?? 1)];
+    };
+    const luminance = rgb => rgb.slice(0, 3).reduce((sum, byte, i) => {
+      const channel = byte / 255;
+      return sum + [0.2126, 0.7152, 0.0722][i] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+    }, 0);
+    const hex = rgb => "#" + rgb.slice(0, 3).map(byte => byte.toString(16).padStart(2, "0")).join("");
+    const selector = el => {
+      if (el.id && document.getElementById(el.id) === el) return `#${CSS.escape(el.id)}`;
+      if (!el.parentElement) return CSS.escape(el.localName);
+      const index = Array.prototype.indexOf.call(el.parentElement.children, el) + 1;
+      return `${selector(el.parentElement)} > ${CSS.escape(el.localName)}:nth-child(${index})`;
+    };
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    const seen = new Set();
+    const stageCanvases = [...document.querySelectorAll("body > canvas.cracktro-stage-only")];
+    const hasStagePaint = document.querySelector("body > [data-cracktro-contrast-layer]") ||
+      stageCanvases.some(canvas => canvas.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+    for (let text; (text = walker.nextNode());) {
+      const el = text.parentElement;
+      if (!text.data.trim() || seen.has(el) || el.closest("script, style, svg, canvas") || !el.checkVisibility({
+        visibilityProperty: true, opacityProperty: true,
+      })) continue;
+      range.selectNodeContents(text);
+      if (![...range.getClientRects()].some(r =>
+        r.width && r.height && r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight)) continue;
+      seen.add(el);
+      const style = getComputedStyle(el);
+      const fg = parseRGB(style.webkitTextFillColor || style.color);
+      let bg, scale = 1, complex = style.textShadow !== "none" || style.webkitTextStrokeWidth !== "0px";
+      for (let ancestor = el; ancestor; ancestor = ancestor.parentElement) {
+        const css = getComputedStyle(ancestor);
+        if (css.opacity !== "1" || css.filter !== "none" || css.backdropFilter !== "none" ||
+            css.mixBlendMode !== "normal" || css.clipPath !== "none" || css.maskImage !== "none") complex = true;
+        if (css.transform !== "none") {
+          const matrix = new DOMMatrixReadOnly(css.transform);
+          if (!matrix.is2D || matrix.b || matrix.c) complex = true;
+          else scale *= Math.abs(matrix.d);
+        }
+        if (bg) continue;
+        const color = parseRGB(css.backgroundColor);
+        if (css.backgroundImage !== "none" || !color || (color[3] > 0 && color[3] < 1)) complex = true;
+        if (ancestor === document.body && hasStagePaint) complex = true;
+        if (color?.[3] === 1) bg = color;
+      }
+      const target = [selector(el)];
+      if (complex || !fg || fg[3] < 1 || !bg) {
+        incomplete.push({ target, any: [], failureSummary: "Built-in checker needs opaque text and a solid, unobstructed background." });
+        continue;
+      }
+      const size = parseFloat(style.fontSize) * scale * (el.currentCSSZoom ?? 1);
+      const minimum = size >= 24 || (size >= 56 / 3 && Number(style.fontWeight) >= 700) ? 3 : 4.5;
+      const a = luminance(fg), b = luminance(bg);
+      const ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      if (ratio < minimum) violations.push({ target, any: [{ data: {
+        fgColor: hex(fg), bgColor: hex(bg), contrastRatio: ratio, expectedContrastRatio: minimum,
+      } }] });
+    }
+    return { violations: [{ nodes: violations }], incomplete: [{ nodes: incomplete }] };
   }
 }
 
@@ -119,14 +187,14 @@ export async function scanContrast(page, url, axePath, scheme) {
     return { scheme, skipped: `The deck renders in ${actual} mode with the current skin.` };
   }
   if (!slides.length) throw new Error("No slides were found.");
-  await page.addScriptTag({ path: axePath });
+  if (axePath) await page.addScriptTag({ path: axePath });
   const reports = [];
   for (const { id, index } of slides) {
     await page.evaluate(index => window.CracktroDeck.deck().go(index, { restart: true }), index);
     const report = { id, frames: 0, violations: [], incomplete: [] };
     const seen = new Set();
     for (let step = 0; ; step++) {
-      const result = await page.evaluate(scanFrame, { index, scheme });
+      const result = await page.evaluate(scanFrame, { index, scheme, useAxe: Boolean(axePath) });
       const findings = contrastFindings(result, step);
       for (const [status, entries] of Object.entries(findings)) {
         for (const entry of entries) {
@@ -145,15 +213,16 @@ export async function scanContrast(page, url, axePath, scheme) {
   return { scheme, slides: reports };
 }
 
-function formatReport({ scans }) {
-  return scans.flatMap(({ scheme, slides, skipped }) => skipped ? [`${scheme}: skipped — ${skipped}`] : [
+function formatReport({ scanner, scans }) {
+  const lines = scans.flatMap(({ scheme, slides, skipped }) => skipped ? [`${scheme}: skipped — ${skipped}`] : [
     `${scheme}:`,
     ...slides.flatMap(({ id, frames, violations, incomplete }) => [
       `  ${id}: ${frames} frame(s), ${violations.length} failure(s), ${incomplete.length} to review`,
       ...violations.map(({ step, target, ratio, minimum, foreground, background }) =>
-        `    step ${step}: ${target.join(" >> ")} — ${ratio}:1 (need ${minimum}:1; ${foreground} on ${background})`),
+        `    step ${step}: ${target.join(" >> ")} — ${ratio.toFixed(2)}:1 (need ${minimum}:1; ${foreground} on ${background})`),
     ]),
-  ]).join("\n");
+  ]);
+  return [`Contrast checker: ${scanner}`, ...lines].join("\n");
 }
 
 if (isMain(import.meta.url)) {
@@ -169,16 +238,9 @@ if (isMain(import.meta.url)) {
       const schemes = contrastSchemes(values.scheme);
       const url = new URL(positionals[0]);
       if (!["http:", "https:"].includes(url.protocol)) throw new Error("Serve the deck over HTTP(S) before scanning.");
-      const requireBase = process.env.CRACKTRO_NODE_MODULES
-        ? join(resolve(process.env.CRACKTRO_NODE_MODULES), "package.json")
-        : resolve("package.json");
-      const require = createRequire(requireBase);
-      const axePath = require.resolve("axe-core/axe.min.js");
-      const chromium = await loadPlaywright();
-      const browser = await chromium.launch({
-        headless: true,
-        ...(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {}),
-      });
+      const axePath = resolveAxePath();
+      if (!axePath) console.error("cracktro contrast: axe-core unavailable; using the built-in solid-color text checker.");
+      const browser = await launchBrowser(await loadPlaywright());
       try {
         const scans = [];
         for (const scheme of schemes) {
@@ -190,7 +252,7 @@ if (isMain(import.meta.url)) {
           if (errors.length) throw new Error(`${scheme} browser errors:\n${errors.join("\n")}`);
           await page.close();
         }
-        const report = { rule: "color-contrast", scans };
+        const report = { rule: "color-contrast", scanner: axePath ? "axe-core" : "built-in", scans };
         console.log(values.json ? JSON.stringify(report, null, 2) : formatReport(report));
         if (scans.every(scan => scan.skipped)) process.exitCode = 2;
         else if (scans.some(scan => scan.slides?.some(slide => slide.violations.length))) process.exitCode = 1;
