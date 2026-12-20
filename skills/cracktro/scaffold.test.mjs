@@ -220,7 +220,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(48 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(47 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   const references = JSON.parse(readFileSync(join(dir, "deck/bibliography.json"), "utf8"));
   assert.deepEqual(references.bands.cite, ["alce", "alce-code"]);
@@ -294,7 +294,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 48);
+  assert.equal(ids.length, 47);
   const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 5);
   assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments", "pde1d"]);
   for (const slide of lab) assert.ok(slide.illustrative && slide.reading[0].text && ids.includes(slide.id), slide.id);

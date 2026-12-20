@@ -241,7 +241,7 @@
     },
     cite: {
       title: "Follow a claim to its source", subtitle: "Trace a finding from the paper to the code that measures it.", id: "cite-sources", kicker: "Cite sources",
-      chapters: [["citation-research", "Read the finding"], ["citation-software", "Check the evaluator"], ["bibliography", "Browse the sources"]],
+      chapters: [["citation-research", "Read the finding"], ["citation-software", "Check the evaluator"]],
     },
     move: {
       title: "Read, skip or jump", subtitle: "Walk the story with the arrows, or go straight to a slide by name.", id: "navigate", kicker: "Navigate",
