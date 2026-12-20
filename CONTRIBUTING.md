@@ -15,7 +15,8 @@ the skill belongs to the consuming repository and is not part of this checkout.
 3. Make the smallest fix, then run the nearest test. Expand to the full suite
    when the change crosses module boundaries.
 
-Use the Node.js 24 LTS version pinned in [`.node-version`](.node-version) to match CI.
+Use the Node.js 26 version pinned in [`.node-version`](.node-version) to match CI.
+See [script isolation](skills/cracktro/script-isolation.md) for permission profiles.
 
 The Node tests use Node's built-in test runner and do not require an npm
 install. Optional browser tooling is locked in `skills/cracktro/package-lock.json`.
