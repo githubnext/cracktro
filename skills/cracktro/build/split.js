@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { findLayoutRoot, loadLayout } from "./layout.js";
 import { loadSlides } from "./slides.js";
+import { inspectBands } from "./deck.js";
 
 const DECK_GLOBAL_ROOTS = new Set(["window", "globalThis", "self", "root"]);
 const RUNTIME_SERVICES = new Set([
@@ -238,6 +239,7 @@ function parseObjectLiteral(list, braceIdx) {
         valueStartTok: valStart,
         valueEndTok: j - 1,
         commaTok: list[j]?.text === "," ? j : -1,
+        commaStart: list[j]?.text === "," ? list[j].start : -1,
         tokens: list.slice(valStart, j),
       };
       if (propName) props.set(propName, entry);
@@ -260,6 +262,7 @@ function parseObjectLiteral(list, braceIdx) {
           valueStartTok: propStartTok,
           valueEndTok: bEnd,
           commaTok,
+          commaStart: commaTok >= 0 ? list[commaTok].start : -1,
           tokens: list.slice(propStartTok, bEnd + 1),
         };
         if (propName) props.set(propName, entry);
@@ -282,6 +285,7 @@ function parseObjectLiteral(list, braceIdx) {
         valueStartTok: propStartTok,
         valueEndTok: j - 1,
         commaTok: list[j]?.text === "," ? j : -1,
+        commaStart: list[j]?.text === "," ? list[j].start : -1,
         tokens: [keyTok],
       };
       if (propName) props.set(propName, entry);
@@ -688,15 +692,15 @@ function removeObjectEntryFromSlice(source, baseOffset, obj, propName) {
   if (idx < 0) return source;
   const entry = obj.entries[idx];
   let cutStart = entry.keyStart - baseOffset;
-  let cutEnd = (entry.commaTok >= 0 ? obj.tokens_end ?? 0 : 0);
-  // Compute cutEnd directly from token character offsets:
-  const lastTokEnd = entry.tokens.at(-1).end;
-  cutEnd = lastTokEnd - baseOffset;
+  const valueStart = entry.tokens[0].start - baseOffset;
+  const valueEnd = entry.tokens.at(-1).end - baseOffset;
+  let cutEnd = valueEnd;
   if (entry.commaTok >= 0) {
-    // Advance past comma
-    const afterVal = source.indexOf(",", cutEnd);
-    if (afterVal >= 0) cutEnd = afterVal + 1;
+    cutEnd = entry.commaStart - baseOffset + 1;
   }
+  const trivia = source.slice(cutStart, valueStart) + source.slice(valueEnd, cutEnd);
+  const comments = trivia.match(/\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g);
+  if (comments) return source.slice(0, cutStart) + comments.join("\n") + "\n" + source.slice(cutEnd);
   // Consume leading horizontal whitespace + newline if on its own line
   let lineStart = cutStart;
   while (lineStart > 0 && (source[lineStart - 1] === " " || source[lineStart - 1] === "\t")) lineStart--;
@@ -1033,6 +1037,7 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
 
     parsed.array.elements.forEach((elem, index) => {
       let slideId = null;
+      let idSource = "static";
       let isBlockBody = false;
       let bodyText = "";
       let bodyTokens = elem.tokens;
@@ -1042,22 +1047,23 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
         isBlockBody = true;
         const innerTokens = elem.tokens.slice(iife.bodyOpenTok + 1, iife.bodyCloseTok);
         bodyTokens = innerTokens;
-        // Find returned object inside IIFE to extract & strip `id`
         let retObj = null;
         for (let k = 0; k < innerTokens.length; k++) {
-          if (innerTokens[k].text === "return" && innerTokens[k + 1]?.text === "{") {
-            retObj = parseObjectLiteral(innerTokens, k + 1);
-            if (retObj) {
-              slideId = resolveStaticId(retObj.props.get("id"), scopeInfo.constStrings);
-              break;
-            }
+          if (innerTokens[k].text === "return") {
+            retObj = innerTokens[k + 1]?.text === "{" && innerTokens[k].line === innerTokens[k + 1].line
+              ? parseObjectLiteral(innerTokens, k + 1)
+              : null;
           }
+          const close = matchingClose(innerTokens, k);
+          if (close > k) k = close;
         }
-        const rawBlock = source.slice(innerTokens[0].start, innerTokens.at(-1).end);
+        slideId = resolveStaticId(retObj?.props.get("id"), scopeInfo.constStrings);
+        const blockStart = elem.tokens[iife.bodyOpenTok].end;
+        const rawBlock = source.slice(blockStart, elem.tokens[iife.bodyCloseTok].start);
         const cleanedBlock = slideId && retObj?.props.has("id")
-          ? removeObjectEntryFromSlice(rawBlock, innerTokens[0].start, retObj, "id")
+          ? removeObjectEntryFromSlice(rawBlock, blockStart, retObj, "id")
           : rawBlock;
-        bodyText = reindentBlock(cleanedBlock, "");
+        bodyText = reindentBlock(cleanedBlock.trim(), "");
       } else if (elem.tokens[0]?.text === "{") {
         const startInList = elem.startTok;
         const obj = parseObjectLiteral(list, startInList);
@@ -1085,13 +1091,18 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
 
       if (!slideId && canonicalIds.length === parsed.array.elements.length && !usedSlideIds.has(canonicalIds[index])) {
         slideId = canonicalIds[index];
+        idSource = "canonical";
       }
       if (!slideId) {
         const slug = inferHeadingSlug(elem.tokens);
-        if (slug && !usedSlideIds.has(slug)) slideId = slug;
+        if (slug && !usedSlideIds.has(slug)) {
+          slideId = slug;
+          idSource = "heading fallback";
+        }
       }
       if (!slideId) {
         slideId = `slide-${index + 1}`;
+        idSource = "positional fallback";
       }
       if (usedSlideIds.has(slideId)) {
         throw new Error(`duplicate slide id "${slideId}" while splitting deck.js`);
@@ -1127,10 +1138,18 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
         buildParamText = allParams.length ? `{ ${allParams.join(", ")} }` : "";
       }
 
+      const leading = source.slice(list[elem.startTok - 1].end, elem.startChar).trim();
+      const next = list[elem.endTok + 1];
+      let trailing = source.slice(elem.endChar, next.start).trim();
+      if (index === parsed.array.elements.length - 1 && next.text === ",") {
+        trailing += `\n${source.slice(next.end, list[parsed.array.end].start).trim()}`;
+      }
+      const content = buildSlideFileText({ slideId, scope, buildParamText, isBlockBody, bodyText });
       slideFiles.push({
         id: slideId,
+        idSource,
         relPath: `deck/${slideId}.js`,
-        content: buildSlideFileText({ slideId, scope, buildParamText, isBlockBody, bodyText }),
+        content: `${leading ? `${leading}\n` : ""}${content}${trailing.trim() ? `${trailing.trim()}\n` : ""}`,
       });
     });
 
@@ -1222,7 +1241,11 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
       const firstArg = list[reg.call.argOpenTok + 1];
       const spec = firstArg?.text === "{" ? parseObjectLiteral(list, reg.call.argOpenTok + 1) : null;
       let slideId = resolveStaticId(spec?.props.get("id"), scopeInfo.constStrings);
-      if (!slideId && reg.call.api === "CracktroQuiz" && reg.call.method === "leaderboard") slideId = "leaderboard";
+      let idSource = "static";
+      if (!slideId && reg.call.api === "CracktroQuiz" && reg.call.method === "leaderboard") {
+        slideId = "leaderboard";
+        idSource = "built-in";
+      }
       if (!slideId) {
         throw new Error(`cannot auto-split registration in deck.js at line ${reg.call.line}: missing static string "id"`);
       }
@@ -1237,7 +1260,7 @@ function planMonolithicDeckJs(source, { canonicalIds = [], scope = true } = {}) 
       const body = aliasLines.length
         ? `(() => {\n  ${aliasLines.join("\n  ")}\n  ${reindentBlock(rawCall, "  ")}${rawCall.endsWith(";") ? "" : ";"}\n})();\n`
         : `${reindentBlock(rawCall, "")}${rawCall.endsWith(";") ? "" : ";"}\n`;
-      slideFiles.push({ id: slideId, relPath: `deck/${slideId}.js`, content: body });
+      slideFiles.push({ id: slideId, idSource, relPath: `deck/${slideId}.js`, content: body });
       cuts.push({ start: list[reg.startTok].start, end: list[reg.endTok].end });
     }
     let updatedDeckJs = source;
@@ -1269,8 +1292,10 @@ function planMultiSlideModuleSplit(source, fileName) {
     const firstArg = list[call.argOpenTok + 1];
     const spec = firstArg?.text === "{" ? parseObjectLiteral(list, call.argOpenTok + 1) : null;
     let slideId = resolveStaticId(spec?.props.get("id"), scopeInfo.constStrings);
+    let idSource = "static";
     if (!slideId && call.api === "CracktroQuiz" && call.method === "leaderboard" && (firstArg?.text === ")" || (spec && !spec.props.has("id")))) {
       slideId = "leaderboard";
+      idSource = "built-in";
     }
     if (!slideId) {
       throw new Error(
@@ -1279,6 +1304,7 @@ function planMultiSlideModuleSplit(source, fileName) {
     }
     registrations.push({
       id: slideId,
+      idSource,
       call,
       startTok: call.startTok,
       endTok,
@@ -1349,6 +1375,7 @@ function planMultiSlideModuleSplit(source, fileName) {
 
     return {
       id: reg.id,
+      idSource: reg.idSource,
       relPath: `deck/${reg.id}.js`,
       content,
     };
@@ -1437,7 +1464,9 @@ export function splitDeck(deckOrOptions = {}, extraOptions = {}) {
 
   const scope = options.scope !== false;
   const dryRun = Boolean(options.dryRun);
-  const canonicalIds = slidesFile && existsSync(slidesFile) ? loadSlides(slidesFile).map(s => s.id) : [];
+  const canonicalSlides = slidesFile && existsSync(slidesFile) ? loadSlides(slidesFile) : [];
+  const headers = canonicalSlides.length ? inspectBands(deckDir, canonicalSlides).headers : new Set();
+  const canonicalIds = canonicalSlides.filter(slide => !headers.has(slide.id)).map(slide => slide.id);
 
   const written = [];
   const updated = [];
@@ -1531,6 +1560,7 @@ export function splitDeck(deckOrOptions = {}, extraOptions = {}) {
     deckDir,
     changed: Boolean(deckJsPlan.changed || splitModules.size > 0 || nextIndexHtml !== null),
     slidesCreated: allNewSlideFiles.map(s => s.id),
+    slideIds: allNewSlideFiles.map(s => ({ id: s.id, source: s.idSource })),
     created: written,
     written,
     updated,
