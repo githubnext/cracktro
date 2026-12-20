@@ -7,7 +7,7 @@ After verification, dispatch [blind visits](playtest/SKILL.md), then [bounded va
 
 1. **Scope.** Confirm layout, audience, visibility, host policies, release, base and Git identity.
    Missing layout/audience: `setup.md`. Apply `content-rules.md`, and construction gates in `SKILL.md`.
-   New deck: `default-deck.md`; hold phase 4. Refresh: `update.md` §§1–8; migrations in children.
+   New deck: `default-deck.md`; hold phase 4. Refresh: `update.md` §§1–8 in order; migrations in children.
    Rank through `story-rank-procedure.md`; delegate browser work.
 2. **Dispatch.** Use `child-sessions-coordinate.md` §Coordinator rules, `child-sessions-handoff.md`
    and only the assigned role and brief in `child-sessions-roles.md`.
