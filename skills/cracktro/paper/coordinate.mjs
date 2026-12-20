@@ -2,15 +2,44 @@
 // Pass artifact handles, not transcripts or a shared mutable workspace.
 import { audits, batch, verify } from "../story/experiment.mjs";
 
-export async function author({ source, audience }, { run, select, prepare, integrate }) {
+const text = value => typeof value === "string" && value.trim();
+
+export function checkArgument({ questions, claims, evidence }) {
+  for (const rows of [questions, claims, evidence]) {
+    if (!Array.isArray(rows) || !rows.length || rows.some(row => !text(row.id)) ||
+        new Set(rows.map(row => row.id)).size !== rows.length) throw new Error("Invalid argument IDs");
+  }
+  for (const q of questions) {
+    if (!text(q.question) || !claims.some(c => c.question === q.id)) throw new Error(`Unanswered question: ${q.id}`);
+  }
+  for (const e of evidence) {
+    if (![e.reference, e.version, e.locator, e.result, e.limit].every(text) ||
+        !["reported", "reproduced", "reanalyzed", "synthetic", "hypothetical"].includes(e.kind) ||
+        (["reproduced", "reanalyzed"].includes(e.kind) && ![e.inputs, e.revision, e.run].every(text)) ||
+        !claims.some(c => c.support?.includes(e.id) || c.challenge?.includes(e.id)))
+      throw new Error(`Invalid or unused evidence: ${e.id}`);
+  }
+  const byId = new Map(evidence.map(e => [e.id, e]));
+  for (const c of claims) {
+    if (![c.statement, c.warrant, c.assumptions, c.competitors, c.counterexamples, c.uncertainty,
+      c.negative, c.scope, c.implications, c.open].every(text) || !questions.some(q => q.id === c.question) ||
+      !Array.isArray(c.support) || !c.support.length || !Array.isArray(c.challenge) ||
+      ![...c.support, ...c.challenge].every(id => byId.has(id)) ||
+      !c.support.some(id => byId.get(id).kind === c.kind))
+      throw new Error(`Unsupported claim: ${c.id}`);
+  }
+}
+
+export async function author({ source, audience, adventure = false }, { run, select, prepare, integrate }) {
   if (!source || !audience) throw new Error("Require paper and audience");
   const brief = { source, audience };
   const [assessment, paper, repository, data, literature] = await batch(
     ["assessment", "paper", "repository", "data", "literature"], 4, role => run(role, structuredClone(brief)));
   if (!assessment?.sealed || !assessment.formative) throw new Error("Missing independent assessment");
   if (![paper, repository, data, literature].every(Boolean)) throw new Error("Missing research report");
-  const dossier = await run("synthesis", { ...brief, paper, repository, data, literature });
+  const dossier = await run("synthesis", { ...brief, paper, repository, data, literature, adventure });
   if (!dossier) throw new Error("Missing scientific dossier");
+  if (adventure) checkArgument(dossier);
   const common = { dossier, audience };
   const arcs = await batch(["mechanism", "counterexample", "consequence"], 3,
     lens => run("storyteller", { ...common, lens }));
@@ -23,6 +52,19 @@ export async function author({ source, audience }, { run, select, prepare, integ
   const ids = plan.bands.flatMap(band => band.slides);
   if (new Set(ids).size !== ids.length || ids.some(id => typeof id !== "string" || !id.trim()))
     throw new Error("Invalid or duplicate slide id");
+  if (adventure) {
+    const mapped = new Set();
+    for (const band of plan.bands) {
+      if (![band.question, band.arc, band.payoff].every(text) || !Array.isArray(band.claims) || !band.claims.length)
+        throw new Error("Missing band argument");
+      for (const { claim, slide } of band.claims) {
+        if (!band.slides.includes(slide) || !dossier.claims.some(c => c.id === claim))
+          throw new Error("Broken claim-to-slide link");
+        mapped.add(claim);
+      }
+    }
+    if (mapped.size !== dossier.claims.length) throw new Error("Incomplete argument coverage");
+  }
   const designs = await batch(plan.bands, 4, band =>
     run("design", { ...common, band, formative: assessment.formative }));
   if (!designs.every(Boolean)) throw new Error("Missing band design");

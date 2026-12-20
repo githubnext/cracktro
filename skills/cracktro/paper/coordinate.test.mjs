@@ -1,6 +1,50 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { author } from "./coordinate.mjs";
+import { author, checkArgument } from "./coordinate.mjs";
+
+function argument() {
+  return {
+    questions: [{ id: "q", question: "Must the output shrink?" }],
+    claims: [{ id: "c", question: "q", statement: "Not with values 2 and 10", warrant: "More weight on 10",
+      assumptions: "Unmasked keys", competitors: "Changed values", counterexamples: "Swap the values",
+      uncertainty: "Rounding", negative: "Equal scores: no change", scope: "One query",
+      implications: "Check score gaps", open: "Effect on training?", kind: "synthetic", support: ["e"], challenge: [] }],
+    evidence: [{ id: "e", reference: "vaswani", version: "1706.03762v7", locator: "Eq. 1",
+      result: "2.144 to 4.152", limit: "Toy input, not training", kind: "synthetic" }],
+  };
+}
+
+test("an illustration cannot substantiate a reproduction or hide unlinked contrary evidence", () => {
+  const dossier = argument();
+  checkArgument(dossier);
+  dossier.claims[0].kind = "reproduced";
+  assert.throws(() => checkArgument(dossier), /Unsupported/);
+  dossier.evidence[0].kind = "reproduced";
+  assert.throws(() => checkArgument(dossier), /Invalid or unused/);
+  const other = argument();
+  other.evidence.push({ ...other.evidence[0], id: "counter" });
+  assert.throws(() => checkArgument(other), /unused/);
+  other.claims[0].challenge.push("counter");
+  checkArgument(other);
+});
+
+test("adventure planning requires complete claim links before production without exposing the bank", async () => {
+  const band = { question: "Output?", arc: "Test the gap", payoff: "Not always smaller", slides: ["s"], claims: [] };
+  const host = {
+    run(role, input) {
+      assert.doesNotMatch(JSON.stringify(input), /sealed-key/);
+      if (role === "assessment") return { sealed: "sealed-key", formative: "practice" };
+      if (role === "synthesis") return argument();
+      if (role === "slide") return { id: "s", base: input.revision, commit: "patch" };
+      return { revision: input.revision, pass: true, evidence: "report" };
+    },
+    select: () => ({ bands: [band] }), prepare: () => "shell", integrate: () => "result",
+  };
+  const config = { adventure: true, source: "paper", audience: "engineers" };
+  await assert.rejects(author(config, host), /Missing band argument/);
+  band.claims.push({ claim: "c", slide: "s" });
+  assert.equal((await author(config, host)).ready, true);
+});
 
 test("only the assessment custodian gets the bank; adaptive slides merge in plan order", async () => {
   const merged = [], roles = [];

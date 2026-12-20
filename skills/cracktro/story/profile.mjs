@@ -72,5 +72,8 @@ export function profile(input) {
     }
     return band;
   });
-  return { ...input, deck, bands, coverage, vetoes };
+  const slides = bands.flatMap(b => b.slides);
+  const roles = { total: slides.length, unknown: slides.filter(s => s.scores.role === null).length,
+    fulfilled: slides.filter(s => s.scores.role >= 2).length };
+  return { ...input, deck, bands, coverage, roles, vetoes };
 }
