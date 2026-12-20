@@ -2,7 +2,7 @@
 import { isMain } from "./is-main.mjs";
 // Starts a cracktro deck in the current repository, wherever this skill is installed (`gh skill install`).
 // Run from the root of your checkout:
-//   node <skill-dir>/scaffold.mjs [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
+//   node <skill-dir>/scaffold.mjs [--root DIR] [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
 // (OPTIONAL_ENGINE: simulator models, kinetic, treemap, repotown, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
@@ -34,7 +34,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { buildDeck, resolveBuildOptions } from "./build/index.js";
-import { enginesMode, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
+import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { loadSlides, missingReading, parseSlides, renderCaptions, renderReading, serializeJsonLd } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
@@ -643,6 +643,7 @@ if (isMain(import.meta.url)) {
   const { values: o } = parseArgs({
     options: {
       help: { type: "boolean", short: "h" },
+      root: { type: "string" },
       dir: { type: "string" },
       title: { type: "string" },
       voice: { type: "string" },
@@ -666,6 +667,7 @@ if (isMain(import.meta.url)) {
 
 Create, sync, or stage a Cracktro deck; existing talk files are preserved.
 
+  --root DIR          Layout root (default: nearest layout above cwd, else the git root)
   --dir DIR           Deck directory (default: the repository layout's deck)
   --title TEXT        Title for a new deck
   --voice DIR         Recorded voice track (default: the layout's voice)
@@ -701,7 +703,11 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     console.error(`scaffold: --with: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  const root = repoRoot();
+  const gitRoot = repoRoot();
+  const layoutRoot = findLayoutRoot(process.cwd());
+  const root = o.root
+    ? resolve(o.root)
+    : ((layoutRoot && within(gitRoot, layoutRoot)) ? layoutRoot : gitRoot);
   const layoutFile = join(root, LAYOUT);
   const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
   if (!o.dir && !layout.deck) {

@@ -24,7 +24,7 @@ test("CLI help works without a repository or deck and writes nothing", t => {
     assert.equal(result.status, 0, result.stderr);
     assert.equal(result.stderr, "");
     assert.match(result.stdout, /Usage: node <skill-dir>\/scaffold\.mjs/);
-    for (const option of ["--dir", "--title", "--voice", "--minimal", "--scheme", "--reading", "--validate-sources", "--version", "--help", "-h"]) {
+    for (const option of ["--root", "--dir", "--title", "--voice", "--minimal", "--scheme", "--reading", "--validate-sources", "--version", "--help", "-h"]) {
       assert.ok(result.stdout.includes(option), option);
     }
     assert.deepEqual(readdirSync(dir), []);
@@ -783,6 +783,22 @@ test("scaffold follows the layout file and refuses to guess without one", t => {
   assert.ok(!existsSync(join(dir, "site/static/talk/slides.md")));
   const slides = parseSlides(readFileSync(join(dir, ".github/talk/slides.md"), "utf8"));
   assert.equal(readFileSync(join(dir, "site/static/talk/captions.js"), "utf8"), renderCaptions(slides));
+});
+
+test("scaffold resolves the nearest nested layout and accepts --root", t => {
+  const dir = fixture(t);
+  const nested = join(dir, "docs/deck-project");
+  mkdirSync(join(nested, ".github"), { recursive: true });
+  writeFileSync(join(nested, LAYOUT), "---\ndeck: talk\n---\n");
+
+  execFileSync("node", [SCAFFOLD, "--title", "Nested"], { cwd: nested, encoding: "utf8", stdio: "pipe" });
+  assert.ok(existsSync(join(nested, "talk/index.html")));
+  assert.ok(!existsSync(join(dir, "talk")));
+
+  rmSync(join(nested, "talk"), { recursive: true, force: true });
+  execFileSync("node", [SCAFFOLD, "--root", nested, "--title", "Root override"], { cwd: dir, encoding: "utf8", stdio: "pipe" });
+  assert.ok(existsSync(join(nested, "talk/index.html")));
+  assert.ok(!existsSync(join(dir, "talk")));
 });
 
 test("scaffold copies a voice track kept outside the deck and loads it from the page", t => {
