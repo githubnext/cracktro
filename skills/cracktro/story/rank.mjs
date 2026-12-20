@@ -9,6 +9,7 @@ import { isMain } from "../is-main.mjs";
 //   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
 //   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary] [--json out.json] [--slides FILE]
 //   node rank.mjs store --records records.json --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]
+//   node rank.mjs adventure --review FILE|-
 // Exit 0 ok, 1 invalid input, 2 tool error.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,6 +20,7 @@ import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
 import { CRITERIA, RUBRIC, formatRank, summarizeRanks, total } from "../build/rank.js";
 import { researchFingerprint } from "../build/bibliography.js";
+import { profile } from "./profile.mjs";
 
 export { CRITERIA, RUBRIC, total };
 
@@ -292,12 +294,15 @@ export function validate(records, scores) {
   return errors;
 }
 
-// Ascending by total (worst first); ties: lower thesis + arc, then more flags, then id.
+// Static is diagnostic only: a still slide can be exactly right for its role.
+const concerns = row => row.flags.filter(flag => flag !== "static").length;
+
+// Ascending by total (worst first); ties: lower thesis + arc, then more concerns, then id.
 export function rank(records, scores) {
   const byId = new Map(records.map(r => [r.id, r]));
   return scores
     .map(s => ({ ...s, total: total(s.scores), kind: byId.get(s.id)?.kind ?? "slide", heading: byId.get(s.id)?.heading ?? "", frozen: !!byId.get(s.id)?.frozen, flags: byId.get(s.id)?.flags ?? [] }))
-    .sort((a, b) => a.total - b.total || a.scores.thesis + a.scores.arc - (b.scores.thesis + b.scores.arc) || b.flags.length - a.flags.length || a.id.localeCompare(b.id));
+    .sort((a, b) => a.total - b.total || a.scores.thesis + a.scores.arc - (b.scores.thesis + b.scores.arc) || concerns(b) - concerns(a) || a.id.localeCompare(b.id));
 }
 
 // Remake candidates: slides only, never headers, the title or frozen slides.
@@ -438,6 +443,21 @@ function locate(id, options) {
 
 export async function main(argv = process.argv.slice(2), log = console.log) {
   const [cmd, ...rest] = argv;
+  if (cmd === "adventure") {
+    const { values: { review } } = parseArgs({ args: rest, options: { review: { type: "string" } } });
+    if (!review) throw new Error("adventure needs --review FILE|-");
+    const source = readFileSync(review === "-" ? 0 : review, "utf8");
+    let report;
+    try {
+      report = profile(JSON.parse(source));
+    } catch (e) {
+      if (!(e instanceof SyntaxError || e instanceof TypeError)) throw e;
+      log(e instanceof SyntaxError ? "invalid review: malformed JSON" : `invalid review: ${e.message}`);
+      return 1;
+    }
+    log(JSON.stringify(report, null, 2));
+    return 0;
+  }
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
@@ -552,6 +572,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
   log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--json FILE] [--slides FILE]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
+  log("       rank.mjs adventure --review FILE|-");
   return cmd ? 1 : 0;
 }
 

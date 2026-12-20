@@ -1,0 +1,76 @@
+// Private, single-reviewer judgments. Never infer audience outcomes from slide features.
+export const DIMENSIONS = Object.freeze({
+  slide: Object.freeze(["role", "fidelity", "clarity", "craft", "accessibility", "interaction", "contribution"]),
+  band: Object.freeze(["question", "coherence", "progression", "curiosity", "appeal", "discovery", "interaction", "pacing", "contrast", "engineFit", "payoff", "understanding", "memory"]),
+  deck: Object.freeze(["coherence", "progression", "adventure", "diversity", "rhythm", "learning", "fidelity", "identity", "engagement", "transfer", "memory", "opportunities"]),
+});
+
+function fields(value, keys, path) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new TypeError(`${path} must be an object`);
+  for (const key of keys) if (!Object.hasOwn(value, key)) throw new TypeError(`${path}.${key} is required`);
+  for (const key of Object.keys(value)) if (!keys.includes(key)) throw new TypeError(`unknown field ${path}.${key}`);
+}
+
+function text(value, path) {
+  if (typeof value !== "string" || !value.trim()) throw new TypeError(`${path} must be a nonblank string`);
+}
+
+function collection(value, path) {
+  if (!Array.isArray(value) || !value.length) throw new TypeError(`${path} must be a nonempty array`);
+}
+
+function gaps({ id, missing, unknown }) {
+  return { id, missing, unknown };
+}
+
+export function profile(input) {
+  fields(input, ["version", "revision", "reviewer", "channel", "deck", "bands"], "review");
+  if (input.version !== 1) throw new TypeError("review.version must be 1");
+  text(input.revision, "review.revision");
+  text(input.reviewer, "review.reviewer");
+  if (!["agent", "human-observation", "human-report"].includes(input.channel)) throw new TypeError("invalid review.channel");
+  collection(input.bands, "bands");
+
+  const seen = { deck: new Set(), band: new Set(), slide: new Set() };
+  const vetoes = [];
+  function rate(unit, level, path) {
+    const keys = DIMENSIONS[level];
+    fields(unit, level === "band" ? ["id", "scores", "evidence", "substantive", "slides"] : ["id", "scores", "evidence"], path);
+    const { id, scores, evidence } = unit;
+    text(id, `${path}.id`);
+    if (seen[level].has(id.trim())) throw new TypeError(`${path}: duplicate ${level} id ${id}`);
+    seen[level].add(id.trim());
+    fields(scores, keys, `${path}.scores`);
+    fields(evidence, keys, `${path}.evidence`);
+    const missing = [], unknown = [];
+    for (const key of keys) {
+      text(evidence[key], `${path}.evidence.${key}`);
+      const value = scores[key];
+      if (key === "interaction" && value === "n/a") continue;
+      if (value === null) unknown.push(key);
+      else if (!Number.isInteger(value) || value < 0 || value > 3) {
+        throw new TypeError(`${path}.scores.${key} must be an integer 0-3 or null${key === "interaction" ? ' or "n/a"' : ""}`);
+      } else if (value < 2) missing.push(key);
+    }
+    if (missing.includes("fidelity")) vetoes.push({ level, id });
+    return { ...unit, missing, unknown };
+  }
+
+  const deck = rate(input.deck, "deck", "deck");
+  const coverage = { substantive: 0, covered: 0, deficientBands: [] };
+  const bands = input.bands.map((unit, i) => {
+    const path = `bands[${i}]`;
+    const band = rate(unit, "band", path);
+    if (typeof band.substantive !== "boolean") throw new TypeError(`${path}.substantive must be boolean`);
+    collection(band.slides, `${path}.slides`);
+    band.slides = band.slides.map((slide, j) => rate(slide, "slide", `${path}.slides[${j}]`));
+    if (band.substantive) {
+      coverage.substantive++;
+      const slides = band.slides.filter(s => s.missing.length || s.unknown.length).map(gaps);
+      if (band.missing.length || band.unknown.length || slides.length) coverage.deficientBands.push({ ...gaps(band), slides });
+      else coverage.covered++;
+    }
+    return band;
+  });
+  return { ...input, deck, bands, coverage, vetoes };
+}
