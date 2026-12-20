@@ -62,6 +62,10 @@ ports isolate listeners, **not files**.
   producer checks on the stable checkout (same port rules), commits and archives. Store ranks only after
   changed slides are re-judged. The Shell builder still owns shell setup in its earlier sequential phase.
   Never let concurrent agents edit separate sections of one file.
+  To integrate each complete single-slide fragment, run from the host root:
+  `node <skill-dir>/story/apply-fragment.mjs --fragment .cracktro-work/fragments/<id>.md`.
+  It replaces the matching slide or appends a new one, preserving the other sections; it drops the replaced
+  slide's stale Rank. Fragments must not contain Rank. The layout selects `slides.md`, or pass `--slides <file>`.
 - **Commits**: by default subagents make none; the coordinator commits each completed ownership set. If agents
   must commit, serialize **all** Git mutations (add, commit, merge, rebase, checkout), one writer at a time.
   Stage new owned files explicitly and put every option before `--`:
