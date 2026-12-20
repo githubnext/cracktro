@@ -18,6 +18,7 @@ node <skill-dir>/story/check.mjs --print-schema                    # allowed val
 
 - Default deck: scratch `.cracktro-work/stories/<slide-id>.json`, plus `.cracktro-work/stories/deck.json` (deck thesis, motifs, bands with arcs and ordered slide ids).
 - Persisted (slide ships with measured data): copy the dossier into its `refresh/<slug>.md` as a `## Story` section holding one fenced block with info string `json story`, after the refresh procedure (`data-refresh.md`).
+- Delete the scratch copy after promotion. If both copies remain, the refresh-plan Story block takes precedence; the checker warns that the scratch dossier is stale and ignores it.
 - Persist the deck-wide metadata as `deck.json` in the same `refresh/` folder (`data-refresh.md` Location). Maintain its thesis, motif exemptions, band arcs and ordered slide ids whenever stories or deck order change.
 - Set the layout's `stories` to that refresh directory so normal checks load both the dossiers and `deck.json`.
 
