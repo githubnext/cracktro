@@ -169,6 +169,38 @@ test("evidence fails with a file and line when a non-literal config is present",
   }
 });
 
+test("evidence ignores synth music track names but still rejects unverifiable citations", t => {
+  const f = fixture(t);
+  const deckPath = join(f.root, "public", "talk", "deck.js");
+  f.deck("A reproducible claim.");
+  const valid = readFileSync(deckPath, "utf8");
+  const synth = [
+    'CracktroDeck.synth({ music: { evidence: phrase(), "transition track": phrase() } });',
+    'CracktroDeck.synth(kit => ({ music: { evidence: phrase(), "ambient track": phrase() } }));',
+  ].join("\n") + "\n";
+  writeFileSync(deckPath, synth + valid);
+
+  const accepted = f.run();
+  assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
+  assert.match(accepted.stdout, /ok: Claim/);
+  assert.match(accepted.stdout, /1 passed, 0 failed, 1 checked/);
+
+  const invalid = `CracktroDeck.synth(kit => ({
+  music: {
+    evidence: { evidence: getEvidence() },
+    "transition track": phrase(),
+    "another track": CracktroDeck.evidence(config),
+  },
+}));
+`;
+  writeFileSync(deckPath, `${invalid}${valid}`);
+  const rejected = f.run();
+  assert.equal(rejected.status, 1, rejected.stdout + rejected.stderr);
+  assert.match(rejected.stderr, /deck\.js:3: unparsed evidence reference/);
+  assert.match(rejected.stderr, /deck\.js:5: unparsed evidence reference/);
+  assert.match(rejected.stdout, /1 passed, 2 failed, 3 checked/);
+});
+
 test("evidence checks and repins excerpts in a split deck's slide files, leaving deck.js alone", t => {
   const f = fixture(t);
   writeFileSync(join(f.root, "public", "talk", "deck.js"), "const shared = 1;\n");

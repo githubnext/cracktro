@@ -78,6 +78,11 @@ node "$SKILL_DIR/refresh/evidence.mjs" --json   # raw JSON on stdout; summary on
 
 - Run from the host checkout. Scans `evidence: {...}` and `CracktroDeck.evidence({...})` in `<deck>/deck.js` and
   `<deck>/deck/*.js`; never executes deck code. File checks use local git objects, then `gh api` raw contents.
+  For `CracktroDeck.synth` with an object-literal argument or a simple inline arrow returning a parenthesized object
+  literal (`arg => ({...})`, `(arg) => ({...})` or `() => ({...})`), only a direct `evidence` key in its literal
+  `music` map is treated as a track name. Map values remain in citation discovery, including nested evidence fields
+  and `CracktroDeck.evidence(...)` calls. Other dynamic configs, including block-bodied arrows and computed music
+  maps, are not specially excluded.
 - Results: valid `run`/`diff` → `skipped` (neither verified nor failure); unreadable config (incl. template
   expressions) → `unverifiable` with file, line and reason; failures `invalid-pin`, `invalid-config`, `drift`. It
   reports all and continues; any failure exits 1 (also with `--json`). Empty deck → zero checked. A missing layout is
