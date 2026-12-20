@@ -79,6 +79,35 @@ test("collects a session tree into Cracktro reflection evidence", t => {
   assert.match(render(missing), /Not available in the local session state/);
 });
 
+test("indexes successful and failed helper calls without publishing their source in the index", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  writeSession(state, CHILD, [
+    start("file", "create", { path: "/tmp/private-helper.py", file_text: "private source" }),
+    done("file", {}),
+    start("patch", "apply_patch", { input: "*** Begin Patch\n*** Add File: scratch.mjs\n+private source\n*** End Patch" }),
+    start("write", "bash", { command: "cat > '$TMPDIR/helper.sh' <<'END'\nprivate source\nEND" }),
+    start("rewrite", "edit", { path: "scratch.mjs" }),
+    start("doc", "edit", { path: "slides.md" }),
+    start("stock", "bash", { command: "node skills/cracktro/verify/slide.mjs title --json > report.json" }),
+    start("inline", "bash", { command: "python3 -c 'private source'" }),
+    done("inline", { shellExecution: { exitCode: 0 } }),
+    start("stdin", "bash", { command: "node --input-type=module - <<'JS'\nprivate source\nJS" }),
+    start("filter", "bash", { command: "node verify/slide.mjs title --json | jq .ok" }),
+    done("filter", { shellExecution: { exitCode: 1 } }),
+  ]);
+  const sessions = collect([ROOT], { root: state });
+  const calls = sessions[1].scriptCandidates;
+  assert.deepEqual(calls.map(c => [c.toolCallId, c.form]), [
+    ["file", "file edit"], ["patch", "file edit"], ["write", "file edit"], ["rewrite", "file edit"],
+    ["inline", "inline"], ["stdin", "heredoc"], ["filter", "pipeline"],
+  ]);
+  const report = render(sessions);
+  assert.match(report, /file edit: 4 call\(s\); sample ids: file, patch, write\n/);
+  assert.match(report, /pipeline: 1 call\(s\); sample ids: filter/);
+  assert.doesNotMatch(report + JSON.stringify(calls), /private source|private-helper|scratch\.mjs/);
+});
+
 test("redacts and detects identifying terms from the session", t => {
   const state = fixture();
   t.after(() => rmSync(state, { recursive: true, force: true }));
