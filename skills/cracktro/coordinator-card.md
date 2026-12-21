@@ -7,10 +7,12 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
 
 1. **Scope.** Confirm layout, audience, visibility, host policies, release, base and Git identity.
    Missing layout/audience: `setup.md`. Apply `content-rules.md` and `SKILL.md`.
-   New deck: `default-deck.md`; refresh: `update.md` §§1–8. Sniff [addons](addons.md),
+   New deck: `default-deck.md`; refresh: `update.md` §§1–8 in order; migrations in children.
+   Sniff [addons](addons.md),
    rank via `story-rank-procedure.md`, and delegate browser work.
 2. **Dispatch.** Use `child-sessions-coordinate.md` §Coordinator rules, `child-sessions-handoff.md`
-   and the role/brief in `child-sessions-roles.md`. Run up to four producers in parallel;
+   and the role/brief in `child-sessions-roles.md`. Resolve model/effort before dispatch.
+   Run up to four producers in parallel;
    give each `rank.mjs locate` ranges, host rules and a unique preview port (`--port 0`).
    Preserve frozen and structural slides; migrations stay in children; no inline edits.
 3. **Review.** `child-sessions-review.md` §Visual handoff. Transfer captures across worktrees;
