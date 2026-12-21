@@ -34,6 +34,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { createBuild } from "./build/index.js";
+import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
 import { checkImages, renderImages } from "./build/images.js";
@@ -425,7 +426,7 @@ ${scheme === "dark" ? "" : `${scheme === "light" ? loaderLight : loaderAuto}
       @slide-index-begin
       @slide-index-end
     -->
-    <noscript>This interactive talk requires JavaScript.</noscript>
+    ${noScriptLanding(esc(title))}
 ${loaderBody(title)}
     <script defer src="./runtime.js"></script>
 ${sim ? `    <script defer src="./sim.js"></script>
@@ -1002,7 +1003,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   const originalHtml = readFileSync(index, "utf8");
   const html = syncOptionalScripts(originalHtml, indexModules);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
-  const synced = syncMeta(syncPeopleMeta(html, people), "engines", engines);
+  const synced = syncNoScript(syncMeta(syncPeopleMeta(html, people), "engines", engines), dir);
   if (synced !== originalHtml) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);

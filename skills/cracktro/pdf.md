@@ -32,6 +32,40 @@ suitable; new slide content follows normal authoring and content rules.
   Reading mode prints at the browser's paper size. macOS Preview may draw
   large blurred `box-shadow`s as hard boxes (Chrome's viewer doesn't).
 
+## Viewing without JavaScript
+
+With JavaScript disabled, the deck shows the talk title and instructions
+to enable JavaScript and reload instead of a loading animation. Without a
+PDF, this landing page is the only content available. With a PDF, viewers
+can open the static slides without enabling JavaScript.
+
+### Optional PDF pre-generation
+
+Run one of these commands from the consuming repository before publishing:
+
+```sh
+# Deck configured in .github/cracktro.md
+node .agents/skills/cracktro/pdf.mjs
+
+# Standalone deck
+node .agents/skills/cracktro/pdf.mjs --dir path/to/deck
+```
+
+Adjust `.agents/skills/cracktro` if you installed the skill elsewhere.
+If a standalone deck uses shared assets above
+its parent directory, add `--serve path/to/site-root`. The CLI starts a
+temporary local preview and uses the same **All slides** exporter as Share.
+It needs Playwright and Chromium (or `CHROME_PATH` pointing to Chrome).
+It writes `slides.pdf` beside the deck's `index.html`, replacing any previous
+PDF only after a successful export. It leaves the HTML untouched. You can
+also save a full-deck export there manually.
+
+The preview and build show **View slides (PDF)** on the no-JavaScript
+landing page only when that file is present. For a directly hosted source
+deck, rerun `scaffold.mjs` after adding or removing the PDF. This also
+upgrades the original scaffold notice, leaving custom notices alone.
+Refresh the export when the slides change; the build does not generate it.
+
 ## Export
 
 1. Open the local or published deck in a browser UI or automation that can

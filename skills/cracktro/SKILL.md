@@ -40,6 +40,11 @@ steps and complete text in reduced motion.
 - **Paper, arXiv or PDF to deck**: [Paper2Cracktro](paper/SKILL.md) replaces the
   repository inventory and default arc. **Any deck**: [playtest](playtest/SKILL.md)
   for diagnosis; [optimize](optimize/SKILL.md) for bounded revisions.
+- **Viewing without JavaScript**: preserve the scaffold's `<noscript>` landing page.
+  It shows the talk title and reload instructions, not interactive slides. For a
+  [static alternative](pdf.md#viewing-without-javascript), run `node <skill-dir>/pdf.mjs`
+  before staging or building only when requested or already part of publishing.
+  Regenerate `<deck>/slides.pdf` after slide changes; the build never renders it.
 
 - **Analysis only** ([CAO](cao-mining.md), [GitHub issues and PRs](github-usage-mining.md),
   Work IQ): return findings without deck setup or authoring.
@@ -222,7 +227,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `lean.md` · `learning/SKILL.md` | Lean 4 proofs · workshops only. |
 | `workflow-prompts.md` · `asset-generator.md` | Prompt lines · GitHub-skin artwork MCP. |
 | `images.md` · `image-patterns.md` · `image-generation.md` | Art direction, composition and optional authoring tools. |
-| `pdf.md` · `readme-gallery.md` | PDF, LinkedIn (`linkedin/README.md`) · PR screenshots. |
+| `pdf.md` · `readme-gallery.md` | No-JavaScript fallback, PDF export, LinkedIn (`linkedin/README.md`) · PR screenshots. |
 | `deck-files.md` · `runtime-bugs.md` | File ownership, slide object · runtime defects, reflection. |
 
 ## People, content and colour
@@ -247,6 +252,9 @@ node <skill-dir>/serve.mjs --port 0
 - Loopback, `no-store`, no metadata injection. Always open the exact printed URL so you never
   inspect another agent's preview. No layout: `--dir DIR` (plus `--serve ROOT` when the deck
   loads files above it). Also check the host's integrated preview.
+- Before publishing, disable JavaScript and reload the built deck. Check that the
+  landing page replaces the loader and **View slides (PDF)** appears only when
+  `slides.pdf` is beside `index.html`. Open the link and verify the slides are current.
 - Before handing off a standalone ZIP, check a fresh extraction in the recipient's launch mode;
   archive integrity alone does not verify the deck ([handoff checklist](verify/smoke.md#standalone-archive-handoff)).
 

@@ -24,6 +24,15 @@ committed talk sources. CI runs no AI, live data, voice generation or commits.
   poutine --disable-version-check --quiet --fail-on-violation analyze_local .
   ```
 
+### Optional PDF for viewers without JavaScript
+
+The landing page works without a PDF. To include a static copy, [generate
+`slides.pdf`](pdf.md#viewing-without-javascript) **before** `scaffold.mjs --stage`
+or the host build. Make the file available in the deck directory on the build
+runner. Staging copies the PDF and adds the link; it does not run a browser or
+generate the PDF. After deployment, open the deck with JavaScript disabled and
+check that **View slides (PDF)** opens the current presentation.
+
 ### Existing publisher: extend it
 
 Reuse the workflow, including `gh-pages` branch publishers. Add `prepare-cracktro` from below:
