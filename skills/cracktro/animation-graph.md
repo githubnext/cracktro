@@ -178,6 +178,38 @@ drives pulses along [MSAGL routes](graph/feature-orbital-loom.json) with
 `calc(-100 * var(--flow))`. At 120 BPM, `(beat % 2) / 2` carries a pulse
 across every route in one second, regardless of its length.
 
+## Borrow patterns from video games
+
+For graph structure, start with the two inspectable examples below. Game
+graphs often produce a character pose. Cracktro produces DOM structure and
+numeric CSS properties, so borrow the division of work, not the node types.
+
+- **Choose what belongs in the graph.** The *Half-Life: Alyx* Workshop
+  Tools [AnimGraph introduction][alyx] separates game inputs from animation
+  decisions. Follow [the first clip to Final Pose][alyx-setup], then trace
+  the loom from `ice` through `weave` to `stage`. If a strand is missing,
+  check that path in `inputs.layers` before adjusting its CSS. Declaring an
+  operator alone does not connect it to `root`.
+- **Reuse a graph across variants.** In Epic's [*Lyra* sample game][lyra],
+  compare `AnimBP_Mannequin_Base` with `ABP_PistolAnimLayers`. Linked layers
+  let weapons specialize a shared graph. For slide variants, keep the same
+  host variables and replace a child branch when authoring the graph.
+  Cracktro's `Layer` groups children; it does not load Blueprints at runtime.
+
+Two production talks address what happens when motions overlap:
+
+- **Add an accent without restarting the base motion.** Naughty Dog's
+  [*Uncharted* and *Uncharted 2* talk][uncharted] covers partial and additive
+  animation. In the loom, keep `yaw` advancing while `burst` briefly changes
+  `spread`. Sample before, during and after the peak: the strands should
+  return to their formation without snapping back to their starting angle.
+- **Decide what a transition costs.** The [*Gears of War 4* presentation][gears]
+  contrasts evaluating two states during a crossfade with applying a
+  correction after the graph. Cracktro does not implement inertialization.
+  For a seekable morph, key one cloud's `shape` from 0 to 1 instead of
+  crossfading two mounted clouds. Seek straight to the midpoint and compare
+  it with playback; the result must not depend on the previous frame.
+
 ## Check before shipping
 
 1. Serve over HTTP(S). Inspect the host's computed variables at entry, a
@@ -216,3 +248,8 @@ the registry and parser, then rerun the sample checks above.
 [rocket-code]: https://github.com/rocket/rocket/blob/main/lib/track.c
 [nodes]: https://docs.blender.org/manual/en/4.3/interface/controls/nodes/parts.html
 [msagl]: https://github.com/microsoft/msagljs/blob/main/README.md
+[alyx]: https://developer.valvesoftware.com/wiki/Half-Life:_Alyx_Workshop_Tools/Animgraph/AnimGraph_Introduction
+[alyx-setup]: https://developer.valvesoftware.com/wiki/Half-Life:_Alyx_Workshop_Tools/Animgraph/Setting_Up_a_New_AnimGraph
+[lyra]: https://dev.epicgames.com/documentation/unreal-engine/animation-in-lyra-sample-game-in-unreal-engine?application_version=5.8
+[uncharted]: https://www.gdcvault.com/play/1012300/Animation-and-Player-Control-in
+[gears]: https://media.gdcvault.com/gdc2018/presentations/bollo_david_inertialization_high_performance.pdf
