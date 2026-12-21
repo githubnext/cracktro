@@ -8,7 +8,7 @@ import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 import { stagePagesDemos } from "./pages-demos.mjs";
 
-test("the token factory traces routes in order and settles them for reduced motion", async t => {
+test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -63,5 +63,18 @@ test("the token factory traces routes in order and settles them for reduced moti
   await page.locator('.slide.active[data-beat="1"][style*="--reveal-1: 1;"]').waitFor();
   assert.ok(await slide.locator('[data-flow="handoff"]').evaluateAll(paths =>
     paths.length > 0 && paths.every(path => Number.parseFloat(getComputedStyle(path).strokeDashoffset) === 0)));
+
+  for (const id of ["draft-topk", "int4-verification"]) {
+    await page.goto(`${url}#${id}`);
+    const before = slide.locator('[data-compare-id="before"]');
+    const after = slide.locator('[data-compare-id="after"]');
+    await slide.locator('[data-compare-id="before"][aria-current="step"]').waitFor();
+    assert.ok(await after.isVisible(), id);
+    await page.keyboard.press("ArrowRight");
+    await slide.locator('[data-compare-id="after"][aria-current="step"]').waitFor();
+    await page.keyboard.press("ArrowRight");
+    await slide.getByRole("heading", { name: "Measured result" }).waitFor();
+    assert.ok(await before.isVisible() && await after.isVisible(), id);
+  }
   assert.deepEqual(errors, []);
 });

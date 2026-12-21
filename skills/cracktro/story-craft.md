@@ -54,6 +54,11 @@ must inspect a difference; use a stable, staged transition when following one ob
 time. Preserve the baseline and labels throughout. A measured before/after change establishes
 sequence, not cause; claim causality only when the evidence supports attribution.
 
+In runtime decks, `CracktroDeck.compare(el, { sides, extra })` keeps two to four labeled states
+visible while the presenter steps the focus; `extra` leaves trailing beats, such as benchmark
+evidence, to the deck. Use `reveal` or a staged `layer`/`data-phase` change instead when the reader
+should follow one object through sequential states.
+
 ## 3. Devices (`narrative.techniques`)
 
 | Id | Device | Guardrail |

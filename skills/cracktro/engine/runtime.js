@@ -598,6 +598,69 @@
     };
   };
 
+  /** @param {HTMLElement} el @param {CracktroDeck.CompareOptions} options @returns {CracktroDeck.Stepper} */
+  const compare = (el, options) => {
+    if (typeof el?.append !== "function") throw new Error("CracktroDeck.compare: el must be an element");
+    const { sides, extra = [], layout = "row", onStep, describe, stillClass } = options ?? {};
+    if (!Array.isArray(sides) || sides.length < 2 || sides.length > 4)
+      throw new Error("CracktroDeck.compare: sides must contain 2 to 4 entries");
+    if (!Array.isArray(extra) || !extra.every(text => typeof text === "string" && text.trim()))
+      throw new Error("CracktroDeck.compare: extra must contain nonempty descriptions");
+    if (layout !== "row" && layout !== "column") throw new Error('CracktroDeck.compare: layout must be "row" or "column"');
+    if (onStep != null && typeof onStep !== "function") throw new Error("CracktroDeck.compare: onStep must be a function");
+    if (describe != null && typeof describe !== "function" && (!Array.isArray(describe) || !describe.every(text => typeof text === "string")))
+      throw new Error("CracktroDeck.compare: describe must be an array of strings or a function");
+    const ids = new Set();
+    for (const side of sides) {
+      if (!side || typeof side.id !== "string" || !side.id.trim() || ids.has(side.id))
+        throw new Error("CracktroDeck.compare: each side needs a unique nonempty id");
+      ids.add(side.id);
+      if (typeof side.label !== "string" || !side.label.trim() || typeof side.summary !== "string" || !side.summary.trim() || side.art == null)
+        throw new Error("CracktroDeck.compare: each side needs a label, art, and summary");
+    }
+
+    const total = sides.length + extra.length - 1;
+    const generated = [
+      ...sides.map(side => `${side.label}: ${side.summary}`),
+      ...extra,
+    ];
+    const description = (step, count, direction) => {
+      const custom = typeof describe === "function" ? describe(step, count, direction) : Array.isArray(describe) && step > 0 ? describe[step - 1] : undefined;
+      return typeof custom === "string" && custom.trim() ? custom : generated[step];
+    };
+    const panels = sides.map(side => h("figure", {
+      class: "cr-compare-side",
+      "data-compare-id": side.id,
+    },
+    h("figcaption", {}, side.label),
+    h("div", { class: "cr-compare-art" }, side.art),
+    h("p", { class: "cr-live" }, side.summary)));
+    const group = h("div", {
+      class: "cr-compare",
+      role: "group",
+      "data-layout": layout,
+      style: { "--cr-compare-count": sides.length },
+      "aria-label": generated[0],
+    }, panels);
+    const controller = stepper(total, {
+      el: group,
+      stillClass,
+      describe: description,
+      onStep(step, count, meta) {
+        const active = Math.min(step, sides.length - 1);
+        panels.forEach((panel, index) => {
+          if (index === active) panel.setAttribute("aria-current", "step");
+          else panel.removeAttribute("aria-current");
+        });
+        group.setAttribute("aria-label", description(step, count, meta.direction));
+        group.dataset.compareStep = String(step);
+        onStep?.(step, count, meta);
+      },
+    });
+    el.append(group);
+    return controller;
+  };
+
   // Show evidence: evidence(cfg) returns a button a slide places where its demo makes a claim. It opens a modal panel
   // with an excerpt bundled in the deck (no network request) while the slide's clock and CSS animations hold still;
   // Esc or Close returns focus to the button and the demo resumes from the same point. A file excerpt (YAML or Markdown)
@@ -4107,6 +4170,12 @@
   // ---------- runtime styles ----------
   const runtimeCss = (W, H) => chromeSelector(`
     .cr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .cr-compare { display: grid; grid-template-columns: repeat(var(--cr-compare-count), minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+    .cr-compare[data-layout="column"] { grid-template-columns: 1fr; }
+    .cr-compare-side { min-width: 0; margin: 0; padding: 1rem; border: 2px solid currentColor; border-radius: .75rem; }
+    .cr-compare-side[aria-current="step"] { outline: 3px solid var(--ac, currentColor); outline-offset: 3px; }
+    .cr-compare-side figcaption { margin: 0 0 .75rem; font-weight: 700; }
+    .cr-compare-art svg, .cr-compare-art img { display: block; max-width: 100%; height: auto; }
     .cr-reveal-item { transition: opacity .3s ease, transform .3s ease, outline-color .3s ease; }
     .cr-reveal-item.cr-reveal-future { opacity: .16; transform: translateY(8px); }
     .cr-reveal-item.cr-reveal-previous { opacity: 1; transform: none; }
@@ -6286,7 +6355,7 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, registerWorker, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -13236,5 +13305,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, image, ansi, reveal, stepper, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();
