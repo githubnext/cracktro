@@ -16,6 +16,10 @@ Choose a still when it serves the scene best. Plan the visual change that makes 
 point click: let a queue build, a trace fork or a chart reveal the outlier. Use stillness for
 contrast, not a procession of static cards with animated headings.
 
+Make story-bearing boxes, cards and comparison choices [presenter steps](mechanics-steps.md#boxes-and-changing-readouts)
+by default. Animate replacement text in place rather than swapping it instantly; keep the same
+steps and complete text in reduced motion.
+
 ## Start here
 
 - **Paper, arXiv or PDF to deck**: [Paper2Cracktro](paper/SKILL.md) replaces the
