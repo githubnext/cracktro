@@ -23,7 +23,7 @@ window.CracktroDeck.slide({
     return {
       id: "feature-images",
       group: "features",
-      notes: "What: Two equal frames show approved Night Shift illustrations.\nWhy: Cover crops the depot around a focal point. Contain preserves every edge of the parcel image.\nWhen: Use cover for a scene with room to crop and contain when the audience needs the entire object.",
+      notes: "What: Two equal frames show approved Night Shift illustrations.\nWhy: These illustrative images compare how cover crops the depot around a focal point while contain preserves every edge of the parcel.\nWhen: Use cover for a scene with room to crop and contain when the audience needs the entire object.",
       el,
     };
   },
