@@ -1,5 +1,6 @@
 import { operators } from "../operators/index.js";
 import { expression } from "./expression.js";
+import { compileTracks } from "./tracks.js";
 
 const record = value => !!value && typeof value === "object" && !Array.isArray(value);
 const positive = n => Number.isFinite(n) && n > 0;
@@ -97,5 +98,5 @@ export function compile(graph, tracks, registry = operators) {
         !Number.isFinite(tr.at) || !positive(tr.duration) || !["Crossfade", "Wipe", "Slide", "Flash"].includes(tr.op))
       fail(`transitions.${i}`, "Invalid transition");
   }
-  return { nodes, errors };
+  return { nodes, errors, sample: compileTracks(tracks, fail) };
 }

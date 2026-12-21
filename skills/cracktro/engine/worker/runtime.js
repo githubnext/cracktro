@@ -14,21 +14,20 @@ function randomFor(id) {
 // Slot indexes returned to operators are local, so a surviving instance never
 // needs its state rewritten when an earlier sibling is removed.
 export function createRuntime({ registry = operators, preroll = 0.25, capacity = Infinity } = {}) {
-  let graph, tracks, nodes, nextId = 1, layoutVersion = 0, slots = [], mounted = new Map();
+  let graph, sample, nodes, nextId = 1, layoutVersion = 0, slots = [], mounted = new Map();
   const canvases = new Map(), inputs = new Map();
   function load(doc, score) {
     const result = compile(doc, score, registry);
     if (result.errors.length) return { type: "error", message: "Invalid graph or tracks", detail: result.errors };
     graph = structuredClone(doc);
-    tracks = structuredClone(score);
+    sample = result.sample;
     nodes = result.nodes;
     inputs.clear();
     return null;
   }
   function evaluate(t) {
     if (!graph || !Number.isFinite(t)) throw new Error("Load a graph and provide finite time");
-    const beat = t * tracks.bpm / 60;
-    const frame = { t, beat, bar: beat / 4, tracks: Object.create(null), inputs, canvases };
+    const frame = { ...sample(t), inputs, canvases };
     const ops = [], next = new Map(), table = [], order = [];
     function tree(id, slide, parent, path, before) {
       const node = nodes.get(id), { def, bindings, context, animated } = node;
