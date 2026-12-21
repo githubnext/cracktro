@@ -1477,7 +1477,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(after.css, false, "the skin's css is removed");
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });
-    await t.test("Academic uses a white stage in dark mode and releases its styling on exit", async () => {
+    await t.test("Academic and Business use a white stage in dark mode and release their styling on exit", async () => {
       const p = await page("tutorial?motion=off&skin=academic", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
       const probe = () => p.evaluate(async () => {
         const deck = CracktroDeck.deck();
@@ -1489,6 +1489,8 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
           pixel: [...canvas.getContext("2d").getImageData(0, 0, 1, 1).data],
           heading: root.getPropertyValue("--display").trim(),
           citation: root.getPropertyValue("--academic-navy").trim(),
+          up: root.getPropertyValue("--biz-up").trim(),
+          numerals: getComputedStyle(document.querySelector(".stage")).fontVariantNumeric,
         };
       });
       const academic = await probe();
@@ -1497,11 +1499,22 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.deepEqual(academic.pixel, [255, 255, 255, 255]);
       assert.match(academic.heading, /Georgia/);
       assert.equal(academic.citation, "#18365f");
+      await p.evaluate(() => CracktroDeck.deck().skin("business"));
+      const business = await probe();
+      assert.equal(business.skin, "business");
+      assert.equal(business.scheme, "light");
+      assert.deepEqual(business.pixel, [255, 255, 255, 255]);
+      assert.match(business.heading, /^"Segoe UI"/);
+      assert.equal(business.citation, "", "Academic tokens are removed");
+      assert.equal(business.up, "#067647");
+      assert.match(business.numerals, /tabular-nums/);
       await p.evaluate(() => CracktroDeck.deck().skin("github"));
       const github = await probe();
       assert.equal(github.scheme, "dark");
       assert.equal(github.citation, "");
-      assert.doesNotMatch(github.heading, /Georgia/);
+      assert.equal(github.up, "");
+      assert.doesNotMatch(github.heading, /Georgia|^"Segoe UI"/);
+      assert.doesNotMatch(github.numerals, /tabular-nums/);
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });
     await t.test("Dracula code tour steps through stops and device frames keep their shape in both schemes", async () => {

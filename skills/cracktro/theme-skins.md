@@ -26,6 +26,7 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `github` | GitHub Universe light or Primer dark, with a flat canvas and GitHub green (default for the tutorial and light starter). |
 | `academic` | White canvas, navy serif headings, quiet citation styling and no music, for research talks. |
 | `dracula` | Dracula dark or a white light canvas with Alucard hues, Dracula code panels, editor windows and device frames, for coding demos. |
+| `business` | White canvas, bold sans headings, tabular figures, KPI colours and no music, for product, sales and executive reviews. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
   light bands stay readable.
@@ -33,7 +34,7 @@ designing a new skin: [theme-design.md](theme-design.md).
   `#e6edf3` body about 11.82:1. Keep its dots dark and glows off; brighter overlays drop below 4.5:1.
 - Pattern `ang` is radians: `0` horizontal lines, `Math.PI / 2` vertical stripes, `-Math.PI / 4` diagonal hatching.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
-  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic` and `dracula`.
+  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `business` and `dracula`.
 
 ## Built-in skins
 
@@ -158,6 +159,48 @@ CracktroDeck.slide({
 **`frame(options)`** returns the frame element alone, with the same `kind`, `title`, `url`, `src`/`alt` or `content`
 options and an optional group `label`; size it with your slide's CSS. Use it to put an `ansi` panel in an editor
 window, a terminal transcript beside a diagram, or a mock UI built from DOM nodes next to the code that renders it.
+### Business
+
+Use `skins: { business: CracktroDeck.skins.business }, skin: "business"` for
+product reviews, roadmaps, sales pitches, QBRs and executive updates. It stays
+light regardless of viewer preference (bright rooms, screen shares and PDF
+exports), with a flat white stage, bold system sans-serif headings in near-black,
+uppercase blue kickers, lining tabular figures so numbers align in tables and
+KPI tiles, card-style band tiles with a soft shadow, and no background music.
+
+Tokens for custom slide CSS, always with fallbacks
+(`var(--biz-up, #067647)`):
+
+| Token | Use |
+|---|---|
+| `--biz-ink`, `--biz-ink-2`, `--biz-muted` | Headings and body (≥ 7:1), secondary copy (≥ 7:1), captions and footnotes (≥ 4.5:1). |
+| `--biz-accent` | Text-safe brand blue for links, labels and the one number that matters. |
+| `--biz-blue` | Bars, fills and large strokes; not small text. |
+| `--biz-up`, `--biz-down`, `--biz-warn` | Positive deltas, negative deltas and at-risk status; all ≥ 4.5:1 on white. Pair each with a sign or arrow (`▲ 12%`) so meaning never relies on colour alone. |
+| `--biz-rule`, `--biz-tint`, `--biz-highlight` | Decorative dividers, tinted panels and callout fills; never text. |
+
+The skin does not change slide content. For PM and sales content:
+
+- Lead with the answer: the first content slide states the decision, ask or
+  headline outcome in one sentence; the rest of the deck is evidence.
+- Keep one message per slide and write titles as conclusions
+  ("Activation rose after onboarding v2"), not topics ("Activation").
+- Follow a short arc: customer problem → impact (cost, time, risk) → solution →
+  proof (metrics, customer quotes, logos) → plan or roadmap → the ask and next
+  steps with owners and dates.
+- Pick archetypes from [slide-patterns-archetypes.md](slide-patterns-archetypes.md):
+  Animated dashboard for KPIs, Measured chart for trends, Side-by-side race for
+  before and after, Stepped timeline for roadmaps, Brand Grid for customer logos
+  and Clickable explorer for live demos or pricing tiers.
+- Show at most four KPIs per slide, each with its unit, period and comparison
+  (target, prior period or baseline). Use `CracktroMeasurements`
+  ([data-story-apis.md](data-story-apis.md)) for measured figures;
+  [never invent measurements](content-rules.md), and label
+  forecasts, targets and pipeline estimates as such.
+- Put sources, definitions and caveats in speaker notes or evidence, not on the
+  slide; use the notes for objection handling and talk tracks.
+- Keep customer names, revenue and pipeline data out of public decks unless the
+  host's content policy allows them.
 
 ### GitHub slide templates
 

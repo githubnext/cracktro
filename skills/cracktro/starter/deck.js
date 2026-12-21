@@ -369,6 +369,7 @@
     github: window.CracktroDeck.skins.github,
     academic: window.CracktroDeck.skins.academic,
     dracula: window.CracktroDeck.skins.dracula,
+    business: window.CracktroDeck.skins.business,
   };
   window.CracktroDeck.create({
     width: W,

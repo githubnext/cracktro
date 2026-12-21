@@ -33,7 +33,7 @@ test("CLI help works without a repository or deck and writes nothing", t => {
 
 // The runtime's built-in skin data, without DOM-dependent slide templates.
 const runtimeSource = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, dracula: DRACULA_SKIN });`)();
+const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, business: BUSINESS_SKIN, dracula: DRACULA_SKIN });`)();
 
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {
@@ -566,6 +566,7 @@ test("the default tutorial uses the GitHub skin and preserves explicit dark mode
   assert.equal(tutorial.skin, "github");
   assert.equal(tutorial.skins.github, BUILTIN_SKINS.github);
   assert.equal(tutorial.skins.academic, BUILTIN_SKINS.academic);
+  assert.equal(tutorial.skins.business, BUILTIN_SKINS.business);
   assert.equal(deckConfig(starterDeck("Dual", true, "dark")).scheme, "dark");
   assert.ok(existsSync(join(dir, "talk/deck/title.js")), "the tutorial's slide files");
   assert.equal(deckConfig(starterDeck("Dual", true, "auto")).scheme, "auto");
@@ -648,6 +649,7 @@ test("light starter skins stay light and keep text readable on the darkest tint"
   };
   assert.ok(Object.keys(config.skins).length >= 2);
   assert.equal(config.skins.academic, BUILTIN_SKINS.academic);
+  assert.equal(config.skins.business, BUILTIN_SKINS.business);
   for (const [name, skin] of Object.entries({ none: {}, ...config.skins })) {
     assert.equal(skin.band, undefined, `${name}: overlay light bands only`);
     // {} is a band that only inherits the runtime's light default
@@ -671,6 +673,11 @@ test("light starter skins stay light and keep text readable on the darkest tint"
         if (name === "dracula") {
           for (const [token, value] of Object.entries(skin.lightTokens)) {
             if (/^--dracula-(ink|purple|pink|cyan|green|orange|yellow|red)/.test(token)) assert.ok(contrast(rgb(value.slice(1)), background) >= 4.5, `light ${token} contrast`);
+          }
+        }
+        if (name === "business") {
+          for (const [token, floor] of [["--biz-ink", 7], ["--biz-ink-2", 7], ["--biz-muted", 4.5], ["--biz-accent", 4.5], ["--biz-up", 4.5], ["--biz-down", 4.5], ["--biz-warn", 4.5]]) {
+            assert.ok(contrast(rgb(skin.lightTokens[token].slice(1)), background) >= floor, `${token} contrast`);
           }
         }
         assert.ok(contrast(rgb("1f2328"), background) >= 7, `${name}: body text >= 7:1 on ${background}`);
