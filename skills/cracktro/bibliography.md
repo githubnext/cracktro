@@ -116,8 +116,10 @@ whole slide. For example, with a registered `alce-code` and that element:
   locator: lines 355-376
 ```
 
-Cracktro automatically adds **Bibliography** after the last authored slide
-when at least one unlocked slide cites a work. No extra slide module or
+Cracktro automatically adds **Bibliography** as its own final band after the
+last authored slide when at least one unlocked slide cites a work. It uses a
+neutral appendix style (plain background, system type, grey rules) that no skin
+or band theme changes. No extra slide module or
 Markdown entry is needed. Unused registry records stay private. The link is
 `#bibliography` (or a numbered suffix if taken). The scrollable index includes
 slide backlinks and compact CSL-JSON and BibTeX downloads beside the title.

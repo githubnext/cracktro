@@ -4957,12 +4957,23 @@
     color-scheme: light; color: #1f2328; background: #fff; visibility: visible; }
   .slide.cr-bib-page h2 { font: 700 ${W * .03}px/1.2 var(--sans); margin: 0; }
   .slide.cr-bib-page .cr-bib-index { font-size: ${W * .013}px; }
-  .slide.cr-bib-auto { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: ${H * .022}px;
-    padding: ${H * .055}px ${W * .047}px ${H * .09}px; color: light-dark(#1f2328, #f0f6fc); }
-  .cr-bib-auto > header { display: flex; align-items: center; gap: ${W * .016}px; }
-  .cr-bib-auto > header h2 { margin: 0; font: 700 ${W * .042}px/1.05 var(--display); }
+  /* The automatic bibliography is an appendix: plain system type and neutral greys instead of the deck skin. */
+  .slide.cr-bib-auto { --cr-bib-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    display: grid; grid-template-rows: auto minmax(0, 1fr); gap: ${H * .022}px;
+    padding: ${H * .055}px ${W * .047}px ${H * .09}px; color: #d1d7e0; font-family: var(--cr-bib-font); text-align: start; }
+  body.light .slide.cr-bib-auto { color: #25292e; }
+  .slide.cr-bib-auto > header { display: flex; align-items: baseline; justify-content: space-between; gap: ${W * .016}px;
+    padding-bottom: ${H * .018}px; border-bottom: 1px solid #3d444d; }
+  body.light .slide.cr-bib-auto > header { border-color: #d1d9e0; }
+  .slide.cr-bib-auto > header h2 { margin: 0; color: inherit; background: none; -webkit-text-fill-color: currentColor; text-shadow: none;
+    font: 600 ${W * .026}px/1.2 var(--cr-bib-font); font-variation-settings: normal; letter-spacing: 0; text-transform: none; }
+  .slide.cr-bib-auto [data-bibliography-downloads] { font: 500 ${W * .012}px/1 var(--cr-bib-font); }
   .slide.cr-bib-auto [data-bibliography-index] { max-height: none; }
-  .slide.cr-bib-auto .cr-bib-index { font-size: ${W / 60}px; }
+  .slide.cr-bib-auto .cr-bib-index { font: 400 ${W / 66}px/1.45 var(--cr-bib-font); }
+  .slide.cr-bib-auto .cr-bib-item + .cr-bib-item { border-top-color: #3d444d; }
+  body.light .slide.cr-bib-auto .cr-bib-item + .cr-bib-item { border-top-color: #d1d9e0; }
+  .slide.cr-bib-auto :is(.cr-bib-use, .cr-bib-back) { color: #9198a1; border-color: #3d444d; }
+  body.light .slide.cr-bib-auto :is(.cr-bib-use, .cr-bib-back) { color: #59636e; border-color: #d1d9e0; }
   .evd .cr-bib-item { font-size: var(--evd-text-size); color-scheme: dark; }
   .notes .cr-bib-item, .prv-notes .cr-bib-item { color-scheme: dark; }
   .slide [data-bibliography-index] { min-height: 0; min-width: 0; max-height: ${H * .72}px; display: grid; grid-template-rows: minmax(0, 1fr); }
@@ -6198,6 +6209,10 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
+    // The automatic bibliography band (set once it is appended) keeps a plain, skin-independent background.
+    /** @type {string | null} */
+    let bibGroup = null;
+    const NEUTRAL_BAND = { pattern: "none", glow: 0, drift: 0, fixed: ["base", "pal", "grid", "pattern", "glow", "drift", "accent", "ang", "cell", "blend"] };
     // Forced-light decks and skins stay light; a dark skin takes precedence over auto mode.
     /** @returns {"dark" | "light"} */
     const modeFor = (sk, prefLight = prefLightNow()) => {
@@ -6210,7 +6225,7 @@
     // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
     // `derived`: autoLight(that dark theme) < config.lightThemes[g] < skin.light, its fixed keys again winning.
     const resolveTheme = (g, sk = SKINS[skin], mode = modeFor(sk)) => {
-      const base = { ...SCHEME_THEME, ...config.themes?.[g] };
+      const base = g === bibGroup ? { ...SCHEME_THEME, ...NEUTRAL_BAND } : { ...SCHEME_THEME, ...config.themes?.[g] };
       const kept = Object.fromEntries((base.fixed || []).map(k => [k, base[k]]));
       const own = { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: !!base.light };
       if (mode === "dark" || own.light) return mode === "dark" && !own.light && colorVision !== "off" ? visionTheme(own, colorVision) : own;
@@ -6574,21 +6589,25 @@
     let learningStorage = null;
     try { learningStorage = localStorage; } catch {}
     const publishedReading = config.captions?.reading || window.CracktroReading;
-    // Append after band placement and ID assignment so authored links and slide numbers stay stable.
+    // Append as its own final band after band placement and ID assignment so authored links and slide numbers stay stable.
     let autoBibliography = -1;
     if (slides.some((_, n) => citations(n).length) && !slides.some(s => publishedReading?.[s.id]?.bibliographyIndex)) {
       let id = "bibliography";
       for (let k = 2; slides.some(s => s.id === id) || Object.hasOwn(publishedReading, id); k++) id = `bibliography-${k}`;
-      const row = rows.at(-1);
+      let group = "Bibliography";
+      for (let k = 2; GROUPS.includes(group); k++) group = `Bibliography ${k}`;
+      bibGroup = group;
+      GROUPS.push(group);
+      THEME[group] = resolveTheme(group);
       const appendix = {
-        id, group: row.group, band: rows.length - 1, step: slides.length - row.start,
+        id, group, band: rows.length, step: 0, red: false,
         el: h("section", { class: "slide cr-bib-auto" },
           h("header", {}, h("h2", {}, "Bibliography"),
             h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
           h("div", { "data-bibliography-index": "" })),
       };
       autoBibliography = slides.length;
-      row.items.push(appendix);
+      rows.push({ group, items: [appendix], start: slides.length, first: slides.length + 1 });
       slides.push(appendix);
     }
     const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: publishedReading?.[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);

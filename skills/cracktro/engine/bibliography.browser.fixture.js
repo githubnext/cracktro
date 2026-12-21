@@ -30,7 +30,7 @@ new MutationObserver(records => {
     if (node.matches?.(".cr-bib-page")) appendix.textContent = node.textContent;
   }
 }).observe(document.body, { childList: true, subtree: true });
-create({
+window.deck = create({
   css: ".slide { padding: 8%; font-size: 36px; display: grid; grid-template-rows: auto 1fr; } [data-bibliography-index] { max-height: 410px; }",
   slides: [
     { id: "first", group: "Research", el: first, notes: "Why: Review the results.", ...reveal(first, 1) },

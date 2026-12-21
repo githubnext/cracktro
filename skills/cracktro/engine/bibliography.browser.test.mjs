@@ -72,11 +72,23 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${url}?noIndex#uncited`);
   await page.keyboard.press("ArrowRight");
+  assert.match(page.url(), /#uncited$/, "the automatic bibliography starts its own band, so Right nudges first");
+  await page.keyboard.press("ArrowRight");
   await page.waitForURL("**#bibliography");
   await page.locator(".active.cr-bib-auto").getByRole("heading", { name: "Bibliography" }).waitFor();
+  const look = await page.evaluate(() => {
+    const list = window.deck.list(), here = list.at(-1);
+    return { id: here.id, group: here.group, shared: list.filter(s => s.group === here.group).length,
+      font: getComputedStyle(document.querySelector(".cr-bib-auto h2")).fontFamily,
+      deckFont: getComputedStyle(document.querySelector(".slide:not(.cr-bib-auto) h1")).fontFamily };
+  });
+  assert.deepEqual([look.id, look.group, look.shared], ["bibliography", "Bibliography", 1]);
+  assert.match(look.font, /^system-ui/);
+  assert.notEqual(look.font, look.deckFont);
   assert.equal(await index.locator("article").count(), 2);
   assert.equal(await exports.getByRole("link").count(), 2);
   assert.equal(await page.getByRole("button", { name: "Next slide", exact: true }).isDisabled(), true);
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await page.waitForURL("**#uncited");
   await page.getByRole("button", { name: "Browse bibliography" }).click();
@@ -115,6 +127,7 @@ test("public citations follow steps, open accessibly, and link a searchable inde
   assert.equal(await page.locator(".cr-bib-embed, .active .cr-bib-footer").count(), 0);
   await page.goto(`${url}?noIndex&collision#bibliography`);
   await page.locator(".active").getByRole("heading", { name: "Conclusion" }).waitFor();
+  await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
   await page.waitForURL("**#bibliography-2");
   await page.goto(`${url}?noIndex&uncited#uncited`);
