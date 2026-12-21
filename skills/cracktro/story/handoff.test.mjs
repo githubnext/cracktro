@@ -136,7 +136,13 @@ test("the CLI prints a JSON report from a clean committed checkout", t => {
   const f = fixture(t);
   execFileSync("git", ["init", "--quiet", f.root]);
   execFileSync("git", ["add", "talk/deck.js", "talk/index.html", "talk/deck/a.js", "talk/deck/b.js", "talk/slides.md"], { cwd: f.root });
-  execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test", "commit", "--quiet", "-m", "fixture"], { cwd: f.root });
+  execFileSync("git", [
+    "-c", "user.name=Fixture",
+    "-c", "user.email=fixture@example.test",
+    "-c", "commit.gpgsign=false",
+    "-c", "core.hooksPath=/dev/null",
+    "commit", "--quiet", "-m", "fixture",
+  ], { cwd: f.root });
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: f.root, encoding: "utf8" }).trim();
   const checkpoint = join(tmpdir(), `cracktro-handoff-${process.pid}.json`);
   t.after(() => rmSync(checkpoint, { force: true }));
