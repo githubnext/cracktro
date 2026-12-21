@@ -32,6 +32,29 @@ test("Cracktro renders its slide inventory", async ({ page }) => {
   runner exclusion (ESLint global ignores). They hold standalone browser code and skill Node tests; Git ignores
   do not stop working-tree scans. Never apply app-only rules to them or disable the skill's own tests.
 
+### Required impacted-slide mosaic
+
+Before handing off deck creation or edits, render all impacted slides into one image:
+
+```bash
+node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png
+```
+
+Pass every impacted stable slide id as a comma-separated list in deck order. Cover direct edits and
+indirect effects: shared styling, helpers or runtime changes can affect other slides, and reordering
+can affect generated headers and neighbouring slides. Omit ids when the whole deck is impacted;
+for a newly created deck, this includes every slide, including title and band headers.
+The script walks every consumed step and combines each slide's final settled `.stage` frame into a
+labeled PNG in selection order, up to four columns of 480x270 thumbnails. Labels show slide number, stable
+id and final step. The per-step PNGs remain in `--out` for closer inspection. It rejects empty decks
+and images taller than 32000px rather than silently dropping slides.
+
+Open the mosaic with the agent's image-viewing tool. Review the deck at a glance for repetitive
+layouts, uneven density, inconsistent styling and blank or missing content; fix and regenerate after
+the final edit. Retain the local image path in the handoff, never commit it. The mosaic is not a
+substitute for per-step legibility and interaction checks. Prerequisites are the same as below;
+if unavailable, report this gate as blocked, not passed.
+
 ### Optional screenshot verification
 
 `node <skill-dir>/verify/shoot.mjs <deck-url> <slide-ids> --out screenshots` captures initial and
