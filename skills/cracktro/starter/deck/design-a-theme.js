@@ -1,7 +1,7 @@
 // Design a theme: the real Projector entry from SKINS, applied to a miniature of this slide one key per step, then to every band
 window.CracktroDeck.slide({
   id: "design-a-theme",
-  graph: {
+  graph: window.location?.protocol === "file:" ? undefined : {
     operators: {
       glow: { op: "Loop", params: { host: true }, context: { "--drift": "expr:(1 - cos(t * 3.141592653589793 / 7)) / 2" } },
     },
