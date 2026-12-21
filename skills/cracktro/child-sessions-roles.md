@@ -8,28 +8,34 @@
 - Do not reread auto-loaded instructions. `§` means read just that section (locate headings, then
   `view_range`). Follow a reference only to answer a specific open question.
 
-| Role | Phase | Preload | Inputs | Writes, then stops |
-|---|---|---|---|---|
-| Paper researchers, synthesizer, storytellers, narrative judge, designers and scientific auditors | paper 1–6 | assigned row of [paper](paper/SKILL.md) | only named inputs | one private artifact per child |
-| Assessment researcher | before story | `learning/assessment.md` | pinned sources, audience only | formative set and separate sealed bank |
-| Playtester | after verification | inline [blind brief](playtest/SKILL.md#blind-brief) **only**, not this guide or SKILL.md | rendered URL, profile and task | observations; close browser before questions |
-| Aggregator, proposers and variant editors | optimization | [experiment contract](optimize/SKILL.md) | deidentified results or one bounded proposal | separate reports or isolated patch; never approve own work |
-| Layout scout | setup | `setup-discover.md`; `setup-layout.md` | repository | proposed `.github/cracktro.md` and open questions in its reply; read-only |
-| Context researcher | 1 | `default-deck.md` §Rules; `default-deck-context.md`; `repo-analysis.md` §Frame the questions, §Qualify the repository first; `content-rules.md`; `brand.md` | repository, landing page | `context.md`, `brand.json`, `brand/` |
-| C4 researcher | 1 | `default-deck.md` §Rules; `default-deck-context.md` §C4 summary | repository, audience | C4 summary in reply |
-| Inventory researcher | 2 | `default-deck.md` §Rules; `default-deck-inventory.md`; AW decks: `gh-aw-experiments.md`; Actions-only decks: `github-actions.md` §Read one workflow, §Map the pipeline; `ado-pipelines.md` only when `# @ado-aw` lock files exist | `context.md` | `inventory.json` |
-| Intent researcher | 3 | `storytelling.md`; `story-intent.md`; AW decks: `workflow-prompts.md`; Actions-only decks: `github-actions.md` §Intent and evidence | `context.md`, `inventory.json` rows of its batch | dossier `intent` per AW or pipeline |
-| Evidence researcher | 3 | `storytelling.md`; `story-evidence.md`; `default-deck-evidence.md`; `repo-analysis.md` §Collect per lens, §Check validity; Actions-only decks: `github-actions.md` §Intent and evidence; `data-refresh.md`; `refresh/evidence.md`; `content-rules.md` | dossiers with `intent`, `raw/` | dossier `evidence[]`, `raw/` cache, evidence ranges |
-| Story architect | 4 | `storytelling.md`; `story-craft.md`; `default-deck-arc.md`; `slide-patterns-archetypes.md` §Pick an archetype | `context.md`, C4 summary, `inventory.json`, all dossiers | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions |
-| Theme designer | 5 | `default-deck-theme.md`; `brand.md`; `theme-design.md`; `mechanics-styling.md` §Themes | `context.md`, `brand.json`, `brand/`, band list from `stories/deck.json` | its own brand research in `brand/`, moodboard `theme.md`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, themed `favicon.svg` linked from `index.html` and `og.html`, captures; commit |
-| Synth designer | 5 | `default-deck-synth.md`; `mechanics-styling.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | `MUSIC`, `THEME.prog` and `sound` sections of `deck.js`; commit |
-| Shell builder | 6 | `default-deck.md` §Execution contract; `default-deck-slides.md`; `mechanics-slides.md`; `slide-patterns-title.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit |
-| Slide producer | 5–6 | `remake-card.md` | its dossier, band and relevant audience, policy and evidence excerpts, source ranges | its slide block or module, its slide-list section (with Visualization), assigned refresh plan with `review.stage: plan`, recorded clip and voice index, dossier `concepts[]`, `layout`; commit |
-| Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code |
-| Rank runner | 7 | `story-rank-procedure.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks |
-| Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, compact records, calibration anchors and accessible capture paths | read-only; return scores and visual defects as text, never images or files |
-| Verifier | 7 | `SKILL.md` §Preview loop; `default-deck-review.md`; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects |
-| Integrated verifier | after every merge or fix | `child-sessions-review.md` §Integrated revision verification; `story-rank-procedure.md` §Procedure; `SKILL.md` §Preview loop; applicable Verifier check guides | exact integrated SHA, changed slide IDs, audience and required host checks | revision-scoped extraction, captures, check summary and fresh reviewer inputs; read-only |
+Coordinator: resolve the [model / effort](child-sessions-coordinate.md#model-and-reasoning)
+column at dispatch, not as an extra child preload.
+
+| Role | Phase | Preload | Inputs | Writes, then stops | Model / effort |
+|---|---|---|---|---|---|
+| Paper researchers, synthesizer, designers and scientific auditors | paper 1–2, 4–6 | assigned row of [paper](paper/SKILL.md) | only named inputs | one private artifact per child | small/high |
+| Paper storytellers and narrative judge | paper 3 | [story competition](paper/SKILL.md#3-compete-on-story-not-truth) | dossier and audience; judge also gets blind candidates | independent arcs or comparison | large/high |
+| Assessment researcher | before story | `learning/assessment.md` | pinned sources, audience only | formative set and separate sealed bank | small/high |
+| Playtester | after verification | inline [blind brief](playtest/SKILL.md#blind-brief) **only**, not this guide or SKILL.md | rendered URL, profile and task | observations; close browser before questions | small/high |
+| Grader | after visits | [assessment contract](playtest/SKILL.md#browser-automation) | closed session and sealed handle | private assessment scores | small/high |
+| Aggregator, minimal proposer and variant editors | optimization | [experiment contract](optimize/SKILL.md) | deidentified results or one bounded proposal | separate reports or isolated patch; never approve own work | small/high |
+| Structural proposer | optimization | [experiment contract](optimize/SKILL.md) | deidentified findings | proposed change to the narrative arc, not its implementation | large/high |
+| Layout scout | setup | `setup-discover.md`; `setup-layout.md` | repository | proposed `.github/cracktro.md` and open questions in its reply; read-only | small/low |
+| Context researcher | 1 | `default-deck.md` §Rules; `default-deck-context.md`; `repo-analysis.md` §Frame the questions, §Qualify the repository first; `content-rules.md`; `brand.md` | repository, landing page | `context.md`, `brand.json`, `brand/` | small/high |
+| C4 researcher | 1 | `default-deck.md` §Rules; `default-deck-context.md` §C4 summary | repository, audience | C4 summary in reply | small/high |
+| Inventory researcher | 2 | `default-deck.md` §Rules; `default-deck-inventory.md`; AW decks: `gh-aw-experiments.md`; Actions-only decks: `github-actions.md` §Read one workflow, §Map the pipeline; `ado-pipelines.md` only when `# @ado-aw` lock files exist | `context.md` | `inventory.json` | small/low |
+| Intent researcher | 3 | `storytelling.md`; `story-intent.md`; AW decks: `workflow-prompts.md`; Actions-only decks: `github-actions.md` §Intent and evidence | `context.md`, `inventory.json` rows of its batch | dossier `intent` per AW or pipeline | small/high |
+| Evidence researcher | 3 | `storytelling.md`; `story-evidence.md`; `default-deck-evidence.md`; `repo-analysis.md` §Collect per lens, §Check validity; Actions-only decks: `github-actions.md` §Intent and evidence; `data-refresh.md`; `refresh/evidence.md`; `content-rules.md` | dossiers with `intent`, `raw/` | dossier `evidence[]`, `raw/` cache, evidence ranges | small/high |
+| Story architect | 4 | `storytelling.md`; `story-craft.md`; `default-deck-arc.md`; `slide-patterns-archetypes.md` §Pick an archetype | `context.md`, C4 summary, `inventory.json`, all dossiers | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions | large/high |
+| Theme designer | 5 | `default-deck-theme.md`; `brand.md`; `theme-design.md`; `mechanics-styling.md` §Themes | `context.md`, `brand.json`, `brand/`, band list from `stories/deck.json` | its own brand research in `brand/`, moodboard `theme.md`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, themed `favicon.svg` linked from `index.html` and `og.html`, captures; commit | small/high |
+| Synth designer | 5 | `default-deck-synth.md`; `mechanics-styling.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | `MUSIC`, `THEME.prog` and `sound` sections of `deck.js`; commit | small/high |
+| Shell builder | 6 | `default-deck.md` §Execution contract; `default-deck-slides.md`; `mechanics-slides.md`; `slide-patterns-title.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit | small/high |
+| Slide producer | 5–6 | `remake-card.md` | its dossier, band and relevant audience, policy and evidence excerpts, source ranges | its slide block or module, its slide-list section (with Visualization), assigned refresh plan with `review.stage: plan`, recorded clip and voice index, dossier `concepts[]`, `layout`; commit | small/high |
+| Editor | 7 | `story-review.md`; `storytelling.md` | one band's dossiers and captures, `stories/deck.json` | dossier `review` and the persisted refresh Story block updated to `review.stage: slide`; change requests in its reply; read-only for slide code | small/high |
+| Rank runner | 7 | `story-rank-procedure.md` §Procedure; `SKILL.md` §Preview loop | merged branch | full-motion extract, records and captures on disk; rank summary and confirmation inputs for the coordinator; never stores or commits ranks | small/low |
+| Rank reviewer | 7 | `story-rank.md` §Rubric, §Flags | audience, compact records, calibration anchors and accessible capture paths | read-only; return scores and visual defects as text, never images or files | small/high |
+| Verifier | 7 | `SKILL.md` §Preview loop; `default-deck-review.md`; `a11y.md`; `diagnose.md`; `perf.md` | merged branch | defect list per slide id, check results; fixes only shared-shell defects | small/low |
+| Integrated verifier | after every merge or fix | `child-sessions-review.md` §Integrated revision verification; `story-rank-procedure.md` §Procedure; `SKILL.md` §Preview loop; applicable Verifier check guides | exact integrated SHA, changed slide IDs, audience and required host checks | revision-scoped extraction, captures, check summary and fresh reviewer inputs; read-only | small/low |
 
 - **No AWs** (Actions-only, `default-deck.md` "Repository modes"): batch Intent + Evidence researchers per
   pipeline role, not AW cluster. Preload `github-actions.md`; drop `gh-aw-data.md`, `gh-aw-experiments.md`,
@@ -38,8 +44,8 @@
 - **Calibration anchors**: none on a deck's first build (say so; reviewers use the rubric alone). Later, name
   three slides that already scored at least 80.
 - **Small deck** (fewer than about 12 AWs): Intent and Evidence may combine per batch and the Story architect
-  may draft `deck.json` without a Narrative analyst. Never combine research with slide production; Editor and
-  Rank reviewers are always fresh.
+  may draft `deck.json` without a Narrative analyst (same large/high planning hint). Never combine
+  research with slide production; Editor and Rank reviewers are always fresh.
 - **Theme designer** is always a dedicated browser child with web access (landing page, docs, brand pages). It
   researches the repository's visual identity itself and never reuses the starter's green grid look
   (`default-deck-theme.md`).

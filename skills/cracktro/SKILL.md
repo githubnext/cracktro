@@ -59,8 +59,9 @@ steps and complete text in reduced motion.
 - **Running skill scripts**: use the narrowest applicable profile in
   [script isolation](script-isolation.md). Node permissions are a guardrail for trusted code,
   not a sandbox for untrusted decks or scripts.
-- Use Claude Opus 5.5 (`claude-opus-5.5`) for deck work and subagents (tiering:
-  `child-sessions-coordinate.md`).
+- Reserve Opus or Astra with high reasoning for storytelling and arc planning. Dispatch other
+  work to cheaper models using the [role hints](child-sessions-roles.md#roles-and-preloads)
+  and [model mapping](child-sessions-coordinate.md#model-and-reasoning).
 - **One assigned slide**: after the brief's version check, preload only `remake-card.md` plus the
   supplied layout and audience. **Rank reviewer**: only `story-rank.md` §Rubric and §Flags.
   Neither restarts this guide.

@@ -54,6 +54,22 @@ test("retain only a verified improvement and block a quiet variant before playte
   assert.equal(log.find(row => row.decision === "blocked").result.reports.liveness.pass, false);
 });
 
+test("reserve and launch the large model only for structural story planning", async t => {
+  const { config, host } = await setup(t);
+  const run = host.run;
+  const launches = [];
+  host.cost = (role, input, { modelHint }) => modelHint.tier === "large" ? 5 : 1;
+  host.run = (role, input, { modelHint, units }) => {
+    assert.equal(modelHint.reasoning_effort, "high");
+    assert.equal(units, modelHint.tier === "large" ? 5 : 1);
+    if (modelHint.tier === "large") launches.push([role, input.lens]);
+    else assert.equal(modelHint.tier, "small");
+    return run(role, input);
+  };
+  await optimize(config, host);
+  assert.deepEqual(launches, [["propose", "structural"]]);
+});
+
 test("regression in a separate dimension vetoes a gain and triggers plateau stop", async t => {
   const { config, host } = await setup(t);
   const run = host.run;

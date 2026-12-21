@@ -20,7 +20,8 @@ a separate skill. No runtime plugin or change to the Cracktro installation is re
 ## Requirements
 
 A Git repository root, Git, Node.js, a GitHub CLI with `gh skill` (preview), and a coding agent
-that supports repository skills. Select Claude Opus 5.5 for deck work.
+that supports repository skills. For story planning, prefer Claude Opus or GPT Astra
+with high reasoning. The coordinator [routes other work to cheaper models](child-sessions-coordinate.md#model-and-reasoning).
 
 ## Install
 

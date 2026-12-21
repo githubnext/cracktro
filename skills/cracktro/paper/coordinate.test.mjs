@@ -58,8 +58,10 @@ test("adventure planning requires complete claim links before production without
 test("only the assessment custodian gets the bank; adaptive slides merge in plan order", async () => {
   const merged = [], roles = [];
   const host = {
-    async run(role, input) {
+    async run(role, input, { modelHint }) {
       roles.push(role);
+      const tier = ["storyteller", "narrative-review"].includes(role) ? "large" : "small";
+      assert.deepEqual(modelHint, { tier, reasoning_effort: "high" }, role);
       if (role === "synthesis") assert.ok(!Object.hasOwn(input, "adventure"));
       assert.doesNotMatch(JSON.stringify(input), /secret/);
       switch (role) {

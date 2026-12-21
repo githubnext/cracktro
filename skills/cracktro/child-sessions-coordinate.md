@@ -23,10 +23,7 @@ and per-child commits assume isolated worktrees; the
   replaces the skeleton's slides and runs `node <skill-dir>/scaffold.mjs --sync-scripts`. Never scaffold
   the tutorial for a default deck.
 - **Creating children**: `create_session`, one task each, coordinated with the creator.
-  - Leave model, reasoning effort and context tier unset (children inherit) unless the user chose them. With
-    user-chosen tiered cost routing, keep Opus-class reasoning on Story architect, Theme designer, Slide
-    producer, Editor and Rank reviewer; use fast/standard tiers only for mechanical scouts and
-    deterministic verifiers.
+  - Resolve [model and reasoning](#model-and-reasoning) from the assigned role before each kickoff.
   - Set `base_branch` to the deck branch, and create a committing child only after merging every commit it
     builds on (a default-branch worktree misses layout, skin and shell).
   - Isolated children cannot get inputs or install the skill, or no `create_session`: use the shared-checkout
@@ -73,6 +70,28 @@ and per-child commits assume isolated worktrees; the
   model and count against limits. Never archive one with unmerged commits, an open PR or running work.
 - **Replies**: check the stop condition (output file exists, check exit 0, commit SHA), update the plan and
   move on. Follow up only on a concrete defect; after two round-trips fix it in a new child.
+
+### Model and reasoning
+
+Use the [role table](child-sessions-roles.md#roles-and-preloads) for every child, including
+replacements and shared-checkout subagents. These are hints: explicit user choices, host
+policy and pinned experiment settings take precedence.
+
+| Model / effort | When | Example host model IDs |
+|---|---|---|
+| large/high | Plan or choose the story: thesis, arc, band order, transitions and payoff | `claude-opus-5.5` or `gpt-6.3-astra` |
+| small/high | Research, design, implement or judge an assigned slice | `claude-haiku-5.5` or `gpt-6-luna`; `claude-sonnet-5.5` or `gpt-6.2-sol` if needed |
+| small/low | Follow a fixed checklist, scout paths, extract or capture | `claude-haiku-5.5` or `gpt-6-luna` |
+
+Set `create_session`'s `kickoff.model` to an available model ID and `kickoff.reasoning_effort`
+to `high` or `low`, not the combined label. Leave context tier unchanged. For `task` use
+`model` and `reasoning_effort` only when the host permits overrides. If a model is unavailable,
+use a comparable supported model with the required tools and image access; omit unsupported
+options. Keep routing metadata out of blind briefs.
+
+Route by the decision, not the file name. A band arc pass is large/high; building, migrating,
+remaking or scoring its slides is small/high. For unlisted work use the cheapest capable
+small model, raising effort before size. Send arc changes back to the story planner.
 
 ### Preview ports
 

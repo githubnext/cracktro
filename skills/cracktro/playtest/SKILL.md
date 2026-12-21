@@ -87,7 +87,9 @@ node <skill-dir>/verify/playtest.mjs "$URL" actions.json "$PRIVATE/frames" > "$P
 ```
 
 `playtest({url,protocol,sealed}, run)` in [experiment.mjs](../story/experiment.mjs)
-dispatches the four profiles. `protocol` is the **public** task and controlled
+dispatches the four profiles. `run(role, input, {modelHint})` receives the
+[routing hint](../child-sessions-coordinate.md#model-and-reasoning) separately;
+keep the same model and effort across matched visits. `protocol` is the **public** task and controlled
 conditions only. Return `{session, trace, observations}` per `playtester`.
 After all visits close, `assess` is a trusted grading job: use the opaque
 `sealed` handle to deliver questions only to that session without tools,
