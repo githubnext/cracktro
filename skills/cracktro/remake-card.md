@@ -83,10 +83,13 @@ verdicts or scores.
   `{ uid, url }` for unique SVG `<defs>` ids. See `arrows.md` §Prefer markers. Use theme tokens,
   one accent and muted context. Dark-band colours auto-remap in light mode; explicit `.light`
   rules and `light-dark()` do not. Check both schemes.
-- Prefer `...reveal(el, total, { onStep, describe })` or `...stepper(total, onStep, { describe })`
+- Prefer `...reveal(el, total, { onStep, describe })` or `...stepper(total, { onStep, describe, el })`
   so `enter(dir)` (0 forward, `total` back), `onNext`, `onPrev`, `steps()` and `still()` stay in
   sync. `steps()` counts consumable presses (`done < total` while Next consumes). Supply
   `describe` or `#### Steps` for non-text changes; `stepNav: true` when controls keep arrows.
+- Use [presenter steps](mechanics-steps.md#boxes-and-changing-readouts) for story-bearing
+  boxes and cases. Animate replacement readouts. Verify the entire main path with Next and
+  Back alone, including that the last step yields to the next slide.
 - Use `tick(t)` or `CracktroDeck.now()`, not wall time. Cap cycles with `CracktroDeck.animationLoops()`;
   hold the last frame. Provide deterministic `still()` and suppress step transitions under `.still`
   and `prefers-reduced-motion: reduce`. With `CracktroDeck.reducedMotion()`, `.motion-off` and
