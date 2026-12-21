@@ -297,6 +297,60 @@ declare namespace CracktroDeck {
     floatingMona(options: Omit<AwConceptOptions, "mascot">): Slide;
   }
 
+  /** A window or device around a screenshot (`src` with `alt`) or any element (`content`); pass exactly one. */
+  interface DraculaFrameOptions {
+    /** editor and terminal show traffic lights and `title`; browser shows `url`; phone and laptop draw the device. Default browser. */
+    kind?: "editor" | "terminal" | "browser" | "phone" | "laptop";
+    /** Window title: the editor tab or terminal title. */
+    title?: string;
+    /** Browser address bar text (default `title`, then "localhost"). */
+    url?: string;
+    /** Screenshot URL, relative to the deck page. */
+    src?: string;
+    /** Required with `src`; "" marks a decorative image. */
+    alt?: string;
+    content?: Node;
+    /** Accessible group name for the frame. */
+    label?: string;
+  }
+
+  interface DraculaCodeTourStop {
+    /** Absolute line numbers to light; [] focuses the whole file. */
+    lines: number[];
+    /** The explanation shown beside the code and announced when the stop settles. */
+    note: string;
+  }
+
+  /** A stepped walk through one source file in an editor window: each → lights the next stop's lines and note. */
+  interface DraculaCodeTourOptions extends Pick<Slide, "group" | "id" | "notes" | "reading" | "under"> {
+    title: string;
+    kicker?: string;
+    /** Editor tab title, usually the file path. */
+    file?: string;
+    /** Source with optional ANSI SGR colours, as for `ansi`. */
+    code: string | readonly string[];
+    /** Number of the first line (default 1). */
+    first?: number;
+    stops: DraculaCodeTourStop[];
+  }
+
+  /** A slide around one framed screenshot or element. `title` is the slide heading; `frameTitle` the window title. */
+  interface DraculaDeviceOptions extends Pick<Slide, "group" | "id" | "notes" | "reading" | "under">, Omit<DraculaFrameOptions, "title" | "label"> {
+    title: string;
+    kicker?: string;
+    caption?: string;
+    frameTitle?: string;
+  }
+
+  interface DraculaSlideTemplates {
+    /** A stepped code tour in a Dracula editor window. */
+    codeTour(options: DraculaCodeTourOptions): Slide;
+    /** A titled slide showing a screenshot in a window, phone or laptop frame. */
+    device(options: DraculaDeviceOptions): Slide;
+    /** The frame element alone, to place in your own slide. */
+    frame(options?: DraculaFrameOptions): HTMLElement;
+  }
+
   /** index.html #cracktro-loader CSS variables (--ld-*). */
   type LoaderTokens = Record<`--ld-${string}`, string>;
 
@@ -1582,12 +1636,13 @@ declare namespace CracktroDeck {
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */
     registerToolbarButton(options: ToolbarButton): () => void;
     create(config?: Config): Controller;
-    /** Built-in skins to list in `config.skins` or spread and extend. `github`: GitHub Universe light and Primer dark, with opt-in slide templates. `academic`: white research slides with serif headings. `science`: white figure-ready slides with Okabe–Ito `--sci-*` data tokens, math type and booktabs tables. `business`: white product, sales and executive slides with KPI tokens. */
+    /** Built-in skins to list in `config.skins` or spread and extend. `github`: GitHub Universe light and Primer dark, with opt-in slide templates. `academic`: white research slides with serif headings. `science`: white figure-ready slides with Okabe–Ito `--sci-*` data tokens, math type and booktabs tables. `business`: white product, sales and executive slides with KPI tokens. `dracula`: Dracula dark and a white light for code demos, with code tour and device templates. */
     readonly skins: Readonly<{
       github: Readonly<Skin & { slideTemplates: Readonly<GitHubSlideTemplates> }>;
       academic: Readonly<Skin>;
       science: Readonly<Skin>;
       business: Readonly<Skin>;
+      dracula: Readonly<Skin & { slideTemplates: Readonly<DraculaSlideTemplates> }>;
     }>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
     load(config: LoadConfig): Promise<Controller>;

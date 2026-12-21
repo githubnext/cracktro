@@ -33,7 +33,7 @@ test("CLI help works without a repository or deck and writes nothing", t => {
 
 // The runtime's built-in skin data, without DOM-dependent slide templates.
 const runtimeSource = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, science: SCIENCE_SKIN, business: BUSINESS_SKIN });`)();
+const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, science: SCIENCE_SKIN, business: BUSINESS_SKIN, dracula: DRACULA_SKIN });`)();
 
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {
@@ -566,6 +566,7 @@ test("the default tutorial uses the GitHub skin and preserves explicit dark mode
   assert.equal(tutorial.skin, "github");
   assert.equal(tutorial.skins.github, BUILTIN_SKINS.github);
   assert.equal(tutorial.skins.academic, BUILTIN_SKINS.academic);
+  assert.equal(tutorial.skins.dracula, BUILTIN_SKINS.dracula);
   assert.equal(tutorial.skins.science, BUILTIN_SKINS.science);
   assert.equal(tutorial.skins.business, BUILTIN_SKINS.business);
   assert.equal(deckConfig(starterDeck("Dual", true, "dark")).scheme, "dark");
@@ -650,6 +651,7 @@ test("light starter skins stay light and keep text readable on the darkest tint"
   };
   assert.ok(Object.keys(config.skins).length >= 2);
   assert.equal(config.skins.academic, BUILTIN_SKINS.academic);
+  assert.equal(config.skins.dracula, BUILTIN_SKINS.dracula);
   assert.equal(config.skins.science, BUILTIN_SKINS.science);
   assert.equal(config.skins.business, BUILTIN_SKINS.business);
   for (const [name, skin] of Object.entries({ none: {}, ...config.skins })) {
@@ -670,6 +672,11 @@ test("light starter skins stay light and keep text readable on the darkest tint"
         if (name === "academic") {
           for (const [token, floor] of [["--academic-ink", 7], ["--academic-navy", 4.5], ["--academic-muted", 4.5]]) {
             assert.ok(contrast(rgb(skin.lightTokens[token].slice(1)), background) >= floor, `${token} contrast`);
+          }
+        }
+        if (name === "dracula") {
+          for (const [token, value] of Object.entries(skin.lightTokens)) {
+            if (/^--dracula-(ink|purple|pink|cyan|green|orange|yellow|red)/.test(token)) assert.ok(contrast(rgb(value.slice(1)), background) >= 4.5, `light ${token} contrast`);
           }
         }
         if (name === "science") {
@@ -694,6 +701,28 @@ test("light starter skins stay light and keep text readable on the darkest tint"
       assert.ok(contrast([255, 255, 255], rgb(th.accent[2].slice(1))) >= 4.5, `${name}: white key on accent[2]`);
     }
   }
+});
+
+test("the Dracula skin keeps its dark text tokens and code panel colours readable", () => {
+  const { dracula } = BUILTIN_SKINS;
+  const rgb = hex => hex.slice(1).match(/\w\w/g).map(value => parseInt(value, 16));
+  const luminance = color => color.reduce((y, value, i) => {
+    const channel = value / 255;
+    return y + [0.2126, 0.7152, 0.0722][i] * (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(rgb(a)), luminance(rgb(b))].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+  const canvas = dracula.tokens["--dracula-canvas"];
+  for (const [token, value] of Object.entries(dracula.tokens)) {
+    if (/^--dracula-(ink|purple|pink|cyan|green|orange|yellow|red)/.test(token)) assert.ok(contrast(value, canvas) >= 4.5, `${token} on ${canvas}`);
+  }
+  assert.ok(contrast(dracula.dark.accent[2], canvas) >= 4.5, "band header accent[2]");
+  // ANSI 1-15 are text colours on the always-dark code panel; 0 is a background.
+  const ansi = Object.fromEntries([...dracula.css.matchAll(/--cr-ansi-(\w+): (#[0-9a-f]{6})/g)].map(m => [m[1], m[2]]));
+  assert.equal(ansi.bgd, "#282a36");
+  for (let n = 1; n < 16; n++) assert.ok(contrast(ansi[n], ansi.bgd) >= 4.5, `--cr-ansi-${n} on the panel`);
 });
 
 test("derived light bands of the dark starters keep text readable under every skin", () => {

@@ -27,6 +27,7 @@ const code = CracktroDeck.ansi([
 - Base colours are `--cr-ansi-0` to `--cr-ansi-15` (GitHub dark);
   `--cr-ansi-fgd`/`--cr-ansi-bgd` are default text/panel colours. Rules have
   zero specificity, so deck CSS wins. The panel stays dark in light bands.
+  The built-in `dracula` skin retunes them to the Dracula palette (`theme-skins.md`).
 - `CracktroDeck.ansi.strip(text)` removes the codes (e.g. for copying).
 - Evidence `lines` and reading-view `code` blocks render the same codes;
   `refresh/evidence.mjs` ignores them when comparing with pinned source.

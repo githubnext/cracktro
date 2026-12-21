@@ -1041,6 +1041,67 @@
     `,
     sound: { music: false, volume: 0, ui: 0 },
   };
+  // Dracula for code demos: the Dracula dark palette, and a white light variant with the Alucard hues. Code panels
+  // (ansi, kinetic) stay Dracula dark in both schemes. Every --dracula-<hue> token is >= 4.5:1 on its scheme's canvas,
+  // and every ANSI hue is >= 4.5:1 on the #282a36 panel; --dracula-line and --dracula-comment are decorative only.
+  /** @type {CracktroDeck.Skin} */
+  const DRACULA_SKIN = {
+    title: "Dracula",
+    summary: "Dracula dark and a white Alucard light for code demos: vibrant syntax, editor windows and device frames",
+    dark: {
+      base: [40, 42, 54], pal: ["#bd93f9", "#ff79c6", "#8be9fd", "#50fa7b"], pattern: "none", glow: 0.35, drift: 0,
+      accent: ["#bd93f9", "#ff79c6", "#bd93f9", "#44475a"],
+    },
+    light: {
+      base: [255, 255, 255], pal: ["#eee8ff", "#ffe3f0", "#e0f4fb", "#e3f6df"], grid: [0, 0, 0, 0, 0],
+      pattern: "none", glow: 0, drift: 0, accent: ["#644ac9", "#a3144d", "#644ac9", "#eee8ff"],
+    },
+    tokens: {
+      "--ui-accent": "#bd93f9", "--surface": "#282a36",
+      "--dracula-canvas": "#282a36", "--dracula-panel": "#21222c", "--dracula-line": "#44475a",
+      "--dracula-ink": "#f8f8f2", "--dracula-ink-2": "#bcc2e0", "--dracula-ink-3": "#a4acd4", "--dracula-comment": "#6272a4",
+      "--dracula-purple": "#bd93f9", "--dracula-pink": "#ff79c6", "--dracula-cyan": "#8be9fd", "--dracula-green": "#50fa7b",
+      "--dracula-orange": "#ffb86c", "--dracula-yellow": "#f1fa8c", "--dracula-red": "#ff5555",
+    },
+    lightTokens: {
+      "--ui-accent": "#644ac9", "--surface": "#ffffff",
+      "--dracula-canvas": "#ffffff", "--dracula-panel": "#f4f4f8", "--dracula-line": "#dcdce8",
+      "--dracula-ink": "#1f1f1f", "--dracula-ink-2": "#3b3b4f", "--dracula-ink-3": "#55557a", "--dracula-comment": "#b0b0c8",
+      "--dracula-purple": "#644ac9", "--dracula-pink": "#a3144d", "--dracula-cyan": "#036a96", "--dracula-green": "#14710a",
+      "--dracula-orange": "#a34d14", "--dracula-yellow": "#846e15", "--dracula-red": "#cb3a2a",
+    },
+    type: {
+      mono: '"JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, Menlo, Consolas, monospace',
+    },
+    css: `
+      html, body, html[data-scheme="light"], html[data-scheme="light"] body { background: var(--dracula-canvas); }
+      html[data-scheme="light"] body.light, body:not(.light) { color: var(--dracula-ink); }
+      html[data-scheme="light"] body.light .stage .l-grad .ch, body:not(.light) .stage .l-grad .ch {
+        background-image: linear-gradient(90deg, var(--dracula-purple), var(--dracula-pink)); }
+      html[data-scheme="light"] body.light .kicker, body:not(.light) .kicker { color: var(--dracula-pink); }
+      html[data-scheme="light"] body.light .bh-sub, body:not(.light) .bh-sub { color: var(--dracula-ink-2); }
+      html[data-scheme="light"] body.light .bh-row li, body:not(.light) .bh-row li { border: 2px solid var(--dracula-line); border-radius: 14px; }
+      html[data-scheme="light"] body.light .bh-row li:hover, body:not(.light) .bh-row li:hover { border-color: var(--dracula-purple); }
+      .cr-ansi { --cr-ansi-0: #44475a; --cr-ansi-1: #ff5555; --cr-ansi-2: #50fa7b; --cr-ansi-3: #f1fa8c; --cr-ansi-4: #bd93f9;
+        --cr-ansi-5: #ff79c6; --cr-ansi-6: #8be9fd; --cr-ansi-7: #f8f8f2; --cr-ansi-8: #8490c4; --cr-ansi-9: #ff6e6e;
+        --cr-ansi-10: #69ff94; --cr-ansi-11: #ffffa5; --cr-ansi-12: #d6acff; --cr-ansi-13: #ff92df; --cr-ansi-14: #a4ffff;
+        --cr-ansi-15: #ffffff; --cr-ansi-fgd: #f8f8f2; --cr-ansi-bgd: #282a36; border-color: #44475a; }
+      .cr-ansi mark.cr-ansi-l { background: #44475a; border-left-color: #ff79c6; }
+      .cr-ansi .cr-ansi-n { color: #6272a4; }
+      .kn { --kn-accent: #ff79c6; --kn-line: #44475a; --kn-panel: #282a36; }
+      .kn-panel, .kn-label { color: #f8f8f2; }
+      .kn-title { background: #21222c; color: #a4acd4; }
+      .kn-n, .kn-time { color: #6272a4; }
+      .kn-mark { background: #44475a; }
+      .kn-node { background: #21222c; color: #f8f8f2; }
+      .kn-node small { color: #a4acd4; }
+      .kn-lit { box-shadow: 0 0 0 5px #ff79c633; }
+      .kn-label { background: #282a36; }
+      .kn-note { background: #f8f8f2; color: #282a36; }
+      .kn-packet { background: #bd93f9; color: #282a36; }
+    `,
+    sound: { wave: "triangle", echo: 0.3 },
+  };
   // Life-science, medical and chemistry talks: a white, figure-ready stage that matches plots exported from Prism, R or
   // matplotlib, Helvetica/Arial type and ink axes as journal figure guides ask, the Okabe-Ito colour-blind-safe set
   // (Wong 2011) as --sci-* hues for marks with --sci-*-ink variants at >= 4.5:1 for text, viridis and blue-grey-
@@ -1141,6 +1202,7 @@
   const BUILTIN_SKINS = deepFreeze({
     github: { ...GITHUB_SKIN, slideTemplates: { mona: githubMona, floatingMona: githubFloatingMona } },
     academic: ACADEMIC_SKIN,
+    dracula: { ...DRACULA_SKIN, slideTemplates: { codeTour: draculaCodeTour, device: draculaDevice, frame: draculaFrame } },
     science: SCIENCE_SKIN,
     business: BUSINESS_SKIN,
   });
@@ -1963,6 +2025,97 @@
       cls: cls ? `gh-floating-mona ${cls}` : "gh-floating-mona",
       mascot: new URL("assets/github-skin/mona-full.png", RUNTIME_SRC || location.href).href,
     });
+  }
+
+  // Dracula skin templates: an editor, terminal or browser window, or a phone or laptop, framing a screenshot or any
+  // element; a stepped code tour in an editor window; and a slide around one framed screenshot. Their CSS ships in
+  // the runtime with Dracula fallbacks, so they keep their look under other skins.
+  const DRACULA_FRAMES = ["editor", "terminal", "browser", "phone", "laptop"];
+  /** @param {CracktroDeck.DraculaFrameOptions} [options] @returns {HTMLElement} */
+  function draculaFrame(options = {}) {
+    const { kind = "browser", title, url, src, alt, content, label } = options;
+    if (!DRACULA_FRAMES.includes(kind)) throw new Error(`CracktroDeck.skins.dracula.slideTemplates.frame: kind must be one of ${DRACULA_FRAMES.join(", ")}`);
+    if ((src == null) === (content == null)) throw new Error("CracktroDeck.skins.dracula.slideTemplates.frame: pass exactly one of src or content");
+    if (src != null && (typeof src !== "string" || !src)) throw new Error("CracktroDeck.skins.dracula.slideTemplates.frame: src must be a non-empty image URL");
+    if (src != null && typeof alt !== "string") throw new Error("CracktroDeck.skins.dracula.slideTemplates.frame: alt is required with src (\"\" for a decorative image)");
+    if (content != null && !(content instanceof Node)) throw new Error("CracktroDeck.skins.dracula.slideTemplates.frame: content must be a DOM node");
+    const dots = h("span", { class: "dr-frame-dots", "aria-hidden": "true" }, h("i"), h("i"), h("i"));
+    const bar = kind === "browser" ? h("div", { class: "dr-frame-bar" }, dots, h("span", { class: "dr-frame-url" }, url || title || "localhost"))
+      : kind === "editor" || kind === "terminal" ? h("div", { class: "dr-frame-bar" }, dots, title ? h("span", { class: "dr-frame-title" }, title) : null)
+      : null;
+    const screen = h("div", { class: "dr-frame-screen" }, src != null ? h("img", { src, alt, decoding: "async" }) : content);
+    return h("div", { class: `dr-frame dr-frame-${kind}`, ...(label && { role: "group", "aria-label": label }) }, bar, screen);
+  }
+
+  /** @param {CracktroDeck.DraculaCodeTourOptions} options @returns {CracktroDeck.Slide} */
+  function draculaCodeTour({ title, kicker, file, code, first = 1, stops, ...meta }) {
+    const name = "CracktroDeck.skins.dracula.slideTemplates.codeTour";
+    if (!title) throw new Error(`${name}: title is required`);
+    if (!Array.isArray(stops) || !stops.length) throw new Error(`${name}: stops must be a non-empty array`);
+    const pre = ansi(code, { first, label: file ? `${file} source` : "Source code" });
+    pre.classList.add("dr-tour-code");
+    const lines = /** @type {HTMLElement[]} */ ([...pre.querySelectorAll(".cr-ansi-l")]);
+    const last = first + lines.length - 1;
+    for (const [i, stop] of stops.entries()) {
+      if (typeof stop?.note !== "string" || !stop.note.trim()) throw new Error(`${name}: stops[${i}].note must be a non-empty string`);
+      if (!Array.isArray(stop.lines) || stop.lines.some(n => !Number.isInteger(n) || n < first || n > last))
+        throw new Error(`${name}: stops[${i}].lines must list line numbers in ${first}-${last}`);
+    }
+    const span = (/** @type {readonly number[]} */ ls) => {
+      if (!ls.length) return "Whole file";
+      const lo = Math.min(...ls), hi = Math.max(...ls);
+      return lo === hi ? `Line ${lo}` : `Lines ${lo}–${hi}`;
+    };
+    const count = h("span", { class: "dr-tour-count" }),
+      where = h("span", { class: "dr-tour-where" }),
+      note = h("p", { class: "dr-tour-note" }),
+      pips = stops.map(() => h("i"));
+    const tour = reveal(pre, stops.length - 1, {
+      describe: step => stops[step]?.note,
+      onStep(i, _n, { instant }) {
+        const stop = stops[i], on = new Set(stop.lines);
+        lines.forEach((line, j) => line.classList.toggle("dr-on", on.has(first + j)));
+        pre.classList.toggle("dr-focus", on.size > 0);
+        pips.forEach((pip, j) => pip.classList.toggle("on", j <= i));
+        count.textContent = `${i + 1} / ${stops.length}`;
+        where.textContent = span(stop.lines);
+        note.textContent = stop.note;
+        const still = instant || reducedMotion();
+        const top = on.size ? lines[Math.min(...stop.lines) - first] : null;
+        if (top) pre.scrollTo?.({ top: Math.max(0, top.offsetTop - pre.clientHeight / 4), behavior: still ? "instant" : "smooth" });
+        if (!still) note.animate?.([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: "cubic-bezier(.2,.8,.2,1)" });
+      },
+    });
+    const editor = draculaFrame({ kind: "editor", title: file, content: pre });
+    return {
+      reading: { summary: title, blocks: [
+        { type: "code", text: Array.isArray(code) ? code.join("\n") : String(code) },
+        { type: "text", text: stops.map((stop, i) => `${i + 1}. ${span(stop.lines)}: ${stop.note}`).join("\n") },
+      ] },
+      ...meta,
+      el: h("section", { class: "slide dr-tour" }, head(kicker, title),
+        h("div", { class: "dr-tour-body" }, editor,
+          h("aside", { class: "dr-tour-side" }, h("div", { class: "dr-tour-pips", "aria-hidden": "true" }, pips),
+            h("div", { class: "dr-tour-meta" }, count, where), note))),
+      enter: tour.enter,
+      onNext: tour.onNext,
+      onPrev: tour.onPrev,
+      steps: tour.steps,
+      describe: tour.describe,
+      still: tour.still,
+    };
+  }
+
+  /** @param {CracktroDeck.DraculaDeviceOptions} options @returns {CracktroDeck.Slide} */
+  function draculaDevice({ title, kicker, caption, kind = "browser", url, src, alt, content, frameTitle, ...meta }) {
+    if (!title) throw new Error("CracktroDeck.skins.dracula.slideTemplates.device: title is required");
+    const frame = draculaFrame({ kind, title: frameTitle, url, src, alt, content });
+    return {
+      reading: { summary: caption || alt || title },
+      ...meta,
+      el: h("section", { class: `slide dr-device dr-device-${kind}` }, head(kicker, title),
+        h("figure", { class: "dr-device-fig" }, frame, caption ? h("figcaption", {}, caption) : null)),
+    };
   }
 
   // Tiles: an n×n board of green swatches and code glyphs (text, or aw.icons names) where `flips` random tiles turn
@@ -4845,6 +4998,61 @@
   .gh-floating-mona.cn-split .cn-copy { left: 360px; width: 620px; }
   .gh-floating-mona .cn-mascot { width: 360px; }
   @media (prefers-reduced-motion: reduce) { .gh-floating-mona .cn-mascot svg { animation: none !important; } }
+  /* Dracula skin templates (frame, codeTour, device) also keep their look under other skins. */
+  .dr-frame { position: relative; box-sizing: border-box; display: flex; flex-direction: column; width: 100%; height: 100%; min-width: 0; min-height: 0;
+    color: #f8f8f2; color-scheme: dark; }
+  .dr-frame-editor, .dr-frame-terminal, .dr-frame-browser { overflow: hidden; border: 1px solid #44475a; border-radius: 18px; background: #282a36;
+    box-shadow: 0 0 0 1px #bd93f926, 0 28px 80px -18px #191a21b3, 0 0 90px -30px #bd93f980; }
+  .dr-frame-bar { flex: none; display: flex; align-items: center; gap: 18px; height: 56px; padding: 0 22px; box-sizing: border-box;
+    border-bottom: 1px solid #44475a; background: #21222c; color: #a4acd4; font: 500 21px/1 var(--mono); }
+  .dr-frame-dots { display: flex; flex: none; gap: 10px; }
+  .dr-frame-dots i { width: 15px; height: 15px; border-radius: 50%; background: #ff5555; }
+  .dr-frame-dots i:nth-child(2) { background: #f1fa8c; }
+  .dr-frame-dots i:nth-child(3) { background: #50fa7b; }
+  .dr-frame-title, .dr-frame-url { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .dr-frame-editor .dr-frame-title { align-self: stretch; display: flex; align-items: center; padding: 0 22px; margin-bottom: -1px;
+    border-top: 3px solid #ff79c6; background: #282a36; color: #f8f8f2; }
+  .dr-frame-url { flex: 1; max-width: 900px; margin: 0 auto; padding: 9px 22px; border-radius: 999px; background: #282a36; color: #bcc2e0; text-align: center; }
+  .dr-frame-screen { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; background: #282a36; }
+  .dr-frame-screen > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .dr-frame-screen > .cr-ansi { flex: 1; min-height: 0; overflow: auto; border: 0; border-radius: 0; }
+  .dr-frame-terminal .dr-frame-screen { background: #191a21; }
+  .dr-frame-phone { width: auto; aspect-ratio: 9 / 19.5; padding: 16px; border-radius: 64px; background: #191a21;
+    box-shadow: inset 0 0 0 3px #44475a, 0 0 0 2px #6272a4, 0 28px 80px -18px #191a21b3, 0 0 90px -30px #ff79c680; }
+  .dr-frame-phone::before { content: ""; position: absolute; z-index: 1; top: 30px; left: 50%; width: 26%; height: 30px; border-radius: 999px;
+    background: #000; transform: translateX(-50%); }
+  .dr-frame-phone .dr-frame-screen { border-radius: 48px; }
+  .dr-frame-laptop { width: auto; aspect-ratio: 16 / 10.6; margin-bottom: 30px; padding: 20px 20px 26px; border-radius: 26px 26px 6px 6px;
+    background: #191a21; box-shadow: inset 0 0 0 3px #44475a, 0 0 90px -30px #bd93f980; }
+  .dr-frame-laptop::after { content: ""; position: absolute; left: -7%; right: -7%; bottom: -30px; height: 30px; border-radius: 4px 4px 22px 22px;
+    background: linear-gradient(#6272a4, #44475a 45%, #21222c); }
+  .dr-frame-laptop .dr-frame-screen { border-radius: 6px; }
+  .dr-tour, .dr-device { display: flex; flex-direction: column; gap: 32px; padding: 64px 96px 60px; box-sizing: border-box; }
+  .dr-tour > .cr-head, .dr-device > .cr-head { flex: none; }
+  :where(.dr-tour, .dr-device) > .cr-head > h2 { font: 700 68px/1.08 var(--display); letter-spacing: -.02em; }
+  :where(.dr-tour, .dr-device) > .cr-head > .kicker { font: 600 22px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase;
+    color: var(--dracula-pink, light-dark(#a3144d, #ff79c6)); }
+  .dr-tour-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 500px; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 48px; }
+  .dr-tour-body > .dr-frame { height: auto; max-height: 100%; }
+  .dr-tour .dr-tour-code { position: relative; padding: 20px 0; font: 500 25px/1.55 var(--mono); }
+  .dr-tour .cr-ansi-l { transition: opacity .3s, background-color .3s, border-color .3s; }
+  .dr-tour .dr-focus .cr-ansi-l:not(.dr-on) { opacity: .45; }
+  .dr-tour .cr-ansi-l.dr-on { background: #44475a; border-left-color: #ff79c6; }
+  .dr-tour-side { display: flex; flex-direction: column; justify-content: center; gap: 22px; min-width: 0; }
+  .dr-tour-pips { display: flex; gap: 8px; }
+  .dr-tour-pips i { flex: 1; height: 6px; border-radius: 3px; background: var(--dracula-line, light-dark(#dcdce8, #44475a)); transition: background .3s; }
+  .dr-tour-pips i.on { background: linear-gradient(90deg, var(--dracula-purple, light-dark(#644ac9, #bd93f9)), var(--dracula-pink, light-dark(#a3144d, #ff79c6))); }
+  .dr-tour-meta { display: flex; justify-content: space-between; gap: 16px; font: 600 22px/1.2 var(--mono); letter-spacing: .08em; }
+  .dr-tour-count { color: var(--dracula-pink, light-dark(#a3144d, #ff79c6)); }
+  .dr-tour-where { color: var(--dracula-ink-3, light-dark(#55557a, #a4acd4)); }
+  .dr-tour-note { margin: 0; font: 400 36px/1.38 var(--sans); text-wrap: pretty; }
+  .dr-device-fig { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+  .dr-device-fig > .dr-frame { flex: 1; min-height: 0; }
+  .dr-device-editor .dr-device-fig > .dr-frame, .dr-device-terminal .dr-device-fig > .dr-frame, .dr-device-browser .dr-device-fig > .dr-frame { width: min(100%, 1500px); }
+  .dr-device-fig > figcaption { flex: none; max-width: 1400px; text-align: center; font: 400 28px/1.35 var(--sans);
+    color: var(--dracula-ink-3, light-dark(#55557a, #a4acd4)); }
+  @media (prefers-reduced-motion: reduce) { .dr-tour .cr-ansi-l, .dr-tour-pips i { transition: none; } }
+  @media (forced-colors: active) { .dr-frame { border: 2px solid CanvasText; } .dr-tour .cr-ansi-l.dr-on { outline: 3px solid Highlight; } }
   /* aw.history: scrolling timeline (track translates, cards fade in as the playhead crosses them) */
   .hs { position: relative; overflow: hidden; font-family: var(--sans); color: #f0f6fc; --c: #4493f8;
     mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
