@@ -1,0 +1,432 @@
+{
+  "family": "scheduling",
+  "metaphors": [
+    {
+      "id": "kitchen-pass",
+      "name": "Kitchen pass",
+      "environment": "A restaurant ticket splits into grill, fryer and salad orders. The plate leaves the pass only when all three parts arrive.",
+      "mechanisms": [
+        "fork-join",
+        "synchronization",
+        "latency"
+      ],
+      "objectives": [
+        "Show that a join waits for the slowest branch",
+        "Find which station to speed up"
+      ],
+      "concepts": [
+        "Fork/join parallelism",
+        "Barrier synchronization",
+        "Parallel CI jobs",
+        "Straggler effect"
+      ],
+      "entities": [
+        "Tickets (jobs)",
+        "Stations (parallel branches)",
+        "Pass (join)"
+      ],
+      "relationships": [
+        "Every ticket forks to all stations",
+        "The pass waits for the last component"
+      ],
+      "state": [
+        "Queue at each station",
+        "Tickets completed",
+        "Mean ticket time"
+      ],
+      "rules": [
+        "A ticket forks to grill, fryer and salad",
+        "Each station cooks one item per cook",
+        "The pass releases the plate when all items arrive"
+      ],
+      "constraints": [
+        "No early release of partial plates",
+        "Each branch has its own cooks"
+      ],
+      "parameters": [
+        "Cooks per station",
+        "Cook times",
+        "Ticket rate"
+      ],
+      "observables": [
+        "Mean ticket latency",
+        "Grill queue"
+      ],
+      "discoveries": [
+        "Speeding up a fast station does nothing",
+        "The slowest branch dominates the join",
+        "Variance across branches makes joins wait even when means match"
+      ],
+      "visual": "A kitchen floor plan with three stations feeding a pass window; plates assemble piece by piece.",
+      "progression": [
+        "Show one ticket splitting and rejoining",
+        "Load the kitchen and spot the slow grill",
+        "Add a grill cook and see ticket time fall"
+      ],
+      "assumptions": [
+        "Independent station times",
+        "Instant plating"
+      ],
+      "breaks": [
+        "Chefs can help each other across stations",
+        "Software joins may time out instead of waiting"
+      ],
+      "signals": [
+        "latency",
+        "queue"
+      ],
+      "recipe": {
+        "engine": "pipeline",
+        "config": {
+          "graph": {
+            "entry": "Ticket",
+            "arrival": {
+              "kind": "exponential",
+              "rate": 0.45
+            },
+            "nodes": [
+              {
+                "name": "Ticket",
+                "service": {
+                  "kind": "constant",
+                  "value": 0.05
+                },
+                "routing": "all",
+                "join": "Pass",
+                "next": [
+                  "Grill",
+                  "Fryer",
+                  "Salad"
+                ]
+              },
+              {
+                "name": "Grill",
+                "service": {
+                  "kind": "uniform",
+                  "min": 1.6,
+                  "max": 2.4
+                },
+                "next": [
+                  "Pass"
+                ]
+              },
+              {
+                "name": "Fryer",
+                "service": {
+                  "kind": "uniform",
+                  "min": 0.6,
+                  "max": 1.2
+                },
+                "next": [
+                  "Pass"
+                ]
+              },
+              {
+                "name": "Salad",
+                "service": {
+                  "kind": "uniform",
+                  "min": 0.4,
+                  "max": 0.8
+                },
+                "next": [
+                  "Pass"
+                ]
+              },
+              {
+                "name": "Pass",
+                "service": {
+                  "kind": "constant",
+                  "value": 0.1
+                }
+              }
+            ]
+          }
+        },
+        "steps": 1500,
+        "question": "Which station decides how long a table waits?",
+        "prediction": "A second grill cook cuts ticket time sharply; extra fryer or salad cooks would not.",
+        "intervention": {
+          "label": "Add a second grill cook",
+          "set": {
+            "graph.nodes.1.workers": 2
+          }
+        },
+        "observe": {
+          "Mean ticket time": "meanLatency",
+          "Grill queue": "stages.1.queued"
+        }
+      }
+    },
+    {
+      "id": "construction-critical-path",
+      "name": "Construction critical path",
+      "environment": "A house needs foundation, framing and wiring. Each task's duration is uncertain. Crews can work one after another or in parallel.",
+      "mechanisms": [
+        "critical path",
+        "parallelism",
+        "schedule risk"
+      ],
+      "objectives": [
+        "Compare sequential and parallel schedules under uncertainty",
+        "Show that parallel finish time is the maximum, not the sum"
+      ],
+      "concepts": [
+        "Critical path method",
+        "Schedule risk",
+        "Parallel builds",
+        "Percentile forecasting"
+      ],
+      "entities": [
+        "Tasks",
+        "Crews",
+        "Finish date"
+      ],
+      "relationships": [
+        "Sequential: finish is the sum of durations",
+        "Parallel: finish is the maximum of durations"
+      ],
+      "state": [
+        "Mean finish time",
+        "90th percentile finish time"
+      ],
+      "rules": [
+        "Each trial draws every task duration from its triangular estimate",
+        "The schedule combines durations by sum or max"
+      ],
+      "constraints": [
+        "Task durations are independent",
+        "Unlimited crews when parallel"
+      ],
+      "parameters": [
+        "Sequential or parallel",
+        "Task duration ranges"
+      ],
+      "observables": [
+        "Mean finish",
+        "P90 finish"
+      ],
+      "discoveries": [
+        "Parallel work saves most of the time but the slowest task still sets the date",
+        "Planning with means underestimates the risky tail"
+      ],
+      "visual": "A Gantt chart whose bars resample each trial, beside a histogram of finish days with a P90 marker.",
+      "progression": [
+        "Plan sequentially and show the finish distribution",
+        "Run tasks in parallel",
+        "Widen one task's range and show the tail move"
+      ],
+      "assumptions": [
+        "Independent triangular durations",
+        "No resource conflicts in parallel"
+      ],
+      "breaks": [
+        "Real dependencies prevent full parallelism",
+        "Shared risks (weather) correlate durations"
+      ],
+      "signals": [
+        "latency",
+        "tail",
+        "spread"
+      ],
+      "recipe": {
+        "engine": "monteCarlo",
+        "config": {
+          "batch": 1000,
+          "quantiles": [
+            0.5,
+            0.9
+          ],
+          "experiments": [
+            {
+              "name": "Schedule",
+              "operation": "sum",
+              "inputs": [
+                {
+                  "kind": "triangular",
+                  "min": 5,
+                  "mode": 8,
+                  "max": 15
+                },
+                {
+                  "kind": "triangular",
+                  "min": 4,
+                  "mode": 6,
+                  "max": 12
+                },
+                {
+                  "kind": "triangular",
+                  "min": 3,
+                  "mode": 5,
+                  "max": 14
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 5,
+        "question": "How much sooner is the house done if the three crews work in parallel?",
+        "prediction": "The mean finish falls from about 24 to about 10 days, set by the slowest task, and the P90 falls with it.",
+        "intervention": {
+          "label": "Run the three crews in parallel",
+          "set": {
+            "experiments.0.operation": "max"
+          }
+        },
+        "observe": {
+          "Mean finish (days)": "results.0.mean",
+          "P90 finish (days)": "results.0.quantiles.1"
+        }
+      }
+    },
+    {
+      "id": "relay-baton-handoff",
+      "name": "Relay baton handoff",
+      "environment": "Four runners pass a baton down a track. Each handoff zone has room for only one waiting runner.",
+      "mechanisms": [
+        "handoff",
+        "blocking",
+        "synchronization"
+      ],
+      "objectives": [
+        "Show how limited handoff buffers block upstream work",
+        "Show how buffers decouple variable stages"
+      ],
+      "concepts": [
+        "Bounded buffers",
+        "Back-pressure",
+        "Kanban WIP limits",
+        "Blocking after service"
+      ],
+      "entities": [
+        "Batons (jobs)",
+        "Runners (stages)",
+        "Handoff zones (buffers)"
+      ],
+      "relationships": [
+        "A runner who finishes cannot hand off if the next zone is full",
+        "Blocked runners hold their baton"
+      ],
+      "state": [
+        "Blocked runners",
+        "Mean lap time",
+        "Batons finished"
+      ],
+      "rules": [
+        "Batons start at random",
+        "Leg times vary",
+        "A full downstream zone blocks the finished runner"
+      ],
+      "constraints": [
+        "Zone capacity",
+        "One baton per runner"
+      ],
+      "parameters": [
+        "Zone capacity",
+        "Leg time variability"
+      ],
+      "observables": [
+        "Mean latency",
+        "Blocked count at leg 2"
+      ],
+      "discoveries": [
+        "Tight buffers make one slow leg stall the whole team",
+        "A modest buffer absorbs variability",
+        "WIP limits trade blocking for shorter queues"
+      ],
+      "visual": "An oval track with four colored legs and handoff boxes that fill and flash red when blocked.",
+      "progression": [
+        "Run with roomy zones",
+        "Shrink zones to one and watch blocking",
+        "Find the smallest buffer that removes most blocking"
+      ],
+      "assumptions": [
+        "Independent leg times",
+        "Instant handoffs"
+      ],
+      "breaks": [
+        "A real relay has exactly one baton",
+        "Human runners adapt pace"
+      ],
+      "signals": [
+        "latency",
+        "throughput"
+      ],
+      "recipe": {
+        "engine": "pipeline",
+        "config": {
+          "graph": {
+            "entry": "Leg 1",
+            "arrival": {
+              "kind": "exponential",
+              "rate": 0.8
+            },
+            "nodes": [
+              {
+                "name": "Leg 1",
+                "capacity": 1,
+                "service": {
+                  "kind": "uniform",
+                  "min": 0.2,
+                  "max": 1.6
+                },
+                "next": [
+                  "Leg 2"
+                ]
+              },
+              {
+                "name": "Leg 2",
+                "capacity": 1,
+                "service": {
+                  "kind": "uniform",
+                  "min": 0.2,
+                  "max": 1.6
+                },
+                "next": [
+                  "Leg 3"
+                ]
+              },
+              {
+                "name": "Leg 3",
+                "capacity": 1,
+                "service": {
+                  "kind": "uniform",
+                  "min": 0.2,
+                  "max": 1.6
+                },
+                "next": [
+                  "Leg 4"
+                ]
+              },
+              {
+                "name": "Leg 4",
+                "capacity": 1,
+                "service": {
+                  "kind": "uniform",
+                  "min": 0.2,
+                  "max": 1.6
+                }
+              }
+            ]
+          }
+        },
+        "steps": 1500,
+        "question": "What does a bigger handoff zone buy a team with variable legs?",
+        "prediction": "Bigger zones turn far fewer batons away and finish more; lap time rises because batons now wait in the zones (Little's law).",
+        "intervention": {
+          "label": "Let each zone hold four batons",
+          "set": {
+            "graph.nodes.0.capacity": 4,
+            "graph.nodes.1.capacity": 4,
+            "graph.nodes.2.capacity": 4,
+            "graph.nodes.3.capacity": 4
+          }
+        },
+        "observe": {
+          "Batons turned away": "rejected",
+          "Batons finished": "completed",
+          "Mean lap time": "meanLatency"
+        }
+      }
+    }
+  ]
+}

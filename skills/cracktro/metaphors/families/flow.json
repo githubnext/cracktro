@@ -1,0 +1,386 @@
+{
+  "family": "flow",
+  "metaphors": [
+    {
+      "id": "canal-locks",
+      "name": "Canal locks",
+      "environment": "Boats climb a hillside canal through three locks in a row. Each lock fills, lifts one boat and drains before the next boat enters.",
+      "mechanisms": [
+        "bottleneck",
+        "throughput",
+        "queue"
+      ],
+      "objectives": [
+        "Find the constraint that sets end-to-end throughput",
+        "Show that adding capacity away from the bottleneck changes nothing"
+      ],
+      "concepts": [
+        "Theory of constraints",
+        "Serial pipeline throughput",
+        "Work in progress",
+        "CI stage bottlenecks"
+      ],
+      "entities": [
+        "Boats (jobs)",
+        "Locks (stages)",
+        "Lock keepers (workers)",
+        "Waiting basins (queues)"
+      ],
+      "relationships": [
+        "Each boat passes every lock in order",
+        "A lock serves one boat per keeper at a time",
+        "A slow lock starves the locks above it"
+      ],
+      "state": [
+        "Boats waiting below each lock",
+        "Boats in each lock",
+        "Boats through the top lock"
+      ],
+      "rules": [
+        "A boat arrives every fixed interval at the bottom",
+        "A free keeper starts the next waiting boat",
+        "A lifted boat moves to the next basin instantly"
+      ],
+      "constraints": [
+        "Service time is fixed per lock",
+        "Waiting basins are unbounded",
+        "Order is first come, first served"
+      ],
+      "parameters": [
+        "Arrival interval",
+        "Lift time per lock",
+        "Keepers per lock"
+      ],
+      "observables": [
+        "Queue length at each lock",
+        "Boats through per hour",
+        "Which basin overflows first"
+      ],
+      "discoveries": [
+        "Only the slowest lock sets the throughput",
+        "Adding a keeper upstream of the bottleneck only moves the queue",
+        "Once the bottleneck moves, a new lock becomes the constraint"
+      ],
+      "visual": "Side view of a stepped hillside with three locks; boats queue as stacked hulls in each basin; the active lock animates water rising.",
+      "progression": [
+        "Show boats flowing and ask which lock limits the canal",
+        "Add a keeper to the wrong lock, then to the right one",
+        "Speed the bottleneck until a different lock becomes the constraint"
+      ],
+      "assumptions": [
+        "Identical boats",
+        "Deterministic lift times",
+        "No breakdowns"
+      ],
+      "breaks": [
+        "Real locks can lift several small boats together (batching)",
+        "Software stages can often be parallelized without a physical limit",
+        "Unbounded basins hide blocking and back-pressure"
+      ],
+      "signals": [
+        "queue",
+        "throughput"
+      ],
+      "recipe": {
+        "engine": "pipeline",
+        "config": {
+          "arrivalInterval": 1,
+          "stages": [
+            {
+              "name": "Lower lock",
+              "serviceTime": 0.8
+            },
+            {
+              "name": "Middle lock",
+              "serviceTime": 1.6
+            },
+            {
+              "name": "Upper lock",
+              "serviceTime": 0.9
+            }
+          ]
+        },
+        "steps": 300,
+        "question": "Which lock limits how many boats reach the top?",
+        "prediction": "The middle lock queue keeps growing; a second middle keeper drains it and raises boats through.",
+        "intervention": {
+          "label": "Add a second keeper at the middle lock",
+          "set": {
+            "stages.1.workers": 2
+          }
+        },
+        "observe": {
+          "Boats waiting at middle lock": "stages.1.queued",
+          "Boats through the top": "completed"
+        }
+      },
+      "alternatives": [
+        {
+          "engine": "work-queue",
+          "use": "A single lock with a worker slider"
+        }
+      ]
+    },
+    {
+      "id": "highway-on-ramps",
+      "name": "Highway on-ramps",
+      "environment": "A motorway with three on-ramps at rush hour. Cars merge in bursts; a ramp meter can hold them on the ramp to keep the main road flowing.",
+      "mechanisms": [
+        "throughput",
+        "congestion",
+        "flow control"
+      ],
+      "objectives": [
+        "Show that throughput can fall when a shared channel is overloaded",
+        "Explain why admission control raises total throughput"
+      ],
+      "concepts": [
+        "Fundamental diagram of traffic",
+        "Congestion collapse",
+        "Rate limiting",
+        "Admission control",
+        "Back-pressure"
+      ],
+      "entities": [
+        "Cars (density)",
+        "Road segments (cells)",
+        "On-ramps",
+        "Ramp meters"
+      ],
+      "relationships": [
+        "Merging cars raise local density",
+        "Speed falls as density rises past a critical value",
+        "Meters trade ramp queue for main road speed"
+      ],
+      "state": [
+        "Density and momentum per road cell",
+        "Ramp queues",
+        "Mean speed",
+        "Throughput at the exit"
+      ],
+      "rules": [
+        "Cars move with a density-dependent equilibrium speed",
+        "Ramps release bursts of demand",
+        "Meters adjust release rate to keep downstream density near a target"
+      ],
+      "constraints": [
+        "Total cars are conserved except at inlet, ramps and outlet",
+        "Meters cannot release more than a maximum rate"
+      ],
+      "parameters": [
+        "Ramp metering on or off",
+        "Ramp demand",
+        "Ramp positions"
+      ],
+      "observables": [
+        "Mean speed",
+        "Exit throughput",
+        "Ramp queues",
+        "Stop-and-go waves"
+      ],
+      "discoveries": [
+        "Unmetered merges create jams that lower throughput for everyone",
+        "Holding cars briefly on the ramp raises total flow",
+        "The cost of metering shows up as ramp queues"
+      ],
+      "visual": "Top-down road strip colored by density with ramp queues as short stacked cars; a speedometer and a throughput counter.",
+      "progression": [
+        "Show free flow and add ramp bursts until a jam forms",
+        "Turn on metering and compare speed and throughput",
+        "Ask who pays: show ramp queues and waiting time"
+      ],
+      "assumptions": [
+        "Continuum traffic model",
+        "One lane",
+        "Illustrative coefficients"
+      ],
+      "breaks": [
+        "Individual driver behavior and lane changes are absent",
+        "Network packets are dropped rather than queued like cars",
+        "The meter controller is idealized"
+      ],
+      "signals": [
+        "throughput",
+        "rate",
+        "queue"
+      ],
+      "recipe": {
+        "engine": "pde1d",
+        "config": {
+          "cells": 200,
+          "traffic": {
+            "ramps": [
+              0.22,
+              0.5,
+              0.78
+            ],
+            "metered": false,
+            "demand": 0.03
+          }
+        },
+        "steps": 1500,
+        "question": "Can holding cars back make everyone arrive sooner?",
+        "prediction": "At rush-hour ramp demand, metering lifts mean speed many times over and raises exit throughput, while a queue builds on the last ramp.",
+        "intervention": {
+          "label": "Turn on ramp meters",
+          "set": {
+            "traffic.metered": true
+          }
+        },
+        "observe": {
+          "Mean speed": "traffic.speed",
+          "Exit throughput": "traffic.throughput",
+          "Last ramp queue": "traffic.ramps.2.queue"
+        }
+      }
+    },
+    {
+      "id": "assembly-line",
+      "name": "Assembly line",
+      "environment": "A bicycle factory line: frames are cut, welded and inspected. Inspectors send bad welds back to the welding station.",
+      "mechanisms": [
+        "rework",
+        "throughput",
+        "latency"
+      ],
+      "objectives": [
+        "Show how rework loops steal capacity",
+        "Separate throughput loss from latency growth"
+      ],
+      "concepts": [
+        "Rework",
+        "First-pass yield",
+        "Flaky tests and reruns",
+        "Hidden factory"
+      ],
+      "entities": [
+        "Frames (jobs)",
+        "Cutting, welding and inspection stations",
+        "Rework path"
+      ],
+      "relationships": [
+        "Failed inspection returns a frame to welding",
+        "Rework competes with new frames for the welder",
+        "Each retry adds latency"
+      ],
+      "state": [
+        "Queue at each station",
+        "Completed frames",
+        "Retries",
+        "Mean time through the line"
+      ],
+      "rules": [
+        "Frames arrive at random intervals",
+        "Each station serves one frame per worker",
+        "Inspection fails a frame with a fixed probability and sends it back"
+      ],
+      "constraints": [
+        "Retry limit per frame",
+        "Station capacity is bounded"
+      ],
+      "parameters": [
+        "Failure probability",
+        "Welders",
+        "Arrival rate"
+      ],
+      "observables": [
+        "Mean latency",
+        "Retries",
+        "Throughput",
+        "Welding queue"
+      ],
+      "discoveries": [
+        "A small failure rate costs far more latency than expected near capacity",
+        "Fixing quality can beat adding welders",
+        "Rework is invisible in a stage diagram without the back edge"
+      ],
+      "visual": "A horizontal line of stations with a curved red return arrow from inspection to welding; returned frames glow while they travel back.",
+      "progression": [
+        "Run a clean line and note the latency",
+        "Raise the failure rate and watch the welder queue",
+        "Compare adding a welder with lowering the failure rate"
+      ],
+      "assumptions": [
+        "Failures are independent",
+        "Rework takes the same time as the first weld"
+      ],
+      "breaks": [
+        "Real defects often correlate within batches",
+        "Software rework may need a different, longer path"
+      ],
+      "signals": [
+        "latency",
+        "throughput",
+        "queue"
+      ],
+      "recipe": {
+        "engine": "pipeline",
+        "config": {
+          "graph": {
+            "entry": "Cut",
+            "arrival": {
+              "kind": "exponential",
+              "rate": 0.7
+            },
+            "nodes": [
+              {
+                "name": "Cut",
+                "service": {
+                  "kind": "uniform",
+                  "min": 0.5,
+                  "max": 1
+                },
+                "next": [
+                  "Weld"
+                ]
+              },
+              {
+                "name": "Weld",
+                "service": {
+                  "kind": "uniform",
+                  "min": 0.8,
+                  "max": 1.2
+                },
+                "next": [
+                  "Inspect"
+                ]
+              },
+              {
+                "name": "Inspect",
+                "service": {
+                  "kind": "constant",
+                  "value": 0.4
+                },
+                "retry": {
+                  "to": "Weld",
+                  "p": 0.05,
+                  "limit": 4
+                }
+              }
+            ]
+          }
+        },
+        "steps": 1200,
+        "question": "What happens to the line when more welds fail inspection?",
+        "prediction": "Latency, retries and the welding queue rise sharply because rework competes with new frames for the welder.",
+        "intervention": {
+          "label": "Raise the weld failure rate from 5% to 30%",
+          "set": {
+            "graph.nodes.2.retry.p": 0.3
+          }
+        },
+        "observe": {
+          "Mean latency": "meanLatency",
+          "Retries": "retries",
+          "Waiting at Weld": "stages.1.queued"
+        }
+      },
+      "alternatives": [
+        {
+          "engine": "agents",
+          "use": "Individual workers who learn and fail less over time"
+        }
+      ]
+    }
+  ]
+}

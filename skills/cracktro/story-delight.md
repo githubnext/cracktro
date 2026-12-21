@@ -11,6 +11,7 @@ Stars measure ambition, not quality. A clear traditional slide can win outright.
 - Screen each metaphor before scoring: what could the audience change or advance, and what consequence should they predict?
 - If an evolving process (queues, retries, feedback, thresholds) or a computed what-if would explain a beat better than a fixed reveal, include a simulation-backed concept and compare it with a simpler alternative. Use slide steps for fixed beats, baked data for known results, CSS for decorative motion.
 - Record the starting state, one meaningful lever, the observable consequence and the model's assumptions in `concepts[].mechanics`.
+- Search the [metaphor catalog](metaphors/catalog.md) by mechanism and observable for a recognizable world with a runnable recipe ([metaphor pass](metaphors.md#metaphor-pass)).
 - Search the [model catalog](simulator-catalog.md#model-catalog) by cause and observable; configure a matching worker before considering a new model. Example: in a factory metaphor for CI and review, double CI capacity and show both queue lengths from the pipeline model instead of scripting where jobs pile up.
 - If that concept wins, build the simulation in stage 6 using the [simulation slide guide](simulation/SKILL.md). Map lever and observable in `metaphor.mapping[]`; record prediction and reveal as `interaction` or `revelation` in `metaphor.mechanics[]`.
 - Normal slide steps must show the consequence without audience input.

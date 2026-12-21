@@ -1,0 +1,120 @@
+{
+  "family": "allocation",
+  "metaphors": [
+    {
+      "id": "water-reservoir-rationing",
+      "name": "Water reservoir rationing",
+      "environment": "A dry-season reservoir feeds farms and a town. Rain trickles in; both users draw water every day.",
+      "mechanisms": ["rationing", "depletion", "shared stock"],
+      "objectives": ["Show how one user's draw shortens supply for everyone", "Show proportional rationing when the stock runs dry"],
+      "concepts": ["Budget allocation", "Rate limits and quotas", "Capacity planning", "Proportional sharing"],
+      "entities": ["Reservoir (stock)", "Farms and town (consumers)", "Rain (inflow)"],
+      "relationships": ["Withdrawals drain the reservoir", "When empty, deliveries fall in proportion to demand"],
+      "state": ["Reservoir level", "Water delivered to farms", "Water delivered to town"],
+      "rules": ["Rain adds a constant inflow", "Farms and town request fixed daily amounts", "An empty reservoir serves requests in proportion"],
+      "constraints": ["Reservoir capacity", "Withdrawals cannot exceed the stock"],
+      "parameters": ["Farm quota", "Town demand", "Rainfall"],
+      "observables": ["Reservoir level", "Town water delivered"],
+      "discoveries": ["A quota on the largest user protects everyone", "Once empty, everyone gets only the inflow", "Timing of the quota matters more than its size"],
+      "visual": "Cutaway reservoir with a falling water line and two pipes whose width shows delivered flow.",
+      "progression": ["Run the dry season with no quota", "Cap the farm draw", "Discuss who should get priority when the stock runs out"],
+      "assumptions": ["Constant inflow and demand", "No evaporation"],
+      "breaks": ["Real allocation is political and priority-based, not proportional", "Demand responds to price"],
+      "signals": ["stock", "resource", "share"],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "stocks": [{ "name": "reservoir", "initial": 100, "capacity": 200 }, { "name": "farms", "initial": 0 }, { "name": "town", "initial": 0 }],
+          "flows": [
+            { "name": "rain", "to": "reservoir", "rate": { "value": 3 } },
+            { "name": "irrigation", "from": "reservoir", "to": "farms", "rate": { "value": 6 } },
+            { "name": "supply", "from": "reservoir", "to": "town", "rate": { "value": 2 } }
+          ]
+        },
+        "steps": 60,
+        "question": "How much water does the town get over the dry season, with and without a farm quota?",
+        "prediction": "The farm quota keeps the reservoir from emptying and the town gets its full supply.",
+        "intervention": { "label": "Cap farm irrigation at 1 unit per day", "set": { "flows.1.rate.value": 1 } },
+        "observe": { "Reservoir level": "stocks.0.value", "Water delivered to town": "stocks.2.value", "Water delivered to farms": "stocks.1.value" }
+      }
+    },
+    {
+      "id": "parking-garage",
+      "name": "Parking garage",
+      "environment": "Drivers circle a downtown block looking for one of twenty spaces. Each tick a few spaces open up as other cars leave.",
+      "mechanisms": ["scarcity", "turnover", "contention"],
+      "objectives": ["Show how turnover, not raw capacity, decides waiting", "Explain why time limits shorten searches"],
+      "concepts": ["Connection pools", "Lease expiry", "Resource turnover", "Search cost"],
+      "entities": ["Drivers (agents)", "Spaces (resource)", "Departures (refill)"],
+      "relationships": ["Each parked car consumes a space", "Departures refill free spaces each tick"],
+      "state": ["Drivers cruising", "Drivers parked", "Free spaces"],
+      "rules": ["A cruising driver parks if a space is free", "A parked driver leaves with a small chance and later returns"],
+      "constraints": ["Space capacity", "Refill per tick (turnover)"],
+      "parameters": ["Space turnover per tick", "Capacity", "Number of drivers"],
+      "observables": ["Drivers cruising", "Spaces used"],
+      "discoveries": ["Doubling turnover can do more than adding spaces", "Cruising traffic is invisible waste"],
+      "visual": "A city block with a garage icon showing free spaces and cars circling as moving dots.",
+      "progression": ["Show a full garage and cruising cars", "Raise turnover with time limits", "Compare with adding more spaces"],
+      "assumptions": ["Turnover is a fixed refill, not tied to individual departures", "Drivers are identical"],
+      "breaks": ["Engine refill is not linked to which car leaves", "Real drivers give up or choose other garages"],
+      "signals": ["resource", "queue"],
+      "recipe": {
+        "engine": "agents",
+        "config": { "resources": [{ "name": "Spaces", "capacity": 20, "refill": 2 }], "types": [
+          { "name": "Drivers", "count": 60, "state": "Cruising", "rules": [
+            { "from": "Cruising", "to": "Parked", "resource": "Spaces" },
+            { "from": "Parked", "to": "Away", "chance": 0.1 },
+            { "from": "Away", "to": "Cruising", "chance": 0.1 }
+          ] }
+        ] },
+        "steps": 80,
+        "question": "Do time limits that double turnover shorten the hunt for a space?",
+        "prediction": "Doubling turnover cuts the number of cruising drivers.",
+        "intervention": { "label": "Double turnover with time limits", "set": { "resources.0.refill": 4 } },
+        "observe": { "Drivers cruising": "types.0.states.0.count", "Drivers parked": "types.0.states.1.count" }
+      }
+    },
+    {
+      "id": "workshop-tool-maintenance",
+      "name": "Workshop tool maintenance",
+      "environment": "A furniture workshop builds chairs. Dull tools slow every job; time spent sharpening is time not spent building.",
+      "mechanisms": ["investment", "debt", "delayed payoff"],
+      "objectives": ["Show the short-term cost and long-term gain of maintenance", "Explain technical debt with a physical analogue"],
+      "concepts": ["Technical debt", "Refactoring time", "Maintenance budgets", "Worse before better"],
+      "entities": ["Craftspeople", "Tool wear (debt)", "Chairs delivered"],
+      "relationships": ["Building wears tools", "Worn tools slow building after a delay", "Sharpening reduces wear"],
+      "state": ["Tool wear", "Productivity", "Chairs delivered"],
+      "rules": ["Productivity falls as lagged wear rises", "Each chair adds wear", "A maintenance share repays wear"],
+      "constraints": ["Fixed total time", "Lagged effect of wear"],
+      "parameters": ["Share of time sharpening"],
+      "observables": ["Chairs delivered", "Tool wear"],
+      "discoveries": ["Maintenance loses early and wins later", "The crossover depends on the horizon"],
+      "visual": "A workbench with a wear meter on each tool and a growing pile of chairs; two benches side by side for the two policies.",
+      "progression": ["Run five weeks: maintenance looks worse", "Run twenty-five weeks: maintenance wins", "Ask where the crossover is"],
+      "assumptions": ["Same model as the starter dynamics slide", "Illustrative coefficients"],
+      "breaks": ["Software debt is not uniform wear", "Some maintenance never pays off"],
+      "signals": ["stock", "rate"],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "interval": 0.5,
+          "stocks": [{ "name": "wear", "initial": 20 }, { "name": "chairs", "initial": 0 }],
+          "auxiliaries": [
+            { "name": "productivity", "equation": { "op": "div", "args": [{ "value": 10 }, { "op": "add", "args": [{ "value": 1 }, { "op": "div", "args": [{ "ref": "wear", "lag": 2 }, { "value": 30 }] }] }] } },
+            { "name": "building", "equation": { "op": "mul", "args": [{ "ref": "productivity" }, { "value": 1 }] } }
+          ],
+          "flows": [
+            { "name": "ship", "to": "chairs", "rate": { "ref": "building" } },
+            { "name": "dull", "to": "wear", "rate": { "op": "mul", "args": [{ "ref": "building" }, { "value": 0.2 }] } },
+            { "name": "sharpen", "from": "wear", "rate": { "op": "mul", "args": [{ "ref": "productivity" }, { "value": 0 }] } }
+          ]
+        },
+        "steps": 50,
+        "question": "After 25 weeks, does spending a quarter of the time sharpening deliver more chairs?",
+        "prediction": "Yes: the sharpening workshop falls behind early but delivers more by week 25.",
+        "intervention": { "label": "Spend 25% of time sharpening", "set": { "auxiliaries.1.equation.args.1.value": 0.75, "flows.2.rate.args.1.value": 0.375 } },
+        "observe": { "Chairs delivered": "stocks.1.value", "Tool wear": "stocks.0.value" }
+      }
+    }
+  ]
+}

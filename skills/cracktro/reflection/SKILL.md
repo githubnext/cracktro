@@ -41,7 +41,8 @@ Plan; finish each step's **Out** before the next:
   creator's whole tree.
 - Include all delegated work: child sessions (including archived ones and chats), subagents and workers.
 - Skip reflection or session-analysis children; they are not evidence.
-- Session still running? Record a cut-off time, put "in progress at <time>" in the issue header, and
+- Session still running? Record an ISO-8601 cut-off time with a timezone, apply it to the digest,
+  put "in progress at <time>" in the issue header, and
   list unfinished leads in the reply, not the issue.
 
 Transcript locations (usual; confirm with host docs and config-dir variables):
@@ -66,7 +67,7 @@ sections per session:
 3. Failed tools and non-zero shell exits, each with time and call id
 4. Cracktro script warnings and errors, deduplicated with `×N` counts, paths stripped.
    Help/version probes alone do not count mentions of `stale` in accompanying docs as warnings.
-5. Skill files read; subagent prompts; checkpoints or compaction summaries; final summaries
+5. Skill files read; subagent prompts; Fusion phase summaries; checkpoints or compaction summaries; final summaries
 6. Generated script candidates, **including successful calls**: file writes and patches, inline
    commands, heredocs and pipelines. Keep call ids for local inspection, not script bodies.
 
@@ -75,6 +76,13 @@ Copilot:
 ```sh
 mkdir -p "$W" && node <skill-dir>/reflection/digest.mjs <session-id> > "$W/digest.md"
 ```
+
+For a running session, add `--cutoff 2026-12-21T01:50:00Z` using the recorded boundary.
+The boundary is inclusive and applies to each session before child discovery. Events without a
+valid timestamp and checkpoint titles (which have no timestamps) are excluded and counted separately;
+inspect them separately without treating them as within the boundary. Leak checking still scans the
+unfiltered session tree. Fusion phase summaries are bounded reports from the phases, distinct from
+children and subagents; they do not establish that the phases' tool calls are available in the log.
 
 It recurses into `create_session` children. On remote hosts the app session ID may differ from
 the local session-state folder name. If a child is missing, ask it for its local folder ID and

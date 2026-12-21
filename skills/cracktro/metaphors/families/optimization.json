@@ -1,0 +1,573 @@
+{
+  "family": "optimization",
+  "metaphors": [
+    {
+      "id": "metal-detector-sweep",
+      "name": "Metal detector sweep",
+      "environment": "Treasure hunters sweep a beach with metal detectors. Each probe reports how far it is from the buried coin; the team keeps its closest reading.",
+      "mechanisms": [
+        "random search",
+        "best of n",
+        "diminishing returns"
+      ],
+      "objectives": [
+        "Show diminishing returns of more random samples",
+        "Explain best-of-n selection"
+      ],
+      "concepts": [
+        "Random search",
+        "Hyperparameter sweeps",
+        "Best-of-n sampling",
+        "Extreme value statistics"
+      ],
+      "entities": [
+        "Probes (samples)",
+        "Coin (optimum)",
+        "Closest reading (best so far)"
+      ],
+      "relationships": [
+        "Each probe lands uniformly on the beach",
+        "The team keeps the minimum distance"
+      ],
+      "state": [
+        "Mean best distance",
+        "90th percentile best distance"
+      ],
+      "rules": [
+        "Each trial draws n independent probe distances",
+        "The result is the minimum"
+      ],
+      "constraints": [
+        "Probes are independent",
+        "Fixed beach width"
+      ],
+      "parameters": [
+        "Number of probes"
+      ],
+      "observables": [
+        "Mean best distance",
+        "P90 best distance"
+      ],
+      "discoveries": [
+        "Going from 2 to 8 probes helps a lot; going further helps less",
+        "The worst case improves too, not just the average"
+      ],
+      "visual": "A beach strip with probe flags appearing; the closest flag glows; a curve of best distance versus number of probes.",
+      "progression": [
+        "Two probes: guess the expected best distance",
+        "Eight probes: compare",
+        "Ask when to stop sampling and start thinking"
+      ],
+      "assumptions": [
+        "Uniform probe placement",
+        "No learning between probes"
+      ],
+      "breaks": [
+        "Smart search uses earlier readings (gradient, Bayesian optimization)",
+        "Real objectives have many dimensions"
+      ],
+      "signals": [
+        "estimate",
+        "tail"
+      ],
+      "recipe": {
+        "engine": "monteCarlo",
+        "config": {
+          "batch": 1000,
+          "quantiles": [
+            0.5,
+            0.9
+          ],
+          "experiments": [
+            {
+              "name": "Sweep",
+              "operation": "min",
+              "inputs": [
+                {
+                  "kind": "uniform",
+                  "min": 0,
+                  "max": 100
+                },
+                {
+                  "kind": "uniform",
+                  "min": 0,
+                  "max": 100
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 5,
+        "question": "How much closer does the best probe get with four times as many probes?",
+        "prediction": "The mean best distance falls from about 33 m to about 11 m: a big gain, but less than fourfold.",
+        "intervention": {
+          "label": "Use eight probes instead of two",
+          "set": {
+            "experiments.0.inputs": [
+              {
+                "kind": "uniform",
+                "min": 0,
+                "max": 100
+              },
+              {
+                "kind": "uniform",
+                "min": 0,
+                "max": 100
+              },
+              {
+                "kind": "uniform",
+                "min": 0,
+                "max": 100
+              },
+              {
+                "kind": "uniform",
+                "min": 0,
+                "max": 100
+              },
+              {
+                "kind": "uniform",
+                "min": 0,
+                "max": 100
+              },
+              {
+                "kind": "uniform",
+                "min": 0,
+                "max": 100
+              },
+              {
+                "kind": "uniform",
+                "min": 0,
+                "max": 100
+              },
+              {
+                "kind": "uniform",
+                "min": 0,
+                "max": 100
+              }
+            ]
+          }
+        },
+        "observe": {
+          "Mean best distance (m)": "results.0.mean",
+          "P90 best distance (m)": "results.0.quantiles.1"
+        }
+      }
+    },
+    {
+      "id": "tailors-fitting",
+      "name": "Tailor's fitting",
+      "environment": "A tailor fits a suit from seven measurements of ten customers, then the suit must fit ten new customers.",
+      "mechanisms": [
+        "overfitting",
+        "regularization",
+        "generalization"
+      ],
+      "objectives": [
+        "Show the gap between training and validation error",
+        "Show how restraint (ridge) improves generalization"
+      ],
+      "concepts": [
+        "Overfitting",
+        "Regularization",
+        "Train/validation split",
+        "Bias-variance trade-off"
+      ],
+      "entities": [
+        "Customers (rows)",
+        "Measurements (predictors)",
+        "Fit quality (response)",
+        "Tailor's pattern (model)"
+      ],
+      "relationships": [
+        "Only chest truly predicts fit; other measurements are noise",
+        "More free parameters fit training customers more closely"
+      ],
+      "state": [
+        "Training RMSE",
+        "Validation RMSE",
+        "Coefficients"
+      ],
+      "rules": [
+        "Each fit draws a fresh split",
+        "Least squares (optionally ridge) on the training rows"
+      ],
+      "constraints": [
+        "Ten training rows",
+        "Seven predictors"
+      ],
+      "parameters": [
+        "Ridge penalty",
+        "Predictors used"
+      ],
+      "observables": [
+        "Training RMSE",
+        "Validation RMSE"
+      ],
+      "discoveries": [
+        "A perfect fit on the first customers is a warning, not a success",
+        "A penalty worsens training fit and improves new customers"
+      ],
+      "visual": "A tailor's mannequin with pins at each measurement; two scorecards for the fitting room and the street.",
+      "progression": [
+        "Fit with all measurements: brilliant in the shop",
+        "Show the new customers",
+        "Add restraint and compare"
+      ],
+      "assumptions": [
+        "Synthetic data: only chest matters",
+        "Linear model"
+      ],
+      "breaks": [
+        "Real tailoring is not linear regression",
+        "Ridge does not select features"
+      ],
+      "signals": [
+        "error"
+      ],
+      "recipe": {
+        "engine": "regression",
+        "config": {
+          "predictors": [
+            "chest",
+            "sleeve",
+            "collar",
+            "shoulder",
+            "waist",
+            "inseam",
+            "hat"
+          ],
+          "response": "fit",
+          "validation": 10,
+          "ridge": 0,
+          "data": {
+            "columns": [
+              {
+                "name": "chest",
+                "values": [
+                  3.2,
+                  1.5,
+                  6.5,
+                  0.7,
+                  5.4,
+                  3.7,
+                  0.6,
+                  5.1,
+                  0.4,
+                  4.3,
+                  0.7,
+                  0.9,
+                  4.2,
+                  8.3,
+                  1.2,
+                  2.2,
+                  6.3,
+                  9.5,
+                  5.8,
+                  4.0
+                ]
+              },
+              {
+                "name": "sleeve",
+                "values": [
+                  9.8,
+                  0.5,
+                  8.6,
+                  2.9,
+                  1.4,
+                  1.2,
+                  3.1,
+                  8.2,
+                  1.8,
+                  5.8,
+                  6.4,
+                  3.7,
+                  5.5,
+                  0.6,
+                  0.6,
+                  2.1,
+                  6.8,
+                  4.3,
+                  3.1,
+                  5.9
+                ]
+              },
+              {
+                "name": "collar",
+                "values": [
+                  4.5,
+                  3.0,
+                  7.9,
+                  7.0,
+                  2.4,
+                  5.7,
+                  5.3,
+                  8.8,
+                  7.3,
+                  2.9,
+                  9.8,
+                  1.2,
+                  4.2,
+                  7.6,
+                  1.5,
+                  4.9,
+                  0.4,
+                  6.7,
+                  7.6,
+                  5.7
+                ]
+              },
+              {
+                "name": "shoulder",
+                "values": [
+                  8.8,
+                  3.1,
+                  7.0,
+                  5.9,
+                  5.8,
+                  4.6,
+                  8.4,
+                  9.4,
+                  4.7,
+                  6.6,
+                  0.6,
+                  7.0,
+                  6.5,
+                  9.9,
+                  8.2,
+                  2.8,
+                  3.9,
+                  6.7,
+                  0.2,
+                  4.6
+                ]
+              },
+              {
+                "name": "waist",
+                "values": [
+                  1.7,
+                  1.2,
+                  0.6,
+                  7.7,
+                  1.3,
+                  2.5,
+                  3.9,
+                  8.7,
+                  0.8,
+                  4.5,
+                  5.5,
+                  8.8,
+                  8.2,
+                  8.6,
+                  2.8,
+                  4.2,
+                  3.6,
+                  8.8,
+                  9.6,
+                  1.5
+                ]
+              },
+              {
+                "name": "inseam",
+                "values": [
+                  1.8,
+                  2.3,
+                  2.3,
+                  4.8,
+                  5.9,
+                  2.6,
+                  0.0,
+                  4.2,
+                  3.7,
+                  5.7,
+                  9.5,
+                  6.9,
+                  5.2,
+                  6.2,
+                  6.8,
+                  0.5,
+                  9.0,
+                  7.8,
+                  8.7,
+                  8.0
+                ]
+              },
+              {
+                "name": "hat",
+                "values": [
+                  3.9,
+                  4.0,
+                  1.0,
+                  6.3,
+                  0.6,
+                  0.7,
+                  2.1,
+                  1.6,
+                  3.4,
+                  0.5,
+                  0.0,
+                  1.5,
+                  1.0,
+                  3.6,
+                  0.3,
+                  8.7,
+                  6.1,
+                  1.5,
+                  2.5,
+                  3.5
+                ]
+              },
+              {
+                "name": "fit",
+                "values": [
+                  5.4,
+                  4.2,
+                  18.5,
+                  -6.3,
+                  7.4,
+                  8.1,
+                  2.4,
+                  10.9,
+                  -0.5,
+                  10.6,
+                  2.2,
+                  0.2,
+                  15.7,
+                  17.7,
+                  0.7,
+                  4.1,
+                  11.9,
+                  18.8,
+                  3.4,
+                  6.5
+                ]
+              }
+            ]
+          }
+        },
+        "steps": 20,
+        "question": "Does a tailor who follows every measurement fit new customers better?",
+        "prediction": "Unrestrained fitting nearly zeroes training error but fits new customers badly; ridge raises training error and lowers validation error.",
+        "intervention": {
+          "label": "Add a ridge penalty of 30",
+          "set": {
+            "ridge": 30
+          }
+        },
+        "observe": {
+          "Training RMSE": "scores.0.rmse",
+          "Validation RMSE": "scores.1.rmse"
+        }
+      }
+    },
+    {
+      "id": "car-wash-crew",
+      "name": "Car wash crew",
+      "environment": "A car wash has four stations: soap, scrub, rinse and dry. The owner has five staff to place.",
+      "mechanisms": [
+        "allocation",
+        "bottleneck",
+        "balancing"
+      ],
+      "objectives": [
+        "Find the staffing that balances the line",
+        "Show that moving capacity to the bottleneck beats adding capacity elsewhere"
+      ],
+      "concepts": [
+        "Line balancing",
+        "Capacity planning",
+        "Team allocation",
+        "Constraint optimization"
+      ],
+      "entities": [
+        "Cars (jobs)",
+        "Stations (stages)",
+        "Staff (workers)"
+      ],
+      "relationships": [
+        "Each staffer serves one car at a station",
+        "The slowest station per staffer sets throughput"
+      ],
+      "state": [
+        "Queue at each station",
+        "Cars completed"
+      ],
+      "rules": [
+        "Cars arrive regularly",
+        "Each station has a fixed service time per car"
+      ],
+      "constraints": [
+        "Five staff in total",
+        "Unbounded waiting lanes"
+      ],
+      "parameters": [
+        "Staff per station"
+      ],
+      "observables": [
+        "Scrub queue",
+        "Cars completed"
+      ],
+      "discoveries": [
+        "Moving one person from rinse to scrub drains the queue",
+        "The best allocation equalizes service time per staffer"
+      ],
+      "visual": "Four colored bays in a row with staff icons you drag between bays; queued cars stack outside.",
+      "progression": [
+        "Even-ish staffing: where do cars pile up?",
+        "Move one staffer",
+        "Find the balanced allocation"
+      ],
+      "assumptions": [
+        "Deterministic service",
+        "Staff equally skilled everywhere"
+      ],
+      "breaks": [
+        "Real staff have specialties",
+        "Switching costs time"
+      ],
+      "signals": [
+        "queue",
+        "throughput"
+      ],
+      "recipe": {
+        "engine": "pipeline",
+        "config": {
+          "arrivalInterval": 1,
+          "stages": [
+            {
+              "name": "Soap",
+              "serviceTime": 0.8
+            },
+            {
+              "name": "Scrub",
+              "serviceTime": 2.6,
+              "workers": 2
+            },
+            {
+              "name": "Rinse",
+              "serviceTime": 0.9,
+              "workers": 2
+            },
+            {
+              "name": "Dry",
+              "serviceTime": 0.9
+            }
+          ]
+        },
+        "steps": 300,
+        "question": "Where should the fifth staffer work?",
+        "prediction": "Moving a staffer from rinse to scrub empties the scrub queue without creating a new one at rinse.",
+        "intervention": {
+          "label": "Move one staffer from rinse to scrub",
+          "set": {
+            "stages.1.workers": 3,
+            "stages.2.workers": 1
+          }
+        },
+        "observe": {
+          "Cars waiting at scrub": "stages.1.queued",
+          "Cars waiting at rinse": "stages.2.queued"
+        }
+      }
+    }
+  ]
+}

@@ -92,7 +92,8 @@ against the marks and surrounding text; flag missing or unreadable panels.
 
 ## 3. Compete on story, not truth
 
-Use [Adventure Design](../adventure.md) and the argument map below. For algorithms
+Use [Adventure Design](../adventure.md), the [metaphor pass](../metaphors.md#metaphor-pass)
+for each substantive band, and the argument map below. For algorithms
 contrast traces and a failing invariant; systems, follow a bottleneck under load;
 theory, break an assumption and recover the theorem. For experiments compare
 controlled conditions; statistics, vary sample or estimator and inspect uncertainty;
@@ -185,7 +186,9 @@ values to redraw a plot. Describe the same visual relationship in Reading.
 
 Merge verified CSL records once; use existing theme, synth and shell children.
 For a conventional research talk, default to the built-in
-[Academic skin](../theme-skins.md#academic) unless the brief calls for a different look.
+[Academic skin](../theme-skins.md#academic) unless the brief calls for a different look;
+for a biology, medicine or chemistry paper whose evidence is mostly figures, prefer the
+[Science skin](../theme-skins.md#science).
 Every paper deck must generate a [bibliography](../bibliography.md): register
 the exact edition of the paper and any other works actually used, link each
 attribution or evidence claim to a slide-level citation with a locator, and

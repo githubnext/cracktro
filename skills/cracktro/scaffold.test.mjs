@@ -33,7 +33,7 @@ test("CLI help works without a repository or deck and writes nothing", t => {
 
 // The runtime's built-in skin data, without DOM-dependent slide templates.
 const runtimeSource = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, business: BUSINESS_SKIN, dracula: DRACULA_SKIN });`)();
+const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, science: SCIENCE_SKIN, business: BUSINESS_SKIN, dracula: DRACULA_SKIN });`)();
 
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {
@@ -566,6 +566,8 @@ test("the default tutorial uses the GitHub skin and preserves explicit dark mode
   assert.equal(tutorial.skin, "github");
   assert.equal(tutorial.skins.github, BUILTIN_SKINS.github);
   assert.equal(tutorial.skins.academic, BUILTIN_SKINS.academic);
+  assert.equal(tutorial.skins.dracula, BUILTIN_SKINS.dracula);
+  assert.equal(tutorial.skins.science, BUILTIN_SKINS.science);
   assert.equal(tutorial.skins.business, BUILTIN_SKINS.business);
   assert.equal(deckConfig(starterDeck("Dual", true, "dark")).scheme, "dark");
   assert.ok(existsSync(join(dir, "talk/deck/title.js")), "the tutorial's slide files");
@@ -649,6 +651,8 @@ test("light starter skins stay light and keep text readable on the darkest tint"
   };
   assert.ok(Object.keys(config.skins).length >= 2);
   assert.equal(config.skins.academic, BUILTIN_SKINS.academic);
+  assert.equal(config.skins.dracula, BUILTIN_SKINS.dracula);
+  assert.equal(config.skins.science, BUILTIN_SKINS.science);
   assert.equal(config.skins.business, BUILTIN_SKINS.business);
   for (const [name, skin] of Object.entries({ none: {}, ...config.skins })) {
     assert.equal(skin.band, undefined, `${name}: overlay light bands only`);
@@ -673,6 +677,14 @@ test("light starter skins stay light and keep text readable on the darkest tint"
         if (name === "dracula") {
           for (const [token, value] of Object.entries(skin.lightTokens)) {
             if (/^--dracula-(ink|purple|pink|cyan|green|orange|yellow|red)/.test(token)) assert.ok(contrast(rgb(value.slice(1)), background) >= 4.5, `light ${token} contrast`);
+          }
+        }
+        if (name === "science") {
+          const tokens = Object.entries(skin.lightTokens);
+          for (const [token, floor] of [["--sci-ink", 7], ["--sci-ink-2", 7], ["--sci-muted", 4.5], ["--sci-accent", 4.5], ["--sci-axis", 7],
+            ...tokens.filter(([k]) => k.endsWith("-ink") && k !== "--sci-ink").map(([k]) => [k, 4.5]),
+            ...tokens.filter(([k]) => /^--sci-c[1-4]$/.test(k)).map(([k]) => [k, 3])]) {
+            assert.ok(contrast(rgb(skin.lightTokens[token].slice(1)), background) >= floor, `${token} contrast >= ${floor}`);
           }
         }
         if (name === "business") {
@@ -1288,6 +1300,44 @@ test("new starter skins use non-grid patterns and keep text readable", () => {
   assert.equal(graphite.glow, 0, "glows must not brighten the near-limit canvas");
   assert.ok(graphite.grid.slice(0, 3).every(channel => channel <= graphite.base[0]),
     "the pattern must not brighten the near-limit canvas");
+});
+
+test("aurora skin keeps text readable over its animated rainbow and stills under reduced motion", () => {
+  let config;
+  runInNewContext(starterDeck("Themes"), {
+    window: { CracktroDeck: { skins: BUILTIN_SKINS, synth: () => ({}), create: value => (config = value) } },
+  });
+  const skin = config.skins.aurora;
+  assert.ok(skin?.title && skin.summary, "theme picker metadata");
+  assert.equal(skin.band.pattern, "none");
+  const rgb = hex => hex.match(/\w\w/g).map(value => parseInt(value, 16));
+  const luminance = color => {
+    const [r, g, b] = color.map(value => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const block = selector => skin.css.match(new RegExp(`(?:^|\\n)\\s*${selector} \\{([^}]*)\\}`))[1];
+  // The band canvas (flat base, no pattern or glow) sits over the gradient at --au-scrim opacity, so every visible
+  // colour lies between a palette colour and the base: checking each pure palette colour bounds them all.
+  for (const [selector, base, body, muted] of [["body", skin.dark.base, "e6edf3", "8b949e"], ["body\\.light", skin.light.base, "1f2328", "59636e"]]) {
+    const vars = block(selector);
+    const scrim = Number(vars.match(/--au-scrim: ([\d.]+)/)[1]);
+    const palette = [...vars.matchAll(/--au-\d: #(\w{6})/g)].map(m => rgb(m[1]));
+    assert.equal(palette.length, 8, `${selector}: eight rainbow stops`);
+    for (const color of palette) {
+      const seen = color.map((value, i) => value * (1 - scrim) + base[i] * scrim);
+      assert.ok(contrast(rgb(body), seen) >= 7, `${selector}: body text >= 7:1 on ${seen}`);
+      assert.ok(contrast(rgb(muted), seen) >= 4.5, `${selector}: muted text >= 4.5:1 on ${seen}`);
+    }
+  }
+  assert.doesNotMatch(skin.css, /mix-blend-mode|saturate|brightness/, "blend modes and filters could push colours past the checked bounds");
+  assert.match(skin.css, /@media \(prefers-reduced-motion: reduce\) \{ body::before, body::after \{ animation: none; \} \}/);
 });
 
 test("theme tutorial keeps the code sample compact as the skin catalogue grows", () => {

@@ -28,6 +28,11 @@ These are design choices, not established effects on learning.
    For consequential dynamics and missed opportunities, substitute the best
    still: what prediction, comparison or sense of agency disappears? If none,
    keep the still. Freeze the inventory, not the design. No engine quota.
+   For every substantive band, run the [metaphor pass](metaphors.md#metaphor-pass)
+   before designing slides: name the hidden mechanism, score at least three
+   catalog metaphors, pick an existing engine and define prediction,
+   intervention and observable. Prefer one miniature world reused across the
+   band's slides, revealing one more mechanism each time.
 4. **Scene.** Set dossier `band.role` and a testable success condition:
    orientation, context, definition, prerequisite, evidence, anticipation,
    mechanism, experiment, exploration, counterexample, reveal, reflection,
@@ -45,7 +50,7 @@ Try mystery → discovery, mechanism → consequence, prediction → experiment,
 contrasting hypotheses, escalating challenges with recovery, explore → synthesize,
 historical reconstruction, counterexample → revision, accumulating evidence
 or quiet analysis. Let the evidence choose. Keep the existing **whole-deck**
-[liveness gate](story-rank.md#deck-liveness) separate: redistribute meaningful
+[liveness gate](story-rank.md#deck-liveness) and its [band gate](metaphors.md#band-liveness) separate: redistribute meaningful
 demonstrations around stills; never disguise decoration as evidence. Report an
 unmet gate rather than weakening the science.
 

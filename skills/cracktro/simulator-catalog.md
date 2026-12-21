@@ -6,6 +6,8 @@ Load to choose a built-in simulator model for a slide. Design the slide first wi
 ## Model catalog
 
 Compare simulation with [other engines and stills](adventure-engines.md) for the band's discovery.
+To choose the miniature world first, search the [metaphor catalog](metaphors.md#find-a-metaphor):
+each entry maps a familiar environment to one of these models with a tested recipe.
 
 - Search for the **cause** and **observable**, not the domain name.
 - Prefer changing a built-in model's parameters or labels over cloning its logic; use a reference

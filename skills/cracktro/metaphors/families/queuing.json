@@ -1,0 +1,396 @@
+{
+  "family": "queuing",
+  "metaphors": [
+    {
+      "id": "supermarket-checkouts",
+      "name": "Supermarket checkouts",
+      "environment": "Shoppers reach a row of checkout lanes. One cashier is slower. Shoppers either take the next lane in turn or join the shortest line.",
+      "mechanisms": [
+        "load balancing",
+        "queue",
+        "routing"
+      ],
+      "objectives": [
+        "Compare blind round-robin with join-the-shortest-queue",
+        "Show how one slow server hurts a naive policy"
+      ],
+      "concepts": [
+        "Load balancing",
+        "Join the shortest queue",
+        "Heterogeneous servers",
+        "Tail latency"
+      ],
+      "entities": [
+        "Shoppers (requests)",
+        "Lanes (servers)",
+        "Cashiers",
+        "Dispatcher (routing policy)"
+      ],
+      "relationships": [
+        "The dispatcher assigns each shopper to one lane",
+        "A slow lane accumulates a line under round-robin"
+      ],
+      "state": [
+        "Line at each lane",
+        "Mean time in store",
+        "Throughput"
+      ],
+      "rules": [
+        "Shoppers arrive at random",
+        "Round-robin cycles lanes; shortest picks the lane with the fewest people",
+        "Each cashier serves one shopper at a time"
+      ],
+      "constraints": [
+        "No lane switching once queued",
+        "Lane capacity bounded"
+      ],
+      "parameters": [
+        "Routing policy",
+        "Slow cashier speed",
+        "Arrival rate"
+      ],
+      "observables": [
+        "Mean latency",
+        "Queue at the slow lane",
+        "Throughput"
+      ],
+      "discoveries": [
+        "Round-robin sends a fixed share to the slow lane no matter its line",
+        "Looking at queue lengths routes around slow servers",
+        "Average utilization hides one overloaded lane"
+      ],
+      "visual": "Overhead store front with three lanes, shoppers as dots in lines and a dispatcher arrow that flips between policies.",
+      "progression": [
+        "Run round-robin and ask which lane fails",
+        "Switch to shortest queue",
+        "Make the slow cashier slower and compare tails"
+      ],
+      "assumptions": [
+        "Exponential service at the slow lane",
+        "Instant routing decisions"
+      ],
+      "breaks": [
+        "Real shoppers switch lanes (jockeying)",
+        "Shortest-queue needs fresh global information that distributed systems lack"
+      ],
+      "signals": [
+        "latency",
+        "queue",
+        "throughput"
+      ],
+      "recipe": {
+        "engine": "pipeline",
+        "config": {
+          "graph": {
+            "entry": "Entrance",
+            "arrival": {
+              "kind": "exponential",
+              "rate": 1.6
+            },
+            "nodes": [
+              {
+                "name": "Entrance",
+                "workers": 4,
+                "service": {
+                  "kind": "constant",
+                  "value": 0.01
+                },
+                "routing": "roundRobin",
+                "next": [
+                  "Lane A",
+                  "Lane B",
+                  "Lane C"
+                ]
+              },
+              {
+                "name": "Lane A",
+                "service": {
+                  "kind": "exponential",
+                  "rate": 0.45
+                }
+              },
+              {
+                "name": "Lane B",
+                "service": {
+                  "kind": "uniform",
+                  "min": 1,
+                  "max": 1.6
+                }
+              },
+              {
+                "name": "Lane C",
+                "service": {
+                  "kind": "uniform",
+                  "min": 1,
+                  "max": 1.6
+                }
+              }
+            ]
+          }
+        },
+        "steps": 1500,
+        "question": "Which policy keeps shoppers moving when one cashier is slow?",
+        "prediction": "Join-the-shortest-queue empties the slow lane's line and cuts mean time in store.",
+        "intervention": {
+          "label": "Route each shopper to the shortest line",
+          "set": {
+            "graph.nodes.0.routing": "shortest"
+          }
+        },
+        "observe": {
+          "Mean time in store": "meanLatency",
+          "Line at slow lane": "stages.1.queued"
+        }
+      },
+      "alternatives": [
+        {
+          "engine": "agents",
+          "use": "Shoppers who switch lanes after a wait"
+        }
+      ]
+    },
+    {
+      "id": "coffee-shop-rush",
+      "name": "Coffee shop rush",
+      "environment": "One barista at a busy café. Customers walk in at random; each drink takes a variable time.",
+      "mechanisms": [
+        "queue",
+        "utilization",
+        "nonlinear waiting"
+      ],
+      "objectives": [
+        "Show that waiting explodes as utilization approaches one",
+        "Explain why 'only 95% busy' is dangerous"
+      ],
+      "concepts": [
+        "Queueing theory",
+        "Utilization",
+        "Kingman's formula",
+        "Variability",
+        "Slack capacity"
+      ],
+      "entities": [
+        "Customers (arrivals)",
+        "Barista (server)",
+        "Line"
+      ],
+      "relationships": [
+        "Utilization is arrival rate over service rate",
+        "Waiting grows like 1 / (1 − utilization)"
+      ],
+      "state": [
+        "Customers in line",
+        "Mean wait",
+        "Barista utilization"
+      ],
+      "rules": [
+        "Customers arrive as a Poisson process",
+        "Drink times are random",
+        "The barista serves the line in order"
+      ],
+      "constraints": [
+        "One server",
+        "Arrival rate below service rate for stability"
+      ],
+      "parameters": [
+        "Arrival rate",
+        "Mean drink time",
+        "Variability of drink time"
+      ],
+      "observables": [
+        "Mean wait",
+        "Line length",
+        "Utilization"
+      ],
+      "discoveries": [
+        "Going from 80% to 95% busy multiplies waiting, not adds to it",
+        "Variability, not just load, creates lines",
+        "Idle time is the price of short waits"
+      ],
+      "visual": "Café counter with a line of cups; a utilization gauge beside a wait-time clock that bends upward.",
+      "progression": [
+        "Ask the audience to guess the wait at 80% busy",
+        "Push arrivals to 95% and compare with the guess",
+        "Reduce variability (a fixed menu) and see waits fall at the same load"
+      ],
+      "assumptions": [
+        "Single server",
+        "Exponential arrivals and service"
+      ],
+      "breaks": [
+        "Real customers balk at long lines",
+        "Busy baristas speed up",
+        "Steady-state formulas need long horizons"
+      ],
+      "signals": [
+        "queue",
+        "utilization",
+        "latency"
+      ],
+      "recipe": {
+        "engine": "pipeline",
+        "config": {
+          "graph": {
+            "entry": "Barista",
+            "arrival": {
+              "kind": "exponential",
+              "rate": 0.8
+            },
+            "nodes": [
+              {
+                "name": "Barista",
+                "service": {
+                  "kind": "exponential",
+                  "rate": 1
+                }
+              }
+            ]
+          }
+        },
+        "steps": 2000,
+        "question": "If the barista is busy 95% of the time instead of 80%, how much longer is the wait?",
+        "prediction": "Mean wait grows several-fold, much more than the 19% rise in load.",
+        "intervention": {
+          "label": "Raise arrivals so the barista is ~95% busy",
+          "set": {
+            "graph.arrival.rate": 0.95
+          }
+        },
+        "observe": {
+          "Mean wait (min)": "stages.0.meanWait",
+          "Utilization": "stages.0.utilization",
+          "Line": "stages.0.queued"
+        }
+      },
+      "alternatives": [
+        {
+          "engine": "work-queue",
+          "use": "Arrival and worker sliders on one queue"
+        },
+        {
+          "engine": "capacity",
+          "use": "Slider-first latency curve"
+        }
+      ]
+    },
+    {
+      "id": "office-printer",
+      "name": "Office printer",
+      "environment": "Thirty colleagues share one printer. Every so often someone sends a job and walks over to wait for it.",
+      "mechanisms": [
+        "contention",
+        "shared resource",
+        "queue"
+      ],
+      "objectives": [
+        "Show contention for a shared resource",
+        "Show how a second unit changes waiting nonlinearly"
+      ],
+      "concepts": [
+        "Lock contention",
+        "Shared CI runners",
+        "Mutex",
+        "Resource pool"
+      ],
+      "entities": [
+        "Colleagues (agents)",
+        "Printer (resource)",
+        "Waiting colleagues"
+      ],
+      "relationships": [
+        "Each print consumes one printer slot per tick",
+        "Colleagues wait until a slot is free"
+      ],
+      "state": [
+        "Colleagues working",
+        "Colleagues waiting",
+        "Printer slots used"
+      ],
+      "rules": [
+        "Each tick, a working colleague sends a job with a small chance",
+        "A waiting colleague prints if a slot is free and returns to work"
+      ],
+      "constraints": [
+        "Printer capacity per tick",
+        "Claim order is shuffled each tick"
+      ],
+      "parameters": [
+        "Printer capacity",
+        "Job chance per tick",
+        "Team size"
+      ],
+      "observables": [
+        "People waiting",
+        "Prints completed"
+      ],
+      "discoveries": [
+        "One printer at full use builds a standing crowd",
+        "A second printer removes most of the waiting",
+        "Contention grows with team size even if each person prints rarely"
+      ],
+      "visual": "Office floor plan with desks; dots walk to a printer corner and cluster while waiting.",
+      "progression": [
+        "Start with a small team and a single printer",
+        "Grow the team until a crowd forms",
+        "Add a second printer"
+      ],
+      "assumptions": [
+        "Each print takes one tick",
+        "Colleagues are interchangeable"
+      ],
+      "breaks": [
+        "Print jobs vary in size",
+        "Software locks can deadlock, printers cannot"
+      ],
+      "signals": [
+        "queue",
+        "resource"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "resources": [
+            {
+              "name": "Printer",
+              "capacity": 1,
+              "refill": 1
+            }
+          ],
+          "types": [
+            {
+              "name": "Colleagues",
+              "count": 30,
+              "state": "Working",
+              "rules": [
+                {
+                  "from": "Working",
+                  "to": "Waiting",
+                  "chance": 0.05
+                },
+                {
+                  "from": "Waiting",
+                  "to": "Working",
+                  "resource": "Printer"
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 60,
+        "question": "How many people stand by the printer, and what does a second printer change?",
+        "prediction": "With one printer a crowd builds; a second one almost empties it.",
+        "intervention": {
+          "label": "Install a second printer",
+          "set": {
+            "resources.0.capacity": 2,
+            "resources.0.refill": 2
+          }
+        },
+        "observe": {
+          "People waiting": "types.0.states.1.count",
+          "Prints completed": "resources.0.consumed"
+        }
+      }
+    }
+  ]
+}

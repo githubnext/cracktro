@@ -88,7 +88,7 @@ Temporal charts: [research summary and offline demo](temporal-charts/research.md
 
 ## 6. Colour for data
 
-`brand.md` decides hues; these rules decide the scale kind.
+`brand.md` decides hues; these rules decide the scale kind. For biology, medicine and chemistry decks, the [Science skin](theme-skins.md#science) supplies Okabe–Ito categorical, viridis sequential and blue–grey–vermillion diverging tokens.
 
 - **Sequential** (low → high): one hue ramping in lightness, perceptually uniform (viridis-class); never rainbow or jet (Harrower & Brewer 2003; Borland & Taylor 2007; Moreland 2016; Kovesi 2015; Crameri et al. 2020).
 - **Diverging** (meaningful midpoint): blue ↔ grey ↔ orange centred on the baseline (Moreland 2009; colour-blind-safe per `SKILL.md`).

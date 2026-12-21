@@ -1,0 +1,499 @@
+{
+  "family": "governance",
+  "metaphors": [
+    {
+      "id": "bank-run",
+      "name": "Bank run",
+      "environment": "Depositors in a small bank hear that neighbors withdrew. Worried depositors queue to withdraw while reserves last.",
+      "mechanisms": [
+        "panic contagion",
+        "self-fulfilling expectation",
+        "reserve depletion"
+      ],
+      "objectives": [
+        "Show how trust collapses through imitation",
+        "Show how a guarantee calms the run"
+      ],
+      "concepts": [
+        "Bank runs",
+        "Retry storms",
+        "Self-fulfilling prophecy",
+        "Deposit insurance"
+      ],
+      "entities": [
+        "Depositors (agents)",
+        "Reserves (resource)",
+        "Rumor starters"
+      ],
+      "relationships": [
+        "Seeing a withdrawal makes a depositor worried",
+        "Worried depositors withdraw while reserves last",
+        "Reassurance calms the worried"
+      ],
+      "state": [
+        "Calm",
+        "Worried",
+        "Withdrawn",
+        "Reserves"
+      ],
+      "rules": [
+        "Calm → worried if a contact withdrew",
+        "Worried → withdrawn using reserves",
+        "Worried → calm with reassurance chance"
+      ],
+      "constraints": [
+        "Finite reserves",
+        "No refill"
+      ],
+      "parameters": [
+        "Reassurance chance (insurance)",
+        "Reserves",
+        "Panic chance"
+      ],
+      "observables": [
+        "Withdrawn depositors",
+        "Reserves left"
+      ],
+      "discoveries": [
+        "A few withdrawals can drain a solvent bank",
+        "Credible reassurance stops the cascade cheaply"
+      ],
+      "visual": "A bank facade with a growing line at the door; reserves as a vault gauge.",
+      "progression": [
+        "Rumor starts: watch the line",
+        "Add insurance",
+        "Relate to retry storms against a recovering service"
+      ],
+      "assumptions": [
+        "Well-mixed contacts",
+        "No new deposits"
+      ],
+      "breaks": [
+        "Real runs depend on fundamentals and news",
+        "Insurance has limits and moral hazard"
+      ],
+      "signals": [
+        "resource",
+        "share"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "resources": [
+            {
+              "name": "Reserves",
+              "capacity": 120,
+              "refill": 0
+            }
+          ],
+          "types": [
+            {
+              "name": "Depositors",
+              "count": 300,
+              "state": "Calm",
+              "rules": [
+                {
+                  "from": "Calm",
+                  "to": "Worried",
+                  "neighborState": "Withdrawn",
+                  "chance": 0.5
+                },
+                {
+                  "from": "Worried",
+                  "to": "Calm",
+                  "chance": 0.1
+                },
+                {
+                  "from": "Worried",
+                  "to": "Withdrawn",
+                  "resource": "Reserves",
+                  "chance": 0.5
+                }
+              ]
+            },
+            {
+              "name": "Rumor starters",
+              "count": 5,
+              "state": "Withdrawn"
+            }
+          ]
+        },
+        "steps": 40,
+        "question": "Does a deposit guarantee that reassures worried depositors stop the run?",
+        "prediction": "Without it reserves run out; with it, far fewer withdraw and reserves survive.",
+        "intervention": {
+          "label": "Deposit guarantee: reassurance 10% → 70%",
+          "set": {
+            "types.0.rules.1.chance": 0.7
+          }
+        },
+        "observe": {
+          "Withdrawn": "types.0.states.2.count",
+          "Reserves left": "resources.0.available"
+        }
+      }
+    },
+    {
+      "id": "courtroom-verdict",
+      "name": "Courtroom verdict",
+      "environment": "A court decides many cases. A stricter standard of proof convicts fewer innocents but lets more guilty people go.",
+      "mechanisms": [
+        "error trade-off",
+        "threshold",
+        "statistical power"
+      ],
+      "objectives": [
+        "Show the trade-off between false positives and power",
+        "Make α and β tangible"
+      ],
+      "concepts": [
+        "Type I and II errors",
+        "Significance level",
+        "Statistical power",
+        "Alert thresholds"
+      ],
+      "entities": [
+        "Cases (tests)",
+        "Evidence (statistic)",
+        "Standard of proof (α)"
+      ],
+      "relationships": [
+        "Lower α means fewer false convictions",
+        "Lower α means lower power at the same evidence"
+      ],
+      "state": [
+        "False conviction rate",
+        "Conviction rate of the guilty (power)"
+      ],
+      "rules": [
+        "Each trial simulates a z test with a given effect and size"
+      ],
+      "constraints": [
+        "Known-variance test"
+      ],
+      "parameters": [
+        "α (standard of proof)",
+        "Effect size",
+        "Evidence size"
+      ],
+      "observables": [
+        "False positive rate",
+        "Power"
+      ],
+      "discoveries": [
+        "Moving α from 5% to 0.1% cuts false convictions 50× but loses much power",
+        "More evidence restores power"
+      ],
+      "visual": "A courtroom with two juries: one for innocent defendants, one for guilty; gavel counts for each verdict.",
+      "progression": [
+        "Usual standard",
+        "Strict standard",
+        "More evidence (larger n)"
+      ],
+      "assumptions": [
+        "Known variance",
+        "Independent cases"
+      ],
+      "breaks": [
+        "Courts are not z tests",
+        "Evidence quality varies"
+      ],
+      "signals": [
+        "error",
+        "rate"
+      ],
+      "recipe": {
+        "engine": "inference",
+        "config": {
+          "method": "power",
+          "size": 25,
+          "effect": 0.5,
+          "comparisons": 1,
+          "alpha": 0.05,
+          "batch": 1000
+        },
+        "steps": 5,
+        "question": "What does a much stricter standard of proof cost?",
+        "prediction": "False convictions fall from about 5% to about 0.1%, but power falls from about 70% to about 20%.",
+        "intervention": {
+          "label": "Stricter standard: α 0.05 → 0.001",
+          "set": {
+            "alpha": 0.001
+          }
+        },
+        "observe": {
+          "Innocents convicted": "falsePositive",
+          "Guilty convicted (power)": "power"
+        }
+      }
+    },
+    {
+      "id": "two-key-vault",
+      "name": "Two-key vault",
+      "environment": "A vault opens only when two officers turn their keys. Each officer is occasionally careless or compromised.",
+      "mechanisms": [
+        "independent checks",
+        "defense in depth",
+        "joint probability"
+      ],
+      "objectives": [
+        "Show how independent controls multiply protection",
+        "Show the independence assumption"
+      ],
+      "concepts": [
+        "Two-person rule",
+        "Code review",
+        "Multi-factor authentication",
+        "Swiss cheese model"
+      ],
+      "entities": [
+        "Officers (controls)",
+        "Vault breach (event)"
+      ],
+      "relationships": [
+        "Breach requires all controls to fail",
+        "Probability multiplies only if failures are independent"
+      ],
+      "state": [
+        "Breach probability"
+      ],
+      "rules": [
+        "Each trial draws a failure for each officer",
+        "Breach = product of failures"
+      ],
+      "constraints": [
+        "Independent failures"
+      ],
+      "parameters": [
+        "Number of keys",
+        "Failure rate per officer"
+      ],
+      "observables": [
+        "Breach probability"
+      ],
+      "discoveries": [
+        "Two 5% controls give 0.25%, not 2.5%",
+        "Correlated failures (same phishing email) erase the gain"
+      ],
+      "visual": "A vault door with key slots; a dot rain of trials where only doubly-failed dots pass through.",
+      "progression": [
+        "One key",
+        "Two keys",
+        "Discuss a shared weakness that correlates them"
+      ],
+      "assumptions": [
+        "Independent failures"
+      ],
+      "breaks": [
+        "Real controls share causes",
+        "Attackers adapt"
+      ],
+      "signals": [
+        "rate",
+        "estimate"
+      ],
+      "recipe": {
+        "engine": "monteCarlo",
+        "config": {
+          "batch": 20000,
+          "experiments": [
+            {
+              "name": "Breach",
+              "operation": "product",
+              "inputs": [
+                {
+                  "kind": "bernoulli",
+                  "p": 0.05
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 5,
+        "question": "How much safer is a vault with two keys instead of one?",
+        "prediction": "Breach probability falls from about 5% to about 0.25%.",
+        "intervention": {
+          "label": "Require a second key",
+          "set": {
+            "experiments.0.inputs": [
+              {
+                "kind": "bernoulli",
+                "p": 0.05
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.05
+              }
+            ]
+          }
+        },
+        "observe": {
+          "Breach probability": "results.0.mean"
+        }
+      }
+    },
+    {
+      "id": "hospital-league-table",
+      "name": "Hospital league table",
+      "environment": "A league table ranks two hospitals by survival. The city hospital takes the severe cases.",
+      "mechanisms": [
+        "confounding",
+        "Simpson's paradox",
+        "causal effect"
+      ],
+      "objectives": [
+        "Show that raw comparisons can reverse the true effect",
+        "Show how randomization removes confounding"
+      ],
+      "concepts": [
+        "Confounding",
+        "Simpson's paradox",
+        "Dashboard metrics",
+        "Randomized experiments"
+      ],
+      "entities": [
+        "Patients",
+        "Severity (confounder)",
+        "Hospital (treatment)",
+        "Survival (outcome)"
+      ],
+      "relationships": [
+        "Severity raises city admission",
+        "Severity lowers survival",
+        "City care slightly raises survival"
+      ],
+      "state": [
+        "Raw association",
+        "Paired causal effect"
+      ],
+      "rules": [
+        "Draw severity, then hospital, then survival from structural equations"
+      ],
+      "constraints": [
+        "Declared causal graph"
+      ],
+      "parameters": [
+        "How strongly severity drives admission"
+      ],
+      "observables": [
+        "Raw survival difference",
+        "True effect"
+      ],
+      "discoveries": [
+        "The better hospital looks worse in the table",
+        "Assigning hospitals at random makes the table tell the truth"
+      ],
+      "visual": "Two hospital buildings with patient icons colored by severity; a league table that flips when severity is shown.",
+      "progression": [
+        "Show the table",
+        "Reveal severity",
+        "Randomize admission"
+      ],
+      "assumptions": [
+        "Severity is the only confounder"
+      ],
+      "breaks": [
+        "Real case mix has many dimensions",
+        "Randomizing hospitals is rarely possible"
+      ],
+      "signals": [
+        "effect",
+        "bias"
+      ],
+      "recipe": {
+        "engine": "causal",
+        "config": {
+          "batch": 500,
+          "treatment": "city",
+          "outcome": "survived",
+          "stratum": "severe",
+          "assumptions": "Severity alone confounds hospital choice and survival. Both hospitals treat both severities. Independent patients.",
+          "nodes": [
+            {
+              "name": "severe",
+              "draw": {
+                "kind": "bernoulli",
+                "p": 0.5
+              }
+            },
+            {
+              "name": "city",
+              "probability": {
+                "op": "add",
+                "args": [
+                  {
+                    "value": 0.1
+                  },
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "value": 0.8
+                      },
+                      {
+                        "ref": "severe"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "survived",
+              "probability": {
+                "op": "add",
+                "args": [
+                  {
+                    "op": "sub",
+                    "args": [
+                      {
+                        "value": 0.9
+                      },
+                      {
+                        "op": "mul",
+                        "args": [
+                          {
+                            "value": 0.5
+                          },
+                          {
+                            "ref": "severe"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "value": 0.05
+                      },
+                      {
+                        "ref": "city"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": 10,
+        "question": "Is the hospital with lower survival in the table actually worse?",
+        "prediction": "The raw table shows the city hospital about 36 points worse though it truly helps by about 4.5; with random admission the raw difference matches the true effect.",
+        "intervention": {
+          "label": "Assign hospitals at random",
+          "set": {
+            "nodes.1.probability": {
+              "value": 0.5
+            }
+          }
+        },
+        "observe": {
+          "Raw survival difference": "groups.0.association.estimate",
+          "True effect": "groups.0.effect.estimate"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,386 @@
+{
+  "family": "emergence",
+  "metaphors": [
+    {
+      "id": "standing-ovation",
+      "name": "Standing ovation",
+      "environment": "At the end of a concert a few people stand. Others stand when they see someone standing; tired people sit down again.",
+      "mechanisms": [
+        "social contagion",
+        "threshold",
+        "refractory period"
+      ],
+      "objectives": [
+        "Show how a pattern emerges from copying",
+        "Show how fatigue limits the wave"
+      ],
+      "concepts": [
+        "Information cascades",
+        "Herd behavior",
+        "Excitable media",
+        "Feature adoption"
+      ],
+      "entities": [
+        "Audience members (agents)",
+        "Seated, standing and tired states"
+      ],
+      "relationships": [
+        "Seated people see one random neighbor",
+        "Standing people tire, then sit"
+      ],
+      "state": [
+        "Standing",
+        "Seated",
+        "Tired"
+      ],
+      "rules": [
+        "A seated person sees a standing neighbor and stands with some chance",
+        "Standing people become tired",
+        "Tired people sit with some chance"
+      ],
+      "constraints": [
+        "One contact per tick",
+        "Fixed audience"
+      ],
+      "parameters": [
+        "Copy chance",
+        "Recovery chance",
+        "Initial standers"
+      ],
+      "observables": [
+        "Standing count",
+        "Tired count"
+      ],
+      "discoveries": [
+        "A handful of early standers can lift the whole room",
+        "Fast recovery sustains standing; slow recovery lets it die out"
+      ],
+      "visual": "A concert hall seating chart where seats light up as people stand and dim when they tire.",
+      "progression": [
+        "Seed early standers",
+        "Lower copying and watch the ovation fizzle",
+        "Discuss cascades in product adoption"
+      ],
+      "assumptions": [
+        "Well-mixed contacts (one random neighbor, not seat adjacency)"
+      ],
+      "breaks": [
+        "A real stadium wave is spatial; this engine mixes contacts globally",
+        "People also respond to the performance quality"
+      ],
+      "signals": [
+        "peak",
+        "share"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "types": [
+            {
+              "name": "Audience",
+              "count": 500,
+              "state": "Seated",
+              "rules": [
+                {
+                  "from": "Seated",
+                  "to": "Standing",
+                  "neighborState": "Standing",
+                  "chance": 0.6
+                },
+                {
+                  "from": "Standing",
+                  "to": "Tired",
+                  "chance": 0.3
+                },
+                {
+                  "from": "Tired",
+                  "to": "Seated",
+                  "chance": 0.1
+                }
+              ]
+            },
+            {
+              "name": "Fans",
+              "count": 5,
+              "state": "Standing"
+            }
+          ]
+        },
+        "steps": 30,
+        "question": "Does the ovation spread if people copy their neighbors less?",
+        "prediction": "With strong copying most of the room stands within a few ticks; with weak copying few people ever stand.",
+        "intervention": {
+          "label": "Lower copy chance from 60% to 20%",
+          "set": {
+            "types.0.rules.0.chance": 0.2
+          }
+        },
+        "observe": {
+          "Standing": "types.0.states.1.count",
+          "Tired": "types.0.states.2.count"
+        }
+      }
+    },
+    {
+      "id": "schelling-neighborhoods",
+      "name": "Schelling neighborhoods",
+      "environment": "Two groups of families live on a city grid. A family that finds itself next to the other group may move to a random nearby block.",
+      "mechanisms": [
+        "segregation",
+        "local preference",
+        "emergence"
+      ],
+      "objectives": [
+        "Show that mild local preferences produce strong global sorting",
+        "Separate individual intent from collective outcome"
+      ],
+      "concepts": [
+        "Schelling model",
+        "Unintended consequences",
+        "Team silos",
+        "Clustering"
+      ],
+      "entities": [
+        "Families (agents)",
+        "City blocks (grid cells)"
+      ],
+      "relationships": [
+        "Families see one neighbor on their block",
+        "Uneasy families move one block"
+      ],
+      "state": [
+        "Settled families",
+        "Uneasy families"
+      ],
+      "rules": [
+        "A settled family seeing the other group becomes uneasy with some chance",
+        "An uneasy family moves to a neighboring block and settles"
+      ],
+      "constraints": [
+        "Grid size",
+        "One neighbor seen per tick"
+      ],
+      "parameters": [
+        "Discomfort chance (tolerance)",
+        "Grid size"
+      ],
+      "observables": [
+        "Uneasy families"
+      ],
+      "discoveries": [
+        "Uneasy families vanish once every block is single-colored: no unease means full sorting",
+        "Strict preferences sort the city faster and further"
+      ],
+      "visual": "A city grid with two colored family icons; uneasy families pulse before moving.",
+      "progression": [
+        "Random start: many uneasy families",
+        "Run: clusters appear",
+        "Raise tolerance and compare"
+      ],
+      "assumptions": [
+        "Random walk moves",
+        "Same-cell neighbors only"
+      ],
+      "breaks": [
+        "Real moves are constrained by housing and income",
+        "The engine shows counts, not a cluster index, unless the slide renders the grid"
+      ],
+      "signals": [
+        "share",
+        "rate"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "grid": {
+            "width": 12,
+            "height": 12
+          },
+          "types": [
+            {
+              "name": "Teal",
+              "count": 150,
+              "state": "Settled",
+              "rules": [
+                {
+                  "from": "Settled",
+                  "to": "Uneasy",
+                  "neighborType": "Amber",
+                  "neighborState": "Settled",
+                  "chance": 0.5
+                },
+                {
+                  "from": "Uneasy",
+                  "to": "Settled",
+                  "move": true
+                }
+              ]
+            },
+            {
+              "name": "Amber",
+              "count": 150,
+              "state": "Settled",
+              "rules": [
+                {
+                  "from": "Settled",
+                  "to": "Uneasy",
+                  "neighborType": "Teal",
+                  "neighborState": "Settled",
+                  "chance": 0.5
+                },
+                {
+                  "from": "Uneasy",
+                  "to": "Settled",
+                  "move": true
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 20,
+        "question": "After 20 ticks, which city is more mixed: strict or tolerant families?",
+        "prediction": "Less tolerant families sort fully within 20 ticks, so nobody is left uneasy; tolerant families still share blocks, so a few remain uneasy.",
+        "intervention": {
+          "label": "Lower discomfort chance from 50% to 10%",
+          "set": {
+            "types.0.rules.0.chance": 0.1,
+            "types.1.rules.0.chance": 0.1
+          }
+        },
+        "observe": {
+          "Uneasy teal families": "types.0.states.1.count",
+          "Uneasy amber families": "types.1.states.1.count"
+        }
+      }
+    },
+    {
+      "id": "breaking-wave",
+      "name": "Breaking wave",
+      "environment": "A swell approaching a beach: taller parts of the wave travel faster, so the front steepens until it breaks.",
+      "mechanisms": [
+        "nonlinearity",
+        "shock formation",
+        "self-steepening"
+      ],
+      "objectives": [
+        "Show how state-dependent speed creates sharp fronts",
+        "Contrast linear and nonlinear transport"
+      ],
+      "concepts": [
+        "Burgers equation",
+        "Shock waves",
+        "Traffic jams",
+        "Load spikes steepening"
+      ],
+      "entities": [
+        "Water height (field)",
+        "Wave front"
+      ],
+      "relationships": [
+        "Speed grows with height",
+        "Fast tall parts catch slow short parts"
+      ],
+      "state": [
+        "Height per cell",
+        "Total water"
+      ],
+      "rules": [
+        "Flux is quadratic in height",
+        "A little diffusion smooths the front"
+      ],
+      "constraints": [
+        "Periodic domain",
+        "Conserved total"
+      ],
+      "parameters": [
+        "Nonlinearity (quadratic coefficient)",
+        "Diffusion"
+      ],
+      "observables": [
+        "Height just ahead of the original front",
+        "Total water (unchanged)"
+      ],
+      "discoveries": [
+        "Linear waves keep their shape; nonlinear waves steepen",
+        "Total water is conserved even as the shape changes"
+      ],
+      "visual": "A side-view water profile that steepens into a breaking front; a dashed outline shows the starting shape.",
+      "progression": [
+        "Linear: the block only blurs",
+        "Nonlinear: the front runs ahead",
+        "Raise diffusion to soften the shock"
+      ],
+      "assumptions": [
+        "1D inviscid Burgers with small diffusion"
+      ],
+      "breaks": [
+        "Real waves are 2D and involve depth",
+        "Burgers is a caricature of fluid dynamics"
+      ],
+      "signals": [
+        "peak",
+        "spread"
+      ],
+      "recipe": {
+        "engine": "pde1d",
+        "config": {
+          "cells": 32,
+          "fields": [
+            {
+              "name": "height",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "diffusion": 0.002,
+              "quadratic": 0
+            }
+          ]
+        },
+        "steps": 100,
+        "question": "What happens to the swell when taller water moves faster?",
+        "prediction": "The front runs ahead and the cells just past the starting edge fill up; total water stays the same.",
+        "intervention": {
+          "label": "Make speed grow with height (Burgers)",
+          "set": {
+            "fields.0.quadratic": 0.5
+          }
+        },
+        "observe": {
+          "Height past the front": "fields.0.values.20",
+          "Total water": "fields.0.integral"
+        }
+      }
+    }
+  ]
+}
