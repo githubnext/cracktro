@@ -1,11 +1,19 @@
 {
-  "last_reviewed_commit": "e1d61dd",
+  "last_reviewed_commit": "5a558cf",
   "notes": "Compact history: entries older than 12-19 condensed. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands, grep -o and git stash; run one simple command at a time.",
   "open_items": [
     "feature-statistics Visualization says custom:manual-advance but rounds cycle every 500 ms (slides/feature-statistics.md has no Rank, so the old invalidate-Rank reason no longer applies)",
     "live-room dot voting (#322) and deck toolbar buttons (#325) have no starter slide"
   ],
   "entries": [
+    {
+      "date_utc": "2026-12-22",
+      "range": "e1d61dd..5a558cf (6 commits)",
+      "classified": ["stale: slide-map-and-timer Reading/notes/footer said the map holds the keyboard manual; 6b285ed #481 made Keyboard and touch collapsible and added a collapsed Room mode guide. Fixed by wording only, captions unchanged", "none: community skins #484 (SKINS already updated, lists are dynamic), MSAGL #482, survey docs #483, breaking-changes bot, #479"],
+      "slides_touched": ["slide-map-and-timer"],
+      "validation": "scaffold ok, node --check ok, scaffold test 71/71, fast 1022 pass 7 fail 17 skipped (all env-blocked: Chrome Crashpad, awf-lib CA, --allow-net). Not checked: visual preview, voice, origin/main merge (no credentials)",
+      "outcome": "branch cracktro-deck-refresh-2026-12-22-slide-map-room; draft PR requested; last_reviewed_commit advanced to 5a558cf"
+    },
     {
       "date_utc": "2026-12-11",
       "range": "3d85042 (single squashed commit)",
