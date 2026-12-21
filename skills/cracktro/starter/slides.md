@@ -13,6 +13,7 @@ existing talk files; it seeds captions.js once, and the docs build refreshes cap
 <!-- cracktro:slides -->
 - [title](slides/title.md)
 - [features](slides/features.md)
+- [feature-demos](slides/feature-demos.md)
 - [feature-stage](slides/feature-stage.md)
 - [feature-sound-and-skins](slides/feature-sound-and-skins.md)
 - [feature-interaction](slides/feature-interaction.md)

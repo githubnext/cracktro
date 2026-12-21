@@ -2,7 +2,7 @@
 deck: .
 slides: slides.md
 serve: .
-url: http://127.0.0.1:4329/demos/onnx-webgpu/
+url: https://githubnext.github.io/cracktro/demos/onnx-webgpu/
 audience: Software engineers familiar with GPU acceleration but new to ONNX Runtime's WebGPU inference path.
 imageGeneration: off
 visualization: editorial
