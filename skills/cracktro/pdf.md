@@ -21,7 +21,16 @@ suitable; new slide content follows normal authoring and content rules.
   exporter can embed [manifest images](image-assets.md); a failed fetch for
   `CracktroDeck.image` stops export. Inspect the crop and the “Made by AI”
   disclosure on every generated or AI-edited image. Other unfetchable images
-  and fonts can silently fall back or vanish.
+  and custom fonts can silently fall back or vanish.
+- Share and the CLI render with the deck's variable web fonts and embed the
+  configured **Mona Sans** and **Monaspace Neon** fonts once per PDF as
+  TrueType resources. Their static regular versions are named Cracktro Sans
+  and Cracktro Mono to respect the reserved font names. Pages remain images;
+  the resources do not add a text layer. Keep `fonts/*.pdf.json` beside the
+  web fonts. If an asset is missing, refresh the deck with `scaffold.mjs`
+  and serve it over HTTP before retrying. Maintainers can regenerate the
+  resources with `python3 skills/cracktro/refresh/pdf-fonts.py` (fontTools
+  and Brotli) after changing the bundled fonts.
 - Provide an accessible HTML/text alternative (slide text, meaningful image
   descriptions, sources); it does not make the PDF accessible. If a tagged or
   searchable PDF is required and no verified accessible-PDF workflow exists,

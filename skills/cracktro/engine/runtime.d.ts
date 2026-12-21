@@ -2833,7 +2833,9 @@ interface Window {
     picture(el: Element, opts: { width: number; height: number; skip?: (el: Element) => boolean }): Promise<HTMLImageElement>;
     /** JPEG bytes of a canvas; rejects with a SecurityError where the browser taints foreignObject pictures. */
     jpeg(canvas: HTMLCanvasElement, quality?: number): Promise<Uint8Array>;
+    /** PDF-ready resources for the deck's bundled web fonts. */
+    pdfFonts(): Promise<{ key: string; name: string; flags: number; bbox: number[]; ascent: number; descent: number; capHeight: number; widths: number[]; length: number; data: Uint8Array }[]>;
     /** One PDF of JPEG pages, each edge to edge with an outline entry named by its title. */
-    build(pages: { jpeg: Uint8Array; width: number; height: number; title?: string }[], meta?: { title?: string }): Blob;
+    build(pages: { jpeg: Uint8Array; width: number; height: number; title?: string }[], meta?: { title?: string; fonts?: Awaited<ReturnType<NonNullable<Window["CracktroPdf"]>["pdfFonts"]>> }): Blob;
   };
 }
