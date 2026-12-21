@@ -369,6 +369,7 @@
     github: window.CracktroDeck.skins.github,
     academic: window.CracktroDeck.skins.academic,
     science: window.CracktroDeck.skins.science,
+    business: window.CracktroDeck.skins.business,
   };
   window.CracktroDeck.create({
     width: W,

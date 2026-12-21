@@ -1095,6 +1095,45 @@
     `,
     sound: { music: false, volume: 0, ui: 0 },
   };
+  // Product, sales and executive reviews: a white, print-safe stage with bold sans headings, tabular figures and KPI
+  // tokens. --biz-up, --biz-down and --biz-warn are >= 4.5:1 on white for deltas and status; --biz-blue is for fills;
+  // --biz-rule, --biz-tint and --biz-highlight are decorative backgrounds, never text.
+  /** @type {CracktroDeck.Skin} */
+  const BUSINESS_SKIN = {
+    title: "Business",
+    summary: "White slides, bold sans headings, tabular figures and KPI colours for product, sales and executive reviews",
+    scheme: "light",
+    light: {
+      base: [255, 255, 255], pattern: "none", glow: 0, drift: 0,
+      accent: ["#1570ef", "#0b4fa3", "#0a3d82", "#eaf2fd"],
+    },
+    lightTokens: {
+      "--surface": "#ffffff", "--ui-accent": "#1570ef",
+      "--biz-ink": "#101828", "--biz-ink-2": "#344054", "--biz-muted": "#475467", "--biz-rule": "#d0d5dd",
+      "--biz-accent": "#0b4fa3", "--biz-blue": "#1570ef", "--biz-tint": "#eaf2fd", "--biz-highlight": "#fef0c7",
+      "--biz-up": "#067647", "--biz-down": "#b42318", "--biz-warn": "#93370d",
+    },
+    type: {
+      display: '"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif',
+      sans: '"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif',
+    },
+    css: `
+      html, body { background: var(--surface); }
+      body.light { color: var(--biz-ink); }
+      .stage { font-variant-numeric: lining-nums tabular-nums; }
+      .stage h2 { font-weight: 700; letter-spacing: -.02em; }
+      .stage .l-grad .ch { background-image: linear-gradient(var(--biz-ink), var(--biz-ink)); }
+      body.light .kicker { font-family: var(--sans); font-weight: 600; letter-spacing: .1em; color: var(--biz-accent); }
+      body.light .cr-lede { color: var(--biz-ink-2); }
+      .bh-head h2 { font-size: 128px; line-height: 1.04; letter-spacing: -.03em; }
+      body.light .bh-sub { color: var(--biz-muted); }
+      body.light .bh-q { color: var(--biz-ink-2); }
+      body.light .bh-row li { border: 1px solid var(--biz-rule); border-top: 4px solid var(--bh); border-radius: 10px; background: var(--surface); box-shadow: 0 1px 3px rgba(16, 24, 40, .08); }
+      .cr-bib-footer { border-top: 1px solid var(--biz-rule); }
+      .cr-cite { color: var(--biz-accent); background: transparent; }
+    `,
+    sound: { music: false, volume: 0.5, ui: 0.5 },
+  };
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
     return Object.freeze(o);
@@ -1103,6 +1142,7 @@
     github: { ...GITHUB_SKIN, slideTemplates: { mona: githubMona, floatingMona: githubFloatingMona } },
     academic: ACADEMIC_SKIN,
     science: SCIENCE_SKIN,
+    business: BUSINESS_SKIN,
   });
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");

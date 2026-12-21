@@ -1458,7 +1458,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(after.css, false, "the skin's css is removed");
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });
-    await t.test("Academic and Science use a white stage in dark mode and release their styling on exit", async () => {
+    await t.test("Academic, Science and Business use a white stage in dark mode and release their styling on exit", async () => {
       const p = await page("tutorial?motion=off&skin=academic", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
       const probe = () => p.evaluate(async () => {
         const deck = CracktroDeck.deck();
@@ -1476,6 +1476,8 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
           blue: root.getPropertyValue("--sci-blue").trim(),
           tableTop: getComputedStyle(table).borderTopWidth,
           mathFont: getComputedStyle(formula).fontFamily,
+          up: root.getPropertyValue("--biz-up").trim(),
+          numerals: getComputedStyle(document.querySelector(".stage")).fontVariantNumeric,
         };
         table.remove();
         formula.remove();
@@ -1497,6 +1499,15 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(science.blue, "#0072b2");
       assert.equal(science.tableTop, "2px", "booktabs rules");
       assert.match(science.mathFont, /STIX Two Math/);
+      await p.evaluate(() => CracktroDeck.deck().skin("business"));
+      const business = await probe();
+      assert.equal(business.skin, "business");
+      assert.equal(business.scheme, "light");
+      assert.deepEqual(business.pixel, [255, 255, 255, 255]);
+      assert.match(business.heading, /^"Segoe UI"/);
+      assert.equal(business.citation, "", "Academic tokens are removed");
+      assert.equal(business.up, "#067647");
+      assert.match(business.numerals, /tabular-nums/);
       await p.evaluate(() => CracktroDeck.deck().skin("github"));
       const github = await probe();
       assert.equal(github.scheme, "dark");
@@ -1504,7 +1515,9 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(github.blue, "");
       assert.notEqual(github.tableTop, "2px");
       assert.doesNotMatch(github.mathFont, /STIX Two Math/);
-      assert.doesNotMatch(github.heading, /Georgia|Helvetica/);
+      assert.doesNotMatch(github.heading, /Georgia|Helvetica|^"Segoe UI"/);
+      assert.equal(github.up, "");
+      assert.doesNotMatch(github.numerals, /tabular-nums/);
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });
     await t.test("GitHub Mona templates render bundled art and settle with reduced motion", async () => {
