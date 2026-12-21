@@ -1,15 +1,14 @@
 import { appendFile } from "node:fs/promises";
+import { audits, modelHint } from "./model-routing.mjs";
 
+export { audits };
 export const profiles = ["novice", "practitioner", "researcher", "explorer"];
-export const audits = ["fidelity", "numbers", "simulation", "story", "liveness", "interaction", "accessibility"];
 export const dimensions = ["coverage", "coherence", "progression", "comprehension", "transfer",
   "usability", "engagement", "accessibility", "reproducibility"];
 
 // Keep routing out of the child input, especially the blind playtest protocol.
 export function runChild(run, role, input) {
-  const plansArc = role === "storyteller" || role === "narrative-review" ||
-    (role === "propose" && input.lens === "structural");
-  return run(role, input, { modelHint: { tier: plansArc ? "large" : "small", reasoning_effort: "high" } });
+  return run(role, input, { modelHint: modelHint(role, input) });
 }
 
 export async function batch(items, width, visit) {

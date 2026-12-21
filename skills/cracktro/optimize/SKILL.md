@@ -99,7 +99,7 @@ Create the private directory first. Use a new ledger per experiment.
 `host.agents` records model, effort, prompt revision, browser, seed and
 environment (no secrets). Resolve the [routing hint](../child-sessions-coordinate.md#model-and-reasoning)
 `modelHint` (`tier`, `reasoning_effort`) consistently for reservation and launch.
-Only the structural proposer plans the arc; variant edits use the smaller model.
+Use the [role table](../child-sessions-roles.md#roles-and-preloads) for each proposal lens and variant edit.
 `cost(role,input,{modelHint})` reserves a positive integer
 upper bound in declared resource units (e.g. CPU-minutes); `run(role,input,
 {signal,units,count,modelHint})` starts an isolated job, enforces the reservation, cancels

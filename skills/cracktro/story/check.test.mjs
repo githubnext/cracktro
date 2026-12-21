@@ -727,23 +727,6 @@ test("child-sessions.md preloads name existing guides and sections", () => {
   assert.match(guide, /verify it against the delivered data plan/);
 });
 
-test("every child role maps to a model and effort, reserving large models for narrative planning", () => {
-  const guide = readFileSync(here("../child-sessions-roles.md"), "utf8");
-  const mapping = readFileSync(here("../child-sessions-coordinate.md"), "utf8");
-  const rows = guide.split("## Roles and preloads")[1].split("## Brief template")[0]
-    .split("\n").filter(line => line.startsWith("| ")).slice(1);
-  const planners = [];
-  for (const row of rows) {
-    const cells = row.split(" | ");
-    const role = cells[0].slice(2), hint = cells.at(-1).slice(0, -2);
-    assert.match(hint, /^(large\/high|small\/(?:low|high))$/, role);
-    assert.ok(mapping.includes(`| ${hint} |`), `missing dispatch mapping for ${role}`);
-    if (hint === "large/high") planners.push(role);
-  }
-  assert.deepEqual(planners.sort(), ["Paper storytellers and narrative judge", "Story architect", "Structural proposer"]);
-  assert.match(mapping, /^\| large\/high .*opus.*astra/m);
-});
-
 test("one-slide preloads stay bounded without dropping verification or duplicating the vocabulary", () => {
   const guide = readFileSync(here("../child-sessions-roles.md"), "utf8");
   const preload = role => guide.split("\n").find(line => line.startsWith(`| ${role} |`)).split(" | ")[2];

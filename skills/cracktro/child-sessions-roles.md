@@ -44,7 +44,7 @@ column at dispatch, not as an extra child preload.
 - **Calibration anchors**: none on a deck's first build (say so; reviewers use the rubric alone). Later, name
   three slides that already scored at least 80.
 - **Small deck** (fewer than about 12 AWs): Intent and Evidence may combine per batch and the Story architect
-  may draft `deck.json` without a Narrative analyst (same large/high planning hint). Never combine
+  may draft `deck.json` without a Narrative analyst (same hint as Story architect). Never combine
   research with slide production; Editor and Rank reviewers are always fresh.
 - **Theme designer** is always a dedicated browser child with web access (landing page, docs, brand pages). It
   researches the repository's visual identity itself and never reuses the starter's green grid look

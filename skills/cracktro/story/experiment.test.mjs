@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { audits, dimensions, optimize, verify } from "./experiment.mjs";
+import { audits, dimensions, optimize, runChild, verify } from "./experiment.mjs";
 
 async function setup(t) {
   const dir = await mkdtemp(join(tmpdir(), "cracktro-experiment-"));
@@ -52,6 +52,12 @@ test("retain only a verified improvement and block a quiet variant before playte
   assert.deepEqual(log.filter(row => row.decision).map(row => row.decision), ["baseline", "improved", "blocked"]);
   assert.doesNotMatch(JSON.stringify(log), /bank/);
   assert.equal(log.find(row => row.decision === "blocked").result.reports.liveness.pass, false);
+});
+
+test("unmapped jobs and new proposal lenses cannot silently inherit a model", () => {
+  const launch = () => assert.fail("unexpected dispatch");
+  assert.throws(() => runChild(launch, "new-job", {}), /Missing child model route: new-job/);
+  assert.throws(() => runChild(launch, "propose", { lens: "new" }), /Missing child model route: propose:new/);
 });
 
 test("reserve and launch the large model only for structural story planning", async t => {

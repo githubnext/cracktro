@@ -89,9 +89,9 @@ to `high` or `low`, not the combined label. Leave context tier unchanged. For `t
 use a comparable supported model with the required tools and image access; omit unsupported
 options. Keep routing metadata out of blind briefs.
 
-Route by the decision, not the file name. A band arc pass is large/high; building, migrating,
-remaking or scoring its slides is small/high. For unlisted work use the cheapest capable
-small model, raising effort before size. Send arc changes back to the story planner.
+Route by the decision, not the file name. Use the Story architect hint for a band arc pass,
+Slide producer for builds, migrations and remakes, and Rank reviewer for scoring. For unlisted
+work use the cheapest capable model, raising effort before size. Send arc changes back to the planner.
 
 ### Preview ports
 
