@@ -365,6 +365,53 @@
       band: { pattern: "none", glow: 0 },
       dark: { base: [13, 17, 23] },
     },
+    // Two drifting rainbow gradient layers under the band canvas, which stays translucent as a scrim: jewel tones under
+    // 55% in dark bands, bright hues under 82% in light ones, so body and muted text keep their contrast.
+    aurora: {
+      title: "Aurora",
+      summary: "a slowly drifting rainbow gradient mesh, macOS wallpaper style",
+      band: { pattern: "none", glow: 0, drift: 0 },
+      dark: { base: [12, 8, 28] },
+      light: { base: [252, 250, 255] },
+      tokens: { "--ui-accent": "#d2a8ff" },
+      sound: { wave: "sine", echo: 0.9, volume: 0.8 },
+      css: `
+        body { --au-scrim: .55;
+          --au-1: #a8104c; --au-2: #943c00; --au-3: #665400; --au-4: #0f6232;
+          --au-5: #00626f; --au-6: #1048d0; --au-7: #5530d8; --au-8: #8620b2; }
+        body.light { --au-scrim: .82;
+          --au-1: #ff375f; --au-2: #ff9f0a; --au-3: #ffd60a; --au-4: #30d158;
+          --au-5: #64d2ff; --au-6: #0a84ff; --au-7: #5e5ce6; --au-8: #bf5af2; }
+        html, html[data-scheme] { background: #0c081c; }
+        html[data-scheme="light"] { background: #fcfaff; }
+        body, html[data-scheme] body { background: transparent; }
+        canvas.cr-bg { opacity: var(--au-scrim); transition: opacity .9s ease-in-out; }
+        body::before, body::after { content: ""; position: fixed; inset: -40vmax; pointer-events: none; will-change: transform; }
+        body::before { z-index: -2;
+          background:
+            radial-gradient(circle at 30% 30%, var(--au-1) 0, transparent 22%),
+            radial-gradient(circle at 70% 28%, var(--au-3) 0, transparent 20%),
+            radial-gradient(circle at 68% 72%, var(--au-6) 0, transparent 24%),
+            radial-gradient(circle at 28% 70%, var(--au-4) 0, transparent 22%),
+            conic-gradient(from 30deg at 50% 50%, var(--au-1), var(--au-2), var(--au-3), var(--au-4), var(--au-5),
+              var(--au-6), var(--au-7), var(--au-8), var(--au-1));
+          filter: blur(80px); animation: au-swirl 60s linear infinite; }
+        body::after { z-index: -1; opacity: .85;
+          background:
+            radial-gradient(circle at 40% 45%, var(--au-8) 0, transparent 18%),
+            radial-gradient(circle at 62% 40%, var(--au-2) 0, transparent 16%),
+            radial-gradient(circle at 55% 62%, var(--au-5) 0, transparent 18%),
+            radial-gradient(circle at 38% 60%, var(--au-7) 0, transparent 16%);
+          animation: au-drift 26s ease-in-out infinite alternate; }
+        @keyframes au-swirl { to { transform: rotate(360deg); } }
+        @keyframes au-drift {
+          0% { transform: translate(-6vw, -4vh) rotate(0deg) scale(1); }
+          50% { transform: translate(5vw, 6vh) rotate(25deg) scale(1.15); }
+          100% { transform: translate(-3vw, 5vh) rotate(-20deg) scale(.95); }
+        }
+        @media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } }
+      `,
+    },
     // Built-in: the GitHub look (theme.md, Built-in skins).
     github: window.CracktroDeck.skins.github,
     academic: window.CracktroDeck.skins.academic,
