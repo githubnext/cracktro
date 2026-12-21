@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.9.1
+
 - Story rank rubric 2 judges scenes by role, not mandatory peaks. Older ranks still parse but go stale. Rerun `signals --fresh`, judge and `store` before release; do not relabel old scores. A documented band arc replaces length-based planning warnings. Mechanical deck liveness is unchanged.
 
 ## v0.8.3
