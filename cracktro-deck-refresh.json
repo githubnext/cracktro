@@ -1,147 +1,76 @@
 {
-  "last_reviewed_commit": "0d0e7ac",
+  "last_reviewed_commit": "e1d61dd",
+  "notes": "Compact history: entries older than 12-19 condensed. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands, grep -o and git stash; run one simple command at a time.",
+  "open_items": [
+    "feature-statistics Visualization says custom:manual-advance but rounds cycle every 500 ms (slides/feature-statistics.md has no Rank, so the old invalidate-Rank reason no longer applies)",
+    "live-room dot voting (#322) and deck toolbar buttons (#325) have no starter slide"
+  ],
   "entries": [
     {
       "date_utc": "2026-12-11",
-      "range": "3d85042 (only commit under skills/cracktro; history is a single squashed commit, so the 25 h window covers the whole tree)",
-      "classified": [
-        {"item": "feature-simulation Summary names a SetAgents RPC; simulator exposes generic Input RPC", "class": "stale"},
-        {"item": "feature-simulation caption says four agents drain the queue; own rates already drain with three (3.75/h > 3/h)", "class": "stale"},
-        {"item": "kiosk-captions-and-voice Summary/Reading say 35 s and 88 words; captions are 94 words, chart formula gives about 38 s", "class": "stale"},
-        {"item": "release, timer, caption, keyboard and share claims checked against runtime.js and release.yml", "class": "none"}
-      ],
-      "slides_touched": ["feature-simulation", "kiosk-captions-and-voice"],
-      "outcome": "PR #188 merged: slides.md only; Rank for kiosk-captions-and-voice now stale (not re-ranked); voice clip for changed captions not rebuilt"
+      "range": "3d85042 (single squashed commit)",
+      "classified": "stale: feature-simulation SetAgents RPC and four-agent claim; kiosk-captions-and-voice 35 s/88 words. Fixed in PR #188 (merged, slides.md only)."
     },
     {
       "date_utc": "2026-12-12",
-      "range": "3d85042..82140803 (partial; 81 summaries via compare)",
-      "review_complete": false,
-      "classified": [
-        {"item": "feature-city calls issues houses; current render/buildings.js draws zoned plots", "class": "stale", "commit": "4764dc06a41a (#232)"},
-        {"item": "feature-city promises a visible town hall; layout.js defines an invisible routing anchor", "class": "stale", "commit": "82140803374a (#271) era source; introducing commit not established"},
-        {"item": "room quiz/vote/leaderboard APIs have no starter tutorial slide", "class": "missing", "commits": ["9dcd1a8cb9d8 (#214)", "877bcc9a6565 (#259)"], "action": "deferred in favour of stale copy"}
-      ],
-      "slides_touched": ["feature-city"],
-      "outcome": "Incomplete: no PR. last_reviewed_commit left at 3d85042."
+      "range": "3d85042..82140803 (partial)",
+      "outcome": "incomplete, no PR; last_reviewed_commit left at 3d85042"
     },
     {
       "date_utc": "2026-12-13",
-      "range": "3d85042..a154bd0 (main, 88 commits)",
-      "classified": [
-        {"item": "feature-city Summary, notes, opening captions and build text call issues houses and the default branch a town hall; current source draws zoned plots and a plaza", "class": "stale", "commits": ["4764dc06a41a (#232)", "8e58479beef8 (#278)"]},
-        {"item": "feature-city notes say a plain click gives details; a plain click selects and Ctrl/Cmd-click opens details", "class": "stale", "commits": ["0d84ba6946f8 (#260)"]},
-        {"item": "room quiz/vote/leaderboard APIs still have no starter tutorial slide", "class": "missing", "commits": ["877bcc9a6565 (#259)", "9dcd1a8cb9d8 (#214)"], "action": "deferred: one focused stale fix per run"}
-      ],
-      "slides_touched": ["feature-city"],
-      "outcome": "Superseded by the 12-14 entry."
+      "range": "3d85042..a154bd0",
+      "outcome": "superseded by 12-14"
     },
     {
       "date_utc": "2026-12-14",
-      "range": "a154bd0..42be46c (6 commits under skills/cracktro)",
-      "classified": [
-        {"item": "feature-city still calls issues houses and the default branch a town hall; view.js/catalog.js show zoned plots and a central plaza", "class": "stale", "commits": ["4764dc06a41a (#232)", "8e58479beef8 (#278)"]},
-        {"item": "feature-city notes say a plain click gives details; a plain click selects and Ctrl/Cmd-click opens details", "class": "stale", "commits": ["0d84ba6946f8 (#260)"]},
-        {"item": "interactiveFrame has no starter slide", "class": "missing", "commits": ["8931866 (#288)", "52d344a (#290)"], "action": "deferred"}
-      ],
-      "slides_touched": ["feature-city"],
-      "outcome": "Branch cracktro-deck-refresh-2026-12-14, commit 12e3fe1: feature-city slides.md and deck/feature-city.js. Later merged as #292 (its title 'Update city tutorial to zoned plots and plaza hall')."
+      "range": "a154bd0..42be46c",
+      "classified": "stale: feature-city town hall and plain-click claims. Fixed in PR #292 (merged)."
     },
     {
       "date_utc": "2026-12-16",
-      "range": "4ce0e89..f702a6d (about 30 commits under skills/cracktro; #292 city fix is already merged, so earlier city findings are resolved)",
-      "review_complete": "all range commits classified from stats and messages; full diffs read for #314, #315, #316, #321, #322, #312, #304, #306, #308",
-      "classified": [
-        {"item": "feature-city stale claims from 12-13/12-14 are resolved by #292 (plots and plaza wording match source)", "class": "none"},
-        {"item": "live-room per-slide dot voting (#322) and dot grid in the join dialog have no starter slide; the starter's live-room coverage is draw-and-zoom and kiosk only", "class": "missing", "commits": ["b703e70 (#322)"], "action": "deferred: no slide written this run; validation of a new slide (story rank, voice clip) could not complete here"},
-        {"item": "how-the-voice-works says this starter ships no recording; starter-voice/ holds recorded starter clips (#306)", "class": "stale?", "commits": ["1db7b5a (#306)"], "action": "not changed: needs a voice check to confirm which clips exist for the captions"},
-        {"item": "release-workflow, setup tarball install, illustrative-wording and runtime loader/worker changes need no starter text change", "class": "none", "commits": ["79befc5 (#309)", "ed47d2e (#308)", "1a06294 (#316)", "380426f (#315)", "a026120 (#314)", "65df59f (#321)"]}
-      ],
-      "slides_touched": [],
-      "validation": {
-        "scaffold": "node skills/cracktro/scaffold.mjs ran (kept existing talk files); only warning: feature-crew needs a Reading equivalent (pre-existing)",
-        "fast": "sh .github/scripts/test.sh fast: 689 pass, 4 fail, 7 skipped; the 4 failures (reading, temporal-charts demo, verify/diagnose, verify/overflow) are Chrome Crashpad SIGABRT at launch, environment-blocked",
-        "blocked": "node --test on scaffold.test.mjs and direct node --check runs were refused by the workflow bash allowlist; node --check on feature-city.js passed in an earlier run",
-        "not_checked": ["visual preview", "voice check", "origin/main merge (no git credentials)"]
-      },
-      "outcome": "noop: no starter slide changed. Last reviewed commit left at 4ce0e89 because the full review and required validation did not complete (allowlist blocked the scaffold test and node checks; the 4 browser failures are environment-blocked). Next run: check how-the-voice-works voice claim, then consider one dot-voting slide."
+      "range": "4ce0e89..f702a6d (about 30 commits)",
+      "classified": "city findings resolved by #292; dot voting missing; how-the-voice-works voice claim questioned",
+      "outcome": "noop; last_reviewed_commit left at 4ce0e89 because validation was blocked by the bash allowlist"
     },
     {
       "date_utc": "2026-12-17",
-      "range": "f702a6d..9856d71 (7 commits under skills/cracktro: 5a08818, 97ea74c, 4694518, 3a227df, 1d35a7e, 40ae1d0, 9856d71)",
-      "classified": [
-        {"item": "how-the-voice-works says the starter ships no recording; starter-voice/how-the-voice-works.webm exists and starter-voice/index.js hash e77660a7 equals FNV-1a of the slide's captions (checked by hand; voice.mjs check was refused by the allowlist)", "class": "stale", "commits": ["1db7b5a (#306)"]},
-        {"item": "deck toolbar buttons (registerToolbarButton, show/kiosk visibility) have no starter slide", "class": "missing", "commits": ["5a08818 (#325)"], "action": "deferred: one fix per run"},
-        {"item": "live data on title (stars) already reflected in starter/deck/title.js", "class": "none", "commits": ["3a227df (#333)"]},
-        {"item": "Quick Tunnels for room participants, serve.mjs option changes", "class": "none", "commits": ["97ea74c (#330)"]},
-        {"item": "PDF DOM frames, dom-lint, live-data and trace docs, CAO research guide, preload split", "class": "none", "commits": ["4694518 (#332)", "1d35a7e (#334)", "40ae1d0 (#335)", "9856d71 (#336)"]}
-      ],
-      "slides_touched": ["how-the-voice-works"],
-      "validation": {
-        "edit": "wording only: on-slide label, aria, reading and notes; captions and caption hash unchanged, so the shipped clip stays valid",
-        "node_check": "node --check on starter/deck/how-the-voice-works.js passed",
-        "scaffold": "run by test.sh fast",
-        "fast": "sh .github/scripts/test.sh fast: 697 pass, 4 fail, 7 skipped; same 4 Chrome Crashpad SIGABRT launch failures as before the edit (reading, temporal-charts demo, verify/diagnose, verify/overflow)",
-        "blocked": "direct node runs, node --version and tts/voice.mjs check were refused by the workflow bash allowlist (pipes and \\| alternation also refused)",
-        "not_checked": ["visual overflow of the longer ct-vo-ill line (browser blocked)", "voice check tool (hash compared by hand)", "origin/main fetch (no git credentials; local origin/main 9856d71 equals the branch base)"]
-      },
-      "outcome": "Branch cracktro-deck-refresh-2026-12-17, commit b0fa555: wording-only fix to how-the-voice-works; draft PR requested via create_pull_request. Next run: consider one missing feature (toolbar registration or live-room dot voting #322)."
+      "range": "f702a6d..9856d71 (7 commits)",
+      "classified": "stale: how-the-voice-works said the starter ships no recording; starter-voice/how-the-voice-works.webm exists. Fixed in PR #339 (merged, wording only)."
     },
     {
       "date_utc": "2026-12-18",
-      "range": "9856d71..0a06035 (29 commits under skills/cracktro; HEAD is 0a06035 and origin/main equals it locally)",
-      "classified": [
-        {"item": "steps-before-slides Reading table lists keys only; a tap on the slide now runs the next in-slide step without leaving it (touch, no step left = nothing)", "class": "missing", "commits": ["af2e437 (#362)"], "action": "fixed: one Reading table row; Visualization, captions and code unchanged, so stored Rank and voice clips stay valid"},
-        {"item": "feature-statistics Visualization says custom:manual-advance; #350 made rounds cycle automatically (half a second)", "class": "stale", "commits": ["0c0d09a (#350)"], "action": "not changed: agent-only metadata, changing it invalidates the stored Rank; left for a Rank-aware pass"},
-        {"item": "feature-statistics notes/captions, starter sim slide numbers (10,000 trials = 10 steps x batch 1000), simulator overview, SetWorkers/SetTiming RPCs, title stars formatter, reveal figure labels, scenes API, storytelling stage numbers", "class": "none", "commits": ["0c0d09a (#350)", "b533162 (#341)", "82b1673 (#340)", "68f7fc0 (#359)", "5828208 (#351)", "347a073 (#353)", "0d6a24f (#347)"]},
-        {"item": "organize-slides map, serve --edit removal, anonymous curl install, coordinator/child-session docs, Pages/CI/release/debug/tunnel/repotown/voice-tooling changes", "class": "none", "commits": ["750e5ec (#348)", "5d8f9a5 (#357)", "0a06035 (#364)"]},
-        {"item": "live-room per-slide dot voting (#322), deck toolbar buttons (#325) still have no starter slide", "class": "missing", "commits": ["b703e70 (#322)", "5a08818 (#325)"], "action": "deferred: one fix per run"}
-      ],
-      "slides_touched": ["steps-before-slides"],
-      "validation": {
-        "edit": "Reading-only table row (slides.md section #steps-before-slides)",
-        "fast": "sh .github/scripts/test.sh fast before and after the edit: 819 pass, 5 fail, 8 skipped. Failures: reading, temporal-charts demo, verify/diagnose, verify/overflow (Chrome Crashpad SIGABRT at launch, environment-blocked); story/check.test.mjs:699 'keep the coordinator checklist within 3 KiB' fails on main because coordinator-card.md is 3497 bytes after #364 (not caused by this edit)",
-        "blocked": "node runs (scaffold.mjs, node --check, node --test on a single file) and grep alternation/pipes were refused by the workflow bash allowlist; scaffold and starter coverage came from the fast suite run",
-        "not_checked": ["visual preview", "voice check (no captions changed)", "origin/main fetch (no git credentials; local origin/main equals HEAD base, nothing to merge)"]
-      },
-      "outcome": "Local branch cracktro-deck-refresh-2026-12-18-tap-step-row, commit 2a4a5f2 (slides.md only). PR withheld: create_pull_request requires passing tests and the fast suite has 5 failures (4 environment, 1 pre-existing on main). last_reviewed_commit left at 9856d71 because required validation did not fully pass. Next run: if story/check.test.mjs still fails on main, report it; re-check the tap row and the statistics Visualization after the Rank pass."
+      "range": "9856d71..0a06035 (29 commits)",
+      "classified": "missing: steps-before-slides Reading lacked the touch tap row. PR #374 was closed unmerged with no comments (declined, not re-proposed)."
     },
     {
       "date_utc": "2026-12-19",
-      "range": "9856d71..4019df4 (HEAD main; commits since 0a06035 touching skills/cracktro: 4000583 #365, 3d4ff9f #370, a810f40 #368, 4019df4 #373, release-notes commits)",
-      "classified": [
-        {"item": "steps-before-slides Reading table lacked the touch tap that runs the next in-slide step", "class": "missing", "commits": ["af2e437 (#362)"], "action": "fixed again: one Reading table row (earlier 12-18 branch was never published)"},
-        {"item": "feature-statistics Visualization says custom:manual-advance; #350 cycles rounds automatically", "class": "stale", "commits": ["0c0d09a (#350)"], "action": "not changed: agent-only metadata, would invalidate stored Rank"},
-        {"item": "factory burst shader slide, GitHub skin (starter deck.js already lists it), RepoTown cutscene docs, verify debug logging", "class": "none", "commits": ["4000583 (#365)", "3d4ff9f (#370)", "a810f40 (#368)", "4019df4 (#373)"]},
-        {"item": "live-room dot voting (#322) and toolbar buttons (#325) still have no starter slide", "class": "missing", "action": "deferred"}
-      ],
-      "slides_touched": ["steps-before-slides"],
-      "validation": {
-        "scaffold": "node skills/cracktro/scaffold.mjs ok; node --test scaffold.test.mjs 57 pass",
-        "fast": "sh .github/scripts/test.sh fast: 822 pass, 4 fail, 9 skipped; same 4 Chrome Crashpad SIGABRT failures as unmodified main (reading, temporal-charts demo, verify/diagnose, verify/overflow). story/check coordinator-card failure is fixed on main (#366)",
-        "blocked": "git fetch refused (no credentials, allowlist); compound shell commands refused",
-        "not_checked": ["visual preview", "voice (captions unchanged)", "origin/main merge (local origin/main is the base)"]
-      },
-      "outcome": "Branch cracktro-deck-refresh-2026-12-19-tap-step, commit b0f9437 (slides.md only); draft PR requested via create_pull_request."
+      "range": "9856d71..4019df4",
+      "outcome": "tap-step row re-proposed; PR #374 was later closed unmerged"
     },
     {
       "date_utc": "2026-12-20",
-      "range": "4019df4..0d0e7ac (about 30 commits under skills/cracktro; starter-touching: f297f09 #378 GitHub skin default, f6ae864 #413, 04f4777 #377)",
+      "range": "4019df4..0d0e7ac (about 30 commits)",
+      "classified": "none: GitHub skin default (#378), statistics estimates (#377). Still-open stale: feature-statistics manual-advance.",
+      "outcome": "noop; last_reviewed_commit advanced to 0d0e7ac"
+    },
+    {
+      "date_utc": "2026-12-21",
+      "range": "0d0e7ac..e1d61dd (about 50 commits under skills/cracktro)",
       "classified": [
-        {"item": "tutorial opens in the GitHub skin (scaffold writes skin github); design-a-theme 'still Night' labels describe the static miniature and its live readout already names the real skin", "class": "none", "commits": ["f297f09 (#378)"]},
-        {"item": "feature-statistics and experiments read report.estimates; figures match code", "class": "none", "commits": ["04f4777 (#377)"]},
-        {"item": "feature-statistics Visualization says custom:manual-advance; rounds cycle every half second", "class": "stale", "action": "not changed: agent-only metadata, would invalidate stored Rank"},
-        {"item": "Mona templates, scaffold --root, optional page modules, solo-band lint, Brand Grid, see-through diagnostics, zero-slide-impact runtime changes", "class": "none"},
-        {"item": "live-room dot voting (#322) and toolbar buttons (#325) still have no starter slide", "class": "missing", "action": "deferred"},
-        {"item": "tap-step Reading row PR #374 was closed unmerged with no comments", "class": "declined", "action": "not re-proposed"}
+        "missing: feature-images Reading and notes omit the runtime Made by AI badge (08380ed #474). Both Night Shift assets are source generated and the badge sits outside the crop. Fixed by Reading and notes wording only; captions unchanged, so the voice clip stays valid, and no stored Rank.",
+        "none: skins and T key, design-a-theme, kiosk 15 s clock, Evidence button label (c0db08c #445), readouts (7bafdc5 #458), bibliography band (147e4d6 #476), no-JS landing page and pdf.js copy (e1d61dd #478)",
+        "deferred: feature-statistics manual-advance (see open_items)"
       ],
-      "slides_touched": [],
+      "slides_touched": ["feature-images"],
       "validation": {
-        "scaffold": "node skills/cracktro/scaffold.mjs ok; only the pre-existing feature-crew Reading warning",
-        "tests": "scaffold.test.mjs 60 pass; feature-statistics.test.mjs 2 pass; sh .github/scripts/test.sh fast 881 pass, 4 fail, 9 skipped (Chrome Crashpad SIGABRT at launch: reading, temporal-charts demo, verify/diagnose, verify/overflow, environment-blocked)",
-        "not_checked": ["visual preview", "voice", "origin/main merge (no git credentials)"]
+        "scaffold": "node skills/cracktro/scaffold.mjs ok (48 slides)",
+        "node_check": "passed on feature-images.js",
+        "scaffold_test": "71/71",
+        "lint_test": "starter case passes after a notes fix. The first draft dropped the word illustrative and failed slides/illustrative-parity; notes of an illustrative slide must contain illustrative, synthetic, simulated or fictional",
+        "fast": "1020 pass, 7 fail, 17 skipped. Failures are all environment-blocked: 4 Chrome Crashpad SIGABRT (reading, temporal-charts demo, verify/diagnose, verify/overflow), 2 sandbox awf-lib CA read denials (lint CLI, scaffold-permission), 1 node --allow-net on Node 24 (loopback-http)",
+        "not_checked": ["visual preview and screenshot (Chrome aborts)", "voice check (captions unchanged)", "origin/main merge (no credentials; local origin/main equals HEAD e1d61dd)"]
       },
-      "outcome": "noop: no starter slide needed an edit; last_reviewed_commit advanced to 0d0e7ac."
+      "outcome": "branch cracktro-deck-refresh-2026-12-21-feature-images; draft PR requested. last_reviewed_commit advanced to e1d61dd."
     }
   ]
 }
