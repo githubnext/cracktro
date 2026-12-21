@@ -110,7 +110,21 @@
         {"status": "dismissed", "where": "postMessage sites", "category": "workers/MessageChannel/BroadcastChannel only; no window message handlers"}
       ],
       "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-21",
+      "areas": ["bibliography/ (acquire, public, cff)", "paper/ (discover, dump)", "card/finish.mjs", "metaphors/ (run, catalog)", "room/cloudflared.mjs"],
+      "commit": "c7cda7a, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "bibliography/public.mjs:18-47 publicURL/request", "category": "https only, no creds/port/IP, DNS lookup pinned and checked against reserved CIDRs (anti-rebinding), 1 MiB cap, redirects re-validated"},
+        {"status": "dismissed", "where": "bibliography/acquire.mjs, cff.mjs", "category": "identifier regex allowlists, encodeURIComponent DOI path, SHA pinning, no YAML eval"},
+        {"status": "dismissed", "where": "paper/discover.mjs:125 spawnSync, dump.mjs:19 tesseract", "category": "argv arrays, no shell; node --disallow-code-generation-from-strings; dump dir mkdir (non-recursive, 0700), sha256 checked"},
+        {"status": "dismissed", "where": "paper/discover.mjs:~88 htmlSpans regex", "category": "possible quadratic backtracking on unterminated <script>/<!-- in fetched paper (32 MiB cap); operator-initiated CLI only, low; not fixed, could not benchmark (bash allowlist blocks node -e)"},
+        {"status": "dismissed", "where": "card/finish.mjs:18, room/cloudflared.mjs:16", "category": "spawn with argv arrays, id regex-validated; tunnel loopback target only"},
+        {"status": "dismissed", "where": "metaphors/catalog.mjs:75 setPath", "category": "paths come from checked-in catalog JSON, not remote input; low"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
-  "notes": "Run8: adx, workiq, is-main, debug.mjs clean. Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
+  "notes": "Run9: bibliography, paper, card, metaphors, cloudflared clean (htmlSpans ReDoS low, unfixed). Run8: adx, workiq, is-main, debug.mjs clean. Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
 }
