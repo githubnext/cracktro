@@ -154,7 +154,7 @@ window.CracktroDeck.slide({
         { type: "text", text: "MSAGL placed the seven operators and routed their six connections at authoring time. Each pulse travels one route in two beats. The stage Layer writes the beat and pulse position onto the slide so the diagram moves with the sculpture. Here is the complete animation graph:" },
         { type: "code", text: JSON.stringify(graph, null, 2) },
       ] },
-      notes: "What: Follow the outer ice strand from sphere to trefoil to galaxy and back.\nWhy: All four clouds and the phase marker read the same score, even when playback seeks.\nWhen: Use a Layer to combine operators that should move together but keep their own styling.",
+      notes: "What: In this illustrative animation, follow the outer ice strand from sphere to trefoil to galaxy and back.\nWhy: All four clouds and the phase marker read the same score, even when playback seeks.\nWhen: Use a Layer to combine operators that should move together but keep their own styling.",
     };
   },
 });

@@ -6,8 +6,8 @@ window.CracktroDeck.slide({
     .ct-radar-screen { position: relative; display: grid; place-items: center; height: 100%; background: radial-gradient(circle, #123831, #08151b 70%); }
     .ct-radar-dial { position: relative; width: 440px; aspect-ratio: 1; border: 2px solid #5fed8399; border-radius: 50%;
       background: linear-gradient(#438174, #438174) center / 100% 1px no-repeat,
-        linear-gradient(#438174, #438174) center / 1px 100% no-repeat,
-        repeating-radial-gradient(circle, transparent 0 53px, #438174 54px 55px); }
+        linear-gradient(#438174, #438174) center / 1px 100% no-repeat; }
+    .ct-radar-ring { position: absolute; inset: var(--inset); border: 1px solid #438174; border-radius: 50%; }
     .ct-radar-dial::before { content: ""; position: absolute; inset: -15px; border-radius: 50%;
       background: repeating-conic-gradient(#94cfbe 0 .5deg, transparent .5deg 5deg); mask: radial-gradient(circle, transparent 67%, black 67%); }
     .ct-radar-bearing { position: absolute; left: 50%; top: 50%; color: #b9e7dc; font: 500 21px var(--mono);
@@ -57,6 +57,7 @@ window.CracktroDeck.slide({
     const dial = h("div", { class: "ct-radar-screen", role: "img",
       "aria-label": "A green radar beam turns 45 degrees per beat. The gold echo pulses on the beam as its distance and the beam width change." },
       h("div", { class: "ct-radar-dial", "aria-hidden": "true" },
+        [12.5, 25, 37.5].map(inset => h("span", { class: "ct-radar-ring", "--inset": `${inset}%` })),
         ["N", "E", "S", "W"].map((label, i) => h("span", { class: "ct-radar-bearing", "--bearing": `${90 * i}deg` }, label)),
         h("div", { class: "ct-radar-arm" }, h("div", { class: "ct-radar-blip" }))
       )
@@ -90,7 +91,7 @@ window.CracktroDeck.slide({
         { type: "code", text: "transform: rotate(calc(var(--angle, 45) * 1deg));" },
       ] },
       notes:
-        "What: Follow the gold echo as the beam turns. Two tracks shape the first sweep; two expressions keep turning and pulsing on the beat.\nWhy: The worker samples all four values together. CSS supplies units and draws the result without a tick callback.\nWhen: Use this pattern when several elements must stay in sync. Each turn takes four seconds. The cycle cap limits playback, but the tracks hold their final keys rather than restarting.",
+        "What: Follow the gold echo as the simulated radar beam turns. Two tracks shape the first sweep; two expressions keep turning and pulsing on the beat.\nWhy: The worker samples all four values together. CSS supplies units and draws the result without a tick callback.\nWhen: Use this pattern when several elements must stay in sync. Each turn takes four seconds. The cycle cap limits playback, but the tracks hold their final keys rather than restarting.",
     };
   },
 });
