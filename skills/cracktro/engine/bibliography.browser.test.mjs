@@ -3,6 +3,39 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 
+test("inline and footer citation chips shrink with slide text across viewport sizes", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 960, height: 600 }, reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html#first", import.meta.url).href);
+  const slide = page.locator(".slide.active");
+  const footer = slide.locator(".cr-bib-footer .cr-cite");
+  const inline = slide.locator("#chart .cr-cite");
+  const heading = slide.getByRole("heading", { name: "First claim" });
+  await footer.waitFor();
+  await page.keyboard.press("ArrowRight");
+  await inline.waitFor();
+
+  const measure = async () => ({
+    heading: (await heading.boundingBox()).height,
+    footer: (await footer.boundingBox()).width,
+    inline: (await inline.boundingBox()).width,
+  });
+  const wide = await measure();
+  await page.setViewportSize({ width: 640, height: 600 });
+  await page.waitForFunction(() => Math.abs(document.querySelector(".stage").getBoundingClientRect().width - innerWidth) < 1);
+  const narrow = await measure();
+  const textScale = narrow.heading / wide.heading;
+  assert.ok(textScale < 0.75, `slide text should shrink, got ${textScale}`);
+  for (const chip of ["footer", "inline"]) {
+    const scale = narrow[chip] / wide[chip];
+    assert.ok(Math.abs(scale - textScale) < 0.02, `${chip} chip scaled by ${scale}, expected ${textScale}`);
+  }
+});
+
 test("public citations follow steps, open accessibly, and link a searchable index to citing slides", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

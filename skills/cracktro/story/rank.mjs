@@ -7,7 +7,7 @@ import { isMain } from "../is-main.mjs";
 //   node rank.mjs total <slide-id> [--scores FILE|-] [--slides FILE]
 //   node rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]
 //   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
-//   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary] [--json out.json] [--slides FILE] [--metaphors FILE]
+//   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary [--require-ranks]] [--json out.json] [--slides FILE] [--metaphors FILE]
 //   node rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--metaphors FILE]
 //   node rank.mjs store --records records.json --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]
 //   node rank.mjs adventure --review FILE|-
@@ -509,7 +509,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
+    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, "require-ranks": { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
   });
   if (o.metaphors && cmd !== "liveness" && cmd !== "rank") throw new Error("--metaphors is only available for liveness and rank");
   let metaphors = null;
@@ -522,6 +522,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (o.store && cmd !== "score") throw new Error("--store is only available for score");
   if (o.ids !== undefined && cmd !== "signals") throw new Error("--ids is only available for signals");
   if (o.summary && cmd !== "rank") throw new Error("--summary is only available for rank");
+  if (o["require-ranks"] && !o.summary) throw new Error("--require-ranks needs rank --summary");
   if (o.summary && o.worst !== undefined) throw new Error("--summary covers the deck; use --worst separately");
   let file = o.slides;
   const load = () => {
@@ -636,13 +637,15 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       const current = rows.filter(r => !r.frozen);
       const scored = new Set(current.map(r => r.id));
       const missing = slides.filter(s => !s.frozen && !scored.has(s.id)).map(s => s.id);
-      log(JSON.stringify({ ranked: current.length, ...summarizeRanks(current), missing, liveness: pulse, path: o.json }));
+      const summary = summarizeRanks(current);
+      log(JSON.stringify({ ranked: current.length, ...summary, missing, liveness: pulse, path: o.json }));
+      if (o["require-ranks"] && (summary.below.length || missing.length)) return 1;
     } else log(`${table(rows)}\n\n${activityReport(pulse)}`);
     return 0;
   }
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
   log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
-  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--json FILE] [--slides FILE]");
+  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--require-ranks] [--json FILE] [--slides FILE]");
   log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");

@@ -28,7 +28,9 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
    Report [deck liveness](story-rank.md#deck-liveness) from the full `rank --summary`.
    Verifier: inspect all impacted slides in one mosaic; report path:
    [scope](setup-verify.md#required-impacted-slide-mosaic).
-   Missing, stale or sub-80 ranks fail; 75–79: `story-rank-remake.md` §Near misses. Keep story, evidence, voice, browser and host gates;
+   Do not mark the deck complete (even a local demo) while `--require-ranks` fails or
+   `below` or `missing` is nonempty. Revise and independently re-rank; 75–79:
+   `story-rank-remake.md` §Near misses. Keep story, evidence, voice, browser and host gates;
    report blocked checks, skips and zero evidence separately (`SKILL.md` §Tests and pull requests).
 
 ## Compact output
@@ -40,7 +42,7 @@ and `diagnose.mjs ... scan <id> --errors`. Save score arrays. At host root use e
 
 ```bash
 node "$SKILL_DIR/story/rank.mjs" rank --records "$RECORDS" --scores "$SCORES_FILE" \
-  --slides "$SLIDES_FILE" --summary --json "$RANKED_FILE"
+  --slides "$SLIDES_FILE" --summary --require-ranks --json "$RANKED_FILE"
 ```
 
 Never paste tables or captures; read only needed rows.

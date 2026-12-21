@@ -430,6 +430,24 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   writeFileSync(scores, JSON.stringify([title, title]));
   assert.equal(await main(args, line => lines.push(line)), 1);
   assert.match(lines.at(-1), /scored twice/);
+
+  const gate = [...args, "--require-ranks"];
+  const verdict = async (code, below, missing) => {
+    const output = [];
+    assert.equal(await main(gate, line => output.push(JSON.parse(line))), code);
+    assert.deepEqual(output.map(report => [report.below, report.missing]), [[below, missing]]);
+  };
+  writeFileSync(scores, JSON.stringify([title]));
+  await verdict(1, ["s"], ["header", "absent"]);
+  const passing = id => ({ id, scores: full, why: "Clear story." });
+  writeFileSync(scores, JSON.stringify([passing("s")]));
+  await verdict(1, [], ["header", "absent"]);
+  const extract = JSON.parse(readFileSync(records, "utf8"));
+  writeFileSync(records, JSON.stringify([...extract, { id: "absent", kind: "slide", animated: true }]));
+  writeFileSync(scores, JSON.stringify([title, passing("header"), passing("absent")]));
+  await verdict(1, ["s"], []);
+  writeFileSync(scores, JSON.stringify(["s", "header", "absent"].map(passing)));
+  await verdict(0, [], []);
 });
 
 test("locate emits only current slide coordinates for single-file and split layouts", t => {
