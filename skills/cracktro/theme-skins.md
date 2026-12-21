@@ -25,6 +25,7 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `all-dark` | Classic solid charcoal canvas with no grid or glows, even when the viewer prefers light. |
 | `github` | GitHub Universe light or Primer dark, with a flat canvas and GitHub green (default for the tutorial and light starter). |
 | `academic` | White canvas, navy serif headings, quiet citation styling and no music, for research talks. |
+| `science` | White figure-ready canvas, Helvetica/Arial type, Okabe–Ito data hues, math type and booktabs tables, for biology, medicine and chemistry talks. |
 | `business` | White canvas, bold sans headings, tabular figures, KPI colours and no music, for product, sales and executive reviews. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
@@ -33,7 +34,8 @@ designing a new skin: [theme-design.md](theme-design.md).
   `#e6edf3` body about 11.82:1. Keep its dots dark and glows off; brighter overlays drop below 4.5:1.
 - Pattern `ang` is radians: `0` horizontal lines, `Math.PI / 2` vertical stripes, `-Math.PI / 4` diagonal hatching.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
-  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic` and `business`.
+  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `science` and
+  `business`.
 
 ## Built-in skins
 
@@ -87,6 +89,77 @@ Use `--academic-ink`, `--academic-navy`, `--academic-muted` and
 `--academic-rule` with fallbacks in custom slide CSS. Figures retain their
 authored palettes; check marks, labels and legends on white rather than
 assuming the skin recolors them.
+
+### Science
+
+Use `skins: { science: CracktroDeck.skins.science }, skin: "science"` for
+life-science, clinical and chemistry talks: lab meetings, journal clubs, grand
+rounds, conference abstracts and thesis defences. It follows the habits of
+those rooms and of journal figure guides (Nature research figure guide;
+Wong 2011, *Nature Methods* 8:441):
+
+- **White, flat stage**, light regardless of viewer preference, so figures
+  exported from Prism, R, matplotlib or ImageJ sit on the slide without a box.
+  No pattern, glows, drift or music.
+- **Helvetica/Arial for everything**, ink-black sentence headlines (the
+  assertion–evidence style: the title states the finding, the figure is the
+  evidence), tabular lining numerals, and an upright system monospace for
+  sequences, SMILES and accession IDs.
+- **Okabe–Ito hues** as `--sci-*` tokens, plus `-ink` variants at ≥ 4.5:1 for
+  labels; a viridis `--sci-sequential` and a blue–grey–vermillion
+  `--sci-diverging` gradient for colour bars and heat maps.
+- **Math type**: `CracktroDeck.math` formulas and the Show the math panel use
+  `--sci-math` (STIX Two Math, Cambria Math, Latin Modern Math, then the
+  browser's math font). `.stage sub` and `sup` no longer push line spacing.
+- **Booktabs tables** (rules above, below and under the header only, no
+  vertical lines) and muted `figcaption` text whose leading `<b>` panel label
+  (A, B, …) stays ink.
+
+It changes no slide content. Charts keep their authored colours; write them
+with the tokens and a fallback so other skins still render:
+
+| Token | Use |
+|---|---|
+| `--sci-ink`, `--sci-ink-2`, `--sci-muted` | Text: primary (≥ 7:1), secondary (≥ 7:1), muted (≥ 4.5:1) |
+| `--sci-axis`, `--sci-grid`, `--sci-rule` | Axis lines and ticks, optional light gridlines, decorative rules |
+| `--sci-accent` | The one highlight hue for kickers, citations and the story series |
+| `--sci-c1` … `--sci-c6` | Categorical series in order: blue, vermillion, bluish green, reddish purple, sky blue, orange. `c1`–`c4` reach 3:1 on white; give `c5` and `c6` a 2px stroke, a marker shape or a direct label |
+| `--sci-blue`, `--sci-vermillion`, `--sci-green`, `--sci-purple`, `--sci-sky`, `--sci-orange`, `--sci-yellow`, `--sci-black` | Okabe–Ito by name, for fixed meanings (treatment vs control); each colour except black has a `-ink` text variant |
+| `--sci-band` | Translucent fill for confidence bands and shaded intervals |
+| `--sci-sequential`, `--sci-diverging` | `linear-gradient` values for colour-bar legends |
+| `--sci-math` | Font list for MathML |
+
+Field conventions to keep when authoring for this skin (see
+[data-stories.md](data-stories.md) for the general rules):
+
+- **Axes:** open L-shaped axes (no top or right spine), outward ticks, labels
+  with units in parentheses ("Concentration (µM)"), log axes labelled as such
+  for dose–response; gridlines only when values are read off the chart.
+- **Uncertainty:** show the points (strip or dot plot) with mean or median and
+  error bars, and state in the caption whether bars are SD, SEM or 95% CI and
+  the n per group. Survival uses Kaplan–Meier steps with censor ticks and a
+  numbers-at-risk row; effect sizes use a forest plot with a line of no effect.
+- **Significance:** bracket plus asterisks (`*` p < 0.05, `**` p < 0.01,
+  `***` p < 0.001, `ns`), with the test named in the caption.
+- **Micrographs and gels:** a labelled scale bar, never a magnification alone.
+- **Chemistry:** quote element symbols so they stay upright, e.g.
+  `CracktroDeck.math('"CO"_2 + "H"_2"O" -> "H"_2"CO"_3')`; type ⇌ directly for
+  an equilibrium. Show structures as authored SVG or images with alt text.
+- **Medicine:** a disclosures slide after the title when the venue requires it,
+  and abbreviations expanded on first use.
+- **Colour:** never red versus green alone; pair hue with shape, dash or a
+  direct label.
+
+```js
+// A bar of mean ± SEM with the points and a significance bracket.
+const y = CracktroPlot.linear([0, 40], [360, 40]);
+const axis = "var(--sci-axis, currentColor)";
+const series = (i) => `var(--sci-c${i}, currentColor)`;
+s("line", { x1: 80, x2: 80, y1: 40, y2: 360, stroke: axis, "stroke-width": 2 });  // y axis, no top or right spine
+s("rect", { x: 140, width: 80, y: y.position(24), height: 360 - y.position(24), fill: "none", stroke: series(1), "stroke-width": 3 });
+s("line", { x1: 180, x2: 180, y1: y.position(24 - 3.1), y2: y.position(24 + 3.1), stroke: axis, "stroke-width": 2 });  // ± SEM
+s("text", { x: 260, y: y.position(36) - 8, "text-anchor": "middle", fill: "var(--sci-ink, currentColor)" }, "**");
+```
 
 ### Business
 

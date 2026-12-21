@@ -1458,21 +1458,30 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(after.css, false, "the skin's css is removed");
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });
-    await t.test("Academic and Business use a white stage in dark mode and release their styling on exit", async () => {
+    await t.test("Academic, Science and Business use a white stage in dark mode and release their styling on exit", async () => {
       const p = await page("tutorial?motion=off&skin=academic", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
       const probe = () => p.evaluate(async () => {
         const deck = CracktroDeck.deck();
         await deck.whenSettled();
         const root = getComputedStyle(document.documentElement);
         const canvas = document.querySelector("canvas.cr-bg");
-        return {
+        const slide = document.querySelector(".stage .slide.active") || document.querySelector(".stage");
+        const table = slide.appendChild(document.createElement("table"));
+        const formula = slide.appendChild(CracktroDeck.math('"H"_2"O"'));
+        const result = {
           skin: deck.skin(), scheme: deck.scheme(),
           pixel: [...canvas.getContext("2d").getImageData(0, 0, 1, 1).data],
           heading: root.getPropertyValue("--display").trim(),
           citation: root.getPropertyValue("--academic-navy").trim(),
+          blue: root.getPropertyValue("--sci-blue").trim(),
+          tableTop: getComputedStyle(table).borderTopWidth,
+          mathFont: getComputedStyle(formula).fontFamily,
           up: root.getPropertyValue("--biz-up").trim(),
           numerals: getComputedStyle(document.querySelector(".stage")).fontVariantNumeric,
         };
+        table.remove();
+        formula.remove();
+        return result;
       });
       const academic = await probe();
       assert.equal(academic.skin, "academic");
@@ -1480,6 +1489,16 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.deepEqual(academic.pixel, [255, 255, 255, 255]);
       assert.match(academic.heading, /Georgia/);
       assert.equal(academic.citation, "#18365f");
+      await p.evaluate(() => CracktroDeck.deck().skin("science"));
+      const science = await probe();
+      assert.equal(science.skin, "science");
+      assert.equal(science.scheme, "light");
+      assert.deepEqual(science.pixel, [255, 255, 255, 255]);
+      assert.match(science.heading, /Helvetica/);
+      assert.equal(science.citation, "");
+      assert.equal(science.blue, "#0072b2");
+      assert.equal(science.tableTop, "2px", "booktabs rules");
+      assert.match(science.mathFont, /STIX Two Math/);
       await p.evaluate(() => CracktroDeck.deck().skin("business"));
       const business = await probe();
       assert.equal(business.skin, "business");
@@ -1493,8 +1512,11 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       const github = await probe();
       assert.equal(github.scheme, "dark");
       assert.equal(github.citation, "");
+      assert.equal(github.blue, "");
+      assert.notEqual(github.tableTop, "2px");
+      assert.doesNotMatch(github.mathFont, /STIX Two Math/);
+      assert.doesNotMatch(github.heading, /Georgia|Helvetica|^"Segoe UI"/);
       assert.equal(github.up, "");
-      assert.doesNotMatch(github.heading, /Georgia|^"Segoe UI"/);
       assert.doesNotMatch(github.numerals, /tabular-nums/);
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });

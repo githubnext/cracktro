@@ -185,7 +185,9 @@ values to redraw a plot. Describe the same visual relationship in Reading.
 
 Merge verified CSL records once; use existing theme, synth and shell children.
 For a conventional research talk, default to the built-in
-[Academic skin](../theme-skins.md#academic) unless the brief calls for a different look.
+[Academic skin](../theme-skins.md#academic) unless the brief calls for a different look;
+for a biology, medicine or chemistry paper whose evidence is mostly figures, prefer the
+[Science skin](../theme-skins.md#science).
 Every paper deck must generate a [bibliography](../bibliography.md): register
 the exact edition of the paper and any other works actually used, link each
 attribution or evidence claim to a slide-level citation with a locator, and
