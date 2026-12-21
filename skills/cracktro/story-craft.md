@@ -41,6 +41,19 @@ Read `intent` and the `evidence[]` ledger side by side; list matching patterns i
 | `nonlinear` | Reconstruct the sequence from its consequences | effects are visible before causes |
 | `parallel` | Two workflows, periods, strategies or cohorts side by side | a fair comparison exists |
 
+### Comparing results
+
+Before making a comparison the point of the story, state the question it answers and check that
+the cases are comparable: align the measure, units, population or cohort, denominator, time window
+and baseline where possible. Label any material difference that remains, show sample sizes and
+uncertainty when available, and distinguish an absolute change from a relative one. Do not rank
+or imply a winner when the evidence is not like-for-like; explain the limitation or narrow the claim.
+
+Choose the visual form for the reader's task: keep both states visible on a shared scale when they
+must inspect a difference; use a stable, staged transition when following one object changing over
+time. Preserve the baseline and labels throughout. A measured before/after change establishes
+sequence, not cause; claim causality only when the evidence supports attribution.
+
 ## 3. Devices (`narrative.techniques`)
 
 | Id | Device | Guardrail |

@@ -1,21 +1,24 @@
 window.CracktroDeck.slide({
   id: "draft-topk",
   scope: true,
-  build({ h, s, scene, diagram, node, wire, flow, label, layer }) {
+  build({ h, s, scene, diagram, compare, rail, node, wire, label }) {
     return { group: "draft", ...scene({
       index: "05", topic: "Speculative decoding / Draft",
       title: "TopK does far less work; decode barely moves",
       lead: "The draft model proposes tokens. TopK needs only the strongest candidates, not a fully sorted vocabulary.",
-      diagram: diagram(
-        label(550, 64, "DRAFT MODEL LOGITS", "small"),
-        layer(0,
-          node(77, 102, 946, 167), label(550, 194, "SORT THE WHOLE ROW IN GLOBAL MEMORY"),
-          wire("M550 269v77", "wire dash"), node(417, 346, 266, 72, "old"), label(550, 391, "TOP CANDIDATES", "label ink")),
-        layer(1, [188, 428, 668, 908].map(x => [
-          node(x - 100, 104, 200, 101), label(x, 162, "Local TopK"),
-          flow(`M${x} 205v23`), flow(`M${x} 236L550 312`, "handoff"), node(x - 17, 211, 34, 34, "new"),
-        ]), node(417, 312, 266, 105, "new"), label(550, 372, "MERGE CANDIDATES", "label ink"))),
-      diagramLabel: "Kernel schematic · four sample workgroups",
+      diagram: diagram(compare(
+        { title: "GLOBAL SORT", art: [
+          label(270, 98, "DRAFT MODEL LOGITS", "small"),
+          node(30, 118, 480, 150), label(270, 186, "SORT THE WHOLE ROW"), label(270, 220, "IN GLOBAL MEMORY", "small"),
+          wire("M270 268v76", "wire warm-wire dash"),
+          node(150, 344, 240, 72, "old"), label(270, 388, "TOP CANDIDATES", "label ink")] },
+        { title: "LOCAL + MERGE", art: [
+          label(830, 98, "DRAFT MODEL LOGITS", "small"),
+          [650, 770, 890, 1010].map(x => [
+            node(x - 55, 118, 110, 100), label(x, 160, "Local", "small"), label(x, 186, "TopK", "small"),
+            rail(`M${x} 218L830 344`), node(x - 15, 224, 30, 30, "new")]),
+          node(700, 344, 260, 72, "new"), label(830, 388, "MERGE CANDIDATES", "label ink")] })),
+      diagramLabel: "Kernel schematic · one row, before and after · four sample workgroups",
       proof: h("figure", { class: "factory-diagram", "data-cr-chart": "" },
         diagram(
           label(64, 69, "FULL SORT / 173 DISPATCHES", "label", "start"),
