@@ -206,12 +206,23 @@ export function digest(events, { id } = {}) {
 
 function isoTime(value) {
   if (typeof value !== "string") return NaN;
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-](\d{2}):(\d{2}))$/i.exec(value);
+  const match = /^(\d{4})(?:-(\d{2})-(\d{2})|(\d{2})(\d{2}))T(\d{2})(?:(?::(\d{2})(?::(\d{2}))?)|(\d{2})(\d{2})?)?(?:[.,](\d+))?(?:Z|([+-])(\d{2})(?::?(\d{2}))?)$/i.exec(value);
   if (!match) return NaN;
-  const [, year, month, day, hour, minute, second, , offsetHour = "0", offsetMinute = "0"] = match;
+  const [, year, extendedMonth, extendedDay, basicMonth, basicDay, hour, extendedMinute, extendedSecond,
+    basicMinute, basicSecond, fraction, sign, offsetHour = "0", offsetMinute = "0"] = match;
+  const month = extendedMonth ?? basicMonth;
+  const day = extendedDay ?? basicDay;
+  const minute = extendedMinute ?? basicMinute ?? "0";
+  const second = extendedSecond ?? basicSecond ?? "0";
   if (+month < 1 || +month > 12 || +day < 1 || +day > new Date(Date.UTC(2000 + (+year % 400), +month, 0)).getUTCDate()
     || +hour > 23 || +minute > 59 || +second > 59 || +offsetHour > 23 || +offsetMinute > 59) return NaN;
-  return Date.parse(value);
+  const date = new Date(0);
+  date.setUTCFullYear(+year, +month - 1, +day);
+  date.setUTCHours(+hour, +minute, +second, 0);
+  const fractionUnit = extendedSecond !== undefined || basicSecond !== undefined ? 1000
+    : extendedMinute !== undefined || basicMinute !== undefined ? 60000 : 3600000;
+  const offset = (+offsetHour * 60 + +offsetMinute) * 60000 * (sign === "-" ? -1 : 1);
+  return date.getTime() + (fraction ? Number(`0.${fraction}`) * fractionUnit : 0) - offset;
 }
 
 function resolveSession(target, root) {

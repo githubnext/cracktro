@@ -142,7 +142,11 @@ test("cut-off filters each session before child discovery and marks undated evid
   assert.deepEqual(sessions[1].userMessages.map(m => m.text), ["child before", "child boundary"]);
   assert.deepEqual(sessions[0].undated, { events: 1, checkpoints: 1 });
   assert.deepEqual(sessions[0].checkpoints, []);
-  assert.deepEqual(collect([ROOT], { root: state, cutoff: "2026-12-21T02:50:00+01:00" }).map(s => s.id), [ROOT, CHILD]);
+  for (const equivalent of ["2026-12-21T02:50:00+01:00", "2026-12-21T01:50Z",
+    "20261221T015000Z", "2026-12-21T02:50+01", "2026-12-21T01:49:59.999Z"]) {
+    const bounded = collect([ROOT], { root: state, cutoff: equivalent });
+    assert.deepEqual(bounded.map(s => s.id), equivalent.endsWith(".999Z") ? [ROOT] : [ROOT, CHILD]);
+  }
   assert.deepEqual(collect([ROOT], { root: state }).map(s => s.id), [ROOT, CHILD, lateChild]);
   assert.match(render(sessions), /Undated material excluded: 1 event\(s\), 1 checkpoint\(s\)/);
   assert.doesNotMatch(render(sessions), /after boundary|unknown time|Deck setup/);
