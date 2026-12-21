@@ -36,6 +36,7 @@ window.CracktroDeck.slide({
     .ct-loom-dial::after { inset: -364px; background: repeating-conic-gradient(#b1d6ff69 0 .24deg, transparent .24deg 5deg);
       mask: radial-gradient(circle, transparent 68.8%, black 69%); }
     .ct-loom .ct-cloud { position: absolute; left: 0; top: 0; }
+    .ct-loom .ct-cloud canvas { position: absolute; left: 0; top: 0; width: 896px; height: 896px; transform: translate(-50%, -50%); }
     .ct-loom .ct-point { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
       background: var(--silk);
       transform: translate(calc(var(--x) * 276px), calc(var(--y) * 276px))
@@ -81,10 +82,12 @@ window.CracktroDeck.slide({
     const repeat = keys => Array.from({ length: 8 }, (_, i) => keys.map(([beat, value]) =>
       ({ row: (32 * i + beat) * 4, value, interp: "smooth" }))).flat().concat({ row: 1024, value: 0 });
     const turn = `beat * ${2 * Math.PI / 32}`;
+    const canvas = typeof HTMLCanvasElement !== "undefined" && HTMLCanvasElement.prototype.transferControlToOffscreen;
     const cloud = (silk, strand) => ({
       op: "PointCloud",
       context: { "--silk": silk },
-      params: { count: 136, phase: strand * .41, radius: 1.07 - strand * .075 },
+      params: { count: 136, phase: strand * .41, radius: 1.07 - strand * .075,
+        ...(canvas ? { canvasSize: 896, color: silk } : {}) },
       bind: {
         shape: "track:form", spread: "track:burst",
         yaw: `expr:.64 * sin(${turn})`,
