@@ -90,6 +90,9 @@ only its file.
 Context researcher → [default-deck-context.md](default-deck-context.md): window, `context.md`, `brand.json`,
 visual identity and guidelines.
 
+Parallel child: **C4 researcher** → [C4 summary](default-deck-context.md#c4-summary).
+Pass reply verbatim to phase 4 Story architect.
+
 ### 2. Inventory AWs and Actions
 
 Inventory researcher → [default-deck-inventory.md](default-deck-inventory.md): AWs, ado-aw pipelines, plain
