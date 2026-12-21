@@ -5,7 +5,7 @@ Router for skins, colour schemes and color-vision themes. Load `SKILL.md` and `b
 
 | You need | Load |
 |---|---|
-| Use, list, extend or add a shipped skin ("Built-in skins", starter skin list, `CracktroDeck.skins.github`, "GitHub slide templates" `mona`/`floatingMona`) | [theme-skins.md](theme-skins.md) |
+| Use, list, extend or add a shipped skin ("Built-in skins", starter skin list, `CracktroDeck.skins.github`, `academic`, `business` for PM and sales decks, "GitHub slide templates" `mona`/`floatingMona`) | [theme-skins.md](theme-skins.md) |
 | Design a new skin ("Steps", "Example", "Verify"): band fields, chrome tokens, loader, skin `css`, typography, sound, the contrast-check command, favicon | [theme-design.md](theme-design.md) |
 | Extract a skin seed from a landing page or local artwork (`brand.mjs --image`), or prepare a WOFF2 font (`fonts.mjs --text`) | [Sample a product palette](brand.md#sample-a-product-palette), [Subset a local font](brand.md#subset-a-local-font) |
 | "Light decks and colour schemes" (`scheme`, derived light bands, `autoLight`) or "Dark color-vision themes" | [theme-schemes.md](theme-schemes.md) |
