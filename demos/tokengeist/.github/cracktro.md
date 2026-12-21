@@ -7,6 +7,7 @@ social-image: https://githubnext.github.io/cracktro/demos/tokengeist/og.png
 social-image-alt: Tokengeist. A ghost traces an answer back through earlier messages in a conversation.
 audience: Technical practitioners familiar with agent transcripts and basic graphs.
 imageGeneration: off
+ontology: on
 visualization: analytical
 ---
 

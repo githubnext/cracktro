@@ -5804,6 +5804,7 @@
   /** @type {Record<CracktroDeck.LazyEngineId, [string, string][]>} */
   const engineScripts = {
     graph: [["graph.js", "CracktroGraph"]],
+    ontology: [["graph.js", "CracktroGraph"], ["ontology.js", "CracktroOntology"]],
     kinetic: [["kinetic.js", "CracktroKinetic"]],
     repotown: [["repotown.js", "CracktroRepotown"]],
     uas: [["sim.js", "CracktroSim"], ["uas.js", "CracktroUAS"], ["uas-explorer.js", "CracktroUASExplorer"], ["uas-modules.js", "CracktroUASModules"]],
@@ -6489,9 +6490,8 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
-    // The automatic bibliography band (set once it is appended) keeps a plain, skin-independent background.
-    /** @type {string | null} */
-    let bibGroup = null;
+    /** @type {CracktroDeck.Row | undefined} */
+    let referenceRow;
     const NEUTRAL_BAND = { pattern: "none", glow: 0, drift: 0, fixed: ["base", "pal", "grid", "pattern", "glow", "drift", "accent", "ang", "cell", "blend"] };
     // Forced-light decks and skins stay light; a dark skin takes precedence over auto mode.
     /** @returns {"dark" | "light"} */
@@ -6505,7 +6505,7 @@
     // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
     // `derived`: autoLight(that dark theme) < config.lightThemes[g] < skin.light, its fixed keys again winning.
     const resolveTheme = (g, sk = SKINS[skin], mode = modeFor(sk)) => {
-      const base = g === bibGroup ? { ...SCHEME_THEME, ...NEUTRAL_BAND } : { ...SCHEME_THEME, ...config.themes?.[g] };
+      const base = referenceRow?.group === g ? { ...SCHEME_THEME, ...NEUTRAL_BAND } : { ...SCHEME_THEME, ...config.themes?.[g] };
       const kept = Object.fromEntries((base.fixed || []).map(k => [k, base[k]]));
       const own = { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: !!base.light };
       if (mode === "dark" || own.light) return mode === "dark" && !own.light && colorVision !== "off" ? visionTheme(own, colorVision) : own;
@@ -6869,26 +6869,65 @@
     let learningStorage = null;
     try { learningStorage = localStorage; } catch {}
     const publishedReading = config.captions?.reading || window.CracktroReading;
-    // Append as its own final band after band placement and ID assignment so authored links and slide numbers stay stable.
+    const ontology = readOntology();
+    const needsBibliography = slides.some((_, n) => citations(n).length) && !slides.some(s => publishedReading?.[s.id]?.bibliographyIndex);
+    // Append after placement and ID assignment so authored links and slide numbers stay stable.
+    function appendReference(title, el) {
+      if (!referenceRow) {
+        const name = needsBibliography && ontology ? "References" : title;
+        let group = name;
+        for (let k = 2; GROUPS.includes(group); k++) group = `${name} ${k}`;
+        referenceRow = { group, items: [], start: slides.length, first: slides.length + 1 };
+        rows.push(referenceRow);
+        GROUPS.push(group);
+        THEME[group] = resolveTheme(group);
+      }
+      const base = title.toLowerCase();
+      let id = base;
+      for (let k = 2; slides.some(s => s.id === id) || Object.hasOwn(publishedReading || {}, id); k++) id = `${base}-${k}`;
+      const appendix = { id, group: referenceRow.group, band: rows.length - 1, step: 0, red: false, el };
+      referenceRow.items.push(appendix);
+      return slides.push(appendix) - 1;
+    }
     let autoBibliography = -1;
-    if (slides.some((_, n) => citations(n).length) && !slides.some(s => publishedReading?.[s.id]?.bibliographyIndex)) {
-      let id = "bibliography";
-      for (let k = 2; slides.some(s => s.id === id) || Object.hasOwn(publishedReading, id); k++) id = `bibliography-${k}`;
-      let group = "Bibliography";
-      for (let k = 2; GROUPS.includes(group); k++) group = `Bibliography ${k}`;
-      bibGroup = group;
-      GROUPS.push(group);
-      THEME[group] = resolveTheme(group);
-      const appendix = {
-        id, group, band: rows.length, step: 0, red: false,
-        el: h("section", { class: "slide cr-bib-auto" },
-          h("header", {}, h("h2", {}, "Bibliography"),
-            h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
-          h("div", { "data-bibliography-index": "" })),
-      };
-      autoBibliography = slides.length;
-      rows.push({ group, items: [appendix], start: slides.length, first: slides.length + 1 });
-      slides.push(appendix);
+    if (needsBibliography) {
+      autoBibliography = appendReference("Bibliography", h("section", { class: "slide cr-bib-auto" },
+        h("header", {}, h("h2", {}, "Bibliography"),
+          h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
+        h("div", { "data-bibliography-index": "" })));
+    }
+    /** @returns {CracktroDeck.Ontology | null} */
+    function readOntology() {
+      const snapshot = document.getElementById("cracktro-ontology");
+      if (!snapshot || !(snapshot instanceof HTMLTemplateElement)) return null;
+      try {
+        const data = JSON.parse(snapshot.content.textContent);
+        return Array.isArray(data?.nodes) && data.nodes.length && Array.isArray(data.edges) ? data : null;
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+        debugLog("cracktro:ontology")(error);
+        return null;
+      }
+    }
+    let autoOntology = -1, concept = "";
+    /** @type {ReturnType<Window["CracktroOntology"]> | undefined} */
+    let explorer;
+    if (ontology) {
+      const wait = h("p", { role: "status" }, "Loading graph…");
+      const el = h("section", { class: "slide cr-ontology" }, h("h2", { hidden: true }, "Ontology"), wait);
+      autoOntology = appendReference("Ontology", el);
+      const slide = slides[autoOntology];
+      const hooks = lazyEngine("ontology", {
+        el, wait, steps: 0, error: message => `Graph unavailable: ${message}`,
+        mount: () => explorer = window.CracktroOntology({
+          id: slide.id, el, graph: ontology, selected: () => concept, links: conceptLinks,
+          onSelect(id) {
+            concept = id;
+            if (cur === autoOntology) history.replaceState(null, "", hashFor(cur));
+          },
+        }),
+      });
+      Object.assign(slide, { enter: hooks.enter, leave: hooks.leave, describe: hooks.describe });
     }
     const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: publishedReading?.[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);
     // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
@@ -8190,7 +8229,7 @@
       return -1;
     };
     // an embed keeps its skin in the hash so a reload shows the same look without touching the viewer's saved pick
-    const hashFor = n => `#${slides[n].id}${view ? "&" + view.key : ""}${EMBED ? `${skin ? `&skin=${encodeURIComponent(skin)}` : ""}&embed=1` : ""}${PRESENTER ? `&presenter=${encodeURIComponent(PRESENTER_SID)}` : ""}`;
+    const hashFor = (n, selection = n === autoOntology ? concept : "") => `#${slides[n].id}${selection ? `&concept=${encodeURIComponent(selection)}` : ""}${view ? "&" + view.key : ""}${EMBED ? `${skin ? `&skin=${encodeURIComponent(skin)}` : ""}&embed=1` : ""}${PRESENTER ? `&presenter=${encodeURIComponent(PRESENTER_SID)}` : ""}`;
 
     // ---------- flow-node panels ----------
     // A flow node drawn with `tooltip` or `evidence` (aw.agent/person/box) is a button: a click, Enter or Space opens the
@@ -9299,10 +9338,11 @@
       for (const p of head.includes("=") ? [head, ...rest] : rest) {
         const k = p.indexOf("="),
           key = p.slice(0, k);
-        if (k < 0 || (key !== "tour" && key !== "view" && key !== "skin" && !LAUNCH.includes(key))) continue;
+        if (k < 0 || (key !== "tour" && key !== "view" && key !== "skin" && key !== "concept" && !LAUNCH.includes(key))) continue;
         try {
           const value = decodeURIComponent(p.slice(k + 1));
           if (key === "tour") q.tour = value;
+          else if (key === "concept") q.concept = value;
           else if (key === "skin") q.skin = value;
           else if (key === "view") q.view = value;
           else {
@@ -9323,7 +9363,7 @@
     // Shared links carry the same state as query parameters (?slide=<id>&tour=...&kiosk=1): social sites such as
     // LinkedIn drop the #fragment of a posted URL. Without a hash, the last value of each deck key moves into it.
     // `embed` and `presenter` ride along (hashFor keeps them) but are read once at load, never as launch options.
-    const DEEP = ["slide", "tour", "view", ...LAUNCH, "skin", "embed", "presenter"];
+    const DEEP = ["slide", "tour", "view", ...LAUNCH, "skin", "embed", "presenter", ...(ontology ? ["concept"] : [])];
     const displayParam = p => {
       const mode = p.getAll("view").at(-1);
       return mode === "stage" || mode === "reading" ? mode : null;
@@ -9360,6 +9400,13 @@
       if (q.skin) setSkin(q.skin, !EMBED);
       let n = /^\d+$/.test(id) ? Math.max(0, Math.min(slides.length - 1, +id - 1)) : slides.findIndex(s => s.id === id);
       if (n < 0 || !vis(n)) n = firstVis();
+      if (n === autoOntology && ontology) {
+        concept = ontology.nodes.find(node => node.id === q.concept)?.id || "";
+        if (n === cur) {
+          if (readingMode) { readCurrent = -1; paintReader(n); }
+          else explorer?.selectConcept(concept);
+        }
+      }
       if (n === cur) history.replaceState(null, "", hashFor(n));
       else go(n);
       if (q.launch && !EMBED && !readingMode) launch(q.launch);
@@ -9912,11 +9959,24 @@
       if (!sourceNumbers.has(ref)) sourceNumbers.set(ref, sourceNumbers.size + 1);
     }));
     const bibDialog = h("dialog", { class: "evd cr-bib-dialog", "aria-labelledby": "cr-bib-title" });
-    function openBibliography() {
+    /** @param {CracktroDeck.Concept} node */
+    function conceptLinks(node) {
+      return [
+        ...node.slides.map(id => {
+          const i = slides.findIndex(s => s.id === id);
+          if (i < 0 || !vis(i) || locks.has(slides[i])) return null;
+          return h("a", { href: hashFor(i) }, readHeading(slides[i]));
+        }),
+        ...node.refs.map(ref => sourceNumbers.has(ref) ? h("button", {
+          type: "button", "aria-haspopup": "dialog", onclick: () => openBibliography(ref),
+        }, `[${sourceNumbers.get(ref)}] ${ref}`) : null),
+      ];
+    }
+    function openBibliography(reference = "") {
       const close = h("button", { class: "fz-x", type: "button", onclick: () => bibDialog.close() }, "Close · Esc");
       bibDialog.replaceChildren(h("div", { class: "evd-b" },
         h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "cr-bib-title" }, "Bibliography"), close),
-        bibliographyIndex({ dialog: true })
+        bibliographyIndex({ dialog: true, reference })
       ));
       bibDialog.showModal();
       bibDialog.querySelector("input")?.focus();
@@ -9925,7 +9985,7 @@
       document.body.append(bibDialog);
       bibDialog.addEventListener("click", e => { if (e.target === bibDialog) bibDialog.close(); });
       if (!EMBED && !PRESENTER) registerToolbarButton({
-        id: "cr-bibliography", label: "Browse bibliography", onClick: openBibliography,
+        id: "cr-bibliography", label: "Browse bibliography", onClick: () => openBibliography(),
         icon: ["M2 4h6a5 5 0 0 1 4 2 5 5 0 0 1 4-2h6v15h-6a5 5 0 0 0-4 2 5 5 0 0 0-4-2H2zm2 2v11h4l3 .5V7L8 6zm16 0h-4l-3 1v10.5l3-.5h4z"],
       });
     }
@@ -10014,12 +10074,13 @@
         [...records.keys()].map(ref => entries.get(ref)).join("\n")));
       return links;
     }
-    function bibliographyIndex({ dialog = false, selection = null, copy = dialog || !EMBED } = {}) {
+    function bibliographyIndex({ dialog = false, selection = null, copy = dialog || !EMBED, reference = "" } = {}) {
       const works = new Map();
       const groups = new Set();
       slides.forEach((s, i) => {
-        if ((selection && !selection.has(i)) || (EMBED && !isBibliography(cur) && i !== cur)) return;
+        if ((selection && !selection.has(i)) || (EMBED && !isBibliography(cur) && cur !== autoOntology && i !== cur)) return;
         for (const c of citations(i)) {
+          if (reference && reference !== c.ref) continue;
           groups.add(s.group);
           if (!works.has(c.ref)) works.set(c.ref, { entry: sourceEntry(c, true, copy), uses: new Map() });
           const { uses } = works.get(c.ref);
@@ -11406,6 +11467,7 @@
       shrVoice.input.disabled = !k || !VOICE;
       const parts = [];
       if (shrHere.input.checked) parts.push(`slide=${encodeURIComponent(slides[cur].id)}`);
+      if (shrHere.input.checked && cur === autoOntology && concept) parts.push(`concept=${encodeURIComponent(concept)}`);
       if (shrTour.value) parts.push(shrTour.value);
       if (k) parts.push("kiosk=1");
       if (config.sound) parts.push(`sound=${shrSound.input.checked ? 1 : 0}`);
@@ -12923,7 +12985,7 @@
     const reader = h("main", { class: "cracktro-reader", hidden: true, "aria-label": "Low vision reading view" },
       h("div", { class: "cracktro-read-controls" },
         readButton("Back to stage", () => setDisplayMode("stage", true, true)),
-        sourceNumbers.size ? readButton("Browse bibliography", openBibliography) : null,
+        sourceNumbers.size ? readButton("Browse bibliography", () => openBibliography()) : null,
         h("label", {}, "Color palette", readPalette)
       ),
       readStatus,
@@ -12955,6 +13017,23 @@
           h("tbody", {}, block.rows.map(row => h("tr", {}, row.map(cell => h("td", {}, String(cell))))))
         );
       throw new Error("CracktroDeck: unknown reading block type");
+    }
+    function readConcepts(n) {
+      if (!ontology || autoOntology < 0 || !vis(autoOntology)) return [];
+      if (n !== autoOntology) return ontology.nodes.filter(node => node.slides.includes(slides[n].id)).map(node =>
+        h("p", {}, h("a", { href: hashFor(autoOntology, node.id) }, `Ontology: ${node.label}`)));
+      const labels = new Map(ontology.nodes.map(node => [node.id, node.label]));
+      return ontology.nodes.filter(node => !concept || node.id === concept).map(node => {
+        const details = h("details", { open: !!concept }, h("summary", {}, node.label));
+        details.ontoggle = () => {
+          if (!details.open || details.childElementCount > 1) return;
+          details.append(h("p", {}, [node.type, node.domain, node.topic, node.summary].filter(Boolean).join(" · ")),
+            h("div", {}, conceptLinks(node)));
+          for (const edge of ontology.edges) if (edge.source === node.id || edge.target === node.id)
+            details.append(h("p", {}, `${labels.get(edge.source)} ${edge.label} ${labels.get(edge.target)}`));
+        };
+        return details;
+      });
     }
     function paintReader(n) {
       const order = view?.order || allReadSlides;
@@ -12989,7 +13068,8 @@
       readBlocks.replaceChildren(
         ...(summary ? [h("p", {}, summary)] : []),
         ...blocks.map(readBlock),
-        ...(!isBibliography(n) && !blocks.length && (meta?.needsDetail || (!summary && !captions.length)) ? [h("p", {}, "A full reading version is not available for this slide.")] : []),
+        ...(!isBibliography(n) && n !== autoOntology && !blocks.length && (meta?.needsDetail || (!summary && !captions.length)) ? [h("p", {}, "A full reading version is not available for this slide.")] : []),
+        ...readConcepts(n),
         ...(isBibliography(n) ? [bibliographyIndex()] : []),
         ...(citations(n).length ? [sourceList(n)] : []),
         ...(captions.length ? [h("section", { "aria-labelledby": "cracktro-read-captions" },
@@ -13070,7 +13150,7 @@
     followHash();
     if (EMBED) {
       if (sourceNumbers.size && (citations(cur).length || isBibliography(cur))) document.body.append(h("button", {
-        class: "cr-bib-embed", type: "button", "aria-haspopup": "dialog", onclick: openBibliography,
+        class: "cr-bib-embed", type: "button", "aria-haspopup": "dialog", onclick: () => openBibliography(),
       }, "References"));
       embedPlay();
     }

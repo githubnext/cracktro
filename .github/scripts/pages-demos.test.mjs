@@ -6,6 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
 import { imageInfo } from "../../skills/cracktro/build/images.js";
+import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
 import { readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 
 test("Pages serves a distinct 1200x630 card at each published deck's advertised URL", async t => {
@@ -15,9 +16,14 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   await writeFile(join(site, "runtime.js"), "// Site runtime");
   await writeFile(join(site, "index.html"), starterIndex("Cracktro", undefined, undefined, layout.url, [], "auto", false, layout));
   await stagePages(site);
+  checkOntologyAssets(site);
   const cards = [];
   for (const path of ["", "demos/onnx-webgpu/", "demos/tokengeist/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
+    const graph = JSON.parse(html.match(/<template id="cracktro-ontology">(.*?)<\/template>/)[1]);
+    const snapshot = JSON.parse(await readFile(new URL(`../../${path}.github/cracktro-ontology.json`, import.meta.url), "utf8"));
+    assert.deepEqual(graph.nodes.map(n => [n.id, n.slides, n.refs]), snapshot.nodes.map(n => [n.id, n.slides, n.refs || []]), path);
+    assert.deepEqual(graph.edges, snapshot.edges.map(({ source, target, type }) => ({ source, target, label: type })), path);
     const image = `https://githubnext.github.io/cracktro/${path}og.png`;
     assert.ok(html.includes(`property="og:image" content="${image}"`));
     assert.ok(html.includes(`name="twitter:image" content="${image}"`));

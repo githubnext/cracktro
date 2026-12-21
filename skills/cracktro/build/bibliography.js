@@ -16,9 +16,12 @@ const FIELDS = new Set(`id type title author editor issued accessed publisher pu
 const NUMERIC = new Set(["edition", "version", "number", "volume", "issue", "page"]);
 const object = value => value && typeof value === "object" && !Array.isArray(value);
 
+export function isPublicText(value) {
+  return typeof value === "string" && !!value.trim() && !/[\x00-\x1f\x7f]|(?:github_pat_|gh[pousr]_)\w{12,}|(?:^|[^\w.+-])[\w.+-]+@[\w.-]+\.\w|\b(?:confidential|private|internal.only)\s*:|\b(?:file|javascript|data):\/\/|(?:password|secret|token)\s*=/i.test(value);
+}
+
 function publicText(value, key) {
-  if (typeof value !== "string" || !value.trim() || /[\x00-\x1f\x7f]|(?:github_pat_|gh[pousr]_)\w{12,}|(?:^|[^\w.+-])[\w.+-]+@[\w.-]+\.\w|\b(?:confidential|private|internal.only)\s*:|\b(?:file|javascript|data):\/\/|(?:password|secret|token)\s*=/i.test(value))
-    throw new Error(`invalid or sensitive bibliography ${key}`);
+  if (!isPublicText(value)) throw new Error(`invalid or sensitive bibliography ${key}`);
   if (key !== "URL") for (const [url] of value.matchAll(/https?:\/\/[^\s]+/gi)) publicURL(url);
   return value.trim();
 }

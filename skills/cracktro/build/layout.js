@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { VISUALIZATION_MODES, visualizationMode } from "./visualization.js";
 
 export const LAYOUT = ".github/cracktro.md";
+export const ONTOLOGY = ".github/cracktro-ontology.json";
 
 // `key: value` lines; quote values containing `#` to distinguish them from a trailing comment.
 export const readLayout = text => {
@@ -59,6 +60,11 @@ export function thumbnailMode(value = "on") {
   return value;
 }
 
+export function ontologyFile(root, mode = "off") {
+  if (mode !== "on" && mode !== "off") throw new Error("cracktro: ontology must be on or off");
+  return mode === "on" ? join(root, ONTOLOGY) : undefined;
+}
+
 // The layout's `visualization` key: the repository's visualization preference, `editorial` (default), `analytical` or
 // `experimental`; it sets the visualization inventory's soft-penalty thresholds (story/check.mjs --visuals).
 export const VISUALIZATION = VISUALIZATION_MODES;
@@ -94,10 +100,11 @@ export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoo
   const imageGeneration = fm.imageGeneration ?? "auto";
   if (!["auto", "off"].includes(imageGeneration)) throw new Error("cracktro: imageGeneration must be auto or off");
   const thumbnailGeneration = thumbnailMode(fm.thumbnailGeneration);
+  const ontology = ontologyFile(root, fm.ontology);
   if (!fm.deck) throw new Error(`cracktro: ${join(root, LAYOUT)} has no \`deck\` in its front matter`);
   const deck = resolve(root, fm.deck);
   const serve = fm.serve ? resolve(root, fm.serve) : dirname(deck);
   const page = relative(serve, deck).split(sep).join("/");
   if (page.startsWith("..") || isAbsolute(page)) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
-  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, visualization: visualizationMode(fm.visualization), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
+  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, visualization: visualizationMode(fm.visualization), ...(ontology && { ontology }), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
 }

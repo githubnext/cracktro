@@ -12,6 +12,8 @@ import { slideLoopDocuments } from "./engine/loop.js";
 import { evaluateAt } from "./engine/worker/runtime.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
+import { checkOntologyAssets, ontologyPin } from "./build/ontology.js";
+import { MSAGL_VERSION } from "./graph/vendor.mjs";
 import { checkImages, renderImages } from "./build/images.js";
 import { createSlidesFile, injectSlideMetadata, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, writeSlidesMarkdown } from "./build/slides.js";
 
@@ -1254,7 +1256,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "shader-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "uas", "graph-demo", "uas-demo", "shader-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {
@@ -1846,6 +1848,30 @@ test("--modular splits minimal and light skeletons into deck/<id>.js modules", t
   }
   assert.equal(modularStarterSlideFiles().length, 3);
   assert.equal(modularStarterDeck("Tutorial", false, "auto"), starterDeck("Tutorial", false, "auto"));
+});
+
+test("ontology staging and preview use the pinned local graph assets", async t => {
+  const root = fixture(t), dir = join(root, "talk"), url = "https://example.org/talk/";
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), `---\ndeck: talk\nontology: on\nurl: ${url}\n---\n`);
+  execFileSync(process.execPath, [SCAFFOLD, "--minimal", "--title", "Concepts"], { cwd: root });
+  assert.ok(!existsSync(join(dir, "graph.js")));
+  const approved = { reviewed: true, publish: true };
+  writeFileSync(join(root, ".github/cracktro-ontology.json"), JSON.stringify({
+    ...approved, version: 1, nodes: [{ ...approved, id: "x", label: "Example", type: "Case" }], edges: [],
+  }));
+  assert.equal(ontologyPin.version, MSAGL_VERSION);
+  const { stagedDeck, html } = await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "out", pageUrl: url });
+  for (const asset of ["ontology.js", "graph.js", "msagl.js", "msagl-LICENSE.txt"])
+    assert.deepEqual(readFileSync(join(stagedDeck, asset)), readFileSync(join(ENGINE_DIR, asset)));
+  assert.match(html, /<template id="cracktro-ontology">/);
+  assert.doesNotMatch(readFileSync(join(dir, "index.html"), "utf8"), /cracktro-ontology/);
+  assert.ok(!existsSync(join(stagedDeck, "cracktro-ontology.json")));
+  execFileSync(process.execPath, [SCAFFOLD, "--reading"], { cwd: root, stdio: "pipe" });
+  assert.match(readFileSync(join(dir, "index.html"), "utf8"), /<template id="cracktro-ontology">/);
+  checkOntologyAssets(dir);
+  writeFileSync(join(stagedDeck, "msagl.js"), "modified");
+  assert.throws(() => checkOntologyAssets(stagedDeck), /unexpected MSAGL pin/);
 });
 
 test("--stage publishes cited records without the authoring registry, provenance or agent-only Markdown", async t => {

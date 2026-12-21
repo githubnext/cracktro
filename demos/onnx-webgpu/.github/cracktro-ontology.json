@@ -1,0 +1,22 @@
+{
+  "version": 1, "reviewed": true, "publish": true,
+  "nodes": [
+    { "id": "inference", "label": "WebGPU inference", "type": "Process", "domain": "ONNX Runtime", "topic": "Generation", "slides": ["title", "finale"], "reviewed": true, "publish": true },
+    { "id": "prefill", "label": "Prefill", "type": "Phase", "domain": "Inference", "topic": "Prompt processing", "summary": "Read the prompt and prepare context for generation.", "slides": ["prefill-precision", "chunked-default"], "reviewed": true, "publish": true },
+    { "id": "decode", "label": "Decode", "type": "Phase", "domain": "Inference", "topic": "Generation", "summary": "Generate new tokens using the context prepared during prefill.", "slides": ["decode-attention", "finale"], "reviewed": true, "publish": true },
+    { "id": "precision", "label": "FP32 accumulation", "type": "Technique", "domain": "Kernels", "topic": "Accuracy", "slides": ["prefill-precision"], "reviewed": true, "publish": true },
+    { "id": "chunks", "label": "Chunked GatedDeltaNet", "type": "Technique", "domain": "Kernels", "topic": "Prompt processing", "slides": ["chunked-default", "chunk-scan"], "reviewed": true, "publish": true },
+    { "id": "cache", "label": "KV cache", "type": "Data", "domain": "Inference", "topic": "Memory reuse", "slides": ["decode-attention"], "reviewed": true, "publish": true },
+    { "id": "draft", "label": "Draft TopK", "type": "Technique", "domain": "Kernels", "topic": "Generation", "slides": ["draft-topk"], "reviewed": true, "publish": true },
+    { "id": "verify", "label": "INT4 verification", "type": "Technique", "domain": "Kernels", "topic": "Memory reuse", "slides": ["int4-verification"], "reviewed": true, "publish": true }
+  ],
+  "edges": [
+    { "source": "inference", "target": "prefill", "type": "starts with", "reviewed": true, "publish": true },
+    { "source": "prefill", "target": "precision", "type": "can use", "reviewed": true, "publish": true },
+    { "source": "prefill", "target": "chunks", "type": "can use", "reviewed": true, "publish": true },
+    { "source": "prefill", "target": "decode", "type": "prepares context for", "reviewed": true, "publish": true },
+    { "source": "decode", "target": "cache", "type": "reads", "reviewed": true, "publish": true },
+    { "source": "decode", "target": "draft", "type": "can use", "reviewed": true, "publish": true },
+    { "source": "decode", "target": "verify", "type": "can use", "reviewed": true, "publish": true }
+  ]
+}

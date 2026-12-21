@@ -1,6 +1,14 @@
 /** Public API of the classic-script cracktro runtime. */
 interface Window {
   CracktroReading?: CracktroDeck.ReadingIndex;
+  CracktroOntology?: (options: {
+    el: HTMLElement;
+    id: string;
+    graph: CracktroDeck.Ontology;
+    selected(): string;
+    onSelect(id: string): void;
+    links(node: CracktroDeck.Concept): CracktroDeck.Child[];
+  }) => CracktroDeck.EngineHooks & { selectConcept(id: string): void };
   cracktroDispose?: (reason: "leave") => void;
 }
 
@@ -144,7 +152,21 @@ declare namespace CracktroDeck {
     reset(): void;
   }
 
-  type LazyEngineId = "graph" | "kinetic" | "repotown" | "uas";
+  interface Concept {
+    id: string;
+    label: string;
+    type: string;
+    domain?: string;
+    topic?: string;
+    summary?: string;
+    slides: string[];
+    refs: string[];
+  }
+  interface Ontology {
+    nodes: Concept[];
+    edges: { source: string; target: string; label: string }[];
+  }
+  type LazyEngineId = "graph" | "ontology" | "kinetic" | "repotown" | "uas";
   type EngineHooks = Pick<Slide, "enter" | "leave" | "steps" | "onNext" | "onPrev" | "describe" | "remaining" | "still">;
   interface LazyEngineOptions {
     el: HTMLElement;

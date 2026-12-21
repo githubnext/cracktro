@@ -38,7 +38,8 @@ import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
 import { checkImages, renderImages } from "./build/images.js";
-import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout, thumbnailMode } from "./build/layout.js";
+import { enginesMode, findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, peopleMode, readLayout, thumbnailMode } from "./build/layout.js";
+import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
@@ -200,6 +201,7 @@ export const OPTIONAL_ENGINE = {
   // Graphs (window.CracktroGraph, graph.md): graph.js is loaded by a slide that shows a graph; its dedicated layout
   // worker imports the vendored MSAGL layout core (msagl.js, written by graph/vendor.mjs) from beside it.
   graph: { files: ["graph.js", "msagl.js", "msagl-LICENSE.txt"], uses: ["CracktroGraph", "graph.js", "msagl.js"] },
+  ontology: { files: ["ontology.js"], uses: [], needs: ["graph"] },
   // Live audience room client (window.CracktroRoom, room.md): presence pill and join dialog; idle unless the deck was
   // opened from `serve.mjs --room` with its presenter token.
   room: { files: ["room.js"], uses: ["CracktroRoom", "room.js"] },
@@ -240,13 +242,20 @@ export function optionalModules(sources = "", selected = []) {
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   // RepoTown is also a common slide title. Match the game global, not prose.
   if (/\b(?:window|globalThis|self)\s*\??\.\s*RepoTown\b|\bRepoTown\s*(?:\??\.[\w$]|\[|\?\.\[)/.test(sources)) add("repotown");
-  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(graph|kinetic|repotown|uas)\1/g)) add(match[2]);
+  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(graph|ontology|kinetic|repotown|uas)\1/g)) add(match[2]);
   for (const name of selected) add(name);
   return Object.keys(OPTIONAL_ENGINE).filter(name => names.has(name));
 }
 
 // Engine files a deck receives: the core files plus its optional modules' files.
 export const engineFiles = (sources = "", selected = []) => [...CORE_ENGINE, ...optionalModules(sources, selected).flatMap(name => OPTIONAL_ENGINE[name].files)];
+
+export function copyOntologyAssets(dir) {
+  checkOntologyAssets(ENGINE_DIR);
+  for (const name of optionalModules("", ["ontology"])) {
+    for (const asset of OPTIONAL_ENGINE[name].files) copyFileSync(join(ENGINE_DIR, asset), join(dir, asset));
+  }
+}
 
 // The deck's authored sources that decide its optional modules: index.html, deck.js and deck/<id>.js.
 export const deckSources = dir =>
@@ -671,16 +680,17 @@ export async function stageDeck({
   const indexFile = join(stagedDeck, "index.html");
   const captionsFile = join(stagedDeck, "captions.js");
   const sources = deckSources(dir);
-  const modules = optionalModules(sources, selected);
   const people = peopleMode(layout.people);
   const engines = enginesMode(layout.engines);
   let html = syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines);
-  html = syncOptionalScripts(html, modules);
+  html = syncOptionalScripts(html, optionalModules(sources, selected));
   const ids = slideFiles(dir, readSlidesMarkdown(slidesFile));
   if (syncScripts) html = syncSlideScripts(html, ids);
   for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
   // Render before creating the destination so invalid source hooks don't block a retry.
   const result = render(html);
+  const modules = optionalModules(sources, result.ontology ? [...selected, "ontology"] : selected);
+  if (modules.includes("ontology")) checkOntologyAssets(ENGINE_DIR);
 
   const voiceSource = voice ? resolve(repo, voice) : layout.voice ? resolve(repo, layout.voice) : "";
   const voiceDir = join(stagedDeck, "voice");
@@ -690,7 +700,7 @@ export async function stageDeck({
   }
   mkdirSync(dirname(stagedDeck), { recursive: true });
   const registry = registryDirectory(slidesFile);
-  const authoring = new Set([registry, `${registry}-provenance`]);
+  const authoring = new Set([registry, `${registry}-provenance`, join(repo, ONTOLOGY)]);
   if (existsSync(registry) || result.slides.some(slide => slide.bibliographyIndex)) {
     for (const file of slideSourceFiles(slidesFile)) authoring.add(resolve(file));
   }
@@ -701,7 +711,7 @@ export async function stageDeck({
   }
 
   const release = installedRelease();
-  for (const file of engineFiles(sources, selected)) {
+  for (const file of engineFiles(sources, modules)) {
     mkdirSync(dirname(join(stagedDeck, file)), { recursive: true });
     if (file === "runtime.js" && release.tag) {
       writeFileSync(join(stagedDeck, file), stampRuntime(readFileSync(join(ENGINE_DIR, file), "utf8"), release.tag));
@@ -854,6 +864,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     process.exit(1);
   }
   const slidesFile = o.dir || !layout.slides ? join(dir, "slides.md") : join(root, layout.slides);
+  const snapshot = layout.deck && resolve(root, layout.deck) === dir ? ontologyFile(root, layout.ontology) : undefined;
   const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
   if (o.stage !== undefined) {
     try {
@@ -931,7 +942,14 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       } else if (o.only !== undefined && slides.length > 1) {
         console.warn(`scaffold: ${relative(root, file)} is missing; creating metadata for #${o.only} only. Run --reading without --only for a full deck preview.`);
       }
+      const graph = o.only === undefined && existsSync(index) && loadOntology(snapshot, slides);
+      if (graph) copyOntologyAssets(dir);
       writeFileSync(file, generated);
+      if (o.only === undefined && existsSync(index)) {
+        const original = readFileSync(index, "utf8");
+        const synced = syncOntology(original, graph);
+        if (synced !== original) writeFileSync(index, synced);
+      }
       if (o.only === undefined && (slides.some(slide => slide.bibliography) || existsSync(join(dir, "bibliography.csl.json")))) {
         writeBibliography(dir, aggregateBibliography(slides, inspectBands(dir, slides).order));
       }
@@ -1033,15 +1051,17 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   log("engine -> %s", dir);
   // The installed skill's release tag (gh skill install metadata) is stamped into the deck's runtime.js.
   const release = installedRelease();
-  const modules = optionalModules(deckSources(dir), selected);
-  for (const file of engineFiles(deckSources(dir), selected)) {
+  const slides = loadReadingSlides();
+  const graph = loadOntology(snapshot, slides);
+  const modules = optionalModules(deckSources(dir), graph ? [...selected, "ontology"] : selected);
+  if (modules.includes("ontology")) checkOntologyAssets(ENGINE_DIR);
+  for (const file of engineFiles(deckSources(dir), modules)) {
     mkdirSync(dirname(join(dir, file)), { recursive: true });
     if (file === "runtime.js" && release.tag) writeFileSync(join(dir, file), stampRuntime(readFileSync(join(ENGINE_DIR, file), "utf8"), release.tag));
     else copyFileSync(join(ENGINE_DIR, file), join(dir, file));
   }
   if (write(join(dir, "README.md"), deckReadme())) wrote.push(relative(root, join(dir, "README.md")));
   if (voiceCount) wrote.push(`${relative(root, voiceDir)}/ (${voiceCount} files from ${relative(root, voiceSource) || "."})`);
-  const slides = loadReadingSlides();
   if (!existsSync(captionsFile)) {
     writeFileSync(captionsFile, renderCaptions(slides));
     if (slides.some(slide => slide.bibliography)) writeBibliography(dir, aggregateBibliography(slides, inspectBands(dir, slides).order));
@@ -1049,7 +1069,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   const originalHtml = readFileSync(index, "utf8");
   const html = syncOptionalScripts(originalHtml, indexModules);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
-  const synced = syncNoScript(syncMeta(syncPeopleMeta(html, people), "engines", engines), dir);
+  const synced = syncOntology(syncNoScript(syncMeta(syncPeopleMeta(html, people), "engines", engines), dir), graph);
   if (synced !== originalHtml) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);

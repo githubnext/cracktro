@@ -6,8 +6,9 @@ import { open, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
-import { readSlidesMarkdown, syncNoScript, writeSlidesMarkdown } from "./build/slides.js";
+import { findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, readLayout } from "./build/layout.js";
+import { loadOntology, syncOntology } from "./build/ontology.js";
+import { loadSlides, readSlidesMarkdown, syncNoScript, writeSlidesMarkdown } from "./build/slides.js";
 import { cloudflaredTunnel } from "./room/cloudflared.mjs";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
@@ -127,11 +128,16 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   const liveAuthorization = liveToken ? Buffer.from(`Bearer ${liveToken}`) : null;
   let live = null;
   if (serveDir !== undefined && dir === undefined) throw new Error("--serve requires --dir");
-  let deck, serve, slidesFile;
+  let deck, serve, slidesFile, snapshot;
   if (dir !== undefined) {
     deck = resolve(cwd, dir);
     slidesFile = join(deck, "slides.md");
     serve = serveDir === undefined ? dirname(deck) : resolve(cwd, serveDir);
+    // In-place demo decks share the checkout's engine and have no generated index.
+    if (findLayoutRoot(deck) === deck) {
+      const layout = readLayout(await readFile(join(deck, LAYOUT), "utf8"));
+      if (layout.deck && resolve(deck, layout.deck) === deck) snapshot = ontologyFile(deck, layout.ontology);
+    }
     log("explicit --dir: deck %s serve %s", deck, serve);
   } else {
     const root = findLayoutRoot(cwd);
@@ -144,6 +150,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
     deck = resolve(root, layout.deck);
     serve = layout.serve ? resolve(root, layout.serve) : dirname(deck);
     slidesFile = layout.slides ? resolve(root, layout.slides) : join(deck, "slides.md");
+    if (deck === root) snapshot = ontologyFile(root, layout.ontology);
     log("layout %s: deck %s serve %s (%s)", join(root, LAYOUT), deck, serve, layout.serve ? "layout serve" : "deck parent");
   }
   if (!inside(serve, deck)) throw new Error(`deck ${deck} is outside preview root ${serve}`);
@@ -296,6 +303,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         if (!inside(root, path)) throw failure(403, "Index symlink escapes preview root");
         info = await stat(path);
       }
+      if (path.toLowerCase().endsWith(join(sep, ONTOLOGY))) throw failure(404, "Not found");
       if (!info.isFile()) throw failure(404, "Not a regular file");
       file = await open(path, "r");
       info = await file.stat();
@@ -309,7 +317,10 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         const at = html.search(/<\/body>/i);
         body = Buffer.from(at < 0 ? `${html}\n${tag}` : `${html.slice(0, at)}${tag}${html.slice(at)}`);
       }
-      if (path === index) body = Buffer.from(syncNoScript(body.toString("utf8"), dirname(index)));
+      if (path === index) {
+        const html = syncNoScript(body.toString("utf8"), dirname(index));
+        body = Buffer.from(snapshot ? syncOntology(html, loadOntology(snapshot, loadSlides(slidesFile))) : html);
+      }
       if (liveData && path === index) {
         const html = body.toString("utf8");
         const opening = /<head\b[^>]*>/i.exec(html) || /^\s*<!doctype[^>]*>(?:\s*<html\b[^>]*>)?/i.exec(html);

@@ -6,6 +6,7 @@ import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
 import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
+import { blockOntologySource, checkOntologyAssets, checkOntologyOutput, loadOntology, syncOntology } from "./ontology.js";
 
 export { aggregateBibliography, checkBibliography, loadRegistry } from "./bibliography.js";
 
@@ -95,6 +96,7 @@ export function resolveBuildOptions(options = {}) {
     pageUrl,
     shortUrl: shortLink(options.shortUrl ?? layout?.shortUrl ?? ""),
     slidesFile: resolve(root, options.slides ?? layout?.slides ?? join(deck, "slides.md")),
+    ontology: deck === layout?.deck ? layout.ontology : undefined,
     indexFile: join(deck, "index.html"),
     outDir: resolve(root, options.outDir ?? "dist"),
   };
@@ -113,7 +115,9 @@ export function createBuild(options = {}) {
     for (const warning of diagnostics.warnings) if (!reported.has(warning)) (options.warn ?? console.warn)(`cracktro: ${warning}`);
     reported = new Set(diagnostics.warnings);
     const bibliography = aggregateBibliography(slides, diagnostics.order);
-    return { html: injectSlideMetadata(syncNoScript(html, dir), slides, config.pageUrl, config.shortUrl), captions: renderCaptions(slides), slides, bibliography, ...diagnostics };
+    const ontology = loadOntology(config.ontology, slides);
+    const page = injectSlideMetadata(syncNoScript(html, dir), slides, config.pageUrl, config.shortUrl);
+    return { html: syncOntology(page, ontology), captions: renderCaptions(slides), slides, bibliography, ontology, ...diagnostics };
   };
   const validate = async () => render(await readFile(config.indexFile, "utf8"));
   const write = async (outDir = config.outDir) => {
@@ -121,7 +125,9 @@ export function createBuild(options = {}) {
     const indexFile = join(output, config.page, "index.html");
     const captionsFile = join(output, config.page, "captions.js");
     if (resolve(indexFile) === resolve(config.indexFile)) throw new Error("cracktro: outDir must not overwrite the source deck");
+    checkOntologyOutput(output);
     const result = render(await readFile(indexFile, "utf8"), join(output, config.page));
+    if (result.ontology) checkOntologyAssets(join(output, config.page));
     inspectImageBundle(join(output, config.page), new Set(result.slides.map(s => s.id)), config.deck);
     await writeFile(indexFile, result.html);
     await writeFile(captionsFile, result.captions);
@@ -138,6 +144,7 @@ export function createBuild(options = {}) {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
+      if (blockOntologySource(url.pathname, res)) return;
       if (redirects.has(url.pathname)) {
         res.statusCode = 308;
         res.setHeader("Location", `${config.base}${config.page}${url.search}`);

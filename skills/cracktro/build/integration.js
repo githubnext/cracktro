@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
+import { blockOntologySource, checkOntologyAssets, checkOntologyOutput, loadOntology, syncOntology } from "./ontology.js";
 import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
 
 /**
@@ -25,6 +26,12 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
   let base = "/";
   let pageUrl = "";
   let reported = new Set();
+  const pageHtml = (html, dir, slides, publish = false) => {
+    const layout = loadLayout();
+    const graph = loadOntology(PAGE === layout.page && layout.ontology, slides);
+    if (publish && graph) checkOntologyAssets(dir);
+    return syncOntology(injectSlideMetadata(syncNoScript(html, dir), slides, pageUrl, SHORT), graph);
+  };
   const diagnose = (slides, warn = console.warn) => {
     const { warnings, order } = inspectDeck(fileURLToPath(new URL(PAGE, publicDir)), slides, loadLayout().slides);
     for (const warning of warnings) if (!reported.has(warning)) warn(warning);
@@ -52,13 +59,14 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
                 // Registered directly (not returned), so it runs before Vite's public-file handler.
                 configureServer(server) {
                   server.middlewares.use(async (req, res, next) => {
-                    const path = new URL(req.url ?? "/", "http://localhost").pathname;
-                    const captions = captionPaths.has(path);
-                    if ((req.method !== "GET" && req.method !== "HEAD") || !(captions || paths.has(path))) return next();
+                    if (req.method !== "GET" && req.method !== "HEAD") return next();
                     try {
-                      const body = captions ? renderCaptions(loadSlides()) : injectSlideMetadata(
-                        syncNoScript(await readFile(new URL(`${PAGE}index.html`, publicDir), "utf8"), fileURLToPath(new URL(PAGE, publicDir))),
-                        loadSlides(), pageUrl, SHORT);
+                      const path = new URL(req.url ?? "/", "http://localhost").pathname;
+                      if (blockOntologySource(path, res)) return;
+                      const captions = captionPaths.has(path);
+                      if (!(captions || paths.has(path))) return next();
+                      const body = captions ? renderCaptions(loadSlides()) : pageHtml(
+                        await readFile(new URL(`${PAGE}index.html`, publicDir), "utf8"), fileURLToPath(new URL(PAGE, publicDir)), loadSlides());
                       res.setHeader("Content-Type", captions ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
                       res.setHeader("Content-Length", Buffer.byteLength(body));
                       res.setHeader("Cache-Control", "no-cache");
@@ -74,6 +82,7 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         });
       },
       "astro:build:done": async ({ dir, logger }) => {
+        checkOntologyOutput(fileURLToPath(dir));
         const file = new URL(`${PAGE}index.html`, dir);
         const slides = loadSlides();
         const order = diagnose(slides, message => logger.warn(message));
@@ -81,7 +90,7 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         for (const { id, line, sourceFile } of missingReading(slides)) {
           logger.warn(`${sourceFile ?? "slides.md"}:${line}: #${id} needs a Reading equivalent for its visualization`);
         }
-        const html = injectSlideMetadata(syncNoScript(await readFile(file, "utf8"), fileURLToPath(new URL(".", file))), slides, pageUrl, SHORT);
+        const html = pageHtml(await readFile(file, "utf8"), fileURLToPath(new URL(".", file)), slides, true);
         await writeFile(file, html);
         if (html.includes('src="./reading.js"')) await writeFile(new URL("reading.js", file), renderReading(slides));
         logger.info(`added ${slides.length} slides to ${fileURLToPath(file)} JSON-LD and slide index`);

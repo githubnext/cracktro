@@ -118,5 +118,11 @@ test("the token factory traces routes and keeps comparisons visible through the 
     await slide.getByRole("heading", { name: "Measured result" }).waitFor();
     assert.ok(await before.isVisible() && await after.isVisible(), id);
   }
+  for (const [demo, concept, label] of [["onnx-webgpu", "prefill", "Prefill"], ["tokengeist", "trace", "Recursive tracing"]]) {
+    await page.goto(new URL(`../${demo}/#ontology&concept=${concept}`, url).href);
+    const explorer = page.getByRole("region", { name: "Ontology explorer" });
+    await explorer.locator("aside strong").getByText(label, { exact: true }).waitFor();
+    assert.ok(await explorer.locator(".cg-et").count() > 0);
+  }
   assert.deepEqual(errors, []);
 });
