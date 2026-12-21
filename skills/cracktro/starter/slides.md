@@ -35,6 +35,7 @@ existing talk files; it seeds captions.js once, and the docs build refreshes cap
 - [feature-graph-flow](slides/feature-graph-flow.md)
 - [feature-diagram](slides/feature-diagram.md)
 - [feature-kinetic](slides/feature-kinetic.md)
+- [feature-images](slides/feature-images.md)
 - [feature-shaders](slides/feature-shaders.md)
 - [build-with-the-skill](slides/build-with-the-skill.md)
 - [prompt-the-skill](slides/prompt-the-skill.md)

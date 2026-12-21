@@ -17,6 +17,12 @@ ordinary and modified arrow presses without leaving the slide. On **Kiosk,
 captions and voice**, change the clip length to see when the deck advances.
 These examples use the `dynamics` worker included in the full starter.
 
+Open `#feature-images` in the full starter to compare a cropped depot with a
+whole parcel. Both illustrations load locally. `images.json` records their
+provenance and alt text; `images.js` supplies the runtime data. If you remove
+the example, remove its unused assets and manifest entries too, then
+[refresh the image data](https://github.com/githubnext/cracktro/blob/main/skills/cracktro/image-assets.md).
+
 ## Use the statistical engines
 
 From the repository root, run `node .agents/skills/cracktro/scaffold.mjs --with statistics`

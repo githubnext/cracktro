@@ -28,11 +28,13 @@ const files = new Map([
     <script defer src="./runtime.js"></script>
     <script defer src="./plot.js"></script>
     <script defer src="./measurements.js"></script>
+    <script defer src="./images.js"></script>
     ${slides.map(([id]) => `<script defer src="./deck/${id}.js"></script>`).join("\n")}
     <script defer src="./starter.js"></script>`]],
   ["/deck/runtime.js", ["text/javascript", readFileSync(new URL("./runtime.js", import.meta.url))]],
   ["/deck/plot.js", ["text/javascript", readFileSync(new URL("./plot.js", import.meta.url))]],
   ["/deck/measurements.js", ["text/javascript", readFileSync(new URL("./measurements.js", import.meta.url))]],
+  ["/deck/images.js", ["text/javascript", readFileSync(new URL("../images/examples/images.js", import.meta.url))]],
   ...slides.map(([id, source]) => [`/deck/deck/${id}.js`, ["text/javascript", source]]),
   ["/deck/starter.js", ["text/javascript", starterDeck("Shader lifecycle", false, "dark")]],
   [fragmentPath, ["text/plain", readFileSync(new URL("./assets/shaders/factory-burst.frag", import.meta.url))]],

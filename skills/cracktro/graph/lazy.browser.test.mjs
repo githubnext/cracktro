@@ -15,6 +15,7 @@ const FILES = new Map([
   ["/runtime.js", Buffer.from(engine("runtime.js"))],
   ["/plot.js", engine("plot.js")],
   ["/starter.js", Buffer.from(starterDeck("Lazy graphs", false, "dark"))],
+  ["/starter/images.js", readFileSync(new URL("../images/examples/images.js", import.meta.url))],
   ...starterSlideFiles().map(([id, source]) => /** @type {[string, Buffer]} */ ([`/starter/${id}.js`, Buffer.from(source)])),
   ...["graph.js", "msagl.js", "assets/avatars/mona.jpg", "assets/avatars/ducky.jpg",
     ...["gh-aw-go.layout.cgl", "gh-aw-go.tour.json"].map(f => `assets/graph/${f}`)]
