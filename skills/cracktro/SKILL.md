@@ -17,7 +17,9 @@ For a bottleneck, pile a mountain of parcels against one tiny gate, not three KP
 Even a still needs a striking silhouette; animated headings don't rescue a dull scene.
 Use [Adventure Design](adventure.md) when planning or reviewing bands and decks.
 Run [image direction](images.md) before slide handoff. Choose imagery for a narrative
-job, not a quota. Pass the brief and layout `imageGeneration` to every child.
+job, not a quota. **Draw vector graphics directly in SVG.** Reserve raster
+artwork for photographs and realistic renderings, not diagrams or icons.
+Pass the brief and layout `imageGeneration` to every child.
 `off` or a user opt-out means **no image tool discovery, generation or AI edits**,
 including brand tools. Use approved local assets or native design instead.
 Require [provenance](image-assets.md) and independent [render review](image-quality.md);

@@ -5,6 +5,10 @@ verification or export. A complete deck must work with no provider or network.
 
 ## Preflight
 
+Before looking for a generator, [choose the medium](images.md#choose-the-medium).
+If SVG can naturally express the visual, draw it directly and stop here.
+Use generation only for realistic renderings, never for vector-style artwork.
+
 1. Read the consuming repository's `.github/cracktro.md` and the user's
    instructions **before tool discovery**. `imageGeneration: off` or a user
    opt-out ends the workflow, including deferred searches, MCP, templates,
