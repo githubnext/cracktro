@@ -1041,6 +1041,60 @@
     `,
     sound: { music: false, volume: 0, ui: 0 },
   };
+  // Life-science, medical and chemistry talks: a white, figure-ready stage that matches plots exported from Prism, R or
+  // matplotlib, Helvetica/Arial type and ink axes as journal figure guides ask, the Okabe-Ito colour-blind-safe set
+  // (Wong 2011) as --sci-* hues for marks with --sci-*-ink variants at >= 4.5:1 for text, viridis and blue-grey-
+  // vermillion scales, a math font for MathML, booktabs tables, figure captions and baseline-neutral sub/superscripts.
+  /** @type {CracktroDeck.Skin} */
+  const SCIENCE_SKIN = {
+    title: "Science",
+    summary: "White figure-ready slides, Helvetica type, colour-blind-safe data hues and math type for life-science talks",
+    scheme: "light",
+    light: {
+      base: [255, 255, 255], pattern: "none", glow: 0, drift: 0,
+      accent: ["#0072b2", "#56b4e9", "#005a8c", "#e6f2fa"],
+    },
+    lightTokens: {
+      "--surface": "#ffffff", "--ui-accent": "#005a8c",
+      "--sci-ink": "#111418", "--sci-ink-2": "#3d4550", "--sci-muted": "#5b6470", "--sci-accent": "#005a8c",
+      "--sci-axis": "#1a1a1a", "--sci-grid": "#e6e8eb", "--sci-rule": "#c9ced6", "--sci-band": "#0072b22e",
+      "--sci-black": "#000000",
+      "--sci-blue": "#0072b2", "--sci-blue-ink": "#0072b2", "--sci-vermillion": "#d55e00", "--sci-vermillion-ink": "#c05500",
+      "--sci-green": "#009e73", "--sci-green-ink": "#008561", "--sci-purple": "#cc79a7", "--sci-purple-ink": "#a26085",
+      "--sci-sky": "#56b4e9", "--sci-sky-ink": "#3b7ba0", "--sci-orange": "#e69f00", "--sci-orange-ink": "#9c6c00",
+      "--sci-yellow": "#f0e442", "--sci-yellow-ink": "#7d7722",
+      "--sci-c1": "#0072b2", "--sci-c2": "#d55e00", "--sci-c3": "#009e73", "--sci-c4": "#cc79a7", "--sci-c5": "#56b4e9", "--sci-c6": "#e69f00",
+      "--sci-sequential": "linear-gradient(90deg, #440154, #3b528b, #21918c, #5ec962, #fde725)",
+      "--sci-diverging": "linear-gradient(90deg, #0072b2, #f2f2f2, #d55e00)",
+      "--sci-math": '"STIX Two Math", "Cambria Math", "Latin Modern Math", "STIXGeneral", math, serif',
+    },
+    type: {
+      display: '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif',
+      sans: '"Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif',
+      mono: 'ui-monospace, Menlo, Consolas, "Liberation Mono", monospace',
+      features: '"tnum", "lnum"',
+    },
+    css: `
+      html, body { background: var(--surface); }
+      body.light { color: var(--sci-ink); }
+      .stage .l-grad .ch { background-image: linear-gradient(var(--sci-ink), var(--sci-ink)); }
+      body.light .kicker { color: var(--sci-accent); font-family: var(--sans); font-weight: 600; letter-spacing: .08em; }
+      .bh-head h2 { font-size: 118px; line-height: 1.05; letter-spacing: -.02em; }
+      body.light .bh-sub { color: var(--sci-ink-2); }
+      body.light .bh-row li { border-radius: 0; border-top-width: 2px; }
+      .stage math, .evd-math math { font-family: var(--sci-math); }
+      .stage math[display="block"] { margin: .4em 0; }
+      .stage sub, .stage sup { line-height: 0; }
+      .stage figcaption { color: var(--sci-ink-2); font-size: .72em; line-height: 1.35; }
+      .stage figcaption > :is(b, strong):first-child { color: var(--sci-ink); }
+      .stage table { border-collapse: collapse; border-top: 2px solid var(--sci-axis); border-bottom: 2px solid var(--sci-axis); font-variant-numeric: tabular-nums lining-nums; }
+      .stage thead th { border-bottom: 1px solid var(--sci-axis); font-weight: 600; text-align: left; }
+      .stage :is(th, td) { padding: .3em .8em; border-left: 0; border-right: 0; }
+      .cr-bib-footer { border-top: 1px solid var(--sci-rule); }
+      .cr-cite { color: var(--sci-accent); background: transparent; }
+    `,
+    sound: { music: false, volume: 0, ui: 0 },
+  };
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
     return Object.freeze(o);
@@ -1048,6 +1102,7 @@
   const BUILTIN_SKINS = deepFreeze({
     github: { ...GITHUB_SKIN, slideTemplates: { mona: githubMona, floatingMona: githubFloatingMona } },
     academic: ACADEMIC_SKIN,
+    science: SCIENCE_SKIN,
   });
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");
