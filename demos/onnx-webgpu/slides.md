@@ -24,17 +24,17 @@ deck
 slide-type: title
 techniques: illustration
 composition: single
-animation: staged-transition
+animation: progressive-reveal
 
 #### Rank
 
 total: 89.5
 scores: thesis 2, arc 3, focus 3, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: b2ce661b615e
+fingerprint: 17bf95f9d917
 rubric: 3
 ranked: 2026-12-21
-why: The chip cutaway shows the prefill-to-decode handoff and repeated loop. The byline credits the PR author without competing with that focal image.
-fix: Animate one token through the loop with the title Read the prompt once, then loop to generate.
+why: The chip cutaway lights intake and prefill before decode and its return path. The author credit remains secondary.
+fix: Use a playhead to follow one workpiece through the cutaway under the title 'Read the prompt once, then loop to generate.'
 
 ### Long prompts need wider sums {#prefill-precision}
 
@@ -67,18 +67,18 @@ analytical-intent: comparison
 narrative-pattern: contrast
 techniques: bar-chart, custom:split-accumulator
 composition: juxtaposed
-animation: staged-transition
+animation: progressive-reveal, staged-transition
 devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 81.8
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: f8f81df68a10
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 038f0e58457f
 rubric: 3
 ranked: 2026-12-21
-why: The labeled endpoints show the size of the error reduction; the accumulator chips introduce a second visual focus.
-fix: Integrate the split-row drawing into the before-and-after proof as a direct annotation.
+why: The accumulator trace divides the row between peers before the error comparison; the proof uses a separate focus.
+fix: Integrate the measuring-tray split as a direct annotation on the error bars in 'Long prompts need wider sums.'
 
 ### Read the KV cache once for the group {#decode-attention}
 
@@ -111,18 +111,18 @@ analytical-intent: comparison
 narrative-pattern: contrast
 techniques: bar-chart, custom:cache-read-fanout
 composition: juxtaposed
-animation: staged-transition
+animation: progressive-reveal, staged-transition
 devices: direct-labels, evidence-drill
 
 #### Rank
 
 total: 87.9
 scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: b7a98185a186
+fingerprint: 11e5eee0fc40
 rubric: 3
 ranked: 2026-12-21
-why: Repeated page reads collapse into one tile before the 32K throughput reveal; the PR does not state the 32K run count.
-fix: Attach the cache strip to the throughput bars in 'One shared cache read lifts 32K decode to 22.4 tok/s.'
+why: One route reaches the shared tile before it fans out to three queries; the reported 32K row does not state the run count.
+fix: Hold the shared tile close to the throughput comparison as a direct annotation in 'Read the KV cache once for the group.'
 
 ### The exported default now opens the chunking gate {#chunked-default}
 
@@ -153,18 +153,18 @@ deck
 slide-type: diagram
 techniques: custom:token-belt
 composition: juxtaposed
-animation: staged-transition
+animation: progressive-reveal, staged-transition
 devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 90.9
-scores: thesis 3, arc 2, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 067912e47cb5
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: aa1c38a2f174
 rubric: 3
 ranked: 2026-12-21
-why: The gate depicts the condition change accurately; the first-token result is a separate text reveal.
-fix: Compare first-token waits with a visual reveal that keeps the routing gate in view.
+why: Work reaches the gate before the chunked route lights, and the fallback remains visible while the measured result appears separately.
+fix: Add a predict-reveal showing the workspace exception under 'Open the batch lane without closing the fallback.'
 
 ### Fixed vectors cut the time spent scanning {#chunk-scan}
 
@@ -197,18 +197,18 @@ analytical-intent: comparison
 narrative-pattern: contextualization
 techniques: bar-chart, custom:register-bank
 composition: juxtaposed
-animation: staged-transition
+animation: progressive-reveal, staged-transition
 devices: direct-labels, evidence-drill
 
 #### Rank
 
 total: 86.4
 scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 7b0e72a882c5
+fingerprint: 09b66c548f73
 rubric: 3
 ranked: 2026-12-21
-why: The vector bank carries into two zero-origin timing comparisons; bar baselines are described by a shared legend.
-fix: Label the before and after bars directly in 'Fixed vectors cut scan time more than first-token wait.'
+why: The indexed row and the fixed racks read clearly; the two separate timing scales still require attention.
+fix: Stage the two timings as small multiples with one takeaway each in 'Fixed vectors cut the time spent scanning.'
 
 ### TopK does far less work; decode barely moves {#draft-topk}
 
@@ -241,18 +241,18 @@ analytical-intent: comparison
 narrative-pattern: contrast
 techniques: unit-chart, tree-diagram
 composition: juxtaposed
-animation: staged-transition
+animation: progressive-reveal, staged-transition
 devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 81.8
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: d9c679311180
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 433cb611d22a
 rubric: 3
 ranked: 2026-12-21
-why: The dispatch tile wall makes the operator win concrete; the end-to-end contrast appears in text.
-fix: Keep the exact dispatch comparison and move the microbenchmark setup into the evidence panel for a cleaner hierarchy.
+why: The shortlist routes converge before the dispatch proof. The tile wall shows why the operator matters; the small model effect is still text.
+fix: Apply juxtaposition to the operator and model gains, with distinct scales, in 'TopK does far less work; decode barely moves.'
 
 ### Eight rows can share one weight read {#int4-verification}
 
@@ -283,18 +283,18 @@ deck
 slide-type: diagram
 techniques: custom:weight-broadcast
 composition: juxtaposed
-animation: staged-transition
+animation: progressive-reveal, staged-transition
 devices: direct-labels, evidence-drill
 
 #### Rank
 
 total: 97
 scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 586e46211a88
+fingerprint: d6c4bf106cca
 rubric: 3
 ranked: 2026-12-21
-why: One load fanning out to eight rows shows the optimization without conflating kernel and model speeds.
-fix: Give the measured decode result a visual rate cue so the audience can compare it against the TopK result.
+why: One load moves before the lines branch to the eight rows. The stencil analogy makes it clear what is reused.
+fix: Add a predict-reveal asking which rows can reuse the stencil in 'Eight rows can share one weight read.'
 
 ### Fix the cost the user actually waits on {#finale}
 
@@ -320,14 +320,14 @@ deck
 slide-type: guide
 techniques: custom:source-field-notes
 composition: single
-animation: staged-transition
+animation: progressive-reveal
 
 #### Rank
 
 total: 84.2
 scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: 7ed46cec9fd3
+fingerprint: d0886ee21d92
 rubric: 3
 ranked: 2026-12-21
-why: The chip returns and groups the source links by phase, though the groups remain visually separate from the diagram.
-fix: Draw leaders to the chip in 'Fix the stage the user actually waits on.'
+why: The intake-to-loop trace returns as a review cue; the nearby source lists still rely on phase headings rather than direct leaders.
+fix: Draw leaders from the route to the two groups under 'Fix the stage the user actually waits on.'

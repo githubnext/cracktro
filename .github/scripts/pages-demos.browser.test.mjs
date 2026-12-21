@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { cp, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { CORE_ENGINE } from "../../skills/cracktro/scaffold.mjs";
+import { startPreview } from "../../skills/cracktro/serve.mjs";
+import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
+import { stagePagesDemos } from "./pages-demos.mjs";
+
+test("the token factory traces routes in order and settles them for reduced motion", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const site = await mkdtemp(join(tmpdir(), "cracktro-pages-motion-"));
+  t.after(() => rm(site, { recursive: true, force: true }));
+  await Promise.all(CORE_ENGINE.map(file =>
+    cp(join(import.meta.dirname, "../../skills/cracktro/engine", file), join(site, file))));
+  await stagePagesDemos(site);
+  const { server, url } = await startPreview({ dir: join(site, "demos", "onnx-webgpu"), serve: site, port: 0 });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "no-preference" });
+  page.setDefaultTimeout(5000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
+  await page.route("https://avatars.githubusercontent.com/**", route => route.fulfill({
+    contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"/>',
+  }));
+  await page.goto(`${url}#title`);
+  await page.waitForFunction(() => {
+    const slide = document.querySelector(".slide.active.factory-cover");
+    const sample = name => Number(slide?.style.getPropertyValue(`--factory-${name}`));
+    const output = sample("output");
+    return output > 0 && output < 1 && sample("intake") === 1 && sample("prefill") === 1 && sample("again") === 0;
+  });
+  await page.locator('.slide.active.factory-cover[style*="--factory-again: 1;"]').waitFor();
+
+  await page.goto(`${url}#decode-attention`);
+  const slide = page.locator(".slide.active.factory");
+  await slide.locator('[aria-hidden="false"] h3', { hasText: "Before" }).waitFor();
+  await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+  await page.keyboard.press("ArrowRight");
+  await slide.locator(".factory-metaphor").waitFor();
+  await page.waitForFunction(() => {
+    const slide = document.querySelector('.slide.active[data-beat="1"]');
+    const offset = phase => Number.parseFloat(getComputedStyle(slide.querySelector(`[data-flow="${phase}"]`)).strokeDashoffset);
+    return slide && offset("entry") === 0 && offset("handoff") > 0 && offset("handoff") < 1;
+  });
+  assert.match(await slide.locator(".factory-metaphor").innerText(), /shared bench/);
+  await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+  await page.keyboard.press("ArrowRight");
+  await slide.getByText("13.5 → 22.4 tok/s", { exact: true }).waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await slide.locator(".factory-metaphor").waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await slide.locator('[aria-hidden="false"] h3', { hasText: "Before" }).waitFor();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("ArrowRight");
+  await page.locator('.slide.active[data-beat="1"][style*="--reveal-1: 1;"]').waitFor();
+  assert.ok(await slide.locator('[data-flow="handoff"]').evaluateAll(paths =>
+    paths.length > 0 && paths.every(path => Number.parseFloat(getComputedStyle(path).strokeDashoffset) === 0)));
+  assert.deepEqual(errors, []);
+});
