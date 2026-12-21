@@ -10,6 +10,13 @@ window.CracktroDeck.slide({
     .ct-loom h2 { margin: 22px 0; color: #f7f8ff; letter-spacing: -.04em; }
     .ct-loom p { margin: 0; color: #c4cde4; font: 400 31px/1.35 var(--sans); }
     .ct-loom-map { display: block; margin: 44px 0 0 -9px; }
+    .ct-loom-map .ct-loom-edge { stroke: currentColor; }
+    body.light .ct-loom-map .ct-loom-edge { color: #16264a; }
+    body.light .ct-loom-map .ct-loom-edge.ice { color: #006577; }
+    body.light .ct-loom-map .ct-loom-edge.iris { color: #5230a8; }
+    body.light .ct-loom-map .ct-loom-edge.rose { color: #9c2056; }
+    body.light .ct-loom-map .ct-loom-edge.gold { color: #814900; }
+    body.light .ct-loom-map .ct-loom-route { opacity: .8; }
     .ct-loom-map path { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
     .ct-loom-map .ct-loom-route { opacity: .5; }
     .ct-loom-map .ct-loom-pulse { stroke-width: 6; stroke-dasharray: 9 91;
@@ -104,7 +111,7 @@ window.CracktroDeck.slide({
     const color = id => operators[id].context?.["--silk"] ?? "#deeaff";
     const diagram = s("svg", { class: "ct-loom-map", width: L.w, height: L.h, role: "img",
       "aria-label": "Ice, iris, rose and gold feed the weave layer. Weave and the score loop feed the stage layer." },
-      L.edges.map(edge => s("g", { color: color(edge.from), stroke: "currentColor" },
+      L.edges.map(edge => s("g", { class: `ct-loom-edge ${edge.from}`, color: color(edge.from) },
         s("path", { class: "ct-loom-route", d: edge.d + edge.head }),
         s("path", { class: "ct-loom-pulse", d: edge.d, pathLength: 100 }))),
       Object.entries(L.nodes).map(([id, { x, y, w, h, cx, cy }]) =>
