@@ -62,6 +62,10 @@ exercise synthetic acceptance, vetoes, uncertainty and rollback separately.
 After these visits the fixture retained A/B values, labelled weights and
 clarified stale scoring targets versus training loss. The visits above
 describe the pinned version, not fresh reader evidence for those edits.
+The repository performance guard on the revised D route (Chrome, 1920×1080,
+one revisit) found all six scenes within budget, busiest sampled slide 2%,
+zero net element, listener or interval growth and 0.08 MB heap growth.
+This measures settled frames and navigation, not every possible interaction.
 
 ## Optional human study
 
