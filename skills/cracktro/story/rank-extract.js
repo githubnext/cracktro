@@ -20,7 +20,7 @@
   });
   const chartSelector = "[data-cr-chart]";
   function chartMotion(el, seen) {
-    for (const chart of el.querySelectorAll(chartSelector)) {
+    for (const chart of Array.from(el.querySelectorAll?.(chartSelector) || [])) {
       if (!seen.has(chart)) seen.set(chart, false);
     }
     for (const animation of el.getAnimations?.({ subtree: true }) ?? []) {

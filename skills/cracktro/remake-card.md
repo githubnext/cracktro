@@ -131,15 +131,12 @@ over 170 words, `bullet-list` list dominates, `unlabelled-numbers` missing prove
 `illustrative-label-hidden` caveat missing on stage, `captions-read-slide` high overlap,
 `unclassified-visual` missing field, `unverified-final` inspect the ended animation before judging.
 
-Give one fresh read-only subagent in this checkout (`cracktro-review` if registered, otherwise
-default) only `story-rank.md` §Rubric and §Flags, audience, compact band context, anchors,
-full-motion record and exact paths. Have it inspect both final themes and flagged steps together,
-return text only (coverage plus `clean`, `blocked` with reason or `{slide,step,theme,defect,suggestedFix}`
-findings, separate from scores) and recheck fixes. No image access or delegation? Request a reviewer through
-the coordinator; if unavailable, report blocked. Save its `{id,scores,why,fix}` array and rerun
-finish with `--scores "$SCORES_FILE"` (below 80 fails; revise). Finish lists commit candidates but
-stages nothing. Return ignored files separately; never commit scratch. Only the coordinator
-stores scores from the merged deck. Report `rank-total`,
+Give a fresh read-only reviewer the rubric, flags, audience and compact context; inspect both final themes and flagged steps together;
+return coverage plus `clean` or findings,
+separate from scores, and recheck fixes. No image access or delegation? Request a reviewer through
+the coordinator; if unavailable, report blocked. Save `{id,scores,why,fix}` and rerun finish
+with `--scores "$SCORES_FILE"` (below 80 fails; revise). Finish stages nothing. Only the coordinator
+stores scores. Return ignored files separately; never commit scratch. Report `rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,
 `walk`, `smoke`, `overflow`, `diagnose`, `shoot-light`, `shoot-dark` and host checks separately
 as pass, skip with reason, or fail. Return outputs as the brief specifies.
