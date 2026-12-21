@@ -807,6 +807,8 @@ declare namespace CracktroDeck {
     sound?: Sound;
     /** Milliseconds each slide stays up in kiosk mode (K) after its in-slide steps, which kiosk plays one every quarter interval; default 15000, minimum 1000. */
     kioskInterval?: number;
+    /** Milliseconds between automatic in-slide steps: a slide left alone plays its next `onNext` step on its own (after any `remaining()` autoplay) until its last step, never changing slide; the first manual step or pointer press within the slide stops it until the slide is entered again. Default 10000, minimum 500; `0` or `false` turns it off. An `autostep=<ms>` URL parameter overrides it; under automation (`navigator.webdriver`) it is off unless that parameter is set. Kiosk and embed modes keep their own stepping. */
+    autoStep?: number | false;
     /** How many times every slide animation loops per visit before holding its finished frame: infinite CSS and Web Animations in the current slide, and `aw.process` / `aw.race` cycles. A positive integer, or `Infinity` to loop forever; default 8. Any other value throws. Slide `tick` loops read it with `CracktroDeck.animationLoops()`. */
     animationLoops?: number;
     /** Closed captions (C, CC) in kiosk mode: `scripts` maps a slide id to two speakers' alternating lines, captioned as roll-up speech-to-text; slides without one read their heading and slides.md summary. */
