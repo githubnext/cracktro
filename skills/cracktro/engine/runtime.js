@@ -5611,11 +5611,11 @@
     };
   }
   // ---------- slide workers ----------
-  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoop} spec */
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoop | CracktroDeck.SlideGraph} spec */
   function attachLoop(slide, spec) {
-    const { enter, leave, remaining, still } = slide;
+    const { enter, leave, remaining, still, tick } = slide;
     let start = 0, visit = 0;
-    /** @type {{tick(ms:number):void, remaining(ms:number):number, still():Promise<void>, destroy():void} | undefined} */
+    /** @type {{tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number, still():Promise<CracktroDeck.SlideFrame | undefined>, destroy():void} | undefined} */
     let loop;
     /** @type {Promise<void> | undefined} */
     let loading;
@@ -5640,7 +5640,7 @@
       const current = visit;
       loading = loadEngineScript("loop.js", "CracktroSlideLoop", RUNTIME_SRC, "module").then(() => {
         if (current !== visit) return;
-        loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, { reducedMotion, animationLoops, onError: report });
+        loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, { reducedMotion, animationLoops, onError: report, captureFrame: !!tick });
         loop.tick(now() - start);
       }).catch(error => { if (current === visit) report(error); });
       return loading;
@@ -5658,7 +5658,8 @@
     slide.tick = function (t) {
       // A parked tour resumes without enter; reuse its original deck-clock origin.
       if (!loading) void mount();
-      loop?.tick(t - start);
+      const frame = loop?.tick(t - start);
+      if (frame) tick?.call(this, t, frame);
     };
     slide.remaining = function () {
       return Math.max(remaining?.call(this) ?? 0, failure ? 0 : loop?.remaining(now() - start) ?? 1);
@@ -5668,7 +5669,10 @@
       await mount();
       if (failure) throw failure;
       if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
-      await Promise.all([loop.still(), still?.call(this)]);
+      const frame = await loop.still();
+      if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
+      if (frame) tick?.call(this, now(), frame);
+      await still?.call(this);
     };
   }
 
@@ -5839,6 +5843,10 @@
       if (m.loop !== undefined) {
         if (s.loop !== undefined) throw new Error(`CracktroDeck: duplicate loop for #${m.id}`);
         s.loop = m.loop;
+      }
+      if (m.graph !== undefined) {
+        if (s.graph !== undefined) throw new Error(`CracktroDeck: duplicate graph for #${m.id}`);
+        s.graph = m.graph;
       }
       if (m.scope) s.el?.setAttribute?.("data-slide-scope", m.id);
       return s;
@@ -6301,10 +6309,17 @@
     const modules = config.slides ? [] : [...MODULES];
     const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
     for (const slide of authored) {
-      if (slide.loop === undefined || slide.loop === "legacy") continue;
-      if (!slide.loop || typeof slide.loop !== "object" || Array.isArray(slide.loop))
+      if (slide.graph !== undefined) {
+        if (slide.loop !== undefined) throw new Error(`CracktroDeck: choose graph or loop for #${slide.id}`);
+        if (!slide.graph?.operators) throw new TypeError(`CracktroDeck: #${slide.id} graph needs operators`);
+        attachLoop(slide, slide.graph);
+        continue;
+      }
+      const loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
+      if (loop === undefined || loop === "legacy") continue;
+      if (!loop || typeof loop !== "object" || Array.isArray(loop))
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy" or a graph configuration`);
-      attachLoop(slide, slide.loop);
+      attachLoop(slide, loop);
     }
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;
     const requiredTours = new Set();

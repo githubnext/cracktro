@@ -85,8 +85,8 @@ or accessible content; follow [shaders.md](shaders.md).
 
 ### Worker graph loop
 
-**Choose per slide.** Omit `loop` (or set `loop: "legacy"`) to keep
-`tick(t)`. To run a graph instead, add a `loop` object beside `id` in
+**Choose per slide.** Set `loop: "legacy"` to keep `tick(t)` alone.
+To run a graph, add a `graph` object or its `loop` shorthand beside `id` in
 `CracktroDeck.slide`, or on the slide returned by `build`, not both.
 No change to the deck's `create()` call or HTML is needed after refreshing
 the engine. This example reuses an existing `.meter` descendant:
@@ -105,24 +105,37 @@ CracktroDeck.slide({
 ```
 
 Each visit gets a private worker, graph, tracks, variables and elapsed clock.
-The graph **replaces** the slide's `tick`; it does not replace navigation,
-`enter`, `leave`, steps, `remaining` or `still`. Leaving terminates the
+An optional `tick(t, frame)` still runs on the UI thread at deck cadence
+after the first sample. `t` is the usual deck clock in milliseconds.
+`frame.t` is the latest applied slide-local time in seconds, not the time
+just requested. `frame.values["--progress"]` reads the host's numeric value;
+`frame.nodes[id]` reads a mounted node's animated values (host ID 0).
+Snapshots are immutable and can repeat while playback is held. Export
+delivers the sampled frame to `tick` before the authored `still` hook.
+The graph does not replace navigation, `enter`, `leave`, steps or `remaining`. Leaving terminates the
 worker and restores the slide's inline variables. Slides can reuse names.
 No worker starts for legacy slides. Serve graph slides over HTTP(S);
 worker failures report `cracktro:error`, never a silent switch to `tick`.
 
 - `cues` accepts one map of `CracktroScenes` millisecond timings and
   exposes `--name` from 0 to 1. No callback or independent timer is needed.
+  Optional `bezier: [x1, y1, x2, y2]` samples a CSS easing curve into linear keys.
   `duration: 0` jumps at `delay`. The graph holds at the last cue end.
 - `bindings` sets variables from expressions or tracks, e.g.
   `loop: { bindings: { "--angle": "t * 180" }, cycleMs: 2000, stillMs: 500 }`.
   `cycleMs` caps continuous playback according to `animationLoops`; it
   does not wrap `t`. Use `stillMs` for reduced motion and export (default:
   last cue end or 0). The runtime waits for that worker sample on export.
-- `loop: { graph, tracks, stillMs }` runs complete versioned documents on
+- `graph: { operators, root, tracks, stillMs }` defaults to version 1.
+  Omit `root` for a single operator, or use a local `slides` list instead.
+  `loop: { graph, tracks, stillMs }` still runs complete versioned documents on
   this slide alone. Graph times are seconds relative to slide entry. Its
   internal timeline never navigates the deck. Do not combine `graph`
   with shorthand bindings, context or cues, or supply separate tracks for cues.
+
+With neither declaration, `create({ loopFor(slide) { ... } })` can return a
+shared shorthand for matching slides. Returning `undefined` or omitting
+the helper keeps the legacy lifecycle. Explicit choices always win.
 
 For stand-alone tooling, `slideLoopDocuments(spec, id)` from `loop.js`
 returns `{ graph, tracks, stillMs, endMs }` for one configuration. Use

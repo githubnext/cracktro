@@ -83,7 +83,8 @@ export function mountTargets(root, worker) {
  * Audio time, seek and ticks are in seconds. The host controls playback of the audio source.
  * @param {HTMLElement} root
  * @param {{worker?:Worker,audioTime?:()=>number,inputs?:Record<string,(event:Event)=>unknown>,
- * capacity?:number,transport?:"sab"|"transfer",onError?:(error:unknown)=>void,onApplied?:(t:number)=>void}} [options]
+ * capacity?:number,transport?:"sab"|"transfer",onError?:(error:unknown)=>void,
+ * onApplied?:(t:number,values:Float32Array,slots:import("./protocol.js").SlotDef[])=>void}} [options]
  */
 export function createApplier(root, {
   worker = new Worker(new URL("./worker/index.js", import.meta.url), { type: "module" }),
@@ -98,12 +99,14 @@ export function createApplier(root, {
   const recycle = ({ values: { buffer } }) => worker.postMessage({ type: "returnBuffer", buffer }, [buffer]);
   let pending, seq = 0, running = false, offset = 0, position = 0, last, raf;
   let snapshot = new Float32Array();
+  let slots = [];
   const now = () => audioTime ? audioTime() : performance.now() / 1000 - offset;
   worker.onerror = worker.onmessageerror = onError;
   worker.onmessage = ({ data }) => {
     if (data.type === "error") return onError(data);
     if (data.type === "patch") {
       dom.patch(data);
+      slots = data.slots;
       if (shared) snapshot = new Float32Array(data.slots.length);
     } else if (data.type === "frame") {
       if (pending) recycle(pending);
@@ -132,10 +135,10 @@ export function createApplier(root, {
       if (Atomics.load(header, SLOT_COUNT) !== snapshot.length || Atomics.load(header, WRITE_SEQ) !== next) return;
       if (dom.apply(version, snapshot)) {
         seq = next;
-        onApplied?.(t);
+        onApplied?.(t, snapshot, slots);
       }
     } else if (pending) {
-      if (dom.apply(pending.layoutVersion, pending.values)) onApplied?.(pending.t);
+      if (dom.apply(pending.layoutVersion, pending.values)) onApplied?.(pending.t, pending.values, slots);
       recycle(pending);
       pending = undefined;
     }

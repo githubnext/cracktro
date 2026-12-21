@@ -5,14 +5,26 @@ export function cueTracks(cues) {
   const tracks = Object.create(null), bindings = Object.create(null);
   let endMs = 0;
   for (const [name, cue] of Object.entries(cues)) {
-    const { delay = 0, duration } = cue ?? {};
+    const { delay = 0, duration, bezier } = cue ?? {};
     if (!/^[\w-]+$/.test(name) || !Number.isFinite(delay) || delay < 0 ||
         !Number.isFinite(duration) || duration < 0 || !Number.isFinite(delay + duration))
       throw new Error(`Invalid loop cue "${name}": expected a name and nonnegative delay and duration`);
     const end = delay + duration;
     endMs = Math.max(endMs, end);
     bindings[`--${name}`] = `track:${name}`;
-    tracks[name] = duration > 0
+    if (bezier !== undefined) {
+      if (!Array.isArray(bezier) || bezier.length !== 4 || !bezier.every(Number.isFinite) ||
+          bezier[0] < 0 || bezier[0] > 1 || bezier[2] < 0 || bezier[2] > 1)
+        throw new Error(`Invalid cubic bezier for ${name}`);
+    }
+    if (bezier && duration > 0) {
+      // Sample both axes once: the curve's x coordinate is elapsed time, not its parameter.
+      tracks[name] = Array.from({ length: 65 }, (_, i) => {
+        const t = i / 64, u = 1 - t;
+        const axis = (a, b) => 3 * u * t * (u * a + t * b) + t ** 3;
+        return { row: delay + duration * axis(bezier[0], bezier[2]), value: axis(bezier[1], bezier[3]), interp: "linear" };
+      });
+    } else tracks[name] = duration > 0
       ? [{ row: delay, value: 0, interp: "linear" }, { row: end, value: 1 }]
       : [...(delay > 0 ? [{ row: 0, value: 0, interp: "step" }] : []), { row: delay, value: 1 }];
   }
@@ -51,6 +63,7 @@ export function createLoop(root, bindings, { tracks: score, id, duration, contex
 
 /** Convert a slide's declarative timing to standalone graph and score documents. */
 export function slideLoopDocuments(spec, id = "loop") {
+  if ("operators" in spec) spec = graphSpec(spec);
   const { cues, bindings = {}, cycleMs, tracks, context } = spec;
   if (spec.graph !== undefined && (cues !== undefined || spec.bindings !== undefined || context !== undefined))
     throw new Error("Choose a graph or loop shorthand, not both");
@@ -70,14 +83,37 @@ export function slideLoopDocuments(spec, id = "loop") {
   };
 }
 
+/** Give a single-root graph a local timeline without requiring a second slide list. */
+function graphSpec({ root, operators, version = 1, slides, transitions, tracks, cycleMs, stillMs, ...extra }) {
+  if (Object.keys(extra).length) throw new Error(`Unknown slide graph field: ${Object.keys(extra)[0]}`);
+  if (root !== undefined && slides !== undefined) throw new Error("Choose a root or a local slide list, not both");
+  if (!slides && !root) {
+    const ids = Object.keys(operators ?? {});
+    if (ids.length !== 1) throw new Error("Specify the root of a multi-operator slide graph");
+    root = ids[0];
+  }
+  const graph = { version, operators, transitions: transitions ?? [],
+    slides: slides ?? [{ id: root, root, start: 0, duration: Number.MAX_VALUE }] };
+  return { graph, tracks, cycleMs, stillMs };
+}
+
 /** Drive a paused graph from the slide clock; never start an independent playback clock. */
-export function slideLoop(root, spec, { onError, reducedMotion, animationLoops }) {
+export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false }) {
   const { graph, tracks, stillMs, endMs } = slideLoopDocuments(spec);
   const limit = spec.cycleMs === undefined ? (endMs ?? Infinity) : animationLoops() * spec.cycleMs - 1;
-  let requested, applied, pending, failure;
+  let requested, applied, pending, failure, frame;
   const player = createApplier(root, {
-    onApplied(t) {
+    onApplied(t, values, slots) {
       applied = t;
+      if (captureFrame) {
+        // The transport recycles its buffer immediately after this callback.
+        const vars = Object.create(null);
+        const nodes = Object.create(null);
+        nodes[0] = vars;
+        for (const { slot, prop, id } of slots) (nodes[id] ??= Object.create(null))[prop] = values[slot];
+        for (const node of Object.values(nodes)) Object.freeze(node);
+        frame = Object.freeze({ t, values: vars, nodes: Object.freeze(nodes) });
+      }
       if (pending && t === stillMs / 1000) {
         pending.resolve();
         pending = undefined;
@@ -107,6 +143,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops }
   return {
     tick(elapsedMs) {
       if (!pending) sample(reducedMotion() ? stillMs : Math.min(limit, Math.max(0, elapsedMs)));
+      return failure ? undefined : frame;
     },
     remaining(elapsedMs) {
       if (failure) return 0;
@@ -117,13 +154,13 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops }
     },
     still() {
       if (failure) return Promise.reject(failure);
-      if (requested === stillMs / 1000 && applied === requested) return Promise.resolve();
+      if (requested === stillMs / 1000 && applied === requested) return Promise.resolve(frame);
       if (!pending) {
         const promise = new Promise((resolve, reject) => { pending = { resolve, reject }; });
         pending.promise = promise;
       }
       sample(stillMs);
-      return pending.promise;
+      return pending.promise.then(() => frame);
     },
     destroy() {
       pending?.reject(new DOMException("Slide loop stopped", "AbortError"));

@@ -33,17 +33,15 @@ the old `tick` is still present. Never maintain two writers to the same CSS
 property. Keep unrelated hooks; `enter`, `leave`, steps and `still` still run.
 
 For an expression, use `loop: { bindings: { "--x": "20 * sin(t)" } }`
-and `translateX(calc(var(--x, 0) * 1px))`. For a complete graph, put the
-documents **inside that slide's** `loop`:
+and `translateX(calc(var(--x, 0) * 1px))`. `loop` builds a one-operator
+graph. To name the operator and supply a score directly, use `graph`
+instead. The optional callback below belongs on the built slide:
 
 ```js
-loop: {
-  graph: {
-    version: 1,
-    operators: {
-      local: { op: "Loop", params: { host: true }, context: { "--fill": "track:fill" } },
-    },
-    slides: [{ id: "local", root: "local", start: 0, duration: 60 }],
+graph: {
+  root: "local",
+  operators: {
+    local: { op: "Loop", params: { host: true }, context: { "--fill": "track:fill" } },
   },
   tracks: {
     version: 1, bpm: 100, rowsPerBeat: 4,
@@ -51,14 +49,27 @@ loop: {
   },
   stillMs: 600,
 },
+tick(t, frame) {
+  this.el.classList.toggle("complete", frame.values["--fill"] === 1);
+},
 ```
 
-The example reaches row 4 at 0.6 s. Graph intervals exclude their end:
+The example reaches row 4 at 0.6 s. `frame.t` is the applied time in
+seconds; `t` remains the deck clock in milliseconds. Keep callbacks for DOM
+work, not to recalculate graph variables. `loop: { graph, tracks }` also
+accepts an existing versioned document. Explicit graph intervals exclude their end:
 choose a duration covering the whole intended visit, not just the reveal.
 Names and time are local; another slide can use `local` and `fill` without
 sharing state. `slideLoopDocuments` converts the shorthand into graph and
 track data in Node, without executing the authored slide. It does not parse
 arbitrary JavaScript or convert DOM callbacks automatically.
+
+For repeated effects, see the [starter's `loopFor`](../../skills/cracktro/starter/deck.js):
+it returns the same delayed, eased heading cue for matching slides without
+an authored tick. Each instance has its own worker, not a shared timeline.
+An explicit declaration wins, including `loop: "legacy"`. The
+[theme preview](../../skills/cracktro/starter/deck/design-a-theme.js) uses
+a full graph for drift and keeps its live skin label on the UI thread.
 
 ## Check the result
 

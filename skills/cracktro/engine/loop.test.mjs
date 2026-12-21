@@ -3,6 +3,27 @@ import test from "node:test";
 import { cueTracks, loopGraph, slideLoopDocuments } from "./loop.js";
 import { evaluateAt } from "./worker/runtime.js";
 
+test("a direct slide graph, nested documents and loop bindings share one evaluator", () => {
+  const simple = slideLoopDocuments({ bindings: { "--x": "t * 2" } });
+  const { graph, tracks } = simple;
+  assert.deepEqual(slideLoopDocuments({ operators: graph.operators }), simple);
+  assert.deepEqual(slideLoopDocuments({ graph, tracks }), simple);
+  assert.deepEqual(slideLoopDocuments({ ...graph, tracks }), simple);
+  assert.throws(() => slideLoopDocuments({ ...graph, root: "loop" }), /root or/);
+  assert.throws(() => slideLoopDocuments({ operators: { a: {}, b: {} } }), /root/);
+  assert.throws(() => slideLoopDocuments({ ...graph, cues: {} }), /cues/);
+});
+
+test("starter heading cue follows the original CSS curve including delay and hold", () => {
+  const { graph, tracks } = slideLoopDocuments({ cues: { rise: { delay: 100, duration: 900, bezier: [.2, .9, .2, 1] } } });
+  const at = ms => evaluateAt(graph, tracks, ms / 1000).values[0];
+  assert.equal(at(100), 0);
+  // At parameter 0.5 the Bezier point is (0.275, 0.8375).
+  assert.equal(at(347.5), Math.fround(.8375));
+  assert.equal(at(1001), 1);
+  assert.throws(() => cueTracks({ bad: { duration: 10, bezier: [-1, 0, 1, 1] } }), /bezier/);
+});
+
 test("scene cues become JSON tracks with overlapping, delayed and instant reveals", () => {
   const { tracks, bindings, endMs } = cueTracks({
     bar: { duration: 100 }, label: { delay: 50, duration: 100 },
