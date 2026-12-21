@@ -19,9 +19,10 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
    batch readable captures for read-only `cracktro-review`. Separate text-only and editorial feedback.
 4. **Integrate.** Confirm SHA, ownership, checks and artifacts. Merge serially, sync reordered scripts
    (`scaffold.mjs --sync-scripts`), commit regenerated captions and archive. Refresh ranges and
-   neighbours per batch; conflicts: `story-rank-remake.md`.    Merge shared records once. Have the theme author prepare the
-   [favicon and social card](setup-layout.md#favicon-and-social-card), respecting `thumbnailGeneration`.
-   Verifier runs `bibliography.mjs check` and `verify/social-card.mjs` (read-only).
+   neighbours per batch; conflicts: `story-rank-remake.md`. Merge shared records once.
+   Theme author prepares the [favicon and social card](setup-layout.md#favicon-and-social-card) before
+   integration; respect `thumbnailGeneration`. Verifier runs `bibliography.mjs check` and
+   `verify/social-card.mjs` (read-only).
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md` §Integrated revision verification) with full SHA, changed slide IDs and
    host checks. Verifier extracts, captures and checks; use fresh evidence and a
