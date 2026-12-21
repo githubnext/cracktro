@@ -26,6 +26,7 @@ const rec = over => ({
   numbers: [],
   text: { first: "", last: "budget meter turns orange at ninety percent" },
   final: "steps",
+  stepMotion: null,
   motion: { reduced: false, animationsOff: false, prefersReduced: false, source: "none" },
   ...over,
 });
@@ -656,9 +657,44 @@ test("a split deck's source has one block per deck/<id>.js slide file", t => {
 test("signals refuses old and reduced-motion extracts and flags unverified final frames", () => {
   const slides = [{ id: "t", heading: "T", captions: [] }, { id: "s", heading: "S", captions: [] }];
   assert.deepEqual(extractErrors([rec({ id: "t" }), rec()]), []);
-  assert.throws(() => signals([rec({ motion: undefined })], slides), /without motion or final-frame state \(s\)/);
+  assert.throws(() => signals([rec({ motion: undefined })], slides), /without motion, step-motion or final-frame state \(s\)/);
   assert.throws(() => signals([rec({ final: undefined })], slides), /re-extract/);
   assert.throws(() => signals([rec({ motion: { reduced: true, source: "system" } })], slides), /accessibility review is not a ranking input/);
   const { records } = signals([rec({ id: "t", index: 0, final: "indeterminate" }), rec({ final: "indeterminate", animated: true })], slides);
   assert.deepEqual(records.map(r => [r.final, r.flags.includes("unverified-final")]), [["indeterminate", true], ["indeterminate", true]]);
+});
+
+test("a slide whose steps only switch still states is flagged, earns no motion credit and caps encoding", () => {
+  const slides = [{ id: "t", heading: "T", captions: [] }, { id: "s", heading: "S", captions: [] }];
+  assert.throws(() => signals([rec({ stepMotion: undefined })], slides), /step-motion/);
+  const swap = { stepMotion: { changed: 3, moving: 0 }, animated: true };
+  const { records } = signals([
+    rec({ id: "t", index: 0 }),
+    rec(swap),
+  ], slides);
+  const record = records[1];
+  assert.deepEqual(record.stepMotion, { changed: 3, moving: 0 });
+  assert.ok(record.flags.includes("still-switch"));
+  assert.equal(liveness([record]).live, 0);
+  assert.equal(liveness([{ ...record, stepMotion: { changed: 3, moving: 1 } }]).live, 1);
+  for (const over of [{ stepMotion: { changed: 3, moving: 1 } }, { stepMotion: { changed: 0, moving: 0 }, steps: 0 }, { stepMotion: null }, { simulation: true }])
+    assert.ok(!flags(rec({ ...swap, ...over })).includes("still-switch"), JSON.stringify(over));
+  const entry = { id: "s", scores: { ...full, encoding: 2 } };
+  assert.match(validate(records, [entry]).join(), /still-switch .* caps encoding at 1, got 2/);
+  assert.deepEqual(validate(records, [{ ...entry, scores: { ...full, encoding: 1 }, why: "steps swap stills" }]), []);
+});
+
+test("a stored Rank above the still-switch encoding cap is not cached", () => {
+  const source = { methods: ["enter() { a(); }"], kicker: null };
+  const slide = { id: "s", heading: "S", captions: [], summary: "y" };
+  const run = (stepMotion, encoding) => {
+    const title = { id: "t", heading: "T", captions: [] };
+    const { fingerprint } = signals([rec({ source, stepMotion })], [title, slide], DECK).records[0];
+    const rank = { scores: { ...full, encoding }, fingerprint, rubric: RUBRIC };
+    return signals([rec({ source, stepMotion })], [title, { ...slide, rank }], DECK).records[0].cached;
+  };
+  const swap = { changed: 3, moving: 0 };
+  assert.equal(run(null, 3), true);
+  assert.equal(run(swap, 3), false);
+  assert.equal(run(swap, 1), true);
 });
