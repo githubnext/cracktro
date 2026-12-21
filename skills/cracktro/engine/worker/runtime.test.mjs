@@ -1,0 +1,110 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loopGraph } from "../loop.js";
+import { operators } from "../operators/index.js";
+import { createRuntime, evaluateAt } from "./runtime.js";
+import { enginePort } from "./index.js";
+import { sharedBytes, sharedViews } from "../protocol.js";
+
+const score = { version: 1, bpm: 120, rowsPerBeat: 4, tracks: {} };
+const registry = {
+  ...operators,
+  Group: { ...operators.Loop, inputs: { layers: "layer[]" } },
+  Value: {
+    inputs: { n: "number", label: "string" }, defaults: { n: 0, label: "A" },
+    mount(ctx, p) {
+      ctx.emit({ op: "text", id: ctx.container, text: p.label });
+      return ctx.slot(ctx.container, "--n");
+    },
+    update(slot, t, p, frame) { frame.values[slot] = p.n + t; },
+    remount: (prev, next) => prev.label !== next.label,
+  },
+};
+const graph = {
+  version: 1,
+  operators: {
+    root: { op: "Group", inputs: { layers: ["a", "b"] } },
+    a: { op: "Value", bind: { n: "2 * (beat + bar)" } },
+    b: { op: "Value", params: { n: 3 } },
+  },
+  slides: [{ id: "s", root: "root", start: 0, duration: 8 }],
+};
+
+test("tooling snapshots and non-monotonic playback agree", () => {
+  const runtime = createRuntime({ registry });
+  assert.equal(runtime.load(graph, score), null);
+  const first = runtime.evaluate(0);
+  assert.deepEqual(first.ops.filter(op => op.op === "create").map(op => [op.id, op.parent]), [[1, 0], [2, 1], [3, 1]]);
+  assert.deepEqual(first.slots, [{ slot: 0, id: 2, prop: "--n" }, { slot: 1, id: 3, prop: "--n" }]);
+  for (const t of [2, 6, 1, 2]) {
+    const result = runtime.evaluate(t);
+    assert.deepEqual(result.ops, []);
+    assert.deepEqual([...result.values], [6 * t, t + 3]);
+    assert.deepEqual(result.values, evaluateAt(graph, score, t, { registry }).values);
+  }
+  assert.equal(runtime.evaluate(8).slots.length, 0);
+  assert.ok(runtime.evaluate(0).slots[0].id > 3);
+});
+
+test("invalid loads aggregate errors without replacing the running graph", () => {
+  const runtime = createRuntime({ registry });
+  runtime.load(graph, score);
+  const bad = structuredClone(graph);
+  Object.assign(bad.operators, {
+    wrong: { op: "Unknown" }, missing: { op: "Group" },
+    bad: { op: "Value", params: { label: 1, unexpected: true }, bind: { n: "track:missing" } },
+    unsafe: { op: "Value", bind: { n: "globalThis.fetch(t)" } },
+  });
+  bad.operators.root.inputs.layers.push("root");
+  const error = runtime.load(bad, score);
+  assert.equal(error.type, "error");
+  for (const message of ["Unknown operator", "Missing input", "Expected string", "Unknown param", "Unknown track", "Cycle", "Unexpected expression"])
+    assert.ok(error.detail.some(e => e.message.includes(message)), message);
+  assert.deepEqual([...runtime.evaluate(1).values], [6, 4]);
+});
+
+test("only structural changes replace nodes; surviving slots compact", () => {
+  const runtime = createRuntime({ registry }), doc = structuredClone(graph);
+  runtime.load(doc, score);
+  const first = runtime.evaluate(0);
+  doc.operators.b.params.n = 12;
+  runtime.load(doc, score);
+  assert.equal(runtime.evaluate(1).layoutVersion, first.layoutVersion);
+  doc.operators.a.params = { label: "B" };
+  runtime.load(doc, score);
+  const changed = runtime.evaluate(1);
+  assert.deepEqual(changed.slots.map(s => s.id), [4, 3]);
+  doc.operators.root.inputs.layers.shift();
+  runtime.load(doc, score);
+  const last = runtime.evaluate(2);
+  assert.deepEqual(last.slots, [{ id: 3, prop: "--n", slot: 0 }]);
+  assert.deepEqual([...last.values], [14]);
+});
+
+test("preroll hides incoming roots and transitions extend outgoing lifetime", () => {
+  const doc = loopGraph({ "--time": "t" }, { duration: 1 });
+  doc.slides.push({ id: "next", root: "loop", start: 2, duration: 2 });
+  doc.transitions.push({ from: "loop", to: "next", op: "Crossfade", at: 1, duration: 1 });
+  const runtime = createRuntime();
+  runtime.load(doc, score);
+  assert.equal(runtime.evaluate(0.8).ops.filter(op => op.name === "hidden" && op.value === "").length, 1);
+  assert.deepEqual([...runtime.evaluate(1.5).values], [1.5, 1.5]);
+  assert.deepEqual([...runtime.evaluate(2).values], [2]);
+});
+
+test("the loop helper publishes identical samples over shared and transferable banks", () => {
+  for (const transport of ["sab", "transfer"]) {
+    const messages = [], sab = new SharedArrayBuffer(sharedBytes(3));
+    const port = enginePort(message => messages.push(message));
+    port({ type: "init", transport, sab });
+    port({ type: "load", graph: loopGraph({ "--time": "t", "--pulse": "cos(0) + beat" }), tracks: score });
+    port({ type: "seek", t: 3 });
+    assert.equal(messages[0].type, "patch");
+    const { header, times, banks } = sharedViews(sab);
+    if (transport === "sab") {
+      assert.equal(times[header[1]], 3);
+      assert.equal(header[2], messages[0].layoutVersion);
+      assert.deepEqual([...banks[header[1]].slice(0, header[3])], [3, 7]);
+    } else assert.deepEqual([...messages.at(-1).values], [3, 7]);
+  }
+});
