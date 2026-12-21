@@ -131,6 +131,16 @@ export const CORE_ENGINE = [
   "runtime.js",
   "runtime.d.ts",
   "slide-worker.js",
+  "loop.js",
+  "applier.js",
+  "protocol.js",
+  "migrations/index.js",
+  "operators/index.js",
+  "worker/index.js",
+  "worker/runtime.js",
+  "worker/validate.js",
+  "worker/expression.js",
+  "worker/tracks.js",
   // PDF export (share dialog, PDF tab): loaded by runtime.js from beside it on first use.
   "pdf.js",
   // Diagnostic logging (window.CracktroDebug): loaded by runtime.js only when ?debug= or localStorage "debug" is set.

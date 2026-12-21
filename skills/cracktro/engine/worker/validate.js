@@ -1,6 +1,7 @@
 import { operators } from "../operators/index.js";
 import { expression } from "./expression.js";
 import { compileTracks } from "./tracks.js";
+import { migrate } from "../migrations/index.js";
 
 const record = value => !!value && typeof value === "object" && !Array.isArray(value);
 const positive = n => Number.isFinite(n) && n > 0;
@@ -12,8 +13,8 @@ const types = {
 export function compile(graph, tracks, registry = operators) {
   const errors = [], nodes = new Map();
   const fail = (path, message) => errors.push({ path, message });
-  if (graph?.version !== 1) fail("graph.version", "Expected version 1");
-  if (tracks?.version !== 1) fail("tracks.version", "Expected version 1");
+  const upgraded = migrate(graph, tracks, registry, fail);
+  ({ graph, tracks } = upgraded);
   if (!record(tracks?.tracks)) fail("tracks", "Expected track map");
   if (!positive(tracks?.bpm)) fail("bpm", "Expected positive BPM");
   if (!positive(tracks?.rowsPerBeat)) fail("rowsPerBeat", "Expected positive rowsPerBeat");
@@ -98,5 +99,5 @@ export function compile(graph, tracks, registry = operators) {
         !Number.isFinite(tr.at) || !positive(tr.duration) || !["Crossfade", "Wipe", "Slide", "Flash"].includes(tr.op))
       fail(`transitions.${i}`, "Invalid transition");
   }
-  return { nodes, errors, sample: compileTracks(tracks, fail) };
+  return { nodes, errors, graph, applied: upgraded.applied, sample: compileTracks(tracks, fail) };
 }

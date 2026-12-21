@@ -2,6 +2,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mountTargets } from "./applier.js";
 
+test("a graph loop restores host variables on exit and teardown without removing host content", () => {
+  const props = new Map([["--time", "9"], ["--color", "green"]]);
+  const root = {
+    style: {
+      getPropertyValue: key => props.get(key) ?? "",
+      getPropertyPriority: () => "",
+      setProperty: (key, value) => props.set(key, value),
+    },
+  };
+  const dom = mountTargets(root);
+  dom.patch({ layoutVersion: 1, ops: [{ op: "styleStatic", id: 0, name: "--color", value: "red" }],
+    slots: [{ slot: 0, id: 0, prop: "--time" }] });
+  dom.apply(1, [2]);
+  assert.equal(props.get("--time"), "2");
+  assert.equal(props.get("--color"), "red");
+  dom.patch({ layoutVersion: 2, ops: [], slots: [] });
+  assert.equal(props.get("--time"), "9");
+  dom.clear();
+  assert.equal(props.get("--color"), "green");
+});
+
 test("ordered creates and edits bind only current slots and skip unchanged values", () => {
   const writes = [];
   const root = {

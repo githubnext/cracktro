@@ -83,6 +83,42 @@ then hold their last frame; re-entry restarts the count.
 Use `loadShaderLayer` only for optional WebGL visuals, not simulation, controls
 or accessible content; follow [shaders.md](shaders.md).
 
+### Worker graph loop
+
+For an HTTP(S)-served host, `createLoop` in the scaffolded `loop.js` module
+binds CSS variables on an existing element to a worker graph. Use a reviewed
+external module, not an inline script. For example, in a module beside
+`loop.js`:
+
+```js
+import { createLoop } from "./loop.js";
+
+const loop = createLoop(document.querySelector(".meter"), {
+  "--phase": "t * 2",
+  "--level": "(1 + sin(beat)) / 2",
+});
+loop.play();
+```
+
+Use `opacity: var(--level)` or `transform: rotate(calc(var(--phase) * 1rad))`
+in CSS. Call `pause()`, `seek(seconds)`, `play()` and `destroy()` from the
+host lifecycle. Destroy restores prior inline variables. The optional third
+argument accepts `audioTime` (a host clock returning seconds), `inputs`
+(event-to-data readers), `onError`, and a versioned `tracks` document.
+With audio, seek and pause the audio source as well. Use one loop per host.
+
+`loopGraph(bindings, options)` returns plain version-1 data for a new layer
+instead of mounting a player. A binding is a `track:name` or arithmetic over
+`t` (seconds), `beat` and `bar` (four beats), with parentheses, `+ - * / %`
+and `sin`, `cos`, `abs`, `floor`, `sqrt`. Default timing is 120 BPM and four
+rows per beat. Keys are sorted by row; the left key selects `step` (default),
+`linear`, `smooth` or `ramp` (`expm1(x)/expm1(1)`). Values clamp at either
+end and empty tracks return zero.
+
+This helper does not serialize a slide's `tick` function or implicitly
+replace deck playback. Browsers require a served origin for this module and
+its worker. Direct `file:` playback cannot start it.
+
 ### Managed slide workers
 
 Put one sync or async function in a reviewed file beside the deck's runtime,

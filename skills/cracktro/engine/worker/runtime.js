@@ -19,13 +19,13 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
   function load(doc, score) {
     const result = compile(doc, score, registry);
     if (result.errors.length) return { type: "error", message: "Invalid graph or tracks", detail: result.errors };
-    graph = structuredClone(doc);
+    graph = structuredClone(result.graph);
     sample = result.sample;
     nodes = result.nodes;
     inputs.clear();
     return null;
   }
-  function evaluate(t) {
+  function sampleAt(t) {
     if (!graph || !Number.isFinite(t)) throw new Error("Load a graph and provide finite time");
     const frame = { ...sample(t), inputs, canvases };
     const ops = [], next = new Map(), table = [], order = [];
@@ -46,13 +46,15 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
         }
         const container = create("div", parent, "operator", before);
         const slot = (id, prop) => local.push({ id, prop }) - 1;
-        for (const [name, value] of context) ops.push({ op: "styleStatic", id: container, name, value });
+        const target = def.hostContext?.(params) ? parent : container;
+        for (const [name, value] of context) ops.push({ op: "styleStatic", id: target, name, value });
         const state = def.mount({
           container, create, slot, random: randomFor(id),
           emit: op => ops.push(op),
         }, params);
-        const dynamic = animated.map(([prop]) => slot(container, prop));
-        instance = { container, parent, def, structure, state, dynamic, local, values: new Float32Array(local.length) };
+        const dynamic = animated.map(([prop]) => slot(target, prop));
+        const hostStyles = target === 0 ? context.map(([name]) => name) : [];
+        instance = { container, parent, def, structure, state, dynamic, local, hostStyles, values: new Float32Array(local.length) };
       }
       instance.params = params;
       next.set(key, instance);
@@ -91,6 +93,9 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       if (next.get(key) === old) continue;
       old.def.unmount?.(old.state);
       canvases.delete(old.container);
+      for (const name of old.hostStyles)
+        if (![...next.values()].some(item => item.hostStyles.includes(name)))
+          ops.push({ op: "styleStatic", id: 0, name, value: "" });
       ops.push({ op: "remove", id: old.container });
     }
     mounted = next;
@@ -108,7 +113,7 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
     return { ops, slots, layoutVersion, values, changed };
   }
   return {
-    load, evaluate,
+    load, sampleAt, evaluate: sampleAt,
     input(kind, data) { inputs.set(kind, data); },
     canvasReady(id, canvas) {
       if ([...mounted.values()].some(instance => instance.container === id)) canvases.set(id, canvas);
@@ -120,6 +125,6 @@ export function evaluateAt(graph, tracks, t, options = {}) {
   const runtime = createRuntime(options);
   const error = runtime.load(graph, tracks);
   if (error) throw Object.assign(new Error(error.message), { detail: error.detail });
-  const { ops, slots, values } = runtime.evaluate(t);
+  const { ops, slots, values } = runtime.sampleAt(t);
   return { ops, slots, values };
 }

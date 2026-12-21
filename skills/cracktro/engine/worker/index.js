@@ -8,7 +8,7 @@ export function enginePort(send, options = {}) {
   const buffers = [];
   function render(t) {
     if (!loaded) return;
-    const { ops, slots, layoutVersion, values, changed } = runtime.evaluate(t);
+    const { ops, slots, layoutVersion, values, changed } = runtime.sampleAt(t);
     time = t;
     if (ops.length || changed) send({ type: "patch", ops, slots, layoutVersion });
     if (shared) {

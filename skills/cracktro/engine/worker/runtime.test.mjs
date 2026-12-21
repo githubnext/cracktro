@@ -108,3 +108,17 @@ test("the loop helper publishes identical samples over shared and transferable b
     } else assert.deepEqual([...messages.at(-1).values], [3, 7]);
   }
 });
+
+test("a host loop sends static and animated context to node zero and releases it at the end", () => {
+  const doc = loopGraph({ "--x": "2 * t" }, { duration: 2, context: { "--color": "red" } });
+  doc.operators.loop.params.host = true;
+  const runtime = createRuntime();
+  assert.equal(runtime.load(doc, score), null);
+  const frame = runtime.evaluate(1);
+  assert.deepEqual(frame.slots, [{ slot: 0, id: 0, prop: "--x" }]);
+  assert.deepEqual([...frame.values], [2]);
+  assert.ok(frame.ops.some(op => op.id === 0 && op.name === "--color" && op.value === "red"));
+  const exit = runtime.evaluate(2);
+  assert.deepEqual(exit.slots, []);
+  assert.ok(exit.ops.some(op => op.id === 0 && op.name === "--color" && op.value === ""));
+});

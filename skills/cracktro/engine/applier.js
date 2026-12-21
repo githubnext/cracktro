@@ -2,11 +2,23 @@ import { sharedBytes, sharedViews, WRITE_SEQ, READY_BANK, LAYOUT_VERSION, SLOT_C
 
 export function mountTargets(root, worker) {
   const elements = new Map([[0, root]]);
+  const original = new Map();
+  function remember(prop) {
+    if (!original.has(prop)) original.set(prop, [root.style.getPropertyValue(prop), root.style.getPropertyPriority(prop)]);
+  }
+  function restore(prop) {
+    const [value, priority] = original.get(prop);
+    root.style.setProperty(prop, value, priority);
+    original.delete(prop);
+  }
   let version = -1, targets = [];
   function forget(el) {
     for (const [id, child] of elements) if (id && el.contains(child)) elements.delete(id);
   }
   function patch({ ops, slots, layoutVersion }) {
+    const hostProps = new Set(slots.filter(s => s.id === 0).map(s => s.prop));
+    for (const target of targets)
+      if (target.el === root && !hostProps.has(target.prop) && original.has(target.prop)) restore(target.prop);
     for (const op of ops) {
       const el = elements.get(op.id);
       switch (op.op) {
@@ -24,7 +36,14 @@ export function mountTargets(root, worker) {
           break;
         case "class": el.className = op.className; break;
         case "attr": op.value == null ? el.removeAttribute(op.name) : el.setAttribute(op.name, op.value); break;
-        case "styleStatic": el.style.setProperty(op.name, op.value); break;
+        case "styleStatic":
+          if (op.id === 0 && op.value === "" && original.has(op.name)) {
+            restore(op.name);
+            break;
+          }
+          if (op.id === 0) remember(op.name);
+          el.style.setProperty(op.name, op.value);
+          break;
         case "canvas": {
           const node = root.ownerDocument.createElement("canvas");
           node.width = op.width;
@@ -38,6 +57,7 @@ export function mountTargets(root, worker) {
       }
     }
     targets = [];
+    for (const prop of hostProps) remember(prop);
     for (const { slot, id, prop } of slots) targets[slot] = { el: elements.get(id), prop, last: NaN };
     version = layoutVersion;
   }
@@ -51,7 +71,12 @@ export function mountTargets(root, worker) {
     }
     return true;
   }
-  return { patch, apply, clear: () => { for (const [id, el] of elements) if (id) el.remove(); elements.clear(); } };
+  function clear() {
+    for (const prop of original.keys()) restore(prop);
+    for (const [id, el] of elements) if (id) el.remove();
+    elements.clear();
+  }
+  return { patch, apply, clear };
 }
 
 /**
