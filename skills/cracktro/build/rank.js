@@ -15,7 +15,7 @@ export const CRITERIA = Object.freeze({
 
 // Rubric version: bump it whenever the rubric (criteria, weights or anchors in story-rank.md) changes, so every stored
 // Rank judged under an older rubric stops being current without rehashing any fingerprint.
-export const RUBRIC = 1;
+export const RUBRIC = 2;
 
 // Field keys in canonical order; `total` is informational (rank.mjs recomputes it from `scores`).
 export const RANK_KEYS = Object.freeze(["total", "scores", "fingerprint", "rubric", "ranked", "why", "fix"]);

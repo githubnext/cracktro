@@ -53,7 +53,7 @@ Phase 2 decides the mode from the inventory; record it as `inventory.json` `mode
   `theme.md` (moodboard). `gh aw logs --json` downloads files: use `-o` scratch, bound collection and clean
   up ([data refresh](data-refresh.md#log-downloads-and-scratch)).
 - Phase 4 gate: show the context brief, product features, detected campaigns and experiments, clusters,
-  band plan (theme, question, 3 to 7 slides), deck arc and AW theses. Interactive: confirm with the user.
+  [band plan](adventure.md) (theme, question, progression, payoff), deck arc and AW theses. Interactive: confirm with the user.
   Autopilot: state assumptions and continue.
 
 ## Construction gates
@@ -154,8 +154,7 @@ Structure (mandatory; checked in phase 7):
   workflow band: the thesis as problem/answer, one live metaphor, no data.
 - **Diversity:** no two slides in a band share a `slide-patterns.md` archetype, and adjacent slides never
   share a layout, even across bands. Shared data tables are fine; a shared per-AW slide factory is not.
-- **Bands:** every headed band has one theme and one dramatic question, told in 3 to 7 main-line slides
-  (`story-craft.md` §6). Only header-less solo slides (title, inspiration, a standalone finale) stand alone.
+- **Bands:** every headed band has one theme and motivating question (`story-craft.md` §6).
 - **Evidence:** every workflow story slide attaches an `evidence` config to the flow node representing its
   source (`aw.agent`, a person or `aw.box`). An excerpt only bundled in a data object renders nothing; the
   slide-level `evidence` field is deprecated. Attach evidence to other slides only when the pinned excerpt

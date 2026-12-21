@@ -70,15 +70,13 @@ Read `intent` and the `evidence[]` ledger side by side; list matching patterns i
 
 ## 6. Band and deck composition
 
-A cross-slide pass after the slide stories exist: set slide roles and band/deck metadata; stage 7's Deck pass (`story-review.md`) checks the order and arcs. A band is a screenwriting sequence: scenes culminating with more impact than any before (McKee), a mini-story whose dramatic question its last slide at least partly answers while the deck's question stays open (Gulino).
+Plan the [adventure](adventure.md) before assigning scenes; repeat after integration. Stage 7 checks how the band answers its question and advances the deck. Escalation is one option, not the definition of progress.
 
 - **Band theme** (`deck.json` `bands[].arc`): one band, one theme. The header names it in two or three words; the arc states the dramatic question and how the last slide answers it ("Review: can a bot's review be trusted? Only the findings that survive a second check reach the PR."). Slides sharing a cluster but no question are a list: find the question or regroup.
-- **Band size**: plan 3 to 7 main-line slides per band, not counting the generated header or examples hung `under` a column head. Three is the smallest whole arc (Aristotle); four or five fits what an audience holds (Cowan; Minto); past seven the thread is lost (Miller).
-  - Never ship a one- or two-slide band: merge it into the neighbouring band whose question it answers, or grow it with a slide the evidence supports (a mechanism flow, a roster, a measured result).
-  - Split a band past seven into two bands with separate questions, or hang elaborations under a column head.
+- **Band size**: use the scenes the argument needs. Split at a change of question; merge redundant detours. Memory studies do not prescribe slide counts.
   - Header-less solo slides (title, inspiration interlude, standalone finale) are punctuation, not bands: mark them `solo: true` in `deck.json`.
-  - `story/check.mjs` warns on any other band outside 3 to 7 slides, so list every main-line slide in `bands[].slides`, dossier or not.
-- **Band shape**: choose the shape from the band's size and record each slide's role in its dossier `band.role` (roles as in `story-rank-remake.md` Band arc pass):
+  - List every main-line slide in `bands[].slides`, dossier or not.
+- **Band shape**: choose from the intended discovery and record each slide's role in `band.role`. Optional dramatic examples, not size or peak requirements:
 
   | Slides | Shape | Roles in order |
   |---|---|---|
@@ -87,10 +85,10 @@ A cross-slide pass after the slide stories exist: set slide roles and band/deck 
   | 5 | Freytag: exposition, rising action, climax, falling action, resolution | Establisher, build, Peak, build, Release |
   | 6–7 | Escalation: each build adds one new idea; a midpoint reversal raises the stakes before the Peak | Establisher, builds, reversal, Peak, Release |
 
-- **Band arc** (`deck.json` `bands[].arc`): relate workflows as a pipeline, contrast, pair or escalation. End each slide with a question the next slide in the band answers; record `bands[].transitions`. Vary neighbouring stories. Bands are separate (`storytelling.md` "Deck inventory"): the first slide opens fresh after its header; no transition crosses bands.
+- **Band arc** (`deck.json` `bands[].arc`): relate workflows as a pipeline, contrast, pair or escalation. Record `bands[].transitions`; a held comparison can bridge as well as a spoken question. Open fresh after the header while recalling the relevant earlier insight.
 - **Deck arc** (`deck.json` `thesis`): the repository's adoption of agentic engineering (Actions-only: how the repo verifies and ships, `github-actions.md` §5).
   - Open in medias res, then always give the product its own band right after the title: what the repository builds, for whom, and its headline features in action (`default-deck-arc.md` deck skeleton step 2).
-  - Escalate band by band, alternate measured "what is" and "what could be", put surprises after calmer slides.
+  - Vary demand; distinguish measured "what is" from hypothetical "what could be".
   - Close with an honest `unfinished` coda and a callback to the opening.
 - **Motifs** (`deck.json` `motifs`): two or three recurring elements showing progress or a new view.
 

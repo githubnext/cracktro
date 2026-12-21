@@ -85,6 +85,6 @@ CracktroDeck.slide({
     severity: "warning",
     file: join(deckDir, "slides.md"),
     line: 1,
-    message: "band safety has 1 slide(s); plan 3 to 7 main-line slides per band (merge it into a neighbour, grow from evidence or split it)",
+    message: "band safety has 1 slide(s) without a documented arc; check its question, progression and payoff, not its length",
   }]);
 });

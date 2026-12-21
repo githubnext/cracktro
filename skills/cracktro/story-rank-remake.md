@@ -7,13 +7,11 @@ Plan a band's arc, remake the selected slides in child sessions and integrate th
 When the request names a band (rank one band, make it coherent), judge the band as one story before any remake. The three-per-band cap does not apply; select within that band.
 
 1. **Thesis:** the band header's Summary is the band's claim and dramatic question; every main-line slide must advance it.
-2. **Roles:** give each main-line slide one role in order: Establisher (stakes or problem), build (one new idea each), one Peak (strongest proof or surprise), Release (what it means), following the shape for the band's size (`story-craft.md` §6).
-   - Examples under a column head elaborate their head and take no role.
-   - A band needs 3 to 7 main-line slides. Fewer: merge it into a neighbour or grow it from evidence. More: split it or move elaborations under a column head.
+2. **Roles:** use the [adventure review](adventure.md#review-the-route-not-a-highlight-reel) to distinguish a weak scene from a missing prerequisite, transition or payoff. Include optional dives. Preserve effective quiet scenes.
 3. **Order and redundancy:** reorder so causes precede effects and each slide answers a question the previous one raised; merge or demote slides that repeat a neighbour's message.
    - Move whole slide blocks in `deck.js` (split deck: the `deck/<id>.js` `<script>` tags in `index.html`) and the matching `slides.md` sections. Main line and columns follow source order within a group; `under`/`key` set columns.
    - Update `mechanics-slides.md` when a documented column changes.
-4. **Transitions:** write one transition question per main-line slide that its next neighbour answers; open each slide's first caption turn from that question, not "next up" or "continuing" filler. The first slide opens fresh after the header; the last closes the band and asks nothing of the next band.
+4. **Transitions:** carry forward a question, visual comparison or result, not "next up" filler. Close the band and make its link to the larger thesis clear.
 5. **Kickoffs:** give every remake session the band thesis, the new order with each slide's role, and its incoming and outgoing transition questions.
 
 Record the arc (thesis, roles, transitions) with the ranked table in the session's files folder.

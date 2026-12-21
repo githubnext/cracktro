@@ -7,6 +7,7 @@ Load only what the task needs:
 
 | You need | Load |
 |---|---|
+| Select a layout for a scene's role in a band | [Adventure Design](adventure.md) |
 | Choose an archetype for a message, or read an archetype's layout, mechanics and why (`layout` vocabulary, including "Archetypes") | [slide-patterns-archetypes.md](slide-patterns-archetypes.md) |
 | Wire "Stepped timeline and crew clusters": `aw.history`, `aw.activity`, `aw.crew`, `aw.flock` | [slide-patterns-timeline.md](slide-patterns-timeline.md) |
 | "Title slide: a demo opening" | [slide-patterns-title.md](slide-patterns-title.md) |

@@ -19,7 +19,7 @@ Rules for any slide that carries numbers (distributions, time series, heat maps,
 - **Big Idea:** one sentence with a point of view and a stake (Knaflic 2015) becomes the heading: an action title stating the finding, ideally with the number ("90% of PRs merge within 6 hours", not "Time to merge"). Readers recall titles and trust the chart even when the title is slanted (Borkin et al. 2016; Kong et al. 2018, 2019), so the title must be true at the step it appears.
 - **Kicker names the feature.** The title tells the story; the kicker (`.kicker`, the line above it) carries search keywords. For a feature, workflow, command or API, the kicker states its exact name as users search for it (`Safe outputs · create-pull-request`, `/agentic-workflows · authoring loop`), not a mood ("Trust, but verify"). Keep the name out of the title only when it would crowd the finding; never drop it from both.
 - **What · why · how:** before drawing, write one line each (Munzner 2014): data (n, units, period, source), audience task (compare, rank, trend, outlier, threshold) and idiom. If the task is "notice X", X must be the most salient pattern.
-- **Arc:** Establisher (context, baseline, how to read) → Initial build → one Peak (the reveal) → Release (consequence) (Amini et al. 2015, from Cohn 2013). Across a band, alternate "what is" with "what could be" (Duarte 2010).
+- **Optional arc:** Establisher (context, baseline, how to read) → build → Peak → Release (Amini et al. 2015, from Cohn 2013). Or contrast "what is" with "what could be" (Duarte 2010). Choose at [band scale](adventure.md).
 - **Repeat the key number** in title, annotation and voice caption (Borkin et al. 2016; Amini et al. 2015).
 - **Expressive and effective:** show all the data that matters and nothing it does not imply, e.g. no line between unordered categories (Mackinlay 1986).
 - Use [`CracktroMeasurements`](data-story-apis.md#share-measurements-between-stage-and-reading-view) so stage and reading view show the same numbers; format every displayed number with `CracktroMeasurements.format` (lint `deck/use-cracktro-formatter`).
@@ -72,7 +72,7 @@ Temporal charts: [research summary and offline demo](temporal-charts/research.md
 - **Stage compound changes:** scale, then position, then colour; every intermediate frame a valid chart; short simple tweens (Heer & Robertson 2007).
 - **Choose motion by the question:** "which way did it move?" may use playback on a fixed map (Griffin et al. 2006); "which peaked twice?" needs visible history (trace, heat map, aligned panels). Playback starts on request, labels the time, and can pause or step. In reduced motion and reading view the static chart still answers the question.
 - Discrete click-to-step navigation with animated transitions is fine (McKenna et al. 2017).
-- **Reveal when you say it:** time each reveal to the spoken line; never print the narration on the slide (Mayer & Moreno 2003); pair the visual with a short verbal anchor (Paivio 1986); voice captions (`slides.md`) name the Peak number at the step that shows it.
+- **Reveal when you say it:** time each reveal to the spoken line; never print the narration on the slide (Mayer & Moreno 2003); pair the visual with a short verbal anchor (Paivio 1986); voice captions (`slides.md`) name the key observation when visible.
 - **Predict, then reveal:** once or twice per talk, ask for a guess before the Peak (Hullman et al. 2011). Use sparingly.
 
 ## 5. Honesty and uncertainty
@@ -116,7 +116,7 @@ Step-by-step recipes (distribution + median, threshold, heat map with playhead, 
 7. Each data value is labelled measured (n, period, source, evidence, refresh) or `SYNTHETIC` (persistent); big numbers have a perspective; conceptual numbers need no label. Unknown is not zero: a count no query measured shows as a bound (`≤ 2`) or `?`, with the reason in the notes, never as 0.
 8. Scale kind matches the data (sequential, diverging, categorical), is uniform and colour-blind safe; status is never colour-only.
 9. Each chart state has a four-level `aria-label`; reduced motion shows each step's final state from the first step; nothing flashes; sound is redundant.
-10. Voice captions name the Peak number at the step that reveals it.
+10. Voice captions name the key number when visible, if applicable.
 
 ## Sources
 

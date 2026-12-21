@@ -6,6 +6,7 @@ description: Design a Cracktro simulation slide that teaches one causal mental m
 # Simulation slides
 
 Goal: the reader leaves with transferable intuition about causality, not an animation.
+Check [band fit](../adventure.md) and the [engine map](../adventure-engines.md) before committing to a model.
 
 - Before choosing or writing a model, search the
   [model catalog](../simulator-catalog.md#model-catalog); [simulator.md](../simulator.md) routes

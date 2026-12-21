@@ -176,12 +176,11 @@ const BANDS = {
 - `prototypes: { group: "Product name" }` marks every slide in that band,
   including its header, as a research prototype.
 
-For a produced default talk, plan headed bands of 3–7 main-line slides around
+For a produced default talk, plan [headed bands](adventure.md) around
 one theme and dramatic question (`story-craft.md` §6). Title, inspiration and
 standalone finale are header-less `solo: true` entries in the **story
 inventory**; this editorial field is distinct from the runtime `solo` map. The
-band-size lint honors both declarations. The tutorial/minimal starter illustrates
-APIs, not this band-size requirement.
+band-size advisory flags unusually short or long unplanned bands for arc review, not resizing.
 
 ### Worked examples from gh-aw, not host requirements
 

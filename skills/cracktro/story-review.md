@@ -22,11 +22,11 @@ Score each 0–3 in `review.scores`; justify low scores in `review.notes`. Any 0
 | `grounding` | Empirical grounding | Every factual assertion traces to a ledger id with source and window |
 | `significance` | Narrative significance | There is a thesis worth hearing, not a list of facts |
 | `metaphor` | Metaphorical coherence | The metaphor clarifies the mechanism and outcomes; no false mapping |
-| `delight` | Delight | One unexpected, memorable moment of understanding |
+| `delight` | Delight | Resolves or prepares a memorable understanding, including through a quiet explanation |
 | `visual` | Visual semantics | Every animation and encoding carries information and suits the analytical intent (`data-stories.md`, `visual-language.md`) |
 | `originality` | Originality | Distinct from the rest of the deck and visualization inventories, or a recorded deliberate continuity |
 | `honesty` | Intellectual honesty | Failures, limits, uncertainty and contradicting evidence are on the slide or in its notes |
-| `coherence` | Deck coherence | It advances its band arc and connects to the slides before and after it in its band (never across a band boundary) |
+| `coherence` | Deck coherence | It advances its band arc and supports the wider thesis |
 
 ## Tests
 
@@ -50,10 +50,10 @@ Record verdicts or missing evidence (including Audience fit, Simulation and Data
 
 ## Deck pass
 
-After all slides, read the inventory and `deck.json` in order. Request the smallest fix for each:
+After all slides, read the inventory and `deck.json` in order. Run the [three-level review](adventure.md#review-the-route-not-a-highlight-reel) and request the smallest fix for each:
 
 - repeated metaphor worlds; three structure + layout repeats in a row
-- a band reorderable without loss (no arc); a band with a header outside 3 to 7 main-line slides or without one theme and question (`story-craft.md` §6)
+- a band without progression, a clear theme, question or payoff (`story-craft.md` §6)
 - motifs recurring without new meaning; a deck arc that only ever succeeds
 - no product band after the title (`story-craft.md` §6 Deck arc)
 

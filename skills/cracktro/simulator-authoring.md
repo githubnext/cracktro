@@ -6,6 +6,8 @@ Load to write a custom worker model, or to test or tune one. First check the
 
 ## Authoring a model
 
+First check the [band opportunity map](adventure-engines.md): identify the discriminating observation and simpler alternative.
+
 A model is a classic worker script that calls `CracktroSim.simulator(def)` once; the host injects
 `CracktroSim` (no imports). Put the file in the deck folder (beside the slide or under `assets/`)
 and resolve it from the slide script **at file load**, not in `build` or `enter`:

@@ -22,6 +22,23 @@ items; keep one untouched confirmation form for a final decision.
 
 ## Blind brief
 
+For [adventure review](../adventure-profile.md) freeze scope and route:
+single scene for a cue, **complete band** for pacing or payoff, complete deck
+for cumulative understanding. Don't extrapolate across scopes. Give the
+researcher a skeptical lens for assumptions and plausible rivals. Keep the
+following coding sheet with the observer, not the blind brief.
+
+Record the initial question and visual impression before hints, then meaningful
+action, latency, mistakes, help, recovery, reset and alternative. Note predictions
+before disclosure, where a reason changed, unresolved gaps, confusing transitions,
+monotony, effort and fatigue. At exit elicit question, resolution, evidence,
+limits, band links, synthesis, perceived payoff and wish to continue. Use a
+fresh transfer case. Independently grade supported insights, including false
+ones; record skipped and unmeasured separately. Keep traces private, return
+only approved aggregates. Never mix agent, observed human and self-report data.
+For consented studies choose [instruments](https://github.com/githubnext/cracktro/tree/main/docs/adventure)
+before collection; no prompts adapted here constitute a validated scale.
+
 Inline only this paragraph, one profile and the public task. Use a fresh
 browser-only session, never an author, source reviewer or prior tester:
 

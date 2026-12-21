@@ -5,6 +5,13 @@ description: Iteratively improve any Cracktro slide, band or deck using bounded 
 
 # Improve a verified narrative
 
+For scientific experiences use the [Adventure Profile](../adventure-profile.md).
+Compare a simpler diagram with animation or a boundary test at scene level;
+at band level move a simulation before/after scaffolding, insert reflection
+or replace repeated sliders with a graph. At deck level reorder dependencies,
+alternate analytical and exploratory bands or repeat a motif. Change one
+mechanism per hypothesis when possible. Never optimize engine count or delight.
+
 Use [coordinator rules](../coordinator-card.md), not an in-place rewrite.
 No paper required. Pin the original, audience, locked assessment, public
 [playtest protocol](../playtest/SKILL.md), primary outcome, minimum meaningful
@@ -102,3 +109,37 @@ Use [child handoff](../child-sessions-handoff.md). No automatic Git writes.
   observations, decisions, retained revision and stop. `improved` means eligible,
   not promoted. Incomplete rounds do not replace the incumbent. `best` is
   absent when the baseline cannot fit. No scores are invented for blocked runs.
+
+## Verified discovery mode
+
+Set `metric:"verifiedDiscovery"` and `adventure:{pin,channel}` (`synthetic`
+or `human`). Pin a reviewed protocol digest over the frozen opportunity
+inventory, feasibility decisions, rubric, exposure, sampling, denominator,
+assistance, uncertainty method and comparable task forms. Keep the sealed
+bank separate. `aggregate` additionally receives `adventure`; return
+`adventure: adventureEvidence(review, visit, protocol)` from `story/profile.mjs`
+using matched review and observed timeline inputs. Supply `protocol` fields
+`pin,inventoryPin,independent,comparable,uncertainty` and human `consent`.
+Independently prepare `protocol.route` for the revision from the approved
+manifest: ordered `{id,substantive,slides:[slideId],tasks:[taskId]}` bands.
+Use opaque `task` codes on discovery attempts in that order, including repeats;
+require known assistance and a discovery scene. Never expose the sealed form.
+Attest independence and comparability only after checking full exposure and
+the locked design. Never recode a browser agent as a human participant.
+
+The cleared result carries `revision,pin,channel,independent:true,comparable:true`,
+human `consent:true`, and fractions `coverage,roleFitness,verifiedDiscovery,
+uncertainty` (absolute interval radius). Use the larger endpoint distance
+for asymmetric intervals. Prespecify the sampling unit and interval method;
+use existing Monte Carlo/inference tools for power and sensitivity, accounting
+for clustered attempts. Unknown precision is missing, not zero. No skipped
+attempts in the measured denominator; report offers and skips independently.
+Do not pool human observations into the synthetic panel scores.
+
+Missing or incomparable evidence disqualifies the variant. Require no guardrail
+loss and a positive lower-bound gain over the incumbent upper bound meeting the
+margin. Overlap is not proof of equivalence. Target and sibling selection use
+lower bounds. Keep the last completed incumbent on interruption. Adventure
+ledgers omit raw visits, report evidence and free-text proposals; store approved
+reasons and negative results privately by revision. Supply only non-sensitive
+protocol and agent metadata. Recheck the winner against untouched confirmation.

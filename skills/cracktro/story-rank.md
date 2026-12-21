@@ -12,6 +12,9 @@ without a dossier. Ranking never replaces stage 7 review of a remade slide.
 
 ## Shared rules
 
+For a band or deck also run the [Adventure Profile](adventure-profile.md) on
+fresh rendered visits. Do not average slide totals into a band judgment.
+
 - **Audience:** Read the layout's `audience` summary and Audience section and deliver them to reviewers and remake producers. Judge clarity, significance, evidence and complexity for those readers, not for the reviewer.
 - If the audience changes, run `signals --fresh` and judge the non-frozen slides again even when their fingerprints match; audience is not part of the cache key.
 - **Child sessions (mandatory):** the ranking session only ranks, plans the arc, coordinates and stores. Every remake runs in its own child session (`create_session`, one slide each), even for one slide or in autopilot; use `child-sessions.md`'s fallback when isolated sessions are unavailable or cannot obtain their inputs. Inline remakes bloat the ranking context until compaction loses the ranking state. Reviewers are fresh subagents.
@@ -24,14 +27,14 @@ without a dossier. Ranking never replaces stage 7 review of a remade slide.
 | Key | Weight | 3 means | 0 means |
 |---|---|---|---|
 | `thesis` | 2 | The heading (or the step that lands the message) is an action title stating a finding or point of view, true at the step it appears | A topic label or no discernible message |
-| `arc` | 2 | Steps build Establisher → build → one Peak → Release; each step adds one idea in a meaningful order | A static dump or a list whose order carries nothing |
+| `arc` | 2 | The scene does its job in sequence; a single still can establish, explain or resolve completely | A dump or sequence without purpose |
 | `focus` | 1.5 | One message, one accent hue, context muted, about four new things per step, narration not printed on the slide | Competing messages, wall of text or every element shouting |
 | `encoding` | 2 | The visual carries the meaning: technique fits the analytical intent (position/length before area/angle/colour), animation has a role, the metaphor maps truthfully | Decoration, a misleading encoding or motion without meaning |
 | `evidence` | 1.5 | Every data value says measured (n, period, source, Show evidence) or synthetic (`SYNTHETIC` visible label); conceptual numbers are not data and need no label; baseline or perspective given; limits stated. `null` when the slide makes no factual or numeric claim | Unlabelled or misleading numbers, causal claims without support |
-| `voice` | 1 | Captions and Summary agree with the slide, name the Peak, and add perspective instead of reading the slide | Captions contradict, ignore or recite the slide |
-| `memorability` | 1 | One unexpected moment of understanding; distinct from the other slides in its band | Interchangeable with its band neighbours |
+| `voice` | 1 | Captions and Summary agree with the scene and add perspective instead of reading it | Captions contradict, ignore or recite the slide |
+| `memorability` | 1 | A clear cue helps recall this idea or the band discovery it prepares, even in a quiet scene | Interchangeable without contributing to recall |
 
-- Total = weighted sum ÷ weighted maximum × 100 (`null` leaves the denominator). Ties: lower `thesis + arc`, then more flags, then id.
+- Total = weighted sum ÷ weighted maximum × 100 (`null` leaves the denominator). Ties: lower `thesis + arc`, then more non-static flags, then id.
 - For `rank.mjs total <slide-id> --scores FILE` or [recording one review](story-rank-procedure.md#record-one-review) with `score`, the scores JSON can be a single entry or an array of entries with shape `[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]`. Use `--scores -` for stdin. The criterion names are keys in the `scores` object; send an array for batch `rank` and `store`.
 - Scores of 0 or 1 need a one-line `why`. Every slide gets a one-line `fix` naming the `data-stories.md` §8 recipe, `slide-patterns.md` archetype or `visual-language.md` technique to apply, plus a new action title.
 - Judge from the record (`text.first`, `text.last`, `steps`, `marks`, `numbers`, `summary`, `captions`, `visualization`, `flags`, `final`) plus final-frame captures. Unknown is not zero: when the record cannot show a criterion (a canvas animation with no text), score from a capture, never guess low.

@@ -7,6 +7,7 @@ honesty, colour and accessibility rules of `data-stories.md`. Load only the file
 
 | You need | Load |
 |---|---|
+| Visual contrast, motifs and deliberate stillness across scenes | [Adventure Design](adventure.md) |
 | §1 analytical intents (relationship first, perception rules) or §2 visual narrative patterns | [visual-language-intents.md](visual-language-intents.md) |
 | §3 techniques: core technique cards and the other-technique table | [visual-language-techniques.md](visual-language-techniques.md) |
 | §4 composition and animation ids, §5 presentation devices | [visual-language-motion.md](visual-language-motion.md) |

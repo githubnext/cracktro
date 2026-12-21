@@ -4,6 +4,10 @@
 
 ## Simulation fit
 
+First compare [band-level opportunities](adventure.md). Score surprise and
+originality by contribution to the discovery, including deliberate continuity.
+Stars measure ambition, not quality. A clear traditional slide can win outright.
+
 - Screen each metaphor before scoring: what could the audience change or advance, and what consequence should they predict?
 - If an evolving process (queues, retries, feedback, thresholds) or a computed what-if would explain a beat better than a fixed reveal, include a simulation-backed concept and compare it with a simpler alternative. Use slide steps for fixed beats, baked data for known results, CSS for decorative motion.
 - Record the starting state, one meaningful lever, the observable consequence and the model's assumptions in `concepts[].mechanics`.

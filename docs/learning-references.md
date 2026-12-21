@@ -1,5 +1,9 @@
 # Cracktro learning bibliography
 
+For additional annotated evidence and proposed measurements, see the
+[adventure decision index](adventure/README.md). `learn-rN` cites the same
+work as `RN` here; do not count these as independent replications.
+
 Dates below are publication dates. “Review/meta-analysis” summarizes a body of
 studies; “controlled study” describes an empirical comparison; “framework” or
 “system description” supports a model or design rationale, not necessarily

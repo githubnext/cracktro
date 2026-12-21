@@ -13,6 +13,10 @@ No network calls are needed to display the records.
 
 ## Research before writing
 
+For [adventure design](adventure.md), follow the [source-to-decision index](https://github.com/githubnext/cracktro/tree/main/docs/adventure).
+Reuse the work ID in CSL and carry the bounded use and locator separately;
+the annotated research ledgers are not themselves CSL records.
+
 1. Break the proposed takeaway into checkable claims. Look for primary sources,
    including contradictory results. Reuse an existing record by identifier before
    adding one. Search results, generated summaries and citation counts are leads,

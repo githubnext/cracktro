@@ -128,6 +128,13 @@ test("total weights criteria and drops null evidence from the denominator", () =
   assert.equal(total({ ...full, thesis: 0 }), 81.8);
 });
 
+test("static stays visible but only other flags break ties", () => {
+  const records = [{ id: "z", flags: ["static"] }, { id: "a", flags: [] }, { id: "b", flags: ["topic-title"] }];
+  const ranked = rank(records, records.map(({ id }) => ({ id, scores: full })));
+  assert.deepEqual(ranked.map(r => r.id), ["b", "a", "z"]);
+  assert.deepEqual(ranked[2].flags, ["static"]);
+});
+
 test("rank sorts worst first, breaks ties on thesis + arc, and worst skips headers and frozen slides", () => {
   const records = [
     { id: "a", kind: "slide", flags: [] },
