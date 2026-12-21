@@ -142,6 +142,7 @@
   const dbgNav = debugLog("cracktro:nav");
   const dbgPdf = debugLog("cracktro:pdf");
   const dbgSpeech = debugLog("cracktro:speech");
+  const dbgPresenter = debugLog("cracktro:presenter");
   // ---------- helpers ----------
   const SVG_NS = "http://www.w3.org/2000/svg";
   // Labels in these elements stay literal text even when they look like markup.
@@ -8432,7 +8433,11 @@
       pw = null;
     // joins the pair's channel once a pairing id exists (an audience window creates one when it opens the presenter)
     function connect() {
-      if (bc || !sid || EMBED || typeof BroadcastChannel !== "function") return;
+      if (bc || !sid || EMBED || typeof BroadcastChannel !== "function") {
+        if (!bc && sid) dbgPresenter("%s not joining the channel: %s", ROLE, EMBED ? "embedded deck" : "no BroadcastChannel");
+        return;
+      }
+      dbgPresenter("%s joins the presenter channel", ROLE);
       bc = new BroadcastChannel(`${SID_KEY}:${sid}`);
       bc.addEventListener("message", onPeer);
     }
@@ -8440,7 +8445,9 @@
       if (!bc || !(linked || force)) return;
       try {
         bc.postMessage({ ...m, role: ROLE });
-      } catch {}
+      } catch (error) {
+        dbgPresenter("%s post %s failed: %s", ROLE, m.t, /** @type {any} */ (error)?.name);
+      }
     }
     // finished drawings only; a drag in progress travels as inkd and joins the full state on pointerup
     const inkOf = s => (s.ink || []).map(g => g._shape).filter(Boolean);
@@ -8491,6 +8498,7 @@
     }
     function setLinked(on) {
       if (on === linked) return;
+      dbgPresenter("%s %s", ROLE, on ? "linked to its peer" : "unlinked from its peer");
       linked = on;
       if (!on) {
         peerN = -1;
@@ -8502,8 +8510,13 @@
     }
     function adopt(n) {
       peerN = n;
-      if (redT) pendingGo = n;
-      else if (n !== cur) go(n);
+      if (redT) {
+        dbgPresenter("peer move to slide %d deferred until the staged transition ends", n);
+        pendingGo = n;
+      } else if (n !== cur) {
+        dbgPresenter("adopting peer slide %d (was %d)", n, cur);
+        go(n);
+      }
     }
     // called at the end of show(): apply a peer move that waited for a staged transition (the slide it replaces is never
     // reported), else report a local move
@@ -8512,7 +8525,10 @@
       if (pendingGo != null) {
         const p = pendingGo;
         pendingGo = null;
-        if (p !== n) return go(p);
+        if (p !== n) {
+          dbgPresenter("applying deferred peer move to slide %d (shown %d)", p, n);
+          return go(p);
+        }
       }
       if (linked && n !== peerN && !pdfBusy && !vidRun) {
         peerN = n;
@@ -8534,7 +8550,10 @@
       if (!key || nv) setView(nv);
     }
     function onPeer({ data: m }) {
-      if (!m || typeof m !== "object" || m.role === ROLE || lobby || (readingMode && m.t !== "bye")) return;
+      if (!m || typeof m !== "object" || m.role === ROLE || lobby || (readingMode && m.t !== "bye")) {
+        if (m && typeof m === "object" && m.role !== ROLE && m.t !== "inkd") dbgPresenter("%s ignored peer %s while %s", ROLE, m.t, lobby ? "in the lobby" : "reading");
+        return;
+      }
       peerView = true;
       try {
         onPeerMsg(m);
@@ -8544,6 +8563,8 @@
     }
     function onPeerMsg(m) {
       const n = Number.isInteger(m.n) && m.n >= 0 && m.n < slides.length ? m.n : -1;
+      // a drag in progress (inkd) arrives every frame: not logged
+      if (m.t !== "inkd") dbgPresenter("%s got %s n=%s linked=%s", ROLE, m.t, m.n, linked);
       if (m.t === "hello") {
         // a (re)loaded peer starts fresh: reset this slide's steps and send the slide and drawings to adopt
         setLinked(true);
@@ -8591,11 +8612,21 @@
     addEventListener("pagehide", () => post({ t: "bye" }));
     function openPresenter() {
       if (PRESENTER || EMBED) return;
-      if (typeof BroadcastChannel !== "function") return toast("Presenter view needs a browser with BroadcastChannel");
-      if (pw && !pw.closed) return pw.focus();
+      if (typeof BroadcastChannel !== "function") {
+        dbgPresenter("open refused: no BroadcastChannel");
+        return toast("Presenter view needs a browser with BroadcastChannel");
+      }
+      if (pw && !pw.closed) {
+        dbgPresenter("presenter window already open: focusing it");
+        return pw.focus();
+      }
       // linked to a presenter window this one did not open (it reloaded): reopening by name would reload that window
-      if (linked) return toast("The presenter view is already open in another window");
+      if (linked) {
+        dbgPresenter("open refused: already linked to a presenter window this one did not open");
+        return toast("The presenter view is already open in another window");
+      }
       if (!sid) {
+        dbgPresenter("creating a pairing id");
         const r = new Uint8Array(8);
         if (globalThis.crypto?.getRandomValues) crypto.getRandomValues(r);
         else for (let i = 0; i < r.length; i++) r[i] = (Math.random() * 256) | 0;
@@ -8608,6 +8639,7 @@
       pwOpening = true;
       setTimeout(() => (pwOpening = false), 3000);
       pw = window.open(`${location.pathname}${location.search}${hashFor(cur)}&presenter=${sid}`, `cracktro-presenter-${sid}`, "popup,width=1280,height=800");
+      dbgPresenter("presenter window opened=%s at slide %d", !!pw, cur);
       if (!pw) toast("Allow pop-ups to open the presenter view");
     }
     function toast(text) {

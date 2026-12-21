@@ -44,6 +44,7 @@ In `engine/runtime.js`, create loggers once with `debugLog("cracktro:<area>")`.
 | `cracktro:nav` | `engine/runtime.js` | Slide navigation targets |
 | `cracktro:pdf` | `engine/runtime.js` | Lazy `pdf.js` loading |
 | `cracktro:speech` | `engine/runtime.js` | Kiosk voice on/off and refusals, recorded clip choice (or why speech synthesis is used), clip failure, retry and fallback, no local voice, spoken line count and voice names, and kiosk voice-hold start and timeout |
+| `cracktro:presenter` | `engine/runtime.js` | Presenter/audience window pairing: channel join or skip reason, open refusals (no BroadcastChannel, already linked), reuse of an open window, pop-up blocked or opened, link and unlink, each peer message type with its slide index (drawing drags excluded), messages ignored in the lobby or reading view, deferred and adopted peer slide moves, and failed posts (error name only; the pairing id is never logged) |
 | `cracktro:scaffold` | `scaffold.mjs` | Engine copy target and each talk file written or kept |
 | `cracktro:serve` | `serve.mjs` | Preview layout or `--dir` resolution, validated root and deck index, bound port and allowed hosts, each request's served file, redirect, or rejection status and reason |
 | `cracktro:perf` | `perf/perf.mjs` | Chrome lookup and launch/exit/close, CDP command timeouts, deck layout or `--root` bypass, preview server port, deck startup polling, slide count and measurement settings, slow slide navigation, per-revisit tour state and each budget violation |
