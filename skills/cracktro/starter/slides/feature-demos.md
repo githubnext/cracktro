@@ -2,11 +2,11 @@
 
 #### Summary
 
-The demo directory links to Inside the token factory, a standalone tour of six ONNX Runtime WebGPU changes, and to two interactive examples inside the starter deck: a review-policy simulation and the RepoTown city.
+The demo directory links to two standalone talks: Inside the token factory tours six ONNX Runtime WebGPU changes, and Tokengeist traces the evidence behind an agent's claim. Two interactive examples in this deck cover review policy and RepoTown.
 
 #### Keywords
 
-demo, examples, gallery, ONNX Runtime, WebGPU, statistics, RepoTown, token factory
+demo, examples, gallery, ONNX Runtime, WebGPU, Tokengeist, attribution, statistics, RepoTown
 
 #### Captions
 

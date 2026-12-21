@@ -1,0 +1,15 @@
+{
+  "id": "tokengeist-v2",
+  "type": "article",
+  "title": "Tokengeist: Multi-Turn Attribution Tracing in Agentic Conversations",
+  "author": [
+    { "family": "Tang", "given": "Jessica" },
+    { "family": "Barke", "given": "Shraddha" },
+    { "family": "Agarwal", "given": "Sharad" }
+  ],
+  "issued": { "date-parts": [[2026, 11, 19]] },
+  "archive": "arXiv",
+  "archive_location": "2607.22610v2",
+  "version": "2",
+  "URL": "https://arxiv.org/abs/2607.22610v2"
+}
