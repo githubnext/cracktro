@@ -33,8 +33,12 @@ From the consuming checkout, set `skill` to the absolute installed skill path an
 node --permission \
   --allow-fs-read="$skill/build" \
   --allow-fs-read="$deck" \
+  --allow-fs-read="$skill/starter/favicon.svg" \
   "$skill/build/cli.mjs" --lint --deck "$deck"
 ```
+
+The lint compares a deck favicon with the starter asset, so grant read access to
+that single file as well.
 
 For a separate slide manifest or browser spec directory, also grant read access
 to that input and pass it with `--slides` or `--tests`. This command reads deck
@@ -42,6 +46,21 @@ JavaScript as text; it does not execute slides or specs. It needs no write,
 worker, subprocess, or network grants. Use the pinned Node 26 runtime so
 `--permission` also denies loopback HTTP. On Node 24, use a host policy for
 offline operation.
+
+### Scoped scaffold with an explicit root
+
+Set `skill` to the absolute skill directory and `root` to the separate output
+directory. This grants read access to the skill and output root, but writes
+only inside the output root. Passing `--root` skips discovery of a layout in
+the current working directory; `--dir` names the deck within the explicit root:
+
+```sh
+node --permission \
+  --allow-fs-read="$skill" \
+  --allow-fs-read="$root" \
+  --allow-fs-write="$root" \
+  "$skill/scaffold.mjs" --root "$root" --dir deck --minimal
+```
 
 ## What Node can enforce
 

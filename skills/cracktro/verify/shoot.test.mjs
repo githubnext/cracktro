@@ -2,11 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, walkSlides, withBrowserPage, withDeckPage } from "./shoot.mjs";
+import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, shoot, walkSlides, withBrowserPage, withDeckPage, writeMosaic } from "./shoot.mjs";
+import { serve } from "../perf/perf.mjs";
 
 test("CLI help works without optional browser packages", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./shoot.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
@@ -133,6 +134,8 @@ test("CLI validates URLs, ids and safety options", () => {
   assert.equal(options.timeout, 500);
   assert.equal(options.maxSteps, 17);
   assert.equal(parseCLI(["http://localhost:4321/talk/", "--theme", "dark"]).theme, "dark");
+  assert.match(parseCLI(["http://localhost:4321/talk/", "--mosaic", "overview.png"]).mosaic, /overview\.png$/);
+  assert.throws(() => parseCLI(["http://localhost:4321/talk/", "--mosaic", "overview.jpg"]), /\.png file/);
   assert.throws(() => parseCLI([]), /URL is required/);
   assert.throws(() => parseCLI(["javascript:alert(1)"]), /must use/);
   assert.throws(() => parseCLI(["https://example.test/", "--theme", "sepia"]), /--theme must be light or dark/);
@@ -249,6 +252,45 @@ test("walking fails on unbounded onNext instead of looping forever", async () =>
   assert.equal(page.shots.length, 3);
 });
 
+test("mosaic captures stage-only final builds for every slide, including headers, in deck order", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "cracktro-mosaic-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const page = fakePage([0, 2, 1]);
+  const slides = [{ index: 0, id: "title" }, { index: 1, id: "header", header: true }, { index: 2, id: "last" }];
+  Object.assign(page.deck, { kiosk() {}, tour() {}, motion() {}, list: () => slides });
+  Object.assign(page, {
+    on() {}, setDefaultTimeout() {}, async goto() {}, async waitForFunction() {},
+    locator(selector) { assert.equal(selector, ".stage"); return { first: () => ({
+      screenshot: async options => { await page.screenshot(options); await writeFile(options.path, "png"); },
+    }) }; },
+  });
+  const tiles = [];
+  let closed = 0;
+  const compositor = {
+    async evaluate(fn, arg) { if (arg) tiles.push(arg); },
+    async screenshot({ path, type }) { assert.equal(type, "png"); assert.equal(path, join(dir, "all.png")); },
+    async close() { closed++; },
+  };
+  let launches = 0;
+  const browser = { async newPage() { return launches++ ? compositor : page; }, async close() { closed++; } };
+  page.context = () => ({ browser: () => browser });
+  const result = await shoot({ url: "https://example.test/", chromium: { launch: async () => browser }, outDir: dir, mosaic: join(dir, "all.png"), log() {} });
+  assert.deepEqual(result, { slides: 3, frames: 6 });
+  assert.deepEqual(tiles.map(tile => tile.label), ["1. title (step 0)", "2. header (step 2)", "3. last (step 1)"]);
+  assert.ok(page.shots.every(shot => shot.state.settled));
+  assert.equal(closed, 2);
+});
+
+test("mosaic rejects empty or oversized inventories and closes its page on image failures", async () => {
+  const browser = { async newPage() { assert.fail("must reject before launching"); } };
+  await assert.rejects(writeMosaic(browser, [], "empty.png"), /empty deck/);
+  await assert.rejects(writeMosaic(browser, Array(416), "huge.png"), /height limit/);
+  let closed = false;
+  const broken = { async newPage() { return { async evaluate() {}, async close() { closed = true; } }; } };
+  await assert.rejects(writeMosaic(broken, [{ path: new URL("./missing-mosaic-frame.png", import.meta.url) }], join(tmpdir(), "missing-mosaic.png")), /ENOENT/);
+  assert.equal(closed, true);
+});
+
 test("the shared harness catches console and page errors from initial navigation through the visit", async () => {
   for (const phase of ["load", "visit"]) for (const type of ["console", "pageerror", "warning"]) {
     const listeners = new Map(), page = fakePage([0]);
@@ -306,6 +348,56 @@ const realBrowsers = [
 const realChromium = await loadPlaywright().catch(() => undefined);
 const realSkip = !realChromium ? "Playwright is not installed" : realBrowsers.find(([, path]) => !path)?.[0] && `${realBrowsers.find(([, path]) => !path)[0]} is not installed`;
 const profiles = async () => (await readdir(tmpdir())).filter(name => name.startsWith("playwright_chromiumdev_profile-"));
+
+test("real browser renders a complete scaffolded deck into one PNG", {
+  skip: !realChromium && "Playwright is not installed", timeout: 60000,
+}, async t => {
+  const dir = await mkdtemp(join(tmpdir(), "cracktro-mosaic-browser-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const scaffold = spawnSync(process.execPath, [fileURLToPath(new URL("../scaffold.mjs", import.meta.url)), "--dir", "talk", "--minimal"], { cwd: dir, encoding: "utf8" });
+  assert.equal(scaffold.status, 0, scaffold.stderr);
+  await writeFile(join(dir, "talk", "deck", "first-idea.js"), `
+window.CracktroDeck.slide({
+  id: "first-idea",
+  build: ({ h, reveal }) => {
+    const el = h("section", { class: "slide minimal" },
+      h("h2", {}, "Stepped content"),
+      h("p", { "data-step": 1 }, "Alpha"),
+      h("p", { "data-step": 2 }, "Beta"));
+    return { group: "story", el, ...reveal(el, 2) };
+  },
+});
+`);
+  const server = await serve(dir);
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const browser = await launchBrowser(realChromium);
+  t.after(() => browser.close());
+  const mosaic = join(dir, "images", "deck.png");
+  const result = await shoot({ url: `http://127.0.0.1:${server.address().port}/talk/`, browser, outDir: join(dir, "frames"), mosaic, log() {} });
+  assert.equal(result.slides, 4, "title, band header, content and finale must all appear");
+  assert.equal(result.frames, 6, "the content slide's two reveal steps must be captured");
+  const png = await readFile(mosaic);
+  assert.equal(png.subarray(1, 4).toString(), "PNG");
+  assert.equal(png.readUInt32BE(16), 984);
+  assert.equal(png.readUInt32BE(20), 620);
+  const page = await browser.newPage();
+  try {
+    const colors = await page.evaluate(async png => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${png}`;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = image.width; canvas.height = image.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(image, 0, 0);
+      return [[6, 34], [498, 34], [6, 344], [498, 344]].map(([x, y]) =>
+        [...ctx.getImageData(x + 240, y + 135, 1, 1).data]);
+    }, png.toString("base64"));
+    assert.ok(colors.every(pixel => pixel[3] === 255 && pixel.slice(0, 3).join(",") !== "36,41,47"), "every tile contains rendered slide pixels, not the mosaic background");
+  } finally {
+    await page.close();
+  }
+});
 
 test("real Chrome and Edge launches use distinct temporary profiles removed on close and navigation failure", { skip: realSkip, timeout: 60000 }, async () => {
   // Playwright places profiles in os.tmpdir(); isolate it from concurrent test files.

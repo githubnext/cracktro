@@ -104,10 +104,19 @@ Before calling a deck complete, in order:
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
 4. `index.html` links a themed `favicon.svg` mined from the repository, not the starter glyph
    (`default-deck-theme.md` §Favicon).
-5. Report minimum, median and any sub-80 slide ids, plus the measured-data source and snapshot.
+5. Render and inspect a **single-image mosaic of all impacted slides** using
+   `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
+   Include every slide affected directly or indirectly, not just edited slide files. For a new deck,
+   all slides are impacted: omit ids to include title and band headers too. Shared styling, runtime or
+   ordering changes may affect the whole deck ([scope](setup-verify.md#required-impacted-slide-mosaic)). Open the PNG
+   with the agent's image-viewing tool; check overall pacing, visual variety, consistency and missing or
+   blank slides at a glance. Fix defects and regenerate after the final edit. Keep the image on disk
+   and include its path in the handoff; never commit captures. This complements, not replaces,
+   per-slide and per-step review. Missing browser prerequisites block this gate; report it as not run.
+6. Report minimum, median and any sub-80 slide ids, plus the measured-data source and snapshot.
    A zero-item evidence check is never a pass.
 
-`verify/ci.mjs` covers source/build/lint/voice and optional smoke/overflow, not gates 2-4.
+`verify/ci.mjs` covers source/build/lint/voice and optional smoke/overflow, not gates 2-5.
 
 ## Repository context
 
@@ -213,6 +222,8 @@ node <skill-dir>/serve.mjs --port 0
 - Loopback, `no-store`, no metadata injection. Always open the exact printed URL so you never
   inspect another agent's preview. No layout: `--dir DIR` (plus `--serve ROOT` when the deck
   loads files above it). Also check the host's integrated preview.
+- Before handing off a standalone ZIP, check a fresh extraction in the recipient's launch mode;
+  archive integrity alone does not verify the deck ([handoff checklist](verify/smoke.md#standalone-archive-handoff)).
 
 After each edit:
 

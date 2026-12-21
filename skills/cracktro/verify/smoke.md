@@ -13,6 +13,41 @@ node <skill-dir>/verify/smoke.mjs "$DECK_URL" title your-story   # subset; id un
 Page errors include the first `deck/<id>.js` or `deck.js` location in the browser stack when available,
 even if startup times out. Check that line first when a runtime helper throws.
 
+## Standalone archive handoff
+
+A source preview checks the working deck, not the files the recipient will get.
+After creating a standalone ZIP, extract that exact archive into a fresh
+directory and run a browser check against the extracted copy in the launch mode
+you will tell the recipient to use. Check ZIP integrity separately; a valid ZIP
+can still be missing files required at runtime.
+
+For example, on macOS or Linux:
+
+```bash
+CHECK_DIR="$(mktemp -d)"
+unzip -t /path/to/deck.zip
+unzip -q /path/to/deck.zip -d "$CHECK_DIR"
+```
+
+- If the recipient will open the deck locally, pass the extracted entry page's
+  `file:` URL to the browser walk. Use an absolute URL and percent-encode spaces:
+
+  ```bash
+  node <skill-dir>/verify/walk.mjs file:///absolute/path/to/extracted/index.html
+  ```
+
+- If the recipient will use HTTP, serve the extracted deck directory and run the
+  static-host smoke check against the exact URL printed by the server:
+
+  ```bash
+  node <skill-dir>/serve.mjs --dir "$CHECK_DIR/<deck-root>" --port 0
+  # In another terminal, set DECK_URL to the exact URL printed above.
+  node <skill-dir>/verify/smoke.mjs "$DECK_URL"
+  ```
+
+Report archive integrity and browser outcome separately. Do not treat a check
+against the source directory as verification of the extracted handoff.
+
 Related one-launch commands:
 
 ```bash
