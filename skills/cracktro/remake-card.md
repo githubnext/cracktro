@@ -134,7 +134,7 @@ over 170 words, `bullet-list` list dominates, `unlabelled-numbers` missing prove
 `illustrative-label-hidden` caveat missing on stage, `captions-read-slide` high overlap,
 `unclassified-visual` missing field, `unverified-final` inspect the ended animation before judging.
 
-Give a fresh read-only reviewer rubric, flags, audience and context;
+Give a fresh read-only reviewer (small/high) rubric, flags, audience and context;
 inspect both final themes and flagged steps together.
 Return coverage and `clean` or findings apart from scores; recheck fixes.
 No images or delegation? Ask the coordinator for a reviewer or report blocked.

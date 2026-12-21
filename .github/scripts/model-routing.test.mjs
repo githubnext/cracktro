@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { checkRouting, readInstructions } from "./model-routing.mjs";
+
+const files = readInstructions();
+const roles = "skills/cracktro/child-sessions-roles.md";
+const mapping = "skills/cracktro/child-sessions-coordinate.md";
+
+test("shipped instructions agree with dispatch; reserve Opus and Astra for story planning", () => {
+  const { errors } = checkRouting(files);
+  assert.equal(errors.length, 0, errors.join("\n"));
+  const planners = files.get(roles).split(/\r?\n/).filter(line => line.endsWith("| large/high |"));
+  assert.deepEqual(planners.map(line => line.split("|")[1].trim()).sort(),
+    ["Paper storytellers and narrative judge", "Story architect", "Structural proposer"]);
+  assert.match(files.get(mapping), /^\| large\/high .*opus.*astra/m);
+  assert.doesNotMatch(files.get(mapping), /^\| small\/.*(?:opus|astra)/m);
+});
+
+test("sync repairs a valid but wrong effort and model ID without changing other cells or line endings", () => {
+  const changed = new Map(files);
+  const original = files.get(roles).replace(/\r?\n/g, "\r\n");
+  changed.set(roles, original.replace(/(\| Rank reviewer \|.*)small\/high/, "$1small/low"));
+  changed.set(mapping, files.get(mapping).replace(/gpt-[\d.]+-astra/, "gpt-incorrect"));
+  const { errors } = checkRouting(changed);
+  assert.ok(errors.some(e => e.includes("Rank reviewer") && e.includes("small/high")));
+  assert.ok(errors.some(e => e.includes("large/high") && e.includes("astra")));
+  const fixed = checkRouting(changed, true);
+  assert.deepEqual(fixed.errors, []);
+  assert.equal(fixed.updates.get(roles), original);
+  assert.equal(fixed.updates.get(mapping), files.get(mapping));
+  const clean = checkRouting(new Map([...changed, ...fixed.updates]), true);
+  assert.deepEqual(clean, { errors: [], updates: new Map() });
+});
+
+test("structural errors and inline overrides are reported, not silently rewritten", () => {
+  const changed = new Map(files);
+  changed.set(roles, files.get(roles).replace("| Layout scout |", "| Editor |").replace("| Verifier |", "| New role |"));
+  changed.set("skills/cracktro/agents/extra.agent.md", "---\nmodel: auto\n---\n");
+  changed.set("skills/cracktro/other/SKILL.md", "Use Opus for everything.\nLeave model and reasoning effort unset.");
+  changed.set("skills/cracktro/remake-card.md", files.get("skills/cracktro/remake-card.md").replace("small/high", "large/high"));
+  const { errors } = checkRouting(changed, true);
+  for (const text of ["missing role: Layout scout", "duplicate role row: Editor", "New role",
+    "extra.agent.md:2", "other/SKILL.md:1", "other/SKILL.md:2", "remake-card.md: missing"])
+    assert.ok(errors.some(error => error.includes(text)), `${text}: ${errors.join("\n")}`);
+});
