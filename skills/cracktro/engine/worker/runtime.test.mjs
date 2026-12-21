@@ -92,6 +92,28 @@ test("preroll hides incoming roots and transitions extend outgoing lifetime", ()
   assert.deepEqual([...runtime.evaluate(2).values], [2]);
 });
 
+test("a failed first sample does not consume the next frame's mount patch", () => {
+  const runtime = createRuntime();
+  runtime.load(loopGraph({ "--x": "1 / t" }), score);
+  assert.throws(() => runtime.evaluate(0), /Non-finite/);
+  const frame = runtime.evaluate(1);
+  assert.ok(frame.changed);
+  assert.ok(frame.ops.some(op => op.op === "create" && op.id === frame.slots[0].id));
+  assert.deepEqual([...frame.values], [1]);
+});
+
+test("delayed host graphs do not apply styles during preroll or create a wrapper", () => {
+  const doc = loopGraph({ "--x": "t" }, { context: { "--color": "green" } });
+  doc.operators.loop.params.host = true;
+  doc.slides[0].start = 1;
+  const runtime = createRuntime();
+  runtime.load(doc, score);
+  assert.deepEqual(runtime.evaluate(.9).ops, []);
+  const frame = runtime.evaluate(1);
+  assert.deepEqual(frame.slots, [{ slot: 0, id: 0, prop: "--x" }]);
+  assert.deepEqual(frame.ops, [{ op: "styleStatic", id: 0, name: "--color", value: "green" }]);
+});
+
 test("the loop helper publishes identical samples over shared and transferable banks", () => {
   for (const transport of ["sab", "transfer"]) {
     const messages = [], sab = new SharedArrayBuffer(sharedBytes(3));

@@ -6,6 +6,9 @@ cover the starter intro and its exit, not the other authored slides. Capture
 times are approximate. The per-slide choice supersedes the original
 single-renderer cutover requirement.
 
+For an existing deck, use the [upgrade playbook](UPGRADING.md#playbook-upgrade-an-existing-tutorial-deck)
+to compare a fresh scaffold and merge the relevant changes without replacing authored content.
+
 ## Available now
 
 Phases 1-4 added the shared protocol, UI applier, worker graph evaluator and

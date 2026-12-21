@@ -4,6 +4,83 @@ Refresh the deck's engine with the usual scaffold command. Serve it with
 the skill's `serve.mjs`. No deck-wide graph, new script tag or change to
 other slides is required. Legacy slides remain the default.
 
+## Playbook: upgrade an existing tutorial deck
+
+Run these Bash commands from the repository root. `demo` is the current
+48-module tutorial; substitute your deck directory and title. For a layout
+with `slides.md` **outside** the deck, omit `--dir "$deck"` on the validation
+and refresh commands so the scaffold uses the configured paths. Keep the
+explicit `--dir "$reference"` for the disposable comparison deck.
+
+### 1. Compare before changing anything
+
+Save a restorable copy of the deck and its Markdown, including ignored
+files. Git alone won't back up the ignored `demo/` directory. Record the
+current title, three Right presses, the first band change, and representative
+content slides at a consistent viewport. Then generate a **separate**
+reference from the updated skill:
+
+```bash
+skill=skills/cracktro
+deck=demo
+node "$skill/scaffold.mjs" --dir "$deck" --validate-sources
+reference=$(mktemp -d) || exit 1
+node "$skill/scaffold.mjs" --dir "$reference" --title cracktro
+for file in deck.js deck/{title,citation-research,feature-data-story,design-a-theme}.js; do
+  if test -f "$deck/$file"; then
+    diff -u "$deck/$file" "$reference/$file" || test "$?" = 1 || exit 1
+  else
+    printf 'Not in this deck; skip %s\n' "$file"
+  fi
+done
+```
+
+Stop on validation or scaffold errors. A diff is a **review list**, not
+a patch to apply wholesale. No diff means the five authored files already
+match. Use the generated reference, not raw `starter/` templates containing
+`"%INTRO%"` and other placeholders. Don't add absent tutorial slides to
+a custom talk. Minimal and light starters can use the individual patterns
+below without adopting the tutorial kit.
+
+### 2. Refresh the engine, then port only the matching behavior
+
+Run `node "$skill/scaffold.mjs" --dir "$deck"` to refresh the runtime and
+its module tree together. It preserves existing authored JS; running it
+alone does **not** port the slides. Keep local IDs, slide order, content,
+citations, notes, theme and music. Work through these changes in order,
+checking each slide before moving on:
+
+| File | Changes to merge | What to check |
+| --- | --- | --- |
+| `deck.js` | Bring over `.ct-heading-loop` styles, `entryLoop`, its kit export and `loopFor`. Merge any existing selector rather than replacing it. | A normal heading starts after 100 ms and settles at 1 s. Explicit declarations and authored ticks keep control. |
+| `deck/title.js` | Follow the [StepRise port](#worked-port-presenter-triggered-rise). Keep `steps()`, the visibility classes and the static path. | Right reveals Install, Generate, Present independently. Left then Right replays only the removed row. Copy and live stars still work. |
+| `deck/citation-research.js` | Combine the heading and five 450 ms cues with `entryLoop`, starting at 0, 550, 1100, 1650 and 2200 ms. | The prompt settles at 2650 ms. Citation links and locators still work. |
+| `deck/feature-data-story.js` | Generate one 650 ms cue per bar, staggered by 55 ms. Bind each mark to its own `--bar-N` via `--bar-progress`. | Eight bars settle at 1035 ms. Guide, median and outlier still wait for input. |
+| `deck/design-a-theme.js` | Use one 14 s `--drift` graph and keep `tick: live`. | Skin labels update, Projector pins the previews and reduced motion stops drift. |
+
+Remove the replaced keyframes or inline writers with each port, not shared
+rules still used elsewhere. Do not convert step-triggered demos, canvas
+painting or interactive simulations to entry cues. For a slide that must
+opt out of `loopFor`, set `loop: "legacy"` **instead of** a graph and keep
+its original animation code. That setting cannot restore deleted code.
+
+### 3. Verify and roll back safely
+
+```bash
+node "$skill/scaffold.mjs" --dir "$deck" --validate-sources
+node "$skill/serve.mjs" --dir "$deck"
+```
+
+Use the printed HTTP URL. Check each changed slide on first entry, after
+leaving and returning, with `?motion=off`, and in still export. Compare
+against the saved captures, including rapid forward/back steps. Direct
+`file:` previews should remain readable but do not exercise workers.
+If a port fails, restore that authored file from backup; restore the
+dependent kit and slides together if reverting `entryLoop`. If reverting
+the engine too, restore the complete saved deck, not just `runtime.js`.
+Repeat the comparison after upgrading; remaining differences should be
+intentional local customizations. Discard only the temporary reference.
+
 ## Rebuild the tutorial intro
 
 From the repository root:

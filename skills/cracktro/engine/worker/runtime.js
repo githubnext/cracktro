@@ -28,7 +28,7 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
   function sampleAt(t) {
     if (!graph || !Number.isFinite(t)) throw new Error("Load a graph and provide finite time");
     const frame = { ...sample(t), inputs, canvases, sample };
-    const ops = [], next = new Map(), table = [], order = [];
+    const ops = [], next = new Map(), table = [], order = [], edits = [];
     function tree(id, slide, parent, path, before) {
       const node = nodes.get(id), { def, bindings, context, animated } = node;
       const params = { ...node.params };
@@ -36,7 +36,7 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       const key = JSON.stringify([...path, id]);
       let instance = mounted.get(key);
       const host = def.hostContext?.(params);
-      const usesRoot = host && parent === 0 && slide.start === 0;
+      const usesRoot = host && parent === 0;
       const structure = JSON.stringify([context, animated.map(([name]) => name), usesRoot]);
       if (!instance || instance.parent !== parent || instance.def !== def || instance.structure !== structure ||
           def.remount?.(instance.params, params)) {
@@ -58,7 +58,6 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
         const hostStyles = target === 0 ? context.map(([name]) => name) : [];
         instance = { container, parent, def, structure, state, dynamic, local, hostStyles, values: new Float32Array(local.length) };
       }
-      instance.params = params;
       next.set(key, instance);
       const offset = table.length;
       for (const item of instance.local) table.push({ slot: table.length, ...item });
@@ -70,10 +69,10 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
         const item = tree(child, slide, instance.container, childPath, later?.container);
         if (item.index !== i) {
           ops.push({ op: "styleStatic", id: item.container, name: "order", value: String(i) });
-          item.index = i;
+          edits.push([item, "index", i]);
         }
       }
-      order.push({ instance, slide, node, offset });
+      order.push({ instance, slide, node, offset, params });
       return instance;
     }
     for (const [i, slide] of graph.slides.entries()) {
@@ -83,14 +82,29 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
         if (tr.to === slide.id) start = Math.min(start, tr.at);
       }
       if (t < start - preroll || t >= end) continue;
+      // A host has no hidden wrapper: even static context would leak during preroll.
+      const node = nodes.get(slide.root);
+      if (t < start && node.def.hostContext?.(node.params)) continue;
       const later = graph.slides.slice(i + 1).map(s => mounted.get(JSON.stringify([s.id, s.root]))).find(item => item?.container);
       const root = tree(slide.root, slide, 0, [slide.id], later?.container);
       const hidden = t < start;
       if (root.container !== 0 && hidden !== root.hidden) {
         ops.push({ op: "attr", id: root.container, name: "hidden", value: hidden ? "" : null });
-        root.hidden = hidden;
+        edits.push([root, "hidden", hidden]);
       }
     }
+    // A failed sample sends no patch. Keep the last published layout until evaluation succeeds.
+    const values = new Float32Array(table.length);
+    for (const { instance, slide, node, offset, params } of order) {
+      const { state, def, dynamic, values: local } = instance;
+      local.fill(0);
+      def.update(state, t, params, { ...frame, slide, values: local, random: randomFor(node.id) });
+      node.animated.forEach(([, read], i) => { local[dynamic[i]] = read(frame); });
+      if (!local.every(Number.isFinite)) throw new Error(`Non-finite value in ${node.id}`);
+      values.set(local, offset);
+    }
+    for (const { instance, params } of order) instance.params = params;
+    for (const [item, name, value] of edits) item[name] = value;
     for (const [key, old] of [...mounted].reverse()) {
       if (next.get(key) === old) continue;
       old.def.unmount?.(old.state);
@@ -103,15 +117,6 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
     mounted = next;
     const changed = slots.length !== table.length || table.some(({ id, prop }, i) => slots[i].id !== id || slots[i].prop !== prop);
     if (changed) { slots = table; layoutVersion++; }
-    const values = new Float32Array(slots.length);
-    for (const { instance, slide, node, offset } of order) {
-      const { state, params, def, dynamic, values: local } = instance;
-      local.fill(0);
-      def.update(state, t, params, { ...frame, slide, values: local, random: randomFor(node.id) });
-      node.animated.forEach(([, read], i) => { local[dynamic[i]] = read(frame); });
-      if (!local.every(Number.isFinite)) throw new Error(`Non-finite value in ${node.id}`);
-      values.set(local, offset);
-    }
     return { ops, slots, layoutVersion, values, changed };
   }
   return {

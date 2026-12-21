@@ -40,6 +40,15 @@ test("migration is reproducible, matches the scaffold input and reports unsuppor
   assert.ok(JSON.parse(bad.stdout).errors.some(e => e.message.includes("reveal")));
 });
 
+test("migration rejects incomplete title text instead of publishing broken controls", () => {
+  const input = structuredClone(source);
+  delete input.content.copy.ariaLabel;
+  assert.throws(() => introDocuments(input), /content\.copy\.ariaLabel/);
+  input.content.copy = source.content.copy;
+  input.content.cues[2] = null;
+  assert.throws(() => introDocuments(input), /content\.cues/);
+});
+
 test("title slots use independent presenter starts, including overlaps, rewinds and re-entry", () => {
   const { graph, tracks } = introDocuments(source);
   const runtime = createRuntime();

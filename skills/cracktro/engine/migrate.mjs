@@ -9,10 +9,19 @@ export const starterIntro = new URL("../starter/intro.json", import.meta.url);
 
 /** The title's DOM, interaction and narration remain owned by its accessible host. */
 export function introDocuments({ content, kicker, reveal }) {
-  if (!Array.isArray(content?.cues) || content.cues.length !== 4)
-    throw new Error("Expected the opening cue and three title step cues");
-  for (const key of ["theme", "music", "kicker", "slogan", "repo", "href", "snapshot", "command", "copy", "install", "generate", "present", "notes"])
-    if (!content[key]) throw new Error(`Missing content.${key}`);
+  const text = value => typeof value === "string" && value.trim().length > 0;
+  if (!Array.isArray(content?.cues) || content.cues.length !== 4 || !content.cues.every(text))
+    throw new Error("Expected opening and three step strings in content.cues");
+  for (const key of ["kicker", "slogan", "repo", "href", "snapshot", "command", "install", "notes"])
+    if (!text(content[key])) throw new Error(`Expected text in content.${key}`);
+  for (const group of ["copy", "generate", "present"]) {
+    const keys = group === "copy" ? ["label", "ariaLabel", "selected", "selectionStatus", "copied", "copiedStatus"] : ["label", "description"];
+    for (const key of keys)
+      if (!text(content[group]?.[key])) throw new Error(`Expected text in content.${group}.${key}`);
+  }
+  if (!content.theme || typeof content.theme !== "object" || Array.isArray(content.theme))
+    throw new Error("Expected an object in content.theme");
+  if (!Array.isArray(content.music)) throw new Error("Expected an array in content.music");
   if (content.href !== `https://github.com/${content.repo}`) throw new Error("Expected the repository HTTPS link");
   const { tracks } = cueTracks({ kicker, reveal });
   const graph = {
