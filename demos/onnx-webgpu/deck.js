@@ -37,14 +37,11 @@ window.CracktroDeck.create({
     .factory svg .small { font: 19px ui-monospace, monospace; fill: var(--dim); }
     .factory svg .ink { fill: var(--paper); }
     .factory[data-beat="0"] [data-phase="1"], .factory:not([data-beat="0"]) [data-phase="0"] { visibility: hidden; }
-    .factory svg [data-flow] {
-      --draw: clamp(0, calc(var(--reveal-1, 1) * 2), 1);
-      stroke-dasharray: 1px;
-      stroke-dashoffset: calc((1 - var(--draw)) * 1px);
-    }
-    .factory svg [data-flow="handoff"] { --draw: clamp(0, calc(var(--reveal-1, 1) * 2 - 1), 1); }
-    .factory svg .factory-route-rail { opacity: .48; }
-    .factory svg .factory-route-trace { stroke-dasharray: 1px; stroke-dashoffset: calc((1 - var(--route, 1)) * 1px); }
+    .factory-diagram .cr-compare { gap: 20px; }
+    .factory-diagram .cr-compare-side { padding: 18px; border-color: var(--rule); border-radius: 14px; background: var(--panel); }
+    .factory-diagram .cr-compare-side[aria-current="step"] { border-color: var(--active); }
+    .factory-diagram .cr-compare-side figcaption { color: var(--dim); font: 650 20px/1.3 ui-monospace, monospace; letter-spacing: .045em; }
+    .factory-diagram .cr-compare-art { min-width: 0; }
     .factory .factory-proof { display: grid; min-height: 385px; }
     .factory-proof > * { grid-area: 1 / 1; }
     .factory-proof > [aria-hidden="true"] { visibility: hidden; }
@@ -78,13 +75,6 @@ window.CracktroDeck.create({
     .factory-closing a { color: var(--active); font-size: 29px; text-underline-offset: .22em; }
     .factory-closing a:focus-visible { outline: 3px solid var(--old); outline-offset: 6px; }
     .factory-side-note { color: var(--dim); font-size: 25px; }
-    .factory svg .factory-panel { fill: none; stroke: var(--rule); stroke-width: 3; }
-    .factory svg .factory-panel-head { font: 650 21px ui-monospace, monospace; letter-spacing: .06em; }
-    .factory svg [data-side="old"] .factory-panel-head { fill: var(--old); }
-    .factory svg [data-side="new"] .factory-panel-head { fill: var(--active); }
-    .factory[data-beat="0"] [data-side="old"] .factory-panel { stroke: var(--old); stroke-width: 5; }
-    .factory:not([data-beat="0"]) [data-side="new"] .factory-panel { stroke: var(--active); stroke-width: 5; }
-    .factory svg .factory-rail { opacity: .35; }
     .factory svg .shell { fill: var(--panel); stroke: var(--active); stroke-width: 4; }
     @keyframes factory-bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @media (prefers-reduced-motion: reduce) {
@@ -95,20 +85,13 @@ window.CracktroDeck.create({
   kit: ({ h, s }) => {
     const node = (x, y, w, h, cls = "cell") => s("rect", { x, y, width: w, height: h, rx: 12, class: cls });
     const wire = (d, cls = "wire") => s("path", { d, class: cls, ...(cls === "wire" ? { pathLength: 1 } : {}) });
-    const flow = (d, phase = "entry") => s("path", { d, class: "wire", pathLength: 1, "data-flow": phase });
     const label = (x, y, value, cls = "label", anchor = "middle") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, value);
     const layer = (beat, ...children) => s("g", { "data-phase": beat }, children);
     const diagram = (...children) =>
       s("svg", { viewBox: "0 0 1100 475", "aria-hidden": "true", focusable: "false" }, children);
-    // Both kernels stay on screen; the beat only moves the highlight frame and draws the new route.
-    const compare = (before, after) => [
-      s("g", { "data-side": "old" },
-        node(8, 8, 524, 459, "factory-panel"), label(30, 46, `BEFORE · ${before.title}`, "factory-panel-head", "start"), before.art),
-      s("g", { "data-side": "new" },
-        node(568, 8, 524, 459, "factory-panel"), label(590, 46, `AFTER · ${after.title}`, "factory-panel-head", "start"), after.art),
-    ];
-    const rail = d => [wire(d, "wire factory-rail"), flow(d, "handoff")];
+    const sideDiagram = (...children) =>
+      s("svg", { viewBox: "0 0 540 475", "aria-hidden": "true", focusable: "false" }, children);
     const timeline = tracks => ({ version: 1, bpm: 60, rowsPerBeat: 1000, tracks });
     const rise = (start, end) => [{ row: start, value: 0, interp: "linear" }, { row: end, value: 1 }];
     const routeNames = ["intake", "prefill", "output", "again"];
@@ -124,19 +107,6 @@ window.CracktroDeck.create({
       cycleMs: 2951,
       stillMs: 2950,
     };
-    const revealGraph = {
-      operators: { mechanism: { op: "StepRise", params: { count: 2 } } },
-      tracks: timeline({ reveal: rise(0, 700) }),
-      stepMs: 700,
-      stillMs: 0,
-    };
-    const route = (d, name, warm = false) => [
-      wire(d, `wire ${warm ? "warm-wire " : ""}factory-route-rail`),
-      s("path", {
-        d, class: `wire ${warm ? "warm-wire " : ""}factory-route-trace`,
-        pathLength: 1, style: `--route: var(--factory-${name}, 1)`,
-      }),
-    ];
     const factory = () => s("svg", { viewBox: "0 0 770 680", "aria-hidden": "true", focusable: "false" },
       s("path", { d: "M149 76H642l44 46v441l-44 46H149l-46-46V122Z", class: "shell" }),
       s("path", { d: "M129 130h531v427H129Z", class: "cell" }),
@@ -158,7 +128,7 @@ window.CracktroDeck.create({
       label(454, 399, "DECODE", "label"), label(453, 430, "DRAFT + VERIFY", "small"),
       label(545, 288, "REPEAT WITH", "small"), label(546, 345, "NEW CONTEXT", "small"),
       label(80, 219, "PROMPT", "small"), label(708, 468, "TOKENS", "small"));
-    const scene = ({ index, topic, title, lead, diagram, diagramLabel, proof, hint, mechanism, analogy, metric, context, sourceButton, benchmark }) => {
+    const scene = ({ index, topic, title, lead, diagram, comparison, diagramLabel, proof, hint, mechanism, analogy, metric, context, sourceButton, benchmark }) => {
       const copy = [
         h("div", {}, h("h3", {}, "Before"), h("p", {}, hint)),
         h("div", {}, h("h3", {}, "What changed"), h("p", {}, mechanism),
@@ -179,29 +149,27 @@ window.CracktroDeck.create({
           h("p", { class: "factory-meta" }, benchmark),
           h("div", { class: "factory-source" }, sourceButton, h("span", { class: "factory-meta" }, "Show evidence")),
           cue));
-      let step = 0;
       const show = n => {
-        step = n;
-        el.dataset.beat = String(step);
-        copy.forEach((item, i) => item.setAttribute("aria-hidden", String(i !== step)));
+        el.dataset.beat = String(n);
+        copy.forEach((item, i) => item.setAttribute("aria-hidden", String(i !== n)));
         if (proof) {
-          art.setAttribute("aria-hidden", String(step === 2));
-          proof.setAttribute("aria-hidden", String(step !== 2));
+          art.setAttribute("aria-hidden", String(n === 2));
+          proof.setAttribute("aria-hidden", String(n !== 2));
         }
-        cue.textContent = ["→ Change the kernel", "→ See the benchmark", "→ Next scene"][step];
+        cue.textContent = ["→ Change the kernel", "→ See the benchmark", "→ Next scene"][n];
       };
       show(0);
       return {
         el,
-        graph: revealGraph,
-        enter(dir) { show(dir < 0 ? 2 : 0); },
-        onNext() { if (step === 2) return false; show(step + 1); return true; },
-        onPrev() { if (step === 0) return false; show(step - 1); return true; },
-        steps: () => [step, 2],
+        enter(dir) { comparison.enter(dir); show(comparison.current()); },
+        onNext() { if (!comparison.onNext()) return false; show(comparison.current()); return true; },
+        onPrev() { if (!comparison.onPrev()) return false; show(comparison.current()); return true; },
+        steps: comparison.steps,
+        describe: comparison.describe,
         stepNav: true,
-        still() { show(2); },
+        still() { comparison.still(); show(comparison.current()); },
       };
     };
-    return { node, wire, flow, label, layer, diagram, compare, rail, factory, factoryGraph, scene };
+    return { node, wire, label, layer, diagram, sideDiagram, factory, factoryGraph, scene };
   },
 });

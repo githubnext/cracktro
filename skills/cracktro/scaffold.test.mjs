@@ -1313,7 +1313,8 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
   const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
-  const services = { h, s: h, letters: text => text, resetIndex: () => {}, reveal, ...slideParts(h) };
+  const compare = (el, { sides, extra = [], onStep }) => reveal(el, sides.length + extra.length - 1, { onStep });
+  const services = { h, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, ...slideParts(h) };
   const kit = { ...services, ...config.kit(services) };
   return modules.map(mod => mod.build(kit));
 }

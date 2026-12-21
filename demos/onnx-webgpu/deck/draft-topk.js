@@ -1,36 +1,37 @@
 window.CracktroDeck.slide({
   id: "draft-topk",
   scope: true,
-  build({ h, s, scene, diagram, compare, rail, node, wire, label }) {
+  build({ h, compare, scene, sideDiagram, node, wire, label }) {
+    const before = sideDiagram([
+      label(270, 98, "DRAFT MODEL LOGITS", "small"),
+      node(30, 118, 480, 150), label(270, 186, "SORT THE WHOLE ROW"),
+      label(270, 220, "IN GLOBAL MEMORY", "small"),
+      wire("M270 268v76", "wire warm-wire dash"),
+      node(150, 344, 240, 72, "old"), label(270, 388, "TOP CANDIDATES", "label ink"),
+    ]);
+    const after = sideDiagram([
+      label(270, 98, "DRAFT MODEL LOGITS", "small"),
+      [90, 210, 330, 450].map(x => [
+        node(x - 55, 118, 110, 100), label(x, 160, "Local", "small"), label(x, 186, "TopK", "small"),
+        wire(`M${x} 218L270 344`), node(x - 15, 224, 30, 30, "new"),
+      ]),
+      node(140, 344, 260, 72, "new"), label(270, 388, "MERGE CANDIDATES", "label ink"),
+    ]);
+    const compareEl = h("div", { class: "factory-compare-host" });
+    const comparison = compare(compareEl, {
+      sides: [
+        { id: "before", label: "Before · global sort", summary: "The original path sorts every element in global memory.", art: before },
+        { id: "after", label: "After · local select and merge", summary: "Workgroups select local candidates, then merge only the shortlists.", art: after },
+      ],
+      extra: ["Measured result: TopK drops from 173 GPU dispatches to 2."],
+    });
     return { group: "draft", ...scene({
       index: "05", topic: "Speculative decoding / Draft",
       title: "TopK does far less work; decode barely moves",
       lead: "The draft model proposes tokens. TopK needs only the strongest candidates, not a fully sorted vocabulary.",
-      diagram: diagram(compare(
-        { title: "GLOBAL SORT", art: [
-          label(270, 98, "DRAFT MODEL LOGITS", "small"),
-          node(30, 118, 480, 150), label(270, 186, "SORT THE WHOLE ROW"), label(270, 220, "IN GLOBAL MEMORY", "small"),
-          wire("M270 268v76", "wire warm-wire dash"),
-          node(150, 344, 240, 72, "old"), label(270, 388, "TOP CANDIDATES", "label ink")] },
-        { title: "LOCAL + MERGE", art: [
-          label(830, 98, "DRAFT MODEL LOGITS", "small"),
-          [650, 770, 890, 1010].map(x => [
-            node(x - 55, 118, 110, 100), label(x, 160, "Local", "small"), label(x, 186, "TopK", "small"),
-            rail(`M${x} 218L830 344`), node(x - 15, 224, 30, 30, "new")]),
-          node(700, 344, 260, 72, "new"), label(830, 388, "MERGE CANDIDATES", "label ink")] })),
+      diagram: compareEl,
+      comparison,
       diagramLabel: "Kernel schematic · one row, before and after · four sample workgroups",
-      proof: h("figure", { class: "factory-diagram", "data-cr-chart": "" },
-        diagram(
-          label(64, 69, "FULL SORT / 173 DISPATCHES", "label", "start"),
-          label(752, 69, "LOCAL + MERGE / 2", "label", "start"),
-          wire("M685 115v298", "trace dash"),
-          s("g", { class: "factory-bar", "data-cr-chart-mark": "" },
-            Array.from({ length: 173 }, (_, i) =>
-              s("rect", { x: 64 + (i % 20) * 29, y: 123 + Math.floor(i / 20) * 32, width: 20, height: 22, rx: 4, class: "old" }))),
-          s("g", { class: "factory-bar", "data-cr-chart-mark": "" },
-            [752, 781].map(x => s("rect", { x, y: 123, width: 20, height: 22, rx: 4, class: "new" }))),
-          label(752, 204, "SELECT  →  MERGE", "small", "start")),
-        h("figcaption", {}, "Reported dispatch count · one tile per GPU dispatch")),
       hint: "For wide rows, the original path sorted every element in global memory.",
       mechanism: "Select from 2,048-element chunks in workgroup memory. Merge candidates and preserve CPU ordering.",
       analogy: "Each sorting bench sends only its shortlist to the merge desk. No one ranks the whole shipment.",
