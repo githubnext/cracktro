@@ -198,7 +198,7 @@ window.CracktroDeck.slide({
           step(3, ["B"], "Back", ["Same stop, same step; ", kbd("X"), " forgets it"]),
           step(4, ["Ctrl+3"], "Break", ["A countdown over the deck; ", kbd("↑"), " ", kbd("↓"), " set minutes"])
         ),
-        h("p", { class: "ct-smt-foot" }, "Also in the map: ", kbd("D"), " designs your own view and copies its link; the keyboard manual lists every key.")
+        h("p", { class: "ct-smt-foot" }, "Also in the map: ", kbd("D"), " designs your own view and copies its link; two collapsed guides list every key and walk through Room mode.")
       )
     );
     const st = steps(el, 4);
@@ -206,7 +206,7 @@ window.CracktroDeck.slide({
       id: "slide-map-and-timer",
       group: "show",
       notes:
-        "What: This deck's live slide map, one row per band, playing the Five-minute tour: G opens the map, T picks a tour, Enter on a tile jumps off it, B returns to the same stop and step, and Ctrl+3 lays the break timer over the deck. D designs a shareable view; the map also holds the keyboard manual.\nWhy: Questions pull a talk off its route; the map lets the presenter jump anywhere without losing the tour, and the break timer pauses the room without leaving the slide.\nWhen: Press G mid-talk to jump; press B to resume a tour or view after a detour, X to stay; press Ctrl+3 before a break (5 to 30 minutes, ↑ ↓ adjust, Space pauses, Esc closes).",
+        "What: This deck's live slide map, one row per band, playing the Five-minute tour: G opens the map, T picks a tour, Enter on a tile jumps off it, B returns to the same stop and step, and Ctrl+3 lays the break timer over the deck. D designs a shareable view; the map also holds two collapsed guides, Keyboard and touch and Room mode (start a room, invite phones).\nWhy: Questions pull a talk off its route; the map lets the presenter jump anywhere without losing the tour, and the break timer pauses the room without leaving the slide.\nWhen: Press G mid-talk to jump; press B to resume a tour or view after a detour, X to stay; press Ctrl+3 before a break (5 to 30 minutes, ↑ ↓ adjust, Space pauses, Esc closes).",
       el,
       enter(dir) {
         if (!built) build();
