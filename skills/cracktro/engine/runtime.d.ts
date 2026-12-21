@@ -587,6 +587,26 @@ declare namespace CracktroDeck {
     el?: HTMLElement | null;
   }
 
+  interface CompareSide {
+    /** Unique within this comparison; exposed as `data-compare-id`. */
+    id: string;
+    /** Visible panel heading. */
+    label: string;
+    /** Visible panel content; the helper moves these nodes into its layout. */
+    art: Child;
+    /** Accessible description used while this side is focused. */
+    summary: string;
+  }
+
+  interface CompareOptions extends Omit<StepperOptions, "el"> {
+    /** Two to four always-visible sides, focused in order as the presenter steps. */
+    sides: readonly CompareSide[];
+    /** Descriptions for trailing deck-owned beats; these steps keep focus on the last side. */
+    extra?: readonly string[];
+    /** Side-by-side panels by default; column for wide diagrams. */
+    layout?: "row" | "column";
+  }
+
   interface RevealStepMeta {
     direction: 1 | -1;
     instant: boolean;
@@ -647,6 +667,7 @@ declare namespace CracktroDeck {
     head: API["head"];
     card: API["card"];
     font: API["font"];
+    compare: API["compare"];
     sound: Sound;
     current(): Slide | undefined;
     /** Opt-in connectors for flex/grid HTML cards; endpoints must be descendants of container. */
@@ -1685,6 +1706,8 @@ declare namespace CracktroDeck {
     reveal(el: HTMLElement, n?: number, options?: RevealOptions): Reveal;
     /** Step state machine for slides driven by JS/SVG/canvas updates: manages `0..n` steps, `enter(dir)`, `reset(dir)`, `onNext()`, `onPrev()`, `still()` (toggling `cr-still` on `options.el`), and optional `describe`. */
     stepper(n?: number, options?: StepperOptions): Stepper;
+    /** Keep 2–4 labeled panels visible and focus them in order using the ordinary slide-step hooks; optional `extra` descriptions add trailing deck-owned beats. */
+    compare(el: HTMLElement, options: CompareOptions): Stepper;
     /** Create one inert same-origin iframe on enter and load src only after activation; repeated entry is idempotent. leave invokes window.cracktroDispose once before removal. Shift+Esc returns focus to the deck. */
     interactiveFrame(host: HTMLElement, options: InteractiveFrameOptions): InteractiveFrame;
     /** Agentic source highlighting: renders code the agent coloured with terminal ANSI SGR escape codes (`\x1b[…m`: bold 1, dim 2, italic 3, underline 4, inverse 7, strike 9, their resets, colours 30-37/90-97 and backgrounds 40-47/100-107, `38;5;n` and `38;2;r;g;b`, 39/49 defaults, 0 reset) as a `pre.cr-ansi` of `.cr-ansi-l` lines of styled spans (never markup). Other escape sequences are dropped; SGR state carries across lines. Colours 0-15 use the `--cr-ansi-0`…`--cr-ansi-15` CSS variables (GitHub dark terminal palette). Throws on invalid `src`, `first` or `mark`. `ansi.strip(text)` removes the codes. */
