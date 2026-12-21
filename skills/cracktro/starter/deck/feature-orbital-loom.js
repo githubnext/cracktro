@@ -10,6 +10,8 @@ window.CracktroDeck.slide({
     .ct-loom h2 { margin: 22px 0; color: #f7f8ff; letter-spacing: -.04em; }
     .ct-loom p { margin: 0; color: #c4cde4; font: 400 31px/1.35 var(--sans); }
     .ct-loom-map { display: block; margin: 44px 0 0 -9px; }
+    /* Keep the static gradients out of the moving particles' repaint area. */
+    .ct-loom.active > :is(.ct-loom-dial, .ct-layer, .ct-loom-map) { will-change: transform; }
     .ct-loom-map .ct-loom-edge { stroke: currentColor; }
     body.light .ct-loom-map .ct-loom-edge { color: #16264a; }
     body.light .ct-loom-map .ct-loom-edge.ice { color: #006577; }
@@ -19,8 +21,8 @@ window.CracktroDeck.slide({
     body.light .ct-loom-map .ct-loom-route { opacity: .8; }
     .ct-loom-map path { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
     .ct-loom-map .ct-loom-route { opacity: .5; }
-    .ct-loom-map .ct-loom-pulse { stroke-width: 6; stroke-dasharray: 9 91;
-      stroke-dashoffset: calc(-100 * var(--flow, .4)); filter: drop-shadow(0 0 5px currentColor); }
+    .ct-loom-map .ct-loom-pulse { stroke-width: 7; stroke-dasharray: 9 91;
+      stroke-dashoffset: calc(-100 * var(--flow, .4)); }
     .ct-loom-map rect { fill: #10182a; stroke-width: calc(1.5 + var(--beat, 0) * 1.5);
       stroke-opacity: calc(.6 + var(--beat, 0) * .4); }
     .ct-loom-map .ct-loom-mixer rect { fill: #534586; fill-opacity: calc(.22 + var(--burst, 0) * 1.5); }
@@ -35,7 +37,7 @@ window.CracktroDeck.slide({
       mask: radial-gradient(circle, transparent 68.8%, black 69%); }
     .ct-loom .ct-cloud { position: absolute; left: 0; top: 0; }
     .ct-loom .ct-point { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%;
-      background: var(--silk); box-shadow: inset 0 0 3px white, 0 0 9px var(--silk), 0 0 22px var(--silk);
+      background: var(--silk);
       transform: translate(calc(var(--x) * 276px), calc(var(--y) * 276px))
         scale(calc(.38 + var(--depth) * .92 + var(--seed) * .22));
       opacity: calc(.23 + var(--depth) * .77); }
