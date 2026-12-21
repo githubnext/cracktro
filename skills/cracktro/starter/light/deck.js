@@ -57,6 +57,11 @@
       workshop: window.CracktroDeck.skins.workshop,
       poster: window.CracktroDeck.skins.poster,
       gallery: window.CracktroDeck.skins.gallery,
+      circuit: window.CracktroDeck.skins.circuit,
+      folio: window.CracktroDeck.skins.folio,
+      tempo: window.CracktroDeck.skins.tempo,
+      transit: window.CracktroDeck.skins.transit,
+      storybook: window.CracktroDeck.skins.storybook,
     },
     skin: "github",
     type: {
