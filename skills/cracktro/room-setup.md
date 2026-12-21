@@ -4,6 +4,10 @@ Part of [room.md](room.md).
 
 ## Run it
 
+Open the deck's slide map (`G`) and expand **Room mode** for a quick guide to starting a room and inviting participants.
+It recommends [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel) when phones can't reach the presenter's local network.
+Like **Keyboard and touch**, the guide starts collapsed each time you open the map.
+
 ```sh
 node <skill-dir>/serve.mjs --dir <deck> --port 0 --room
 node <skill-dir>/serve.mjs --dir <skill-dir>/room/examples --serve <skill-dir> --port 0 --room   # demo deck

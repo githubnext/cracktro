@@ -168,12 +168,29 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   await key("Enter", "Enter", 13);
   assert.equal(await js("document.activeElement.matches('.cr-smp-t[aria-current=true]')"), true);
   assert.equal(await js("[...document.querySelectorAll('.cr-smp button')].some(b => /Disable animations|Low vision reading view/.test(b.textContent))"), false);
+  const helpState = () => js(`[...document.querySelectorAll('.cr-smp details')].map(help => [
+    help.querySelector('summary').firstChild.textContent,
+    help.open,
+  ])`);
+  assert.deepEqual(await helpState(), [["Keyboard and touch", false], ["Room mode", false]]);
+  await js("document.querySelector('.cr-smp-keys summary').focus()");
+  await key("Tab", "Tab", 9);
+  assert.equal(await js("document.activeElement.firstChild.textContent"), "Room mode");
+  await key(" ", "Space", 32);
+  assert.deepEqual(await helpState(), [["Keyboard and touch", false], ["Room mode", true]]);
+  const roomHelp = await js("document.activeElement.nextElementSibling.textContent");
+  assert.match(roomHelp, /--room.*Keep it private.*QR code.*six-character join code/);
+  assert.match(roomHelp, /install cloudflared.*--cloudflared-tunnel.*Cloudflare Quick Tunnel.*public HTTPS link/);
+  await js("document.querySelector('.cr-smp-keys summary').focus()");
+  await key("Enter", "Enter", 13);
+  assert.deepEqual(await helpState(), [["Keyboard and touch", true], ["Room mode", true]]);
   assert.equal(await js(`new Promise(resolve => {
     const map = document.querySelector('.cr-smp');
     map.addEventListener('close', () => resolve(document.activeElement.matches('.cr-smp-t[aria-current=true]')), { once: true });
     map.close();
     document.querySelector('.cr-smb').click();
   })`), true);
+  assert.deepEqual(await helpState(), [["Keyboard and touch", false], ["Room mode", false]]);
   await js(`(() => {
     const entry = document.querySelector('.cr-smp-a11y');
     entry.focus();

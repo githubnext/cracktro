@@ -4560,6 +4560,12 @@
   .smp-l { display: flex; align-items: baseline; gap: 10px; margin: 0; padding-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
     font: 600 13px/1.3 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
   .smp-l small { font: 500 11px/1 var(--mono); letter-spacing: .04em; text-transform: none; color: #9198a1; }
+  .smp-help > summary { display: list-item; padding: 8px 0; cursor: pointer; }
+  .smp-help > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .smp-help[open] > summary { margin-bottom: 8px; }
+  .smp-help ol { margin: 0; padding-inline-start: 2em; font: 400 14px/1.5 var(--sans); }
+  .smp-help li + li { margin-top: 6px; }
+  .smp-help code { overflow-wrap: anywhere; }
   /* tiles fill the width: as many 150px+ columns as fit; a pattern's block reuses the same tracks (subgrid) so its examples align */
   .smp-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; align-items: stretch; }
   .smp-col { grid-column: var(--gc, 1 / -1); display: grid; grid-template-columns: subgrid; gap: 6px; align-items: start; }
@@ -10434,10 +10440,13 @@
       card.append(svg, dl);
       return card;
     })();
-    const smpKeys = h(
-      "section",
-      { class: "smp-row smp-keys", "--c": "#4493f8", "aria-labelledby": "smp-keys-h" },
-      h("h3", { class: "smp-l", id: "smp-keys-h" }, "Keyboard and touch", " ", h("small", {}, "every shortcut and touch gesture")),
+    const smpHelp = (title, hint, content, cls = "") =>
+      h("details", { class: `smp-help ${cls}`, "--c": "#4493f8" },
+        h("summary", { class: "smp-l" }, title, " ", h("small", {}, hint)),
+        content
+      );
+    const smpKeys = smpHelp(
+      "Keyboard and touch", "every shortcut and touch gesture",
       h(
         "div",
         { class: "smp-kg" },
@@ -10455,6 +10464,18 @@
             )
           )
         )
+      ),
+      "smp-keys"
+    );
+    const smpRoom = smpHelp(
+      "Room mode", "let your audience follow and participate from their phones",
+      h("ol", {},
+        h("li", {}, h("strong", {}, "Start the room. "), "Make sure your deck loads ", h("code", {}, "room.js"), ", then run ",
+          h("code", {}, "node <skill-dir>/serve.mjs --dir <deck> --port 0 --room"), ". Open the printed ", h("code", {}, "presenter:"),
+          " URL on your presenting machine. Keep it private."),
+        h("li", {}, h("strong", {}, "Invite your audience. "), "Click the room pill in the top right to show the QR code, or share the participant URL and six-character join code. If phones can't reach your local network, install ",
+          h("code", {}, "cloudflared"), " and add ", h("code", {}, "--cloudflared-tunnel"), " to the command above. Cloudflare Quick Tunnel gives participants a temporary public HTTPS link."),
+        h("li", {}, h("strong", {}, "Present together. "), "Participants join with a GitHub username or as Mona or Ducky. They can follow the slides, cast priority votes, and take part in activities such as quizzes when the deck includes them.")
       )
     );
     const smpCount = h("span", { class: "smp-dc", "aria-live": "polite" });
@@ -10679,7 +10700,8 @@
         }),
         smpTours,
         smpTimer,
-        smpKeys
+        smpKeys,
+        smpRoom
       );
     };
     // nearest tile on the next visual line above or below (tiles wrap, so bands can span several lines)
@@ -10713,6 +10735,7 @@
       if (fz.open) fz.close();
       if (!smpTiles || smpSkin !== skin) smpBuild();
       if (smpDesign) smpDesignMode(false);
+      for (const help of smpBody.querySelectorAll("details.cr-smp-help[open]")) help.removeAttribute("open");
       smpTiles.forEach((t, i) => {
         t.classList.toggle("on", i === cur);
         if (i === cur) t.setAttribute("aria-current", "true");
