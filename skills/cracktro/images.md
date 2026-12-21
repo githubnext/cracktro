@@ -9,7 +9,7 @@ is “it fills the space”, change the composition or leave the space empty.
 |---|---|
 | Which scene, which shot, why now? | [Plan the route](#plan-the-route), [searchable image patterns](image-patterns.md) |
 | Can we use this file and how will readers know its origin? | [Content rules](content-rules.md), [image assets](image-assets.md) |
-| Can we commission or edit an illustration? | [Optional generation](image-generation.md); `imageGeneration: off` disables all generation, including edits and branded tools |
+| Can we commission or edit an illustration? | [Optional generation](image-generation.md); `imageGeneration: off` disables slide generation, edits and branded tools. [Social thumbnails](setup-layout.md#favicon-and-social-card) use `thumbnailGeneration` instead. |
 | How do we know the result works? | [Image quality](image-quality.md), [research and production references](https://github.com/githubnext/cracktro/blob/main/docs/references.md#image-direction) |
 
 ## Choose the medium
@@ -162,11 +162,13 @@ Check portrayal for stereotypes, exclusion and inappropriate levity. Use
 approved marks as supplied, never generated logos or mascot imitations.
 If uncertain, choose a neutral object or native diagram.
 
-For generated **and AI-edited** assets, keep the runtime's **Made by AI**
-label visible on the image at every use, including thumbnails and exports.
+For generated **and AI-edited** slide assets, keep the runtime's **Made by AI**
+label visible on the image at every use, including slide thumbnails and exports.
 Reserve the upper right for it; the minimum frame is 196 × 56 stage pixels.
 Never paint it into the asset, cover it, move it to notes or let a crop
-remove it. Verify the [source record](image-assets.md) separately.
+remove it. Verify the [source record](image-assets.md) separately. Standalone
+[social cards](setup-layout.md#favicon-and-social-card) have no runtime: include
+**Made with AI** in the card composition if using AI-generated or AI-edited art.
 
 ### Anti-slop edit
 

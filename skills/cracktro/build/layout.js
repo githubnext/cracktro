@@ -53,6 +53,12 @@ export const enginesMode = (/** @type {string | undefined} */ v) => {
   return /** @type {"workflow" | "random"} */ (v);
 };
 
+// Social previews are independent of slide artwork, including in decks with imageGeneration: off.
+export function thumbnailMode(value = "on") {
+  if (value !== "on" && value !== "off") throw new Error("cracktro: thumbnailGeneration must be on or off");
+  return value;
+}
+
 // The layout's `visualization` key: the repository's visualization preference, `editorial` (default), `analytical` or
 // `experimental`; it sets the visualization inventory's soft-penalty thresholds (story/check.mjs --visuals).
 export const VISUALIZATION = VISUALIZATION_MODES;
@@ -87,10 +93,11 @@ export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoo
   const fm = readLayout(readFileSync(join(root, LAYOUT), "utf8"));
   const imageGeneration = fm.imageGeneration ?? "auto";
   if (!["auto", "off"].includes(imageGeneration)) throw new Error("cracktro: imageGeneration must be auto or off");
+  const thumbnailGeneration = thumbnailMode(fm.thumbnailGeneration);
   if (!fm.deck) throw new Error(`cracktro: ${join(root, LAYOUT)} has no \`deck\` in its front matter`);
   const deck = resolve(root, fm.deck);
   const serve = fm.serve ? resolve(root, fm.serve) : dirname(deck);
   const page = relative(serve, deck).split(sep).join("/");
   if (page.startsWith("..") || isAbsolute(page)) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
-  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, visualization: visualizationMode(fm.visualization), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
+  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, visualization: visualizationMode(fm.visualization), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
 }

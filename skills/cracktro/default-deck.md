@@ -73,7 +73,8 @@ Before reporting the deck complete:
 5. Install the update playbook: copy `<skill-dir>/update.md` to
    `.github/instructions/cracktro-update.instructions.md` (keep an existing copy).
 6. The deck links a themed `favicon.svg` mined from the repository's identity, not the starter glyph
-   ([default-deck-theme.md §Favicon](default-deck-theme.md#favicon)).
+   ([default-deck-theme.md §Favicon](default-deck-theme.md#favicon)). Unless opted out, ship and verify its
+   [social card](setup-layout.md#favicon-and-social-card) alongside it.
 7. Render and inspect the [required impacted-slide mosaic](setup-verify.md#required-impacted-slide-mosaic) on the
    final revision: `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
    All slides are impacted for a new deck, so omit ids then. Open the single PNG with the agent's

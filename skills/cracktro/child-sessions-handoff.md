@@ -59,7 +59,8 @@ writer for shared assets and their [provenance](image-assets.md); merge and
 verify the approved files before dependent slides. Send each producer only
 their row, including the no-image alternative, and verified child-local paths.
 Never pass provider credentials, private references or expiring URLs.
-`imageGeneration: off` binds every child. Missing permission or capability
+Pass both restrictions to every child: `imageGeneration: off` for slides and
+`thumbnailGeneration: off` for share and loading-screen covers. Missing permission or capability
 means use the fallback, not a second generation route.
 
 Return asset IDs, uses and deviations as text. On the integrated revision,

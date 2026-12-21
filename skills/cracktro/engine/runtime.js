@@ -598,6 +598,69 @@
     };
   };
 
+  /** @param {HTMLElement} el @param {CracktroDeck.CompareOptions} options @returns {CracktroDeck.Stepper} */
+  const compare = (el, options) => {
+    if (typeof el?.append !== "function") throw new Error("CracktroDeck.compare: el must be an element");
+    const { sides, extra = [], layout = "row", onStep, describe, stillClass } = options ?? {};
+    if (!Array.isArray(sides) || sides.length < 2 || sides.length > 4)
+      throw new Error("CracktroDeck.compare: sides must contain 2 to 4 entries");
+    if (!Array.isArray(extra) || !extra.every(text => typeof text === "string" && text.trim()))
+      throw new Error("CracktroDeck.compare: extra must contain nonempty descriptions");
+    if (layout !== "row" && layout !== "column") throw new Error('CracktroDeck.compare: layout must be "row" or "column"');
+    if (onStep != null && typeof onStep !== "function") throw new Error("CracktroDeck.compare: onStep must be a function");
+    if (describe != null && typeof describe !== "function" && (!Array.isArray(describe) || !describe.every(text => typeof text === "string")))
+      throw new Error("CracktroDeck.compare: describe must be an array of strings or a function");
+    const ids = new Set();
+    for (const side of sides) {
+      if (!side || typeof side.id !== "string" || !side.id.trim() || ids.has(side.id))
+        throw new Error("CracktroDeck.compare: each side needs a unique nonempty id");
+      ids.add(side.id);
+      if (typeof side.label !== "string" || !side.label.trim() || typeof side.summary !== "string" || !side.summary.trim() || side.art == null)
+        throw new Error("CracktroDeck.compare: each side needs a label, art, and summary");
+    }
+
+    const total = sides.length + extra.length - 1;
+    const generated = [
+      ...sides.map(side => `${side.label}: ${side.summary}`),
+      ...extra,
+    ];
+    const description = (step, count, direction) => {
+      const custom = typeof describe === "function" ? describe(step, count, direction) : Array.isArray(describe) && step > 0 ? describe[step - 1] : undefined;
+      return typeof custom === "string" && custom.trim() ? custom : generated[step];
+    };
+    const panels = sides.map(side => h("figure", {
+      class: "cr-compare-side",
+      "data-compare-id": side.id,
+    },
+    h("figcaption", {}, side.label),
+    h("div", { class: "cr-compare-art" }, side.art),
+    h("p", { class: "cr-live" }, side.summary)));
+    const group = h("div", {
+      class: "cr-compare",
+      role: "group",
+      "data-layout": layout,
+      style: { "--cr-compare-count": sides.length },
+      "aria-label": generated[0],
+    }, panels);
+    const controller = stepper(total, {
+      el: group,
+      stillClass,
+      describe: description,
+      onStep(step, count, meta) {
+        const active = Math.min(step, sides.length - 1);
+        panels.forEach((panel, index) => {
+          if (index === active) panel.setAttribute("aria-current", "step");
+          else panel.removeAttribute("aria-current");
+        });
+        group.setAttribute("aria-label", description(step, count, meta.direction));
+        group.dataset.compareStep = String(step);
+        onStep?.(step, count, meta);
+      },
+    });
+    el.append(group);
+    return controller;
+  };
+
   // Show evidence: evidence(cfg) returns a button a slide places where its demo makes a claim. It opens a modal panel
   // with an excerpt bundled in the deck (no network request) while the slide's clock and CSS animations hold still;
   // Esc or Close returns focus to the button and the demo resumes from the same point. A file excerpt (YAML or Markdown)
@@ -4107,6 +4170,12 @@
   // ---------- runtime styles ----------
   const runtimeCss = (W, H) => chromeSelector(`
     .cr-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .cr-compare { display: grid; grid-template-columns: repeat(var(--cr-compare-count), minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+    .cr-compare[data-layout="column"] { grid-template-columns: 1fr; }
+    .cr-compare-side { min-width: 0; margin: 0; padding: 1rem; border: 2px solid currentColor; border-radius: .75rem; }
+    .cr-compare-side[aria-current="step"] { outline: 3px solid var(--ac, currentColor); outline-offset: 3px; }
+    .cr-compare-side figcaption { margin: 0 0 .75rem; font-weight: 700; }
+    .cr-compare-art svg, .cr-compare-art img { display: block; max-width: 100%; height: auto; }
     .cr-reveal-item { transition: opacity .3s ease, transform .3s ease, outline-color .3s ease; }
     .cr-reveal-item.cr-reveal-future { opacity: .16; transform: translateY(8px); }
     .cr-reveal-item.cr-reveal-previous { opacity: 1; transform: none; }
@@ -5059,10 +5128,10 @@
   /* Public sources use stage units on slides and native text sizes in the dialog, notes and reader. */
   .cr-bib-footer { position: absolute; z-index: 5; right: 7%; bottom: 7%; max-width: 72%;
     display: flex; justify-content: end; gap: 12px; overflow-x: auto; }
-  .cr-cite { color: light-dark(#0550ae, #79c0ff); background: light-dark(#fff, #151b23);
-    padding: .28em .55em; border: 1px solid currentColor; border-radius: .45em;
-    font: 600 ${W * .013}px/1.2 var(--sans); white-space: nowrap; }
-  .cr-bib-footer .cr-cite { font-size: ${W * .015}px; }
+  .cr-cite { color: light-dark(#425a78, #a5b8cc); background: transparent;
+    padding: .18em .4em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: .35em;
+    font: 500 ${W * .011}px/1.2 var(--sans); white-space: nowrap; }
+  .cr-bib-footer .cr-cite { font-size: ${W * .0115}px; }
   :not(.cr-bib-footer) > .cr-cite { margin-left: .35em; vertical-align: baseline; padding: .1em .3em; }
   .cr-cite:hover, .cr-cite:focus-visible { text-decoration: underline; outline: 3px solid currentColor; outline-offset: -4px; }
   .cr-bib-item { overflow-wrap: anywhere; white-space: normal; line-height: 1.45; text-align: start; }
@@ -6286,7 +6355,7 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, registerWorker, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -10014,18 +10083,26 @@
       if (!footer) {
         footer = h("div", { class: "cr-bib-footer" });
         root.append(footer);
+        const works = new Map();
         refs.forEach(c => {
-          const target = c.element && c.display !== "footer" && root.querySelector(`#${CSS.escape(c.element)}`);
-          const inline = target instanceof HTMLElement && !target.closest("a, button, input, select, textarea, [role=button]");
+          if (!works.has(c.ref)) works.set(c.ref, []);
+          works.get(c.ref).push(c);
+        });
+        works.forEach(uses => {
+          const c = uses[0];
+          const targets = uses.map(use => use.element && use.display !== "footer" && root.querySelector(`#${CSS.escape(use.element)}`));
+          const target = targets[0];
+          const inline = target instanceof HTMLElement && targets.every(item => item === target) &&
+            !target.closest("a, button, input, select, textarea, [role=button]");
           const { short } = sourceInfo(c);
           const number = `[${sourceNumbers.get(c.ref)}]`;
           const text = inline ? number : `${number} ${short}`;
           const trigger = h(EMBED ? "span" : "button", {
-            class: "cr-cite", "data-step-citation": c.step || 0, title: c.record.title,
+            class: "cr-cite", "data-step-citation": Math.min(...uses.map(use => use.step || 0)), title: c.record.title,
             ...(!EMBED && { type: "button", "aria-haspopup": "dialog", "aria-label": `Show reference ${number}: ${c.record.title}`,
               onclick: e => { e.stopPropagation(); evidenceShow?.(evidenceCfg.get(trigger), trigger); } }),
           }, text);
-          evidenceCfg.set(trigger, { citation: c });
+          evidenceCfg.set(trigger, { citation: c, citationUses: uses });
           (inline ? target : footer).append(trigger);
         });
       }
@@ -10100,7 +10177,7 @@
         }
         if (cfg.citation) {
           eqs = sourceEntry(cfg.citation);
-          eqs.append(sourceUse(cfg.citation));
+          eqs.append(...(cfg.citationUses || [cfg.citation]).map(sourceUse));
         }
         evd.setAttribute("aria-describedby", "evd-d");
         evd.replaceChildren(
@@ -13287,5 +13364,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, image, ansi, reveal, stepper, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

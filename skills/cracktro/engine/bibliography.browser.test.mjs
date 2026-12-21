@@ -3,6 +3,41 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 
+test("repeated displayed uses share a marker while retaining their details and earliest step", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?duplicates#first", import.meta.url).href);
+  const footer = page.locator(".active .cr-bib-footer .cr-cite");
+  await footer.waitFor();
+  assert.equal(await footer.count(), 1);
+  assert.match(await footer.innerText(), /Chen, 2026/);
+  await footer.click();
+  const dialog = page.getByRole("dialog");
+  assert.match(await dialog.innerText(), /Section 3/);
+  assert.match(await dialog.innerText(), /Section 4/);
+  assert.match(await dialog.innerText(), /Another claim/);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await footer.count(), 1);
+  assert.equal(await page.locator("#chart .cr-cite").count(), 1, "other works keep their own markers");
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await footer.isVisible(), true);
+
+  await page.goto(new URL("./bibliography.browser.fixture.html?duplicatesInline#first", import.meta.url).href);
+  const inline = page.locator("#chart .cr-cite");
+  assert.equal(await inline.count(), 1);
+  assert.equal(await inline.isVisible(), false);
+  await page.keyboard.press("ArrowRight");
+  await inline.waitFor();
+  await inline.click();
+  assert.match(await dialog.innerText(), /Section 3/);
+  assert.match(await dialog.innerText(), /Section 4/);
+});
+
 test("inline and footer citation chips shrink with slide text across viewport sizes", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

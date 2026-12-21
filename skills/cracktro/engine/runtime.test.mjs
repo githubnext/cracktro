@@ -791,6 +791,68 @@ test("reveal.still and stepper manage instant still frames, step metadata, and d
   assert.throws(() => stepper(1, { stillClass: "a b" }), /stillClass/);
 });
 
+const compare = new Function("stepper", "h", `${source.slice(source.indexOf("  const compare ="), source.indexOf("  // Show evidence:"))} return compare;`)(stepper, (tag, attrs = {}, ...children) => {
+  const classes = new Set(String(attrs.class ?? "").split(/\s+/).filter(Boolean));
+  return {
+    tag,
+    attrs: { ...attrs },
+    children: children.flat(Infinity).filter(child => child != null),
+    dataset: {},
+    classList: { toggle(name, on) { on ? classes.add(name) : classes.delete(name); } },
+    classes,
+    setAttribute(name, value) { this.attrs[name] = String(value); },
+    removeAttribute(name) { delete this.attrs[name]; },
+    append(...items) { this.children.push(...items.flat(Infinity).filter(item => item != null)); },
+  };
+});
+
+test("compare keeps every side visible, advances focus, and leaves trailing beats to the deck", () => {
+  const target = { children: [], append(...items) { this.children.push(...items); } };
+  const seen = [];
+  const comparison = compare(target, {
+    sides: [
+      { id: "before", label: "Before", summary: "The original behavior.", art: "Old art" },
+      { id: "after", label: "After", summary: "The improved behavior.", art: "New art" },
+    ],
+    extra: ["Measured result from the deck."],
+    onStep: (step, total, meta) => seen.push([step, total, meta.instant]),
+  });
+  const [group] = target.children;
+  const [before, after] = group.children;
+  assert.deepEqual(comparison.steps(), [0, 2]);
+  assert.equal(group.attrs["aria-label"], "Before: The original behavior.");
+  assert.equal(before.attrs["aria-current"], "step");
+  assert.equal(after.attrs["aria-current"], undefined);
+  assert.equal(comparison.describe(0, 2, 1), "Before: The original behavior.");
+
+  assert.equal(comparison.onNext(), true);
+  assert.equal(before.attrs["aria-current"], undefined);
+  assert.equal(after.attrs["aria-current"], "step");
+  assert.equal(group.attrs["aria-label"], "After: The improved behavior.");
+  assert.equal(comparison.onNext(), true);
+  assert.equal(group.attrs["aria-label"], "Measured result from the deck.");
+  assert.equal(after.attrs["aria-current"], "step");
+  assert.equal(group.children.length, 2);
+
+  comparison.still();
+  assert.equal(group.classes.has("cr-still"), true);
+  assert.equal(group.attrs["aria-label"], "Measured result from the deck.");
+  assert.deepEqual(seen, [[0, 2, false], [1, 2, false], [2, 2, false], [2, 2, true]]);
+  comparison.enter();
+  assert.deepEqual(comparison.steps(), [0, 2]);
+  assert.equal(group.classes.has("cr-still"), false);
+});
+
+test("compare rejects invalid sides and options without appending partial markup", () => {
+  const target = { children: [], append(...items) { this.children.push(...items); } };
+  const side = { id: "before", label: "Before", summary: "A summary.", art: "Art" };
+  assert.throws(() => compare(target, { sides: [side] }), /2 to 4 entries/);
+  assert.throws(() => compare(target, { sides: [side, { ...side }] }), /unique nonempty id/);
+  assert.throws(() => compare(target, { sides: [side, { ...side, id: "after", summary: "" }] }), /label, art, and summary/);
+  assert.throws(() => compare(target, { sides: [side, { ...side, id: "after" }], layout: "diagonal" }), /layout/);
+  assert.equal(target.children.length, 0);
+});
+
 test("scoped slide modules isolate selectors, keyframes, and per-slide SVG defs IDs", () => {
   const { slide, buildModules, moduleCss, MODULES } = new Function("DIAGNOSE", `${source.slice(source.indexOf("  // ---------- slide modules"), source.indexOf("  // ---------- create"))}
 return { slide, buildModules, moduleCss, MODULES };`)(false);

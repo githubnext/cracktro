@@ -1,14 +1,56 @@
 import assert from "node:assert/strict";
-import { cp, mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { CORE_ENGINE } from "../../skills/cracktro/scaffold.mjs";
+import { CORE_ENGINE, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
-import { stagePagesDemos } from "./pages-demos.mjs";
+import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
 
-test("the token factory traces routes in order and settles them for reduced motion", async t => {
+test("the starter and both demos display their local card before the runtime arrives", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const site = await mkdtemp(join(tmpdir(), "cracktro-pages-loader-"));
+  t.after(() => rm(site, { recursive: true, force: true }));
+  await writeFile(join(site, "runtime.js"), "// delayed runtime");
+  await writeFile(join(site, "index.html"), starterIndex("Cracktro"));
+  await cp(new URL("../../skills/cracktro/starter/favicon.svg", import.meta.url), join(site, "favicon.svg"));
+  const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
+  t.after(() => server.close());
+  await stagePages(site);
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for (const path of ["", "demos/tokengeist/", "demos/onnx-webgpu/"]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const gate = Promise.withResolvers();
+    await page.route("**/runtime.js", async route => {
+      await gate.promise;
+      await route.abort();
+    });
+    try {
+      await page.goto(url + path, { waitUntil: "commit" });
+      const image = page.locator("#cracktro-loader img");
+      await image.waitFor({ timeout: 5000 });
+      assert.equal(await image.evaluate(async img => { await img.decode(); return img.naturalWidth; }), 1200);
+      const box = await image.boundingBox();
+      assert.ok(box.width > 300 && box.x >= 0 && box.x + box.width <= 390, path);
+      const favicon = await page.locator('link[rel="icon"]').evaluate(async link => {
+        const icon = new Image(16, 16);
+        icon.src = link.href;
+        await icon.decode();
+        return link.href;
+      });
+      assert.equal(favicon, `${url}${path}favicon.svg`);
+    } finally {
+      gate.resolve();
+      await page.close();
+    }
+  }
+});
+
+test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -63,5 +105,18 @@ test("the token factory traces routes in order and settles them for reduced moti
   await page.locator('.slide.active[data-beat="1"][style*="--reveal-1: 1;"]').waitFor();
   assert.ok(await slide.locator('[data-flow="handoff"]').evaluateAll(paths =>
     paths.length > 0 && paths.every(path => Number.parseFloat(getComputedStyle(path).strokeDashoffset) === 0)));
+
+  for (const id of ["draft-topk", "int4-verification"]) {
+    await page.goto(`${url}#${id}`);
+    const before = slide.locator('[data-compare-id="before"]');
+    const after = slide.locator('[data-compare-id="after"]');
+    await slide.locator('[data-compare-id="before"][aria-current="step"]').waitFor();
+    assert.ok(await after.isVisible(), id);
+    await page.keyboard.press("ArrowRight");
+    await slide.locator('[data-compare-id="after"][aria-current="step"]').waitFor();
+    await page.keyboard.press("ArrowRight");
+    await slide.getByRole("heading", { name: "Measured result" }).waitFor();
+    assert.ok(await before.isVisible() && await after.isVisible(), id);
+  }
   assert.deepEqual(errors, []);
 });
