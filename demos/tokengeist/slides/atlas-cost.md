@@ -1,8 +1,8 @@
-### The best stopping point depends on the trace {#atlas-cost}
+### Tune the plateau for each scorer {#atlas-cost}
 
 #### Summary
 
-The paper uses a depth limit of eight, relative cutoff of 0.85, three branches and sentence units. The sweeps show why these choices are not universal.
+The paper uses a depth limit of eight, relative cutoff of 0.85, three branches and sentence units. The native charts redraw selected comparisons as approximate readings of the source plots, not author-tabulated data. Each supports a different tuning decision; none is a universal optimum.
 
 #### Keywords
 
@@ -11,9 +11,9 @@ depth limit, cutoff, branching factor, segmentation
 #### Captions
 
 - ConFETTI flattens near four hops. TauBench keeps gaining until around eight.
-- The two strongest curves barely move near the chosen cutoff. Others do.
-- For the two strongest scorers, the third branch changes little.
-- Word-level scoring often helps AttnTrace here, but the paper doesn't give a general runtime ratio.
+- Near the chosen cutoff, average attention is flat but AttnTrace loses ground.
+- The third branch changes little for average attention, but AttnTrace is still gaining over the tested range.
+- Test again if you change the scorer: words often help AttnTrace here, but that result doesn't transfer to every scorer.
 
 #### Steps
 
@@ -48,3 +48,13 @@ devices: annotation
   locator: figure 5
   note: PDF pages 17 and 20. Artwork cropped from the CC BY 4.0 PDF; focus outlines added.
   display: footer
+
+#### Rank
+
+total: 84.8
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
+fingerprint: 43733aa4674e
+rubric: 3
+ranked: 2026-12-21
+why: Four distinct tuning decisions use accurately scaled approximate plots, direct shelf annotations and recurring default signposts. Strong contrasts; not every source figure reports a sample size.
+fix: Shorten the standing subtitle if additional projection space is needed.

@@ -1,4 +1,4 @@
-### Tracing past an echo takes a new query {#atlas-recurse}
+### Each new query sees less of the conversation {#atlas-recurse}
 
 #### Summary
 
@@ -48,3 +48,13 @@ devices: annotation
   locator: figure 1
   note: PDF pages 2, 5, 31 and 32. Artwork cropped from the CC BY 4.0 PDF; focus outlines added.
   display: footer
+
+#### Rank
+
+total: 83.3
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: 940bde3203ef
+rubric: 3
+ranked: 2026-12-21
+why: Exact shrinking prefix windows frame the progressively earlier queries, and the final link connects them to the worked refund source. The original crops still need magnification for fine detail.
+fix: Make the final five-node path the focal mark through direct annotation.

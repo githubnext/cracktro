@@ -49,3 +49,13 @@ devices: annotation
   locator: figure 4
   note: PDF pages 8, 19 and 21. Artwork cropped from the CC BY 4.0 PDF; focus outlines added.
   display: footer
+
+#### Rank
+
+total: 80.3
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: c97cba474c62
+rubric: 3
+ranked: 2026-12-21
+why: The native bars show the TauBench recall jump and distinguish supporting figures by metric; the bar panel repeats across steps.
+fix: Emphasize the two-to-three-hop threshold instead of the longest bar.
