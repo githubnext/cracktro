@@ -116,6 +116,14 @@ test("normalize diagnoses invalid cluster parents without leaving cyclic hierarc
   assert.equal(g.nodes[0].parent, undefined);
 });
 
+test("layered and force layouts honor a canceled MSAGL token", () => {
+  const M = msagl(), cancelToken = new M.CancelToken();
+  cancelToken.canceled = true;
+  for (const algorithm of ["layered", "force"]) {
+    assert.throws(() => Graph.layoutSync(M, [["a", "b"], ["b", "c"]], { algorithm, cancelToken }), /cancelled/);
+  }
+});
+
 test("host MSAGL routing modes pass through to layout and produce packed layouts and tours", () => {
   const base = msagl(), seen = [];
   const host = {

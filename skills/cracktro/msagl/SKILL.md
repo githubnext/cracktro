@@ -6,7 +6,7 @@ license: MIT
 
 # MSAGL layout through Cracktro
 
-Low-level reference for Cracktro's vendored MSAGL engine (`@msagl/core` 1.1.25, msagljs `51ec8f71`). Upstream snippets here explain engine behavior; they are **not deck entry points**.
+Low-level reference for Cracktro's vendored MSAGL engine (`@msagl/core` 1.1.28, msagljs `ac3b12ee`). Upstream snippets here explain engine behavior; they are **not deck entry points**.
 
 - Deck work goes through Cracktro: after discovering `.github/cracktro.md` ([setup.md](../setup.md)), run `node <skill-dir>/scaffold.mjs --with graph`, then use [graph.md](../graph.md) (large or explorable graphs) or [diagram-layout.md](../diagram-layout.md) (static diagrams).
 - The scaffold copies the pinned `graph.js`, `msagl.js` and license when the deck uses graphs or `--with graph` is given.
@@ -27,7 +27,7 @@ Low-level reference for Cracktro's vendored MSAGL engine (`@msagl/core` 1.1.25, 
 
 ## Upstream layout and routing by size
 
-Explains the engine; deck settings follow graph-layout.md. Node 26, Apple-silicon laptop.
+Explains the engine; deck settings follow graph-layout.md. Timings are historical [1.1.25 benchmarks](references/performance-and-workers.md), not measurements of the current build.
 
 | Graph | Layout | Edge routing | Typical time |
 |---|---|---|---|
@@ -35,7 +35,7 @@ Explains the engine; deck settings follow graph-layout.md. Node 26, Apple-silico
 | Any, ≤ 300 nodes | Force (`FastIncrementalLayoutSettings`) | `Spline`; `SplineBundling` when edges > 3 × nodes | 150 nodes: 0.25 s |
 | Any, ≤ 3000 nodes | Force | `Sleeve` with `smoothCorners` | 1.5k nodes: 2.5 s |
 | ≤ 5000 nodes | Force | `StraightLine` | 5k nodes: 1.7 s |
-| > 5000 nodes | MDS (`MdsLayoutSettings`), scale pinned to ~3 × node height | `StraightLine` | 10k: 2.1 s; 20k: 6.9 s |
+| > 5000 nodes | MDS (`MdsLayoutSettings`), scale set to ~3 × node height | `StraightLine` | 10k: 2.1 s; 20k: 6.9 s |
 
 ## Recommended settings
 
@@ -50,18 +50,13 @@ Relative to median node height `h`:
 
 ## Must-know gotchas
 
-Reproduced against 1.1.25; details in [references/gotchas.md](references/gotchas.md).
+See [references/gotchas.md](references/gotchas.md) for details and changes since 1.1.25.
 
 1. Coordinates are y-up; flip with `top - y`. Only `layoutGraphWithSugiayma(gg, null, true)` returns screen coordinates.
-2. `SugiyamaLayoutSettings.NodeSeparation` is getter-only (assigning throws); use `commonSettings.NodeSeparation`.
-3. `CancelToken` is ignored by layered and force layouts. Cracktro's viewer worker handles cancellation; do not add a second worker in deck code.
-4. PivotMDS overwrites `ScaleX`/`ScaleY` with 200; pin with `Object.defineProperty` ([layout-settings](references/layout-settings.md#pinning-the-mds-scale)).
-5. `bundlingSettings` is sticky: switching back to `Spline` still bundles. Set it to `null`.
-6. Bundling and Sleeve need non-overlapping nodes: bundling silently leaves every edge without a curve; Sleeve throws a CDT error.
-7. Edge labels need curves: with `None` or unrouted edges, label placement throws `reading 'edgePoints'`.
-8. `SugiyamaLayoutSettings.AspectRatio` does nothing; use LR for wide DAGs.
-9. Layered layout of large cyclic or undirected graphs is very slow (2k nodes: 66 s); use force or MDS for non-DAGs.
-10. `EdgeRoutingSettings.toJSON` loses `Sleeve` (round-trips to `Spline`).
+2. `bundlingSettings` is sticky: switching back to `Spline` still bundles. Set it to `null`.
+3. Bundling handles overlapping padding, but `Sleeve` can still throw on overlapping obstacles.
+4. Edge labels need curves: with `None` or unrouted edges, label placement can throw `reading 'edgePoints'`.
+5. Use force or MDS for large cyclic or undirected graphs.
 
 ## Validation
 

@@ -16,11 +16,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const MSAGL_PACKAGE = "@msagl/core";
-export const MSAGL_VERSION = "1.1.25";
+export const MSAGL_VERSION = "1.1.28";
 export const ESBUILD_VERSION = "0.28.2";
 // MSAGL's own dependencies use version ranges; pin them so a rebuild (and --check) stays byte-for-byte reproducible.
 export const PINNED = {
-  "linked-list-typescript": "1.0.15", "queue-typescript": "1.0.1", "reliable-random": "0.0.1",
+  "linked-list-typescript": "1.0.15", "queue-typescript": "1.0.1",
   "stack-typescript": "1.0.4", "typescript-string-operations": "1.6.1",
 };
 // The API surface engine/graph.js uses. Keep it explicit so the vendored file stays stable across rebuilds.
@@ -58,8 +58,6 @@ async function build() {
       entryPoints: [join(work, "entry.js")], bundle: true, write: false, metafile: true, format: "iife",
       globalName: "msagl", minify: true, target: "es2018", legalComments: "none", platform: "neutral",
       mainFields: ["module", "main"], charset: "utf8",
-      // MSAGL times its routers with console.time; keep worker and Node output quiet.
-      pure: ["console.time", "console.timeEnd", "console.log"],
     });
     const body = result.outputFiles[0].text;
 
@@ -75,11 +73,7 @@ async function build() {
     for (const [name, dir] of [...packages].sort(([a], [b]) => a.localeCompare(b))) {
       const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
       const file = findLicense(dir);
-      let text = file ? readFileSync(join(dir, file), "utf8") : "";
-      // @msagl/core ships without a LICENSE file; take the repository's LICENSE at the published commit.
-      if (!text && pkg.gitHead && /microsoft\/msagljs/.test(JSON.stringify(pkg.repository))) {
-        text = execFileSync("curl", ["-fsSL", `https://raw.githubusercontent.com/microsoft/msagljs/${pkg.gitHead}/LICENSE`], { encoding: "utf8" });
-      }
+      const text = file ? readFileSync(join(dir, file), "utf8") : "";
       if (!text.trim()) throw new Error(`no license text for ${name}`);
       const license = pkg.license || (/Apache License/.test(text) ? "Apache-2.0" : /MIT License/.test(text) ? "MIT" : "");
       if (!license) throw new Error(`unknown license for ${name}`);

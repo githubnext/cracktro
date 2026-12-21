@@ -33,9 +33,9 @@ Part of [diagram-layout.md](diagram-layout.md). Rules live there.
 
 - MSAGL spline bundling merges routes travelling the same way into shared trunks; visible when edges skip layers. Fans between adjacent layers stay nearly straight.
 - At `fontSize` 22–28 use `edgePadding` 8 and `edgeSeparation` 4.
-- Keep `edgePadding` below half of `nodeSep`; above that MSAGL's bundler silently gives up (microsoft/msagljs#179).
+- Overlapping padded boundaries no longer prevent routing. If bundling fails, MSAGL tries unbundled splines. Check the preview for shared trunks.
 - Fix with spacing first; `spline` only as a last resort. Diagnostics:
-  - `N of M edges were not routed`: edges fall back to straight centre lines without arrowheads. Lower `edgePadding` (< ½ `nodeSep`) or widen `nodeSep`.
+  - `N of M edges were not routed`: edges fall back to straight centre lines without arrowheads. Check node spacing and route clearance.
   - `edge a -> b passes through node c`: lower `edgePadding`, or widen `nodeSep` / `layerSep`.
 
 ## `--emit js` tree

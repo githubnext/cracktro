@@ -29,7 +29,7 @@
   const FORMAT = "cracktro-graph-layout";
   const FORMAT_VERSION = 1;
   // Must match MSAGL_VERSION in graph/vendor.mjs (graph.test.mjs checks it against engine/msagl.js).
-  const MSAGL_VERSION = "1.1.25";
+  const MSAGL_VERSION = "1.1.28";
   const SELF_URL = (() => { try { return root.document?.currentScript?.src || ""; } catch { return ""; } })();
   // MSAGL's own guidance: layered (Sugiyama) layout stops scaling past ~2000 nodes or ~4000 edges.
   const LAYERED_MAX = { nodes: 2000, edges: 4000 };
@@ -500,7 +500,7 @@
     const engine = { name: "msagl", version: MSAGL_VERSION, algorithm, routing, ms: Date.now() - t0 };
     if (boxes) return { engine, bbox: bb, nodes, edges, clusters, diagnostics: g.diagnostics };
     const unrouted = routing === "none" ? 0 : gedges.filter(ge => !ge.curve).length;
-    const diagnostics = unrouted ? [...g.diagnostics, `${unrouted} of ${gedges.length} edges were not routed and are drawn as straight center lines (${routing} routing failed${routing === "bundled" ? "; keep edgePadding below nodeSep / 2, see microsoft/msagljs#179" : ""})`] : g.diagnostics;
+    const diagnostics = unrouted ? [...g.diagnostics, `${unrouted} of ${gedges.length} edges were not routed and are drawn as straight center lines (${routing} routing failed)`] : g.diagnostics;
     return {
       format: FORMAT, version: FORMAT_VERSION, key, options: layoutOptions(opts),
       engine,

@@ -1,6 +1,6 @@
 # Performance and workers
 
-Upstream `@msagl/core` 1.1.25 benchmarks; not a deck entry point ([SKILL.md](../SKILL.md)). Deck layout choices follow [graph-layout.md](../../graph-layout.md); precompute large graphs so layout cost never reaches the presentation.
+Historical `@msagl/core` 1.1.25 benchmarks, before the 1.1.28 layered ordering and PivotMDS optimizations. Do not use these timings as current performance limits. Deck layout choices follow [graph-layout.md](../../graph-layout.md); precompute large graphs so layout cost never reaches the presentation.
 
 ## Benchmarks
 
