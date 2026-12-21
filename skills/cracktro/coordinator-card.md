@@ -11,7 +11,7 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
    Rank through `story-rank-procedure.md`; delegate browser work.
 2. **Dispatch.** Use `child-sessions-coordinate.md` §Coordinator rules, `child-sessions-handoff.md`
    and only the assigned role and brief in `child-sessions-roles.md`.
-   Run up to 4 independent producers in parallel; give each `rank.mjs locate` ranges, host
+   Run up to four independent producers in parallel; give each `rank.mjs locate` ranges, host
    rules and a unique preview port (`--port 0`). Preserve frozen and structural slides; no inline edits.
 3. **Review.** `child-sessions-review.md` §Visual handoff. Transfer captures across worktrees;
    batch readable captures for read-only `cracktro-review`. Separate text-only and editorial feedback.
