@@ -18,7 +18,9 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
 4. **Integrate.** Confirm SHA, ownership, checks and artifacts. Merge serially, sync reordered scripts
    (`scaffold.mjs --sync-scripts`), commit regenerated captions and archive. Refresh ranges and
    neighbours per batch; conflicts: `story-rank-remake.md`. Merge shared records once.
-   Verifier runs `bibliography.mjs check`.
+   Have the theme author [prepare the social card](setup-layout.md#favicon-and-social-card) before
+   final integration, respecting `thumbnailGeneration`. Verifier runs `bibliography.mjs check` and
+   `verify/social-card.mjs` (read-only).
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
    (`child-sessions-review.md` §Integrated revision verification) with full SHA, changed slide IDs and
    host checks. Verifier extracts, captures and checks; use fresh evidence and a

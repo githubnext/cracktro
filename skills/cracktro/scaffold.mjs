@@ -38,7 +38,7 @@ import { noScriptLanding, syncNoScript } from "./build/slides.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
 import { checkImages, renderImages } from "./build/images.js";
-import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
+import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout, thumbnailMode } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
@@ -267,7 +267,7 @@ export const shellQuote = (arg, platform = process.platform) => {
 
 // First-paint loader (#cracktro-loader): inline HTML and CSS painted before any script runs; runtime.js fades it out.
 // gh-aw's index.html embeds the same block (test-enforced); a deck's own index.html may restyle it freely.
-export const loaderHead = String.raw`    <!-- Loader: painted from this inline HTML and CSS before any script runs (system fonts, no requests, transform-only
+export const loaderHead = String.raw`    <!-- Loader: painted from this inline HTML and CSS before deferred scripts run (system fonts, optional cover, transform-only
       animation); runtime.js fades it out after the deck's first frame. Theme it with the --ld-* variables below (each
       skin's are saved by the runtime in localStorage aw-loader and applied by the inline script) and configure it with
       create({ loader }). -->
@@ -328,6 +328,16 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
       })();
     </script>`;
 
+// Only replace the scaffold's title block, not a host's custom loading screen.
+export function syncLoaderThumbnail(html, src) {
+  return html.replace(/(<div id="cracktro-loader"[^>]*>)(\s*)(?:<p class="ld-kicker">An interactive talk<\/p>\s*<p class="ld-title">([^<]*)<\/p>|<img class="ld-thumbnail" src="[^"]*" alt="([^"]*)"[^>]*>)(?=\s*<div class="ld-bar">)/,
+    (match, open, gap, title, previous) => {
+      if (!src) return title !== undefined ? match : `${open}${gap}<p class="ld-kicker">An interactive talk</p>${gap}<p class="ld-title">${previous}</p>`;
+      const alt = (title ?? previous).replaceAll('"', "&quot;");
+      return `${open}${gap}<img class="ld-thumbnail" src="${esc(src)}" alt="${alt}" decoding="async" style="width:min(90vw,1200px,125vh);height:auto;max-height:66vh;object-fit:contain;border-radius:12px">`;
+    });
+}
+
 // One deferred tag per slide file (deck/<id>.js), in slide order; they register before deck.js calls create().
 export const slideScripts = ids => ids.map(id => `    <script defer src="./deck/${esc(id)}.js"></script>\n`).join("");
 
@@ -363,13 +373,32 @@ export const loaderAuto = String.raw`    <style>
       })();
     </script>`;
 
-const validatePreviewUrl = (value, key) => {
+export const validatePreviewUrl = (value, key) => {
   if (!value) return;
   const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1];
   if (!authority || authority.includes("@") || /[\x00-\x20\x7f\\#]/.test(value) || !URL.canParse(value)) {
     throw new Error(`cracktro: layout ${key} must be an absolute HTTP(S) URL without credentials, whitespace, or a fragment`);
   }
 };
+
+export function socialCardTags(image, alt, info) {
+  const tags = { "twitter:card": image ? "summary_large_image" : "summary" };
+  if (image) {
+    tags["og:image"] = image;
+    if (info) {
+      tags["og:image:type"] = `image/${info.format}`;
+      tags["og:image:width"] = String(info.width);
+      tags["og:image:height"] = String(info.height);
+    }
+    if (alt) tags["og:image:alt"] = alt;
+    tags["twitter:image"] = image;
+    if (alt) tags["twitter:image:alt"] = alt;
+  }
+  return Object.entries(tags).map(([key, value]) => {
+    const attr = key.startsWith("og:") ? "property" : "name";
+    return { key, value, html: `<meta ${attr}="${key}" content="${esc(value)}">` };
+  });
+}
 
 export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false, measurements = false, images = false) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
@@ -401,14 +430,10 @@ ${scheme === "dark" ? "" : `    <meta name="color-scheme" content="${scheme === 
     <meta property="og:type" content="website">
     <meta property="og:title" content="${esc(socialTitle)}">
     <meta property="og:description" content="${esc(description)}">
-    <meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">
     <meta name="twitter:title" content="${esc(socialTitle)}">
     <meta name="twitter:description" content="${esc(description)}">
-${image ? `    <meta property="og:image" content="${esc(image)}">
-    <meta name="twitter:image" content="${esc(image)}">
-${imageAlt ? `    <meta property="og:image:alt" content="${esc(imageAlt)}">
-    <meta name="twitter:image:alt" content="${esc(imageAlt)}">
-` : ""}` : ""}${url ? `    <link rel="canonical" href="${esc(url)}">
+    ${socialCardTags(image, imageAlt).map(tag => tag.html).join("\n    ")}
+${url ? `    <link rel="canonical" href="${esc(url)}">
     <meta property="og:url" content="${esc(url)}">
     <meta name="twitter:url" content="${esc(url)}">
 ` : ""}${shortUrl ? `    <link rel="shortlink" href="${esc(shortUrl)}">
@@ -917,6 +942,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   const people = peopleMode(layout.people);
   const engines = enginesMode(layout.engines);
   let title = o.title;
+  const thumbnails = thumbnailMode(layout.thumbnailGeneration) === "on";
   if (!title) {
     try {
       title = repositorySlug().split("/").at(-1);
@@ -998,7 +1024,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (indexWritten) {
     for (const [file, text] of [
       ["favicon.svg", readFileSync(join(STARTER, "favicon.svg"), "utf8")],
-      ["og.html", starterSocial(title, layout, o.scheme)],
+      ...(thumbnails ? [["og.html", starterSocial(title, layout, o.scheme)]] : []),
     ]) {
       if (write(join(dir, file), text)) wrote.push(relative(root, join(dir, file)));
     }
@@ -1027,5 +1053,6 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (synced !== originalHtml) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
+  if (indexWritten && !o.dir) console.log(`publishing: customize favicon.svg${thumbnails ? " and og.html" : ""}${layout.url && (thumbnails || layout["social-image"]) ? ", check layout social-image-alt" : ""}, then run node ${shellQuote(join(HERE, "verify/social-card.mjs"))} --root ${shellQuote(root)} --write`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
 }

@@ -19,11 +19,12 @@ Use [Adventure Design](adventure.md) when planning or reviewing bands and decks.
 Run [image direction](images.md) before slide handoff. Choose imagery for a narrative
 job, not a quota. **Draw vector graphics directly in SVG.** Reserve raster
 artwork for photographs and realistic renderings, not diagrams or icons.
-Pass the brief and layout `imageGeneration` to every child.
-`off` or a user opt-out means **no image tool discovery, generation or AI edits**,
-including brand tools. Use approved local assets or native design instead.
+Pass the brief and both layout flags to every child. `imageGeneration` governs slide
+artwork; `thumbnailGeneration` (`on` by default) independently governs social and
+loading-screen covers. `off` or a user opt-out means **no tool discovery, generation
+or AI edits** for that use, including brand tools. Reuse approved assets instead.
 Require [provenance](image-assets.md) and independent [render review](image-quality.md);
-generated and materially AI-edited images must visibly say **Made by AI**.
+generated and materially AI-edited slide images must visibly say **Made by AI**.
 Explain hidden mechanisms through [living metaphors](metaphors.md): recognizable miniature
 worlds governed by executable rules, where the audience predicts, intervenes and observes.
 Run the metaphor pass for every substantive band before designing its slides.
@@ -132,8 +133,12 @@ Before calling a deck complete, in order, even for an unpublished demo:
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
-4. `index.html` links a themed `favicon.svg` mined from the repository, not the starter glyph
-   (`default-deck-theme.md` §Favicon).
+4. Update `favicon.svg` to match the deck's identity and check it at 16 × 16
+   (`default-deck-theme.md` §Favicon). Ship a [deck-specific social card](setup-layout.md#favicon-and-social-card)
+   unless `thumbnailGeneration: off` and no cover is supplied. Run
+   `node <skill-dir>/verify/social-card.mjs --write` before staging, inspect the card at thumbnail
+   size, and verify the final revision without `--write`. Check `--live` after deployment.
+   AI-generated or AI-edited thumbnails must visibly say **Made with AI** on the image itself.
 5. Render and inspect a **single-image mosaic of all impacted slides** using
    `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
    Include every slide affected directly or indirectly, not just edited slide files. For a new deck,

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <title>Inside the token factory social preview</title>
+  <style>
+    @font-face { font-family: Mona; src: url("../../skills/cracktro/engine/fonts/MonaSansVF.woff2"); font-weight: 200 900; }
+    @font-face { font-family: Mono; src: url("../../skills/cracktro/engine/fonts/MonaspaceNeonVF.woff"); }
+    body { margin: 0; background: radial-gradient(circle at 77% 50%, #382761, #120e27 52%); color: #fff6f1; font-family: Mona, sans-serif; }
+    main { height: 630px; padding: 0 0 0 72px; display: grid; grid-template-columns: 610px 1fr; align-items: center; }
+    strong { font: 25px Mono, monospace; color: #76edff; text-transform: uppercase; letter-spacing: .04em; }
+    h1 { font-size: 92px; letter-spacing: -.025em; line-height: 1; margin: 36px 0; }
+    p { font-size: 34px; color: #d1cce8; line-height: 1.22; margin: 0; max-width: 485px; }
+    svg { width: 100%; }
+  </style>
+</head>
+<body>
+  <main>
+    <div>
+      <strong>ONNX Runtime / WebGPU</strong>
+      <h1>Inside the<br>token factory</h1>
+      <p>Six changes to the way a GPU generates tokens.</p>
+    </div>
+    <svg viewBox="0 0 520 580" role="img" aria-label="Tokens travel through a chip on a circuit board.">
+      <defs>
+        <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+          <circle cx="15" cy="15" r="2" fill="#9585c8" opacity=".34"/>
+        </pattern>
+        <g id="token" stroke-linejoin="round" stroke-width="3" stroke="#120e27">
+          <path fill="#ffca94" d="M0-35l32 17L0 0l-32-18Z"/>
+          <path fill="#f9ad69" d="M0 0v36l-32-18v-36Z"/>
+          <path fill="#d97742" d="M0 0v36l32-18v-36Z"/>
+        </g>
+      </defs>
+      <rect width="520" height="580" fill="url(#grid)"/>
+      <g stroke-linejoin="round" stroke-linecap="round">
+        <g stroke="#8874c0" stroke-width="5" fill="none">
+          <path d="M34 95l201 112L492 64M96 65l139 78 114-64M0 172l267 150 260-146M40 460l189-106 290 162M93 504l136-76 119 67"/>
+          <path d="M0 406l523-293" stroke="#76edff" stroke-width="12"/>
+        </g>
+        <g fill="#221941" stroke="#76edff" stroke-width="5">
+          <path d="M49 268v47l185 104 185-104v-47"/>
+          <path d="M49 268l185-104 185 104-185 104Z" fill="#473579"/>
+          <path d="M234 372v47M76 285v45m32-27v45m32-27v45m32-27v45m32-27v45m60 0v-45m32 27v-45m32 27v-45m32 27v-45m32 27v-45"/>
+          <path d="M118 225v45l116 65 116-65v-45"/>
+          <path d="M118 225l116-65 116 65-116 65Z" fill="#76edff"/>
+        </g>
+        <path d="M234 70v138m-26-26 26 26 26-26" fill="none" stroke="#f9ad69" stroke-width="9"/>
+        <use href="#token" x="234" y="99"/>
+        <use href="#token" x="427" y="167"/>
+        <use href="#token" x="70" y="368"/>
+        <use href="#token" x="480" y="89"/>
+      </g>
+    </svg>
+  </main>
+</body>
+</html>
