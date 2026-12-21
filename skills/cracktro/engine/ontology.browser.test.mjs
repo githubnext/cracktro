@@ -6,7 +6,6 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { buildDeck } from "../build/index.js";
-import { ontologyPin } from "../build/ontology.js";
 import { stageDeck } from "../scaffold.mjs";
 import { startPreview } from "../serve.mjs";
 import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
@@ -39,14 +38,8 @@ test("offline ontology: automatic navigation, accessible inspection, filters and
   const refresh = async (initial = false) => {
     if (nodes.length) writeFileSync(source, JSON.stringify({ ...ok, version: 1, nodes, edges }));
     else rmSync(source);
-    // Exercise a real offline publication at the first eligible instant, not a development-only page.
-    t.mock.timers.enable({ apis: ["Date"], now: Date.parse(ontologyPin.published) + 72 * 3600_000 });
-    try {
-      if (initial) await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "preview" });
-      else await buildDeck({ root, outDir: "preview" });
-    } finally {
-      t.mock.timers.reset();
-    }
+    if (initial) await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "preview" });
+    else await buildDeck({ root, outDir: "preview" });
   };
   await refresh(true);
   const output = join(root, "preview/talk");
@@ -67,10 +60,18 @@ test("offline ontology: automatic navigation, accessible inspection, filters and
   await page.locator(".active.cr-bib-auto").waitFor();
   assert.ok(!requests.some(path => /\/(?:ontology|graph|msagl)\.js$/.test(path)));
   await page.keyboard.press("g");
-  await page.getByRole("dialog", { name: "Slide map" }).getByText("Ontology", { exact: true }).last().click();
+  const references = page.getByRole("dialog", { name: "Slide map" }).getByRole("region", { name: /References/ });
+  await references.waitFor();
+  assert.deepEqual(await references.getByRole("button").locator("span").allTextContents(), ["Bibliography", "Ontology"]);
+  await references.getByText("Ontology", { exact: true }).click();
   await page.waitForURL("**#ontology");
   const explorer = page.getByRole("region", { name: "Ontology explorer" });
   const graph = explorer.getByRole("application");
+  await graph.waitFor();
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForURL("**#bibliography");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForURL("**#ontology");
   await graph.waitFor();
   assert.deepEqual(await explorer.boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
   assert.equal(await explorer.locator(".cg-a").count(), 2);

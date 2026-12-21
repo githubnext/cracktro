@@ -1850,7 +1850,7 @@ test("--modular splits minimal and light skeletons into deck/<id>.js modules", t
   assert.equal(modularStarterDeck("Tutorial", false, "auto"), starterDeck("Tutorial", false, "auto"));
 });
 
-test("ontology staging adds only local, cooldown-eligible graph assets to a minimal deck", async t => {
+test("ontology staging and preview use the pinned local graph assets", async t => {
   const root = fixture(t), dir = join(root, "talk"), url = "https://example.org/talk/";
   mkdirSync(join(root, ".github"));
   writeFileSync(join(root, LAYOUT), `---\ndeck: talk\nontology: on\nurl: ${url}\n---\n`);
@@ -1860,17 +1860,16 @@ test("ontology staging adds only local, cooldown-eligible graph assets to a mini
   writeFileSync(join(root, ".github/cracktro-ontology.json"), JSON.stringify({
     ...approved, version: 1, nodes: [{ ...approved, id: "x", label: "Example", type: "Case" }], edges: [],
   }));
-  const stage = () => stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "out", pageUrl: url });
   assert.equal(ontologyPin.version, MSAGL_VERSION);
-  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(ontologyPin.published) + 72 * 3600_000 - 1 });
-  await assert.rejects(stage(), /72-hour release cooldown/);
-  t.mock.timers.tick(1);
-  const { stagedDeck, html } = await stage();
+  const { stagedDeck, html } = await stageDeck({ root, dir, slidesFile: join(dir, "slides.md"), stageDir: "out", pageUrl: url });
   for (const asset of ["ontology.js", "graph.js", "msagl.js", "msagl-LICENSE.txt"])
     assert.deepEqual(readFileSync(join(stagedDeck, asset)), readFileSync(join(ENGINE_DIR, asset)));
   assert.match(html, /<template id="cracktro-ontology">/);
   assert.doesNotMatch(readFileSync(join(dir, "index.html"), "utf8"), /cracktro-ontology/);
   assert.ok(!existsSync(join(stagedDeck, "cracktro-ontology.json")));
+  execFileSync(process.execPath, [SCAFFOLD, "--reading"], { cwd: root, stdio: "pipe" });
+  assert.match(readFileSync(join(dir, "index.html"), "utf8"), /<template id="cracktro-ontology">/);
+  checkOntologyAssets(dir);
   writeFileSync(join(stagedDeck, "msagl.js"), "modified");
   assert.throws(() => checkOntologyAssets(stagedDeck), /unexpected MSAGL pin/);
 });

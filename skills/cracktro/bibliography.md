@@ -120,8 +120,10 @@ example, with a registered `alce-code` and that element:
   locator: lines 355-376
 ```
 
-Cracktro automatically adds **Bibliography** as its own band after the
-last authored slide when at least one unlocked slide cites a work. It uses a
+Cracktro automatically adds **Bibliography** after the last authored slide
+when at least one unlocked slide cites a work. If the [Ontology explorer](#ontology-explorer)
+is also generated, both slides share the **References** band. Otherwise the
+band is named **Bibliography**. It uses a
 neutral appendix style (plain background, system type, grey rules) that no skin
 or band theme changes. No extra slide module or
 Markdown entry is needed. Unused registry records stay private. The link is
@@ -250,15 +252,17 @@ edges are omitted. A missing, invalid, unapproved or empty snapshot adds nothing
 Run `node <skill-dir>/scaffold.mjs` to refresh an existing deck and install the
 local graph engine, or `--reading` to refresh its data. `--stage` handles both
 automatically. Host builds expect the scaffolded engine files in the static
-copy. Scaffolding and publication verify the [MSAGL pin and 72-hour cooldown](graph-layout.md#upgrading-msagl)
+copy. Scaffolding and publication verify the [local MSAGL bundle](graph-layout.md#upgrading-msagl)
 before bundling the explorer.
 The page contains only the filtered data. Playback never contacts Unity or a
 CDN. Use `serve.mjs` on loopback offline, not `file://`: interactive layouts
 run in the local graph worker.
 
-**Ontology** follows the authored slides and automatic Bibliography, if present.
+**Ontology** follows the automatic **Bibliography** in the same band. Press
+Right once to move from Bibliography to Ontology, or Left to return. Without
+an automatic Bibliography, the explorer has its own **Ontology** band.
 Do not add a slide or Markdown entry. Open it from the map or link to
-`#ontology&concept=citation` (the band ID gets a numbered suffix if taken).
+`#ontology&concept=citation` (the slide ID gets a numbered suffix if taken).
 Search by label or ID; Enter opens the first match's neighborhood. Use Filters
 to narrow the graph, and the page controls for dense results. Drag to pan,
 scroll to zoom, or focus the graph and use arrows, `+`, `-` and `0` (fit).

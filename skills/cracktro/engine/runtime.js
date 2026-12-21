@@ -6490,7 +6490,8 @@
     })();
     const THEME = {};
     const GROUPS = [...new Set(slides.map(s => s.group))];
-    const referenceGroups = new Set();
+    /** @type {CracktroDeck.Row | undefined} */
+    let referenceRow;
     const NEUTRAL_BAND = { pattern: "none", glow: 0, drift: 0, fixed: ["base", "pal", "grid", "pattern", "glow", "drift", "accent", "ang", "cell", "blend"] };
     // Forced-light decks and skins stay light; a dark skin takes precedence over auto mode.
     /** @returns {"dark" | "light"} */
@@ -6504,7 +6505,7 @@
     // Brand Grid's pure white, gridless background), which no skin changes. In light mode a band authored dark is
     // `derived`: autoLight(that dark theme) < config.lightThemes[g] < skin.light, its fixed keys again winning.
     const resolveTheme = (g, sk = SKINS[skin], mode = modeFor(sk)) => {
-      const base = referenceGroups.has(g) ? { ...SCHEME_THEME, ...NEUTRAL_BAND } : { ...SCHEME_THEME, ...config.themes?.[g] };
+      const base = referenceRow?.group === g ? { ...SCHEME_THEME, ...NEUTRAL_BAND } : { ...SCHEME_THEME, ...config.themes?.[g] };
       const kept = Object.fromEntries((base.fixed || []).map(k => [k, base[k]]));
       const own = { ...base, ...sk?.band, ...(base.light ? sk?.light : sk?.dark), ...sk?.bands?.[g], ...kept, light: !!base.light };
       if (mode === "dark" || own.light) return mode === "dark" && !own.light && colorVision !== "off" ? visionTheme(own, colorVision) : own;
@@ -6868,21 +6869,28 @@
     let learningStorage = null;
     try { learningStorage = localStorage; } catch {}
     const publishedReading = config.captions?.reading || window.CracktroReading;
+    const ontology = readOntology();
+    const needsBibliography = slides.some((_, n) => citations(n).length) && !slides.some(s => publishedReading?.[s.id]?.bibliographyIndex);
     // Append after placement and ID assignment so authored links and slide numbers stay stable.
     function appendReference(title, el) {
+      if (!referenceRow) {
+        const name = needsBibliography && ontology ? "References" : title;
+        let group = name;
+        for (let k = 2; GROUPS.includes(group); k++) group = `${name} ${k}`;
+        referenceRow = { group, items: [], start: slides.length, first: slides.length + 1 };
+        rows.push(referenceRow);
+        GROUPS.push(group);
+        THEME[group] = resolveTheme(group);
+      }
       const base = title.toLowerCase();
-      let id = base, group = title;
+      let id = base;
       for (let k = 2; slides.some(s => s.id === id) || Object.hasOwn(publishedReading || {}, id); k++) id = `${base}-${k}`;
-      for (let k = 2; GROUPS.includes(group); k++) group = `${title} ${k}`;
-      referenceGroups.add(group);
-      GROUPS.push(group);
-      THEME[group] = resolveTheme(group);
-      const appendix = { id, group, band: rows.length, step: 0, red: false, el };
-      rows.push({ group, items: [appendix], start: slides.length, first: slides.length + 1 });
+      const appendix = { id, group: referenceRow.group, band: rows.length - 1, step: 0, red: false, el };
+      referenceRow.items.push(appendix);
       return slides.push(appendix) - 1;
     }
     let autoBibliography = -1;
-    if (slides.some((_, n) => citations(n).length) && !slides.some(s => publishedReading?.[s.id]?.bibliographyIndex)) {
+    if (needsBibliography) {
       autoBibliography = appendReference("Bibliography", h("section", { class: "slide cr-bib-auto" },
         h("header", {}, h("h2", {}, "Bibliography"),
           h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
@@ -6901,7 +6909,6 @@
         return null;
       }
     }
-    const ontology = readOntology();
     let autoOntology = -1, concept = "";
     /** @type {ReturnType<Window["CracktroOntology"]> | undefined} */
     let explorer;

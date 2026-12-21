@@ -39,7 +39,7 @@ import { aggregateBibliography, registryDirectory, registryFiles, writeBibliogra
 import { inspectBands } from "./build/deck.js";
 import { checkImages, renderImages } from "./build/images.js";
 import { enginesMode, findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, peopleMode, readLayout, thumbnailMode } from "./build/layout.js";
-import { checkOntologyAssets, loadOntology, ontologyReadyAt, syncOntology } from "./build/ontology.js";
+import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
@@ -906,14 +906,6 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     }
     return slides;
   };
-  const previewOntology = slides => {
-    const graph = loadOntology(snapshot, slides);
-    if (graph && Date.now() < ontologyReadyAt) {
-      console.warn(`scaffold: omitting ontology until the MSAGL cooldown ends ${new Date(ontologyReadyAt).toISOString()}`);
-      return;
-    }
-    return graph;
-  };
   if (o["sync-scripts"] || o.reading) {
     if (o["sync-scripts"]) {
       if (!existsSync(index)) {
@@ -950,7 +942,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       } else if (o.only !== undefined && slides.length > 1) {
         console.warn(`scaffold: ${relative(root, file)} is missing; creating metadata for #${o.only} only. Run --reading without --only for a full deck preview.`);
       }
-      const graph = o.only === undefined && existsSync(index) && previewOntology(slides);
+      const graph = o.only === undefined && existsSync(index) && loadOntology(snapshot, slides);
       if (graph) copyOntologyAssets(dir);
       writeFileSync(file, generated);
       if (o.only === undefined && existsSync(index)) {
@@ -1060,7 +1052,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   // The installed skill's release tag (gh skill install metadata) is stamped into the deck's runtime.js.
   const release = installedRelease();
   const slides = loadReadingSlides();
-  const graph = previewOntology(slides);
+  const graph = loadOntology(snapshot, slides);
   const modules = optionalModules(deckSources(dir), graph ? [...selected, "ontology"] : selected);
   if (modules.includes("ontology")) checkOntologyAssets(ENGINE_DIR);
   for (const file of engineFiles(deckSources(dir), modules)) {

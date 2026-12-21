@@ -6,10 +6,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
 import { imageInfo } from "../../skills/cracktro/build/images.js";
-import { checkOntologyAssets, ontologyReadyAt } from "../../skills/cracktro/build/ontology.js";
+import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
 import { readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
-
-test.beforeEach(t => t.mock.timers.enable({ apis: ["Date"], now: ontologyReadyAt }));
 
 test("Pages serves a distinct 1200x630 card at each published deck's advertised URL", async t => {
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-cards-"));

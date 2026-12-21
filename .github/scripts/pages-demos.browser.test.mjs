@@ -4,16 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { CORE_ENGINE, starterIndex } from "../../skills/cracktro/scaffold.mjs";
-import { ontologyReadyAt } from "../../skills/cracktro/build/ontology.js";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
-
-async function stageAtRelease(t, stage, site) {
-  t.mock.timers.enable({ apis: ["Date"], now: ontologyReadyAt });
-  try { await stage(site); }
-  finally { t.mock.timers.reset(); }
-}
 
 test("the starter and both demos display their local card before the runtime arrives", async t => {
   let chromium;
@@ -26,7 +19,7 @@ test("the starter and both demos display their local card before the runtime arr
   await cp(new URL("../../skills/cracktro/starter/favicon.svg", import.meta.url), join(site, "favicon.svg"));
   const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
   t.after(() => server.close());
-  await stageAtRelease(t, stagePages, site);
+  await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
   for (const path of ["", "demos/tokengeist/", "demos/onnx-webgpu/"]) {
@@ -66,7 +59,7 @@ test("the token factory traces routes and keeps comparisons visible through the 
   t.after(() => rm(site, { recursive: true, force: true }));
   await Promise.all(CORE_ENGINE.map(file =>
     cp(join(import.meta.dirname, "../../skills/cracktro/engine", file), join(site, file))));
-  await stageAtRelease(t, stagePagesDemos, site);
+  await stagePagesDemos(site);
   const { server, url } = await startPreview({ dir: join(site, "demos", "onnx-webgpu"), serve: site, port: 0 });
   t.after(() => server.close());
   const browser = await launchBrowser(chromium);
