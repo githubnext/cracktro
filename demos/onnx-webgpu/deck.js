@@ -78,6 +78,13 @@ window.CracktroDeck.create({
     .factory-closing a { color: var(--active); font-size: 29px; text-underline-offset: .22em; }
     .factory-closing a:focus-visible { outline: 3px solid var(--old); outline-offset: 6px; }
     .factory-side-note { color: var(--dim); font-size: 25px; }
+    .factory svg .factory-panel { fill: none; stroke: var(--rule); stroke-width: 3; }
+    .factory svg .factory-panel-head { font: 650 21px ui-monospace, monospace; letter-spacing: .06em; }
+    .factory svg [data-side="old"] .factory-panel-head { fill: var(--old); }
+    .factory svg [data-side="new"] .factory-panel-head { fill: var(--active); }
+    .factory[data-beat="0"] [data-side="old"] .factory-panel { stroke: var(--old); stroke-width: 5; }
+    .factory:not([data-beat="0"]) [data-side="new"] .factory-panel { stroke: var(--active); stroke-width: 5; }
+    .factory svg .factory-rail { opacity: .35; }
     .factory svg .shell { fill: var(--panel); stroke: var(--active); stroke-width: 4; }
     @keyframes factory-bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @media (prefers-reduced-motion: reduce) {
@@ -94,6 +101,14 @@ window.CracktroDeck.create({
     const layer = (beat, ...children) => s("g", { "data-phase": beat }, children);
     const diagram = (...children) =>
       s("svg", { viewBox: "0 0 1100 475", "aria-hidden": "true", focusable: "false" }, children);
+    // Both kernels stay on screen; the beat only moves the highlight frame and draws the new route.
+    const compare = (before, after) => [
+      s("g", { "data-side": "old" },
+        node(8, 8, 524, 459, "factory-panel"), label(30, 46, `BEFORE · ${before.title}`, "factory-panel-head", "start"), before.art),
+      s("g", { "data-side": "new" },
+        node(568, 8, 524, 459, "factory-panel"), label(590, 46, `AFTER · ${after.title}`, "factory-panel-head", "start"), after.art),
+    ];
+    const rail = d => [wire(d, "wire factory-rail"), flow(d, "handoff")];
     const timeline = tracks => ({ version: 1, bpm: 60, rowsPerBeat: 1000, tracks });
     const rise = (start, end) => [{ row: start, value: 0, interp: "linear" }, { row: end, value: 1 }];
     const routeNames = ["intake", "prefill", "output", "again"];
@@ -187,6 +202,6 @@ window.CracktroDeck.create({
         still() { show(2); },
       };
     };
-    return { node, wire, flow, label, layer, diagram, factory, factoryGraph, scene };
+    return { node, wire, flow, label, layer, diagram, compare, rail, factory, factoryGraph, scene };
   },
 });
