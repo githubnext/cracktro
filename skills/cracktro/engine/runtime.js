@@ -8005,6 +8005,56 @@
         ms ?? (kioskStepsLeft() ? KIOSK_STEP_MS : kioskDwell())
       );
     };
+    // ---------- auto-step ----------
+    // Outside kiosk and embed mode, a slide left alone plays its in-slide steps (onNext) on its own, one every AUTO_MS
+    // (each once a timed slide's remaining() autoplay is over), so its full content eventually shows. It never changes
+    // slide. The first move within the slide (Right/Left, tap, step buttons, controller.step(), a linked window's step)
+    // or a pointer press on its content stops it until the next slide entry. config.autoStep sets the interval
+    // (default 10000 ms, minimum 500; 0 or false turns it off); an autostep=<ms> URL parameter overrides it. Browsers
+    // under automation (navigator.webdriver) keep it off unless that parameter asks for it, so verification stays
+    // deterministic. A linked audience window leaves it to its presenter window, which mirrors each step.
+    const AUTO_MS = (() => {
+      const url = loadParam("autostep");
+      if (url == null && navigator.webdriver) return 0;
+      const v = url ?? config.autoStep;
+      if (v === false || v === 0 || /^(0|off|false|no)$/i.test(String(v))) return 0;
+      return Math.max(500, Number(v) || 10000);
+    })();
+    /** @type {{ t: ReturnType<typeof setTimeout> | null, off: boolean }} */
+    const autoStep = { t: null, off: false };
+    const autoStepStop = () => {
+      clearTimeout(autoStep.t);
+      autoStep.t = null;
+      autoStep.off = true;
+    };
+    /** @param {number} [ms] */
+    const autoStepArm = ms => {
+      clearTimeout(autoStep.t);
+      autoStep.t = null;
+      if (ms == null) autoStep.off = false;
+      if (!AUTO_MS || EMBED || autoStep.off) return;
+      autoStep.t = setTimeout(autoStepTick, ms ?? AUTO_MS);
+    };
+    function autoStepTick() {
+      autoStep.t = null;
+      const s = slides[cur];
+      if (autoStep.off || !s?.onNext) return;
+      const n = slideSteps();
+      if (n && n[0] >= n[1]) return;
+      // wait, without giving up, while something else owns the slide or the viewer cannot see it
+      if (kiosk || lobby || readingMode || DIAGNOSE || (linked && !PRESENTER) || pdfBusy || capBusy || vidRun || rebuilding ||
+          clockPin != null || redT || parked() || inkTool || zoomOn || tmr.open || document.hidden ||
+          document.querySelector("dialog[open], [aria-modal='true']")) return autoStepArm(AUTO_MS);
+      const r = s.remaining?.() || 0;
+      if (Number.isFinite(r) && r > 0) return autoStepArm(r);
+      settlement.invalidate();
+      const before = stepCapture();
+      if (!s.onNext.call(s)) return;
+      stepAnnounce(1, before);
+      sfx.step?.(1);
+      post({ t: "step", d: 1, n: cur });
+      autoStepArm(AUTO_MS);
+    }
     const paintKiosk = () => {
       const label = kiosk ? "Stop kiosk mode" : "Start kiosk mode: rotate slides in fullscreen",
         keys = kiosk ? "K or Esc" : "K";
@@ -8157,6 +8207,10 @@
       const node = e.target instanceof Element ? e.target.closest("[data-aw-tooltip]") : null;
       if (node && stage.contains(node)) awiShow(node);
     });
+    // working the slide's own controls is a user move within it: auto-step stands down (see ---------- auto-step ----------)
+    stage.addEventListener("pointerdown", e => {
+      if (e.isTrusted && e.target instanceof Node && slides[cur]?.el.contains(e.target)) autoStepStop();
+    }, { capture: true, passive: true });
     // Enter on a focused node opens it on keydown, Space on keyup like a native button (so the keyup cannot click the
     // panel's Close); both are taken before the deck reads them as "next"
     /** @type {Element | null} */
@@ -8359,6 +8413,7 @@
       if (capOn) capEnter();
       if (voiceOn) voiceEnter();
       kioskArm();
+      autoStepArm();
       syncShow(n);
       // exporting: a PDF, capture or video is stepping through slides, which listeners such as the live room ignore
       const exporting = !restoring && Boolean(pdfBusy || capBusy || vidRun);
@@ -8537,6 +8592,7 @@
       stepPrev = held => stepSlide(-1, held);
     function stepSlide(direction, held, stayOnSlide = false) {
       if (parked() || redT) return false;
+      autoStepStop();
       settlement.invalidate();
       const before = stepCapture();
       if ((direction > 0 ? slides[cur].onNext : slides[cur].onPrev)?.call(slides[cur])) {
@@ -8981,7 +9037,10 @@
         inkLiveDrop();
         evdDrop();
         adopt(n);
-      } else if (m.t === "step" && n === cur && !redT) slides[cur][m.d < 0 ? "onPrev" : "onNext"]?.();
+      } else if (m.t === "step" && n === cur && !redT) {
+        autoStepStop();
+        slides[cur][m.d < 0 ? "onPrev" : "onNext"]?.();
+      }
       else if (m.t === "key" && n === cur && !redT && typeof m.key === "string")
         slides[cur].onKey?.(
           /** @type {any} */ {

@@ -32,6 +32,19 @@ dialogs and form fields keep native gestures.
 - A stepped slide whose focused content keeps ←/→ (a graph viewer panning) sets
   `stepNav: true`: the dock adds previous/next step buttons running the same
   steps, disabled at either end.
+- **Auto-step.** A slide left alone plays its steps on its own, one `onNext`
+  every 10 s (after any `remaining()` autoplay), so its full content
+  eventually shows; it stops at the last step and never changes slide. The
+  first manual move within the slide (Right/Left, tap, step buttons,
+  `controller.step()`, a linked window's step) or a pointer press on its
+  content stops it until the slide is entered again. Set `autoStep` in
+  `CracktroDeck.create` to change the interval (ms, minimum 500) or `false` to
+  turn it off; `autostep=<ms>` in the URL overrides it. It waits while a
+  dialog, ink, zoom, the timer or a hidden tab is active, and is off under
+  automation (`navigator.webdriver`) unless the URL asks for it. Kiosk and
+  embed modes keep their own stepping. Steps that must wait for the
+  presenter (quiz answers) need their own guard, or the deck sets
+  `autoStep: false`.
 - For a sequence that plays automatically, use the [lifecycle and clock](mechanics-lifecycle.md) without
   `onNext`, `onPrev` or `steps`, and set `#### Steps` to `none` in `slides.md`.
 - Consumed steps are announced to screen readers once settled. When newly
