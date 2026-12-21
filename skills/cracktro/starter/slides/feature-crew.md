@@ -19,6 +19,13 @@ crew, teams, aw.crew, people, mascots, maintainers, community, contributors, age
 - And when three agents arrive, does somebody have to step out to make room?
 - Nobody does. A maintainer directs them, and the rings show that every kind of work still has a person on it.
 
+#### Reading
+
+[
+  {"type":"text","text":"In this illustrative crew, Mona starts as the sole maintainer. Ducky joins as a community contributor. Both people stay when three agents join under Mona's direction: Copilot, Claude and Codex. The rings show that people and agents share every kind of work. Bubble sizes do not measure how much work each member does."},
+  {"type":"table","caption":"Who shares each kind of work, as shown by the rings","columns":["Work","People","Agents"],"rows":[["Code","Mona and Ducky","Copilot and Claude"],["Docs","Ducky","Copilot"],["Reviews","Mona","Codex"]]}
+]
+
 #### Visualization
 
 slide-type: diagram

@@ -1,4 +1,4 @@
-// The screen waits for the last word, not the clock: one seconds axis shows how long kiosk mode stays on this slide
+// Illustrative kiosk playback: voice starts at zero; whole seconds, mean caption pace, no startup or polling delay.
 window.CracktroDeck.slide({
   id: "kiosk-captions-and-voice",
   css: `
@@ -44,6 +44,10 @@ window.CracktroDeck.slide({
     .slide.active.ct-kc[data-step="3"] .ct-kc-wave i { animation: ct-kc-wave .9s ease-in-out var(--d, 0s) infinite alternate; }
     @keyframes ct-kc-wave { to { transform: scaleY(1); } }
     .ct-kc-mlbl { font: 500 15px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8b949e; }
+    .ct-kc-trial { display: none; gap: 10px; font: 500 21px/1.3 var(--mono); color: #f0f6fc; }
+    .ct-kc[data-step="3"] .ct-kc-trial { display: grid; }
+    .ct-kc-trial select { font: inherit; padding: 4px 10px; color: inherit; background: #151b23; border: 1px solid var(--ac); border-radius: 6px; }
+    .ct-kc-trial select:focus-visible { outline: 3px solid var(--ac); outline-offset: 3px; }
     .ct-kc-chart { display: grid; gap: 6px; }
     .ct-kc-axh { font: 500 17px/1.2 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8b949e; }
     .ct-kc-rows { position: relative; display: grid; gap: 14px; padding: 34px 0 40px; }
@@ -71,8 +75,8 @@ window.CracktroDeck.slide({
     .ct-kc:not([data-step="0"]) .ct-kc-idle { opacity: 0; }
     .ct-kc-src { margin: 0; font: 500 16px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #8b949e; }
     @media (prefers-reduced-motion: reduce) {
-      .slide.active.ct-kc .ct-kc-prog, .slide.active.ct-kc .ct-kc-cc span, .slide.active.ct-kc .ct-kc-wave i { animation: none; }
-      .ct-kc-mon, .ct-kc-chrome, .ct-kc-scr, .ct-kc-tag, .ct-kc-dock, .ct-kc-dock i, .ct-kc-cc, .ct-kc-wave, .ct-kc-bar, .ct-kc-val, .ct-kc-idle, .ct-kc-ref { transition: none; }
+      .slide.active.ct-kc :is(.ct-kc-prog, .ct-kc-cc span, .ct-kc-wave i, .ct-kc-bar) { animation: none !important; }
+      .ct-kc * { transition: none !important; }
     }
   `,
   build: ({ h, s, dockIcon, keys, head, em, at, steps }) => {
@@ -91,7 +95,7 @@ window.CracktroDeck.slide({
       WPS = 3.2,
       CAP = 60;
     const NOTES =
-      "What: K turns this deck into an unattended screen: fullscreen, and every 15 seconds (config.kioskInterval) the next main-line slide; column examples and in-slide steps are skipped. Kiosk starts captioned, and while captions are on a slide stays until its roll-up captions finish: from 1.2 seconds in, its caption words at 3.2 words per second, 0.9 seconds per speaker turn and 3 seconds to read the last row, never less than the 15. C toggles captions (C on its own also starts kiosk). V reads the same lines aloud, from the recorded voice track or a local browser voice, and holds the slide until the last word, at most 60 seconds past that stay. P opens a presenter window with notes, the next slide and a timer; while it is linked the screen holds the slide you choose. K, Esc or the dock's stop button ends it. The chart's bars follow those engine rules and this slide's own caption lines; the captions length is approximate (caption bursts vary slightly), the voice bar is the 60-second cap rather than a measured length, and the monitor is a mock-up.\nWhy: A booth or lobby has nobody to press the arrow and a hall too loud to hear; pacing each slide by its words means nobody sees a sentence cut off, and a presenter can step in without stopping the show.\nWhen: Press K at a booth or before a talk starts; share a link with ?kiosk=1&cc=1&voice=1 (it opens a lobby that waits for one click), and set kioskInterval in deck.js to change the 15 seconds.";
+      "What: K starts fullscreen kiosk mode with captions on. C toggles captions. V reads the lines from the recorded track or a local browser voice. P links a presenter window and holds the screen until you move on. K, Esc or the stop button ends kiosk mode.\nWhy: The 15-second clock alone would cut these captions short. On the voice step, predict when a 120-second clip will let the screen advance. Switch from 55 to 120 seconds, then try 25. The hatched extension shows only the extra wait, capped at 60 seconds. This illustrative simulation starts voice and clock together and uses whole seconds and average caption pace, ignoring burst variation, startup and polling delays. The clips are hypothetical, not measurements.\nWhen: Press K at a booth or before a talk starts; share a link with ?kiosk=1&cc=1&voice=1 (it opens a lobby that waits for one click), and set kioskInterval in deck.js to change the 15 seconds.";
     const dock = h("div", { class: "ct-kc-dock" },
       dockIcon("k1", s("rect", { x: 7, y: 7, width: 10, height: 10, rx: 1.5, fill: "currentColor" })),
       dockIcon("k2", s("rect", { x: 2, y: 5, width: 20, height: 14, rx: 3 }), s("path", { d: "M10.5 10a2.5 2.5 0 1 0 0 4M17.5 10a2.5 2.5 0 1 0 0 4" })),
@@ -110,7 +114,7 @@ window.CracktroDeck.slide({
     };
     // the axis and bars, sized from this slide's caption lines (the expected airtime; the engine jitters each burst ±30%)
     const lane = (...kids) => h("div", { class: "ct-kc-lane" }, ...kids);
-    const bar = (cls = "") => h("div", { class: `ct-kc-bar ${cls}` });
+    const bar = (cls = "") => h("div", { class: `ct-kc-bar ct-mark-enter ${cls}`, "data-cr-chart-mark": "" });
     const val = () => h("div", { class: "ct-kc-val" });
     const row = (n, cls, ks, text, ...kids) => at(n, h("div", { class: `ct-kc-row ${cls}` }, h("div", {}, keys(...ks), h("span", {}, text)), lane(...kids)));
     const kBar = bar(), kVal = val();
@@ -120,9 +124,13 @@ window.CracktroDeck.slide({
     const ref = h("div", { class: "ct-kc-ref" }, h("span", {}, "15 s clock"));
     const ticks = h("div", { class: "ct-kc-ticks" });
     const src = h("p", { class: "ct-kc-src" });
+    const clip = h("select", {}, ...[25, 55, 120].map(t => h("option", { value: String(t) }, `${t} s`)));
+    clip.addEventListener("keydown", event => event.stopPropagation());
+    clip.disabled = true;
+    const outcome = h("output", { "aria-live": "polite" });
     const chart = h(
       "div",
-      { class: "ct-kc-rows", role: "img" },
+      { class: "ct-kc-rows", role: "img", "data-cr-chart": "" },
       h("div", { class: "ct-kc-idle" }, "Without K: waits for → forever"),
       row(1, "k", ["K"], "clock only", kBar, kVal),
       row(2, "c", ["K"], "with captions", cBar, cVal),
@@ -131,13 +139,23 @@ window.CracktroDeck.slide({
       ref,
       ticks
     );
-    let painted = false;
+    const sims = {};
+    let showAdvance;
     const paint = () => {
       const authored = window.CracktroReading?.[ID]?.captions;
       const lines = Array.isArray(authored) && authored.length ? authored : CAPS;
       cc.replaceChildren(...rows(lines[0]).map(r => h("span", {}, r)));
       const words = lines.reduce((n, l) => n + String(l).split(/\s+/).filter(Boolean).length, 0);
-      const stay = Math.max(CLOCK, 1.2 + words / WPS + 0.9 * (lines.length - 1) + 3);
+      const stay = Math.max(CLOCK, Math.round(1.2 + words / WPS + 0.9 * (lines.length - 1) + 3));
+      if (window.CracktroSim) {
+        // Seek to the clip's end. Playback accumulates at 1 s/tick until the kiosk cuts it off.
+        sims.playback = window.CracktroSim.dynamics({
+          stocks: [{ name: "heard", initial: 0, capacity: stay + CAP }],
+          flows: [{ name: "play", to: "heard", rate: { value: 1 } }],
+          auxiliaries: [{ name: "advance", equation: { op: "max", args: [{ ref: "heard" }, { value: stay }] } }],
+          historyLimit: 1,
+        });
+      }
       const max = Math.ceil((stay + CAP) / 15) * 15 + 15;
       const pct = s => `${(s / max) * 100}%`;
       for (const [b, v, s] of [[kBar, kVal, CLOCK], [cBar, cVal, stay], [vBar, vVal, stay]]) {
@@ -146,19 +164,24 @@ window.CracktroDeck.slide({
       }
       cBar.style.setProperty("--k", `${(CLOCK / stay) * 100}%`);
       vHold.style.setProperty("--x", pct(stay));
-      vHold.style.setProperty("--w", pct(CAP));
-      vVal.style.setProperty("--x", pct(stay + CAP));
       ref.style.setProperty("--x", String(CLOCK / max));
       kVal.textContent = `${CLOCK} s`;
-      cVal.textContent = `≈ ${Math.round(stay)} s · ${Math.round(stay - CLOCK)} s past the clock`;
-      vVal.textContent = `≤ ${Math.round(stay + CAP)} s`;
+      cVal.textContent = `≈ ${stay} s · ${stay - CLOCK} s past the clock`;
       ticks.replaceChildren(...Array.from({ length: max / 15 + 1 }, (_, k) => h("span", { style: `left: ${pct(k * 15)}` }, k ? `${k * 15}` : "0 s")));
       src.textContent = `This slide: 1.2 s + ${words} words ÷ ${WPS}/s + ${lines.length - 1} turns × 0.9 s + 3 s · clock ${CLOCK} s · voice cap +${CAP} s`;
-      chart.setAttribute(
-        "aria-label",
-        `Chart: seconds the booth screen stays on this slide, one row per key, all from zero. K with captions off: ${CLOCK} seconds, then the next slide. K with captions on, the default: about ${Math.round(stay)} seconds, so the slide outlasts the ${CLOCK}-second clock by about ${Math.round(stay - CLOCK)} seconds while its ${words} caption words roll. V with voice: the same, then a hatched hold of up to ${CAP} seconds more, ${Math.round(stay + CAP)} at most, until the last spoken word. P with a presenter window linked: no clock at all; the screen holds until the presenter moves on.`
-      );
-      painted = true;
+      showAdvance = (advance, duration) => {
+        const extra = advance - stay;
+        vHold.hidden = !extra;
+        vHold.style.setProperty("--w", pct(extra));
+        vVal.style.setProperty("--x", pct(advance));
+        vVal.textContent = `${duration ? "≈" : "≤"} ${advance} s`;
+        const voice = duration
+          ? `${duration} s clip: advance at ${advance} s (${duration > advance ? "cap reached" : extra ? `+${extra} s for voice` : "captions finish last"}).`
+          : `Voice can add up to ${CAP} s.`;
+        chart.setAttribute("aria-label", `Seconds on this slide. K without captions: ${CLOCK} s. With captions (default): about ${stay} s. ${voice} P: held until the presenter moves on.`);
+        outcome.textContent = duration ? voice : "Simulation unavailable · showing voice limit.";
+      };
+      showAdvance(stay + CAP);
     };
     const el = h(
       "section",
@@ -191,28 +214,51 @@ window.CracktroDeck.slide({
               dock
             )
           ),
-          h("div", { class: "ct-kc-mlbl" }, "Mock booth monitor")
+          h("div", { class: "ct-kc-mlbl" }, "Mock booth monitor"),
+          h("div", { class: "ct-kc-trial" },
+            h("label", {}, "When will it advance? Try a ", clip, " clip."),
+            outcome)
         ),
         h("div", { class: "ct-kc-chart" }, h("div", { class: "ct-kc-axh" }, "Seconds on this slide"), chart, src)
       )
     );
     const st = steps(el, 4);
-    return {
+    const slide = {
       id: "kiosk-captions-and-voice",
       group: "show",
       notes: NOTES,
       el,
       enter(dir) {
+        clip.value = "55";
         paint();
         st.enter(dir);
       },
-      // reading data may load after the deck opens on this slide
-      tick() {
-        if (!painted) paint();
+      leave() {
+        clip.disabled = true;
+        clip.onchange = null;
       },
       steps: st.steps,
       onNext: st.onNext,
       onPrev: st.onPrev,
     };
+    if (!window.CracktroSim) return slide;
+    return window.CracktroSim.attach(slide, {
+      sims,
+      autostart: false,
+      ready({ playback }) {
+        if (!playback.ready || playback.status === "FAILED") return;
+        playback.onFrame(({ state }) => {
+          if (state.time === Number(clip.value)) showAdvance(state.auxiliaries[0].value, state.time);
+        });
+        const run = () => {
+          playback.seek({ step: Number(clip.value) }).catch(() => {
+            if (slide.sims.sims?.playback === playback) outcome.textContent = "Could not simulate this clip.";
+          });
+        };
+        clip.disabled = false;
+        clip.onchange = run;
+        run();
+      },
+    });
   },
 });

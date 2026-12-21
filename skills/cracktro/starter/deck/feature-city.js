@@ -95,10 +95,12 @@
         ["Checks fail: ", h("b", {}, "the factory turns red"), " and a Claude agent factory investigates."],
         ["Mona approves and merges: ", h("b", {}, "the floor is occupied"), " and the issue closes."],
       ];
-      const note = h("p", { class: "ct-city-note" }, beats.map((beat, i) => h("span", { "data-s": String(i) }, ...beat)));
+      const note = h("p", { class: "ct-city-note" }, beats.map((beat, i) =>
+        h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "", "data-s": String(i) }, ...beat)));
       const header = head("Features · Repotown", ["Your repo is a ", em("city")]);
       const cap = h("div", { class: "ct-city-cap" }, note);
-      const el = h("section", { class: "slide ct features ct-city" }, h("div", { class: "ct-city-board" }, host), header, cap);
+      const board = h("div", { class: "ct-city-board", "data-cr-chart": "" }, host, cap);
+      const el = h("section", { class: "slide ct features ct-city" }, board, header);
       /** @type {any} */
       let city = null;
       let active = false;

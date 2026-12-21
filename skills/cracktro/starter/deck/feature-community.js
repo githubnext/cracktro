@@ -89,6 +89,9 @@ window.CracktroDeck.slide({
         { name: "First resolved issue", color: "#79c0ff", members: once.map(member) },
       ],
     });
+    wall.el.setAttribute("data-cr-chart", "");
+    // Each cohort and its live count enter together via the crew's cw-in animation.
+    for (const tally of wall.el.querySelectorAll(".cw-ch")) tally.setAttribute("data-cr-chart-mark", "");
     wall.el.setAttribute("role", "img");
     wall.el.setAttribute(
       "aria-label",

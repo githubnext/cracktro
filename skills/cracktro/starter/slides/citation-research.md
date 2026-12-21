@@ -27,7 +27,7 @@ analytical-intent: part-to-whole
 narrative-pattern: contextualization
 techniques: big-number, code-listing
 composition: juxtaposed
-animation: none
+animation: staged-transition, progressive-reveal
 devices: annotation
 
 #### Bibliography

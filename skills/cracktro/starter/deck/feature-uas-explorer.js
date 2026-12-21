@@ -26,6 +26,9 @@
     .ct-uas-host .uasx { font-size: 18px; }
     .ct-uas-host .uasx :is(button, select, input) { font-size: 16px; min-height: 32px; }
     .ct-uas-host .uasx-caption { font-size: 24px; }
+    /* Stack the security lane labels and counts within the fixed SVG gutter. */
+    .ct-uas-host svg[aria-label^="Security controls"] > [data-lane] > text:first-of-type { transform: translateY(-9px); }
+    .ct-uas-host svg[aria-label^="Security controls"] > [data-lane] > text.mono { transform: translateY(9px); }
     .ct-uas-wait { margin: auto; color: #9198a1; font: 400 26px var(--sans); text-align: center; }
     .ct-uas-wait[hidden] { display: none; }
   `,
@@ -58,6 +61,22 @@
             controls: { split: false, session: false, search: false, filters: false, link: false, summary: false },
           });
           host.appendChild(inner.el);
+          // The worker replaces each pane's body asynchronously. Data items carry
+          // SVG titles; the cumulative cost curve is a standalone path.
+          for (const pane of inner.el.querySelectorAll(".uasx-pane")) {
+            const plots = new MutationObserver(() => {
+              for (const plot of pane.querySelectorAll("svg[role='group'], svg[role='img']")) {
+                const marks = plot.querySelectorAll("g:has(> title), rect:has(> title), path:has(> title), :scope > path");
+                if (!marks.length) continue;
+                plot.setAttribute("data-cr-chart", "");
+                for (const mark of marks) {
+                  mark.setAttribute("data-cr-chart-mark", "");
+                  mark.classList.add("ct-mark-enter");
+                }
+              }
+            });
+            plots.observe(pane, { childList: true });
+          }
           return inner;
         },
       });
