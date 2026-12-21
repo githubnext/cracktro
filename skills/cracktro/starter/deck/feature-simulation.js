@@ -45,14 +45,14 @@
       );
       const svg = s("svg", { class: "ct-sim-svg", viewBox: `0 0 600 ${PLOT_HEIGHT}`, preserveAspectRatio: "none", "aria-hidden": "true" },
         ticks.map(n => s("line", { class: "grid", x1: 0, x2: 600, y1: y(n), y2: y(n) })),
-        s("path", { class: "line prep", d: "" }),
-        s("path", { class: "line review", d: "" })
+        s("path", { class: "line prep ct-mark-enter", "data-cr-chart-mark": "", style: "--ct-delay: 150ms", d: "" }),
+        s("path", { class: "line review ct-mark-enter", "data-cr-chart-mark": "", style: "--ct-delay: 300ms", d: "" })
       );
       const prepQueue = h("strong", {}, "0");
       const reviewQueue = h("strong", {}, "0");
       const merged = h("strong", {}, "0");
       const reviewCapacity = h("strong", {}, String(REVIEW_RATE));
-      const agents = h("strong", {}, "1");
+      const agents = h("strong", { class: "ct-mark-enter", "data-cr-chart-mark": "" }, "1");
       const knobs = h("div", { class: "ct-sim-knobs", role: "group", "aria-label": "Simulation controls" });
       const note = h("p", { class: "ct-sim-note" },
         "Default illustrative rates: 3 items arrive per hour; each agent prepares 1.25; one human review role clears up to 2.5. Will a second agent drain both queues? Not a staffing forecast.");
@@ -68,7 +68,7 @@
       }, axis, svg);
       const chart = h(
         "div",
-        { class: "ct-sim-chart" },
+        { class: "ct-sim-chart", "data-cr-chart": "" },
         h("div", { class: "ct-demo-label" }, "Jobs waiting · hourly samples · last 48 hours"),
         plot,
         h("div", { class: "ct-sim-foot" },

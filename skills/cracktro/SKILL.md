@@ -54,6 +54,8 @@ steps and complete text in reduced motion.
 - **Coordinating a deck** (create, remake, update or upgrade with slide migration): use or inline this kickoff:
 
   > Read §Deck layout and §Audience, then `coordinator-card.md` before any phase guide.
+  > Before choosing an arc or look, sniff [addons](addons.md) once from the host root:
+  > `node <skill-dir>/addons.mjs`. Route relevant recipes to their authors, not reviewers.
   > Load only the current gate's sections, never the producer card or whole playbooks.
   > Keep logs and images on disk. Reuse each band reviewer for confirmation on the same
   > revision; collect text only. Re-extract and use fresh reviewers after merging changes.

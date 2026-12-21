@@ -101,6 +101,10 @@
       90% { transform: translate(196px, var(--dy)); opacity: 1; } 100% { transform: translate(196px, var(--dy)); opacity: 0; }
     }
     .ct-data-note { grid-column: 1 / -1; margin: 8px 0 0; color: #9198a1; font-size: 23px; }
+    @keyframes ct-mark-enter { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .slide.active .ct-mark-enter { animation: ct-mark-enter 650ms ease-out var(--ct-delay, 0ms) backwards; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .ct-flow-svg .packet, .slide.active .ct-chart-bar i { animation: none; }
       .ct-vz-u, .ct-vz-l { transition: none; }

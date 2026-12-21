@@ -50,6 +50,7 @@ window.CracktroDeck.slide({
     .ct-pds-bars span { flex: 1; border-radius: 4px 4px 0 0; background: #6e7681; }
     .ct-pds-axis { margin-top: 6px; font: 400 14px/1 var(--mono); color: #9198a1; }
     .ct-pds-slope { display: block; overflow: visible; }
+    .ct-pds-in:not(.on) .ct-pds-slope .ct-mark-enter { animation: none; }
     .ct-pds-slope text { font: 400 14px var(--mono); fill: #9198a1; }
     .ct-pds-slope .v { font: 600 18px var(--mono); fill: #f0f6fc; }
     @media (prefers-reduced-motion: reduce) { .ct-pds-box, .ct-pds-say b, .ct-pds-wait, [data-s].ct-pds-in, .ct-pds-arrow, .ct-pds-ev i, .ct-pds-ev b, .ct-pds-ev small span, .ct-pds-stamp { transition: none; } }
@@ -88,13 +89,14 @@ window.CracktroDeck.slide({
     );
     // median first reply in hours, before → after, on a zero-based scale (11 px per hour)
     const y = hours => 140 - hours * 11;
-    const slope = s("svg", { class: "ct-pds-slope", viewBox: "0 0 230 170", width: "230", height: "170", "aria-hidden": "true" },
+    const mark = { class: "ct-mark-enter", "data-cr-chart-mark": "" };
+    const slope = s("svg", { class: "ct-pds-slope", "data-cr-chart": "", viewBox: "0 0 230 170", width: "230", height: "170", "aria-hidden": "true" },
       s("text", { x: 115, y: 12, "text-anchor": "middle" }, "median first reply"),
       s("line", { x1: 50, y1: 30, x2: 50, y2: 140, stroke: "#3d444d", "stroke-width": 2 }),
       s("line", { x1: 180, y1: 30, x2: 180, y2: 140, stroke: "#3d444d", "stroke-width": 2 }),
-      s("line", { x1: 50, y1: y(9), x2: 180, y2: y(3), stroke: "var(--ac)", "stroke-width": 4, "stroke-linecap": "round" }),
-      s("circle", { cx: 50, cy: y(9), r: 6, fill: "var(--ac)" }),
-      s("circle", { cx: 180, cy: y(3), r: 6, fill: "var(--ac)" }),
+      s("line", { ...mark, style: "--ct-delay: 150ms", x1: 50, y1: y(9), x2: 180, y2: y(3), stroke: "var(--ac)", "stroke-width": 4, "stroke-linecap": "round" }),
+      s("circle", { ...mark, cx: 50, cy: y(9), r: 6, fill: "var(--ac)" }),
+      s("circle", { ...mark, style: "--ct-delay: 300ms", cx: 180, cy: y(3), r: 6, fill: "var(--ac)" }),
       s("text", { class: "v", x: 40, y: y(9) + 6, "text-anchor": "end" }, "9 h"),
       s("text", { class: "v", x: 190, y: y(3) + 6 }, "3 h"),
       s("text", { x: 40, y: 145, "text-anchor": "end" }, "0"),
@@ -135,7 +137,10 @@ window.CracktroDeck.slide({
           "div",
           { class: "ct-pds-out" },
           h("div", { class: "ct-pds-name" }, h("span", { class: "ct-pds-tag" }, "TOPIC"), h("b", {}, "Run times"), h("small", {}, "names the data")),
-          h("div", {}, h("div", { class: "ct-pds-bars", "aria-hidden": "true" }, runDurations.map(m => h("span", { style: { height: `${(m / max) * 100}%` } }))), h("div", { class: "ct-pds-axis" }, "minutes per run")),
+          h("div", {},
+            h("div", { class: "ct-pds-bars", "data-cr-chart": "", "aria-hidden": "true" },
+              runDurations.map((m, i) => h("span", { ...mark, "--ct-delay": `${i * 50}ms`, style: { height: `${(m / max) * 100}%` } }))),
+            h("div", { class: "ct-pds-axis" }, "minutes per run")),
         ),
       ),
       // question lane: one station per step

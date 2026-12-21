@@ -3,6 +3,20 @@ window.CracktroDeck.slide({
   css: `
     .ct-citation-stat { color: var(--ac); font: 700 156px/1 var(--display); }
     .ct-citation-finding { margin: 0; font-size: 40px; }
+    .ct-citation-field { background: linear-gradient(var(--ac), var(--ac)) left bottom / 100% 2px no-repeat; }
+    @keyframes ct-citation-in {
+      from { opacity: 0; transform: translateY(14px); }
+    }
+    @keyframes ct-citation-trace {
+      from { background-size: 0 2px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .slide.active .ct-citation-stat { animation: ct-citation-in 450ms ease-out both; }
+      .slide.active .ct-citation-field { animation: ct-citation-trace 450ms ease-out 550ms both; }
+      .slide.active .ct-citation-scope { animation-delay: 1100ms; }
+      .slide.active .ct-citation-page { animation-delay: 1650ms; }
+      .slide.active .ct-citation-prompt { animation: ct-citation-in 450ms ease-out 2200ms both; }
+    }
   `,
   build: ({ h, head, em }) => {
     const el = h("section", { class: "slide ct cite" },
@@ -14,8 +28,13 @@ window.CracktroDeck.slide({
           h("p", { class: "ct-note" }, "Missing support doesn’t mean the answer was false.")),
         h("div", { class: "ct-body" },
           h("pre", { class: "ct-code" },
-            h("b", {}, "#### Bibliography"), "\n\n- ref: alce\n  role: supporting\n  note: The result is specific to ELI5.\n  locator: page 6465\n  display: footer"),
-          h("p", { class: "ct-note" }, "Open the footer citation to check the scope of the finding."))));
+            h("b", {}, "#### Bibliography"), "\n\n- ref: ",
+            h("span", { class: "ct-citation-field" }, "alce"),
+            "\n  role: supporting\n  note: The result is specific to ",
+            h("span", { class: "ct-citation-field ct-citation-scope" }, "ELI5"),
+            ".\n  locator: ", h("span", { class: "ct-citation-field ct-citation-page" }, "page 6465"),
+            "\n  display: footer"),
+          h("p", { class: "ct-note ct-citation-prompt" }, "Open the footer citation to check the scope of the finding."))));
     return {
       id: "citation-research",
       group: "cite",

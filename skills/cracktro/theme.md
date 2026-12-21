@@ -3,6 +3,10 @@
 Router for skins, colour schemes and color-vision themes. Load `SKILL.md` and `brand.md` first; `mechanics-styling.md`
 ("Themes, sound and audio isolation") describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
 
+Before choosing a look, compare relevant `skins` [addons](addons.md) from the brief with shipped
+skins. For standalone theme work, sniff them yourself. Apply a selected recipe through
+`theme-design.md`, including its verification steps; never replace an existing skin implicitly.
+
 | You need | Load |
 |---|---|
 | Use, list, extend or add a shipped skin ("Built-in skins", starter skin list, `CracktroDeck.skins.github`, `academic`, `business` for PM and sales decks, `dracula` for coding demos with "Dracula slide templates" `codeTour`/`device`/`frame`, "GitHub slide templates" `mona`/`floatingMona`) | [theme-skins.md](theme-skins.md) |

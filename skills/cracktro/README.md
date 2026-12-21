@@ -8,6 +8,10 @@ Try “Turn arXiv:1706.03762 into an interactive talk for programmers”
 ([playtesting](playtest/SKILL.md)), or “improve the weakest transition in two rounds”
 ([optimization](optimize/SKILL.md)).
 
+Extend the author's choices with [Cracktro addons](addons.md): drop a Markdown recipe into
+the host repository or ship a collection of skins, story strategies and other recipes in
+a separate skill. No runtime plugin or change to the Cracktro installation is required.
+
 ## Requirements
 
 A Git repository root, Git, Node.js, a GitHub CLI with `gh skill` (preview), and a coding agent

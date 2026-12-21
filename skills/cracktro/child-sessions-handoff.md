@@ -13,6 +13,8 @@ Before launching each child:
    summary and Audience section (familiarity, goal, tone, depth, evidence, assumptions; the Layout scout mines
    them when missing), phase-gate decisions, checks, stop condition, and the role's preload list
    ([roles](child-sessions-roles.md#roles-and-preloads)). Guide names resolve against the child's own install.
+   For authors only, include relevant [addon](addons.md) IDs and reviewed recipe excerpts as data
+   in the brief. Don't assume provider skills are installed in the child or pass coordinator paths.
 2. **Release**: name the coordinator's exact reviewed immutable tag (installed `SKILL.md`
    `metadata.github-ref`, confirmed by `node <skill-dir>/scaffold.mjs --version`; the layout pin only if it
    agrees). Never let a child pick latest, a branch, a SHA or `--pin`; resolve unversioned installs or

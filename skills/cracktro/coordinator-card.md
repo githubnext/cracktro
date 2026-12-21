@@ -1,14 +1,14 @@
 # Deck coordinator: text only
 
-Keep only decisions, IDs, summaries, paths. Read the gate, not child guides.
+Keep decisions, IDs, summaries, paths. Skip child guides.
 
-[Papers](paper/SKILL.md): discover and select arcs; don't inventory/cluster.
+[Papers](paper/SKILL.md): select arcs instead of clustering.
 Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SKILL.md).
 
 1. **Scope.** Confirm layout, audience, visibility, host policies, release, base and Git identity.
    Missing layout/audience: `setup.md`. Apply `content-rules.md` and `SKILL.md` gates.
    New deck: `default-deck.md`; hold phase 4. Refresh: `update.md` §§1–8 in order; migrations in children.
-   Rank through `story-rank-procedure.md`; delegate browser work.
+   Sniff [addons](addons.md) before planning. Rank via `story-rank-procedure.md`; delegate browser work.
 2. **Dispatch.** Use `child-sessions-coordinate.md` §Coordinator rules, `child-sessions-handoff.md`
    and only the assigned role and brief in `child-sessions-roles.md`.
    Run up to four independent producers in parallel; give each `rank.mjs locate` ranges, host
@@ -33,7 +33,7 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
 
 ## Compact output
 
-Store privately; return status, counts, failing IDs, first actionable error and log path.
+Return status, counts, failing IDs, first actionable error and private log path.
 Preserve exit codes; inspect failures only. Use `signals --out`, `overflow.mjs --json`
 and `diagnose.mjs ... scan <id> --errors`. Save score arrays. At host root use explicit paths
 (omit `--scores` if all cached):

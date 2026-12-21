@@ -17,9 +17,25 @@ chart, bars, data story, median, threshold, outlier, illustration, synthetic
 - Can a handful of numbers really point at an outlier?
 - They can. In this synthetic example, the slowest run takes fourteen minutes, six above the fictional guide.
 
+#### Steps
+
+- The eight-minute guide shows that run 7 meets it and only run 8 exceeds it.
+- The median line at 5.5 minutes splits the eight runs into two groups of four.
+- The chart highlights run 8 at 14 minutes, six above the guide.
+
 #### Reading
 
 deck
+
+#### Visualization
+
+slide-type: data
+analytical-intent: comparison, distribution
+narrative-pattern: anomaly
+techniques: bar-chart
+composition: single
+animation: progressive-reveal
+devices: direct-labels, reference-line, highlight
 
 #### Rank
 

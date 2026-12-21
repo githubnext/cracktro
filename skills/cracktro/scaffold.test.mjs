@@ -10,7 +10,7 @@ import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
-import { createSlidesFile, injectSlideMetadata, loadSlides, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, writeSlidesMarkdown } from "./build/slides.js";
+import { createSlidesFile, injectSlideMetadata, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, writeSlidesMarkdown } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
@@ -222,6 +222,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
   assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(47 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
+  assert.deepEqual(missingReading(slides), []);
+  assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
   const references = JSON.parse(readFileSync(join(dir, "deck/bibliography.json"), "utf8"));
   assert.deepEqual(references.bands.cite, ["alce", "alce-code"]);
   assert.deepEqual(references.usages.alce, ["citation-research", "citation-software"]);
@@ -1193,11 +1195,13 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "room", "quiz", "uas", "graph-demo", "uas-demo", "shader-demo", "sim-demo"])]));
 });
 
-class TestElement {
+class TestElement extends EventTarget {
   constructor(tag, attrs = {}, children = []) {
+    super();
     this.tag = tag;
     this.attrs = { ...attrs };
     this.dataset = {};
+    this.style = {};
     this.children = children.flat(Infinity).filter(child => child != null);
     const classes = new Set((attrs.class || "").split(/\s+/).filter(Boolean));
     this.classList = {
@@ -1212,11 +1216,18 @@ class TestElement {
   getAttribute(name) {
     return this.attrs[name] === undefined ? undefined : String(this.attrs[name]);
   }
-  addEventListener() {}
+  append(...children) {
+    this.children.push(...children);
+  }
   descendants() {
     return this.children.flatMap(child => (child instanceof TestElement ? [child, ...child.descendants()] : []));
   }
+  querySelector(selector) {
+    return this.querySelectorAll(selector)[0] ?? null;
+  }
   querySelectorAll(selector) {
+    if (selector.startsWith(".")) return this.descendants().filter(child => child.classList.contains(selector.slice(1)));
+    if (/^\w+$/.test(selector)) return this.descendants().filter(child => child.tag === selector);
     const attr = { "[data-step]": "data-step", "[data-lit]": "data-lit" }[selector];
     assert.ok(attr, selector);
     return this.descendants().filter(child => child.getAttribute(attr) !== undefined);
@@ -1423,6 +1434,11 @@ test("starter chart builds an honest, accessible data story", () => {
   const nodes = slide.el.descendants();
   const chart = nodes.find(node => node.classList.contains("ct-chart"));
   const bars = nodes.filter(node => node.classList.contains("ct-chart-bar"));
+  assert.ok(chart.getAttribute("data-cr-chart") !== undefined);
+  assert.deepEqual(
+    chart.descendants().filter(node => node.getAttribute("data-cr-chart-mark") !== undefined),
+    bars.map(bar => bar.querySelector("i"))
+  );
   const lines = nodes.filter(node => node.classList.contains("ct-chart-line"));
   assert.deepEqual(lines.map(line => line.attrs.style.bottom), ["50%", "34.375%"]);
   assert.equal(bars.at(-1).attrs["--h"], "87.5%");
@@ -1586,6 +1602,17 @@ test("starter data slide redraws only the edited row's card and holds a measured
   assert.ok(shown("gh run list") && !shown("held by check"));
   slide.onPrev();
   assert.ok(!slots[3].classList.contains("drawn"));
+});
+
+test("the median slider keeps range keys local without trapping focus or cancelling native input", () => {
+  const slide = loadStarter().find(item => item.id === "data-driven-augmentation");
+  const slider = slide.el.querySelector("input");
+  for (const key of ["End", "Home", "ArrowRight", "Tab", "Escape"]) {
+    const event = Object.assign(new Event("keydown", { bubbles: true, cancelable: true }), { key });
+    slider.dispatchEvent(event);
+    assert.equal(event.cancelBubble, key !== "Tab" && key !== "Escape", key);
+    assert.equal(event.defaultPrevented, false, key);
+  }
 });
 
 test("starter anatomy slide lights each half, then renames it in both while the id stays lit", () => {
