@@ -2,6 +2,10 @@
 
 Stages 3–4 and band/deck composition. A repertoire, not a template: select techniques the evidence supports and the audience needs; never force a hero's journey or name a device on the slide.
 
+Consider `strategies` [addons](addons.md) supplied in the brief (sniff once for standalone
+story work). Test their prerequisites against the ledger before choosing beats. Map the result
+to the existing dossier fields, not a new schema or an unsupported pattern name.
+
 ## 1. Discover the story (stage 3)
 
 Read `intent` and the `evidence[]` ledger side by side; list matching patterns in `narrative.patterns`, strongest first:
