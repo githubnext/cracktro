@@ -20,23 +20,45 @@
       !target.querySelector?.("[data-ct-image], video") &&
       !("transitionProperty" in a);
   });
-  // Step motion: an animation a step starts on a descendant that moves geometry (or a custom property driving it) for at
-  // least 200 ms. Opacity or colour fades and instant class swaps are still states switching, not motion.
+  // Step motion: an animation a step starts on a descendant for at least 200 ms that moves geometry, or animates a CSS
+  // custom property while the boxes it drives actually move. Opacity or colour fades (including a colour held in a
+  // custom property) and instant class swaps are still states switching, not motion.
   const GEOMETRY = ["transform", "translate", "scale", "rotate", "clipPath", "strokeDashoffset", "offsetDistance", "d",
     "left", "top", "width", "height", "x", "y", "cx", "cy", "r"];
-  const stepMovers = el => (el.getAnimations?.({ subtree: true }) ?? []).filter(a => {
+  const varies = (frames, key) => new Set(frames.map(frame => frame[key]).filter(value => value !== undefined)).size > 1;
+  // new running step animations: [animation, "geometry" | "custom"]
+  const stepAnimations = el => (el.getAnimations?.({ subtree: true }) ?? []).flatMap(a => {
     const target = a.effect?.target;
-    if (a.playState !== "running" || !target || target === el || target.closest?.(".kicker, .ch, [data-ct-image], img, video")) return false;
+    if (a.playState !== "running" || !target || target === el || target.closest?.(".kicker, .ch, [data-ct-image], img, video")) return [];
     const duration = a.effect.getComputedTiming?.().duration;
-    if (!(duration >= 200 && Number.isFinite(duration))) return false;
+    if (!(duration >= 200 && Number.isFinite(duration))) return [];
     const frames = a.effect.getKeyframes?.() ?? [];
-    const keys = new Set(frames.flatMap(Object.keys));
-    return [...keys].some(key => (GEOMETRY.includes(key) || key.startsWith("--")) &&
-      new Set(frames.map(frame => frame[key]).filter(value => value !== undefined)).size > 1);
+    const keys = [...new Set(frames.flatMap(Object.keys))].filter(key => varies(frames, key));
+    if (keys.some(key => GEOMETRY.includes(key))) return [[a, "geometry"]];
+    return keys.some(key => key.startsWith("--")) ? [[a, "custom"]] : [];
   });
-  // The rendered markup, including the slide root's own style (worker graphs write CSS variables there): it changes
-  // between samples only while script (a tick, a worker graph, a kinetic effect) moves the slide.
-  const markup = el => el.outerHTML ?? text(el);
+  // Where an element and the descendants inheriting its custom properties sit on screen, rounded to whole pixels.
+  const boxes = target => [target, ...Array.from(target.querySelectorAll?.("*") ?? []).slice(0, 400)]
+    .map(e => {
+      const r = e.getBoundingClientRect?.();
+      return r ? [r.x, r.y, r.width, r.height].map(Math.round).join(",") : "";
+    })
+    .join(";");
+  // Counts changes under the slide (nodes, attributes including the inline styles worker graphs write, text) without
+  // reading its markup; a write that leaves the value as it was is not a change. Null where the page cannot observe.
+  const changes = el => {
+    if (typeof MutationObserver !== "function") return null;
+    let count = 0;
+    const tally = records => {
+      for (const r of records) {
+        if (r.type === "childList" ? r.addedNodes.length + r.removedNodes.length > 0 :
+            r.type === "attributes" ? r.oldValue !== r.target.getAttribute?.(r.attributeName) : r.oldValue !== r.target.data) count++;
+      }
+    };
+    const observer = new MutationObserver(tally);
+    observer.observe(el, { subtree: true, childList: true, attributes: true, characterData: true, attributeOldValue: true, characterDataOldValue: true });
+    return { count: () => (tally(observer.takeRecords()), count), stop: () => observer.disconnect() };
+  };
   // Pixels outside the slide element: the deck's own background canvases (present before the walk starts) and layers a
   // slide mounts on the stage, such as a city or graph viewer.
   const MEDIA = "canvas, iframe, video";
@@ -97,7 +119,7 @@
 
   async function extract({ settle = 450, step = 180, maxSteps = 40, cap = 1600, only = null, accessibility = false } = {}) {
     const deck = deckOf();
-    const motion = motionOf(deck, accessibility);
+    const motion = { ...motionOf(deck, accessibility), ...(accessibility ? { accessibility: true } : {}) };
     const list = deck.list();
     const records = [];
     const chrome = new Set(stageMedia());
@@ -138,37 +160,54 @@
       // not judged.
       const opaque = () => s.el.querySelectorAll(MEDIA).length > 0 || stageMedia().some(m => !chrome.has(m));
       // An entrance (a worker cue, a kinetic heading) may still be finishing: give it up to 2.5 s to come to rest.
-      let before = markup(s.el);
-      await wait(step / 2);
-      animated = sample() || animated;
-      let quiet = before === markup(s.el);
-      for (let k = 0; k < 25 && !quiet; k++) {
-        before = markup(s.el);
-        await wait(100);
-        quiet = before === markup(s.el);
+      // Accessibility reviews are not ranking inputs and their steps are not judged.
+      const watch = accessibility || motion.reduced ? null : changes(s.el);
+      let quiet = false;
+      if (watch) {
+        let before = watch.count();
+        await wait(step / 2);
+        animated = sample() || animated;
+        quiet = before === watch.count();
+        for (let k = 0; k < 25 && !quiet; k++) {
+          before = watch.count();
+          await wait(100);
+          quiet = before === watch.count();
+        }
       }
-      let observable = !motion.reduced && !opaque() && quiet;
+      let observable = !!watch && quiet && !opaque();
       let changed = 0, stepMoving = 0;
       let steps = 0;
       while (steps < maxSteps && typeof s.onNext === "function") {
-        before = markup(s.el);
-        const running = new Set(stepMovers(s.el));
+        const before = watch?.count() ?? 0;
+        const running = new Set(stepAnimations(s.el).map(([a]) => a));
         if (!s.onNext()) break;
         steps++;
         animated = sample() || animated;
-        let moved = stepMovers(s.el).some(a => !running.has(a));
-        const frames = [markup(s.el)];
+        let moved = false;
+        // custom-property animations of this step and where their boxes started
+        const custom = new Map();
+        const look = () => {
+          for (const [a, kind] of stepAnimations(s.el)) {
+            if (running.has(a)) continue;
+            if (kind === "geometry") moved = true;
+            else if (!custom.has(a)) custom.set(a, boxes(a.effect.target));
+          }
+          for (const [a, start] of custom) if (boxes(a.effect.target) !== start) moved = true;
+        };
+        look();
+        const counts = [watch?.count() ?? 0];
         for (let k = 0; k < 3; k++) {
           await wait(step / 3);
           animated = sample() || animated;
-          moved ||= stepMovers(s.el).some(a => !running.has(a));
-          frames.push(markup(s.el));
+          look();
+          counts.push(watch?.count() ?? 0);
         }
-        if (!moved && frames.every(f => f === before)) continue;
+        if (!moved && counts[3] === before) continue;
         changed++;
         // one change after onNext is a swap rendered on the next frame; scripted motion keeps changing across samples
-        if (moved || frames.slice(1).filter((f, k) => f !== frames[k]).length >= 2) stepMoving++;
+        if (moved || counts.slice(1).filter((c, k) => c !== counts[k]).length >= 2) stepMoving++;
       }
+      watch?.stop();
       await wait(settle);
       animated = sample() || animated;
       observable &&= !opaque();

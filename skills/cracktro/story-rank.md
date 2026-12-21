@@ -83,14 +83,16 @@ Flags direct attention; they never score.
 The extractor records `stepMotion: { changed, moving }` for every slide it walks: steps that changed the slide and,
 of those, steps that moved to their new state. A step moves when it starts a running animation of at least 200 ms
 that changes geometry (transform, translate, scale, rotate, clip path, stroke offset, offset distance, path data,
-position or size) or a CSS custom property, or when script keeps rewriting the slide's markup across the samples
-after the click (a worker graph, `tick` or kinetic effect). Opacity and colour fades, transitions on other
-properties and an instant swap rendered on the next frame are still switches. `flags` adds `still-switch` when at
-least one step changed the slide and none moved, unless the slide has a runtime simulation.
+position or size), or that animates a CSS custom property while the boxes of its element and descendants move. A step
+also moves when script keeps changing the slide's DOM across the samples after the click (a worker graph, `tick` or
+kinetic effect); a `MutationObserver` counts those changes, and writes that leave a value unchanged do not count.
+Opacity and colour fades (including a colour held in a custom property), transitions on other properties and an
+instant swap rendered on the next frame are still switches. `flags` adds `still-switch` when at least one step
+changed the slide and none moved, unless the slide has a runtime simulation.
 
-`stepMotion` is `null`, and the slide is never a still switch, when the walk cannot tell: reduced-motion
-(accessibility) extracts, a slide that draws on a canvas, iframe or video in the slide or a layer it mounts on the
-stage, and a slide whose markup keeps changing on its own after its entrance comes to rest (up to 2.5 s). A slide
+`stepMotion` is `null`, and the slide is never a still switch, when the walk cannot tell: reduced-motion and
+`accessibility: true` extracts (which `signals` rejects), a slide that draws on a canvas, iframe or video in the slide
+or a layer it mounts on the stage, and a slide whose DOM keeps changing on its own after its entrance comes to rest (up to 2.5 s). A slide
 without steps is `static` instead, a separate diagnostic case. Exported stills and PDF frames are never extracted.
 
 ## Deck liveness

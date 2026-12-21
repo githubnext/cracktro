@@ -86,7 +86,7 @@ node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # r
   - `source: "deck"`: reload with `?motion=1`.
   - `source: "system"`: `motion=1` cannot override it. Turn the setting off for the ranking browser or emulate `prefers-reduced-motion: no-preference` for that tab (CDP `Emulation.setEmulatedMedia`); never the viewer's own browser.
   - Never toggle the deck's animations (Q, `controller.motion`): that persists the viewer's preference.
-  - The extractor refuses reduced motion, records motion state per record and stops if it changes mid-run. `CracktroRank.start({ accessibility: true })` extracts reduced variants for a separate accessibility check; `signals` rejects that extract.
+  - The extractor refuses reduced motion, records motion state per record and stops if it changes mid-run. `CracktroRank.start({ accessibility: true })` extracts reduced variants for a separate accessibility check, records `motion.accessibility` and leaves `stepMotion` unjudged; `signals` rejects that extract, even under full motion.
 - Load the installed `story/rank-extract.js` as a script file (e.g. Playwright `page.addScriptTag({ path: extractorPath })`), never by evaluating fetched text.
 - In the page, keep each call short; poll, never block:
 
@@ -108,7 +108,7 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 ```
 
 - Joins each slide with its `slides.md` Summary, Captions, Visualization and stored Rank; marks band headers and the title slide (`kind`); fingerprints; sets `cached` (never with `--fresh`); adds flags; prints `judge: <ids>`.
-- Exits 1 on an extract without motion and final-frame state (older extractor or runtime) or taken under reduced motion: re-extract.
+- Exits 1 on an extract without motion and final-frame state (older extractor or runtime) or taken under reduced motion or for an accessibility review: re-extract.
 - Stored ranks judged before this check may come from reduced-motion or mid-animation text: run one `--fresh` pass (and `store`) to set a verified baseline.
 
 ### 3. Judge

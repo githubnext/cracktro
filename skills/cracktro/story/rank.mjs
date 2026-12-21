@@ -196,14 +196,15 @@ export function flags(r, slide, kind = r.header ? "header" : "slide") {
 }
 
 // Why an extract cannot be ranked: records from an extractor before motion checks and runtime capture, or taken under
-// reduced motion (an accessibility review shows the reduced variants, not what a full-motion audience sees).
+// reduced motion or for an accessibility review (it shows the reduced variants, not what a full-motion audience sees,
+// and leaves step motion unjudged).
 export function extractErrors(extract) {
   const ids = list => (list.length > 8 ? `${list.slice(0, 8).join(", ")} and ${list.length - 8} more` : list.join(", "));
   const old = extract.filter(r => !r.motion || !r.final || (!r.motion.reduced && r.stepMotion === undefined)).map(r => r.id);
-  const reduced = extract.filter(r => r.motion?.reduced).map(r => r.id);
+  const reduced = extract.filter(r => r.motion?.reduced || r.motion?.accessibility).map(r => r.id);
   const errors = [];
   if (old.length) errors.push(`records without motion, step-motion or final-frame state (${ids(old)}): re-extract with the current story/rank-extract.js on an updated runtime`);
-  if (reduced.length) errors.push(`records taken under reduced motion (${ids(reduced)}): an accessibility review is not a ranking input; re-extract with ?motion=1 and the system reduced-motion setting off`);
+  if (reduced.length) errors.push(`records taken under reduced motion or for an accessibility review (${ids(reduced)}): an accessibility review is not a ranking input; re-extract with ?motion=1 and the system reduced-motion setting off`);
   return errors;
 }
 
