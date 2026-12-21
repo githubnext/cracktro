@@ -98,6 +98,10 @@ sessions need a host that routes canvas loopback traffic to the sandbox. If
 canvas tools or routing are unavailable, use a [private forwarded browser
 preview](skills/cracktro/README.md#preview-automation) instead.
 
+The [starter demo directory](https://githubnext.github.io/cracktro/#feature-demos)
+links to playable examples, including [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/),
+a tour of six ONNX Runtime WebGPU changes. See its [source and local preview instructions](demos/onnx-webgpu/README.md).
+
 ## Acknowledgements
 
 The [research bibliography and acknowledgements](docs/references.md)

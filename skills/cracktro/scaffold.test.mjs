@@ -223,7 +223,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(50 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(51 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
   assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
@@ -233,8 +233,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.deepEqual(readdirSync(join(dir, "deck/slides")).sort(), slides.map(s => `${s.id}.md`).sort());
   assert.equal(slides[0].heading, "My <talk>");
   assert.deepEqual(
-    slides.slice(1, 6).map(slide => slide.id),
-    ["features", "feature-stage", "feature-sound-and-skins", "feature-interaction", "feature-uas-explorer"]
+    slides.slice(1, 7).map(slide => slide.id),
+    ["features", "feature-demos", "feature-stage", "feature-sound-and-skins", "feature-interaction", "feature-uas-explorer"]
   );
   const shared = readFileSync(join(dir, "deck/deck.js"), "utf8");
   const ids = readdirSync(join(dir, "deck/deck")).map(file => file.replace(/\.js$/, ""));
@@ -301,7 +301,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 50);
+  assert.equal(ids.length, 51);
   const manifest = checkImages(join(dir, "deck"));
   assert.equal(readFileSync(join(dir, "deck/images.js"), "utf8"), renderImages(manifest));
   const images = loadStarter().find(slide => slide.id === "feature-images").el.descendants().filter(node => node.tag === "img");

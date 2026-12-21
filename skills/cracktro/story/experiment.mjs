@@ -1,9 +1,15 @@
 import { appendFile } from "node:fs/promises";
+import { audits, modelHint } from "./model-routing.mjs";
 
+export { audits };
 export const profiles = ["novice", "practitioner", "researcher", "explorer"];
-export const audits = ["fidelity", "numbers", "simulation", "story", "liveness", "interaction", "accessibility"];
 export const dimensions = ["coverage", "coherence", "progression", "comprehension", "transfer",
   "usability", "engagement", "accessibility", "reproducibility"];
+
+// Keep routing out of the child input, especially the blind playtest protocol.
+export function runChild(run, role, input) {
+  return run(role, input, { modelHint: modelHint(role, input) });
+}
 
 export async function batch(items, width, visit) {
   const results = [];
@@ -18,7 +24,7 @@ export async function batch(items, width, visit) {
 
 export async function verify(revision, run) {
   if (!revision) throw new Error("Missing revision");
-  const reports = await batch(audits, 2, role => run(role, { revision }));
+  const reports = await batch(audits, 2, role => runChild(run, role, { revision }));
   return Object.fromEntries(reports.map((report, i) => {
     if (report?.revision !== revision || !report.evidence || typeof report.pass !== "boolean")
       throw new Error(`Missing or stale ${audits[i]} report`);
@@ -32,7 +38,7 @@ export async function verify(revision, run) {
 
 export async function playtest({ url, protocol, sealed }, run, sessions = new Set()) {
   if (!url || !protocol || !sealed) throw new Error("Missing preview, protocol or sealed assessment");
-  const visits = await batch(profiles, 2, profile => run("playtester", { url, profile, protocol }));
+  const visits = await batch(profiles, 2, profile => runChild(run, "playtester", { url, profile, protocol }));
   if (new Set(visits.map(v => v.session)).size !== profiles.length ||
       visits.some(v => typeof v.session !== "string" || !v.session || sessions.has(v.session) ||
         !v.trace || !Array.isArray(v.observations)))
@@ -40,7 +46,7 @@ export async function playtest({ url, protocol, sealed }, run, sessions = new Se
   for (const visit of visits) sessions.add(visit.session);
   // Resume each tester without browser access. Only the grader opens the key.
   return batch(visits, 2, async (visit, index) => {
-    const result = await run("assess", { session: visit.session, sealed });
+    const result = await runChild(run, "assess", { session: visit.session, sealed });
     for (const key of ["assisted", "comprehension", "transfer", "reasoning"])
       if (!fraction(result[key])) throw new Error(`Missing or invalid ${key}`);
     return { profile: profiles[index], trace: visit.trace, observations: visit.observations,
@@ -115,8 +121,8 @@ export async function optimize({ baseline, protocol, sealed, metric, margin, tar
   const used = { sessions: 0, units: 0, iterations: 0 };
   const log = entry => appendFile(ledger, JSON.stringify({ ...entry, used }) + "\n", { mode: 0o600 });
   const exhausted = new Error("budget");
-  const run = async (role, input) => {
-    const units = host.cost(role, input);
+  const run = async (role, input, { modelHint }) => {
+    const units = host.cost(role, input, { modelHint });
     const count = host.sessionCount ? host.sessionCount(role, input) : 1;
     if (![units, count].every(n => Number.isSafeInteger(n) && n > 0))
       throw new Error(`Invalid reservation: ${role}`);
@@ -132,7 +138,7 @@ export async function optimize({ baseline, protocol, sealed, metric, margin, tar
       signal.addEventListener("abort", cancel, { once: true });
     });
     try {
-      return await Promise.race([host.run(role, structuredClone(input), { signal, units, count }), deadline]);
+      return await Promise.race([host.run(role, structuredClone(input), { signal, units, count, modelHint }), deadline]);
     } finally {
       signal.removeEventListener("abort", cancel);
     }
@@ -145,7 +151,7 @@ export async function optimize({ baseline, protocol, sealed, metric, margin, tar
     const reports = plan ? Object.fromEntries(audits.map(role => [role, { pass: auditsResult[role].pass }])) : auditsResult;
     if (audits.some(role => !reports[role].pass)) return { revision, reports };
     const visits = await playtest({ url, protocol, sealed }, run, sessions);
-    const aggregate = await run("aggregate", { revision, reports: auditsResult, visits, protocol,
+    const aggregate = await runChild(run, "aggregate", { revision, reports: auditsResult, visits, protocol,
       ...(plan && { adventure: { ...plan } }) });
     const { scores, findings } = aggregate;
     if (!Array.isArray(findings)) throw new Error("Missing prioritized findings");
@@ -172,12 +178,12 @@ export async function optimize({ baseline, protocol, sealed, metric, margin, tar
       used.iterations++;
       const parent = best.revision;
       const proposals = await batch(["minimal", "structural"], 2, lens =>
-        run("propose", { parent, lens, metric, findings: plan ? [best.adventure] : best.findings }));
+        runChild(run, "propose", { parent, lens, metric, findings: plan ? [best.adventure] : best.findings }));
       let winner = best;
       for (const proposal of proposals) {
         if (!["slide", "band", "deck"].includes(proposal.level) || !proposal.change)
           throw new Error("Unbounded proposal");
-        const variant = await run("modify", { parent, proposal });
+        const variant = await runChild(run, "modify", { parent, proposal });
         if (variant.revision === parent) throw new Error("Unchanged variant");
         await log({ parent, proposal: plan ? { level: proposal.level } : proposal, revision: variant.revision });
         const result = await evaluate(variant);

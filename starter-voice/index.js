@@ -2,6 +2,7 @@
 // Synthetic speech: Kokoro-82M (Apache-2.0). slides: id -> [caption hash, duration s] of voice/<id>.webm.
 window.CracktroVoice = {"version":1,"config":"f2e0159be6a1","slides":{"title":["04def89a",22.157],
   "features":["ae34ccb3",22.206],
+  "feature-demos":["108b89a6",14.095],
   "feature-stage":["5355357f",23.134],
   "feature-sound-and-skins":["3ad5a767",21.657],
   "feature-interaction":["d742666d",28.956],
