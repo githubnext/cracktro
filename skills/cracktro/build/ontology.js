@@ -63,6 +63,8 @@ export const ontologyPin = {
   version: "1.1.28", published: "2026-12-19T01:04:02.106Z",
   sha256: "4d5d570840c9e07f2e43cf80d4da43ffe112930326d6399b9e63381380dead9f",
 };
+export const ontologyReadyAt = Date.parse(ontologyPin.published) + 72 * 3600_000;
+
 // Host dev servers may otherwise serve the authoring file through their static fallback.
 export function blockOntologySource(pathname, res) {
   if (!decodeURIComponent(pathname).replaceAll("\\", "/").toLowerCase().endsWith(`/${ONTOLOGY}`)) return false;
@@ -77,8 +79,7 @@ export function checkOntologyOutput(output) {
 }
 
 export function checkOntologyAssets(dir) {
-  const ready = Date.parse(ontologyPin.published) + 72 * 3600_000;
-  if (!(Date.now() >= ready)) throw new Error(`cracktro: MSAGL 72-hour release cooldown ends ${new Date(ready).toISOString()}`);
+  if (!(Date.now() >= ontologyReadyAt)) throw new Error(`cracktro: MSAGL 72-hour release cooldown ends ${new Date(ontologyReadyAt).toISOString()}`);
   for (const name of ["ontology.js", "graph.js", "msagl.js", "msagl-LICENSE.txt"]) {
     if (!lstatSync(join(dir, name), { throwIfNoEntry: false })?.isFile())
       throw new Error(`cracktro: missing local ${name}; refresh the deck with scaffold.mjs`);

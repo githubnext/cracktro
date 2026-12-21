@@ -10,6 +10,7 @@ social-image-alt: Cracktro interactive talk decks, with a stack of terminal slid
 voice: starter-voice
 people: mascots
 engines: workflow
+ontology: on
 visualization: editorial
 ---
 

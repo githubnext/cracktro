@@ -3,8 +3,11 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createBuild } from "../../skills/cracktro/build/index.js";
 import { writeBibliography } from "../../skills/cracktro/build/bibliography.js";
+import { loadLayout } from "../../skills/cracktro/build/layout.js";
+import { loadOntology, syncOntology } from "../../skills/cracktro/build/ontology.js";
+import { loadSlides } from "../../skills/cracktro/build/slides.js";
 import { isMain } from "../../skills/cracktro/is-main.mjs";
-import { syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
+import { copyOntologyAssets, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
 
 const demos = {
   "onnx-webgpu": [],
@@ -15,15 +18,23 @@ export async function stagePages(site) {
   await cp(new URL("../../skills/cracktro/starter/og.png", import.meta.url), join(site, "og.png"));
   const index = join(site, "index.html");
   const starter = await readFile(index, "utf8");
-  await writeFile(index, syncLoaderThumbnail(starter, "./og.png"));
-  await stagePagesDemos(site);
+  // Pages scaffolds into _site instead of the configured demo/ directory.
+  const layout = loadLayout(fileURLToPath(new URL("../../", import.meta.url)));
+  const graph = loadOntology(layout.ontology, loadSlides(join(layout.root, "skills/cracktro/starter/slides.md")));
+  await stagePagesDemos(site, !!graph);
+  await writeFile(index, syncOntology(syncLoaderThumbnail(starter, "./og.png"), graph));
 }
 
-export async function stagePagesDemos(site) {
+export async function stagePagesDemos(site, starterGraph = false) {
   await access(join(site, "runtime.js"));
+  let graphCopied = false;
   for (const [demo, assets] of Object.entries(demos)) {
     const root = fileURLToPath(new URL(`../../demos/${demo}/`, import.meta.url));
-    const { html, captions, bibliography } = await createBuild({ root }).validate();
+    const { html, captions, bibliography, ontology } = await createBuild({ root }).validate();
+    if (!graphCopied && (starterGraph || ontology)) {
+      copyOntologyAssets(site);
+      graphCopied = true;
+    }
     const localRuntime = 'src="../../skills/cracktro/engine/runtime.js"';
     if (!html.includes(localRuntime)) throw new Error(`${demo}: expected the checkout's shared runtime script`);
     const publishedHtml = html.replace(localRuntime, 'src="../../runtime.js"');

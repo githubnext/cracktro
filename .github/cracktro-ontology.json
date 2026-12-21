@@ -1,0 +1,22 @@
+{
+  "version": 1, "reviewed": true, "publish": true,
+  "nodes": [
+    { "id": "deck", "label": "Deck", "type": "Structure", "domain": "Authoring", "topic": "Story", "slides": ["title", "anatomy-of-a-slide"], "reviewed": true, "publish": true },
+    { "id": "band", "label": "Band", "type": "Structure", "domain": "Authoring", "topic": "Story", "summary": "A row of related slides. Read across it or skip to the next band.", "slides": ["bands-lines-and-columns"], "reviewed": true, "publish": true },
+    { "id": "slide", "label": "Slide", "type": "Structure", "domain": "Authoring", "topic": "Story", "summary": "A stop in the story. A stable ID keeps links working when the order changes.", "slides": ["anatomy-of-a-slide", "search-map-and-links"], "reviewed": true, "publish": true },
+    { "id": "column", "label": "Example column", "type": "Structure", "domain": "Authoring", "topic": "Story", "slides": ["columns-hold-examples", "column-example"], "reviewed": true, "publish": true },
+    { "id": "step", "label": "Reveal step", "type": "Interaction", "domain": "Presenting", "topic": "Navigation", "slides": ["steps-before-slides"], "reviewed": true, "publish": true },
+    { "id": "map", "label": "Slide map", "type": "Interaction", "domain": "Presenting", "topic": "Navigation", "slides": ["slide-map-and-timer", "search-map-and-links"], "reviewed": true, "publish": true },
+    { "id": "citation", "label": "Citation", "type": "Evidence", "domain": "Authoring", "topic": "Sources", "summary": "Connect a claim to the research or software that supports it.", "slides": ["cite-sources", "citation-research", "citation-software"], "refs": ["alce", "alce-code"], "reviewed": true, "publish": true },
+    { "id": "bibliography", "label": "Bibliography", "type": "Reference", "domain": "Presenting", "topic": "Sources", "slides": ["cite-sources"], "reviewed": true, "publish": true }
+  ],
+  "edges": [
+    { "source": "deck", "target": "band", "type": "groups slides into", "reviewed": true, "publish": true },
+    { "source": "map", "target": "band", "type": "shows each", "reviewed": true, "publish": true },
+    { "source": "band", "target": "slide", "type": "contains", "reviewed": true, "publish": true },
+    { "source": "slide", "target": "column", "type": "can lead to", "reviewed": true, "publish": true },
+    { "source": "slide", "target": "step", "type": "can reveal", "reviewed": true, "publish": true },
+    { "source": "slide", "target": "citation", "type": "can include", "reviewed": true, "publish": true },
+    { "source": "bibliography", "target": "citation", "type": "indexes", "reviewed": true, "publish": true }
+  ]
+}

@@ -7,6 +7,7 @@ social-image: https://githubnext.github.io/cracktro/demos/onnx-webgpu/og.png
 social-image-alt: Inside the token factory. A trail of tokens passes through a glowing WebGPU chip.
 audience: Software engineers familiar with GPU acceleration but new to ONNX Runtime's WebGPU inference path.
 imageGeneration: off
+ontology: on
 visualization: editorial
 ---
 

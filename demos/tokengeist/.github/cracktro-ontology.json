@@ -1,0 +1,22 @@
+{
+  "version": 1, "reviewed": true, "publish": true,
+  "nodes": [
+    { "id": "claim", "label": "Build within budget", "type": "Claim", "domain": "Synthetic example", "topic": "Attribution", "summary": "The final answer depends on both the measured build time and the user's limit.", "slides": ["first-idea", "next-step"], "reviewed": true, "publish": true },
+    { "id": "restatement", "label": "Earlier answer", "type": "Assistant turn", "domain": "Synthetic example", "topic": "Attribution", "slides": ["first-idea"], "reviewed": true, "publish": true },
+    { "id": "budget", "label": "15-minute limit", "type": "User input", "domain": "Synthetic example", "topic": "Evidence", "slides": ["trace-lab"], "reviewed": true, "publish": true },
+    { "id": "runtime", "label": "12-minute runtime", "type": "Tool result", "domain": "Synthetic example", "topic": "Evidence", "slides": ["first-idea", "next-step"], "reviewed": true, "publish": true },
+    { "id": "lookup", "label": "Build lookup", "type": "Tool call", "domain": "Synthetic example", "topic": "Evidence", "slides": ["first-idea", "trace-lab"], "reviewed": true, "publish": true },
+    { "id": "build", "label": "Build 42", "type": "User input", "domain": "Synthetic example", "topic": "Evidence", "slides": ["first-idea"], "reviewed": true, "publish": true },
+    { "id": "trace", "label": "Recursive tracing", "type": "Method", "domain": "Tokengeist", "topic": "Attribution", "summary": "Follow a claim back through earlier turns. Finding a source does not establish that the claim is true.", "slides": ["first-idea", "trace-lab", "next-step"], "refs": ["tokengeist-v2"], "reviewed": true, "publish": true },
+    { "id": "cutoff", "label": "Relative cutoff", "type": "Parameter", "domain": "Tokengeist", "topic": "Pruning", "slides": ["trace-lab"], "refs": ["tokengeist-v2"], "reviewed": true, "publish": true }
+  ],
+  "edges": [
+    { "source": "trace", "target": "claim", "type": "investigates", "reviewed": true, "publish": true },
+    { "source": "trace", "target": "cutoff", "type": "prunes with", "reviewed": true, "publish": true },
+    { "source": "claim", "target": "restatement", "type": "restates", "reviewed": true, "publish": true },
+    { "source": "restatement", "target": "budget", "type": "uses", "reviewed": true, "publish": true },
+    { "source": "restatement", "target": "runtime", "type": "uses", "reviewed": true, "publish": true },
+    { "source": "runtime", "target": "lookup", "type": "returned by", "reviewed": true, "publish": true },
+    { "source": "lookup", "target": "build", "type": "queries", "reviewed": true, "publish": true }
+  ]
+}

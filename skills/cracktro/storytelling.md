@@ -21,6 +21,7 @@ Discover the [band adventure](adventure.md) before assigning scenes. Across the 
 | 7 | Editorial review | `story-review.md` | `review` |
 
 - Stage order is a dependency order: no metaphor (5) before the thesis (3), no thesis before evidence (2) is in the ledger. Loop back when a later stage disproves an earlier one.
+- When a [project ontology](repo-analysis.md#map-the-project-before-outlining) helps, trace one path from the audience's question to an evidenced outcome. Introduce prerequisites before the concepts that use them, make each transition explain a relationship, and leave side branches for exploration. The graph suggests a story; it is not evidence or a slide order.
 - Stage 6's band and deck composition is a cross-slide pass after the slide stories exist; stage 7's Deck pass checks it.
 - `story-rank.md` is a separate scoring and remake workflow, not a storytelling stage, and never replaces stage 7 review.
 

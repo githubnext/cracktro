@@ -12,7 +12,8 @@ node skills/cracktro/serve.mjs --dir demos/tokengeist --serve . --port 0
 ```
 
 Open the printed URL. Press **Right** or **Space** to advance, or jump to
-`#trace-lab`, `#reported-results`, or `#bibliography`. The deck shares the
+`#trace-lab`, `#reported-results`, or `#bibliography`. Open `#ontology&concept=trace`
+to explore how the synthetic claim relates to its sources. The deck shares the
 Cracktro runtime with the other demos; it does not call a model or download
 benchmark data.
 

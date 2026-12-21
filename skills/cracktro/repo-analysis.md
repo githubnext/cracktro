@@ -30,6 +30,23 @@ automation, supply chain. Phase 3: lenses the story `intent.questions[]` asks.
 | Supply chain + security | What does it depend on? How hardened? | SBOM, Dependabot, Scorecard checks, pinning, permissions |
 | Adoption | Who uses it? | dependents, package downloads, forks; stars only as attention |
 
+### Map the project before outlining
+
+Start with the audience's question. Use an existing project ontology when available,
+or sketch a few concepts and directed relationships from the README, code and
+examples. Name the verbs: what calls, produces, constrains or verifies what?
+Check each relationship against a primary source. A missing link is a research
+question, not permission to invent a connection.
+
+For example, "Why is the first token slow?" leads from inference to prefill,
+then to the chunked execution path. Compare time to first token with decode
+throughput before claiming an improvement. That contrast gives the story its
+ending; the other kernels can stay in optional examples.
+
+This is an authoring aid, not a requirement to publish a graph. Keep the working
+map and tentative findings out of the deck. Only export a separately reviewed,
+publication-approved [snapshot](bibliography.md#ontology-explorer) when requested.
+
 ## 2. Qualify the repository first
 
 Perils of mining GitHub: most repos personal, inactive or mirrors; PRs merged outside GitHub look
