@@ -104,10 +104,17 @@ Before calling a deck complete, in order:
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
 4. `index.html` links a themed `favicon.svg` mined from the repository, not the starter glyph
    (`default-deck-theme.md` §Favicon).
-5. Report minimum, median and any sub-80 slide ids, plus the measured-data source and snapshot.
+5. Render and inspect a **single-image mosaic of the entire deck** using
+   `node <skill-dir>/verify/shoot.mjs <deck-url> --out screenshots --mosaic screenshots/deck-mosaic.png`.
+   Omit slide ids so the image includes every slide, including title and band headers. Open the PNG
+   with the agent's image-viewing tool; check overall pacing, visual variety, consistency and missing or
+   blank slides at a glance. Fix defects and regenerate after the final edit. Keep the image on disk
+   and include its path in the handoff; never commit captures. This complements, not replaces,
+   per-slide and per-step review. Missing browser prerequisites block this gate; report it as not run.
+6. Report minimum, median and any sub-80 slide ids, plus the measured-data source and snapshot.
    A zero-item evidence check is never a pass.
 
-`verify/ci.mjs` covers source/build/lint/voice and optional smoke/overflow, not gates 2-4.
+`verify/ci.mjs` covers source/build/lint/voice and optional smoke/overflow, not gates 2-5.
 
 ## Repository context
 

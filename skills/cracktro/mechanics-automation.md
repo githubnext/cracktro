@@ -70,6 +70,10 @@ node <skill-dir>/verify/shoot.mjs \
   turns tours off. `--max-steps` is a safety bound, not a press count.
 - Output is a viewport PNG including visible chrome; capture the `.stage`
   element for chrome-free PR images. Keep captures uncommitted.
+- Add `--mosaic screenshots/deck-mosaic.png` for one labeled image of every selected slide's final
+  settled build, in selection order (deck order when ids are omitted). In this mode per-step captures
+  are stage-only. Creating a deck requires a full-deck run and image inspection
+  ([creation gate](setup-verify.md#required-creation-mosaic)).
 - It uses an existing `playwright`, `@playwright/test` or `playwright-core`
   (project, skill location or global npm root, including `@playwright/cli`) and
   installs nothing. Set `CHROME_PATH` for an existing browser (`playwright-core`

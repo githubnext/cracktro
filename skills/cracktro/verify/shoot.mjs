@@ -3,7 +3,7 @@ import { isMain } from "../is-main.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { resolve, join } from "node:path";
+import { dirname, resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import createDebug from "../debug.mjs";
@@ -20,6 +20,7 @@ Always uses a 1280x720 viewport, reduced motion and the runtime's settled API.
   --out <directory>  PNG output directory (default: screenshots)
   --timeout <ms>     Load/settle timeout (default: 10000)
   --max-steps <n>    Safety limit per slide, not a press count (default: 1000)
+  --mosaic <file>    Also write one labeled PNG of all selected slides' final builds
   --help            Show help without requiring a browser
 
 Uses an existing optional playwright, @playwright/test or playwright-core install
@@ -35,7 +36,7 @@ Do not pass --user-data-dir; Playwright manages profile isolation and cleanup.
 export function parseCLI(args, { defaultOut = "screenshots" } = {}) {
   const { values, positionals } = parseArgs({
     args, allowPositionals: true,
-    options: { help: { type: "boolean" }, theme: { type: "string", default: "light" }, out: { type: "string", ...(defaultOut && { default: defaultOut }) }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" } },
+    options: { help: { type: "boolean" }, theme: { type: "string", default: "light" }, out: { type: "string", ...(defaultOut && { default: defaultOut }) }, timeout: { type: "string", default: "10000" }, "max-steps": { type: "string", default: "1000" }, mosaic: { type: "string" } },
   });
   if (values.help) return { help: true };
   if (!positionals.length) throw new Error("A deck URL is required. Use --help for usage.");
@@ -44,7 +45,8 @@ export function parseCLI(args, { defaultOut = "screenshots" } = {}) {
   if (!["light", "dark"].includes(values.theme)) throw new Error("--theme must be light or dark.");
   const timeout = Number(values.timeout), maxSteps = Number(values["max-steps"]);
   if (!Number.isSafeInteger(timeout) || timeout <= 0 || !Number.isSafeInteger(maxSteps) || maxSteps <= 0) throw new Error("--timeout and --max-steps must be positive integers.");
-  return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), theme: values.theme, outDir: values.out && resolve(values.out), timeout, maxSteps };
+  if (values.mosaic !== undefined && !/\.png$/i.test(values.mosaic)) throw new Error("--mosaic must name a .png file.");
+  return { url: url.href, ids: positionals.slice(1).flatMap(s => s.split(",")).filter(Boolean), theme: values.theme, outDir: values.out && resolve(values.out), timeout, maxSteps, ...(values.mosaic && { mosaic: resolve(values.mosaic) }) };
 }
 
 function npmGlobalRoot() {
@@ -141,14 +143,57 @@ export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 100
 
 const fileId = id => id.replace(/[^a-zA-Z0-9_-]+/g, "-") || "slide";
 
-export async function captureSlides(page, slides, { outDir, timeout = 10000, maxSteps = 1000, log = console.log, onFrame }) {
+export async function captureSlides(page, slides, { outDir, timeout = 10000, maxSteps = 1000, log = console.log, onFrame, stageOnly = false }) {
   return walkSlides(page, slides, { timeout, maxSteps, async visit({ slide, step, state }) {
     const name = `${String(slide.index + 1).padStart(3, "0")}-${fileId(slide.id)}-step-${String(step).padStart(2, "0")}.png`;
     const path = join(outDir, name);
-    await page.screenshot({ path, animations: "disabled" });
+    const target = stageOnly ? page.locator(".stage").first() : page;
+    await target.screenshot({ path, animations: "disabled" });
     onFrame?.({ id: slide.id, step, path });
     log(`${slide.id} step ${step}${state.steps ? ` [${state.steps.join("/")}]` : ""}: ${name}`);
   } });
+}
+
+/** One tile per slide, in selection order, using only the final frame from this run. */
+export async function writeMosaic(browser, frames, path) {
+  if (!frames.length) throw new Error("Cannot render a mosaic of an empty deck.");
+  const columns = Math.min(4, Math.ceil(Math.sqrt(frames.length)));
+  const cellWidth = 492, cellHeight = 310;
+  const width = columns * cellWidth, height = Math.ceil(frames.length / columns) * cellHeight;
+  if (height > 32000) throw new Error("Deck mosaic exceeds the 32000px image height limit.");
+  await mkdir(dirname(path), { recursive: true });
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+  try {
+    await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+      canvas.style.display = "block";
+      document.body.style.margin = "0";
+      document.body.replaceChildren(canvas);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#24292f";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    });
+    for (const [i, frame] of frames.entries()) {
+      const png = await readFile(frame.path, "base64");
+      await page.evaluate(async ({ png, label, i, columns, cellWidth, cellHeight }) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${png}`;
+        await image.decode();
+        const ctx = document.querySelector("canvas").getContext("2d");
+        const x = (i % columns) * cellWidth + 6, y = Math.floor(i / columns) * cellHeight + 6;
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "16px sans-serif";
+        ctx.fillText(label, x, y + 20, cellWidth - 12);
+        ctx.drawImage(image, x, y + 28, 480, 270);
+      }, { png, label: `${frame.index + 1}. ${frame.id} (step ${frame.step})`, i, columns, cellWidth, cellHeight });
+    }
+    await page.screenshot({ path, type: "png" });
+    return { path, slides: frames.length, width, height };
+  } finally {
+    await page.close();
+  }
 }
 
 // Compose only this run's frames, in a blank page isolated from the deck's styles and scripts.
@@ -288,10 +333,19 @@ export async function withDeckPage({ url, ids = [], timeout = 10000, chromium, b
   });
 }
 
-export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, theme = "light", log = console.log, onFrame, ...options }) {
+export async function shoot({ outDir = resolve("screenshots"), timeout = 10000, maxSteps = 1000, theme = "light", log = console.log, onFrame, mosaic, ...options }) {
   return withDeckPage({ ...options, timeout, theme }, async (page, selected) => {
     await mkdir(outDir, { recursive: true });
-    const count = await captureSlides(page, selected, { outDir, timeout, maxSteps, log, onFrame });
+    const finalFrames = new Map();
+    const count = await captureSlides(page, selected, { outDir, timeout, maxSteps, log, stageOnly: !!mosaic, onFrame(frame) {
+      finalFrames.set(frame.id, frame);
+      onFrame?.(frame);
+    } });
+    if (mosaic) {
+      const frames = selected.map(slide => ({ ...finalFrames.get(slide.id), index: slide.index }));
+      await writeMosaic(page.context().browser(), frames, mosaic);
+      log(`Deck mosaic: ${mosaic} (${frames.length} slides, final builds, ${theme})`);
+    }
     log(`Captured ${count} frames from ${selected.length} slides at 1280x720 in ${outDir}`);
     return { slides: selected.length, frames: count };
   });

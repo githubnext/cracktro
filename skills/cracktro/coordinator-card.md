@@ -27,6 +27,10 @@ Once verified, dispatch [blind visits](playtest/SKILL.md), then [bounded variant
 5. **Report.** Gate non-frozen slides, title and headers on the verifier's current-SHA results.
    Require the verifier's `verify/ci.mjs --serve --tests`; run no checks yourself.
    Require and report [deck liveness](story-rank.md#deck-liveness) from the full `rank --summary`.
+   Require the verifier's current-revision full-deck mosaic (`verify/shoot.mjs <deck-url> --mosaic
+   screenshots/deck-mosaic.png`, no slide ids), image inspection and local artifact path
+   ([creation mosaic](setup-verify.md#required-creation-mosaic)); text-only coordinator rules do not
+   waive this visual gate.
    Missing, stale or sub-80 ranks fail; 75–79: `story-rank-remake.md` §Near misses. Keep story, evidence, voice, browser and host gates;
    report blocked checks, skips and zero evidence separately (`SKILL.md` §Tests and pull requests).
 
