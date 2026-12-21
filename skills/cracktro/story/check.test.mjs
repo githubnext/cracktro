@@ -687,6 +687,13 @@ test("SKILL.md routes to the storytelling guides, which keep their research refe
   const craft = readFileSync(here("../story-craft.md"), "utf8");
   for (const ref of ["classics.mit.edu/Aristotle/poetics", "10.1017/9781009208932.008", "resonatebook.com", "10.1109/TVCG.2010.179", "idl.uw.edu/papers/narrative", "10.1007/978-1-4419-8279-7", "mastersofscale.com/brian-chesky"])
     assert.ok(craft.includes(ref), ref);
+  assert.match(craft, /\]\(survey-design\.md\)/);
+  const survey = readFileSync(here("../survey-design.md"), "utf8");
+  for (const ref of [
+    "pewresearch.org/writing-survey-questions", "10.1038/s44271-025-00234-5",
+    "pubmed.ncbi.nlm.nih.gov/20516358", "10.1016/j.compedu.2020.103818",
+  ])
+    assert.ok(survey.includes(ref), ref);
 });
 
 test("story and one-slide producer prompts turn simulation-worthy metaphors into working models", () => {

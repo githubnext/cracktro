@@ -75,6 +75,8 @@ Cluster the remaining AWs by job-to-be-done: safe outputs first, then trigger, t
   the shape of the investigation (`story-craft.md` §6 Band shape).
 - Render it with the [band header template](mechanics-slides.md#band-header-template): theme in `kicker`,
   problem in `subtitle`, the arc's question in `question`; no custom header slide.
+- Plan [entry and exit surveys](survey-design.md#when-to-ask) with the first and last
+  main-line scenes. Give their producers the paired prompts and the evidence for the reveal.
 - Titles render at about 150 px in a 960 px column: two or three short words (about 12 characters per line),
   e.g. "The pipeline", not "How a command runs".
 - Header cards and the slide map label a slide with its normalized heading, but a heading over 32 characters
