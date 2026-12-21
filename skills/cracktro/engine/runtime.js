@@ -1402,6 +1402,122 @@
       `,
       sound: { music: false, ui: 0 },
     },
+    circuit: {
+      title: "Circuit",
+      summary: "Monospaced part numbers and copper traces for embedded systems and hardware makers",
+      imageStyle: "Use a top-down macro of one component on matte solder mask, with copper traces and side lighting. Use real board photos or schematics for pinouts.",
+      dark: {
+        base: [9, 24, 24], pattern: "none", glow: 0, drift: 0,
+        accent: ["#ffb480", "#ffe1c4", "#ffc695", "#492817"],
+      },
+      light: {
+        base: [244, 250, 248], pattern: "none", glow: 0, drift: 0,
+        accent: ["#953e0c", "#612806", "#803308", "#ffe7d5"],
+      },
+      tokens: { "--surface": "#091818", "--ui-accent": "#ffc695" },
+      lightTokens: { "--surface": "#f4faf8", "--ui-accent": "#803308" },
+      type: { display: '"Monaspace Neon", Consolas, monospace' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 600; letter-spacing: -.045em; }
+        .stage .ch { font-variation-settings: "wght" 600; }
+        .bh-head h2 { font-size: 104px; line-height: 1.08; }
+        body .stage .l-grad .ch { background-image: linear-gradient(var(--ui-accent), var(--ui-accent)); }
+        .stage .kicker { font-family: var(--display); letter-spacing: .12em; border-bottom: 2px solid var(--ui-accent); }
+        body .stage .bh-row li { border: 2px solid var(--bh); border-radius: 0 18px; box-shadow: none; }
+      `,
+      sound: { wave: "square", echo: 0, music: false },
+    },
+    folio: {
+      title: "Folio",
+      summary: "Inscriptional small caps and russet rules for archives and digital humanities",
+      imageStyle: "Do not generate historical evidence. Pair credited scans with optional decorative woodcuts in russet ink on ivory, without lettering or seals.",
+      scheme: "light",
+      light: {
+        base: [253, 249, 237], pattern: "none", glow: 0, drift: 0,
+        accent: ["#883d2d", "#51291c", "#763421", "#f6e4d3"],
+      },
+      lightTokens: { "--surface": "#fdf9ed", "--ui-accent": "#763421" },
+      type: { display: '"Palatino Linotype", Palatino, "Book Antiqua", serif', sans: 'Georgia, serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-variant-caps: small-caps; font-weight: 400; letter-spacing: .045em; }
+        .bh-head h2 { font-size: 112px; line-height: 1.08; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#51291c, #51291c); }
+        .stage .kicker, .stage figcaption { font-family: var(--sans); font-style: italic; text-transform: none; letter-spacing: .015em; }
+        body.light .bh-row li { border: 0; border-block: 1px solid var(--bh); border-radius: 0; background: transparent; box-shadow: none; }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+    tempo: {
+      title: "Tempo",
+      summary: "Wide italic headlines and electric violet for electronic musicians and audio developers",
+      imageStyle: "Frame a single synth knob in extreme close-up, with violet rim light and long exposure trails on black. Render actual waveforms from audio, not generated art.",
+      dark: {
+        base: [19, 12, 32], pattern: "none", glow: 0, drift: 0,
+        accent: ["#c4a0ff", "#f6eaff", "#d9bcff", "#402266"],
+      },
+      light: {
+        base: [250, 247, 255], pattern: "none", glow: 0, drift: 0,
+        accent: ["#691ac1", "#401064", "#591497", "#eedfff"],
+      },
+      tokens: { "--surface": "#130c20", "--ui-accent": "#d9bcff" },
+      lightTokens: { "--surface": "#faf7ff", "--ui-accent": "#591497" },
+      type: { display: '"Mona Sans", "Arial Black", sans-serif', width: 120 },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-style: italic; font-weight: 900; letter-spacing: -.055em; }
+        .stage .ch { font-variation-settings: "wght" 900, "wdth" 120; }
+        .bh-head h2 { font-size: 108px; line-height: 1.04; }
+        body .stage .l-grad .ch { background-image: linear-gradient(110deg, var(--bh, var(--ui-accent)), var(--ui-accent)); }
+        .stage .kicker { font-family: var(--mono); letter-spacing: .24em; font-variant-numeric: tabular-nums; }
+        body .stage .bh-row li { border-radius: 40px; border-bottom: 5px solid var(--bh); }
+      `,
+      sound: { wave: "triangle", echo: 1.25, detune: 1.2 },
+    },
+    transit: {
+      title: "Transit",
+      summary: "Wayfinding type and blue route markers for public transport and urban planning",
+      imageStyle: "Use a flat side elevation of one vehicle in cobalt and white with a single ground line. Draw routes and station names separately from verified data.",
+      scheme: "light",
+      light: {
+        base: [245, 249, 255], pattern: "grid", cell: 48, grid: [0, 66, 155, .02, .05], glow: 0, drift: 0,
+        accent: ["#0054b4", "#002d68", "#004797", "#dceaff"],
+      },
+      lightTokens: { "--surface": "#f5f9ff", "--ui-accent": "#004797" },
+      type: { display: 'Frutiger, "Trebuchet MS", "Mona Sans", sans-serif', features: '"tnum"' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 700; letter-spacing: -.015em; font-variant-numeric: tabular-nums; }
+        .stage .ch { font-variation-settings: "wght" 700, "wdth" 100; }
+        .bh-head h2 { font-size: 120px; line-height: 1.05; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#002d68, #002d68); }
+        body.light .stage .kicker { font-family: var(--display); font-weight: 700; letter-spacing: .06em; color: white; background: var(--ui-accent); padding: .12em .55em; border-radius: 1em; }
+        body.light .bh-row li { border: 0; border-top: 8px solid var(--bh); border-radius: 0; box-shadow: none; }
+      `,
+      sound: { music: false, bell: "sine" },
+    },
+    storybook: {
+      title: "Storybook",
+      summary: "Soft, bold book type and leaf-green frames for children's authors and librarians",
+      imageStyle: "Layer torn-paper shapes in moss, ochre and cream, with visible fibers and soft shadows. Keep one clear silhouette and leave the facing page blank for live text.",
+      scheme: "light",
+      light: {
+        base: [255, 251, 235], pattern: "none", glow: 0, drift: 0,
+        accent: ["#356725", "#203e1b", "#315c20", "#e3efd3"],
+      },
+      lightTokens: { "--surface": "#fffbeb", "--ui-accent": "#315c20" },
+      type: { display: '"Cooper Black", "Bookman Old Style", Georgia, serif', sans: 'Verdana, system-ui, sans-serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 900; letter-spacing: -.035em; }
+        .bh-head h2 { font-size: 118px; line-height: 1.1; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#315c20, #203e1b); }
+        body.light .stage .kicker { font-family: var(--display); font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--ui-accent); }
+        body.light .bh-row li { border: 2px solid var(--bh); border-radius: 36px 6px; box-shadow: 4px 5px #cdddb4; }
+      `,
+      sound: { music: false, wave: "sine", transpose: 5 },
+    },
   };
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);

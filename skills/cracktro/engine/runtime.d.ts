@@ -293,6 +293,8 @@ declare namespace CracktroDeck {
     scheme?: "dark" | "light";
     /** One line shown in the switch toast and the share dialog. */
     summary?: string;
+    /** Author guidance for optional image generation, not a viewer setting. */
+    imageStyle?: string;
     band?: Partial<Theme>;
     dark?: Partial<Theme>;
     light?: Partial<Theme>;
@@ -1674,6 +1676,11 @@ declare namespace CracktroDeck {
       workshop: Readonly<Skin>;
       poster: Readonly<Skin>;
       gallery: Readonly<Skin>;
+      circuit: Readonly<Skin>;
+      folio: Readonly<Skin>;
+      tempo: Readonly<Skin>;
+      transit: Readonly<Skin>;
+      storybook: Readonly<Skin>;
       dracula: Readonly<Skin & { slideTemplates: Readonly<DraculaSlideTemplates> }>;
     }>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */

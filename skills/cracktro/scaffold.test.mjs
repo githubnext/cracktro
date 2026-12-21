@@ -658,10 +658,12 @@ test("an unknown --scheme fails before writing any file", t => {
 });
 
 test("both starters expose the presentation skins with distinct display families", () => {
-  const names = ["editorial", "fieldbook", "workshop", "poster", "gallery"];
+  const community = ["circuit", "folio", "tempo", "transit", "storybook"];
+  const names = ["editorial", "fieldbook", "workshop", "poster", "gallery", ...community];
   for (const scheme of ["auto", "light"]) {
     const { skins } = deckConfig(starterDeck("Talk", false, scheme));
     for (const name of names) assert.equal(skins[name], BUILTIN_SKINS[name], `${scheme}: ${name}`);
+    for (const name of community) assert.match(skins[name].imageStyle, /\S/, `${name}: image guidance`);
     assert.equal(new Set(names.map(name => skins[name].type.display)).size, names.length);
   }
 });
@@ -683,9 +685,11 @@ test("light starter skins stay light and keep text readable on the darkest tint"
     return (x + 0.05) / (y + 0.05);
   };
   assert.ok(Object.keys(config.skins).length >= 2);
-  const gallery = config.skins.gallery.dark;
-  for (const ink of ["#8b949e", gallery.accent[0], gallery.accent[2]]) {
-    assert.ok(contrast(rgb(ink), gallery.base) >= 4.5, `gallery: ${ink} on dark canvas`);
+  for (const name of ["gallery", "circuit", "tempo"]) {
+    const { dark, tokens } = config.skins[name];
+    for (const ink of ["#8b949e", dark.accent[0], dark.accent[2], tokens["--ui-accent"]]) {
+      assert.ok(contrast(rgb(ink), dark.base) >= 4.5, `${name}: ${ink} on dark canvas`);
+    }
   }
   assert.equal(config.skins.academic, BUILTIN_SKINS.academic);
   assert.equal(config.skins.dracula, BUILTIN_SKINS.dracula);
