@@ -47,17 +47,15 @@ gh api "repos/$REPO/labels?per_page=100" --jq '.[].name'
 
 ## C4 summary
 
-Find `ARCHITECTURE.md` first (root, `docs/`, subproject). Summarize and cite it. Check handoffs
-against source. Missing, stale or incomplete? Fill gaps from manifests, config and code.
+Read `README.md` for the main user promise. Find `ARCHITECTURE.md` (root, `docs/`, subproject).
+Verify against source; fill gaps from code. Map product first. Label repo-only automation separately.
 
-Trace one audience-relevant user goal to outcome (`A → B: action or data`).
+- **Context:** system boundary, users, external systems.
+- **Containers:** apps, stores, responsibilities. Artifacts are data.
+- **Components:** trace one journey delivering that promise (`A → B: action or data`).
+- **Code:** decisive symbol if useful.
 
-- **System context:** user, goal, system, external systems.
-- **Containers:** apps, processes, stores and their jobs. Not folders.
-- **Components:** who handles the key decision inside one container?
-- **Code:** entry point or symbol if useful.
-
-Reply briefly. Cite paths. Flag guesses and gaps. End with one story question. No slides.
+Brief reply only. Cite docs and source paths. Flag gaps and guesses. End with one question users care about.
 
 ## Brand sniff
 
