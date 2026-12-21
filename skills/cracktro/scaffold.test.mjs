@@ -33,7 +33,7 @@ test("CLI help works without a repository or deck and writes nothing", t => {
 
 // The runtime's built-in skin data, without DOM-dependent slide templates.
 const runtimeSource = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, science: SCIENCE_SKIN, business: BUSINESS_SKIN, dracula: DRACULA_SKIN });`)();
+const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, science: SCIENCE_SKIN, business: BUSINESS_SKIN, dracula: DRACULA_SKIN, ...PRESENTATION_SKINS });`)();
 
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {
@@ -633,6 +633,15 @@ test("an unknown --scheme fails before writing any file", t => {
   assert.throws(() => starterIndex("x", "mascots", "workflow", "", [], "sepia"), /scheme must be dark, light, auto/);
 });
 
+test("both starters expose the presentation skins with distinct display families", () => {
+  const names = ["editorial", "fieldbook", "workshop", "poster", "gallery"];
+  for (const scheme of ["auto", "light"]) {
+    const { skins } = deckConfig(starterDeck("Talk", false, scheme));
+    for (const name of names) assert.equal(skins[name], BUILTIN_SKINS[name], `${scheme}: ${name}`);
+    assert.equal(new Set(names.map(name => skins[name].type.display)).size, names.length);
+  }
+});
+
 test("light starter skins stay light and keep text readable on the darkest tint", () => {
   const { SCHEMES } = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const DEFAULT_THEME"), runtimeSource.indexOf("  const GITHUB_SKIN"))} return { SCHEMES };`)();
   let config;
@@ -650,6 +659,10 @@ test("light starter skins stay light and keep text readable on the darkest tint"
     return (x + 0.05) / (y + 0.05);
   };
   assert.ok(Object.keys(config.skins).length >= 2);
+  const gallery = config.skins.gallery.dark;
+  for (const ink of ["#8b949e", gallery.accent[0], gallery.accent[2]]) {
+    assert.ok(contrast(rgb(ink), gallery.base) >= 4.5, `gallery: ${ink} on dark canvas`);
+  }
   assert.equal(config.skins.academic, BUILTIN_SKINS.academic);
   assert.equal(config.skins.dracula, BUILTIN_SKINS.dracula);
   assert.equal(config.skins.science, BUILTIN_SKINS.science);

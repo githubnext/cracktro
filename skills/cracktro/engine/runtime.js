@@ -1195,6 +1195,118 @@
     `,
     sound: { music: false, volume: 0.5, ui: 0.5 },
   };
+  const PRESENTATION_SKINS = {
+    editorial: {
+      title: "Editorial",
+      summary: "Italic headlines, oxblood rules and warm newsprint for essays and interviews",
+      scheme: "light",
+      light: {
+        base: [255, 248, 235], pattern: "none", glow: 0, drift: 0,
+        accent: ["#9d233d", "#68182c", "#831c35", "#f9e3de"],
+      },
+      lightTokens: { "--surface": "#fff8eb", "--ui-accent": "#831c35" },
+      type: { display: '"Bodoni MT", Didot, "Times New Roman", serif', sans: 'Georgia, Cambria, serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-style: italic; font-weight: 400; letter-spacing: -.035em; }
+        .bh-head h2 { font-size: 132px; line-height: 1.04; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#391b20, #391b20); }
+        body.light .kicker { color: var(--ui-accent); font: bold 24px/1.2 Georgia, serif; letter-spacing: .16em; }
+        body.light .bh-row li { background: transparent; border: 0; border-top: 6px double var(--bh); border-radius: 0; }
+        .cr-bib-footer { border-top: 3px double var(--ui-accent); }
+      `,
+      sound: { music: false, ui: 0.4 },
+    },
+    fieldbook: {
+      title: "Fieldbook",
+      summary: "Typewriter headings and a survey grid for field reports and expedition logs",
+      scheme: "light",
+      light: {
+        base: [245, 250, 236], pattern: "cross", cell: 42, grid: [42, 86, 57, .012, .024], glow: 0, drift: 0,
+        accent: ["#316345", "#193f32", "#235138", "#deedda"],
+      },
+      lightTokens: { "--surface": "#f5faec", "--ui-accent": "#235138" },
+      type: { display: '"Courier New", Courier, monospace', sans: '"Trebuchet MS", system-ui, sans-serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 700; letter-spacing: -.055em; }
+        .bh-head h2 { font-size: 110px; line-height: 1.06; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#193f32, #193f32); }
+        body.light .kicker { color: var(--ui-accent); font-family: var(--display); font-weight: 700; }
+        body.light .bh-row li { border: 2px dashed var(--bh); border-radius: 0; background: var(--surface); }
+        .stage figcaption { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+      `,
+      sound: { music: false, echo: 0 },
+    },
+    workshop: {
+      title: "Workshop",
+      summary: "Rounded lettering, violet dot paper and note cards for hands-on classes",
+      scheme: "light",
+      light: {
+        base: [250, 247, 255], pattern: "dots", cell: 26, grid: [96, 56, 159, .022, .04], glow: 0, drift: 0,
+        accent: ["#713abb", "#432075", "#572395", "#eee3ff"],
+      },
+      lightTokens: { "--surface": "#faf7ff", "--ui-accent": "#572395" },
+      type: { display: 'ui-rounded, "Arial Rounded MT Bold", "Mona Sans", system-ui, sans-serif', weight: 500 },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 800; letter-spacing: -.03em; }
+        .stage .ch { font-variation-settings: "wght" 800, "wdth" 105; }
+        .bh-head h2 { font-size: 124px; line-height: 1.04; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#432075, #572395); }
+        body.light .kicker { color: var(--ui-accent); font-family: var(--display); font-weight: 750; text-transform: none; letter-spacing: .015em; }
+        body.light .bh-row li { border: 3px solid var(--bh); border-radius: 32px; box-shadow: 6px 6px #d9c4fb; }
+      `,
+      sound: { music: false, wave: "triangle", echo: 0.25 },
+    },
+    poster: {
+      title: "Poster",
+      summary: "Heavy condensed headlines and vermilion blocks for launches and rally talks",
+      scheme: "light",
+      light: {
+        base: [255, 245, 237], pattern: "none", glow: 0, drift: 0,
+        accent: ["#c53110", "#871e06", "#a5270b", "#ffdfce"],
+      },
+      lightTokens: { "--surface": "#fff5ed", "--ui-accent": "#a5270b" },
+      type: { display: 'Impact, "Arial Narrow", "Mona Sans", sans-serif', width: 85 },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { text-transform: uppercase; font-weight: 900; letter-spacing: -.04em; }
+        .stage .ch { font-variation-settings: "wght" 900, "wdth" var(--wdth); }
+        .bh-head h2 { font-size: 108px; line-height: .98; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#161411, #161411); }
+        body.light .kicker { color: var(--ui-accent); font-family: var(--display); font-weight: 900; letter-spacing: .04em; border-left: .7em solid; padding-left: .4em; }
+        body.light .bh-row li { border: 3px solid #161411; border-radius: 0; box-shadow: 8px 8px var(--bh); }
+      `,
+      sound: { wave: "triangle", echo: 0, detune: 0 },
+    },
+    gallery: {
+      title: "Gallery",
+      summary: "Fine sans titles, spaced captions and hairline frames for photography and portfolios",
+      dark: {
+        base: [15, 14, 18], pattern: "none", glow: 0, drift: 0,
+        accent: ["#e9c68e", "#fff1d6", "#f5dcb4", "#3d2c19"],
+      },
+      light: {
+        base: [249, 249, 248], pattern: "none", glow: 0, drift: 0,
+        accent: ["#80511d", "#543610", "#704512", "#f5ead8"],
+      },
+      tokens: { "--surface": "#0f0e12", "--ui-accent": "#e9c68e" },
+      lightTokens: { "--surface": "#f9f9f8", "--ui-accent": "#704512" },
+      type: { display: '"Helvetica Neue", "Mona Sans", Arial, sans-serif', weight: 400 },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 300; letter-spacing: -.025em; }
+        .stage .ch { font-variation-settings: "wght" 300, "wdth" 100; }
+        .bh-head h2 { font-size: 118px; line-height: 1.06; }
+        body .stage .l-grad .ch { background-image: linear-gradient(#f6f4ef, #f6f4ef); }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#242220, #242220); }
+        .stage .kicker, .stage figcaption { font-family: var(--sans); font-weight: 400; letter-spacing: .18em; }
+        body.light .bh-row li, body:not(.light) .bh-row li { background: transparent; border: 1px solid var(--bh); border-radius: 0; }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+  };
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
     return Object.freeze(o);
@@ -1205,6 +1317,7 @@
     dracula: { ...DRACULA_SKIN, slideTemplates: { codeTour: draculaCodeTour, device: draculaDevice, frame: draculaFrame } },
     science: SCIENCE_SKIN,
     business: BUSINESS_SKIN,
+    ...PRESENTATION_SKINS,
   });
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");

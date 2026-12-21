@@ -23,12 +23,17 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `graphite` | A brighter neutral grey with subtle dark dots and no glow. |
 | `all-white` | Classic solid white canvas with no grid or glows. |
 | `all-dark` | Classic solid charcoal canvas with no grid or glows, even when the viewer prefers light. |
+| `aurora` | A slowly swirling, blurred rainbow gradient mesh in the style of a macOS wallpaper, animated in CSS. |
 | `github` | GitHub Universe light or Primer dark, with a flat canvas and GitHub green (default for the tutorial and light starter). |
 | `academic` | White canvas, navy serif headings, quiet citation styling and no music, for research talks. |
 | `dracula` | Dracula dark or a white light canvas with Alucard hues, Dracula code panels, editor windows and device frames, for coding demos. |
 | `science` | White figure-ready canvas, Helvetica/Arial type, Okabe–Ito data hues, math type and booktabs tables, for biology, medicine and chemistry talks. |
 | `business` | White canvas, bold sans headings, tabular figures, KPI colours and no music, for product, sales and executive reviews. |
-| `aurora` | A slowly swirling, blurred rainbow gradient mesh in the style of a macOS wallpaper, animated in CSS. |
+| `editorial` | Warm newsprint, italic serif headlines and double oxblood rules for essays and interviews. |
+| `fieldbook` | Pale survey crosses, typewriter headings and dashed frames for field reports and expeditions. |
+| `workshop` | Rounded display type, violet dot paper and raised note cards for classes and group exercises. |
+| `poster` | Heavy uppercase headlines, vermilion blocks and hard shadows for launches and rallies. |
+| `gallery` | Light-weight sans titles, spaced captions and fine gold frames for portfolios and photography. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
   light bands stay readable.
@@ -41,7 +46,7 @@ designing a new skin: [theme-design.md](theme-design.md).
   brightening filters, which escape that bound. `prefers-reduced-motion` and the Q toggle hold the layers still.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
   starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `dracula`,
-  `science` and `business`.
+  `science`, `business`, `editorial`, `fieldbook`, `workshop`, `poster` and `gallery`.
 
 ## Built-in skins
 
@@ -55,6 +60,11 @@ skins: {
 },
 skin: "github", // make it the default
 ```
+
+`editorial`, `fieldbook`, `workshop` and `poster` keep their paper backgrounds in dark mode.
+`gallery` follows the deck scheme, switching between a near-black and an off-white canvas.
+These skins use system fonts and starter font fallbacks, so check line breaks on the presentation machine,
+especially for `poster`'s uppercase headings and `fieldbook`'s fixed-width titles.
 
 `github` pairs the GitHub Universe 2026 light look from the
 [factory mindset deck](https://github.com/githubnext/the-factory-mindset) with a Primer dark palette:

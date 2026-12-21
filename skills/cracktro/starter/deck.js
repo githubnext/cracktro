@@ -418,6 +418,11 @@
     dracula: window.CracktroDeck.skins.dracula,
     science: window.CracktroDeck.skins.science,
     business: window.CracktroDeck.skins.business,
+    editorial: window.CracktroDeck.skins.editorial,
+    fieldbook: window.CracktroDeck.skins.fieldbook,
+    workshop: window.CracktroDeck.skins.workshop,
+    poster: window.CracktroDeck.skins.poster,
+    gallery: window.CracktroDeck.skins.gallery,
   };
   window.CracktroDeck.create({
     width: W,
