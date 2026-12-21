@@ -94,7 +94,7 @@ the engine. This example reuses an existing `.meter` descendant:
 ```js
 CracktroDeck.slide({
   id: "progress",
-  loop: { cues: { progress: { delay: 100, duration: 600 } } },
+  loop: 600,
   scope: true,
   css: `.meter { transform-origin: left; transform: scaleX(var(--progress, 0)); }`,
   build: ({ h }) => ({
@@ -103,6 +103,12 @@ CracktroDeck.slide({
   }),
 });
 ```
+
+`loop: 600` means `loop: { cues: { progress: { duration: 600 } } }`.
+It drives `--progress` linearly from 0 to 1 over 600 ms once per visit,
+then holds. Zero is immediate. Reduced motion and export use 1. Return a
+number from `loopFor` to apply the same timing to several slides.
+For a delay or easing, expand the cue instead of adding a timer.
 
 Each visit gets a private worker, graph, tracks, variables and elapsed clock.
 An optional `tick(t, frame)` still runs on the UI thread at deck cadence

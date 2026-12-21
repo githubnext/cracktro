@@ -63,6 +63,7 @@ export function createLoop(root, bindings, { tracks: score, id, duration, contex
 
 /** Convert a slide's declarative timing to standalone graph and score documents. */
 export function slideLoopDocuments(spec, id = "loop") {
+  if (typeof spec === "number") spec = { cues: { progress: { duration: spec } } };
   if ("operators" in spec) spec = graphSpec(spec);
   const { cues, bindings = {}, cycleMs, tracks, context } = spec;
   if (spec.graph !== undefined && (cues !== undefined || spec.bindings !== undefined || context !== undefined))

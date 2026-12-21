@@ -4,6 +4,13 @@ Refresh the deck's engine with the usual scaffold command. Serve it with
 the skill's `serve.mjs`. No deck-wide graph, new script tag or change to
 other slides is required. Legacy slides remain the default.
 
+**One-line entrance:** add `loop: 600` to a slide and use
+`transform: scaleX(var(--progress, 0))` on its meter. No `enter`, `tick`,
+or track file is needed. `--progress` reaches 1 after 600 ms and stays
+there until exit. An existing `tick(t, frame)` can read
+`frame.values["--progress"]`. Use [named cues](#replace-a-numeric-loop)
+when you need separate timings or a different variable name.
+
 ## Playbook: upgrade an existing tutorial deck
 
 Run these Bash commands from the repository root. `demo` is the current

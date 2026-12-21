@@ -14,6 +14,18 @@ test("a direct slide graph, nested documents and loop bindings share one evaluat
   assert.throws(() => slideLoopDocuments({ ...graph, cues: {} }), /cues/);
 });
 
+test("a numeric loop exposes linear host progress and holds its final sample", () => {
+  const { graph, tracks, stillMs, endMs } = slideLoopDocuments(600);
+  assert.equal(stillMs, 600);
+  assert.equal(endMs, 600);
+  const at = t => evaluateAt(graph, tracks, t);
+  assert.deepEqual(at(0).slots, [{ id: 0, prop: "--progress", slot: 0 }]);
+  assert.deepEqual([0, .3, .6, 2].map(t => at(t).values[0]), [0, .5, 1, 1]);
+  const instant = slideLoopDocuments(0);
+  assert.equal(evaluateAt(instant.graph, instant.tracks, 0).values[0], 1);
+  for (const duration of [-1, Infinity, NaN]) assert.throws(() => slideLoopDocuments(duration), /duration/);
+});
+
 test("starter heading cue follows the original CSS curve including delay and hold", () => {
   const { graph, tracks } = slideLoopDocuments({ cues: { rise: { delay: 100, duration: 900, bezier: [.2, .9, .2, 1] } } });
   const at = ms => evaluateAt(graph, tracks, ms / 1000).values[0];

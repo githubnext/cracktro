@@ -63,7 +63,12 @@ for (const transport of ["transfer", "sab"]) test(`slide-local graphs isolate na
   await page.locator('.active.stepped[style*="--reveal-2: 0;"]').waitFor();
   await page.locator("#snapshot").dispatchEvent("click");
   await page.locator('.stepped[data-exported="1"]').waitFor();
+  await page.keyboard.press("Alt+ArrowRight");
+  await page.locator('.active.meter[data-progress="1"][style*="--progress: 1;"]').waitFor();
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.keyboard.press("Alt+ArrowLeft");
+  await page.locator(".active.stepped").waitFor();
+  assert.doesNotMatch(await page.locator(".meter").getAttribute("style") ?? "", /--progress/);
   await page.keyboard.press("Alt+ArrowLeft");
   await page.locator('.active.second[data-seconds="0.25"]').waitFor();
   await page.keyboard.press("Alt+ArrowLeft");

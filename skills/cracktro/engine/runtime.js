@@ -5611,7 +5611,7 @@
     };
   }
   // ---------- slide workers ----------
-  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoop | CracktroDeck.SlideGraph} spec */
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoopSpec | CracktroDeck.SlideGraph} spec */
   function attachLoop(slide, spec) {
     const { enter, leave, remaining, still, tick } = slide;
     let start = 0, visit = 0;
@@ -6319,8 +6319,8 @@
       }
       const loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
       if (loop === undefined || loop === "legacy") continue;
-      if (!loop || typeof loop !== "object" || Array.isArray(loop))
-        throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy" or a graph configuration`);
+      if (typeof loop === "number" ? !Number.isFinite(loop) || loop < 0 : !loop || typeof loop !== "object" || Array.isArray(loop))
+        throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
       attachLoop(slide, loop);
     }
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;

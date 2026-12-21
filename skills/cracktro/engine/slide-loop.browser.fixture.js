@@ -60,6 +60,13 @@ CracktroDeck.slide({
   },
   build: () => stepped,
 });
+CracktroDeck.slide({
+  id: "meter", loop: 150,
+  build: () => ({
+    group: "demo", el: h("section", { class: "slide meter" }, h("h1", {}, "Meter")),
+    tick(t, frame) { this.el.dataset.progress = frame.values["--progress"]; },
+  }),
+});
 create({ animationLoops: 1, loopFor() { throw new Error("Explicit choice overridden"); } });
 const capture = h("button", { id: "snapshot", onclick: async () => {
   if (stepped.el.classList.contains("active")) return stepped.still();

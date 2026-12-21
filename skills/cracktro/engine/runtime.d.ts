@@ -170,6 +170,8 @@ declare namespace CracktroDeck {
     cycleMs?: number;
     stillMs?: number;
   }
+  /** A duration in milliseconds drives --progress from 0 to 1 once per visit. */
+  type SlideLoopSpec = number | SlideLoop;
   interface SlideLoop {
     /** A complete graph private to this slide, instead of the bindings/cues shorthand. */
     graph?: import("./protocol.js").GraphDoc;
@@ -190,7 +192,7 @@ declare namespace CracktroDeck {
     /** Stable `#id` link; defaults to a slug of the heading (set it to keep a link after renaming). */
     id?: string;
     /** Omit both declarations or use "legacy" for an ordinary tick(t). */
-    loop?: "legacy" | SlideLoop;
+    loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
     /** Show a lock card until all requirements are met: visit `afterSlides` by id, complete `tour`, and/or reach `notBefore` (YYYY-MM-DD, midnight UTC). Locked slides need a stable id. */
     lock?: SlideLock;
@@ -678,7 +680,7 @@ declare namespace CracktroDeck {
     /** Stable slide id; `build` may omit it, but a different id throws. */
     id: string;
     /** Local worker graph. Declare here or on the built slide, not both. */
-    loop?: "legacy" | SlideLoop;
+    loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
     /** This slide's CSS, appended after `config.css`. */
     css?: string;
@@ -727,7 +729,7 @@ declare namespace CracktroDeck {
     /** Slides, or a factory receiving the services (extended by `kit`). Omit to build the `CracktroDeck.slide` modules in registration order. */
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
     /** Supply per-slide shorthand only where the author didn't choose a loop or graph. */
-    loopFor?(slide: Slide): SlideLoop | undefined;
+    loopFor?(slide: Slide): SlideLoopSpec | undefined;
     /** Deck-wide helpers and data merged into the services passed to slide builders. */
     kit?: (services: Services) => Record<string, any>;
     /**
