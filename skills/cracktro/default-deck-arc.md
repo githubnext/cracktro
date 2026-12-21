@@ -4,6 +4,9 @@ Load as the Story architect ([default-deck.md](default-deck.md) phase 4; its §R
 Structure apply). Runs `storytelling.md` stages 3–4. Reads `context.md`, `inventory.json` and all dossiers;
 writes `clusters.json`, dossier `narrative` and `stories/deck.json`. The coordinator holds the phase 4 gate.
 
+Test the thesis against the C4 summary. Which handoff matters to users? What does the workflow change?
+Use dossiers to prove impact. Follow the user journey, not the C4 levels.
+
 ## Band order
 
 Run [Adventure Design](adventure.md) across the skeleton. Counts below are illustrative.

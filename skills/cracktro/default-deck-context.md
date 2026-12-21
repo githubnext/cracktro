@@ -1,6 +1,7 @@
 # Default deck phase 1: research the context and brand
 
-Load as the Context researcher ([default-deck.md](default-deck.md) phase 1; its §Rules apply). Goal: know
+C4 researcher: [C4 summary](#c4-summary) only. Context researcher: rest of guide.
+[default-deck.md](default-deck.md) phase 1 §Rules apply. Goal: know
 what the repository builds, for whom and how it works, before counting anything. Writes
 `.cracktro-work/context.md`, `brand.json` and `.cracktro-work/brand/`.
 
@@ -43,6 +44,20 @@ gh api "repos/$REPO/labels?per_page=100" --jq '.[].name'
 - Brand: the landing page and `brand.json` findings (primary, ramps, fonts); the visual identity (logos,
   graphical style, branding-guidelines link and usage rules).
 - History and team evidence, when it can support the thesis (router §Rules).
+
+## C4 summary
+
+Find `ARCHITECTURE.md` first (root, `docs/`, subproject). Summarize and cite it. Check handoffs
+against source. Missing, stale or incomplete? Fill gaps from manifests, config and code.
+
+Trace one audience-relevant user goal to outcome (`A → B: action or data`).
+
+- **System context:** user, goal, system, external systems.
+- **Containers:** apps, processes, stores and their jobs. Not folders.
+- **Components:** who handles the key decision inside one container?
+- **Code:** entry point or symbol if useful.
+
+Reply briefly. Cite paths. Flag guesses and gaps. End with one story question. No slides.
 
 ## Brand sniff
 
