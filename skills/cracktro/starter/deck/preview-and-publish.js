@@ -21,6 +21,7 @@ window.CracktroDeck.slide({
     :is([data-step="1"] [data-k~="1"], [data-step="2"] [data-k~="2"], [data-step="3"] [data-k~="3"], [data-step="4"] [data-k~="4"]) b { color: var(--ac); }
     .ct-pp-run { padding: 0 12px 6px; font: 400 20px/1.4 var(--mono); color: #9198a1; }
     .ct-pp-ln { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: baseline; }
+    .ct-pp .cr-reveal-future .ct-pp-ln { animation: none !important; }
     .ct-pp-ln i { font: 500 15px/1.4 var(--mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
     .ct-pp-ln s { text-decoration: none; display: none; }
     [data-step="4"] .ct-pp-ln s { display: inline; }
@@ -60,6 +61,7 @@ window.CracktroDeck.slide({
     .ct-pp-loop { margin: 0; padding: 0 6px; font-size: 26px; line-height: 1.35; color: #c9d1d9; }
     .ct-pp-loop::before { content: "↻ "; color: var(--ac); font-weight: 700; }
     @media (prefers-reduced-motion: reduce) {
+      .ct-pp .ct-pp-ln { animation: none !important; }
       .ct-pp [data-step], .ct-pp .cr-reveal-item.cr-reveal-future, .ct-pp-mo > span, .ct-pp-lab > span, .ct-pp-bar em span, .ct-pp-body > div { transition: none; transform: none; }
     }
   `,
@@ -67,8 +69,9 @@ window.CracktroDeck.slide({
     // data-k lists the steps at which a line lights: 1 scaffold, 2 preview, 3 publish, 4 engine update.
     const seg = t => h("span", { class: "ct-pp-seg" }, t);
     const key = (k, on, ...value) => h("div", { class: "ct-pp-key", "data-k": on }, h("b", {}, `${k}:`), " ", ...value);
-    const ln = (on, file, tag, after) =>
-      h("div", { class: "ct-pp-ln", "data-k": on }, h("span", {}, ...[].concat(file)), h("span", {}, h("i", { class: "ct-pp-tag" }, tag), after || null));
+    const ln = (depth, on, file, tag, after) =>
+      h("div", { class: "ct-pp-ln ct-mark-enter", "data-cr-chart-mark": "", "data-k": on, style: `--ct-delay: ${depth * 100}ms` },
+        h("span", {}, ...[].concat(file)), h("span", {}, h("i", { class: "ct-pp-tag" }, tag), after || null));
     const two = (cls, pre, live) => h("span", { class: cls }, h("span", { class: "pre" }, pre), h("span", { class: "live" }, live));
     const el = h(
       "section",
@@ -92,12 +95,12 @@ window.CracktroDeck.slide({
             1,
             h(
               "div",
-              { class: "ct-pp-box" },
+              { class: "ct-pp-box", "data-cr-chart": "tree" },
               h("div", { class: "ct-pp-run" }, "$ node scaffold.mjs"),
-              ln("2", h("b", {}, "docs/public/"), "serve"),
-              ln("1", ["└ ", h("b", {}, seg("cracktro/"))], "deck"),
-              ln("", "  ├ index.html · deck.js · deck/ · slides/", "talk", h("s", { class: "keep" }, "✓ kept")),
-              ln("4", "  └ runtime.js · pdf.js · fonts/", "engine", h("s", { class: "new" }, "↻ recopied"))
+              ln(0, "2", h("b", {}, "docs/public/"), "serve"),
+              ln(1, "1", ["└ ", h("b", {}, seg("cracktro/"))], "deck"),
+              ln(2, "", "  ├ index.html · deck.js · deck/ · slides/", "talk", h("s", { class: "keep" }, "✓ kept")),
+              ln(2, "4", "  └ runtime.js · pdf.js · fonts/", "engine", h("s", { class: "new" }, "↻ recopied"))
             )
           )
         ),

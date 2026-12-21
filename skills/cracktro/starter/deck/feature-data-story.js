@@ -13,7 +13,7 @@ window.CracktroDeck.slide({
     .ct-chart-bar.focus i { background: #5fed83; }
     .ct-chart-bar.focus b { color: #bfffd1; }
     .slide.active .ct-chart-bar i { animation: ct-chart-grow .65s ease-out both; animation-delay: calc(var(--i) * 55ms); }
-    @keyframes ct-chart-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+    @keyframes ct-chart-grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
     .ct-chart-line { position: absolute; left: 0; right: 0; border-top: 2px dashed #c9d1d9; pointer-events: none; }
     .ct-chart-line.median { border-color: #9198a1; }
     .ct .ct-chart-line.cr-reveal-item { outline: none; transform: none; }
@@ -29,13 +29,18 @@ window.CracktroDeck.slide({
   build: ({ h, runDurations, runTable, head, em, at, steps }) => {
     const values = runDurations;
     const y = CracktroPlot.linear([0, 16], [0, 100]);
-    const bars = values.map((value, i) => h("span", { class: `ct-chart-bar${i === values.length - 1 ? " outlier" : ""}`, "--h": `${y.position(value)}%`, "--i": i }, h("b", {}, String(value)), h("i", {})));
+    const bars = values.map((value, i) => h(
+      "span",
+      { class: `ct-chart-bar${i === values.length - 1 ? " outlier" : ""}`, "--h": `${y.position(value)}%`, "--i": i },
+      h("b", {}, String(value)),
+      h("i", { "data-cr-chart-mark": "" })
+    ));
     const line = (kind, { value, position }, label) =>
       h("div", { class: `ct-chart-line ${kind}`, style: { bottom: `${position}%` } }, h("span", {}, `${value} MIN · ${label}`));
     const chart = h(
       "div",
-      { class: "ct-chart", role: "img" },
-      h("div", { class: "ct-demo-label" }, "Illustrative · run time in minutes"),
+      { class: "ct-chart", role: "img", "data-cr-chart": "" },
+      h("div", { class: "ct-demo-label" }, "SYNTHETIC · run time in minutes"),
       h(
         "div",
         { class: "ct-chart-plot", "aria-hidden": "true" },
@@ -80,7 +85,8 @@ window.CracktroDeck.slide({
       id: "feature-data-story",
       group: "features",
       reading: { blocks: [
-        { type: "text", text: "Run 8 takes 14 minutes, six above the fictional eight-minute guide. The midpoint of the fourth and fifth runs is 5.5 minutes." },
+        { type: "text", text: "Which run exceeds the eight-minute guide? In this fictional example, only run 8 does. It takes 14 minutes, six more than the guide. Run 7 meets the guide exactly." },
+        { type: "text", text: "To build this comparison in your deck, start all bars at zero. Add a line for the guide, then one for the median. Here the two middle durations are 5 and 6 minutes, so the median is 5.5 minutes. Finally, highlight run 8 and label the six-minute difference." },
         runTable,
       ] },
       notes:

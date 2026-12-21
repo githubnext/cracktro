@@ -332,7 +332,8 @@
        stage's letterboxing, like #feature-graph's screen option. */
     .ct.ct-gflow { padding: 64px 80px 72px; gap: 22px; }
     .ct.ct-gflow .cr-head { position: relative; z-index: 1; pointer-events: none; text-shadow: 0 2px 14px #000c; }
-    .ct.ct-gflow > .${P} { position: absolute; left: ${(1920 - FRAME.w) / 2}px; bottom: 56px; width: ${FRAME.w}px; height: ${FRAME.h}px; overflow: visible; font-family: var(--sans); }
+    .ct-gflow-plot { position: absolute; inset: 0; }
+    .ct-gflow-plot > .${P} { position: absolute; left: ${(1920 - FRAME.w) / 2}px; bottom: 56px; width: ${FRAME.w}px; height: ${FRAME.h}px; overflow: visible; font-family: var(--sans); }
     .ct-gflow-screen { position: fixed; inset: 0; pointer-events: none; }
     .ct-gflow-screen > .${P} { position: absolute; overflow: visible; font-family: var(--sans); }
     .ct-gflow-cap { position: absolute; z-index: 1; left: 80px; right: 80px; bottom: 18px; margin: 0; color: #9198a1; font: 400 24px var(--sans); text-align: center; }
@@ -352,9 +353,12 @@
   `,
     build: ({ h, s, head, em, reveal }) => {
       const figure = drawing(s);
-      const cap = h("p", { class: "ct-gflow-cap", "aria-live": "polite" }, CAPTIONS[0]);
+      // The SVG moves outside the slide on entry; keep the stage counts in the plot on the slide.
+      const counts = h("span", { class: "ct-mark-enter", "data-cr-chart-mark": "" }, CAPTIONS[0]);
+      const cap = h("p", { class: "ct-gflow-cap", "aria-live": "polite" }, counts);
+      const plot = h("div", { class: "ct-gflow-plot", "data-cr-chart": "" }, figure, cap);
       const title = head("Features · graphs", ["Or a ", em("small"), " flow, laid out ahead of time"]);
-      const el = h("section", { class: "slide ct features ct-gflow" }, title, figure, cap);
+      const el = h("section", { class: "slide ct features ct-gflow" }, title, plot);
       // Full screen: on enter the drawing moves into a fixed layer just before the stage (above the deck's backdrop),
       // sized to the window between the floating header and the caption; on leave it returns to the slide, so
       // overviews, print and thumbnails keep the in-slide copy. The layer mirrors the slide's step for the stop CSS.
@@ -388,13 +392,13 @@
         removeEventListener("resize", onResize);
         cancelAnimationFrame(frame);
         figure.removeAttribute("style");
-        title.after(figure);
+        cap.before(figure);
         layer.remove();
         layer = null;
       };
       const steps = reveal(el, STEPS, {
         onStep: (/** @type {number} */ i) => {
-          cap.textContent = CAPTIONS[i] || "";
+          counts.textContent = CAPTIONS[i] || "";
           if (layer) layer.dataset.step = String(i);
         },
       });

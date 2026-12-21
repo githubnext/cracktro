@@ -27,6 +27,7 @@ window.CracktroDeck.slide({
     .ct .ct-vz-side .ct-code.cr-reveal-item.cr-reveal-future { display: none; }
     .ct-vz-side.rec .ct-vz-card { padding: 10px 22px; }
     .ct-vz-side.rec .ct-vz-card span, .ct-vz-side.rec .ct-data-note { display: none; }
+    @media (prefers-reduced-motion: reduce) { .ct-vz-u, .ct-vz-l, .ct-vz-card { transition: none; } }
   `,
   build: ({ h, current, runDurations, runTable, head, em, card, at, steps }) => {
     const values = runDurations;
@@ -43,7 +44,7 @@ window.CracktroDeck.slide({
       for (let k = 0; k < value; k++, n++) {
         const cx = 70 + r * 112;
         const pos = { bx: cx - 11, by: 370 - (k + 1) * 24 + 2, dx: x.position(value) - 11, dy: 210 + tie * 20 - 11, ux: 194 + (n % 13) * 44 + 11, uy: 70 + Math.floor(n / 13) * 44 + 11 };
-        units.push(h("i", { class: `ct-vz-u${r === slow ? " hot" : ""}`, "--r": r, ...Object.fromEntries(Object.entries(pos).map(([key, v]) => [`--${key}`, `${v}px`])) }));
+        units.push(h("i", { class: `ct-vz-u${r === slow ? " hot" : ""}`, "data-cr-chart-mark": "", "--r": r, ...Object.fromEntries(Object.entries(pos).map(([key, v]) => [`--${key}`, `${v}px`])) }));
       }
     });
     const label = (views, style, text, extra = "") => h("span", { class: `ct-vz-l ${views.split(" ").map(v => `v-${v}`).join(" ")} ${extra}`, style }, text);
@@ -58,7 +59,7 @@ window.CracktroDeck.slide({
       label("unit", { left: "194px", top: "262px" }, `${values[slow]} of ${total} minutes · ${Math.round((values[slow] / total) * 100)}% of all run time`, "big hot"),
       label("unit", { left: "194px", top: "306px" }, "■ = 1 minute · one run of eight"),
     ];
-    const view = h("div", { class: "ct-vz", role: "img", "data-view": "bar" }, h("div", { class: "ct-demo-label ct-vz-cap" }, "Illustrative · eight runs, minutes"), h("div", { class: "ct-vz-plot", "aria-hidden": "true" }, units, labels));
+    const view = h("div", { class: "ct-vz", role: "img", "data-cr-chart": "", "data-view": "bar" }, h("div", { class: "ct-demo-label ct-vz-cap" }, "Illustrative · eight runs, minutes"), h("div", { class: "ct-vz-plot", "aria-hidden": "true" }, units, labels));
     const concepts = [
       ["bar", "Comparison", "bar-chart", "Which run is slow? R8 is the tallest bar."],
       ["dot", "Distribution", "strip-plot", "How far from the rest? Six minutes past the next run."],

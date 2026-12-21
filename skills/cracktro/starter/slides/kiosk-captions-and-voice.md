@@ -19,13 +19,13 @@ kiosk, K key, booth, lobby screen, auto-advance, kioskInterval, closed captions,
 
 #### Reading
 
-[{"type":"text","text":"A mock booth monitor sits beside a chart titled Seconds on this slide: one row per key, every bar starting at zero, and a dashed line at the 15-second clock. At first the deck waits in a browser window for the arrow key, forever."},{"type":"table","caption":"How long kiosk mode stays on this slide","columns":["Key","Stay","Why"],"rows":[["K, captions off","15 s","The kioskInterval clock, then the next main-line slide"],["K, captions on (the default)","About 38 s","Its 94 caption words roll at 3.2 words per second, with a pause between turns, then the last row stays 3 s"],["V","Up to 60 s more","Holds until the last spoken word, capped so a stalled voice never freezes the screen"],["P","Held","A linked presenter window drives; no clock runs"]]},{"type":"text","text":"The peak is the captions row overrunning the 15-second line: the screen never cuts a line off. The captions length is approximate because caption bursts vary slightly; the voice row shows the cap, not a measured length."}]
+[{"type":"text","text":"A mock booth monitor sits beside a timeline. Each row starts at zero. The dashed line marks the 15-second clock. With captions on by default, the screen waits about 38 seconds: a 1.2-second start, 94 words at 3.2 words per second, five pauses of 0.9 seconds and 3 seconds to read the last row."},{"type":"table","caption":"When does the screen advance?","columns":["Playback","Advance","Why"],"rows":[["K, captions off","15 s","The clock runs out"],["K, captions on","About 38 s","The last caption finishes"],["V, 25 s clip","About 38 s","Captions finish after the voice"],["V, 55 s clip (initial choice)","55 s","The voice adds 17 seconds"],["V, 120 s clip","About 98 s","The extra wait reaches its 60-second limit"],["P","Held","The linked presenter controls the screen"]]},{"type":"text","text":"On the voice step, choose a clip length. The hatched bar shows the extra wait beyond captions. The simulation starts each hypothetical clip with the clock and rounds caption time to whole seconds. Actual timing varies with caption bursts, voice startup and polling. Changing the example does not change real playback."}]
 
 #### Visualization
 
 slide-type: guide
 narrative-pattern: contrast
-techniques: timeline, illustration
+techniques: timeline, illustration, custom:live-simulation
 composition: juxtaposed
 animation: progressive-reveal, staged-transition
 devices: reference-line, direct-labels, highlight, annotation

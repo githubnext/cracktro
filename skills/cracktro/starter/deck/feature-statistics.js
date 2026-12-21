@@ -39,9 +39,10 @@ window.CracktroDeck.slide({
   `,
   build: ({ h, s, head, em }) => {
     const checks = [1, 0, 1, 1, 0, 1];
-    const dot = (cx, cy, r, fill = "currentColor") => s("circle", { cx, cy, r, fill });
-    const line = (x1, y1, x2, y2, stroke = "#52647c", width = 3) =>
-      s("line", { x1, y1, x2, y2, stroke, "stroke-width": width, "stroke-linecap": "round" });
+    const mark = { class: "ct-mark-enter", "data-cr-chart-mark": "" };
+    const dot = (cx, cy, r, fill = "currentColor") => ["circle", { ...mark, cx, cy, r, fill }];
+    const line = (x1, y1, x2, y2, stroke = "#52647c", width = 3, attrs = {}) =>
+      ["line", { ...attrs, x1, y1, x2, y2, stroke, "stroke-width": width, "stroke-linecap": "round" }];
     const minutes = value => 335 + 72 * value;
     const questions = [
       ["Population", "Who reports their wait?", "Fast teams volunteer more often",
@@ -59,17 +60,17 @@ window.CracktroDeck.slide({
         ({ report }) => {
           const { interval, estimate } = report.estimates[0];
           return [line(8, 32, 392, 32), line(minutes(0), 10, minutes(0), 54, "white"),
-            line(minutes(interval.low), 32, minutes(interval.high), 32, "currentColor", 12), dot(minutes(estimate), 32, 11, "white")];
+            line(minutes(interval.low), 32, minutes(interval.high), 32, "currentColor", 12, mark), dot(minutes(estimate), 32, 11, "white")];
         }],
       ["Bayes", "Red check. Real bug?", "Start with a 1% chance of a bug",
         ({ report, last }) => {
           const posterior = report.estimates.find(result => result.name === "posterior");
           return `${last ? "Fail" : "Pass"} · ${(100 * posterior.estimate).toFixed(1)}% bug risk`;
         },
-        state => checks.map((failed, i) => s("text", {
-          x: 35 + i * 66, y: 49, "text-anchor": "middle", "font-size": 48,
+        state => checks.map((failed, i) => ["text", {
+          ...mark, x: 35 + i * 66, y: 49, "text-anchor": "middle", "font-size": 48,
           fill: i >= state.observations ? "#52647c" : failed ? "#ff948a" : "#5fed83",
-        }, i >= state.observations ? "·" : failed ? "×" : "✓"))],
+        }, i >= state.observations ? "·" : failed ? "×" : "✓"])],
       ["Regression", "Can we predict CI time?", "Fit eight builds, test on four",
         ({ scores }) => `${scores.find(score => score.name === "validation").rmse.toFixed(2)} min held-out RMSE`,
         ({ observations }) => [line(10, 62, 390, 2), ...observations.map(({ fitted, residual, split }) =>
@@ -81,13 +82,13 @@ window.CracktroDeck.slide({
     const labels = ["20 survey responses: small dots wait 2 hours, large dots wait 10 hours",
       "95% bootstrap interval for minutes saved or lost, with a white line at zero",
       "CI checks so far: crosses fail, ticks pass", "Predicted vs actual minutes; green dots are held-out builds"];
-    const charts = labels.map(label => s("svg", { viewBox: "0 0 400 66", role: "img", "aria-label": label }));
+    const charts = labels.map(label => s("svg", { "data-cr-chart": "", viewBox: "0 0 400 66", role: "img", "aria-label": label }));
     const flip = h("button", { type: "button", "aria-disabled": "true" }, "Replay each PR both ways");
-    const bar = h("i", {});
+    const bar = h("i", mark);
     const explanation = h("p", {});
     const hero = h("article", { class: "ct-stat-hero", "data-engine": "causal" },
       h("small", {}, "Causal · the reversal"), h("h3", {}, questions[4][1]), readings[4],
-      h("div", { class: "ct-stat-track", "aria-hidden": "true" }, bar), explanation, flip);
+      h("div", { class: "ct-stat-track", "data-cr-chart": "", "aria-hidden": "true" }, bar), explanation, flip);
     const advance = h("button", { type: "button", "aria-disabled": "true" }, "Next round");
     const rewind = h("button", { type: "button", "aria-disabled": "true" }, "Replay from start");
     const playback = h("button", { type: "button", "aria-disabled": "true" }, "Pause");
@@ -170,7 +171,14 @@ When: The six rounds loop at half a second per round unless reduced motion is en
         const { state } = frames[i];
         readings[i].textContent = questions[i][3](state);
         if (state.report.model) chart.setAttribute("aria-label", `${labels[i]} (${state.report.model.family} regression)`);
-        chart.replaceChildren(...questions[i][4](state));
+        // Each round has the same marks. Update them in place so their entrance runs only once.
+        const plot = questions[i][4](state);
+        if (!chart.children.length) chart.replaceChildren(...plot.map(args => s(...args)));
+        else plot.forEach(([, attrs, text], index) => {
+          const node = chart.children[index];
+          for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+          if (text !== undefined) node.textContent = text;
+        });
       });
       const { report, samples } = frames[4].state;
       const target = paired ? "paired effect" : "association";

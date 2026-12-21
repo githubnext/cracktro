@@ -8,6 +8,15 @@ are replaced on every scaffold run; edit `deck.js`, `deck/<id>.js` and the slide
 list instead. In a fresh deck, `slides.md` orders the links and each
 `slides/<id>.md` holds the matching description and captions, including band headers.
 
+## Try the interactive examples
+
+Use the right arrow to reveal each example. On **Data-driven augmentation**,
+change the third run and watch the median update in both the source row and
+its card. On **Steps before slides**, use the filmstrip buttons to compare
+ordinary and modified arrow presses without leaving the slide. On **Kiosk,
+captions and voice**, change the clip length to see when the deck advances.
+These examples use the `dynamics` worker included in the full starter.
+
 ## Use the statistical engines
 
 From the repository root, run `node .agents/skills/cracktro/scaffold.mjs --with statistics`
