@@ -151,7 +151,7 @@ export function liveness(records, slides = [], metaphors = null) {
       if (quiet.length > longest.length) longest = quiet;
     }
   }
-  const stills = new Map((metaphors?.bands ?? []).filter(b => b.still).map(b => [b.id, b.still.reason]));
+  const stills = new Map((metaphors?.bands ?? []).filter(b => b.substantive && b.still).map(b => [b.id, b.still.reason]));
   const bandList = [...bands.values()].map(b => (stills.has(b.id) ? { ...b, still: stills.get(b.id) } : b));
   const inertBands = bandList.filter(b => b.content >= SUBSTANTIVE_BAND && !b.simulations && !b.still)
     .map(b => ({ id: b.id, reason: `${b.content} content slides, no simulation: run the metaphor pass` }));

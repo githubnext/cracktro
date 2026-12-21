@@ -173,7 +173,10 @@ export function validatePass(pass, catalog = loadCatalog()) {
     if (seen.has(b.id)) errors.push(`${at}: duplicate band`);
     seen.add(b.id);
     if (typeof b.substantive !== "boolean") errors.push(`${at}: substantive must be boolean`);
-    if (!b.substantive) continue;
+    if (!b.substantive) {
+      if (b.still !== undefined) errors.push(`${at}: still applies only to substantive bands`);
+      continue;
+    }
     if (!Array.isArray(b.processes) || !b.processes.length || !b.processes.every(str))
       errors.push(`${at}: list the abstract processes and hidden dynamics in processes[]`);
     if (!str(b.mechanism)) errors.push(`${at}: name the mechanism the audience needs to understand`);

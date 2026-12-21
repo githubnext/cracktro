@@ -63,5 +63,6 @@ test("validatePass enforces the band metaphor pass", () => {
   bad({ prediction: "" }, /prediction/);
   bad({ candidates: [...candidates.slice(0, 2), { ...candidates[2], metaphor: "Airport" }] }, /catalog id or custom/);
   bad({ selected: undefined, still: { reason: "A proof" } }, /loss/);
+  bad({ substantive: false, still: { reason: "Skip it" } }, /only to substantive/);
   assert.deepEqual(validatePass({ ...pass, bands: [{ ...band, selected: undefined, still: { reason: "A proof", loss: "No prediction" } }] }), []);
 });

@@ -292,6 +292,8 @@ test("liveness requires a simulation in every substantive band unless the metaph
   const exempt = liveness(records, slides, still);
   assert.equal(exempt.pass, true);
   assert.equal(exempt.bands.find(b => b.id === "queue").still, "A proof read line by line");
+  const minor = { ...still, bands: [{ id: "queue", substantive: false, still: still.bands[0].still }] };
+  assert.equal(liveness(records, slides, minor).pass, false);
 
   const dir = mkdtempSync(join(tmpdir(), "cracktro-band-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));

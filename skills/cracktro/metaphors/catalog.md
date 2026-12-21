@@ -285,11 +285,11 @@ A motorway with three on-ramps at rush hour. Cars merge in bursts; a ramp meter 
 - **Assumptions:** Continuum traffic model; One lane; Illustrative coefficients
 - **Where it breaks:** Individual driver behavior and lane changes are absent; Network packets are dropped rather than queued like cars; The meter controller is idealized
 
-**Recipe.** Can holding cars back make everyone arrive sooner? Predict: Metering raises mean speed and exit throughput at the cost of short ramp queues. Intervention: Turn on ramp meters
+**Recipe.** Can holding cars back make everyone arrive sooner? Predict: At rush-hour ramp demand, metering lifts mean speed many times over and raises exit throughput, while a queue builds on the last ramp. Intervention: Turn on ramp meters
 `node metaphors/run.mjs highway-on-ramps` compares both runs after 1500 steps.
 
 ```json
-{"engine":"pde1d","config":{"cells":200,"traffic":{"ramps":[0.22,0.5,0.78],"metered":false}},"steps":1500,"set":{"traffic.metered":true},"observe":{"Mean speed":"traffic.speed","Exit throughput":"traffic.throughput","Middle ramp queue":"traffic.ramps.1.queue"}}
+{"engine":"pde1d","config":{"cells":200,"traffic":{"ramps":[0.22,0.5,0.78],"metered":false,"demand":0.03}},"steps":1500,"set":{"traffic.metered":true},"observe":{"Mean speed":"traffic.speed","Exit throughput":"traffic.throughput","Last ramp queue":"traffic.ramps.2.queue"}}
 ```
 
 ### Assembly line

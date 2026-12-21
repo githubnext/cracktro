@@ -214,12 +214,13 @@
               0.5,
               0.78
             ],
-            "metered": false
+            "metered": false,
+            "demand": 0.03
           }
         },
         "steps": 1500,
         "question": "Can holding cars back make everyone arrive sooner?",
-        "prediction": "Metering raises mean speed and exit throughput at the cost of short ramp queues.",
+        "prediction": "At rush-hour ramp demand, metering lifts mean speed many times over and raises exit throughput, while a queue builds on the last ramp.",
         "intervention": {
           "label": "Turn on ramp meters",
           "set": {
@@ -229,7 +230,7 @@
         "observe": {
           "Mean speed": "traffic.speed",
           "Exit throughput": "traffic.throughput",
-          "Middle ramp queue": "traffic.ramps.1.queue"
+          "Last ramp queue": "traffic.ramps.2.queue"
         }
       }
     },
