@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Story Rank extracts need `stepMotion`: `signals` and `liveness` reject older `extract.json` files, so re-extract with the current `story/rank-extract.js`. Slides flagged [`still-switch`](story-rank.md#step-motion) (steps that only swap still states) no longer count as animated for deck liveness, and their `encoding` is capped at 1. A stored Rank above the cap stops being cached: judge and `store` it again. Give each step motion that carries the change, or drop the steps. Pass `--records` to `score --store` so the cap is checked. `signals` also rejects `CracktroRank.start({ accessibility: true })` extracts taken under full motion; rank from a plain `CracktroRank.start()` extract.
+
 ## v0.11.0
 
 - Graph-enabled slides now call an authored `tick(t, frame)` instead of suppressing it. Remove obsolete tick writers for properties the graph now drives. Slides with only `tick(t)` are unchanged unless the deck opts into `loopFor`.

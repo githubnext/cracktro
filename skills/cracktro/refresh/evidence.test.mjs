@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,8 +26,9 @@ const fixture = t => {
     kind: "markdown", title: "Claim", file: "source.md", first: 1,
     lines: [${JSON.stringify(line)}], href: ${JSON.stringify(href)}
   } };`);
-  const run = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: root, encoding: "utf8", env: { ...process.env, REPO: "example/project" } });
-  return { root, git, deck, run, href };
+  const env = { ...process.env, REPO: "example/project" };
+  const run = (...args) => spawnSync(process.execPath, [CLI, ...args], { cwd: root, encoding: "utf8", env });
+  return { root, git, deck, run, href, env };
 };
 
 test("evidence reads the host layout and summarizes checks, with JSON opt-in", t => {
@@ -100,6 +101,81 @@ test("evidence drift fails in both human and JSON modes", t => {
     assert.match(result.stdout + result.stderr, /0 passed, 1 failed, 1 checked/);
     if (args.length) assert.equal(JSON.parse(result.stdout)[0].status, "drift");
     else assert.match(result.stdout, /L1: deck/);
+  }
+});
+
+test("evidence reports a confirmed missing file as drift", t => {
+  const f = fixture(t);
+  f.deck("A reproducible claim.");
+  const deck = join(f.root, "public", "talk", "deck.js");
+  writeFileSync(deck, readFileSync(deck, "utf8").replaceAll("source.md", "missing.md"));
+  const result = f.run("check", "--json");
+  assert.equal(result.status, 1, result.stderr);
+  const [entry] = JSON.parse(result.stdout);
+  assert.equal(entry.status, "drift");
+  assert.deepEqual(entry.drift, ["file at pin missing"]);
+});
+
+test("evidence reports API authorization failures as unverifiable and continues", { skip: process.platform === "win32" && "stub uses POSIX sh" }, t => {
+  const f = fixture(t);
+  const bin = join(f.root, "bin");
+  mkdirSync(bin);
+  const gh = join(bin, "gh");
+  writeFileSync(gh, `#!/bin/sh
+case "$2" in
+  */commits/*) echo ${"a".repeat(40)}; exit 0 ;;
+  */issues/1) if [ -z "$GH_ITEM_FAIL" ]; then echo "Generated claim."; exit 0; fi ;;
+esac
+printf '%s\\n' "gh: access denied (HTTP \${GH_STUB_STATUS:-403})" >&2
+exit 1
+`);
+  chmodSync(gh, 0o755);
+  f.env.PATH = `${bin}:${f.env.PATH}`;
+  f.deck("A reproducible claim.");
+  const deck = join(f.root, "public", "talk", "deck.js");
+  const valid = readFileSync(deck, "utf8");
+  writeFileSync(deck, `${valid.replace(f.href, f.href.replace(/\/blob\/[0-9a-f]{40}\//, `/blob/${"a".repeat(40)}/`))}\n${valid}`);
+  const json = f.run("check", "--json");
+  assert.equal(json.status, 1, json.stderr);
+  const report = JSON.parse(json.stdout);
+  assert.deepEqual(report.map(r => r.status), ["unverifiable", "ok"]);
+  assert.match(report[0].note, /HTTP 403/);
+  assert.doesNotMatch(json.stdout, /file at pin missing/);
+  const human = f.run("check");
+  assert.equal(human.status, 1);
+  assert.match(human.stderr, /HTTP 403.*unverifiable/);
+  assert.doesNotMatch(human.stdout + human.stderr, /file at pin missing/);
+
+  f.env.GH_STUB_STATUS = "404";
+  const notFound = f.run("check", "--json");
+  assert.equal(notFound.status, 1);
+  assert.equal(JSON.parse(notFound.stdout)[0].status, "unverifiable");
+  assert.match(JSON.parse(notFound.stdout)[0].note, /HTTP 404/);
+
+  f.env.GH_STUB_STATUS = "403";
+  const repin = f.run("repin", "remote-ref", "--json");
+  assert.equal(repin.status, 1, repin.stderr);
+  assert.deepEqual(JSON.parse(repin.stdout).map(r => r.status), ["unverifiable", "unverifiable"]);
+  assert.match(repin.stdout, /HTTP 403/);
+  assert.equal(readFileSync(deck, "utf8"), `${valid.replace(f.href, f.href.replace(/\/blob\/[0-9a-f]{40}\//, `/blob/${"a".repeat(40)}/`))}\n${valid}`);
+
+  writeFileSync(deck, `CracktroDeck.evidence({
+    kind: "issue", title: "Generated", file: "Issue #1", first: 1,
+    lines: ["Generated claim."], href: "https://github.com/example/project/issues/1",
+    source: { kind: "markdown", file: "source.md", first: 1,
+      lines: ["A reproducible claim."], href: ${JSON.stringify(f.href.replace(/\/blob\/[0-9a-f]{40}\//, `/blob/${"a".repeat(40)}/`))} }
+  });`);
+  const nested = f.run("check", "--json");
+  assert.equal(nested.status, 1);
+  assert.equal(JSON.parse(nested.stdout)[0].status, "unverifiable");
+  assert.match(JSON.parse(nested.stdout)[0].note, /HTTP 403/);
+  f.env.GH_ITEM_FAIL = "1";
+  for (const args of [["check", "--json"], ["repin", "remote-ref", "--json"]]) {
+    const failed = f.run(...args);
+    assert.equal(failed.status, 1, failed.stderr);
+    const [entry] = JSON.parse(failed.stdout);
+    assert.equal(entry.status, "unverifiable");
+    assert.match(entry.note, /issue example\/project#1.*HTTP 403/);
   }
 });
 

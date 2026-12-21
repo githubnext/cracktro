@@ -2,16 +2,23 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { flags } from "./rank.mjs";
+import { extractErrors, flags } from "./rank.mjs";
 
 const source = readFileSync(new URL("./rank-extract.js", import.meta.url), "utf8");
 
-// A fake page: one four-step slide whose text depends on reduced motion, as a reducedMotion() variant would.
+// A fake page: one four-step slide whose text depends on reduced motion, as a reducedMotion() variant would. Each
+// repaint queues a DOM mutation; `el.pending()`, when set, adds the mutations script makes by the next sample.
+const swap = () => ({ type: "childList", addedNodes: [{}], removedNodes: [{}] });
+class FakeMutationObserver {
+  observe(el) { this.el = el; }
+  takeRecords() { return [...this.el.mutations.splice(0), ...(this.el.pending?.() ?? [])]; }
+  disconnect() {}
+}
 function page({ reduced = false, source: why = reduced ? "system" : "none", capture = true, finals = {}, flip = false, evidenceButton = null } = {}) {
   let cur = -1, motion = { reduced, animationsOff: why === "deck", prefersReduced: why === "system", source: why };
   const slide = id => {
-    const s = { id, step: 0, el: { innerText: "", querySelectorAll: sel => ({ length: sel === "li" ? 2 : 0 }), querySelector: sel => id === "a" && evidenceButton && sel.split(",").some(part => part.trim() === `.${evidenceButton.className}`) ? evidenceButton : null } };
-    s.paint = () => (s.el.innerText = motion.reduced ? `${id} reduced` : `${id} step ${s.step}`);
+    const s = { id, step: 0, el: { innerText: "", mutations: [], querySelectorAll: sel => ({ length: sel === "li" ? 2 : 0 }), querySelector: sel => id === "a" && evidenceButton && sel.split(",").some(part => part.trim() === `.${evidenceButton.className}`) ? evidenceButton : null } };
+    s.paint = () => (s.el.mutations.push(swap()), (s.el.innerText = motion.reduced ? `${id} reduced` : `${id} step ${s.step}`));
     s.enter = () => ((s.step = 0), s.paint());
     s.onNext = () => s.step < 4 && (s.step++, s.paint(), true);
     return s;
@@ -41,7 +48,7 @@ function page({ reduced = false, source: why = reduced ? "system" : "none", capt
     };
   const window = { CracktroDeck: { deck: () => deck } };
   const context = vm.createContext({
-    window, setTimeout, Promise, Error, Set, Array, String, RegExp,
+    window, setTimeout, Promise, Error, Set, Map, Array, String, RegExp, Math, MutationObserver: FakeMutationObserver,
     fetch: async (url, init) => (posts.push([url, init.body]), { ok: true }),
   });
   vm.runInContext(source, context);
@@ -130,4 +137,69 @@ test("capture posts only known final frames and lists the rest", async () => {
   assert.deepEqual(await plain(rank.capture(["a", "b"], { post: "http://x" })), { saved: ["a"], indeterminate: ["b"] });
   assert.deepEqual(posts, [["http://x/a.jpg", "data:image/jpeg;base64,a"]]);
   await assert.rejects(page({ reduced: true }).rank.capture(["a"]), /reduced motion/);
+});
+
+test("extract separates steps that switch still states from steps that move", async () => {
+  const { rank, slides: [a, b] } = page();
+  // b: each step drives scripted motion for a few samples, as a worker graph or tick writing styles would
+  let frames = 0;
+  const style = { value: "--x: 0" };
+  const target = { getAttribute: () => style.value };
+  b.el.pending = () => (frames > 0 ? [{ type: "attributes", attributeName: "style", target, oldValue: `--x: ${frames--}` }] : []);
+  // a: a tick rewrites the same inline style every frame, which changes nothing
+  a.el.pending = () => [{ type: "attributes", attributeName: "style", target, oldValue: style.value }];
+  const next = b.onNext;
+  b.onNext = () => { const ok = next(); if (ok) frames = 3; return ok; };
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => r.stepMotion), [{ changed: 4, moving: 0 }, { changed: 4, moving: 4 }]);
+  assert.ok(flags({ ...records[0], kind: "slide" }).includes("still-switch"));
+  assert.ok(!flags(records[1]).includes("still-switch"));
+});
+
+test("a step's geometric animation is motion; an opacity crossfade is still a switch", async () => {
+  const { rank, slides: [a, b] } = page();
+  const anim = (key, values) => ({
+    playState: "running",
+    effect: { target: { closest: () => null }, getComputedTiming: () => ({ duration: 300 }), getKeyframes: () => values.map(v => ({ [key]: v })) },
+  });
+  const slide = anim("transform", ["translateX(0)", "translateX(40px)"]);
+  const fade = anim("opacity", ["0", "1"]);
+  a.el.getAnimations = () => (a.step === 2 ? [slide] : []);
+  b.el.getAnimations = () => (b.step >= 1 ? [fade] : []);
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => r.stepMotion), [{ changed: 4, moving: 1 }, { changed: 4, moving: 0 }]);
+  assert.ok(!flags(records[0]).includes("still-switch"));
+});
+
+test("a custom-property animation is motion only while the boxes it drives move", async () => {
+  const { rank, slides: [a, b] } = page();
+  const anim = (key, values, rects) => ({
+    playState: "running",
+    effect: {
+      target: { closest: () => null, querySelectorAll: () => [], getBoundingClientRect: () => ({ x: rects(), y: 0, width: 10, height: 10 }) },
+      getComputedTiming: () => ({ duration: 400 }),
+      getKeyframes: () => values.map(v => ({ [key]: v })),
+    },
+  });
+  let x = 0;
+  const glide = anim("--x", ["0px", "40px"], () => (x += 8));
+  const tint = anim("--tone", ["#0d1117", "#2f81f7"], () => 0);
+  a.el.getAnimations = () => (a.step === 2 ? [glide] : []);
+  b.el.getAnimations = () => (b.step >= 1 ? [tint] : []);
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => r.stepMotion), [{ changed: 4, moving: 1 }, { changed: 4, moving: 0 }]);
+  assert.ok(flags({ ...records[1], kind: "slide" }).includes("still-switch"));
+});
+
+test("step motion is not judged under reduced motion, in an accessibility review or on a canvas", async () => {
+  const [reduced] = await plain(page({ reduced: true }).rank.extract({ ...fast, accessibility: true }));
+  assert.equal(reduced.stepMotion, null);
+  const review = await plain(page().rank.extract({ ...fast, accessibility: true }));
+  assert.deepEqual(review.map(r => [r.motion.reduced, r.motion.accessibility, r.stepMotion]), [[false, true, null], [false, true, null]]);
+  assert.match(extractErrors(review).join(), /accessibility review/);
+  const { rank, slides: [a] } = page();
+  a.el.querySelectorAll = sel => ({ length: sel.includes("canvas") ? 1 : 0 });
+  const [canvas] = await plain(rank.extract(fast));
+  assert.equal(canvas.stepMotion, null);
+  assert.ok(!flags(canvas).includes("still-switch"));
 });
