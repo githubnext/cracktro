@@ -120,14 +120,15 @@ user. Explicit user direction overrides mined assumptions.
 
 ## Construction gates
 
-Before calling a deck complete, in order:
+Before calling a deck complete, in order, even for an unpublished demo:
 
 1. Public repository: at least one measured data story with a committed `refresh/<slug>.md`
    plan; keep source excerpts distinct from measured figures. Optional live data:
    [data-refresh-live.md](data-refresh-live.md#optional-live-data-on-the-presentation-stage).
 2. `story/rank.mjs` on every non-frozen slide, including the title and band headers. Store every
    score at **80/100 or higher** with **boringness ≤1/3** in `<slides>`; revise and re-rank failures. A missing or stale
-   score does not pass. Also require and report full-deck `rank --summary` liveness
+   score does not pass. Require `rank --summary --require-ranks` on a full, current extract and
+   confirm `below` and `missing` are both empty. Also require and report full-deck liveness
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.

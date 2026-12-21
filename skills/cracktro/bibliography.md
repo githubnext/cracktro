@@ -106,7 +106,8 @@ Name the supported proposition in `claim`, not just a topic. `locator` points
 for the excerpt and measurement provenance, not the value itself. Use only
 applicable targets. Put the marker beside a specific
 item with `display: inline` and a matching `element`; use `footer` for the
-whole slide. For example, with a registered `alce-code` and that element:
+whole slide. Both markers scale with the slide text as the viewport or slide
+zoom changes. For example, with a registered `alce-code` and that element:
 
 ```markdown
 - ref: alce-code

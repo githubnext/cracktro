@@ -1,0 +1,63 @@
+### Cut weak branches. Stop at the hop limit. {#your-story}
+
+#### Summary
+
+Band header (story): With the scorer fixed, the depth limit and the relative cutoff decide which earlier turns a backward trace reaches.
+
+#### Keywords
+
+depth limit, relative cutoff, alpha, backward traversal, recursion, pruning
+
+#### Captions
+
+- If the scoring model never changes, what actually decides whether a trace reaches the turn a fact came from?
+- Two rules. A depth limit closes the line after a set number of hops, and a relative cutoff drops branches weaker than a share of each turn's strongest.
+
+#### Steps
+
+- The relative cutoff trims weak branches.
+- The hop limit closes the line.
+
+#### Reading
+
+[
+  {"type":"text","text":"Rail-map analogy, read right to left; no measured values. The line starts at the claim, the target span. At the first assistant turn a switch splits the track. The strongest branch continues along the main line. A second branch is kept because its score is at least alpha times that turn's strongest, and it ends at a user turn, an origin where recursion stops. A third, weaker branch is pruned."},
+  {"type":"text","text":"Rule 1, relative cutoff alpha: at each turn, keep a branch only if its score is at least alpha times that turn's strongest. Rule 2, depth limit d_max: after d_max hops back the trail ends, even if earlier turns remain; those turns are shown faded and not visited."}
+]
+
+#### Visualization
+
+slide-type: header
+techniques: flow-diagram, custom:rail-map
+composition: single
+animation: progressive-reveal
+
+#### Bibliography
+
+- ref: tokengeist-v2
+  role: methodology
+  claim: Recursion stops at an exogenous user or system turn or once the maximum depth d_max is reached.
+  locator: section 4.1
+  note: PDF page 4; exogenous roles are defined in section 3.
+  element: cr-your-story-depth
+  display: inline
+- ref: tokengeist-v2
+  role: methodology
+  claim: Relative-threshold extraction keeps an edge only if its score is at least α times the node's strongest parent edge.
+  locator: section 4.2
+  note: PDF page 4, Equation 3. The rail map and train are an original analogy without scores.
+  element: cr-your-story-cutoff
+  display: inline
+
+#### Evidence
+
+docs: references/tokengeist-v2.json
+
+#### Rank
+
+total: 81.8
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 2, voice 2, memorability 3
+fingerprint: 230012234a1b
+rubric: 3
+ranked: 2026-12-21
+why: The staged switch and train at the hop-limit barrier embody the rules. Some labels are crowded and the second caption repeats the callouts.

@@ -5124,8 +5124,6 @@
     .slide .cr-bib-index { font-size: ${W * .033}px; }
     .slide .cr-bib-controls { flex-wrap: nowrap; margin-bottom: .25em; }
     .cr-bib-controls input { padding: .2em .4em; }
-    .cr-bib-footer .cr-cite { font-size: ${W * .031}px; }
-    .slide :not(.cr-bib-footer) > .cr-cite { font-size: ${W * .025}px; }
   }
   :is(.cr-bib-index, [data-bibliography-downloads]) :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
   .cracktro-reader .cr-bib-item a { color: inherit; }

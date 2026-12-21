@@ -100,7 +100,9 @@ preview](skills/cracktro/README.md#preview-automation) instead.
 
 The [starter demo directory](https://githubnext.github.io/cracktro/#feature-demos)
 links to playable examples, including [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/),
-a tour of six ONNX Runtime WebGPU changes. See its [source and local preview instructions](demos/onnx-webgpu/README.md).
+a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgpu/README.md)),
+and [Tokengeist](https://githubnext.github.io/cracktro/demos/tokengeist/), an interactive
+research demo tracing a claim through an agent conversation ([source and preview](demos/tokengeist/README.md)).
 
 ## Acknowledgements
 

@@ -221,6 +221,12 @@ justify non-applicable checks explicitly.
 | interaction | [Walk](../verify/smoke.md), operate every control, step, reset and back path in a browser; check actual outcomes. |
 | accessibility | [A11y](../a11y.md), [performance](../perf.md), both themes, reduced motion, visual captures and host CI. |
 
+Before calling even an unpublished demo complete, run the full-deck
+[`rank --summary --require-ranks`](../story-rank-procedure.md#4-rank) on the audited
+revision. If `below` or `missing` is nonempty, repair or extract the affected
+slides and re-rank independently. A playable preview or `story/check.mjs --no-rank`
+does not pass this gate.
+
 Missing or failed liveness, missing figure coverage, weaker visual explanations, unsupported claims,
 wrong results, misleading models or broken actions block
 release. Use `longestQuiet` to target repairs: give the audience a prediction

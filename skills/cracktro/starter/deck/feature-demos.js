@@ -7,15 +7,15 @@ window.CracktroDeck.slide({
       position: absolute; inset: 0 auto auto 0; width: 244px; height: 562px;
       color: var(--ac); pointer-events: none;
     }
-    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 21px; list-style: none; }
+    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 16px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 18px 24px 18px 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 148px; box-sizing: border-box;
+      padding: 12px 24px 12px 26px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 126px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 110px; color: var(--ac); }
+    .ct-demo-directory svg { width: 220px; height: 96px; color: var(--ac); }
     .ct-demo-directory strong { display: block; font-size: 41px; line-height: 1.1; }
     .ct-demo-directory p { margin: 6px 0 0; color: #c9d1d9; font-size: 26px; }
     .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
@@ -35,8 +35,8 @@ window.CracktroDeck.slide({
       viewBox: "0 0 244 562", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 120v243q0 48 48 48h107M47 195q0 48 48 48h107", opacity: ".55" }),
-      s("path", { d: "M47 124v-2q0-48 48-48h107", "stroke-dasharray": "9 7" }),
+      s("path", { d: "M47 120v321q0 48 48 48h107M47 299q0 48 48 48h107", opacity: ".55" }),
+      s("path", { d: "M47 124v-13q0-48 48-48h107M47 157q0 48 48 48h107", "stroke-dasharray": "9 7" }),
       s("circle", { cx: 47, cy: 124, r: 12, fill: "currentColor" }),
       s("text", { x: 47, y: 98, fill: "currentColor", stroke: "none", "text-anchor": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
@@ -45,6 +45,11 @@ window.CracktroDeck.slide({
         stop("https://githubnext.github.io/cracktro/demos/onnx-webgpu/", "NEW TAB", "Inside the token factory",
           "Follow six ONNX Runtime WebGPU improvements from prompt to answer.",
           art(path("M67 25h86l8 8v44l-8 8H67l-8-8V33zM19 54h40m102 0h40m-10-10 10 10-10 10M75 16v9m18-9v9m18-9v9m18-9v9m18-9v9m-72 60v9m18-9v9m18-9v9m18-9v9m18-9v9M81 52h24v17h31m-9-9 9 9-9 9")), true),
+        stop("https://githubnext.github.io/cracktro/demos/tokengeist/", "NEW TAB", "Tokengeist",
+          "Trace an agent’s claim back to the turns that supplied its evidence.",
+          art(path("M181 55h-64L59 24H36m81 31L59 86H36"),
+            [[36, 24], [36, 86], [117, 55], [181, 55]].map(([x, y]) =>
+              s("circle", { cx: x, cy: y, r: 9, fill: "#171d2d" }))), true),
         stop("#feature-statistics", "IN THIS DECK", "One review workflow, five questions",
           "Compare observed merge times with simulated policy changes.",
           art(path("M19 16v78h180M48 75l35-22 31 9 36-32 31 8"),
