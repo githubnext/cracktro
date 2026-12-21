@@ -5128,10 +5128,10 @@
   /* Public sources use stage units on slides and native text sizes in the dialog, notes and reader. */
   .cr-bib-footer { position: absolute; z-index: 5; right: 7%; bottom: 7%; max-width: 72%;
     display: flex; justify-content: end; gap: 12px; overflow-x: auto; }
-  .cr-cite { color: light-dark(#0550ae, #79c0ff); background: light-dark(#fff, #151b23);
-    padding: .28em .55em; border: 1px solid currentColor; border-radius: .45em;
-    font: 600 ${W * .013}px/1.2 var(--sans); white-space: nowrap; }
-  .cr-bib-footer .cr-cite { font-size: ${W * .015}px; }
+  .cr-cite { color: light-dark(#425a78, #a5b8cc); background: transparent;
+    padding: .18em .4em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: .35em;
+    font: 500 ${W * .011}px/1.2 var(--sans); white-space: nowrap; }
+  .cr-bib-footer .cr-cite { font-size: ${W * .0115}px; }
   :not(.cr-bib-footer) > .cr-cite { margin-left: .35em; vertical-align: baseline; padding: .1em .3em; }
   .cr-cite:hover, .cr-cite:focus-visible { text-decoration: underline; outline: 3px solid currentColor; outline-offset: -4px; }
   .cr-bib-item { overflow-wrap: anywhere; white-space: normal; line-height: 1.45; text-align: start; }
@@ -10024,18 +10024,26 @@
       if (!footer) {
         footer = h("div", { class: "cr-bib-footer" });
         root.append(footer);
+        const works = new Map();
         refs.forEach(c => {
-          const target = c.element && c.display !== "footer" && root.querySelector(`#${CSS.escape(c.element)}`);
-          const inline = target instanceof HTMLElement && !target.closest("a, button, input, select, textarea, [role=button]");
+          if (!works.has(c.ref)) works.set(c.ref, []);
+          works.get(c.ref).push(c);
+        });
+        works.forEach(uses => {
+          const c = uses[0];
+          const targets = uses.map(use => use.element && use.display !== "footer" && root.querySelector(`#${CSS.escape(use.element)}`));
+          const target = targets[0];
+          const inline = target instanceof HTMLElement && targets.every(item => item === target) &&
+            !target.closest("a, button, input, select, textarea, [role=button]");
           const { short } = sourceInfo(c);
           const number = `[${sourceNumbers.get(c.ref)}]`;
           const text = inline ? number : `${number} ${short}`;
           const trigger = h(EMBED ? "span" : "button", {
-            class: "cr-cite", "data-step-citation": c.step || 0, title: c.record.title,
+            class: "cr-cite", "data-step-citation": Math.min(...uses.map(use => use.step || 0)), title: c.record.title,
             ...(!EMBED && { type: "button", "aria-haspopup": "dialog", "aria-label": `Show reference ${number}: ${c.record.title}`,
               onclick: e => { e.stopPropagation(); evidenceShow?.(evidenceCfg.get(trigger), trigger); } }),
           }, text);
-          evidenceCfg.set(trigger, { citation: c });
+          evidenceCfg.set(trigger, { citation: c, citationUses: uses });
           (inline ? target : footer).append(trigger);
         });
       }
@@ -10110,7 +10118,7 @@
         }
         if (cfg.citation) {
           eqs = sourceEntry(cfg.citation);
-          eqs.append(sourceUse(cfg.citation));
+          eqs.append(...(cfg.citationUses || [cfg.citation]).map(sourceUse));
         }
         evd.setAttribute("aria-describedby", "evd-d");
         evd.replaceChildren(

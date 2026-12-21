@@ -107,7 +107,10 @@ for the excerpt and measurement provenance, not the value itself. Use only
 applicable targets. Put the marker beside a specific
 item with `display: inline` and a matching `element`; use `footer` for the
 whole slide. Both markers scale with the slide text as the viewport or slide
-zoom changes. For example, with a registered `alce-code` and that element:
+zoom changes. Displayed uses of the same work on a slide share one marker,
+visible from the earliest use's step; its dialog retains all displayed uses.
+If their placements differ, the shared marker appears in the footer. For
+example, with a registered `alce-code` and that element:
 
 ```markdown
 - ref: alce-code
