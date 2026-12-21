@@ -1,0 +1,22 @@
+# Inside the token factory
+
+An interactive Cracktro demo about six merged ONNX Runtime WebGPU improvements:
+accurate long-context prefill, shared cache reads, chunked GatedDeltaNet,
+workgroup TopK, and small-batch INT4 verification.
+
+From the repository root, run:
+
+```sh
+node skills/cracktro/serve.mjs --dir demos/onnx-webgpu --serve . --port 0
+```
+
+Open the printed URL. Use **Right** or **Space** to change the kernel, reveal
+the benchmark, and advance; **G** opens the slide map. Each benchmark slide
+has a **Show evidence** button with its upstream source.
+
+The deck uses the shared Cracktro engine from this checkout and doesn't change
+the repository's generated starter demo. [Slide notes and captions](slides.md)
+explain the mechanism and [the benchmark refresh plan](refresh/onnx-webgpu-benchmarks.md)
+documents how to check the published numbers against their sources. The
+drawings are schematics, not GPU traces; the benchmarks are PR-reported
+snapshots, not measurements rerun for this demo.

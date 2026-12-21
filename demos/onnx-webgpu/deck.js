@@ -1,0 +1,154 @@
+window.CracktroDeck.create({
+  solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },
+  tours: {
+    attention: { title: "Attention", slides: ["prefill-precision", "decode-attention"] },
+    recurrence: { title: "GatedDeltaNet", slides: ["chunked-default", "chunk-scan"] },
+    draft: { title: "Speculative decoding", slides: ["draft-topk", "int4-verification"] },
+  },
+  css: `
+    .slide.factory {
+      --paper: #120e27; --ink: #fff6f1; --dim: #c9c4df; --rule: #675b8a;
+      --active: #76edff; --old: #f9ad69; --panel: #221941;
+      inset: 0; display: grid; align-content: start; gap: 20px; padding: 66px 108px 90px;
+      color: var(--ink); background: linear-gradient(145deg, var(--paper) 60%, var(--panel));
+      font: 30px/1.26 system-ui, sans-serif;
+    }
+    .factory h1, .factory h2, .factory p, .factory figure { margin: 0; }
+    .factory h1 { font-size: 138px; letter-spacing: -.075em; line-height: .91; }
+    .factory h2 { font-size: 70px; letter-spacing: -.055em; line-height: 1.02; }
+    .factory-eyebrow, .factory-meta, .factory-diagram figcaption, .factory-key {
+      font: 650 22px/1.3 ui-monospace, monospace; letter-spacing: .045em;
+    }
+    .factory-eyebrow { color: var(--active); text-transform: uppercase; }
+    .factory-lede { color: var(--dim); max-width: 46ch; font-size: 36px; }
+    .factory-main { display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 46px; }
+    .factory-diagram { display: grid; align-content: start; min-width: 0; }
+    .factory-diagram svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .factory-diagram figcaption { color: var(--dim); text-align: center; }
+    .factory svg .trace { stroke: var(--rule); stroke-width: 5; fill: none; }
+    .factory svg .cell { fill: var(--panel); stroke: var(--rule); stroke-width: 3; }
+    .factory svg .new { fill: var(--active); }
+    .factory svg .old { fill: var(--old); }
+    .factory svg .wire { fill: none; stroke: var(--active); stroke-width: 5; stroke-linecap: round; }
+    .factory svg .warm-wire { stroke: var(--old); }
+    .factory svg .dash { stroke-dasharray: 11 12; }
+    .factory svg .label { font: 650 24px system-ui, sans-serif; fill: var(--ink); }
+    .factory svg .small { font: 19px ui-monospace, monospace; fill: var(--dim); }
+    .factory svg .ink { fill: var(--paper); }
+    .factory [data-phase] { transition: opacity .32s ease, transform .32s ease; }
+    .factory[data-beat="0"] [data-phase="1"], .factory:not([data-beat="0"]) [data-phase="0"] {
+      opacity: 0; transform: translateX(14px);
+    }
+    .factory[data-beat="1"] [data-phase="1"] .wire {
+      animation: factory-route .55s ease-out both;
+    }
+    .factory .factory-proof { display: grid; min-height: 385px; }
+    .factory-proof > * { grid-area: 1 / 1; }
+    .factory-proof > [aria-hidden="true"] { visibility: hidden; }
+    .factory-proof .factory-bar { transform-box: fill-box; transform-origin: left center; }
+    .factory[data-beat="2"] .factory-bar { animation: factory-bar-in .6s cubic-bezier(.15,.55,.18,1) both; }
+    .factory-result { min-width: 0; align-self: stretch; padding: 24px 0 0 32px; border-left: 1px solid var(--rule); }
+    .factory-result h3 { margin: 0 0 18px; font-size: 38px; line-height: 1.08; letter-spacing: -.035em; }
+    .factory-beat-copy { display: grid; min-height: 256px; }
+    .factory-beat-copy > * { grid-area: 1 / 1; align-self: start; transition: opacity .22s ease, transform .28s ease; }
+    .factory-beat-copy > [aria-hidden="true"] { opacity: 0; transform: translateY(14px); visibility: hidden; }
+    .factory-result strong { display: block; color: var(--active); font-size: 62px; line-height: 1.06; letter-spacing: -.06em; margin: 0 0 18px; }
+    .factory-meta { color: var(--dim); font-size: 21px; letter-spacing: 0; }
+    .factory-foot { display: flex; gap: 22px; align-items: center; justify-content: space-between; min-height: 48px; }
+    .factory-foot .cr-evb { color: var(--ink); border-color: var(--rule); }
+    .factory-source { display: flex; gap: 12px; align-items: center; }
+    .factory-cover { grid-template-columns: 1.12fr .88fr; align-items: center; align-content: center !important; height: 100%; }
+    .factory-cover > div { display: grid; gap: 35px; }
+    .factory-cover svg { width: 100%; }
+    .factory-cover .factory-lede { max-width: 29ch; }
+    .factory-cover .factory-kicker { color: var(--old); }
+    .factory-closing { display: grid; grid-template-columns: 1.15fr 1fr; gap: 50px; margin-top: 18px; align-items: center; }
+    .factory-closing > div { display: grid; gap: 16px; }
+    .factory-closing .factory-station { display: grid; gap: 8px; padding-left: 24px; border-left: 4px solid var(--rule); }
+    .factory-closing svg { display: block; width: 100%; max-height: 495px; }
+    .factory-closing a { color: var(--active); font-size: 29px; text-underline-offset: .22em; }
+    .factory-closing a:focus-visible { outline: 3px solid var(--old); outline-offset: 6px; }
+    .factory-side-note { color: var(--dim); font-size: 25px; }
+    .factory svg .shell { fill: var(--panel); stroke: var(--active); stroke-width: 4; }
+    .factory-belt { animation: factory-feed 1.8s ease-out both; }
+    @keyframes factory-route { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } }
+    @keyframes factory-bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes factory-feed { from { transform: translateX(-58px); opacity: .2; } to { transform: translateX(0); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .factory [data-phase], .factory-beat-copy > * { transition: none; }
+      .factory-belt, .factory[data-beat="1"] [data-phase="1"] .wire, .factory[data-beat="2"] .factory-bar { animation: none; }
+    }
+  `,
+  kit: ({ h, s }) => {
+    const node = (x, y, w, h, cls = "cell") => s("rect", { x, y, width: w, height: h, rx: 12, class: cls });
+    const wire = (d, cls = "wire") => s("path", { d, class: cls, ...(cls === "wire" ? { pathLength: 1 } : {}) });
+    const label = (x, y, value, cls = "label", anchor = "middle") =>
+      s("text", { x, y, class: cls, "text-anchor": anchor }, value);
+    const layer = (beat, ...children) => s("g", { "data-phase": beat }, children);
+    const diagram = (...children) =>
+      s("svg", { viewBox: "0 0 1100 475", "aria-hidden": "true", focusable: "false" }, children);
+    const factory = () => s("svg", { viewBox: "0 0 770 680", "aria-hidden": "true", focusable: "false" },
+      s("path", { d: "M149 76H642l44 46v441l-44 46H149l-46-46V122Z", class: "shell" }),
+      s("path", { d: "M129 130h531v427H129Z", class: "cell" }),
+      wire("M166 129V80m76 49V80m76 49V80m76 49V80m76 49V80m76 49V80m76 49V80M166 557v48m76-48v48m76-48v48m76-48v48m76-48v48m76-48v48m76-48v48"),
+      wire("M23 257h204m-19-13 19 13-19 13M381 257h32v95m-13-19 13 19 13-19", "wire warm-wire"),
+      wire("M413 463v48h202V316H489m18-13-18 13 18 13M550 417h195m-19-13 19 13-19 13"),
+      s("g", { class: "factory-belt" },
+        [24, 66].map(x => node(x, 243, 28, 27, "old")),
+        [662, 703].map(x => node(x, 404, 22, 27, "new"))),
+      node(229, 188, 152, 136),
+      s("circle", { cx: 305, cy: 246, r: 43, class: "cell" }),
+      wire("M278 259a32 32 0 1 1 54 0"), wire("M305 246l16-20", "wire warm-wire"),
+      s("circle", { cx: 305, cy: 246, r: 5, class: "old" }),
+      label(305, 308, "PREFILL", "small"),
+      node(302, 354, 248, 111),
+      s("path", { d: "M330 378h48l-17 26v14h-14v-14Z", class: "new" }),
+      node(346, 425, 16, 11, "old"),
+      label(454, 399, "DECODE", "label"), label(453, 430, "DRAFT + VERIFY", "small"),
+      label(545, 288, "REPEAT WITH", "small"), label(546, 345, "NEW CONTEXT", "small"),
+      label(80, 219, "PROMPT", "small"), label(708, 468, "TOKENS", "small"));
+    const scene = ({ index, topic, title, lead, diagram, diagramLabel, proof, hint, mechanism, metric, context, sourceButton, benchmark }) => {
+      const copy = [
+        h("div", {}, h("h3", {}, "Before"), h("p", {}, hint)),
+        h("div", {}, h("h3", {}, "What changed"), h("p", {}, mechanism)),
+        h("div", {}, h("h3", {}, "Measured result"), h("strong", {}, metric), h("p", {}, context)),
+      ];
+      const art = h("figure", { class: "factory-diagram" }, diagram, h("figcaption", {}, diagramLabel));
+      const visual = proof ? h("div", { class: "factory-proof" }, art, proof) : art;
+      const cue = h("span", { class: "factory-meta" });
+      const el = h("section", { class: "slide factory" },
+        h("p", { class: "factory-eyebrow" }, `${index} / 06   ·   ${topic}`),
+        h("h2", {}, title),
+        h("p", { class: "factory-lede" }, lead),
+        h("div", { class: "factory-main" },
+          visual,
+          h("div", { class: "factory-result" }, h("div", { class: "factory-beat-copy", "aria-live": "polite" }, copy))),
+        h("footer", { class: "factory-foot" },
+          h("p", { class: "factory-meta" }, benchmark),
+          h("div", { class: "factory-source" }, sourceButton, h("span", { class: "factory-meta" }, "Show evidence")),
+          cue));
+      let step = 0;
+      const show = n => {
+        step = n;
+        el.dataset.beat = String(step);
+        copy.forEach((item, i) => item.setAttribute("aria-hidden", String(i !== step)));
+        if (proof) {
+          art.setAttribute("aria-hidden", String(step === 2));
+          proof.setAttribute("aria-hidden", String(step !== 2));
+        }
+        cue.textContent = ["→ Change the kernel", "→ See the benchmark", "→ Next scene"][step];
+      };
+      show(0);
+      return {
+        el,
+        enter(dir) { show(dir < 0 ? 2 : 0); },
+        onNext() { if (step === 2) return false; show(step + 1); return true; },
+        onPrev() { if (step === 0) return false; show(step - 1); return true; },
+        steps: () => [step, 2],
+        stepNav: true,
+        still() { show(2); },
+      };
+    };
+    return { node, wire, label, layer, diagram, factory, scene };
+  },
+});

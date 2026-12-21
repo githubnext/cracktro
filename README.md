@@ -98,6 +98,9 @@ sessions need a host that routes canvas loopback traffic to the sandbox. If
 canvas tools or routing are unavailable, use a [private forwarded browser
 preview](skills/cracktro/README.md#preview-automation) instead.
 
+For a separate example deck built from real pull requests, see
+[Inside the token factory](demos/onnx-webgpu/README.md), a tour of six ONNX Runtime WebGPU changes.
+
 ## Acknowledgements
 
 The [research bibliography and acknowledgements](docs/references.md)
