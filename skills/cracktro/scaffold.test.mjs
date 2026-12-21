@@ -1273,6 +1273,44 @@ test("new starter skins use non-grid patterns and keep text readable", () => {
     "the pattern must not brighten the near-limit canvas");
 });
 
+test("aurora skin keeps text readable over its animated rainbow and stills under reduced motion", () => {
+  let config;
+  runInNewContext(starterDeck("Themes"), {
+    window: { CracktroDeck: { skins: BUILTIN_SKINS, synth: () => ({}), create: value => (config = value) } },
+  });
+  const skin = config.skins.aurora;
+  assert.ok(skin?.title && skin.summary, "theme picker metadata");
+  assert.equal(skin.band.pattern, "none");
+  const rgb = hex => hex.match(/\w\w/g).map(value => parseInt(value, 16));
+  const luminance = color => {
+    const [r, g, b] = color.map(value => {
+      const channel = value / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a, b) => {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
+  const block = selector => skin.css.match(new RegExp(`(?:^|\\n)\\s*${selector} \\{([^}]*)\\}`))[1];
+  // The band canvas (flat base, no pattern or glow) sits over the gradient at --au-scrim opacity, so every visible
+  // colour lies between a palette colour and the base: checking each pure palette colour bounds them all.
+  for (const [selector, base, body, muted] of [["body", skin.dark.base, "e6edf3", "8b949e"], ["body\\.light", skin.light.base, "1f2328", "59636e"]]) {
+    const vars = block(selector);
+    const scrim = Number(vars.match(/--au-scrim: ([\d.]+)/)[1]);
+    const palette = [...vars.matchAll(/--au-\d: #(\w{6})/g)].map(m => rgb(m[1]));
+    assert.equal(palette.length, 8, `${selector}: eight rainbow stops`);
+    for (const color of palette) {
+      const seen = color.map((value, i) => value * (1 - scrim) + base[i] * scrim);
+      assert.ok(contrast(rgb(body), seen) >= 7, `${selector}: body text >= 7:1 on ${seen}`);
+      assert.ok(contrast(rgb(muted), seen) >= 4.5, `${selector}: muted text >= 4.5:1 on ${seen}`);
+    }
+  }
+  assert.doesNotMatch(skin.css, /mix-blend-mode|saturate|brightness/, "blend modes and filters could push colours past the checked bounds");
+  assert.match(skin.css, /@media \(prefers-reduced-motion: reduce\) \{ body::before, body::after \{ animation: none; \} \}/);
+});
+
 test("theme tutorial keeps the code sample compact as the skin catalogue grows", () => {
   const slide = loadStarter().find(slide => slide.id === "design-a-theme");
   const nodes = slide.el.descendants();

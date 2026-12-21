@@ -27,12 +27,17 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `academic` | White canvas, navy serif headings, quiet citation styling and no music, for research talks. |
 | `science` | White figure-ready canvas, Helvetica/Arial type, Okabe–Ito data hues, math type and booktabs tables, for biology, medicine and chemistry talks. |
 | `business` | White canvas, bold sans headings, tabular figures, KPI colours and no music, for product, sales and executive reviews. |
+| `aurora` | A slowly swirling, blurred rainbow gradient mesh in the style of a macOS wallpaper, animated in CSS. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
   light bands stay readable.
 - `graphite` sits near the text-contrast minimum: its `#2c2c2c` base gives `#8b949e` muted text about 4.54:1 and
   `#e6edf3` body about 11.82:1. Keep its dots dark and glows off; brighter overlays drop below 4.5:1.
 - Pattern `ang` is radians: `0` horizontal lines, `Math.PI / 2` vertical stripes, `-Math.PI / 4` diagonal hatching.
+- `aurora` paints two transform-animated gradient layers (`body::before`, `body::after`) under the band canvas
+  (`canvas.cr-bg`), which stays as a translucent scrim: 55% over jewel tones on dark bands, 82% over bright hues on
+  light ones. Keep each rainbow stop under its scrim at 7:1 body and 4.5:1 muted text; avoid blend modes or
+  brightening filters, which escape that bound. `prefers-reduced-motion` and the Q toggle hold the layers still.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
   starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `science` and
   `business`.
