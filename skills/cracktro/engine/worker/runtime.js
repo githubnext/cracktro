@@ -36,7 +36,7 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       const key = JSON.stringify([...path, id]);
       let instance = mounted.get(key);
       const host = def.hostContext?.(params);
-      const usesRoot = host && parent === 0;
+      const usesRoot = host && path.length === 1;
       const structure = JSON.stringify([context, animated.map(([name]) => name), usesRoot]);
       if (!instance || instance.parent !== parent || instance.def !== def || instance.structure !== structure ||
           def.remount?.(instance.params, params)) {

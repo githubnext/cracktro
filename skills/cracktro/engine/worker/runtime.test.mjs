@@ -114,6 +114,32 @@ test("delayed host graphs do not apply styles during preroll or create a wrapper
   assert.deepEqual(frame.ops, [{ op: "styleStatic", id: 0, name: "--color", value: "green" }]);
 });
 
+test("host layer and projected points seek together without remounting or changing host markup", () => {
+  const doc = loopGraph({});
+  doc.operators = {
+    loop: { op: "Layer", params: { host: true }, inputs: { layers: ["field"] }, context: { "--phase": "expr:beat" } },
+    field: { op: "Layer", inputs: { layers: ["strand"] } },
+    strand: { op: "PointCloud", params: { count: 1 }, bind: { shape: "beat" } },
+  };
+  const runtime = createRuntime();
+  assert.equal(runtime.load(doc, score), null);
+  const first = runtime.evaluate(0);
+  assert.deepEqual(first.ops.filter(op => op.op === "create").map(op => op.parent), [0, 1, 2]);
+  assert.ok(!first.ops.some(op => op.id === 0));
+  assert.deepEqual(first.slots.map(s => [s.id, s.prop]), [[0, "--phase"], [3, "--x"], [3, "--y"], [3, "--depth"]]);
+  assert.deepEqual([...first.values], [0, 1, 0, .5]);
+  const knot = runtime.evaluate(.5);
+  assert.deepEqual(knot.ops, []);
+  assert.equal(knot.values[0], 1);
+  assert.ok(Math.abs(knot.values[1] - .325) < .00001);
+  const galaxy = runtime.evaluate(1);
+  assert.equal(galaxy.values[0], 2);
+  assert.deepEqual(runtime.evaluate(.5).values, knot.values);
+  assert.deepEqual(evaluateAt(doc, score, 1).values, galaxy.values);
+  doc.operators.strand.bind.count = "beat";
+  assert.ok(runtime.load(doc, score).detail.some(e => e.path === "operators.strand.params.count"));
+});
+
 test("the loop helper publishes identical samples over shared and transferable banks", () => {
   for (const transport of ["sab", "transfer"]) {
     const messages = [], sab = new SharedArrayBuffer(sharedBytes(3));
