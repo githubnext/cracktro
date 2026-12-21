@@ -162,7 +162,8 @@ replacing talk content.
 - **Generate a share image by default**, even with `imageGeneration: off`. `thumbnailGeneration: off`
   skips the template and all thumbnail generation. Do not discover tools for that use. Preserve
   existing assets; reuse an existing `og.png` or set `social-image` for another approved cover.
-  With neither, report the opt-out.
+  With neither, report the opt-out. If you remove the default `og.png`, rerun `--write`
+  to restore the text-only preview and loader. `--live` still checks images advertised by the page.
   Pass both settings to children. `on` is not consent for provider calls. Prefer native SVG; if
   authorized AI generation or editing is needed, bake **Made with AI** visibly into the thumbnail.
 - Teams and other link previews read the static

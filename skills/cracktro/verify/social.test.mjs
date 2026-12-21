@@ -120,10 +120,25 @@ test("thumbnail opt-out skips rendering but reuses existing default and custom c
   await socialCard({ ...options, write: true });
   assert.match(readFileSync(index, "utf8"), /class="ld-thumbnail" src="\.\/og.png"/);
   assert.deepEqual(readFileSync(outFile), cover);
+  rmSync(outFile);
+  await assert.rejects(socialCard(options), /Missing social image/);
+  await socialCard({ ...options, write: true });
+  assert.equal(readFileSync(index, "utf8"), original);
+  await socialCard(options);
   const supplied = socialFixture(t, url, `${url}poster.png`, flags);
   writeFileSync(join(supplied.deck, "poster.png"), cover);
   await socialCard({ ...supplied.options, write: true });
   assert.match(readFileSync(supplied.index, "utf8"), /class="ld-thumbnail" src="\.\/poster.png"/);
+});
+
+test("a template from another deck cannot override the output deck's thumbnail opt-out", async t => {
+  const source = socialFixture(t, "");
+  const target = socialFixture(t, "", "", "thumbnailGeneration: off\n");
+  const url = pathToFileURL(join(source.deck, "og.html")).href;
+  const outFile = join(target.deck, "og.png");
+  const chromium = { launch() { assert.fail("must refuse before opening Chromium"); } };
+  await assert.rejects(renderSocial({ url, outFile, chromium }), /thumbnailGeneration: off/);
+  assert.equal(existsSync(outFile), false);
 });
 
 test("a local-only deck uses the thumbnail without advertising a guessed public URL", async t => {
@@ -163,6 +178,12 @@ test("live social check reads anonymous static HTML and rejects an HTML fallback
   await assert.rejects(live(), /matching its Content-Type/);
   html = html.replace(/<meta property="og:image" [^>]+>/, "");
   await assert.rejects(live(), /matching og:image/);
+
+  const disabled = socialFixture(t, `${origin}/repo/`, "", "thumbnailGeneration: off\n");
+  html = readFileSync(index, "utf8").replaceAll(`${origin}/cards/cover.png?a=1&amp;b=2`, `${origin}/repo/og.png`);
+  mime = "text/html";
+  await assert.rejects(socialCard({ ...disabled.options, live: true }), /got text\/html/);
+  assert.equal(requests.at(-1), "/repo/og.png");
 });
 
 test("social rendering shares shoot's lifecycle, waits for assets, and preserves output on errors", async t => {

@@ -139,10 +139,9 @@ export async function socialCard({ root, write, live, log = console.log }) {
   const { deck, slides, url, thumbnailGeneration } = loadLayout(root);
   const layout = readLayout(readFileSync(join(root, LAYOUT), "utf8"));
   const custom = layout["social-image"];
-  const skip = thumbnailGeneration === "off" && !custom && !existsSync(join(deck, "og.png"));
+  const noCover = thumbnailGeneration === "off" && !custom && !existsSync(join(deck, "og.png"));
   const alt = layout["social-image-alt"]?.trim();
   if (!url && (live || custom)) throw new Error(`Set the published url in ${LAYOUT}.`);
-  if (!skip && url && !alt) throw new Error(`Set descriptive social-image-alt in ${LAYOUT}.`);
   validatePreviewUrl(url, "url");
   validatePreviewUrl(custom, "social-image");
   const index = join(deck, "index.html");
@@ -160,8 +159,10 @@ export async function socialCard({ root, write, live, log = console.log }) {
     if (updated !== original) writeFileSync(index, updated);
     if (preview !== source) writeFileSync(template, preview);
   };
-  if (live && !cardHead(html).icon) throw new Error("Missing favicon link on the published page.");
-  if (skip) {
+  const head = cardHead(html);
+  if (live && !head.icon) throw new Error("Missing favicon link on the published page.");
+  const advertisesImage = head.tags.some(tag => tag.key !== "twitter:card" || tag.content === "summary_large_image");
+  if (noCover && (!url || !advertisesImage)) {
     syncPage(html);
     log("Social card skipped: thumbnailGeneration: off and no existing cover.");
     return;
@@ -177,11 +178,16 @@ export async function socialCard({ root, write, live, log = console.log }) {
   if (!base.pathname.endsWith("/") && !base.pathname.endsWith("/index.html")) base.pathname += "/";
   const folder = new URL(".", base).href;
   const image = custom || new URL("og.png", folder).href;
-  const head = cardHead(html);
   if (write && !custom) {
     const existing = head.tags.find(tag => /^(og|twitter):image(:(url|secure_url|src))?$/.test(tag.key) && tag.content && tag.content !== image);
     if (existing) throw new Error(`Existing custom ${existing.key}: set social-image in ${LAYOUT} before syncing.`);
+    if (noCover) {
+      syncPage(syncCard(html, head, socialCardTags()));
+      log("Removed references to missing og.png: thumbnailGeneration: off.");
+      return;
+    }
   }
+  if (!alt) throw new Error(`Set descriptive social-image-alt in ${LAYOUT}.`);
   let info, thumbnail;
   if (live) {
     checkCard(head, socialCardTags(image, alt));

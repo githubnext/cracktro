@@ -39,9 +39,11 @@ export function parseCLI(args) {
 
 export async function renderSocial({ outFile = resolve("og.png"), timeout = 10000, log = console.log, root, ...options }) {
   const template = new URL(options.url);
-  const layoutRoot = root ?? ((template.protocol === "file:" && findLayoutRoot(dirname(fileURLToPath(template)))) ||
-    findLayoutRoot(dirname(outFile)) || findLayoutRoot(process.cwd()));
-  if (layoutRoot) {
+  const layouts = new Set([root, findLayoutRoot(dirname(outFile)),
+    template.protocol === "file:" && findLayoutRoot(dirname(fileURLToPath(template)))].filter(Boolean));
+  if (!layouts.size) layouts.add(findLayoutRoot(process.cwd()));
+  for (const layoutRoot of layouts) {
+    if (!layoutRoot) continue;
     const layout = readLayout(await readFile(join(layoutRoot, LAYOUT), "utf8"));
     if (thumbnailMode(layout.thumbnailGeneration) === "off") throw new Error("Thumbnail rendering disabled by thumbnailGeneration: off.");
   }
