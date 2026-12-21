@@ -1,5 +1,13 @@
 {
   "slots": {
+    "5": {
+      "date": "2026-12-21",
+      "commit": "5a558cf92fc448eb5ff6526d808868b68a18e8f9",
+      "criteria": "2.1.1-2.1.4 (none checked: browser scan did not run)",
+      "outcome": "Incomplete; no PR. Scaffold worked, but Chromium (chrome-for-testing) was not installed in the runner, so no scan or reproduction ran.",
+      "evidence": "playwright: browser chrome-for-testing not installed at expected path; scan before exited 1. No open a11y PRs seen.",
+      "limitations": "No scan, no node tests, no after-scan, no assistive tech. Retry slot 5 when the browser is available."
+    },
     "2": {
       "date": "2026-12-18",
       "commit": "b66fd9ea8f046c0e460d7d90815dc9c09264e517",
