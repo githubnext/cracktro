@@ -36,6 +36,7 @@ import { parseArgs } from "node:util";
 import { createBuild } from "./build/index.js";
 import { aggregateBibliography, registryDirectory, registryFiles, writeBibliography } from "./build/bibliography.js";
 import { inspectBands } from "./build/deck.js";
+import { checkImages, renderImages } from "./build/images.js";
 import { enginesMode, findLayoutRoot, LAYOUT, peopleMode, readLayout } from "./build/layout.js";
 import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
@@ -355,7 +356,7 @@ const validatePreviewUrl = (value, key) => {
   }
 };
 
-export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false, measurements = false) => {
+export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false, measurements = false, images = false) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
   const { "social-title": socialTitle = title, "social-description": description = `An interactive presentation: ${title}.`, "social-image": image = "", "social-image-alt": imageAlt = "", "short-url": shortUrl = "" } = social;
   validatePreviewUrl(url, "url");
@@ -432,6 +433,7 @@ ${sim ? `    <script defer src="./sim.js"></script>
 ` : ""}${measurements ? `    <script defer src="./measurements.js"></script>
 ` : ""}    <script defer src="./captions.js"></script>
 ${voice ? `    <script defer src="./voice/index.js"></script>
+` : ""}${images ? `    <script defer src="./images.js"></script>
 ` : ""}${slideScripts(slides)}    <script defer src="./deck.js"></script>
   </body>
 </html>
@@ -920,6 +922,25 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   // Every fresh starter (tutorial, --minimal, and --scheme light) writes one deck/<id>.js module per slide.
   const freshDeck = !existsSync(deckFile);
   const seedSlides = starterSlideFiles(o.minimal, o.scheme);
+  if (freshDeck && seedSlides.some(([id]) => id === "feature-images")) {
+    const examples = join(HERE, "images", "examples");
+    const manifest = checkImages(examples);
+    if (!manifest) throw new Error("Missing Night Shift example images.json");
+    const assets = manifest.assets.filter(asset => ["depot", "parcel"].includes(asset.id))
+      .map(asset => ({ ...asset, slides: ["feature-images"] }));
+    if (assets.length !== 2) throw new Error("Expected depot and parcel in Night Shift images.json");
+    const files = [
+      ...assets.map(asset => [asset.path, readFileSync(join(examples, asset.path))]),
+      ["images.json", JSON.stringify({ assets }, null, 2) + "\n"],
+      ["images.js", renderImages({ assets })],
+    ];
+    for (const [path, content] of files) {
+      const target = join(dir, path);
+      if (existsSync(target) && !readFileSync(target).equals(Buffer.from(content)))
+        throw new Error(`Cannot seed tutorial images over existing ${target}`);
+    }
+    for (const [path, content] of files) write(join(dir, path), content);
+  }
   const slideCount = freshDeck && seedSlides.length ? seedSlides.filter(([id, text]) => write(join(dir, "deck", `${id}.js`), text)).length : 0;
   // A voice track kept outside the deck is the source of truth: copy its new or changed files into <deck>/voice/.
   const voiceSource = o.voice ? resolve(root, o.voice) : layout.voice ? resolve(root, layout.voice) : "";
@@ -947,7 +968,8 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   const indexModules = optionalModules(deckSources(dir), selected);
   const indexWritten = write(index, starterIndex(title, people, engines, layout.url,
     slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : ""), o.scheme,
-    existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot"), indexModules.includes("measurements")));
+    existsSync(join(dir, "voice", "index.js")), layout, indexModules.includes("sim"), indexModules.includes("plot"), indexModules.includes("measurements"),
+    existsSync(join(dir, "images.js")) && existsSync(join(dir, "images.json"))));
   if (indexWritten) wrote.push(relative(root, index));
   if (deckWritten) wrote.push(relative(root, deckFile));
   if (slideCount) wrote.push(`${relative(root, join(dir, "deck"))}/ (${slideCount} slides)`);

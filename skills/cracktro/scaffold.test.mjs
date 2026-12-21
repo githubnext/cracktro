@@ -10,6 +10,7 @@ import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
+import { checkImages, renderImages } from "./build/images.js";
 import { createSlidesFile, injectSlideMetadata, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, writeSlidesMarkdown } from "./build/slides.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -220,7 +221,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(47 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(48 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
   assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
@@ -295,8 +296,12 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
-  assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 47);
+  assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
+  assert.equal(ids.length, 48);
+  const manifest = checkImages(join(dir, "deck"));
+  assert.equal(readFileSync(join(dir, "deck/images.js"), "utf8"), renderImages(manifest));
+  const images = loadStarter().find(slide => slide.id === "feature-images").el.descendants().filter(node => node.tag === "img");
+  assert.deepEqual(manifest.assets.map(asset => [asset.id, asset.slides]), images.map(node => [node.attrs.id, ["feature-images"]]));
   const lab = slides.slice(slides.findIndex(s => s.id === "feature-simulation") + 1).slice(0, 5);
   assert.deepEqual(lab.map(s => s.id), ["workflow", "agents", "dynamics", "experiments", "pde1d"]);
   for (const slide of lab) assert.ok(slide.illustrative && slide.reading[0].text && ids.includes(slide.id), slide.id);
@@ -317,6 +322,19 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   assert.match(run(), /new: none/);
   assert.equal(readFileSync(join(dir, "deck/deck.js"), "utf8"), "// my talk\n");
   assert.equal(parseSlides(starterSlides("Talk"))[0].heading, "Talk");
+});
+
+test("tutorial images do not replace a preexisting asset or leave a partial bundle", t => {
+  const dir = fixture(t);
+  mkdirSync(join(dir, "deck/assets"), { recursive: true });
+  const parcel = join(dir, "deck/assets/parcel.webp");
+  writeFileSync(parcel, "existing image");
+  const result = spawnSync(process.execPath, [SCAFFOLD, "--dir", "deck"], { cwd: dir, encoding: "utf8" });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /Cannot seed tutorial images over existing .*parcel\.webp/);
+  assert.equal(readFileSync(parcel, "utf8"), "existing image");
+  assert.equal(existsSync(join(dir, "deck/assets/depot.webp")), false);
+  assert.equal(existsSync(join(dir, "deck/images.json")), false);
 });
 
 test("fresh starter page satisfies metadata injection with safely escaped title and layout URL", t => {
@@ -373,8 +391,9 @@ test("fresh starter page satisfies metadata injection with safely escaped title 
   assert.equal(scripts[2], "./plot.js");
   assert.equal(scripts[3], "./measurements.js");
   assert.equal(scripts[4], "./captions.js");
+  assert.equal(scripts[5], "./images.js");
   assert.equal(scripts.at(-1), "./deck.js");
-  assert.ok(scripts.slice(5, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
+  assert.ok(scripts.slice(6, -1).every(src => /^\.\/deck\/[a-z0-9-]+\.js$/.test(src)));
   const slides = loadSlides(join(dir, "deck/slides.md"));
   const enhanced = injectSlideMetadata(html, slides, url);
   assert.equal(injectSlideMetadata(enhanced, slides, url), enhanced);
@@ -473,6 +492,8 @@ test("minimal starter has a title, one generated band, content and finale in per
   execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", 'Small "talk"', "--minimal"], { cwd: dir, encoding: "utf8" });
   const read = file => readFileSync(join(dir, "talk", file), "utf8");
   const deck = read("deck.js");
+  assert.equal(existsSync(join(dir, "talk/images.json")), false);
+  assert.doesNotMatch(read("index.html"), /src="\.\/images\.js"/);
   const slides = loadSlides(join(dir, "talk/slides.md"));
   assert.match(read("slides/your-story.md"), /^### Your story \{#your-story\}/);
   assert.deepEqual(slides.map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
@@ -533,6 +554,7 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   const dir = fixture(t);
   const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Bright", ...args], { cwd: dir, encoding: "utf8" });
   run("--scheme", "light");
+  assert.equal(existsSync(join(dir, "talk/images.json")), false);
   const read = file => readFileSync(join(dir, "talk", file), "utf8");
   let config;
   runInNewContext(read("deck.js"), { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value) } } });
@@ -1256,6 +1278,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
   const modules = [];
+  api.image = id => new TestElement("img", { id });
   api.slide = mod => modules.push(mod);
   const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" },
     AbortController, console: { warn: (...args) => starterWarnings.push(args) } };
