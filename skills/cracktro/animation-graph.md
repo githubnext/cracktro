@@ -1,0 +1,200 @@
+# Build a slide animation graph
+
+Start with the **still**. What relationship must the audience see without
+motion? Draw that state in HTML or SVG, label it, then decide what moves
+first and what responds. Apply [John Lasseter's staging and secondary
+action][staging]: in the [radar slide](starter/deck/feature-animation-graph.js)
+the arm leads, the echo rides on it, and the bearings stay put. Nesting the
+echo inside the rotating arm removes the need for a second angle calculation.
+
+## Choose the smallest clock
+
+Declare **one** `loop` or `graph` beside the registration `id` or on the
+object returned by `build`, not both. Each visit starts a fresh clock.
+Keep navigation and input in the slide; see [lifecycle](mechanics-lifecycle.md#worker-graph-loop).
+
+- **One entrance:** `loop: 600` drives `--progress` from 0 to 1 in 600 ms,
+  then holds. Zero finishes immediately. Try `opacity: var(--progress, 1)`.
+- **Several entrances:** `loop: { cues: { line: { duration: 400 }, label:
+  { delay: 400, duration: 200, bezier: [.2, .9, .2, 1] } } }` finishes
+  `--line` just as `--label` starts. A zero-duration cue jumps at its delay.
+  Following [W3C CSS Easing][easing], x is elapsed progress and y is output
+  progress. Cracktro samples the curve into linear keys. Don't add a CSS
+  transition on top: it would lag the sampled value.
+- **Continuous motion:** `loop: { bindings: { "--angle": "t * 90" },
+  cycleMs: 4000, stillMs: 500 }` needs no authored keys. `cycleMs` sets a
+  playback budget with `animationLoops`; it does **not** rewind time.
+- **Presenter controls onset:** use `StepRise` below. **Keyed motion or
+  generated children:** use `graph`. Don't mix a full graph with shorthand
+  cues or bindings, or give cues separate tracks or a cycle.
+
+## Score one action, then connect the parts
+
+Borrow [GNU Rocket's track editing convention][rocket]: one column per
+quantity, one row per instant. Mark the important poses before choosing how
+to get between them. This reduced radar score widens the beam as the arm
+reaches the first bearing, then narrows it. Return `graph` with `el`:
+
+```js
+const graph = {
+  operators: {
+    scan: {
+      op: "Loop", params: { host: true },
+      context: { "--angle": "expr:beat * 45", "--width": "track:beam" },
+    },
+  },
+  tracks: {
+    version: 1, bpm: 120, rowsPerBeat: 4,
+    tracks: {
+      beam: [
+        { row: 0, value: 36, interp: "smooth" },
+        { row: 4, value: 72, interp: "linear" },
+        { row: 32, value: 36 },
+      ],
+    },
+  },
+  cycleMs: 4000, stillMs: 500,
+};
+```
+
+`host: true` puts the numbers on the existing slide element. In the slide's
+scoped CSS, supply units and defaults matching the still:
+
+```css
+.arm {
+  transform: rotate(calc(var(--angle, 45) * 1deg));
+  background: conic-gradient(transparent calc(360deg - var(--width, 72) * 1deg), #5fed83);
+}
+```
+
+At 120 BPM, 500 ms is beat 1, row 4: expect 45 degrees and width 72.
+At 4 seconds the arm has turned 360 degrees. It can keep turning, but the
+beam holds 36. Use unique rows; the **left** key chooses `step` (default),
+`linear`, `smooth` or `ramp` until the next key. This is not a Rocket player:
+even `ramp` differs ([Rocket's quadratic][rocket-code] versus
+[Cracktro's normalized exponential](engine/worker/tracks.js)).
+
+**Worker vocabulary.** In `context`, prefix animated values with `track:`
+or `expr:`; plain strings are static. The [expression parser](engine/worker/expression.js)
+accepts at most 512 characters: decimal numbers, `t` (slide seconds), `beat`,
+`bar` (beat divided by four), parentheses, unary minus, `+ - * / %`, and
+one-argument `sin`, `cos`, `abs`, `floor`, `sqrt`. Keep results finite.
+No `row`, `Math.*`, other variables, track names inside expressions, or
+JavaScript callbacks. Combine two variables in CSS instead. Graph documents
+are data; never load code from them.
+
+**Optional drawing.** For canvas, use `tick(t, frame)` on the main thread
+after the first sample. Draw from `frame.values["--angle"]` and `frame.t`
+(applied seconds), not `t` (deck milliseconds). The immutable sample can
+repeat; redraw from values rather than advancing a counter. Export applies
+the sample and calls `tick` before the slide's `still` hook.
+
+## Let the presenter set the pace
+
+Inside `build`, with `el` already containing two rows, return:
+
+```js
+let done = 0;
+return {
+  group: "demo", el,
+  steps: () => [done, 2],
+  onNext() { if (done === 2) return false; done++; return true; },
+  onPrev() { if (!done) return false; done--; return true; },
+  graph: {
+    operators: { rows: { op: "StepRise", params: { count: 2 } } },
+    tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+      reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 300, value: 1 }],
+    } },
+    stepMs: 300, stillMs: 0,
+  },
+};
+```
+
+Here one row of time is 1 ms. Bind the first item's opacity to
+`var(--reveal-1, 1)` and the second to `var(--reveal-2, 1)`. Each advance
+starts its own `reveal` sample; back removes that start. Match `count` to
+the step total, set `stepMs` to the entire reveal including delay, and
+`stillMs` to the initial entrance end. Omit `cycleMs`. Keep any semantic
+visibility changes in the [step hooks](mechanics-steps.md), not opacity alone.
+
+## Coordinate a diagram and generated layers
+
+Separate **where** from **when**. Use [Microsoft MSAGLJS][msagl] through
+[diagram layout](diagram-layout.md) at authoring time. Preview bundled routes,
+then bake `--emit js --prefix ct-flow` into `el`. For an edge from `a` to `b`,
+use the [emitted selectors](diagram-output.md) with the `line` and `label`
+cues above. Keep a visible base stroke and the destination text readable:
+
+```css
+.ct-flow-edge[data-from="a"][data-to="b"] { opacity: calc(.35 + .65 * var(--line, 1)); }
+.ct-flow-node[data-id="b"] .ct-flow-s { stroke-width: calc(2px + 3px * var(--label, 1)); }
+.arrival-caption { opacity: var(--label, 1); }
+```
+
+The arrow and head brighten together; the box and an HTML caption respond
+on the same sample. Never re-layout on a tick. Change the spec and re-bake
+if the route changes.
+
+For generated siblings, think in terms of [Blender's input sockets][nodes],
+but use only the installed [operator registry](engine/operators/index.js).
+If it includes `Layer` and `PointCloud`, replace the radar's `operators`
+with the following fields inside `graph`, retaining its score and timing:
+
+```js
+root: "scene",
+operators: {
+  scene: {
+    op: "Layer", params: { host: true }, inputs: { layers: ["sky"] },
+    context: { "--angle": "expr:beat * 45", "--width": "track:beam" },
+  },
+  sky: { op: "Layer", inputs: { layers: ["stars"] } },
+  stars: { op: "PointCloud", params: { count: 48, radius: 90 },
+    bind: { phase: "expr:beat" } },
+},
+```
+
+The host shares context with authored SVG and generated descendants.
+The nested `Layer` creates a `.ct-layer` wrapper; scope its styling to this
+slide. Keep `inputs.layers` acyclic. `params` sets constants; `bind` drives
+numeric inputs (`phase`, `radius`, `shape`, `yaw`, `pitch`, `twist`, `spread`).
+Keep `count` static (1–512). Style points with their own `--x`, `--y` and
+`--depth`. Without these operators, use the host `Loop` and authored artwork.
+
+## Check before shipping
+
+1. Serve over HTTP(S). Inspect the host's computed variables at entry, a
+   key and the hold. Check `cracktro:error` and [diagnostics](diagnose.md);
+   a failed worker does not switch to legacy. Leave and revisit, step
+   forward twice quickly, back up and replay. Check baked arrows with
+   `node <skill-dir>/verify/arrows.mjs <deck>`.
+2. Enable reduced motion and export a still. Ordinary graphs sample
+   `stillMs` (default last cue end or zero). `StepRise` settles the current
+   steps for reduced motion and all steps for export. Follow [W3C C39][motion]
+   for any independent CSS motion. Verify meaning without movement.
+3. If double-click opening is required, use the radar's explicit choice
+   `...(window.location.protocol === "file:" ? { loop: "legacy" } : { graph })`
+   in the returned object. Check `file:` separately: no worker, no generated
+   children, no graph frame. Supply static markup and CSS defaults; omit or
+   adapt frame-dependent `tick` in that branch.
+
+## References and upkeep
+
+These are technique sources, not runtime dependencies or import formats.
+When changing a technique, check the linked section against its publisher,
+update the citation and example together, and retain any implementation
+differences. When changing the API, recheck [loop conversion](engine/loop.js),
+the registry and parser, then rerun the sample checks above.
+
+- John Lasseter, [*Principles of Traditional Animation Applied to 3D Computer Animation*][staging], “Staging” and “Secondary Action” (ACM reprint).
+- W3C, [*CSS Easing Functions Level 1*][easing], cubic Bézier easing; WAI, [WCAG technique C39][motion].
+- Rocket contributors, [“Using the editor”][rocket] and [`sync_get_val`][rocket-code].
+- Blender Foundation, [Blender 4.3 Manual, “Node Parts”][nodes], sockets.
+- Microsoft, [MSAGLJS][msagl], graph layout and routed geometry.
+
+[staging]: https://dl.acm.org/doi/10.1145/280811.281005
+[easing]: https://www.w3.org/TR/css-easing-1/#cubic-bezier-easing-functions
+[motion]: https://www.w3.org/WAI/WCAG22/Techniques/css/C39.html
+[rocket]: https://github.com/rocket/rocket/blob/main/README.md#using-the-editor
+[rocket-code]: https://github.com/rocket/rocket/blob/main/lib/track.c
+[nodes]: https://docs.blender.org/manual/en/4.3/interface/controls/nodes/parts.html
+[msagl]: https://github.com/microsoft/msagljs/blob/main/README.md
