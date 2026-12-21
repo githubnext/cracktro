@@ -132,7 +132,7 @@ CracktroDeck.create({
 // Small CDP test driver reusing the browser protocol already used by perf/, without a browser package.
 function launch(workspace) {
   const proc = spawn(process.env.CHROME_PATH, [
-    "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
+    "--headless=new", "--remote-debugging-pipe", "--enable-automation", "--no-first-run", "--no-default-browser-check",
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
     `--user-data-dir=${join(workspace, "profile")}`, `--crash-dumps-dir=${join(workspace, "crashes")}`,
     ...(process.env.CRACKTRO_TEST_CHROME_ARGS || "").split(/\s+/).filter(Boolean), "about:blank",
@@ -184,7 +184,7 @@ function launch(workspace) {
 
 test("runtime Chromium smoke: chrome isolation, steps, settled transitions and forced desktop", {
   skip: !process.env.CHROME_PATH && "Set CHROME_PATH to run the optional real-browser checks",
-  timeout: 90000,
+  timeout: 120000,
 }, async t => {
   const workspace = resolve(tmpdir(), `.crb-${randomBytes(4).toString("hex")}`);
   mkdirSync(workspace);
@@ -366,6 +366,21 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
       assert.deepEqual(await tap(), ["first", 1]);
       assert.deepEqual(await tap(), ["first", 2]);
       assert.deepEqual(await tap(), ["first", 2]);
+    });
+
+    await t.test("auto-step plays a slide left alone to its last step and stops at the first move within it", async () => {
+      const wait = ms => new Promise(done => setTimeout(done, ms));
+      const p = await page("?autostep=500#first");
+      const at = () => p.evaluate(() => [CracktroDeck.deck().state().id, step]);
+      let seen = await at();
+      for (let i = 0; i < 40 && seen[1] < 2; i++) await wait(100), seen = await at();
+      assert.deepEqual(seen, ["first", 2], "auto-step stops at the last step without leaving the slide");
+      for (const type of ["keyDown", "keyUp"])
+        await p.send("Input.dispatchKeyEvent", { type, key: "ArrowLeft", code: "ArrowLeft", windowsVirtualKeyCode: 37 });
+      assert.deepEqual(await at(), ["first", 1]);
+      await wait(1200);
+      assert.deepEqual(await at(), ["first", 1], "a manual step stops auto-step");
+      await p.send("Page.close");
     });
 
     await t.test("slide map stages drops and saved organization survives a reload", async () => {

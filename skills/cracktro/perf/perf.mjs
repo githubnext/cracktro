@@ -106,6 +106,8 @@ export function launch(chrome, extra, timeoutMs = 60000) {
   const args = [
     "--headless=new",
     "--remote-debugging-pipe",
+    // sets navigator.webdriver, so the deck's auto-step stays off while slides are measured
+    "--enable-automation",
     `--user-data-dir=${profile}`,
     "--no-first-run",
     "--no-default-browser-check",
