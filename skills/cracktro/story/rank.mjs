@@ -7,7 +7,8 @@ import { isMain } from "../is-main.mjs";
 //   node rank.mjs total <slide-id> [--scores FILE|-] [--slides FILE]
 //   node rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]
 //   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
-//   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary] [--json out.json] [--slides FILE]
+//   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary] [--json out.json] [--slides FILE] [--metaphors FILE]
+//   node rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--metaphors FILE]
 //   node rank.mjs store --records records.json --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]
 //   node rank.mjs adventure --review FILE|-
 // Exit 0 ok, 1 invalid input, 2 tool error.
@@ -21,6 +22,7 @@ import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSli
 import { CRITERIA, RUBRIC, formatRank, summarizeRanks, total } from "../build/rank.js";
 import { researchFingerprint } from "../build/bibliography.js";
 import { profile } from "./profile.mjs";
+import { validatePass } from "../metaphors/catalog.mjs";
 
 export { CRITERIA, RUBRIC, total };
 
@@ -113,13 +115,18 @@ function chartFailure(record) {
   return null;
 }
 
+// A band with this many unfrozen content slides is substantive: it needs a simulation or a justified still.
+export const SUBSTANTIVE_BAND = 3;
+
 // Use presentation order, not score order. A moving data simulation is still only one live slide.
-export function liveness(records, slides = []) {
+// `metaphors` is an optional validated metaphor pass (../metaphors.md); its `still` bands are exempt.
+export function liveness(records, slides = [], metaphors = null) {
   const extracted = new Set(records.map(r => r.id));
   const complete = slides.every(s => s.frozen || extracted.has(s.id));
   let content = 0, simulations = 0, animations = 0, data = 0, live = 0;
   let quiet = [], longest = [];
   const chartFailures = [];
+  const bands = new Map();
   for (const r of records) {
     if (r.frozen) continue;
     const reason = chartFailure(r);
@@ -130,6 +137,12 @@ export function liveness(records, slides = []) {
     if (a.simulation) simulations++;
     if (a.animation) animations++;
     if (a.data) data++;
+    if (r.band) {
+      const band = bands.get(r.band) ?? { id: r.band, content: 0, simulations: 0 };
+      band.content++;
+      if (a.simulation) band.simulations++;
+      bands.set(r.band, band);
+    }
     if (a.simulation || a.animation) {
       live++;
       quiet = [];
@@ -138,13 +151,17 @@ export function liveness(records, slides = []) {
       if (quiet.length > longest.length) longest = quiet;
     }
   }
-  const pass = complete && content > 0 && live * 2 >= content && longest.length < 3 && !chartFailures.length;
-  return { content, simulations, animations, data, live, longestQuiet: longest, chartFailures, complete, pass };
+  const stills = new Map((metaphors?.bands ?? []).filter(b => b.still).map(b => [b.id, b.still.reason]));
+  const bandList = [...bands.values()].map(b => (stills.has(b.id) ? { ...b, still: stills.get(b.id) } : b));
+  const inertBands = bandList.filter(b => b.content >= SUBSTANTIVE_BAND && !b.simulations && !b.still)
+    .map(b => ({ id: b.id, reason: `${b.content} content slides, no simulation: run the metaphor pass` }));
+  const pass = complete && content > 0 && live * 2 >= content && longest.length < 3 && !chartFailures.length && !inertBands.length;
+  return { content, simulations, animations, data, live, longestQuiet: longest, chartFailures, bands: bandList, inertBands, complete, pass };
 }
 
 function activityReport(a) {
   const verdict = !a.complete ? "INCOMPLETE" : a.pass ? "PASS" : "REVISE";
-  return `Liveness: ${verdict} — ${a.live}/${a.content} live; ${a.simulations} simulations, ${a.animations} animations, ${a.data} data representations. Longest quiet run: ${a.longestQuiet.join(", ") || "none"}. Charts to revise: ${a.chartFailures.map(f => f.id).join(", ") || "none"}.`;
+  return `Liveness: ${verdict} — ${a.live}/${a.content} live; ${a.simulations} simulations, ${a.animations} animations, ${a.data} data representations. Longest quiet run: ${a.longestQuiet.join(", ") || "none"}. Charts to revise: ${a.chartFailures.map(f => f.id).join(", ") || "none"}. Bands without a simulation: ${a.inertBands.map(b => b.id).join(", ") || "none"}.`;
 }
 
 // Deterministic flags a judge must look at; they never score by themselves.
@@ -483,8 +500,16 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" } },
+    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
   });
+  if (o.metaphors && cmd !== "liveness" && cmd !== "rank") throw new Error("--metaphors is only available for liveness and rank");
+  let metaphors = null;
+  if (o.metaphors) {
+    try { metaphors = read(o.metaphors); }
+    catch (e) { if (!(e instanceof SyntaxError)) throw e; log("invalid metaphor pass: malformed JSON"); return 1; }
+    const errors = validatePass(metaphors);
+    if (errors.length) { errors.forEach(e => log(`invalid metaphor pass: ${e}`)); return 1; }
+  }
   if (o.store && cmd !== "score") throw new Error("--store is only available for score");
   if (o.ids !== undefined && cmd !== "signals") throw new Error("--ids is only available for signals");
   if (o.summary && cmd !== "rank") throw new Error("--summary is only available for rank");
@@ -547,7 +572,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const slides = load();
     if (cmd === "liveness") {
       const { records } = signals(extract, slides);
-      const pulse = liveness(records, slides);
+      const pulse = liveness(records, slides, metaphors);
       log(JSON.stringify(pulse));
       return pulse.pass ? 0 : 1;
     }
@@ -587,7 +612,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const ranked = rank(records, scores);
     const rows = o.worst ? worst(ranked, Number(o.worst)) : (o.all || o.summary) ? ranked : ranked.filter(r => r.kind === "slide");
     if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
-    const pulse = liveness(records, slides);
+    const pulse = liveness(records, slides, metaphors);
     if (o.summary) {
       const current = rows.filter(r => !r.frozen);
       const scored = new Set(current.map(r => r.id));
@@ -599,7 +624,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
   log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
   log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--json FILE] [--slides FILE]");
-  log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS]");
+  log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");
   return cmd ? 1 : 0;

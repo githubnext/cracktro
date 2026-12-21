@@ -266,12 +266,46 @@ test("liveness counts overlapping story devices once and detects quiet stretches
     id, animated: ["sim", "ambient", "motion"].includes(id), simulation: id === "model",
   })), slides);
   assert.deepEqual(liveness(records), {
-    content: 6, simulations: 2, animations: 2, data: 2, live: 3, longestQuiet: ["chart", "steps", "ambient"], chartFailures: [], complete: true, pass: false,
+    content: 6, simulations: 2, animations: 2, data: 2, live: 3, longestQuiet: ["chart", "steps", "ambient"], chartFailures: [],
+    bands: [{ id: "cost", content: 6, simulations: 2 }], inertBands: [], complete: true, pass: false,
   });
   const [title, sim, chart, steps, ambient, model, motion] = records;
   assert.equal(liveness([title, sim, chart, steps, model, ambient, motion]).pass, true);
   assert.equal(liveness([sim, chart, steps]).pass, false);
   assert.equal(liveness([title]).pass, false);
+});
+
+test("liveness requires a simulation in every substantive band unless the metaphor pass justifies a still", async t => {
+  const make = (id, group, over = {}) => ({ ...rec({ id, group, animated: true }), ...over });
+  const extract = [make("t", "intro"), make("a", "queue"), make("b", "queue"), make("c", "queue"), make("d", "aside"), make("e", "aside")];
+  const slides = extract.map(({ id }) => ({ id, captions: [] }));
+  const { records } = signals(extract, slides);
+  const inert = liveness(records, slides);
+  assert.deepEqual(inert.inertBands, [{ id: "queue", reason: "3 content slides, no simulation: run the metaphor pass" }]);
+  assert.equal(inert.pass, false);
+  const { records: live } = signals(extract.map(r => (r.id === "b" ? { ...r, simulation: true } : r)), slides);
+  assert.equal(liveness(live, slides).pass, true);
+  const scores = { fidelity: 1, clarity: 2, familiarity: 2, feasibility: 1 };
+  const candidates = ["supermarket-checkouts", "coffee-shop-rush", "office-printer"].map(metaphor => ({ metaphor, scores, breaks: "Customers do not prove lemmas." }));
+  const still = { version: 1, deck: "d", revision: "r", bands: [{ id: "queue", substantive: true, processes: ["proof step"], mechanism: "induction",
+    candidates, still: { reason: "A proof read line by line", loss: "No prediction to test" } }] };
+  const exempt = liveness(records, slides, still);
+  assert.equal(exempt.pass, true);
+  assert.equal(exempt.bands.find(b => b.id === "queue").still, "A proof read line by line");
+
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-band-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const md = join(dir, "slides.md"), file = join(dir, "extract.json"), pass = join(dir, "pass.json");
+  writeFileSync(md, extract.map(({ id }) => MD.slice(MD.indexOf("### S")).replace("S {#s}", `${id} {#${id}}`).replace("One.", `Summary for ${id}.`)).join("\n\n"));
+  writeFileSync(file, JSON.stringify(extract));
+  const args = ["liveness", "--extract", file, "--slides", md];
+  assert.equal(await main(args, () => {}), 1);
+  writeFileSync(pass, JSON.stringify(still));
+  assert.equal(await main([...args, "--metaphors", pass], () => {}), 0);
+  writeFileSync(pass, JSON.stringify({ ...still, bands: [{ id: "queue", substantive: true }] }));
+  const lines = [];
+  assert.equal(await main([...args, "--metaphors", pass], line => lines.push(line)), 1);
+  assert.match(lines[0], /invalid metaphor pass/);
 });
 
 test("liveness requires inner animation in every declared or explicitly marked chart", () => {
@@ -339,7 +373,7 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   assert.equal(await main(args, line => lines.push(line)), 0);
   assert.deepEqual(lines.map(line => JSON.parse(line)), [
     { ranked: 2, min: 63.6, median: 81.8, below: ["s"], missing: ["header", "absent"], path: out,
-      liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], chartFailures: [], complete: false, pass: false } },
+      liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], chartFailures: [], bands: [], inertBands: [], complete: false, pass: false } },
   ]);
   const rows = JSON.parse(readFileSync(out, "utf8"));
   assert.equal(rows.length, 3);
@@ -511,7 +545,7 @@ test("rank and store accept piped scores without creating per-slide scratch file
   const ranked = run(["rank", "--summary", ...args], input);
   assert.equal(ranked.status, 0, ranked.stderr);
   assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], missing: [],
-    liveness: { content: 1, simulations: 0, animations: 0, data: 0, live: 0, longestQuiet: ["s"], chartFailures: [], complete: true, pass: false } });
+    liveness: { content: 1, simulations: 0, animations: 0, data: 0, live: 0, longestQuiet: ["s"], chartFailures: [], bands: [], inertBands: [], complete: true, pass: false } });
   const table = run(["rank", ...args], input);
   assert.match(table.stdout, /Liveness: REVISE .*0\/1 live.*Longest quiet run: s/);
   const stored = run(["store", ...args], input);

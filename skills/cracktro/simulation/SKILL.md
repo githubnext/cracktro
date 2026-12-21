@@ -21,6 +21,9 @@ Check [band fit](../adventure.md) and the [engine map](../adventure-engines.md) 
 - Keep seed and configuration with `state.report`; compose engines from completed snapshots via
   `CracktroSim.statistics.dataFrom` / `splitFrom` / `powerFrom`. Keep calculations out of the view
   (see the [review lab](../sim/review/index.html) and its [study](../sim/review/review.js)).
+- Pick the world before the widget: run the [metaphor pass](../metaphors.md#metaphor-pass) and start
+  from a catalog recipe (`node metaphors/run.mjs <id>`) so the slide shows a living metaphor, not an
+  animated illustration.
 
 ## Decide first
 

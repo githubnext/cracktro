@@ -1,0 +1,386 @@
+{
+  "family": "conservation",
+  "metaphors": [
+    {
+      "id": "bathtub",
+      "name": "Bathtub",
+      "environment": "A bathtub with the tap running and the drain open. The drain empties faster the fuller the tub is.",
+      "mechanisms": [
+        "accumulation",
+        "equilibrium",
+        "stock and flow"
+      ],
+      "objectives": [
+        "Show that a stock integrates inflow minus outflow",
+        "Show equilibrium where inflow equals outflow"
+      ],
+      "concepts": [
+        "Stocks and flows",
+        "Backlog",
+        "Little's law",
+        "Steady state"
+      ],
+      "entities": [
+        "Water (stock)",
+        "Tap (inflow)",
+        "Drain (outflow)"
+      ],
+      "relationships": [
+        "Level rises when inflow exceeds outflow",
+        "Drain outflow ∝ level"
+      ],
+      "state": [
+        "Water level",
+        "Water drained"
+      ],
+      "rules": [
+        "Constant tap",
+        "Drain = rate × level"
+      ],
+      "constraints": [
+        "Conservation: in − out = change"
+      ],
+      "parameters": [
+        "Tap rate",
+        "Drain rate"
+      ],
+      "observables": [
+        "Water level"
+      ],
+      "discoveries": [
+        "Doubling the tap doubles the equilibrium level",
+        "The level keeps rising after the tap is lowered if inflow still exceeds outflow"
+      ],
+      "visual": "A bathtub cross-section with tap and drain arrows sized by flow; a level line.",
+      "progression": [
+        "Fill and watch equilibrium",
+        "Double the tap",
+        "Relate to a backlog with fixed team capacity"
+      ],
+      "assumptions": [
+        "Linear drain"
+      ],
+      "breaks": [
+        "Real drains are nonlinear",
+        "Teams are not drains"
+      ],
+      "signals": [
+        "stock",
+        "rate"
+      ],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "stocks": [
+            {
+              "name": "water",
+              "initial": 0
+            },
+            {
+              "name": "drained",
+              "initial": 0
+            }
+          ],
+          "flows": [
+            {
+              "name": "tap",
+              "to": "water",
+              "rate": {
+                "value": 5
+              }
+            },
+            {
+              "name": "drain",
+              "from": "water",
+              "to": "drained",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.2
+                  },
+                  {
+                    "ref": "water"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": 40,
+        "question": "If the tap runs twice as fast, how high does the water settle?",
+        "prediction": "The equilibrium level doubles from about 25 to about 50.",
+        "intervention": {
+          "label": "Double the tap",
+          "set": {
+            "flows.0.rate.value": 10
+          }
+        },
+        "observe": {
+          "Water level": "stocks.0.value",
+          "Water drained": "stocks.1.value"
+        }
+      }
+    },
+    {
+      "id": "warm-metal-rod",
+      "name": "Warm metal rod",
+      "environment": "A metal rod heated in the middle. With insulated ends the heat spreads but stays; with ends in ice the heat leaks out.",
+      "mechanisms": [
+        "diffusion",
+        "conservation",
+        "boundary flux"
+      ],
+      "objectives": [
+        "Show that diffusion spreads but conserves heat in a closed system",
+        "Show leakage through open boundaries"
+      ],
+      "concepts": [
+        "Heat equation",
+        "Conservation laws",
+        "Load spreading",
+        "Boundary conditions"
+      ],
+      "entities": [
+        "Heat (field)",
+        "Rod cells",
+        "Ends (boundaries)"
+      ],
+      "relationships": [
+        "Heat flows from hot to cold",
+        "Closed ends: zero flux; cold ends: heat leaves"
+      ],
+      "state": [
+        "Temperature per cell",
+        "Total heat"
+      ],
+      "rules": [
+        "Flux ∝ temperature gradient"
+      ],
+      "constraints": [
+        "Total heat changes only through boundaries"
+      ],
+      "parameters": [
+        "Boundary type",
+        "Diffusion"
+      ],
+      "observables": [
+        "Total heat",
+        "Heat lost through the ends"
+      ],
+      "discoveries": [
+        "Insulated rods flatten but keep all heat",
+        "Cold ends drain heat steadily"
+      ],
+      "visual": "A glowing rod colored by temperature with end caps that switch between insulation and ice.",
+      "progression": [
+        "Insulated ends",
+        "Ice at both ends",
+        "Measure heat lost"
+      ],
+      "assumptions": [
+        "1D, uniform material",
+        "Open boundaries copy the edge cell (insulated) unless a fixed ghost value is set"
+      ],
+      "breaks": [
+        "Real rods radiate heat along their length"
+      ],
+      "signals": [
+        "stock",
+        "spread"
+      ],
+      "recipe": {
+        "engine": "pde1d",
+        "config": {
+          "cells": 32,
+          "boundary": "open",
+          "fields": [
+            {
+              "name": "heat",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "diffusion": 0.05
+            }
+          ]
+        },
+        "steps": 200,
+        "question": "After two seconds, how much heat is left when the ends sit in ice?",
+        "prediction": "Insulated: all heat remains. Ice ends: more than half is gone.",
+        "intervention": {
+          "label": "Put the ends in ice (fixed zero ghost cells)",
+          "set": {
+            "fields.0.left": 0,
+            "fields.0.right": 0
+          }
+        },
+        "observe": {
+          "Total heat": "fields.0.integral",
+          "Heat out the right end": "fields.0.outlet"
+        }
+      }
+    },
+    {
+      "id": "river-dye-release",
+      "name": "River dye release",
+      "environment": "Engineers release a slug of dye into a river to measure flow. The current carries the dye downstream while it spreads.",
+      "mechanisms": [
+        "advection",
+        "dispersion",
+        "transport delay"
+      ],
+      "objectives": [
+        "Show transport delay and spreading",
+        "Show that what leaves the outlet equals what was lost upstream"
+      ],
+      "concepts": [
+        "Advection-diffusion",
+        "Tracer tests",
+        "Deploy propagation",
+        "Latency vs spread"
+      ],
+      "entities": [
+        "Dye (field)",
+        "River cells",
+        "Outlet"
+      ],
+      "relationships": [
+        "The current moves dye downstream",
+        "Diffusion spreads it"
+      ],
+      "state": [
+        "Dye per cell",
+        "Dye remaining",
+        "Dye through the outlet"
+      ],
+      "rules": [
+        "Flux = velocity × concentration plus diffusion"
+      ],
+      "constraints": [
+        "Mass balance: remaining + out = released"
+      ],
+      "parameters": [
+        "Current velocity",
+        "Dispersion"
+      ],
+      "observables": [
+        "Dye remaining",
+        "Dye out the outlet"
+      ],
+      "discoveries": [
+        "Faster current flushes dye sooner",
+        "Released = remaining + outflow at every moment"
+      ],
+      "visual": "A river strip with a colored plume moving and widening; a counter at the outlet.",
+      "progression": [
+        "Release and watch the plume",
+        "Speed up the current",
+        "Check the mass balance"
+      ],
+      "assumptions": [
+        "1D river, uniform current"
+      ],
+      "breaks": [
+        "Real rivers have eddies and banks"
+      ],
+      "signals": [
+        "stock",
+        "rate",
+        "spread"
+      ],
+      "recipe": {
+        "engine": "pde1d",
+        "config": {
+          "cells": 32,
+          "boundary": "open",
+          "fields": [
+            {
+              "name": "dye",
+              "values": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "velocity": 0.5,
+              "diffusion": 0.002,
+              "left": 0
+            }
+          ]
+        },
+        "steps": 60,
+        "question": "If the current doubles, how much dye has left the reach after 0.6 seconds?",
+        "prediction": "At the slow current the plume has not reached the outlet yet; at double speed about 40% of the dye has already left.",
+        "intervention": {
+          "label": "Double the current",
+          "set": {
+            "fields.0.velocity": 1
+          }
+        },
+        "observe": {
+          "Dye remaining": "fields.0.integral",
+          "Dye out the outlet": "fields.0.outlet"
+        }
+      }
+    }
+  ]
+}

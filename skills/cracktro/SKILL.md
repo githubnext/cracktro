@@ -12,6 +12,9 @@ task ([routing](#routing-load-one-file-per-task)).
 
 **Every band is an adventure. Every deck is a journey. Every slide serves a purpose.**
 Use [Adventure Design](adventure.md) when planning or reviewing bands and decks.
+Explain hidden mechanisms through [living metaphors](metaphors.md): recognizable miniature
+worlds governed by executable rules, where the audience predicts, intervenes and observes.
+Run the metaphor pass for every substantive band before designing its slides.
 Choose a still when it serves the scene best. Plan the visual change that makes each turning
 point click: let a queue build, a trace fork or a chart reveal the outlier. Use stillness for
 contrast, not a procession of static cards with animated headings.
@@ -30,6 +33,8 @@ contrast, not a procession of static cards with animated headings.
   unless the checkout is private or internal. HBI: never write PII, private data or raw results
   to files, even temporarily; decks keep only cleared aggregates.
 - **Any simulation change**: read [simulator.md](simulator.md) before choosing or writing a model.
+- **Planning a band**: search the [metaphor catalog](metaphors/catalog.md) with
+  `node metaphors/catalog.mjs search` during the [metaphor pass](metaphors.md#metaphor-pass).
 - **Running skill scripts**: use the narrowest applicable profile in
   [script isolation](script-isolation.md). Node permissions are a guardrail for trusted code,
   not a sandbox for untrusted decks or scripts.
@@ -169,6 +174,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
 | `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes**. |
 | `theme.md` | `theme-*`: **skins** built-in, GitHub templates · **design** new skin · **schemes** light, color-vision. |
+| `metaphors.md` | Metaphor pass, living metaphor vs illustration, band liveness; searchable [catalog](metaphors/catalog.md) of runnable recipes (`metaphors/catalog.mjs`, `metaphors/run.mjs`). |
 | `simulator.md` | Every simulation. `simulator-*`: **catalog** · **engineering** · **statistics** (`sim/catalog.md`) · **pde** · **physics** · **authoring** · **slides** · **knobs** · **protocol**; concepts `simulation/SKILL.md`. |
 | `graph.md` | Graphs beyond ~40 nodes. `graph-*`: **slide** options, lazy · **input** nodes, `.cgl` · **layout** routing, precompute · **tours** · **viewer** API, skins · **demos**; engine `msagl/SKILL.md`. |
 | `diagram-layout.md` | Static routed SVG. `diagram-*`: **spec** · **fixed** placement · **output** formats, `--emit js`. |

@@ -1,0 +1,411 @@
+{
+  "family": "information",
+  "metaphors": [
+    {
+      "id": "whisper-chain",
+      "name": "Whisper chain",
+      "environment": "Children pass a whispered message down a line. Each child repeats it correctly with high probability.",
+      "mechanisms": [
+        "degradation",
+        "serial reliability",
+        "noise accumulation"
+      ],
+      "objectives": [
+        "Show how per-hop reliability compounds",
+        "Motivate checksums and shorter chains"
+      ],
+      "concepts": [
+        "Telephone game",
+        "Serial reliability",
+        "Error accumulation",
+        "Handoff loss in organizations"
+      ],
+      "entities": [
+        "Children (hops)",
+        "Message (signal)"
+      ],
+      "relationships": [
+        "The message survives only if every hop succeeds",
+        "Survival = reliability ^ hops"
+      ],
+      "state": [
+        "Probability the message arrives intact"
+      ],
+      "rules": [
+        "Each hop succeeds independently",
+        "Arrival = product of successes"
+      ],
+      "constraints": [
+        "Independent hops"
+      ],
+      "parameters": [
+        "Hops",
+        "Per-hop reliability"
+      ],
+      "observables": [
+        "Intact arrival rate"
+      ],
+      "discoveries": [
+        "Ten 90% hops deliver intact only about one time in three",
+        "Shortening the chain beats training each child"
+      ],
+      "visual": "A line of children with speech bubbles that garble; a survival bar shrinking with each hop.",
+      "progression": [
+        "Five children",
+        "Ten children",
+        "Add a checkpoint (repeat back) and discuss"
+      ],
+      "assumptions": [
+        "Independent errors",
+        "Binary intact or not"
+      ],
+      "breaks": [
+        "Real messages degrade partially",
+        "Errors can cancel out"
+      ],
+      "signals": [
+        "rate",
+        "error"
+      ],
+      "recipe": {
+        "engine": "monteCarlo",
+        "config": {
+          "batch": 10000,
+          "experiments": [
+            {
+              "name": "Chain",
+              "operation": "product",
+              "inputs": [
+                {
+                  "kind": "bernoulli",
+                  "p": 0.9
+                },
+                {
+                  "kind": "bernoulli",
+                  "p": 0.9
+                },
+                {
+                  "kind": "bernoulli",
+                  "p": 0.9
+                },
+                {
+                  "kind": "bernoulli",
+                  "p": 0.9
+                },
+                {
+                  "kind": "bernoulli",
+                  "p": 0.9
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 5,
+        "question": "If the line doubles from five to ten children, how often does the message survive?",
+        "prediction": "Intact arrivals fall from about 59% to about 35%.",
+        "intervention": {
+          "label": "Ten children instead of five",
+          "set": {
+            "experiments.0.inputs": [
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              },
+              {
+                "kind": "bernoulli",
+                "p": 0.9
+              }
+            ]
+          }
+        },
+        "observe": {
+          "Intact arrival rate": "results.0.mean"
+        }
+      }
+    },
+    {
+      "id": "village-rumor",
+      "name": "Village rumor",
+      "environment": "A rumor spreads through a village. Spreaders tell anyone who has not heard; they lose interest when they meet others who already know.",
+      "mechanisms": [
+        "diffusion",
+        "saturation",
+        "stifling"
+      ],
+      "objectives": [
+        "Show why rumors never reach everyone",
+        "Show how losing interest limits reach"
+      ],
+      "concepts": [
+        "Daley-Kendall rumor model",
+        "Announcement reach",
+        "Gossip protocols",
+        "Viral marketing"
+      ],
+      "entities": [
+        "Villagers (agents)",
+        "Unaware, spreader and stifler states"
+      ],
+      "relationships": [
+        "Spreaders meeting unaware villagers convert them",
+        "Spreaders meeting other spreaders may stop"
+      ],
+      "state": [
+        "Unaware",
+        "Spreading",
+        "Stifled"
+      ],
+      "rules": [
+        "Unaware → spreader on contact with a spreader (50%)",
+        "Spreader → stifled on contact with a spreader or stifler, with the boredom chance"
+      ],
+      "constraints": [
+        "One random contact per tick"
+      ],
+      "parameters": [
+        "Stifling chance",
+        "Initial spreaders"
+      ],
+      "observables": [
+        "Villagers who never heard"
+      ],
+      "discoveries": [
+        "Even a perfect rumor leaves some villagers unaware",
+        "Faster boredom shrinks reach"
+      ],
+      "visual": "Village houses lighting up as the rumor arrives; spreader icons fade to grey as they lose interest.",
+      "progression": [
+        "Run the rumor",
+        "Raise boredom",
+        "Compare with a broadcast (everyone hears)"
+      ],
+      "assumptions": [
+        "Well mixed",
+        "Spreaders stop only on meeting spreaders"
+      ],
+      "breaks": [
+        "Real networks have hubs",
+        "Media broadcasts bypass contacts"
+      ],
+      "signals": [
+        "share",
+        "spread"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "types": [
+            {
+              "name": "Villagers",
+              "count": 500,
+              "state": "Unaware",
+              "rules": [
+                {
+                  "from": "Unaware",
+                  "to": "Spreading",
+                  "neighborState": "Spreading",
+                  "chance": 0.5
+                },
+                {
+                  "from": "Spreading",
+                  "to": "Stifled",
+                  "neighborState": "Spreading",
+                  "chance": 0.2
+                },
+                {
+                  "from": "Spreading",
+                  "to": "Stifled",
+                  "neighborState": "Stifled",
+                  "chance": 0.2
+                }
+              ]
+            },
+            {
+              "name": "Gossips",
+              "count": 3,
+              "state": "Spreading"
+            }
+          ]
+        },
+        "steps": 60,
+        "question": "If spreaders get bored faster, how many villagers never hear?",
+        "prediction": "Faster boredom leaves many more villagers unaware.",
+        "intervention": {
+          "label": "Boredom chance 20% → 80%",
+          "set": {
+            "types.0.rules.1.chance": 0.8,
+            "types.0.rules.2.chance": 0.8
+          }
+        },
+        "observe": {
+          "Never heard": "types.0.states.0.count",
+          "Stifled": "types.0.states.2.count"
+        }
+      }
+    },
+    {
+      "id": "registered-post",
+      "name": "Registered post",
+      "environment": "A courier delivers registered letters. If nobody signs, the courier tries again later; after three failed attempts the letter is returned.",
+      "mechanisms": [
+        "retry",
+        "acknowledgment",
+        "reliability"
+      ],
+      "objectives": [
+        "Show how retries trade latency for delivery",
+        "Show retry limits creating failures"
+      ],
+      "concepts": [
+        "Retries with acknowledgment",
+        "At-least-once delivery",
+        "TCP retransmission",
+        "Timeouts"
+      ],
+      "entities": [
+        "Letters (messages)",
+        "Courier (channel)",
+        "Signature (acknowledgment)"
+      ],
+      "relationships": [
+        "Unsigned deliveries retry",
+        "Retries consume courier capacity"
+      ],
+      "state": [
+        "Delivered",
+        "Returned",
+        "Retries",
+        "Mean delivery time"
+      ],
+      "rules": [
+        "Each attempt fails with a probability",
+        "Failed attempts retry up to a limit"
+      ],
+      "constraints": [
+        "Retry limit",
+        "Courier capacity"
+      ],
+      "parameters": [
+        "Failure probability",
+        "Retry limit"
+      ],
+      "observables": [
+        "Retries",
+        "Returned letters",
+        "Mean latency"
+      ],
+      "discoveries": [
+        "Retries hide failures but cost latency and capacity",
+        "High failure rates overwhelm the retry budget"
+      ],
+      "visual": "A courier van looping between sorting office and doors; letters with signature ticks or return stamps.",
+      "progression": [
+        "Reliable recipients",
+        "Many absent recipients",
+        "Compare with a handshake"
+      ],
+      "assumptions": [
+        "Independent failures",
+        "Fixed retry delay"
+      ],
+      "breaks": [
+        "Network retries can duplicate messages",
+        "Real couriers leave notices"
+      ],
+      "signals": [
+        "latency",
+        "rate"
+      ],
+      "recipe": {
+        "engine": "pipeline",
+        "config": {
+          "graph": {
+            "entry": "Sorting",
+            "arrival": {
+              "kind": "exponential",
+              "rate": 0.5
+            },
+            "nodes": [
+              {
+                "name": "Sorting",
+                "service": {
+                  "kind": "constant",
+                  "value": 0.2
+                },
+                "next": [
+                  "Courier"
+                ]
+              },
+              {
+                "name": "Courier",
+                "workers": 2,
+                "service": {
+                  "kind": "uniform",
+                  "min": 1,
+                  "max": 2
+                },
+                "retry": {
+                  "to": "Courier",
+                  "p": 0.1,
+                  "limit": 3
+                }
+              }
+            ]
+          }
+        },
+        "steps": 1500,
+        "question": "What happens when half the recipients are not home?",
+        "prediction": "Retries and mean delivery time jump and some letters are returned.",
+        "intervention": {
+          "label": "Raise the no-signature rate to 50%",
+          "set": {
+            "graph.nodes.1.retry.p": 0.5
+          }
+        },
+        "observe": {
+          "Retries": "retries",
+          "Returned": "failed",
+          "Mean delivery time": "meanLatency"
+        }
+      },
+      "alternatives": [
+        {
+          "engine": "handshake",
+          "use": "Step-through acknowledgment protocol"
+        }
+      ]
+    }
+  ]
+}

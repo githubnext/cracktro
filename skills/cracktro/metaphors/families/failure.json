@@ -1,0 +1,485 @@
+{
+  "family": "failure",
+  "metaphors": [
+    {
+      "id": "forest-fire",
+      "name": "Forest fire",
+      "environment": "A dry forest after lightning strikes. Burning trees ignite trees they touch; burnt trees become ash and cannot burn again.",
+      "mechanisms": [
+        "cascade",
+        "contagion",
+        "percolation"
+      ],
+      "objectives": [
+        "Show how spread probability decides whether failures stay local",
+        "Show the threshold between small and runaway cascades"
+      ],
+      "concepts": [
+        "Cascading failure",
+        "Blast radius",
+        "Percolation threshold",
+        "Firebreaks and bulkheads"
+      ],
+      "entities": [
+        "Trees (agents)",
+        "Lightning strikes (seeds)",
+        "Ash (failed)"
+      ],
+      "relationships": [
+        "A green tree touching a burning one ignites with some chance",
+        "Burning trees burn out next tick"
+      ],
+      "state": [
+        "Green trees",
+        "Burning trees",
+        "Ash"
+      ],
+      "rules": [
+        "Green → burning if a contact burns, with spread chance",
+        "Burning → ash with chance 0.5 per tick (a tree burns two ticks on average)"
+      ],
+      "constraints": [
+        "One random contact per tick",
+        "Fixed forest"
+      ],
+      "parameters": [
+        "Spread chance (dryness, thinning)",
+        "Initial strikes"
+      ],
+      "observables": [
+        "Ash (trees lost)",
+        "Green trees left"
+      ],
+      "discoveries": [
+        "Below a threshold, fires burn out; above it, most of the forest is lost",
+        "Halving the spread chance saves far more than half the trees"
+      ],
+      "visual": "A forest grid where trees flicker orange then turn grey; a counter of trees lost.",
+      "progression": [
+        "Dry forest: watch the blaze",
+        "Thin the forest and compare",
+        "Relate to microservice blast radius"
+      ],
+      "assumptions": [
+        "Well-mixed contacts",
+        "No suppression"
+      ],
+      "breaks": [
+        "Real fires are spatial and wind-driven",
+        "Systems have recovery, forests do not here"
+      ],
+      "signals": [
+        "spread",
+        "share"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "types": [
+            {
+              "name": "Trees",
+              "count": 1000,
+              "state": "Green",
+              "rules": [
+                {
+                  "from": "Green",
+                  "to": "Burning",
+                  "neighborState": "Burning",
+                  "chance": 0.9
+                },
+                {
+                  "from": "Burning",
+                  "to": "Ash",
+                  "chance": 0.5
+                }
+              ]
+            },
+            {
+              "name": "Lightning",
+              "count": 5,
+              "state": "Burning",
+              "rules": [
+                {
+                  "from": "Burning",
+                  "to": "Ash"
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 60,
+        "question": "If thinning lowers the chance a fire jumps between trees, how much forest survives?",
+        "prediction": "With high spread chance most trees burn; below the threshold the fire dies out and most survive.",
+        "intervention": {
+          "label": "Thin the forest: spread chance 90% → 40%",
+          "set": {
+            "types.0.rules.0.chance": 0.4
+          }
+        },
+        "observe": {
+          "Trees lost": "types.0.states.2.count",
+          "Trees left": "types.0.states.0.count"
+        }
+      }
+    },
+    {
+      "id": "water-tower-outage",
+      "name": "Water tower outage",
+      "environment": "A town draws from a water tower. The pump fails for ten hours; the tower's stored water keeps taps running until it runs dry.",
+      "mechanisms": [
+        "buffer",
+        "outage",
+        "recovery"
+      ],
+      "objectives": [
+        "Show how buffers convert outages into delays",
+        "Size a buffer for a known outage"
+      ],
+      "concepts": [
+        "Buffers and caches",
+        "Graceful degradation",
+        "Recovery time",
+        "Error budgets"
+      ],
+      "entities": [
+        "Pump (supplier)",
+        "Tower (buffer)",
+        "Town (consumer)"
+      ],
+      "relationships": [
+        "The pump fills the tower",
+        "The town drains it",
+        "An empty tower cannot serve demand"
+      ],
+      "state": [
+        "Tower level",
+        "Water served"
+      ],
+      "rules": [
+        "Pump runs except between hours 10 and 20",
+        "Town demand is constant"
+      ],
+      "constraints": [
+        "Tower capacity",
+        "Flows cannot exceed stock"
+      ],
+      "parameters": [
+        "Tower size",
+        "Outage length",
+        "Demand"
+      ],
+      "observables": [
+        "Water served",
+        "Tower level"
+      ],
+      "discoveries": [
+        "A big enough buffer hides the outage completely",
+        "Too small a buffer delays but does not prevent the shortage"
+      ],
+      "visual": "A water tower with a falling level gauge, a pump with a red outage light and taps that sputter when dry.",
+      "progression": [
+        "Normal day",
+        "Pump fails: watch the gauge",
+        "Bigger tower: outage invisible"
+      ],
+      "assumptions": [
+        "Constant demand",
+        "Outage window known"
+      ],
+      "breaks": [
+        "Real outages have uncertain length",
+        "Caches serve stale data, water is never stale"
+      ],
+      "signals": [
+        "stock",
+        "resource"
+      ],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "stocks": [
+            {
+              "name": "tower",
+              "initial": 40,
+              "capacity": 40
+            },
+            {
+              "name": "served",
+              "initial": 0
+            }
+          ],
+          "auxiliaries": [
+            {
+              "name": "pumpUp",
+              "equation": {
+                "op": "add",
+                "args": [
+                  {
+                    "op": "max",
+                    "args": [
+                      {
+                        "value": 0
+                      },
+                      {
+                        "op": "min",
+                        "args": [
+                          {
+                            "value": 1
+                          },
+                          {
+                            "op": "sub",
+                            "args": [
+                              {
+                                "value": 10
+                              },
+                              {
+                                "ref": "time"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "op": "max",
+                    "args": [
+                      {
+                        "value": 0
+                      },
+                      {
+                        "op": "min",
+                        "args": [
+                          {
+                            "value": 1
+                          },
+                          {
+                            "op": "sub",
+                            "args": [
+                              {
+                                "ref": "time"
+                              },
+                              {
+                                "value": 20
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "flows": [
+            {
+              "name": "pump",
+              "to": "tower",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 10
+                  },
+                  {
+                    "ref": "pumpUp"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "taps",
+              "from": "tower",
+              "to": "served",
+              "rate": {
+                "value": 8
+              }
+            }
+          ]
+        },
+        "steps": 30,
+        "question": "Will the town notice a ten-hour pump outage?",
+        "prediction": "A 40-unit tower runs dry after five hours and the town loses water; a 120-unit tower bridges the outage.",
+        "intervention": {
+          "label": "Build a tower three times larger",
+          "set": {
+            "stocks.0.capacity": 120,
+            "stocks.0.initial": 120
+          }
+        },
+        "observe": {
+          "Water served": "stocks.1.value",
+          "Tower level": "stocks.0.value"
+        }
+      }
+    },
+    {
+      "id": "village-flu",
+      "name": "Village flu",
+      "environment": "A flu season in a village of 1000. Infected people meet others; recovered people are immune.",
+      "mechanisms": [
+        "contagion",
+        "peak",
+        "herd immunity"
+      ],
+      "objectives": [
+        "Show how lowering contact flattens the peak",
+        "Show the total infected depends on R"
+      ],
+      "concepts": [
+        "SIR model",
+        "Reproduction number",
+        "Incident spread",
+        "Viral adoption"
+      ],
+      "entities": [
+        "Susceptible",
+        "Infected",
+        "Recovered"
+      ],
+      "relationships": [
+        "Infection rate ∝ S × I",
+        "Recovery rate ∝ I"
+      ],
+      "state": [
+        "S, I, R counts",
+        "Peak infected"
+      ],
+      "rules": [
+        "S → I at β S I / N",
+        "I → R at γ I"
+      ],
+      "constraints": [
+        "Closed population",
+        "Permanent immunity"
+      ],
+      "parameters": [
+        "Contact rate β",
+        "Recovery rate γ"
+      ],
+      "observables": [
+        "Infected now",
+        "Total ever infected"
+      ],
+      "discoveries": [
+        "Halving contact does not halve cases—it can prevent most",
+        "The epidemic stops before everyone is infected"
+      ],
+      "visual": "A village map whose houses color by state; an epidemic curve with peak marker.",
+      "progression": [
+        "Run the default season",
+        "Halve contacts",
+        "Explain R0 = β/γ"
+      ],
+      "assumptions": [
+        "Well mixed",
+        "Deterministic"
+      ],
+      "breaks": [
+        "Real networks are clustered",
+        "Small numbers make extinction likely"
+      ],
+      "signals": [
+        "peak",
+        "stock"
+      ],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "stocks": [
+            {
+              "name": "susceptible",
+              "initial": 990
+            },
+            {
+              "name": "infected",
+              "initial": 10
+            },
+            {
+              "name": "recovered",
+              "initial": 0
+            }
+          ],
+          "auxiliaries": [
+            {
+              "name": "contacts",
+              "equation": {
+                "op": "div",
+                "args": [
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "ref": "susceptible"
+                      },
+                      {
+                        "ref": "infected"
+                      }
+                    ]
+                  },
+                  {
+                    "value": 1000
+                  }
+                ]
+              }
+            }
+          ],
+          "flows": [
+            {
+              "name": "infect",
+              "from": "susceptible",
+              "to": "infected",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.3
+                  },
+                  {
+                    "ref": "contacts"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "recover",
+              "from": "infected",
+              "to": "recovered",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.1
+                  },
+                  {
+                    "ref": "infected"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": 120,
+        "question": "If villagers halve their contacts, how many get sick over the season?",
+        "prediction": "Total infected falls from about 94% to well under half of the village.",
+        "intervention": {
+          "label": "Halve contacts (β 0.3 → 0.15)",
+          "set": {
+            "flows.0.rate.args.0.value": 0.15
+          }
+        },
+        "observe": {
+          "Ever infected": "stocks.2.value",
+          "Infected now": "stocks.1.value"
+        }
+      },
+      "alternatives": [
+        {
+          "engine": "agents",
+          "use": "Individual villagers with stochastic contacts"
+        }
+      ]
+    }
+  ]
+}
