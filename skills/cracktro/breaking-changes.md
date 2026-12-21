@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.11.0
+
 - Graph-enabled slides now call an authored `tick(t, frame)` instead of suppressing it. Remove obsolete tick writers for properties the graph now drives. Slides with only `tick(t)` are unchanged unless the deck opts into `loopFor`.
 
 ## v0.10.1
