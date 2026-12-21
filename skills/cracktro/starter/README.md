@@ -22,6 +22,10 @@ coordinate several effects. Compare the on-screen bindings with the `graph`
 in `deck/feature-animation-graph.js`: `track:` samples keyframes, `expr:`
 computes a value from the clock, and CSS reads the results with `var()`.
 
+Next, open `#feature-orbital-loom`. Follow the pulses through the MSAGL
+diagram as the point clouds change shape. The routes are laid out once;
+the diagram and the sculpture share the slide's animation clock.
+
 Open `#feature-images` in the full starter to compare a cropped depot with a
 whole parcel. Both illustrations load locally. `images.json` records their
 provenance and alt text; `images.js` supplies the runtime data. If you remove

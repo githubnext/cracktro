@@ -97,7 +97,7 @@ stay native; file previews use native headings and a static glow.
 The remaining content is mixed by design. Generated band
 headers, shader painting, interactive simulations, crew physics, live DOM
 queries and lazy builds do not become deterministic by moving just their
-clock. The production operators are `Loop` and `StepRise`. The worker samples
+clock. The production operators are `Loop`, `StepRise`, `Layer` and `PointCloud`. The worker samples
 tracks and expressions; it does not offload the callback, style resolution,
 layout or painting. A full graph adds little over shorthand for one binding.
 
@@ -115,6 +115,22 @@ starting a 4.5-second packet loop on entry would spend its loop budget
 before the presenter reaches the relevant step. `show-evidence` must
 pause and resume at a particular frame. Simple decorative path pulses
 and wire dashes do not justify continuous inherited style updates.
+
+### Animation graph examples
+
+The two subsequent Features slides bring the starter to 50 authored modules.
+The radar maps two tracks and two expressions to a single host `Loop`.
+[The orbital loom](../../skills/cracktro/starter/deck/feature-orbital-loom.js)
+uses seven operators: four `PointCloud` strands, a `Layer` grouping them,
+a score `Loop` and a host `Layer`. One sample drives all 544 points, the
+phase marker, node emphasis and the six pulses on routes computed by MSAGL
+at authoring time. The 5 s still shows the trefoil. Direct-file playback
+uses a static SVG illustration, not a worker.
+
+This introduces `Layer` for composition without implementing the rest of
+Phase 6. The point clouds use 1,632 point slots plus four shared values.
+DOM painting and style recalculation still happen in the browser; this
+showcase does not establish the Phase 9 performance budget.
 
 ### Chrome comparison
 
