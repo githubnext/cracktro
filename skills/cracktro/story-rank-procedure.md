@@ -125,7 +125,7 @@ rank.mjs rank --records records.json --scores scores.json --summary --json out.j
 
 - Omit `--scores` if all are cached. Validates scores, merges current cached scores and saves all scored rows worst first, including title and headers.
 - Stdout is only `{ranked,min,median,below,missing,liveness,path}`. Statistics exclude frozen slides. `below` lists sub-80 ids; `missing` lists unscored non-frozen slide-list ids, including missing extracts. Neither passes a gate unless empty.
-- Report [deck liveness](story-rank.md#deck-liveness) from a full, current extract, even with cached scores. If `liveness.pass` is false, revise quiet stretches and re-extract before declaring the deck complete. Like `below`, this verdict is in the report, not the exit code.
+- Report [deck liveness](story-rank.md#deck-liveness) from a full, current extract, even with cached scores. If `liveness.pass` is false, revise quiet stretches and re-extract before declaring the deck complete. For a blocking liveness-only check, use `rank.mjs liveness --extract extract.json --slides slides.md`; unlike `rank --summary`, it does not need scores and exits nonzero when liveness fails.
 - Unscored content records still fail validation. Omit `--summary` for a table; use `--worst N` separately for eligible remake candidates.
 
 ### 5. Confirm

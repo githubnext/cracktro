@@ -1458,6 +1458,33 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(after.css, false, "the skin's css is removed");
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });
+    await t.test("Academic uses a white stage in dark mode and releases its styling on exit", async () => {
+      const p = await page("tutorial?motion=off&skin=academic", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const probe = () => p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        await deck.whenSettled();
+        const root = getComputedStyle(document.documentElement);
+        const canvas = document.querySelector("canvas.cr-bg");
+        return {
+          skin: deck.skin(), scheme: deck.scheme(),
+          pixel: [...canvas.getContext("2d").getImageData(0, 0, 1, 1).data],
+          heading: root.getPropertyValue("--display").trim(),
+          citation: root.getPropertyValue("--academic-navy").trim(),
+        };
+      });
+      const academic = await probe();
+      assert.equal(academic.skin, "academic");
+      assert.equal(academic.scheme, "light");
+      assert.deepEqual(academic.pixel, [255, 255, 255, 255]);
+      assert.match(academic.heading, /Georgia/);
+      assert.equal(academic.citation, "#18365f");
+      await p.evaluate(() => CracktroDeck.deck().skin("github"));
+      const github = await probe();
+      assert.equal(github.scheme, "dark");
+      assert.equal(github.citation, "");
+      assert.doesNotMatch(github.heading, /Georgia/);
+      await p.evaluate(() => localStorage.removeItem("aw-skin"));
+    });
     await t.test("GitHub Mona templates render bundled art and settle with reduced motion", async () => {
       const p = await page("mona-fixture/?motion=off#opening", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
       const result = await p.evaluate(async () => {

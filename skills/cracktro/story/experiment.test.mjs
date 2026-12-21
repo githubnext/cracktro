@@ -17,8 +17,12 @@ async function setup(t) {
     agents: "fixture", cost: () => 1,
     async run(role, input) {
       const { revision, url } = input;
+      if (role === "liveness") {
+        const pass = revision !== "structural";
+        return { revision, pass, evidence: "motion extract", liveness: { complete: true, pass, chartFailures: [] } };
+      }
       if (audits.includes(role))
-        return { revision, pass: revision !== "structural" || role !== "fidelity", evidence: "log" };
+        return { revision, pass: true, evidence: "log" };
       if (role === "playtester") {
         assert.deepEqual(Object.keys(input).sort(), ["profile", "protocol", "url"]);
         assert.notEqual(url, "structural");
@@ -38,7 +42,7 @@ async function setup(t) {
   return { config, host };
 }
 
-test("retain only a verified improvement and log the scientifically invalid alternative", async t => {
+test("retain only a verified improvement and block a quiet variant before playtest", async t => {
   const { config, host } = await setup(t);
   const { best, stop } = await optimize(config, host);
   assert.equal(stop, "target");
@@ -47,6 +51,7 @@ test("retain only a verified improvement and log the scientifically invalid alte
   const log = (await readFile(config.ledger, "utf8")).trim().split("\n").map(JSON.parse);
   assert.deepEqual(log.filter(row => row.decision).map(row => row.decision), ["baseline", "improved", "blocked"]);
   assert.doesNotMatch(JSON.stringify(log), /bank/);
+  assert.equal(log.find(row => row.decision === "blocked").result.reports.liveness.pass, false);
 });
 
 test("regression in a separate dimension vetoes a gain and triggers plateau stop", async t => {
@@ -74,13 +79,24 @@ test("parallel dispatch respects reservations and rejects stale reports", async 
   await assert.rejects(verify("new", () => ({ revision: "old", pass: true, evidence: "log" })), /stale/);
 });
 
+test("liveness audit cannot pass without a complete passing verdict", async () => {
+  for (const liveness of [
+    undefined, { complete: false, pass: false, chartFailures: [] }, { complete: true, pass: false, chartFailures: [] },
+    { complete: true, pass: true }, { complete: true, pass: true, chartFailures: [{ id: "chart", reason: "static" }] },
+  ]) {
+    await assert.rejects(verify("head", role => ({
+      revision: "head", pass: true, evidence: "log", ...(role === "liveness" && { liveness }),
+    })), /liveness verdict/);
+  }
+});
+
 test("reserve nested producer sessions before editing either variant", async t => {
   const { config, host } = await setup(t);
   config.budget.sessions = 18;
   host.sessionCount = role => role === "modify" ? 3 : 1;
   const result = await optimize(config, host);
   assert.equal(result.stop, "budget");
-  assert.equal(result.used.sessions, 17);
+  assert.equal(result.used.sessions, 18);
   assert.equal(result.best.revision, "base");
 });
 
@@ -192,7 +208,7 @@ test("synthetic discovery compares both interval bounds and uses the lower bound
 
 test("an incomplete sibling round rolls back even a qualifying discovery gain", async t => {
   const { config, host } = await adventureTrial(t);
-  config.budget.sessions = 33;
+  config.budget.sessions = 35;
   const { best, stop } = await optimize(config, host);
   assert.equal(stop, "budget");
   assert.equal(best.revision, "base");

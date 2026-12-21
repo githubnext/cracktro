@@ -1011,12 +1011,43 @@
     `,
     sound: { wave: "sine", echo: 0.4 },
   };
+  /** @type {CracktroDeck.Skin} */
+  const ACADEMIC_SKIN = {
+    title: "Academic",
+    summary: "White slides, navy serif headings and understated references for research talks",
+    scheme: "light",
+    light: {
+      base: [255, 255, 255], pattern: "none", glow: 0, drift: 0,
+      accent: ["#234675", "#41618b", "#18365f", "#eaf0f8"],
+    },
+    lightTokens: {
+      "--surface": "#ffffff", "--ui-accent": "#234675",
+      "--academic-ink": "#182230", "--academic-navy": "#18365f",
+      "--academic-muted": "#4c5868", "--academic-rule": "#c7d0de",
+    },
+    type: {
+      display: 'Georgia, "Times New Roman", serif',
+      sans: 'system-ui, "Segoe UI", sans-serif',
+    },
+    css: `
+      html, body { background: var(--surface); }
+      body.light { color: var(--academic-ink); }
+      .stage .l-grad .ch { background-image: linear-gradient(var(--academic-navy), var(--academic-navy)); }
+      .bh-head h2 { font-size: 122px; line-height: 1.05; letter-spacing: -.025em; }
+      body.light .bh-sub { color: var(--academic-muted); }
+      body.light .bh-row li { border-radius: 0; border-top-width: 2px; }
+      .cr-bib-footer { border-top: 1px solid var(--academic-rule); }
+      .cr-cite { color: var(--academic-navy); background: transparent; }
+    `,
+    sound: { music: false, volume: 0, ui: 0 },
+  };
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
     return Object.freeze(o);
   };
   const BUILTIN_SKINS = deepFreeze({
     github: { ...GITHUB_SKIN, slideTemplates: { mona: githubMona, floatingMona: githubFloatingMona } },
+    academic: ACADEMIC_SKIN,
   });
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");

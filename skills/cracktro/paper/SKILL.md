@@ -131,6 +131,17 @@ and what would falsify the explanation. If fidelity is infeasible, use a
 disclosed simplification, pinned recording or evidence-backed visual. Never
 substitute a toy result for measured data. No runtime dependencies.
 
+Before production, lay out the live moments across the full slide order:
+at least half the non-frozen content slides must use meaningful animation or
+simulation, with no three quiet content slides in a row. At each live moment,
+name what readers predict, what visibly changes and what the change explains.
+Animate a mechanism, comparison or counterexample, not a heading or a row of
+cards. Every chart needs a meaningful build inside the plot, even if the deck
+already meets its live-slide quota. See [chart motion](../data-stories.md#4-step-and-animate)
+and [liveness markup and checker](../story-rank.md#deck-liveness). A text swap,
+step reveal or static chart alone does not count. Specify a reduced-motion
+equivalent. Confirm this plan later in the rendered audit.
+
 ### Argument map
 
 Use `author({source,audience,adventure:true}, host)` for new scientific
@@ -167,6 +178,8 @@ Preserve meaningful scales, units, legends, direction and caveats. Never invent
 values to redraw a plot. Describe the same visual relationship in Reading.
 
 Merge verified CSL records once; use existing theme, synth and shell children.
+For a conventional research talk, default to the built-in
+[Academic skin](../theme-skins.md#academic) unless the brief calls for a different look.
 Every paper deck must generate a [bibliography](../bibliography.md): register
 the exact edition of the paper and any other works actually used, link each
 attribution or evidence claim to a slide-level citation with a locator, and
@@ -195,12 +208,15 @@ justify non-applicable checks explicitly.
 | numbers | Recompute units, denominators, uncertainty, rounding and comparisons against pinned observations. |
 | simulation | Compare known cases, limits, seeds, approximations and recorded output to independent calculations. |
 | story | Compare each rendered illustration at presentation size with the original figure and caption, side by side. Without narration, can the audience identify the same takeaway, supporting marks and limits at least as easily? Record the comparison by figure and slide ID. Check transitions and prerequisites; use [fresh rank reviewers](../story-rank-procedure.md), not an invented score. |
+| liveness | Run `node <skill-dir>/story/rank.mjs liveness --url "$preview" --slides "$slides"` on the full, motion-enabled deck at the audited revision. The verdict must pass with no `chartFailures`. Attach it under `liveness` in the audit report. Watch the counted motion in context and reject decorative loops, empty ticks or misleading motion even when the numbers pass. |
 | interaction | [Walk](../verify/smoke.md), operate every control, step, reset and back path in a browser; check actual outcomes. |
 | accessibility | [A11y](../a11y.md), [performance](../perf.md), both themes, reduced motion, visual captures and host CI. |
 
-Missing figure coverage, weaker visual explanations, unsupported claims,
+Missing or failed liveness, missing figure coverage, weaker visual explanations, unsupported claims,
 wrong results, misleading models or broken actions block
-release. Dispatch isolated repairs and re-audit. Then [playtest](../playtest/SKILL.md)
+release. Use `longestQuiet` to target repairs: give the audience a prediction
+and show the mechanism move, then hold the outcome. Re-extract the whole deck
+after each integrated repair and re-audit before [playtest](../playtest/SKILL.md)
 and [optimize](../optimize/SKILL.md); keep the last verified revision.
 
 **Automation.** [coordinate.mjs](coordinate.mjs) exports `author({source,

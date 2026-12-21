@@ -30,12 +30,17 @@ test("an illustration cannot substantiate a reproduction or hide unlinked contra
 
 test("adventure planning requires complete claim links before production without exposing the bank", async () => {
   const band = { question: "Output?", arc: "Test the gap", payoff: "Not always smaller", slides: ["s"], claims: [] };
+  let live = true;
   const host = {
     run(role, input) {
       assert.doesNotMatch(JSON.stringify(input), /sealed-key/);
       if (role === "assessment") return { sealed: "sealed-key", formative: "practice" };
       if (role === "synthesis") return argument();
       if (role === "slide") return { id: "s", base: input.revision, commit: "patch" };
+      if (role === "liveness") {
+        assert.equal(input.revision, "result");
+        return { revision: input.revision, pass: live, evidence: "render audit", liveness: { complete: true, pass: live, chartFailures: [] } };
+      }
       return { revision: input.revision, pass: true, evidence: "report" };
     },
     select: () => ({ bands: [band] }), prepare: () => "shell", integrate: () => "result",
@@ -44,6 +49,10 @@ test("adventure planning requires complete claim links before production without
   await assert.rejects(author(config, host), /Missing band argument/);
   band.claims.push({ claim: "c", slide: "s" });
   assert.equal((await author(config, host)).ready, true);
+  live = false;
+  const quiet = await author(config, host);
+  assert.equal(quiet.ready, false);
+  assert.equal(quiet.reports.liveness.pass, false);
 });
 
 test("only the assessment custodian gets the bank; adaptive slides merge in plan order", async () => {
@@ -58,6 +67,7 @@ test("only the assessment custodian gets the bank; adaptive slides merge in plan
         case "storyteller": return input.lens;
         case "narrative-review": return input.arcs;
         case "slide": return { base: input.revision, id: input.id, commit: input.id };
+        case "liveness": return { revision: input.revision, pass: true, evidence: "artifact", liveness: { complete: true, pass: true, chartFailures: [] } };
         default: return { revision: input.revision, evidence: "artifact", pass: role !== "numbers" };
       }
     },

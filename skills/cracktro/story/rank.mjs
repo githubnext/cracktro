@@ -92,8 +92,25 @@ export function topicLabel(heading) {
 function activity(r, visual = r.visualization) {
   const simulation = !!r.simulation || !!visual?.techniques?.includes("custom:live-simulation") ||
     !!visual?.animation?.includes("custom:live-simulation");
-  const animation = !!r.animated && (!visual?.animation?.length || visual.animation.some(a => a !== "none" && a !== "ambient"));
+  const animation = (!!r.animated || r.chartMotion?.animated > 0) &&
+    (!visual?.animation?.length || visual.animation.some(a => a !== "none" && a !== "ambient"));
   return { simulation, animation, data: visual?.["slide-type"] === "data" };
+}
+
+const CHART_TECHNIQUES = new Set([
+  "bar-chart", "dot-plot", "slope-chart", "dumbbell", "bump-chart", "histogram", "strip-plot", "beeswarm",
+  "box-plot", "quantile-dotplot", "hops", "interval-plot", "scatter-plot", "connected-scatter", "line-chart",
+  "area-chart", "sparkline", "timeline", "calendar-heatmap", "heatmap", "stacked-bar", "waterfall", "treemap",
+  "pie-chart", "unit-chart", "sankey", "funnel", "network-graph", "tree-diagram", "small-multiples",
+]);
+
+function chartFailure(record) {
+  const declared = record.visualization?.techniques?.some(technique => CHART_TECHNIQUES.has(technique));
+  const motion = record.chartMotion;
+  if (!motion) return declared ? "missing chart-motion evidence; re-extract from the live deck" : null;
+  if (declared && motion.total === 0) return "no chart marked with data-cr-chart";
+  if (motion.animated !== motion.total) return `${motion.animated}/${motion.total} charts have qualifying inner motion`;
+  return null;
 }
 
 // Use presentation order, not score order. A moving data simulation is still only one live slide.
@@ -102,8 +119,12 @@ export function liveness(records, slides = []) {
   const complete = slides.every(s => s.frozen || extracted.has(s.id));
   let content = 0, simulations = 0, animations = 0, data = 0, live = 0;
   let quiet = [], longest = [];
+  const chartFailures = [];
   for (const r of records) {
-    if (r.kind !== "slide" || r.frozen) continue;
+    if (r.frozen) continue;
+    const reason = chartFailure(r);
+    if (reason) chartFailures.push({ id: r.id, reason });
+    if (r.kind !== "slide") continue;
     content++;
     const a = activity(r);
     if (a.simulation) simulations++;
@@ -117,13 +138,13 @@ export function liveness(records, slides = []) {
       if (quiet.length > longest.length) longest = quiet;
     }
   }
-  const pass = complete && content > 0 && live * 2 >= content && longest.length < 3;
-  return { content, simulations, animations, data, live, longestQuiet: longest, complete, pass };
+  const pass = complete && content > 0 && live * 2 >= content && longest.length < 3 && !chartFailures.length;
+  return { content, simulations, animations, data, live, longestQuiet: longest, chartFailures, complete, pass };
 }
 
 function activityReport(a) {
   const verdict = !a.complete ? "INCOMPLETE" : a.pass ? "PASS" : "REVISE";
-  return `Liveness: ${verdict} — ${a.live}/${a.content} live; ${a.simulations} simulations, ${a.animations} animations, ${a.data} data representations. Longest quiet run: ${a.longestQuiet.join(", ") || "none"}.`;
+  return `Liveness: ${verdict} — ${a.live}/${a.content} live; ${a.simulations} simulations, ${a.animations} animations, ${a.data} data representations. Longest quiet run: ${a.longestQuiet.join(", ") || "none"}. Charts to revise: ${a.chartFailures.map(f => f.id).join(", ") || "none"}.`;
 }
 
 // Deterministic flags a judge must look at; they never score by themselves.
@@ -249,6 +270,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [] } 
       kind,
       steps: r.steps,
       animated: r.animated,
+      chartMotion: r.chartMotion,
       simulation: !!r.simulation,
       evidence: r.evidence,
       illustrative: !!(slide?.illustrative || r.notesIllustrative),
@@ -511,9 +533,8 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     return 0;
   }
   if (positionals.length) throw new Error(`${cmd || "rank"} does not accept positional arguments`);
-  if (cmd === "signals") {
-    if (!!o.extract === !!o.url) throw new Error("signals needs exactly one of --extract FILE or --url URL");
-    const deck = readDeck(o.deck);
+  if (cmd === "signals" || cmd === "liveness") {
+    if (!!o.extract === !!o.url) throw new Error(`${cmd} needs exactly one of --extract FILE or --url URL`);
     const timeout = Number(o.timeout);
     if (!Number.isSafeInteger(timeout) || timeout <= 0) throw new Error("--timeout must be a positive integer");
     const ids = o.ids ? o.ids.split(",").map(s => s.trim()).filter(Boolean) : [];
@@ -523,7 +544,14 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       for (const e of invalid) log(`invalid extract: ${e}`);
       return 1;
     }
-    const { records, missing } = signals(extract, load(), deck, { fresh: !!o.fresh, ids });
+    const slides = load();
+    if (cmd === "liveness") {
+      const { records } = signals(extract, slides);
+      const pulse = liveness(records, slides);
+      log(JSON.stringify(pulse));
+      return pulse.pass ? 0 : 1;
+    }
+    const { records, missing } = signals(extract, slides, readDeck(o.deck), { fresh: !!o.fresh, ids });
     const out = JSON.stringify(records, null, 2);
     o.out ? writeFileSync(o.out, out + "\n") : log(out);
     const flagged = records.filter(r => r.flags.length);
@@ -571,6 +599,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
   log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
   log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--json FILE] [--slides FILE]");
+  log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");
   return cmd ? 1 : 0;

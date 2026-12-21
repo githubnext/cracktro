@@ -1583,7 +1583,10 @@ declare namespace CracktroDeck {
     registerToolbarButton(options: ToolbarButton): () => void;
     create(config?: Config): Controller;
     /** Built-in skins to list in `config.skins` or spread and extend. `github`: GitHub Universe light and Primer dark, with opt-in slide templates. */
-    readonly skins: Readonly<{ github: Readonly<Skin & { slideTemplates: Readonly<GitHubSlideTemplates> }> }>;
+    readonly skins: Readonly<{
+      github: Readonly<Skin & { slideTemplates: Readonly<GitHubSlideTemplates> }>;
+      academic: Readonly<Skin>;
+    }>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
     load(config: LoadConfig): Promise<Controller>;
     /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */

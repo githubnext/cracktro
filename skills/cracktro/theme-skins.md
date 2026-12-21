@@ -24,6 +24,7 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `all-white` | Classic solid white canvas with no grid or glows. |
 | `all-dark` | Classic solid charcoal canvas with no grid or glows, even when the viewer prefers light. |
 | `github` | GitHub Universe light or Primer dark, with a flat canvas and GitHub green (default for the tutorial and light starter). |
+| `academic` | White canvas, navy serif headings, quiet citation styling and no music, for research talks. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
   light bands stay readable.
@@ -31,7 +32,7 @@ designing a new skin: [theme-design.md](theme-design.md).
   `#e6edf3` body about 11.82:1. Keep its dots dark and glows off; brighter overlays drop below 4.5:1.
 - Pattern `ang` is radians: `0` horizontal lines, `Math.PI / 2` vertical stripes, `-Math.PI / 4` diagonal hatching.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
-  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky` and `github`.
+  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github` and `academic`.
 
 ## Built-in skins
 
@@ -71,6 +72,20 @@ and tokens.
 To add a built-in: put its data next to `GITHUB_SKIN` in `runtime.js`, add it to `BUILTIN_SKINS` and its type to
 `API.skins` in `runtime.d.ts`, list it in the starters, and extend the starter contrast tests in
 `scaffold.test.mjs`.
+
+### Academic
+
+Use `skins: { academic: CracktroDeck.skins.academic }, skin: "academic"` in the
+deck configuration. It stays light regardless of viewer preference, with a
+flat white stage, Georgia headings, a system sans-serif body and muted navy
+citations. It does not change slide content or add a bibliography; register
+sources and paper locators as usual. This is the default recommendation for
+Paper2Cracktro, not a change to the tutorial's default skin.
+
+Use `--academic-ink`, `--academic-navy`, `--academic-muted` and
+`--academic-rule` with fallbacks in custom slide CSS. Figures retain their
+authored palettes; check marks, labels and legends on white rather than
+assuming the skin recolors them.
 
 ### GitHub slide templates
 
