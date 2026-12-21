@@ -190,18 +190,18 @@ test("toLayout emits a pasteable object literal of positions and routes only", (
   assert.ok(!("lines" in L.nodes.web) && !("label" in L.nodes.web), "no text or styling, only geometry");
 });
 
-test("bundled routing honours edgePadding and reports edges MSAGL left unrouted", () => {
+test("bundled routing keeps arrowheads even when padded node boundaries overlap", () => {
   const spec = padding => ({
     nodes: ["a", "b", "c", "d"].map(id => ({ id, w: 100, h: 40 })),
     edges: [["a", "c"], ["b", "c"], ["a", "d"], ["b", "d"]],
     options: { routing: "bundled", nodeSep: 20, edgePadding: padding }, frame: { w: 800, h: 400 },
   });
-  const ok = layoutDiagram(spec(8));
-  assert.ok(ok.edges.every(e => e.head), "routed edges keep their arrowheads");
-  assert.ok(!ok.diagnostics.some(d => /not routed/.test(d)), ok.diagnostics.join("; "));
-  // Padding above nodeSep / 2 makes MSAGL's bundler give up silently (microsoft/msagljs#179).
-  const bad = layoutDiagram(spec(24));
-  assert.ok(bad.diagnostics.some(d => /^4 of 4 edges were not routed .*edgePadding below nodeSep \/ 2/.test(d)), bad.diagnostics.join("; "));
+  for (const padding of [8, 24]) {
+    const D = layoutDiagram(spec(padding));
+    assert.equal(D.edges.length, 4);
+    assert.ok(D.edges.every(e => e.head && e.length > 0));
+    assert.ok(!D.diagnostics.some(d => /not routed/.test(d)), D.diagnostics.join("; "));
+  }
 });
 
 const FIXED = {
@@ -252,7 +252,12 @@ test("fixed placement bundles routes around existing artwork without translating
   assert.ok(straight.diagnostics.some(d => /edge b -> out passes through node panel/.test(d)));
 });
 
-test("fixed routing CLI previews and bakes routes, but does not bake failed routes", () => {
+test("fixed routing rejects genuinely missing curves instead of baking center lines", () => {
+  const host = { ...msagl(), routeEdges() {} };
+  assert.throws(() => Graph.routeFixedSync(host, FIXED), /fixed routing: 3 of 3 edges were not routed/);
+});
+
+test("fixed routing CLI previews and bakes routes, but does not overwrite them on invalid input", () => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-fixed-"));
   try {
     const spec = join(dir, "spec.json"), svg = join(dir, "preview.svg"), layout = join(dir, "layout.js");
@@ -266,9 +271,13 @@ test("fixed routing CLI previews and bakes routes, but does not bake failed rout
     assert.equal(L.edges[1].d, layoutDiagram(FIXED).edges[1].d);
     assert.throws(() => layoutDiagram({ ...FIXED, edges: [["a", "missing"]] }), /unknown endpoint missing/);
     assert.throws(() => layoutDiagram({ ...FIXED, nodes: [{ ...FIXED.nodes[0], w: 0 }], edges: [] }), /positive w\/h/);
+    const padded = { ...FIXED, options: { edgePadding: 70 } };
+    writeFileSync(spec, JSON.stringify(padded));
+    assert.equal(run([spec, "--emit", "layout", "--out", layout], quiet, quiet), 0);
     const baked = readFileSync(layout, "utf8");
-    writeFileSync(spec, JSON.stringify({ ...FIXED, options: { edgePadding: 70 } }));
-    assert.throws(() => run([spec, "--emit", "layout", "--out", layout], quiet, quiet), /fixed routing:.*clearance/);
+    assert.ok(layoutDiagram(padded).edges.every(e => e.head && e.length > 0));
+    writeFileSync(spec, JSON.stringify({ ...FIXED, options: { edgePadding: -1 } }));
+    assert.throws(() => run([spec, "--emit", "layout", "--out", layout], quiet, quiet), /edgePadding/);
     assert.equal(readFileSync(layout, "utf8"), baked);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

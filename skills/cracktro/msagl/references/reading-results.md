@@ -1,6 +1,6 @@
 # Reading results
 
-Upstream `@msagl/core` 1.1.25 API; not a deck entry point ([SKILL.md](../SKILL.md)). After `layoutGeomGraph(gg)` all geometry lives on the `Geom*` objects. Source paths are relative to msagljs `modules/core/src/`.
+Upstream `@msagl/core` 1.1.28 API; not a deck entry point ([SKILL.md](../SKILL.md)). After `layoutGeomGraph(gg)` all geometry lives on the `Geom*` objects. Source paths are relative to msagljs `modules/core/src/`.
 
 ## Coordinate system
 

@@ -1,6 +1,6 @@
 # Layout settings
 
-Upstream `@msagl/core` 1.1.25 API; not a deck entry point ([SKILL.md](../SKILL.md)). Source paths are relative to [microsoft/msagljs](https://github.com/microsoft/msagljs) `modules/core/src/` at `51ec8f71` (identical to 1.1.25).
+Upstream `@msagl/core` 1.1.28 API; not a deck entry point ([SKILL.md](../SKILL.md)). Source paths are relative to [microsoft/msagljs](https://github.com/microsoft/msagljs) `modules/core/src/` at `ac3b12ee`.
 
 ## Building the geometry graph
 
@@ -48,7 +48,7 @@ Unset `gg.layoutSettings` → `figureOutSettings`: FastIncremental above 2000 no
 
 | Field | Default | Notes |
 |---|---|---|
-| `NodeSeparation` | 10 (20 for FastIncremental) | The minimum gap between nodes. On `SugiyamaLayoutSettings`, set it via `commonSettings` because the top-level property is getter-only. |
+| `NodeSeparation` | 10 (20 for FastIncremental) | The minimum gap between nodes. The layered setter forwards to `commonSettings.NodeSeparation`. |
 | `PackingAspectRatio` | 1.5 | The target shape when packing disconnected components. |
 | `edgeRoutingSettings` | `new EdgeRoutingSettings()` | See [edge-routing.md](edge-routing.md). |
 
@@ -69,7 +69,7 @@ For DAGs and flow charts. The default `SugiyamaSplines` routes edges and labels 
 | `LabelCornersPreserveCoefficient` | 0.1 | keep | |
 | `GridSizeByX` / `GridSizeByY`, `SnapToGridByY` | 0 / None | | Grid snapping. |
 | `verticalConstraints`, `horizontalConstraints` | empty | | Pin up/down order, same-layer membership and left-right order. Constraints switch edge routing to `Spline`. |
-| `AspectRatio` | 0 | **does nothing** | `StretchToDesiredAspectRatio` (L504) is never called. Choose the direction instead. |
+| `AspectRatio` | 0 | Positive target width / height | Stretches node spacing along one axis, accounting for rotated layer directions. Zero disables stretching. |
 
 - Aspect ratio beyond 1:50 → straight edges automatically (`extremeAspectRatio`, `layeredLayout.ts:76`, used at L139).
 - Auto-direction (validated): lay out TB; if `boundingBox.width > 2 * height`, re-run LR (80-node 2-layer DAG: 1930 × 678 → 1098 × 1048).
@@ -81,7 +81,7 @@ Exported as `FastIncrementalLayoutSettings` and `IPsepColaSetting` (`index.ts:86
 | Field | Default | Notes |
 |---|---|---|
 | `commonSettings.NodeSeparation` | 20 | Good as is. |
-| `AvoidOverlaps` | true | Keep it on: bundling and sleeve need non-overlapping nodes. |
+| `AvoidOverlaps` | true | Keep it on for readable nodes and Sleeve routing. |
 | `maxIterations` / `minorIterations` | 100 / 3 | Lower these for speed on large graphs. |
 | `projectionIterations` | 5 | Iterations of the overlap-constraint projection. |
 | `repulsiveForceConstant` / `attractiveForceConstant` | 1 / 1 | Raise repulsion to spread the graph out. |
@@ -103,22 +103,19 @@ Pivot MDS with overlap removal; fastest for very large graphs (10k nodes ≈ 2 s
 | Field | Default | Notes |
 |---|---|---|
 | `PivotNumber` | 50 | The number of pivots. More pivots are slower and more accurate. |
-| `IterationsWithMajorization` | 30 | Stress-majorisation refinement. It runs only below `_callIterationsWithMajorizationThreshold` (2000 nodes). |
-| `ScaleX`, `ScaleY` | 100 | **Overwritten with 200 by `PivotMDS.run`** (`pivotMDS.ts:51`). |
+| `IterationsWithMajorization` | 30 | Stress-majorisation refinement. It runs only below `CallIterationsWithMajorizationThreshold` (2000 nodes). |
+| `ScaleX`, `ScaleY` | 200 | PivotMDS respects both settings. |
 | `Exponent` | -2 | The distance weighting exponent. |
 | `RotationAngle` | 0 | Degrees. |
 | `removeOverlaps` | true | Keep it on. |
 | `AdjustScale` | false | |
 | `commonSettings.NodeSeparation` | 10 | |
 
-### Pinning the MDS scale
-
-PivotMDS assigns scale 200 (average edge ≈ 200 units; a 150-node network came out 4454 × 3311). `ScaleX`/`ScaleY` are prototype accessors, so shadow them on the instance:
+### Setting the MDS scale
 
 ```js
 const s = new MdsLayoutSettings()
-const scale = Math.max(40, 3 * nodeHeight) // ≈ 3 × node height looks right
-for (const k of ['ScaleX', 'ScaleY']) Object.defineProperty(s, k, {get: () => scale, set() {}, configurable: true})
+s.ScaleX = s.ScaleY = Math.max(40, 3 * nodeHeight)
 ```
 
 - Scale 80 with 26 px nodes: 1823 × 1363, well spaced.

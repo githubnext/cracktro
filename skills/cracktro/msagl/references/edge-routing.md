@@ -1,6 +1,6 @@
 # Edge routing
 
-Upstream `@msagl/core` 1.1.25 API; not a deck entry point ([SKILL.md](../SKILL.md)). Source paths are relative to msagljs `modules/core/src/` at `51ec8f71`.
+Upstream `@msagl/core` 1.1.28 API; not a deck entry point ([SKILL.md](../SKILL.md)). Source paths are relative to msagljs `modules/core/src/` at `ac3b12ee`.
 
 - Configure on `settings.commonSettings.edgeRoutingSettings` (`routing/EdgeRoutingSettings.ts`).
 - `layoutGeomGraph` routes every edge with `curve == null` after placing nodes; `routeEdges(gg, edges, cancelToken)` routes only the given edges (`layout/driver.ts:148`).
@@ -67,7 +67,7 @@ s.commonSettings.edgeRoutingSettings.bundlingSettings.EdgeSeparation = 2
 | `KeepOverlaps` | false | |
 | `StopAfterShortestPaths` | false | Debugging aid. |
 
-- Overlapping padded boundaries make bundling silently return no curves ([gotchas](gotchas.md#bundling-silently-gives-up-on-overlaps)). FastIncremental and MDS remove overlaps by default; check `curve == null` afterwards.
+- Overlapping padded boundaries are merged and deduplicated. If the bundle router reports failure, `SplineRouter` tries unbundled splines. Check the preview for shared trunks and `curve == null` for genuinely missing routes.
 - Cost: 0.5 s / 200 nodes, 3 s / 1k (force); 6.6 s / 1k (layered). Keep bundling for small, dense graphs.
 
 ## Two-phase layout and re-routing
@@ -91,7 +91,7 @@ for (const e of touched) e.requireRouting()           // clears curve + smoothed
 routeEdges(gg, touched, null)
 ```
 
-Both verified against 1.1.25. `routeEdges` doesn't update `gg.boundingBox`; call `gg.pumpTheBoxToTheGraphWithMargins()` if nodes moved.
+`routeEdges` doesn't update `gg.boundingBox`; call `gg.pumpTheBoxToTheGraphWithMargins()` if nodes moved.
 
 ## Arrowheads (`layout/core/arrowhead.ts`)
 

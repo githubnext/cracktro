@@ -74,4 +74,5 @@ Cracktro maintainers only:
 1. Change `MSAGL_VERSION` (and when needed `ESBUILD_VERSION` or `PINNED` transitive versions) in `graph/vendor.mjs`, and `MSAGL_VERSION` in `engine/graph.js` to match.
 2. `node graph/vendor.mjs` rebuilds `engine/msagl.js` and `engine/msagl-LICENSE.txt` in a temp dir; it never touches repository dependencies.
 3. `node graph/vendor.mjs --check` confirms a byte-identical rebuild.
-4. `node --test graph/` checks pins, licenses, layout and viewer. A new MSAGL version changes every key: regenerate precomputed layouts (`graph/layout.mjs --check`).
+4. A new MSAGL version changes every layout and tour key. Run `node graph/gh-aw-go.mjs` to refresh both starter assets. Run `node graph/flow.mjs` and replace `L` in `starter/deck/feature-diagram.js` with the output of `node graph/diagram.mjs graph/feature-diagram.json --emit layout` if the geometry changed.
+5. `node --test graph/*.test.mjs` checks pins, licenses, layouts, tours and viewers. For existing decks, regenerate precomputed layouts and then their tours; `--check` only reports staleness.

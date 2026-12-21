@@ -35,7 +35,7 @@ Part of [diagram-layout.md](diagram-layout.md). MSAGL routes around authored bou
 ## Workflow
 
 1. `node <skill-dir>/graph/diagram.mjs routes.json --emit svg --out /tmp/routes.svg` (shows proxy rectangles, not artwork). Read stderr; inspect where strands converge and split.
-2. Leave > 2 × `edgePadding` between nearby boxes. If a bundle clutters the story, tune `edgePadding`, `edgeSeparation` or bounds; do not turn bundling off.
+2. Leave more than 2 × `edgePadding` where you want a channel between boxes. Overlapping padding can close that channel without preventing routing. Tune `edgePadding`, `edgeSeparation` or bounds if needed.
 3. Rerun with `--emit layout`, paste as `const L = …`, render only its edges in a group behind the artwork in the **same** SVG coordinate space:
 
 ```js

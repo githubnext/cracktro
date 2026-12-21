@@ -38,7 +38,7 @@
 | File | Role |
 |---|---|
 | `engine/graph.js` | `CracktroGraph`: normalize, layout (worker), keys, viewer, skins, slide. Classic script; also `require()`-able in Node. |
-| `engine/msagl.js`, `engine/msagl-LICENSE.txt` | Generated `@msagl/core` IIFE (global `msagl`; first line records provenance) and licenses (MIT, plus Apache-2.0 for `reliable-random`). |
+| `engine/msagl.js`, `engine/msagl-LICENSE.txt` | Generated `@msagl/core` IIFE (global `msagl`; first line records provenance) and MIT licenses. |
 | `graph/vendor.mjs` | Reproducible rebuild of `msagl.js` from pins; `--check` verifies it. |
 | `graph/layout.mjs` | Offline precompute CLI (`.cgl` / JSON, `--check`, re-encode). |
 | `graph/tour.mjs` | Offline tour compiler with `--check`. |
