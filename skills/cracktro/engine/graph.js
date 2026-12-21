@@ -2466,6 +2466,40 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     return api;
   }
 
+  // Move the graph outside the transform-scaled stage while active; keep its slot for thumbnails and export.
+  function screenLayer(el, box, id, viewer) {
+    const { h } = ui();
+    let layer = null, mark = null, held = [];
+    const slot = () => (mark || box).getBoundingClientRect();
+    const move = fn => { const v = viewer(); if (v) v.relocate(fn); else fn(); };
+    const toScreen = () => {
+      const stage = !layer ? el.closest(".stage") : null;
+      if (!stage) return;
+      layer = h("div", { class: `cg-screen${stage.classList.contains("cracktro-stage-only") ? " cracktro-stage-only" : ""}`, "data-graph": id, inert: stage.inert });
+      mark = h("div", { "aria-hidden": "true", "data-cracktro-graph-screen": "", style: box.style.cssText });
+      move(() => {
+        box.before(mark);
+        box.style.height = "100%";
+        layer.appendChild(box);
+        stage.before(layer);
+      });
+      held = [stage, el.closest(".slide")].filter(Boolean).map(n => [n, n.style.pointerEvents]);
+      for (const [n] of held) n.style.pointerEvents = "none";
+    };
+    const fromScreen = () => {
+      if (!layer) return;
+      const l = layer, m = mark;
+      move(() => {
+        box.style.height = "";
+        m.replaceWith(box);
+        l.remove();
+      });
+      for (const [n, pe] of held) n.style.pointerEvents = pe;
+      layer = mark = null; held = [];
+    };
+    return { slot, toScreen, fromScreen };
+  }
+
   /** Arrowhead triangle [tip, left, right] from [baseX, baseY, tipX, tipY]. */
   function arrowPoints([bx, by, tx, ty], spread = 0.5) {
     const dx = tx - bx, dy = ty - by;
@@ -2574,34 +2608,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     // graph where it is on screen. screen: true opens fitted to the window as it always has; screen: n opens on the
     // in-slide framing (the viewer's home).
     const from = o.screen === true ? -Infinity : Number.isFinite(o.screen) ? o.screen : Infinity;
-    let layer = null, mark = null, held = [];
-    const slot = () => (mark || box).getBoundingClientRect();
-    const move = (fn) => { if (v) v.relocate(fn); else fn(); };
-    const toScreen = () => {
-      const stage = !layer ? el.closest(".stage") : null;
-      if (!stage) return;
-      layer = h("div", { class: `cg-screen${stage.classList.contains("cracktro-stage-only") ? " cracktro-stage-only" : ""}`, "data-graph": o.id });
-      mark = h("div", { "aria-hidden": "true", "data-cracktro-graph-screen": "", style: box.style.cssText });
-      move(() => {
-        box.before(mark);
-        box.style.height = "100%";
-        layer.appendChild(box);
-        stage.before(layer);
-      });
-      held = [stage, el.closest(".slide")].filter(Boolean).map(n => [n, n.style.pointerEvents]);
-      for (const [n] of held) n.style.pointerEvents = "none";
-    };
-    const fromScreen = () => {
-      if (!layer) return;
-      const l = layer, m = mark;
-      move(() => {
-        box.style.height = "";
-        m.replaceWith(box);
-        l.remove();
-      });
-      for (const [n, pe] of held) n.style.pointerEvents = pe;
-      layer = mark = null; held = [];
-    };
+    const { slot, toScreen, fromScreen } = screenLayer(el, box, o.id, () => v);
     const syncScreen = () => { if (active && step >= from) toScreen(); else fromScreen(); };
     const s = {
       id: o.id, group: o.group || "graph", el, notes: o.notes, reading: o.reading, header: o.header,
@@ -2638,6 +2645,6 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
     FORMAT, FORMAT_VERSION, MSAGL_VERSION, SELF_URL, SHAPES, MASCOTS, ALGORITHMS, ROUTINGS, DIRECTIONS, PALETTE, SKINS, LAYERED_MAX, BUNDLED_MAX, WEBGL_THRESHOLD,
     normalize, chooseAlgorithm, chooseRouting, chooseRenderer, estimateText, sizeNodes, curvePath, simplifyLine, pathPoints, bounds,
     layoutSync, routeFixedSync, layout, workerMain, load, resolve, TOUR_FORMAT, TOUR_VERSION, tourSync, tour, tourKey, isTourStale, validateTour, normalizeTourSpec, edgeCurve, graphKey, isStale, layoutOptions, validateLayout, resolveSkin, skinVars, groupIndex, spatialIndex, fitCamera,
-    arrowPoints, view, slide, injectCss, searchRank, fuzzyBounds, fuzzyScore, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
+    arrowPoints, view, slide, screenLayer, injectCss, searchRank, fuzzyBounds, fuzzyScore, nodeSearch, SEARCH_LIST, SEARCH_DEBOUNCE, encodeLayout, decodeLayout, isPacked, fetchLayout, edgeGeometry,
   };
 });

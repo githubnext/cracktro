@@ -6,7 +6,7 @@ import { open, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
+import { findLayoutRoot, LAYOUT, ONTOLOGY, readLayout } from "./build/layout.js";
 import { readSlidesMarkdown, syncNoScript, writeSlidesMarkdown } from "./build/slides.js";
 import { cloudflaredTunnel } from "./room/cloudflared.mjs";
 import { ghLookup } from "./room/github.mjs";
@@ -296,6 +296,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         if (!inside(root, path)) throw failure(403, "Index symlink escapes preview root");
         info = await stat(path);
       }
+      if (path.toLowerCase().endsWith(join(sep, ONTOLOGY))) throw failure(404, "Not found");
       if (!info.isFile()) throw failure(404, "Not a regular file");
       file = await open(path, "r");
       info = await file.stat();

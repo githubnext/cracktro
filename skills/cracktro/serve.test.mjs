@@ -230,6 +230,13 @@ for (const [deck, serve, page] of [
   });
 }
 
+test("a repository-root preview never serves the ontology authoring snapshot", async t => {
+  const cwd = fixture(t, "talk", ".");
+  writeFileSync(join(cwd, ".github/cracktro-ontology.json"), "private");
+  const { url } = await preview(t, { cwd });
+  assert.equal((await get(url, "/.github/cracktro-ontology.json")).status, 404);
+});
+
 test("raw malformed and traversal paths cannot leave the preview root", async t => {
   const cwd = fixture(t);
   writeFileSync(join(cwd, "secret.txt"), "PRIVATE");

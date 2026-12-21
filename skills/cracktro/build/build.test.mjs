@@ -69,6 +69,56 @@ function fixture(t, { layout = true, html = HTML } = {}) {
 const paper = JSON.parse(readFileSync(join(HERE, "../starter/references/alce.json"), "utf8"));
 const cite = `\n#### Bibliography\n\n- ref: alce\n  role: supporting\n  locator: page 6465\n  claim: Citation support is a separate criterion.\n`;
 
+test("ontology is opt-in, fail-closed and never carries raw data or stale links into the page", async t => {
+  const f = fixture(t);
+  const approved = { reviewed: true, publish: true };
+  const a = { ...approved, id: "a", label: "Theory & practice", type: "Idea", slides: ["ending", "missing"], refs: ["alce", "unused"] };
+  const b = { ...approved, id: "b", label: "Example", type: "Case" };
+  const edge = { ...approved, source: "a", target: "b", type: "explains" };
+  const snapshot = { ...approved, version: 1, nodes: [a, b], edges: [edge] };
+  const put = data => f.put(".github/cracktro-ontology.json", JSON.stringify(data));
+  put(snapshot);
+  const layout = readFileSync(join(f.root, ".github/cracktro.md"), "utf8");
+  const mode = value => f.put(".github/cracktro.md", layout.replace("deck:", `ontology: ${value}\ndeck:`));
+  assert.equal((await createBuild(f.options).validate()).ontology, undefined);
+  mode("yes");
+  assert.throws(() => createBuild(f.options), /ontology must be on or off/);
+  mode("on");
+  f.put("content/references/alce.json", JSON.stringify(paper));
+  f.put("content/talk.md", SLIDES + cite);
+  const build = createBuild(f.options);
+  put({ ...snapshot, nodes: [a, b,
+    { ...a, id: "c", label: "Unpublished", publish: false },
+    { ...a, id: "d", label: "Draft", reviewed: "true" },
+    { ...a, id: "e", summary: "token=do-not-share" },
+    { ...a, id: "f", raw: "Private snippet" },
+    { ...a, id: "g", summary: "</template><img>" },
+    { ...a, id: "h", label: "person@example.org" },
+  ], edges: [edge, { ...edge, source: "c" }, { ...edge, reviewed: false, type: "secret" }] });
+  const result = await build.validate();
+  assert.deepEqual(result.ontology.nodes.map(n => n.id), ["a", "b"]);
+  assert.deepEqual(result.ontology.nodes[0].slides, ["ending"]);
+  assert.deepEqual(result.ontology.nodes[0].refs, ["alce"]);
+  assert.deepEqual(result.ontology.edges, [{ source: "a", target: "b", label: "explains" }]);
+  assert.match(result.html, /Theory \\u0026 practice/);
+  assert.doesNotMatch(result.html, /Unpublished|Draft|do-not-share|Private snippet|person@example|<\/template><img>/);
+  assert.equal(build.render(result.html).html, result.html);
+  for (const value of [{ ...snapshot, reviewed: false }, { ...snapshot, publish: false },
+    { ...snapshot, nodes: [] }, { ...snapshot, nodes: [a, a] }, null]) {
+    put(value);
+    assert.doesNotMatch(build.render(result.html).html, /cracktro-ontology/);
+  }
+  f.put(".github/cracktro-ontology.json", "{");
+  assert.equal((await build.validate()).ontology, undefined);
+  rmSync(join(f.root, ".github/cracktro-ontology.json"));
+  assert.equal((await build.validate()).ontology, undefined);
+  put(snapshot);
+  mode("off");
+  assert.doesNotMatch(createBuild(f.options).render(result.html).html, /cracktro-ontology/);
+  f.put("web/output/.github/cracktro-ontology.json", JSON.stringify(snapshot));
+  await assert.rejects(buildDeck(f.options), /exclude .github\/cracktro-ontology.json/);
+});
+
 test("parallel split-slide edits resolve one record offline; moving and removing uses rebuilds backlinks", async t => {
   const f = fixture(t);
   splitSlidesFile(f.slides);
@@ -515,6 +565,9 @@ test("source and emitted HTML validation fail without partial metadata writes", 
 test("dev middleware handles redirects, index aliases, captions, HEAD, and host fallthrough", async t => {
   const f = fixture(t);
   const base = await serve(t, createBuild(f.options).middleware);
+  const raw = await fetch(`${base}/project/%2egithub/cracktro-ontology.json?raw`);
+  assert.equal(raw.status, 404);
+  assert.equal(await raw.text(), "");
   const redirect = await fetch(`${base}/project/talks/portable?mode=kiosk`, { redirect: "manual" });
   assert.equal(redirect.status, 308);
   assert.equal(redirect.headers.get("location"), "/project/talks/portable/?mode=kiosk");

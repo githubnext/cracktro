@@ -120,7 +120,7 @@ example, with a registered `alce-code` and that element:
   locator: lines 355-376
 ```
 
-Cracktro automatically adds **Bibliography** as its own final band after the
+Cracktro automatically adds **Bibliography** as its own band after the
 last authored slide when at least one unlocked slide cites a work. It uses a
 neutral appendix style (plain background, system type, grey rules) that no skin
 or band theme changes. No extra slide module or
@@ -213,6 +213,58 @@ in the published deck directory against the authoritative sources.
 Inspect the slide's references and follow index backlinks. Check keyboard
 navigation, focus return, steps, reading view and print. Test offline; links
 to original works may still need a connection.
+
+## Ontology explorer
+
+Set `ontology: on` in `.github/cracktro.md` for the configured deck. The default
+is `off`. Supply a precomputed `.github/cracktro-ontology.json` like this:
+
+```json
+{
+  "version": 1, "reviewed": true, "publish": true,
+  "nodes": [
+    { "id": "citation", "label": "Citation", "type": "Concept",
+      "domain": "Research", "topic": "Attribution", "summary": "A pointer to a source.",
+      "slides": ["first-idea"], "refs": ["alce"], "reviewed": true, "publish": true },
+    { "id": "source", "label": "Source", "type": "Work", "reviewed": true, "publish": true }
+  ],
+  "edges": [
+    { "source": "citation", "target": "source", "type": "identifies", "reviewed": true, "publish": true }
+  ]
+}
+```
+
+Only set **both** flags after reviewing the public wording and approving
+publication of the snapshot and each individual concept and relationship.
+Never use a raw Unity Ontology export, research notes, snippets, credentials or
+unpublished findings. Keep the input outside the site copy. The allowlist and
+sensitive-text checks are safeguards, not substitutes for review.
+
+Use unique stable concept IDs (start with a letter or digit, then letters,
+digits, `.`, `:`, `_` or `-`). `domain`, `topic`, `summary`, `slides` and `refs`
+are optional. Text is single-line, up to 80 characters (400 for summaries).
+Use slide IDs without `#` and cited bibliography IDs, not numbers or URLs.
+Unknown targets, unapproved records, records with extra fields and dangling
+edges are omitted. A missing, invalid, unapproved or empty snapshot adds nothing.
+
+Run `node <skill-dir>/scaffold.mjs` to refresh an existing deck and install the
+local graph engine, or `--reading` to refresh its data. `--stage` handles both
+automatically. Host builds expect the scaffolded engine files in the static
+copy. Scaffolding and publication verify the [MSAGL pin and 72-hour cooldown](graph-layout.md#upgrading-msagl)
+before bundling the explorer.
+The page contains only the filtered data. Playback never contacts Unity or a
+CDN. Use `serve.mjs` on loopback offline, not `file://`: interactive layouts
+run in the local graph worker.
+
+**Ontology** follows the authored slides and automatic Bibliography, if present.
+Do not add a slide or Markdown entry. Open it from the map or link to
+`#ontology&concept=citation` (the band ID gets a numbered suffix if taken).
+Search by label or ID; Enter opens the first match's neighborhood. Use Filters
+to narrow the graph, and the page controls for dense results. Drag to pan,
+scroll to zoom, or focus the graph and use arrows, `+`, `-` and `0` (fit).
+Use `[` / `]` or **Inspect concept** to select, and Escape to clear. The
+inspector links to related slides and references. Reading view includes
+concept backlinks and text descriptions of directed relationships.
 
 ## Optional citation review
 

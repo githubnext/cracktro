@@ -28,6 +28,7 @@ export default function cracktro(options = {}) {
     async buildStart() {
       await build.validate();
       for (const file of sourcesFor(build.config.slidesFile)) this.addWatchFile(file);
+      if (build.config.ontology) this.addWatchFile(build.config.ontology);
       this.addWatchFile(build.config.indexFile);
     },
     async configureServer(server) {
@@ -42,6 +43,7 @@ export default function cracktro(options = {}) {
       }));
       let sources = sourcesFor(build.config.slidesFile);
       server.watcher.add([...sources, build.config.indexFile]);
+      if (build.config.ontology) server.watcher.add(build.config.ontology);
       const reload = file => {
         if (file === build.config.slidesFile) {
           try {
@@ -51,12 +53,15 @@ export default function cracktro(options = {}) {
             server.config.logger.error(error.message);
           }
         }
-        if (sources.includes(file) || file === build.config.indexFile) {
+        if (sources.includes(file) || file === build.config.indexFile || file === build.config.ontology) {
           server.ws.send({ type: "full-reload", path: `${build.config.base}${build.config.page}` });
         }
       };
-      server.watcher.on("change", reload);
-      server.httpServer?.once("close", () => server.watcher.off("change", reload));
+      const events = build.config.ontology ? ["change", "add", "unlink"] : ["change"];
+      for (const event of events) server.watcher.on(event, reload);
+      server.httpServer?.once("close", () => {
+        for (const event of events) server.watcher.off(event, reload);
+      });
     },
     async writeBundle() {
       await build.write();
