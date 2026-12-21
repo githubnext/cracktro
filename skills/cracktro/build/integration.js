@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
-import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, renderReading, shortLink } from "./slides.js";
+import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
 
 /**
  * @param {{ page?: string, shortUrl?: string }} [options] `page`: deck path under the site root with a trailing slash;
@@ -56,7 +56,9 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
                     const captions = captionPaths.has(path);
                     if ((req.method !== "GET" && req.method !== "HEAD") || !(captions || paths.has(path))) return next();
                     try {
-                      const body = captions ? renderCaptions(loadSlides()) : injectSlideMetadata(await readFile(new URL(`${PAGE}index.html`, publicDir), "utf8"), loadSlides(), pageUrl, SHORT);
+                      const body = captions ? renderCaptions(loadSlides()) : injectSlideMetadata(
+                        syncNoScript(await readFile(new URL(`${PAGE}index.html`, publicDir), "utf8"), fileURLToPath(new URL(PAGE, publicDir))),
+                        loadSlides(), pageUrl, SHORT);
                       res.setHeader("Content-Type", captions ? "text/javascript; charset=utf-8" : "text/html; charset=utf-8");
                       res.setHeader("Content-Length", Buffer.byteLength(body));
                       res.setHeader("Cache-Control", "no-cache");
@@ -79,7 +81,7 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         for (const { id, line, sourceFile } of missingReading(slides)) {
           logger.warn(`${sourceFile ?? "slides.md"}:${line}: #${id} needs a Reading equivalent for its visualization`);
         }
-        const html = injectSlideMetadata(await readFile(file, "utf8"), slides, pageUrl, SHORT);
+        const html = injectSlideMetadata(syncNoScript(await readFile(file, "utf8"), fileURLToPath(new URL(".", file))), slides, pageUrl, SHORT);
         await writeFile(file, html);
         if (html.includes('src="./reading.js"')) await writeFile(new URL("reading.js", file), renderReading(slides));
         logger.info(`added ${slides.length} slides to ${fileURLToPath(file)} JSON-LD and slide index`);

@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
-import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink } from "./slides.js";
+import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
 
@@ -107,13 +107,13 @@ export function resolveBuildOptions(options = {}) {
 export function createBuild(options = {}) {
   const config = resolveBuildOptions(options);
   let reported = new Set();
-  const render = html => {
+  const render = (html, dir = config.deck) => {
     const slides = loadSlides(config.slidesFile);
     const diagnostics = inspectDeck(config.deck, slides, config.slidesFile);
     for (const warning of diagnostics.warnings) if (!reported.has(warning)) (options.warn ?? console.warn)(`cracktro: ${warning}`);
     reported = new Set(diagnostics.warnings);
     const bibliography = aggregateBibliography(slides, diagnostics.order);
-    return { html: injectSlideMetadata(html, slides, config.pageUrl, config.shortUrl), captions: renderCaptions(slides), slides, bibliography, ...diagnostics };
+    return { html: injectSlideMetadata(syncNoScript(html, dir), slides, config.pageUrl, config.shortUrl), captions: renderCaptions(slides), slides, bibliography, ...diagnostics };
   };
   const validate = async () => render(await readFile(config.indexFile, "utf8"));
   const write = async (outDir = config.outDir) => {
@@ -121,7 +121,7 @@ export function createBuild(options = {}) {
     const indexFile = join(output, config.page, "index.html");
     const captionsFile = join(output, config.page, "captions.js");
     if (resolve(indexFile) === resolve(config.indexFile)) throw new Error("cracktro: outDir must not overwrite the source deck");
-    const result = render(await readFile(indexFile, "utf8"));
+    const result = render(await readFile(indexFile, "utf8"), join(output, config.page));
     inspectImageBundle(join(output, config.page), new Set(result.slides.map(s => s.id)), config.deck);
     await writeFile(indexFile, result.html);
     await writeFile(captionsFile, result.captions);

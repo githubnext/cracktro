@@ -90,6 +90,14 @@ for slide or caption changes.
 Press **S**, choose **PDF** and select slides. Pages are static images, not tagged text; see
 [pdf.md](pdf.md).
 
+## Viewing without JavaScript
+
+When JavaScript is disabled, viewers see the talk title and instructions to enable
+JavaScript and reload. The slides themselves require JavaScript unless you publish
+a static copy. To offer **View slides (PDF)**, run `node <skill-dir>/pdf.mjs` before
+publishing and include `slides.pdf` beside the deck's `index.html`. This step is
+optional. See [PDF setup and refresh](pdf.md#viewing-without-javascript).
+
 ## Host build integration
 
 No bundler is needed to preview. For refreshed captions, JSON-LD and the agent-guide index, wire

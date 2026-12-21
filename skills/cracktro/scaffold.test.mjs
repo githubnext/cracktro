@@ -1066,6 +1066,26 @@ test("scaffold mirrors the layout's engines mode into the deck page", t => {
   assert.throws(() => loadLayout(dir), /engines "shuffle" is not one of workflow, random/);
 });
 
+test("the no-script landing page tracks the deck PDF across scaffold refreshes", t => {
+  const dir = fixture(t);
+  const index = join(dir, "talk/index.html");
+  const pdf = join(dir, "talk/slides.pdf");
+  const refresh = () => {
+    execFileSync(process.execPath, [SCAFFOLD, "--dir", "talk", "--minimal", "--title", "A <talk> & B"], { cwd: dir });
+    return readFileSync(index, "utf8");
+  };
+  const original = refresh();
+  assert.match(original, /<noscript>\s*<main[^>]*>[\s\S]*?<h1[^>]*>A &lt;talk&gt; &amp; B<\/h1>[\s\S]*?Enable JavaScript[\s\S]*?<\/noscript>/);
+  assert.doesNotMatch(original, /href="\.\/slides\.pdf"/);
+  writeFileSync(index, original.replace(/<noscript>\s*<main[\s\S]*?<\/noscript>/, "<noscript>This interactive talk requires JavaScript.</noscript>"));
+  writeFileSync(pdf, "%PDF-1.7");
+  const linked = refresh();
+  assert.match(linked, /<a href="\.\/slides\.pdf" type="application\/pdf">View slides \(PDF\)<\/a>\s*<\/div>\s*<\/main>\s*<\/noscript>/);
+  assert.equal(refresh(), linked);
+  rmSync(pdf);
+  assert.equal(refresh(), original);
+});
+
 // The loader must paint before any script runs: inline, ahead of deferred scripts, and identical to the scaffold's.
 test("deck pages paint the first-paint loader before deferred scripts", t => {
   const starter = starterIndex("My <talk>");
@@ -1814,6 +1834,7 @@ test("--stage validates, refreshes engine/meta, and builds into an isolated stag
   writeFileSync(join(dir, LAYOUT), `---\ndeck: website/static/cracktro\nslides: website/static/cracktro/slides.md\nserve: website/static\nurl: ${url}\npeople: github\n---\n`);
   execFileSync("node", [SCAFFOLD, "--minimal", "--modular", "--title", "Staged Talk"], { cwd: dir, encoding: "utf8" });
   const deck = join(dir, "website/static/cracktro");
+  writeFileSync(join(deck, "slides.pdf"), "%PDF-1.7");
   writeFileSync(join(deck, "runtime.js"), "// outdated engine\n");
   writeFileSync(join(deck, "captions.js"), "// stale captions\n");
   const fragment = "precision mediump float; void main() { gl_FragColor = vec4(1.0); }\n";
@@ -1842,6 +1863,8 @@ test("--stage validates, refreshes engine/meta, and builds into an isolated stag
   assert.equal(readFileSync(join(published, "shaders/backdrop.frag"), "utf8"), fragment);
   assert.doesNotMatch(readFileSync(join(published, "captions.js"), "utf8"), /stale captions/);
   const publishedHtml = readFileSync(join(published, "index.html"), "utf8");
+  assert.match(publishedHtml, /href="\.\/slides\.pdf"/);
+  assert.ok(existsSync(join(published, "slides.pdf")));
   assert.match(publishedHtml, /<meta name="cracktro-people" content="github">/);
   assert.match(publishedHtml, /runtime\.js[\s\S]*measurements\.js[\s\S]*deck\/title\.js[\s\S]*deck\.js/);
   assert.equal(readFileSync(join(published, "measurements.js"), "utf8"), readFileSync(join(ENGINE_DIR, "measurements.js"), "utf8"));

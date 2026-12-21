@@ -7,7 +7,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, LAYOUT, readLayout } from "./build/layout.js";
-import { readSlidesMarkdown, writeSlidesMarkdown } from "./build/slides.js";
+import { readSlidesMarkdown, syncNoScript, writeSlidesMarkdown } from "./build/slides.js";
 import { cloudflaredTunnel } from "./room/cloudflared.mjs";
 import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
@@ -309,6 +309,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         const at = html.search(/<\/body>/i);
         body = Buffer.from(at < 0 ? `${html}\n${tag}` : `${html.slice(0, at)}${tag}${html.slice(at)}`);
       }
+      if (path === index) body = Buffer.from(syncNoScript(body.toString("utf8"), dirname(index)));
       if (liveData && path === index) {
         const html = body.toString("utf8");
         const opening = /<head\b[^>]*>/i.exec(html) || /^\s*<!doctype[^>]*>(?:\s*<html\b[^>]*>)?/i.exec(html);
@@ -344,7 +345,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   hosts = new Set(["127.0.0.1", "localhost"].map(host => `${host}:${bound}`));
   if (forwardedHost) hosts.add(forwardedHost);
   const url = `http://127.0.0.1:${bound}/${page ? `${page}/` : ""}`;
-  const preview = { server, url, root, ...(liveToken ? { liveUrl: `${url}#live=${liveToken}` } : {}), ...(edit ? { edit: true } : {}) };
+  const preview = { server, url, root, deck, ...(liveToken ? { liveUrl: `${url}#live=${liveToken}` } : {}), ...(edit ? { edit: true } : {}) };
   log("listening on 127.0.0.1:%d (requested %d), allowed hosts %s", bound, port, [...hosts].join(" "));
   if (!roomOptions) return preview;
   try {

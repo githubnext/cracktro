@@ -16,6 +16,9 @@ Cracktro is a skill to create interactive data stories about your code.
 - **Audience participation and sharing:** Run live quizzes and votes with
   [room mode](skills/cracktro/room.md), export selected slides to PDF, and
   integrate deck assets with host builds.
+- **Viewing without JavaScript:** A landing page explains how to open the
+  interactive deck and links to a [pre-generated PDF](skills/cracktro/pdf.md#viewing-without-javascript)
+  when you publish one.
 - **Verification:** Check slides and publishing output with browser-based
   validation tools and optional performance checks.
 
