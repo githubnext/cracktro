@@ -368,6 +368,7 @@
     // Built-in: the GitHub look (theme.md, Built-in skins).
     github: window.CracktroDeck.skins.github,
     academic: window.CracktroDeck.skins.academic,
+    business: window.CracktroDeck.skins.business,
   };
   window.CracktroDeck.create({
     width: W,
