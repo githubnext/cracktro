@@ -64,12 +64,30 @@ At least half the non-frozen content slides must be live, with no three quiet on
 Use the full extract in presentation order. Titles and band headers neither count nor break a run;
 an empty sample cannot pass. A partial extract cannot certify the deck.
 
+To gate a revision before editorial scores exist, use
+`rank.mjs liveness --url "$preview" --slides "$slides"` (or `--extract FILE`
+with a current full-motion extract). It prints the same liveness object and
+returns a nonzero exit status if the gate fails. This does not replace ranking.
+
+Every chart must also pass the inner-motion gate, regardless of the live-slide count.
+Put `data-cr-chart` on each chart container and `data-cr-chart-mark` on the DOM or
+SVG data marks that animate. Use separate containers for plots that measure different
+outcomes. The extractor samples entrances and rehearsed steps for a running, finite
+animation of at least 200 ms that changes a marked descendant's transform, clip,
+opacity or stroke offset. It does not count the chart container, a slide entrance,
+an unanimated step or a `tick()` hook as chart motion. For a canvas-only chart, make a
+visible DOM or SVG data mark or annotation part of the build; the checker does not
+inspect canvas pixels. Declare the chart technique in `#### Visualization` so a chart
+slide with missing markup fails. Missing, static or partially animated charts are
+listed under `chartFailures`. Confirm that the motion explains the data and that
+the reduced-motion view shows the complete plot.
+
 Counts are slides, not objects. A simulation animating a chart can count in all three categories
 but contributes only once to `live` (simulation or animation):
 
 - `simulations`: runtime `slide.sims` or `custom:live-simulation` in Visualization techniques or animation.
-- `animations`: a `tick` hook or sampled running descendant animation, excluding slide entrances on the
-  root, kicker and letter effects, CSS transitions and slides marked only `none` or `ambient`.
+- `animations`: a `tick` hook, sampled running descendant animation or verified chart-mark transition.
+  Slide-root entrances, kicker and letter effects, and slides marked only `none` or `ambient` do not count.
 - `data`: Visualization `slide-type: data`. A static chart is data, not motion. Steps alone don't count.
 
 Watch the change in full motion: hooks and metadata are signals, not proof. Reject decorative loops

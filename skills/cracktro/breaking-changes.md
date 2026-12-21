@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Paper2Cracktro and optimization adapters must implement a `liveness` audit on each verified revision. Return `{revision, pass, evidence, liveness}`, with `liveness` from the new `story/rank.mjs liveness` command against the full, motion-enabled preview. A failed or incomplete verdict must not be reported as a pass. Include this role in optimization budgets.
+- The liveness verdict now includes `chartFailures`; adapter passes require an empty array. Re-extract older previews rather than synthesizing the field. For existing chart decks, mark every chart container with `data-cr-chart` and its meaningful animated marks with `data-cr-chart-mark`, then rerun the full-motion audit. See [Deck liveness](story-rank.md#deck-liveness).
 - Story rank rubric 2 judges scenes by role, not mandatory peaks. Older ranks still parse but go stale. Rerun `signals --fresh`, judge and `store` before release; do not relabel old scores. A documented band arc replaces length-based planning warnings. Mechanical deck liveness is unchanged.
 
 ## v0.8.3

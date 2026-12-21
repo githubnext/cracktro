@@ -18,6 +18,26 @@
     return a.playState === "running" && target && target !== el && !target.closest(".kicker, .ch") &&
       !("transitionProperty" in a);
   });
+  const chartSelector = "[data-cr-chart]";
+  function chartMotion(el, seen) {
+    for (const chart of el.querySelectorAll(chartSelector)) {
+      if (!seen.has(chart)) seen.set(chart, false);
+    }
+    for (const animation of el.getAnimations?.({ subtree: true }) ?? []) {
+      const effect = animation.effect;
+      const target = effect?.target;
+      if (!target?.matches?.("[data-cr-chart-mark]") || animation.playState !== "running" ||
+          !target.checkVisibility({ visibilityProperty: true })) continue;
+      const chart = target.closest(chartSelector);
+      if (target === chart || !seen.has(chart) || seen.get(chart)) continue;
+      const { duration, iterations } = effect.getComputedTiming();
+      if (!(duration >= 200 && Number.isFinite(duration) && Number.isFinite(iterations))) continue;
+      const frames = effect.getKeyframes();
+      if (["transform", "scale", "translate", "opacity", "clipPath", "strokeDashoffset"].some(
+        key => new Set(frames.map(frame => frame[key]).filter(value => value !== undefined)).size > 1
+      )) seen.set(chart, true);
+    }
+  }
   const NUM = /(?:^|[^\w#-])(\d[\d,.]*\s?(?:%|×|x\b|k\b|M\b|ms\b|s\b|min\b|h\b|d\b)?)/g;
   let run = null;
   // controller.capture and motionState arrived together; an older runtime would fall back to guessed timings
@@ -76,18 +96,24 @@
       }
       if (reenter && deck.current() === 0 && typeof s.enter === "function") s.enter(1);
       // Sample before settling: a short in-slide build may already be over at capture.
-      let animated = typeof s.tick === "function" || moving(s.el);
+      const charts = new Map();
+      const sample = () => {
+        chartMotion(s.el, charts);
+        return moving(s.el);
+      };
+      let animated = sample() || typeof s.tick === "function";
       await wait(settle);
-      animated ||= moving(s.el);
+      animated = sample() || animated;
       const first = text(s.el);
       let steps = 0;
       while (steps < maxSteps && typeof s.onNext === "function" && s.onNext()) {
         steps++;
-        animated ||= moving(s.el);
+        animated = sample() || animated;
         await wait(step);
-        animated ||= moving(s.el);
+        animated = sample() || animated;
       }
       await wait(settle);
+      animated = sample() || animated;
       const marks = {
         svg: s.el.querySelectorAll("svg *").length,
         canvas: s.el.querySelectorAll("canvas").length,
@@ -110,6 +136,7 @@
         steps,
         stepped: typeof s.onNext === "function" || typeof s.onKey === "function",
         animated,
+        chartMotion: { total: charts.size, animated: [...charts.values()].filter(Boolean).length },
         simulation: !!s.sims,
         evidence: !!s.evidence || !!s.el.querySelector(".cr-evb, .evb, .fm-evidence"),
         experimental: s.experimental || null,

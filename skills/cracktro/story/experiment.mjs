@@ -1,7 +1,7 @@
 import { appendFile } from "node:fs/promises";
 
 export const profiles = ["novice", "practitioner", "researcher", "explorer"];
-export const audits = ["fidelity", "numbers", "simulation", "story", "interaction", "accessibility"];
+export const audits = ["fidelity", "numbers", "simulation", "story", "liveness", "interaction", "accessibility"];
 export const dimensions = ["coverage", "coherence", "progression", "comprehension", "transfer",
   "usability", "engagement", "accessibility", "reproducibility"];
 
@@ -22,6 +22,10 @@ export async function verify(revision, run) {
   return Object.fromEntries(reports.map((report, i) => {
     if (report?.revision !== revision || !report.evidence || typeof report.pass !== "boolean")
       throw new Error(`Missing or stale ${audits[i]} report`);
+    if (audits[i] === "liveness" && (typeof report.liveness?.complete !== "boolean" ||
+        typeof report.liveness.pass !== "boolean" || !Array.isArray(report.liveness.chartFailures) ||
+        (report.pass && (!report.liveness.complete || !report.liveness.pass || report.liveness.chartFailures.length))))
+      throw new Error("Missing or inconsistent liveness verdict");
     return [audits[i], report];
   }));
 }

@@ -40,8 +40,11 @@ uncertainty (Hullman et al. 2015).
 
 - [A] Every animated step lands on a readable static state, moves one thing at a time, and respects
   `CracktroDeck.reducedMotion()`.
+- Every chart has at least one purposeful inner reveal or transition of at least 200 ms in full motion.
+  Keep the scales fixed during a build, and mark the chart container and its animated data marks for the
+  [liveness checker](story-rank.md#deck-liveness). `none` is for non-chart visuals, not static chart marks.
 - `temporal` intent: `playhead` when the viewer follows an observation through time, `staged-transition` when
-  only the arrangement changes, `none` when a static comparison answers the question. For non-adjacent times,
+  only the arrangement changes, and use a short mark reveal when the settled comparison answers the question. For non-adjacent times,
   keep a trace or shared-scale panels visible instead of relying on replay. See the
   [temporal chart comparison and demo](temporal-charts/research.md).
 

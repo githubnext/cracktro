@@ -266,12 +266,58 @@ test("liveness counts overlapping story devices once and detects quiet stretches
     id, animated: ["sim", "ambient", "motion"].includes(id), simulation: id === "model",
   })), slides);
   assert.deepEqual(liveness(records), {
-    content: 6, simulations: 2, animations: 2, data: 2, live: 3, longestQuiet: ["chart", "steps", "ambient"], complete: true, pass: false,
+    content: 6, simulations: 2, animations: 2, data: 2, live: 3, longestQuiet: ["chart", "steps", "ambient"], chartFailures: [], complete: true, pass: false,
   });
   const [title, sim, chart, steps, ambient, model, motion] = records;
   assert.equal(liveness([title, sim, chart, steps, model, ambient, motion]).pass, true);
   assert.equal(liveness([sim, chart, steps]).pass, false);
   assert.equal(liveness([title]).pass, false);
+});
+
+test("liveness requires inner animation in every declared or explicitly marked chart", () => {
+  const slides = [
+    { id: "title", captions: [] },
+    { id: "chart", captions: [], visualization: { "slide-type": "data", techniques: ["interval-plot"] } },
+    { id: "table", captions: [], visualization: { "slide-type": "data", techniques: ["table"] } },
+  ];
+  const check = (chartMotion, otherMotion) => {
+    const { records } = signals([
+      rec({ id: "title" }), rec({ id: "chart", animated: true, chartMotion }), rec({ id: "table", chartMotion: otherMotion }),
+    ], slides);
+    return liveness(records, slides);
+  };
+  assert.match(check(undefined).chartFailures[0].reason, /re-extract/);
+  assert.match(check({ total: 0, animated: 0 }).chartFailures[0].reason, /data-cr-chart/);
+  const partial = check({ total: 2, animated: 1 });
+  assert.equal(partial.live, 1);
+  assert.equal(partial.pass, false);
+  assert.deepEqual(partial.chartFailures, [{ id: "chart", reason: "1/2 charts have qualifying inner motion" }]);
+  assert.equal(check({ total: 2, animated: 2 }).pass, true);
+  assert.equal(check({ total: 2, animated: 2 }, { total: 1, animated: 0 }).pass, false);
+});
+
+test("liveness CLI gates the full extract without editorial scores", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-liveness-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slides = join(dir, "slides.md"), extract = join(dir, "extract.json");
+  writeFileSync(slides, [MD, ...["moving", "quiet"].map(id =>
+    MD.slice(MD.indexOf("### S")).replace("S {#s}", `${id} {#${id}}`).replace("One.", `Summary for ${id}.`))].join("\n\n"));
+  const args = ["liveness", "--extract", extract, "--slides", slides];
+  const title = rec({ animated: true });
+  const moving = rec({ id: "moving", animated: true });
+  const quiet = rec({ id: "quiet" });
+  for (const [records, code, complete, live] of [
+    [[title, moving, quiet], 0, true, 1],
+    [[title, { ...moving, animated: false }, quiet], 1, true, 0],
+    [[title, moving], 1, false, 1],
+  ]) {
+    writeFileSync(extract, JSON.stringify(records));
+    const lines = [];
+    assert.equal(await main(args, line => lines.push(JSON.parse(line))), code);
+    assert.equal(lines[0].complete, complete);
+    assert.equal(lines[0].live, live);
+    assert.equal(lines[0].pass, code === 0);
+  }
 });
 
 test("rank --summary keeps detailed scores on disk and reports deck coverage, not just remake candidates", async t => {
@@ -293,7 +339,7 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   assert.equal(await main(args, line => lines.push(line)), 0);
   assert.deepEqual(lines.map(line => JSON.parse(line)), [
     { ranked: 2, min: 63.6, median: 81.8, below: ["s"], missing: ["header", "absent"], path: out,
-      liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], complete: false, pass: false } },
+      liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], chartFailures: [], complete: false, pass: false } },
   ]);
   const rows = JSON.parse(readFileSync(out, "utf8"));
   assert.equal(rows.length, 3);
@@ -465,7 +511,7 @@ test("rank and store accept piped scores without creating per-slide scratch file
   const ranked = run(["rank", "--summary", ...args], input);
   assert.equal(ranked.status, 0, ranked.stderr);
   assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], missing: [],
-    liveness: { content: 1, simulations: 0, animations: 0, data: 0, live: 0, longestQuiet: ["s"], complete: true, pass: false } });
+    liveness: { content: 1, simulations: 0, animations: 0, data: 0, live: 0, longestQuiet: ["s"], chartFailures: [], complete: true, pass: false } });
   const table = run(["rank", ...args], input);
   assert.match(table.stdout, /Liveness: REVISE .*0\/1 live.*Longest quiet run: s/);
   const stored = run(["store", ...args], input);

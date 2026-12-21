@@ -33,9 +33,9 @@ host requirements. Separate formative tuning from untouched confirmation.
    Recheck the dependency graph and transitions. Update deck metadata,
    shell, script order, tours, notes and references through their owners.
    One isolated producer per affected slide; coordinator integrates serially.
-4. Repeat all [six audits](../paper/SKILL.md#68-audit-playtest-improve) on
+4. Repeat all [audits](../paper/SKILL.md#68-audit-playtest-improve) on
    the exact variant, with equivalent domain evidence for non-paper decks.
-   Require current [story ranks](../story-rank.md), not proxy engagement.
+   Require current [story ranks and deck liveness](../story-rank.md), not proxy engagement.
    Reject unsupported claims, false results, misleading simulations, broken
    interactions and failed checks **before** optimizing. Missing evidence
    stops comparison; never count skipped checks as passes.
