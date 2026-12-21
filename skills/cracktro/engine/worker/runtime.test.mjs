@@ -140,6 +140,32 @@ test("host layer and projected points seek together without remounting or changi
   assert.ok(runtime.load(doc, score).detail.some(e => e.path === "operators.strand.params.count"));
 });
 
+test("canvas clouds draw the same projection on seek without per-point DOM slots", () => {
+  const doc = loopGraph({});
+  doc.operators.loop = { op: "PointCloud", params: { count: 1, canvasSize: 896 }, bind: { shape: "beat" } };
+  const runtime = createRuntime();
+  assert.equal(runtime.load(doc, score), null);
+  const first = runtime.evaluate(0);
+  assert.deepEqual(first.slots, []);
+  const canvas = first.ops.find(op => op.op === "canvas");
+  assert.equal(canvas.width, 896);
+  const dots = [];
+  const ctx = { clearRect() { dots.length = 0; }, beginPath() {}, arc(x, y) { dots.push([x, y]); }, fill() {} };
+  runtime.canvasReady(canvas.id, { getContext: () => ctx });
+  runtime.evaluate(0);
+  assert.equal(dots.length, 1);
+  assert.ok(Math.abs(dots[0][0] - (448 + 896 / 3.25)) < 1e-6);
+  assert.equal(dots[0][1], 448);
+  runtime.evaluate(.5);
+  const knot = dots.slice();
+  runtime.evaluate(1);
+  assert.notDeepEqual(dots, knot);
+  runtime.evaluate(.5);
+  assert.deepEqual(dots, knot);
+  doc.operators.loop.bind.canvasSize = "beat";
+  assert.ok(runtime.load(doc, score).detail.some(e => e.path === "operators.loop.params.canvasSize"));
+});
+
 test("the loop helper publishes identical samples over shared and transferable banks", () => {
   for (const transport of ["sab", "transfer"]) {
     const messages = [], sab = new SharedArrayBuffer(sharedBytes(3));

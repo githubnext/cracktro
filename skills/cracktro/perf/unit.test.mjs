@@ -8,6 +8,18 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "../build/layout.js";
 import { heartbeat, launch, run, serve } from "./perf.mjs";
+import { graphRates } from "./graph-fps.mjs";
+
+test("graph FPS excludes warmup and repeated frames and keeps slow or stalled seconds", () => {
+  const samples = [[-10, "0"], [0, "0"]];
+  for (let i = 1; i <= 60; i++) samples.push([i * 16, String(i)]);
+  for (let i = 0; i < 30; i++) samples.push([1000 + i * 33, String(i)]);
+  assert.deepEqual(graphRates(samples, 3).counts, [60, 30, 0]);
+  samples.pop();
+  const rates = graphRates(samples, 2);
+  assert.ok(rates.average > 30);
+  assert.equal(rates.minimum, 29);
+});
 
 const skill = fileURLToPath(new URL("..", import.meta.url));
 // gh-aw's own slide; a deck without it (another repository) or without a deck layout skips its checks.

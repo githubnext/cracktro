@@ -212,6 +212,28 @@ Two production talks address what happens when motions overlap:
 
 ## Check before shipping
 
+**Target 60 fps; require at least 30 fps during motion.** That leaves
+about 16.7 ms per frame at the target and 33.3 ms at the floor, including
+style, paint and compositing. Run the [performance guard](perf.md) on the
+served deck at 1080p. For the loom, two 8 s windows cover a full cycle:
+
+```sh
+node <skill-dir>/perf/perf.mjs --root <deck-dir> --path /index.html --slides feature-orbital-loom --window 8000 --min-fps 30
+node <skill-dir>/perf/graph-fps.mjs 'http://127.0.0.1:4329/#feature-orbital-loom' --flow 16
+```
+
+Check the busiest morph and the longest frame gap, not just the average.
+The first command counts browser frames. The second samples a continuously
+changing host channel on a running deck and fails if any measured second
+has fewer than 30 changes. Avoid tracks with intentional holds. If it falls behind,
+remove repeated blur and shadow work, isolate static artwork from repaint,
+then remeasure. Don't speed up the score or add a second timer.
+
+For dense geometry, try the loom's [worker canvas](mechanics-lifecycle.md#worker-graph-loop)
+before creating hundreds of styled elements. For pixel effects such as
+flow or glow, use a [WebGL shader](shaders.md) driven by the same graph
+values. Keep labels in HTML/SVG and check the still and WebGL-off versions.
+
 1. Serve over HTTP(S). Inspect the host's computed variables at entry, a
    key and the hold. Check `cracktro:error` and [diagnostics](diagnose.md);
    a failed worker does not switch to legacy. Leave and revisit, step

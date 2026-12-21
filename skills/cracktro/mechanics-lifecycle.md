@@ -159,6 +159,11 @@ worker failures report `cracktro:error`, never a silent switch to `tick`.
   burst. CSS maps the projected `--x` and `--y` to distances from the
   center and `--depth` (0–1) to size or brightness. `--index` and `--seed`
   are static. Budget three slots per point plus animated context variables.
+  For dense clouds, set static `params.canvasSize` (1–2048 pixels per side)
+  and `params.color` (`#rrggbb`, default white) when the browser supports
+  `transferControlToOffscreen`. The worker draws a centered square spanning
+  3.25 projection units instead of emitting point elements or slots. Position
+  `.ct-cloud canvas` in CSS. Omit `canvasSize` or set it to zero for DOM points.
 
 With neither declaration, `create({ loopFor(slide) { ... } })` can return a
 shared shorthand for matching slides. Returning `undefined` or omitting

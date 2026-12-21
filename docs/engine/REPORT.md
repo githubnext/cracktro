@@ -128,9 +128,12 @@ at authoring time. The 5 s still shows the trefoil. Direct-file playback
 uses a static SVG illustration, not a worker.
 
 This introduces `Layer` for composition without implementing the rest of
-Phase 6. The point clouds use 1,632 point slots plus four shared values.
-DOM painting and style recalculation still happen in the browser; this
-showcase does not establish the Phase 9 performance budget.
+Phase 6. The loom now uses four worker-owned canvases and four shared
+values. Browsers without canvas transfer use 1,632 additional point slots.
+The original shadowed DOM points measured 16.2 fps at 1080p in headless
+Chrome. Removing the shadows reached 58 fps but kept the main thread 86%
+busy. Worker canvases reached 60 fps at 25% busy in the same short guard
+run. These are local measurements, not a Phase 9 sign-off.
 
 ### Chrome comparison
 

@@ -8,31 +8,48 @@ export const PointCloud = {
   description: "Morph a projected strand from a sphere through a trefoil to a spiral galaxy.",
   example: { op: "PointCloud", params: { count: 120 }, bind: { shape: "track:shape", yaw: "beat * .2" } },
   inputs: {
-    count: "number", phase: "number", radius: "number", shape: "number",
+    count: "number", canvasSize: "number", color: "color", phase: "number", radius: "number", shape: "number",
     yaw: "number", pitch: "number", twist: "number", spread: "number",
   },
-  defaults: { count: 120, phase: 0, radius: 1, shape: 0, yaw: 0, pitch: 0, twist: 0, spread: 0 },
+  defaults: { count: 120, canvasSize: 0, color: "#ffffff", phase: 0, radius: 1, shape: 0, yaw: 0, pitch: 0, twist: 0, spread: 0 },
   validate(spec, tracks, fail) {
     const count = spec.params?.count ?? 120;
     if (spec.bind?.count !== undefined || !Number.isInteger(count) || count < 1 || count > 512)
       fail("params.count", "Expected a static point count from 1 to 512");
+    const size = spec.params?.canvasSize ?? 0;
+    if (spec.bind?.canvasSize !== undefined || !Number.isInteger(size) || size < 0 || size > 2048)
+      fail("params.canvasSize", "Expected a static canvas size from 0 to 2048");
   },
-  remount: (prev, next) => prev.count !== next.count,
-  mount(ctx, { count }) {
+  remount: (prev, next) => prev.count !== next.count || prev.canvasSize !== next.canvasSize,
+  mount(ctx, { count, canvasSize }) {
     ctx.emit({ op: "class", id: ctx.container, className: "operator ct-cloud" });
     ctx.emit({ op: "attr", id: ctx.container, name: "aria-hidden", value: "true" });
-    return Array.from({ length: count }, (_, i) => {
-      const id = ctx.create("i", ctx.container, "ct-point");
+    if (canvasSize) ctx.emit({ op: "canvas", id: ctx.container, width: canvasSize, height: canvasSize });
+    const points = Array.from({ length: count }, (_, i) => {
       const seed = ctx.random(), u = (i + .5) / count, height = 1 - 2 * u;
+      const point = { seed, u, height, ring: Math.sqrt(1 - height * height), longitude: i * goldenAngle };
+      if (canvasSize) return point;
+      const id = ctx.create("i", ctx.container, "ct-point");
       ctx.emit({ op: "styleStatic", id, name: "--index", value: String(i) });
       ctx.emit({ op: "styleStatic", id, name: "--seed", value: String(seed) });
       return {
         x: ctx.slot(id, "--x"), y: ctx.slot(id, "--y"), depth: ctx.slot(id, "--depth"),
-        seed, u, height, ring: Math.sqrt(1 - height * height), longitude: i * goldenAngle,
+        ...point,
       };
     });
+    return { points, container: ctx.container };
   },
-  update(points, t, p, { values }) {
+  update({ points, container }, t, p, { values, canvases }) {
+    const size = p.canvasSize;
+    let ctx;
+    if (size) {
+      const canvas = canvases.get(container);
+      if (!canvas) return;
+      ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("PointCloud requires a 2D canvas context");
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = p.color;
+    }
     const knot = Math.max(0, 1 - Math.abs(p.shape - 1));
     const galaxy = Math.min(1, Math.max(0, p.shape - 1));
     const sphere = 1 - knot - galaxy;
@@ -52,9 +69,18 @@ export const PointCloud = {
       const side = cy * x + sy * z, back = cy * z - sy * x;
       const up = cp * y - sp * back, depth = sp * y + cp * back;
       const scale = p.radius * (1 + .16 * depth);
-      values[point.x] = scale * (ct * side - st * up);
-      values[point.y] = scale * (st * side + ct * up);
-      values[point.depth] = Math.max(0, Math.min(1, .5 + .5 * depth));
+      const px = scale * (ct * side - st * up), py = scale * (st * side + ct * up);
+      const d = Math.max(0, Math.min(1, .5 + .5 * depth));
+      if (ctx) {
+        ctx.globalAlpha = .23 + d * .77;
+        ctx.beginPath();
+        ctx.arc(size * (.5 + px / 3.25), size * (.5 + py / 3.25), size / 224 * (.38 + d * .92 + seed * .22), 0, turn);
+        ctx.fill();
+      } else {
+        values[point.x] = px;
+        values[point.y] = py;
+        values[point.depth] = d;
+      }
     }
   },
 };
