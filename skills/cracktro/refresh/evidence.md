@@ -84,6 +84,10 @@ node "$SKILL_DIR/refresh/evidence.mjs" check --measurement research/results.json
   refresh script after reviewing the source change; `repin` only rewrites excerpts.
 - Run from the host checkout. Scans `evidence: {...}` and `CracktroDeck.evidence({...})` in `<deck>/deck.js` and
   `<deck>/deck/*.js`; never executes deck code. File checks use local git objects, then `gh api` raw contents.
+  A retrieval failure (including authorization errors and ambiguous API 404s) is `unverifiable`, with the cause;
+  it fails the check rather than claiming the file is missing. A file absent from the locally available pinned tree
+  is reported as missing. Generated-item retrieval failures are also `unverifiable`. Authorize `gh` for the source
+  repository or make the pinned commit available locally, then retry.
   For `CracktroDeck.synth` with an object-literal argument or a simple inline arrow returning a parenthesized object
   literal (`arg => ({...})`, `(arg) => ({...})` or `() => ({...})`), only a direct `evidence` key in its literal
   `music` map is treated as a track name. Map values remain in citation discovery, including nested evidence fields
@@ -111,6 +115,7 @@ node "$SKILL_DIR/refresh/evidence.mjs"                     # confirm all ok
 - Finds each excerpt verbatim at the new commit, shifts `first` and `mark`, and rewrites `href` in `deck.js` and the
   layout `tests` file. Snapshots are untouched.
 - Any failure → exits nonzero writing nothing; resolve and rerun.
+- A source retrieval failure is `unverifiable`, not `missing`; restore access and retry.
 - `stale`: lines changed upstream; update `lines`/`mark`/`note` (step 2.2) and repin. `missing`: file renamed or
   deleted; pick a new source or drop the panel.
 

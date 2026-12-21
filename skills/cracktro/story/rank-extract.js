@@ -1,7 +1,8 @@
 // Cracktro story-rank extractor: runs inside a loaded cracktro deck page (classic script, no dependencies).
 // Walks every slide through all its in-slide steps and records what the audience sees: heading, step count,
 // visible text at the first step and at the runtime's final frame (controller.capture, the frame PDF export draws),
-// visual mark counts and evidence/illustrative cues.
+// visual mark counts, evidence/illustrative cues and step motion (steps that changed the slide and those that moved;
+// ../story-rank.md "Step motion").
 // Ranking needs full motion: it refuses a page where reducedMotion() is true (open the deck with ?motion=1 in a tab
 // without the system reduced-motion setting) unless `{ accessibility: true }` asks for an accessibility review.
 // Usage (browser canvas or CDP): evaluate this file, then `CracktroRank.start()` and poll `CracktroRank.state()`
@@ -19,6 +20,50 @@
       !target.querySelector?.("[data-ct-image], video") &&
       !("transitionProperty" in a);
   });
+  // Step motion: an animation a step starts on a descendant for at least 200 ms that moves geometry, or animates a CSS
+  // custom property while the boxes it drives actually move. Opacity or colour fades (including a colour held in a
+  // custom property) and instant class swaps are still states switching, not motion.
+  const GEOMETRY = ["transform", "translate", "scale", "rotate", "clipPath", "strokeDashoffset", "offsetDistance", "d",
+    "left", "top", "width", "height", "x", "y", "cx", "cy", "r"];
+  const varies = (frames, key) => new Set(frames.map(frame => frame[key]).filter(value => value !== undefined)).size > 1;
+  // new running step animations: [animation, "geometry" | "custom"]
+  const stepAnimations = el => (el.getAnimations?.({ subtree: true }) ?? []).flatMap(a => {
+    const target = a.effect?.target;
+    if (a.playState !== "running" || !target || target === el || target.closest?.(".kicker, .ch, [data-ct-image], img, video")) return [];
+    const duration = a.effect.getComputedTiming?.().duration;
+    if (!(duration >= 200 && Number.isFinite(duration))) return [];
+    const frames = a.effect.getKeyframes?.() ?? [];
+    const keys = [...new Set(frames.flatMap(Object.keys))].filter(key => varies(frames, key));
+    if (keys.some(key => GEOMETRY.includes(key))) return [[a, "geometry"]];
+    return keys.some(key => key.startsWith("--")) ? [[a, "custom"]] : [];
+  });
+  // Where an element and the descendants inheriting its custom properties sit on screen, rounded to whole pixels.
+  const boxes = target => [target, ...Array.from(target.querySelectorAll?.("*") ?? []).slice(0, 400)]
+    .map(e => {
+      const r = e.getBoundingClientRect?.();
+      return r ? [r.x, r.y, r.width, r.height].map(Math.round).join(",") : "";
+    })
+    .join(";");
+  // Counts changes under the slide (nodes, attributes including the inline styles worker graphs write, text) without
+  // reading its markup; a write that leaves the value as it was is not a change. Null where the page cannot observe.
+  const changes = el => {
+    if (typeof MutationObserver !== "function") return null;
+    let count = 0;
+    const tally = records => {
+      for (const r of records) {
+        if (r.type === "childList" ? r.addedNodes.length + r.removedNodes.length > 0 :
+            r.type === "attributes" ? r.oldValue !== r.target.getAttribute?.(r.attributeName) : r.oldValue !== r.target.data) count++;
+      }
+    };
+    const observer = new MutationObserver(tally);
+    observer.observe(el, { subtree: true, childList: true, attributes: true, characterData: true, attributeOldValue: true, characterDataOldValue: true });
+    return { count: () => (tally(observer.takeRecords()), count), stop: () => observer.disconnect() };
+  };
+  // Pixels outside the slide element: the deck's own background canvases (present before the walk starts) and layers a
+  // slide mounts on the stage, such as a city or graph viewer.
+  const MEDIA = "canvas, iframe, video";
+  const stageMedia = () => typeof document === "undefined" ? [] :
+    Array.from(document.querySelectorAll(MEDIA)).filter(m => !m.closest(".slide") && m.checkVisibility?.() !== false);
   const chartSelector = "[data-cr-chart]";
   function chartMotion(el, seen) {
     for (const chart of Array.from(el.querySelectorAll?.(chartSelector) || [])) {
@@ -74,9 +119,10 @@
 
   async function extract({ settle = 450, step = 180, maxSteps = 40, cap = 1600, only = null, accessibility = false } = {}) {
     const deck = deckOf();
-    const motion = motionOf(deck, accessibility);
+    const motion = { ...motionOf(deck, accessibility), ...(accessibility ? { accessibility: true } : {}) };
     const list = deck.list();
     const records = [];
+    const chrome = new Set(stageMedia());
     if (run) run.total = list.length;
     for (let i = 0; i < list.length; i++) {
       const meta = list[i];
@@ -109,15 +155,62 @@
       await wait(settle);
       animated = sample() || animated;
       const first = text(s.el);
+      // A slide whose markup changes on its own, or that draws pixels the extractor does not read (a canvas, an iframe
+      // or a video, possibly mounted late by a lazy engine), cannot show whether a step moved or swapped: its steps are
+      // not judged.
+      const opaque = () => s.el.querySelectorAll(MEDIA).length > 0 || stageMedia().some(m => !chrome.has(m));
+      // An entrance (a worker cue, a kinetic heading) may still be finishing: give it up to 2.5 s to come to rest.
+      // Accessibility reviews are not ranking inputs and their steps are not judged.
+      const watch = accessibility || motion.reduced ? null : changes(s.el);
+      let quiet = false;
+      if (watch) {
+        let before = watch.count();
+        await wait(step / 2);
+        animated = sample() || animated;
+        quiet = before === watch.count();
+        for (let k = 0; k < 25 && !quiet; k++) {
+          before = watch.count();
+          await wait(100);
+          quiet = before === watch.count();
+        }
+      }
+      let observable = !!watch && quiet && !opaque();
+      let changed = 0, stepMoving = 0;
       let steps = 0;
-      while (steps < maxSteps && typeof s.onNext === "function" && s.onNext()) {
+      while (steps < maxSteps && typeof s.onNext === "function") {
+        const before = watch?.count() ?? 0;
+        const running = new Set(stepAnimations(s.el).map(([a]) => a));
+        if (!s.onNext()) break;
         steps++;
         animated = sample() || animated;
-        await wait(step);
-        animated = sample() || animated;
+        let moved = false;
+        // custom-property animations of this step and where their boxes started
+        const custom = new Map();
+        const look = () => {
+          for (const [a, kind] of stepAnimations(s.el)) {
+            if (running.has(a)) continue;
+            if (kind === "geometry") moved = true;
+            else if (!custom.has(a)) custom.set(a, boxes(a.effect.target));
+          }
+          for (const [a, start] of custom) if (boxes(a.effect.target) !== start) moved = true;
+        };
+        look();
+        const counts = [watch?.count() ?? 0];
+        for (let k = 0; k < 3; k++) {
+          await wait(step / 3);
+          animated = sample() || animated;
+          look();
+          counts.push(watch?.count() ?? 0);
+        }
+        if (!moved && counts[3] === before) continue;
+        changed++;
+        // one change after onNext is a swap rendered on the next frame; scripted motion keeps changing across samples
+        if (moved || counts.slice(1).filter((c, k) => c !== counts[k]).length >= 2) stepMoving++;
       }
+      watch?.stop();
       await wait(settle);
       animated = sample() || animated;
+      observable &&= !opaque();
       const marks = {
         svg: s.el.querySelectorAll("svg *").length,
         canvas: s.el.querySelectorAll("canvas").length,
@@ -141,6 +234,8 @@
         stepped: typeof s.onNext === "function" || typeof s.onKey === "function",
         animated,
         chartMotion: { total: charts.size, animated: [...charts.values()].filter(Boolean).length },
+        // steps that changed the frame and those that moved getting there; null when the slide cannot be observed
+        stepMotion: observable ? { changed, moving: stepMoving } : null,
         simulation: !!s.sims,
         evidence: !!s.evidence || !!s.el.querySelector(".cr-evb, .evb, .fm-evidence"),
         experimental: s.experimental || null,

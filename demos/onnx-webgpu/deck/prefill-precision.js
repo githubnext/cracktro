@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "prefill-precision",
   scope: true,
-  build({ h, s, scene, diagram, node, wire, label, layer }) {
+  build({ h, s, scene, diagram, node, wire, flow, label, layer }) {
     const cells = (y, start, count, cls) => Array.from({ length: count }, (_, i) => node(start + i * 57, y, 42, 44, cls));
     return { group: "attention", ...scene({
       index: "01", topic: "Attention / Prefill",
@@ -13,7 +13,8 @@ window.CracktroDeck.slide({
         wire("M147 159v37h797v-37M546 196v57", "trace"),
         layer(0, node(274, 258, 552, 111), label(550, 313, "FP16 ACCUMULATOR"), label(550, 345, "one output row per thread", "small")),
         layer(1,
-          wire("M546 251v17m0 0H330v22m216-22h216v22"),
+          flow("M546 251v17"),
+          flow("M546 268H330v22", "handoff"), flow("M546 268H762v22", "handoff"),
           node(155, 290, 350, 85, "new"), node(592, 290, 350, 85, "new"),
           label(330, 343, "FP32 · THREAD A", "label ink"), label(767, 343, "FP32 · THREAD B", "label ink"),
           s("path", { d: "M175 398v17h742v-17", class: "trace" }), label(546, 456, "ONE WIDER OUTPUT ROW", "small"))),
@@ -33,6 +34,7 @@ window.CracktroDeck.slide({
         h("figcaption", {}, "Measured comparison · lower is better")),
       hint: "Scores, softmax state and output sums were accumulated in half precision on the shared-memory path.",
       mechanism: "Use FP32 sums. On Apple, two threads share the output row so the wider values fit in registers.",
+      analogy: "Two workers share a wide measuring tray: each holds part of the same output row.",
       metric: "3.7% → 0.02%",
       context: "Relative RMS error at 32,256 past tokens, 64 new tokens and head size 256. Some devices still use FP16 output sums for wider heads.",
       benchmark: "PR-reported · Apple M5 Max · FP64 reference · Dec 2026",

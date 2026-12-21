@@ -17,7 +17,7 @@ slide map, G, tours, T, detour, return point, B, X, design a view, D, keyboard m
 
 #### Reading
 
-[{"type":"text","text":"A miniature of this deck's slide map shows one row per band, one tile per slide, and outlines this slide. G opens the real map; T picks a tour, and the Five-minute tour lights its five stops in deck order with a route between them, while the tour pill reads 3 of 5."},{"type":"text","text":"Enter on a tile outside the tour jumps to it: the pill turns dashed and reads Back to the tour at 3 of 5. At the peak, B returns to stop 3 at the same step; X instead forgets the way back. Ctrl+3 then lays a ten-minute break timer over the deck, with the arrow keys changing its length. In the map, D designs a custom view with a share link, and the keyboard manual lists every key."}]
+[{"type":"text","text":"A miniature of this deck's slide map shows one row per band, one tile per slide, and outlines this slide. G opens the real map; T picks a tour, and the Five-minute tour lights its five stops in deck order with a route between them, while the tour pill reads 3 of 5."},{"type":"text","text":"Enter on a tile outside the tour jumps to it: the pill turns dashed and reads Back to the tour at 3 of 5. At the peak, B returns to stop 3 at the same step; X instead forgets the way back. Ctrl+3 then lays a ten-minute break timer over the deck, with the arrow keys changing its length. In the map, D designs a custom view with a share link, and two collapsed guides, Keyboard and touch and Room mode, list every key and explain how to start a room."}]
 
 #### Visualization
 

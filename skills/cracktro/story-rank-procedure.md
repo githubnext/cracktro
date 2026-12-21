@@ -20,7 +20,7 @@ Judged scores live in each slide's agent-only `#### Rank` field in `slides.md` (
 
 - `fingerprint` hashes the slide's `deck.js` block (split deck: `deck/<id>.js`'s `CracktroDeck.slide({ … })` block), Heading, Notes, Summary, Captions, Visualization and its own citations and resolved records. Citation order and `display` are excluded, as is rendered text, which varies between runs on animated slides.
 - Block resolution: the outermost `{ … }` or bare `out.push({ … });` (top-level or inside a slides builder) that declares its `id:` literal; otherwise its method source, or its kicker text for slides built by a runtime helper such as `aw.concept`.
-- `signals` marks a record `cached` when the stored fingerprint matches, `rubric` equals `RUBRIC` in `build/rank.js` and the block resolved, then prints the ids left to judge. `rank` reuses stored scores of cached slides that `scores.json` omits; `store` writes fresh scores back.
+- `signals` marks a record `cached` when the stored fingerprint matches, `rubric` equals `RUBRIC` in `build/rank.js`, the block resolved and a `still-switch` record's stored `encoding` is at most 1, then prints the ids left to judge. `rank` reuses stored scores of cached slides that `scores.json` omits; `store` writes fresh scores back.
 - A remake changes the slide's code or fields, so its Rank goes stale by itself.
 - For registered images, `signals` checks the rendered IDs against `images.json`.
   The fingerprint includes the manifest entries for those IDs, not unrelated art.
@@ -51,7 +51,7 @@ printf '%s\n' "$REVIEW_JSON" | node "$SKILL_DIR/story/rank.mjs" score "$SLIDE_ID
 
 - `score` reads stdin by default, or use `--scores FILE`. `--scores -` also works with `total`, `rank` and `store`.
 - Use the single object or array above. `score` validates the review before writing, saves just the requested entry as a one-element array in `.cracktro-work/rank/<slide-id>.json` under the nearest layout root (otherwise the working directory), and prints only the numeric total. Never commit or force-add this scratch file.
-- Without `--store`, no deck is needed or changed. With `--store`, the command also updates the slide's `#### Rank`. Pass `--records FILE` to use the fingerprint from the merged deck's current `signals` output. Otherwise the CLI fingerprints the slide fields and its unique `id:` block in the configured deck. For helper-built slides without a unique block, supply `--records`. `--slides FILE`, `--deck FILE` and `--date YYYY-MM-DD` override the defaults.
+- Without `--store`, no deck is needed or changed. With `--store`, the command also updates the slide's `#### Rank`. Pass `--records FILE` to use the fingerprint and flags from the merged deck's current `signals` output; only then can `score` enforce the `still-switch` [encoding cap](story-rank.md#rubric-03-each). Otherwise the CLI fingerprints the slide fields and its unique `id:` block in the configured deck. For helper-built slides without a unique block, supply `--records`. `--slides FILE`, `--deck FILE` and `--date YYYY-MM-DD` override the defaults.
 
 ## Procedure
 
@@ -82,11 +82,11 @@ node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # r
 
 - `<rx>` is a free local port (default 4330). Only serve files safe to expose to local clients.
 - Open the preview URL with `?motion=1` in a dedicated ranking tab; remove any `motion=` from the URL hash (it wins over the query).
-- **Full motion (mandatory):** `CracktroDeck.deck().motionState().reduced` must be `false`, or reduced-motion slides score as `static`.
+- **Full motion (mandatory):** `CracktroDeck.deck().motionState().reduced` must be `false`, or reduced-motion slides score as `static` and their steps cannot be checked for [step motion](story-rank.md#step-motion).
   - `source: "deck"`: reload with `?motion=1`.
   - `source: "system"`: `motion=1` cannot override it. Turn the setting off for the ranking browser or emulate `prefers-reduced-motion: no-preference` for that tab (CDP `Emulation.setEmulatedMedia`); never the viewer's own browser.
   - Never toggle the deck's animations (Q, `controller.motion`): that persists the viewer's preference.
-  - The extractor refuses reduced motion, records motion state per record and stops if it changes mid-run. `CracktroRank.start({ accessibility: true })` extracts reduced variants for a separate accessibility check; `signals` rejects that extract.
+  - The extractor refuses reduced motion, records motion state per record and stops if it changes mid-run. `CracktroRank.start({ accessibility: true })` extracts reduced variants for a separate accessibility check, records `motion.accessibility` and leaves `stepMotion` unjudged; `signals` rejects that extract, even under full motion.
 - Load the installed `story/rank-extract.js` as a script file (e.g. Playwright `page.addScriptTag({ path: extractorPath })`), never by evaluating fetched text.
 - In the page, keep each call short; poll, never block:
 
@@ -108,7 +108,7 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 ```
 
 - Joins each slide with its `slides.md` Summary, Captions, Visualization and stored Rank; marks band headers and the title slide (`kind`); fingerprints; sets `cached` (never with `--fresh`); adds flags; prints `judge: <ids>`.
-- Exits 1 on an extract without motion and final-frame state (older extractor or runtime) or taken under reduced motion: re-extract.
+- Exits 1 on an extract without motion and final-frame state (older extractor or runtime) or taken under reduced motion or for an accessibility review: re-extract.
 - Stored ranks judged before this check may come from reduced-motion or mid-animation text: run one `--fresh` pass (and `store`) to set a verified baseline.
 
 ### 3. Judge

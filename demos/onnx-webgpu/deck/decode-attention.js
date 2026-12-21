@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "decode-attention",
   scope: true,
-  build({ h, s, scene, diagram, node, wire, label, layer }) {
+  build({ h, s, scene, diagram, node, wire, flow, label, layer }) {
     const outlets = [168, 265, 362];
     const stack = (x, y, cls) => [0, 1, 2].map(n => node(x + n * 9, y - n * 8, 77, 43, cls));
     return { group: "attention", ...scene({
@@ -18,9 +18,9 @@ window.CracktroDeck.slide({
           node(347, y - 26, 132, 52), label(413, y + 8, `Query ${i + 1}`, "small"),
         ]),
         layer(1, label(645, 192, "KV PAGES", "small"), stack(599, 245, "new"),
-          wire("M702 265h76"), node(778, 234, 117, 62, "new"), label(836, 271, "One tile", "small ink"),
+          flow("M702 265h76"), node(778, 234, 117, 62, "new"), label(836, 271, "One tile", "small ink"),
           outlets.map((y, i) => [
-            wire(`M895 265C928 265 933 ${y} 958 ${y}`),
+            flow(`M895 265C928 265 933 ${y} 958 ${y}`, "handoff"),
             node(958, y - 26, 132, 52), label(1024, y + 8, `Query ${i + 1}`, "small"),
           ]))),
       diagramLabel: "Kernel schematic · sample queries sharing a KV head",
@@ -38,6 +38,7 @@ window.CracktroDeck.slide({
         h("figcaption", {}, "PR-reported 32K case · higher is better")),
       hint: "Each query head and new token read the same cached keys and values again.",
       mechanism: "On eligible Apple shapes, 8×8×8 subgroup matrices process query heads and new tokens together.",
+      analogy: "Bring one binder from the stockroom to a shared bench instead of sending each worker back for it.",
       metric: "13.5 → 22.4 tok/s",
       context: "32K prompt. All 128 generated tokens matched main in the reported case. At 4K the five prompts varied in throughput.",
       benchmark: "PR-reported · Apple M5 Max · Qwen3.8-27B INT4 + DFlash2 · Dec 2026",

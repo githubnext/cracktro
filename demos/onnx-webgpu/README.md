@@ -16,6 +16,12 @@ Open the printed URL. Use **Right** or **Space** to change the kernel, reveal
 the benchmark, and advance; **G** opens the slide map. Each benchmark slide
 has a **Show evidence** button with its upstream source.
 
+The opening and closing animation traces intake, prefill, token output and
+the return to decode. On each technical slide, the first advance traces the
+changed route and explains it with a factory analogy; the second shows the
+reported measurement. The diagrams are illustrations, not GPU simulations.
+Reduced-motion viewers see the complete diagram at each step.
+
 The deck uses the shared Cracktro engine from this checkout and doesn't change
 the repository's generated starter demo. [Slide notes and captions](slides.md)
 explain the mechanism and [the benchmark refresh plan](refresh/onnx-webgpu-benchmarks.md)
