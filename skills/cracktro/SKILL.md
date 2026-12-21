@@ -196,6 +196,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `mechanics.md` | `mechanics-*`: **slides** files · **steps** · **lifecycle** transitions · **diagrams** · **styling** CSS · **ui** · **automation** `whenSettled`, verify CLIs. |
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |
 | `visual-language.md` | `visual-language-*`: **intents** · **techniques** · **motion** · **record** Visualization field. |
+| `animation-graph.md` | Animate a slide: `loop` or worker `graph`, tracks, beat expressions, synchronized CSS and MSAGL diagrams, still frames and references. |
 | `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes**. |
 | `theme.md` | `theme-*`: **skins** built-in, GitHub templates · **design** new skin · **schemes** light, color-vision. |
 | `metaphors.md` | Metaphor pass, living metaphor vs illustration, band liveness; searchable [catalog](metaphors/catalog.md) of runnable recipes (`metaphors/catalog.mjs`, `metaphors/run.mjs`). |

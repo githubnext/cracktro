@@ -85,6 +85,9 @@ or accessible content; follow [shaders.md](shaders.md).
 
 ### Worker graph loop
 
+For worked examples, technique selection and sources, see
+[Authoring animation graphs](animation-graph.md).
+
 **Choose per slide.** Set `loop: "legacy"` to keep `tick(t)` alone.
 To run a graph, add a `graph` object or its `loop` shorthand beside `id` in
 `CracktroDeck.slide`, or on the slide returned by `build`, not both.
@@ -144,6 +147,18 @@ worker failures report `cracktro:error`, never a silent switch to `tick`.
   the graph. Each newly revealed row starts its own sample of `reveal`
   at zero; CSS reads `--reveal-1`, `--reveal-2`, etc. Going back removes
   the corresponding start times. Do not combine `stepMs` with `cycleMs`.
+- Compose operators with `{ op: "Layer", inputs: { layers: ["a", "b"] } }`.
+  Its `.ct-layer` container passes `context` variables down to its children.
+  On the root, `params: { host: true }` uses the existing slide instead:
+  authored SVG, text and worker-created layers can all read the same sample.
+  See the [orbital loom](starter/deck/feature-orbital-loom.js).
+- `PointCloud` creates a `.ct-cloud` with 1–512 `.ct-point` elements
+  (`count`, default 120, must be static). `shape` interpolates between
+  sphere (0), trefoil (1) and galaxy (2). Bind `yaw`, `pitch`, `twist` and
+  strand `phase` in radians, `radius` as a scale, and `spread` for a seeded
+  burst. CSS maps the projected `--x` and `--y` to distances from the
+  center and `--depth` (0–1) to size or brightness. `--index` and `--seed`
+  are static. Budget three slots per point plus animated context variables.
 
 With neither declaration, `create({ loopFor(slide) { ... } })` can return a
 shared shorthand for matching slides. Returning `undefined` or omitting

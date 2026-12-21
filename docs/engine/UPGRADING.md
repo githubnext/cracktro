@@ -14,7 +14,7 @@ when you need separate timings or a different variable name.
 ## Playbook: upgrade an existing tutorial deck
 
 Run these Bash commands from the repository root. `demo` is the current
-49-module tutorial; substitute your deck directory and title. For a layout
+50-module tutorial; substitute your deck directory and title. For a layout
 with `slides.md` **outside** the deck, omit `--dir "$deck"` on the validation
 and refresh commands so the scaffold uses the configured paths. Keep the
 explicit `--dir "$reference"` for the disposable comparison deck.
@@ -99,6 +99,11 @@ from the reference into the matching directories, add its link to
 `slides.md` after `feature-visual-concepts`, then run
 `node "$skill/scaffold.mjs" --dir "$deck" --sync-scripts --reading`.
 This regenerates the slide script list and captions from the manifest.
+
+For a layered example, continue to `#feature-orbital-loom`. See the
+[animation graph guide](../../skills/cracktro/animation-graph.md) for
+techniques and [MSAGL layout](../../skills/cracktro/diagram-layout.md)
+for regenerating the routed diagram.
 
 ## Rebuild the tutorial intro
 
