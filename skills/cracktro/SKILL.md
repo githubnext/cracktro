@@ -11,6 +11,10 @@ skill is separate from the consuming repository's talk. Load only the routed fil
 task ([routing](#routing-load-one-file-per-task)).
 
 **Every band is an adventure. Every deck is a journey. Every slide serves a purpose.**
+Default to exuberant, vibrant, over-the-top visuals. Design the splash first: what
+could someone sketch from memory after a glance? Make the mechanism fill the stage.
+For a bottleneck, pile a mountain of parcels against one tiny gate, not three KPI cards.
+Even a still needs a striking silhouette; animated headings don't rescue a dull scene.
 Use [Adventure Design](adventure.md) when planning or reviewing bands and decks.
 Explain hidden mechanisms through [living metaphors](metaphors.md): recognizable miniature
 worlds governed by executable rules, where the audience predicts, intervenes and observes.
@@ -106,7 +110,7 @@ Before calling a deck complete, in order:
    plan; keep source excerpts distinct from measured figures. Optional live data:
    [data-refresh-live.md](data-refresh-live.md#optional-live-data-on-the-presentation-stage).
 2. `story/rank.mjs` on every non-frozen slide, including the title and band headers. Store every
-   score at **80/100 or higher** in `<slides>`; revise and re-rank lower ones. A missing or stale
+   score at **80/100 or higher** with **boringness ≤1/3** in `<slides>`; revise and re-rank failures. A missing or stale
    score does not pass. Also require and report full-deck `rank --summary` liveness
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
@@ -215,7 +219,7 @@ For a router row, load the router only when the task spans several parts; otherw
 - `people: mascots` (default) draws Mona and Ducky; `people: github` needs host consent. Never
   generate or redraw GitHub mascots ([content-rules.md](content-rules.md)).
 - `engines: random` is a seeded diversity mode, not a claim about a workflow's engine.
-- One accent hue per slide on a neutral canvas (`brand.md`); resolved typography variables.
+- One accent for chrome, vivid stage art (`brand.md`); resolved typography variables.
 - `scheme: "auto"` follows the viewer; force `"light"`/`"dark"` only when asked; configure every
   colour for both ([theme-schemes.md](theme-schemes.md)).
 - Never make text wavy. Never distinguish opposing states by red/green alone: use blue/orange

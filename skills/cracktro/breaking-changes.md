@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Story Rank rubric 3 invalidates older ranks. Run `signals --fresh`, have reviewers [judge visual boringness](story-rank.md#rubric-03-each) from captures, then store fresh reviews. Keep the existing `scores` shape; ranked rows now report `boringness = 3 − memorability`. Redesign slides rated 2–3: their totals cannot exceed 79.
+
 - The liveness verdict from `story/rank.mjs liveness` and `rank --summary` now includes `bands` and `inertBands`, and fails when a band with three or more non-frozen content slides has no simulation slide. Consumers comparing the full object must accept the new fields. To migrate an existing deck, run the [metaphor pass](metaphors.md#metaphor-pass) for each band in `inertBands` and add a simulation slide from a [catalog](metaphors/catalog.md) recipe, or record a justified `still` in `.cracktro-work/metaphors.json` and pass it with `--metaphors`. Paper2Cracktro and optimization liveness audits should pass the same file.
 
 - Paper2Cracktro and optimization adapters must implement a `liveness` audit on each verified revision. Return `{revision, pass, evidence, liveness}`, with `liveness` from the new `story/rank.mjs liveness` command against the full, motion-enabled preview. A failed or incomplete verdict must not be reported as a pass. Include this role in optimization budgets.

@@ -15,7 +15,12 @@ export const CRITERIA = Object.freeze({
 
 // Rubric version: bump it whenever the rubric (criteria, weights or anchors in story-rank.md) changes, so every stored
 // Rank judged under an older rubric stops being current without rehashing any fingerprint.
-export const RUBRIC = 2;
+export const RUBRIC = 3;
+
+// One visual judgment, reported in both directions so the two cannot disagree.
+export function boringness(/** @type {{ memorability?: number | null }} */ scores) {
+  return 3 - (scores.memorability ?? 0);
+}
 
 // Field keys in canonical order; `total` is informational (rank.mjs recomputes it from `scores`).
 export const RANK_KEYS = Object.freeze(["total", "scores", "fingerprint", "rubric", "ranked", "why", "fix"]);
@@ -38,7 +43,8 @@ export function total(/** @type {Record<string, number | null | undefined>} */ s
     got += v * c.weight;
     max += 3 * c.weight;
   }
-  return max ? Math.round((got / max) * 1000) / 10 : 0;
+  const weighted = max ? Math.round((got / max) * 1000) / 10 : 0;
+  return boringness(scores) >= 2 ? Math.min(weighted, 79) : weighted;
 }
 
 /** @param {{ id: string, total: number }[]} rows Non-frozen slides with current scores. */

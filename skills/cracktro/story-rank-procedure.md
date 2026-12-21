@@ -54,7 +54,7 @@ printf '%s\n' "$REVIEW_JSON" | node "$SKILL_DIR/story/rank.mjs" score "$SLIDE_ID
 
 The Rank runner does browser work and keeps full records and captures on disk. For the initial rank and after every integrated merge or fix, dispatch the revision-bound, read-only handoff in `child-sessions-review.md` §Integrated revision verification with the full SHA, changed slide IDs and required host checks. Use §Visual handoff: reviewers inspect files; the coordinator gets text only. The coordinator keeps merge and gate decisions and is the only session that stores ranks.
 
-**New slide gate:** every new slide, including a title or band header, needs a current total of at least **80/100**.
+**New slide gate:** every new slide, including a title or band header, needs a current total of at least **80/100**. [Boringness](story-rank.md#rubric-03-each) above 1/3 caps the total at 79.
 
 - Judge any new title or header explicitly in step 3 (the `judge:` list omits them), and use `rank --all` in step 4.
 - Review the rendered slide, revise anything below 80, and re-extract and re-rank before storing the passing score.

@@ -16,7 +16,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
-import { RUBRIC, summarizeRanks, total as rankTotal } from "../build/rank.js";
+import { RUBRIC, boringness, summarizeRanks, total as rankTotal } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { inspectBands } from "../build/deck.js";
 import { isMain } from "../is-main.mjs";
@@ -565,7 +565,8 @@ export function checkRanks(slides) {
       continue;
     }
     const score = rankTotal(rank.scores);
-    if (score < 80) errors.push(`#${slide.id}: Rank ${score} is below the required 80`);
+    if (boringness(rank.scores) >= 2) errors.push(`#${slide.id}: boringness ${boringness(rank.scores)}/3 exceeds 1; redesign the visual and re-rank`);
+    else if (score < 80) errors.push(`#${slide.id}: Rank ${score} is below the required 80`);
   }
   return errors;
 }

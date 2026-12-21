@@ -40,7 +40,7 @@ One skin from the research, first in `SKINS`, named after the product.
 - `skin.base` and `skin.pal` set the dark canvas and glows; `skin.uiAccent` the chrome `--ui-accent` and
   title gradient hue; band accents come from `skin.accents`, matched to the semantic hues (`brand.md`).
   Never red against green for opposing states.
-- The brand tints the deck; it does not replace the rules: neutral text, one accent hue per slide, no product
+- The brand tints the deck; it does not replace the rules: neutral text, one chrome accent, vivid illustration, no product
   mascots, no product logo or mark unless its guidelines permit it ([phase 1
   Logos](default-deck-context.md#visual-identity)). Follow the recorded graphical style and guidelines.
 - Fonts: a sniffed family only when OFL or similarly licensed and shipped with its licence under the deck's

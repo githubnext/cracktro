@@ -45,7 +45,7 @@ Reference slides, prefixes and helpers named in these files come from the **gh-a
 ## Anti-patterns
 
 - Bullet lists or paragraphs as the main visual; more than one idea per slide.
-- Multiple accent hues, rainbow gradients, red/green opposites (`brand.md`).
+- Competing chrome accents, rainbow gradients, red/green opposites (`brand.md`). Use vivid illustration.
 - Looping `box-shadow`/`filter` animations, per-frame canvas `shadowBlur`, per-frame layout changes, unbounded timers (`perf.md`).
 - Numbers without a `SYNTHETIC`/`MEASURED` label, or measured data without a refresh path.
 - Real people, handles or avatars; copying another slide's content instead of its technique.

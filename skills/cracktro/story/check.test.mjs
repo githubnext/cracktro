@@ -156,7 +156,9 @@ test("the construction gate requires a current Rank of at least 80 except on fro
     "#low: Rank 78.8 is below the required 80",
     `#stale: stale Rank rubric ${RUBRIC - 1} (current rubric is ${RUBRIC})`,
   ]);
-  assert.deepEqual(checkRanks([{ id: "passing", rank: { rubric: RUBRIC, scores: { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 } } }]), []);
+  const scores = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
+  assert.deepEqual(checkRanks([{ id: "passing", rank: { rubric: RUBRIC, scores } }]), []);
+  assert.match(checkRanks([{ id: "generic", rank: { rubric: RUBRIC, total: 100, scores: { ...scores, memorability: 1 } } }])[0], /#generic: boringness 2\/3/);
 });
 
 test("public all-illustrative decks without refresh plans warn, and Rank reports aggregate scores", () => {

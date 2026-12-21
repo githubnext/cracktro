@@ -22,7 +22,7 @@ Score each 0–3 in `review.scores`; justify low scores in `review.notes`. Any 0
 | `grounding` | Empirical grounding | Every factual assertion traces to a ledger id with source and window |
 | `significance` | Narrative significance | There is a thesis worth hearing, not a list of facts |
 | `metaphor` | Metaphorical coherence | The metaphor clarifies the mechanism and outcomes; no false mapping |
-| `delight` | Delight | Resolves or prepares a memorable understanding, including through a quiet explanation |
+| `delight` | Delight | Name the striking image that makes the point stick. Even a quiet beat needs a distinctive composition, not a reusable template |
 | `visual` | Visual semantics | Every animation and encoding carries information and suits the analytical intent (`data-stories.md`, `visual-language.md`) |
 | `originality` | Originality | Distinct from the rest of the deck and visualization inventories, or a recorded deliberate continuity |
 | `honesty` | Intellectual honesty | Failures, limits, uncertainty and contradicting evidence are on the slide or in its notes |
