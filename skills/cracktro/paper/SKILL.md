@@ -221,6 +221,10 @@ justify non-applicable checks explicitly.
 | interaction | [Walk](../verify/smoke.md), operate every control, step, reset and back path in a browser; check actual outcomes. |
 | accessibility | [A11y](../a11y.md), [performance](../perf.md), both themes, reduced motion, visual captures and host CI. |
 
+For a deck, [prepare and verify the social card](../setup-layout.md#favicon-and-social-card)
+before staging. Use the talk's title and a recognizable, publication-cleared visual of
+its central idea, not a PDF thumbnail or a text-only Teams preview.
+
 Before calling even an unpublished demo complete, run the full-deck
 [`rank --summary --require-ranks`](../story-rank-procedure.md#4-rank) on the audited
 revision. If `below` or `missing` is nonempty, repair or extract the affected

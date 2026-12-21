@@ -363,13 +363,32 @@ export const loaderAuto = String.raw`    <style>
       })();
     </script>`;
 
-const validatePreviewUrl = (value, key) => {
+export const validatePreviewUrl = (value, key) => {
   if (!value) return;
   const authority = /^https?:\/\/([^/?#]+)/i.exec(value)?.[1];
   if (!authority || authority.includes("@") || /[\x00-\x20\x7f\\#]/.test(value) || !URL.canParse(value)) {
     throw new Error(`cracktro: layout ${key} must be an absolute HTTP(S) URL without credentials, whitespace, or a fragment`);
   }
 };
+
+export function socialCardTags(image, alt, info) {
+  const tags = { "twitter:card": image ? "summary_large_image" : "summary" };
+  if (image) {
+    tags["og:image"] = image;
+    if (info) {
+      tags["og:image:type"] = `image/${info.format}`;
+      tags["og:image:width"] = String(info.width);
+      tags["og:image:height"] = String(info.height);
+    }
+    if (alt) tags["og:image:alt"] = alt;
+    tags["twitter:image"] = image;
+    if (alt) tags["twitter:image:alt"] = alt;
+  }
+  return Object.entries(tags).map(([key, value]) => {
+    const attr = key.startsWith("og:") ? "property" : "name";
+    return { key, value, html: `<meta ${attr}="${key}" content="${esc(value)}">` };
+  });
+}
 
 export const starterIndex = (title, people = "mascots", engines = "workflow", url = "", slides = [], scheme = "auto", voice = false, social = {}, sim = true, plot = false, measurements = false, images = false) => {
   if (!SCHEMES.includes(scheme)) throw new Error(`cracktro: scheme must be ${SCHEMES.join(", ")}, not ${JSON.stringify(scheme)}`);
@@ -401,14 +420,10 @@ ${scheme === "dark" ? "" : `    <meta name="color-scheme" content="${scheme === 
     <meta property="og:type" content="website">
     <meta property="og:title" content="${esc(socialTitle)}">
     <meta property="og:description" content="${esc(description)}">
-    <meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">
     <meta name="twitter:title" content="${esc(socialTitle)}">
     <meta name="twitter:description" content="${esc(description)}">
-${image ? `    <meta property="og:image" content="${esc(image)}">
-    <meta name="twitter:image" content="${esc(image)}">
-${imageAlt ? `    <meta property="og:image:alt" content="${esc(imageAlt)}">
-    <meta name="twitter:image:alt" content="${esc(imageAlt)}">
-` : ""}` : ""}${url ? `    <link rel="canonical" href="${esc(url)}">
+    ${socialCardTags(image, imageAlt).map(tag => tag.html).join("\n    ")}
+${url ? `    <link rel="canonical" href="${esc(url)}">
     <meta property="og:url" content="${esc(url)}">
     <meta name="twitter:url" content="${esc(url)}">
 ` : ""}${shortUrl ? `    <link rel="shortlink" href="${esc(shortUrl)}">
@@ -1027,5 +1042,6 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   if (synced !== originalHtml) writeFileSync(index, synced);
   for (const warning of unloadedSlides(html, slideFiles(dir, readSlidesMarkdown(slidesFile)))) console.warn(`${relative(root, index)}: ${warning}`);
   console.log(`cracktro: ${release.tag ?? "unversioned"} engine from ${relative(root, ENGINE_DIR) || ENGINE_DIR} in ${relative(root, dir)}/ (optional: ${modules.join(", ") || "none"}); new: ${wrote.join(", ") || "none (kept existing talk files)"}`);
+  if (indexWritten && layout.url && !o.dir) console.log(`social card: check layout social-image-alt, customize og.html, then run node ${shellQuote(join(HERE, "verify/social-card.mjs"))} --root ${shellQuote(root)} --write`);
   console.log(`preview: ${["node", join(HERE, "serve.mjs"), ...(o.dir ? ["--dir", dir] : [])].map(arg => shellQuote(arg)).join(" ")}  (no-store; prints the deck URL)`);
 }

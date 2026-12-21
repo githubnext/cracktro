@@ -133,7 +133,10 @@ Before calling a deck complete, in order, even for an unpublished demo:
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
 4. `index.html` links a themed `favicon.svg` mined from the repository, not the starter glyph
-   (`default-deck-theme.md` §Favicon).
+   (`default-deck-theme.md` §Favicon). Ship a [deck-specific social card](setup-layout.md#favicon-and-social-card),
+   not a text-only link. For every deck with a published `url`, run
+   `node <skill-dir>/verify/social-card.mjs --write` before staging, inspect the image at thumbnail
+   size, and verify the final revision without `--write`. Check `--live` after deployment.
 5. Render and inspect a **single-image mosaic of all impacted slides** using
    `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
    Include every slide affected directly or indirectly, not just edited slide files. For a new deck,

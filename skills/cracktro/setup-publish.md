@@ -180,6 +180,8 @@ jobs:
   and relative assets; run workflow checks; confirm a default-branch deck-only push matches the filters and
   reaches publishing. Record workflow, jobs, filters, Pages settings and final URL in layout Deployment and
   Before publishing. Report unavailable settings/checks; a workflow alone does not prove deployment.
+- Include the [social card](setup-layout.md#favicon-and-social-card) in the same deployment as the
+  HTML. After deploy, run `node <skill-dir>/verify/social-card.mjs --live` from the host root.
 
 ### Deck at the site root
 

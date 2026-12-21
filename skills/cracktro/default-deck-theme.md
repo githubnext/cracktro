@@ -75,4 +75,5 @@ unless it is the product's identity.
 - Hand-written SVG with a `viewBox`; no scripts, external references, embedded rasters or fonts (convert
   letters to paths); under 2 KB.
 - `index.html` and `og.html` link it with `<link rel="icon" href="./favicon.svg" type="image/svg+xml">` (add
-  it when missing); match the `og.html` card's tokens to the skin.
+  it when missing). Match `og.html` to the skin and title artwork, then
+  [render and wire the social card](setup-layout.md#favicon-and-social-card) before handoff.

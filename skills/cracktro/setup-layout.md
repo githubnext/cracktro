@@ -43,7 +43,7 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
 | `imageGeneration` | `auto` (optional, subject to authorization) or `off` to disable all image generation, including MCP, brand tools and AI edits, across child sessions. Existing approved assets still render with required disclosure. See [image direction](images.md). |
 | `voice` | Optional folder outside the deck; scaffold copies it to `<deck>/voice/` (default). See `voice.md` |
 | `staleness` | Optional JSON overriding staleness heuristics; see `staleness.md` |
-| `social-title`, `social-description`, `social-image`, `social-image-alt` | Optional share preview (below) |
+| `social-title`, `social-description`, `social-image-alt`, `social-image` | Public share copy, required image alt text for publishing, optional custom image URL (defaults to `og.png` beside the page) |
 | `short-url` | Optional external short link redirecting to `url` (below) |
 | `tests`, `stories` | Optional host paths ([integrations](setup-discover.md#4-check-integrations)); omit when absent |
 
@@ -52,7 +52,8 @@ Share previews:
 - Use the deployed `url`, a short title and description from the public README/About text, and a public
   landscape PNG/JPEG (~1200 × 630) that loads without authentication.
 - Absolute HTTP(S) URLs, no credentials or fragments; public text only, never secrets. Quote values containing `#`.
-- Scaffold writes the tags only into new `index.html`; edit `<head>` of existing decks instead of rescaffolding.
+- Scaffold seeds only new `index.html` files. Keep existing titles and descriptions current by hand;
+  [prepare the image tags](#favicon-and-social-card) before staging, including on the first deployment.
 
 Short link:
 
@@ -70,8 +71,7 @@ url: https://OWNER.github.io/REPO/cracktro/
 audience: "Software practitioners new to this project; understand its value and workflow; calm, concrete tone; conceptual overview with optional code detail"
 social-title: "Project: An interactive tour"
 social-description: Explore how the project works in an interactive talk deck.
-social-image: https://OWNER.github.io/REPO/cracktro/cover.png
-social-image-alt: Title slide of the project tour
+social-image-alt: Project tour title above a diagram of the build pipeline
 short-url: https://gh.io/project-tour
 people: mascots
 engines: workflow
@@ -156,18 +156,35 @@ replacing talk content.
   (favicons, `manifest.json` icons and `theme_color`, logo, skin canvas and hero hue) per
   [Favicon](default-deck-theme.md#favicon). For an existing deck add `favicon.svg` and
   `<link rel="icon" href="./favicon.svg" type="image/svg+xml">` to its `<head>` (and `og.html`).
-- Render the card with the preview running (use the actual deck URL path and output path):
+- **Every generated deck needs a real share image.** Teams and other link previews read the static
+  `<head>` without running the deck. A favicon, `og.html` alone or a `summary` card is not enough.
+  Match `og.html` to the final title, palette and a distinctive visual from the talk. Keep the
+  subject centered and recognizable in a small center crop. Use public copy and approved artwork;
+  follow [image direction](images.md). For older decks, author the missing template or supply a cover.
+- Set `url` to the deployed deck address (include the project path) and `social-image-alt` to a
+  description of the actual image. Normally omit `social-image`: the card uses `<deck>/og.png`.
+  For an existing custom cover, record its absolute public URL in `social-image` **before** syncing.
+  Preserve approved covers; never point at a preview server, private attachment or temporary URL.
+- From the host root, **before staging or building**:
 
   ```bash
-  node <skill-dir>/verify/social.mjs http://127.0.0.1:4329/cracktro/og.html --out <deck>/og.png
+  node <skill-dir>/verify/social-card.mjs --write
+  node <skill-dir>/verify/social-card.mjs
   ```
 
-  Exactly **1200 × 630**; waits for fonts/images; rejects overflow or failed assets; refuses to overwrite an
-  existing output (pick a new `--out` when iterating). Needs the same optional Playwright/Chromium or
-  `CHROME_PATH` as `verify/shoot.mjs` ([prerequisites](setup-verify.md#optional-screenshot-verification));
-  installs nothing.
-- Rendering never edits layout or HTML, and no image metadata is invented: without `social-image` a new deck
-  keeps a text-only Twitter card. Publish the PNG, confirm its public URL loads, then set `social-image` and
-  `social-image-alt`. For an existing deck also update `og:image`, `twitter:image`, matching `*:image:alt`
-  and `twitter:card=summary_large_image`. A configured `social-image` always wins. Never link an
-  unpublished PNG. Raster touch icons are not generated.
+  `--write` renders a missing `og.png` from local `og.html` at **1200 × 630** with
+  [Playwright/Chromium](setup-verify.md#optional-screenshot-verification), then syncs `og:image`,
+  `twitter:image`, both alt tags and `twitter:card=summary_large_image` in `index.html`. It adds
+  type and dimensions from local files. It never overwrites images or edits the layout. Without
+  flags the check is read-only. Images under the deck URL must exist in the corresponding deck
+  path. For external images the local check covers metadata only: confirm anonymous access separately.
+- Open the image at thumbnail size. Reject blank, clipped, generic or stale art. **Commit the cover**
+  with the template and page, unlike review screenshots. Confirm the build includes the file.
+  After deployment run `node <skill-dir>/verify/social-card.mjs --live` to check the raw page and
+  image anonymously (PNG/JPEG, landscape, at least 600 × 315, at most 5 MiB). Report unavailable
+  checks separately; a local pass does not prove the live preview. Teams can cache old previews.
+- For a local-only deck without `url`, render and inspect the PNG but defer public tags and live
+  verification. For that or to refresh an existing cover, use the render-only command with the
+  actual preview path and a **new** output; review before replacing a generated cover:
+  `node <skill-dir>/verify/social.mjs http://127.0.0.1:4329/cracktro/og.html --out <deck>/og.png`.
+  It waits for fonts/images and rejects overflow, failed assets and existing files.

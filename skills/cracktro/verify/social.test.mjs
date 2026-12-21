@@ -2,12 +2,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { startPreview } from "../serve.mjs";
 import { parseCLI, renderSocial } from "./social.mjs";
+import { socialCard } from "./social-card.mjs";
 import { loadPlaywright, withDeckPage } from "./shoot.mjs";
+
+// 600x315 two-tone PNG for the browser-free card checks.
+const cover = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAlgAAAE7AQAAAAAplcIYAAAAT0lEQVR42u3MMQEAAAwCIPuX3kLoCQFIAAAAAAAAAAAAAACgdDsul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VytR6max5pgXY7MwAAAABJRU5ErkJggg==", "base64");
 
 test("social CLI validates inputs and provides browser-free help", () => {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL("./social.mjs", import.meta.url)), "--help"], { encoding: "utf8" });
@@ -31,6 +36,77 @@ test("social rendering refuses existing assets before launching a browser", asyn
   writeFileSync(outFile, "custom");
   await assert.rejects(renderSocial({ url: "http://example.test", outFile }), /Refusing to replace/);
   assert.equal(readFileSync(outFile, "utf8"), "custom");
+});
+
+function socialFixture(t, url, image = "") {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-card-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, ".github/cracktro.md"), `---\ndeck: public/talk\nurl: ${url}\nsocial-image: ${image}\nsocial-image-alt: 'A "trace" & its <origin>'\n---\n`);
+  const scaffold = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
+  const result = spawnSync(process.execPath, [scaffold, "--root", root, "--minimal", "--title", "Trace"], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr);
+  const deck = join(root, "public/talk");
+  return { options: { root, log() {} }, deck, index: join(deck, "index.html") };
+}
+
+test("social card repairs a text-only head without touching unrelated markup or the existing image", async t => {
+  const { options, deck, index } = socialFixture(t, "https://example.test/repo/talk?utm=share");
+  const original = readFileSync(index, "utf8");
+  const comment = `<!-- <meta property="og:image" content="ignored.png"> -->`;
+  const html = original.replace("<head>", `<head>${comment}`).replaceAll("\n", "\r\n");
+  writeFileSync(index, html);
+  const file = join(deck, "og.png");
+  await assert.rejects(socialCard(options), /Missing social image/);
+  writeFileSync(file, cover.subarray(0, 24));
+  await assert.rejects(socialCard({ ...options, write: true }), /Truncated/);
+  assert.equal(readFileSync(index, "utf8"), html);
+  writeFileSync(file, cover);
+  await assert.rejects(socialCard(options), /twitter:card/);
+  await socialCard({ ...options, write: true });
+  const updated = readFileSync(index, "utf8");
+  assert.ok(updated.includes(comment));
+  assert.equal(updated.slice(updated.indexOf("</head>")), html.slice(html.indexOf("</head>")));
+  assert.doesNotMatch(updated, /(?<!\r)\n/);
+  assert.match(updated, /name="twitter:card" content="summary_large_image"/);
+  for (const attr of ['property="og:image', 'name="twitter:image']) {
+    assert.ok(updated.includes(`${attr}" content="https://example.test/repo/talk/og.png"`));
+    assert.ok(updated.includes(`${attr}:alt" content="A &quot;trace&quot; &amp; its &lt;origin&gt;"`));
+  }
+  await socialCard(options);
+  await socialCard({ ...options, write: true });
+  assert.equal(readFileSync(index, "utf8"), updated);
+  assert.deepEqual(readFileSync(file), cover);
+  writeFileSync(index, updated.replace("<head>", `<head><meta content='https://cdn.test/custom.png' property='og:image'>`));
+  await assert.rejects(socialCard({ ...options, write: true }), /Existing custom og:image/);
+});
+
+test("live social check reads anonymous static HTML and rejects an HTML fallback or wrong image type", async t => {
+  let html, mime = "image/png";
+  const requests = [];
+  const server = createServer((req, res) => {
+    requests.push(req.url);
+    const page = req.url === "/repo/";
+    res.writeHead(200, { "Content-Type": page ? "text/html; charset=utf-8" : mime });
+    res.end(page || mime === "text/html" ? html : cover);
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const { options, index, deck } = socialFixture(t, `${origin}/repo/`, `${origin}/cards/cover.png?a=1&b=2`);
+  await socialCard({ ...options, write: true });
+  assert.equal(existsSync(join(deck, "og.png")), false);
+  assert.deepEqual(requests, []);
+  html = readFileSync(index, "utf8");
+  const live = () => socialCard({ ...options, live: true });
+  await live();
+  assert.deepEqual(requests, ["/repo/", "/cards/cover.png?a=1&b=2"]);
+  mime = "text/html";
+  await assert.rejects(live(), /got text\/html/);
+  mime = "image/jpeg";
+  await assert.rejects(live(), /matching its Content-Type/);
+  html = html.replace(/<meta property="og:image" [^>]+>/, "");
+  await assert.rejects(live(), /matching og:image/);
 });
 
 test("social rendering shares shoot's lifecycle, waits for assets, and preserves output on errors", async t => {
@@ -94,9 +170,23 @@ test("browser renders scaffolded fonts and exact PNG dimensions without a deck r
     t.skip("Playwright Chromium is not installed (set CHROME_PATH)");
     return;
   }
+  const { options, deck } = socialFixture(t, "https://example.test/repo/talk/");
+  const scaffold = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
+  const card = fileURLToPath(new URL("./social-card.mjs", import.meta.url));
+  const sync = spawnSync(process.execPath, [card, "--write"], { cwd: options.root, encoding: "utf8" });
+  assert.equal(sync.status, 0, sync.stderr);
+  await socialCard(options);
+  const stage = spawnSync(process.execPath, [scaffold, "--root", options.root, "--stage", "site"], { encoding: "utf8" });
+  assert.equal(stage.status, 0, stage.stderr);
+  const published = join(options.root, "site/talk");
+  assert.deepEqual(readFileSync(join(published, "og.png")), readFileSync(join(deck, "og.png")));
+  const head = readFileSync(join(published, "index.html"), "utf8");
+  assert.match(head, /property="og:image" content="https:\/\/example.test\/repo\/talk\/og.png"/);
+  assert.match(head, /property="og:image:width" content="1200"/);
+  assert.match(head, /property="og:image:height" content="630"/);
+  assert.match(head, /property="og:image:type" content="image\/png"/);
   const dir = mkdtempSync(join(tmpdir(), "cracktro-social-browser-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const scaffold = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
   // --dir is repository-relative; use a nested isolated git repository.
   const git = spawnSync("git", ["init", "--quiet", dir]);
   assert.equal(git.status, 0);
