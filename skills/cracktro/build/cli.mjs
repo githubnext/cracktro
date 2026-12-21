@@ -1,5 +1,8 @@
 #!/usr/bin/env node
-import { relative } from "node:path";
+import { join, relative, resolve } from "node:path";
+import { lstatSync, writeFileSync } from "node:fs";
+import { loadLayout } from "./layout.js";
+import { checkImages, renderImages } from "./images.js";
 import { buildDeck, createBuild, formatFinding, runLint, splitDeck } from "./index.js";
 import { formatSummary, verificationSummary } from "./staleness.js";
 
@@ -21,6 +24,7 @@ Run after your site's build, which must copy the deck into outDir/<page>/
   --site URL         Site origin, used with base and page if no canonical URL
   --short-url URL    External short link to the deck (default: layout short-url)
   --check            Validate source slides/index and report deck diagnostics; write nothing
+  --images           Validate images.json and generate local images.js before preview
   --lint             Statically lint deck JS, CSS, slides.md parity, and optional --tests
   --tests PATH       Test file or directory to lint with --lint (repeatable)
   --strict           Treat --lint warnings as non-zero exit errors
@@ -40,6 +44,7 @@ try {
   const options = {};
   const tests = [];
   let check = false;
+  let images = false;
   let lint = false;
   let strict = false;
   let split = false;
@@ -52,6 +57,7 @@ try {
     for (let i = 0; i < args.length; i++) {
       const flag = args[i];
       if (flag === "--check") { check = true; continue; }
+      if (flag === "--images") { images = true; continue; }
       if (flag === "--lint") { lint = true; continue; }
       if (flag === "--strict") { strict = true; continue; }
       if (flag === "--split") { split = true; continue; }
@@ -69,7 +75,17 @@ try {
       if (!value || value.startsWith("--")) throw new Error(`${flag} needs a value`);
       options[key] = value;
     }
-    if (split) {
+    if (images) {
+      if (check || lint || split || dryRun) throw new Error("run --images separately from other commands");
+      const deck = options.deck ? resolve(options.root ?? ".", options.deck) : loadLayout(options.root).deck;
+      const manifest = checkImages(deck);
+      if (!manifest) throw new Error("missing-provenance: expected images.json");
+      const file = join(deck, "images.js");
+      const old = lstatSync(file, { throwIfNoEntry: false });
+      if (old && (!old.isFile() || old.nlink !== 1)) throw new Error("expected a regular, unlinked images.js");
+      writeFileSync(file, renderImages(manifest));
+      console.log(`cracktro: generated ${file} (${manifest.assets.length} images)`);
+    } else if (split) {
       const effectiveDryRun = dryRun || check;
       const res = splitDeck({ root: options.root, deck: options.deck, slides: options.slides, scope, dryRun: effectiveDryRun });
       const rel = p => relative(res.root, p) || p;

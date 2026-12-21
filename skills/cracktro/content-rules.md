@@ -26,6 +26,8 @@ and are not defaults for a new deck.
   logos, and role icons for serious topics (security, enterprise, money).
 - Bundle assets locally. Remote avatars, live widgets or source links need an explicit host
   policy, licensing check and network/privacy review; never inherit gh-aw's allowlists.
+- Check [image safety](#image-safety) before sourcing or generation and again before use.
+  Record [image provenance](image-assets.md) separately from visual quality.
 - Attach public source excerpts with `refresh/evidence.md`. Pinned code links may carry a full
   SHA; slide copy should not.
 - Refer to slides by heading and `#<id>`, never position. Keep lists, counts and summaries only
@@ -37,3 +39,28 @@ and are not defaults for a new deck.
   bordered, tinted or rounded text containers; never dim the whole text box with
   `opacity`; give SVG labels crossing marks an opaque surface or a `--surface`
   stroke halo. Check dimmed text contrast in both themes.
+
+## Image safety
+
+The default is to reject sexualized or graphic imagery, discriminatory portrayals or
+stereotypes, hate or partisan messaging, unauthorized likenesses, brands or mascots,
+fabricated endorsements, misleading documentary depictions, fake screenshots presented
+as evidence, and confidential material. Apply the same rules to purchased, supplied,
+generated and edited assets. A license, a disclosure or a provider's filter alone does
+not establish safety.
+
+1. **Before acquisition or generation:** check the audience, purpose, brief, source,
+   references, masks, people policy and permissions. Confirm rights to reproduce, edit,
+   send to the selected tool and publish as applicable. Do not send secrets, private
+   files or identifying details to a generator. If unclear, stop and use native
+   graphics or type; do not try another provider to bypass a refusal.
+2. **After acquisition or generation:** inspect the actual pixels at full size and in
+   context, including each crop, reveal, reflection, small sign, background face,
+   watermark and implied affiliation. Check metadata and remove sensitive location,
+   device and identity details before bundling. Preserve necessary attribution.
+   Reject unsafe outputs; do not hide a problem with a crop or a caption.
+3. **Before publishing:** verify origin and context against the original. Only authentic,
+   faithfully framed material can document an event or product state. Keep **Made by AI**
+   visible for generated and AI-edited images; ordinary crops of authentic material
+   require no AI label. Repeat safety review after changes. Separately run the
+   [image quality review](image-quality.md); neither approval implies the other.

@@ -1,9 +1,19 @@
 const result = document.getElementById("result");
 
 async function retryExport() {
-  const { h, create } = CracktroDeck;
-  create({ slides: [{ id: "one", group: "one", el: h("section", { class: "slide" }, h("h1", {}, "One")) }] });
+  const { h, create, image } = CracktroDeck;
+  window.CracktroImages = { assets: ["generated", "ai-edited", "authentic"].map(source => ({
+    id: source, source, path: "stripes.png", width: 2, height: 1, alt: "Red and green stripes",
+  })) };
+  const frame = image("generated", { width: 400, height: 400, focal: [1, .5] });
+  frame.style.cssText += ";position:absolute;left:200px;top:200px";
+  const getBadge = el => el.querySelector("[data-ct-disclosure]");
+  document.head.append(h("style", {}, "[data-ct-disclosure]{display:none!important;opacity:0!important;color:transparent!important}"));
+  getBadge(frame).remove();
+  create({ slides: [{ id: "one", group: "one", el: h("section", { class: "slide" }, h("h1", {}, "One"), frame) }] });
   await CracktroDeck.deck().whenSettled();
+  const labels = [frame, image("ai-edited", { width: 400, height: 400 }), image("authentic", { width: 400, height: 400 })]
+    .map(el => getBadge(el)?.textContent ?? null);
   document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
   const dialog = document.querySelector("dialog.cr-shr");
   dialog.querySelector('input[value="pdf"]').click();
@@ -19,6 +29,14 @@ async function retryExport() {
     observer.observe(download, { attributes: true, attributeFilter: ["disabled"] });
     download.click();
   });
+  const fetchAsset = window.fetch;
+  let missing;
+  try {
+    window.fetch = (url, ...args) => String(url).endsWith("/stripes.png") ? Promise.resolve(new Response(null, { status: 404 })) : fetchAsset(url, ...args);
+    missing = await runExport();
+  } finally {
+    window.fetch = fetchAsset;
+  }
   const decode = HTMLImageElement.prototype.decode;
   HTMLImageElement.prototype.decode = async function () {
     if (!this.src.startsWith("data:image/svg+xml")) return decode.call(this);
@@ -38,11 +56,26 @@ async function retryExport() {
   document.addEventListener("click", event => {
     if (event.target.matches("a[download]")) {
       event.preventDefault();
-      file = fetch(event.target.href).then(response => response.text());
+      file = fetch(event.target.href).then(response => response.arrayBuffer());
     }
   });
   const retry = await runExport();
-  return { failure, retry, onePage: /\/Type \/Pages .*\/Count 1\b/.test(await file) };
+  // Inspect the JPEG actually downloaded, not just the live DOM or the SVG clone.
+  const bytes = await file;
+  const pdf = new TextDecoder("latin1").decode(bytes);
+  const match = /\/DCTDecode \/Length (\d+) >>\nstream\n/.exec(pdf);
+  const start = match.index + match[0].length;
+  const page = await createImageBitmap(new Blob([bytes.slice(start, start + Number(match[1]))], { type: "image/jpeg" }));
+  const ctx = h("canvas", { width: 400, height: 400 }).getContext("2d");
+  ctx.drawImage(page, -200, -200);
+  const green = ctx.getImageData(200, 200, 1, 1).data[1];
+  const ink = ctx.getImageData(212, 8, 180, 40).data;
+  let white = 0, dark = 0;
+  for (let i = 0; i < ink.length; i += 4) {
+    if (Math.min(ink[i], ink[i + 1], ink[i + 2]) > 220) white++;
+    if (Math.max(ink[i], ink[i + 1], ink[i + 2]) < 45) dark++;
+  }
+  return { missing, failure, retry, labels, green, white, dark, onePage: /\/Type \/Pages .*\/Count 1\b/.test(pdf) };
 }
 
 async function run() {

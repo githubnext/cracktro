@@ -86,6 +86,8 @@ Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and
 <Repository mode, layout, people, visibility, host rules, phase decisions and frozen slides>.
 <Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
 same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
+<Image handoff if relevant: policy, purpose, pattern, asset ID, crop, live layers,
+access and disclosure requirements, fallback.>
 
 Keep the id. Preserve the hero/title slide and every band-title slide. Label visualizations derived from synthetic data `SYNTHETIC`; leave conceptual slides unlabelled.
 Before using a suggested point, verify it against the delivered data plan; flag discrepancies.

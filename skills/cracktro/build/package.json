@@ -9,6 +9,7 @@
   },
   "files": [
     "index.js",
+    "images.js",
     "vite.js",
     "cli.mjs",
     "integration.js",

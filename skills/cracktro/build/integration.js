@@ -7,7 +7,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
-import { inspectDeck } from "./deck.js";
+import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
 import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, renderReading, shortLink } from "./slides.js";
 
@@ -75,6 +75,7 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         const file = new URL(`${PAGE}index.html`, dir);
         const slides = loadSlides();
         const order = diagnose(slides, message => logger.warn(message));
+        inspectImageBundle(fileURLToPath(new URL(".", file)), new Set(slides.map(s => s.id)), fileURLToPath(new URL(PAGE, publicDir)));
         for (const { id, line, sourceFile } of missingReading(slides)) {
           logger.warn(`${sourceFile ?? "slides.md"}:${line}: #${id} needs a Reading equivalent for its visualization`);
         }

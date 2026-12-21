@@ -16,12 +16,14 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
+import { checkImages } from "../build/images.js";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
 import { CRITERIA, RUBRIC, boringness, formatRank, summarizeRanks, total } from "../build/rank.js";
 import { researchFingerprint } from "../build/bibliography.js";
 import { profile } from "./profile.mjs";
+import { gradeImage, imageErrors } from "./image-quality.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
 
 export { CRITERIA, RUBRIC, total };
@@ -92,8 +94,8 @@ export function topicLabel(heading) {
 }
 
 function activity(r, visual = r.visualization) {
-  const simulation = !!r.simulation || !!visual?.techniques?.includes("custom:live-simulation") ||
-    !!visual?.animation?.includes("custom:live-simulation");
+  const simulation = !!r.simulation || (!r.images?.length && (!!visual?.techniques?.includes("custom:live-simulation") ||
+    !!visual?.animation?.includes("custom:live-simulation")));
   const animation = (!!r.animated || r.chartMotion?.animated > 0) &&
     (!visual?.animation?.length || visual.animation.some(a => a !== "none" && a !== "ambient"));
   return { simulation, animation, data: visual?.["slide-type"] === "data" };
@@ -248,7 +250,7 @@ export function sourceOf(blocks, probe, id = null) {
 
 // A stored Rank is current while what the judge relied on is unchanged: the slide's code (sourceOf) and its slides-file
 // Heading, Notes, Summary, Captions and Visualization. Rendered text is not hashed: animated slides differ between runs.
-export function fingerprint(record, code) {
+export function fingerprint(record, code, assets = []) {
   const seen = {
     heading: record.heading,
     illustrative: record.illustrative,
@@ -256,6 +258,7 @@ export function fingerprint(record, code) {
     captions: record.captions,
     visualization: record.visualization,
     bibliography: researchFingerprint(record),
+    images: record.images?.length ? record.images.map(id => assets.find(a => a.id === id) ?? id) : undefined,
     code: code ?? null,
   };
   return createHash("sha256").update(JSON.stringify(seen)).digest("hex").slice(0, 12);
@@ -263,7 +266,7 @@ export function fingerprint(record, code) {
 
 // `fresh` ignores every stored Rank (judge all slides again). A stored Rank is cached only when its fingerprint matches,
 // its rubric is the current RUBRIC and the slide's deck block resolved.
-export function signals(extract, slides, deck = "", { fresh = false, ids = [] } = {}) {
+export function signals(extract, slides, deck = "", { fresh = false, ids = [], assets = [] } = {}) {
   const requested = [...new Set(ids)];
   const filteredExtract = requested.length ? extract.filter(r => requested.includes(r.id)) : extract;
   const errors = extractErrors(filteredExtract);
@@ -294,6 +297,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [] } 
       frozen: !!slide?.frozen,
       words: r.words,
       marks: r.marks,
+      ...(r.images?.length ? { images: r.images } : {}),
       numbers: r.numbers,
       captionOverlap: slide ? overlap(slide.captions, r.text.last) : null,
       flags: flags(r, slide, kind),
@@ -306,7 +310,8 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [] } 
     };
     const code = sourceOf(blocks, r.source, r.id);
     if (r.source && code === null) record.unresolved = true;
-    record.fingerprint = fingerprint(record, code);
+    if (record.images?.some(id => !assets.some(a => a.id === id && a.slides.includes(record.id)))) record.unresolved = true;
+    record.fingerprint = fingerprint(record, code, assets);
     record.cached = !fresh && !record.unresolved && !!slide?.rank && slide.rank.fingerprint === record.fingerprint && slide.rank.rubric === RUBRIC;
     return record;
   });
@@ -316,10 +321,11 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [] } 
 // Without records, check the review itself before selecting a single slide.
 export function validate(records, scores) {
   const errors = [],
-    ids = records && new Set(records.map(r => r.id)),
+    ids = records && new Map(records.map(r => [r.id, r])),
     seen = new Set();
   for (const s of scores) {
     if (ids && !ids.has(s.id)) errors.push(`${s.id}: unknown slide id`);
+    errors.push(...imageErrors(ids?.get(s.id), s));
     if (seen.has(s.id)) errors.push(`${s.id}: scored twice`);
     seen.add(s.id);
     for (const [k, c] of Object.entries(CRITERIA)) {
@@ -401,6 +407,7 @@ export function table(rows) {
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));
 const readDeck = file => file ? readFileSync(file, "utf8") : deckSource(loadLayout().deck);
+const readAssets = file => checkImages(file ? dirname(file) : loadLayout().deck)?.assets ?? [];
 const SCORE_SHAPE = '[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]';
 const scoreSource = f => f === "-" ? "stdin" : `scores file ${f}`;
 function readScores(f, onlyId) {
@@ -429,7 +436,9 @@ function scoreRecord(slide, options) {
   }
   const code = sourceOf(deckBlocks(readDeck(options.deck)), null, slide.id);
   if (!code) throw new Error(`no unique block for "${slide.id}"; supply current --records from signals`);
-  return { id: slide.id, fingerprint: fingerprint({ ...slide, visualization: slide.visualization ?? null }, code) };
+  const assets = readAssets(options.deck);
+  const images = assets.filter(a => a.slides.includes(slide.id)).map(a => a.id);
+  return { id: slide.id, images, fingerprint: fingerprint({ ...slide, images, visualization: slide.visualization ?? null }, code, assets) };
 }
 
 function prepareRanks(file, slides, records, fresh, date) {
@@ -482,20 +491,20 @@ function locate(id, options) {
 
 export async function main(argv = process.argv.slice(2), log = console.log) {
   const [cmd, ...rest] = argv;
-  if (cmd === "adventure") {
+  if (cmd === "adventure" || cmd === "image") {
     const { values: { review } } = parseArgs({ args: rest, options: { review: { type: "string" } } });
-    if (!review) throw new Error("adventure needs --review FILE|-");
+    if (!review) throw new Error(`${cmd} needs --review FILE|-`);
     const source = readFileSync(review === "-" ? 0 : review, "utf8");
     let report;
     try {
-      report = profile(JSON.parse(source));
+      report = cmd === "image" ? gradeImage(JSON.parse(source)) : profile(JSON.parse(source));
     } catch (e) {
       if (!(e instanceof SyntaxError || e instanceof TypeError)) throw e;
       log(e instanceof SyntaxError ? "invalid review: malformed JSON" : `invalid review: ${e.message}`);
       return 1;
     }
     log(JSON.stringify(report, null, 2));
-    return 0;
+    return cmd === "image" && !report.pass ? 1 : 0;
   }
   const { values: o, positionals } = parseArgs({
     args: rest,
@@ -547,7 +556,10 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
         const slides = load();
         const slide = slides.find(s => s.id === id);
         if (!slide) throw new Error(`unknown slide id "${id}" in ${file}`);
-        update = prepareRanks(file, slides, [scoreRecord(slide, o)], [entry], o.date);
+        const record = scoreRecord(slide, o);
+        const gate = imageErrors(record, entry);
+        if (gate.length) throw new Error(gate.join("; "));
+        update = prepareRanks(file, slides, [record], [entry], o.date);
       }
       const dir = join(findLayoutRoot(process.cwd()) || process.cwd(), ".cracktro-work", "rank");
       mkdirSync(dir, { recursive: true });
@@ -576,11 +588,18 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
       log(JSON.stringify(pulse));
       return pulse.pass ? 0 : 1;
     }
-    const { records, missing } = signals(extract, slides, readDeck(o.deck), { fresh: !!o.fresh, ids });
+    const assets = readAssets(o.deck);
+    const { records, missing } = signals(extract, slides, readDeck(o.deck), { fresh: !!o.fresh, ids, assets });
+    for (const record of records) {
+      const listed = assets.filter(a => a.slides.includes(record.id)).map(a => a.id);
+      const rendered = record.images ?? [];
+      if (listed.length !== rendered.length || listed.some(id => !rendered.includes(id)))
+        throw new Error(`missing-provenance: ${record.id} rendered images disagree with images.json`);
+    }
     const out = JSON.stringify(records, null, 2);
     o.out ? writeFileSync(o.out, out + "\n") : log(out);
     const flagged = records.filter(r => r.flags.length);
-    const judge = records.filter(r => r.kind === "slide" && !r.cached).map(r => r.id);
+    const judge = records.filter(r => (r.kind === "slide" || r.images?.length) && !r.cached).map(r => r.id);
     const unresolved = records.filter(r => r.unresolved).map(r => r.id);
     log(`${records.length} records, ${flagged.length} flagged, ${records.filter(r => r.cached).length} with a current stored Rank${o.fresh ? " (--fresh: stored ranks ignored)" : ""}${missing.length ? `; not in the extract: ${missing.join(", ")}` : ""}`);
     if (unresolved.length) log(`deck block not found (never cached): ${unresolved.join(", ")}`);
@@ -596,7 +615,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const scores = cmd === "rank" ? merge(records, fresh, slides) : fresh;
     if (cmd === "rank") {
       const scored = new Set(scores.map(s => s.id));
-      const unscored = records.filter(r => r.kind === "slide" && !(o.summary && r.frozen) && !scored.has(r.id)).map(r => r.id);
+      const unscored = records.filter(r => (r.kind === "slide" || r.images?.length) && !(o.summary && r.frozen) && !scored.has(r.id)).map(r => r.id);
       if (unscored.length) errors.push(`unscored slides (no score and no current stored Rank): ${unscored.join(", ")}`);
     }
     if (errors.length) {
@@ -627,6 +646,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");
+  log("       rank.mjs image --review FILE|-");
   return cmd ? 1 : 0;
 }
 

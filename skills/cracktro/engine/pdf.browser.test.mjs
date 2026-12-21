@@ -88,6 +88,11 @@ test("PDF pictures preserve styles and assets and a failed export retries with s
       res.setHeader("Content-Type", "text/javascript");
       return res.end(script);
     }
+    if (req.url === "/stripes.png") {
+      res.setHeader("Content-Type", "image/png");
+      // Two pixels: red, green.
+      return res.end(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DA8J8BAAf/Af8Bf4mnAAAAAElFTkSuQmCC", "base64"));
+    }
     if (req.url?.startsWith("/pdf-picture.svg?")) {
       res.setHeader("Content-Type", "image/svg+xml");
       return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#e24a36"/></svg>');
@@ -143,9 +148,13 @@ test("PDF pictures preserve styles and assets and a failed export retries with s
     assert.deepEqual(result.backgroundPixel, [226, 74, 54, 255]);
     assert.deepEqual(result.imagePixel, [226, 74, 54, 255]);
     assert.deepEqual(result.pseudoPixel, [31, 136, 61, 255]);
+    assert.match(result.missing, /PDF export failed: One: could not embed image "generated"/);
     assert.match(result.failure, /PDF export failed: One: the slide picture did not load/);
     assert.match(result.retry, /Downloaded .+ \(1 page,/);
     assert.equal(result.onePage, true);
+    assert.deepEqual(result.labels, ["Made by AI", "Made by AI", null]);
+    assert.ok(result.green > 220, "PDF shows the focused green half");
+    assert.ok(result.white > 100 && result.dark > 4000, "PDF preserves disclosure ink and backing");
   } finally {
     await browser.close();
     await new Promise(resolve => server.close(resolve));

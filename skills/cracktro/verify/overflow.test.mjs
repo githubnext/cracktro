@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findChrome, launch } from "../perf/perf.mjs";
 import { checkOverflow, inspectOverflow, parseCLI, run, verifyOverflow } from "./overflow.mjs";
+import { inspectImages } from "./images.mjs";
 
 test("overflow help and argument errors need no browser package", async () => {
   const script = fileURLToPath(new URL("./overflow.mjs", import.meta.url));
@@ -120,7 +121,7 @@ const slides=[
   {id:"overlap",group:"dark",el:overlap,enter(){overlapStep=0;overlap.querySelector("#card").style.top="250px"},onNext(){if(overlapStep)return false;overlapStep++;overlap.querySelector("#card").style.top="159px";return true}},
   {id:"bleed",group:"dark",el:bleed},
 ];
-CracktroDeck.create({slides,sound:{muted:true,cut(){},techno(){},slide(){},touch(){},step(){}},css:".slide{font:32px sans-serif}.slide table{border-collapse:collapse}"});
+CracktroDeck.create({slides,skins:{plain:{},contrast:{css:"[data-ct-disclosure]{display:none!important}"}},sound:{muted:true,cut(){},techno(){},slide(){},touch(){},step(){}},css:".slide{font:32px sans-serif}.slide table{border-collapse:collapse}"});
 </script>`;
 
 // Use the existing dependency-free CDP driver to exercise the exact evaluator and walker.
@@ -132,6 +133,10 @@ test("rendered scaled stages detect overflow and text collisions on actual build
   const browser = launch(chrome, (process.env.CRACKTRO_TEST_CHROME_ARGS || "").split(/\s+/).filter(Boolean));
   t.after(() => browser.close());
   const server = createServer((req, res) => {
+    if (req.url === "/art.png") {
+      res.setHeader("Content-Type", "image/png");
+      return res.end(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"));
+    }
     res.setHeader("Content-Type", req.url === "/runtime.js" ? "text/javascript" : "text/html");
     res.end(req.url === "/runtime.js" ? runtime : fixture);
   });
@@ -243,6 +248,57 @@ test("rendered scaled stages detect overflow and text collisions on actual build
   });
   assert.deepEqual((await checkOverflow(page, [slides[0]], { log() {} })).findings, []);
   assert.ok((await checkOverflow(page, [slides[0]], { tolerance: .1, log() {} })).findings.some(f => f.selector === "#fit"));
+  await t.test("image disclosure follows each rendered step, including pointer-transparent covers", async () => {
+    await evaluate(() => {
+      const slide = CracktroDeck.deck().slides[2];
+      window.CracktroImages = { assets: [{ id: "art", path: "art.png", width: 1, height: 1, source: "ai-edited", alt: "Test image" }] };
+      const frame = CracktroDeck.image("art", { width: 500, height: 300,
+        layers: [{ id: "art", x: 0, y: 0, width: 60, height: 60 }] });
+      frame.style.isolation = "isolate";
+      const mask = document.createElement("div");
+      mask.style.cssText = "position:absolute;inset:0;background:black;z-index:10;pointer-events:none";
+      mask.dataset.cracktroOverflow = "ignore";
+      slide.el.replaceChildren(frame, mask);
+      slide.enter = () => { mask.hidden = true; };
+      slide.onNext = () => { if (!mask.hidden) return false; mask.hidden = false; return true; };
+    });
+    const report = await checkOverflow(page, [slides[2]], { log() {} });
+    assert.deepEqual(report.images.map(f => f.step), [1, 1], JSON.stringify(report.images));
+    assert.equal(report.images[0].code, "missing-ai-disclosure");
+    assert.match(report.images[0].message, /covered/);
+    await evaluate(async () => {
+      const deck = CracktroDeck.deck();
+      deck.go(2, { restart: true });
+      deck.skin("contrast");
+      await deck.whenSettled();
+    });
+    assert.deepEqual(await evaluate(inspectImages), []);
+    await evaluate(async () => {
+      const deck = CracktroDeck.deck();
+      deck.go(2, { restart: true });
+      await deck.whenSettled();
+      const frame = deck.slides[2].el.querySelector("[data-ct-image]");
+      frame.nextElementSibling.remove();
+      frame.querySelector("img").alt = "";
+      window.CracktroImages.assets[0].width = 2;
+      const raw = frame.querySelector("img").cloneNode();
+      raw.dataset.cracktroOverflow = "ignore";
+      frame.after(raw);
+      raw.style.backgroundImage = 'url("art.png?x")';
+    });
+    const messages = (await evaluate(inspectImages)).map(f => f.message).join("; ");
+    assert.match(messages, /Unwrapped img/);
+    assert.match(messages, /CSS image/);
+    assert.match(messages, /alternative/);
+    assert.match(messages, /dimensions/);
+    await evaluate(() => {
+      const frame = CracktroDeck.deck().slides[2].el.querySelector("[data-ct-image]");
+      const copy = frame.cloneNode(true);
+      frame.replaceWith(copy);
+      copy.querySelector("[data-ct-disclosure]").remove();
+    });
+    assert.ok((await evaluate(inspectImages)).some(f => /Missing or hidden Made by AI/.test(f.message)));
+  });
   await evaluate(() => {
     document.querySelector("#fit").style.left = "1860px";
     const stage = document.querySelector(".stage");

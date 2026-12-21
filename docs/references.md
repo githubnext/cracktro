@@ -90,6 +90,34 @@ failures. Keep a change only if it resolves the observed problem without
 losing fidelity or accessibility. Model quizzes and simulated playtests can
 flag omissions; without human trials, audience learning remains unmeasured.
 
+## Image direction
+
+### Learning evidence
+
+These studies concern multimedia lessons, not AI images or Cracktro. Ask
+what readers can explain or recall separately from which version they like.
+
+| Key | Reference | Evidence and design implication |
+| --- | --- | --- |
+| `mayer2017` | R. E. Mayer, [*Using multimedia for e-learning*](https://doi.org/10.1111/jcal.12197), *Journal of Computer Assisted Learning* (2017) | Review. Relevant graphics can help learners connect words to what they describe. Identify the relationship the picture explains; this is not a case for a picture on every slide. |
+| `fiorella-mayer2021` | L. Fiorella and R. E. Mayer, [*Principles for Reducing Extraneous Processing in Multimedia Learning*](https://doi.org/10.1017/9781108894333.019), *The Cambridge Handbook of Multimedia Learning*, ch. 14 (2021) | Synthesis of coherence, signaling, redundancy and spatial and temporal contiguity. Remove competing detail, cue the relevant part and put its label beside it when it is discussed. Avoid duplicating narration as slide prose; retain accessible captions. |
+| `sung-mayer2012` | E. Sung and R. E. Mayer, [*When graphics improve liking but not learning from online lessons*](https://doi.org/10.1016/j.chb.2012.03.026), *Computers in Human Behavior* (2012) | Experiment. Instructive, decorative and seductive graphics all improved satisfaction over no graphics, but only the instructive group outperformed the others on recall. Don't count atmosphere as explanation. |
+| `schneider2016` | S. Schneider, S. Nebel and G. D. Rey, [*Decorative pictures and emotional design in multimedia learning*](https://doi.org/10.1016/j.learninstruc.2016.03.002), *Learning and Instruction* (2016) | Experiment. Positive versus negative pictures and school versus leisure settings favored retention and transfer in this task. The comparison was between kinds of decoration, not against no picture. Test the emotional fit rather than assuming decoration always helps or hurts. |
+
+### Production practice
+
+These sources describe craft, accessibility and tools, not evidence that a generated
+image improves comprehension. Check the actual crop, labels and continuity
+in the deck; a prompt records intent, not what the model delivered.
+
+| Key | Reference | Application in Cracktro |
+| --- | --- | --- |
+| `adobe-direction` | Emma Gustafson, [*Creative direction: The secret to great AI images*](https://adobe.design/ideas/creative-direction-the-secret-to-great-ai-images), Adobe Design (2026) | Describe composition, material, lighting and mood in reusable terms. Compare drafts against the brief and revise the specific choice that missed. |
+| `slide-photos` | *Using photos and illustrations in your slides*, martinfowler.com (exact article unverified; see Sumeet Gayathri Moghe’s [*Never Send The Slides* series](https://martinfowler.com/articles/never-send-slides/) and [*Principles for effective slides*](https://martinfowler.com/articles/never-send-slides/slide-principles.html)) | Rehearse the image with the spoken line. Keep the photograph if it shows something the audience would otherwise have to imagine, not just because it matches a keyword. |
+| `wai-images` | W3C Web Accessibility Initiative, [*Images Tutorial*](https://www.w3.org/WAI/tutorials/images/) | Choose alternatives by purpose in context: describe essential information, name the action of a functional image, provide a full equivalent for complex content and use `alt=""` for decoration alone. |
+| `openai-image-generation` | OpenAI, [*Image generation*](https://developers.openai.com/api/docs/guides/image-generation) | Check the selected model's supported sizes, formats and editing options before requesting an asset. Use an edit when an existing plate needs a local change. |
+| `openai-image-prompting` | OpenAI, [*Image prompting*](https://developers.openai.com/api/docs/guides/image-prompting) and [*GPT Image Generation Models Prompting Guide*](https://developers.openai.com/cookbook/examples/multimodal/image-gen-models-prompting-guide) | Specify subject placement and negative space, identify each reference's role and say what must stay fixed across edits. |
+
 ## Narrative visualization and graphical perception
 
 See [visual language](visual-language-references.md#references) and [data stories](data-story-sources.md).

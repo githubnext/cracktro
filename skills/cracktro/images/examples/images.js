@@ -1,0 +1,1 @@
+window.CracktroImages = {"assets":[{"id":"depot","path":"assets/depot.webp","source":"generated","width":1536,"height":1024,"alt":"A red chute feeds a single narrow conveyor in a cutaway model of a parcel depot."},{"id":"parcel","path":"assets/parcel.webp","source":"generated","width":1024,"height":1024,"alt":"One folded kraft parcel wrapped with a single red paper band."}]};

@@ -52,6 +52,17 @@ const fast = { settle: 0, step: 0 };
 // results come from the page realm: compare them as plain data
 const plain = async p => JSON.parse(JSON.stringify(await p));
 
+test("an image visible only at an intermediate step still needs review", async () => {
+  const { rank, slides: [a] } = page();
+  const query = a.el.querySelectorAll;
+  a.el.querySelectorAll = sel => sel === "[data-ct-image]" && a.step === 2 ? [{ dataset: { ctImage: "art" } }] : query(sel);
+  a.el.getAnimations = () => [{ playState: "running", effect: { target: { closest: selector => selector.includes("[data-ct-image]") } } }];
+  const [first, second] = await plain(rank.extract(fast));
+  assert.deepEqual(first.images, ["art"]);
+  assert.equal(first.animated, false);
+  assert.equal(second.images, undefined);
+});
+
 test("the built-in bibliography does not count as an authored story slide", async () => {
   const { rank, slides } = page();
   slides[1].el.classList = { contains: name => name === "cr-bib-auto" };

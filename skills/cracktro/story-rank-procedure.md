@@ -9,6 +9,7 @@ Extract, judge, rank, confirm, select and store. The rubric and flags are in [st
 | `rank-extract.js` | Page-side extractor and capturer (`window.CracktroRank`; tests `rank-extract.test.mjs`). Needs a runtime with `controller.capture()` and `controller.motionState()`; otherwise it stops and asks for an update (`update.md`) |
 | `receive.mjs` | Loopback receiver that saves what the page POSTs |
 | `rank.mjs` | `signals`, `locate`, `total`, `score`, `rank`, `store` CLI (tests `rank.test.mjs`) |
+| `rank.mjs image --review FILE` | [Grade a rendered image review](image-quality.md), independently of the slide total |
 | `rank.mjs adventure --review FILE`, `timeline.mjs FILE` | [Role fitness, band gaps, journey review and pacing](adventure-profile.md); private, not cached slide totals |
 | `merge-slides.mjs` | Slide-by-slide `slides.md` merge for child branches ([story-rank-remake.md](story-rank-remake.md#parallel-sessions)) |
 | `build/rank.js` | Rubric criteria, `RUBRIC` version, `#### Rank` field parser |
@@ -21,6 +22,8 @@ Judged scores live in each slide's agent-only `#### Rank` field in `slides.md` (
 - Block resolution: the outermost `{ … }` or bare `out.push({ … });` (top-level or inside a slides builder) that declares its `id:` literal; otherwise its method source, or its kicker text for slides built by a runtime helper such as `aw.concept`.
 - `signals` marks a record `cached` when the stored fingerprint matches, `rubric` equals `RUBRIC` in `build/rank.js` and the block resolved, then prints the ids left to judge. `rank` reuses stored scores of cached slides that `scores.json` omits; `store` writes fresh scores back.
 - A remake changes the slide's code or fields, so its Rank goes stale by itself.
+- For registered images, `signals` checks the rendered IDs against `images.json`.
+  The fingerprint includes the manifest entries for those IDs, not unrelated art.
 - Never edit a Rank field by hand; rerun `store` or `score --store`.
 - After changing the rubric (criteria, weights or anchors), bump `RUBRIC` so every older Rank goes stale.
 - Never cached: a slide whose id, methods and kicker match no single block (`deck block not found`).
@@ -114,6 +117,11 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 - Bands are separate (`storytelling.md` "Deck inventory"): one band per fresh reviewer subagent, all its slides in band order with heading and Summary. Split only bands above about 25 slides; never mix bands.
 - Give each reviewer only `story-rank.md` §Rubric and §Flags, the audience, calibration anchors and compact judging inputs (no source, full guide or transcript).
 - Each returns a JSON array of `{ id, scores, why, fix }`. One reviewer per batch, never one per criterion.
+- For records with `images` (including titles and headers), also supply the
+  [image rubric and evidence](image-quality.md). Include one `imageReviews`
+  entry per ID in the slide's JSON object. Check all uses, including intermediate
+  steps. Use current `--records` for `score --store`; a standalone `total`
+  without records cannot establish coverage. Do not publish review artifacts.
 
 ### 4. Rank
 

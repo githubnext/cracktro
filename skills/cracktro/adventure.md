@@ -33,6 +33,11 @@ These are design choices, not established effects on learning.
    catalog metaphors, pick an existing engine and define prediction,
    intervention and observable. Prefer one miniature world reused across the
    band's slides, revealing one more mechanism each time.
+   Run the [image direction pass](images.md#plan-the-route) alongside it:
+   where would seeing the place, object or scale change what readers infer?
+   Compare [image patterns](image-patterns.md) with a native-only version.
+   Mark returns to the same scene and deliberate image-free beats on the
+   timeline. A painted world alone is neither evidence nor a simulation.
 4. **Scene.** Set dossier `band.role` and a testable success condition:
    orientation, context, definition, prerequisite, evidence, anticipation,
    mechanism, experiment, exploration, counterexample, reveal, reflection,

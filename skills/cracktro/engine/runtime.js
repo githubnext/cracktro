@@ -413,6 +413,101 @@
   const card = (label, title, ...body) =>
     h("div", { class: "cr-card" }, label ? h("div", { class: "cr-card-label" }, label) : null, title ? h("h3", {}, title) : null, ...body);
 
+  /** @param {string} id @param {CracktroDeck.ImageOptions} options @returns {HTMLElement} */
+  function image(id, options = {}) {
+    const frame = imageLayer(id, options, false);
+    if (!options.layers?.length) return frame;
+    if (!frame.querySelector("[data-ct-disclosure]")) throw new Error("CracktroDeck.image: a shared disclosure requires an AI scene");
+    frame.setAttribute("data-ct-scene", "");
+    for (const layer of options.layers) {
+      const { x, y, width, height } = layer;
+      if (![x, y, width, height].every(v => Number.isFinite(v) && v >= 0) ||
+          x + width > parseFloat(frame.style.width) || y + height > parseFloat(frame.style.height))
+        throw new Error("CracktroDeck.image: layer outside scene");
+      const node = imageLayer(layer.id, layer, true);
+      Object.assign(node.style, { position: "absolute", left: `${x}px`, top: `${y}px` });
+      frame.append(node);
+    }
+    return frame;
+  }
+
+  /** @param {string} id @param {CracktroDeck.ImageOptions} options @param {boolean} shared */
+  function imageLayer(id, options, shared) {
+    const fail = detail => { throw new Error(`CracktroDeck.image("${id}"): ${detail}`); };
+    const matches = window.CracktroImages?.assets?.filter(asset => asset.id === id);
+    if (!matches?.length) fail("unknown asset; load images.js before slides");
+    if (matches.length !== 1) fail("duplicate asset");
+    const { path, width: iw, height: ih, alt, source } = matches[0];
+    if (typeof path !== "string" || !/^(?:[\w-][\w.-]*\/)*[\w-][\w.-]*\.(png|jpe?g|webp)$/i.test(path))
+      fail("expected a deck-relative image path");
+    if (!["generated", "ai-edited", "authentic"].includes(source) || typeof alt !== "string" || !alt.trim())
+      fail("invalid source or alt");
+    if (![iw, ih].every(n => Number.isSafeInteger(n) && n > 0)) fail("invalid source dimensions");
+    const { fit = "cover", crop = [0, 0, 1, 1], focal, safe } = options;
+    if (fit !== "cover" && fit !== "contain") fail("expected cover or contain");
+    const normalized = (v, length) => Array.isArray(v) && v.length === length && Array.from(v).every(n => Number.isFinite(n) && n >= 0 && n <= 1);
+    const rect = v => normalized(v, 4) && v[2] > 0 && v[3] > 0 && v[0] + v[2] <= 1 && v[1] + v[3] <= 1;
+    if (!rect(crop)) fail("invalid normalized crop");
+    const aspect = iw * crop[2] / (ih * crop[3]);
+    const width = options.width ?? (options.height === undefined ? iw * crop[2] : options.height * aspect);
+    const height = options.height ?? width / aspect;
+    if (![width, height].every(n => Number.isFinite(n) && n > 0)) fail("expected positive width and height");
+    if (focal !== undefined && !normalized(focal, 2)) fail("invalid normalized focal point");
+    if (safe !== undefined && !rect(safe)) fail("invalid normalized safe area");
+
+    // Fit a uniformly scaled source into an inner clipping window. With contain,
+    // pixels outside the crop must not fill the frame's gutters.
+    const scale = (fit === "cover" ? Math.max : Math.min)(width / (iw * crop[2]), height / (ih * crop[3]));
+    const axis = (i, size, frame) => {
+      const full = size * scale, extent = Math.min(frame, full * crop[i + 2]), span = extent / full;
+      let min = crop[i], max = crop[i] + crop[i + 2] - span;
+      if (safe) {
+        min = Math.max(min, safe[i] + safe[i + 2] - span);
+        max = Math.min(max, safe[i]);
+        if (min > max + 1e-10) fail("safe area would be clipped; adjust crop or use contain");
+      }
+      const focus = focal?.[i] ?? crop[i] + crop[i + 2] / 2;
+      return { full, extent, offset: -full * Math.max(min, Math.min(max, focus - span / 2)) };
+    };
+    const x = axis(0, iw, width), y = axis(1, ih, height);
+    const frame = h("div", {
+      "data-ct-image": id,
+      style: `position:relative;flex:none;width:${width}px;height:${height}px`,
+    });
+    if (shared && source === "authentic") fail("authentic images must be placed separately from an AI scene");
+    if (!shared && source !== "authentic") {
+      if (width < 196 || height < 56) fail("frame too small for disclosure (minimum 196 × 56)");
+      // A real, non-cropped sibling, not a pseudo-element or baked into the asset.
+      // Reset skin and slide typography, including important rules, and preserve it in print.
+      const badge = h("span", {
+        "data-ct-disclosure": source,
+        style: `all:initial!important;visibility:inherit!important;position:absolute!important;top:8px!important;right:8px!important;z-index:2147483647!important;
+          width:180px!important;height:40px!important;font:bold 22px/40px Arial,sans-serif!important;text-align:center!important;
+          white-space:nowrap!important;color:#fff!important;background:#111!important;print-color-adjust:exact!important`,
+      }, "Made by AI");
+      frame.append(badge);
+      // Slide steps can rewrite descendants. Restore the engine-owned badge before paint.
+      const original = badge.cloneNode(true);
+      const protect = new MutationObserver(() => {
+        if (badge.parentNode !== frame) frame.append(badge);
+        if (!badge.isEqualNode(original)) {
+          for (const attr of [...badge.attributes]) badge.removeAttribute(attr.name);
+          for (const attr of original.attributes) badge.setAttribute(attr.name, attr.value);
+          badge.textContent = original.textContent;
+        }
+      });
+      protect.observe(frame, { childList: true });
+      protect.observe(badge, { attributes: true, childList: true, characterData: true, subtree: true });
+    }
+    frame.append(h("div", {
+      style: `position:absolute;isolation:isolate!important;overflow:hidden;left:${(width - x.extent) / 2}px;top:${(height - y.extent) / 2}px;width:${x.extent}px;height:${y.extent}px`,
+    }, h("img", {
+      src: path, alt, width: iw, height: ih,
+      style: `position:absolute;max-width:none;max-height:none;left:${x.offset}px;top:${y.offset}px;width:${x.full}px;height:${y.full}px`,
+    })));
+    return frame;
+  }
+
   /** @param {HTMLElement} el @param {number} [n] @param {CracktroDeck.RevealOptions} [options] @returns {CracktroDeck.Reveal} */
   const reveal = (el, n = 0, options = {}) => {
     if (!Number.isInteger(n) || n < 0) throw new Error("CracktroDeck.reveal: step count must be a nonnegative integer");
@@ -12851,5 +12946,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, ansi, reveal, stepper, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, image, ansi, reveal, stepper, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();
