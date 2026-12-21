@@ -6,6 +6,8 @@ Load when creating or restyling a skin. Router and rules for every skin: [theme.
 ## Steps
 
 1. **Brief.** One line on the room or mood (bright projector, print, retro, calm kiosk) and what changes. Pick a short lowercase name (the URL value), a `title` and a `summary` (shown in the T toast, keyboard help and share dialog). For a product skin, research its visual identity first (`default-deck-theme.md` §Theme designer): `node .github/skills/cracktro/refresh/brand.mjs <landing-url>` returns colour ramps, fonts and a `skin` seed (`base`, `pal`, `accents`, `uiAccent`). Drop the starter's green grid unless it is the product's identity.
+   Include `imageStyle` for authors: describe the medium, palette and composition for optional generated art,
+   or say when to skip generation and what source material to use instead. See [community skins](theme-skins.md#image-direction-for-community-skins).
 2. **Background.** Override band themes in layers; later layers win:
    - `band` applies to every band.
    - `dark` or `light` applies by the band's own `light` flag.

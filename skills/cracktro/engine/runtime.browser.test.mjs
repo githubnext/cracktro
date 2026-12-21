@@ -1528,16 +1528,18 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(business.citation, "", "Academic tokens are removed");
       assert.equal(business.up, "#067647");
       assert.match(business.numerals, /tabular-nums/);
-      for (const [name, family] of [
+      for (const [name, family, scheme = "light"] of [
         ["editorial", /Bodoni/], ["fieldbook", /Courier/], ["workshop", /ui-rounded/],
-        ["poster", /Impact/], ["gallery", /Helvetica Neue/],
+        ["poster", /Impact/], ["gallery", /Helvetica Neue/, "dark"],
+        ["circuit", /Monaspace Neon/, "dark"], ["folio", /Palatino/], ["tempo", /Mona Sans/, "dark"],
+        ["transit", /Frutiger/], ["storybook", /Cooper Black/],
       ]) {
         for (const type of ["keyDown", "keyUp"]) {
           await p.send("Input.dispatchKeyEvent", { type, key: "t", code: "KeyT", windowsVirtualKeyCode: 84 });
         }
         const current = await probe();
         assert.equal(current.skin, name);
-        assert.equal(current.scheme, name === "gallery" ? "dark" : "light");
+        assert.equal(current.scheme, scheme);
         assert.match(current.heading, family);
         assert.equal(current.up, "");
       }

@@ -34,6 +34,11 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `workshop` | Rounded display type, violet dot paper and raised note cards for classes and group exercises. |
 | `poster` | Heavy uppercase headlines, vermilion blocks and hard shadows for launches and rallies. |
 | `gallery` | Light-weight sans titles, spaced captions and fine gold frames for portfolios and photography. |
+| `circuit` | Monaspace Neon headings and copper traces for embedded systems and hardware makers. |
+| `folio` | Palatino small caps, italic captions and russet rules for archives and digital humanities. |
+| `tempo` | Wide, heavy Mona Sans italics and violet accents for electronic music and audio software. |
+| `transit` | Frutiger-style wayfinding, tabular numbers and blue route markers for urban planning and public transport. |
+| `storybook` | Heavy Bookman-style serif titles and leaf-green frames for children's authors and librarians. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
   light bands stay readable.
@@ -46,7 +51,21 @@ designing a new skin: [theme-design.md](theme-design.md).
   brightening filters, which escape that bound. `prefers-reduced-motion` and the Q toggle hold the layers still.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
   starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `dracula`,
-  `science`, `business`, `editorial`, `fieldbook`, `workshop`, `poster` and `gallery`.
+  `science`, `business`, `editorial`, `fieldbook`, `workshop`, `poster`, `gallery`, `circuit`, `folio`, `tempo`,
+  `transit` and `storybook`.
+
+### Image direction for community skins
+
+Read `CracktroDeck.skins[name].imageStyle` when planning optional artwork. This is author guidance, not
+an image generator. Keep labels and titles as live text. Switching skins does not replace existing images.
+
+| Skin | Direction |
+|---|---|
+| `circuit` | Light one chip from the side in a top-down macro, with copper traces on matte solder mask. Use actual board photos or schematics for pinouts. |
+| `folio` | Use credited scans for evidence. Generate only decorative woodcuts in russet ink on ivory, without lettering or seals. |
+| `tempo` | Crop tightly around a synth knob with violet rim light and exposure trails on black. Plot waveforms from real audio. |
+| `transit` | Draw a vehicle side-on in flat cobalt and white over one ground line. Build maps and station labels from verified data. |
+| `storybook` | Layer torn moss, ochre and cream paper with soft shadows. Give one character a clear silhouette and leave the facing page open for text. |
 
 ## Built-in skins
 
@@ -61,8 +80,8 @@ skins: {
 skin: "github", // make it the default
 ```
 
-`editorial`, `fieldbook`, `workshop` and `poster` keep their paper backgrounds in dark mode.
-`gallery` follows the deck scheme, switching between a near-black and an off-white canvas.
+`editorial`, `fieldbook`, `workshop`, `poster`, `folio`, `transit` and `storybook` keep their paper backgrounds in dark mode.
+`gallery`, `circuit` and `tempo` follow the deck scheme, switching between a near-black and an off-white canvas.
 These skins use system fonts and starter font fallbacks, so check line breaks on the presentation machine,
 especially for `poster`'s uppercase headings and `fieldbook`'s fixed-width titles.
 
