@@ -12,8 +12,12 @@ window.CracktroDeck.slide({
     .ct-chart-bar i { display: block; height: var(--h); border-radius: 6px 6px 0 0; background: #6e7681; transform-origin: bottom; }
     .ct-chart-bar.focus i { background: #5fed83; }
     .ct-chart-bar.focus b { color: #bfffd1; }
-    .slide.active .ct-chart-bar i { animation: ct-chart-grow .65s ease-out both; animation-delay: calc(var(--i) * 55ms); }
-    @keyframes ct-chart-grow { from { transform: scaleY(0); opacity: 0; } to { transform: scaleY(1); opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .slide.active.ct-heading-loop .ct-chart-bar i {
+        transform: scaleY(var(--bar-progress));
+        opacity: var(--bar-progress);
+      }
+    }
     .ct-chart-line { position: absolute; left: 0; right: 0; border-top: 2px dashed #c9d1d9; pointer-events: none; }
     .ct-chart-line.median { border-color: #9198a1; }
     .ct .ct-chart-line.cr-reveal-item { outline: none; transform: none; }
@@ -26,15 +30,20 @@ window.CracktroDeck.slide({
     .ct-data-metric strong { display: block; margin: 14px 0 8px; color: #bfffd1; font: 700 50px/1 var(--display); }
     .ct-data-metric p { margin: 0; color: #c9d1d9; font-size: 23px; }
   `,
-  build: ({ h, runDurations, runTable, head, em, at, steps }) => {
+  build: ({ h, runDurations, runTable, head, em, at, steps, entryLoop }) => {
     const values = runDurations;
     const y = CracktroPlot.linear([0, 16], [0, 100]);
-    const bars = values.map((value, i) => h(
-      "span",
-      { class: `ct-chart-bar${i === values.length - 1 ? " outlier" : ""}`, "--h": `${y.position(value)}%`, "--i": i },
-      h("b", {}, String(value)),
-      h("i", { "data-cr-chart-mark": "" })
-    ));
+    const cues = {};
+    const bars = values.map((value, i) => {
+      const cue = `bar-${i}`;
+      cues[cue] = { delay: i * 55, duration: 650, bezier: [0, 0, .58, 1] };
+      return h(
+        "span",
+        { class: `ct-chart-bar${i === values.length - 1 ? " outlier" : ""}`, "--h": `${y.position(value)}%`, "--bar-progress": `var(--${cue}, 0)` },
+        h("b", {}, String(value)),
+        h("i", { "data-cr-chart-mark": "" })
+      );
+    });
     const line = (kind, { value, position }, label) =>
       h("div", { class: `ct-chart-line ${kind}`, style: { bottom: `${position}%` } }, h("span", {}, `${value} MIN · ${label}`));
     const chart = h(
@@ -92,6 +101,7 @@ window.CracktroDeck.slide({
       notes:
         "What: Eight synthetic run durations share a zero baseline. Reveal a fictional eight-minute guide, the 5.5-minute median, and the 14-minute outlier.\nWhy: The reference and summary make the comparison legible; the highlighted run is six minutes above the example guide. None of these values is measured.\nWhen: Step through the layers with the right arrow, then adapt the pattern to sourced data and a real question.",
       el,
+      loop: entryLoop(el, cues),
       enter(dir) {
         st.enter(dir);
       },

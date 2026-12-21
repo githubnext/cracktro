@@ -112,7 +112,7 @@
       .slide.active .ct-mark-enter { animation: ct-mark-enter 650ms ease-out var(--ct-delay, 0ms) backwards; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .ct-flow-svg .packet, .slide.active .ct-chart-bar i { animation: none; }
+      .ct-flow-svg .packet { animation: none; }
       .ct-vz-u, .ct-vz-l { transition: none; }
       .ct-flow-svg .packet { display: none; }
     }

@@ -67,7 +67,16 @@ arbitrary JavaScript or convert DOM callbacks automatically.
 For repeated effects, see the [starter's `loopFor`](../../skills/cracktro/starter/deck.js):
 it returns the same delayed, eased heading cue for matching slides without
 an authored tick. Each instance has its own worker, not a shared timeline.
-An explicit declaration wins, including `loop: "legacy"`. The
+An explicit declaration wins, including `loop: "legacy"`. For a starter
+slide with coordinated entrances, return `loop: entryLoop(el, cues)` from
+`build` using `entryLoop` from the kit. This combines the heading and
+content cues in one worker. Use final styles by default and apply the
+animated formulas under `.ct-heading-loop` so a file preview or a deck
+opened with reduced motion shows the completed content. See
+[research citations](../../skills/cracktro/starter/deck/citation-research.js)
+and the [staggered bars](../../skills/cracktro/starter/deck/feature-data-story.js).
+Keep presenter-driven steps separate: entrance time starts on slide
+entry, not when the presenter presses an arrow key. The
 [theme preview](../../skills/cracktro/starter/deck/design-a-theme.js) uses
 a full graph for drift and keeps its live skin label on the UI thread.
 

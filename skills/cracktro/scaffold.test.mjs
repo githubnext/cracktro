@@ -1508,6 +1508,29 @@ test("citation entrance traces the fields in order and exports the complete prom
   assert.deepEqual(at(1325), mid);
 });
 
+test("chart bars share a staggered entrance with the heading without advancing the story", () => {
+  const slide = loadStarter().find(item => item.id === "feature-data-story");
+  const { at, stillMs } = entrance(slide);
+  slide.enter(1);
+  const mid = at(325);
+  assert.ok(mid["--ct-rise"] > 0);
+  assert.ok(mid["--bar-0"] > .5 && mid["--bar-0"] < 1);
+  assert.ok(mid["--bar-0"] > mid["--bar-1"]);
+  assert.equal(mid["--bar-7"], 0);
+  assert.equal(stillMs, 1035);
+  assert.equal(at(stillMs)["--bar-7"], 1);
+  assert.equal(slide.steps()[0], 0);
+});
+
+test("reduced motion shows citation and data-story content without a worker entrance", () => {
+  const slides = loadStarter(true);
+  for (const id of ["citation-research", "feature-data-story"]) {
+    const slide = slides.find(item => item.id === id);
+    assert.equal(slide.loop, undefined);
+    assert.equal(slide.el.classList.contains("ct-heading-loop"), false);
+  }
+});
+
 test("starter chart builds an honest, accessible data story", () => {
   const slide = loadStarter().find(item => item.id === "feature-data-story");
   const nodes = slide.el.descendants();

@@ -70,6 +70,21 @@ clock. The only production operator today is `Loop`. Its worker samples
 tracks and expressions; it does not offload the callback, style resolution,
 layout or painting. A full graph adds little over shorthand for one binding.
 
+### Slide review after the timing comparison
+
+Of the 48 authored tutorial modules, two more had finite, coordinated
+entrances that could reuse an existing heading worker. `citation-research`
+now settles after the last of five cues at 2,650 ms. `feature-data-story`
+settles after eight staggered bars at 1,035 ms; the guide, median and
+outlier still advance manually. Neither change adds another worker.
+The timing comparison below predates these two content migrations.
+
+Keep `feature-stage` and the kiosk demo on their step-triggered timelines:
+starting a 4.5-second packet loop on entry would spend its loop budget
+before the presenter reaches the relevant step. `show-evidence` must
+pause and resume at a particular frame. Simple decorative path pulses
+and wire dashes do not justify continuous inherited style updates.
+
 ### Chrome comparison
 
 Headless Chrome 159, loopback HTTP, 960x540, dark, motion on. Open each
