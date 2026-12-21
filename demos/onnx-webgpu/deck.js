@@ -37,6 +37,14 @@ window.CracktroDeck.create({
     .factory svg .small { font: 19px ui-monospace, monospace; fill: var(--dim); }
     .factory svg .ink { fill: var(--paper); }
     .factory[data-beat="0"] [data-phase="1"], .factory:not([data-beat="0"]) [data-phase="0"] { visibility: hidden; }
+    .factory svg [data-flow] {
+      --draw: clamp(0, calc(var(--reveal-1, 1) * 2), 1);
+      stroke-dasharray: 1px;
+      stroke-dashoffset: calc((1 - var(--draw)) * 1px);
+    }
+    .factory svg [data-flow="handoff"] { --draw: clamp(0, calc(var(--reveal-1, 1) * 2 - 1), 1); }
+    .factory svg .factory-route-rail { opacity: .48; }
+    .factory svg .factory-route-trace { stroke-dasharray: 1px; stroke-dashoffset: calc((1 - var(--route, 1)) * 1px); }
     .factory-diagram .cr-compare { gap: 20px; }
     .factory-diagram .cr-compare-side { padding: 18px; border-color: var(--rule); border-radius: 14px; background: var(--panel); }
     .factory-diagram .cr-compare-side[aria-current="step"] { border-color: var(--active); }
@@ -82,9 +90,10 @@ window.CracktroDeck.create({
       .factory[data-beat="2"] .factory-bar { animation: none; }
     }
   `,
-  kit: ({ h, s }) => {
+  kit: ({ h, s, stepper }) => {
     const node = (x, y, w, h, cls = "cell") => s("rect", { x, y, width: w, height: h, rx: 12, class: cls });
     const wire = (d, cls = "wire") => s("path", { d, class: cls, ...(cls === "wire" ? { pathLength: 1 } : {}) });
+    const flow = (d, phase = "entry") => s("path", { d, class: "wire", pathLength: 1, "data-flow": phase });
     const label = (x, y, value, cls = "label", anchor = "middle") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, value);
     const layer = (beat, ...children) => s("g", { "data-phase": beat }, children);
@@ -107,6 +116,19 @@ window.CracktroDeck.create({
       cycleMs: 2951,
       stillMs: 2950,
     };
+    const revealGraph = {
+      operators: { mechanism: { op: "StepRise", params: { count: 2 } } },
+      tracks: timeline({ reveal: rise(0, 700) }),
+      stepMs: 700,
+      stillMs: 0,
+    };
+    const route = (d, name, warm = false) => [
+      wire(d, `wire ${warm ? "warm-wire " : ""}factory-route-rail`),
+      s("path", {
+        d, class: `wire ${warm ? "warm-wire " : ""}factory-route-trace`,
+        pathLength: 1, style: `--route: var(--factory-${name}, 1)`,
+      }),
+    ];
     const factory = () => s("svg", { viewBox: "0 0 770 680", "aria-hidden": "true", focusable: "false" },
       s("path", { d: "M149 76H642l44 46v441l-44 46H149l-46-46V122Z", class: "shell" }),
       s("path", { d: "M129 130h531v427H129Z", class: "cell" }),
@@ -158,18 +180,19 @@ window.CracktroDeck.create({
         }
         cue.textContent = ["→ Change the kernel", "→ See the benchmark", "→ Next scene"][n];
       };
+      const controller = comparison ?? stepper(2);
       show(0);
       return {
         el,
-        enter(dir) { comparison.enter(dir); show(comparison.current()); },
-        onNext() { if (!comparison.onNext()) return false; show(comparison.current()); return true; },
-        onPrev() { if (!comparison.onPrev()) return false; show(comparison.current()); return true; },
-        steps: comparison.steps,
-        describe: comparison.describe,
+        ...(comparison ? { describe: comparison.describe } : { graph: revealGraph }),
+        enter(dir) { controller.enter(dir); show(controller.current()); },
+        onNext() { if (!controller.onNext()) return false; show(controller.current()); return true; },
+        onPrev() { if (!controller.onPrev()) return false; show(controller.current()); return true; },
+        steps: controller.steps,
         stepNav: true,
-        still() { comparison.still(); show(comparison.current()); },
+        still() { controller.still(); show(controller.current()); },
       };
     };
-    return { node, wire, label, layer, diagram, sideDiagram, factory, factoryGraph, scene };
+    return { node, wire, flow, label, layer, diagram, sideDiagram, factory, factoryGraph, scene };
   },
 });
