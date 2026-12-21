@@ -53,3 +53,4 @@ Never hand-edit generated coordinates; edit the spec and re-bake (the snippet's 
 | `engine/graph.js` | `layoutSync()`, the MSAGL layout `diagram.mjs` wraps. |
 | `graph/diagram.test.mjs` | Determinism, fitting, arrowheads, routing, bundling, emitters, CLI. |
 | `graph/feature-diagram.json`, `starter/deck/feature-diagram.js` | Layout-only worked example and its spec. |
+| `graph/feature-orbital-loom.json`, `starter/deck/feature-orbital-loom.js` | [Animation graph](animation-graph.md) with synchronized pulses along baked MSAGL routes. |

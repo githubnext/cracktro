@@ -19,6 +19,25 @@ node --test .github/skills/cracktro/perf/perf.test.mjs  # slow browser regressio
 - `--json FILE` writes per-slide rows, tour snapshots and violations; keep it under `$TMPDIR` or the session folder, never commit it.
 - Run before and after a fix; quote both results in the PR.
 
+## Check applied graph frames
+
+For continuous motion, run `graph-fps.mjs` against a running deck using
+the [screenshot tool's Playwright setup](verify/shoot.mjs). Pass the slide
+URL, a continuously changing host property and the cycle length in whole
+seconds (default 16). Use the actual server port:
+
+```sh
+node skills/cracktro/perf/graph-fps.mjs 'http://127.0.0.1:4329/#feature-orbital-loom' --flow 16
+node skills/cracktro/perf/graph-fps.mjs 'http://127.0.0.1:4329/#feature-animation-graph' --angle 4
+```
+
+After one second of warmup at 1920x1080, the checker counts changes to
+the inline property at most once per browser frame. **Target 60 fps.**
+Exit 0 means every one-second window reached 30 changes, 1 means at least
+one fell short, and 2 means a setup, page or missing-channel error.
+This measures graph updates, not physical display refresh or canvas pixels.
+Use the general guard below for finite cues, deliberate holds and idle slides.
+
 ## What it measures
 
 Per slide: navigate with the deck's `go()`, wait `--settle` (1300 ms), then sample three times `--window` (800 ms) apart. Then tour the deck `--revisits` (2) more times and compare state on the first slide after a forced GC.

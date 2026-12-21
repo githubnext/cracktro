@@ -1,6 +1,14 @@
 // Design a theme: the real Projector entry from SKINS, applied to a miniature of this slide one key per step, then to every band
 window.CracktroDeck.slide({
   id: "design-a-theme",
+  graph: window.location?.protocol === "file:" ? undefined : {
+    operators: {
+      glow: { op: "Loop", params: { host: true }, context: { "--drift": "expr:(1 - cos(t * 3.141592653589793 / 7)) / 2" } },
+    },
+    root: "glow",
+    cycleMs: 14000,
+    stillMs: 0,
+  },
   css: `
     /* Show evidence: claim → panel → Esc trace around a real evidence button */
     /* Design a theme: the Projector entry applied to a miniature of this slide key by key, then to every band */
@@ -28,9 +36,8 @@ window.CracktroDeck.slide({
     .ct-th-pat.p, .bg > .ct-th-pat.n { opacity: 0; }
     .bg > .ct-th-pat.p { opacity: 1; }
     .ct-th-glow { inset: -18%; background: var(--th-glow); }
-    .slide.active .ct-th-glow { animation: ct-th-drift 7s ease-in-out infinite alternate; }
-    .bg > .ct-th-glow { opacity: var(--th-glow-p); animation-play-state: var(--th-drift-p) !important; }
-    @keyframes ct-th-drift { to { transform: translate(9%, -7%); } }
+    .slide.active .ct-th-glow { transform: translate(calc(9% * var(--drift, 0)), calc(-7% * var(--drift, 0))); }
+    .bg > .ct-th-glow { opacity: var(--th-glow-p); }
     .ct-th-in { position: absolute; inset: 0; display: grid; align-content: start; gap: 12px; padding: 30px 36px; }
     .ct-th-k { font: 500 13px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #9198a1; }
     .ct-th-t { max-width: 520px; font: 700 34px/1.1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
@@ -60,7 +67,7 @@ window.CracktroDeck.slide({
     .ct-th-tile:nth-child(3) > *, .ct-th-tile:nth-child(3) i { transition-delay: .3s; }
     .ct-th-tile:nth-child(4) > *, .ct-th-tile:nth-child(4) i { transition-delay: .45s; }
     @media (prefers-reduced-motion: reduce) {
-      .slide.active .ct-th-glow { animation: none; }
+      .slide.active .ct-th-glow { transform: none; }
     }
   `,
   build: ({ h, THEME, BANDS, SKINS, kbd, head, em, at, steps }) => {
@@ -85,7 +92,6 @@ window.CracktroDeck.slide({
       "--th-base": rgb(THEME[g].base),
       "--th-glow": glow(night(g)),
       "--th-glow-p": String(proj(g).glow),
-      "--th-drift-p": proj(g).drift ? "running" : "paused",
       "--th-ui-n": UI,
       "--th-ui-p": P.tokens?.["--ui-accent"] || UI,
       "--th-ac": THEME[g].accent[0],
@@ -183,6 +189,12 @@ window.CracktroDeck.slide({
       shown = skin;
       now.textContent = SKINS[skin]?.title || skin || "default";
     };
+    const background = (node, band, applied) => {
+      if (node.classList.contains("bg") === applied) return;
+      // Pin the inherited graph value when Projector pauses this preview.
+      if (!proj(band).drift) node.style.setProperty?.("--drift", applied ? el.style.getPropertyValue("--drift") || "0" : "");
+      node.classList.toggle("bg", applied);
+    };
     const paint = () => {
       const s = Number(el.dataset.step);
       parts.forEach(([n, p]) => {
@@ -190,10 +202,13 @@ window.CracktroDeck.slide({
         p.classList.toggle("hl", n === s || (s === 4 && key));
         p.classList.toggle("done", n === s || (key && s >= n));
       });
-      mini.classList.toggle("bg", s >= 1);
+      background(mini, "build", s >= 1);
       mini.classList.toggle("ui", s >= 2);
       mini.classList.toggle("snd", s >= 3);
-      tiles.forEach(t => (t.classList.toggle("bg", s >= 4), t.classList.toggle("ui", s >= 4)));
+      tiles.forEach((t, i) => {
+        background(t, BAND_IDS[i], s >= 4);
+        t.classList.toggle("ui", s >= 4);
+      });
       right.classList.toggle("all", s >= 4);
       mini.setAttribute("aria-label", aria[s]);
     };

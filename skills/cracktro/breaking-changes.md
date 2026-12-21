@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Graph-enabled slides now call an authored `tick(t, frame)` instead of suppressing it. Remove obsolete tick writers for properties the graph now drives. Slides with only `tick(t)` are unchanged unless the deck opts into `loopFor`.
+
 ## v0.10.1
 
 - The automatic Bibliography slide now forms its own final band (group `Bibliography`, or `Bibliography 2`… if taken) with a neutral look instead of joining the last authored band in the deck skin. `#bibliography` and slide numbers are unchanged. Integrations that read `controller.list()` groups or assume the last band ends with the bibliography should expect the extra band; keyboard Right now nudges before entering it. For a skinned layout, keep a custom `index` slide.

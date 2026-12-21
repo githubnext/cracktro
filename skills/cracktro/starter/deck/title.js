@@ -12,7 +12,16 @@ window.CracktroDeck.slide({
     .ct-title-path { display: grid; gap: 14px; margin: 6px 0 0; text-align: left; width: min(1420px, 100%); }
     .ct-title-path > div { display: grid; grid-template-columns: 220px 1fr; align-items: center; gap: 16px; min-height: 72px; }
     .ct-title-path > div:not(.ct-title-shown) { visibility: hidden; }
-    .ct-title-path > div.ct-title-shown { animation: rise .45s ease-out both; }
+    .ct-title.home > .kicker { animation: none; }
+    .ct-title-graph > .kicker { --ct-rise: var(--kicker, 0); }
+    .ct-title-graph .ct-title-path > div:nth-child(1) { --ct-rise: var(--reveal-1, 0); }
+    .ct-title-graph .ct-title-path > div:nth-child(2) { --ct-rise: var(--reveal-2, 0); }
+    .ct-title-graph .ct-title-path > div:nth-child(3) { --ct-rise: var(--reveal-3, 0); }
+    .ct-title-graph > .kicker, .ct-title-graph .ct-title-shown {
+      opacity: var(--ct-rise);
+      transform: translateY(calc(.3em * (1 - var(--ct-rise)))) scale(calc(.94 + .06 * var(--ct-rise)));
+      filter: blur(calc(6px * (1 - var(--ct-rise))));
+    }
     .ct-title-path dt { color: var(--ac); font: 650 25px/1.2 var(--mono); }
     .ct-title-path dd { margin: 0; }
     .ct-title-install { display: flex; align-items: center; gap: 20px; padding: 12px 16px 12px 24px; border: 1px solid #3d444d; border-radius: 14px; background: #151b23; }
@@ -21,51 +30,51 @@ window.CracktroDeck.slide({
     .ct-title-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .ct-title.home :is(a, button):focus-visible { outline: 3px solid var(--ac); outline-offset: 4px; }
     .ct-title.home .ct-title-cue { font: 500 22px/1.3 var(--mono); }
-    html.motion-off .ct-title-path > div.ct-title-shown { animation: none; }
-    @media (prefers-reduced-motion: reduce) { .ct-title-path > div.ct-title-shown { animation: none; } }
   `,
   build: ({ h, s, letters, resetIndex, TITLE }) => {
     resetIndex();
-    const command = "gh skill install githubnext/cracktro skills/cracktro --agent universal";
+    const intro = "%INTRO%";
+    const content = intro.graph.content;
+    const { command, cues, copy: feedback, generate, present } = content;
+    const enabled = window.location?.protocol !== "file:" && !window.CracktroDeck.reducedMotion?.();
     const mona = s("svg", { viewBox: "0 0 24 24", "aria-hidden": "true", focusable: "false" }, window.CracktroDeck.aw.icons.github.map(d => s("path", { d })));
     const repo = h(
       "a",
       {
         class: "ct-title-repo",
-        href: "https://github.com/githubnext/cracktro",
+        href: content.href,
         target: "_blank",
         rel: "noopener noreferrer",
-        "aria-label": "githubnext/cracktro on GitHub",
+        "aria-label": `${content.repo} on GitHub`,
       },
       mona,
-      "githubnext/cracktro"
+      content.repo
     );
-    const snapshot = h("span", { class: "ct-title-stars ct-title-stars-snapshot" }, "Snapshot: 9 stars · 2026-12-17 UTC");
+    const snapshot = h("span", { class: "ct-title-stars ct-title-stars-snapshot" }, content.snapshot);
     const stars = h("span", { class: "ct-title-stars ct-title-stars-live" });
     const code = h("code", {}, command);
     const status = h("span", { role: "status", class: "ct-title-status" });
-    const copy = h("button", { type: "button", class: "ct-title-copy", "aria-label": "Copy install command" }, "Copy");
+    const copy = h("button", { type: "button", class: "ct-title-copy", "aria-label": feedback.ariaLabel }, feedback.label);
     const selectCommand = () => {
       const range = document.createRange();
       range.selectNodeContents(code);
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      copy.textContent = "Selected";
-      status.textContent = "Command selected. Copy it with your keyboard.";
+      copy.textContent = feedback.selected;
+      status.textContent = feedback.selectionStatus;
     };
     copy.addEventListener("click", () => {
       navigator.clipboard?.writeText(command).then(() => {
-        copy.textContent = "Copied";
-        status.textContent = "Install command copied.";
+        copy.textContent = feedback.copied;
+        status.textContent = feedback.copiedStatus;
       }, selectCommand) ?? selectCommand();
     });
     const beats = [
-      h("div", {}, h("dt", {}, "01 / Install"), h("dd", { class: "ct-title-install" }, code, copy, status)),
-      h("div", {}, h("dt", {}, "02 / Generate"), h("dd", {}, "Invoke Cracktro in your agent and ask for a talk about your repo.")),
-      h("div", {}, h("dt", {}, "03 / Present"), h("dd", {}, "Open the deck in a browser. This talk is the demo.")),
+      h("div", {}, h("dt", {}, content.install), h("dd", { class: "ct-title-install" }, code, copy, status)),
+      h("div", {}, h("dt", {}, generate.label), h("dd", {}, generate.description)),
+      h("div", {}, h("dt", {}, present.label), h("dd", {}, present.description)),
     ];
-    const cues = ["→ Reveal the install command", "→ See what to ask", "→ See what you can present", "→ Explore the interactive slides"];
     const cue = h("p", { class: "ct-title-cue" });
     let step = 0;
     const paint = next => {
@@ -73,7 +82,7 @@ window.CracktroDeck.slide({
       beats.forEach((beat, i) => beat.classList.toggle("ct-title-shown", i < step));
       cue.textContent = cues[step];
       if (step === 0) {
-        copy.textContent = "Copy";
+        copy.textContent = feedback.label;
         status.textContent = "";
       }
     };
@@ -81,12 +90,13 @@ window.CracktroDeck.slide({
     return {
       id: "title",
       group: "intro",
+      graph: enabled ? { ...intro.graph, tracks: intro.tracks } : undefined,
       stepNav: true,
       enter: dir => paint(dir < 0 ? beats.length : 0),
       liveData: {
         query: "repo-stars",
         render(data, asOf) {
-          if (typeof data?.repo !== "string" || data.repo.toLowerCase() !== "githubnext/cracktro") return;
+          if (typeof data?.repo !== "string" || data.repo.toLowerCase() !== content.repo.toLowerCase()) return;
           if (!Number.isSafeInteger(data.count) || data.count < 0) throw new Error("Invalid star count");
           stars.textContent = `Live: ${window.CracktroMeasurements.format({ value: data.count })} stars · ${asOf.slice(0, 10)} UTC`;
         },
@@ -96,14 +106,13 @@ window.CracktroDeck.slide({
       onPrev() { if (step === 0) return false; paint(step - 1); return true; },
       steps: () => [step, beats.length],
       still: () => paint(beats.length),
-      notes:
-        "What: Install the skill, invoke Cracktro in your agent, then open the resulting deck in a browser.\nWhy: The deck your audience sees is the same one you can ask your agent to keep current.\nWhen: Press Right to reveal the command and copy it, then continue through the two remaining steps into the slide showcase.",
+      notes: content.notes,
       el: h(
         "section",
-        { class: "slide ct ct-title home" },
-        h("div", { class: "kicker" }, "FROM REPO TO STAGE"),
+        { class: `slide ct ct-title home${enabled ? " ct-title-graph" : ""}` },
+        h("div", { class: "kicker" }, content.kicker),
         h("h1", {}, letters(TITLE, "l-grad")),
-        h("p", { class: "ct-title-slogan" }, "Turn your repository into a talk your agent can keep current."),
+        h("p", { class: "ct-title-slogan" }, content.slogan),
         h("dl", { class: "ct-title-path" }, beats),
         cue,
         h("div", { class: "ct-title-source" }, repo, snapshot, stars)

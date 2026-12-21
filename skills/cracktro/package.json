@@ -1,6 +1,10 @@
 {
   "name": "cracktro-browser-tools",
   "private": true,
+  "scripts": {
+    "engine:migrate": "node engine/migrate.mjs",
+    "engine:validate": "node engine/validate.mjs"
+  },
   "dependencies": {
     "@playwright/cli": "0.1.25",
     "playwright": "1.66.0"

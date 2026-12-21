@@ -1,0 +1,554 @@
+{
+  "revision": "da34572",
+  "browser": "159.0.8154.107",
+  "viewport": {
+    "width": 960,
+    "height": 540
+  },
+  "colorScheme": "dark",
+  "source": "demo/index.html (file)",
+  "clock": "Approximate wall time from navigation request; scene time from DOMContentLoaded or key completion. Capture midpoint, milliseconds.",
+  "errors": [],
+  "images": [
+    {
+      "file": "0-title-0.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 0,
+      "tMs": 611,
+      "sceneMs": 78,
+      "captureMs": 153
+    },
+    {
+      "file": "0-title-90.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 90,
+      "tMs": 720,
+      "sceneMs": 187,
+      "captureMs": 61
+    },
+    {
+      "file": "0-title-180.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 180,
+      "tMs": 776,
+      "sceneMs": 243,
+      "captureMs": 44
+    },
+    {
+      "file": "0-title-270.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 270,
+      "tMs": 825,
+      "sceneMs": 292,
+      "captureMs": 44
+    },
+    {
+      "file": "0-title-360.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 360,
+      "tMs": 919,
+      "sceneMs": 386,
+      "captureMs": 54
+    },
+    {
+      "file": "0-title-480.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 480,
+      "tMs": 1039,
+      "sceneMs": 506,
+      "captureMs": 52
+    },
+    {
+      "file": "0-title-750.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 750,
+      "tMs": 1306,
+      "sceneMs": 773,
+      "captureMs": 47
+    },
+    {
+      "file": "0-title-1250.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 1250,
+      "tMs": 1803,
+      "sceneMs": 1271,
+      "captureMs": 40
+    },
+    {
+      "file": "0-title-2000.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 2000,
+      "tMs": 2553,
+      "sceneMs": 2020,
+      "captureMs": 41
+    },
+    {
+      "file": "0-title-2400.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 2400,
+      "tMs": 2953,
+      "sceneMs": 2420,
+      "captureMs": 41
+    },
+    {
+      "file": "0-title-2800.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 2800,
+      "tMs": 3354,
+      "sceneMs": 2821,
+      "captureMs": 43
+    },
+    {
+      "file": "0-title-3200.png",
+      "scene": "title",
+      "key": null,
+      "targetMs": 3200,
+      "tMs": 3753,
+      "sceneMs": 3220,
+      "captureMs": 41
+    },
+    {
+      "file": "1-install-0.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 0,
+      "tMs": 3837,
+      "sceneMs": 21,
+      "captureMs": 41
+    },
+    {
+      "file": "1-install-90.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 90,
+      "tMs": 3924,
+      "sceneMs": 108,
+      "captureMs": 38
+    },
+    {
+      "file": "1-install-180.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 180,
+      "tMs": 4022,
+      "sceneMs": 206,
+      "captureMs": 53
+    },
+    {
+      "file": "1-install-270.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 270,
+      "tMs": 4108,
+      "sceneMs": 292,
+      "captureMs": 45
+    },
+    {
+      "file": "1-install-360.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 360,
+      "tMs": 4200,
+      "sceneMs": 384,
+      "captureMs": 49
+    },
+    {
+      "file": "1-install-480.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 480,
+      "tMs": 4318,
+      "sceneMs": 502,
+      "captureMs": 44
+    },
+    {
+      "file": "1-install-750.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 750,
+      "tMs": 4587,
+      "sceneMs": 771,
+      "captureMs": 43
+    },
+    {
+      "file": "1-install-1250.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 1250,
+      "tMs": 5087,
+      "sceneMs": 1271,
+      "captureMs": 42
+    },
+    {
+      "file": "1-install-2000.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 2000,
+      "tMs": 5837,
+      "sceneMs": 2022,
+      "captureMs": 39
+    },
+    {
+      "file": "1-install-2400.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 2400,
+      "tMs": 6237,
+      "sceneMs": 2421,
+      "captureMs": 42
+    },
+    {
+      "file": "1-install-2800.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 2800,
+      "tMs": 6638,
+      "sceneMs": 2823,
+      "captureMs": 46
+    },
+    {
+      "file": "1-install-3200.png",
+      "scene": "install",
+      "key": "ArrowRight",
+      "targetMs": 3200,
+      "tMs": 7038,
+      "sceneMs": 3222,
+      "captureMs": 44
+    },
+    {
+      "file": "2-generate-0.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 0,
+      "tMs": 7102,
+      "sceneMs": 27,
+      "captureMs": 49
+    },
+    {
+      "file": "2-generate-90.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 90,
+      "tMs": 7188,
+      "sceneMs": 113,
+      "captureMs": 46
+    },
+    {
+      "file": "2-generate-180.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 180,
+      "tMs": 7274,
+      "sceneMs": 199,
+      "captureMs": 38
+    },
+    {
+      "file": "2-generate-270.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 270,
+      "tMs": 7369,
+      "sceneMs": 294,
+      "captureMs": 49
+    },
+    {
+      "file": "2-generate-360.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 360,
+      "tMs": 7455,
+      "sceneMs": 380,
+      "captureMs": 42
+    },
+    {
+      "file": "2-generate-480.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 480,
+      "tMs": 7574,
+      "sceneMs": 499,
+      "captureMs": 39
+    },
+    {
+      "file": "2-generate-750.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 750,
+      "tMs": 7852,
+      "sceneMs": 777,
+      "captureMs": 53
+    },
+    {
+      "file": "2-generate-1250.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 1250,
+      "tMs": 8352,
+      "sceneMs": 1277,
+      "captureMs": 54
+    },
+    {
+      "file": "2-generate-2000.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 2000,
+      "tMs": 9101,
+      "sceneMs": 2026,
+      "captureMs": 51
+    },
+    {
+      "file": "2-generate-2400.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 2400,
+      "tMs": 9502,
+      "sceneMs": 2427,
+      "captureMs": 55
+    },
+    {
+      "file": "2-generate-2800.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 2800,
+      "tMs": 9900,
+      "sceneMs": 2825,
+      "captureMs": 51
+    },
+    {
+      "file": "2-generate-3200.png",
+      "scene": "generate",
+      "key": "ArrowRight",
+      "targetMs": 3200,
+      "tMs": 10291,
+      "sceneMs": 3216,
+      "captureMs": 33
+    },
+    {
+      "file": "3-present-0.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 0,
+      "tMs": 10343,
+      "sceneMs": 23,
+      "captureMs": 43
+    },
+    {
+      "file": "3-present-90.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 90,
+      "tMs": 10440,
+      "sceneMs": 119,
+      "captureMs": 53
+    },
+    {
+      "file": "3-present-180.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 180,
+      "tMs": 10524,
+      "sceneMs": 203,
+      "captureMs": 49
+    },
+    {
+      "file": "3-present-270.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 270,
+      "tMs": 10608,
+      "sceneMs": 288,
+      "captureMs": 38
+    },
+    {
+      "file": "3-present-360.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 360,
+      "tMs": 10706,
+      "sceneMs": 385,
+      "captureMs": 50
+    },
+    {
+      "file": "3-present-480.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 480,
+      "tMs": 10824,
+      "sceneMs": 503,
+      "captureMs": 48
+    },
+    {
+      "file": "3-present-750.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 750,
+      "tMs": 11091,
+      "sceneMs": 771,
+      "captureMs": 41
+    },
+    {
+      "file": "3-present-1250.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 1250,
+      "tMs": 11590,
+      "sceneMs": 1270,
+      "captureMs": 40
+    },
+    {
+      "file": "3-present-2000.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 2000,
+      "tMs": 12343,
+      "sceneMs": 2023,
+      "captureMs": 45
+    },
+    {
+      "file": "3-present-2400.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 2400,
+      "tMs": 12740,
+      "sceneMs": 2419,
+      "captureMs": 38
+    },
+    {
+      "file": "3-present-2800.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 2800,
+      "tMs": 13142,
+      "sceneMs": 2821,
+      "captureMs": 42
+    },
+    {
+      "file": "3-present-3200.png",
+      "scene": "present",
+      "key": "ArrowRight",
+      "targetMs": 3200,
+      "tMs": 13542,
+      "sceneMs": 3221,
+      "captureMs": 41
+    },
+    {
+      "file": "4-features-0.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 0,
+      "tMs": 13623,
+      "sceneMs": 25,
+      "captureMs": 48
+    },
+    {
+      "file": "4-features-90.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 90,
+      "tMs": 13713,
+      "sceneMs": 114,
+      "captureMs": 49
+    },
+    {
+      "file": "4-features-180.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 180,
+      "tMs": 13803,
+      "sceneMs": 205,
+      "captureMs": 52
+    },
+    {
+      "file": "4-features-270.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 270,
+      "tMs": 13888,
+      "sceneMs": 290,
+      "captureMs": 41
+    },
+    {
+      "file": "4-features-360.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 360,
+      "tMs": 13978,
+      "sceneMs": 380,
+      "captureMs": 40
+    },
+    {
+      "file": "4-features-480.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 480,
+      "tMs": 14107,
+      "sceneMs": 509,
+      "captureMs": 58
+    },
+    {
+      "file": "4-features-750.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 750,
+      "tMs": 14375,
+      "sceneMs": 777,
+      "captureMs": 55
+    },
+    {
+      "file": "4-features-1250.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 1250,
+      "tMs": 14873,
+      "sceneMs": 1275,
+      "captureMs": 50
+    },
+    {
+      "file": "4-features-2000.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 2000,
+      "tMs": 15621,
+      "sceneMs": 2023,
+      "captureMs": 46
+    },
+    {
+      "file": "4-features-2400.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 2400,
+      "tMs": 16022,
+      "sceneMs": 2423,
+      "captureMs": 47
+    },
+    {
+      "file": "4-features-2800.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 2800,
+      "tMs": 16423,
+      "sceneMs": 2825,
+      "captureMs": 50
+    },
+    {
+      "file": "4-features-3200.png",
+      "scene": "features",
+      "key": "Alt+ArrowRight",
+      "targetMs": 3200,
+      "tMs": 16822,
+      "sceneMs": 3224,
+      "captureMs": 48
+    }
+  ]
+}

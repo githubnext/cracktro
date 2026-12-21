@@ -1,0 +1,18 @@
+{
+  "title": "Four PointClouds feed the weave Layer. The stage Layer combines the weave with the score Loop.",
+  "nodes": [
+    { "id": "ice", "label": "ice\nPointCloud", "w": 206, "h": 84 },
+    { "id": "iris", "label": "iris\nPointCloud", "w": 206, "h": 84 },
+    { "id": "rose", "label": "rose\nPointCloud", "w": 206, "h": 84 },
+    { "id": "gold", "label": "gold\nPointCloud", "w": 206, "h": 84 },
+    { "id": "weave", "label": "weave\nLayer", "w": 168, "h": 84 },
+    { "id": "score", "label": "score\nLoop", "w": 168, "h": 84 },
+    { "id": "stage", "label": "stage\nLayer", "w": 168, "h": 84 }
+  ],
+  "edges": [
+    ["ice", "weave"], ["iris", "weave"], ["rose", "weave"], ["gold", "weave"],
+    ["weave", "stage"], ["score", "stage"]
+  ],
+  "options": { "algorithm": "layered", "direction": "LR", "routing": "bundled", "fontSize": 22, "nodeSep": 22, "layerSep": 100, "arrowLength": 12 },
+  "frame": { "w": 760, "h": 440, "pad": 4 }
+}

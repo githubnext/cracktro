@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
+import { slideLoopDocuments } from "./engine/loop.js";
+import { evaluateAt } from "./engine/worker/runtime.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { checkImages, renderImages } from "./build/images.js";
@@ -221,7 +223,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(48 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(50 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
   assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
@@ -273,6 +275,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-statistics",
     "pde1d",
     "feature-data-story",
+    "feature-animation-graph",
+    "feature-orbital-loom",
     "feature-graph",
     "feature-graph-flow",
     "feature-shaders",
@@ -297,7 +301,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 48);
+  assert.equal(ids.length, 50);
   const manifest = checkImages(join(dir, "deck"));
   assert.equal(readFileSync(join(dir, "deck/images.js"), "utf8"), renderImages(manifest));
   const images = loadStarter().find(slide => slide.id === "feature-images").el.descendants().filter(node => node.tag === "img");
@@ -1479,6 +1483,92 @@ test("show-evidence pins each flow node's evidence and steps from corner button 
   assert.match(board.getAttribute("aria-label"), /Esc closes the panel/);
   slide.onPrev();
   assert.match(board.getAttribute("aria-label"), /Lines 9, 10, 11 are highlighted/);
+});
+
+function entrance(slide) {
+  const { graph, tracks, stillMs } = slideLoopDocuments(slide.loop);
+  return {
+    stillMs,
+    at(ms) {
+      const { slots, values } = evaluateAt(graph, tracks, ms / 1000);
+      return Object.fromEntries(slots.map(({ prop, slot }) => [prop, values[slot]]));
+    },
+  };
+}
+
+test("citation entrance traces the fields in order and exports the complete prompt", () => {
+  const { at, stillMs } = entrance(loadStarter().find(slide => slide.id === "citation-research"));
+  assert.equal(stillMs, 2650);
+  const mid = at(1325);
+  assert.equal(mid["--ct-rise"], 1);
+  assert.equal(mid["--citation-stat"], 1);
+  assert.equal(mid["--citation-field"], 1);
+  assert.ok(mid["--citation-scope"] > .5 && mid["--citation-scope"] < 1);
+  assert.equal(mid["--citation-page"], 0);
+  assert.equal(mid["--citation-prompt"], 0);
+  assert.ok(Object.values(at(stillMs)).every(value => value === 1));
+  assert.deepEqual(at(1325), mid);
+});
+
+test("animation graph example drives multiple host properties and reproduces its still frame", () => {
+  const slide = loadStarter().find(item => item.id === "feature-animation-graph");
+  const { graph, tracks, stillMs } = slideLoopDocuments(slide.graph);
+  const at = ms => {
+    const { slots, values } = evaluateAt(graph, tracks, ms / 1000);
+    assert.ok(slots.every(slot => slot.id === 0));
+    return Object.fromEntries(slots.map(({ prop, slot }) => [prop, values[slot]]));
+  };
+  assert.deepEqual(at(250), { "--angle": 22.5, "--width": 54, "--range": 62, "--pulse": .5 });
+  assert.deepEqual(at(slide.graph.cycleMs), { "--angle": 360, "--width": 36, "--range": 48, "--pulse": 1 });
+  assert.deepEqual(at(stillMs), { "--angle": 45, "--width": 72, "--range": 76, "--pulse": 1 });
+});
+
+test("orbital loom routes match the live graph and its diagram and sculpture share a score", () => {
+  const slide = loadStarter().find(item => item.id === "feature-orbital-loom");
+  const { graph, tracks, stillMs } = slideLoopDocuments(slide.graph);
+  const spec = JSON.parse(readFileSync(new URL("./graph/feature-orbital-loom.json", import.meta.url)));
+  const edges = Object.entries(graph.operators).flatMap(([id, node]) =>
+    Array.from(node.inputs?.layers ?? [], child => [child, id]));
+  assert.deepEqual(spec.edges, edges);
+  assert.deepEqual(spec.nodes.map(n => n.id).sort(), Object.keys(graph.operators).sort());
+  const sample = ms => {
+    const { slots, values } = evaluateAt(graph, tracks, ms / 1000);
+    const host = Object.fromEntries(slots.filter(s => s.id === 0).map(s => [s.prop, values[s.slot]]));
+    const points = slots.filter(s => s.prop === "--x").map(s => values[s.slot]);
+    return { host, points };
+  };
+  const start = sample(0), burst = sample(3250), knot = sample(stillMs), galaxy = sample(9000);
+  assert.equal(start.points.length, 544);
+  assert.equal(start.host["--form"], 0);
+  assert.equal(burst.host["--flow"], .25);
+  assert.equal(burst.host["--beat"], .5);
+  assert.ok(burst.host["--burst"] > 0);
+  assert.equal(knot.host["--form"], 1);
+  assert.equal(galaxy.host["--form"], 2);
+  assert.notDeepEqual(knot.points, galaxy.points);
+});
+
+test("chart bars share a staggered entrance with the heading without advancing the story", () => {
+  const slide = loadStarter().find(item => item.id === "feature-data-story");
+  const { at, stillMs } = entrance(slide);
+  slide.enter(1);
+  const mid = at(325);
+  assert.ok(mid["--ct-rise"] > 0);
+  assert.ok(mid["--bar-0"] > .5 && mid["--bar-0"] < 1);
+  assert.ok(mid["--bar-0"] > mid["--bar-1"]);
+  assert.equal(mid["--bar-7"], 0);
+  assert.equal(stillMs, 1035);
+  assert.equal(at(stillMs)["--bar-7"], 1);
+  assert.equal(slide.steps()[0], 0);
+});
+
+test("reduced motion shows citation and data-story content without a worker entrance", () => {
+  const slides = loadStarter(true);
+  for (const id of ["citation-research", "feature-data-story"]) {
+    const slide = slides.find(item => item.id === id);
+    assert.equal(slide.loop, undefined);
+    assert.equal(slide.el.classList.contains("ct-heading-loop"), false);
+  }
 });
 
 test("starter chart builds an honest, accessible data story", () => {

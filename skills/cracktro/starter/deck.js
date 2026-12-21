@@ -14,6 +14,12 @@
     .ct { --ac: #79c0ff; --ac2: #4493f8; color: #e6edf3; font: 400 32px/1.4 var(--sans); box-sizing: border-box;
       padding: 104px 140px 150px; display: grid; grid-template-rows: auto 1fr; gap: 44px; }
     .ct *, .ct *::before, .ct *::after { box-sizing: border-box; }
+    .slide.active.ct-heading-loop .cr-head > .kicker {
+      animation: none;
+      opacity: var(--ct-rise, 0);
+      transform: translateY(calc(.3em * (1 - var(--ct-rise, 0)))) scale(calc(.94 + .06 * var(--ct-rise, 0)));
+      filter: blur(calc(6px * (1 - var(--ct-rise, 0))));
+    }
     .ct.nav { --ac: #79c0ff; --ac2: #4493f8; }
     .ct.show { --ac: #e3b341; --ac2: #d29922; }
     .ct.build { --ac: #d2a8ff; --ac2: #ab7df8; }
@@ -106,13 +112,18 @@
       .slide.active .ct-mark-enter { animation: ct-mark-enter 650ms ease-out var(--ct-delay, 0ms) backwards; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .ct-flow-svg .packet, .slide.active .ct-chart-bar i { animation: none; }
+      .ct-flow-svg .packet { animation: none; }
       .ct-vz-u, .ct-vz-l { transition: none; }
       .ct-flow-svg .packet { display: none; }
     }
   `;
 
   // ---------- slide kit ----------
+  const entryLoop = (el, cues = {}) => {
+    if (window.location?.protocol === "file:" || window.CracktroDeck.reducedMotion()) return;
+    el.classList.add("ct-heading-loop");
+    return { cues: { "ct-rise": { delay: 100, duration: 900, bezier: [.2, .9, .2, 1] }, ...cues } };
+  };
   // Each slide lives in deck/<id>.js and calls CracktroDeck.slide({ id, css, build }); index.html loads those files
   // before this one, in slide order. build() receives the runtime services (h for HTML, s for SVG, reveal, keys, etc.)
   // plus what kit() returns: the shared helpers below and this deck's data.
@@ -132,7 +143,7 @@
     }, ...shapes));
     // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
     const steps = (el, n, options) => reveal(el, n, options);
-    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon,
+    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon, entryLoop,
       simLab: engineeringLab.kit({ h }, true) };
   };
 
@@ -154,7 +165,7 @@
   const sound = window.CracktroDeck.synth({
     muted: true,
     music: {
-      intro: [...arp([60, 64, 67, 72]), { voice: "pad", note: [48, 55, 64], dur: 2.4, vol: 0.03 }],
+      intro: "%INTRO_MUSIC%",
       features: [...arp([60, 67, 72, 76], 0.045), { voice: "pad", note: [48, 55, 60, 67], dur: 2.2, vol: 0.025 }],
       move: arp([62, 65, 69, 74]),
       show: arp([57, 60, 64, 69]),
@@ -169,16 +180,7 @@
   // Keep body text #e6edf3 at 7:1 and muted #8b949e at 4:1 against every pal colour.
   const RADIANS_PER_DEGREE = Math.PI / 180;
   const THEME = {
-    intro: {
-      base: [9, 14, 12],
-      pal: ["#0a3d1f", "#0a2e1a", "#06331a", "#0b3a24"],
-      grid: [140, 242, 166, 0.03, 0.075],
-      ang: 15 * RADIANS_PER_DEGREE,
-      cell: 40,
-      accent: ["#5fed83", "#0fbf3e", "#bfffd1", "#08872b"],
-      music: "intro",
-      prog: [0],
-    },
+    intro: "%INTRO_THEME%",
     features: {
       base: [9, 14, 12],
       pal: ["#0a3d1f", "#0a2e1a", "#06331a", "#0b3a24"],
@@ -437,6 +439,9 @@
     width: W,
     height: H,
     css: css + engineeringLab.css,
+    loopFor(slide) {
+      if (!slide.tick && slide.el.querySelector(".cr-head > .kicker")) return entryLoop(slide.el);
+    },
     kit,
     themes: THEME,
     bands: BANDS,

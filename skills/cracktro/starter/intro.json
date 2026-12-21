@@ -1,0 +1,50 @@
+{
+  "content": {
+    "theme": {
+      "base": [9, 14, 12],
+      "pal": ["#0a3d1f", "#0a2e1a", "#06331a", "#0b3a24"],
+      "grid": [140, 242, 166, 0.03, 0.075],
+      "ang": 0.2617993877991494,
+      "cell": 40,
+      "accent": ["#5fed83", "#0fbf3e", "#bfffd1", "#08872b"],
+      "music": "intro",
+      "prog": [0]
+    },
+    "music": [
+      { "voice": "bell", "note": [60, 64, 67, 72], "every": 0.09, "vol": 0.06 },
+      { "voice": "pad", "note": [48, 55, 64], "dur": 2.4, "vol": 0.03 }
+    ],
+    "kicker": "FROM REPO TO STAGE",
+    "slogan": "Turn your repository into a talk your agent can keep current.",
+    "repo": "githubnext/cracktro",
+    "href": "https://github.com/githubnext/cracktro",
+    "snapshot": "Snapshot: 9 stars · 2026-12-17 UTC",
+    "command": "gh skill install githubnext/cracktro skills/cracktro --agent universal",
+    "copy": {
+      "label": "Copy",
+      "ariaLabel": "Copy install command",
+      "selected": "Selected",
+      "selectionStatus": "Command selected. Copy it with your keyboard.",
+      "copied": "Copied",
+      "copiedStatus": "Install command copied."
+    },
+    "install": "01 / Install",
+    "generate": {
+      "label": "02 / Generate",
+      "description": "Invoke Cracktro in your agent and ask for a talk about your repo."
+    },
+    "present": {
+      "label": "03 / Present",
+      "description": "Open the deck in a browser. This talk is the demo."
+    },
+    "cues": [
+      "→ Reveal the install command",
+      "→ See what to ask",
+      "→ See what you can present",
+      "→ Explore the interactive slides"
+    ],
+    "notes": "What: Install the skill, invoke Cracktro in your agent, then open the resulting deck in a browser.\nWhy: The deck your audience sees is the same one you can ask your agent to keep current.\nWhen: Press Right to reveal the command and copy it, then continue through the two remaining steps into the slide showcase."
+  },
+  "kicker": { "delay": 100, "duration": 900, "bezier": [0.2, 0.9, 0.2, 1] },
+  "reveal": { "duration": 450, "bezier": [0, 0, 0.58, 1] }
+}
