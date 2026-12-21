@@ -33,6 +33,10 @@ import { readTable } from "./table.mjs";
 const log = createDebug("cracktro:evidence");
 // Failure reason without the command line or stderr: exit code, errno code or error name.
 const why = error => error?.code ?? error?.name ?? "error";
+const apiFailure = error => {
+  const http = /\bHTTP ([1-5]\d\d)\b/.exec(error.stderr || "");
+  return http ? `HTTP ${http[1]}` : why(error);
+};
 const sh = promisify(execFile);
 const layout = loadLayout(findLayoutRoot(process.cwd()) || repoRoot());
 const ROOT = pathToFileURL(`${layout.root}/`);
@@ -371,13 +375,23 @@ const source = async (owner, repo, sha, path) => {
         text = (await sh("gh", ["api", "-H", "Accept: application/vnd.github.raw", `repos/${owner}/${repo}/contents/${path}?ref=${sha}`], { maxBuffer: 1 << 26 })).stdout;
         log("source %s via gh api (%dms)", key, log.enabled ? Date.now() - t0 : 0);
       } catch (ghError) {
-        log("source %s missing: gh api failed (%s, %dms)", key, why(ghError), log.enabled ? Date.now() - t0 : 0);
-        text = null; // the file does not exist at that commit
+        let missing = false;
+        try {
+          const tree = await sh("git", ["--literal-pathspecs", "ls-tree", "--full-tree", sha, "--", path], { cwd: ROOT, maxBuffer: 1 << 26 });
+          missing = !tree.stdout;
+        } catch { /* The local tree cannot establish whether the file exists. */ }
+        if (missing) text = null;
+        else {
+          text = new Error(`could not retrieve ${owner}/${repo}:${path} at ${sha}: gh api failed (${apiFailure(ghError)})`);
+        }
+        log("source %s %s: gh api failed (%s, %dms)", key, missing ? "missing" : "unverifiable", why(ghError), log.enabled ? Date.now() - t0 : 0);
       }
     }
-    cache.set(key, text === null ? null : text.replace(/\r\n/g, "\n").split("\n"));
+    cache.set(key, text === null || text instanceof Error ? text : text.replace(/\r\n/g, "\n").split("\n"));
   }
-  return cache.get(key);
+  const result = cache.get(key);
+  if (result instanceof Error) throw result;
+  return result;
 };
 
 const gh = async args => (await sh("gh", args, { maxBuffer: 1 << 26 })).stdout;
@@ -393,7 +407,7 @@ const discussionBody = async (owner, repo, number, id) => {
     after = d.comments.pageInfo.endCursor;
   }
 };
-// Body lines of a generated item (CRLF normalised, one trailing newline dropped); null when missing or unreadable.
+// Body lines of a generated item (CRLF normalised, one trailing newline dropped); null when missing.
 const itemBody = async ({ item, owner, repo, number, id }) => {
   const key = `${item}:${owner}/${repo}#${number}:${id}`;
   if (cache.has(key)) log("%s body cache hit %s#%s", item, `${owner}/${repo}`, number);
@@ -408,11 +422,13 @@ const itemBody = async ({ item, owner, repo, number, id }) => {
       log("%s %s/%s#%s%s body %s (%dms)", item, owner, repo, number, id ? `:${id}` : "", text === null ? "not found" : "fetched", log.enabled ? Date.now() - t0 : 0);
     } catch (error) {
       log("%s %s/%s#%s%s body unreadable (%s, %dms)", item, owner, repo, number, id ? `:${id}` : "", why(error), log.enabled ? Date.now() - t0 : 0);
-      text = null;
+      text = new Error(`could not retrieve ${item} ${owner}/${repo}#${number}: gh api failed (${apiFailure(error)})`);
     }
-    cache.set(key, text === null ? null : text.split("\n"));
+    cache.set(key, text === null || text instanceof Error ? text : text.split("\n"));
   }
-  return cache.get(key);
+  const result = cache.get(key);
+  if (result instanceof Error) throw result;
+  return result;
 };
 
 const source_ = ({ owner, repo, sha, path }) => source(owner, repo, sha, path);
@@ -533,13 +549,17 @@ if (mode === "check") {
       continue;
     }
     const { cfg, path, item, source, line } = c;
-    const d = item ? drift(cfg.lines, cfg.first, await itemBody(c), cfg.kind) : drift(cfg.lines, cfg.first, await source_(c), "file at pin");
-    if (path && cfg.file && cfg.file !== path) d.push(`file "${cfg.file}" != href path "${path}"`);
-    if (source) {
-      d.push(...drift(cfg.source.lines, cfg.source.first, await source_(source), "source file at pin").map(x => `source ${x}`));
-      if (cfg.source.file && cfg.source.file !== source.path) d.push(`source file "${cfg.source.file}" != href path "${source.path}"`);
+    try {
+      const d = item ? drift(cfg.lines, cfg.first, await itemBody(c), cfg.kind) : drift(cfg.lines, cfg.first, await source_(c), "file at pin");
+      if (path && cfg.file && cfg.file !== path) d.push(`file "${cfg.file}" != href path "${path}"`);
+      if (source) {
+        d.push(...drift(cfg.source.lines, cfg.source.first, await source_(source), "source file at pin").map(x => `source ${x}`));
+        if (cfg.source.file && cfg.source.file !== source.path) d.push(`source file "${cfg.source.file}" != href path "${source.path}"`);
+      }
+      report.push({ deckLine: line, title: cfg.title, href: cfg.href, status: d.length ? "drift" : "ok", ...(d.length && { drift: d }) });
+    } catch (error) {
+      report.push({ deckLine: line, title: cfg.title, href: cfg.href, status: "unverifiable", note: error.message });
     }
-    report.push({ deckLine: line, title: cfg.title, href: cfg.href, status: d.length ? "drift" : "ok", ...(d.length && { drift: d }) });
   }
   for (const file of measurements) report.push(await checkMeasurement(file));
 } else if (discoveryFailed) {
@@ -553,8 +573,13 @@ if (mode === "check") {
     } catch (error) {
       return { status: "unresolved", note: `could not resolve ${ref} in ${pin.owner}/${pin.repo}: ${error.message}` };
     }
-    const src = await source(pin.owner, pin.repo, sha, pin.path),
-      first = locate(cfg.lines, src, cfg.first);
+    let src;
+    try {
+      src = await source(pin.owner, pin.repo, sha, pin.path);
+    } catch (error) {
+      return { status: "unverifiable", note: error.message };
+    }
+    const first = locate(cfg.lines, src, cfg.first);
     if (!first) return { status: src ? "stale" : "missing", note: `excerpt not found verbatim in ${pin.path} at ${sha.slice(0, 7)}; old pin kept` };
     const href = `https://github.com/${pin.owner}/${pin.repo}/blob/${sha}/${pin.path}?plain=1#L${first}-L${first + cfg.lines.length - 1}`;
     return { text: rewrite(text, cfg, first, href), href, shift: first - cfg.first };
@@ -569,7 +594,14 @@ if (mode === "check") {
       // Mask the nested source so the outer rewrite cannot touch its fields, then re-pin the source on its own.
       const [s0, s1] = source ? source.range : [text.length, text.length],
         inner = text.slice(s0, s1);
-      const first = locate(cfg.lines, await itemBody(c), cfg.first);
+      let body;
+      try {
+        body = await itemBody(c);
+      } catch (error) {
+        report.unshift({ deckLine: c.line, title: cfg.title, status: "unverifiable", note: error.message });
+        continue;
+      }
+      const first = locate(cfg.lines, body, cfg.first);
       let outer = text.slice(0, s0) + "\u0000" + text.slice(s1);
       if (first) outer = rewrite(outer, cfg, first);
       else (status = "stale"), (note = `excerpt not found verbatim in ${cfg.kind} #${number}; old lines kept`);
