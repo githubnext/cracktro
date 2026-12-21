@@ -4,21 +4,22 @@ window.CracktroDeck.slide({
     .ct-citation-stat { color: var(--ac); font: 700 156px/1 var(--display); }
     .ct-citation-finding { margin: 0; font-size: 40px; }
     .ct-citation-field { background: linear-gradient(var(--ac), var(--ac)) left bottom / 100% 2px no-repeat; }
-    @keyframes ct-citation-in {
-      from { opacity: 0; transform: translateY(14px); }
-    }
-    @keyframes ct-citation-trace {
-      from { background-size: 0 2px; }
-    }
     @media (prefers-reduced-motion: no-preference) {
-      .slide.active .ct-citation-stat { animation: ct-citation-in 450ms ease-out both; }
-      .slide.active .ct-citation-field { animation: ct-citation-trace 450ms ease-out 550ms both; }
-      .slide.active .ct-citation-scope { animation-delay: 1100ms; }
-      .slide.active .ct-citation-page { animation-delay: 1650ms; }
-      .slide.active .ct-citation-prompt { animation: ct-citation-in 450ms ease-out 2200ms both; }
+      .slide.active.ct-heading-loop .ct-citation-stat {
+        opacity: var(--citation-stat, 0);
+        transform: translateY(calc(14px * (1 - var(--citation-stat, 0))));
+      }
+      .slide.active.ct-heading-loop .ct-citation-field { background-size: calc(100% * var(--citation-field, 0)) 2px; }
+      .slide.active.ct-heading-loop .ct-citation-scope { background-size: calc(100% * var(--citation-scope, 0)) 2px; }
+      .slide.active.ct-heading-loop .ct-citation-page { background-size: calc(100% * var(--citation-page, 0)) 2px; }
+      .slide.active.ct-heading-loop .ct-citation-prompt {
+        opacity: var(--citation-prompt, 0);
+        transform: translateY(calc(14px * (1 - var(--citation-prompt, 0))));
+      }
     }
   `,
-  build: ({ h, head, em }) => {
+  build: ({ h, head, em, entryLoop }) => {
+    const cue = delay => ({ delay, duration: 450, bezier: [0, 0, .58, 1] });
     const el = h("section", { class: "slide ct cite" },
       head("Cite sources · research", ["A citation can ", em("leave gaps")], "How often did the best models in the ALCE study lack complete citation support on ELI5?"),
       h("div", { class: "ct-cols" },
@@ -40,6 +41,13 @@ window.CracktroDeck.slide({
       group: "cite",
       notes: "What: Gao and colleagues report a gap in citation support on ELI5, one of the datasets in their 2023 ALCE study.\nWhy: A missing citation is not a factual error. The annotation keeps the result tied to the dataset the authors tested.\nWhen: Open the footer citation and point out the locator before moving to the code.",
       el,
+      loop: entryLoop(el, {
+        "citation-stat": cue(0),
+        "citation-field": cue(550),
+        "citation-scope": cue(1100),
+        "citation-page": cue(1650),
+        "citation-prompt": cue(2200),
+      }),
     };
   },
 });

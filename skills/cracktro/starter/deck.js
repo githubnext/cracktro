@@ -119,6 +119,11 @@
   `;
 
   // ---------- slide kit ----------
+  const entryLoop = (el, cues = {}) => {
+    if (window.location?.protocol === "file:" || window.CracktroDeck.reducedMotion()) return;
+    el.classList.add("ct-heading-loop");
+    return { cues: { "ct-rise": { delay: 100, duration: 900, bezier: [.2, .9, .2, 1] }, ...cues } };
+  };
   // Each slide lives in deck/<id>.js and calls CracktroDeck.slide({ id, css, build }); index.html loads those files
   // before this one, in slide order. build() receives the runtime services (h for HTML, s for SVG, reveal, keys, etc.)
   // plus what kit() returns: the shared helpers below and this deck's data.
@@ -138,7 +143,7 @@
     }, ...shapes));
     // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
     const steps = (el, n, options) => reveal(el, n, options);
-    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon,
+    return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon, entryLoop,
       simLab: engineeringLab.kit({ h }, true) };
   };
 
@@ -444,10 +449,7 @@
     height: H,
     css: css + engineeringLab.css,
     loopFor(slide) {
-      if (window.location?.protocol === "file:" || window.CracktroDeck.reducedMotion() ||
-          slide.tick || !slide.el.querySelector(".cr-head > .kicker")) return;
-      slide.el.classList.add("ct-heading-loop");
-      return { cues: { "ct-rise": { delay: 100, duration: 900, bezier: [.2, .9, .2, 1] } } };
+      if (!slide.tick && slide.el.querySelector(".cr-head > .kicker")) return entryLoop(slide.el);
     },
     kit,
     themes: THEME,

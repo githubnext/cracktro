@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import CracktroPlot from "./engine/plot.js";
 import CracktroMeasurements from "./engine/measurements.js";
+import { slideLoopDocuments } from "./engine/loop.js";
+import { evaluateAt } from "./engine/worker/runtime.js";
 import { CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles, modularStarterDeck, modularStarterSlideFiles, optionalModules, LAYOUT, loaderAuto, loaderBody, loaderHead, loaderLight, orderSlideFiles, readLayout, shellQuote, stageDeck, starterDeck, starterIndex, starterSlideFiles, starterSlides, syncMeta, syncPeopleMeta, syncSlideScripts, unloadedSlides, validateDeckSources, deckDirIn } from "./scaffold.mjs";
 import { loadLayout } from "./build/layout.js";
 import { checkImages, renderImages } from "./build/images.js";
@@ -1479,6 +1481,31 @@ test("show-evidence pins each flow node's evidence and steps from corner button 
   assert.match(board.getAttribute("aria-label"), /Esc closes the panel/);
   slide.onPrev();
   assert.match(board.getAttribute("aria-label"), /Lines 9, 10, 11 are highlighted/);
+});
+
+function entrance(slide) {
+  const { graph, tracks, stillMs } = slideLoopDocuments(slide.loop);
+  return {
+    stillMs,
+    at(ms) {
+      const { slots, values } = evaluateAt(graph, tracks, ms / 1000);
+      return Object.fromEntries(slots.map(({ prop, slot }) => [prop, values[slot]]));
+    },
+  };
+}
+
+test("citation entrance traces the fields in order and exports the complete prompt", () => {
+  const { at, stillMs } = entrance(loadStarter().find(slide => slide.id === "citation-research"));
+  assert.equal(stillMs, 2650);
+  const mid = at(1325);
+  assert.equal(mid["--ct-rise"], 1);
+  assert.equal(mid["--citation-stat"], 1);
+  assert.equal(mid["--citation-field"], 1);
+  assert.ok(mid["--citation-scope"] > .5 && mid["--citation-scope"] < 1);
+  assert.equal(mid["--citation-page"], 0);
+  assert.equal(mid["--citation-prompt"], 0);
+  assert.ok(Object.values(at(stillMs)).every(value => value === 1));
+  assert.deepEqual(at(1325), mid);
 });
 
 test("starter chart builds an honest, accessible data story", () => {
