@@ -1477,7 +1477,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(after.css, false, "the skin's css is removed");
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });
-    await t.test("Academic, Science and Business use a white stage in dark mode and release their styling on exit", async () => {
+    await t.test("presentation skins switch typography and release their scheme and styling on exit", async () => {
       const p = await page("tutorial?motion=off&skin=academic", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
       const probe = () => p.evaluate(async () => {
         const deck = CracktroDeck.deck();
@@ -1527,6 +1527,19 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(business.citation, "", "Academic tokens are removed");
       assert.equal(business.up, "#067647");
       assert.match(business.numerals, /tabular-nums/);
+      for (const [name, family] of [
+        ["editorial", /Bodoni/], ["fieldbook", /Courier/], ["workshop", /ui-rounded/],
+        ["poster", /Impact/], ["gallery", /Helvetica Neue/],
+      ]) {
+        for (const type of ["keyDown", "keyUp"]) {
+          await p.send("Input.dispatchKeyEvent", { type, key: "t", code: "KeyT", windowsVirtualKeyCode: 84 });
+        }
+        const current = await probe();
+        assert.equal(current.skin, name);
+        assert.equal(current.scheme, name === "gallery" ? "dark" : "light");
+        assert.match(current.heading, family);
+        assert.equal(current.up, "");
+      }
       await p.evaluate(() => CracktroDeck.deck().skin("github"));
       const github = await probe();
       assert.equal(github.scheme, "dark");
