@@ -1,7 +1,8 @@
 // Cracktro story-rank extractor: runs inside a loaded cracktro deck page (classic script, no dependencies).
 // Walks every slide through all its in-slide steps and records what the audience sees: heading, step count,
 // visible text at the first step and at the runtime's final frame (controller.capture, the frame PDF export draws),
-// visual mark counts and evidence/illustrative cues.
+// visual mark counts, evidence/illustrative cues and step motion (steps that changed the slide and those that moved;
+// ../story-rank.md "Step motion").
 // Ranking needs full motion: it refuses a page where reducedMotion() is true (open the deck with ?motion=1 in a tab
 // without the system reduced-motion setting) unless `{ accessibility: true }` asks for an accessibility review.
 // Usage (browser canvas or CDP): evaluate this file, then `CracktroRank.start()` and poll `CracktroRank.state()`
@@ -19,6 +20,28 @@
       !target.querySelector?.("[data-ct-image], video") &&
       !("transitionProperty" in a);
   });
+  // Step motion: an animation a step starts on a descendant that moves geometry (or a custom property driving it) for at
+  // least 200 ms. Opacity or colour fades and instant class swaps are still states switching, not motion.
+  const GEOMETRY = ["transform", "translate", "scale", "rotate", "clipPath", "strokeDashoffset", "offsetDistance", "d",
+    "left", "top", "width", "height", "x", "y", "cx", "cy", "r"];
+  const stepMovers = el => (el.getAnimations?.({ subtree: true }) ?? []).filter(a => {
+    const target = a.effect?.target;
+    if (a.playState !== "running" || !target || target === el || target.closest?.(".kicker, .ch, [data-ct-image], img, video")) return false;
+    const duration = a.effect.getComputedTiming?.().duration;
+    if (!(duration >= 200 && Number.isFinite(duration))) return false;
+    const frames = a.effect.getKeyframes?.() ?? [];
+    const keys = new Set(frames.flatMap(Object.keys));
+    return [...keys].some(key => (GEOMETRY.includes(key) || key.startsWith("--")) &&
+      new Set(frames.map(frame => frame[key]).filter(value => value !== undefined)).size > 1);
+  });
+  // The rendered markup, including the slide root's own style (worker graphs write CSS variables there): it changes
+  // between samples only while script (a tick, a worker graph, a kinetic effect) moves the slide.
+  const markup = el => el.outerHTML ?? text(el);
+  // Pixels outside the slide element: the deck's own background canvases (present before the walk starts) and layers a
+  // slide mounts on the stage, such as a city or graph viewer.
+  const MEDIA = "canvas, iframe, video";
+  const stageMedia = () => typeof document === "undefined" ? [] :
+    Array.from(document.querySelectorAll(MEDIA)).filter(m => !m.closest(".slide") && m.checkVisibility?.() !== false);
   const chartSelector = "[data-cr-chart]";
   function chartMotion(el, seen) {
     for (const chart of Array.from(el.querySelectorAll?.(chartSelector) || [])) {
@@ -77,6 +100,7 @@
     const motion = motionOf(deck, accessibility);
     const list = deck.list();
     const records = [];
+    const chrome = new Set(stageMedia());
     if (run) run.total = list.length;
     for (let i = 0; i < list.length; i++) {
       const meta = list[i];
@@ -109,15 +133,45 @@
       await wait(settle);
       animated = sample() || animated;
       const first = text(s.el);
+      // A slide whose markup changes on its own, or that draws pixels the extractor does not read (a canvas, an iframe
+      // or a video, possibly mounted late by a lazy engine), cannot show whether a step moved or swapped: its steps are
+      // not judged.
+      const opaque = () => s.el.querySelectorAll(MEDIA).length > 0 || stageMedia().some(m => !chrome.has(m));
+      // An entrance (a worker cue, a kinetic heading) may still be finishing: give it up to 2.5 s to come to rest.
+      let before = markup(s.el);
+      await wait(step / 2);
+      animated = sample() || animated;
+      let quiet = before === markup(s.el);
+      for (let k = 0; k < 25 && !quiet; k++) {
+        before = markup(s.el);
+        await wait(100);
+        quiet = before === markup(s.el);
+      }
+      let observable = !motion.reduced && !opaque() && quiet;
+      let changed = 0, stepMoving = 0;
       let steps = 0;
-      while (steps < maxSteps && typeof s.onNext === "function" && s.onNext()) {
+      while (steps < maxSteps && typeof s.onNext === "function") {
+        before = markup(s.el);
+        const running = new Set(stepMovers(s.el));
+        if (!s.onNext()) break;
         steps++;
         animated = sample() || animated;
-        await wait(step);
-        animated = sample() || animated;
+        let moved = stepMovers(s.el).some(a => !running.has(a));
+        const frames = [markup(s.el)];
+        for (let k = 0; k < 3; k++) {
+          await wait(step / 3);
+          animated = sample() || animated;
+          moved ||= stepMovers(s.el).some(a => !running.has(a));
+          frames.push(markup(s.el));
+        }
+        if (!moved && frames.every(f => f === before)) continue;
+        changed++;
+        // one change after onNext is a swap rendered on the next frame; scripted motion keeps changing across samples
+        if (moved || frames.slice(1).filter((f, k) => f !== frames[k]).length >= 2) stepMoving++;
       }
       await wait(settle);
       animated = sample() || animated;
+      observable &&= !opaque();
       const marks = {
         svg: s.el.querySelectorAll("svg *").length,
         canvas: s.el.querySelectorAll("canvas").length,
@@ -141,6 +195,8 @@
         stepped: typeof s.onNext === "function" || typeof s.onKey === "function",
         animated,
         chartMotion: { total: charts.size, animated: [...charts.values()].filter(Boolean).length },
+        // steps that changed the frame and those that moved getting there; null when the slide cannot be observed
+        stepMotion: observable ? { changed, moving: stepMoving } : null,
         simulation: !!s.sims,
         evidence: !!s.evidence || !!s.el.querySelector(".cr-evb, .evb, .fm-evidence"),
         experimental: s.experimental || null,

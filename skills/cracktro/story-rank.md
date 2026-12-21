@@ -53,6 +53,7 @@ the rank table and JSON report `boringness = 3 − memorability`.
 | 0 | 3 | Showstopper: a parcel avalanche jams that gate, leaving a towering silhouette beside an empty exit. |
 
 - **Boringness 2–3 fails.** Name the dull choice in `why` and the replacement image in `fix`. Rebuild and rejudge, not just recolour.
+- **Still switch caps `encoding` at 1.** A record flagged `still-switch` changes across presenter steps without moving: each click swaps one still state for another. `validate`, `rank`, `store` and `score --store --records` reject a higher `encoding`. Name the swap in `why` and, in `fix`, the motion that carries the change (marks travelling to their new positions, a path drawing, a worker graph easing a value).
 - Total = weighted sum ÷ weighted maximum × 100 (`null` leaves the denominator), capped at 79 for boringness ≥2. Ties: lower `thesis + arc`, then more non-static flags, then id.
 - For `rank.mjs total <slide-id> --scores FILE` or [recording one review](story-rank-procedure.md#record-one-review) with `score`, the scores JSON can be a single entry or an array of entries with shape `[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]`. Use `--scores -` for stdin. The criterion names are keys in the `scores` object; send an array for batch `rank` and `store`.
 - Scores of 0 or 1 need a one-line `why`. Every slide gets a one-line `fix` naming the `data-stories.md` §8 recipe, `slide-patterns.md` archetype or `visual-language.md` technique to apply, plus a new action title.
@@ -67,7 +68,8 @@ Flags direct attention; they never score.
 | Flag | Meaning |
 |---|---|
 | `topic-title` | Heading is four words or fewer with no verb: likely a label, not a finding |
-| `static` | No in-slide steps, animation or simulation detected |
+| `static` | No in-slide steps, animation or simulation detected; diagnostic only, a still slide can be right for its role |
+| `still-switch` | Steps change the frame but none moves there; caps `encoding` at 1 and earns no motion credit ([step motion](#step-motion)) |
 | `text-heavy` | More than 170 words visible at the last step |
 | `bullet-list` | Six or more list items and little drawing |
 | `unlabelled-numbers` | Three or more data values, no Show evidence and no visible `SYNTHETIC` label when values are generated |
@@ -75,6 +77,21 @@ Flags direct attention; they never score.
 | `captions-read-slide` | Over 60% of caption vocabulary is printed on the slide |
 | `unclassified-visual` | Numbers or a canvas but no `#### Visualization` field |
 | `unverified-final` | The runtime could not confirm the final frame (`final: "indeterminate"`): `text.last` may be mid-animation; judge from a canvas screenshot of the ended build |
+
+## Step motion
+
+The extractor records `stepMotion: { changed, moving }` for every slide it walks: steps that changed the slide and,
+of those, steps that moved to their new state. A step moves when it starts a running animation of at least 200 ms
+that changes geometry (transform, translate, scale, rotate, clip path, stroke offset, offset distance, path data,
+position or size) or a CSS custom property, or when script keeps rewriting the slide's markup across the samples
+after the click (a worker graph, `tick` or kinetic effect). Opacity and colour fades, transitions on other
+properties and an instant swap rendered on the next frame are still switches. `flags` adds `still-switch` when at
+least one step changed the slide and none moved, unless the slide has a runtime simulation.
+
+`stepMotion` is `null`, and the slide is never a still switch, when the walk cannot tell: reduced-motion
+(accessibility) extracts, a slide that draws on a canvas, iframe or video in the slide or a layer it mounts on the
+stage, and a slide whose markup keeps changing on its own after its entrance comes to rest (up to 2.5 s). A slide
+without steps is `static` instead, a separate diagnostic case. Exported stills and PDF frames are never extracted.
 
 ## Deck liveness
 
@@ -111,7 +128,8 @@ but contributes only once to `live` (simulation or animation):
 
 - `simulations`: runtime `slide.sims` or `custom:live-simulation` in Visualization techniques or animation.
 - `animations`: a `tick` hook, sampled running descendant animation or verified chart-mark transition.
-  Slide-root entrances, kicker and letter effects, and slides marked only `none` or `ambient` do not count.
+  Slide-root entrances, kicker and letter effects, slides marked only `none` or `ambient` and `still-switch`
+  slides do not count.
 - `data`: Visualization `slide-type: data`. A static chart is data, not motion. Steps alone don't count.
 
 Watch the change in full motion: hooks and metadata are signals, not proof. Reject decorative loops

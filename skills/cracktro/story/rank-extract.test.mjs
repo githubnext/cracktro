@@ -131,3 +131,41 @@ test("capture posts only known final frames and lists the rest", async () => {
   assert.deepEqual(posts, [["http://x/a.jpg", "data:image/jpeg;base64,a"]]);
   await assert.rejects(page({ reduced: true }).rank.capture(["a"]), /reduced motion/);
 });
+
+test("extract separates steps that switch still states from steps that move", async () => {
+  const { rank, slides: [a, b] } = page();
+  // b: each step drives scripted motion for a few samples, as a worker graph or tick writing styles would
+  let frames = 0;
+  Object.defineProperty(b.el, "outerHTML", { get: () => `<b>${b.step}:${frames > 0 ? frames-- : 0}</b>` });
+  const next = b.onNext;
+  b.onNext = () => { const ok = next(); if (ok) frames = 3; return ok; };
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => r.stepMotion), [{ changed: 4, moving: 0 }, { changed: 4, moving: 4 }]);
+  assert.ok(flags({ ...records[0], kind: "slide" }).includes("still-switch"));
+  assert.ok(!flags(records[1]).includes("still-switch"));
+});
+
+test("a step's geometric animation is motion; an opacity crossfade is still a switch", async () => {
+  const { rank, slides: [a, b] } = page();
+  const anim = (key, values) => ({
+    playState: "running",
+    effect: { target: { closest: () => null }, getComputedTiming: () => ({ duration: 300 }), getKeyframes: () => values.map(v => ({ [key]: v })) },
+  });
+  const slide = anim("transform", ["translateX(0)", "translateX(40px)"]);
+  const fade = anim("opacity", ["0", "1"]);
+  a.el.getAnimations = () => (a.step === 2 ? [slide] : []);
+  b.el.getAnimations = () => (b.step >= 1 ? [fade] : []);
+  const records = await plain(rank.extract(fast));
+  assert.deepEqual(records.map(r => r.stepMotion), [{ changed: 4, moving: 1 }, { changed: 4, moving: 0 }]);
+  assert.ok(!flags(records[0]).includes("still-switch"));
+});
+
+test("step motion is not judged under reduced motion or on a canvas", async () => {
+  const [reduced] = await plain(page({ reduced: true }).rank.extract({ ...fast, accessibility: true }));
+  assert.equal(reduced.stepMotion, null);
+  const { rank, slides: [a] } = page();
+  a.el.querySelectorAll = sel => ({ length: sel.includes("canvas") ? 1 : 0 });
+  const [canvas] = await plain(rank.extract(fast));
+  assert.equal(canvas.stepMotion, null);
+  assert.ok(!flags(canvas).includes("still-switch"));
+});

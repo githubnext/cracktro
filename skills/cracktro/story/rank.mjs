@@ -93,10 +93,18 @@ export function topicLabel(heading) {
   return words(h) <= 4 && !VERB.test(h.replace(/\b(Actions|Workflows|Agents|Agentic|GitHub|Ops|Tools|Outputs|Skills)\b/g, ""));
 }
 
+// Presenter steps change the frame but none moves there: the slide switches between still states. A truly static slide
+// (no steps) and a slide the extractor could not observe (canvas, self-moving markup) are not still switches.
+export function stillSwitch(r) {
+  const m = r.stepMotion;
+  return !!m && !r.motion?.reduced && !r.simulation && m.changed > 0 && m.moving === 0;
+}
+
 function activity(r, visual = r.visualization) {
   const simulation = !!r.simulation || (!r.images?.length && (!!visual?.techniques?.includes("custom:live-simulation") ||
     !!visual?.animation?.includes("custom:live-simulation")));
-  const animation = (!!r.animated || r.chartMotion?.animated > 0) &&
+  // a still switch earns no motion credit, whatever its entrance or hooks did
+  const animation = (!!r.animated || r.chartMotion?.animated > 0) && !stillSwitch(r) &&
     (!visual?.animation?.length || visual.animation.some(a => a !== "none" && a !== "ambient"));
   return { simulation, animation, data: visual?.["slide-type"] === "data" };
 }
@@ -174,6 +182,7 @@ export function flags(r, slide, kind = r.header ? "header" : "slide") {
     if (topicLabel(r.heading)) f.push("topic-title");
     const { animation, simulation } = activity(r, slide?.visualization);
     if (r.steps === 0 && !animation && !simulation) f.push("static");
+    if (stillSwitch(r)) f.push("still-switch");
     if (r.words.last > 170) f.push("text-heavy");
     if (r.marks.list >= 6 && r.marks.svg < 40 && r.marks.canvas === 0) f.push("bullet-list");
     if (r.numbers.length >= 3 && !r.evidence && !r.labelIllustrative && !r.notesIllustrative) f.push("unlabelled-numbers");
@@ -190,10 +199,10 @@ export function flags(r, slide, kind = r.header ? "header" : "slide") {
 // reduced motion (an accessibility review shows the reduced variants, not what a full-motion audience sees).
 export function extractErrors(extract) {
   const ids = list => (list.length > 8 ? `${list.slice(0, 8).join(", ")} and ${list.length - 8} more` : list.join(", "));
-  const old = extract.filter(r => !r.motion || !r.final).map(r => r.id);
+  const old = extract.filter(r => !r.motion || !r.final || (!r.motion.reduced && r.stepMotion === undefined)).map(r => r.id);
   const reduced = extract.filter(r => r.motion?.reduced).map(r => r.id);
   const errors = [];
-  if (old.length) errors.push(`records without motion or final-frame state (${ids(old)}): re-extract with the current story/rank-extract.js on an updated runtime`);
+  if (old.length) errors.push(`records without motion, step-motion or final-frame state (${ids(old)}): re-extract with the current story/rank-extract.js on an updated runtime`);
   if (reduced.length) errors.push(`records taken under reduced motion (${ids(reduced)}): an accessibility review is not a ranking input; re-extract with ?motion=1 and the system reduced-motion setting off`);
   return errors;
 }
@@ -265,7 +274,7 @@ export function fingerprint(record, code, assets = []) {
 }
 
 // `fresh` ignores every stored Rank (judge all slides again). A stored Rank is cached only when its fingerprint matches,
-// its rubric is the current RUBRIC and the slide's deck block resolved.
+// its rubric is the current RUBRIC, the slide's deck block resolved and it respects the still-switch encoding cap.
 export function signals(extract, slides, deck = "", { fresh = false, ids = [], assets = [] } = {}) {
   const requested = [...new Set(ids)];
   const filteredExtract = requested.length ? extract.filter(r => requested.includes(r.id)) : extract;
@@ -291,6 +300,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
       steps: r.steps,
       animated: r.animated,
       chartMotion: r.chartMotion,
+      stepMotion: r.stepMotion,
       simulation: !!r.simulation,
       evidence: r.evidence,
       illustrative: !!(slide?.illustrative || r.notesIllustrative),
@@ -312,7 +322,9 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
     if (r.source && code === null) record.unresolved = true;
     if (record.images?.some(id => !assets.some(a => a.id === id && a.slides.includes(record.id)))) record.unresolved = true;
     record.fingerprint = fingerprint(record, code, assets);
-    record.cached = !fresh && !record.unresolved && !!slide?.rank && slide.rank.fingerprint === record.fingerprint && slide.rank.rubric === RUBRIC;
+    // a stored Rank judged before the still-switch cap applied is not current
+    const capped = record.flags.includes("still-switch") && slide?.rank?.scores?.encoding > 1;
+    record.cached = !fresh && !record.unresolved && !capped && !!slide?.rank && slide.rank.fingerprint === record.fingerprint && slide.rank.rubric === RUBRIC;
     return record;
   });
   return { records, missing };
@@ -335,6 +347,8 @@ export function validate(records, scores) {
     }
     for (const k of Object.keys(s.scores || {})) if (!Object.hasOwn(CRITERIA, k)) errors.push(`${s.id}: unknown criterion ${k}`);
     if (Object.values(s.scores || {}).some(v => v === 0 || v === 1) && !String(s.why || "").trim()) errors.push(`${s.id}: a score of 0 or 1 needs a "why"`);
+    if (ids?.get(s.id)?.flags?.includes("still-switch") && s.scores?.encoding > 1)
+      errors.push(`${s.id}: still-switch (steps swap still states without motion) caps encoding at 1, got ${s.scores.encoding}`);
   }
   return errors;
 }
@@ -557,7 +571,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
         const slide = slides.find(s => s.id === id);
         if (!slide) throw new Error(`unknown slide id "${id}" in ${file}`);
         const record = scoreRecord(slide, o);
-        const gate = imageErrors(record, entry);
+        const gate = validate([record], [entry]);
         if (gate.length) throw new Error(gate.join("; "));
         update = prepareRanks(file, slides, [record], [entry], o.date);
       }
