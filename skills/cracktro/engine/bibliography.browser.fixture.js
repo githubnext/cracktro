@@ -41,7 +41,14 @@ window.deck = create({
         h("div", { "data-bibliography-index": "" })) },
   ],
   captions: { reading: params.has("uncited") ? {} : {
-    first: { heading: "First claim", bibliography: [{ ...paper, display: "footer" }, data], bibliographyBibtex: exported },
+    first: { heading: "First claim", bibliography: params.has("duplicatesInline") ? [
+      { ...paper, display: "inline", element: "chart", step: 2 },
+      { ...paper, display: "inline", element: "chart", step: 1, locator: "Section 4" },
+    ] : params.has("duplicates") ? [
+      { ...paper, display: "inline", element: "chart", step: 1 },
+      { ...paper, display: "footer", locator: "Section 4", claim: "Another claim" },
+      data,
+    ] : [{ ...paper, display: "footer" }, data], bibliographyBibtex: exported },
     second: { heading: "Other claim", bibliography: [{ ...paper, claim: "The second claim", role: "methodology" }] },
     works: { heading: "Bibliography", bibliographyIndex: true },
   } },
