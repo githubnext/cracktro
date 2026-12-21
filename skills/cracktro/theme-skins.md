@@ -25,6 +25,7 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `all-dark` | Classic solid charcoal canvas with no grid or glows, even when the viewer prefers light. |
 | `github` | GitHub Universe light or Primer dark, with a flat canvas and GitHub green (default for the tutorial and light starter). |
 | `academic` | White canvas, navy serif headings, quiet citation styling and no music, for research talks. |
+| `dracula` | Dracula dark or a white light canvas with Alucard hues, Dracula code panels, editor windows and device frames, for coding demos. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
   light bands stay readable.
@@ -32,7 +33,7 @@ designing a new skin: [theme-design.md](theme-design.md).
   `#e6edf3` body about 11.82:1. Keep its dots dark and glows off; brighter overlays drop below 4.5:1.
 - Pattern `ang` is radians: `0` horizontal lines, `Math.PI / 2` vertical stripes, `-Math.PI / 4` diagonal hatching.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
-  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github` and `academic`.
+  starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic` and `dracula`.
 
 ## Built-in skins
 
@@ -86,6 +87,77 @@ Use `--academic-ink`, `--academic-navy`, `--academic-muted` and
 `--academic-rule` with fallbacks in custom slide CSS. Figures retain their
 authored palettes; check marks, labels and legends on white rather than
 assuming the skin recolors them.
+
+### Dracula
+
+Use `skins: { dracula: CracktroDeck.skins.dracula }, skin: "dracula"` for coding demos. It follows the deck's
+scheme: dark uses the [Dracula](https://draculatheme.com) `#282a36` canvas with faint purple, pink, cyan and green
+glows; light uses a flat white canvas with the darker Alucard hues. Band titles get a purple-to-pink gradient and
+kickers turn pink.
+
+- Code stays vibrant in both schemes: `ansi` panels and kinetic code panels use the Dracula panel, current-line
+  highlight and a pink marked-line edge. ANSI colours map to Dracula: `31` red, `32` green, `33` yellow, `34` purple,
+  `35` pink, `36` cyan, `90` comment (lightened to 4.5:1). Orange has no ANSI slot; write `38;2;255;184;108`.
+- A Dracula syntax recipe: keywords `35`, strings `33`, functions `32`, types `3;36`, numbers and constants `34`,
+  parameters orange, comments `90`.
+- `type.mono` prefers JetBrains Mono, Fira Code or Cascadia Code when installed; the deck still has to load a face
+  to guarantee it.
+- `tokens` and `lightTokens` set `--dracula-canvas`, `--dracula-panel`, `--dracula-ink`, `--dracula-ink-2`,
+  `--dracula-ink-3`, decorative `--dracula-line` and `--dracula-comment`, and `--dracula-purple`, `--dracula-pink`,
+  `--dracula-cyan`, `--dracula-green`, `--dracula-orange`, `--dracula-yellow`, `--dracula-red`. Every hue and ink
+  token reads at 4.5:1 on its scheme's canvas. Write `var(--dracula-pink, #a3144d)` so other skins keep a fallback.
+
+### Dracula slide templates
+
+`CracktroDeck.skins.dracula.slideTemplates` holds opt-in factories; their CSS ships in the runtime, so they keep
+their Dracula look under any skin.
+
+**`codeTour`**: a stepped walk through one file in an editor window. Entry shows the first stop; each → lights the
+next stop's `lines` (absolute numbers from `first`; `[]` for the whole file), dims the rest, scrolls them into view
+and swaps the note. Steps, screen-reader descriptions, `still` and a reading-view equivalent are wired for you.
+
+```js
+// deck/handler-tour.js
+const E = "\x1b[", K = `${E}35m`, F = `${E}32m`, S = `${E}33m`, C = `${E}90m`, R = `${E}0m`;
+CracktroDeck.slide({
+  id: "handler-tour",
+  build: () => CracktroDeck.skins.dracula.slideTemplates.codeTour({
+    group: "code", kicker: "Code tour", title: "One request, three checks",
+    file: "src/handler.js", first: 12,
+    code: [
+      `${K}export function${R} ${F}handle${R}(req) {`,
+      `  ${C}// reject anonymous calls${R}`,
+      `  ${K}if${R} (!req.user) ${K}return${R} ${F}deny${R}(${S}"login"${R});`,
+      `  ${K}return${R} ${F}reply${R}(req.user);`,
+      `}`,
+    ],
+    stops: [
+      { lines: [12], note: "One exported entry point." },
+      { lines: [13, 14], note: "Anonymous requests stop here." },
+      { lines: [], note: "Everything else gets a reply." },
+    ],
+  }),
+});
+```
+
+**`device`**: a titled slide with one screenshot (`src` and required `alt`) or element (`content`) in a frame.
+`kind` is `browser` (default, with `url`), `editor` or `terminal` (with `frameTitle`), `phone` or `laptop`; add an
+optional `caption`. Keep screenshots in the deck folder and capture them at the frame's aspect: about 9:19.5 for
+`phone`, 16:10 for `laptop`; the image is cropped from the top.
+
+```js
+CracktroDeck.slide({
+  id: "mobile-review",
+  build: () => CracktroDeck.skins.dracula.slideTemplates.device({
+    group: "code", title: "Review from your phone", kind: "phone",
+    src: "assets/review-phone.png", alt: "A pull request review open on a phone", caption: "The same diff, on the go",
+  }),
+});
+```
+
+**`frame(options)`** returns the frame element alone, with the same `kind`, `title`, `url`, `src`/`alt` or `content`
+options and an optional group `label`; size it with your slide's CSS. Use it to put an `ansi` panel in an editor
+window, a terminal transcript beside a diagram, or a mock UI built from DOM nodes next to the code that renders it.
 
 ### GitHub slide templates
 

@@ -244,6 +244,25 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
         }) });
         CracktroDeck.create({ skins: { github }, skin: "github" });
       </script>`);
+    if (req.url.startsWith("/dracula-fixture/")) return res.setHeader("Content-Type", "text/html"), res.end(`<!doctype html>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <body>
+      <script>window.errors=[];addEventListener("error",e=>errors.push(e.message));</script>
+      <script src="/mona-engine/runtime.js"></script>
+      <script>
+        const { dracula } = CracktroDeck.skins;
+        const E = String.fromCharCode(27), K = E + "[35m", R = E + "[0m";
+        CracktroDeck.slide({ id: "tour", build: () => dracula.slideTemplates.codeTour({
+          group: "code", kicker: "Code tour", title: "Read the handler", file: "src/handler.js", first: 10,
+          code: [K + "export" + R + " function handle(req) {", "  const user = auth(req);", "  if (!user) return deny();", "  return reply(user);", "}"],
+          stops: [{ lines: [10], note: "Export one handler." }, { lines: [11, 12], note: "Authenticate first." }, { lines: [], note: "The whole flow." }],
+        }) });
+        CracktroDeck.slide({ id: "phone", build: () => dracula.slideTemplates.device({
+          group: "code", title: "On a phone", kind: "phone", src: "/mona-engine/assets/github-skin/mona-full.png", alt: "Mona", caption: "The app",
+        }) });
+        CracktroDeck.create({ skins: { dracula }, skin: "dracula" });
+      </script>`);
     if (req.url === "/stamped") return res.setHeader("Content-Type", "text/html"), res.end(html.replace('src="/runtime.js"', 'src="/stamped.js"'));
     if (req.url === "/frame-child.html" || req.url === "/frame-child.html?slow") {
       res.setHeader("Content-Type", "text/html");
@@ -1484,6 +1503,53 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.equal(github.citation, "");
       assert.doesNotMatch(github.heading, /Georgia/);
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
+    });
+    await t.test("Dracula code tour steps through stops and device frames keep their shape in both schemes", async () => {
+      const p = await page("dracula-fixture/?motion=off#tour", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        await deck.whenSettled();
+        const [tour, phone] = deck.slides;
+        const lit = () => [...tour.el.querySelectorAll(".cr-ansi-l.dr-on")].map(l => +l.dataset.line);
+        const pre = tour.el.querySelector(".cr-ansi");
+        const state = () => ({ lit: lit(), steps: tour.steps(), note: tour.el.querySelector(".dr-tour-note").textContent,
+          where: tour.el.querySelector(".dr-tour-where").textContent, focus: pre.classList.contains("dr-focus") });
+        const visited = [state()];
+        while (tour.onNext()) visited.push(state());
+        const back = tour.onPrev() && state();
+        const keyword = getComputedStyle(pre.querySelector(".cr-ansi-fg")).color;
+        const light = { canvas: getComputedStyle(document.body).backgroundColor, panel: getComputedStyle(pre).backgroundColor,
+          ink: getComputedStyle(document.documentElement).getPropertyValue("--dracula-pink").trim() };
+        deck.scheme("dark");
+        await deck.whenSettled();
+        const dark = { canvas: getComputedStyle(document.body).backgroundColor, panel: getComputedStyle(pre).backgroundColor,
+          ink: getComputedStyle(document.documentElement).getPropertyValue("--dracula-pink").trim() };
+        deck.go(1);
+        await deck.whenSettled();
+        const frame = phone.el.querySelector(".dr-frame-phone"), img = frame.querySelector("img");
+        await img.decode();
+        const box = frame.getBoundingClientRect(), slide = phone.el.getBoundingClientRect();
+        let thrown = "";
+        try { CracktroDeck.skins.dracula.slideTemplates.codeTour({ group: "x", title: "x", code: "a", stops: [{ lines: [2], note: "n" }] }); } catch (e) { thrown = e.message; }
+        return { visited, back, keyword, light, dark, ratio: +(box.width / box.height).toFixed(2), inside: box.bottom <= slide.bottom && box.top >= slide.top,
+          alt: img.alt, caption: phone.el.querySelector("figcaption").textContent, thrown, errors };
+      });
+      assert.deepEqual(result.visited, [
+        { lit: [10], steps: [0, 2], note: "Export one handler.", where: "Line 10", focus: true },
+        { lit: [11, 12], steps: [1, 2], note: "Authenticate first.", where: "Lines 11–12", focus: true },
+        { lit: [], steps: [2, 2], note: "The whole flow.", where: "Whole file", focus: false },
+      ]);
+      assert.deepEqual(result.back.lit, [11, 12]);
+      assert.equal(result.keyword, "rgb(255, 121, 198)", "ANSI magenta is Dracula pink");
+      assert.deepEqual(result.light, { canvas: "rgb(255, 255, 255)", panel: "rgb(40, 42, 54)", ink: "#a3144d" });
+      assert.deepEqual(result.dark, { canvas: "rgb(40, 42, 54)", panel: "rgb(40, 42, 54)", ink: "#ff79c6" });
+      assert.equal(result.ratio, 0.46);
+      assert.equal(result.inside, true);
+      assert.equal(result.alt, "Mona");
+      assert.equal(result.caption, "The app");
+      assert.match(result.thrown, /stops\[0\]\.lines must list line numbers in 1-1/);
+      assert.deepEqual(result.errors, []);
+      await p.send("Page.close");
     });
     await t.test("GitHub Mona templates render bundled art and settle with reduced motion", async () => {
       const p = await page("mona-fixture/?motion=off#opening", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
