@@ -85,6 +85,51 @@ or accessible content; follow [shaders.md](shaders.md).
 
 ### Worker graph loop
 
+**Choose per slide.** Omit `loop` (or set `loop: "legacy"`) to keep
+`tick(t)`. To run a graph instead, add a `loop` object beside `id` in
+`CracktroDeck.slide`, or on the slide returned by `build`, not both.
+No change to the deck's `create()` call or HTML is needed after refreshing
+the engine. This example reuses an existing `.meter` descendant:
+
+```js
+CracktroDeck.slide({
+  id: "progress",
+  loop: { cues: { progress: { delay: 100, duration: 600 } } },
+  scope: true,
+  css: `.meter { transform-origin: left; transform: scaleX(var(--progress, 0)); }`,
+  build: ({ h }) => ({
+    group: "demo",
+    el: h("section", { class: "slide" }, h("div", { class: "meter" }, "Ready")),
+  }),
+});
+```
+
+Each visit gets a private worker, graph, tracks, variables and elapsed clock.
+The graph **replaces** the slide's `tick`; it does not replace navigation,
+`enter`, `leave`, steps, `remaining` or `still`. Leaving terminates the
+worker and restores the slide's inline variables. Slides can reuse names.
+No worker starts for legacy slides. Serve graph slides over HTTP(S);
+worker failures report `cracktro:error`, never a silent switch to `tick`.
+
+- `cues` accepts one map of `CracktroScenes` millisecond timings and
+  exposes `--name` from 0 to 1. No callback or independent timer is needed.
+  `duration: 0` jumps at `delay`. The graph holds at the last cue end.
+- `bindings` sets variables from expressions or tracks, e.g.
+  `loop: { bindings: { "--angle": "t * 180" }, cycleMs: 2000, stillMs: 500 }`.
+  `cycleMs` caps continuous playback according to `animationLoops`; it
+  does not wrap `t`. Use `stillMs` for reduced motion and export (default:
+  last cue end or 0). The runtime waits for that worker sample on export.
+- `loop: { graph, tracks, stillMs }` runs complete versioned documents on
+  this slide alone. Graph times are seconds relative to slide entry. Its
+  internal timeline never navigates the deck. Do not combine `graph`
+  with shorthand bindings, context or cues, or supply separate tracks for cues.
+
+For stand-alone tooling, `slideLoopDocuments(spec, id)` from `loop.js`
+returns `{ graph, tracks, stillMs, endMs }` for one configuration. Use
+`cueTracks(cues)` for only the progress bindings and their score.
+
+#### Standalone host
+
 For an HTTP(S)-served host, `createLoop` in the scaffolded `loop.js` module
 binds CSS variables on an existing element to a worker graph. Use a reviewed
 external module, not an inline script. For example, in a module beside

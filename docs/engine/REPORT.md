@@ -1,10 +1,10 @@
 # Engine replacement status
 
-**Scope: the whole deck. Stopped during Phase 5, before host cutover.**
+**Revised scope: per-slide migration, with legacy and graph slides in the same deck.**
 The [original inventory](recon.md) and [60-frame reference](../../artifacts/baseline/baseline.json)
 cover the starter intro and its exit, not the other authored slides. Capture
-times are approximate. The scope decision supersedes the original question
-about migrating only the title.
+times are approximate. The per-slide choice supersedes the original
+single-renderer cutover requirement.
 
 ## Available now
 
@@ -20,6 +20,14 @@ Phase 5 includes automatic graph, track and operator version checks and a
 pure migration pipeline. Current schemas are v1; fixture versions exercise
 upgrades without introducing a fictional production v2.
 
+The [migration helpers](UPGRADING.md) accept a self-contained graph and
+score, or convert a slide's millisecond cues and expression bindings to
+those documents. A configured slide uses a private worker in place of its
+`tick` callback. Each ordinary visit resets local time; leaving releases
+the worker and its variables. The mixed browser fixture exercises a legacy
+slide and two graph slides that reuse names, including reverse navigation,
+reduced motion and an awaited still frame.
+
 The Node suites exercise layouts, patch order, invalid loads, graph snapshots,
 seeks, track sampling and migrations. In Chrome 159, the real worker in
 `loop.fixture.html` sought to one second, wrote `--progress: 0.5` and
@@ -27,7 +35,7 @@ restored `1` on destroy, both over ordinary loopback HTTP and with COOP
 `same-origin` and COEP `require-corp`. This is a transport check, **not**
 intro parity or a performance measurement.
 
-## Blocker: direct local playback
+## Hosting limitation: direct local playback
 
 The [baseline](../../artifacts/baseline/baseline.json) was recorded by opening
 `demo/index.html` from disk. The classic runtime explicitly supports this
@@ -40,17 +48,9 @@ includes opening an extracted deck via `file:`. On the same Chrome setup:
    `new Worker` for the engine file still threw `SecurityError`: the worker
    script cannot be accessed from origin `null`.
 
-Transfer instead of shared memory does not address worker startup. Requiring
-HTTP(S) even for a local presentation would change the distribution contract.
-Retaining a main-thread renderer for file previews would violate the requested
-single renderer. No browser protections were disabled and no fallback was added.
+Serve graph slides over HTTP(S), including for local preview. Direct-file
+legacy slides do not load the graph module. A graph slide opened from disk
+reports `cracktro:error` rather than switching to a different renderer.
 
-**Decision needed:** allow HTTP(S)-only playback, including a local server
-for extracted decks, or provide a supported worker-capable packaging target.
-If HTTP(S) is approved, capture the expanded deck baseline over that origin
-before replacing effects. Do not treat a helper as a port of the existing DOM
-callbacks: their state, interactions and layout dependencies still need to
-be migrated.
-
-The production renderer is unchanged. No effect has been removed, no content
-migration or visual parity is claimed, and Phases 6-9 have not started.
+No existing deck is rewritten. The helpers do not translate arbitrary DOM
+callbacks, and no full tutorial parity or Phase 6-9 completion is claimed.

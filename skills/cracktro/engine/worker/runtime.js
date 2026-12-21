@@ -35,7 +35,9 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       for (const [key, read] of bindings) params[key] = read(frame);
       const key = JSON.stringify([...path, id]);
       let instance = mounted.get(key);
-      const structure = JSON.stringify([context, animated.map(([name]) => name)]);
+      const host = def.hostContext?.(params);
+      const usesRoot = host && parent === 0 && slide.start === 0;
+      const structure = JSON.stringify([context, animated.map(([name]) => name), usesRoot]);
       if (!instance || instance.parent !== parent || instance.def !== def || instance.structure !== structure ||
           def.remount?.(instance.params, params)) {
         const local = [];
@@ -44,9 +46,9 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
           ops.push({ op: "create", id, parent: parentId, tag, className, before: sibling });
           return id;
         }
-        const container = create("div", parent, "operator", before);
+        const container = usesRoot ? parent : create("div", parent, "operator", before);
         const slot = (id, prop) => local.push({ id, prop }) - 1;
-        const target = def.hostContext?.(params) ? parent : container;
+        const target = host ? parent : container;
         for (const [name, value] of context) ops.push({ op: "styleStatic", id: target, name, value });
         const state = def.mount({
           container, create, slot, random: randomFor(id),
@@ -81,10 +83,10 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
         if (tr.to === slide.id) start = Math.min(start, tr.at);
       }
       if (t < start - preroll || t >= end) continue;
-      const later = graph.slides.slice(i + 1).map(s => mounted.get(JSON.stringify([s.id, s.root]))).find(Boolean);
+      const later = graph.slides.slice(i + 1).map(s => mounted.get(JSON.stringify([s.id, s.root]))).find(item => item?.container);
       const root = tree(slide.root, slide, 0, [slide.id], later?.container);
       const hidden = t < start;
-      if (hidden !== root.hidden) {
+      if (root.container !== 0 && hidden !== root.hidden) {
         ops.push({ op: "attr", id: root.container, name: "hidden", value: hidden ? "" : null });
         root.hidden = hidden;
       }
@@ -96,7 +98,7 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
       for (const name of old.hostStyles)
         if (![...next.values()].some(item => item.hostStyles.includes(name)))
           ops.push({ op: "styleStatic", id: 0, name, value: "" });
-      ops.push({ op: "remove", id: old.container });
+      if (old.container !== 0) ops.push({ op: "remove", id: old.container });
     }
     mounted = next;
     const changed = slots.length !== table.length || table.some(({ id, prop }, i) => slots[i].id !== id || slots[i].prop !== prop);

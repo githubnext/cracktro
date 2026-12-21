@@ -155,11 +155,27 @@ declare namespace CracktroDeck {
     mount(base: string): EngineHooks & { prefetch?(): void | Promise<unknown> };
     error(message: string): string;
   }
+  interface SlideLoop {
+    /** A complete graph private to this slide, instead of the bindings/cues shorthand. */
+    graph?: import("./protocol.js").GraphDoc;
+    /** Numeric worker expressions or track references, keyed by inherited CSS variable. */
+    bindings?: Record<`--${string}`, string>;
+    /** Millisecond cues, exposed as --name progress from 0 to 1. Mutually exclusive with tracks. */
+    cues?: Record<string, { delay?: number; duration: number }>;
+    tracks?: import("./protocol.js").TrackDoc;
+    context?: Record<`--${string}`, string | number>;
+    /** Cycle length for the deck's animation loop cap. */
+    cycleMs?: number;
+    /** Export and reduced-motion sample; defaults to the latest cue end or zero. */
+    stillMs?: number;
+  }
   interface Slide {
     group: string;
     el: HTMLElement & { _lt?: ReturnType<typeof setTimeout> };
     /** Stable `#id` link; defaults to a slug of the heading (set it to keep a link after renaming). */
     id?: string;
+    /** Omit or use "legacy" for tick(t). A graph configuration replaces tick for this slide only. */
+    loop?: "legacy" | SlideLoop;
     /** Show a lock card until all requirements are met: visit `afterSlides` by id, complete `tour`, and/or reach `notBefore` (YYYY-MM-DD, midnight UTC). Locked slides need a stable id. */
     lock?: SlideLock;
     notes?: string;
@@ -645,6 +661,8 @@ declare namespace CracktroDeck {
   interface SlideModule {
     /** Stable slide id; `build` may omit it, but a different id throws. */
     id: string;
+    /** Local worker graph. Declare here or on the built slide, not both. */
+    loop?: "legacy" | SlideLoop;
     /** This slide's CSS, appended after `config.css`. */
     css?: string;
     /** Scope `css` selectors and `@keyframes` names to `[data-slide-scope="<id>"]` on the built slide element. */

@@ -83,12 +83,12 @@ export function mountTargets(root, worker) {
  * Audio time, seek and ticks are in seconds. The host controls playback of the audio source.
  * @param {HTMLElement} root
  * @param {{worker?:Worker,audioTime?:()=>number,inputs?:Record<string,(event:Event)=>unknown>,
- * capacity?:number,transport?:"sab"|"transfer",onError?:(error:unknown)=>void}} [options]
+ * capacity?:number,transport?:"sab"|"transfer",onError?:(error:unknown)=>void,onApplied?:(t:number)=>void}} [options]
  */
 export function createApplier(root, {
   worker = new Worker(new URL("./worker/index.js", import.meta.url), { type: "module" }),
   audioTime, inputs = {}, capacity, transport = globalThis.crossOriginIsolated ? "sab" : "transfer",
-  onError = console.error,
+  onError = console.error, onApplied = undefined,
 } = {}) {
   const sab = transport === "sab" ? new SharedArrayBuffer(sharedBytes(capacity)) : undefined;
   const shared = sab && sharedViews(sab);
@@ -99,7 +99,7 @@ export function createApplier(root, {
   let pending, seq = 0, running = false, offset = 0, position = 0, last, raf;
   let snapshot = new Float32Array();
   const now = () => audioTime ? audioTime() : performance.now() / 1000 - offset;
-  worker.onerror = onError;
+  worker.onerror = worker.onmessageerror = onError;
   worker.onmessage = ({ data }) => {
     if (data.type === "error") return onError(data);
     if (data.type === "patch") {
@@ -126,12 +126,16 @@ export function createApplier(root, {
       if (next === seq || Atomics.load(header, SLOT_COUNT) !== snapshot.length) return;
       const version = Atomics.load(header, LAYOUT_VERSION);
       const bank = Atomics.load(header, READY_BANK);
+      const t = shared.times[bank];
       snapshot.set(banks[bank].subarray(0, snapshot.length));
       // A fast producer can lap the reader. Never apply a partially overwritten bank.
       if (Atomics.load(header, SLOT_COUNT) !== snapshot.length || Atomics.load(header, WRITE_SEQ) !== next) return;
-      if (dom.apply(version, snapshot)) seq = next;
+      if (dom.apply(version, snapshot)) {
+        seq = next;
+        onApplied?.(t);
+      }
     } else if (pending) {
-      dom.apply(pending.layoutVersion, pending.values);
+      if (dom.apply(pending.layoutVersion, pending.values)) onApplied?.(pending.t);
       recycle(pending);
       pending = undefined;
     }

@@ -5611,6 +5611,67 @@
     };
   }
   // ---------- slide workers ----------
+  /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoop} spec */
+  function attachLoop(slide, spec) {
+    const { enter, leave, remaining, still } = slide;
+    let start = 0, visit = 0;
+    /** @type {{tick(ms:number):void, remaining(ms:number):number, still():Promise<void>, destroy():void} | undefined} */
+    let loop;
+    /** @type {Promise<void> | undefined} */
+    let loading;
+    let failure;
+    const report = error => {
+      failure = error;
+      console.error(`CracktroDeck: loop for #${slide.id}`, error);
+      window.dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
+    };
+    function stop() {
+      visit++;
+      loop?.destroy();
+      loop = loading = failure = undefined;
+    }
+    function mount() {
+      if (loading) return loading;
+      if (location.protocol === "file:") {
+        report(new Error(`CracktroDeck: serve #${slide.id} over HTTP(S) to use its worker loop`));
+        loading = Promise.resolve();
+        return loading;
+      }
+      const current = visit;
+      loading = loadEngineScript("loop.js", "CracktroSlideLoop", RUNTIME_SRC, "module").then(() => {
+        if (current !== visit) return;
+        loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, { reducedMotion, animationLoops, onError: report });
+        loop.tick(now() - start);
+      }).catch(error => { if (current === visit) report(error); });
+      return loading;
+    }
+    slide.enter = function (dir) {
+      stop();
+      start = now();
+      enter?.call(this, dir);
+      void mount();
+    };
+    slide.leave = function (dir) {
+      stop();
+      leave?.call(this, dir);
+    };
+    slide.tick = function (t) {
+      // A parked tour resumes without enter; reuse its original deck-clock origin.
+      if (!loading) void mount();
+      loop?.tick(t - start);
+    };
+    slide.remaining = function () {
+      return Math.max(remaining?.call(this) ?? 0, failure ? 0 : loop?.remaining(now() - start) ?? 1);
+    };
+    slide.still = async function () {
+      const current = visit;
+      await mount();
+      if (failure) throw failure;
+      if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
+      await Promise.all([loop.still(), still?.call(this)]);
+    };
+  }
+
   /** @type {CracktroDeck.API["registerWorker"]} */
   function registerWorker(slide, name) {
     if (!slide?.el || typeof name !== "string" || !/^[a-zA-Z0-9_-]+$/.test(name))
@@ -5676,28 +5737,31 @@
   };
   /** @type {Map<string, Promise<void>>} */
   const engineLoads = new Map();
+  function loadEngineScript(file, name, base, type = "text/javascript") {
+    const ready = () => Reflect.get(window, name);
+    if (ready()) return Promise.resolve();
+    let pending = engineLoads.get(file);
+    if (!pending) {
+      pending = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.type = type;
+        script.src = new URL(file, base).href;
+        script.onload = () => ready() ? resolve(undefined) : reject(new Error(`${file} did not register ${name}`));
+        script.onerror = () => reject(new Error(`could not load ${file}`));
+        document.head.appendChild(script);
+      }).finally(() => engineLoads.delete(file));
+      engineLoads.set(file, pending);
+    }
+    return pending;
+  }
   /** @type {CracktroDeck.API["lazyEngine"]} */
   function lazyEngine(id, options) {
     if (typeof id !== "string" || !Object.hasOwn(engineScripts, id)) throw new Error("CracktroDeck.lazyEngine: unknown engine");
     const { el, wait, prewarm } = options;
     const base = new URL(".", RUNTIME_SRC || location.href).href;
     const load = async () => {
-      for (const [file, name] of engineScripts[id]) {
-        const ready = () => Reflect.get(window, name);
-        if (ready()) continue;
-        let pending = engineLoads.get(file);
-        if (!pending) {
-          pending = new Promise((resolve, reject) => {
-            const script = document.createElement("script");
-            script.src = new URL(file, base).href;
-            script.onload = () => ready() ? resolve(undefined) : reject(new Error(`${file} did not register ${name}`));
-            script.onerror = () => reject(new Error(`could not load ${file}`));
-            document.head.appendChild(script);
-          }).finally(() => engineLoads.delete(file));
-          engineLoads.set(file, pending);
-        }
-        await pending;
-      }
+      for (const [file, name] of engineScripts[id])
+        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base);
     };
     /** @type {ReturnType<CracktroDeck.LazyEngineOptions["mount"]> | undefined} */
     let inner;
@@ -5772,6 +5836,10 @@
       if (!s || typeof s !== "object" || !s.el) throw new Error(`CracktroDeck.slide: #${m.id} build() must return a slide with an el`);
       if (s.id == null) s.id = m.id;
       else if (s.id !== m.id) throw new Error(`CracktroDeck.slide: #${m.id} build() returned #${s.id}`);
+      if (m.loop !== undefined) {
+        if (s.loop !== undefined) throw new Error(`CracktroDeck: duplicate loop for #${m.id}`);
+        s.loop = m.loop;
+      }
       if (m.scope) s.el?.setAttribute?.("data-slide-scope", m.id);
       return s;
     });
@@ -6232,6 +6300,12 @@
     const kit = config.kit ? { ...services, ...config.kit(services) } : services;
     const modules = config.slides ? [] : [...MODULES];
     const authored = typeof config.slides === "function" ? config.slides(kit) : config.slides ? [...config.slides] : buildModules(modules, kit);
+    for (const slide of authored) {
+      if (slide.loop === undefined || slide.loop === "legacy") continue;
+      if (!slide.loop || typeof slide.loop !== "object" || Array.isArray(slide.loop))
+        throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy" or a graph configuration`);
+      attachLoop(slide, slide.loop);
+    }
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;
     const requiredTours = new Set();
     const requiredSlides = new Set();

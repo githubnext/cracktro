@@ -6,11 +6,11 @@ export function enginePort(send, options = {}) {
   let shared;
   let runtime, playing = false, loaded = false, time = 0;
   const buffers = [];
-  function render(t) {
+  function render(t, initial = false) {
     if (!loaded) return;
     const { ops, slots, layoutVersion, values, changed } = runtime.sampleAt(t);
     time = t;
-    if (ops.length || changed) send({ type: "patch", ops, slots, layoutVersion });
+    if (initial || ops.length || changed) send({ type: "patch", ops, slots, layoutVersion });
     if (shared) {
       const { header, banks, times } = shared;
       const bank = 1 - Atomics.load(header, READY_BANK);
@@ -39,7 +39,7 @@ export function enginePort(send, options = {}) {
           const error = runtime.load(message.graph, message.tracks);
           if (error) return send(error);
           loaded = true;
-          render(time);
+          render(time, true);
           break;
         }
         case "tick": if (playing) render(message.t); break;

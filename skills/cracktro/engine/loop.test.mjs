@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { cueTracks, loopGraph, slideLoopDocuments } from "./loop.js";
+import { evaluateAt } from "./worker/runtime.js";
+
+test("scene cues become JSON tracks with overlapping, delayed and instant reveals", () => {
+  const { tracks, bindings, endMs } = cueTracks({
+    bar: { duration: 100 }, label: { delay: 50, duration: 100 },
+    dot: { delay: 75, duration: 0 }, ready: { duration: 0 },
+  });
+  const graph = JSON.parse(JSON.stringify(loopGraph(bindings)));
+  const frame = ms => [...evaluateAt(graph, tracks, ms / 1000).values];
+  assert.equal(endMs, 150);
+  assert.deepEqual(frame(0), [0, 0, 0, 1]);
+  assert.deepEqual(frame(50), [0.5, 0, 0, 1]);
+  assert.deepEqual(frame(75), [0.75, 0.25, 1, 1]);
+  assert.deepEqual(frame(150), [1, 1, 1, 1]);
+  assert.deepEqual(frame(25), [0.25, 0, 0, 1]);
+});
+
+test("ambiguous or invalid cue migrations fail before starting a worker", () => {
+  assert.throws(() => cueTracks({ bad: { duration: -1 } }), /bad/);
+  assert.throws(() => cueTracks({ "bad cue": { duration: 10 } }), /bad cue/);
+  assert.throws(() => slideLoopDocuments({ cues: {}, tracks: {} }), /cues or tracks/);
+  assert.throws(() => slideLoopDocuments({ bindings: { "--a": "t" }, cues: { a: { duration: 2 } } }), /Duplicate/);
+  assert.throws(() => slideLoopDocuments({ bindings: { "--a": () => 1 } }), /Expected expression/);
+});
+
+test("exported slide documents sample the same host variables without a browser", () => {
+  const spec = { cues: { rise: { delay: 50, duration: 100 } }, bindings: { "--ms": "t * 1000" } };
+  const first = slideLoopDocuments(spec, "intro");
+  assert.deepEqual(slideLoopDocuments(spec, "intro"), first);
+  const { graph, tracks, stillMs } = JSON.parse(JSON.stringify(first));
+  const { ops, slots, values } = evaluateAt(graph, tracks, stillMs / 1000);
+  assert.deepEqual(ops, []);
+  assert.deepEqual(slots.map(({ id, prop }) => [id, prop]), [[0, "--rise"], [0, "--ms"]]);
+  assert.deepEqual([...values], [1, 150]);
+});
