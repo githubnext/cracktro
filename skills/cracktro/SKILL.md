@@ -213,6 +213,8 @@ node <skill-dir>/serve.mjs --port 0
 - Loopback, `no-store`, no metadata injection. Always open the exact printed URL so you never
   inspect another agent's preview. No layout: `--dir DIR` (plus `--serve ROOT` when the deck
   loads files above it). Also check the host's integrated preview.
+- Before handing off a standalone ZIP, check a fresh extraction in the recipient's launch mode;
+  archive integrity alone does not verify the deck ([handoff checklist](verify/smoke.md#standalone-archive-handoff)).
 
 After each edit:
 
