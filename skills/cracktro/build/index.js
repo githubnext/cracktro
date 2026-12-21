@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
 import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink } from "./slides.js";
-import { inspectDeck } from "./deck.js";
+import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
 
 export { aggregateBibliography, checkBibliography, loadRegistry } from "./bibliography.js";
@@ -122,6 +122,7 @@ export function createBuild(options = {}) {
     const captionsFile = join(output, config.page, "captions.js");
     if (resolve(indexFile) === resolve(config.indexFile)) throw new Error("cracktro: outDir must not overwrite the source deck");
     const result = render(await readFile(indexFile, "utf8"));
+    inspectImageBundle(join(output, config.page), new Set(result.slides.map(s => s.id)), config.deck);
     await writeFile(indexFile, result.html);
     await writeFile(captionsFile, result.captions);
     if (result.html.includes('src="./reading.js"')) await writeFile(join(output, config.page, "reading.js"), renderReading(result.slides));

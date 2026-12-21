@@ -1,0 +1,40 @@
+{
+  "assets": [
+    {
+      "id": "generic-parcel",
+      "path": "control.webp",
+      "sha256": "02113eb596b625e8f48bb912c897a14c713ce7093691e955bb8b27d9d8e39c4b",
+      "source": "generated",
+      "origin": "Negative control for the image study only",
+      "rights": "Original study output, no external references",
+      "generator": "Copilot image_generation",
+      "model": "not reported",
+      "brief": "Deliberately generic stock parcel against a blue studio background for the comparison arm only. No logos or letters.",
+      "references": [],
+      "requested": { "width": 1024, "height": 1024 },
+      "width": 1024,
+      "height": 1024,
+      "transformations": ["WebP quality 88"],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": ["parcel-detail"],
+      "alt": "A brown parcel with orange tape on a blue background."
+    },
+    {
+      "id": "package",
+      "path": "1f4e6.png",
+      "sha256": "c26454afb9bbc2a63ac70d721b7972dce47c9c2c176f1f97875acd52dbd0ba80",
+      "source": "authentic",
+      "origin": "https://github.com/twitter/twemoji/blob/bad3bceeafc901ace42a3dfe0421db6388daafb9/assets/72x72/1f4e6.png",
+      "rights": "Twemoji Package by Twitter and other contributors, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/",
+      "references": [],
+      "width": 72,
+      "height": 72,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": ["parcel-detail"],
+      "alt": "An illustrated brown parcel sealed with gray tape."
+    }
+  ]
+}

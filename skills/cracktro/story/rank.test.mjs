@@ -8,6 +8,7 @@ import { deckSource } from "../build/layout.js";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gradeImage, IMAGE_BLOCKERS } from "./image-quality.mjs";
 
 const rec = over => ({
   index: 1,
@@ -29,6 +30,42 @@ const rec = over => ({
   ...over,
 });
 const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
+
+test("a declared simulation on artwork needs an attached model", () => {
+  const record = { ...rec(), kind: "slide", images: ["depot"], visualization: { techniques: ["custom:live-simulation"] } };
+  assert.equal(liveness([record]).simulations, 0);
+  assert.equal(liveness([{ ...record, simulation: true }]).simulations, 1);
+});
+
+test("rank caches follow the provenance of the rendered image, not unrelated art", () => {
+  const asset = { id: "belt", slides: ["s"], rights: "licensed" };
+  const run = assets => signals([rec({ images: ["belt"] })], [], "", { assets }).records[0];
+  const original = run([asset]);
+  assert.notEqual(run([{ ...asset, rights: "new terms" }]).fingerprint, original.fingerprint);
+  assert.equal(run([asset, { id: "other" }]).fingerprint, original.fingerprint);
+  assert.equal(run([]).unresolved, true);
+});
+
+test("Story Rank requires an independent, rendered pass per image, not a high story score", () => {
+  const review = {
+    id: "gate", producer: "art", reviewer: "editor", rendered: ["s-1.png"], why: "Queue reads at a glance.",
+    blockers: [], scores: { relevance: 3, originality: 3, composition: 3, craft: 3, hierarchy: 2,
+      narrative: 2, consistency: 2, integration: 2, integrity: 2, accessibility: 2 },
+  };
+  const { records } = signals([rec({ images: ["gate"] })], []);
+  const entry = { id: "s", scores: full };
+  assert.match(validate(records, [entry]).join(), /gate: missing independent/);
+  const errors = changes => validate(records, [{ ...entry, imageReviews: [{ ...review, ...changes }] }]);
+  assert.deepEqual(gradeImage(review), { total: 80, pass: true, errors: [] });
+  assert.deepEqual(errors({}), []);
+  assert.match(errors({ reviewer: " Art " }).join(), /independent/);
+  assert.match(errors({ rendered: [] }).join(), /captures/);
+  assert.match(errors({ scores: { ...review.scores, craft: 2 } }).join(), /below 80/);
+  assert.match(errors({ scores: { ...review.scores, integrity: 1, hierarchy: 3 } }).join(), /integrity below 2/);
+  for (const blocker of IMAGE_BLOCKERS) assert.ok(errors({ blockers: [blocker] }).length);
+  assert.match(errors({ id: "other" }).join(), /missing independent/);
+  assert.deepEqual(validate([rec()], [entry]), []);
+});
 
 test("rank signals depend on cited versions and claim links but not display or deck order", () => {
   const entry = { ref: "code", role: "implementation", record: { id: "code", version: "1" } };
@@ -524,6 +561,8 @@ test("score pipes one review into scratch and stores a current Rank in a split d
 
 test("score accepts file or default stdin and only stores the named review with --store", t => {
   const { dir, slides, scratch, run } = scoreFixture(t);
+  mkdirSync(join(dir, ".github"));
+  writeFileSync(join(dir, ".github", "cracktro.md"), "---\ndeck: .\nslides: slides.md\n---\n");
   const entry = { id: "s", scores: full };
   const input = JSON.stringify([entry, { id: "other", scores: full }]);
   const result = run(["score", "s"], input);
@@ -543,6 +582,10 @@ test("score accepts file or default stdin and only stores the named review with 
   const invalid = run([...args, "--date", "today"]);
   assert.notEqual(invalid.status, 0);
   assert.match(invalid.stderr, /--date/);
+  writeFileSync(join(dir, "records.json"), JSON.stringify([{ id: "s", images: ["art"], fingerprint: "123456789abc" }]));
+  const unreviewed = run(args);
+  assert.notEqual(unreviewed.status, 0);
+  assert.match(unreviewed.stderr, /missing independent image review/);
   assert.equal(readFileSync(slides, "utf8"), before);
 });
 

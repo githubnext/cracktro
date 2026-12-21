@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { deckSource } from "./layout.js";
 import { renderCaptions } from "./slides.js";
 import { readPlacement } from "./placement.js";
+import { checkImages, renderImages } from "./images.js";
 
 const UNKNOWN = Symbol("dynamic expression");
 const identifier = /^[A-Za-z_$][\w$]*$/;
@@ -242,8 +243,28 @@ export function inspectBands(deck, slides) {
 }
 
 /** Return warnings and canonical band -> slide order, without changing source files. */
+export function inspectImageBundle(deck, ids, source = deck) {
+  const manifest = checkImages(deck);
+  const script = join(deck, "images.js");
+  if (source !== deck && JSON.stringify(manifest) !== JSON.stringify(checkImages(source)))
+    throw new Error("missing-provenance: published images.json differs from source");
+  if (!manifest) {
+    if (existsSync(script) && /\bCracktroImages\b/.test(readFileSync(script, "utf8")))
+      throw new Error("missing-provenance: images.js without images.json");
+    return;
+  }
+  for (const asset of manifest.assets) for (const id of asset.slides) {
+    if (!ids.has(id)) throw new Error(`images.json: ${asset.id} references unknown slide ${id}`);
+  }
+  if (!existsSync(script) || readFileSync(script, "utf8").replace(/\r\n/g, "\n") !== renderImages(manifest))
+    throw new Error("missing-provenance: missing or stale images.js; run build/cli.mjs --images");
+  if (!/<script\b[^>]*\bsrc=["'](?:\.\/)?images\.js["']/i.test(readFileSync(join(deck, "index.html"), "utf8")))
+    throw new Error("missing-provenance: load images.js before slide scripts");
+}
+
 export function inspectDeck(deck, slides, slidesFile = "slides.md") {
   const { source, metadata, ids, groups, headers, order, warnings, titleErrors } = inspectBands(deck, slides);
+  if (deck) inspectImageBundle(deck, ids);
   warnings.push(...titleErrors);
   const bandIds = new Set(groups.values());
   if (record(metadata.bands) && bandIds.size) for (const band of Object.keys(metadata.bands)) {

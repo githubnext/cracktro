@@ -1,0 +1,44 @@
+{
+  "assets": [
+    {
+      "id": "depot",
+      "path": "assets/depot.webp",
+      "sha256": "48df5489826ab41862d5d42b22b729814c8b194ab28f1c7a7f3339d8c25241c3",
+      "source": "generated",
+      "origin": "Original synthetic miniature for Night Shift, not documentary evidence",
+      "rights": "Original output for this MIT-licensed example; no external references",
+      "generator": "Copilot image_generation",
+      "model": "not reported",
+      "brief": "Show a depot depending on one belt. Elevated cutaway in ivory board and charcoal with one red chute on the right, left third quiet for type, directional afternoon light. No labels or metrics.",
+      "references": [],
+      "requested": { "width": 1536, "height": 1024 },
+      "width": 1536,
+      "height": 1024,
+      "transformations": ["WebP quality 88"],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": ["night-shift", "bottleneck", "dispatch"],
+      "alt": "A red chute feeds a single narrow conveyor in a cutaway model of a parcel depot."
+    },
+    {
+      "id": "parcel",
+      "path": "assets/parcel.webp",
+      "sha256": "0909097f701e2dff7f86f4e898fc97bda000cc3c1a962b7f42a8fe1b1ff0db78",
+      "source": "generated",
+      "origin": "Original synthetic parcel for Night Shift",
+      "rights": "Original output for this MIT-licensed example; no external references",
+      "generator": "Copilot image_generation",
+      "model": "not reported",
+      "brief": "Isolate the unit of work. One folded kraft parcel with a vermilion band, elevated three-quarter view, soft light from above left, no shipping label or lettering.",
+      "references": [],
+      "requested": { "width": 1024, "height": 1024 },
+      "width": 1024,
+      "height": 1024,
+      "transformations": ["White matte to alpha", "WebP quality 88"],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": ["parcel-detail"],
+      "alt": "One folded kraft parcel wrapped with a single red paper band."
+    }
+  ]
+}

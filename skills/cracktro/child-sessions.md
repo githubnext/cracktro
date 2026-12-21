@@ -7,6 +7,7 @@ with a short summary. Load only the part you need:
 
 | When you need to… | Load |
 |---|---|
+| plan image use across a band and brief its producers | [Image direction](images.md#plan-the-route), [asset handoff](child-sessions-handoff.md#image-handoff) |
 | research a paper, run blind browser sessions, or compare revisions | [Paper2Cracktro](paper/SKILL.md), [playtest](playtest/SKILL.md), [optimize](optimize/SKILL.md) respectively |
 | create, wait for, batch, merge or archive children; preview ports (§Coordinator rules, §Preview ports) | [child-sessions-coordinate.md](child-sessions-coordinate.md) |
 | deliver inputs and the skill to isolated children, run without isolation, or pass slide ranges (§Isolated child handoff, §Shared-checkout subagent fallback, §Small slide handoffs) | [child-sessions-handoff.md](child-sessions-handoff.md) |

@@ -51,6 +51,22 @@ Before launching each child:
 their query/window/snapshot metadata; merge returned cache additions before dependent batches; coordinate
 any new query instead of assuming another session's cache is readable.
 
+## Image handoff
+
+The story architect names the audience task; the theme designer supplies
+the [visual direction and shot list](images.md#plan-the-route). Assign one
+writer for shared assets and their [provenance](image-assets.md); merge and
+verify the approved files before dependent slides. Send each producer only
+their row, including the no-image alternative, and verified child-local paths.
+Never pass provider credentials, private references or expiring URLs.
+`imageGeneration: off` binds every child. Missing permission or capability
+means use the fallback, not a second generation route.
+
+Return asset IDs, uses and deviations as text. On the integrated revision,
+have a fresh reviewer inspect the sequence as well as individual frames
+against the [image checks](image-quality.md). Route changes to a shared image
+back to its owner and recheck every use.
+
 ## Shared-checkout subagent fallback
 
 When isolated children cannot bootstrap, use fresh `task` subagents (or equivalent) in the coordinator's

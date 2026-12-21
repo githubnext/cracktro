@@ -154,7 +154,10 @@
                 fr.readAsDataURL(b);
               })
           )
-          .catch(() => null)
+          .catch(() => {
+            cache.delete(url);
+            return null;
+          })
       );
     return cache.get(url);
   };
@@ -247,6 +250,11 @@
       if (d) replacements.set(u, d);
     }
     for (const node of [wrap, ...wrap.querySelectorAll("*")]) {
+      // Never publish an empty frame with only its disclosure left behind.
+      if (node.localName === "img" && !replacements.has(node.getAttribute("src"))) {
+        const frame = node.closest("[data-ct-image]");
+        if (frame) throw new Error(`could not embed image "${frame.getAttribute("data-ct-image")}"; serve the deck over HTTP and check the asset`);
+      }
       for (const attr of [...node.attributes]) {
         const data = replacements.get(attr.value);
         if (data && ["src", "href", "xlink:href"].includes(attr.name)) node.setAttribute(attr.name, data);

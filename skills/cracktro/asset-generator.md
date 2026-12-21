@@ -2,6 +2,13 @@
 
 The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand assets from official templates. It is an optional authoring tool, never a build or playback dependency.
 
+**Before any discovery, including deferred search, catalog calls, companion media
+and edits:** check `.github/cracktro.md` and the current request. `imageGeneration: off`
+or a user opt-out stops here, even for templates. Reuse permitted existing local
+assets or compose a native slide. In `auto`, follow the [image generation
+preflight](image-generation.md) first. Official templates are distinct from
+general image synthesis; never use a general model to imitate GitHub artwork.
+
 ## GitHub skin slide playbook
 
 **Generate once per visual, not per slide or colour scheme.** The theme designer checks the catalog once and records approved assets, deck-relative paths, template and theme IDs, formats and usage limits in the theme brief. Pass only relevant entries to each slide author, and make sure the files exist in the child's checkout, not just the coordinator's worktree.
@@ -12,7 +19,14 @@ The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand as
    - **Title or section opener:** try `create_wallpaper` with `{"pillar":"general","format":"desktop"}`. Omitting `theme` picks a random design (may include a mascot); check it against host policy. `images[0]` gives `url`, `dimensions` and `theme`; pass that `theme` to repeat the design. Keep live copy beside the artwork, not over it.
    - **Product demo:** check the screenshot at 100% for legibility and private data. Call `create_dither_patterns`, then immediately `create_full_screen_product_shot` with the absolute screenshot path as `image`. For General use `general-dither-patterns-1` (white); reserve `general-dither-patterns-2` (green) for enterprise topics. Choose a frame matching the UI (e.g. `general-product-landscape-5-dark-1` for dark UI). Download each `images[0].url` separately and inspect the PNGs (results can omit `dimensions`; a 1920×1080 capture produced a 2400×1363 frame and a 2400×1260 pattern). Never stretch the frame to the pattern or use the pattern alone.
 4. **Bundle locally.** Save only selected images under the host's permitted asset directory (e.g. `<deck>/assets/brand/intro.png`) with stable deck-relative URLs, never MCP result links or machine paths. Record theme ID and format for regeneration. Content must stay accessible without the decoration; describe product screenshots in slide text.
-5. **Scope the artwork to the skin.** E.g. give an opener a decorative child (`.intro-art`, `aria-hidden="true"`) and scope both the extra column and the image so other skins keep the single-column layout:
+5. **Scope the artwork to the skin.** In a [managed image deck](image-assets.md)
+   register the local file and use `CracktroDeck.image` inside `.intro-art`
+   instead of a CSS background. Official deterministic template composition
+   alone is not AI generation: verify the underlying artwork and preserve
+   any AI provenance. Do not hide the helper or its alt from assistive
+   technology while visible. For legacy decorative backgrounds only, give
+   an opener a decorative child (`.intro-art`, `aria-hidden="true"`) and
+   scope both the extra column and the image so other skins keep the single-column layout:
 
    ```css
    .intro-art { display: none; }

@@ -17,8 +17,11 @@ suitable; new slide content follows normal authoring and content rules.
   sizes export at their aspect ratio. No page-layout or portrait control.
 - Rasterized: no selectable/searchable text, live links, tags or reading
   order. No animation, audio, narration, notes or captions; video, iframes and
-  interactive overlays are unreliable. Unfetchable fonts/images can silently
-  fall back or vanish — inspect even when the download succeeds.
+  interactive overlays are unreliable. Serve the local deck over HTTP so the
+  exporter can embed [manifest images](image-assets.md); a failed fetch for
+  `CracktroDeck.image` stops export. Inspect the crop and the “Made by AI”
+  disclosure on every generated or AI-edited image. Other unfetchable images
+  and fonts can silently fall back or vanish.
 - Provide an accessible HTML/text alternative (slide text, meaningful image
   descriptions, sources); it does not make the PDF accessible. If a tagged or
   searchable PDF is required and no verified accessible-PDF workflow exists,

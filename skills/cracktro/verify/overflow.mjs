@@ -5,13 +5,14 @@ import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { withDeckPage, walkSlides } from "./shoot.mjs";
+import { inspectImages } from "./images.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/overflow.mjs <url> [ids] [options]
 
 Check the initial frame and every consumed step for content outside the scaled
 slide stage (normally 1920x1080), obvious text overlap, and text bleeding out of
 the card, pill or panel that frames it, using shoot.mjs's browser and settled
-traversal.
+traversal. Also check registered images and visible Made by AI disclosures.
 ids is an optional comma-separated list of stable slide ids (or more arguments).
 
   --json <file>     Save the complete report as JSON
@@ -20,7 +21,7 @@ ids is an optional comma-separated list of stable slide ids (or more arguments).
   --max-steps <n>   Safety limit per slide (default: 1000)
   --help            Show help without requiring a browser
 
-Exit 0: fits; 1: overflow, text overlap or text bleed; 2: browser, URL, runtime or other tool error.
+Exit 0: fits; 1: overflow, text overlap, text bleed or image error; 2: browser, URL, runtime or other tool error.
 Mark intentional decoration with data-cracktro-overflow="ignore" on the element
 or a containing group. Hidden content and content clipped by inner containers
 are ignored; the slide/stage/viewport edge itself does not excuse lost content.
@@ -272,13 +273,13 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
 
 export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 1000, tolerance = 1, log = console.log } = {}) {
   if (!Number.isFinite(tolerance) || tolerance < 0) throw new Error("tolerance must be a finite nonnegative number.");
-  const report = { slides: slides.length, frames: 0, tolerance, findings: [], overlaps: [], bleeds: [] };
+  const report = { slides: slides.length, frames: 0, tolerance, findings: [], overlaps: [], bleeds: [], images: [] };
   report.frames = await walkSlides(page, slides, { timeout, maxSteps, async visit({ slide, step }) {
     await page.evaluate(async timeout => {
       let timer;
       try {
         const images = [...document.querySelectorAll(".stage .slide.active img")].filter(img =>
-          !img.closest('[data-cracktro-overflow="ignore"]') &&
+          (img.closest("[data-ct-image]") || !img.closest('[data-cracktro-overflow="ignore"]')) &&
           (!img.checkVisibility || img.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true })));
         await Promise.race([
           Promise.all([document.fonts.ready, ...images.map(img => img.decode())]),
@@ -287,6 +288,11 @@ export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 
       } finally { clearTimeout(timer); }
     }, timeout);
     const result = await page.evaluate(inspectOverflow, { tolerance });
+    const images = await page.evaluate(inspectImages);
+    for (const image of images) {
+      report.images.push({ slide: slide.id, index: slide.index, step, ...image });
+      log(`IMAGE ${slide.id} step ${step}: ${image.id} — ${image.message}`);
+    }
     for (const finding of result.findings) {
       report.findings.push({ slide: slide.id, index: slide.index, step, stage: result.stage, ...finding });
       const edges = Object.entries(finding.overflow).filter(([, n]) => n > 0 && n >= tolerance).map(([edge, n]) => `${edge} ${n}px`).join(", ");
@@ -301,9 +307,9 @@ export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 
       const edges = Object.entries(bleed.overflow).filter(([, n]) => n > 0).map(([edge, n]) => `${edge} ${n}px`).join(", ");
       log(`BLEED ${slide.id} step ${step}: ${bleed.selector} ${JSON.stringify(bleed.text)} escapes its box ${bleed.boxSelector} (${edges})`);
     }
-    if (!result.findings.length && !result.overlaps.length && !result.bleeds?.length) log(`OK ${slide.id} step ${step}`);
+    if (!result.findings.length && !result.overlaps.length && !result.bleeds?.length && !images.length) log(`OK ${slide.id} step ${step}`);
   } });
-  log(`${report.findings.length || report.overlaps.length || report.bleeds.length ? "FAIL" : "PASS"}: ${report.findings.length} overflow finding(s), ${report.overlaps.length} text overlap finding(s), ${report.bleeds.length} text bleed finding(s), ${report.frames} frame(s), ${report.slides} slide(s); overflow tolerance ${tolerance} stage px`);
+  log(`${report.findings.length || report.overlaps.length || report.bleeds.length || report.images.length ? "FAIL" : "PASS"}: ${report.findings.length} overflow finding(s), ${report.overlaps.length} text overlap finding(s), ${report.bleeds.length} text bleed finding(s), ${report.images.length} image finding(s), ${report.frames} frame(s), ${report.slides} slide(s); overflow tolerance ${tolerance} stage px`);
   return report;
 }
 
@@ -320,7 +326,7 @@ export async function run(args = process.argv.slice(2), log = console.log, { chr
   const options = parseCLI(args);
   if (options.help) { log(HELP); return 0; }
   const report = await verifyOverflow({ ...options, chromium, log });
-  return report.findings.length || report.overlaps.length || report.bleeds?.length ? 1 : 0;
+  return report.findings.length || report.overlaps.length || report.bleeds?.length || report.images.length ? 1 : 0;
 }
 
 if (isMain(import.meta.url)) {

@@ -40,6 +40,7 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
 | `people` | `mascots` (default; Mona and Ducky) or `github` (only with author opt-in and consent for real logins/avatars) |
 | `engines` | `workflow` (default; declared engine) or `random` (seeded diversity) |
 | `visualization` | `editorial` (default), `analytical` (precision, familiar encodings, little animation) or `experimental` (bespoke metaphors, SVG, data comics); see `visual-language-record.md` §6 |
+| `imageGeneration` | `auto` (optional, subject to authorization) or `off` to disable all image generation, including MCP, brand tools and AI edits, across child sessions. Existing approved assets still render with required disclosure. See [image direction](images.md). |
 | `voice` | Optional folder outside the deck; scaffold copies it to `<deck>/voice/` (default). See `voice.md` |
 | `staleness` | Optional JSON overriding staleness heuristics; see `staleness.md` |
 | `social-title`, `social-description`, `social-image`, `social-image-alt` | Optional share preview (below) |

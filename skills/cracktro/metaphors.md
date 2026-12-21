@@ -18,6 +18,33 @@ bathtub for stocks and flows.
 Only the first column counts as a simulation for [band liveness](#band-liveness).
 Keep decorative motion; just don't present it as a mechanism.
 
+### Use an image as the setting, not the model
+
+An image can introduce a world before the audience knows its rules. Return to
+the same viewpoint for the experiment so people can find what changed. Plan
+the [image](images.md) and the live layer together:
+
+1. **Setting.** Ask what would stay put under every intervention. A depot,
+   chute and empty belt can be one still. Leave clear space for queues,
+   controls and the image disclosure. Avoid painted crowds or stockpiles
+   that could be mistaken for model state.
+2. **Mechanism.** Map entities, locations and constraints explicitly. In
+   [Dispatch](images/examples/deck/dispatch.js), one red box on the belt is
+   one parcel **waiting**. Sorting happens upstream, loading downstream.
+   Parcels being handled and parcels shipped are counted separately. The
+   painted warehouse has no say in the rates or capacity.
+3. **Experiment.** Ask whether three sorters ship more than one through a
+   single bay. Change staffing, rerun the same batch and inspect both queues
+   at the same time. Transfer the result to the real system: which downstream
+   resource limits output? The picture suggests a place, not measured evidence
+   or a physical model of belt travel.
+
+Use a native diagram instead if the artwork obscures the relationships or
+implies a constraint the model lacks. A pan, zoom, generated before/after
+pair or scripted parade of parcels is still an illustration. Never tag it
+`custom:live-simulation` to satisfy liveness. See the
+[hybrid implementation](simulator-slides.md#image-backed-simulation).
+
 ## Find a metaphor
 
 The [metaphor catalog](metaphors/catalog.md) lists 44 miniature worlds in 14

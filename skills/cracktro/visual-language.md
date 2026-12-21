@@ -8,6 +8,7 @@ honesty, colour and accessibility rules of `data-stories.md`. Load only the file
 | You need | Load |
 |---|---|
 | Visual contrast, motifs and deliberate stillness across scenes | [Adventure Design](adventure.md) |
+| Decide between an image, native marks or both; compose and crop a scene | [Image direction](images.md), [searchable patterns](image-patterns.md) |
 | §1 analytical intents (relationship first, perception rules) or §2 visual narrative patterns | [visual-language-intents.md](visual-language-intents.md) |
 | §3 techniques: core technique cards and the other-technique table | [visual-language-techniques.md](visual-language-techniques.md) |
 | §4 composition and animation ids, §5 presentation devices | [visual-language-motion.md](visual-language-motion.md) |
@@ -22,6 +23,9 @@ present [H] or [A] as [E].
 
 Choose layers in this order; a choice at one layer never stands in for another (a new colour or skin is not a
 new visualization; a new chart type does not change the story).
+Record the actual encoding, not the backdrop. Use `illustration` for a
+non-quantitative depiction. Image pattern IDs belong in the private brief,
+not as new `#### Visualization` techniques.
 
 | Layer | Question | Recorded in | Vocabulary |
 |---|---|---|---|

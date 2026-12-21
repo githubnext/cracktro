@@ -15,7 +15,8 @@
   // The runtime animates kickers and headline letters even on an otherwise static slide.
   const moving = el => !!el.getAnimations?.({ subtree: true }).some(a => {
     const target = a.effect?.target;
-    return a.playState === "running" && target && target !== el && !target.closest(".kicker, .ch") &&
+    return a.playState === "running" && target && target !== el && !target.closest(".kicker, .ch, [data-ct-image], img, video") &&
+      !target.querySelector?.("[data-ct-image], video") &&
       !("transitionProperty" in a);
   });
   const chartSelector = "[data-cr-chart]";
@@ -97,8 +98,11 @@
       if (reenter && deck.current() === 0 && typeof s.enter === "function") s.enter(1);
       // Sample before settling: a short in-slide build may already be over at capture.
       const charts = new Map();
+      const images = new Set();
       const sample = () => {
         chartMotion(s.el, charts);
+        for (const frame of Array.from(s.el.querySelectorAll("[data-ct-image]")))
+          images.add(frame.dataset.ctImage);
         return moving(s.el);
       };
       let animated = sample() || typeof s.tick === "function";
@@ -144,6 +148,7 @@
         labelIllustrative: /illustrative|synthetic|simulated/i.test(last),
         words: { first: words(first), last: words(last) },
         marks,
+        ...(images.size ? { images: [...images] } : {}),
         numbers: [...new Set(nums)].slice(0, 30),
         text: { first: first.slice(0, cap), last: last.slice(0, cap) },
         source: probe(s),

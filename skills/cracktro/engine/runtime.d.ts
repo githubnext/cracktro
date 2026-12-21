@@ -10,6 +10,31 @@ interface WindowEventMap {
 }
 
 declare namespace CracktroDeck {
+  /** Local images.js manifest. Only the manifest owns the file, alt text and provenance. */
+  interface ImageAsset {
+    id: string;
+    path: string;
+    source: "generated" | "ai-edited" | "authentic";
+    width: number;
+    height: number;
+    alt: string;
+  }
+  type ImageRect = readonly [x: number, y: number, width: number, height: number];
+  interface ImageOptions {
+    /** Stage pixels. A missing edge follows the crop aspect; omit both for native size. */
+    width?: number;
+    height?: number;
+    /** Default cover. Contain centers the entire crop without stretching it. */
+    fit?: "cover" | "contain";
+    /** Normalized source point to center where possible. Defaults to the crop center. */
+    focal?: readonly [x: number, y: number];
+    /** Normalized source rectangle to frame. Defaults to the whole image. */
+    crop?: ImageRect;
+    /** Normalized source region that must survive framing. */
+    safe?: ImageRect;
+    /** AI scenery only. Static foregrounds in stage pixels share the scene's disclosure. */
+    layers?: readonly (Omit<ImageOptions, "layers"> & { id: string; x: number; y: number; width: number; height: number })[];
+  }
   type Child = Node | string | number | null | undefined | Child[];
   type ElementAttrs = Record<string, any> & { innerHTML?: ""; outerHTML?: "" };
 
@@ -1613,6 +1638,8 @@ declare namespace CracktroDeck {
     head(kicker: Child, title: Child, lede?: Child): HTMLElement;
     /** A card, `div.cr-card`: an optional `.cr-card-label`, an optional `h3` title, then the body. */
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
+    /** Frame a local manifest asset with its alt. Generated and AI-edited frames require at least 196 × 56 stage pixels for the automatic “Made by AI” disclosure. */
+    image(id: string, options?: ImageOptions): HTMLElement;
     /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class, and toggle cr-reveal-lit on descendants whose data-lit lists the current step ("1 3"). Mirrors the step on `el.dataset.step`, snaps to step `n` with `cr-still` on `still()`, and calls `options.onStep(step, n, meta)` after every change. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts, markers or options. */
     reveal(el: HTMLElement, n?: number, options?: RevealOptions): Reveal;
     /** Step state machine for slides driven by JS/SVG/canvas updates: manages `0..n` steps, `enter(dir)`, `reset(dir)`, `onNext()`, `onPrev()`, `still()` (toggling `cr-still` on `options.el`), and optional `describe`. */
@@ -2785,6 +2812,7 @@ interface Window {
   /** UAS explorer (engine/uas-explorer.js); engine/uas-modules.js registers the built-in views and tracks. */
   CracktroUASExplorer?: CracktroDeck.UASExplorer.API;
   CracktroDeck: CracktroDeck.API;
+  CracktroImages?: { assets: readonly CracktroDeck.ImageAsset[] };
   /**
    * Namespaced diagnostic logger (debug.js beside runtime.js). The runtime loads it only when debugging is requested
    * with `?debug=<patterns>`, `localStorage.debug` or `window.DEBUG`, for example `?debug=cracktro:*,-cracktro:nav`.

@@ -6,6 +6,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { deckSource, findLayoutRoot, LAYOUT, loadLayout } from "../build/layout.js";
+import { checkImages } from "../build/images.js";
 import { formatFinding, runLint } from "../build/lint.js";
 import { loadSlides } from "../build/slides.js";
 import { slideSections } from "../edit/reorder.mjs";
@@ -23,7 +24,7 @@ export const HELP = `Usage: node <skill-dir>/verify/slide.mjs [url] [ids...] [op
 Verify one or more slides end-to-end in a single Chromium browser launch:
   1. Static deck/CSS/slides.md lint (scoped to [ids...] + deck-wide rules)
   2. Hash smoke, SVG namespace, DOM-string leak, and stepped-slide contract
-  3. Overflow, text overlap, and box-bleed across every consumed step
+  3. Overflow, text overlap, box-bleed and registered image checks at every step
   4. Optional step-by-step screenshots (--out) across themes
   5. Optional animation/accessibility and text-surface scans in both themes (--diagnose)
   6. Optional story-rank signals & deterministic flags (--signals)
@@ -157,7 +158,7 @@ function diagnoseTargetUrl(rawUrl) {
 function slideFindings(summary, id, theme) {
   const ov = summary.overflow[theme];
   const overflow = [];
-  for (const [kind, findings] of [["overflow", ov?.findings], ["overlap", ov?.overlaps], ["bleed", ov?.bleeds]]) {
+  for (const [kind, findings] of [["overflow", ov?.findings], ["overlap", ov?.overlaps], ["bleed", ov?.bleeds], ["image", ov?.images]]) {
     for (const f of findings ?? []) if (f.slide === id) overflow.push({ ...f, kind });
   }
   const scan = summary.diagnose?.themes[theme];
@@ -304,7 +305,7 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
 
     for (const theme of themes) {
       const ov = summary.overflow[theme] ??= await overflow(theme);
-      if (ov.findings.length || ov.overlaps.length || ov.bleeds.length) summary.ok = false;
+      if (ov.findings.length || ov.overlaps.length || ov.bleeds.length || ov.images.length) summary.ok = false;
       if (outDir) {
         const themeOut = themes.length > 1 ? join(outDir, theme) : outDir;
         const shootStart = Date.now();
@@ -357,7 +358,7 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
         const layout = loadLayout(layoutRoot);
         const slides = loadSlides(layout.slides);
         const deck = deckSource(layout.deck);
-        summary.signals = computeSignals(extract, slides, deck, { ids });
+        summary.signals = computeSignals(extract, slides, deck, { ids, assets: checkImages(layout.deck)?.assets });
       } else {
         summary.signals = { records: extract, missing: [] };
       }
@@ -384,8 +385,9 @@ export async function verifySlide(options, { chromium, browser: externalBrowser,
     }
     log(`smoke: ${summary.smoke.slides} slide(s) resolved cleanly`);
     for (const [theme, ov] of Object.entries(summary.overflow)) {
-      const count = ov.findings.length + ov.overlaps.length + ov.bleeds.length;
-      log(`overflow (${theme}): ${count === 0 ? "PASS" : `FAIL (${ov.findings.length} overflow, ${ov.overlaps.length} overlap, ${ov.bleeds.length} bleed)`} across ${ov.frames} frame(s)`);
+      const count = ov.findings.length + ov.overlaps.length + ov.bleeds.length + ov.images.length;
+      log(`overflow (${theme}): ${count === 0 ? "PASS" : `FAIL (${ov.findings.length} overflow, ${ov.overlaps.length} overlap, ${ov.bleeds.length} bleed, ${ov.images.length} image)`} across ${ov.frames} frame(s)`);
+      for (const f of ov.images) log(`  IMAGE ${f.slide} step ${f.step}: ${f.id} — ${f.message}`);
       for (const f of ov.findings) log(`  OVERFLOW ${f.slide} step ${f.step}: ${f.selector}`);
       for (const o of ov.overlaps) log(`  OVERLAP ${o.slide} step ${o.step}: ${o.selector} vs ${o.otherSelector}`);
       for (const b of ov.bleeds) log(`  BLEED ${b.slide} step ${b.step}: ${b.selector} -> ${b.boxSelector}`);

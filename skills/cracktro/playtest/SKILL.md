@@ -5,6 +5,9 @@ description: Diagnose any rendered Cracktro deck with independent browser playte
 
 # Playtest a deck
 
+For image direction, use the [matched parcel stimuli and randomized
+comparison protocol](image-study.md). Keep disclosures visible in all arms.
+
 No paper, source tree or deck rewrite required. Use an approved, verified,
 immutable preview. Record revision, audience, tasks, viewport, motion, browser,
 profile prompts, time/action limit, assistance policy and success rubric

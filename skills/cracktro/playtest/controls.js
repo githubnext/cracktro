@@ -1,0 +1,1 @@
+window.CracktroControls = {"assets":[{"id":"generic-parcel","path":"control.webp","source":"generated","width":1024,"height":1024,"alt":"A brown parcel with orange tape on a blue background."},{"id":"package","path":"1f4e6.png","source":"authentic","width":72,"height":72,"alt":"An illustrated brown parcel sealed with gray tape."}]};

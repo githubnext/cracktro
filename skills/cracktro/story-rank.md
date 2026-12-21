@@ -24,6 +24,11 @@ fresh rendered visits. Do not average slide totals into a band judgment.
 
 ## Rubric (0–3 each)
 
+For every `images` ID in a record, also apply the independent
+[rendered image gate](image-quality.md), including on titles and band headers.
+Return `imageReviews` alongside `scores`. This is a prerequisite, not an
+eighth story criterion. A failing image blocks acceptance regardless of total.
+
 | Key | Weight | 3 means | 0 means |
 |---|---|---|---|
 | `thesis` | 2 | The heading (or the step that lands the message) is an action title stating a finding or point of view, true at the step it appears | A topic label or no discernible message |

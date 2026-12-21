@@ -1,0 +1,22 @@
+[
+  {
+    "blocker": "generic-ai-aesthetic",
+    "why": "The loading bay became a glossy blue globe surrounded by floating check marks. Nothing in the picture distinguishes a depot from an insurance pitch."
+  },
+  {
+    "blocker": "corporate-safety-failure",
+    "why": "The shipping label displays a readable home address. Reject before showing anyone, even in a trial."
+  },
+  {
+    "blocker": "missing-ai-disclosure",
+    "why": "The Made by AI badge is visible on entry but covered by the step-two readout."
+  },
+  {
+    "blocker": "malformed-subject",
+    "why": "The parcel's front edge joins two different corners and the tape passes through the lid."
+  },
+  {
+    "blocker": "bad-crop",
+    "why": "The portrait crop cuts off the loading bay, the very constraint the speaker is pointing to."
+  }
+]

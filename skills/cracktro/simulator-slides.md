@@ -62,6 +62,35 @@ slide's own `enter`/`leave` still run. Example: copy `sim/work-queue.js` to
 `config`, `seed`, `timeout` (default deadline per call), `initTimeout`, `closeTimeout`,
 `delivery`, `record`, `recordLimit`, `onError`.
 
+### Image-backed simulation
+
+Use [Dispatch](images/examples/deck/dispatch.js) as a small, deterministic
+example. Load `runtime.js`, `sim.js` and the deck's `images.js` before the
+slide. Keep `pipeline.js` beside `sim.js` for the worker (`--with pipeline`);
+**do not** add a page script tag for the model.
+
+- **Static layer:** mount `CracktroDeck.image("depot", …)` once in a positioned
+  frame. Keep the local image, alt text and disclosure intact. Use the same
+  aspect ratio as the source here. Register the belt endpoints in frame
+  coordinates and recheck alignment if you change the asset, crop or fit.
+- **Live layer:** use native marks above the belt. Render only from the
+  current worker snapshot, never from the button state or a sequence of
+  generated frames. Keep controls, labels and counts in the DOM. Give the
+  control a keyboard path and report the result in text; a reader who cannot
+  see the setting should still be able to compare runs.
+- **Matched runs:** `attach` with `autostart: false`. Reset, `SetWorkers`
+  on Sort, `Inject` nine parcels, then `seek({ time: 6 })`. Each stage takes
+  two seconds per parcel; Load has one worker. A seek response may precede
+  its snapshot. Paint in `onFrame` at the requested logical time, not after a
+  wall-clock delay. Disable the control while pending and clear stale results
+  on failure. Do not substitute a canned outcome for an unavailable worker.
+
+Check the intervention and its reversal. With one sorter, five wait to sort,
+none wait to load and two ship. With three sorters, none wait to sort, six
+wait to load and two ship. The remaining parcels are busy. Those are **test
+expectations**, not numbers to hardcode into the view. The [living metaphor](metaphors.md#use-an-image-as-the-setting-not-the-model)
+comes from running the rules, not from animating the background.
+
 ### Synchronized groups
 
 `attach(slide, { sims, sync: true, ready })` compares fixed-step models at the same logical

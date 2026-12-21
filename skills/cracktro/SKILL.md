@@ -16,6 +16,12 @@ could someone sketch from memory after a glance? Make the mechanism fill the sta
 For a bottleneck, pile a mountain of parcels against one tiny gate, not three KPI cards.
 Even a still needs a striking silhouette; animated headings don't rescue a dull scene.
 Use [Adventure Design](adventure.md) when planning or reviewing bands and decks.
+Run [image direction](images.md) before slide handoff. Choose imagery for a narrative
+job, not a quota. Pass the brief and layout `imageGeneration` to every child.
+`off` or a user opt-out means **no image tool discovery, generation or AI edits**,
+including brand tools. Use approved local assets or native design instead.
+Require [provenance](image-assets.md) and independent [render review](image-quality.md);
+generated and materially AI-edited images must visibly say **Made by AI**.
 Explain hidden mechanisms through [living metaphors](metaphors.md): recognizable miniature
 worlds governed by executable rules, where the audience predicts, intervenes and observes.
 Run the metaphor pass for every substantive band before designing its slides.
@@ -213,6 +219,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `lsp.md` · `codegraph.md` · `qmd.md` | Call graphs · code graph without servers · semantic search. |
 | `lean.md` · `learning/SKILL.md` | Lean 4 proofs · workshops only. |
 | `workflow-prompts.md` · `asset-generator.md` | Prompt lines · GitHub-skin artwork MCP. |
+| `images.md` · `image-patterns.md` · `image-generation.md` | Art direction, composition and optional authoring tools. |
 | `pdf.md` · `readme-gallery.md` | PDF, LinkedIn (`linkedin/README.md`) · PR screenshots. |
 | `deck-files.md` · `runtime-bugs.md` | File ownership, slide object · runtime defects, reflection. |
 

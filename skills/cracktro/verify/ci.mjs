@@ -229,10 +229,12 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
           findings: ov.findings,
           overlaps: ov.overlaps,
           bleeds: ov.bleeds,
+          images: ov.images,
         };
-        if (ov.findings.length || ov.overlaps.length || ov.bleeds.length) {
+        if (ov.findings.length || ov.overlaps.length || ov.bleeds.length || ov.images.length) {
           report.ok = false;
           report.errors.push(`overflow: ${ov.findings.length} overflow, ${ov.overlaps.length} overlap, ${ov.bleeds.length} bleed`);
+          for (const f of ov.images) report.errors.push(`image: ${f.slide} step ${f.step}: ${f.id} — ${f.message}`);
         }
       }
     } finally {
@@ -254,7 +256,7 @@ export async function runCiGate(options, { chromium, browser: externalBrowser, l
       log(`smoke: ${report.smoke.slides ? `${report.smoke.slides} slide(s) resolved` : `FAIL (${report.smoke.error})`}`);
     }
     if (report.overflow) {
-      const totalIssues = report.overflow.findings.length + report.overflow.overlaps.length + report.overflow.bleeds.length;
+      const totalIssues = report.overflow.findings.length + report.overflow.overlaps.length + report.overflow.bleeds.length + report.overflow.images.length;
       log(`overflow: ${totalIssues === 0 ? "PASS" : `FAIL (${totalIssues} finding(s))`} across ${report.overflow.frames} frame(s)`);
     }
     log(`${report.ok ? "PASS" : "FAIL"}: cracktro CI gate`);

@@ -85,10 +85,12 @@ export function deckSource(dir) {
 export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoot(HERE)) {
   if (!root) throw new Error(`cracktro: no ${LAYOUT} above ${process.cwd()} or ${HERE}; follow the cracktro skill's setup.md to write it`);
   const fm = readLayout(readFileSync(join(root, LAYOUT), "utf8"));
+  const imageGeneration = fm.imageGeneration ?? "auto";
+  if (!["auto", "off"].includes(imageGeneration)) throw new Error("cracktro: imageGeneration must be auto or off");
   if (!fm.deck) throw new Error(`cracktro: ${join(root, LAYOUT)} has no \`deck\` in its front matter`);
   const deck = resolve(root, fm.deck);
   const serve = fm.serve ? resolve(root, fm.serve) : dirname(deck);
   const page = relative(serve, deck).split(sep).join("/");
   if (page.startsWith("..") || isAbsolute(page)) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
-  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), visualization: visualizationMode(fm.visualization), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
+  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, visualization: visualizationMode(fm.visualization), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
 }

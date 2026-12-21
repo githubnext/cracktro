@@ -5,6 +5,11 @@ description: Iteratively improve any Cracktro slide, band or deck using bounded 
 
 # Improve a verified narrative
 
+For an image experiment, use the [matched study and reporting
+adapter](../playtest/image-study.md). Compare directed art with a real
+control and the live model with its directed still. Never promote on a
+proxy preference or a production saving alone.
+
 For scientific experiences use the [Adventure Profile](../adventure-profile.md).
 Compare a simpler diagram with animation or a boundary test at scene level;
 at band level move a simulation before/after scaffolding, insert reflection
