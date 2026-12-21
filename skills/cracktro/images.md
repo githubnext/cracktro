@@ -14,6 +14,13 @@ is “it fills the space”, change the composition or leave the space empty.
 
 ## Choose the medium
 
+**If the visual is naturally a set of shapes, lines and paths, author it
+as native SVG.** This includes diagrams, icons, schematics, flat illustrations
+and isometric layouts. Don't generate a bitmap in a vector style or wrap
+one in SVG. Reserve raster artwork for photographs and realistic renderings
+where lighting, texture or physical detail matters. In a hybrid, use a
+realistic image for the setting, SVG for the mechanism and live text for labels.
+
 Sketch alternative thumbnails with the actual headline: native only,
 image-led or a hybrid. Compare them at audience size, not in the asset browser.
 Ask what the eye lands on first and what it can do next.
@@ -22,7 +29,7 @@ Ask what the eye lands on first and what it can do next.
 |---|---|---|
 | Recognize what really happened or inspect a specific artifact | Authorized original photograph, capture or facsimile with source, date, context and a faithful detail | Generated substitutes, reconstructed UI, cropped-away qualifiers or edits passed off as documentary |
 | Read a number, compare populations, trace a dependency or inspect code | Live text, chart, diagram, code or table with inspectable evidence | Rasterized slide, invented axes, a photograph whose perspective implies magnitude |
-| Picture a setting, feel a change of scale or recognize a recurring object | A specific illustration, licensed photograph or cutout; reuse an approved asset when it fits | Generic stock mood, unrelated scenery, decorative faces competing with the claim |
+| Picture a setting, feel a change of scale or recognize a recurring object | A realistic rendering, licensed photograph or SVG silhouette; reuse an approved asset when it fits | Generic stock mood, unrelated scenery, decorative faces competing with the claim |
 | Understand an invisible mechanism | An explanatory cutaway checked against sources, with live labels and paths; often SVG alone | Plausible-looking machinery with invented connections |
 | Predict, intervene and compare consequences | An executable [model](metaphors.md) with a quiet environment and native entities, controls and readouts | A sequence of painted outcomes pretending to compute |
 | Pause, decide, hear a difficult line or recall the conclusion | Deliberate stillness, whitespace and live typography | A new visual puzzle at the moment of synthesis |
@@ -99,7 +106,7 @@ a paper miniature and a red chute, with this different proposal for a
 related question. Choose one direction; don't mix their continuity cues.
 
 “Why does the queue move when we speed up sorting?” A parcel depot gives
-the audience a familiar route. Use ink on warm paper, amber light from
+the audience a familiar route. Use a realistic scale model, amber light from
 upper left, a blue parcel with one diagonal seam, left-to-right travel and
 the same two gates. Avoid branding, people, speed lines and painted queues.
 
@@ -132,9 +139,9 @@ Use a real frame size; “cinematic, beautiful, 4K” specifies no composition.
 For example:
 
 > **Purpose:** locate the handoff, not its outcome. **Plate:** wide 16:9
-> ink illustration of an empty parcel depot at night, eye level across the
+> realistic rendering of an empty model parcel depot at night, eye level across the
 > belt. Two matte gates, the second at 72% width, linked by a clear path.
-> Warm paper shadows, amber lamp high left. Leave the left 40% quiet for
+> Brushed metal rollers, amber lamp high left. Leave the left 40% quiet for
 > live copy and the upper right clear for disclosure. No labels, numbers,
 > signs, logos, parcels, people or arrows. **Return shot:** retain gate
 > silhouettes, lighting and camera side; move closer to the second gate.

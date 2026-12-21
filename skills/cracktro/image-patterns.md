@@ -52,6 +52,9 @@ An interactive picture is not necessarily a simulation. See
 These visual languages are independent of the pattern. Choose by subject
 and audience, not by fashion. Translate the choice into concrete constraints
 in the [brief](images.md#direct-the-shot), not a list of style names.
+Apply the [medium rule](images.md#choose-the-medium) first: draw geometric
+styles such as technical drawings and isometric diagrams in SVG. A style
+in this table is not a prompt to generate raster artwork.
 
 | Language | Good fit | Direction and boundary |
 |---|---|---|
