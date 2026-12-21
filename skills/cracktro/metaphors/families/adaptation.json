@@ -1,0 +1,338 @@
+{
+  "family": "adaptation",
+  "metaphors": [
+    {
+      "id": "rookie-free-throws",
+      "name": "Rookie free throws",
+      "environment": "A coach watches a new player's free throws. A skeptical coach starts from a strong belief that rookies make half; an open-minded one has no strong belief.",
+      "mechanisms": [
+        "Bayesian learning",
+        "prior strength",
+        "evidence accumulation"
+      ],
+      "objectives": [
+        "Show how prior strength slows belief updates",
+        "Show uncertainty shrinking with evidence"
+      ],
+      "concepts": [
+        "Beta-binomial updating",
+        "Priors",
+        "Learning rate",
+        "A/B test early stopping"
+      ],
+      "entities": [
+        "Shots (observations)",
+        "Coach's belief (posterior)"
+      ],
+      "relationships": [
+        "Each make adds to α, each miss to β",
+        "Posterior mean = α / (α + β)"
+      ],
+      "state": [
+        "Posterior mean",
+        "Posterior SD"
+      ],
+      "rules": [
+        "Shots are Bernoulli with the true rate",
+        "Conjugate beta update"
+      ],
+      "constraints": [
+        "Integer prior shapes"
+      ],
+      "parameters": [
+        "Prior strength",
+        "True rate",
+        "Shots observed"
+      ],
+      "observables": [
+        "Posterior mean",
+        "Posterior SD"
+      ],
+      "discoveries": [
+        "A strong prior needs many shots to move",
+        "Both coaches converge eventually"
+      ],
+      "visual": "A basketball hoop with made/missed ticks; two belief curves (open and skeptical coach) narrowing.",
+      "progression": [
+        "Ten shots: compare beliefs",
+        "Thirty shots: converge",
+        "Ask what a 'strong prior' is in your team"
+      ],
+      "assumptions": [
+        "Independent shots",
+        "Fixed true rate"
+      ],
+      "breaks": [
+        "Players improve (non-stationary)",
+        "Pressure changes the rate"
+      ],
+      "signals": [
+        "estimate",
+        "uncertainty"
+      ],
+      "recipe": {
+        "engine": "bayes",
+        "config": {
+          "family": "beta",
+          "alpha": 1,
+          "beta": 1,
+          "truth": 0.8,
+          "count": 40
+        },
+        "steps": 10,
+        "question": "After ten shots by an 80% shooter, what does each coach believe?",
+        "prediction": "The open coach believes about 75%; the skeptical coach (prior 20/20) still believes about 56%.",
+        "intervention": {
+          "label": "Skeptical coach: prior 20 makes, 20 misses",
+          "set": {
+            "alpha": 20,
+            "beta": 20
+          }
+        },
+        "observe": {
+          "Believed rate": "posterior.estimate",
+          "Belief SD": "posterior.sd"
+        }
+      }
+    },
+    {
+      "id": "blacksmith-apprentices",
+      "name": "Blacksmith apprentices",
+      "environment": "Apprentices practice at a forge. Practice only counts when a master is free to give feedback; after enough guided practice an apprentice becomes a journeyman.",
+      "mechanisms": [
+        "skill accumulation",
+        "mentorship bottleneck",
+        "learning curve"
+      ],
+      "objectives": [
+        "Show that guided practice, not time, builds skill",
+        "Show mentorship as a capacity constraint on learning"
+      ],
+      "concepts": [
+        "Onboarding",
+        "Mentorship capacity",
+        "Deliberate practice",
+        "Bus factor"
+      ],
+      "entities": [
+        "Apprentices (agents)",
+        "Skill (attribute)",
+        "Masters' time (resource)"
+      ],
+      "relationships": [
+        "Each guided session consumes master time and adds skill",
+        "Skill above a threshold promotes"
+      ],
+      "state": [
+        "Apprentices",
+        "Journeymen",
+        "Total skill"
+      ],
+      "rules": [
+        "An apprentice with enough skill is promoted",
+        "Otherwise practice with feedback if a master is free"
+      ],
+      "constraints": [
+        "Masters' sessions per tick"
+      ],
+      "parameters": [
+        "Master capacity",
+        "Skill threshold"
+      ],
+      "observables": [
+        "Journeymen",
+        "Total skill"
+      ],
+      "discoveries": [
+        "Spreading scarce mentoring evenly can delay every promotion",
+        "Tripling mentors turns zero journeymen into a full cohort"
+      ],
+      "visual": "A forge with apprentice icons whose hammers glow as skill grows; masters move between them.",
+      "progression": [
+        "One master for thirty apprentices",
+        "Add masters",
+        "Discuss pairing and documentation as mentor multipliers"
+      ],
+      "assumptions": [
+        "Each guided session adds one skill point",
+        "Identical apprentices"
+      ],
+      "breaks": [
+        "Learning is not linear",
+        "Peers also teach"
+      ],
+      "signals": [
+        "rate",
+        "resource"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "resources": [
+            {
+              "name": "Masters",
+              "capacity": 2,
+              "refill": 2
+            }
+          ],
+          "types": [
+            {
+              "name": "Apprentices",
+              "count": 30,
+              "state": "Apprentice",
+              "attributes": [
+                {
+                  "name": "skill",
+                  "value": 0
+                }
+              ],
+              "rules": [
+                {
+                  "from": "Apprentice",
+                  "to": "Journeyman",
+                  "attribute": "skill",
+                  "min": 10
+                },
+                {
+                  "from": "Apprentice",
+                  "attribute": "skill",
+                  "add": 1,
+                  "resource": "Masters"
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 60,
+        "question": "With three times as many masters, how many apprentices qualify in 60 days?",
+        "prediction": "Two masters spread their time so thinly that nobody qualifies in 60 days; six masters qualify all thirty.",
+        "intervention": {
+          "label": "Six masters instead of two",
+          "set": {
+            "resources.0.capacity": 6,
+            "resources.0.refill": 6
+          }
+        },
+        "observe": {
+          "Journeymen": "types.0.states.1.count",
+          "Total skill": "types.0.attributes.0.total"
+        }
+      }
+    },
+    {
+      "id": "language-learner",
+      "name": "Language learner",
+      "environment": "A learner adds new words every day and forgets a share of the words they know. Spaced review lowers forgetting.",
+      "mechanisms": [
+        "accumulation",
+        "decay",
+        "equilibrium"
+      ],
+      "objectives": [
+        "Show that a stock with proportional decay saturates",
+        "Show that lowering decay raises the ceiling"
+      ],
+      "concepts": [
+        "Knowledge decay",
+        "Documentation rot",
+        "Cache eviction",
+        "Stock equilibrium"
+      ],
+      "entities": [
+        "Known words (stock)",
+        "Learning (inflow)",
+        "Forgetting (outflow)"
+      ],
+      "relationships": [
+        "Forgetting is proportional to words known",
+        "Equilibrium = learning ÷ forgetting rate"
+      ],
+      "state": [
+        "Words known"
+      ],
+      "rules": [
+        "Constant learning inflow",
+        "Forgetting = rate × known"
+      ],
+      "constraints": [
+        "Nonnegative stock"
+      ],
+      "parameters": [
+        "Words learned per day",
+        "Forgetting rate"
+      ],
+      "observables": [
+        "Words known"
+      ],
+      "discoveries": [
+        "Studying more raises the plateau linearly; forgetting less raises it a lot",
+        "Plateaus are equilibria, not limits of ability"
+      ],
+      "visual": "A notebook whose pages fill while older pages fade; a plateau line on a vocabulary chart.",
+      "progression": [
+        "Run 100 days: plateau",
+        "Add spaced review",
+        "Compare with studying twice as much"
+      ],
+      "assumptions": [
+        "Constant rates",
+        "Uniform forgetting"
+      ],
+      "breaks": [
+        "Memory decay is not exponential for all items",
+        "Learning rate changes with level"
+      ],
+      "signals": [
+        "stock",
+        "rate"
+      ],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "stocks": [
+            {
+              "name": "known",
+              "initial": 0
+            }
+          ],
+          "flows": [
+            {
+              "name": "learn",
+              "to": "known",
+              "rate": {
+                "value": 20
+              }
+            },
+            {
+              "name": "forget",
+              "from": "known",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.1
+                  },
+                  {
+                    "ref": "known"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": 100,
+        "question": "Does spaced review that cuts forgetting from 10% to 3% a day change the plateau?",
+        "prediction": "The plateau rises from about 200 to about 600 words.",
+        "intervention": {
+          "label": "Spaced review: forgetting 10% → 3%",
+          "set": {
+            "flows.1.rate.args.0.value": 0.03
+          }
+        },
+        "observe": {
+          "Words known": "stocks.0.value"
+        }
+      }
+    }
+  ]
+}

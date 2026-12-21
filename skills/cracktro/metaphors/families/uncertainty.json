@@ -1,0 +1,470 @@
+{
+  "family": "uncertainty",
+  "metaphors": [
+    {
+      "id": "morning-commute",
+      "name": "Morning commute",
+      "environment": "A commuter walks to the station, rides a train and catches a bus. Each leg varies day to day.",
+      "mechanisms": [
+        "sum of uncertain durations",
+        "tail risk",
+        "percentiles"
+      ],
+      "objectives": [
+        "Show why plans should use percentiles, not averages",
+        "Show how one volatile leg widens the tail"
+      ],
+      "concepts": [
+        "Monte Carlo forecasting",
+        "P90 estimates",
+        "Latency budgets",
+        "Tail latency"
+      ],
+      "entities": [
+        "Legs (inputs)",
+        "Total trip (sum)"
+      ],
+      "relationships": [
+        "Total time is the sum of leg times",
+        "Variance adds across legs"
+      ],
+      "state": [
+        "Mean trip time",
+        "P50 and P90 trip time"
+      ],
+      "rules": [
+        "Each trial draws every leg from its distribution",
+        "The trip time is their sum"
+      ],
+      "constraints": [
+        "Legs are independent"
+      ],
+      "parameters": [
+        "Bus variability",
+        "Leg means"
+      ],
+      "observables": [
+        "Mean trip",
+        "P90 trip"
+      ],
+      "discoveries": [
+        "A volatile bus moves the P90 far more than the mean",
+        "Leaving 'average time' early makes you late often"
+      ],
+      "visual": "A route map with three leg segments whose lengths jitter each trial; a histogram of arrival times with a P90 flag.",
+      "progression": [
+        "Show one day's trip",
+        "Run 1000 days and show the histogram",
+        "Replace the bus with a volatile one"
+      ],
+      "assumptions": [
+        "Independent legs",
+        "Lognormal bus delay"
+      ],
+      "breaks": [
+        "Missed connections create jumps, not smooth sums",
+        "Weather correlates legs"
+      ],
+      "signals": [
+        "tail",
+        "spread",
+        "estimate"
+      ],
+      "recipe": {
+        "engine": "monteCarlo",
+        "config": {
+          "batch": 1000,
+          "quantiles": [
+            0.5,
+            0.9
+          ],
+          "experiments": [
+            {
+              "name": "Trip",
+              "inputs": [
+                {
+                  "kind": "uniform",
+                  "min": 8,
+                  "max": 12
+                },
+                {
+                  "kind": "triangular",
+                  "min": 18,
+                  "mode": 20,
+                  "max": 26
+                },
+                {
+                  "kind": "lognormal",
+                  "mean": 2.2,
+                  "sd": 0.1
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 5,
+        "question": "If the bus becomes unreliable, how early must the commuter leave?",
+        "prediction": "The mean trip grows by about two minutes but the P90 grows by about eight.",
+        "intervention": {
+          "label": "Make the bus leg volatile",
+          "set": {
+            "experiments.0.inputs.2.sd": 0.6
+          }
+        },
+        "observe": {
+          "Mean trip (min)": "results.0.mean",
+          "P90 trip (min)": "results.0.quantiles.1"
+        }
+      },
+      "alternatives": [
+        {
+          "engine": "inference",
+          "use": "Interval around the mean trip"
+        }
+      ]
+    },
+    {
+      "id": "smoke-alarm",
+      "name": "Smoke alarm",
+      "environment": "A smoke alarm beeps in the night. Real fires are rare; burnt toast is common.",
+      "mechanisms": [
+        "base rate",
+        "Bayesian update",
+        "false positives"
+      ],
+      "objectives": [
+        "Show how the base rate drives the meaning of an alarm",
+        "Contrast sensitivity with posterior probability"
+      ],
+      "concepts": [
+        "Bayes' theorem",
+        "Base-rate neglect",
+        "Alert fatigue",
+        "Precision of monitors"
+      ],
+      "entities": [
+        "Alarm (test)",
+        "Fire (hidden cause)",
+        "Base rate (prior)"
+      ],
+      "relationships": [
+        "Sensitivity: P(alarm | fire)",
+        "False positive rate: P(alarm | no fire)"
+      ],
+      "state": [
+        "Prior probability of fire",
+        "Posterior probability after the beep"
+      ],
+      "rules": [
+        "One beep updates prior odds by the likelihood ratio"
+      ],
+      "constraints": [
+        "Sensitivity and false positive rate fixed"
+      ],
+      "parameters": [
+        "Base rate",
+        "Sensitivity",
+        "False positive rate"
+      ],
+      "observables": [
+        "Posterior probability of fire"
+      ],
+      "discoveries": [
+        "A 95% sensitive alarm can still mean 'probably toast'",
+        "Context that raises the base rate changes the same beep's meaning"
+      ],
+      "visual": "A bedroom with a ceiling alarm; a jar of 100 tokens where fire tokens are highlighted, filtered by the beep.",
+      "progression": [
+        "Ask how likely a fire is after a beep",
+        "Show the token jar",
+        "Raise the base rate (smell of smoke) and update again"
+      ],
+      "assumptions": [
+        "One independent observation",
+        "Fixed rates"
+      ],
+      "breaks": [
+        "Repeated beeps are not independent",
+        "Real alarms have different failure modes"
+      ],
+      "signals": [
+        "estimate",
+        "uncertainty"
+      ],
+      "recipe": {
+        "engine": "bayes",
+        "config": {
+          "family": "binary",
+          "baseRate": 0.01,
+          "sensitivity": 0.95,
+          "falsePositive": 0.05,
+          "column": "beep",
+          "data": {
+            "columns": [
+              {
+                "name": "beep",
+                "values": [
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        "steps": 1,
+        "question": "After one beep, how likely is a real fire?",
+        "prediction": "With a 1% base rate a beep means about 16% fire; if you also smell smoke (20% base rate) the same beep means over 80%.",
+        "intervention": {
+          "label": "You also smell smoke: base rate 20%",
+          "set": {
+            "baseRate": 0.2
+          }
+        },
+        "observe": {
+          "Probability of fire": "posterior.estimate"
+        }
+      }
+    },
+    {
+      "id": "galton-board",
+      "name": "Galton board",
+      "environment": "Balls bounce through pegs into bins. Dropping a handful and averaging their positions makes the average land near the center.",
+      "mechanisms": [
+        "sampling distribution",
+        "averaging",
+        "central limit"
+      ],
+      "objectives": [
+        "Show the standard error shrinking with sample size",
+        "Separate spread of individuals from spread of averages"
+      ],
+      "concepts": [
+        "Standard error",
+        "Central limit theorem",
+        "Sample size",
+        "Noise in metrics"
+      ],
+      "entities": [
+        "Balls (draws)",
+        "Handfuls (samples)",
+        "Bins (outcomes)"
+      ],
+      "relationships": [
+        "Each trial averages size draws",
+        "The spread of averages falls like 1/√n"
+      ],
+      "state": [
+        "Mean of averages",
+        "Spread of averages (stderr)"
+      ],
+      "rules": [
+        "Each trial resamples size values with replacement",
+        "Record the mean"
+      ],
+      "constraints": [
+        "Fixed skewed population"
+      ],
+      "parameters": [
+        "Handful size"
+      ],
+      "observables": [
+        "Spread of averages",
+        "Theoretical standard error"
+      ],
+      "discoveries": [
+        "25 draws cut the spread by a factor of 5",
+        "Averages look bell-shaped even from a skewed population"
+      ],
+      "visual": "A peg board dropping balls into bins; a second board of handful averages narrows as the handful grows.",
+      "progression": [
+        "Drop single balls",
+        "Average handfuls of 25",
+        "Compare with the √n rule"
+      ],
+      "assumptions": [
+        "Independent draws with replacement"
+      ],
+      "breaks": [
+        "Correlated samples shrink slower",
+        "The CLT says nothing about bias"
+      ],
+      "signals": [
+        "spread",
+        "uncertainty"
+      ],
+      "recipe": {
+        "engine": "inference",
+        "config": {
+          "method": "sampling",
+          "column": "bounce",
+          "size": 1,
+          "batch": 200,
+          "data": {
+            "columns": [
+              {
+                "name": "bounce",
+                "values": [
+                  1,
+                  2,
+                  2,
+                  3,
+                  3,
+                  3,
+                  4,
+                  4,
+                  5,
+                  9
+                ]
+              }
+            ]
+          }
+        },
+        "steps": 5,
+        "question": "How much narrower is the spread of averages of 25 balls than of single balls?",
+        "prediction": "About five times narrower (√25), close to the theoretical standard error.",
+        "intervention": {
+          "label": "Average handfuls of 25",
+          "set": {
+            "size": 25
+          }
+        },
+        "observe": {
+          "Spread of averages": "result.stderr",
+          "Theoretical SE": "theoreticalSE"
+        }
+      }
+    },
+    {
+      "id": "street-corner-poll",
+      "name": "Street corner poll",
+      "environment": "A reporter polls people outside a gym about weekly exercise hours. Gym-goers answer far more often than others.",
+      "mechanisms": [
+        "selection bias",
+        "sampling design",
+        "nonresponse"
+      ],
+      "objectives": [
+        "Show that more responses do not fix selection bias",
+        "Show how equal response rates remove the bias"
+      ],
+      "concepts": [
+        "Selection bias",
+        "Survivorship bias",
+        "Nonresponse",
+        "Representative sampling"
+      ],
+      "entities": [
+        "Population frame",
+        "Respondents",
+        "Response propensity (weight)"
+      ],
+      "relationships": [
+        "Draw probability is proportional to response propensity",
+        "The sample mean drifts toward eager responders"
+      ],
+      "state": [
+        "Population mean",
+        "Sample mean",
+        "Mean signed error"
+      ],
+      "rules": [
+        "Each survey draws respondents in proportion to response weight"
+      ],
+      "constraints": [
+        "Fixed frame",
+        "With replacement"
+      ],
+      "parameters": [
+        "Response weights",
+        "Sample size"
+      ],
+      "observables": [
+        "Mean signed error"
+      ],
+      "discoveries": [
+        "A big biased poll is confidently wrong",
+        "Equalizing response removes the bias, not more volume"
+      ],
+      "visual": "A street with a gym door; respondent icons stream mostly from the gym; an error dial left of zero.",
+      "progression": [
+        "Poll 20 people and see the error",
+        "Poll more and see it stay",
+        "Equalize response and see it center"
+      ],
+      "assumptions": [
+        "Two groups",
+        "Known frame"
+      ],
+      "breaks": [
+        "Real weights are unknown",
+        "Response is correlated with the answer in complex ways"
+      ],
+      "signals": [
+        "bias",
+        "error"
+      ],
+      "recipe": {
+        "engine": "population",
+        "config": {
+          "population": {
+            "size": 4,
+            "data": {
+              "columns": [
+                {
+                  "name": "group",
+                  "labels": [
+                    "Gym",
+                    "Gym",
+                    "Street",
+                    "Street"
+                  ]
+                },
+                {
+                  "name": "hours",
+                  "values": [
+                    8,
+                    8,
+                    2,
+                    2
+                  ]
+                },
+                {
+                  "name": "response",
+                  "values": [
+                    9,
+                    9,
+                    1,
+                    1
+                  ]
+                }
+              ]
+            }
+          },
+          "outcome": "hours",
+          "cohort": "group",
+          "method": "biased",
+          "weight": "response",
+          "count": 20,
+          "replacement": true
+        },
+        "steps": 20,
+        "question": "Does the gym-door poll measure the town's exercise habits?",
+        "prediction": "The biased poll overestimates by about 2.4 hours (expected 0.9 × 8 + 0.1 × 2 − 5); equal response rates bring the error near zero.",
+        "intervention": {
+          "label": "Follow up so everyone responds equally",
+          "set": {
+            "population.data.columns.2.values": [
+              1,
+              1,
+              1,
+              1
+            ]
+          }
+        },
+        "observe": {
+          "Mean signed error (h)": "bias.estimate",
+          "Sample mean (h)": "sampleMean"
+        }
+      }
+    }
+  ]
+}

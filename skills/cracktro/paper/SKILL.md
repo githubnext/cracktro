@@ -92,7 +92,8 @@ against the marks and surrounding text; flag missing or unreadable panels.
 
 ## 3. Compete on story, not truth
 
-Use [Adventure Design](../adventure.md) and the argument map below. For algorithms
+Use [Adventure Design](../adventure.md), the [metaphor pass](../metaphors.md#metaphor-pass)
+for each substantive band, and the argument map below. For algorithms
 contrast traces and a failing invariant; systems, follow a bottleneck under load;
 theory, break an assumption and recover the theorem. For experiments compare
 controlled conditions; statistics, vary sample or estimator and inspect uncertainty;

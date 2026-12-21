@@ -1,0 +1,568 @@
+{
+  "family": "feedback",
+  "metaphors": [
+    {
+      "id": "shower-temperature",
+      "name": "Shower temperature",
+      "environment": "A hotel shower with a long pipe: turning the tap changes the water temperature only after a delay, so guests overcorrect.",
+      "mechanisms": [
+        "delay",
+        "oscillation",
+        "negative feedback"
+      ],
+      "objectives": [
+        "Show that delay turns correction into oscillation",
+        "Show that gentler correction tames delayed feedback"
+      ],
+      "concepts": [
+        "Balancing loop",
+        "Control delay",
+        "Autoscaling flapping",
+        "Overcorrection"
+      ],
+      "entities": [
+        "Guest (controller)",
+        "Tap (actuator)",
+        "Water temperature (stock)",
+        "Pipe (delay)"
+      ],
+      "relationships": [
+        "The guest adjusts by the gap between felt and wanted temperature",
+        "Felt temperature lags the tap"
+      ],
+      "state": [
+        "Water temperature",
+        "Cumulative discomfort"
+      ],
+      "rules": [
+        "Heating is proportional to how cold the lagged water feels",
+        "Cooling is proportional to how hot it feels",
+        "Discomfort accumulates the absolute gap"
+      ],
+      "constraints": [
+        "Rates are nonnegative",
+        "Fixed target"
+      ],
+      "parameters": [
+        "Pipe delay",
+        "Correction strength"
+      ],
+      "observables": [
+        "Temperature",
+        "Total discomfort"
+      ],
+      "discoveries": [
+        "Same guest, longer pipe: the temperature swings",
+        "Patience (weaker correction) beats aggression when feedback is late"
+      ],
+      "visual": "A shower with a long visible pipe and colored water pulses; a thermometer trace that swings around a target line.",
+      "progression": [
+        "Short pipe: smooth convergence",
+        "Long pipe: overshoot and swings",
+        "Weaker correction with the long pipe"
+      ],
+      "assumptions": [
+        "Linear correction",
+        "Fixed delay"
+      ],
+      "breaks": [
+        "Real guests learn the delay",
+        "Temperature mixing is not a pure delay"
+      ],
+      "signals": [
+        "oscillation",
+        "stock"
+      ],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "stocks": [
+            {
+              "name": "temperature",
+              "initial": 20
+            },
+            {
+              "name": "discomfort",
+              "initial": 0
+            }
+          ],
+          "auxiliaries": [
+            {
+              "name": "gap",
+              "equation": {
+                "op": "sub",
+                "args": [
+                  {
+                    "value": 38
+                  },
+                  {
+                    "ref": "temperature",
+                    "lag": 1
+                  }
+                ]
+              }
+            }
+          ],
+          "flows": [
+            {
+              "name": "heat",
+              "to": "temperature",
+              "rate": {
+                "op": "max",
+                "args": [
+                  {
+                    "value": 0
+                  },
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "ref": "gap"
+                      },
+                      {
+                        "value": 0.5
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "cool",
+              "from": "temperature",
+              "rate": {
+                "op": "max",
+                "args": [
+                  {
+                    "value": 0
+                  },
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "ref": "gap"
+                      },
+                      {
+                        "value": -0.5
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "suffer",
+              "to": "discomfort",
+              "rate": {
+                "op": "max",
+                "args": [
+                  {
+                    "ref": "gap"
+                  },
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "ref": "gap"
+                      },
+                      {
+                        "value": -1
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": 40,
+        "question": "What happens when the same guest showers with a much longer pipe?",
+        "prediction": "With the long pipe the guest overcorrects: temperature overshoots, swings ever wider and total discomfort is many times higher.",
+        "intervention": {
+          "label": "Lengthen the pipe from 1 to 4 seconds of delay",
+          "set": {
+            "auxiliaries.0.equation.args.1.lag": 4
+          }
+        },
+        "observe": {
+          "Temperature": "stocks.0.value",
+          "Total discomfort": "stocks.1.value"
+        }
+      }
+    },
+    {
+      "id": "warehouse-reorder",
+      "name": "Warehouse reorder",
+      "environment": "A shop manager reorders stock from a warehouse. Deliveries take time; the manager orders based on what is on the shelf, forgetting what is already on the truck.",
+      "mechanisms": [
+        "supply line",
+        "delay",
+        "overshoot"
+      ],
+      "objectives": [
+        "Show how ignoring in-flight work causes overshoot",
+        "Show the bullwhip effect in one link"
+      ],
+      "concepts": [
+        "Bullwhip effect",
+        "Supply line",
+        "In-flight requests",
+        "Backlog oscillation"
+      ],
+      "entities": [
+        "Shelf inventory",
+        "Orders on the truck",
+        "Customers"
+      ],
+      "relationships": [
+        "Orders fill the supply line",
+        "Deliveries drain the supply line into inventory",
+        "Sales drain inventory"
+      ],
+      "state": [
+        "Inventory",
+        "On order",
+        "Cumulative overstock"
+      ],
+      "rules": [
+        "Order to close the gap between target and shelf",
+        "Deliveries arrive at supply line ÷ lead time",
+        "Sales are constant"
+      ],
+      "constraints": [
+        "Nonnegative orders",
+        "Lead time"
+      ],
+      "parameters": [
+        "Lead time",
+        "Order aggressiveness"
+      ],
+      "observables": [
+        "Inventory",
+        "Units on order",
+        "Cumulative overstock above target"
+      ],
+      "discoveries": [
+        "Longer lead times make inventory overshoot",
+        "Counting the supply line removes most overshoot"
+      ],
+      "visual": "A shop shelf, a road with trucks carrying pallets and a warehouse; truck count shows the supply line.",
+      "progression": [
+        "Short lead time: stable shelf",
+        "Long lead time: overstock",
+        "Ask what the manager forgot to count"
+      ],
+      "assumptions": [
+        "Constant demand",
+        "First-order delivery delay"
+      ],
+      "breaks": [
+        "Real supply chains have many tiers",
+        "Demand is noisy and seasonal"
+      ],
+      "signals": [
+        "stock",
+        "oscillation",
+        "backlog"
+      ],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "stocks": [
+            {
+              "name": "inventory",
+              "initial": 50
+            },
+            {
+              "name": "onOrder",
+              "initial": 20
+            },
+            {
+              "name": "overstock",
+              "initial": 0
+            }
+          ],
+          "flows": [
+            {
+              "name": "order",
+              "to": "onOrder",
+              "rate": {
+                "op": "max",
+                "args": [
+                  {
+                    "value": 0
+                  },
+                  {
+                    "op": "add",
+                    "args": [
+                      {
+                        "value": 10
+                      },
+                      {
+                        "op": "mul",
+                        "args": [
+                          {
+                            "value": 0.5
+                          },
+                          {
+                            "op": "sub",
+                            "args": [
+                              {
+                                "value": 80
+                              },
+                              {
+                                "ref": "inventory"
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "name": "deliver",
+              "from": "onOrder",
+              "to": "inventory",
+              "rate": {
+                "op": "div",
+                "args": [
+                  {
+                    "ref": "onOrder"
+                  },
+                  {
+                    "value": 2
+                  }
+                ]
+              }
+            },
+            {
+              "name": "sell",
+              "from": "inventory",
+              "rate": {
+                "value": 10
+              }
+            },
+            {
+              "name": "excess",
+              "to": "overstock",
+              "rate": {
+                "op": "max",
+                "args": [
+                  {
+                    "value": 0
+                  },
+                  {
+                    "op": "sub",
+                    "args": [
+                      {
+                        "ref": "inventory"
+                      },
+                      {
+                        "value": 80
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": 30,
+        "question": "If deliveries take three times longer, what happens to the shelf?",
+        "prediction": "Inventory overshoots the target of 80, so cumulative overstock grows, because the manager keeps ordering while trucks are on the road.",
+        "intervention": {
+          "label": "Triple the lead time",
+          "set": {
+            "flows.1.rate.args.1.value": 6
+          }
+        },
+        "observe": {
+          "Inventory": "stocks.0.value",
+          "Units on order": "stocks.1.value",
+          "Cumulative overstock (unit-days)": "stocks.2.value"
+        }
+      }
+    },
+    {
+      "id": "predator-prey-island",
+      "name": "Predator-prey island",
+      "environment": "An island of rabbits and foxes. Rabbits breed; foxes eat rabbits and starve without them.",
+      "mechanisms": [
+        "reinforcing loop",
+        "balancing loop",
+        "oscillation"
+      ],
+      "objectives": [
+        "Show coupled loops producing cycles",
+        "Show counterintuitive results of intervening on one species"
+      ],
+      "concepts": [
+        "Lotka-Volterra",
+        "Coupled feedback loops",
+        "Limit cycles",
+        "Policy resistance"
+      ],
+      "entities": [
+        "Rabbits",
+        "Foxes"
+      ],
+      "relationships": [
+        "More rabbits feed more foxes",
+        "More foxes eat more rabbits"
+      ],
+      "state": [
+        "Rabbit population",
+        "Fox population"
+      ],
+      "rules": [
+        "Rabbits grow in proportion to themselves",
+        "Predation is proportional to rabbits × foxes",
+        "Foxes die at a fixed rate"
+      ],
+      "constraints": [
+        "Populations stay nonnegative",
+        "No carrying capacity"
+      ],
+      "parameters": [
+        "Fox death rate (hunting)",
+        "Rabbit birth rate"
+      ],
+      "observables": [
+        "Rabbits",
+        "Foxes"
+      ],
+      "discoveries": [
+        "Populations cycle out of phase",
+        "Hunting foxes raises the average rabbit count but not as expected"
+      ],
+      "visual": "An island map with rabbit and fox icons that scale in number; a phase-plane loop beside it.",
+      "progression": [
+        "Watch one cycle",
+        "Hunt foxes and predict rabbits",
+        "Plot the phase loop"
+      ],
+      "assumptions": [
+        "Well-mixed populations",
+        "Euler integration (approximate)"
+      ],
+      "breaks": [
+        "Real ecosystems have many species",
+        "Euler steps slowly inflate the cycle"
+      ],
+      "signals": [
+        "oscillation",
+        "stock"
+      ],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "interval": 0.1,
+          "stocks": [
+            {
+              "name": "rabbits",
+              "initial": 40
+            },
+            {
+              "name": "foxes",
+              "initial": 9
+            }
+          ],
+          "auxiliaries": [
+            {
+              "name": "meetings",
+              "equation": {
+                "op": "mul",
+                "args": [
+                  {
+                    "ref": "rabbits"
+                  },
+                  {
+                    "ref": "foxes"
+                  }
+                ]
+              }
+            }
+          ],
+          "flows": [
+            {
+              "name": "births",
+              "to": "rabbits",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.6
+                  },
+                  {
+                    "ref": "rabbits"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "eaten",
+              "from": "rabbits",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.025
+                  },
+                  {
+                    "ref": "meetings"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "foxBirths",
+              "to": "foxes",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.01
+                  },
+                  {
+                    "ref": "meetings"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "foxDeaths",
+              "from": "foxes",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.4
+                  },
+                  {
+                    "ref": "foxes"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": 150,
+        "question": "If hunters raise the fox death rate, what happens to rabbits?",
+        "prediction": "The cycle shifts: rabbits peak higher and foxes recover more slowly.",
+        "intervention": {
+          "label": "Raise fox deaths from 0.4 to 0.6",
+          "set": {
+            "flows.3.rate.args.0.value": 0.6
+          }
+        },
+        "observe": {
+          "Rabbits": "stocks.0.value",
+          "Foxes": "stocks.1.value"
+        }
+      }
+    }
+  ]
+}

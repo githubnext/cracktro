@@ -1,0 +1,414 @@
+{
+  "family": "competition",
+  "metaphors": [
+    {
+      "id": "village-commons",
+      "name": "Village commons",
+      "environment": "Shepherds graze sheep on a shared pasture. Grass regrows at a fixed pace; each shepherd gains by adding sheep.",
+      "mechanisms": [
+        "shared resource",
+        "overuse",
+        "tragedy of the commons"
+      ],
+      "objectives": [
+        "Show how individually rational additions exhaust a shared good",
+        "Show the gap between per-sheep and total outcome"
+      ],
+      "concepts": [
+        "Tragedy of the commons",
+        "Shared CI minutes",
+        "Noisy neighbors",
+        "Externalities"
+      ],
+      "entities": [
+        "Sheep (agents)",
+        "Grass (shared resource)",
+        "Shepherds"
+      ],
+      "relationships": [
+        "Each grazing sheep consumes grass",
+        "Regrowth is fixed per tick"
+      ],
+      "state": [
+        "Fed sheep",
+        "Hungry sheep",
+        "Grass available"
+      ],
+      "rules": [
+        "A hungry sheep eats if grass is left",
+        "A fed sheep becomes hungry with some chance"
+      ],
+      "constraints": [
+        "Grass capacity and regrowth",
+        "Random claim order each tick"
+      ],
+      "parameters": [
+        "Flock size",
+        "Regrowth"
+      ],
+      "observables": [
+        "Hungry sheep",
+        "Grass left"
+      ],
+      "discoveries": [
+        "Doubling the flock does not double the fed sheep",
+        "Hunger rises for everyone, not just the newcomers"
+      ],
+      "visual": "A green pasture whose color fades with grazing; sheep icons turn thin when hungry.",
+      "progression": [
+        "Balanced flock",
+        "Every shepherd adds sheep",
+        "Discuss quotas and who enforces them"
+      ],
+      "assumptions": [
+        "Fixed regrowth independent of grass left",
+        "Identical sheep"
+      ],
+      "breaks": [
+        "Real pastures regrow less when overgrazed",
+        "Communities often govern commons successfully (Ostrom)"
+      ],
+      "signals": [
+        "resource",
+        "share"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "resources": [
+            {
+              "name": "Grass",
+              "capacity": 60,
+              "refill": 15
+            }
+          ],
+          "types": [
+            {
+              "name": "Sheep",
+              "count": 40,
+              "state": "Hungry",
+              "rules": [
+                {
+                  "from": "Hungry",
+                  "to": "Fed",
+                  "resource": "Grass"
+                },
+                {
+                  "from": "Fed",
+                  "to": "Hungry",
+                  "chance": 0.5
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 60,
+        "question": "If every shepherd doubles their flock, how many more sheep are fed?",
+        "prediction": "Fed sheep do not rise at all; hungry sheep multiply about fivefold and the grass is bare.",
+        "intervention": {
+          "label": "Double the flock",
+          "set": {
+            "types.0.count": 80
+          }
+        },
+        "observe": {
+          "Fed sheep": "types.0.states.1.count",
+          "Hungry sheep": "types.0.states.0.count",
+          "Grass left": "resources.0.available"
+        }
+      }
+    },
+    {
+      "id": "snow-shoveling-street",
+      "name": "Snow shoveling street",
+      "environment": "After a snowfall, households decide whether to shovel their sidewalk. People shovel when they see a neighbor shoveling and sometimes give up.",
+      "mechanisms": [
+        "cooperation",
+        "social norm",
+        "imitation"
+      ],
+      "objectives": [
+        "Show how imitation sustains or collapses cooperation",
+        "Show tipping in collective behavior"
+      ],
+      "concepts": [
+        "Social contagion of norms",
+        "Open source contribution",
+        "Code review culture",
+        "Tipping points"
+      ],
+      "entities": [
+        "Households (agents)",
+        "Shoveling and idle states"
+      ],
+      "relationships": [
+        "Seeing a shoveling neighbor can start shoveling",
+        "Shovelers quit at a fixed rate"
+      ],
+      "state": [
+        "Shoveling households",
+        "Idle households"
+      ],
+      "rules": [
+        "An idle household with a shoveling neighbor starts with some chance",
+        "A shoveling household stops with some chance"
+      ],
+      "constraints": [
+        "One random neighbor seen per tick",
+        "Fixed population"
+      ],
+      "parameters": [
+        "Imitation chance",
+        "Quit chance",
+        "Initial shovelers"
+      ],
+      "observables": [
+        "Shoveling households"
+      ],
+      "discoveries": [
+        "Below a threshold the norm dies out",
+        "Small changes in imitation flip the outcome"
+      ],
+      "visual": "A street of houses whose sidewalks turn clear as shovelers appear; a count of clear sidewalks.",
+      "progression": [
+        "Seed a few shovelers",
+        "Lower imitation and watch the norm die",
+        "Ask what raises imitation (visibility, recognition)"
+      ],
+      "assumptions": [
+        "Well-mixed contacts",
+        "Identical households"
+      ],
+      "breaks": [
+        "Real neighbors are spatial",
+        "Motivation also depends on cost and weather"
+      ],
+      "signals": [
+        "share",
+        "rate"
+      ],
+      "recipe": {
+        "engine": "agents",
+        "config": {
+          "types": [
+            {
+              "name": "Households",
+              "count": 200,
+              "state": "Idle",
+              "rules": [
+                {
+                  "from": "Idle",
+                  "to": "Shoveling",
+                  "neighborState": "Shoveling",
+                  "chance": 0.4
+                },
+                {
+                  "from": "Shoveling",
+                  "to": "Idle",
+                  "chance": 0.2
+                }
+              ]
+            },
+            {
+              "name": "Early birds",
+              "count": 10,
+              "state": "Shoveling",
+              "rules": [
+                {
+                  "from": "Shoveling",
+                  "to": "Idle",
+                  "chance": 0.2
+                }
+              ]
+            }
+          ]
+        },
+        "steps": 60,
+        "question": "What happens to the shoveling norm when people are less likely to copy neighbors?",
+        "prediction": "With strong imitation most households shovel; with weak imitation the norm dies out.",
+        "intervention": {
+          "label": "Lower imitation from 40% to 15%",
+          "set": {
+            "types.0.rules.0.chance": 0.15
+          }
+        },
+        "observe": {
+          "Shoveling households": "types.0.states.1.count"
+        }
+      }
+    },
+    {
+      "id": "fishing-fleet",
+      "name": "Fishing fleet",
+      "environment": "A fishing village shares a fish stock that regrows logistically. Boats choose how hard to fish.",
+      "mechanisms": [
+        "renewable resource",
+        "overharvesting",
+        "sustainable yield"
+      ],
+      "objectives": [
+        "Show maximum sustainable yield",
+        "Show that more effort can catch less in the long run"
+      ],
+      "concepts": [
+        "Logistic growth",
+        "Maximum sustainable yield",
+        "Burnout",
+        "Capacity exploitation"
+      ],
+      "entities": [
+        "Fish stock",
+        "Fleet effort",
+        "Landed catch"
+      ],
+      "relationships": [
+        "Regrowth peaks at half capacity",
+        "Catch is proportional to effort × stock"
+      ],
+      "state": [
+        "Fish stock",
+        "Total catch"
+      ],
+      "rules": [
+        "Fish regrow at r × F × (1 − F/K)",
+        "Catch is effort × F"
+      ],
+      "constraints": [
+        "Carrying capacity",
+        "Nonnegative stock"
+      ],
+      "parameters": [
+        "Fishing effort",
+        "Regrowth rate"
+      ],
+      "observables": [
+        "Fish stock",
+        "Total catch"
+      ],
+      "discoveries": [
+        "Effort beyond half the regrowth rate lowers long-run catch",
+        "Collapse is slow then sudden"
+      ],
+      "visual": "A bay with fish schools fading as stock falls; a boat fleet slider and a cumulative catch bar.",
+      "progression": [
+        "Moderate effort: stable catch",
+        "Double effort: early boom then decline",
+        "Find the effort that maximizes long-run catch"
+      ],
+      "assumptions": [
+        "Logistic regrowth",
+        "Constant catchability"
+      ],
+      "breaks": [
+        "Real stocks have age structure and depensation",
+        "Fleets adapt and move"
+      ],
+      "signals": [
+        "stock",
+        "rate"
+      ],
+      "recipe": {
+        "engine": "dynamics",
+        "config": {
+          "stocks": [
+            {
+              "name": "fish",
+              "initial": 800,
+              "capacity": 1000
+            },
+            {
+              "name": "catch",
+              "initial": 0
+            }
+          ],
+          "auxiliaries": [
+            {
+              "name": "regrowth",
+              "equation": {
+                "op": "mul",
+                "args": [
+                  {
+                    "op": "mul",
+                    "args": [
+                      {
+                        "value": 0.3
+                      },
+                      {
+                        "ref": "fish"
+                      }
+                    ]
+                  },
+                  {
+                    "op": "sub",
+                    "args": [
+                      {
+                        "value": 1
+                      },
+                      {
+                        "op": "div",
+                        "args": [
+                          {
+                            "ref": "fish"
+                          },
+                          {
+                            "value": 1000
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "flows": [
+            {
+              "name": "grow",
+              "to": "fish",
+              "rate": {
+                "op": "max",
+                "args": [
+                  {
+                    "value": 0
+                  },
+                  {
+                    "ref": "regrowth"
+                  }
+                ]
+              }
+            },
+            {
+              "name": "harvest",
+              "from": "fish",
+              "to": "catch",
+              "rate": {
+                "op": "mul",
+                "args": [
+                  {
+                    "value": 0.15
+                  },
+                  {
+                    "ref": "fish"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "steps": 100,
+        "question": "If the fleet fishes twice as hard, does it land twice as many fish over 100 seasons?",
+        "prediction": "No: the stock falls and total catch ends lower than at moderate effort.",
+        "intervention": {
+          "label": "Raise effort from 0.15 to 0.3",
+          "set": {
+            "flows.1.rate.args.0.value": 0.3
+          }
+        },
+        "observe": {
+          "Fish stock": "stocks.0.value",
+          "Total catch": "stocks.1.value"
+        }
+      }
+    }
+  ]
+}

@@ -11,6 +11,8 @@ This is a source map, not a list of installed features in every deck. Check
 and dependencies. Check the consuming deck's scripts and assets too.
 Links below locate implementations or worked examples; the proposed learner
 tasks and visuals are **author choices**, not automatic engine output.
+The [metaphor catalog](metaphors/catalog.md) maps familiar worlds to these engines with
+runnable recipes; search it by mechanism or engine during the [metaphor pass](metaphors.md#metaphor-pass).
 
 ## What produces the evidence?
 

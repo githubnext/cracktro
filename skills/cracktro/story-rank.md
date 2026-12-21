@@ -69,6 +69,11 @@ To gate a revision before editorial scores exist, use
 with a current full-motion extract). It prints the same liveness object and
 returns a nonzero exit status if the gate fails. This does not replace ranking.
 
+Each band with at least three non-frozen content slides also needs a simulation slide;
+`inertBands` lists those without one ([band liveness](metaphors.md#band-liveness)). Add
+`--metaphors .cracktro-work/metaphors.json` to `liveness` or `rank` to exempt bands the
+validated metaphor pass records as a justified `still`.
+
 Every chart must also pass the inner-motion gate, regardless of the live-slide count.
 Put `data-cr-chart` on each chart container and `data-cr-chart-mark` on the DOM or
 SVG data marks that animate. Use separate containers for plots that measure different

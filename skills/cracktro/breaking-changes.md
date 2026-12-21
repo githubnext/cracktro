@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- The liveness verdict from `story/rank.mjs liveness` and `rank --summary` now includes `bands` and `inertBands`, and fails when a band with three or more non-frozen content slides has no simulation slide. Consumers comparing the full object must accept the new fields. To migrate an existing deck, run the [metaphor pass](metaphors.md#metaphor-pass) for each band in `inertBands` and add a simulation slide from a [catalog](metaphors/catalog.md) recipe, or record a justified `still` in `.cracktro-work/metaphors.json` and pass it with `--metaphors`. Paper2Cracktro and optimization liveness audits should pass the same file.
+
 - Paper2Cracktro and optimization adapters must implement a `liveness` audit on each verified revision. Return `{revision, pass, evidence, liveness}`, with `liveness` from the new `story/rank.mjs liveness` command against the full, motion-enabled preview. A failed or incomplete verdict must not be reported as a pass. Include this role in optimization budgets.
 - The liveness verdict now includes `chartFailures`; adapter passes require an empty array. Re-extract older previews rather than synthesizing the field. For existing chart decks, mark every chart container with `data-cr-chart` and its meaningful animated marks with `data-cr-chart-mark`, then rerun the full-motion audit. See [Deck liveness](story-rank.md#deck-liveness).
 
