@@ -14,6 +14,12 @@
     .ct { --ac: #79c0ff; --ac2: #4493f8; color: #e6edf3; font: 400 32px/1.4 var(--sans); box-sizing: border-box;
       padding: 104px 140px 150px; display: grid; grid-template-rows: auto 1fr; gap: 44px; }
     .ct *, .ct *::before, .ct *::after { box-sizing: border-box; }
+    .slide.active.ct-heading-loop .cr-head > .kicker {
+      animation: none;
+      opacity: var(--ct-rise, 0);
+      transform: translateY(calc(.3em * (1 - var(--ct-rise, 0)))) scale(calc(.94 + .06 * var(--ct-rise, 0)));
+      filter: blur(calc(6px * (1 - var(--ct-rise, 0))));
+    }
     .ct.nav { --ac: #79c0ff; --ac2: #4493f8; }
     .ct.show { --ac: #e3b341; --ac2: #d29922; }
     .ct.build { --ac: #d2a8ff; --ac2: #ab7df8; }
@@ -437,6 +443,12 @@
     width: W,
     height: H,
     css: css + engineeringLab.css,
+    loopFor(slide) {
+      if (window.location?.protocol === "file:" || window.CracktroDeck.reducedMotion() ||
+          slide.tick || !slide.el.querySelector(".cr-head > .kicker")) return;
+      slide.el.classList.add("ct-heading-loop");
+      return { cues: { "ct-rise": { delay: 100, duration: 900, bezier: [.2, .9, .2, 1] } } };
+    },
     kit,
     themes: THEME,
     bands: BANDS,

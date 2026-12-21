@@ -22,8 +22,8 @@ upgrades without introducing a fictional production v2.
 
 The [migration helpers](UPGRADING.md) accept a self-contained graph and
 score, or convert a slide's millisecond cues and expression bindings to
-those documents. A configured slide uses a private worker in place of its
-`tick` callback. Each ordinary visit resets local time; leaving releases
+those documents. A configured slide uses a private worker and may retain
+`tick(t, frame)` for UI work. Each ordinary visit resets local time; leaving releases
 the worker and its variables. The mixed browser fixture exercises a legacy
 slide and two graph slides that reuse names, including reverse navigation,
 reduced motion and an awaited still frame.
@@ -52,5 +52,53 @@ Serve graph slides over HTTP(S), including for local preview. Direct-file
 legacy slides do not load the graph module. A graph slide opened from disk
 reports `cracktro:error` rather than switching to a different renderer.
 
-No existing deck is rewritten. The helpers do not translate arbitrary DOM
-callbacks, and no full tutorial parity or Phase 6-9 completion is claimed.
+## Tutorial migration and value
+
+**Keep graphs opt-in.** Their advantage here is reproducible timing and
+shared authoring, not speed. The HTTP tutorial with motion enabled uses
+one shared cue declaration for 31 slide heading entrances. It samples the
+original 100 ms delay and 900 ms cubic Bezier into 65 keys. A separate
+`design-a-theme` graph drives five glow previews from one cosine; this
+approximates the old alternating ease-in-out, not an exact easing match.
+The live skin label still uses `tick`. With motion off at startup, headings
+stay native; file previews use native headings and a static glow.
+
+The remaining content is mixed by design. Title reveals, generated band
+headers, shader painting, interactive simulations, crew physics, live DOM
+queries and lazy builds do not become deterministic by moving just their
+clock. The only production operator today is `Loop`. Its worker samples
+tracks and expressions; it does not offload the callback, style resolution,
+layout or painting. A full graph adds little over shorthand for one binding.
+
+### Chrome comparison
+
+Headless Chrome 159, loopback HTTP, 960x540, dark, motion on. Open each
+slide by hash on a fresh page, alternating original/graph/graph/original.
+Use the same refreshed engine and substitute the starter sources from
+`f4777c3` for the original. The ranges below are **total main-thread ms**
+from CDP `Performance.getMetrics` deltas over about 1.5 seconds from
+active slide detection, two observations per variant, not per-frame costs.
+
+| Slide | Script, original → graph | Style recalculation | Layout |
+| --- | --- | --- | --- |
+| `feature-data-story` | 12–14 → 30–45 | 8 → 33–40 | 8–10 → 8–10 |
+| `design-a-theme` | 17–18 → 29–33 | 14–18 → 95–100 | 11–12 → 10–11 |
+
+The first inline graph value was observed after 96–120 ms, including
+module loading, worker startup, frame scheduling and locator polling.
+Updating an inherited variable can cost more than native CSS animation.
+These short samples do not isolate applier time or establish the 2 ms
+budget. Keep simple decorative effects in CSS unless seeking or export
+matters. Prefer graphs for coordinated tracks with meaningful intermediate
+states, and measure again before expanding their use.
+
+The [paired captures](../../artifacts/parity/) show byte-identical settled
+data-story frames and visually similar theme previews. They are not a
+full parity pass against the intro. Scaffold refresh preserves user-owned
+slides; it does not translate arbitrary callbacks. Phases 6–9 remain open.
+
+The mixed-slide tests passed on both transports. The wider Chromium smoke
+suite hit its 90-second timeout. With a longer outer timeout, the same
+five cases failed with both the new runtime and the runtime from `f4777c3`:
+slide-map reordering, backward band agenda navigation, two WebMCP cases
+and browser print. The tutorial cases passed in both runs.
