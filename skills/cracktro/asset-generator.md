@@ -3,9 +3,10 @@
 The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand assets from official templates. It is an optional authoring tool, never a build or playback dependency.
 
 **Before any discovery, including deferred search, catalog calls, companion media
-and edits:** check `.github/cracktro.md` and the current request. `imageGeneration: off`
-or a user opt-out stops here, even for templates. Reuse permitted existing local
-assets or compose a native slide. In `auto`, follow the [image generation
+and edits:** check `.github/cracktro.md` and the current request. Use `imageGeneration`
+for slides and companion assets, `thumbnailGeneration` for social thumbnails.
+`off` for that purpose or a user opt-out stops here, even for templates. Reuse permitted existing local
+assets or compose a native slide. Otherwise follow the [image generation
 preflight](image-generation.md) first. Official templates are distinct from
 general image synthesis; never use a general model to imitate GitHub artwork.
 

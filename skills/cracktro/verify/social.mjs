@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
-import { lstat, mkdir, writeFile } from "node:fs/promises";
-import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { lstat, mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { findLayoutRoot, LAYOUT, readLayout, thumbnailMode } from "../build/layout.js";
 import { withBrowserPage } from "./shoot.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/social.mjs <og.html URL> [options]
@@ -18,6 +19,7 @@ No deck runtime is needed. Waits for fonts and images before capturing.
 Uses shoot.mjs's existing optional Playwright install and CHROME_PATH settings.
 No dependency is installed. Serve the deck first, then pass its og.html URL.
 This command never edits talk HTML, layout metadata, or the template.
+It respects thumbnailGeneration: off independently of slide imageGeneration.
 `;
 
 export function parseCLI(args) {
@@ -35,7 +37,14 @@ export function parseCLI(args) {
   return { url: url.href, outFile: resolve(values.out), timeout };
 }
 
-export async function renderSocial({ outFile = resolve("og.png"), timeout = 10000, log = console.log, ...options }) {
+export async function renderSocial({ outFile = resolve("og.png"), timeout = 10000, log = console.log, root, ...options }) {
+  const template = new URL(options.url);
+  const layoutRoot = root ?? ((template.protocol === "file:" && findLayoutRoot(dirname(fileURLToPath(template)))) ||
+    findLayoutRoot(dirname(outFile)) || findLayoutRoot(process.cwd()));
+  if (layoutRoot) {
+    const layout = readLayout(await readFile(join(layoutRoot, LAYOUT), "utf8"));
+    if (thumbnailMode(layout.thumbnailGeneration) === "off") throw new Error("Thumbnail rendering disabled by thumbnailGeneration: off.");
+  }
   const existing = await lstat(outFile).catch(error => {
     if (error.code !== "ENOENT") throw error;
     return null;

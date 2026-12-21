@@ -62,8 +62,8 @@ One skin from the research, first in `SKINS`, named after the product.
 
 ## Favicon
 
-Always ship a themed `<deck>/favicon.svg` from the same research; never keep the starter's green prompt glyph
-unless it is the product's identity.
+Always ship a themed `<deck>/favicon.svg` from the same research. When refreshing a social card,
+simplify its distinctive motif for the tab icon. Keep the starter's play badge only for Cracktro itself.
 
 - Sources, in order: favicons on the landing page and docs site (`<link rel="icon">`, `apple-touch-icon`,
   `manifest.json` `icons` and `theme_color`), the README logo, the owner's avatar, the social preview.
@@ -75,5 +75,5 @@ unless it is the product's identity.
 - Hand-written SVG with a `viewBox`; no scripts, external references, embedded rasters or fonts (convert
   letters to paths); under 2 KB.
 - `index.html` and `og.html` link it with `<link rel="icon" href="./favicon.svg" type="image/svg+xml">` (add
-  it when missing). Match `og.html` to the skin and title artwork, then
+  it when missing). Unless `thumbnailGeneration: off`, match `og.html` to the skin and title artwork, then
   [render and wire the social card](setup-layout.md#favicon-and-social-card) before handoff.

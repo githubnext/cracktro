@@ -1012,10 +1012,17 @@ test("loadLayout resolves deck paths and exposes the repository's skill release"
     people: "mascots",
     engines: "workflow",
     imageGeneration: "auto",
+    thumbnailGeneration: "on",
     visualization: "editorial",
   });
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nimageGeneration: off\n---\n");
   assert.equal(loadLayout(dir).imageGeneration, "off");
+  assert.equal(loadLayout(dir).thumbnailGeneration, "on");
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nthumbnailGeneration: off\n---\n");
+  assert.equal(loadLayout(dir).thumbnailGeneration, "off");
+  assert.equal(loadLayout(dir).imageGeneration, "auto");
+  writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nthumbnailGeneration: of\n---\n");
+  assert.throws(() => loadLayout(dir), /thumbnailGeneration must be on or off/);
   writeFileSync(join(dir, LAYOUT), "---\ndeck: talk\nimageGeneration: of\n---\n");
   assert.throws(() => loadLayout(dir), /imageGeneration/);
   writeFileSync(join(dir, LAYOUT), "---\ndeck: site/static/talk\nserve: site/static\nvoice: recordings/talk\n---\n");

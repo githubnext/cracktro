@@ -4,7 +4,36 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { stagePagesDemos } from "./pages-demos.mjs";
+import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
+import { imageInfo } from "../../skills/cracktro/build/images.js";
+import { readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
+
+test("Pages serves a distinct 1200x630 card at each published deck's advertised URL", async t => {
+  const site = await mkdtemp(join(tmpdir(), "cracktro-pages-cards-"));
+  t.after(() => rm(site, { recursive: true, force: true }));
+  const layout = readLayout(await readFile(new URL("../cracktro.md", import.meta.url), "utf8"));
+  await writeFile(join(site, "runtime.js"), "// Site runtime");
+  await writeFile(join(site, "index.html"), starterIndex("Cracktro", undefined, undefined, layout.url, [], "auto", false, layout));
+  await stagePages(site);
+  const cards = [];
+  for (const path of ["", "demos/onnx-webgpu/", "demos/tokengeist/"]) {
+    const html = await readFile(join(site, path, "index.html"), "utf8");
+    const image = `https://githubnext.github.io/cracktro/${path}og.png`;
+    assert.ok(html.includes(`property="og:image" content="${image}"`));
+    assert.ok(html.includes(`name="twitter:image" content="${image}"`));
+    assert.match(html, /name="twitter:card" content="summary_large_image"/);
+    assert.match(html, /property="og:image:alt" content="[^"]+"/);
+    assert.match(html, /id="cracktro-loader"[^>]*>\s*<img class="ld-thumbnail" src="\.\/og.png"/);
+    cards.push(await readFile(join(site, path, "og.png")));
+  }
+  for (const variant of ["minimal", "light"]) {
+    cards.push(await readFile(new URL(`../../skills/cracktro/starter/${variant}/og.png`, import.meta.url)));
+  }
+  for (const [i, card] of cards.entries()) {
+    assert.deepEqual(imageInfo(card), { format: "png", width: 1200, height: 630 });
+    assert.ok(!cards.slice(0, i).some(other => other.equals(card)), "cards should be deck-specific");
+  }
+});
 
 test("Pages demos reuse the site's runtime and ship their slide scripts and evidence", async t => {
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-demos-"));

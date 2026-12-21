@@ -38,11 +38,11 @@ test("social rendering refuses existing assets before launching a browser", asyn
   assert.equal(readFileSync(outFile, "utf8"), "custom");
 });
 
-function socialFixture(t, url, image = "") {
+function socialFixture(t, url, image = "", flags = "") {
   const root = mkdtempSync(join(tmpdir(), "cracktro-card-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".github"));
-  writeFileSync(join(root, ".github/cracktro.md"), `---\ndeck: public/talk\nurl: ${url}\nsocial-image: ${image}\nsocial-image-alt: 'A "trace" & its <origin>'\n---\n`);
+  writeFileSync(join(root, ".github/cracktro.md"), `---\ndeck: public/talk\nurl: ${url}\nsocial-image: ${image}\nsocial-image-alt: 'A "trace" & its <origin>'\n${flags}---\n`);
   const scaffold = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
   const result = spawnSync(process.execPath, [scaffold, "--root", root, "--minimal", "--title", "Trace"], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
@@ -66,7 +66,8 @@ test("social card repairs a text-only head without touching unrelated markup or 
   await socialCard({ ...options, write: true });
   const updated = readFileSync(index, "utf8");
   assert.ok(updated.includes(comment));
-  assert.equal(updated.slice(updated.indexOf("</head>")), html.slice(html.indexOf("</head>")));
+  assert.match(updated, /<img class="ld-thumbnail" src="\.\/og.png" alt="Trace"/);
+  assert.equal(updated.slice(updated.indexOf('<div class="ld-bar">')), html.slice(html.indexOf('<div class="ld-bar">')));
   assert.doesNotMatch(updated, /(?<!\r)\n/);
   assert.match(updated, /name="twitter:card" content="summary_large_image"/);
   for (const attr of ['property="og:image', 'name="twitter:image']) {
@@ -79,6 +80,61 @@ test("social card repairs a text-only head without touching unrelated markup or 
   assert.deepEqual(readFileSync(file), cover);
   writeFileSync(index, updated.replace("<head>", `<head><meta content='https://cdn.test/custom.png' property='og:image'>`));
   await assert.rejects(socialCard({ ...options, write: true }), /Existing custom og:image/);
+});
+
+test("favicon sync repairs missing links without changing the artwork or a host icon", async t => {
+  const { options, deck, index } = socialFixture(t, "");
+  writeFileSync(join(deck, "og.png"), cover);
+  const icon = join(deck, "favicon.svg");
+  const artwork = readFileSync(icon, "utf8");
+  const template = join(deck, "og.html");
+  for (const file of [index, template]) {
+    const html = readFileSync(file, "utf8").replace(/<link rel="icon"[^>]+>/, "<!-- <link rel='icon' href='unused.svg'> -->");
+    writeFileSync(file, html);
+  }
+  await assert.rejects(socialCard(options), /Missing favicon link/);
+  await socialCard({ ...options, write: true });
+  await socialCard(options);
+  for (const file of [index, template]) assert.match(readFileSync(file, "utf8"), /rel="icon" href="\.\/favicon.svg"/);
+  assert.equal(readFileSync(icon, "utf8"), artwork);
+  const custom = readFileSync(index, "utf8").replace('href="./favicon.svg"', 'href="/brand.svg"');
+  writeFileSync(index, custom);
+  await socialCard({ ...options, write: true });
+  assert.equal(readFileSync(index, "utf8"), custom);
+  rmSync(icon);
+  await assert.rejects(socialCard({ ...options, write: true }), /themed SVG favicon/);
+});
+
+test("thumbnail opt-out skips rendering but reuses existing default and custom covers", async t => {
+  const url = "https://example.test/talk/";
+  const flags = "thumbnailGeneration: off\n";
+  const { options, deck, index } = socialFixture(t, url, "", flags);
+  const original = readFileSync(index, "utf8");
+  await socialCard({ ...options, write: true });
+  assert.equal(readFileSync(index, "utf8"), original);
+  assert.equal(existsSync(join(deck, "og.html")), false);
+  const outFile = join(deck, "og.png");
+  await assert.rejects(renderSocial({ url, outFile }), /thumbnailGeneration: off/);
+  assert.equal(existsSync(outFile), false);
+  writeFileSync(outFile, cover);
+  await socialCard({ ...options, write: true });
+  assert.match(readFileSync(index, "utf8"), /class="ld-thumbnail" src="\.\/og.png"/);
+  assert.deepEqual(readFileSync(outFile), cover);
+  const supplied = socialFixture(t, url, `${url}poster.png`, flags);
+  writeFileSync(join(supplied.deck, "poster.png"), cover);
+  await socialCard({ ...supplied.options, write: true });
+  assert.match(readFileSync(supplied.index, "utf8"), /class="ld-thumbnail" src="\.\/poster.png"/);
+});
+
+test("a local-only deck uses the thumbnail without advertising a guessed public URL", async t => {
+  const { options, deck, index } = socialFixture(t, "");
+  writeFileSync(join(deck, "og.png"), cover);
+  await assert.rejects(socialCard(options), /Loading screen is out of sync/);
+  await socialCard({ ...options, write: true });
+  const html = readFileSync(index, "utf8");
+  assert.match(html, /class="ld-thumbnail" src="\.\/og.png"/);
+  assert.doesNotMatch(html, /og:image|twitter:image/);
+  await assert.rejects(socialCard({ ...options, live: true }), /published url/);
 });
 
 test("live social check reads anonymous static HTML and rejects an HTML fallback or wrong image type", async t => {
@@ -170,7 +226,7 @@ test("browser renders scaffolded fonts and exact PNG dimensions without a deck r
     t.skip("Playwright Chromium is not installed (set CHROME_PATH)");
     return;
   }
-  const { options, deck } = socialFixture(t, "https://example.test/repo/talk/");
+  const { options, deck } = socialFixture(t, "https://example.test/repo/talk/", "", "imageGeneration: off\n");
   const scaffold = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
   const card = fileURLToPath(new URL("./social-card.mjs", import.meta.url));
   const sync = spawnSync(process.execPath, [card, "--write"], { cwd: options.root, encoding: "utf8" });
@@ -180,6 +236,7 @@ test("browser renders scaffolded fonts and exact PNG dimensions without a deck r
   assert.equal(stage.status, 0, stage.stderr);
   const published = join(options.root, "site/talk");
   assert.deepEqual(readFileSync(join(published, "og.png")), readFileSync(join(deck, "og.png")));
+  assert.deepEqual(readFileSync(join(published, "favicon.svg")), readFileSync(join(deck, "favicon.svg")));
   const head = readFileSync(join(published, "index.html"), "utf8");
   assert.match(head, /property="og:image" content="https:\/\/example.test\/repo\/talk\/og.png"/);
   assert.match(head, /property="og:image:width" content="1200"/);

@@ -10,13 +10,15 @@ If SVG can naturally express the visual, draw it directly and stop here.
 Use generation only for realistic renderings, never for vector-style artwork.
 
 1. Read the consuming repository's `.github/cracktro.md` and the user's
-   instructions **before tool discovery**. `imageGeneration: off` or a user
+   instructions **before tool discovery**. For slide artwork use `imageGeneration`
+   (default `auto`); for [social thumbnails](setup-layout.md#favicon-and-social-card)
+   use `thumbnailGeneration` (default `on`) instead. `off` for that use or a user
    opt-out ends the workflow, including deferred searches, MCP, templates,
    variations, reference conditioning, background removal and AI edits. Pass
    the restriction to children. Do not change it, suggest another service or
    install tools to get around it. Existing permitted local images can still
    be shown with their original provenance and disclosure.
-2. `auto` (default) is not consent. Check publishing policy, provider terms,
+2. Neither `auto` nor `on` is consent. Check publishing policy, provider terms,
    permission to generate, send each input and spend credits. If uncertain,
    keep the native composition. Inspect existing approved assets first:
    reuse, reposition or crop before commissioning another image.

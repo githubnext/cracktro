@@ -221,7 +221,7 @@ justify non-applicable checks explicitly.
 | interaction | [Walk](../verify/smoke.md), operate every control, step, reset and back path in a browser; check actual outcomes. |
 | accessibility | [A11y](../a11y.md), [performance](../perf.md), both themes, reduced motion, visual captures and host CI. |
 
-For a deck, [prepare and verify the social card](../setup-layout.md#favicon-and-social-card)
+Unless `thumbnailGeneration: off`, [prepare and verify the social card](../setup-layout.md#favicon-and-social-card)
 before staging. Use the talk's title and a recognizable, publication-cleared visual of
 its central idea, not a PDF thumbnail or a text-only Teams preview.
 
