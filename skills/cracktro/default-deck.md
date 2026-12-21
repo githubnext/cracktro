@@ -74,10 +74,11 @@ Before reporting the deck complete:
    `.github/instructions/cracktro-update.instructions.md` (keep an existing copy).
 6. The deck links a themed `favicon.svg` mined from the repository's identity, not the starter glyph
    ([default-deck-theme.md §Favicon](default-deck-theme.md#favicon)).
-7. Render and inspect the [required full-deck mosaic](setup-verify.md#required-creation-mosaic) on the
-   final revision: `node <skill-dir>/verify/shoot.mjs <deck-url> --out screenshots --mosaic screenshots/deck-mosaic.png`
-   with no slide ids. Open the single PNG with the agent's image-viewing tool, fix deck-wide visual
-   defects and regenerate; retain the image path in the handoff. Missing prerequisites block this gate.
+7. Render and inspect the [required impacted-slide mosaic](setup-verify.md#required-impacted-slide-mosaic) on the
+   final revision: `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
+   All slides are impacted for a new deck, so omit ids then. Open the single PNG with the agent's
+   image-viewing tool, fix visual defects and regenerate; retain the image path in the handoff.
+   Missing prerequisites block this gate.
 
 ## Phases
 

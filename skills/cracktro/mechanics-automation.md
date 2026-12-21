@@ -72,8 +72,9 @@ node <skill-dir>/verify/shoot.mjs \
   element for chrome-free PR images. Keep captures uncommitted.
 - Add `--mosaic screenshots/deck-mosaic.png` for one labeled image of every selected slide's final
   settled build, in selection order (deck order when ids are omitted). In this mode per-step captures
-  are stage-only. Creating a deck requires a full-deck run and image inspection
-  ([creation gate](setup-verify.md#required-creation-mosaic)).
+  are stage-only. Creation and edits require a mosaic of all directly or indirectly impacted slides
+  and image inspection; omit ids for a new deck
+  ([scope](setup-verify.md#required-impacted-slide-mosaic)).
 - It uses an existing `playwright`, `@playwright/test` or `playwright-core`
   (project, skill location or global npm root, including `@playwright/cli`) and
   installs nothing. Set `CHROME_PATH` for an existing browser (`playwright-core`

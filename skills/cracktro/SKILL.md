@@ -104,9 +104,11 @@ Before calling a deck complete, in order:
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
 4. `index.html` links a themed `favicon.svg` mined from the repository, not the starter glyph
    (`default-deck-theme.md` §Favicon).
-5. Render and inspect a **single-image mosaic of the entire deck** using
-   `node <skill-dir>/verify/shoot.mjs <deck-url> --out screenshots --mosaic screenshots/deck-mosaic.png`.
-   Omit slide ids so the image includes every slide, including title and band headers. Open the PNG
+5. Render and inspect a **single-image mosaic of all impacted slides** using
+   `node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --mosaic screenshots/deck-mosaic.png`.
+   Include every slide affected directly or indirectly, not just edited slide files. For a new deck,
+   all slides are impacted: omit ids to include title and band headers too. Shared styling, runtime or
+   ordering changes may affect the whole deck ([scope](setup-verify.md#required-impacted-slide-mosaic)). Open the PNG
    with the agent's image-viewing tool; check overall pacing, visual variety, consistency and missing or
    blank slides at a glance. Fix defects and regenerate after the final edit. Keep the image on disk
    and include its path in the handoff; never commit captures. This complements, not replaces,
