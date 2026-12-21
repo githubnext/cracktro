@@ -230,9 +230,11 @@ and [optimize](../optimize/SKILL.md); keep the last verified revision.
 
 **Automation.** [coordinate.mjs](coordinate.mjs) exports `author({source,
 audience}, host)` for session-capable hosts. `source` is the pinned discovery
-handle (include the read-only dump index for PDFs). `host.run(role, brief)`
-starts one fresh child per call, returning
-private artifact handles (assessment: `{sealed, formative}`; slide: `{id,base,
+handle (include the read-only dump index for PDFs). `host.run(role, brief, {modelHint})`
+starts one fresh child per call. Map `modelHint.tier` and `modelHint.reasoning_effort`
+using the [coordinator rules](../child-sessions-coordinate.md#model-and-reasoning):
+`storyteller` and `narrative-review` plan the arc; `story` audits the rendered result.
+Return private artifact handles (assessment: `{sealed, formative}`; slide: `{id,base,
 commit}`; audits as above). `select` records the coordinator's choice and
 returns `{bands:[{slides:[id,...], ...}]}`; `prepare` integrates references
 and shell, returning the base SHA. `integrate(revision, patch)` serially merges,

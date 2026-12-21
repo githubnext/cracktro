@@ -10,7 +10,7 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
    New deck: `default-deck.md`; hold phase 4. Refresh: `update.md` §§1–8 in order; migrations in children.
    Sniff [addons](addons.md) before planning. Rank via `story-rank-procedure.md`; delegate browser work.
 2. **Dispatch.** Use `child-sessions-coordinate.md` §Coordinator rules, `child-sessions-handoff.md`
-   and only the assigned role and brief in `child-sessions-roles.md`.
+   and the role's model/effort and brief in `child-sessions-roles.md`.
    Run up to four independent producers in parallel; give each `rank.mjs locate` ranges, host
    rules and a unique preview port (`--port 0`). Preserve frozen and structural slides; no inline edits.
 3. **Review.** `child-sessions-review.md` §Visual handoff. Transfer captures across worktrees;

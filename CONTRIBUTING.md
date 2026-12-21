@@ -99,6 +99,20 @@ install the linter, the check warns and skips linting. Once installed, lint
 violations and rule test failures still fail the check. The skill and its
 built-in Node tests do not depend on the linter.
 
+## Child session model routing
+
+Edit [model-routing.mjs](skills/cracktro/story/model-routing.mjs) for model examples,
+role hints and host job names. The paper, playtest and optimization adapters use
+that mapping directly. Run `node .github/scripts/model-routing.mjs --write` to sync
+the coordinator table and role hint cells, or `--check` to report drift without writes.
+Add new roles to both the registry and the role guide; new host jobs need an explicit route.
+
+Link to the [coordinator mapping](skills/cracktro/child-sessions-coordinate.md#model-and-reasoning)
+instead of repeating model choices in other instructions. The fast suite runs
+`node --test .github/scripts/model-routing.test.mjs` to check the tables, entry points
+and common inline overrides across skill and agent Markdown. This is a syntax check,
+not a semantic review of arbitrary prose or a live model availability check.
+
 ## GitHub Actions lint
 
 The CI workflow runs actionlint, zizmor, and poutine on pull requests and pushes
