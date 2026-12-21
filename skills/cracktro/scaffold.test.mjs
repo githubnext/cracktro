@@ -223,7 +223,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(48 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(49 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
   assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
@@ -275,6 +275,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-statistics",
     "pde1d",
     "feature-data-story",
+    "feature-animation-graph",
     "feature-graph",
     "feature-graph-flow",
     "feature-shaders",
@@ -299,7 +300,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 48);
+  assert.equal(ids.length, 49);
   const manifest = checkImages(join(dir, "deck"));
   assert.equal(readFileSync(join(dir, "deck/images.js"), "utf8"), renderImages(manifest));
   const images = loadStarter().find(slide => slide.id === "feature-images").el.descendants().filter(node => node.tag === "img");
@@ -1506,6 +1507,19 @@ test("citation entrance traces the fields in order and exports the complete prom
   assert.equal(mid["--citation-prompt"], 0);
   assert.ok(Object.values(at(stillMs)).every(value => value === 1));
   assert.deepEqual(at(1325), mid);
+});
+
+test("animation graph example drives multiple host properties and reproduces its still frame", () => {
+  const slide = loadStarter().find(item => item.id === "feature-animation-graph");
+  const { graph, tracks, stillMs } = slideLoopDocuments(slide.graph);
+  const at = ms => {
+    const { slots, values } = evaluateAt(graph, tracks, ms / 1000);
+    assert.ok(slots.every(slot => slot.id === 0));
+    return Object.fromEntries(slots.map(({ prop, slot }) => [prop, values[slot]]));
+  };
+  assert.deepEqual(at(250), { "--angle": 22.5, "--width": 54, "--range": 62, "--pulse": .5 });
+  assert.deepEqual(at(slide.graph.cycleMs), { "--angle": 360, "--width": 36, "--range": 48, "--pulse": 1 });
+  assert.deepEqual(at(stillMs), { "--angle": 45, "--width": 72, "--range": 76, "--pulse": 1 });
 });
 
 test("chart bars share a staggered entrance with the heading without advancing the story", () => {

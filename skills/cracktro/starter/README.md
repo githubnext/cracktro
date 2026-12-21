@@ -17,6 +17,11 @@ ordinary and modified arrow presses without leaving the slide. On **Kiosk,
 captions and voice**, change the clip length to see when the deck advances.
 These examples use the `dynamics` worker included in the full starter.
 
+Open `#feature-animation-graph` over HTTP(S) to watch one slide-local worker
+coordinate several effects. Compare the on-screen bindings with the `graph`
+in `deck/feature-animation-graph.js`: `track:` samples keyframes, `expr:`
+computes a value from the clock, and CSS reads the results with `var()`.
+
 Open `#feature-images` in the full starter to compare a cropped depot with a
 whole parcel. Both illustrations load locally. `images.json` records their
 provenance and alt text; `images.js` supplies the runtime data. If you remove

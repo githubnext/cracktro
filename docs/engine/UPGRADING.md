@@ -14,7 +14,7 @@ when you need separate timings or a different variable name.
 ## Playbook: upgrade an existing tutorial deck
 
 Run these Bash commands from the repository root. `demo` is the current
-48-module tutorial; substitute your deck directory and title. For a layout
+49-module tutorial; substitute your deck directory and title. For a layout
 with `slides.md` **outside** the deck, omit `--dir "$deck"` on the validation
 and refresh commands so the scaffold uses the configured paths. Keep the
 explicit `--dir "$reference"` for the disposable comparison deck.
@@ -87,6 +87,18 @@ dependent kit and slides together if reverting `entryLoop`. If reverting
 the engine too, restore the complete saved deck, not just `runtime.js`.
 Repeat the comparison after upgrading; remaining differences should be
 intentional local customizations. Discard only the temporary reference.
+
+## Try the animation graph example
+
+Open `#feature-animation-graph` in a fresh tutorial over HTTP(S). The
+[slide module](../../skills/cracktro/starter/deck/feature-animation-graph.js)
+shows how to drive several CSS variables from one worker. To add the
+example to an older tutorial with the same kit, copy that module and
+its [companion Markdown](../../skills/cracktro/starter/slides/feature-animation-graph.md)
+from the reference into the matching directories, add its link to
+`slides.md` after `feature-visual-concepts`, then run
+`node "$skill/scaffold.mjs" --dir "$deck" --sync-scripts --reading`.
+This regenerates the slide script list and captions from the manifest.
 
 ## Rebuild the tutorial intro
 
