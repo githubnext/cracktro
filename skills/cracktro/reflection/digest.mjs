@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Condense Copilot session event logs into the evidence a Cracktro reflection needs.
 //
-//   node digest.mjs <session-id|session-dir>... [--state-dir DIR] [--no-children] [--redact] [--json]
+//   node digest.mjs <session-id|session-dir>... [--state-dir DIR] [--no-children] [--cutoff ISO-8601] [--redact] [--json]
 //   node digest.mjs --leaks <draft.md> [<session-id|session-dir>...] [--checkout DIR]... [--allow TERM]...
 //
 // The digest reads GitHub Copilot session state. Leaks mode also works for any other agent host:
@@ -122,6 +122,12 @@ export function digest(events, { id } = {}) {
       case "session.task_complete":
         if (data.summary) out.taskComplete.push(clip(data.summary, 600));
         break;
+      case "assistant.fusion_phase_completed":
+        (out.fusionPhases ??= []).push({
+          at: event.timestamp, phaseKind: clip(data.phaseKind, 100), role: clip(data.role, 100),
+          verdict: data.verdict == null ? null : clip(data.verdict, 200), content: clip(data.content, 600),
+        });
+        break;
       case "subagent.completed":
         Object.assign(agent(data.toolCallId), {
           name: data.agentDisplayName ?? data.agentName, toolCalls: data.totalToolCalls, durationMs: data.durationMs,
@@ -191,7 +197,21 @@ export function digest(events, { id } = {}) {
   out.skillFiles = [...files].sort();
   out.skillVersions = [...versions].sort();
   out.subagents = [...agents.values()];
+  if (out.fusionPhases) out.fusionPhases.sort((a, b) => {
+    const time = phase => Number.isFinite(Date.parse(phase.at)) ? Date.parse(phase.at) : Infinity;
+    return time(a) - time(b);
+  });
   return out;
+}
+
+function isoTime(value) {
+  if (typeof value !== "string") return NaN;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|[+-](\d{2}):(\d{2}))$/i.exec(value);
+  if (!match) return NaN;
+  const [, year, month, day, hour, minute, second, , offsetHour = "0", offsetMinute = "0"] = match;
+  if (+month < 1 || +month > 12 || +day < 1 || +day > new Date(Date.UTC(2000 + (+year % 400), +month, 0)).getUTCDate()
+    || +hour > 23 || +minute > 59 || +second > 59 || +offsetHour > 23 || +offsetMinute > 59) return NaN;
+  return Date.parse(value);
 }
 
 function resolveSession(target, root) {
@@ -199,7 +219,9 @@ function resolveSession(target, root) {
   return { id: basename(dir), dir };
 }
 
-export function collect(targets, { root = stateDir(), children = true } = {}) {
+export function collect(targets, { root = stateDir(), children = true, cutoff } = {}) {
+  const boundary = cutoff === undefined ? undefined : isoTime(cutoff);
+  if (boundary !== undefined && !Number.isFinite(boundary)) throw new RangeError("invalid --cutoff: expected an ISO-8601 timestamp with timezone");
   const seen = new Set();
   const sessions = [];
   const queue = targets.map(target => ({ ...resolveSession(target, root), parent: null }));
@@ -212,12 +234,18 @@ export function collect(targets, { root = stateDir(), children = true } = {}) {
       sessions.push({ id, parent, missing: true });
       continue;
     }
-    const summary = { ...digest(events, { id }), parent };
+    const dated = boundary === undefined ? events : events.filter(event => isoTime(event.timestamp) <= boundary);
+    const summary = { ...digest(dated, { id }), parent };
     const checkpoints = join(dir, "checkpoints", "index.md");
-    summary.checkpoints = existsSync(checkpoints)
+    const titles = existsSync(checkpoints)
       ? [...readFileSync(checkpoints, "utf8").matchAll(/^\|\s*\d+\s*\|\s*([^|]+?)\s*\|/gm)].map(match => match[1])
       : [];
-    summary.events = events;
+    summary.checkpoints = boundary === undefined ? titles : [];
+    if (boundary !== undefined) {
+      summary.cutoff = cutoff;
+      summary.undated = { events: events.filter(event => !Number.isFinite(isoTime(event.timestamp))).length, checkpoints: titles.length };
+    }
+    summary.events = dated;
     sessions.push(summary);
     if (children) for (const child of summary.children) if (child.id) queue.push({ id: child.id, dir: join(root, child.id), parent: id });
   }
@@ -326,6 +354,10 @@ export function render(sessions) {
       `- Repository ${meta.repository ?? "?"} · branch ${meta.branch ?? "?"}`,
       `- Cracktro versions seen: ${session.skillVersions.join(", ") || "none"}`,
       `- Turns ${counts.turns} · compactions ${counts.compactions} · tools: ${tools || "none"}`,
+      ...(session.cutoff ? [
+        `- Evidence cut-off (inclusive): ${session.cutoff}`,
+        `- Undated material excluded: ${session.undated.events} event(s), ${session.undated.checkpoints} checkpoint(s)`,
+      ] : []),
       "",
       ...list("Cracktro issues this session filed", session.issues),
       ...list("Checkpoints", session.checkpoints),
@@ -338,6 +370,8 @@ export function render(sessions) {
       ...list("Cracktro skill files read", session.skillFiles),
       ...list("Child sessions", session.children, item => `${item.name ?? item.tool} ${item.id ?? "(id unknown)"}: ${clip(item.kickoff, 200)}`),
       ...list("Subagents", session.subagents, item => `${item.name ?? "?"} (${item.toolCalls ?? "?"} tools, ${Math.round((item.durationMs ?? 0) / 1000)}s): ${clip(item.prompt, 300)}`),
+      ...list("Fusion phase summaries", session.fusionPhases ?? [], item =>
+        `[${item.at ?? "undated"}] ${item.phaseKind || "?"} · ${item.role || "?"}${item.verdict == null ? "" : ` · verdict: ${item.verdict}`}: ${item.content}`),
       ...list("Task complete summaries", session.taskComplete),
     );
   }
@@ -345,8 +379,8 @@ export function render(sessions) {
 }
 
 const USAGE = `Usage:
-  node digest.mjs <session-id|session-dir>... [--state-dir DIR] [--no-children] [--redact] [--json]
-  node digest.mjs --leaks <draft.md> [<session-id|session-dir>...] [--checkout DIR]... [--state-dir DIR] [--allow TERM]...`;
+  node digest.mjs <session-id|session-dir>... [--state-dir DIR] [--no-children] [--cutoff ISO-8601] [--redact] [--json]
+  node digest.mjs --leaks <draft.md> [<session-id|session-dir>...] [--checkout DIR]... [--state-dir DIR] [--allow TERM]... [--cutoff ISO-8601]`;
 
 export function main(argv = process.argv.slice(2), { stdout = process.stdout, stderr = process.stderr } = {}) {
   let parsed;
@@ -355,7 +389,7 @@ export function main(argv = process.argv.slice(2), { stdout = process.stdout, st
       args: argv, allowPositionals: true, options: {
         "state-dir": { type: "string" }, "no-children": { type: "boolean" }, redact: { type: "boolean" },
         json: { type: "boolean" }, leaks: { type: "string" }, allow: { type: "string", multiple: true },
-        checkout: { type: "string", multiple: true },
+        checkout: { type: "string", multiple: true }, cutoff: { type: "string" },
         help: { type: "boolean", short: "h" },
       },
     });
@@ -373,8 +407,17 @@ export function main(argv = process.argv.slice(2), { stdout = process.stdout, st
     stderr.write(`error: name at least one session${values.leaks ? " or --checkout" : ""}\n${USAGE}\n`);
     return 2;
   }
-  const sessions = collect(positionals, { root: stateDir(values["state-dir"]), children: !values["no-children"] });
-  const terms = sensitiveTerms([...sessions, ...checkouts], values.allow ?? []);
+  const options = { root: stateDir(values["state-dir"]), children: !values["no-children"] };
+  let sessions;
+  try {
+    sessions = collect(positionals, { ...options, cutoff: values.cutoff });
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    stderr.write(`error: ${error.message}\n`);
+    return 2;
+  }
+  const allSessions = values.cutoff === undefined ? sessions : collect(positionals, options);
+  const terms = sensitiveTerms([...allSessions, ...checkouts], values.allow ?? []);
   if (values.leaks) {
     const leaks = findLeaks(readFileSync(values.leaks, "utf8"), terms);
     if (!leaks.length) {

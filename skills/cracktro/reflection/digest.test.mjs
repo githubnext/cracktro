@@ -79,6 +79,91 @@ test("collects a session tree into Cracktro reflection evidence", t => {
   assert.match(render(missing), /Not available in the local session state/);
 });
 
+test("reports bounded Fusion phases separately, in chronological order and redacted", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  const phase = (timestamp, phaseKind, role, content, verdict = null) => ({
+    type: "assistant.fusion_phase_completed", timestamp, data: { phaseKind, role, content, verdict },
+  });
+  writeSession(state, CHILD, [
+    phase("2026-12-21T01:03:00Z", "repair", "repairer", "fixed acme/widgetry"),
+    phase("2026-12-21T01:01:00Z", "solver", "primary", `built acme/widgetry ${"x".repeat(700)}`),
+    phase("2026-12-21T01:02:00Z", "judge", "reviewer", "reviewed acme/widgetry", "reject"),
+  ]);
+  const sessions = collect([ROOT], { root: state });
+  const child = sessions[1];
+  assert.deepEqual(child.fusionPhases.map(({ phaseKind, role, verdict }) => [phaseKind, role, verdict]), [
+    ["solver", "primary", null], ["judge", "reviewer", "reject"], ["repair", "repairer", null],
+  ]);
+  assert.equal(child.fusionPhases[0].content.length, 600);
+  assert.deepEqual(child.children, []);
+  assert.deepEqual(child.subagents, []);
+  const text = render(sessions);
+  assert.match(text, /Fusion phase summaries \(3\)/);
+  assert.match(text, /judge.*reviewer.*reject.*reviewed/);
+  assert.doesNotMatch(redact(text + JSON.stringify(child.fusionPhases), sensitiveTerms(sessions)), /acme|widgetry/);
+  assert.doesNotMatch(render([sessions[0]]), /Fusion phase summaries/);
+  const stdout = { text: "", write(c) { this.text += c; } };
+  assert.equal(main([ROOT, "--state-dir", state, "--json", "--redact"], { stdout }), 0);
+  const json = JSON.parse(stdout.text);
+  assert.deepEqual(json[1].fusionPhases.map(phase => phase.phaseKind), ["solver", "judge", "repair"]);
+  assert.equal(json[1].fusionPhases[1].verdict, "reject");
+  assert.doesNotMatch(stdout.text, /acme|widgetry/);
+});
+
+test("cut-off filters each session before child discovery and marks undated evidence", t => {
+  const state = fixture();
+  t.after(() => rmSync(state, { recursive: true, force: true }));
+  const lateChild = "33333333-3333-4333-8333-333333333333";
+  const at = (timestamp, event) => ({ ...event, timestamp });
+  const before = "2026-12-21T01:49:59Z";
+  const cutoff = "2026-12-21T01:50:00Z";
+  const after = "2026-12-21T01:50:01Z";
+  writeSession(state, ROOT, [
+    at(before, { type: "session.start", data: { context: { repository: "acme/widgetry" } } }),
+    at(before, start("early", "create_session", {})),
+    at(cutoff, done("early", { result: { content: `id: ${CHILD}` } })),
+    at(before, start("late", "create_session", {})),
+    at(after, done("late", { result: { content: `id: ${lateChild}` } })),
+    at(cutoff, { type: "user.message", data: { content: "at boundary" } }),
+    at(after, { type: "user.message", data: { content: "after boundary" } }),
+    { type: "user.message", data: { content: "unknown time" } },
+    at(after, { type: "user.message", data: { content: "deck/secret-slide.js" } }),
+  ]);
+  writeSession(state, CHILD, [
+    at(before, { type: "user.message", data: { content: "child before" } }),
+    at(cutoff, { type: "user.message", data: { content: "child boundary" } }),
+    at(after, { type: "user.message", data: { content: "child after" } }),
+  ]);
+  writeSession(state, lateChild, [at(after, { type: "user.message", data: { content: "deck/late-slide.js" } })]);
+  const sessions = collect([ROOT], { root: state, cutoff });
+  assert.deepEqual(sessions.map(session => session.id), [ROOT, CHILD]);
+  assert.deepEqual(sessions[0].userMessages.map(m => m.text), ["at boundary"]);
+  assert.deepEqual(sessions[1].userMessages.map(m => m.text), ["child before", "child boundary"]);
+  assert.deepEqual(sessions[0].undated, { events: 1, checkpoints: 1 });
+  assert.deepEqual(sessions[0].checkpoints, []);
+  assert.deepEqual(collect([ROOT], { root: state, cutoff: "2026-12-21T02:50:00+01:00" }).map(s => s.id), [ROOT, CHILD]);
+  assert.deepEqual(collect([ROOT], { root: state }).map(s => s.id), [ROOT, CHILD, lateChild]);
+  assert.match(render(sessions), /Undated material excluded: 1 event\(s\), 1 checkpoint\(s\)/);
+  assert.doesNotMatch(render(sessions), /after boundary|unknown time|Deck setup/);
+
+  const io = () => ({ stdout: { text: "", write(c) { this.text += c; } }, stderr: { text: "", write(c) { this.text += c; } } });
+  let streams = io();
+  assert.equal(main([ROOT, "--state-dir", state, "--cutoff", cutoff, "--json", "--redact"], streams), 0);
+  assert.doesNotMatch(streams.stdout.text, /after boundary|secret-slide|late-slide/);
+  const draft = join(state, "issue.md");
+  writeFileSync(draft, "secret-slide and late-slide");
+  streams = io();
+  assert.equal(main(["--leaks", draft, ROOT, "--state-dir", state, "--cutoff", cutoff], streams), 1);
+  assert.match(streams.stderr.text, /secret-slide/);
+  assert.match(streams.stderr.text, /late-slide/);
+  for (const invalid of ["nonsense", "2026-02-30T01:00:00Z", "2026-12-21", "2026-12-21T01:50:00"]) {
+    streams = io();
+    assert.equal(main([ROOT, "--state-dir", state, "--cutoff", invalid], streams), 2);
+    assert.match(streams.stderr.text, /invalid.*cutoff/i);
+  }
+});
+
 test("help probes do not turn stale-rank guidance into warnings or hide command errors", t => {
   const state = fixture();
   t.after(() => rmSync(state, { recursive: true, force: true }));
