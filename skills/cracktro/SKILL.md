@@ -191,6 +191,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `update.md` | Updating or upgrading a deck. |
 | `setup.md` | `setup-*`: **install** pin, SAML · **discover** docs, preview · **layout** `.github/cracktro.md`, scaffold, favicon · **publish** Pages · **build** host build, bundle · **verify** smoke, overflow. |
 | `storytelling.md` | `story-*`: **intent** · **evidence** · **craft** · **delight** · **review** · **dossier** storage, `check.mjs`. |
+| `survey-design.md` | Band entry and exit questions, silent predictions, live votes, reveals and research. |
 | `story-rank.md` | Rubric, flags; `story-rank-*`: **procedure** extract, judge, store · **remake** band passes. |
 | `mechanics.md` | `mechanics-*`: **slides** files · **steps** · **lifecycle** transitions · **diagrams** · **styling** CSS · **ui** · **automation** `whenSettled`, verify CLIs. |
 | `slide-patterns.md` | `slide-patterns-*`: **archetypes** · **timeline** `aw.*` · **title** · **cookbook** builders, icons, sound. |

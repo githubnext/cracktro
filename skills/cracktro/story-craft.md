@@ -96,6 +96,12 @@ Plan the [adventure](adventure.md) before assigning scenes; repeat after integra
   - Close with an honest `unfinished` coda and a callback to the opening.
 - **Motifs** (`deck.json` `motifs`): two or three recurring elements showing progress or a new view.
 
+### Band entry and exit surveys
+
+When evidence could change a decision, invite a silent prediction after the header and revisit
+it before the band closes. Follow [Survey design](survey-design.md) for timing, question wording,
+room-free delivery, a worked pair and [research references](survey-design.md#references).
+
 <!-- instruction-prefix-end -->
 
 ## References

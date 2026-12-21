@@ -1,6 +1,6 @@
 # Live room: quizzes, votes, leaderboard and activities
 
-Part of [room.md](room.md).
+Part of [room.md](room.md). For question design, timing and room-free delivery, see [Survey design](survey-design.md).
 
 ## Live quizzes
 
