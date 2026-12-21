@@ -109,6 +109,7 @@ export function launch(chrome, extra, timeoutMs = 60000) {
     `--user-data-dir=${profile}`,
     "--no-first-run",
     "--no-default-browser-check",
+    ...(typeof process.getuid === "function" && process.getuid() === 0 ? ["--no-sandbox"] : []),
     "--mute-audio",
     "--hide-scrollbars",
     "--disable-extensions",
