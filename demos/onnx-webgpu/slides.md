@@ -30,11 +30,11 @@ animation: staged-transition
 
 total: 89.5
 scores: thesis 2, arc 3, focus 3, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: 60d24456cb5e
+fingerprint: b2ce661b615e
 rubric: 3
 ranked: 2026-12-21
-why: The chip cutaway makes the prefill-to-decode handoff and repeated loop visible; the subtitle carries the thesis.
-fix: Animate one token through the loop with the title 'Read the prompt once, then loop to generate.'
+why: The chip cutaway shows the prefill-to-decode handoff and repeated loop. The byline credits the PR author without competing with that focal image.
+fix: Animate one token through the loop with the title Read the prompt once, then loop to generate.
 
 ### Long prompts need wider sums {#prefill-precision}
 

@@ -3,6 +3,8 @@
 An interactive Cracktro demo about six merged ONNX Runtime WebGPU improvements:
 accurate long-context prefill, shared cache reads, chunked GatedDeltaNet,
 workgroup TopK, and small-batch INT4 verification.
+All six pull requests were authored by [Rithik Sharma](https://github.com/SharmaRithik);
+the cover credits him using his public GitHub avatar.
 
 From the repository root, run:
 
