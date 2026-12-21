@@ -11567,6 +11567,9 @@
       say("Loading the PDF generator…");
       try {
         const lib = await loadSlideRenderer();
+        say("Loading PDF fonts…");
+        const fonts = await lib.pdfFonts();
+        if (run.cancelled) return;
         if (kiosk) setKiosk(false);
         setInk(null);
         setZoom(false);
@@ -11592,7 +11595,7 @@
         }
         if (run.cancelled) return;
         say("Writing the PDF…");
-        const blob = lib.build(pages, { title: document.title || "" }),
+        const blob = lib.build(pages, { title: document.title || "", fonts }),
           url = URL.createObjectURL(blob),
           a = h("a", { href: url, download: name });
         document.body.append(a);

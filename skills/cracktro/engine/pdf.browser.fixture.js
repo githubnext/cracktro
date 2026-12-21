@@ -10,7 +10,16 @@ async function retryExport() {
   const getBadge = el => el.querySelector("[data-ct-disclosure]");
   document.head.append(h("style", {}, "[data-ct-disclosure]{display:none!important;opacity:0!important;color:transparent!important}"));
   getBadge(frame).remove();
-  create({ slides: [{ id: "one", group: "one", el: h("section", { class: "slide" }, h("h1", {}, "One"), frame) }] });
+  create({
+    type: {
+      sans: '"Mona Sans", sans-serif', mono: '"Monaspace Neon", monospace',
+      faces: [
+        { family: "Mona Sans", src: "fonts/MonaSansVF.woff2", weight: "200 900" },
+        { family: "Monaspace Neon", src: "fonts/MonaspaceNeonVF.woff", weight: "200 800" },
+      ],
+    },
+    slides: [{ id: "one", group: "one", el: h("section", { class: "slide" }, h("h1", {}, "One"), h("code", {}, "mono"), frame) }],
+  });
   await CracktroDeck.deck().whenSettled();
   const labels = [frame, image("ai-edited", { width: 400, height: 400 }), image("authentic", { width: 400, height: 400 })]
     .map(el => getBadge(el)?.textContent ?? null);
@@ -30,8 +39,10 @@ async function retryExport() {
     download.click();
   });
   const fetchAsset = window.fetch;
-  let missing;
+  let missing, missingFont;
   try {
+    window.fetch = (url, ...args) => String(url).endsWith("/MonaSansVF.woff2") ? Promise.resolve(new Response(null, { status: 404 })) : fetchAsset(url, ...args);
+    missingFont = await runExport();
     window.fetch = (url, ...args) => String(url).endsWith("/stripes.png") ? Promise.resolve(new Response(null, { status: 404 })) : fetchAsset(url, ...args);
     missing = await runExport();
   } finally {
@@ -75,7 +86,21 @@ async function retryExport() {
     if (Math.min(ink[i], ink[i + 1], ink[i + 2]) > 220) white++;
     if (Math.max(ink[i], ink[i + 1], ink[i + 2]) < 45) dark++;
   }
-  return { missing, failure, retry, labels, green, white, dark, onePage: /\/Type \/Pages .*\/Count 1\b/.test(pdf) };
+  const fonts = [];
+  for (const [, key, id] of pdf.matchAll(/\/(MonaSans|MonaspaceNeon) (\d+) 0 R/g)) {
+    const object = n => pdf.slice(pdf.indexOf(`\n${n} 0 obj\n`) + 1);
+    const descriptor = /\/FontDescriptor (\d+) 0 R/.exec(object(id))[1];
+    const program = /\/FontFile2 (\d+) 0 R/.exec(object(descriptor))[1];
+    const stream = object(program);
+    const header = /^\d+ 0 obj\n<< \/Length (\d+) \/Length1 (\d+) \/Filter \/FlateDecode >>\nstream\n/.exec(stream);
+    const offset = pdf.length - stream.length + header[0].length;
+    const data = new Blob([bytes.slice(offset, offset + Number(header[1]))]);
+    const ttf = await new Response(data.stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
+    if (ttf.byteLength !== Number(header[2])) throw new Error(`Incorrect font length for ${key}`);
+    await new FontFace(key, ttf).load();
+    fonts.push(key);
+  }
+  return { missing, missingFont, fonts, failure, retry, labels, green, white, dark, onePage: /\/Type \/Pages .*\/Count 1\b/.test(pdf) };
 }
 
 async function run() {

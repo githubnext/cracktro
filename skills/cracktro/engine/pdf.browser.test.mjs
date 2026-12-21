@@ -76,6 +76,10 @@ test("PDF pictures preserve styles and assets and a failed export retries with s
   const workspace = join(tmpdir(), `.cr-pdf-${randomBytes(4).toString("hex")}`);
   mkdirSync(workspace);
   const server = createServer((req, res) => {
+    if (/^\/fonts\/(MonaSansVF|MonaspaceNeonVF)\.(woff2?|pdf\.json)$/.test(req.url)) {
+      res.setHeader("Content-Type", req.url.endsWith(".json") ? "application/json" : `font/${req.url.split(".").pop()}`);
+      return res.end(readFileSync(new URL(`.${req.url}`, import.meta.url)));
+    }
     if (req.url === "/pdf-picture.html") {
       res.setHeader("Content-Type", "text/html");
       return res.end(fixture);
@@ -148,6 +152,8 @@ test("PDF pictures preserve styles and assets and a failed export retries with s
     assert.deepEqual(result.backgroundPixel, [226, 74, 54, 255]);
     assert.deepEqual(result.imagePixel, [226, 74, 54, 255]);
     assert.deepEqual(result.pseudoPixel, [31, 136, 61, 255]);
+    assert.match(result.missingFont, /PDF export failed: could not embed font MonaSans/);
+    assert.deepEqual(result.fonts, ["MonaSans", "MonaspaceNeon"]);
     assert.match(result.missing, /PDF export failed: One: could not embed image "generated"/);
     assert.match(result.failure, /PDF export failed: One: the slide picture did not load/);
     assert.match(result.retry, /Downloaded .+ \(1 page,/);

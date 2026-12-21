@@ -138,8 +138,10 @@ export const CORE_ENGINE = [
   // Presentation-aware diagnostics for agents (verify/diagnose.mjs): loaded by runtime.js only on controller.diagnose().
   "diagnose.js",
   "fonts/MonaspaceNeonVF.woff",
+  "fonts/MonaspaceNeonVF.pdf.json",
   "fonts/Monaspace-LICENSE.txt",
   "fonts/MonaSansVF.woff2",
+  "fonts/MonaSansVF.pdf.json",
   "fonts/MonaSans-LICENSE.txt",
   // Mascot avatars drawn by CracktroDeck.aw person nodes (aw.developer, aw.maintainer, aw.contributor).
   "assets/avatars/mona.jpg",
