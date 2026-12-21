@@ -13,6 +13,7 @@ test("walk CLI help and options need no browser", () => {
   assert.match(result.stdout, /console errors/);
   assert.equal(parseCLI(["https://example.test/"]).outDir, undefined);
   assert.deepEqual(parseCLI(["https://example.test/", "a,b", "--max-steps", "2"]).ids, ["a", "b"]);
+  assert.equal(parseCLI(["file:///tmp/extracted/index.html"]).url, "file:///tmp/extracted/index.html");
   assert.throws(() => parseCLI(["https://example.test/", "--max-steps", "0"]), /positive integers/);
 });
 
