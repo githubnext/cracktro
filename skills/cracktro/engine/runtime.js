@@ -10473,7 +10473,8 @@
         h("li", {}, h("strong", {}, "Start the room. "), "Make sure your deck loads ", h("code", {}, "room.js"), ", then run ",
           h("code", {}, "node <skill-dir>/serve.mjs --dir <deck> --port 0 --room"), ". Open the printed ", h("code", {}, "presenter:"),
           " URL on your presenting machine. Keep it private."),
-        h("li", {}, h("strong", {}, "Invite your audience. "), "Click the room pill in the top right to show the QR code, or share the participant URL and six-character join code. Phones must be able to reach the participant URL."),
+        h("li", {}, h("strong", {}, "Invite your audience. "), "Click the room pill in the top right to show the QR code, or share the participant URL and six-character join code. If phones can't reach your local network, install ",
+          h("code", {}, "cloudflared"), " and add ", h("code", {}, "--cloudflared-tunnel"), " to the command above. Cloudflare Quick Tunnel gives participants a temporary public HTTPS link."),
         h("li", {}, h("strong", {}, "Present together. "), "Participants join with a GitHub username or as Mona or Ducky. They can follow the slides, cast priority votes, and take part in activities such as quizzes when the deck includes them.")
       )
     );

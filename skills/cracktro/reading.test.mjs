@@ -178,7 +178,9 @@ test("first Tab reveals accessibility settings and opens a keyboard-friendly rea
   assert.equal(await js("document.activeElement.firstChild.textContent"), "Room mode");
   await key(" ", "Space", 32);
   assert.deepEqual(await helpState(), [["Keyboard and touch", false], ["Room mode", true]]);
-  assert.match(await js("document.activeElement.nextElementSibling.textContent"), /--room.*Keep it private.*QR code.*six-character join code/);
+  const roomHelp = await js("document.activeElement.nextElementSibling.textContent");
+  assert.match(roomHelp, /--room.*Keep it private.*QR code.*six-character join code/);
+  assert.match(roomHelp, /install cloudflared.*--cloudflared-tunnel.*Cloudflare Quick Tunnel.*public HTTPS link/);
   await js("document.querySelector('.cr-smp-keys summary').focus()");
   await key("Enter", "Enter", 13);
   assert.deepEqual(await helpState(), [["Keyboard and touch", true], ["Room mode", true]]);
