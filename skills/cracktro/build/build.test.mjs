@@ -11,6 +11,7 @@ import cracktro from "./vite.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, renderReading, splitSlidesFile, writeSlidesMarkdown } from "./slides.js";
 import { validateRecords } from "./bibliography.js";
 import { bibtex } from "./bibtex.js";
+import { syncOntology } from "./ontology.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PAGE = "talks/portable/";
@@ -117,6 +118,16 @@ test("ontology is opt-in, fail-closed and never carries raw data or stale links 
   assert.doesNotMatch(createBuild(f.options).render(result.html).html, /cracktro-ontology/);
   f.put("web/output/.github/cracktro-ontology.json", JSON.stringify(snapshot));
   await assert.rejects(buildDeck(f.options), /exclude .github\/cracktro-ontology.json/);
+});
+
+test("disabled ontology strips complete projections without rescanning unmatched openers", () => {
+  const keep = `<template id="other">keep</template>`;
+  const stale = `<template id=cracktro-ontology>{"old":true}</template>\n`;
+  const another = `<TEMPLATE id='cracktro-ontology' >\n{"label":"a < b"}\n</TEMPLATE>\n`;
+  const incomplete = "<template id=cracktro-ontology>".repeat(40_000);
+  const start = performance.now();
+  assert.equal(syncOntology(stale + keep + another + incomplete), keep + incomplete);
+  assert.ok(performance.now() - start < 5000, "stripping unmatched templates took over 5 seconds");
 });
 
 test("parallel split-slide edits resolve one record offline; moving and removing uses rebuilds backlinks", async t => {

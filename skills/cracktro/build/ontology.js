@@ -52,7 +52,17 @@ export function loadOntology(file, slides) {
 
 // Inert data, not an executable script or a playback fetch. Strip stale data on every rebuild.
 export function syncOntology(html, graph) {
-  const clean = html.replace(/<template\s+id=["']?cracktro-ontology["']?\s*>[\s\S]*?<\/template>\n?/gi, "");
+  const open = /<template\s+id=["']?cracktro-ontology["']?\s*>/gi;
+  const close = /<\/template>\n?/gi;
+  let clean = "", cursor = 0;
+  for (let match; (match = open.exec(html));) {
+    close.lastIndex = open.lastIndex;
+    if (!close.test(html)) break; // No later opener can have a closing tag either.
+    clean += html.slice(cursor, match.index);
+    cursor = close.lastIndex;
+    open.lastIndex = cursor;
+  }
+  clean += html.slice(cursor);
   if (!graph) return clean;
   if (!/<\/head>/i.test(clean)) throw new Error("cracktro: ontology needs a </head>");
   return clean.replace(/<\/head>/i, end => `<template id="cracktro-ontology">${serializeJsonLd(graph)}</template>\n${end}`);
