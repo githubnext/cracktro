@@ -522,13 +522,18 @@ test("redirects legacy numeric hash to stable slide id", async ({ page }) => {
 
 test("vendored cli.mjs --lint exits non-zero on errors and honors --strict on warnings", t => {
   const ws = makeWorkspace(t);
-  const vendorDir = join(ws.root, ".agents/skills/cracktro/build");
+  const skillDir = join(ws.root, ".agents/skills/cracktro");
+  const vendorDir = join(skillDir, "build");
   mkdirSync(vendorDir, { recursive: true });
   const pkg = JSON.parse(readFileSync(join(HERE, "package.json"), "utf8"));
   for (const name of [...pkg.files, "package.json"]) {
     copyFileSync(join(HERE, name), join(vendorDir, name));
   }
+  const starterFavicon = join(skillDir, "starter/favicon.svg");
+  mkdirSync(dirname(starterFavicon), { recursive: true });
+  copyFileSync(join(SKILL_DIR, "starter/favicon.svg"), starterFavicon);
   ws.write("public/cracktro/deck.js", `CracktroDeck.create({});`);
+  copyFileSync(starterFavicon, ws.write("public/cracktro/favicon.svg", ""));
   ws.write("public/cracktro/deck/intro.js", `
 CracktroDeck.slide({
   id: "intro",
@@ -553,7 +558,7 @@ test("waits", async () => { await page.waitForTimeout(100); });
   });
   assert.equal(warnRun.status, 0, warnRun.stderr);
   assert.match(warnRun.stderr, /test\/no-wall-clock-waits/);
-  assert.match(warnRun.stdout, /0 error\(s\), 2 warning\(s\)/);
+  assert.match(warnRun.stdout, /0 error\(s\), 3 warning\(s\)/);
 
   const permissionArgs = [
     "--permission",
@@ -568,10 +573,18 @@ test("waits", async () => { await page.waitForTimeout(100); });
   const denied = runRestricted();
   assert.equal(denied.status, 1, denied.stderr);
   assert.match(denied.stderr, /--allow-fs-read/);
-  const restricted = runRestricted(`--allow-fs-read=${join(ws.root, "tests")}`);
+  const missingFaviconGrant = runRestricted(`--allow-fs-read=${join(ws.root, "tests")}`);
+  assert.equal(missingFaviconGrant.status, 1, missingFaviconGrant.stderr);
+  assert.match(missingFaviconGrant.stderr, /--allow-fs-read/);
+  const restricted = runRestricted(
+    `--allow-fs-read=${join(ws.root, "tests")}`,
+    `--allow-fs-read=${starterFavicon}`,
+  );
   assert.equal(restricted.status, 0, restricted.stderr);
   assert.equal(restricted.stdout, warnRun.stdout);
   assert.equal(restricted.stderr, warnRun.stderr);
+  assert.match(restricted.stdout, /linted [1-9]\d* slides/);
+  assert.match(restricted.stderr, /deck\/starter-favicon/);
 
   const strictRun = spawnSync(process.execPath, [cli, "--lint", "--strict", "--deck", "public/cracktro", "--tests", "tests"], {
     cwd: ws.root,
@@ -580,7 +593,7 @@ test("waits", async () => { await page.waitForTimeout(100); });
   assert.equal(strictRun.status, 1);
 
   const apiReport = runLint({ root: ws.root, deck: "public/cracktro", tests: ["tests"] });
-  assert.equal(apiReport.warnings.length, 2);
+  assert.equal(apiReport.warnings.length, 3);
 });
 
 test("the offline Node permission profile denies loopback HTTP", async t => {

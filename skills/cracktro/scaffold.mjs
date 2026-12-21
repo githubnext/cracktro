@@ -784,11 +784,14 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     console.error(`scaffold: --with: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
-  const gitRoot = repoRoot();
-  const layoutRoot = findLayoutRoot(process.cwd());
-  const root = o.root
-    ? resolve(o.root)
-    : ((layoutRoot && within(gitRoot, layoutRoot)) ? layoutRoot : gitRoot);
+  let root;
+  if (o.root) {
+    root = resolve(o.root);
+  } else {
+    const gitRoot = repoRoot();
+    const layoutRoot = findLayoutRoot(process.cwd());
+    root = (layoutRoot && within(gitRoot, layoutRoot)) ? layoutRoot : gitRoot;
+  }
   const layoutFile = join(root, LAYOUT);
   const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
   if (!o.dir && !layout.deck) {
