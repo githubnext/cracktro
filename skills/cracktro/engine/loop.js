@@ -71,7 +71,10 @@ export function slideLoopDocuments(spec, id = "loop") {
   const converted = cues && cueTracks(cues);
   for (const name of Object.keys(converted?.bindings ?? {}))
     if (Object.hasOwn(bindings, name)) throw new Error(`Duplicate cue binding ${name}`);
-  const stillMs = spec.stillMs ?? converted?.endMs ?? 0;
+  const stillMs = spec.stillMs ?? spec.graph?.stillMs ?? converted?.endMs ?? 0;
+  const stepMs = spec.graph?.stepMs;
+  if (stepMs !== undefined && (!Number.isFinite(stepMs) || stepMs <= 0 || cycleMs !== undefined))
+    throw new Error("Expected positive stepMs without cycleMs");
   if (!Number.isFinite(stillMs) || stillMs < 0 || (cycleMs !== undefined && (!Number.isFinite(cycleMs) || cycleMs < 1)))
     throw new Error("Expected nonnegative stillMs and positive cycleMs");
   if (cycleMs !== undefined && cues) throw new Error("Use cycleMs for continuous bindings, not finite cues");
@@ -84,7 +87,7 @@ export function slideLoopDocuments(spec, id = "loop") {
 }
 
 /** Give a single-root graph a local timeline without requiring a second slide list. */
-function graphSpec({ root, operators, version = 1, slides, transitions, tracks, cycleMs, stillMs, ...extra }) {
+function graphSpec({ root, operators, version = 1, slides, transitions, tracks, cycleMs, stillMs, stepMs, content, ...extra }) {
   if (Object.keys(extra).length) throw new Error(`Unknown slide graph field: ${Object.keys(extra)[0]}`);
   if (root !== undefined && slides !== undefined) throw new Error("Choose a root or a local slide list, not both");
   if (!slides && !root) {
@@ -94,13 +97,21 @@ function graphSpec({ root, operators, version = 1, slides, transitions, tracks, 
   }
   const graph = { version, operators, transitions: transitions ?? [],
     slides: slides ?? [{ id: root, root, start: 0, duration: Number.MAX_VALUE }] };
+  if (content !== undefined) graph.content = content;
+  if (stepMs !== undefined) graph.stepMs = stepMs;
+  if (stillMs !== undefined) graph.stillMs = stillMs;
   return { graph, tracks, cycleMs, stillMs };
 }
 
 /** Drive a paused graph from the slide clock; never start an independent playback clock. */
-export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false }) {
-  const { graph, tracks, stillMs, endMs } = slideLoopDocuments(spec);
-  const limit = spec.cycleMs === undefined ? (endMs ?? Infinity) : animationLoops() * spec.cycleMs - 1;
+export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false, steps = undefined }) {
+  const { graph, tracks, stillMs, endMs: cueEnd } = slideLoopDocuments(spec);
+  const starts = [];
+  const stepMs = graph.stepMs;
+  if (stepMs && !steps) throw new Error("Step timing requires a slide steps() hook");
+  let endMs = stepMs ? stillMs : cueEnd;
+  const limit = spec.cycleMs === undefined ? Infinity : animationLoops() * spec.cycleMs - 1;
+  let restoreSteps = false;
   let requested, applied, pending, failure, frame;
   const player = createApplier(root, {
     onApplied(t, values, slots) {
@@ -114,7 +125,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
         for (const node of Object.values(nodes)) Object.freeze(node);
         frame = Object.freeze({ t, values: vars, nodes: Object.freeze(nodes) });
       }
-      if (pending && t === stillMs / 1000) {
+      if (pending && t === pending.t) {
         pending.resolve();
         pending = undefined;
       }
@@ -133,33 +144,55 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
     player.destroy();
     throw error;
   }
-  function sample(ms) {
+  function readSteps() {
+    const [done, total] = steps();
+    if (!Number.isSafeInteger(total) || total < 0 || total > 4096 ||
+        !Number.isSafeInteger(done) || done < 0 || done > total)
+      throw new RangeError("Invalid slide step count");
+    return { done, total };
+  }
+  function sample(ms, stepTimes = undefined) {
     const t = ms / 1000;
-    if (requested !== t && !failure) {
+    if ((requested !== t || stepTimes) && !failure) {
       requested = t;
-      player.seek(t);
+      player.seek(t, stepTimes);
     }
   }
   return {
     tick(elapsedMs) {
-      if (!pending) sample(reducedMotion() ? stillMs : Math.min(limit, Math.max(0, elapsedMs)));
+      if (!pending) {
+        const reduced = reducedMotion();
+        const ms = Math.max(0, elapsedMs);
+        if (stepMs) {
+          const { done } = readSteps();
+          const changed = restoreSteps || starts.length !== done;
+          if (done < starts.length) starts.length = done;
+          while (starts.length < done) starts.push(ms / 1000);
+          endMs = Math.max(stillMs, starts.length ? starts.at(-1) * 1000 + stepMs : 0);
+          sample(reduced ? endMs : Math.min(endMs, ms), changed ? starts : undefined);
+          restoreSteps = false;
+        } else sample(reduced ? stillMs : Math.min(endMs ?? limit, ms));
+      }
       return failure ? undefined : frame;
     },
     remaining(elapsedMs) {
       if (failure) return 0;
       const left = reducedMotion() ? 0 : (endMs ?? 0) - elapsedMs;
       if (left > 0) return left;
-      const finalMs = reducedMotion() ? stillMs : endMs;
+      const finalMs = reducedMotion() && !stepMs ? stillMs : endMs;
       return applied === undefined || (finalMs !== undefined && applied !== finalMs / 1000) ? 1 : 0;
     },
     still() {
       if (failure) return Promise.reject(failure);
-      if (requested === stillMs / 1000 && applied === requested) return Promise.resolve(frame);
-      if (!pending) {
-        const promise = new Promise((resolve, reject) => { pending = { resolve, reject }; });
-        pending.promise = promise;
-      }
-      sample(stillMs);
+      if (pending) return pending.promise.then(() => frame);
+      // Use a distinct final timestamp so an in-flight seek cannot acknowledge an export.
+      const finalMs = stepMs ? endMs + stepMs : stillMs;
+      if (!stepMs && requested === finalMs / 1000 && applied === requested) return Promise.resolve(frame);
+      const finalSteps = stepMs ? Array(readSteps().total).fill(0) : undefined;
+      restoreSteps = !!finalSteps;
+      const promise = new Promise((resolve, reject) => { pending = { resolve, reject, t: finalMs / 1000 }; });
+      pending.promise = promise;
+      sample(finalMs, finalSteps);
       return pending.promise.then(() => frame);
     },
     destroy() {

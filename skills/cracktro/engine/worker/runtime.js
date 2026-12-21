@@ -27,7 +27,7 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
   }
   function sampleAt(t) {
     if (!graph || !Number.isFinite(t)) throw new Error("Load a graph and provide finite time");
-    const frame = { ...sample(t), inputs, canvases };
+    const frame = { ...sample(t), inputs, canvases, sample };
     const ops = [], next = new Map(), table = [], order = [];
     function tree(id, slide, parent, path, before) {
       const node = nodes.get(id), { def, bindings, context, animated } = node;
@@ -124,9 +124,11 @@ export function createRuntime({ registry = operators, preroll = 0.25, capacity =
 }
 
 export function evaluateAt(graph, tracks, t, options = {}) {
-  const runtime = createRuntime(options);
+  const { steps, ...runtimeOptions } = options;
+  const runtime = createRuntime(runtimeOptions);
   const error = runtime.load(graph, tracks);
   if (error) throw Object.assign(new Error(error.message), { detail: error.detail });
+  if (steps) runtime.input("steps", steps);
   const { ops, slots, values } = runtime.sampleAt(t);
   return { ops, slots, values };
 }

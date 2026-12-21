@@ -43,8 +43,26 @@ CracktroDeck.slide({
     },
   }),
 });
+let done = 0;
+const stepped = {
+  group: "demo", el: h("section", { class: "slide stepped" }, h("h1", {}, "Steps")),
+  steps: () => [done, 2],
+  onNext() { if (done === 2) return false; done++; return true; },
+  onPrev() { if (!done) return false; done--; return true; },
+  still() { this.el.dataset.exported = this.el.style.getPropertyValue("--reveal-2"); },
+};
+CracktroDeck.slide({
+  id: "stepped",
+  graph: {
+    operators: { rows: { op: "StepRise", params: { count: 2 } } },
+    tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: { reveal: [{ row: 0, value: 0, interp: "linear" }, { row: 150, value: 1 }] } },
+    stepMs: 150,
+  },
+  build: () => stepped,
+});
 create({ animationLoops: 1, loopFor() { throw new Error("Explicit choice overridden"); } });
 const capture = h("button", { id: "snapshot", onclick: async () => {
+  if (stepped.el.classList.contains("active")) return stepped.still();
   await first.still();
   capture.textContent = first.el.style.getPropertyValue("--reveal");
 } }, "Snapshot");

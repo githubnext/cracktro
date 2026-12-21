@@ -132,6 +132,12 @@ worker failures report `cracktro:error`, never a silent switch to `tick`.
   this slide alone. Graph times are seconds relative to slide entry. Its
   internal timeline never navigates the deck. Do not combine `graph`
   with shorthand bindings, context or cues, or supply separate tracks for cues.
+- For a presenter-driven sequence, use `StepRise` with `params: { count: 3 }`,
+  a `reveal` track, and a `steps()` hook returning `[done, 3]`. Put `stepMs`
+  (the duration including delay) and `stillMs` (initial entrance end) on
+  the graph. Each newly revealed row starts its own sample of `reveal`
+  at zero; CSS reads `--reveal-1`, `--reveal-2`, etc. Going back removes
+  the corresponding start times. Do not combine `stepMs` with `cycleMs`.
 
 With neither declaration, `create({ loopFor(slide) { ... } })` can return a
 shared shorthand for matching slides. Returning `undefined` or omitting

@@ -1,5 +1,8 @@
+import { StepRise } from "./StepRise.js";
+
 /** All definitions are trusted source modules. Documents select names, never URLs. */
 export const operators = {
+  StepRise,
   Loop: {
     name: "Loop", inputs: { host: "bool" }, defaults: { host: false },
     description: "Expose clock or track values on a container, or its existing host with host: true.",

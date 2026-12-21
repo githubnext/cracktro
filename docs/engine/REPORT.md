@@ -20,6 +20,34 @@ Phase 5 includes automatic graph, track and operator version checks and a
 pure migration pipeline. Current schemas are v1; fixture versions exercise
 upgrades without introducing a fictional production v2.
 
+### Phase 5: tutorial title
+
+The title kicker and three cumulative row entrances now use `StepRise`
+and numeric CSS variables. The graph samples the kicker from slide entry
+and each reveal from its presenter input, without imposing a timed slide
+order. The [source data](../../skills/cracktro/starter/intro.json) was
+extracted from the two original scripts, including theme and music.
+`engine:migrate` produces the [documents and report](../../skills/cracktro/starter/content/)
+used by new scaffolds. `engine:validate` is available early to check the
+output. Conversion is data-only, not a JavaScript-to-graph compiler.
+
+The per-slide boundary matters: first-paint loader, stage glows and grid,
+navigation pips, group push and generated Features header remain shared
+host effects. Markdown, captions, narration, copy, live stars and ARIA
+remain on their existing paths. This is not removal of the shared deck
+renderer. File previews and initially reduced-motion titles use static
+reveals without trying to start an inaccessible worker.
+
+The [60 paired samples](../../artifacts/parity/intro/parity.json) use the
+Phase 0 inputs, viewport and dark scheme, but HTTP instead of `file:`.
+Each record gives actual capture midpoints and the percentage of pixels
+differing by more than 32 in any RGB channel. All five final states were
+within 0.026%; the largest differences during Install, Generate and Present
+were 0.232%, 0.463% and 0.026%. The loader and Features push were less
+precise (up to 3.508% and 5.105% respectively). The old timeline isn't
+seekable; this is visual evidence, not pixel identity or a deterministic
+comparison of shared transitions.
+
 The [migration helpers](UPGRADING.md) accept a self-contained graph and
 score, or convert a slide's millisecond cues and expression bindings to
 those documents. A configured slide uses a private worker and may retain
@@ -63,10 +91,10 @@ approximates the old alternating ease-in-out, not an exact easing match.
 The live skin label still uses `tick`. With motion off at startup, headings
 stay native; file previews use native headings and a static glow.
 
-The remaining content is mixed by design. Title reveals, generated band
+The remaining content is mixed by design. Generated band
 headers, shader painting, interactive simulations, crew physics, live DOM
 queries and lazy builds do not become deterministic by moving just their
-clock. The only production operator today is `Loop`. Its worker samples
+clock. The production operators are `Loop` and `StepRise`. The worker samples
 tracks and expressions; it does not offload the callback, style resolution,
 layout or painting. A full graph adds little over shorthand for one binding.
 
@@ -108,8 +136,7 @@ matters. Prefer graphs for coordinated tracks with meaningful intermediate
 states, and measure again before expanding their use.
 
 The [paired captures](../../artifacts/parity/) show byte-identical settled
-data-story frames and visually similar theme previews. They are not a
-full parity pass against the intro. Scaffold refresh preserves user-owned
+data-story frames and visually similar theme previews. Scaffold refresh preserves user-owned
 slides; it does not translate arbitrary callbacks. Phases 6–9 remain open.
 
 The mixed-slide tests passed on both transports. The wider Chromium smoke

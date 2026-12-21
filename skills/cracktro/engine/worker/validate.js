@@ -19,6 +19,9 @@ export function compile(graph, tracks, registry = operators) {
   if (!positive(tracks?.bpm)) fail("bpm", "Expected positive BPM");
   if (!positive(tracks?.rowsPerBeat)) fail("rowsPerBeat", "Expected positive rowsPerBeat");
   if (!record(graph?.operators)) fail("operators", "Expected operator map");
+  if (graph?.stepMs !== undefined && !positive(graph.stepMs)) fail("stepMs", "Expected positive step duration");
+  if (graph?.stillMs !== undefined && (!Number.isFinite(graph.stillMs) || graph.stillMs < 0))
+    fail("stillMs", "Expected nonnegative still time");
   if (!Array.isArray(graph?.slides) || !graph.slides.length) fail("slides", "Expected nonempty slide list");
   const docs = record(graph?.operators) ? graph.operators : {};
   function binding(source, path) {
@@ -38,6 +41,7 @@ export function compile(graph, tracks, registry = operators) {
       continue;
     }
     const def = registry[spec.op], children = [], bindings = [], context = [], animated = [];
+    def.validate?.(spec, tracks, (field, message) => fail(`${path}.${field}`, message));
     for (const key of ["params", "inputs", "bind", "context"])
       if (spec[key] !== undefined && !record(spec[key])) fail(`${path}.${key}`, "Expected object");
     const params = { ...def.defaults, ...spec.params };

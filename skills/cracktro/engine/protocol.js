@@ -5,7 +5,7 @@
  * @typedef {{op:string, version?:number, params?:Record<string,unknown>, inputs?:Record<string,string|string[]>, bind?:Record<string,string>, context?:Record<string,string|number>}} GraphNode
  * @typedef {{id:string, root:string, start:number, duration:number}} Slide
  * @typedef {{from:string,to:string,op:string,at:number,duration:number}} Transition
- * @typedef {{version:number,operators:Record<string,GraphNode>,slides:Slide[],transitions?:Transition[]}} GraphDoc
+ * @typedef {{version:number,operators:Record<string,GraphNode>,slides:Slide[],transitions?:Transition[],content?:Record<string,unknown>,stillMs?:number,stepMs?:number}} GraphDoc
  * @typedef {{row:number,value:number,interp?:"step"|"linear"|"smooth"|"ramp"}} Key
  * @typedef {{version:number,bpm:number,rowsPerBeat:number,tracks:Record<string,Key[]>}} TrackDoc
  * @typedef {(
@@ -24,7 +24,7 @@
  * @typedef {(
  *   {type:"init",transport:"sab"|"transfer",sab?:SharedArrayBuffer,timeOrigin:number} |
  *   {type:"load",graph:GraphDoc,tracks:TrackDoc} |
- *   {type:"tick",t:number,frameDuration:number} | {type:"seek",t:number} |
+ *   {type:"tick",t:number,frameDuration:number} | {type:"seek",t:number,steps?:number[]} |
  *   {type:"play"} | {type:"pause"} | {type:"input",kind:string,data:unknown} |
  *   {type:"canvasReady",id:NodeId,canvas:OffscreenCanvas} | {type:"returnBuffer",buffer:ArrayBuffer}
  * )} ToWorker

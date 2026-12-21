@@ -136,6 +136,7 @@ export const CORE_ENGINE = [
   "protocol.js",
   "migrations/index.js",
   "operators/index.js",
+  "operators/StepRise.js",
   "worker/index.js",
   "worker/runtime.js",
   "worker/validate.js",
@@ -464,6 +465,7 @@ export const syncPeopleMeta = (html, people) => syncMeta(html, "people", people)
 // the same skeleton for scheme "light" (with or without minimal: the tutorial is dark or auto). Schemes "auto" and
 // "dark" reuse the dark-authored starters, naming the scheme in create({ scheme }).
 const STARTER = join(HERE, "starter");
+const introDocument = name => JSON.parse(readFileSync(join(STARTER, "content", `${name}.json`), "utf8"));
 // Committed beside the deck so anyone (or any agent) can bootstrap an update without the gitignored skill.
 export const deckReadme = () => readFileSync(join(STARTER, "README.md"), "utf8");
 export const starterSocial = (title, social = {}, scheme = "auto") => {
@@ -485,8 +487,10 @@ const variant = (minimal, scheme) => {
 };
 const CREATE = "window.CracktroDeck.create({";
 const fillDeck = (title, minimal, scheme) => {
-  const text = readFileSync(join(STARTER, variant(minimal, scheme), "deck.js"), "utf8")
-    .split('"%TITLE%"').join(JSON.stringify(String(title)));
+  const template = readFileSync(join(STARTER, variant(minimal, scheme), "deck.js"), "utf8");
+  const content = variant(minimal, scheme) ? undefined : introDocument("graph").content;
+  const text = template.replace(/"%(TITLE|INTRO_THEME|INTRO_MUSIC)%"/g, (_, key) =>
+    JSON.stringify(key === "TITLE" ? String(title) : key === "INTRO_THEME" ? content.theme : content.music));
   if (scheme === "light") return text;
   if (text.split(CREATE).length !== 2) throw new Error(`cracktro: starter deck.js must call ${CREATE}`);
   const skin = !minimal && scheme === "auto" ? '\n    skin: "github",' : "";
@@ -518,7 +522,10 @@ export const slideFiles = (dir, markdown) =>
 // Starter slide modules, [id, source] in slide order, for the tutorial, --minimal, or --scheme light.
 export const starterSlideFiles = (minimal = false, scheme = "auto") => {
   const sub = join(STARTER, variant(minimal, scheme));
-  return slideFiles(sub, readSlidesMarkdown(join(sub, "slides.md"))).map(id => [id, readFileSync(join(sub, "deck", `${id}.js`), "utf8")]);
+  return slideFiles(sub, readSlidesMarkdown(join(sub, "slides.md"))).map(id => {
+    const source = readFileSync(join(sub, "deck", `${id}.js`), "utf8");
+    return [id, source.replace('"%INTRO%"', () => JSON.stringify({ graph: introDocument("graph"), tracks: introDocument("tracks") }))];
+  });
 };
 export const modularStarterSlideFiles = (scheme = "auto") => starterSlideFiles(true, scheme);
 

@@ -45,7 +45,11 @@ export function enginePort(send, options = {}) {
         case "tick": if (playing) render(message.t); break;
         case "play": playing = true; break;
         case "pause": playing = false; break;
-        case "seek": time = message.t; render(time); break;
+        case "seek":
+          if (message.steps) runtime.input("steps", message.steps);
+          time = message.t;
+          render(time);
+          break;
         case "input": runtime.input(message.kind, message.data); render(time); break;
         case "canvasReady": runtime.canvasReady(message.id, message.canvas); render(time); break;
         case "returnBuffer": if (buffers.length < 2) buffers.push(message.buffer); break;

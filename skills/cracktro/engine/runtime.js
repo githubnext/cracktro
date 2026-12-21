@@ -5640,7 +5640,9 @@
       const current = visit;
       loading = loadEngineScript("loop.js", "CracktroSlideLoop", RUNTIME_SRC, "module").then(() => {
         if (current !== visit) return;
-        loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, { reducedMotion, animationLoops, onError: report, captureFrame: !!tick });
+        loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
+          reducedMotion, animationLoops, onError: report, captureFrame: !!tick, steps: slide.steps?.bind(slide),
+        });
         loop.tick(now() - start);
       }).catch(error => { if (current === visit) report(error); });
       return loading;

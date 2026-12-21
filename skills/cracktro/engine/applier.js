@@ -160,10 +160,10 @@ export function createApplier(root, {
       post({ type: "pause" });
       post({ type: "seek", t: position });
     },
-    seek(t) {
+    seek(t, steps = undefined) {
       position = t;
       offset = performance.now() / 1000 - t;
-      post({ type: "seek", t });
+      post({ type: "seek", t, steps });
     },
     destroy() {
       cancelAnimationFrame(raf);

@@ -165,7 +165,7 @@
   const sound = window.CracktroDeck.synth({
     muted: true,
     music: {
-      intro: [...arp([60, 64, 67, 72]), { voice: "pad", note: [48, 55, 64], dur: 2.4, vol: 0.03 }],
+      intro: "%INTRO_MUSIC%",
       features: [...arp([60, 67, 72, 76], 0.045), { voice: "pad", note: [48, 55, 60, 67], dur: 2.2, vol: 0.025 }],
       move: arp([62, 65, 69, 74]),
       show: arp([57, 60, 64, 69]),
@@ -180,16 +180,7 @@
   // Keep body text #e6edf3 at 7:1 and muted #8b949e at 4:1 against every pal colour.
   const RADIANS_PER_DEGREE = Math.PI / 180;
   const THEME = {
-    intro: {
-      base: [9, 14, 12],
-      pal: ["#0a3d1f", "#0a2e1a", "#06331a", "#0b3a24"],
-      grid: [140, 242, 166, 0.03, 0.075],
-      ang: 15 * RADIANS_PER_DEGREE,
-      cell: 40,
-      accent: ["#5fed83", "#0fbf3e", "#bfffd1", "#08872b"],
-      music: "intro",
-      prog: [0],
-    },
+    intro: "%INTRO_THEME%",
     features: {
       base: [9, 14, 12],
       pal: ["#0a3d1f", "#0a2e1a", "#06331a", "#0b3a24"],
