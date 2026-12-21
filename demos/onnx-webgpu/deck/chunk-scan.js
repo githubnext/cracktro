@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "chunk-scan",
   scope: true,
-  build({ h, s, scene, diagram, node, wire, label, layer }) {
+  build({ h, s, scene, diagram, node, wire, flow, label, layer }) {
     const comparison = (x, title, scale, bars) => [
       label(x, 80, title, "label", "start"),
       label(x, 113, scale, "small", "start"),
@@ -26,7 +26,8 @@ window.CracktroDeck.slide({
         wire("M332 194v-73h124", "wire dash warm-wire"), label(458, 127, "i", "small", "start"),
         layer(1,
           label(642, 82, "STATE ROW / AFTER", "small", "start"),
-          wire("M511 264h72m0 0V166h42m-42 98v97h42"),
+          flow("M511 264h72"),
+          flow("M583 264V166h42", "handoff"), flow("M583 264v97h42", "handoff"),
           [166, 361].map((y, r) => [
             label(645, y - 58, `THREAD ${r ? "B" : "A"} / FIXED LOOP`, "small", "start"),
             [626, 771, 916].map(x => [node(x, y - 38, 129, 76, "new"), label(x + 64, y + 9, "vec4", "label ink")]),
@@ -45,6 +46,7 @@ window.CracktroDeck.slide({
         h("figcaption", {}, "Two measurements · independent scales, both start at zero")),
       hint: "Threads kept a state row in an array indexed by loops with bounds supplied at dispatch.",
       mechanism: "Keep the row in vec4 registers with fixed-size loops. A workgroup handles 64 value rows.",
+      analogy: "Keep four-slot trays at each bench instead of reaching to different positions on a shared shelf.",
       metric: "2.47 → 0.67 ms",
       context: "ChunkScan GPU time at 512 tokens per call. At 32K, time to first token was 156.5 → 150.9 s with default chunking already enabled.",
       benchmark: "PR-reported · Apple M5 Max · 48 value heads, head size 128 · 5 runs · Dec 2026",

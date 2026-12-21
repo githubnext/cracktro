@@ -15,8 +15,8 @@ window.CracktroDeck.slide({
     .factory-author strong { display: block; font-size: 30px; }
     .factory-author .factory-key { display: block; color: var(--dim); font-size: 18px; text-transform: uppercase; }
   `,
-  build({ h, factory }) {
-    return { group: "intro", el: h("section", { class: "slide factory factory-cover" },
+  build({ h, factory, factoryGraph }) {
+    return { group: "intro", graph: factoryGraph, el: h("section", { class: "slide factory factory-cover" },
       h("div", {},
         h("p", { class: "factory-eyebrow" }, "ONNX Runtime  /  WebGPU  /  December 2026"),
         h("h1", {}, "Inside the", h("br"), "token factory"),
