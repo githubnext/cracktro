@@ -121,6 +121,14 @@ test("validate rejects unknown ids, bad scores, nulls outside evidence and unexp
   assert.ok(errs.some(e => e.includes('needs a "why"')));
 });
 
+test("boring visuals cannot clear 80 even with otherwise perfect scores", () => {
+  const rows = rank([], [0, 1, 2, 3].map(memorability => ({
+    id: `slide-${memorability}`, scores: { ...full, memorability },
+  })));
+  assert.deepEqual(rows.map(r => [r.boringness, r.total]), [[3, 79], [2, 79], [1, 97], [0, 100]]);
+  assert.equal(total({ ...full, evidence: null, memorability: 1 }), 79);
+});
+
 test("total weights criteria and drops null evidence from the denominator", () => {
   assert.equal(total(full), 100);
   assert.equal(total({ ...full, evidence: null }), 100);

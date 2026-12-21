@@ -6,7 +6,8 @@
 
 First compare [band-level opportunities](adventure.md). Score surprise and
 originality by contribution to the discovery, including deliberate continuity.
-Stars measure ambition, not quality. A clear traditional slide can win outright.
+Stars measure ambition, not quality. Start at 11 and carry its boldest visual idea
+back to a feasible design. A familiar chart can anchor an extraordinary scene.
 
 - Screen each metaphor before scoring: what could the audience change or advance, and what consequence should they predict?
 - If an evolving process (queues, retries, feedback, thresholds) or a computed what-if would explain a beat better than a fixed reveal, include a simulation-backed concept and compare it with a simpler alternative. Use slide steps for fixed beats, baked data for known results, CSS for decorative motion.
@@ -43,7 +44,11 @@ Airbnb's eleven-star exercise (Chesky 2017, `story-craft.md` References): imagin
 | `originality` | Is it distinct from every other slide in the deck inventory? |
 | `feasibility` | Can it be built with existing runtime features at 60 fps (`perf.md`)? |
 
-- Select exactly one (`selected: true`), usually the highest total without any 0; `rationale` says why it beat the runner-up.
+- Reject any concept whose thumbnail could serve another topic by swapping labels.
+  Push scale, silhouette, saturated colour or a dramatic change of state until the
+  finding is the spectacle. Exaggerate the staging, never the measurements.
+  Among accurate, accessible, feasible concepts with no 0, select the most visually
+  striking (`selected: true`); name its signature image and runner-up in `rationale`.
 
 ## Data slides: visualization concepts
 

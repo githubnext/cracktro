@@ -38,7 +38,9 @@ A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun
 3. State a finding in a unique heading, never prefixed by the band title. Plan 2–5 beats, each
    an assertion, supporting evidence ids and a visual. Beats can coexist on a still.
    Serve the [assigned role](adventure.md); the point needs no interaction or audio.
-4. Explore at least three distinct concepts across three of 5/7/9/11 stars (clear to ambitious).
+4. Explore ≥3 concepts across three of 5/7/9/11 stars. Start at 11: go over the top.
+   Keep the boldest truthful image readable at thumbnail size: a mountain of PRs
+   buckling a conveyor, not animated cards.
    Screen metaphors for [simulation fit](story-delight.md#simulation-fit). If a simulation-backed
    concept wins, build and verify it using the [simulation slide guide](simulation/SKILL.md).
    For measured slides, [decide snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
@@ -46,12 +48,12 @@ A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun
    Vary the mechanic, not the paint. On data slides compare three different technique sets or
    compositions against the inventory and neighbours. Fit the task: aligned lengths for comparison,
    time in order for change, countable units for shares. Label directly; never rely on colour alone.
-   Explain why the winner beats the runner-up. Pick **one** `slide-patterns-archetypes.md`
-   archetype or `data-story-recipes.md` recipe for detail, not a tour.
+   Explain the win over the runner-up. Pick one archetype (`slide-patterns-archetypes.md`)
+   or recipe (`data-story-recipes.md`).
 
 ## Dossier and slide list
 
-Update the delivered dossier, not a new research pass. Use `node "$SKILL_DIR/story/dossier.mjs"`
+Update the supplied dossier. Use `node "$SKILL_DIR/story/dossier.mjs"`
 (`vocab`, `init`, `slide-md "$STORY_FILE"`) or `node "$SKILL_DIR/story/check.mjs" --print-schema`
 once for enums, valid starter JSON or a canonical `slides.md` skeleton. Never copy sample facts,
 verdicts or scores.
@@ -81,7 +83,7 @@ verdicts or scores.
 - Follow the local kit; build DOM/SVG nodes, never markup strings or inline scripts. In
   `deck/<id>.js`, pass `scope: true` on `CracktroDeck.slide` to scope CSS/`@keyframes` and use
   `{ uid, url }` for unique SVG `<defs>` ids. See `arrows.md` §Prefer markers. Use theme tokens,
-  one accent and muted context. Dark-band colours auto-remap in light mode; explicit `.light`
+  one chrome accent, ≤3 vivid hues total. Dark-band colours auto-remap in light mode; explicit `.light`
   rules and `light-dark()` do not. Check both schemes.
 - Prefer `...reveal(el, total, { onStep, describe })` or `...stepper(total, { onStep, describe, el })`
   so `enter(dir)` (0 forward, `total` back), `onNext`, `onPrev`, `steps()` and `still()` stay in
@@ -120,21 +122,23 @@ For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-d
 
 ## Rank and return
 
-Score 0–3: 3 meets the target, 2 decent, 1 weak, 0 absent or wrong. **80/100** needs more than
-all 2s. `thesis` (2) finding true when shown; `arc` (2) purposeful ordered steps; `focus` (1.5)
-one message, about four new things per step; `encoding` (2) truthful visual carrying meaning;
+Score 0–3 (absent, weak, decent, strong). Require **80/100**.
+`thesis` (2) finding true when shown; `arc` (2) purposeful sequence; `focus` (1.5)
+one message, ~4 new things per step; `encoding` (2) truthful visual;
 `evidence` (1.5) verifiable or visibly illustrative, null only without a claim; `voice` (1)
-dialogue adds perspective; `memorability` (1) a distinctive moment of insight.
+adds perspective; `memorability` (1) distinctive image.
+**Boringness = 3 − memorability:** generic (3) or merely polished (2) fails.
 
 Flags prompt inspection, never deductions: `topic-title` label, `static` no build, `text-heavy`
 over 170 words, `bullet-list` list dominates, `unlabelled-numbers` missing provenance,
 `illustrative-label-hidden` caveat missing on stage, `captions-read-slide` high overlap,
 `unclassified-visual` missing field, `unverified-final` inspect the ended animation before judging.
 
-Give a fresh read-only reviewer the rubric, flags, audience and compact context; inspect both final themes and flagged steps together;
-return coverage plus `clean` or findings,
-separate from scores, and recheck fixes. No image access or delegation? Request a reviewer through
-the coordinator; if unavailable, report blocked. Save `{id,scores,why,fix}` and rerun finish
+Give a fresh read-only reviewer rubric, flags, audience and context;
+inspect both final themes and flagged steps together.
+Return coverage and `clean` or findings apart from scores; recheck fixes.
+No images or delegation? Ask the coordinator for a reviewer or report blocked.
+Save `{id,scores,why,fix}` and rerun finish
 with `--scores "$SCORES_FILE"` (below 80 fails; revise). Finish stages nothing. Only the coordinator
 stores scores. Return ignored files separately; never commit scratch. Report `rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,

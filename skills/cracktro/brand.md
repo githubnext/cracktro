@@ -2,11 +2,13 @@
 
 Load before changing any colour, gradient, glow, title or font. Sources: [GitHub color](https://brand.github.com/foundations/color), [typography](https://brand.github.com/foundations/typography), [Primer Brand primitives](https://primer.style/brand/primitives/color), [Primer product tokens](https://primer.style/foundations/color).
 
-## Principle: neutral first, one accent
+## Principle: vivid stage, quiet chrome
 
-A slide reads as dark neutral canvas + white/grey text + **one** accent hue. The Wider Spectrum (purple, pink, coral, lime, ...) is for expressive illustration, not headings or chrome.
+Let expressive illustration dominate the neutral base. Use the Wider Spectrum
+(purple, pink, coral, lime, ...) in large saturated shapes, with strong contrast
+and a clear focal point. Keep neutral backing behind text where needed.
 
-- One accent hue per slide (normally the band accent); a second only when it encodes meaning (Semantic hues).
+- One accent hue for headings and chrome (normally the band accent). Keep data colours meaningful (Semantic hues).
 - Never more than three hues on one slide, neutrals excluded.
 - No rainbow: no multi-hue gradient (purple→blue→green, pink→purple→blue, ...) on text, borders, progress bars or backgrounds.
 - Glows (`box-shadow`, `drop-shadow`, `text-shadow`) are subtle, in the element's own hue, alpha ≤ `55`; never stack glows of different hues.
@@ -120,7 +122,7 @@ When asked to calm or re-brand the deck:
 
 1. Grep the deck sources for `linear-gradient\|l-grad` and replace each multi-hue gradient with a single-hue ramp of the slide's accent (or solid `#f0f6fc`).
 2. Grep for heavy glows (`drop-shadow`, `box-shadow: 0 0`, `text-shadow`) and drop or tone them to the element's hue.
-3. Per slide, count accent hues; remap decorative extra hues to neutrals (`#9198a1`, `#3d444d`) or the slide accent, keeping semantic pairs.
+3. Keep the illustration vivid. Remap competing chrome accents to neutrals or the band accent, keeping semantic pairs.
 4. Leave runtime chrome (`runtime.js`: progress bar, dots) neutral or single-hue too.
 5. Preview each changed slide (SKILL.md Preview loop) and check contrast: body ≥ 7:1, muted ≥ 4.5:1 on the slide background.
 

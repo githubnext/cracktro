@@ -19,7 +19,7 @@ import { fileURLToPath } from "node:url";
 import { basename, join, relative } from "node:path";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
-import { CRITERIA, RUBRIC, formatRank, summarizeRanks, total } from "../build/rank.js";
+import { CRITERIA, RUBRIC, boringness, formatRank, summarizeRanks, total } from "../build/rank.js";
 import { researchFingerprint } from "../build/bibliography.js";
 import { profile } from "./profile.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
@@ -340,7 +340,7 @@ const concerns = row => row.flags.filter(flag => flag !== "static").length;
 export function rank(records, scores) {
   const byId = new Map(records.map(r => [r.id, r]));
   return scores
-    .map(s => ({ ...s, total: total(s.scores), kind: byId.get(s.id)?.kind ?? "slide", heading: byId.get(s.id)?.heading ?? "", frozen: !!byId.get(s.id)?.frozen, flags: byId.get(s.id)?.flags ?? [] }))
+    .map(s => ({ ...s, total: total(s.scores), boringness: boringness(s.scores), kind: byId.get(s.id)?.kind ?? "slide", heading: byId.get(s.id)?.heading ?? "", frozen: !!byId.get(s.id)?.frozen, flags: byId.get(s.id)?.flags ?? [] }))
     .sort((a, b) => a.total - b.total || a.scores.thesis + a.scores.arc - (b.scores.thesis + b.scores.arc) || concerns(b) - concerns(a) || a.id.localeCompare(b.id));
 }
 
@@ -394,9 +394,9 @@ export function writeRanks(text, ranks) {
 
 export function table(rows) {
   const keys = Object.keys(CRITERIA);
-  const head = `| Rank | Slide | Total | ${keys.join(" | ")} | Flags | Why | Stored |\n|---|---|---|${keys.map(() => "---").join("|")}|---|---|---|`;
+  const head = `| Rank | Slide | Total | Boringness | ${keys.join(" | ")} | Flags | Why | Stored |\n|---|---|---|---|${keys.map(() => "---").join("|")}|---|---|---|`;
   const esc = t => String(t ?? "").replace(/\|/g, "&#124;").replace(/\n/g, " ");
-  return [head, ...rows.map((r, i) => `| ${i + 1} | \`#${r.id}\` ${esc(r.heading)} | ${r.total} | ${keys.map(k => r.scores[k] ?? "–").join(" | ")} | ${r.flags.join(", ")} | ${esc(r.why)} | ${r.cached ?? ""} |`)].join("\n");
+  return [head, ...rows.map((r, i) => `| ${i + 1} | \`#${r.id}\` ${esc(r.heading)} | ${r.total} | ${r.boringness} | ${keys.map(k => r.scores[k] ?? "–").join(" | ")} | ${r.flags.join(", ")} | ${esc(r.why)} | ${r.cached ?? ""} |`)].join("\n");
 }
 
 const read = f => JSON.parse(readFileSync(f, "utf8"));

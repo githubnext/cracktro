@@ -28,13 +28,27 @@ fresh rendered visits. Do not average slide totals into a band judgment.
 |---|---|---|---|
 | `thesis` | 2 | The heading (or the step that lands the message) is an action title stating a finding or point of view, true at the step it appears | A topic label or no discernible message |
 | `arc` | 2 | The scene does its job in sequence; a single still can establish, explain or resolve completely | A dump or sequence without purpose |
-| `focus` | 1.5 | One message, one accent hue, context muted, about four new things per step, narration not printed on the slide | Competing messages, wall of text or every element shouting |
+| `focus` | 1.5 | One unmistakable focal point even in a vibrant scene, about four new things per step, narration not printed on the slide | Competing messages, wall of text or every element shouting |
 | `encoding` | 2 | The visual carries the meaning: technique fits the analytical intent (position/length before area/angle/colour), animation has a role, the metaphor maps truthfully | Decoration, a misleading encoding or motion without meaning |
 | `evidence` | 1.5 | Every data value says measured (n, period, source, Show evidence) or synthetic (`SYNTHETIC` visible label); conceptual numbers are not data and need no label; baseline or perspective given; limits stated. `null` when the slide makes no factual or numeric claim | Unlabelled or misleading numbers, causal claims without support |
 | `voice` | 1 | Captions and Summary agree with the scene and add perspective instead of reading it | Captions contradict, ignore or recite the slide |
-| `memorability` | 1 | A clear cue helps recall this idea or the band discovery it prepares, even in a quiet scene | Interchangeable without contributing to recall |
+| `memorability` | 1 | An unforgettable visual makes the idea instantly recognizable | Interchangeable template |
 
-- Total = weighted sum ÷ weighted maximum × 100 (`null` leaves the denominator). Ties: lower `thesis + arc`, then more non-static flags, then id.
+**Rate visual boringness on every slide, including titles and headers.** Look at the
+rendered thumbnail before reading the notes. What could you sketch after looking away?
+Check the key reveal and held frame at full size. A surprising fact, clever caption,
+glow or motion alone cannot earn visual credit. Record the inverse in `memorability`;
+the rank table and JSON report `boringness = 3 − memorability`.
+
+| Boringness | `memorability` | Anchor |
+|---|---|---|
+| 3 | 0 | Generic title, bullets or card grid; swap labels and it fits anything. |
+| 2 | 1 | Polished but predictable; the same grid with neon edges and staggered entrances. |
+| 1 | 2 | A distinctive image embodies the point, even as a still: a queue wedged in a tiny gate. |
+| 0 | 3 | Showstopper: a parcel avalanche jams that gate, leaving a towering silhouette beside an empty exit. |
+
+- **Boringness 2–3 fails.** Name the dull choice in `why` and the replacement image in `fix`. Rebuild and rejudge, not just recolour.
+- Total = weighted sum ÷ weighted maximum × 100 (`null` leaves the denominator), capped at 79 for boringness ≥2. Ties: lower `thesis + arc`, then more non-static flags, then id.
 - For `rank.mjs total <slide-id> --scores FILE` or [recording one review](story-rank-procedure.md#record-one-review) with `score`, the scores JSON can be a single entry or an array of entries with shape `[{"id","scores":{thesis,arc,focus,encoding,evidence,voice,memorability},"why"}]`. Use `--scores -` for stdin. The criterion names are keys in the `scores` object; send an array for batch `rank` and `store`.
 - Scores of 0 or 1 need a one-line `why`. Every slide gets a one-line `fix` naming the `data-stories.md` §8 recipe, `slide-patterns.md` archetype or `visual-language.md` technique to apply, plus a new action title.
 - Judge from the record (`text.first`, `text.last`, `steps`, `marks`, `numbers`, `summary`, `captions`, `visualization`, `flags`, `final`) plus final-frame captures. Unknown is not zero: when the record cannot show a criterion (a canvas animation with no text), score from a capture, never guess low.
