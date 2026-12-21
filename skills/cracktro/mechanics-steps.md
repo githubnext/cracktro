@@ -41,6 +41,69 @@ dialogs and form fields keep native gestures.
 - Every step and animation sub-step is addressable as
   `<id>@<step>[.<sub>|+<ms>]` for diagnostics (`diagnose.md`).
 
+### Boxes and changing readouts
+
+When boxes, cards, or choices make up the story, show the first beat on entry.
+Each Next press reveals or activates the next meaningful box or case; Back
+reverses it. Do not require the presenter to click each box. If the choices
+also work as shortcuts, update the same step and indicator so Next continues
+from the selected case. Keep simultaneous comparisons and optional exploration
+available without forcing a press for every card.
+
+When a step replaces text in the same readout, animate the incoming text. For
+short trace lines, statuses and quiz answers, use a brief console-style typing
+reveal. Reserve the final text's space so the boxes don't jump, expose the
+complete sentence to assistive technology, and avoid live announcements for
+individual characters. A fast second press replaces the previous reveal
+instead of queuing it. Reduced motion and `still()` show the full selected
+text instantly. Typing alone is feedback, not a live visualization; if there is
+no other visual motion, classify the visualization's animation as `none`.
+
+For example, mount a fresh line on each step so its finite, scoped animation
+restarts. A clip preserves layout and leaves the entire line in the
+accessibility tree. This example uses short, single-line monospace text; for
+wrapping prose, use a reveal that follows line order.
+
+```js
+window.CracktroDeck.slide({
+  id: "run-readout",
+  scope: true,
+  css: `
+    .run-boxes { display: flex; gap: 24px; padding: 0; }
+    .run-boxes li { list-style: none; border: 2px solid currentColor; padding: 12px 24px; }
+    .run-boxes li[aria-current="step"] { outline: 3px solid currentColor; outline-offset: 3px; }
+    .run-line { display: inline-block; font: inherit; font-family: var(--mono); }
+    .run-line.run-type { animation: run-type 420ms steps(var(--chars), end) both; }
+    @keyframes run-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+    @media (prefers-reduced-motion: reduce) { .run-line.run-type { animation: none; } }
+  `,
+  build: ({ h, stepper }) => {
+    const lines = ["Waiting for input", "Input bound", "Result verified"];
+    const boxes = ["Wait", "Bind", "Verify"].map(label => h("li", {}, label));
+    let current = 0;
+    const readout = h("p");
+    const el = h("section", { class: "slide" }, h("h2", {}, "Follow the run"),
+      h("ol", { class: "run-boxes" }, ...boxes), readout);
+    return {
+      el, group: "story",
+      ...stepper(lines.length - 1, {
+        el, describe: lines.slice(1),
+        onStep(i, total, { instant }) {
+          const animate = !instant && i !== current;
+          current = i;
+          boxes.forEach((box, j) => box.setAttribute("aria-current", i === j ? "step" : "false"));
+          const line = lines[i];
+          readout.replaceChildren(h("span", {
+            class: animate ? "run-line run-type" : "run-line",
+            style: `--chars:${line.length}`,
+          }, line));
+        },
+      }),
+    };
+  },
+});
+```
+
 ### Opt-in per-step emphasis
 
 `CracktroDeck.reveal(el, n = 0)` (also `reveal` in builder/kit services) drives

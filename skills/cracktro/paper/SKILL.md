@@ -132,6 +132,12 @@ and what would falsify the explanation. If fidelity is infeasible, use a
 disclosed simplification, pinned recording or evidence-backed visual. Never
 substitute a toy result for measured data. No runtime dependencies.
 
+Sequence story-bearing boxes, comparison cases and quiz results as
+[presenter steps](../mechanics-steps.md#boxes-and-changing-readouts), not as a
+click-only path. On each step, animate any replacement readout in place; use
+a short console-style reveal for trace, status or answer text. Keep exploratory
+controls optional to the main argument.
+
 Before production, lay out the live moments across the full slide order:
 at least half the non-frozen content slides must use meaningful animation or
 simulation, with no three quiet content slides in a row. At each live moment,
@@ -139,8 +145,8 @@ name what readers predict, what visibly changes and what the change explains.
 Animate a mechanism, comparison or counterexample, not a heading or a row of
 cards. Every chart needs a meaningful build inside the plot, even if the deck
 already meets its live-slide quota. See [chart motion](../data-stories.md#4-step-and-animate)
-and [liveness markup and checker](../story-rank.md#deck-liveness). A text swap,
-step reveal or static chart alone does not count. Specify a reduced-motion
+and [liveness markup and checker](../story-rank.md#deck-liveness). A text swap
+(even if typed in), step reveal or static chart alone does not count. Specify a reduced-motion
 equivalent. Confirm this plan later in the rendered audit.
 
 ### Argument map
