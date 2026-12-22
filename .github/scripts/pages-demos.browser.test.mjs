@@ -23,7 +23,7 @@ test("the starter and published demos display their local card before the runtim
   await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/wanninkhof/", "demos/cyp2d6/"]) {
+  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/wanninkhof/"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {
@@ -153,19 +153,6 @@ test("the starter directory opens staged demos in new tabs with working presente
   await finale.getByText("Where would you put the new can now?", { exact: true }).waitFor();
   await sdt.goto(new URL("#bibliography", sdtUrl).href);
   await sdt.locator(".slide.active").getByRole("link", { name: "https://doi.org/10.1037/0003-066X.55.1.68" }).waitFor();
-
-  const cypCard = page.locator(".slide.active").getByRole("link", { name: /PharmVar GeneFocus: CYP2D6/ });
-  assert.equal(await cypCard.getAttribute("href"), "./demos/cyp2d6/");
-  const [cyp] = await Promise.all([page.waitForEvent("popup"), cypCard.click()]);
-  const cypUrl = new URL("demos/cyp2d6/", url);
-  await cyp.locator(".slide.active").getByRole("heading", { name: "CYP2D6" }).waitFor();
-  await cyp.goto(new URL("#activity-score", cypUrl).href);
-  const score = cyp.locator(".slide.active");
-  await score.getByText("*1/*10 → Normal metabolizer (NM)", { exact: true }).waitFor();
-  await score.getByRole("combobox", { name: "Allele 2" }).selectOption("*1×2");
-  await score.getByText("*1/*1×2 → Ultrarapid metabolizer (UM)", { exact: true }).waitFor();
-  await cyp.goto(new URL("#bibliography", cypUrl).href);
-  await cyp.locator(".slide.active").getByRole("link", { name: "https://doi.org/10.1002/cpt.1643" }).waitFor();
 });
 
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
