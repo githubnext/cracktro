@@ -3,18 +3,30 @@ rules:
     ignore:
       # gh-aw generates these version-pinned Pi CLI and Playwright CLI
       # installs with a minimum release age. Track only the emitted commands.
-      - cracktro-factory-dreamer.lock.yml:637:14
-      - cracktro-factory-finisher.lock.yml:643:14
-      - cracktro-factory-implement.lock.yml:685:14
-      - cracktro-factory-research.lock.yml:633:14
-      - cracktro-factory-review.lock.yml:659:14
-      - daily-cracktro-accessibility.lock.yml:682:14
-      - daily-cracktro-accessibility.lock.yml:691:14
-      - daily-cracktro-debug.lock.yml:679:14
-      - daily-cracktro-deck-refresh.lock.yml:683:14
-      - daily-cracktro-inclusive-experience.lock.yml:682:14
-      - daily-cracktro-inclusive-experience.lock.yml:691:14
-      - daily-cracktro-js-security.lock.yml:679:14
-      - daily-cracktro-user-journey.lock.yml:682:14
-      - daily-cracktro-user-journey.lock.yml:691:14
-      - weekly-cracktro-dictation.lock.yml:634:14
+      - cracktro-factory-dreamer.lock.yml:639:14
+      - cracktro-factory-dreamer.lock.yml:2007:14
+      - cracktro-factory-finisher.lock.yml:645:14
+      - cracktro-factory-finisher.lock.yml:1948:14
+      - cracktro-factory-implement.lock.yml:687:14
+      - cracktro-factory-implement.lock.yml:2054:14
+      - cracktro-factory-research.lock.yml:635:14
+      - cracktro-factory-research.lock.yml:2003:14
+      - cracktro-factory-review.lock.yml:661:14
+      - cracktro-factory-review.lock.yml:2104:14
+      - daily-cracktro-accessibility.lock.yml:684:14
+      - daily-cracktro-accessibility.lock.yml:693:14
+      - daily-cracktro-accessibility.lock.yml:2116:14
+      - daily-cracktro-debug.lock.yml:681:14
+      - daily-cracktro-debug.lock.yml:2091:14
+      - daily-cracktro-deck-refresh.lock.yml:685:14
+      - daily-cracktro-deck-refresh.lock.yml:2097:14
+      - daily-cracktro-inclusive-experience.lock.yml:684:14
+      - daily-cracktro-inclusive-experience.lock.yml:693:14
+      - daily-cracktro-inclusive-experience.lock.yml:2115:14
+      - daily-cracktro-js-security.lock.yml:681:14
+      - daily-cracktro-js-security.lock.yml:2091:14
+      - daily-cracktro-user-journey.lock.yml:684:14
+      - daily-cracktro-user-journey.lock.yml:693:14
+      - daily-cracktro-user-journey.lock.yml:2161:14
+      - weekly-cracktro-dictation.lock.yml:636:14
+      - weekly-cracktro-dictation.lock.yml:1984:14
