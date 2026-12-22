@@ -20,28 +20,27 @@ window.CracktroDeck.slide({
     .ev-lanes { overflow:hidden; position:absolute; inset:182px 10px 24px 73px; }
     .ev-strip {
       box-sizing:border-box; position:absolute; left:0; display:grid; align-content:center;
-      gap:3px; padding:0 115px 0 34px;
-      transform:translateX(calc(-100% + var(--pull)));
+      width:865px; height:105px; border-radius:0 52.5px 52.5px 0;
+      gap:3px; padding:0 70px 0 34px;
+      transform:translateX(calc(-100% + 56px));
       transition:transform .65s cubic-bezier(.22,.7,.25,1);
     }
     .ev-strip p:first-child { font:700 35px/1.12 Georgia,serif; }
     .ev-strip p + p { font:500 27px/1.15 system-ui,sans-serif; }
     .ev-strip-support {
-      --pull:57px; top:13px; width:865px; height:112px;
-      border-block:2px solid #688274; border-radius:0 56px 56px 0;
+      top:13px; border-block:2px solid #688274;
       color:#183e31; background:#e2edda;
       box-shadow:0 7px 0 #314a3c20;
     }
-    .ev-strip-support::after {
+    .ev-strip::after {
       content:""; position:absolute; right:22px; top:calc(50% - 13px);
-      width:22px; height:22px; border:2px solid #315f4d; border-radius:50%;
-      background:#c5d5ba; box-shadow:inset 2px 3px 0 #2348393b;
+      width:22px; height:22px; border:2px solid currentColor; border-radius:50%;
+      background:#f7edd6; box-shadow:inset 2px 3px 0 #624c373b;
     }
     .ev-strip-control {
-      --pull:48px; top:150px; width:611px; height:76px;
+      top:150px;
       color:#6f2d23; border-block:2px solid #a17260;
-      background:repeating-linear-gradient(90deg,#8e4839 0 4px,transparent 4px 11px) right 18px center/27px 28px no-repeat,#f1d8ca;
-      clip-path:polygon(0 0,97% 0,100% 20%,100% 80%,97% 100%,0 100%);
+      background:#f1d8ca; box-shadow:0 7px 0 #624c3720;
       transition-delay:.07s;
     }
     .ev-strip[aria-hidden="false"] { transform:translateX(0); }
@@ -94,10 +93,8 @@ window.CracktroDeck.slide({
       shape("M866 383 894 383 861 418Z", "#ddcaa6", "#aa9471", 1.5),
       shape("M95 50H835V170H95Z", "#fff8e9", "#9d8b6d", 1.5),
       shape("M86 63H72V50 M847 63V50H861 M86 158H72V171 M847 158V171H861", "none", "#577569", 2),
-      shape("M76 250H862 M76 369H848", "none", "#d4c3a3", 42),
-      shape("M88 250H852 M88 369H838", "none", "#ad9470", 2),
-      shape("M843 228V272 M809 228V272 M775 228V272 M741 228V272 M707 228V272 M673 228V272 M639 228V272 M605 228V272 M571 228V272 M843 346V392 M809 346V392 M775 346V392 M741 346V392 M707 346V392 M673 346V392 M639 346V392 M605 346V392 M571 346V392",
-        "none", "#baa481"),
+      shape("M76 250H853 M76 385H853", "none", "#d4c3a3", 42),
+      shape("M88 250H844 M88 385H844", "none", "#ad9470", 2),
       shape("M20 183H74V417L36 419 22 401Z", "#dfcda9", "#a38b67", 2),
       shape("M68 195V305 M68 332V409", "none", "#694f39", 6),
       ...[206, 396].map(cy => s("circle", { cx:44, cy, r:7, fill:"#a0845e", stroke:"#806341", "stroke-width":2 })));

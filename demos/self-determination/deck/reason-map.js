@@ -70,7 +70,7 @@ window.CracktroDeck.slide({
       h("div", { class:"sdt-room-b-entry" }, label("For the next shift"), h("p", {}, "Spare cable in top drawer.")));
     const quote = (action, text) => h("figure", { class:"sdt-room-b-quote" },
       h("figcaption", {}, label(action)), h("blockquote", {}, `“${text}”`));
-    const resultQuote = quote("Picking up the spare cable", "It helps the next shift");
+    const resultQuote = quote("Next shift finds the cable", "It helps the next shift");
     const taskQuote = quote("Turning scraps into a clear log", "I enjoy untangling the notes");
 
     const ink = "var(--ink)";

@@ -14,9 +14,9 @@ continuum, amotivation, extrinsic, intrinsic, introjected, identified, integrate
 
 #### Captions
 
-- Start with one log: the Room B projector flickers, and the spare cable is in the top drawer. The same note can be worth writing for different reasons.
+- Both people leave the same useful note. Suppose you could ask each of them just one question about why they wrote it. What would you ask?
 - Consider self-pressure: feeling guilty may come from inside, but it doesn't have to feel like a free choice.
-- A hand lifts the spare cable; two hands sort the notes. “It helps the next shift” is about a result you value. “I enjoy untangling the notes” is about finding the work itself enjoyable. The map is not a ruler or a ladder.
+- A writer might stop enjoying the paperwork and still write it because someone needs the information. That’s why a reason can be freely endorsed without being intrinsic.
 
 #### Steps
 
