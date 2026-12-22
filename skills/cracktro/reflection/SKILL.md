@@ -59,6 +59,37 @@ Prefer host session tools over raw files when they exist. In Copilot: `list_sess
 
 ## 2. Digest
 
+For a Copilot **cost or efficiency audit**, start with the local accounting report.
+Use the last deck event as the inclusive cutoff to exclude a later audit or resume.
+Read the compact table first; keep detailed output in private scratch.
+
+```sh
+mkdir -p "$W"
+node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z
+node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --json > "$W/audit.json"
+```
+
+- Supply local session-state IDs or directories, `--state-dir DIR` to override the Copilot state root,
+  or `--no-children` for explicit targets only. Embedded agents always count **inside** their session.
+  Use `--csv` instead of `--json` for a spreadsheet. Never sum total, session and `.A` agent rows together.
+- Remote app IDs can differ from local folder names. Only when authorized to inspect local session
+  prefixes, add `--discover`: it indexes first nonempty user messages under the state root and matches
+  exact kickoff or retry text within the same repository. Ambiguous matches stay unresolved.
+  Use `--labels` privately for task names and revision hints. Never publish raw reports.
+- AIC sums unique per-request nanoAIU and compaction usage, not cumulative checkpoints. Compare
+  `checkpointDelta` against zero; active logs may not yet have a final checkpoint. Missing counters
+  are unknown, not free. Cached tokens are included in input; reported tool-result tokens are
+  partial telemetry, **not** another input charge. Session spans include waits and can overlap;
+  `unionSeconds` counts overlapping session intervals once, not active model time.
+- JSON includes per-model usage, tool durations and repeated outputs. `repeatInputs` counts matching
+  tool and arguments within an actor; `repeatPairs` also requires identical non-browser text over
+  50 characters. `repeatText` compares same-tool text of at least 500 characters across the tree.
+  Signal counts are text matches, not diagnoses. Inspect the revision, changed inputs and required
+  review before treating any repetition as waste. Never skip independent review or liveness.
+- Exit 1 still writes the report for missing sessions, malformed logs, unavailable charges or
+  checkpoint discrepancies. Inspect `coverage` before quoting totals. Exit 2 indicates invalid
+  arguments or a read error. The audit does not launch browsers, change worktrees or file issues.
+
 Never read a transcript whole; coordinator logs reach tens of MB. Write `$W/digest.md` with these
 sections per session:
 
