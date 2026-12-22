@@ -117,7 +117,7 @@ const CHART_TECHNIQUES = new Set([
   "pie-chart", "unit-chart", "sankey", "funnel", "network-graph", "tree-diagram", "small-multiples",
 ]);
 
-function chartFailure(record) {
+export function chartFailure(record) {
   const declared = record.visualization?.techniques?.some(technique => CHART_TECHNIQUES.has(technique));
   const motion = record.chartMotion;
   if (!motion) return declared ? "missing chart-motion evidence; re-extract from the live deck" : null;
