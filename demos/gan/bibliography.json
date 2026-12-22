@@ -1,0 +1,82 @@
+{
+  "records": [
+    {
+      "DOI": "10.48550/arxiv.1406.2661",
+      "URL": "https://arxiv.org/abs/1406.2661v1",
+      "archive": "arXiv",
+      "archive_location": "1406.2661v1",
+      "author": [
+        {
+          "family": "Goodfellow",
+          "given": "Ian J."
+        },
+        {
+          "family": "Pouget-Abadie",
+          "given": "Jean"
+        },
+        {
+          "family": "Mirza",
+          "given": "Mehdi"
+        },
+        {
+          "family": "Xu",
+          "given": "Bing"
+        },
+        {
+          "family": "Warde-Farley",
+          "given": "David"
+        },
+        {
+          "family": "Ozair",
+          "given": "Sherjil"
+        },
+        {
+          "family": "Courville",
+          "given": "Aaron"
+        },
+        {
+          "family": "Bengio",
+          "given": "Yoshua"
+        }
+      ],
+      "id": "goodfellow-2014",
+      "issued": {
+        "date-parts": [
+          [
+            2014,
+            6,
+            10
+          ]
+        ]
+      },
+      "title": "Generative Adversarial Nets",
+      "type": "article",
+      "version": "v1"
+    }
+  ],
+  "bands": {
+    "intro": [
+      "goodfellow-2014"
+    ],
+    "game": [
+      "goodfellow-2014"
+    ],
+    "limits": [
+      "goodfellow-2014"
+    ],
+    "evidence": [
+      "goodfellow-2014"
+    ]
+  },
+  "usages": {
+    "goodfellow-2014": [
+      "title",
+      "teach-the-judge",
+      "balance-the-mix",
+      "mode-collapse",
+      "look-at-the-samples",
+      "reported-results",
+      "diagnose-the-generator"
+    ]
+  }
+}
