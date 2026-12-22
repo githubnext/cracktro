@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 import { isMain } from "../is-main.mjs";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, closeSync, createReadStream, openSync } from "node:fs";
 import {
   access,
   chmod,
+  cp,
   lstat,
   mkdir,
   readFile,
   readdir,
   realpath,
+  rename,
+  rm,
   stat,
   writeFile,
 } from "node:fs/promises";
@@ -18,9 +21,11 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
-import { loadSlides } from "../build/slides.js";
+import { loadSlides, slideSourceFiles } from "../build/slides.js";
+import { registryFiles } from "../build/bibliography.js";
 import { checkImages } from "../build/images.js";
 import { extractErrors, liveness, rankingURL, signals } from "../story/rank.mjs";
+import { validatePass } from "../metaphors/catalog.mjs";
 import { decode as decodeReceivedBody, fileName } from "../story/receive.mjs";
 import { startPreview } from "../serve.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
@@ -46,7 +51,7 @@ const INLINE_FLAGS = {
   deno: new Set(["eval", "-e", "--eval"]),
   bun: new Set(["-e", "--eval"]),
 };
-export const HELP = `Usage: node <skill-dir>/verify/integrated.mjs --sha <full-commit-sha> (--ids a,b | --all) (--serve | --url <url>) --context <json-file> [options]
+export const HELP = `Usage: node <skill-dir>/verify/integrated.mjs --sha <full-commit-sha> (--ids a,b | --all) --serve --context <json-file> [options]
 
 Run revision-bound, read-only integrated verification and package Story Rank
 evidence in a private directory. The context JSON supplies audience,
@@ -69,13 +74,16 @@ trusted check programs. Output goes to the private bundle, never the worktree.
   --ids <ids>        Comma-separated changed slide IDs
   --all              Extract and capture every non-frozen slide
   --serve            Start an ephemeral local layout preview
-  --url <url>        Existing HTTP(S) preview URL
+  --url <url>        Unsupported for revision-bound verification; use --serve
   --context <file>   JSON reviewer context and required check commands
+  --metaphors <file> Validated metaphor pass for deck liveness
   --out <directory>  Private bundle directory (default: OS temp/cracktro-integrated/<sha>)
   --extend            Add uncovered IDs to a complete same-revision bundle
   --timeout <ms>     Browser/check timeout (default: 60000)
   --help             Show this help
 
+Existing --url previews are blocked because their served revision and inputs
+cannot be proven from this checkout; use --serve for revision-bound evidence.
 Exit 0 only for complete passing evidence; 1 for failed or blocked verification.
 `;
 
@@ -103,6 +111,7 @@ export function parseCLI(args) {
       serve: { type: "boolean" },
       url: { type: "string" },
       context: { type: "string" },
+      metaphors: { type: "string" },
       out: { type: "string" },
       extend: { type: "boolean" },
       timeout: { type: "string", default: "60000" },
@@ -133,6 +142,7 @@ export function parseCLI(args) {
     serve: !!values.serve,
     url,
     contextFile: resolve(values.context),
+    metaphorsFile: values.metaphors ? resolve(values.metaphors) : null,
     outDir: resolve(values.out ?? join(tmpdir(), "cracktro-integrated", values.sha.toLowerCase())),
     extend: !!values.extend,
     timeout,
@@ -158,9 +168,16 @@ function validateContext(value) {
     if (!Array.isArray(check.argv) || !check.argv.length || check.argv.some(arg => typeof arg !== "string" || !arg)) {
       throw new Error(`Check "${check.name}" needs a nonempty argv string array.`);
     }
-    const executable = basename(check.argv[0]).toLowerCase();
+    const executable = basename(check.argv[0]).toLowerCase().replace(/\.(?:exe|cmd|bat)$/i, "");
     const inlineFlags = INLINE_FLAGS[executable];
-    if (inlineFlags && check.argv.slice(1).some(arg => inlineFlags.has(arg.toLowerCase()))) {
+    const args = check.argv.slice(1).map(arg => arg.toLowerCase());
+    const inlineOption = inlineFlags && args.some(arg => [...inlineFlags].some(flag =>
+      arg === flag || arg.startsWith(`${flag}=`) ||
+      (flag.startsWith("-") && !flag.startsWith("--") && arg.startsWith(flag) && arg.length > flag.length)));
+    const shellInline = ["bash", "sh", "zsh", "dash", "fish"].includes(executable) &&
+      args.some(arg => /^-[a-z]*c[a-z]*$/.test(arg) || /^--command(?:=|$)/.test(arg));
+    const cmdInline = executable === "cmd" && args.some(arg => /^\/[ck].+/i.test(arg));
+    if (inlineOption || shellInline || cmdInline) {
       throw new Error(`Check "${check.name}" must run reviewed source files, not inline code.`);
     }
     if (check.argv.some(arg => /^(?:data|blob):/i.test(arg))) {
@@ -419,9 +436,19 @@ async function exists(path) {
 }
 
 async function layoutFingerprint(root, layout) {
-  const files = [join(layout.root, ".github/cracktro.md"), layout.slides];
+  const files = [
+    join(layout.root, ".github/cracktro.md"),
+    ...slideSourceFiles(layout.slides),
+    ...registryFiles(layout.slides),
+  ];
+  const excluded = new Set([
+    ".github", ".agents", ".copilot", ".vscode", "node_modules",
+    ".cracktro-work", ".cracktro", "coverage", "dist", "build", "out", ".cache", ".vite", ".next",
+  ]);
   const visit = async dir => {
     for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entry.name === ".git" ||
+          ((entry.isDirectory() || entry.isSymbolicLink()) && excluded.has(entry.name))) continue;
       const path = join(dir, entry.name);
       if (entry.isSymbolicLink()) throw new Error(`Cannot fingerprint symlinked layout input: ${path}`);
       if (entry.isDirectory()) await visit(path);
@@ -444,11 +471,38 @@ async function layoutFingerprint(root, layout) {
   return digest.digest("hex");
 }
 
+function sortRecords(records, slides) {
+  const order = new Map(slides.map((slide, index) => [slide.id, index]));
+  return [...records].sort((a, b) =>
+    (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+}
+
+function artifactDigests(extractBytes, captures) {
+  return {
+    extract: hash(extractBytes),
+    captures: Object.fromEntries(Object.entries(captures).map(([id, bytes]) => [id, hash(bytes)])),
+  };
+}
+
+function rewritePaths(value, from, to) {
+  if (typeof value === "string") {
+    return value === from || value.startsWith(`${from}${sep}`)
+      ? `${to}${value.slice(from.length)}`
+      : value;
+  }
+  if (Array.isArray(value)) return value.map(item => rewritePaths(item, from, to));
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, rewritePaths(item, from, to)]));
+  }
+  return value;
+}
+
 function inputsMatch(a, b) {
   return a.sha === b.sha &&
     a.root === b.root &&
     a.layoutHash === b.layoutHash &&
     a.contextHash === b.contextHash &&
+    a.metaphorsHash === b.metaphorsHash &&
     a.previewMode === b.previewMode &&
     a.previewUrl === b.previewUrl &&
     JSON.stringify(a.settings) === JSON.stringify(b.settings);
@@ -463,6 +517,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     serve = false,
     url = null,
     contextFile,
+    metaphorsFile = null,
     outDir = join(tmpdir(), "cracktro-integrated", sha),
     extend = false,
     timeout = 60000,
@@ -488,25 +543,50 @@ export async function runIntegratedVerification(options, deps = {}) {
   let layout;
   let slides;
   let priorManifest = null;
+  let metaphors = null;
+  let metaphorsHash = null;
+  let extractorHash = null;
+  let workingDir = outDir;
+  let extensionStage = null;
+  let sawBlockedFailure = false;
+  let sawFailedCheck = false;
   const runLog = [];
   const addFailure = (message, kind = "blocked", logPath = null) => {
     runLog.push(message);
     if (!manifest.firstFailure) {
-      const path = logPath ?? ((bundleCreated || extensionAccepted) ? join(outDir, "run.log") : null);
-      manifest.firstFailure = { kind, message, ...(path ? { logPath: path } : {}) };
+      const path = logPath ?? ((bundleCreated || extensionAccepted) ? join(workingDir, "run.log") : null);
+      const limit = 1000;
+      manifest.firstFailure = {
+        kind,
+        message: message.length > limit ? `${message.slice(0, limit - 3)}...` : message,
+        ...(path ? { logPath: path } : {}),
+      };
     }
-    if (kind === "failed") manifest.status = "failed";
-    else if (manifest.status !== "failed") manifest.status = "blocked";
+    if (kind === "blocked") sawBlockedFailure = true;
+    else sawFailedCheck = true;
+    manifest.status = sawBlockedFailure ? "blocked" : sawFailedCheck ? "failed" : "blocked";
   };
   try {
     if (!SHA.test(sha || "")) throw new Error("Expected a full 40- or 64-character commit SHA.");
-    if (outputInsideRoot(root, outDir)) throw new Error("Evidence bundle must be outside the repository worktree.");
-    if (outputInsideRoot(await realpath(root), await resolvedOutputPath(outDir))) {
+    const checkoutRoot = deps.gitRoot
+      ? resolve(await deps.gitRoot(root))
+      : deps.gitState
+        ? resolve(root)
+        : resolve(execFileSync("git", ["rev-parse", "--show-toplevel"], { cwd: root, encoding: "utf8" }).trim());
+    if (outputInsideRoot(checkoutRoot, outDir)) throw new Error("Evidence bundle must be outside the repository worktree.");
+    if (outputInsideRoot(await realpath(checkoutRoot), await resolvedOutputPath(outDir))) {
       throw new Error("Evidence bundle must resolve outside the repository worktree.");
     }
     contextRaw = await fs.readFile(contextFile, "utf8");
     context = validateContext(JSON.parse(contextRaw));
     contextHash = hash(contextRaw);
+    if (metaphorsFile) {
+      const rawMetaphors = await fs.readFile(metaphorsFile, "utf8");
+      metaphors = JSON.parse(rawMetaphors);
+      metaphorsHash = hash(rawMetaphors);
+      const metaphorErrors = validatePass(metaphors);
+      if (metaphorErrors.length) throw new Error(`Invalid metaphor pass: ${metaphorErrors.join("; ")}.`);
+    }
     manifest.checks = context.checks.map(({ name }) => ({ name, status: "blocked", exitCode: null, logPath: null }));
     const initial = await state(root);
     if (initial.head.toLowerCase() !== sha.toLowerCase()) {
@@ -526,12 +606,24 @@ export async function runIntegratedVerification(options, deps = {}) {
     if (unknown.length) throw new Error(`Unknown slide ID(s): ${unknown.join(", ")}.`);
     manifest.coverage.requested = [...ids];
 
-    const settings = { viewport: [1280, 720], deviceScaleFactor: 1, colorScheme: "light", motion: "full", capture: "rank-final-jpeg" };
+    const extractor = await fs.readFile(new URL("../story/rank-extract.js", import.meta.url));
+    extractorHash = hash(extractor);
+    const settings = {
+      viewport: [1280, 720],
+      deviceScaleFactor: 1,
+      colorScheme: "light",
+      motion: "full",
+      capture: "rank-final-jpeg",
+      chromeArgs: (process.env.CRACKTRO_SHOOT_CHROME_ARGS || "").split(/\s+/).filter(Boolean),
+      chromePath: process.env.CHROME_PATH || null,
+      extractorHash,
+    };
     const currentInputs = {
       sha,
       root: resolve(root),
       layoutHash: await layoutFingerprint(root, layout),
       contextHash,
+      metaphorsHash,
       previewMode: serve ? "serve" : "url",
       previewUrl: serve ? null : url,
       settings,
@@ -548,25 +640,43 @@ export async function runIntegratedVerification(options, deps = {}) {
       if (!inputsMatch(priorManifest.inputs, currentInputs)) {
         throw new Error("Bundle inputs or render settings differ; refusing to extend this revision.");
       }
+      if (url) throw new Error("Existing --url previews cannot be verified against checkout content; use --serve.");
       const covered = new Set(priorManifest.coverage?.extracted ?? []);
-      const existing = JSON.parse(await fs.readFile(join(outDir, "extract.json"), "utf8"));
+      const extractBytes = await fs.readFile(join(outDir, "extract.json"));
+      if (!priorManifest.artifactDigests?.extract ||
+          hash(extractBytes) !== priorManifest.artifactDigests.extract) {
+        throw new Error("Existing extract artifact is unreadable or has changed.");
+      }
+      const existing = JSON.parse(extractBytes.toString("utf8"));
       const oldExtractErrors = extractErrors(existing);
       if (oldExtractErrors.length) throw new Error(`Existing extract is incomplete: ${oldExtractErrors.join("; ")}.`);
       for (const id of priorManifest.coverage.extracted) {
         if (!existing.some(record => record.id === id)) throw new Error(`Existing extract is incomplete for "${id}".`);
+        if (existing.find(record => record.id === id)?.final === "indeterminate") {
+          throw new Error(`Existing extract is indeterminate for "${id}".`);
+        }
         if (!priorManifest.artifacts?.captures?.[id]) throw new Error(`Existing capture is missing for "${id}".`);
       }
       for (const [id, path] of Object.entries(priorManifest.artifacts?.captures ?? {})) {
-        await fs.access(path);
-        if ((await fs.stat(path)).size === 0) throw new Error(`Existing capture is empty for "${id}".`);
+        const captureBytes = await fs.readFile(path);
+        if (!captureBytes.length || !priorManifest.artifactDigests?.captures?.[id] ||
+            hash(captureBytes) !== priorManifest.artifactDigests.captures[id]) {
+          throw new Error(`Existing capture is unreadable or has changed for "${id}".`);
+        }
       }
       ids = ids.filter(id => !covered.has(id));
       if (!ids.length) throw new Error("Requested slides are already covered; no extension is needed.");
+      extensionStage = `${outDir}.extension-${randomUUID()}`;
+      await cp(outDir, extensionStage, { recursive: true, errorOnExist: true });
+      await privateDirectory(extensionStage, { mustExist: true });
+      await rm(join(extensionStage, "manifest.json"), { force: true });
+      workingDir = extensionStage;
       extensionAccepted = true;
       manifest.coverage.extracted = [...priorManifest.coverage.extracted];
       manifest.coverage.captured = [...priorManifest.coverage.captured];
       manifest.artifacts = { ...priorManifest.artifacts, captures: { ...(priorManifest.artifacts.captures ?? {}) } };
     } else {
+      if (url) throw new Error("Existing --url previews cannot be verified against checkout content; use --serve.");
       if (await exists(outDir)) throw new Error(`Bundle already exists: ${outDir}; pass --extend only to add uncovered slides.`);
       await privateDirectory(outDir);
       bundleCreated = true;
@@ -577,7 +687,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     manifest.policyDecisions = context.policyDecisions;
 
     const checkRunner = deps.runChecks ?? runChecks;
-    const checkResults = await checkRunner(context.checks, root, outDir, timeout);
+    const checkResults = await checkRunner(context.checks, root, workingDir, timeout);
     manifest.checks = checkResults;
     for (const check of checkResults) {
       if (check.status !== "passed") {
@@ -590,13 +700,16 @@ export async function runIntegratedVerification(options, deps = {}) {
     }
 
     const capture = deps.captureEvidence ?? captureEvidence;
-    const evidence = await capture({ root, url, ids, outDir, timeout });
+    const evidence = await capture({ root, url, ids, outDir: workingDir, timeout });
     manifest.browser = { status: "passed", mode: "full-motion" };
     manifest.rendering = { ...currentInputs.settings, browserVersion: evidence.browserVersion };
     const records = evidence.records;
     const priorRecords = extend ? JSON.parse(await fs.readFile(join(outDir, "extract.json"), "utf8")) : [];
-    const allRecords = [...priorRecords.filter(record => !records.some(item => item.id === record.id)), ...records];
-    const partialExtractPath = join(outDir, "extract.partial.json");
+    const allRecords = sortRecords(
+      [...priorRecords.filter(record => !records.some(item => item.id === record.id)), ...records],
+      slides,
+    );
+    const partialExtractPath = join(workingDir, "extract.partial.json");
     await fs.writeFile(partialExtractPath, `${JSON.stringify(allRecords, null, 2)}\n`, { mode: 0o600 });
     manifest.artifacts.extractAttempt = partialExtractPath;
     manifest.artifacts.captureAttempts = { ...manifest.artifacts.captureAttempts, ...(evidence.captures ?? {}) };
@@ -605,6 +718,10 @@ export async function runIntegratedVerification(options, deps = {}) {
     }
     const recordErrors = extractErrors(records);
     if (recordErrors.length) throw new Error(recordErrors.join("; "));
+    const indeterminateRecords = records.filter(record => record.final === "indeterminate").map(record => record.id);
+    if (indeterminateRecords.length) {
+      throw new Error(`Indeterminate extraction frame for: ${indeterminateRecords.join(", ")}.`);
+    }
     const extractedIds = records.map(record => record.id);
     const missingIds = ids.filter(id => !extractedIds.includes(id));
     if (missingIds.length) throw new Error(`Incomplete extraction; missing slide IDs: ${missingIds.join(", ")}.`);
@@ -616,7 +733,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     manifest.coverage.captured = [...new Set([...manifest.coverage.captured, ...ids])];
     manifest.artifacts.captures = { ...manifest.artifacts.captures, ...evidence.captures };
     manifest.previewUrl = evidence.url ?? url;
-    await fs.writeFile(join(outDir, "extract.json"), `${JSON.stringify(allRecords, null, 2)}\n`, { mode: 0o600 });
+    await fs.writeFile(join(workingDir, "extract.json"), `${JSON.stringify(allRecords, null, 2)}\n`, { mode: 0o600 });
 
     const deck = deckSource(layout.deck);
     const assets = (deps.checkImages ?? checkImages)(layout.deck)?.assets ?? [];
@@ -626,14 +743,22 @@ export async function runIntegratedVerification(options, deps = {}) {
       assets,
     });
     if (missing.length) throw new Error(`Rank inputs are incomplete; missing slide IDs: ${missing.join(", ")}.`);
-    const pulse = (deps.liveness ?? liveness)(rankedRecords, slides);
+    for (const record of rankedRecords) {
+      const listed = assets.filter(asset => asset.slides.includes(record.id)).map(asset => asset.id);
+      const rendered = record.images ?? [];
+      if (listed.length !== rendered.length || listed.some(id => !rendered.includes(id))) {
+        throw new Error(`missing-provenance: ${record.id} rendered images disagree with images.json`);
+      }
+    }
+    const orderedRankedRecords = sortRecords(rankedRecords, slides);
+    const pulse = (deps.liveness ?? liveness)(orderedRankedRecords, slides, metaphors);
     const allRankable = slides.filter(slide => !slide.frozen).every(slide => manifest.coverage.extracted.includes(slide.id));
     manifest.liveness = {
       status: allRankable ? (pulse.pass ? "passed" : "failed") : "incomplete",
       ...pulse,
     };
     if (allRankable && !pulse.pass) addFailure("Full-deck liveness did not pass.", "failed");
-    const reviewerInputs = rankedRecords
+    const reviewerInputs = orderedRankedRecords
       .filter(record => manifest.coverage.extracted.includes(record.id))
       .map(record => ({
         id: record.id,
@@ -650,20 +775,21 @@ export async function runIntegratedVerification(options, deps = {}) {
         numbers: record.numbers,
         summary: record.summary,
         captions: record.captions,
+        images: record.images,
         visualization: record.visualization,
         text: record.text,
         final: record.final,
         rendered: manifest.artifacts.captures[record.id],
       }));
-    await fs.writeFile(join(outDir, "reviewer-input.json"), `${JSON.stringify({
+    await fs.writeFile(join(workingDir, "reviewer-input.json"), `${JSON.stringify({
       revision: sha,
       audience: context.audience,
       policyDecisions: context.policyDecisions,
       records: reviewerInputs,
     }, null, 2)}\n`, { mode: 0o600 });
-    manifest.artifacts.extract = join(outDir, "extract.json");
-    manifest.artifacts.reviewerInputs = join(outDir, "reviewer-input.json");
+    manifest.artifacts.reviewerInputs = join(workingDir, "reviewer-input.json");
     manifest.artifacts.logs = Object.fromEntries(checkResults.map(check => [check.name, check.logPath]));
+    manifest.artifacts.extract = join(workingDir, "extract.json");
     const reviewerRoundTrip = JSON.parse(await fs.readFile(manifest.artifacts.reviewerInputs, "utf8"));
     if (reviewerRoundTrip.records.length !== manifest.coverage.extracted.length) {
       throw new Error("Reviewer input is incomplete.");
@@ -677,6 +803,12 @@ export async function runIntegratedVerification(options, deps = {}) {
       await fs.access(path);
       if ((await fs.stat(path)).size === 0) throw new Error(`Evidence artifact is empty: ${path}`);
     }
+    const extractBytes = await fs.readFile(manifest.artifacts.extract);
+    const captureBytes = {};
+    for (const [id, path] of Object.entries(manifest.artifacts.captures)) {
+      captureBytes[id] = await fs.readFile(path);
+    }
+    manifest.artifactDigests = artifactDigests(extractBytes, captureBytes);
 
   } catch (error) {
     addFailure(error.message);
@@ -690,6 +822,12 @@ export async function runIntegratedVerification(options, deps = {}) {
       if (final.status) addFailure("Repository worktree became dirty during verification.");
       const contextAfter = await fs.readFile(contextFile, "utf8");
       if (context && hash(contextAfter) !== contextHash) addFailure("Verification context changed during the run.");
+      if (metaphorsFile && hash(await fs.readFile(metaphorsFile)) !== manifest.inputs?.metaphorsHash) {
+        addFailure("Metaphor pass changed during the run.");
+      }
+      if (extractorHash !== hash(await fs.readFile(new URL("../story/rank-extract.js", import.meta.url)))) {
+        addFailure("Rank extractor changed during verification.");
+      }
       if (layout && await layoutFingerprint(root, layout) !== manifest.inputs?.layoutHash) {
         addFailure("Layout, slide, or deck inputs changed during verification.");
       }
@@ -700,14 +838,35 @@ export async function runIntegratedVerification(options, deps = {}) {
   if (!manifest.firstFailure) manifest.status = "complete";
   if (bundleCreated || extensionAccepted) {
     try {
-      manifest.artifacts.runLog = join(outDir, "run.log");
+      manifest.artifacts.runLog = join(workingDir, "run.log");
       await fs.writeFile(manifest.artifacts.runLog, `${runLog.join("\n")}\n`, { mode: 0o600 });
-      await fs.writeFile(join(outDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
+      if (extensionAccepted && manifest.status !== "complete") {
+        manifest.artifacts.attempt = join(workingDir, "attempt.json");
+        await fs.writeFile(manifest.artifacts.attempt, `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
+      } else {
+        const persisted = extensionAccepted
+          ? rewritePaths(manifest, workingDir, outDir)
+          : manifest;
+        await fs.writeFile(join(workingDir, "manifest.json"), `${JSON.stringify(persisted, null, 2)}\n`, { mode: 0o600 });
+        if (extensionAccepted) {
+          const backup = `${outDir}.backup-${randomUUID()}`;
+          await rename(outDir, backup);
+          try {
+            await rename(workingDir, outDir);
+          } catch (error) {
+            await rename(backup, outDir);
+            throw error;
+          }
+          await rm(backup, { recursive: true, force: true }).catch(() => {});
+          Object.assign(manifest, persisted);
+        }
+      }
     } catch (error) {
       manifest.status = "blocked";
       if (!manifest.firstFailure) manifest.firstFailure = { kind: "blocked", message: `Could not persist manifest: ${error.message}` };
     }
   }
+  if (extensionStage && !extensionAccepted) await rm(extensionStage, { recursive: true, force: true }).catch(() => {});
   if (!preflightPassed && manifest.status === "complete") manifest.status = "blocked";
   return manifest;
 }

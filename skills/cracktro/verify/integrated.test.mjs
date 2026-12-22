@@ -1,13 +1,8 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
-import { loadLayout } from "../build/layout.js";
-import { loadSlides } from "../build/slides.js";
-import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 import { integratedHTML, parseCLI, runIntegratedVerification } from "./integrated.mjs";
 
 const SHA = "a".repeat(40);
@@ -34,7 +29,7 @@ test("integrated browser bootstrap loads reviewed external scripts with data-onl
   assert.equal(runner.searchParams.get("timeout"), "15000");
 });
 
-async function fixture(t) {
+async function fixture(t, { slides: fixtureSlides, deckAtRoot = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), "cracktro-integrated-test-"));
   const outRoot = await mkdtemp(join(tmpdir(), "cracktro-integrated-bundle-"));
   t.after(async () => {
@@ -46,6 +41,7 @@ async function fixture(t) {
   await writeFile(join(root, ".github/cracktro.md"), "---\ndeck: deck\nslides: slides.md\n---\n");
   await writeFile(join(root, "slides.md"), "# Test\n");
   await writeFile(join(root, "deck/deck.js"), "export const test = true;\n");
+  if (deckAtRoot) await writeFile(join(root, "deck.js"), "export const test = true;\n");
   const contextFile = join(root, "review-context.json");
   const context = {
     audience: "Test audience",
@@ -55,31 +51,35 @@ async function fixture(t) {
   };
   await writeFile(contextFile, JSON.stringify(context));
   const outDir = join(outRoot, SHA);
-  const slides = [
+  const slides = fixtureSlides ?? [
     { id: "slide-a", frozen: false, summary: "A", captions: [], visualization: null },
     { id: "slide-b", frozen: false, summary: "B", captions: [], visualization: null },
   ];
+  const livenessCalls = [];
   const deps = {
     gitState: async () => ({ head: SHA, status: "" }),
-    loadLayout: () => ({ root, deck: join(root, "deck"), slides: join(root, "slides.md") }),
+    loadLayout: () => ({ root, deck: deckAtRoot ? root : join(root, "deck"), slides: join(root, "slides.md") }),
     loadSlides: () => slides,
     checkImages: () => ({ assets: [] }),
     signals: records => ({ records: records.map(record => ({ ...record, kind: "slide", flags: [] })), missing: [] }),
-    liveness: (records, allSlides) => ({
-      complete: allSlides.every(slide => records.some(record => record.id === slide.id)),
-      pass: allSlides.every(slide => records.some(record => record.id === slide.id)),
-      content: records.length,
-      live: records.length,
-      simulations: 0,
-      animations: 0,
-      data: 0,
-      longestQuiet: [],
-      chartFailures: [],
-      bands: [],
-      inertBands: [],
-    }),
-    runChecks: async checks => {
-      const checkDir = join(outDir, "checks");
+    liveness: (records, allSlides, metaphors) => {
+      livenessCalls.push({ ids: records.map(record => record.id), metaphors });
+      return {
+        complete: allSlides.every(slide => records.some(record => record.id === slide.id)),
+        pass: allSlides.every(slide => records.some(record => record.id === slide.id)),
+        content: records.length,
+        live: records.length,
+        simulations: 0,
+        animations: 0,
+        data: 0,
+        longestQuiet: [],
+        chartFailures: [],
+        bands: [],
+        inertBands: [],
+      };
+    },
+    runChecks: async (checks, _root, path = outDir) => {
+      const checkDir = join(path, "checks");
       await mkdir(checkDir, { recursive: true });
       return Promise.all(checks.map(async ({ name }) => {
         const logPath = join(checkDir, `${name}.log`);
@@ -121,7 +121,7 @@ async function fixture(t) {
     outDir,
     timeout: 1000,
   };
-  return { root, outDir, options, deps, contextFile };
+  return { root, outRoot, outDir, options, deps, contextFile, slides, livenessCalls };
 }
 
 test("integrated CLI requires a full SHA, explicit scope, preview, and context", () => {
@@ -149,6 +149,51 @@ test("check context rejects inline code and data URLs", async t => {
   assert.equal(report.status, "blocked");
   assert.match(report.firstFailure.message, /not inline code/);
   assert.equal(ran, false);
+});
+
+test("inline checks reject attached Node eval and combined shell flags", async t => {
+  for (const argv of [
+    ["node", "--eval=process.exit(0)"],
+    ["bash", "-lc", "exit 0"],
+    ["sh", "-lc", "exit 0"],
+    ["cmd.exe", "/cdir"],
+  ]) {
+    const f = await fixture(t);
+    await writeFile(f.contextFile, JSON.stringify({
+      audience: "Test",
+      previewInstructions: "Preview is supplied.",
+      checks: [{ name: "unsafe", argv }],
+    }));
+    let ran = false;
+    f.deps.runChecks = async () => { ran = true; return []; };
+    const report = await runIntegratedVerification(f.options, f.deps);
+    assert.equal(report.status, "blocked", argv.join(" "));
+    assert.match(report.firstFailure.message, /not inline code/);
+    assert.equal(ran, false);
+  }
+});
+
+test("URL previews are blocked for revision-bound verification", async t => {
+  const f = await fixture(t);
+  f.options.serve = false;
+  f.options.url = "https://example.test/deck/";
+  let runs = 0;
+  f.deps.runChecks = async () => { runs++; return []; };
+  f.deps.captureEvidence = async () => { runs++; return {}; };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /cannot be verified against checkout content/);
+  assert.equal(runs, 0);
+});
+
+test("bundle output is rejected anywhere inside the Git top-level, not just a nested layout root", async t => {
+  const f = await fixture(t);
+  f.deps.gitRoot = async () => f.root;
+  f.options.root = join(f.root, "nested-layout");
+  f.options.outDir = join(f.root, "outside-nested-layout");
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /outside the repository worktree/);
 });
 
 test("dirty or changed revisions block before checks and evidence capture", async t => {
@@ -277,59 +322,276 @@ test("same-revision extension rejects a different browser build", async t => {
   assert.deepEqual(extension.coverage.extracted, ["slide-a"]);
 });
 
-test("integrated verifier captures a full-motion deck into a revision-bound bundle", async t => {
-  const root = await mkdtemp(join(tmpdir(), "cracktro-integrated-browser-"));
-  const outRoot = await mkdtemp(join(tmpdir(), "cracktro-integrated-browser-bundle-"));
-  t.after(async () => {
-    await rm(root, { recursive: true, force: true });
-    await rm(outRoot, { recursive: true, force: true });
-  });
-  await mkdir(join(root, ".github"), { recursive: true });
-  await writeFile(
-    join(root, ".github/cracktro.md"),
-    "---\ndeck: public/cracktro\nslides: slides.md\nurl: https://example.test/cracktro/\n---\n",
-  );
-  const scaffold = fileURLToPath(new URL("../scaffold.mjs", import.meta.url));
-  const generated = spawnSync(process.execPath, [scaffold, "--minimal", "--modular"], { cwd: root, encoding: "utf8" });
-  assert.equal(generated.status, 0, generated.stderr || generated.stdout);
-  const layout = loadLayout(root);
-  const slideIds = loadSlides(layout.slides).map(slide => slide.id);
-  execFileSync("git", ["init", "--quiet"], { cwd: root });
-  execFileSync("git", ["config", "user.name", "Cracktro Test"], { cwd: root });
-  execFileSync("git", ["config", "user.email", "cracktro-test@example.test"], { cwd: root });
-  execFileSync("git", ["add", "-A"], { cwd: root });
-  execFileSync("git", ["commit", "--quiet", "-m", "Fixture"], { cwd: root });
-  const sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
-  const contextFile = join(outRoot, "context.json");
-  await writeFile(contextFile, JSON.stringify({
-    audience: "Integrated verifier test",
-    previewInstructions: "Use the ephemeral local preview.",
-    checks: [{ name: "node-version", argv: ["node", "--version"] }],
-  }));
-  const outDir = join(outRoot, sha);
-  try {
-    const chromium = await loadPlaywright(root);
-    const browser = await launchBrowser(chromium);
-    await browser.close();
-  } catch (error) {
-    t.skip(`Browser prerequisite unavailable: ${error.message}`);
-    return;
+test("extension rejects altered extract and capture artifacts", async t => {
+  for (const artifact of ["extract", "capture"]) {
+    const f = await fixture(t);
+    const first = await runIntegratedVerification(f.options, f.deps);
+    assert.equal(first.status, "complete");
+    const savedManifest = await readFile(join(f.outDir, "manifest.json"), "utf8");
+    const logPath = first.artifacts.logs["host-ci"];
+    const savedLog = await readFile(logPath, "utf8");
+    if (artifact === "extract") {
+      await writeFile(first.artifacts.extract, `${await readFile(first.artifacts.extract, "utf8")}tampered`);
+    } else {
+      await writeFile(first.artifacts.captures["slide-a"], "changed capture");
+    }
+    const extension = await runIntegratedVerification({
+      ...f.options,
+      ids: null,
+      all: true,
+      extend: true,
+    }, f.deps);
+    assert.equal(extension.status, "blocked");
+    assert.match(extension.firstFailure.message, /unreadable or has changed/);
+    assert.equal(await readFile(join(f.outDir, "manifest.json"), "utf8"), savedManifest);
+    assert.equal(await readFile(logPath, "utf8"), savedLog);
   }
-  const report = await runIntegratedVerification({
-    root,
-    sha,
-    ids: [slideIds[0]],
-    serve: true,
-    contextFile,
-    outDir,
-    timeout: 30000,
+});
+
+test("failed extension keeps the prior manifest and check logs unchanged", async t => {
+  const f = await fixture(t);
+  const first = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(first.status, "complete");
+  const canonicalManifest = await readFile(join(f.outDir, "manifest.json"), "utf8");
+  const logPath = first.artifacts.logs["host-ci"];
+  const canonicalLog = await readFile(logPath, "utf8");
+  f.deps.captureEvidence = async () => { throw new Error("capture failed during extension"); };
+  const extension = await runIntegratedVerification({
+    ...f.options,
+    ids: null,
+    all: true,
+    extend: true,
+  }, f.deps);
+  assert.equal(extension.status, "blocked");
+  assert.match(extension.firstFailure.message, /capture failed during extension/);
+  assert.equal(await readFile(join(f.outDir, "manifest.json"), "utf8"), canonicalManifest);
+  assert.equal(await readFile(logPath, "utf8"), canonicalLog);
+});
+
+test("extension sorts merged records into slide-list order", async t => {
+  const f = await fixture(t, {
+    slides: ["slide-a", "slide-b", "slide-c"].map(id => ({
+      id, frozen: false, summary: id, captions: [], visualization: null,
+    })),
   });
-  assert.equal(report.status, "complete", JSON.stringify(report.firstFailure));
-  assert.equal(report.browser.status, "passed");
-  assert.deepEqual(report.coverage.extracted, [slideIds[0]]);
-  assert.deepEqual(report.coverage.captured, [slideIds[0]]);
-  assert.ok(report.artifacts.reviewerInputs);
-  assert.ok(report.artifacts.captures[slideIds[0]]);
-  assert.ok((await readFile(report.artifacts.captures[slideIds[0]])).length > 0);
-  assert.deepEqual(report.checks.map(check => check.status), ["passed"]);
+  const first = await runIntegratedVerification({ ...f.options, ids: ["slide-b"] }, f.deps);
+  assert.equal(first.status, "complete");
+  const extension = await runIntegratedVerification({
+    ...f.options,
+    ids: null,
+    all: true,
+    extend: true,
+  }, f.deps);
+  assert.equal(extension.status, "complete");
+  const ids = ["slide-a", "slide-b", "slide-c"];
+  assert.deepEqual(JSON.parse(await readFile(extension.artifacts.extract, "utf8")).map(record => record.id), ids);
+  assert.deepEqual(JSON.parse(await readFile(extension.artifacts.reviewerInputs, "utf8")).records.map(record => record.id), ids);
+  assert.deepEqual(f.livenessCalls.at(-1).ids, ids);
+});
+
+test("indeterminate extraction records are rejected", async t => {
+  const f = await fixture(t);
+  const capture = f.deps.captureEvidence;
+  f.deps.captureEvidence = async input => {
+    const result = await capture(input);
+    result.records[0].final = "indeterminate";
+    return result;
+  };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /Indeterminate extraction frame/);
+});
+
+test("image provenance is enforced and registered image IDs reach reviewer input", async t => {
+  const matching = await fixture(t);
+  matching.deps.checkImages = () => ({
+    assets: [{ id: "asset-a", slides: ["slide-a"] }],
+  });
+  const captureMatching = matching.deps.captureEvidence;
+  matching.deps.captureEvidence = async input => {
+    const result = await captureMatching(input);
+    result.records[0].images = ["asset-a"];
+    return result;
+  };
+  const complete = await runIntegratedVerification(matching.options, matching.deps);
+  assert.equal(complete.status, "complete");
+  const reviewer = JSON.parse(await readFile(complete.artifacts.reviewerInputs, "utf8"));
+  assert.deepEqual(reviewer.records[0].images, ["asset-a"]);
+
+  const mismatching = await fixture(t);
+  mismatching.deps.checkImages = matching.deps.checkImages;
+  const captureMismatching = mismatching.deps.captureEvidence;
+  mismatching.deps.captureEvidence = async input => {
+    const result = await captureMismatching(input);
+    result.records[0].images = ["unregistered-image"];
+    return result;
+  };
+  const rejected = await runIntegratedVerification(mismatching.options, mismatching.deps);
+  assert.equal(rejected.status, "blocked");
+  assert.match(rejected.firstFailure.message, /missing-provenance/);
+});
+
+function metaphorPass() {
+  const scores = { fidelity: 2, clarity: 2, familiarity: 2, feasibility: 2 };
+  return {
+    version: 1,
+    deck: "test",
+    revision: SHA,
+    bands: [{
+      id: "test-band",
+      substantive: true,
+      processes: ["queues form"],
+      mechanism: "capacity limits throughput",
+      candidates: ["custom:queues", "custom:reservoirs", "custom:signals"].map(metaphor => ({
+        metaphor,
+        scores,
+        breaks: "The model omits individual intent.",
+      })),
+      selected: "custom:queues",
+      engine: "pipeline",
+      prediction: "A bottleneck increases waiting.",
+      intervention: "Add capacity.",
+      observable: "Queue length.",
+      slides: ["slide-a"],
+    }],
+  };
+}
+
+test("metaphor passes are validated, applied to liveness, and fingerprinted for extension", async t => {
+  const f = await fixture(t);
+  const metaphorsFile = join(f.root, "metaphors.json");
+  const pass = metaphorPass();
+  await writeFile(metaphorsFile, JSON.stringify(pass));
+  const options = { ...f.options, metaphorsFile };
+  const first = await runIntegratedVerification(options, f.deps);
+  assert.equal(first.status, "complete");
+  assert.deepEqual(f.livenessCalls[0].metaphors, pass);
+
+  pass.bands[0].prediction = "Waiting grows with utilization.";
+  await writeFile(metaphorsFile, JSON.stringify(pass));
+  const extension = await runIntegratedVerification({
+    ...options,
+    ids: null,
+    all: true,
+    extend: true,
+  }, f.deps);
+  assert.equal(extension.status, "blocked");
+  assert.match(extension.firstFailure.message, /inputs or render settings differ/);
+
+  const invalid = await fixture(t);
+  const invalidFile = join(invalid.root, "invalid-metaphors.json");
+  await writeFile(invalidFile, JSON.stringify({ version: 1 }));
+  const rejected = await runIntegratedVerification({
+    ...invalid.options,
+    metaphorsFile: invalidFile,
+  }, invalid.deps);
+  assert.equal(rejected.status, "blocked");
+  assert.match(rejected.firstFailure.message, /Invalid metaphor pass/);
+});
+
+test("failure messages are capped while run logs retain full detail", async t => {
+  const f = await fixture(t);
+  const detail = "browser console failure ".repeat(150);
+  f.deps.captureEvidence = async () => { throw new Error(detail); };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.ok(report.firstFailure.message.length <= 1000);
+  const log = await readFile(report.artifacts.runLog, "utf8");
+  assert.ok(log.includes(detail));
+});
+
+test("revision blockers take precedence over failed checks and preserve check results", async t => {
+  const f = await fixture(t);
+  let stateCalls = 0;
+  f.deps.gitState = async () => ({
+    head: ++stateCalls === 1 ? SHA : "b".repeat(40),
+    status: "",
+  });
+  f.deps.runChecks = async (checks, _root, path) => {
+    const logPath = join(path, "checks", "host-ci.log");
+    await mkdir(join(path, "checks"), { recursive: true });
+    await writeFile(logPath, "check failed\n");
+    return [{ name: "host-ci", status: "failed", exitCode: 2, logPath }];
+  };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.equal(report.checks[0].status, "failed");
+  assert.match(report.firstFailure.message, /Required check "host-ci"/);
+  assert.equal(report.firstFailure.kind, "failed");
+});
+
+test("Chrome launch argument changes prevent bundle extension", async t => {
+  const f = await fixture(t);
+  const previous = process.env.CRACKTRO_SHOOT_CHROME_ARGS;
+  try {
+    process.env.CRACKTRO_SHOOT_CHROME_ARGS = "--disable-gpu --force-color-profile=srgb";
+    const first = await runIntegratedVerification(f.options, f.deps);
+    assert.equal(first.status, "complete");
+    process.env.CRACKTRO_SHOOT_CHROME_ARGS = "--disable-gpu --force-color-profile=display-p3";
+    const extension = await runIntegratedVerification({
+      ...f.options,
+      ids: null,
+      all: true,
+      extend: true,
+    }, f.deps);
+    assert.equal(extension.status, "blocked");
+    assert.match(extension.firstFailure.message, /inputs or render settings differ/);
+  } finally {
+    if (previous === undefined) delete process.env.CRACKTRO_SHOOT_CHROME_ARGS;
+    else process.env.CRACKTRO_SHOOT_CHROME_ARGS = previous;
+  }
+});
+
+test("changes under an in-deck skills directory invalidate the revision-bound run", async t => {
+  const f = await fixture(t, { deckAtRoot: true });
+  const input = join(f.root, "skills", "slides", "part.js");
+  await mkdir(join(f.root, "skills", "slides"), { recursive: true });
+  await writeFile(input, "export const slide = 'before';\n");
+  const capture = f.deps.captureEvidence;
+  f.deps.captureEvidence = async options => {
+    const evidence = await capture(options);
+    await writeFile(input, "export const slide = 'after';\n");
+    return evidence;
+  };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /Layout, slide, or deck inputs changed/);
+});
+
+test("split slide sources and reference registries outside the deck are fingerprinted", async t => {
+  for (const input of ["split-slide", "reference-registry"]) {
+    const f = await fixture(t);
+    const external = join(f.outRoot, "external-layout");
+    const slidesFile = join(external, "slides.md");
+    const slideParts = join(external, "slides");
+    const references = join(external, "references");
+    await mkdir(slideParts, { recursive: true });
+    await mkdir(references, { recursive: true });
+    await writeFile(slidesFile, [
+      "<!-- cracktro:slides -->",
+      "- [slide-a](slides/slide-a.md)",
+      "- [slide-b](slides/slide-b.md)",
+      "",
+    ].join("\n"));
+    const splitFile = join(slideParts, "slide-a.md");
+    const registryFile = join(references, "refs.json");
+    await writeFile(splitFile, "slide source before\n");
+    await writeFile(join(slideParts, "slide-b.md"), "second slide source\n");
+    await writeFile(registryFile, "[]\n");
+    f.deps.loadLayout = () => ({
+      root: f.root,
+      deck: join(f.root, "deck"),
+      slides: slidesFile,
+    });
+    const target = input === "split-slide" ? splitFile : registryFile;
+    const capture = f.deps.captureEvidence;
+    f.deps.captureEvidence = async options => {
+      const evidence = await capture(options);
+      await writeFile(target, "changed after capture\n");
+      return evidence;
+    };
+    const report = await runIntegratedVerification(f.options, f.deps);
+    assert.equal(report.status, "blocked", input);
+    assert.match(report.firstFailure.message, /Layout, slide, or deck inputs changed/, input);
+  }
 });

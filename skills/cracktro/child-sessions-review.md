@@ -82,10 +82,14 @@ repository root without a shell:
 ```
 
 Run it with `--sha <full-sha>`, either `--ids <changed-ids>` or `--all`,
-`--serve` or `--url <preview-url>`, and `--context <json-file>`. `--all`
-selects every non-frozen slide for the initial rank pass. The default private
-bundle is under the OS temporary directory at `cracktro-integrated/<full-sha>`;
-keep the context JSON outside the worktree so the clean-input guard can pass.
+`--serve`, and `--context <json-file>`. Existing `--url` previews are blocked:
+the runner cannot prove that a mutable URL serves the requested revision, so
+use `--serve` to bind browser evidence to this checkout. Optionally pass
+`--metaphors <file>` with a validated metaphor pass to apply approved still-band
+exemptions to liveness. `--all` selects every non-frozen slide for the initial
+rank pass. The default private bundle is under the OS temporary directory at
+`cracktro-integrated/<full-sha>`; keep the context JSON outside the worktree so
+the clean-input guard can pass.
 The verifier loads the reviewed extractor and runner as external engine-owned
 scripts; it does not execute JavaScript supplied through the browser driver.
 It contains `manifest.json`, `extract.json`, `reviewer-input.json`, final-frame
@@ -95,10 +99,12 @@ checks, incomplete extracts, indeterminate frames, and inaccessible captures
 never pass.
 
 To extend a passing bundle for the all-deck review, rerun with the same
-revision, layout, context, preview mode/URL and rendering settings, add
-`--extend --all --out <bundle-directory>`, and provide the same context file.
-Already-covered slides are reused only after their extract and captures are
-verified; settings, browser-build or check changes reject extension. The manifest
-marks partial liveness as `incomplete` and gates its pass/fail result on full
-non-frozen slide coverage. The tool does not render scores, perform independent
-review, change source or make gate decisions.
+revision, layout, context, preview mode and rendering settings, add
+`--extend --all --out <bundle-directory>`, and provide the same context and
+metaphor-pass inputs. Already-covered slides are reused only after their extract
+and captures pass content-digest checks; settings, browser-build or check
+changes reject extension. New extension output is staged and only replaces the
+existing bundle on success. The manifest marks partial liveness as `incomplete`
+and gates its pass/fail result on full non-frozen slide coverage. The tool does
+not render scores, perform independent review, change source or make gate
+decisions.
