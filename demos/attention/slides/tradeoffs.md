@@ -20,6 +20,10 @@ complexity, sequential operations, path length, quadratic, long sequence
 - Compare sequential operations and maximum path length for both layer types.
 - Reveal per-layer work and the cost of doubling sequence length at fixed representation dimension.
 
+#### Reading
+
+[{"type":"text","text":"The diagram compares a recurrent chain, where state passes from one position to the next, with one self-attention position connected directly to all positions. Table 1 of Vaswani et al. (2017) gives recurrent layers order n sequential operations and maximum path length, versus order one for both in self-attention. Here n is the sequence length and d is the representation dimension. The table gives per-layer work as order n times d squared for recurrence and order n squared times d for self-attention. At fixed d, doubling n doubles the recurrent expression and quadruples the pairwise attention expression. These are asymptotic comparisons, not exact run times."}]
+
 #### Visualization
 
 slide-type: diagram
