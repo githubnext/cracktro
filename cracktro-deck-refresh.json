@@ -1,84 +1,62 @@
 {
-  "last_reviewed_commit": "5a558cf",
-  "notes": "Compact history: entries older than 12-19 condensed. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands, grep -o and git stash; run one simple command at a time.",
+  "last_reviewed_commit": "3ccb56d",
+  "notes": "Compact history. Environment-blocked tests (Chrome Crashpad SIGABRT, sandbox awf-lib CA read denials, node --allow-net on Node 24) are not starter failures. Bash allowlist refuses pipes, compound commands and heredocs; run one simple command at a time.",
   "open_items": [
-    "feature-statistics Visualization says custom:manual-advance but rounds cycle every 500 ms (slides/feature-statistics.md has no Rank, so the old invalidate-Rank reason no longer applies)",
+    "auto-step (fe712fa #500, 10 s autoplay of untouched slides) is not described in steps-before-slides or kiosk notes; consider a wording pass",
+    "side-by-side comparisons (45ec641 #497) and reference merge (4f47eb0 #498) not re-checked against the starter",
+    "ontology explorer (d1cc979 #502) is opt-in; verify starter slides mention it if they should",
     "live-room dot voting (#322) and deck toolbar buttons (#325) have no starter slide"
   ],
   "entries": [
     {
+      "date_utc": "2026-12-23",
+      "range": "5a558cf..3ccb56d (about 25 commits under skills/cracktro)",
+      "classified": [
+        "stale: feature-statistics Visualization animation was custom:manual-advance but rounds loop every 500 ms unless reduced motion; changed to outcome-loop (resolves earlier open item)",
+        "candidate, not done: auto-step (#500) default behaviour",
+        "none: #506 band layout, #499 social previews, #504 definition slides, #509, #511 and #508 skins, #510/#496 demos, #507 UAS logging, #513 workflow upgrade"
+      ],
+      "slides_touched": ["feature-statistics"],
+      "validation": "scaffold ok, node --check ok, scaffold test 77/77, fast 1097 pass 7 fail 17 skipped (all env-blocked). Not checked: visual preview, voice, origin/main merge (no credentials)",
+      "outcome": "draft PR requested; last_reviewed_commit advanced to 3ccb56d"
+    },
+    {
       "date_utc": "2026-12-22",
-      "range": "e1d61dd..5a558cf (6 commits)",
-      "classified": ["stale: slide-map-and-timer Reading/notes/footer said the map holds the keyboard manual; 6b285ed #481 made Keyboard and touch collapsible and added a collapsed Room mode guide. Fixed by wording only, captions unchanged", "none: community skins #484 (SKINS already updated, lists are dynamic), MSAGL #482, survey docs #483, breaking-changes bot, #479"],
-      "slides_touched": ["slide-map-and-timer"],
-      "validation": "scaffold ok, node --check ok, scaffold test 71/71, fast 1022 pass 7 fail 17 skipped (all env-blocked: Chrome Crashpad, awf-lib CA, --allow-net). Not checked: visual preview, voice, origin/main merge (no credentials)",
-      "outcome": "branch cracktro-deck-refresh-2026-12-22-slide-map-room; draft PR requested; last_reviewed_commit advanced to 5a558cf"
+      "range": "e1d61dd..5a558cf",
+      "classified": ["stale: slide-map-and-timer keyboard manual wording; fixed in PR #485 (merged)"],
+      "outcome": "last_reviewed_commit advanced to 5a558cf"
     },
     {
-      "date_utc": "2026-12-11",
-      "range": "3d85042 (single squashed commit)",
-      "classified": "stale: feature-simulation SetAgents RPC and four-agent claim; kiosk-captions-and-voice 35 s/88 words. Fixed in PR #188 (merged, slides.md only)."
+      "date_utc": "2026-12-21",
+      "range": "0d0e7ac..e1d61dd",
+      "classified": ["missing: feature-images Made by AI badge; fixed by wording only"],
+      "slides_touched": ["feature-images"],
+      "outcome": "draft PR; last_reviewed_commit advanced to e1d61dd"
     },
     {
-      "date_utc": "2026-12-12",
-      "range": "3d85042..82140803 (partial)",
-      "outcome": "incomplete, no PR; last_reviewed_commit left at 3d85042"
-    },
-    {
-      "date_utc": "2026-12-13",
-      "range": "3d85042..a154bd0",
-      "outcome": "superseded by 12-14"
-    },
-    {
-      "date_utc": "2026-12-14",
-      "range": "a154bd0..42be46c",
-      "classified": "stale: feature-city town hall and plain-click claims. Fixed in PR #292 (merged)."
-    },
-    {
-      "date_utc": "2026-12-16",
-      "range": "4ce0e89..f702a6d (about 30 commits)",
-      "classified": "city findings resolved by #292; dot voting missing; how-the-voice-works voice claim questioned",
-      "outcome": "noop; last_reviewed_commit left at 4ce0e89 because validation was blocked by the bash allowlist"
-    },
-    {
-      "date_utc": "2026-12-17",
-      "range": "f702a6d..9856d71 (7 commits)",
-      "classified": "stale: how-the-voice-works said the starter ships no recording; starter-voice/how-the-voice-works.webm exists. Fixed in PR #339 (merged, wording only)."
-    },
-    {
-      "date_utc": "2026-12-18",
-      "range": "9856d71..0a06035 (29 commits)",
-      "classified": "missing: steps-before-slides Reading lacked the touch tap row. PR #374 was closed unmerged with no comments (declined, not re-proposed)."
+      "date_utc": "2026-12-20",
+      "range": "4019df4..0d0e7ac",
+      "outcome": "noop; last_reviewed_commit advanced to 0d0e7ac"
     },
     {
       "date_utc": "2026-12-19",
       "range": "9856d71..4019df4",
-      "outcome": "tap-step row re-proposed; PR #374 was later closed unmerged"
+      "outcome": "tap-step row re-proposed; PR #374 closed unmerged (declined)"
     },
     {
-      "date_utc": "2026-12-20",
-      "range": "4019df4..0d0e7ac (about 30 commits)",
-      "classified": "none: GitHub skin default (#378), statistics estimates (#377). Still-open stale: feature-statistics manual-advance.",
-      "outcome": "noop; last_reviewed_commit advanced to 0d0e7ac"
+      "date_utc": "2026-12-17",
+      "range": "f702a6d..9856d71",
+      "classified": "stale: how-the-voice-works recording claim; fixed in PR #339 (merged)"
     },
     {
-      "date_utc": "2026-12-21",
-      "range": "0d0e7ac..e1d61dd (about 50 commits under skills/cracktro)",
-      "classified": [
-        "missing: feature-images Reading and notes omit the runtime Made by AI badge (08380ed #474). Both Night Shift assets are source generated and the badge sits outside the crop. Fixed by Reading and notes wording only; captions unchanged, so the voice clip stays valid, and no stored Rank.",
-        "none: skins and T key, design-a-theme, kiosk 15 s clock, Evidence button label (c0db08c #445), readouts (7bafdc5 #458), bibliography band (147e4d6 #476), no-JS landing page and pdf.js copy (e1d61dd #478)",
-        "deferred: feature-statistics manual-advance (see open_items)"
-      ],
-      "slides_touched": ["feature-images"],
-      "validation": {
-        "scaffold": "node skills/cracktro/scaffold.mjs ok (48 slides)",
-        "node_check": "passed on feature-images.js",
-        "scaffold_test": "71/71",
-        "lint_test": "starter case passes after a notes fix. The first draft dropped the word illustrative and failed slides/illustrative-parity; notes of an illustrative slide must contain illustrative, synthetic, simulated or fictional",
-        "fast": "1020 pass, 7 fail, 17 skipped. Failures are all environment-blocked: 4 Chrome Crashpad SIGABRT (reading, temporal-charts demo, verify/diagnose, verify/overflow), 2 sandbox awf-lib CA read denials (lint CLI, scaffold-permission), 1 node --allow-net on Node 24 (loopback-http)",
-        "not_checked": ["visual preview and screenshot (Chrome aborts)", "voice check (captions unchanged)", "origin/main merge (no credentials; local origin/main equals HEAD e1d61dd)"]
-      },
-      "outcome": "branch cracktro-deck-refresh-2026-12-21-feature-images; draft PR requested. last_reviewed_commit advanced to e1d61dd."
+      "date_utc": "2026-12-14",
+      "range": "a154bd0..42be46c",
+      "classified": "stale: feature-city claims; fixed in PR #292 (merged)"
+    },
+    {
+      "date_utc": "2026-12-11",
+      "range": "3d85042",
+      "classified": "stale: feature-simulation and kiosk timing; fixed in PR #188 (merged)"
     }
   ]
 }
