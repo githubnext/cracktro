@@ -4903,6 +4903,7 @@
   .bh-row.chapters { bottom: calc(165px + var(--bh-lift, 0px)); align-items: start; gap: 26px; }
   .bh-chapter { flex: 1; min-width: 0; max-height: var(--bh-agenda-height, ${H * 0.35}px); overflow-y: auto; overscroll-behavior: contain; padding-top: 12px; border-top: 3px solid #3d444d; }
   .bh-chapter.cr-reveal-item { opacity: 1; transform: none; outline: none; }
+  .bh-chapter.cr-reveal-item:focus-visible { outline: 3px solid var(--bh2); outline-offset: -3px; }
   .bh-chapter.cr-reveal-current { border-color: var(--bh); }
   .bh-chapter h3 { margin: 0 0 12px; color: #9198a1; font: 650 30px/1.2 var(--sans); }
   .bh-chapter.cr-reveal-current h3 { color: var(--bh2); }

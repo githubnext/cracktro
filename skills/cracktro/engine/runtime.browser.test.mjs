@@ -831,7 +831,8 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         }
         const chapter = chapters[2], last = chapter.querySelector("li:last-child");
         const overflowing = chapter.scrollHeight > chapter.clientHeight;
-        chapter.focus();
+        chapter.focus({ focusVisible: true });
+        const focusVisible = chapter.matches(":focus-visible"), outline = getComputedStyle(chapter).outlineStyle;
         const key = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
         chapter.dispatchEvent(key);
         const steps = deck.state().steps;
@@ -845,10 +846,12 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         chapter.scrollTop = chapter.scrollHeight;
         const visible = last.getBoundingClientRect().bottom <= chapter.getBoundingClientRect().bottom + 1;
         last.click();
-        return { positions, overflowing, keyPrevented: key.defaultPrevented, steps, afterSwipe, visible, target: deck.state().id };
+        return { positions, overflowing, focusVisible, outline, keyPrevented: key.defaultPrevented, steps, afterSwipe, visible, target: deck.state().id };
       });
       assert.ok(result.positions.every(({ head, row }) => head + 23 <= row), JSON.stringify(result.positions));
       assert.equal(result.overflowing, true);
+      assert.equal(result.focusVisible, true);
+      assert.equal(result.outline, "solid");
       assert.equal(result.keyPrevented, false);
       assert.deepEqual(result.steps, [2, 2]);
       assert.equal(result.afterSwipe, "agenda-band");
