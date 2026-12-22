@@ -2,11 +2,11 @@
 
 #### Summary
 
-The demo directory links to Attention is all you need, Generative Adversarial Nets, Organizational Path Dependence, Inside the token factory, Tokengeist, and Into the Radio Shadow. Two interactive examples in this deck cover review policy and RepoTown.
+The demo directory links to Attention is all you need, Generative Adversarial Nets, Organizational Path Dependence, Inside the token factory, Tokengeist, Into the Radio Shadow, and Self-determination theory. Two interactive examples in this deck cover review policy and RepoTown.
 
 #### Keywords
 
-demo, examples, gallery, Attention, Transformer, GAN, generative adversarial nets, mode collapse, path dependence, lock-in, ONNX Runtime, WebGPU, Tokengeist, attribution, Odyssey, mobile adaptation, statistics, RepoTown
+demo, examples, gallery, Attention, Transformer, GAN, generative adversarial nets, mode collapse, path dependence, lock-in, ONNX Runtime, WebGPU, Tokengeist, attribution, Odyssey, mobile adaptation, self-determination theory, motivation, statistics, RepoTown
 
 #### Captions
 

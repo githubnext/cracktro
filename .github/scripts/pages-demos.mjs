@@ -15,6 +15,7 @@ const demos = {
   "onnx-webgpu": [],
   odyssey: ["references", "refresh"],
   "path-dependence": ["assets", "data", "fonts", "references", "refresh", "slides"],
+  "self-determination": ["references", "slides", "bibliography.bib"],
   tokengeist: ["figures", "references", "slides"],
 };
 
