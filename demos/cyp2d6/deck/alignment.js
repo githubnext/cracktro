@@ -61,7 +61,7 @@ window.CracktroDeck.slide({
       h("div", { class:"al-body" }, svg,
         h("div", { class:"al-side" }, h("p", { class:"lab" }, "Name the insertion"),
           h("div", { class:"al-rules", role:"group", "aria-label":"Alignment rule" }, ...btns), name, why)),
-      cypFoot(h, "*9’s 3-bp deletion: same issue · References shift too: *4 is g.1846G>A on M33388, g.1847G>A on NG_008376.3"));
+      cypFoot(h, "*20 = g.1977_1978insG · *9’s 3-bp deletion has the same ambiguity · Figure 3"));
     const nav = stepper(3, { el,
       onStep(i) {
         rule(i === 0 ? null : i === 1 ? 0 : 1);
@@ -76,7 +76,7 @@ window.CracktroDeck.slide({
       ] });
     btns.forEach((b, j) => b.addEventListener("click", () => rule(j)));
     return { group:"naming", el, ...nav,
-      notes:"What: *20 has one extra G in a run of three. It can be written before the first G (5′ rule, g.1974_1975) or after the last (3′ rule, g.1977_1978); the sequence is the same.\nWhy: PharmVar lists every indel by the HGVS 3′ rule, while older reports used either. The same problem affects *9's 3-bp deletion, and moving from the legacy M33388 reference to NG_008376.3 shifts coordinates, so *4's variant is g.1846G>A or g.1847G>A.\nWhen: Toggle the rules and ask whether two labs would see one variant or two.",
+      notes:"What: *20 has one extra G in a run of three. It can be written before the first G (5′ rule, g.1974_1975) or after the last (3′ rule, g.1977_1978); the sequence is the same.\nWhy: PharmVar lists every indel by the HGVS 3′ rule, while older reports used either. The same problem affects *9's 3-bp deletion.\nWhen: Toggle the rules and ask whether two labs would see one variant or two.",
     };
   },
 });

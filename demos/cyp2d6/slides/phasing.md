@@ -1,4 +1,4 @@
-### Same four SNVs: still *4, or a brand-new allele. {#phasing}
+### Only phasing tells *4 from a new allele. {#phasing}
 
 #### Summary
 
@@ -11,19 +11,17 @@ phasing, haplotype, cis, trans, heterozygous, suballele, pedigree, allele-specif
 #### Captions
 
 - Four heterozygous SNVs, and one of them is brand new. Does it matter which copy it's on?
-- If it rides with the star four SNVs, it's just another star four suballele. Still no function.
-- On the other copy it's a new haplotype, and nobody knows its function yet.
-- So you have to phase it. One long read across the whole gene settles it; so can the family, or amplifying one copy at a time.
+- If one long read carries it together with the star four SNVs, it's just another star four suballele. Still no function.
+- If the read finds it alone on the other copy, it's a new haplotype, and nobody knows its function yet. You have to phase it.
 
 #### Steps
 
-- The purple SNV drops onto copy A beside the *4 SNVs: a *4 suballele, activity score 1.
-- The purple SNV moves to copy B: a new haplotype of unknown function, so the score can't be completed.
-- A long read draws along copy B: it carries the novel SNV but none of the *4 SNVs, so the variant is in trans. A pedigree or long-range PCR could settle it too.
+- The purple SNV drops onto copy A, and a long read draws along it carrying all four SNVs: in cis, a *4 suballele, activity score 1.
+- The SNV moves to copy B, and the long read redraws there with the novel SNV alone: in trans, a new haplotype of unknown function.
 
 #### Reading
 
-[{"type": "text", "text": "An illustrative sample is heterozygous for the three SNVs that define *4 and for one novel SNV. A short-read genotype cannot say whether the novel SNV is in cis (on the same copy as the *4 SNVs) or in trans (on the other copy). In cis, PharmVar's designation rules make it a *4 suballele: any haplotype carrying *4's splice defect stays *4 and nonfunctional, so the diplotype is a *4 suballele over *1 with activity score 1. In trans, it is a new haplotype on the other copy and its function is unknown until it is studied. Figure 5 shows ways to decide: inheritance in a pedigree, sequencing allele-specific long-range PCR products, and single-molecule long-read sequencing. The last step shows an illustrative long read along copy B that carries the novel SNV but none of the *4 SNVs, which places it in trans."}]
+[{"type": "text", "text": "An illustrative sample is heterozygous for the three SNVs that define *4 and for one novel SNV. A short-read genotype cannot say whether the novel SNV is in cis (on the same copy as the *4 SNVs) or in trans (on the other copy). In cis, PharmVar's designation rules make it a *4 suballele: any haplotype carrying *4's splice defect stays *4 and nonfunctional, so the diplotype is a *4 suballele over *1 with activity score 1. In trans, it is a new haplotype on the other copy and its function is unknown until it is studied. Figure 5 shows ways to decide: inheritance in a pedigree, sequencing allele-specific long-range PCR products, and single-molecule long-read sequencing. Each placement is drawn with an illustrative long read: along copy A it carries all four SNVs (cis); along copy B it carries the novel SNV alone (trans)."}]
 
 #### Visualization
 

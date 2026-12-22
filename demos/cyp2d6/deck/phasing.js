@@ -32,15 +32,17 @@ window.CracktroDeck.slide({
       ...marks.map(x => snv(x, YA, "var(--verm)")),
       s("text", { x:530, y:YA - 62, "text-anchor":"middle", "font-size":24, fill:"var(--verm-ink)", "font-weight":700 }, "the three SNVs that define *4"));
     const read = s("path", { d:`M${L + 10} ${YB + 46}H${R - 10}`, stroke:"var(--blue-ink)", "stroke-width":10, "stroke-linecap":"round", pathLength:1, "stroke-dasharray":"1 1", "stroke-dashoffset":1 });
-    const readLabel = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 88, "font-size":23, "font-weight":700, fill:"var(--blue-ink)" }, "one long read: novel SNV, none of the *4 SNVs → trans");
-    const readAlt = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 124, "font-size":21, fill:"var(--muted)" }, "SMRT or Nanopore read · a pedigree or long-range PCR can phase it too");
-    const drawRead = on => {
-      readAlt.classList.toggle("off", !on);
-      const to = on ? 0 : 1, from = read.getAttribute("stroke-dashoffset");
-      read.setAttribute("stroke-dashoffset", to);
-      readLabel.classList.toggle("off", !on);
-      if (String(from) === String(to) || el.closest(".cr-still, .motion-off") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      read.animate([{ strokeDashoffset:from }, { strokeDashoffset:to }], { duration:on ? 1100 : 300, easing:"cubic-bezier(.5,0,.3,1)" });
+    const readLabel = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 88, "font-size":23, "font-weight":700, fill:"var(--blue-ink)" }, "");
+    const readAlt = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 120, "font-size":21, fill:"var(--muted)" }, "one SMRT or Nanopore read · a pedigree or long-range PCR can phase it too");
+    const drawRead = p => {
+      const on = !!p, y = p === "cis" ? YA : YB;
+      read.setAttribute("d", `M${L + 10} ${y + 46}H${R - 10}`);
+      readLabel.setAttribute("y", y + 88); readAlt.setAttribute("y", y + 120);
+      readLabel.textContent = p === "cis" ? "one read carries all four SNVs → cis" : "one read: novel SNV, none of the *4 SNVs → trans";
+      readLabel.classList.toggle("off", !on); readAlt.classList.toggle("off", !on);
+      read.setAttribute("stroke-dashoffset", on ? 0 : 1);
+      if (!on || el.closest(".cr-still, .motion-off") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      read.animate([{ strokeDashoffset:1 }, { strokeDashoffset:0 }], { duration:1100, delay:500, easing:"cubic-bezier(.5,0,.3,1)", fill:"backwards" });
     };
     const svg = s("svg", { viewBox:"0 0 1080 480", role:"img",
       "aria-label":"Two copies of CYP2D6. Copy A carries the three SNVs that define *4. A purple novel SNV could sit on copy A (cis) or copy B (trans). A long read along one copy can show which." },
@@ -51,28 +53,25 @@ window.CracktroDeck.slide({
       const y = p === "cis" ? YA : p === "trans" ? YB : (YA + YB) / 2;
       cypGlide(novel, `translate(930px, ${y}px)`, 850, "cubic-bezier(.4,1.35,.5,1)");
       q.classList.toggle("off", !!p);
+      drawRead(p);
       btns.forEach((b, j) => b.setAttribute("aria-pressed", String((j ? "trans" : "cis") === p)));
       if (!p) { geno.textContent = "*4 / ?"; as.textContent = "Activity score: unknown"; why.textContent = "Short reads say each SNV is heterozygous. They don't say which copy carries the novel one."; }
       if (p === "cis") { geno.textContent = "*4.x / *1"; as.textContent = "Activity score 0 + 1 = 1"; why.textContent = "Same copy as the *4 splice defect: a new *4 suballele. Still no function."; }
       if (p === "trans") { geno.textContent = "*4 / new"; as.textContent = "Activity score 0 + ?"; why.textContent = "On the other copy: a new haplotype. Its function is unknown until someone measures it."; }
     };
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 5 · phasing", "Same four SNVs: still *4, or a brand-new allele.",
+      cypHead(h, "Figure 5 · phasing", "Only phasing tells *4 from a new allele.",
         "Short reads see four heterozygous SNVs. Which copy holds the new one decides the call."),
       h("div", { class:"ph-body" }, svg,
         h("div", { class:"ph-side" }, h("p", { class:"lab" }, "Try both placements"),
           h("div", { class:"ph-toggle", role:"group", "aria-label":"Novel SNV placement" }, ...btns),
           h("div", { role:"status" }, geno, as), why)),
       cypFoot(h, "Illustrative sample · the review requires experimental phasing for new allele definitions · Figure 5C"));
-    const nav = stepper(3, { el,
-      onStep(i) {
-        place(i === 0 ? null : i === 1 ? "cis" : "trans");
-        drawRead(i === 3);
-      },
+    const nav = stepper(2, { el,
+      onStep(i) { place(i === 0 ? null : i === 1 ? "cis" : "trans"); },
       describe:[
-        "The purple SNV drops onto copy A beside the *4 SNVs: a *4 suballele, activity score 1.",
-        "The purple SNV moves to copy B: a new haplotype of unknown function, so the score can't be completed.",
-        "A long read draws along copy B: it carries the novel SNV but none of the *4 SNVs, so the variant is in trans. A pedigree or long-range PCR could settle it too.",
+        "The purple SNV drops onto copy A, and a long read draws along it carrying all four SNVs: in cis, a *4 suballele, activity score 1.",
+        "The SNV moves to copy B, and the long read redraws there with the novel SNV alone: in trans, a new haplotype of unknown function.",
       ] });
     btns.forEach((b, j) => b.addEventListener("click", () => place(j ? "trans" : "cis")));
     return { group:"naming", el, ...nav,

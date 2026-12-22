@@ -10,9 +10,6 @@ window.CracktroDeck.slide({
     .cn-gene.extra { opacity:0; transform:translateX(-150px); }
     .cn-gene.extra.on { opacity:1; transform:none; animation:cn-copy .8s cubic-bezier(.3,1.3,.5,1) both; }
     @keyframes cn-copy { from { opacity:0; transform:translateX(200px); } 30% { opacity:1; } to { opacity:1; transform:none; } }
-    .cn-hybrid { transition:opacity .5s, transform .7s cubic-bezier(.3,1.2,.5,1); opacity:0; transform:translateY(40px); }
-    .cn-hybrid.on { opacity:1; transform:none; animation:cn-rise .7s cubic-bezier(.3,1.3,.5,1) both; }
-    @keyframes cn-rise { from { opacity:0; transform:translateY(40px); } to { opacity:1; transform:none; } }
     .cn-panel { display:grid; gap:22px; }
     .cn-panel .lab { font:700 21px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
     .cn-buttons { display:flex; gap:12px; }
@@ -20,7 +17,7 @@ window.CracktroDeck.slide({
     .cn-read .geno { font:700 58px/1 ui-monospace,Menlo,monospace; }
     .cn-read .as { font-size:32px; }
   `,
-  build({ h, s, stepper, cypHead, cypFoot }) {
+  build({ h, s, stepper, cypHead, cypFoot, cypGlide }) {
     const gene = (x, y, kind, extra = "") => {
       const fills = { d6:["#ffffff", "var(--blue)", "2D6"], d7:["#fde8da", "var(--verm)", "2D7"], d8:["#eeeeee", "#9a9a9a", "2D8"] };
       const [fill, stroke, name] = fills[kind];
@@ -37,21 +34,25 @@ window.CracktroDeck.slide({
     const dupA = gene(230, 100, "d6", "extra");
     const keepA = gene(430, 100, "d6");
     const keepB = gene(430, 290, "d6");
-    const hybrid = s("g", { class:"cn-hybrid" },
-      s("text", { x:0, y:470, "font-size":24, "font-weight":700, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, "e.g. *13"),
-      s("path", { d:"M180 461H1130", stroke:"var(--ink)", "stroke-width":4 }),
-      s("g", { transform:"translate(430 461)" },
-        s("rect", { x:0, y:-34, width:85, height:68, rx:8, fill:"#fde8da", stroke:"var(--verm)", "stroke-width":4 }),
-        s("rect", { x:85, y:-34, width:85, height:68, rx:8, fill:"#fff", stroke:"var(--blue)", "stroke-width":4 }),
-        s("text", { x:85, y:66, "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"var(--ink)" }, "2D7–2D6 hybrid")),
-      s("text", { x:640, y:452, "font-size":26, fill:"var(--verm-ink)", "font-weight":700 }, "Part CYP2D7, part CYP2D6:"),
-      s("text", { x:640, y:486, "font-size":26, fill:"var(--ink)" }, "it can't be written as a list of SNVs."));
+    const AX = v => 180 + v * 260;
+    const units = [0, 1, 2].map(k => s("g", { style:"transform:scale(1, 1)" },
+      s("rect", { x:AX(k) + 3, y:410, width:254, height:44, rx:6, fill:"#d6e8f5", stroke:"var(--blue-ink)", "stroke-width":3 }),
+      s("text", { x:AX(k) + 130, y:440, "text-anchor":"middle", "font-size":22, "font-weight":700, fill:"var(--blue-ink)" }, "+1 working copy")));
+    const meter = s("g", {},
+      s("text", { x:0, y:440, "font-size":24, "font-weight":700, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, "AS"),
+      ...units,
+      s("rect", { x:AX(0), y:462, width:AX(1.25) - AX(0), height:16, fill:"var(--orange)" }),
+      s("rect", { x:AX(1.25), y:462, width:AX(2.25) - AX(1.25), height:16, fill:"var(--blue)" }),
+      s("rect", { x:AX(2.25), y:462, width:AX(3.2) - AX(2.25), height:16, fill:"var(--purple)" }),
+      ...[0, 1, 2, 3].map(v => s("text", { x:AX(v), y:506, "text-anchor":"middle", "font-size":22, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, String(v))),
+      ...[[0.62, "IM", "var(--orange-ink)"], [1.75, "NM", "var(--blue-ink)"], [2.72, "UM", "var(--purple-ink)"]].map(([v, t, c]) =>
+        s("text", { x:AX(v), y:540, "text-anchor":"middle", "font-size":26, "font-weight":700, fill:c }, t)));
     const svg = s("svg", { viewBox:"0 0 1140 560", role:"img",
-      "aria-label":"Two chromosome tracks of the CYP2D locus with CYP2D6, the look-alike CYP2D7 and the CYP2D8 pseudogene. Copy-number changes delete or duplicate the CYP2D6 box. A third track shows a hybrid gene made from CYP2D7 and CYP2D6 sequence." },
+      "aria-label":"Two chromosome tracks of the CYP2D locus with CYP2D6, the look-alike CYP2D7 and the CYP2D8 pseudogene. Copy-number changes delete or duplicate the CYP2D6 box. Below, one activity-score unit per working copy stacks onto a ruler with intermediate, normal and ultrarapid zones." },
       track(100, "Chrom 1"), track(290, "Chrom 2"),
       ...[dupA, keepA, gene(700, 100, "d7"), gene(940, 100, "d8"), keepB, gene(700, 290, "d7"), gene(940, 290, "d8")].map(g => g.wrap),
       s("text", { x:700, y:200, "font-size":22, fill:"var(--verm-ink)", "font-family":"ui-monospace,Menlo,monospace" }, "look-alike neighbour"),
-      hybrid);
+      meter);
     const geno = h("p", { class:"geno" }), as = h("p", { class:"as" }), pheno = h("span", { class:"pheno" });
     const states = [
       [2, "*1/*1", "1 + 1 = 2", "nm", "Normal"],
@@ -59,14 +60,17 @@ window.CracktroDeck.slide({
       [3, "*1×2/*1", "2 + 1 = 3", "um", "Ultrarapid"],
     ];
     const buttons = states.map(([n]) => h("button", { type:"button", class:"cyp-btn", "aria-pressed":"false" }, `${n} ${n === 1 ? "copy" : "copies"}`));
-    const paint = (k, hyb) => {
+    const paint = k => {
       const [n, g, sum, code, name] = states[k];
       buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === k)));
       keepB.classList.toggle("gone", n === 1);
+      units.forEach((u, j) => {
+        u.style.transformOrigin = `${AX(j)}px 0px`;
+        cypGlide(u, `scale(${j < n ? 1 : 0.0001}, 1)`, 700, "cubic-bezier(.4,0,.2,1)");
+      });
       dupA.classList.toggle("on", n === 3);
       geno.textContent = g; as.textContent = `Activity score ${sum}`;
       pheno.className = `pheno pheno-${code}`; pheno.textContent = `${name} metabolizer`;
-      hybrid.classList.toggle("on", hyb);
     };
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figure 1 · structural variants", "Count the copies, or the score is wrong.",
@@ -77,14 +81,12 @@ window.CracktroDeck.slide({
           h("div", { class:"cn-buttons", role:"group", "aria-label":"CYP2D6 copy number" }, ...buttons),
           h("div", { class:"cn-read", role:"status" }, geno, as, h("p", {}, pheno)))),
       cypFoot(h, "Schematic, not to scale · redrawn from Figures 1 and 5A"));
-    const order = [0, 1, 2, 2];
-    const nav = stepper(3, { el, onStep(i) { paint(order[i], i === 3); },
+    const nav = stepper(2, { el, onStep(i) { paint(i); },
       describe:[
         "One copy: chromosome 2's CYP2D6 lifts away, a *5 deletion. *1/*5, activity score 1, intermediate.",
         "Three copies: a duplicate CYP2D6 slides onto chromosome 1. *1×2/*1, activity score 3, ultrarapid.",
-        "A third track shows a hybrid gene, half CYP2D7 and half CYP2D6, like *13.",
       ] });
-    buttons.forEach((b, k) => b.addEventListener("click", () => paint(k, nav.current() === 3)));
+    buttons.forEach((b, k) => b.addEventListener("click", () => paint(k)));
     return { group:"score", el, ...nav,
       notes:"What: The SNV result is *1/*1 in every case; only the copy-number test changes. One copy means a *5 deletion (AS 1); three copies mean a *1 duplication (AS 3).\nWhy: Figure 1 shows deletions, duplications and CYP2D6–CYP2D7 hybrids. The look-alike CYP2D7 gene sits next door, so tests must avoid amplifying it by mistake, and hybrids can't be listed as simple SNVs.\nWhen: Press the copy buttons and watch the phenotype swing from intermediate to ultrarapid.",
     };

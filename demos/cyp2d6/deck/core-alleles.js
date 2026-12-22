@@ -18,6 +18,9 @@ window.CracktroDeck.slide({
     .ca-fog.off { opacity:0; }
     .ca-col { transition:opacity .35s; opacity:0; }
     .ca-col.on { opacity:1; }
+    .ca-col.alt { opacity:1; stroke:var(--blue-ink); fill:#0072b214; }
+    .ca-alt-label { opacity:0; transition:opacity .4s .5s; }
+    .ca-alt-label.on { opacity:1; }
     .ca-badge { transition:stroke .4s; }
     .ca-side { display:grid; gap:14px; }
     .ca-side .lab { font:700 21px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
@@ -77,11 +80,12 @@ window.CracktroDeck.slide({
       scan.animate([{ transform:"translateX(0px)", opacity:1 }, { transform:"translateX(920px)", opacity:1, offset:.88 }, { transform:"translateX(920px)", opacity:0 }],
         { duration:1500, easing:"cubic-bezier(.45,0,.4,1)" });
     };
+    const altLabel = s("text", { class:"ca-alt-label", x:OX + snvs[2].x, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--blue-ink)" }, "only E410K tells them apart");
     const svg = s("svg", { viewBox:"0 0 1240 600", role:"img",
       "aria-label":"Three CYP2D6 core alleles drawn as nine exons with SNV lollipops. *2 carries g.2851C>T and g.4181G>C. *41 adds g.2989G>A, a splice defect in intron 6. *32 carries all four including g.3854G>A, E410K." },
       s("defs", {}, s("pattern", { id:"ca-hatch", width:14, height:14, patternUnits:"userSpaceOnUse", patternTransform:"rotate(45)" },
         s("rect", { width:14, height:14, fill:"#ffffffe0" }), s("path", { d:"M0 0v14", stroke:"#9aa4ad", "stroke-width":5 }))),
-      ...Object.values(cols),
+      ...Object.values(cols), altLabel,
       ...snvs.map((v, k) => s("text", { x:OX + v.x + (k === 1 ? 40 : 0), y:k === 1 ? 600 : 578, "text-anchor":"middle", "font-size":19, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, v.aa)),
       ...built.map(b => b.g), scan);
     const out = h("p", { class:"ca-out", role:"status" });
@@ -108,12 +112,14 @@ window.CracktroDeck.slide({
       if (i === 0) { select("2851"); out.replaceChildren("Core *2 = two amino-acid changes, shared by every *2 suballele."); }
       if (i === 1) { select("2989"); out.replaceChildren("*41 adds an intron-6 splice defect, g.2989G>A. That SNV is what lowers function."); }
       if (i === 2) { select(null); out.replaceChildren("*32 was first defined from exons only. The introns were never read, so its evidence level is Lim(ited)."); }
+      cols["3854"].classList.toggle("alt", i === 3);
+      altLabel.classList.toggle("on", i === 3);
       if (i === 3) { select("2989"); out.replaceChildren("A full-length sequence found g.2989G>A on *32 as well. A test that reads only this SNV can't tell ", h("b", {}, "*41"), " from ", h("b", {}, "*32"), " unless it also tests g.3854G>A."); }
     };
     btns.forEach((b, j) => b.addEventListener("click", () => select(snvs[j].id)));
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figure 4 · core alleles", "One splice SNV can’t tell *41 from *32.",
-        "A core allele keeps only the SNVs that change function and appear on every suballele."),
+        "A test that reads only the splice SNV sees the same thing on both."),
       h("div", { class:"ca-body" }, svg,
         h("div", { class:"ca-side" }, h("p", { class:"lab" }, "Compare view · pick an SNV"),
           h("div", { class:"ca-snvs", role:"group", "aria-label":"Core SNVs" }, ...btns), out)),
@@ -123,7 +129,7 @@ window.CracktroDeck.slide({
         describe:[
           "*41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.",
           "*32 appears with hatched, unread introns and a Lim badge; it shows g.2851, g.3854 and g.4181 only.",
-          "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.",
+          "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32, while a blue column marks E410K as the only SNV that tells them apart.",
         ] }),
       notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Use the compare buttons to ask which alleles carry each SNV.",
     };

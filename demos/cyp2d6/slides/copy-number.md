@@ -13,17 +13,15 @@ copy number variation, CNV, structural variants, gene deletion, *5, gene duplica
 - The SNV test says star one over star one. Done, right?
 - Only if there are two copies. If the copy test finds one, it's star one over a star five deletion: intermediate.
 - Find three copies and it's a duplication. Same SNVs, now ultrarapid.
-- And some copies are stitched together from the look-alike neighbour, so they can't even be written as a list of SNVs.
 
 #### Steps
 
 - One copy: chromosome 2's CYP2D6 lifts away, a *5 deletion. *1/*5, activity score 1, intermediate.
 - Three copies: a duplicate CYP2D6 slides onto chromosome 1. *1×2/*1, activity score 3, ultrarapid.
-- A third track shows a hybrid gene, half CYP2D7 and half CYP2D6, like *13.
 
 #### Reading
 
-[{"type": "text", "text": "Two chromosome tracks show the CYP2D6 locus with its look-alike neighbour CYP2D7 and the CYP2D8 pseudogene (schematic, not to scale). The SNV result is *1/*1 throughout; only the copy-number result changes. Two copies: *1/*1, AS 2, normal. One copy: the second CYP2D6 is deleted (*5), giving *1/*5, AS 1, intermediate. Three copies: a duplicated gene gives *1×2/*1, AS 3, ultrarapid. These cases follow Figure 5A. Figure 1 also shows hybrid genes built from CYP2D7 and CYP2D6 sequence, such as *13; PharmVar annotates them as hybrids because they can't be listed as nucleotide differences. Because CYP2D7 is so similar, tests must avoid co-amplifying it."}]
+[{"type": "text", "text": "Two chromosome tracks show the CYP2D6 locus with its look-alike neighbour CYP2D7 and the CYP2D8 pseudogene (schematic, not to scale). The SNV result is *1/*1 throughout; only the copy-number result changes. Two copies: *1/*1, AS 2, normal. One copy: the second CYP2D6 is deleted (*5), giving *1/*5, AS 1, intermediate. Three copies: a duplicated gene gives *1×2/*1, AS 3, ultrarapid. These cases follow Figure 5A. The notes add that Figure 1 also shows hybrid genes built from CYP2D7 and CYP2D6 sequence, such as *13; PharmVar annotates them as hybrids because they can't be listed as nucleotide differences. Because CYP2D7 is so similar, tests must avoid co-amplifying it."}]
 
 #### Visualization
 

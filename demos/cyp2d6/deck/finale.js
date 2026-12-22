@@ -66,7 +66,7 @@ window.CracktroDeck.slide({
       s("text", { x:X(0.92), y:146, "text-anchor":"middle", "font-size":24, fill:"var(--orange-ink)", "font-weight":700 }, "IM"),
       s("text", { x:X(2), y:146, "text-anchor":"middle", "font-size":24, fill:"var(--blue-ink)", "font-weight":700 }, "NM"),
       s("path", { d:`M${X(1.5)} 66V118`, stroke:"var(--muted)", "stroke-width":3, "stroke-dasharray":"5 5" }),
-      s("text", { x:X(1.5) + 8, y:66, "font-size":20, fill:"var(--muted)", ...mono }, "old 1.5"),
+      s("text", { x:X(1.5) + 8, y:66, "font-size":20, fill:"var(--muted)", ...mono }, "1.5 (old *10)"),
       s("g", { transform:`translate(${X(1.25)} 0)` }, s("g", { class:"fn-slide" },
         s("path", { d:"M0 36V118", stroke:"var(--ink)", "stroke-width":5 }),
         s("text", { x:0, y:28, "text-anchor":"middle", "font-size":30, fill:"var(--ink)", ...mono }, "1.25"))));
