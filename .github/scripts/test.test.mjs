@@ -53,15 +53,17 @@ test("CI test runner selects suites, generates the demo, and propagates failures
   const dir = mkdtempSync(join(tmpdir(), "cracktro-ci-test-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   mkdirSync(join(dir, "skills/cracktro/perf"), { recursive: true });
+  mkdirSync(join(dir, "skills/cracktro/build"), { recursive: true });
+  mkdirSync(join(dir, "skills/cracktro/engine"), { recursive: true });
   mkdirSync(join(dir, ".github/scripts"), { recursive: true });
   writeFileSync(join(dir, "skills/cracktro/scaffold.mjs"), 'import { writeFileSync } from "node:fs"; writeFileSync("demo-ready", "");');
   writeFileSync(
     join(dir, "skills/cracktro/perf/perf.mjs"),
     'export const findChrome = () => process.env.FIXTURE_NO_CHROME ? undefined : "/fixture/chrome";'
   );
-  const fast = join(dir, "skills/cracktro/fixture.test.mjs");
-  const browser = join(dir, "skills/cracktro/fixture.browser.test.mjs");
-  const bench = join(dir, "skills/cracktro/bench.test.mjs");
+  const fast = join(dir, "skills/cracktro/build/fixture.test.mjs");
+  const browser = join(dir, "skills/cracktro/build/fixture.browser.test.mjs");
+  const bench = join(dir, "skills/cracktro/engine/bench.test.mjs");
   const perf = join(dir, "skills/cracktro/fixture.perf.test.mjs");
   const legacyPerf = join(dir, "skills/cracktro/perf/perf.test.mjs");
   writeFileSync(fast, `
@@ -69,6 +71,8 @@ test("CI test runner selects suites, generates the demo, and propagates failures
     import { existsSync } from "node:fs";
     import assert from "node:assert/strict";
     test("demo is generated first", () => assert.ok(existsSync("demo-ready")));
+    test("@browser integration is skipped", () => { throw new Error("browser failure"); });
+    test("@slow timing check is skipped", () => { throw new Error("slow failure"); });
   `);
   writeFileSync(perf, 'import { test } from "node:test"; test("perf failure", () => { throw new Error("perf failure"); });');
   writeFileSync(legacyPerf, 'import { test } from "node:test"; test("legacy perf failure", () => { throw new Error("legacy perf failure"); });');
@@ -79,7 +83,7 @@ test("CI test runner selects suites, generates the demo, and propagates failures
 
   const fastSuccess = run();
   assert.equal(fastSuccess.status, 0, fastSuccess.stdout + fastSuccess.stderr);
-  assert.doesNotMatch(fastSuccess.stdout, /perf failure/);
+  assert.doesNotMatch(fastSuccess.stdout, /perf failure|browser failure|slow failure/);
 
   writeFileSync(browser, "");
   writeFileSync(bench, "");
@@ -87,16 +91,26 @@ test("CI test runner selects suites, generates the demo, and propagates failures
   const isolated = run(["fast"], { PATH: `${dir}:${env.PATH}` });
   assert.equal(isolated.status, 0, isolated.stderr);
   const relative = name => `skills/cracktro/${name}`;
-  const [scaffold, parallel, serial, ...extra] = isolated.stdout.trim().split("\n");
+  const [scaffold, parallel, ...extra] = isolated.stdout.trim().split("\n");
   assert.equal(scaffold, relative("scaffold.mjs"));
-  assert.equal(parallel, `--test ${relative("fixture.test.mjs")}`);
-  assert.deepEqual(serial.split(" ").slice(0, 2), ["--test", "--test-concurrency=1"]);
-  assert.deepEqual(serial.split(" ").slice(2).sort(), [relative("bench.test.mjs"), relative("fixture.browser.test.mjs")]);
+  assert.equal(parallel, `--test --test-concurrency=4 --test-skip-pattern=@browser|@slow ${relative("build/fixture.test.mjs")}`);
   assert.deepEqual(extra, []);
+  const full = run(["full"], { PATH: `${dir}:${env.PATH}` });
+  assert.equal(full.status, 0, full.stderr);
+  const [, fullParallel, fullSerial, ...fullExtra] = full.stdout.trim().split("\n");
+  assert.equal(fullParallel, `--test ${relative("build/fixture.test.mjs")}`);
+  assert.deepEqual(fullSerial.split(" ").slice(0, 2), ["--test", "--test-concurrency=1"]);
+  assert.deepEqual(fullSerial.split(" ").slice(2).sort(), [
+    relative("build/fixture.browser.test.mjs"), relative("engine/bench.test.mjs"),
+  ]);
+  assert.deepEqual(fullExtra, []);
   writeFileSync(browser, 'import { test } from "node:test"; test("browser failure", () => { throw new Error("browser failure"); });');
   const browserFailure = run(["fast"]);
-  assert.notEqual(browserFailure.status, 0);
-  assert.match(browserFailure.stdout, /browser failure/);
+  assert.equal(browserFailure.status, 0, browserFailure.stdout + browserFailure.stderr);
+  assert.doesNotMatch(browserFailure.stdout, /browser failure/);
+  const fullBrowserFailure = run(["full"]);
+  assert.notEqual(fullBrowserFailure.status, 0);
+  assert.match(fullBrowserFailure.stdout, /browser failure/);
 
   writeFileSync(fast, 'import { test } from "node:test"; test("fast failure", () => { throw new Error("fast failure"); });');
   writeFileSync(perf, `

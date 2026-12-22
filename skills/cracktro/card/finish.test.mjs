@@ -48,7 +48,7 @@ test("a wrong dossier and unverifiable evidence stop before the browser", t => {
   assert.doesNotMatch(result.stdout, /verify|reading|Commit candidates/);
 });
 
-test("finish checks both themes and refreshes only the target; shared scores never stage files or change captions", async t => {
+test("@browser finish checks both themes and refreshes only the target; shared scores never stage files or change captions", async t => {
   let chromium;
   try {
     chromium = await loadPlaywright();

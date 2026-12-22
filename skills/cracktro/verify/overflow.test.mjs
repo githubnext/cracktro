@@ -126,7 +126,7 @@ CracktroDeck.create({slides,skins:{plain:{},contrast:{css:"[data-ct-disclosure]{
 
 // Use the existing dependency-free CDP driver to exercise the exact evaluator and walker.
 const chrome = findChrome();
-test("rendered scaled stages detect overflow and text collisions on actual build steps", {
+test("@browser rendered scaled stages detect overflow and text collisions on actual build steps", {
   skip: !chrome && "Chrome/Chromium is not installed (set CHROME_PATH)",
   timeout: 60000,
 }, async t => {

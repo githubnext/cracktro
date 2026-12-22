@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { findChrome, launch } from "../perf/perf.mjs";
 
 const chrome = findChrome();
-test("the playback strip matches the static history after seeking, finishing and replaying", {
+test("@browser the playback strip matches the static history after seeking, finishing and replaying", {
   skip: !chrome && "no Chrome/Chromium found (set CHROME_PATH)",
 }, async () => {
   const browser = launch(chrome, []);
