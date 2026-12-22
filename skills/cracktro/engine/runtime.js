@@ -10035,7 +10035,8 @@
     // the line under the title: the summary when it matched (or nothing else did), else a body excerpt around the first match
     const fzLine = ({ r, marks }) => {
       if (r.summary && (marks.summary?.length || !marks.body?.length)) return fzMark(r.summary, marks.summary || []);
-      if (!marks.body?.length) return r.notes.slice(0, 220);
+      // cut at a word and say so, never mid-word with no sign that more follows
+      if (!marks.body?.length) return r.notes.length > 220 ? `${r.notes.slice(0, 220).replace(/\s+\S*$/, "")}…` : r.notes;
       const first = Math.min(...marks.body.map(m => m[0])),
         from = Math.max(0, first - 60),
         to = Math.min(r.body.length, first + 160);
@@ -10121,6 +10122,8 @@
       const hit = fzHits[i];
       if (!hit) return;
       fz.close();
+      // a jump is a step in the browser history, so Back returns to the slide you searched from
+      if (!EMBED && !redT && !rebuilding && hit.r.n !== cur) history.pushState(null, "", location.href);
       go(hit.r.n);
     }
     function openSearch() {
