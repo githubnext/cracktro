@@ -13,6 +13,7 @@ import { copyOntologyAssets, syncLoaderThumbnail } from "../../skills/cracktro/s
 const demos = {
   attention: { assets: ["assets", "fonts", "migrations", "operators", "references", "slides", "worker"], paper: true },
   gan: { assets: ["assets", "fonts", "references", "refresh", "slides"], paper: true },
+  cyp2d6: { assets: ["references", "slides", "bibliography.bib"], paper: true },
   "onnx-webgpu": { assets: [], paper: false },
   odyssey: { assets: ["references", "refresh"], paper: true },
   "path-dependence": { assets: ["assets", "data", "fonts", "references", "refresh", "slides"], paper: true },
