@@ -79,9 +79,9 @@ devices: annotation, direct-labels
 continuity: shares the unit grid with the previous slide so the counts compare
 ```
 
-- `slide-type` is one of `data`, `diagram`, `concept`, `guide`, `code`, `header`, `title`. Other keys are comma
+- `slide-type` is one of `data`, `diagram`, `concept`, `guide`, `code`, `header`, `title`, `definition`. Other keys are comma
   lists, primary first. `techniques`, `composition` and `animation` also accept `custom:<kebab-name>`.
-- Completeness: `header` and `title` need only `slide-type`; `diagram`, `concept`, `guide` and `code` also need
+- Completeness: `header`, `title` and `definition` need only `slide-type`; `diagram`, `concept`, `guide` and `code` also need
   `techniques`, `composition` and `animation`; `data` also needs `analytical-intent` and `narrative-pattern`.
   Missing required keys → `partial`; no field → `unclassified`.
 - Unknown keys or ids fail the parse with a line number. The field is agent-only: it adds a `[viz: …]` tag to

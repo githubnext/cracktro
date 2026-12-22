@@ -107,7 +107,7 @@ fetch("http://127.0.0.1:<rx>/extract.json", { method: "POST", body: JSON.stringi
 node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --out $TMPDIR/rank/records.json [--fresh]
 ```
 
-- Joins each slide with its `slides.md` Summary, Captions, Visualization and stored Rank; marks band headers and the title slide (`kind`); fingerprints; sets `cached` (never with `--fresh`); adds flags; prints `judge: <ids>`.
+- Joins each slide with its `slides.md` Summary, Captions, Visualization and stored Rank; marks band headers, the title slide and exempt definition slides (`kind`); fingerprints; sets `cached` (never with `--fresh`); adds flags; prints `judge: <ids>`.
 - Exits 1 on an extract without motion and final-frame state (older extractor or runtime) or taken under reduced motion or for an accessibility review: re-extract.
 - Stored ranks judged before this check may come from reduced-motion or mid-animation text: run one `--fresh` pass (and `store`) to set a verified baseline.
 

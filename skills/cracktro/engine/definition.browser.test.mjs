@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
+
+test("definition renders a dictionary entry, marks the slide for Story Rank and reveals senses by step", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  await page.goto(new URL("./definition.browser.fixture.html#cracktro", import.meta.url).href);
+  const slide = page.locator(".slide.active.cr-def");
+  await slide.waitFor();
+  assert.deepEqual(await page.evaluate(() => window.definitionErrors.map(m => m.replace(/^CracktroDeck\.definition: /, ""))), [
+    "term must be a nonempty string",
+    "senses must list at least one sense",
+    "senses[0] needs nonempty text",
+  ]);
+  assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().list().map(({ id, heading, definition }) => ({ id, heading, definition }))), [
+    { id: "intro", heading: "Intro", definition: false },
+    { id: "cracktro", heading: "cracktro", definition: true },
+  ]);
+  assert.equal(await slide.locator(".cr-def-ipa").innerText(), "/ˈkræk.trəʊ/");
+  assert.equal(await slide.locator(".cr-def-pos").innerText(), "noun");
+  assert.equal(await slide.locator("ol.cr-def-senses > li").count(), 2);
+  assert.match(await slide.locator(".cr-def-ex").innerText(), /scrolling cracktro/);
+  assert.match(await slide.locator(".cr-def-see").innerText(), /demo, intro/);
+  const second = slide.locator(".cr-def-sense").nth(1);
+  assert.equal(await second.isVisible(), false, "later senses wait for their step");
+  assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().slides[1].steps()), [0, 1]);
+  await page.keyboard.press("ArrowRight");
+  await second.waitFor({ state: "visible" });
+  await page.keyboard.press("ArrowLeft");
+  await second.waitFor({ state: "hidden" });
+});

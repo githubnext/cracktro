@@ -65,6 +65,40 @@ window.CracktroDeck.slide({
   registered throws.
 - Registering an `id` twice, or returning a different `id` from `build`, throws.
 
+## Definition slides
+
+A definition slide defines one term as a dictionary entry: headword, pronunciation, part of speech, numbered
+senses with optional labels and usage examples, origin and see-also. `definition(cfg)` (on `CracktroDeck` and in
+`build` services) returns the complete slide:
+
+```js
+// deck/cracktro.js
+window.CracktroDeck.slide({
+  id: "cracktro",
+  build: ({ definition }) => definition({
+    group: "intro",
+    term: "cracktro",
+    pronunciation: "/ˈkræk.trəʊ/",
+    partOfSpeech: "noun",
+    senses: [
+      { label: "computing", text: "A short animated intro that cracking groups added to software.", example: "The disk opened with a scrolling cracktro." },
+      "A talk deck that runs as code.",
+    ],
+    origin: "Blend of crack and intro, 1980s demoscene.",
+    seeAlso: ["demo", "intro"],
+    reveal: true, // optional: each later sense is one presenter step
+  }),
+});
+```
+
+- Declare it in its slides.md section with `#### Visualization` → `slide-type: definition` (no other keys
+  needed). That declaration exempts the slide from [Story Rank](story-rank.md#shared-rules): it is never
+  judged, flagged, scored, stored or counted for liveness, and `story/check.mjs` requires no `#### Rank` for it
+  (it rejects one). `rank.mjs signals` fails when a `definition(cfg)` slide lacks the declaration.
+- The `.cr-def*` styles have zero specificity; deck CSS restyles them. `kicker` defaults to `Definition` (`""`
+  hides it). It still needs Summary, Keywords and Captions like any slide.
+- Use it to pin a term the talk depends on, not as a substitute for a slide that proves a point.
+
 ## Content loaders
 
 `CracktroDeck.load(config)` replaces `create` in `deck.js` and builds a deck

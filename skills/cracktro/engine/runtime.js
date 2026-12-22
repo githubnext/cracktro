@@ -414,6 +414,68 @@
   const card = (label, title, ...body) =>
     h("div", { class: "cr-card" }, label ? h("div", { class: "cr-card-label" }, label) : null, title ? h("h3", {}, title) : null, ...body);
 
+  // A dictionary entry slide that defines one term. `definition: true` marks it for Story Rank, which exempts it
+  // (slides.md declares `slide-type: definition`). With `reveal: true` each sense after the first is one presenter step.
+  /** @param {CracktroDeck.Definition} cfg @returns {CracktroDeck.Slide & { definition: true }} */
+  const definition = cfg => {
+    const fail = msg => { throw new Error(`CracktroDeck.definition: ${msg}`); };
+    const text = v => typeof v === "string" && v.trim() !== "";
+    if (!cfg || typeof cfg !== "object") fail("a config object is required");
+    const { term, group, id, notes, kicker = "Definition", pronunciation, partOfSpeech, senses, origin, seeAlso, reveal: stepped = false, under } = cfg;
+    if (!text(term)) fail("term must be a nonempty string");
+    if (!text(group)) fail("group must be a nonempty string");
+    for (const [k, v] of Object.entries({ kicker, pronunciation, partOfSpeech, origin })) if (v != null && typeof v !== "string") fail(`${k} must be a string`);
+    if (!Array.isArray(senses) || !senses.length) fail("senses must list at least one sense");
+    const list = senses.map((s, i) => {
+      const sense = typeof s === "string" ? { text: s } : s;
+      if (!sense || !text(sense.text)) fail(`senses[${i}] needs nonempty text`);
+      if (sense.label != null && !text(sense.label)) fail(`senses[${i}].label must be a nonempty string`);
+      if (sense.example != null && !text(sense.example)) fail(`senses[${i}].example must be a nonempty string`);
+      return sense;
+    });
+    if (seeAlso != null && (!Array.isArray(seeAlso) || !seeAlso.every(text))) fail("seeAlso must be a list of nonempty strings");
+    const items = list.map((s, i) =>
+      h(
+        "li",
+        { class: "cr-def-sense", "--i": i },
+        s.label ? h("span", { class: "cr-def-label" }, s.label) : null,
+        h("span", { class: "cr-def-text" }, s.text),
+        s.example ? h("q", { class: "cr-def-ex" }, s.example) : null
+      )
+    );
+    const el = h(
+      "section",
+      { class: "slide cr-def" },
+      h(
+        "article",
+        { class: "cr-def-entry" },
+        kicker ? h("div", { class: "kicker" }, kicker) : null,
+        h(
+          "header",
+          { class: "cr-def-head" },
+          h("h2", { class: "cr-def-term" }, term),
+          pronunciation || partOfSpeech
+            ? h("p", { class: "cr-def-meta" }, pronunciation ? h("span", { class: "cr-def-ipa" }, pronunciation) : null, partOfSpeech ? h("i", { class: "cr-def-pos" }, partOfSpeech) : null)
+            : null
+        ),
+        h(list.length > 1 ? "ol" : "ul", { class: `cr-def-senses${list.length > 1 ? "" : " one"}` }, items),
+        origin ? h("p", { class: "cr-def-origin" }, h("span", { class: "cr-def-k" }, "Origin"), " ", origin) : null,
+        seeAlso?.length ? h("p", { class: "cr-def-see" }, h("span", { class: "cr-def-k" }, "See also"), " ", seeAlso.flatMap((t, i) => (i ? [", ", h("span", { class: "cr-def-xref" }, t)] : [h("span", { class: "cr-def-xref" }, t)]))) : null
+      )
+    );
+    /** @type {CracktroDeck.Slide & { definition: true }} */
+    const slide = { group, el, definition: true, ...(id != null && { id }), ...(notes != null && { notes }), ...(under != null && { under }) };
+    if (stepped && items.length > 1) {
+      const st = stepper(items.length - 1, {
+        el,
+        onStep: i => items.forEach((item, at) => item.classList.toggle("cr-def-hidden", at > i)),
+        describe: step => list[step].text,
+      });
+      Object.assign(slide, { enter: st.enter, still: st.still, steps: st.steps, onNext: st.onNext, onPrev: st.onPrev, describe: st.describe });
+    }
+    return slide;
+  };
+
   /** @param {string} id @param {CracktroDeck.ImageOptions} options @returns {HTMLElement} */
   function image(id, options = {}) {
     const frame = imageLayer(id, options, false);
@@ -4210,6 +4272,30 @@
     :where(.cr-ansi-u) { text-decoration: underline; }
     :where(.cr-ansi-s) { text-decoration: line-through; }
     :where(.cr-ansi-u.cr-ansi-s) { text-decoration: underline line-through; }
+    /* definition(): a dictionary entry; headword, pronunciation and part of speech, numbered senses, origin and cross-references */
+    :where(.cr-def) { --cr-def-ac: color-mix(in srgb, var(--ac, #79c0ff) 72%, currentColor); display: grid; align-content: center; padding: 80px 220px; }
+    :where(.cr-def-entry) { display: grid; gap: 34px; max-width: 1480px; }
+    :where(.cr-def-head) { display: grid; gap: 14px; padding-bottom: 30px; border-bottom: 2px solid color-mix(in srgb, currentColor 22%, transparent); }
+    :where(.cr-def-term) { margin: 0; font-size: 168px; line-height: .95; letter-spacing: -.025em; font-weight: 750; }
+    :where(.cr-def-meta) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 28px; margin: 0; font-size: 40px; color: color-mix(in srgb, currentColor 72%, transparent); }
+    :where(.cr-def-ipa) { font: 400 38px/1.2 var(--mono); }
+    :where(.cr-def-pos) { font: italic 400 40px/1.2 Georgia, "Times New Roman", serif; color: var(--cr-def-ac); }
+    :where(.cr-def-senses) { display: grid; gap: 26px; margin: 0; padding: 0 0 0 1.6em; font: 400 40px/1.35 Georgia, "Times New Roman", serif; }
+    :where(.cr-def-senses.one) { padding: 0; list-style: none; }
+    :where(.cr-def-senses > li)::marker { font: 700 34px var(--sans); color: var(--cr-def-ac); }
+    :where(.cr-def-sense) { display: list-item; padding-left: .3em; transition: opacity .45s ease, transform .45s ease; }
+    :where(.cr-def-sense.cr-def-hidden) { opacity: 0; transform: translateY(14px); visibility: hidden; }
+    :where(.cr-def-label) { display: block; margin-bottom: 10px; font: 600 24px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--cr-def-ac); }
+    :where(.cr-def-ex) { display: block; margin-top: 10px; font-style: italic; font-size: 34px; color: color-mix(in srgb, currentColor 72%, transparent); }
+    :where(.cr-def-origin, .cr-def-see) { margin: 0; font: 400 30px/1.4 Georgia, "Times New Roman", serif; color: color-mix(in srgb, currentColor 78%, transparent); }
+    :where(.cr-def-k) { font: 600 22px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; margin-right: .6em; color: color-mix(in srgb, currentColor 62%, transparent); }
+    :where(.cr-def-xref) { font-variant: small-caps; letter-spacing: .04em; }
+    .slide.active .cr-def-head { animation: cr-def-in .7s cubic-bezier(.26,.86,.44,.985) backwards; }
+    .slide.active .cr-def-sense { animation: cr-def-in .6s cubic-bezier(.26,.86,.44,.985) backwards calc(.25s + var(--i) * 120ms); }
+    .slide.active :is(.cr-def-origin, .cr-def-see) { animation: cr-def-in .6s ease-out backwards .6s; }
+    @keyframes cr-def-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    html.motion-off .slide.active :is(.cr-def-head, .cr-def-sense, .cr-def-origin, .cr-def-see) { animation: none; }
+    @media (prefers-reduced-motion: reduce) { html .slide.active :is(.cr-def-head, .cr-def-sense, .cr-def-origin, .cr-def-see) { animation: none; } html .cr-def-sense { transition: none; } }
   /* safe-area insets (notch, home indicator) are 0 unless the page is drawn edge to edge (viewport-fit=cover) */
   :root { --mono: ui-monospace, Menlo, monospace; --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); }
   /* chrome tokens for dark bands (body.light keeps its own greys); a skin's tokens override them inline on <html> */
@@ -6356,7 +6442,7 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -13183,6 +13269,7 @@
           group: s.group,
           parent: s.parent?.id ?? null,
           header: !!s.header,
+          definition: !!s.definition,
           voice: voiceStatus(i),
         })),
       voiceSync,
@@ -13444,5 +13531,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

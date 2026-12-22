@@ -66,7 +66,7 @@ test("rejects malformed Visualization metadata with the offending line", () => {
     [["techniques:"], /s\.md:16: empty Visualization techniques for "A"/],
     [["techniques: bar-chart,, map"], /s\.md:16: empty value in Visualization techniques for "A"/],
     [["devices: annotation, annotation"], /s\.md:16: duplicate Visualization devices "annotation" for "A"/],
-    [["slide-type: chart"], /s\.md:16: unknown slide-type "chart" in Visualization for "A" \(expected one of data, diagram, concept, guide, code, header, title\)/],
+    [["slide-type: chart"], /s\.md:16: unknown slide-type "chart" in Visualization for "A" \(expected one of data, diagram, concept, guide, code, header, title, definition\)/],
     [["techniques: radar"], /s\.md:16: unknown techniques "radar" in Visualization for "A" \(expected one of bar-chart, .*, or custom:<kebab-name>\)/],
     [["devices: custom:glow"], /s\.md:16: unknown devices "custom:glow" in Visualization for "A" \(expected one of annotation, .*evidence-drill\)$/],
     [["techniques: custom:Bad_Name"], /s\.md:16: invalid custom name "custom:Bad_Name" in techniques in Visualization for "A" \(expected custom:<kebab-name>\)/],

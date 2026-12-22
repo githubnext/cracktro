@@ -4,7 +4,7 @@
 
 const freeze = (/** @type {string[]} */ ids) => Object.freeze(ids);
 
-export const SLIDE_TYPES = freeze(["data", "diagram", "concept", "guide", "code", "header", "title"]);
+export const SLIDE_TYPES = freeze(["data", "diagram", "concept", "guide", "code", "header", "title", "definition"]);
 export const ANALYTICAL_INTENTS = freeze(["comparison", "ranking", "distribution", "correlation", "part-to-whole", "temporal", "flow", "hierarchy", "uncertainty", "spatial"]);
 export const NARRATIVE_PATTERNS = freeze(["contrast", "reveal", "accumulation", "transformation", "journey", "anomaly", "contextualization", "rhythm", "overview-to-detail"]);
 export const TECHNIQUES = freeze([
@@ -79,7 +79,8 @@ export const DOMINANCE_SAMPLE = 6;
 
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LINE = /^\s*([^:]*?)\s*:\s*(.*?)\s*$/;
-const HEADER_TYPES = new Set(["header", "title"]);
+// Structural slides: they need only slide-type and are exempt from repetition and dominance.
+const HEADER_TYPES = new Set(["header", "title", "definition"]);
 const LIST_KEYS = KEYS.filter(key => key !== "slide-type" && key !== "continuity");
 const BASE = ["techniques", "composition", "animation"];
 const DATA = ["analytical-intent", "narrative-pattern", ...BASE];
@@ -125,8 +126,11 @@ export function vocabularyError(key, value, where = "") {
 /** Required keys for a slide type; an unknown or absent type also needs slide-type. @param {string | undefined} type */
 export const requiredKeys = type => (type && HEADER_TYPES.has(type) ? ["slide-type"] : type === "data" ? ["slide-type", ...DATA] : ["slide-type", ...BASE]);
 
-/** Header and title slides are exempt from repetition and dominance. @param {Visualization | undefined} v */
+/** Header, title and definition slides are exempt from repetition and dominance. @param {Visualization | undefined} v */
 export const isHeaderType = v => !!v && HEADER_TYPES.has(/** @type {string} */ (v["slide-type"]));
+
+/** A dictionary-style definition slide (`CracktroDeck.definition`): exempt from Story Rank. @param {{ visualization?: Visualization } | null | undefined} slide */
+export const isDefinition = slide => slide?.visualization?.["slide-type"] === "definition";
 
 /**
  * @typedef {{ "slide-type"?: string, "analytical-intent"?: string[], "narrative-pattern"?: string[], techniques?: string[], composition?: string[], animation?: string[], devices?: string[], continuity?: string, status: "classified" | "partial", missing: string[] }} Visualization

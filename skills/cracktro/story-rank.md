@@ -20,6 +20,7 @@ fresh rendered visits. Do not average slide totals into a band judgment.
 - **Child sessions (mandatory):** the ranking session only ranks, plans the arc, coordinates and stores. Every remake runs in its own child session (`create_session`, one slide each), even for one slide or in autopilot; use `child-sessions.md`'s fallback when isolated sessions are unavailable or cannot obtain their inputs. Inline remakes bloat the ranking context until compaction loses the ranking state. Reviewers are fresh subagents.
 - **Parallel remakes:** run up to four independent remakes in parallel, each with its own preview server (`--port 0`) and only its own URL; integrate them serially ([story-rank-remake.md](story-rank-remake.md)).
 - **Frozen slides:** a `slides.md` section with a `#### Frozen` field (its reason) is locked. `rank.mjs` marks it `frozen` and `--worst` skips it. Never select it for a remake, edit its code, Captions or voice, or move it in a band arc pass, unless an explicit request names it.
+- **Definition slides:** a section whose Visualization declares `slide-type: definition` (a dictionary entry, [definition slides](mechanics-slides.md#definition-slides)) is exempt. `rank.mjs` marks it `kind: "definition"`: no flags, never on the `judge:` line, never a remake candidate, not counted for liveness. `validate`, `store` and `score --store` reject scores for it, and `story/check.mjs` requires no Rank (and rejects one).
 - **Ownership:** only the ranking session runs `store` or `score --store` and commits `#### Rank` fields and the generated captions file. Keep records, scores and ranked tables in the session's files folder or ignored scratch, never in commits.
 
 ## Rubric (0–3 each)
@@ -99,7 +100,7 @@ without steps is `static` instead, a separate diagnostic case. Exported stills a
 
 For a complete deck, require `rank --summary` → `liveness.pass` **in addition to** individual scores.
 At least half the non-frozen content slides must be live, with no three quiet ones in a row.
-Use the full extract in presentation order. Titles and band headers neither count nor break a run;
+Use the full extract in presentation order. Titles, band headers and definition slides neither count nor break a run;
 an empty sample cannot pass. A partial extract cannot certify the deck.
 
 To gate a revision before editorial scores exist, use
