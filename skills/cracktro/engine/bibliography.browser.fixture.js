@@ -11,6 +11,9 @@ const data = {
   ref: "data", role: "data-source", step: 1, element: "chart", display: "inline",
   record: { title: "Observations", author: [{ literal: "Data Lab" }], URL: "javascript:void(0)" },
 };
+const many = Array.from({ length: 20 }, (_, i) => ({
+  ...paper, ref: `work-${i + 1}`, record: { ...paper.record, title: `Reference ${i + 1}` },
+}));
 const first = h("section", { class: "slide" }, h("h1", {}, "First claim"), h("p", { id: "chart", "data-step": 1 }, "Chart"));
 const exported = { paper: '@article{paper,\n  title = {{An example <paper>}}\n}\n', data: '@misc{data,\n  title = {{Observations}}\n}\n' };
 const params = new URLSearchParams(location.search);
@@ -45,7 +48,7 @@ window.deck = create({
         h("div", { "data-bibliography-index": "" })) },
   ],
   captions: { reading: params.has("uncited") ? {} : {
-    first: { heading: "First claim", bibliography: params.has("duplicatesInline") ? [
+    first: { heading: "First claim", bibliography: params.has("many") ? many : params.has("duplicatesInline") ? [
       { ...paper, display: "inline", element: "chart", step: 2 },
       { ...paper, display: "inline", element: "chart", step: 1, locator: "Section 4" },
     ] : params.has("duplicates") ? [

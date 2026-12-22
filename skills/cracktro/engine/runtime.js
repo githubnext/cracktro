@@ -5580,10 +5580,6 @@
   .cr-bib-copy button { margin: .4em .6em 0 0; font: inherit; color: inherit; background: transparent;
     padding: .15em .45em; border: 1px solid currentColor; border-radius: .3em; }
   .cr-bib-copy textarea { width: 100%; font: inherit; padding: .4em; }
-  .slide.cr-bib-page { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 5%; gap: 2%;
-    color-scheme: light; color: #1f2328; background: #fff; visibility: visible; }
-  .slide.cr-bib-page h2 { font: 700 ${W * .03}px/1.2 var(--sans); margin: 0; }
-  .slide.cr-bib-page .cr-bib-index { font-size: ${W * .013}px; }
   /* The automatic bibliography is an appendix: plain system type and neutral greys instead of the deck skin. */
   .slide.cr-bib-auto { --cr-bib-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     display: grid; grid-template-rows: auto minmax(0, 1fr); gap: ${H * .022}px;
@@ -5630,6 +5626,22 @@
     .slide .cr-bib-controls { flex-wrap: nowrap; margin-bottom: .25em; }
     .cr-bib-controls input { padding: .2em .4em; }
   }
+  .stage .slide.cr-bib-page { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: ${H * .024}px;
+    padding: ${H * .07}px ${W * .09}px ${H * .05}px; text-align: left;
+    color-scheme: light; color: #1f2328; background: #fff; visibility: visible; clip-path: none;
+    font: 400 ${W * .014}px/1.4 Georgia, "Times New Roman", serif; }
+  .stage .cr-bib-page > h2 { margin: 0; padding-bottom: .28em; border-bottom: 1px solid #687077;
+    color: inherit; background: none; -webkit-text-fill-color: currentColor; text-shadow: none;
+    font: 700 2em/1.1 Georgia, "Times New Roman", serif; letter-spacing: normal; text-transform: none; }
+  .stage .cr-bib-page .cr-bib-index { font: inherit; }
+  .stage .cr-bib-page .cr-bib-results { overflow: hidden; padding: 0; }
+  .cr-bib-page .cr-bib-item { position: relative; padding-inline-start: 3em; }
+  .cr-bib-page .cr-bib-item + .cr-bib-item { margin-top: .8em; padding-top: 0; border-top: 0; }
+  .cr-bib-page .cr-bib-number { position: absolute; inset-inline-start: 0; }
+  .cr-bib-page .cr-bib-item strong { font-size: inherit; }
+  .cr-bib-page :is(.cr-bib-back, .cr-bib-use) { color: #424a53; font-size: .9em; }
+  .cr-bib-page .cr-bib-use { border-color: #b6bcc2; }
+  .cr-bib-page > footer { border-top: 1px solid #b6bcc2; padding-top: .4em; text-align: right; font-size: .82em; }
   :is(.cr-bib-index, [data-bibliography-downloads]) :focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
   .cracktro-reader .cr-bib-item a { color: inherit; }
   @media print {
@@ -7348,6 +7360,8 @@
     let autoOntology = -1, concept = "";
     /** @type {ReturnType<Window["CracktroOntology"]> | undefined} */
     let explorer;
+    /** @type {Promise<void> | undefined} */
+    let ontologyEntry;
     if (ontology) {
       const wait = h("p", { role: "status" }, "Loading graph…");
       const el = h("section", { class: "slide cr-ontology" }, h("h2", { hidden: true }, "Ontology"), wait);
@@ -7356,14 +7370,17 @@
       const hooks = lazyEngine("ontology", {
         el, wait, steps: 0, error: message => `Graph unavailable: ${message}`,
         mount: () => explorer = window.CracktroOntology({
-          id: slide.id, el, graph: ontology, selected: () => concept, links: conceptLinks,
+          id: slide.id, el, graph: ontology, selected: () => concept, inSlide: () => pdfBusy, links: conceptLinks,
           onSelect(id) {
             concept = id;
             if (cur === autoOntology) history.replaceState(null, "", hashFor(cur));
           },
         }),
       });
-      Object.assign(slide, { enter: hooks.enter, leave: hooks.leave, describe: hooks.describe });
+      Object.assign(slide, {
+        enter: direction => { ontologyEntry = Promise.resolve(hooks.enter(direction)); },
+        leave: hooks.leave, describe: hooks.describe,
+      });
     }
     const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: publishedReading?.[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);
     // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
@@ -10477,11 +10494,13 @@
       return h("div", { class: "cr-bib-copy" }, button, status, field);
     }
     /** @param {CracktroDeck.Citation} cite */
-    function sourceEntry(cite, index = false, copy = !EMBED) {
+    function sourceEntry(cite, index = false, copy = !EMBED, paper = false) {
       const { detail, links } = sourceInfo(cite);
+      const number = `[${sourceNumbers.get(cite.ref)}]`;
       const text = [cite.record.title || cite.ref, detail, ...links, !index && cite.locator].filter(Boolean).join(". ");
       return h("article", { class: "cr-bib-item", "data-ref": cite.ref },
-        h("strong", {}, `[${sourceNumbers.get(cite.ref)}] ${cite.record.title || cite.ref}`),
+        paper ? h("span", { class: "cr-bib-number" }, number) : null,
+        h("strong", {}, `${paper ? "" : `${number} `}${cite.record.title || cite.ref}`),
         detail ? h("div", {}, detail) : null,
         links.map(href => h("div", {}, h("a", { href, target: "_blank", rel: "noopener noreferrer" }, href))),
         !pdfBusy && copy ? copyCitation(text) : null
@@ -10522,7 +10541,7 @@
         [...records.keys()].map(ref => entries.get(ref)).join("\n")));
       return links;
     }
-    function bibliographyIndex({ dialog = false, selection = null, copy = dialog || !EMBED, reference = "" } = {}) {
+    function bibliographyIndex({ dialog = false, selection = null, copy = dialog || !EMBED, reference = "", paper = false } = {}) {
       const works = new Map();
       const groups = new Set();
       slides.forEach((s, i) => {
@@ -10530,7 +10549,7 @@
         for (const c of citations(i)) {
           if (reference && reference !== c.ref) continue;
           groups.add(s.group);
-          if (!works.has(c.ref)) works.set(c.ref, { entry: sourceEntry(c, true, copy), uses: new Map() });
+          if (!works.has(c.ref)) works.set(c.ref, { entry: sourceEntry(c, true, copy, paper), uses: new Map() });
           const { uses } = works.get(c.ref);
           if (!uses.has(i)) uses.set(i, []);
           uses.get(i).push(c);
@@ -10551,6 +10570,8 @@
         }
         entries.push(entry);
       }
+      if (paper) return h("div", { class: "cr-bib-index" },
+        h("div", { class: "cr-bib-results" }, entries.length ? entries : "No references found"));
       const count = h("span", { role: "status" });
       const search = h("input", { type: "search", placeholder: "Search references", "aria-label": "Search references" });
       const scope = h("select", { "aria-label": "Bibliography scope" },
@@ -12100,6 +12121,11 @@
       const s = slides[n];
       pdfStill = false;
       show(n, true, 1);
+      if (n === autoOntology) {
+        await ontologyEntry;
+        if (!s.el.querySelector(".co-graph svg"))
+          throw new Error(s.el.querySelector('[role="status"]:not([hidden])')?.textContent || "Ontology graph did not render");
+      }
       await pdfFrame();
       let done = false;
       for (let k = 0; k < 120; k++) {
@@ -12133,21 +12159,24 @@
         await pdfFrame();
         await pdfSettle(s.el);
       }
-      return renderPdfPages(lib, s, out, run, isBibliography(n) && s.el.querySelector(".cr-bib-results"));
+      return renderPdfPages(lib, s, out, run);
     }
-    async function pdfReferences(lib, order, out, run) {
+    async function pdfReferences(lib, selection, out, run, slide) {
+      const folio = h("footer", {}, "References · 1");
       const el = h("section", { class: "slide cr-bib-page", "aria-hidden": "true" },
-        h("h2", {}, "References"), bibliographyIndex({ selection: new Set(order) }));
+        h("h2", {}, (slide && label(slide)) || "References"),
+        bibliographyIndex({ selection, paper: true }), folio);
       stage.append(el);
       try {
-        return await renderPdfPages(lib, { el, group: slides[cur].group }, out, run, el.querySelector(".cr-bib-results"));
+        return await renderPdfPages(lib, { el, group: slide?.group ?? slides[cur].group }, out, run, el.querySelector(".cr-bib-results"), folio);
       } finally {
         el.remove();
       }
     }
-    async function renderPdfPages(lib, s, out, run, list) {
+    async function renderPdfPages(lib, s, out, run, list = null, folio = null) {
       const pages = [];
       const capture = async () => {
+        if (folio) folio.textContent = `References · ${pages.length + 1}`;
         await paintSlideFrame(lib, s, out);
         pages.push({ jpeg: await lib.jpeg(out, 0.9), width: W, height: H, title: label(s) });
       };
@@ -12311,12 +12340,14 @@
         if (loud) applySound(false);
         pdfBusy = true;
         const pages = [];
+        const selection = order.some(n => citations(n).length) ? new Set(order) : null;
+        const hasIndex = n => isBibliography(n) && slides[n].el.querySelector("[data-bibliography-index]");
         for (const [i, n] of order.entries()) {
           if (run.cancelled) return;
           say(`Rendering slide ${i + 1} of ${order.length}: ${label(slides[n])}`);
           try {
-            if (n === autoBibliography && order.some(i => citations(i).length))
-              pages.push(...await pdfReferences(lib, order, out, run));
+            if (hasIndex(n))
+              pages.push(...await pdfReferences(lib, selection, out, run, n === autoBibliography ? undefined : slides[n]));
             else pages.push(...await pdfPages(lib, n, out, run));
           } catch (e) {
             if (e instanceof Error && e.name !== "SecurityError") e.message = `${label(slides[n])}: ${e.message}`;
@@ -12324,9 +12355,9 @@
           }
           bar((i + 1) / order.length);
         }
-        if (!run.cancelled && order.some(n => citations(n).length) && !order.some(n => isBibliography(n) && slides[n].el.querySelector("[data-bibliography-index]"))) {
+        if (!run.cancelled && selection && !order.some(hasIndex)) {
           say("Rendering references…");
-          pages.push(...await pdfReferences(lib, order, out, run));
+          pages.push(...await pdfReferences(lib, selection, out, run));
         }
         if (run.cancelled) return;
         say("Writing the PDF…");
