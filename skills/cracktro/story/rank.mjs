@@ -25,6 +25,7 @@ import { researchFingerprint } from "../build/bibliography.js";
 import { profile } from "./profile.mjs";
 import { gradeImage, imageErrors } from "./image-quality.mjs";
 import { validatePass } from "../metaphors/catalog.mjs";
+import { isDefinition } from "../build/visualization.js";
 
 export { CRITERIA, RUBRIC, total };
 
@@ -292,7 +293,9 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
   const missing = expectedSlides.filter(s => !filteredExtract.some(r => r.id === s.id)).map(s => s.id);
   const records = filteredExtract.map(r => {
     const slide = byId.get(r.id);
-    const kind = r.header ? "header" : r.id === slides[0]?.id ? "title" : "slide";
+    if (r.definition && slide && !isDefinition(slide))
+      throw new Error(`${r.id}: CracktroDeck.definition slide needs "slide-type: definition" in its #### Visualization field`);
+    const kind = r.header ? "header" : isDefinition(slide) ? "definition" : r.id === slides[0]?.id ? "title" : "slide";
     const record = {
       id: r.id,
       heading: r.heading,
@@ -348,6 +351,7 @@ export function validate(records, scores) {
     }
     for (const k of Object.keys(s.scores || {})) if (!Object.hasOwn(CRITERIA, k)) errors.push(`${s.id}: unknown criterion ${k}`);
     if (Object.values(s.scores || {}).some(v => v === 0 || v === 1) && !String(s.why || "").trim()) errors.push(`${s.id}: a score of 0 or 1 needs a "why"`);
+    if (ids?.get(s.id)?.kind === "definition") errors.push(`${s.id}: definition slides are exempt from Story Rank; do not score them`);
     if (ids?.get(s.id)?.flags?.includes("still-switch") && s.scores?.encoding > 1)
       errors.push(`${s.id}: still-switch (steps swap still states without motion) caps encoding at 1, got ${s.scores.encoding}`);
   }
@@ -365,7 +369,10 @@ export function rank(records, scores) {
     .sort((a, b) => a.total - b.total || a.scores.thesis + a.scores.arc - (b.scores.thesis + b.scores.arc) || concerns(b) - concerns(a) || a.id.localeCompare(b.id));
 }
 
-// Remake candidates: slides only, never headers, the title or frozen slides.
+// Records a reviewer judges: content slides and any slide with images, never a definition slide (exempt from Story Rank).
+const judged = r => r.kind !== "definition" && (r.kind === "slide" || !!r.images?.length);
+
+// Remake candidates: slides only, never headers, the title, definitions or frozen slides.
 export function worst(ranked, n) {
   return ranked.filter(r => r.kind === "slide" && !r.frozen).slice(0, n);
 }
@@ -461,6 +468,8 @@ function prepareRanks(file, slides, records, fresh, date) {
   const ranked = date ?? new Date().toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(ranked)) throw new Error(`--date must be YYYY-MM-DD, got ${ranked}`);
   const known = new Set(slides.map(s => s.id));
+  const exempt = fresh.filter(s => isDefinition(slides.find(slide => slide.id === s.id))).map(s => s.id);
+  if (exempt.length) throw new Error(`definition slides are exempt from Story Rank: ${exempt.join(", ")}`);
   const ranks = new Map(fresh.filter(s => known.has(s.id)).map(s => [s.id, { scores: s.scores, fingerprint: byId.get(s.id).fingerprint, rubric: RUBRIC, ranked, why: s.why, fix: s.fix }]));
   const original = readSlidesMarkdown(file);
   const text = writeRanks(original, ranks);
@@ -615,7 +624,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const out = JSON.stringify(records, null, 2);
     o.out ? writeFileSync(o.out, out + "\n") : log(out);
     const flagged = records.filter(r => r.flags.length);
-    const judge = records.filter(r => (r.kind === "slide" || r.images?.length) && !r.cached).map(r => r.id);
+    const judge = records.filter(r => judged(r) && !r.cached).map(r => r.id);
     const unresolved = records.filter(r => r.unresolved).map(r => r.id);
     log(`${records.length} records, ${flagged.length} flagged, ${records.filter(r => r.cached).length} with a current stored Rank${o.fresh ? " (--fresh: stored ranks ignored)" : ""}${missing.length ? `; not in the extract: ${missing.join(", ")}` : ""}`);
     if (unresolved.length) log(`deck block not found (never cached): ${unresolved.join(", ")}`);
@@ -631,7 +640,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const scores = cmd === "rank" ? merge(records, fresh, slides) : fresh;
     if (cmd === "rank") {
       const scored = new Set(scores.map(s => s.id));
-      const unscored = records.filter(r => (r.kind === "slide" || r.images?.length) && !(o.summary && r.frozen) && !scored.has(r.id)).map(r => r.id);
+      const unscored = records.filter(r => judged(r) && !(o.summary && r.frozen) && !scored.has(r.id)).map(r => r.id);
       if (unscored.length) errors.push(`unscored slides (no score and no current stored Rank): ${unscored.join(", ")}`);
     }
     if (errors.length) {
@@ -651,7 +660,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     if (o.summary) {
       const current = rows.filter(r => !r.frozen);
       const scored = new Set(current.map(r => r.id));
-      const missing = slides.filter(s => !s.frozen && !scored.has(s.id)).map(s => s.id);
+      const missing = slides.filter(s => !s.frozen && !isDefinition(s) && !scored.has(s.id)).map(s => s.id);
       const summary = summarizeRanks(current);
       log(JSON.stringify({ ranked: current.length, ...summary, missing, liveness: pulse, path: o.json }));
       if (o["require-ranks"] && (summary.below.length || missing.length)) return 1;

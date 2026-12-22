@@ -11,6 +11,7 @@ Load only what the task needs:
 | Choose an archetype for a message, or read an archetype's layout, mechanics and why (`layout` vocabulary, including "Archetypes") | [slide-patterns-archetypes.md](slide-patterns-archetypes.md) |
 | Wire "Stepped timeline and crew clusters": `aw.history`, `aw.activity`, `aw.crew`, `aw.flock` | [slide-patterns-timeline.md](slide-patterns-timeline.md) |
 | "Title slide: a demo opening" | [slide-patterns-title.md](slide-patterns-title.md) |
+| Define a term as a dictionary entry (`definition(cfg)`, exempt from Story Rank) | [mechanics-slides.md](mechanics-slides.md#definition-slides) |
 | Technique cookbook: DOM/SVG builders, icons, agents and people, tooltips and node evidence, timing, typing, sound, reduced motion, accessibility, shared class vocabularies | [slide-patterns-cookbook.md](slide-patterns-cookbook.md) |
 | Numbers on the slide | `data-stories.md`, then `visual-language.md` |
 | House styles | `concept-style.md` (manifesto rows), `guide-style.md` (usage boards), `mechanics-diagrams.md` (`EDGES`/`SEQ`/`LANE` flows), `mechanics-slides.md` (bands, columns), `brand.md` (colour, type), `perf.md` (animation cost) |
@@ -24,7 +25,8 @@ Reference slides, prefixes and helpers named in these files come from the **gh-a
 - Runtime (exists in every deck, from `runtime.js`): `h`, `letters`, `resetIndex`, `font`, `evidence`, slide
   parts `kbd`, `keys`, `head`, `card` (`.cr-kbd`, `.cr-keys`, `header.cr-head` with `.kicker`/`h2`/`.cr-lede`,
   `.cr-card` with `.cr-card-label`/`h3`; zero-specificity default styles, so deck CSS overrides them), the ANSI
-  code panel `ansi` (`pre.cr-ansi`, `mechanics-styling.md` "Agentic source highlighting"), `CracktroDeck.now()`,
+  code panel `ansi` (`pre.cr-ansi`, `mechanics-styling.md` "Agentic source highlighting"), the dictionary-entry slide
+  `definition` (`section.cr-def`, `mechanics-slides.md` "Definition slides"), `CracktroDeck.now()`,
   `CracktroDeck.reducedMotion()` and the agentic workflow kit `CracktroDeck.aw` (engines, Octicons, flow
   nodes, processes, concept slides, base `fm-`/`cn-` CSS).
 - gh-aw deck code (reimplement under your own prefixes): `octicon`, `polishLoop`, `xSvg`/`xStage`/`xEsc`,

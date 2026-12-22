@@ -229,6 +229,7 @@
         heading: meta.heading,
         group: meta.group,
         header: meta.header,
+        definition: !!meta.definition,
         parent: meta.parent,
         steps,
         stepped: typeof s.onNext === "function" || typeof s.onKey === "function",

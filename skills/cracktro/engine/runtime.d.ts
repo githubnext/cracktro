@@ -252,6 +252,8 @@ declare namespace CracktroDeck {
     /** Shows a looping or clock-driven slide's finished frame for export; return a promise to wait for a worker snapshot. Tick is paused until leave. */
     still?(): void | Promise<void>;
     header?: boolean;
+    /** Set by `definition(cfg)`: a dictionary entry slide, exempt from Story Rank. */
+    definition?: boolean;
     parent?: Slide;
     kids?: Slide[];
     band?: number;
@@ -688,6 +690,7 @@ declare namespace CracktroDeck {
     keys: API["keys"];
     head: API["head"];
     card: API["card"];
+    definition: API["definition"];
     font: API["font"];
     compare: API["compare"];
     sound: Sound;
@@ -870,6 +873,8 @@ declare namespace CracktroDeck {
     parent: string | null;
     /** True for a generated band header. */
     header: boolean;
+    /** True for a dictionary-style `definition(cfg)` slide, which Story Rank exempts. */
+    definition: boolean;
     voice: VoiceStatus;
   }
 
@@ -1067,6 +1072,39 @@ declare namespace CracktroDeck {
     /** Increments when navigation or an observed step starts changing. */
     revision: number;
     settled: boolean;
+  }
+
+  /** One sense of a {@link Definition}: the meaning, an optional register or domain label and an optional usage example. */
+  interface DefinitionSense {
+    text: string;
+    /** Small uppercase label before the sense, e.g. `computing` or `informal`. */
+    label?: string;
+    /** A usage example, shown in italic quotes under the sense. */
+    example?: string;
+  }
+
+  /** A dictionary entry slide for `definition(cfg)`. Declare `slide-type: definition` in its slides.md Visualization field. */
+  interface Definition {
+    /** The headword; it is the slide heading. */
+    term: string;
+    group: string;
+    id?: string;
+    notes?: string;
+    under?: string;
+    /** Small line above the headword (default `Definition`; empty string hides it). */
+    kicker?: string;
+    /** Pronunciation, e.g. `/ˈkræk.trəʊ/`. */
+    pronunciation?: string;
+    /** Part of speech, e.g. `noun`. */
+    partOfSpeech?: string;
+    /** At least one sense; several are numbered. */
+    senses: (string | DefinitionSense)[];
+    /** Etymology line. */
+    origin?: string;
+    /** Related terms, shown in small caps. */
+    seeAlso?: string[];
+    /** Reveal each sense after the first as one presenter step (default false: all senses at once). */
+    reveal?: boolean;
   }
 
   /** A phone dialog for `phone(cfg)`: one user message in a full-screen phone (GitHub app chat), e.g. the prompt that started a workflow. */
@@ -1724,6 +1762,8 @@ declare namespace CracktroDeck {
     head(kicker: Child, title: Child, lede?: Child): HTMLElement;
     /** A card, `div.cr-card`: an optional `.cr-card-label`, an optional `h3` title, then the body. */
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
+    /** A dictionary entry slide (`section.slide.cr-def`) defining one term: headword, pronunciation, part of speech, numbered senses with examples, origin and see-also. Returns a complete slide marked `definition: true`; Story Rank exempts it when slides.md declares `slide-type: definition`. Throws on an invalid config. */
+    definition(cfg: Definition): Slide & { definition: true };
     /** Frame a local manifest asset with its alt. Generated and AI-edited frames require at least 196 × 56 stage pixels for the automatic “Made by AI” disclosure. */
     image(id: string, options?: ImageOptions): HTMLElement;
     /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class, and toggle cr-reveal-lit on descendants whose data-lit lists the current step ("1 3"). Mirrors the step on `el.dataset.step`, snaps to step `n` with `cr-still` on `still()`, and calls `options.onStep(step, n, meta)` after every change. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts, markers or options. */

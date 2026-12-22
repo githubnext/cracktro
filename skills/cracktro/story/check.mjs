@@ -29,6 +29,7 @@ import {
   VISUAL_SCORES,
   VISUALIZATION_MODES,
   VOCABULARY,
+  isDefinition,
   renderVisualInventory,
   visualInventory,
   vocabularyError,
@@ -555,6 +556,10 @@ export function checkRanks(slides) {
   const errors = [];
   for (const slide of slides) {
     if (slide.frozen) continue;
+    if (isDefinition(slide)) {
+      if (slide.rank) errors.push(`#${slide.id}: definition slides are exempt from Story Rank; remove the Rank field`);
+      continue;
+    }
     const rank = slide.rank;
     if (!rank) {
       errors.push(`#${slide.id}: missing Rank (run story/rank.mjs and store a score of at least 80)`);
@@ -602,7 +607,7 @@ function refreshPlans(root) {
 }
 
 export function rankSummary(slides) {
-  return summarizeRanks(slides.filter(slide => !slide.frozen && slide.rank?.rubric === RUBRIC)
+  return summarizeRanks(slides.filter(slide => !slide.frozen && !isDefinition(slide) && slide.rank?.rubric === RUBRIC)
     .map(slide => ({ id: slide.id, total: rankTotal(slide.rank.scores) })));
 }
 
@@ -739,7 +744,7 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   // With --json, stdout holds only the visualization inventory JSON; everything else goes to stderr.
   if (opts.noRank) info("notice: Rank gate disabled by --no-rank");
   if (ranks || opts.noRank) {
-    const unranked = source?.slides.filter(slide => !slide.frozen && !(slide.rank?.rubric === RUBRIC)).length ?? 0;
+    const unranked = source?.slides.filter(slide => !slide.frozen && !isDefinition(slide) && !(slide.rank?.rubric === RUBRIC)).length ?? 0;
     if (!ranks || ranks.min === null) info(`story ranks: min n/a, median n/a, unranked ${unranked}`);
     else info(`story ranks: min ${ranks.min}, median ${ranks.median}, sub-80 ${ranks.below.length ? ranks.below.map(id => `#${id}`).join(", ") : "none"}, unranked ${unranked}`);
   }

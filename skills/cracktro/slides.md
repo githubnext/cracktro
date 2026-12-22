@@ -136,7 +136,8 @@ fix: Recipe or technique to apply, plus a new action title.
 
   Progress is local to this browser and page path, stored in localStorage when available (otherwise in memory), not a secure assessment record or shared learner profile. The host decides when outcomes are trustworthy and how to present required activities; users can clear browser storage. No learning metadata means no visit tracking.
 - **Visualization** (optional, agent-only, never published): the implemented visualization as `key: value` lines with canonical ids from the skill's `visual-language.md`: `slide-type` (one), then comma lists, primary first: `analytical-intent`, `narrative-pattern`, `techniques`, `composition`, `animation`, `devices`; bespoke `techniques`, `composition` or `animation` values are `custom:<kebab-name>`; `continuity: <reason>` marks a deliberate repeat of the previous slide's technique. An indented line continues the previous key. Partial fields are allowed; a slide without the field is unclassified (unknown, not "no visualization"). The agent-guide slide index shows it as a `[viz: …]` tag, and `story/check.mjs --visuals` builds the visualization inventory from it.
-  `slide-type` accepts `data`, `diagram`, `concept`, `guide`, `code`, `header`, `title`; other enums
+  `slide-type` accepts `data`, `diagram`, `concept`, `guide`, `code`, `header`, `title`, `definition`
+  (a dictionary entry from `definition(cfg)`, exempt from Story Rank; see [mechanics-slides.md](mechanics-slides.md#definition-slides)); other enums
   use [visual-language.md](visual-language.md). Invalid enum errors list allowed values and offer
   a nearest-spelling hint when sufficiently close; synonyms are not accepted automatically.
 

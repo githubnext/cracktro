@@ -146,6 +146,35 @@ test("signals join slides.md fields and mark the title and band headers", () => 
   assert.throws(() => signals([rec()], slides, "", { ids: ["nope"] }), /unknown slide id\(s\): nope/);
 });
 
+test("definition slides are exempt from Story Rank: no flags, judging, liveness, scores or stored Rank", async t => {
+  const definition = { "slide-type": "definition", status: "classified", missing: [] };
+  const slides = [
+    { id: "title", heading: "T", captions: [], summary: "x" },
+    { id: "term", heading: "cracktro", captions: [], summary: "y", visualization: definition },
+    { id: "s", heading: "S", captions: [], summary: "z" },
+  ];
+  const { records } = signals([rec({ id: "title", index: 0 }), rec({ id: "term", definition: true, steps: 0, heading: "cracktro" }), rec({ animated: true })], slides);
+  assert.deepEqual(records.map(r => r.kind), ["title", "definition", "slide"]);
+  assert.deepEqual(records[1].flags, []);
+  assert.equal(liveness(records).content, 1, "a definition neither counts as content nor breaks a quiet run");
+  assert.match(validate(records, [{ id: "term", scores: full }]).join(), /term: definition slides are exempt from Story Rank/);
+  assert.deepEqual(worst(rank(records, ["term", "s"].map(id => ({ id, scores: full }))), 5).map(r => r.id), ["s"]);
+  assert.throws(() => signals([rec({ id: "term", definition: true })], [{ ...slides[1], visualization: undefined }]), /needs "slide-type: definition"/);
+
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-definition-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "slides.md"), recordsFile = join(dir, "records.json"), scores = join(dir, "scores.json");
+  writeFileSync(file, `${MD}\n#### Visualization\n\nslide-type: definition\n`);
+  writeFileSync(recordsFile, JSON.stringify([{ id: "s", kind: "definition", fingerprint: "0123456789ab" }]));
+  writeFileSync(scores, JSON.stringify([]));
+  const lines = [];
+  assert.equal(await main(["rank", "--records", recordsFile, "--slides", file, "--scores", scores, "--summary"], line => lines.push(line)), 0);
+  assert.deepEqual(JSON.parse(lines[0]).missing, []);
+  writeFileSync(scores, JSON.stringify([{ id: "s", scores: full }]));
+  assert.equal(await main(["store", "--records", recordsFile, "--slides", file, "--scores", scores], line => lines.push(line)), 1);
+  assert.match(lines.at(-1), /definition slides are exempt/);
+});
+
 test("validate rejects unknown ids, bad scores, nulls outside evidence and unexplained low scores", () => {
   const records = [{ id: "s" }];
   assert.deepEqual(validate(records, [{ id: "s", scores: { ...full, evidence: null } }]), []);

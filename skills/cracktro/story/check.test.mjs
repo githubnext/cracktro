@@ -158,6 +158,10 @@ test("the construction gate requires a current Rank of at least 80 except on fro
   ]);
   const scores = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
   assert.deepEqual(checkRanks([{ id: "passing", rank: { rubric: RUBRIC, scores } }]), []);
+  const definition = { "slide-type": "definition" };
+  assert.deepEqual(checkRanks([{ id: "term", visualization: definition }]), []);
+  assert.deepEqual(checkRanks([{ id: "term", visualization: definition, rank: { rubric: RUBRIC, scores } }]), ["#term: definition slides are exempt from Story Rank; remove the Rank field"]);
+  assert.equal(rankSummary([{ id: "term", visualization: definition, rank: { rubric: RUBRIC, scores: { ...scores, thesis: 0 } } }]).min, null);
   assert.match(checkRanks([{ id: "generic", rank: { rubric: RUBRIC, total: 100, scores: { ...scores, memorability: 1 } } }])[0], /#generic: boringness 2\/3/);
 });
 
