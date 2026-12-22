@@ -27,7 +27,8 @@ window.CracktroDeck.slide({
         text(924, 263, "+20%", "value"), text(1197, 263, "+6%", "value"),
         label(924, 309, "PAPER'S MODEL", "mist"), label(1197, 309, "LISS–MERLIVAT", "mist"),
         line("M924 348h477"), label(924, 387, "NOT REPRODUCED IN THIS PLOT", "pink"),
-        label(886, 468, `ADDED SHARE: ${extraShare(2)}% AT 2 m/s · ${extraShare(8)}% AT 8 m/s`, "lime"),
+        label(886, 459, "ADDED SHARE OF ENHANCED TRANSFER", "lime"),
+        label(886, 491, `${extraShare(2)}% AT 2 m/s  ·  ${extraShare(8)}% AT 8 m/s`, "lime"),
       ]),
     ]);
     return { ...slide({
