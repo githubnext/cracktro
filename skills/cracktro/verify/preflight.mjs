@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { isMain } from "../is-main.mjs";
-import { launchBrowser, loadPlaywright, resolvedPlaywrightEntry } from "./shoot.mjs";
+import { browserLaunchDetails, launchBrowser, loadPlaywright, resolvedPlaywrightEntry } from "./shoot.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/preflight.mjs [options]
 
@@ -43,7 +43,7 @@ export async function preflightBrowser({
         status: "browser-ready",
         module: pkg.name,
         version: pkg.version,
-        executable: env.CHROME_PATH || chromium.executablePath?.() || "Playwright-managed browser",
+        ...browserLaunchDetails(browser),
         args: env.CRACKTRO_SHOOT_CHROME_ARGS || null,
       };
     } finally {
@@ -66,7 +66,8 @@ export function printPreflight(record, json = false) {
     return;
   }
   if (record.ok) {
-    console.log(`Browser ready: ${record.module}@${record.version}; executable=${record.executable}`);
+    const browser = record.channel ? `channel=${record.channel}` : `executable=${record.executable}`;
+    console.log(`Browser ready: ${record.module}@${record.version}; ${browser}`);
   } else {
     console.error(`Browser unavailable: ${record.error}`);
     console.error(`Approved setup recipe: ${record.recipe}`);

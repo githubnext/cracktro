@@ -10,9 +10,14 @@ import createDebug from "../debug.mjs";
 
 const dbg = createDebug("cracktro:shoot");
 const playwrightEntries = new WeakMap();
+const browserLaunches = new WeakMap();
 
 export function resolvedPlaywrightEntry(chromium) {
   return playwrightEntries.get(chromium);
+}
+
+export function browserLaunchDetails(browser) {
+  return browserLaunches.get(browser);
 }
 
 export const HELP = `Usage: node <skill-dir>/verify/shoot.mjs <url> [ids] [options]
@@ -257,16 +262,21 @@ export async function launchBrowser(chromium, env = process.env) {
   }
   try {
     // launch() owns the temporary profile even with an executablePath override.
-    return await chromium.launch({
+    const browser = await chromium.launch({
       headless: true,
       ...(env.CHROME_PATH ? { executablePath: env.CHROME_PATH } : {}),
       args,
     });
+    browserLaunches.set(browser, {
+      executable: env.CHROME_PATH || chromium.executablePath?.() || "Playwright-managed browser",
+    });
+    return browser;
   } catch (error) {
     if (!env.CHROME_PATH && /Executable doesn't exist|`?executablePath`? or `?channel`? must be specified/i.test(error.message)) {
       dbg("bundled chromium missing; falling back to installed Chrome channel");
       try {
         const browser = await chromium.launch({ headless: true, channel: "chrome", args });
+        browserLaunches.set(browser, { channel: "chrome" });
         console.error("Playwright Chromium is missing; using installed Google Chrome (channel: chrome).");
         return browser;
       } catch (fallbackError) {

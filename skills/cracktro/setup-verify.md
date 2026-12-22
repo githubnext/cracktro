@@ -71,8 +71,8 @@ consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-
   report one browser-prerequisite blocker instead of starting deck commands. Children may use a separate
   approved setup, but never a sibling worktree's `node_modules`, browser profile or running server.
 
-  The JSON names the resolved module/version and executable. For a cold child with an available locked
-  manifest, include this portable recipe in its brief only if package access is authorized:
+  The JSON names the resolved module/version and the actual executable or launch channel. For a cold child
+  with an available locked manifest, include this portable recipe in its brief only if package access is authorized:
 
   ```bash
   npm ci --prefix "$SKILL_DIR" --ignore-scripts --no-audit --no-fund

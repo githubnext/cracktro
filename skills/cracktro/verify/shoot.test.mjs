@@ -6,7 +6,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, shoot, walkSlides, withBrowserPage, withDeckPage, writeMosaic } from "./shoot.mjs";
+import { browserLaunchDetails, captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, shoot, walkSlides, withBrowserPage, withDeckPage, writeMosaic } from "./shoot.mjs";
 import { preflightBrowser } from "./preflight.mjs";
 import { serve } from "../perf/perf.mjs";
 
@@ -24,25 +24,28 @@ test("launch delegates temporary profile ownership to Playwright, including Chro
   const chromium = { async launch(options) { calls.push(options); return browser; } };
   assert.equal(await launchBrowser(chromium, {}), browser);
   assert.deepEqual(calls[0], { headless: true, args: [] });
+  assert.deepEqual(browserLaunchDetails(browser), { executable: "Playwright-managed browser" });
   for (const executablePath of [
     "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
     "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
   ]) {
     assert.equal(await launchBrowser(chromium, { CHROME_PATH: executablePath, CRACKTRO_SHOOT_CHROME_ARGS: "  --disable-gpu   --mute-audio " }), browser);
     assert.deepEqual(calls.at(-1), { headless: true, executablePath, args: ["--disable-gpu", "--mute-audio"] });
+    assert.deepEqual(browserLaunchDetails(browser), { executable: executablePath });
   }
 });
 
 test("browser preflight closes a successful launch and returns one actionable blocked record", async () => {
   let closed = false;
+  const browser = { async close() { closed = true; } };
   const chromium = {
     executablePath: () => "/mock/chromium",
+    async launch() { return browser; },
   };
   const ready = await preflightBrowser({
     cwd: "/mock/project",
     env: {},
     load: async () => chromium,
-    launch: async () => ({ close: async () => { closed = true; } }),
   });
   assert.equal(ready.ok, true);
   assert.equal(ready.status, "browser-ready");
@@ -50,6 +53,21 @@ test("browser preflight closes a successful launch and returns one actionable bl
   assert.equal("entry" in ready, false);
   assert.equal("modules" in ready, false);
   assert.equal(closed, true);
+
+  const fallbackBrowser = { async close() {} };
+  const fallbackChromium = {
+    executablePath: () => "/missing/bundled/chromium",
+    async launch(options) {
+      if (!options.channel) throw new Error("Executable doesn't exist at /missing/bundled/chromium");
+      return fallbackBrowser;
+    },
+  };
+  const fallbackReady = await preflightBrowser({
+    env: {},
+    load: async () => fallbackChromium,
+  });
+  assert.equal(fallbackReady.channel, "chrome");
+  assert.equal("executable" in fallbackReady, false);
 
   const blocked = await preflightBrowser({
     load: async () => { throw new Error("Playwright is not available"); },
@@ -80,6 +98,7 @@ test("missing Playwright browser falls back to Chrome, preserving launch argumen
     return browser;
   } };
   assert.equal(await launchBrowser(chromium, { CRACKTRO_SHOOT_CHROME_ARGS: "--mute-audio" }), browser);
+  assert.deepEqual(browserLaunchDetails(browser), { channel: "chrome" });
   assert.deepEqual(calls, [
     { headless: true, args: ["--mute-audio"] },
     { headless: true, channel: "chrome", args: ["--mute-audio"] },
