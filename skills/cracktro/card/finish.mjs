@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,9 +11,68 @@ import { loadSlides } from "../build/slides.js";
 import { defaultPaths, load } from "../story/check.mjs";
 import { verifySlide } from "../verify/slide.mjs";
 
-const usage = "Usage: node <skill-dir>/card/finish.mjs <id> [--story FILE] [--scores FILE] [--shared]";
+const usage = "Usage: node <skill-dir>/card/finish.mjs <id> [--story FILE] [--scores FILE] [--scores-only] [--fresh] [--shared]";
 const tool = name => fileURLToPath(new URL(`../${name}`, import.meta.url));
 const line = text => text.trim().replace(/\s*\r?\n\s*/g, "; ");
+const skillRoot = fileURLToPath(new URL("..", import.meta.url));
+
+function hashBytes(hash, file) {
+  hash.update(relative(process.cwd(), file).replaceAll(sep, "/"));
+  hash.update("\0");
+  hash.update(readFileSync(file));
+  hash.update("\0");
+}
+
+function hashTree(hash, path) {
+  if (!existsSync(path)) return;
+  const stat = statSync(path);
+  if (stat.isFile()) {
+    hashBytes(hash, path);
+    return;
+  }
+  if (!stat.isDirectory()) return;
+  for (const name of readdirSync(path).sort()) {
+    if (name === "node_modules" || name === ".git" || name === ".cracktro-work") continue;
+    hashTree(hash, join(path, name));
+  }
+}
+
+function fingerprint(root, deck, slides, js, story, evidenceFingerprint) {
+  const hash = createHash("sha256");
+  for (const file of [join(root, ".github", "cracktro.md"), slides, js, join(deck, "deck.js"), join(deck, "index.html"), story].filter(Boolean)) {
+    if (existsSync(file)) hashBytes(hash, file);
+  }
+  hashTree(hash, join(deck, "deck"));
+  hashTree(hash, join(root, "starter"));
+  for (const name of ["engine", "build", "verify", "story", "refresh", "card"]) hashTree(hash, join(skillRoot, name));
+  for (const name of ["scaffold.mjs", "package-lock.json"]) {
+    const file = join(skillRoot, name);
+    if (existsSync(file)) hashBytes(hash, file);
+  }
+  hash.update(JSON.stringify({
+    themes: ["light", "dark"],
+    diagnose: true,
+    signals: true,
+    sheet: true,
+    brief: true,
+    evidenceFingerprint,
+  }));
+  return hash.digest("hex");
+}
+
+function cacheFile(root, id) {
+  return join(root, ".cracktro-work", "finish", `${id}.json`);
+}
+
+function artifactsMatch(verification) {
+  if (!verification) return false;
+  for (const [file, hash] of [...verification.files, [verification.report, verification.reportHash]]) {
+    if (!existsSync(file)) return false;
+    const actual = createHash("sha256").update(readFileSync(file)).digest("hex");
+    if (actual !== hash) return false;
+  }
+  return true;
+}
 
 function run(args, { reportFailure = false } = {}) {
   const { status, error, signal, stdout, stderr } = spawnSync(process.execPath, args, { encoding: "utf8" });
@@ -36,6 +96,7 @@ function checkEvidence() {
   const passed = panels.length - skipped.length;
   const reason = skipped.length ? `; ${skipped.length} skipped: ${line(skipped[0].note)}` : "";
   console.log(`${passed ? "PASS" : "SKIP"} evidence: ${passed} of ${panels.length} panels checked${reason}`);
+  return createHash("sha256").update(JSON.stringify(panels)).digest("hex");
 }
 
 function storyFile(root, id, file) {
@@ -57,6 +118,8 @@ async function finish() {
       help: { type: "boolean", short: "h" },
       story: { type: "string" },
       scores: { type: "string" },
+      "scores-only": { type: "boolean" },
+      fresh: { type: "boolean" },
       shared: { type: "boolean" },
     },
   });
@@ -64,6 +127,8 @@ async function finish() {
     console.log(`${usage}
 Check one local slide and save both themes, diagnostics and signals under the temporary directory.
 --story selects a dossier instead of layout discovery. --scores totals a review without storing Rank.
+--scores-only requires an unchanged, artifact-backed successful finish; otherwise use the full finish.
+--fresh forces a full verification even when an unchanged cache exists.
 --shared skips the generated captions write. No files are staged or committed.`);
     return;
   }
@@ -76,6 +141,11 @@ Check one local slide and save both themes, diagnostics and signals under the te
   const path = file => relative(root, file);
   const slideJs = join(deck, "deck", `${id}.js`);
   const js = existsSync(slideJs) ? slideJs : join(deck, "deck.js");
+  const cachePath = cacheFile(root, id);
+  let cache = null;
+  if (existsSync(cachePath)) {
+    try { cache = JSON.parse(readFileSync(cachePath, "utf8")); } catch { cache = null; }
+  }
 
   step = "syntax";
   run(["--check", js]);
@@ -85,11 +155,50 @@ Check one local slide and save both themes, diagnostics and signals under the te
   const slide = loadSlides(slides).find(slide => slide.id === id);
   if (!slide) throw new Error(`Unknown slide #${id} in ${path(slides)}`);
   const story = storyFile(root, id, values.story);
+  const scoresOnly = values["scores-only"] || (values.scores && !values.fresh);
+  if (scoresOnly && values.scores) {
+    let usable = cache?.id === id && cache.artifacts && cache.fingerprint;
+    if (usable) usable = artifactsMatch(cache.artifacts);
+    if (usable) {
+      usable = cache.fingerprint === fingerprint(root, deck, slides, js, story, cache.evidenceFingerprint);
+    }
+    if (!usable) {
+      if (values["scores-only"]) {
+        throw new Error(`score-only continuation is stale or unavailable; rerun finish without --scores-only`);
+      }
+    } else {
+      step = "evidence";
+      const evidenceFingerprint = checkEvidence();
+      if (evidenceFingerprint !== cache.evidenceFingerprint) {
+        if (values["scores-only"]) {
+          throw new Error(`score-only continuation is stale: evidence changed; rerun finish without --scores-only`);
+        }
+        usable = false;
+      } else {
+        console.log(`PASS score-only: unchanged verified artifacts for #${id}`);
+        step = "rank-total";
+        const total = Number(run([tool("story/rank.mjs"), "total", id, "--scores", resolve(values.scores)]).stdout);
+        if (total < 80) throw new Error(`${total}/100 is below the required 80`);
+        console.log(`PASS rank-total: ${total}/100`);
+        const css = join(deck, "deck", `${id}.css`);
+        const sources = [];
+        const handoff = [path(resolve(values.scores))];
+        for (const file of [js, existsSync(css) && css, slide.sourceFile ?? slides, story].filter(Boolean)) {
+          const name = path(file);
+          if (name.startsWith(`.cracktro-work${sep}`) || name.startsWith(`..${sep}`) || isAbsolute(name)) handoff.push(name);
+          else sources.push(name);
+        }
+        console.log(`Commit candidates${values.shared ? " (coordinator only)" : ""}: ${JSON.stringify(sources)}; handoff only: ${JSON.stringify(handoff)}`);
+        console.log(`PASS ${id} ${total}/100`);
+        return;
+      }
+    }
+  }
   const check = run([tool("story/check.mjs"), "--deck", deck, "--slides", slides, "--no-rank", ...(story ? [story] : [])]);
   console.log(`PASS story-check: no rank gate; ${check.stdout.split("\n").at(-1)}${check.stderr ? `; ${line(check.stderr)}` : ""}`);
 
   step = "evidence";
-  checkEvidence();
+  const evidenceFingerprint = checkEvidence();
 
   step = "verify";
   const dir = mkdtempSync(join(tmpdir(), `cracktro-${id}-`));
@@ -118,6 +227,20 @@ Check one local slide and save both themes, diagnostics and signals under the te
     if (total < 80) throw new Error(`${total}/100 is below the required 80`);
     console.log(`PASS rank-total: ${total}/100`);
   } else console.log("SKIP rank-total: no --scores");
+
+  mkdirSync(join(root, ".cracktro-work", "finish"), { recursive: true });
+  const hashFile = file => createHash("sha256").update(readFileSync(file)).digest("hex");
+  const verification = {
+    report: jsonFile,
+    reportHash: hashFile(jsonFile),
+    files: [[result.sheets[0], hashFile(result.sheets[0])]],
+  };
+  writeFileSync(cachePath, JSON.stringify({
+    id,
+    fingerprint: fingerprint(root, deck, slides, js, story, evidenceFingerprint),
+    evidenceFingerprint,
+    artifacts: verification,
+  }, null, 2) + "\n");
 
   const css = join(deck, "deck", `${id}.css`);
   const sources = [];

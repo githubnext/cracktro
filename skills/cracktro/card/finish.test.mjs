@@ -48,6 +48,17 @@ test("a wrong dossier and unverifiable evidence stop before the browser", t => {
   assert.doesNotMatch(result.stdout, /verify|reading|Commit candidates/);
 });
 
+test("scores-only refuses to reuse verification when no successful cache exists", t => {
+  const { cwd, run, write } = fixture(t);
+  const scores = ".cracktro-work/rank/title.json";
+  mkdirSync(join(cwd, ".cracktro-work", "rank"), { recursive: true });
+  write(scores, JSON.stringify([{ id: "title", scores: { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 } }]));
+  const result = run("title", "--scores-only", "--scores", scores);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^FAIL story-check: score-only continuation is stale or unavailable/m);
+  assert.doesNotMatch(result.stdout, /verify|reading|Commit candidates/);
+});
+
 test("finish checks both themes and refreshes only the target; shared scores never stage files or change captions", async t => {
   let chromium;
   try {
@@ -81,12 +92,21 @@ test("finish checks both themes and refreshes only the target; shared scores nev
 
   execFileSync("git", ["init", "-q"], { cwd });
   write(".gitignore", ".cracktro-work/\n");
+  const scoresOnly = ".cracktro-work/rank/title.json";
+  mkdirSync(join(cwd, ".cracktro-work", "rank"), { recursive: true });
+  const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
+  write(scoresOnly, JSON.stringify([{ id: "title", scores: full }]));
+  const continued = run("title", "--scores", scoresOnly);
+  assert.equal(continued.status, 0, continued.stderr || continued.stdout);
+  assert.match(continued.stdout, /^PASS score-only: unchanged verified artifacts for #title/m);
+  assert.doesNotMatch(continued.stdout, /^PASS syntax|^PASS verify|^PASS reading/m);
+  assert.match(continued.stdout, /PASS rank-total: 100\/100/m);
+
   const story = ".cracktro-work/stories/title.json";
   const scores = ".cracktro-work/rank/title.json";
   for (const dir of ["stories", "rank"]) mkdirSync(join(cwd, ".cracktro-work", dir), { recursive: true });
   const dossier = JSON.parse(readFileSync(here("../story/examples/delight.json"), "utf8"));
   write(story, JSON.stringify({ ...dossier, id: "title" }));
-  const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
   write(scores, JSON.stringify([{ id: "title", scores: full }]));
   edit("slides/title.md", "New opening.", "Shared draft.");
   const shared = run("title", "--shared", "--story", story, "--scores", scores);

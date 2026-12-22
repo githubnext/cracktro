@@ -138,9 +138,15 @@ Give a fresh read-only reviewer (small/high) rubric, flags, audience and context
 inspect both final themes and flagged steps together.
 Return coverage and `clean` or findings apart from scores; recheck fixes.
 No images or delegation? Ask the coordinator for a reviewer or report blocked.
-Save `{id,scores,why,fix}` and rerun finish
-with `--scores "$SCORES_FILE"` (below 80 fails; revise). Finish stages nothing. Only the coordinator
-stores scores. Return ignored files separately; never commit scratch. Report `rank-total`,
+Save `{id,scores,why,fix}` and rerun finish with `--scores "$SCORES_FILE"` (below 80 fails; revise).
+Finish stages nothing.
+For a second run with only that score file changed, `--scores` may reuse a successful, unchanged
+finish verification and skip the browser. A cache is used only when the slide, layout, deck/shared
+sources, evidence, render settings and captured artifacts still match; lost or changed artifacts
+fall back to a full finish. Use `--scores-only` to require the cache and refuse stale reuse.
+Use `--fresh` to force browser verification in all cases.
+Only the coordinator stores scores. Return ignored files separately; never commit scratch. Report
+`rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,
 `walk`, `smoke`, `overflow`, `diagnose`, `shoot-light`, `shoot-dark` and host checks separately
 as pass, skip with reason, or fail. Return outputs as the brief specifies.
