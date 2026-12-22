@@ -7,20 +7,15 @@ window.CracktroDeck.slide({
     .fn-report .lab { font:700 24px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
     .fn-geno { font:700 104px/1 ui-monospace,Menlo,monospace; letter-spacing:-.04em; }
     .fn-geno .ast { color:var(--verm); }
-    .cyp .fn-pheno { font-size:38px; padding:8px 18px; border:4px solid var(--blue-ink); transition:background-color .7s, color .7s, border-color .7s; }
+    .cyp .fn-pheno { font-size:38px; padding:8px 18px; border:4px solid var(--blue-ink); transition:border-color .7s; }
     .cyp .fn-pheno[data-n="1"], .cyp .fn-pheno[data-n="2"], .cyp .fn-pheno[data-n="3"] { background:#fff; color:var(--blue-ink); }
     .cyp .fn-pheno[data-n="2"] { border-style:dashed; }
     .cyp .fn-pheno[data-n="3"] { border-style:dashed; border-color:var(--verm); color:var(--verm-ink); }
     .fn-stars { margin-left:6px; color:inherit; letter-spacing:.06em; }
-    .fn-mid { display:grid; grid-template-columns:440px 1fr; gap:48px; align-items:center; min-height:0; }
-    .fn-mid > svg { width:440px; height:440px; overflow:visible; }
-    .fn-notes { display:grid; gap:34px; }
-    .fn-note { display:grid; grid-template-columns:56px 220px 1fr; gap:22px; align-items:center; font-size:36px; line-height:1.2; opacity:0; transform:translateX(30px); }
-    .fn-note svg { width:220px; height:100px; overflow:visible; }
-    .fn-note.on { opacity:1; transform:none; animation:fn-rise .6s cubic-bezier(.3,1.3,.5,1); }
-    .fn-mk { display:inline-grid; place-items:center; width:52px; height:52px; border:3px solid var(--verm); border-radius:50%; background:#fff;
-      color:var(--verm-ink); font:700 28px/1 ui-monospace,Menlo,monospace; }
-    .fn-note b { color:var(--verm-ink); }
+    .fn-mid { display:grid; align-items:center; min-height:0; }
+    .fn-mid > svg { width:100%; height:auto; max-height:470px; overflow:visible; }
+    .fn-note { opacity:0; }
+    .fn-note.on { opacity:1; animation:fn-rise .6s .5s cubic-bezier(.3,1.3,.5,1) backwards; }
     .fn-tip { opacity:0; }
     .fn-tip.on { opacity:1; animation:fn-pop .5s .6s cubic-bezier(.3,1.6,.5,1) backwards; transform-box:fill-box; transform-origin:center; }
     .fn-end { display:grid; min-height:140px; align-items:end; }
@@ -32,6 +27,7 @@ window.CracktroDeck.slide({
     .fn-prompt.off { opacity:0; }
     @keyframes fn-pop { from { transform:scale(0); } }
     @keyframes fn-rise { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:none; } }
+    .cr-still .fn-note.on, .motion-off .fn-note.on { animation:none; }
     @keyframes fn-land { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:none; } }
   `,
   build({ h, s, stepper, cypFoot }) {
@@ -39,18 +35,19 @@ window.CracktroDeck.slide({
     const geno = h("p", { class:"fn-geno", "aria-label":"CYP2D6 star 1 slash star 10" }, ast(), "1/", ast(), "10");
     const stars = h("b", { class:"fn-stars", "aria-label":"footnote marks" });
     const pheno = h("span", { class:"pheno pheno-nm fn-pheno" }, "Normal metabolizer", stars);
-    const C = 230, R = 196;
-    const ends = [90, 210, 330].map(a => [C + R * Math.cos(a * Math.PI / 180), C - R * Math.sin(a * Math.PI / 180)]);
+    const C = 230, R = 190, RX = 560, rowY = [];
+    const ends = [60, 0, -60].map(a => [C + R * Math.cos(a * Math.PI / 180), C - R * Math.sin(a * Math.PI / 180)]);
+    ends.forEach(([, y]) => rowY.push(y));
     const strokeD = ([x, y]) => `M${2 * C - x} ${2 * C - y}L${x} ${y}`;
+    const leaders = ends.map(([x, y]) => s("path", { d:`M${x + 30} ${y}H${RX - 16}`, stroke:"var(--verm)", "stroke-width":4, "stroke-dasharray":"1 1", "stroke-dashoffset":1, pathLength:1 }));
     const ghost = ends.map(e => s("path", { d:strokeD(e), stroke:"#e7eaee", "stroke-width":62, "stroke-linecap":"round" }));
     const strokes = ends.map(e => s("path", { d:strokeD(e), stroke:"var(--verm)", "stroke-width":62, "stroke-linecap":"round", pathLength:1, "stroke-dasharray":"1 1", "stroke-dashoffset":1 }));
     const tips = ends.map(([x, y], n) => s("g", { class:"fn-tip" },
       s("circle", { cx:x, cy:y, r:30, fill:"#fff", stroke:"var(--verm-ink)", "stroke-width":4 }),
       s("text", { x, y:y + 11, "text-anchor":"middle", "font-size":32, "font-weight":700, fill:"var(--verm-ink)", "font-family":"ui-monospace,Menlo,monospace" }, String(n + 1))));
-    const star = s("svg", { viewBox:"0 0 460 460", role:"img", "aria-label":"A giant asterisk drawn one stroke per footnote: tested SNVs, copy number and activity values." },
-      ...ghost, ...strokes, ...tips);
+
     const mono = { "font-family":"ui-monospace,Menlo,monospace", "font-weight":700 };
-    const thumb = (label, ...kids) => s("svg", { viewBox:"0 0 220 100", role:"img", "aria-label":label }, ...kids);
+    const thumb = (label, ...kids) => s("svg", { viewBox:"0 0 220 100", width:220, height:100, overflow:"visible", "aria-label":label }, ...kids);
     const fan = thumb("A *10 call with untested spokes to *4, *36 and *49.",
       ...[[18, "*4"], [50, "*36"], [82, "*49"]].map(([y, t]) => s("g", {},
         s("path", { d:`M80 50L150 ${y}`, stroke:"var(--muted)", "stroke-width":3 }),
@@ -70,18 +67,25 @@ window.CracktroDeck.slide({
       s("path", { d:`M${X(1.25)} 30V86`, stroke:"var(--ink)", "stroke-width":5 }),
       s("text", { x:X(1.25), y:22, "text-anchor":"middle", "font-size":22, fill:"var(--ink)", ...mono }, "1.25"),
       s("text", { x:X(1.5) + 6, y:98, "font-size":18, fill:"var(--muted)", ...mono }, "was 1.5"));
-    const note = (n, art, ...text) => h("p", { class:"fn-note" }, h("span", { class:"fn-mk", "aria-hidden":"true" }, String(n)), art, h("span", {}, ...text));
+    const tsp = (t, attrs = {}) => s("tspan", attrs, t);
+    const note = (n, art, ...text) => {
+      art.setAttribute("x", RX); art.setAttribute("y", rowY[n - 1] - 50);
+      return s("g", { class:"fn-note" }, art,
+        s("text", { x:RX + 250, y:rowY[n - 1] + 13, "font-size":38, fill:"var(--ink)" }, ...text));
+    };
     const notes = [
-      note(1, fan, h("b", {}, "Which SNVs? "), h("i", {}, "*4"), " never ruled out."),
-      note(2, copies, h("b", {}, "How many copies? "), "Never counted."),
-      note(3, ruler, h("b", {}, "Which values? "), h("i", {}, "*10"), " = 0.25: edge of normal."),
+      note(1, fan, tsp("Which SNVs? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*4", { "font-style":"italic" }), tsp(" never ruled out.")),
+      note(2, copies, tsp("How many copies? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("Never counted.")),
+      note(3, ruler, tsp("Which values? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*10", { "font-style":"italic" }), tsp(" = 0.25: edge of normal.")),
     ];
+    const star = s("svg", { viewBox:"0 0 1720 460", role:"img", "aria-label":"A giant asterisk drawn one stroke per footnote. Each stroke's numbered tip points along a leader line to its footnote: which SNVs were tested, how many copies were counted, and which activity values were used." },
+      ...ghost, ...strokes, ...leaders, ...tips, ...notes);
     const punch = h("h2", { class:"fn-punch" }, "Every ", h("span", {}, "*"), " has a footnote.");
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");
     const el = h("section", { class:"slide cyp" },
       h("div", { class:"fn-stage" },
         h("div", { class:"fn-report" }, h("p", { class:"lab" }, "CYP2D6"), h("span", {}, geno), pheno),
-        h("div", { class:"fn-mid" }, star, h("div", { class:"fn-notes", "aria-label":"Footnotes" }, ...notes)),
+        h("div", { class:"fn-mid" }, star),
         h("div", { class:"fn-end" }, prompt, punch)),
       cypFoot(h, "Read the footnotes: tested variants · copy number · activity values"));
     let shown = 0;
@@ -91,10 +95,10 @@ window.CracktroDeck.slide({
           const still = el.closest(".cr-still, .motion-off") || matchMedia("(prefers-reduced-motion: reduce)").matches;
           notes.forEach((c, k) => c.classList.toggle("on", k < i));
           tips.forEach((t, k) => t.classList.toggle("on", k < i));
-          strokes.forEach((p, k) => {
+          [strokes, leaders].forEach((set, j) => set.forEach((p, k) => {
             p.setAttribute("stroke-dashoffset", k < i ? 0 : 1);
-            if (k < i && k >= shown && !still) p.animate([{ strokeDashoffset:1 }, { strokeDashoffset:0 }], { duration:700, easing:"cubic-bezier(.5,0,.3,1)" });
-          });
+            if (k < i && k >= shown && !still) p.animate([{ strokeDashoffset:1 }, { strokeDashoffset:0 }], { duration:700, delay:j * 450, easing:"cubic-bezier(.5,0,.3,1)", fill:"backwards" });
+          }));
           shown = i;
           stars.textContent = "*".repeat(i);
           pheno.dataset.n = String(i);
@@ -102,7 +106,7 @@ window.CracktroDeck.slide({
           punch.classList.toggle("on", i >= 3);
         },
         describe:[
-          "Footnote 1 draws the first stroke of a giant asterisk: if only g.100C>T was tested, *4, *36 and *49 were never ruled out. The verdict badge loses its solid fill.",
+          "Footnote 1 draws the first stroke of a giant asterisk, and a leader runs from its numbered tip to the first footnote: if only g.100C>T was tested, *4, *36 and *49 were never ruled out. The verdict badge loses its solid fill.",
           "Footnote 2 draws the second stroke: without a copy-number test, a *5 deletion or an extra copy stays hidden. The badge outline turns dashed.",
           "Footnote 3 completes the asterisk: *10 now counts 0.25, so AS 1.25 sits on the edge of normal. The badge becomes a vermilion dashed outline carrying three asterisks, and the punchline lands: every asterisk has a footnote.",
         ] }),

@@ -57,7 +57,7 @@ window.CracktroDeck.slide({
       cis.g, trans.g);
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figure 5 · phasing", "Only phasing tells *4 from a new allele.",
-        "Short reads see four heterozygous SNVs, but not which copy holds the purple one."),
+        "Short reads see four heterozygous SNVs, but not which copy holds the new one."),
       h("div", { class:"ph-body" }, svg),
       cypFoot(h, "Illustrative sample · the review requires experimental phasing for new allele definitions · Figure 5C"));
     const nav = stepper(2, { el,

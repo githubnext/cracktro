@@ -81,7 +81,7 @@ window.CracktroDeck.slide({
         { duration:1500, easing:"cubic-bezier(.45,0,.4,1)" });
     };
     const sx = OX + snvs[1].x, ex = OX + snvs[2].x, top = 26, bot = 540;
-    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#1f2328", "fill-opacity":.9 });
+    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#1f2328", "fill-opacity":.72 });
     const panes = [pane(OX - 10, sx - 28), pane(sx + 28, ex - 28), pane(ex + 28, OX + 930)];
     const e410 = pane(ex - 29, ex + 29, "ca-e410");
     const winLabel = s("text", { class:"ca-alt-label", x:sx, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--verm-ink)" }, "a test that reads only this SNV");
