@@ -63,6 +63,7 @@ function checkFigures(inventory, evidenceIds, digest, errors) {
     errors.push("figure inventory: figures need unique nonempty IDs");
     return [];
   }
+  const validFigures = [];
   for (const figure of inventory.figures) {
     if (!Array.isArray(figure.panels) || !figure.panels.length) {
       errors.push(`figure inventory: ${figure.id} needs at least one panel`);
@@ -72,15 +73,21 @@ function checkFigures(inventory, evidenceIds, digest, errors) {
       errors.push(`figure inventory: ${figure.id} panels need unique nonempty IDs`);
       continue;
     }
+    let valid = true;
     for (const panel of figure.panels) {
       if (!Array.isArray(panel.evidence) || !panel.evidence.length ||
           panel.evidence.some(id => !evidenceIds.has(id))) {
         errors.push(`figure inventory: ${figure.id}/${panel.id} needs dossier evidence IDs`);
+        valid = false;
       }
-      if (!text(panel.takeaway)) errors.push(`figure inventory: ${figure.id}/${panel.id} needs a visual takeaway`);
+      if (!text(panel.takeaway)) {
+        errors.push(`figure inventory: ${figure.id}/${panel.id} needs a visual takeaway`);
+        valid = false;
+      }
     }
+    if (valid) validFigures.push(figure);
   }
-  return inventory.figures;
+  return validFigures;
 }
 
 function checkSelection(selection, digest, errors) {

@@ -84,6 +84,31 @@ test("the gate accepts complete pinned phases and requires every figure panel to
   assert.deepEqual(checkPaperPhases({ sourceFile: source, workDir }), []);
 });
 
+test("malformed figure panels block the CLI without reaching figure-plan validation", t => {
+  const { root, source, workDir } = fixture(t);
+  writeReadyPhases(workDir);
+  const inventoryPath = join(workDir, "figure-inventory.json");
+  const planPath = join(workDir, "figure-plan.json");
+  writeFileSync(planPath, JSON.stringify({ sourceDigest: digest, mappings: [] }));
+
+  for (const panels of [{}, [null]]) {
+    writeFileSync(inventoryPath, JSON.stringify({
+      sourceDigest: digest, figures: [{ id: "fig-1", panels }],
+    }));
+
+    const errors = checkPaperPhases({ sourceFile: source, workDir });
+    assert.ok(errors.some(error => error.startsWith("figure inventory: fig-1")));
+    assert.ok(!errors.some(error => error.includes("no slide mapping for fig-1")));
+
+    const result = spawnSync(process.execPath, [join(here, "check.mjs"), "--source", source, workDir],
+      { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /paper phase check: blocked/);
+    assert.match(result.stderr, /error: figure inventory: fig-1/);
+    assert.doesNotMatch(result.stderr, /TypeError|at checkFigurePlan/);
+  }
+});
+
 test("the gate rejects artifacts from a different paper revision", t => {
   const { source, workDir } = fixture(t);
   writeReadyPhases(workDir);
