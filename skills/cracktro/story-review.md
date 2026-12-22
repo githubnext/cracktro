@@ -1,13 +1,13 @@
-# Story stage 7: editorial review
+# Story stage 8: editorial review
 
-`storytelling.md` stage 7, and every refresh that reran stages 3–6. Run in a fresh context that did not create the concept (Editor role).
+`storytelling.md` stage 8, and every refresh that reran stages 3–7. Run in a fresh context that did not create the concept (Editor role).
 
 - Inputs: the dossier, deck and visualization inventories (`story/check.mjs --inventory`, plus `--tours FILE` when the deck has tours), `deck.json`, the slide's `slides.md` Visualization field, and a `.stage` capture of every step (`SKILL.md` Preview loop).
 - Also read the layout's `audience` summary and Audience section (or their delivered brief).
 - For cited slides, check claims against the cited passages; optionally run the [ALCE-inspired review](bibliography.md#optional-citation-review).
 - Inspect every supplied step directly from accessible files; report missing captures as blocked.
 - Output: the dossier `review` object and concrete text change requests, not images.
-- `review.stage`: `plan` before production (score `visual` on planned motion, at most 2); `slide` once reviewed on captures. A producer may persist the plan-stage dossier in `refresh/<slug>.md`; the phase-7 Editor updates that same Story block to `slide`. Ordinary checks allow `plan`; `story/check.mjs --publish` requires `slide`.
+- `review.stage`: `plan` before production (score `visual` on planned motion, at most 2); `slide` once reviewed on captures. A producer may persist the plan-stage dossier in `refresh/<slug>.md`; the phase-8 Editor updates that same Story block to `slide`. Ordinary checks allow `plan`; `story/check.mjs --publish` requires `slide`.
 - `review.reviewer`: `editor` for a fresh context, `self` otherwise (the checker warns on persisted self-reviews).
 - Without a `deck.json`, score `coherence` against `band.role` and say so in `notes`.
 
@@ -32,8 +32,9 @@ Score each 0–3 in `review.scores`; justify low scores in `review.notes`. Any 0
 
 - **Legible boxes**: inspect every step in light and dark. Text containers have opaque surfaces; no text box is dimmed with `opacity`; SVG labels crossing chart marks have a surface or halo.
 - **Audience fit**: can the layout's primary readers explain takeaway, mechanism and evidence at their recorded level? Check tone, prerequisites, jargon, code/chart complexity, pacing, relevance. Request concrete changes; never remove sources, uncertainty or caveats to simplify.
+- **Skin fit**: does the single deck-level skin reinforce the story and suit its topic and known presentation setting? Check that it frames rather than changes the evidence or slide meaning.
 - **Metaphor removal**: strip the metaphor. If the remaining story is not interesting and ledger-supported, the metaphor hides a weak thesis: return to stage 3.
-- **Metaphor substitution**: if the metaphor fits an unrelated workflow unchanged, return to stage 5. When a sibling workflow shares the mechanism (same issue format, labels), the metaphor must hinge on what differs or become a deliberate band motif in `deck.json`.
+- **Metaphor substitution**: if the metaphor fits an unrelated workflow unchanged, return to stage 6. When a sibling workflow shares the mechanism (same issue format, labels), the metaphor must hinge on what differs or become a deliberate band motif in `deck.json`.
 - **Simulation**: a planned model's lever drives a visible model result, not a scripted animation; assumptions and simulated results stay distinct from observed evidence.
 - **Causality**: every "because", "led to", "prevented" or "saved" about the real workflow has an `impact` entry with `attribution`; otherwise rewrite as "after" or remove. The checker catches common causal verbs; read for implied causality too ("so", "as", "since", "once").
 - **Level check**: no activity presented as an outcome, no outcome as impact.

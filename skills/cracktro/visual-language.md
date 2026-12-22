@@ -1,7 +1,7 @@
 # Visualization pattern language
 
-Router for choosing, building or reviewing a data slide (stage 5 of `storytelling.md`, `story-delight.md`
-"Data slides: visualization concepts", stage 7 of `story-review.md`). Ids here are the canonical values of the
+Router for choosing, building or reviewing a data slide (stage 6 of `storytelling.md`, `story-delight.md`
+"Data slides: visualization concepts", stage 8 of `story-review.md`). Ids here are the canonical values of the
 `#### Visualization` slide field and the visualization inventory. Every option must also pass the encoding,
 honesty, colour and accessibility rules of `data-stories.md`. Load only the file for your task:
 

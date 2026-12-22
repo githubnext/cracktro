@@ -2,7 +2,7 @@
 
 Rank every slide by storytelling quality, then remake the N worst. The rubric distils `story-review.md`, the
 `data-stories.md` review checklist and `visual-language.md` into criteria judged from what the audience sees,
-without a dossier. Ranking never replaces stage 7 review of a remade slide.
+without a dossier. Ranking never replaces stage 8 review of a remade slide.
 
 | When you need | Load |
 |---|---|
