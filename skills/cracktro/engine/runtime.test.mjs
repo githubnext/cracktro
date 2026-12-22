@@ -889,3 +889,17 @@ return { slide, buildModules, moduleCss, MODULES };`)(false);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*:is\(\.dot\):where\(\[data-slide-scope="flow-a"\], \[data-slide-scope="flow-a"\] \*\) \{\s*animation: none;\s*\}\s*\}/);
 });
 
+
+test("mascot people rotate through Mona, Ducky and the RepoTown residents", () => {
+  const avatars = source.slice(source.indexOf("  // People are only mascots"), source.indexOf("  const AW_ROLES"));
+  const people = source.slice(source.indexOf("  // People policy:"), source.indexOf("  // An HTML face"));
+  const document = { querySelector: () => null };
+  const awWho = new Function("document", "AW_NAMES", `${avatars}${people} return awWho;`)(document, {});
+  const ids = ["mona", "ducky", "waypoint", "tusk", "pip", "patch", "beacon", "howl"];
+  assert.deepEqual(Array.from({ length: 9 }, (_, i) => awWho({}, i).mascot), [...ids, "mona"]);
+  assert.deepEqual(awWho({ mascot: "tusk", login: "octocat" }), { kind: "mascot", mascot: "tusk", label: "Professor Tusk", sub: "", src: "assets/avatars/tusk.jpg" });
+  assert.throws(() => awWho({ mascot: "clover" }), /unknown mascot "clover"/);
+  for (const id of ids) {
+    assert.deepEqual(readFileSync(new URL(`./assets/avatars/${id}.jpg`, import.meta.url)), readFileSync(new URL(`./repotown/assets/avatars/${id}.jpg`, import.meta.url)), id);
+  }
+});

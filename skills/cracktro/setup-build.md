@@ -195,7 +195,7 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | `assets/uas/` | The synthetic recording that slide replays |
 | `assets/shaders/` | The factory burst fragment shader drawn by `#feature-shaders` |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |
-| `assets/avatars/` | Mona and Ducky mascots |
+| `assets/avatars/` | Mona and Ducky mascots and the RepoTown resident portraits |
 | `assets/github-skin/` | Artwork and attribution for the [GitHub slide templates](theme-skins.md#github-slide-templates) |
 | `LICENSE` | Cracktro's MIT licence |
 | `manifest.json` | `version`, `tag` and each file's `path`, `size`, `sha256` |
