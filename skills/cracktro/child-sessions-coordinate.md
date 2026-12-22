@@ -26,6 +26,9 @@ and per-child commits assume isolated worktrees; the
   - Resolve [model and reasoning](#model-and-reasoning) from the assigned role before each kickoff.
   - Set `base_branch` to the deck branch, and create a committing child only after merging every commit it
     builds on (a default-branch worktree misses layout, skin and shell).
+  - Put the full expected integrated deck SHA in every isolated kickoff. Prefer exact-base launch support
+    where the host provides it. A fresh isolated child may receive explicit
+    `--fast-forward` preflight authorization only from the coordinator; no shared checkout may be updated.
   - Isolated children cannot get inputs or install the skill, or no `create_session`: use the shared-checkout
     fallback. Without subagents either, run roles in order in one session and state that at handoff. Never
     skip a role's checks.
