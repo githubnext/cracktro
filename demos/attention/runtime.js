@@ -1258,7 +1258,46 @@
       body.light .bh-sub { color: var(--academic-muted); }
       body.light .bh-row li { border-radius: 0; border-top-width: 2px; }
       .cr-bib-footer { border-top: 1px solid var(--academic-rule); }
-      .cr-cite { color: var(--academic-navy); background: transparent; }
+      .cr-cite { color: var(--academic-navy); }
+    `,
+    sound: { music: false, volume: 0, ui: 0 },
+  };
+  /** @type {CracktroDeck.Skin} */
+  const KOKA_SKIN = {
+    title: "Koka",
+    summary: "Pale yellow slides, a curved red margin and white code panels inspired by Daan Leijen's Koka talks",
+    imageStyle: "Prefer live code and simple diagrams with dark ink and restrained red annotations. Skip decorative images.",
+    scheme: "light",
+    light: {
+      base: [255, 250, 205], pattern: "none", glow: 0, drift: 0,
+      accent: ["#b42828", "#8b211e", "#b42828", "#f4dfc2"],
+    },
+    lightTokens: {
+      "--surface": "#fffacd", "--ui-accent": "#b42828",
+      "--koka-ink": "#181610", "--koka-red": "#b42828", "--koka-code": "#ffffff",
+    },
+    type: {
+      display: 'Calibri, Carlito, "Segoe UI", Arial, sans-serif',
+      sans: 'Calibri, Carlito, "Segoe UI", Arial, sans-serif',
+      mono: 'Consolas, "Liberation Mono", ui-monospace, monospace',
+      weight: 400,
+    },
+    css: `
+      html[data-scheme="light"], html[data-scheme="light"] body { background: var(--surface); }
+      html[data-scheme="light"] body.light { color: var(--koka-ink); }
+      .stage::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 11%; pointer-events: none;
+        background: radial-gradient(ellipse 90% 80% at 117% 22%, transparent 99%, var(--koka-red) 100%); }
+      body.light .stage :is(h1, h2, .kicker) { color: var(--koka-red); font-weight: 400; }
+      body.light .stage .l-grad .ch { background-image: linear-gradient(var(--koka-red), var(--koka-red)); }
+      .stage ul > li::marker { color: var(--koka-red); }
+      .stage .cr-ansi:not(.dr-frame .cr-ansi) { color-scheme: light; border-color: var(--koka-red); border-radius: 0;
+        --cr-ansi-bgd: var(--koka-code); --cr-ansi-fgd: var(--koka-ink);
+        --cr-ansi-0: #181610; --cr-ansi-1: #8b211e; --cr-ansi-2: #247328; --cr-ansi-3: #7c5400;
+        --cr-ansi-4: #2020ad; --cr-ansi-5: #863567; --cr-ansi-6: #006f73; --cr-ansi-7: #515151;
+        --cr-ansi-8: #595959; --cr-ansi-9: var(--koka-red); --cr-ansi-10: #247328; --cr-ansi-11: #7c5400;
+        --cr-ansi-12: #2020ad; --cr-ansi-13: #863567; --cr-ansi-14: #006f73; --cr-ansi-15: #181610; }
+      .stage .cr-ansi:not(.dr-frame .cr-ansi) mark.cr-ansi-l { background: #fff0d9; border-left-color: var(--koka-red); }
+      @media (forced-colors: active) { .stage::before { content: none; } }
     `,
     sound: { music: false, volume: 0, ui: 0 },
   };
@@ -1373,7 +1412,7 @@
       .stage thead th { border-bottom: 1px solid var(--sci-axis); font-weight: 600; text-align: left; }
       .stage :is(th, td) { padding: .3em .8em; border-left: 0; border-right: 0; }
       .cr-bib-footer { border-top: 1px solid var(--sci-rule); }
-      .cr-cite { color: var(--sci-accent); background: transparent; }
+      .cr-cite { color: var(--sci-accent); }
     `,
     sound: { music: false, volume: 0, ui: 0 },
   };
@@ -1412,7 +1451,7 @@
       body.light .bh-q { color: var(--biz-ink-2); }
       body.light .bh-row li { border: 1px solid var(--biz-rule); border-top: 4px solid var(--bh); border-radius: 10px; background: var(--surface); box-shadow: 0 1px 3px rgba(16, 24, 40, .08); }
       .cr-bib-footer { border-top: 1px solid var(--biz-rule); }
-      .cr-cite { color: var(--biz-accent); background: transparent; }
+      .cr-cite { color: var(--biz-accent); }
     `,
     sound: { music: false, volume: 0.5, ui: 0.5 },
   };
@@ -1643,6 +1682,315 @@
       `,
       sound: { music: false, wave: "sine", transpose: 5 },
     },
+    broadcast: {
+      title: "Broadcast",
+      summary: "Condensed scoreboards, tabular clocks and stadium contrast for sports production",
+      imageStyle: "Use a licensed sideline action photo with stadium lights and dark negative space. Keep scores, clocks and team names as live text; source logos and statistics.",
+      dark: {
+        base: [12, 17, 26], pattern: "none", glow: 0, drift: 0,
+        accent: ["#71ddff", "#28b8e4", "#c5f3ff", "#163d53"],
+      },
+      light: {
+        base: [246, 249, 252], pattern: "none", glow: 0, drift: 0,
+        accent: ["#00617d", "#004e68", "#063b50", "#d9f4fb"],
+      },
+      tokens: {
+        "--surface": "#0c111a", "--ui-accent": "#71ddff",
+        "--broadcast-ink": "#f4f7fb", "--broadcast-muted": "#bdc8d5", "--broadcast-rule": "#405063",
+        "--broadcast-panel": "#172331", "--broadcast-live": "#7bedaa", "--broadcast-alert": "#ffc078",
+      },
+      lightTokens: {
+        "--surface": "#f6f9fc", "--ui-accent": "#00617d",
+        "--broadcast-ink": "#14202b", "--broadcast-muted": "#4c5a68", "--broadcast-rule": "#b7c5d0",
+        "--broadcast-panel": "#e6f0f5", "--broadcast-live": "#067647", "--broadcast-alert": "#9a3e00",
+      },
+      type: { display: 'Impact, "Arial Narrow", "Roboto Condensed", sans-serif', width: 82, mono: '"Monaspace Neon", ui-monospace, monospace' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage { font-variant-numeric: tabular-nums lining-nums; }
+        .stage :is(h1, h2) { font-weight: 900; letter-spacing: -.025em; text-transform: uppercase; }
+        .stage .ch { font-variation-settings: "wght" 900, "wdth" 82; }
+        .stage .kicker { font-family: var(--mono); font-weight: 700; letter-spacing: .12em; }
+        .stage table { border-collapse: collapse; }
+        .stage :is(th, td) { border-color: var(--broadcast-rule); }
+        .stage .broadcast-scorebug, .stage .broadcast-clock {
+          background: var(--broadcast-panel); border: 1px solid var(--broadcast-rule); color: var(--broadcast-ink);
+          font-family: var(--mono); font-variant-numeric: tabular-nums; padding: .18em .45em;
+        }
+        .stage .broadcast-live { color: var(--broadcast-live); }
+        .stage .broadcast-replay { color: var(--broadcast-alert); font-family: var(--display); font-weight: 900; text-transform: uppercase; }
+        .stage .broadcast-replay-enter { animation: broadcast-replay-in .28s cubic-bezier(.2, .8, .2, 1) both; }
+        @keyframes broadcast-replay-in {
+          from { opacity: 0; transform: translateY(.18em) scale(.96); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        html.motion-off .stage .broadcast-replay-enter { animation: none; }
+        @media (prefers-reduced-motion: reduce) { .stage .broadcast-replay-enter { animation: none; } }
+        .stage figcaption { color: var(--broadcast-muted); }
+      `,
+    },
+    courtroom: {
+      title: "Courtroom",
+      summary: "Serif authority, restrained exhibit rules and clear citation margins for legal analysis",
+      imageStyle: "Use a neutral still life of a closed case file, blank paper and evidence tabs. Never generate legal documents, citations, seals or purported evidence.",
+      scheme: "light",
+      light: {
+        base: [252, 249, 242], pattern: "none", glow: 0, drift: 0,
+        accent: ["#6f263d", "#4a1b2c", "#35202a", "#f0e2dc"],
+      },
+      lightTokens: {
+        "--surface": "#fcf9f2", "--ui-accent": "#6f263d",
+        "--courtroom-ink": "#241d1c", "--courtroom-muted": "#534743", "--courtroom-rule": "#b7a89d",
+        "--courtroom-citation": "#6f263d", "--courtroom-navy": "#263b54",
+      },
+      type: { display: '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif', sans: 'Georgia, Cambria, serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 400; letter-spacing: -.025em; }
+        .stage .kicker { color: var(--courtroom-navy); font-family: var(--sans); font-size: .72em; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+        .stage table { border-collapse: collapse; font-variant-numeric: tabular-nums lining-nums; }
+        .stage thead { border-block: 2px solid var(--courtroom-rule); }
+        .stage :is(th, td) { border-color: var(--courtroom-rule); }
+        .stage .courtroom-exhibit { border-inline-start: 3px solid var(--ui-accent); padding-inline-start: .65em; }
+        .stage .courtroom-citation, .cr-cite { color: var(--courtroom-citation); }
+        .stage figcaption { color: var(--courtroom-muted); font-style: italic; }
+        .cr-bib-footer { border-top: 1px solid var(--courtroom-rule); }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+    weather: {
+      title: "Weather",
+      summary: "Forecast-map blues, time-horizon markers and legible alert and uncertainty colors",
+      imageStyle: "Build maps and forecast graphics from verified meteorological data. Decorative cloud imagery should carry no labels or imply a specific forecast.",
+      dark: {
+        base: [14, 26, 42], pattern: "none", glow: 0, drift: 0,
+        accent: ["#9be5ff", "#58bbdf", "#d1f3ff", "#17465e"],
+      },
+      light: {
+        base: [244, 249, 252], pattern: "none", glow: 0, drift: 0,
+        accent: ["#075f8b", "#064b70", "#15384c", "#deeff8"],
+      },
+      tokens: {
+        "--surface": "#0e1a2a", "--ui-accent": "#9be5ff",
+        "--weather-ink": "#f2f7fb", "--weather-muted": "#b8c8d6", "--weather-rule": "#405b70",
+        "--weather-alert": "#ff9b8e", "--weather-alert-bg": "#4d2428",
+        "--weather-watch": "#ffdc85", "--weather-watch-bg": "#493b1e", "--weather-uncertain": "#b8c8d6",
+      },
+      lightTokens: {
+        "--surface": "#f4f9fc", "--ui-accent": "#075f8b",
+        "--weather-ink": "#152b3a", "--weather-muted": "#4b5f6e", "--weather-rule": "#b4c6d2",
+        "--weather-alert": "#a12622", "--weather-alert-bg": "#f9e3e1",
+        "--weather-watch": "#744600", "--weather-watch-bg": "#fff0c2", "--weather-uncertain": "#4b5f6e",
+      },
+      type: { display: '"Avenir Next", "Segoe UI", "Mona Sans", sans-serif', features: '"tnum"' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage { font-variant-numeric: tabular-nums lining-nums; }
+        .stage :is(h1, h2) { font-weight: 700; letter-spacing: -.025em; }
+        .stage .kicker { color: var(--ui-accent); font-weight: 700; letter-spacing: .08em; }
+        .stage table { border-collapse: collapse; }
+        .stage :is(th, td) { border-color: var(--weather-rule); }
+        .stage .weather-alert { border-inline-start: .24em solid var(--weather-alert); background: var(--weather-alert-bg); color: var(--weather-ink); padding: .45em .7em; }
+        .stage .weather-watch { border-inline-start: .24em solid var(--weather-watch); background: var(--weather-watch-bg); color: var(--weather-ink); padding: .45em .7em; }
+        .stage .weather-uncertain { color: var(--weather-uncertain); }
+        .stage figcaption { color: var(--weather-muted); }
+      `,
+    },
+    flightdeck: {
+      title: "Flightdeck",
+      summary: "Instrument-panel contrast, tabular readouts and distinct checklist and caution states",
+      imageStyle: "Use licensed aircraft or simulator panel photography with no legible fabricated readings. Keep procedures, checklists and instrument values as verified live text.",
+      dark: {
+        base: [16, 25, 34], pattern: "none", glow: 0, drift: 0,
+        accent: ["#a6efc1", "#66ce91", "#d8ffe4", "#19402e"],
+      },
+      light: {
+        base: [245, 248, 248], pattern: "none", glow: 0, drift: 0,
+        accent: ["#006b3d", "#00532f", "#143d2b", "#dcefe4"],
+      },
+      tokens: {
+        "--surface": "#101922", "--ui-accent": "#a6efc1",
+        "--flightdeck-ink": "#f2f5f6", "--flightdeck-muted": "#bbc6cc", "--flightdeck-rule": "#43535d",
+        "--flightdeck-panel": "#1a2832", "--flightdeck-safe": "#a6efc1", "--flightdeck-caution": "#ffdc84", "--flightdeck-danger": "#ff9a90",
+      },
+      lightTokens: {
+        "--surface": "#f5f8f8", "--ui-accent": "#006b3d",
+        "--flightdeck-ink": "#17252d", "--flightdeck-muted": "#4e5e66", "--flightdeck-rule": "#bac7cc",
+        "--flightdeck-panel": "#e6edef", "--flightdeck-safe": "#006b3d", "--flightdeck-caution": "#765000", "--flightdeck-danger": "#a12622",
+      },
+      type: { display: '"Roboto Condensed", "Arial Narrow", "Avenir Next Condensed", sans-serif', mono: '"Monaspace Neon", "SFMono-Regular", Consolas, monospace', features: '"tnum"' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage { font-variant-numeric: tabular-nums lining-nums; }
+        .stage :is(h1, h2) { font-weight: 700; letter-spacing: -.02em; text-transform: uppercase; }
+        .stage .kicker { font-family: var(--mono); font-weight: 700; letter-spacing: .08em; }
+        .stage table { border-collapse: collapse; }
+        .stage :is(th, td) { border-color: var(--flightdeck-rule); }
+        .stage .flightdeck-instrument, .stage .flightdeck-checklist {
+          background: var(--flightdeck-panel); border: 1px solid var(--flightdeck-rule); color: var(--flightdeck-ink);
+        }
+        .stage .flightdeck-instrument { font-family: var(--mono); font-variant-numeric: tabular-nums; padding: .35em .55em; }
+        .stage .flightdeck-checklist li { border-bottom: 1px solid var(--flightdeck-rule); padding: .22em 0; }
+        .stage .flightdeck-safe { color: var(--flightdeck-safe); }
+        .stage .flightdeck-caution { color: var(--flightdeck-caution); }
+        .stage .flightdeck-danger { color: var(--flightdeck-danger); }
+        .stage figcaption { color: var(--flightdeck-muted); }
+      `,
+    },
+    playbill: {
+      title: "Playbill",
+      summary: "Black-and-cream theatre typography, cast credits and formal act-break rules",
+      imageStyle: "Use a licensed theatre performance photograph with a restrained spotlight and dark negative space. Keep cast credits, titles and act numbers as live text.",
+      dark: {
+        base: [24, 19, 20], pattern: "none", glow: 0, drift: 0,
+        accent: ["#e6c982", "#c9a753", "#f8e9be", "#493516"],
+      },
+      light: {
+        base: [250, 244, 230], pattern: "none", glow: 0, drift: 0,
+        accent: ["#78283b", "#5a1d2c", "#3b2528", "#f1dfd2"],
+      },
+      tokens: {
+        "--surface": "#181314", "--ui-accent": "#e6c982",
+        "--playbill-ink": "#f8f1e4", "--playbill-muted": "#d0c3b4", "--playbill-rule": "#715f49",
+        "--playbill-red": "#e6a3a6", "--playbill-gold": "#e6c982",
+      },
+      lightTokens: {
+        "--surface": "#faf4e6", "--ui-accent": "#78283b",
+        "--playbill-ink": "#281d1b", "--playbill-muted": "#574741", "--playbill-rule": "#b8a58d",
+        "--playbill-red": "#78283b", "--playbill-gold": "#72540b",
+      },
+      type: { display: 'Didot, "Bodoni MT", "Times New Roman", serif', sans: 'Georgia, "Times New Roman", serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 400; letter-spacing: -.035em; }
+        .stage .kicker { color: var(--playbill-gold); font-family: var(--sans); font-size: .72em; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; }
+        body.light .stage .kicker { color: var(--playbill-red); }
+        .stage table { border-collapse: collapse; }
+        .stage :is(th, td) { border-color: var(--playbill-rule); }
+        .stage .playbill-credits { color: var(--playbill-muted); font-family: var(--sans); font-size: .82em; letter-spacing: .04em; }
+        .stage .playbill-act-break { border-block: 1px solid var(--playbill-gold); color: var(--playbill-red); font-variant-caps: small-caps; letter-spacing: .14em; padding-block: .2em; }
+        .stage figcaption { color: var(--playbill-muted); font-style: italic; }
+        .cr-bib-footer { border-top: 1px solid var(--playbill-rule); }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+    tabletop: {
+      title: "Tabletop",
+      summary: "Parchment, ruled stat blocks and deep red accents for tabletop adventures",
+      imageStyle: "Use decorative parchment maps or hand-inked fantasy objects with generous blank space for live text. Draw encounter statistics and map labels from authored data, not generated lettering.",
+      scheme: "light",
+      light: {
+        base: [255, 249, 235], pattern: "none", glow: 0, drift: 0,
+        accent: ["#8b3029", "#54201d", "#782720", "#f5e1cb"],
+      },
+      lightTokens: { "--surface": "#fff9eb", "--ui-accent": "#782720" },
+      type: { display: 'Garamond, "Palatino Linotype", serif', sans: 'Georgia, serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 700; letter-spacing: -.025em; }
+        .bh-head h2 { font-size: 118px; line-height: 1.06; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#54201d, #54201d); }
+        body.light .stage .kicker { color: var(--ui-accent); font-family: var(--display); font-weight: 700; letter-spacing: .12em; }
+        body.light .bh-row li { background: var(--surface); border: 2px solid var(--bh); border-block-width: 4px; border-radius: 0; box-shadow: none; }
+        .stage table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+        .stage :is(th, td) { border-bottom: 1px solid var(--ui-accent); padding: .25em .6em; }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+    comics: {
+      title: "Comics",
+      summary: "Bold panel borders and speech-balloon cards for sequential stories",
+      imageStyle: "Illustrate sequential panels with bold ink outlines and clear gutters. Leave speech balloons empty for live, accessible text; keep the same character recognizable across beats.",
+      scheme: "light",
+      light: {
+        base: [255, 253, 245], pattern: "none", glow: 0, drift: 0,
+        accent: ["#9a2c28", "#601b19", "#84221f", "#fae5d6"],
+      },
+      lightTokens: { "--surface": "#fffdf5", "--ui-accent": "#84221f" },
+      type: { display: '"Arial Black", Impact, sans-serif', sans: '"Trebuchet MS", system-ui, sans-serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 900; letter-spacing: -.035em; }
+        .bh-head h2 { font-size: 110px; line-height: 1.04; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#251b1b, #251b1b); }
+        body.light .stage .kicker { color: var(--ui-accent); font-family: var(--display); letter-spacing: .04em; }
+        body.light .bh-row li { background: var(--surface); border: 4px solid #251b1b; border-radius: 28px 28px 28px 4px; box-shadow: 6px 6px var(--bh); }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+    recipe: {
+      title: "Recipe",
+      summary: "Warm kitchen whites, ingredient rules and numbered-feeling cards for home cooks",
+      imageStyle: "Photograph one finished dish or a few real ingredients in soft window light on warm white linen. Keep quantities and instructions as live text, and do not imply generated imagery documents a real result.",
+      scheme: "light",
+      light: {
+        base: [255, 251, 244], pattern: "none", glow: 0, drift: 0,
+        accent: ["#8b492b", "#58301c", "#763b20", "#f6e5d4"],
+      },
+      lightTokens: { "--surface": "#fffbf4", "--ui-accent": "#763b20" },
+      type: { display: '"Book Antiqua", Palatino, serif', sans: '"Segoe UI", system-ui, sans-serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 700; letter-spacing: -.025em; }
+        .bh-head h2 { font-size: 118px; line-height: 1.08; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#58301c, #58301c); }
+        body.light .stage .kicker { color: var(--ui-accent); font-family: var(--sans); font-weight: 700; letter-spacing: .12em; }
+        body.light .bh-row li { background: #fff; border: 1px solid #bba899; border-top: 5px solid var(--bh); border-radius: 10px; box-shadow: 0 3px 8px #58301c18; }
+        .stage :is(table, ol, ul) { font-variant-numeric: tabular-nums; }
+        .stage table { border-collapse: collapse; }
+        .stage :is(th, td) { border-bottom: 1px solid #bba899; padding: .3em .6em; }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+    pattern: {
+      title: "Pattern",
+      summary: "Stitch lines, cutting-grid marks and measured details for textile makers",
+      imageStyle: "Show fabric swatches and simple cutting pieces on a neutral worktable. Draw measurements, grain lines and labels from verified pattern data rather than generated lettering.",
+      scheme: "light",
+      light: {
+        base: [249, 250, 245], pattern: "cross", cell: 40, grid: [45, 80, 78, .012, .024], glow: 0, drift: 0,
+        accent: ["#315d5a", "#1c3e3b", "#28524f", "#deeeea"],
+      },
+      lightTokens: { "--surface": "#f9faf5", "--ui-accent": "#28524f" },
+      type: { display: '"Century Gothic", Futura, sans-serif', sans: '"Trebuchet MS", system-ui, sans-serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 700; letter-spacing: -.02em; }
+        .bh-head h2 { font-size: 112px; line-height: 1.07; }
+        body.light .stage .l-grad .ch { background-image: linear-gradient(#1c3e3b, #1c3e3b); }
+        body.light .stage .kicker { color: var(--ui-accent); font-family: var(--mono); letter-spacing: .1em; }
+        body.light .bh-row li { background: var(--surface); border: 2px dashed var(--bh); border-radius: 0; box-shadow: none; }
+        .stage :is(figcaption, table) { font-variant-numeric: tabular-nums; }
+      `,
+      sound: { music: false, ui: 0 },
+    },
+    chalkboard: {
+      title: "Chalkboard",
+      summary: "A dark board, chalk-like type and spare rules for mathematical derivations",
+      imageStyle: "Use a clean dark board with spare chalk marks as a decorative background. Build formulas, graphs and derivation steps from live, accessible authored content.",
+      scheme: "dark",
+      dark: {
+        base: [21, 37, 34], pattern: "none", glow: 0, drift: 0,
+        accent: ["#d6e8df", "#ffffff", "#e7f2eb", "#29443c"],
+      },
+      light: {
+        base: [248, 251, 247], pattern: "none", glow: 0, drift: 0,
+        accent: ["#315d4c", "#1c4033", "#28503f", "#dfede3"],
+      },
+      tokens: { "--surface": "#152522", "--ui-accent": "#e7f2eb" },
+      lightTokens: { "--surface": "#f8fbf7", "--ui-accent": "#28503f" },
+      type: { display: '"Comic Sans MS", "Trebuchet MS", sans-serif', sans: '"Trebuchet MS", system-ui, sans-serif' },
+      css: `
+        html, body { background: var(--surface); }
+        .stage :is(h1, h2) { font-weight: 700; letter-spacing: -.02em; }
+        .bh-head h2 { font-size: 112px; line-height: 1.08; }
+        body .stage .l-grad .ch { background-image: linear-gradient(var(--ui-accent), var(--ui-accent)); }
+        .stage .kicker { color: var(--ui-accent); font-family: var(--display); text-transform: none; letter-spacing: .04em; }
+        body .stage .bh-row li { background: var(--surface); border: 2px solid var(--bh); border-radius: 4px; box-shadow: none; }
+        .stage math { font-family: "STIX Two Math", "Cambria Math", serif; }
+      `,
+      sound: { music: false, ui: 0 },
+    },
   };
   const deepFreeze = o => {
     for (const v of Object.values(o)) if (v && typeof v === "object") deepFreeze(v);
@@ -1655,6 +2003,7 @@
     science: SCIENCE_SKIN,
     business: BUSINESS_SKIN,
     ...PRESENTATION_SKINS,
+    koka: KOKA_SKIN,
   });
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");
@@ -4557,7 +4906,7 @@
   .bh-chapter.cr-reveal-current { border-color: var(--bh); }
   .bh-chapter h3 { margin: 0 0 12px; color: #9198a1; font: 650 30px/1.2 var(--sans); }
   .bh-chapter.cr-reveal-current h3 { color: var(--bh2); }
-  .bh-chapter.cr-reveal-future ol { visibility: hidden; }
+  .bh-chapter.cr-reveal-future ol { display: none; }
   .bh-chapter ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .bh-chapter li { flex-direction: row; justify-content: start; align-items: center; gap: 12px; height: auto; min-height: 48px; padding: 8px 12px; border-radius: 8px; border-top-width: 1px; }
   .active .bh-chapter li { animation: none; }
@@ -5214,7 +5563,7 @@
   /* Public sources use stage units on slides and native text sizes in the dialog, notes and reader. */
   .cr-bib-footer { position: absolute; z-index: 5; right: 7%; bottom: 7%; max-width: 72%;
     display: flex; justify-content: end; gap: 12px; overflow-x: auto; }
-  .cr-cite { color: light-dark(#425a78, #a5b8cc); background: transparent;
+  .cr-cite { color: light-dark(#425a78, #a5b8cc); background: light-dark(#fff, #151b23);
     padding: .18em .4em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: .35em;
     font: 500 ${W * .011}px/1.2 var(--sans); white-space: nowrap; }
   .cr-bib-footer .cr-cite { font-size: ${W * .0115}px; }
