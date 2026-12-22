@@ -39,7 +39,7 @@ window.CracktroDeck.slide({
       text(1380,155,"query position",22,muted,500,"middle"),
       s("line",{x1:20,y1:175,x2:1570,y2:175,stroke:"#658da1","stroke-width":2}),
       text(20,225,"PAIRWISE SCORES",25,gold,800),
-      text(20,258,"One square = one possible query–key score",23,muted,500),
+      text(20,258,"One square = one possible query–key score  ·  n positions → n² scores (dense, unmasked)",23,muted,500),
       text(150,300,"4 positions",28,white,700),
       matrix(150,320,4),
       text(150,520,"16 scores",32,gold,800),
@@ -53,16 +53,16 @@ window.CracktroDeck.slide({
         text(880,490,"for dense, unmasked attention",23,muted,500),
         text(880,525,"Score count ≠ runtime or total model cost",21,muted,500)),
       s("g",{"data-beat":2},
-        text(880,555,"YOUR SEQUENCE",25,blue,800),
-        text(880,592,"If your context doubles, can you",27,white,700),
-        text(880,627,"afford four times the pairs?",27,white,700)));
+        text(880,555,"YOUR DECISION",25,blue,800),
+        text(880,592,"Does longer context earn its cost?",27,white,700),
+        text(880,627,"Compare quality, latency and memory.",27,white,700)));
     const el=h("section",{class:"slide attention finale-slide"},
       h("p",{class:"kicker"},"Transfer"),
       h("h2",{},"Direct paths stay short; the pairwise grid grows"),
       h("div",{class:"finale-stage"},stage));
     const descriptions=[
       "Doubling from four to eight positions expands the dense unmasked score matrix from sixteen to sixty-four possible query-key pairs.",
-      "Ask whether your task can afford four times the position pairs if its context doubles."
+      "Decide whether longer context earns its cost by comparing task quality, latency, and memory."
     ];
     return {
       group:"finale",stepNav:true,el,
@@ -73,13 +73,13 @@ window.CracktroDeck.slide({
             node.classList.toggle("active",Number(node.getAttribute("data-beat"))<=i);
           });
           stage.setAttribute("aria-label",[
-            "One self-attention layer can connect distant positions directly when the attention mask permits it. A dense unmasked sequence of four positions has sixteen possible query-key scores.",
+            "One self-attention layer can connect distant positions directly when the attention mask permits it. Dense unmasked self-attention has n squared possible query-key scores for n positions. Four positions have sixteen possible scores.",
             ...descriptions.slice(0,i),
             "These counts illustrate score-matrix size, not measured runtime or total model cost."
           ].join(" "));
         }
       }),
-      notes:"What: One layer provides direct permitted paths, while dense attention compares position pairs.\nWhy: Doubling sequence length quadruples the possible scores, not necessarily runtime or total model cost.\nWhen: Reveal the larger grid, then ask the audience to apply the tradeoff to their own sequence.",
+      notes:"What: One layer provides direct permitted paths, while dense unmasked attention has n squared possible position pairs.\nWhy: Doubling sequence length quadruples the possible scores, not necessarily runtime or total model cost.\nWhen: Reveal the larger grid, then compare task quality, latency and memory at different context lengths.",
     };
   },
 });

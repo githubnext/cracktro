@@ -2,7 +2,7 @@
 
 #### Summary
 
-One attention layer can connect permitted positions directly, but dense pairwise scores grow quadratically with sequence length.
+One attention layer can connect permitted positions directly, but dense unmasked attention has n² possible scores for n positions.
 
 #### Keywords
 
@@ -13,14 +13,14 @@ transfer, attention, direct path, pairwise scores, sequence length
 - What happens to the direct path when the sequence gets longer?
 - Permitted positions can still connect in one attention layer, but dense attention must consider more position pairs.
 - How much more for twice as many positions?
-- The score matrix grows from sixteen possible pairs to sixty-four. That is four times as many scores, not a runtime measurement.
-- What if the context for your task doubles?
-- Check whether direct paths are worth four times the possible pairs; the score count alone does not predict runtime.
+- Dense unmasked attention has n² possible scores for n positions: four positions give sixteen pairs, and eight give sixty-four. That count is not a runtime measurement.
+- How do you decide if longer context is worthwhile?
+- Compare task quality, latency and memory at different context lengths; the pair count alone cannot make that decision.
 
 #### Steps
 
 - Compare the possible dense attention scores for four and eight positions.
-- Ask whether a doubled context justifies four times the possible pairs for your task.
+- Decide whether longer context earns its cost by comparing task quality, latency and memory.
 
 #### Visualization
 
