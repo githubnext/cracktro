@@ -1,41 +1,72 @@
 window.CracktroDeck.slide({
   id: "water-properties",
   scope: true,
-  build({ art, slide, label, text, line, rect, reveal, plot, plotMark }) {
+  build({ art, slide, label, text, line, rect, dot, trace, reveal, plot, plotMark }) {
     const fit = sc => .31 * 6 ** 2 * Math.sqrt(660 / sc);
-    const visual = art("At a modeled six meters per second and 20 degrees Celsius, Schmidt scaling gives transfer velocities of 11.70 centimeters per hour in fresh water and 11.16 in seawater. Net flux then multiplies transfer velocity by solubility and the partial pressure difference.", [
-      label(45, 37, "MODELED CO₂ TRANSFER VELOCITY  /  6 m/s WIND, 20 °C", "mist"),
-      rect(0, 67, 1440, 279, "deep", 16),
+    const zero = 505;
+    const scale = 62;
+    const [fresh, sea] = [fit(600), fit(660)];
+    const drop = (100 * (1 - sea / fresh)).toFixed(1);
+    const visual = art(`Synthetic comparison at the same 6 meters per second wind and 20 degrees Celsius. One wind arrow branches into fresh water, Schmidt number 600, and seawater at 35 per mille, Schmidt number 660. From a shared zero, modeled transfer velocity is ${fresh.toFixed(2)} centimeters per hour in fresh water and ${sea.toFixed(2)} in seawater, ${drop} percent less. Both velocities then feed a junction where solubility and the CO₂ partial-pressure gap multiply in to give net flux, whose direction follows the sign of the gap.`, [
+      label(45, 37, "SYNTHETIC COMPARISON  /  SAME 6 m/s WIND · SAME 20 °C · EQ. 3", "mist"),
+      label(45, 170, "WIND 6 m/s", "lime"),
+      line("M45 185H172C200 185 180 120 205 120m-17-10 17 10-17 10", "wind"),
+      line("M172 185C200 185 180 250 205 250m-17-10 17 10-17 10", "wind"),
+      ...[[82, "FRESH WATER", 600, false], [212, "SEAWATER · 35‰", 660, true]].flatMap(([y, name, sc, salt]) => [
+        rect(215, y, 260, 76, "deep", 8),
+        rect(215, y, 260, 9, "shelf", 4),
+        label(233, y + 39, name),
+        label(233, y + 65, `SCHMIDT ${sc}`, "mist"),
+        ...(salt ? [[438, 24], [456, 40], [434, 54], [458, 64], [444, 34]].map(([cx, dy]) => dot(cx, y + dy, 4, "mist")) : []),
+        line(`M475 ${y + 38}H${zero}`),
+      ]),
+      label(45, 330, "HIGHER Sc → SLOWER TRANSFER", "mist"),
+      line(`M${zero} 70V305`),
+      label(zero + 14, 330, "MODELED TRANSFER VELOCITY k, cm/h, FROM ZERO", "mist"),
       plot("water-transfer-velocity", [
-        line("M500 100v215"),
-        ...[[600, 150, "FRESH WATER", "foam"], [660, 268, "SEAWATER · 35‰", "lime"]].flatMap(([sc, y, name, fill]) => [
-          line(`M58 ${y - 10}h137m-17-10 17 10-17 10`, "steady"),
-          label(228, y, name, fill),
-          label(228, y + 32, `SCHMIDT ${sc}`, "mist"),
-          reveal(0, [
-            rect(500, y - 20, fit(sc) * 62, 33, `${fill} grow`, 5, plotMark),
-            text(1383, y + 9, `${fit(sc).toFixed(2)} cm/h`, fill, "end"),
+        reveal(0, [
+          ...[[100, fresh], [230, sea]].flatMap(([y, k]) => [
+            rect(zero, y, k * scale, 40, "foam grow", 5, plotMark),
+            text(zero + k * scale - 18, y + 30, `${k.toFixed(2)} cm/h`, "ink", "end"),
           ]),
+          line(`M${zero + sea * scale} 145V225`, "rule dash"),
+          label(zero + sea * scale + 62, 197, `−${drop}%`, "mist"),
+        ]),
+        reveal(1, [
+          trace(`M${zero + fresh * scale} 140V300C${zero + fresh * scale} 360 1160 360 1160 420`, "steady"),
+          trace(`M${zero + sea * scale} 270C${zero + sea * scale} 350 1160 360 1160 420`, "steady"),
         ]),
       ]),
       reveal(1, [
-        line("M500 346v36h-78v39"),
-        text(45, 470, "Net CO₂ flux =", "foam"),
-        rect(265, 422, 317, 76, "deep", 12),
-        text(292, 470, "Transfer velocity"),
-        text(610, 470, "×", "mist"),
-        rect(656, 422, 236, 76, "shelf", 12),
-        text(678, 470, "Solubility", "lime"),
-        text(921, 470, "×", "mist"),
-        rect(960, 422, 438, 76, "deep", 12),
-        text(985, 470, "CO₂ partial-pressure gap"),
+        rect(45, 400, 90, 112, "deep", 10),
+        rect(45, 440, 90, 72, "shelf", 10),
+        ...[[66, 462], [92, 478], [114, 458], [74, 494], [108, 494]].map(([cx, cy]) => dot(cx, cy, 6, "mist")),
+        text(160, 445, "Solubility"),
+        label(160, 480, "HOW MUCH CO₂ WATER HOLDS", "mist"),
+        text(538, 458, "×", "mist", "middle"),
+        rect(585, 412, 70, 7, "mist", 3),
+        rect(585, 490, 70, 7, "mist", 3),
+        label(667, 421, "AIR", "mist"),
+        label(667, 499, "WATER", "mist"),
+        rect(617, 432, 6, 44, "mist"),
+        line("M620 423l-12 15h24z", "mist"),
+        line("M620 486l-12-15h24z", "mist"),
+        text(760, 445, "CO₂ pressure gap"),
+        label(760, 480, "ITS SIGN SETS DIRECTION", "mist"),
+        line("M1070 452H1126"),
+        dot(1160, 452, 32, "deep"),
+        line("M1128 452a32 32 0 1 0 64 0a32 32 0 1 0-64 0", "steady"),
+        text(1160, 463, "×", "foam", "middle"),
+        line("M1192 452H1232m-17-10 17 10-17 10"),
+        text(1244, 445, "Net CO₂ flux"),
+        label(1244, 480, "NOT k ALONE", "mist"),
       ]),
     ]);
     return { ...slide({
-      tag: "08 / Transfer to another setting", title: "The water changes the wind’s effect.",
-      lead: "Schmidt number captures how readily a gas diffuses relative to how water flows.", visual,
-      source: "1992 EQ. 3 AND APPENDIX: SCHMIDT SCALING (A1) · SOLUBILITY (A2)",
-      steps: ["Separate the Schmidt number used to scale transfer velocity from solubility used to calculate flux."],
+      tag: "08 / Transfer to another setting", title: `Same wind, saltier water: modeled transfer is ${drop}% slower.`,
+      lead: "Seawater’s higher Schmidt number slows transfer; net CO₂ flux still needs solubility and the pressure gap.", visual,
+      source: "WANNINKHOF 1992 · SYNTHETIC CASES · EQ. 3 · APPENDIX A1 (SCHMIDT) · A2 (SOLUBILITY)",
+      steps: ["Trace both transfer velocities into the flux junction, where solubility and the CO₂ pressure gap multiply in and the gap’s sign sets direction."],
     }), group: "What wind leaves out" };
   },
 });
