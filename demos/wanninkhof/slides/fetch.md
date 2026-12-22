@@ -15,7 +15,7 @@ fetch, wind–wave tank, Liss–Merlivat, models
 
 #### Reading
 
-[{"type":"text","text":"Figure 2 gathers multiple historical fits. This view compares Eq. 3 at Sc = 600 with the paper's 0–15 m/s quadratic approximation to Liss–Merlivat, not its original three-segment fit. In a 100 m wind–wave tank the plotted transfer estimate at 80 m downwind exceeded the paired tank-average estimate. Surface films, bubbles and wind measurement are other plausible contributors."}]
+[{"type":"text","text":"Figure 2 gathers multiple historical fits. This view compares Eq. 3 at Sc = 600 with the paper's 0–15 m/s quadratic approximation to Liss–Merlivat, not its original three-segment fit. In a 100 m wind–wave tank the plotted transfer estimate at 80 m downwind exceeded the paired tank-average estimate. The schematic does not show the paired values or how their difference varied with wind; see Figure 2 for those comparisons. Surface films, bubbles and wind measurement are other plausible contributors."}]
 
 #### Visualization
 

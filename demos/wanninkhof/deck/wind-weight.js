@@ -26,20 +26,21 @@ window.CracktroDeck.slide({
       ]),
       rect(961, 61, 460, 371, "deep", 16),
       label(999, 112, "1992 · TWO TIME SCALES", "mist"),
-      text(999, 168, "0.31 × mean of u²", "value foam"),
-      label(999, 207, "RESOLVED SHORT-TERM WINDS", "foam"),
+      text(999, 168, "0.31 × mean of u²", "value"),
+      label(999, 207, "RESOLVED SHORT-TERM WINDS", "mist"),
       reveal(1, [
-        text(999, 292, "0.39 × (mean u)²", "value lime"),
-        label(999, 331, "CLIMATOLOGICAL MEAN ONLY", "lime"),
-        text(999, 394, "Both use the same Schmidt scaling.", "axis-label"),
+        text(999, 282, "0.39 × (mean u)²", "value"),
+        label(999, 321, "CLIMATOLOGICAL MEAN ONLY", "mist"),
+        text(999, 377, "Rayleigh: 0.31 × 4/π ≈ 0.39.", "axis-label"),
+        text(999, 405, "Both fits use the same Schmidt scaling.", "axis-label"),
       ]),
       label(80, 532, "TEAL: TIME SHARE", "foam"),
       reveal(1, label(365, 532, "LIME: TRANSFER SHARE", "lime")),
     ]);
     return { ...slide({
-      tag: "04 / Where the transfer happens", title: "The gusts shift the peak.",
+      tag: "04 / Where the transfer happens", title: "Squaring the wind shifts the peak.",
       lead: "Weight the wind frequencies by transfer. Faster winds claim a larger share.", visual,
-      source: "ORIGINAL RECONSTRUCTION OF FIG. 5 · RAYLEIGH MEAN 7.4 m/s · 1992 EQS. 1, 3",
+      source: "MODEL, NOT OBSERVED WINDS · FIG. 5 RECONSTRUCTION · RAYLEIGH MEAN 7.4 m/s · 1992 EQS. 1, 3",
       steps: ["Show the transfer-weighted distribution and the distinct historical climatological fit."],
     }), group: "How the curve was calibrated" };
   },

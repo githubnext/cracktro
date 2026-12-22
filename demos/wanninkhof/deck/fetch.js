@@ -23,15 +23,15 @@ window.CracktroDeck.slide({
       line("M891 268h510"),
       text(891, 311, "0 m", "axis-label"), text(1401, 311, "100 m", "axis-label", "end"),
       reveal(1, [
-        line("M1299 181v99", "wind dash"), dot(1299, 181, 9, "lime"),
-        label(1299, 162, "80 m", "lime", "middle"),
-        text(891, 369, "Higher at 80 m than the tank average."),
+        line("M1299 181v99", "caution dash"), dot(1299, 181, 9, "pink"),
+        label(1299, 162, "80 m", "pink", "middle"),
+        text(891, 369, "Transfer was higher than the tank average."),
       ]),
       label(851, 510, "FETCH  =  DISTANCE WIND BLOWS OVER WATER", "mist"),
     ]);
     return { ...slide({
       tag: "05 / When curves diverge", title: "Wind has a runway.",
-      lead: "Waves have more room to grow downwind. Wind speed alone leaves that distance out.", visual,
+      lead: "Longer fetch gives waves room to grow and may help explain why transfer fits differ.", visual,
       source: "FIG. 2 AND PP. 7374–7376 · TANK SCHEMATIC, NOT AN OCEAN CORRECTION",
       steps: ["Compare the historical fits and locate the 80 meter downwind station."],
     }), group: "Field checks" };

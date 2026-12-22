@@ -21,17 +21,16 @@ window.CracktroDeck.slide({
         label(732, 460, "WIND AT 10 m  /  m/s", "mist", "end"),
       ]),
       rect(810, 88, 630, 370, "deep", 16),
-      label(849, 139, "PYRAMID LAKE  /  SAME SIX WEEKS", "mist"),
+      label(849, 139, "PYRAMID LAKE  /  SEPARATE SIX-WEEK SAMPLE", "mist"),
       plot("pyramid-wind", reveal(1, [
-        label(849, 202, "LAND STATION", "lime"), rect(849, 218, 432, 20, "lime", 4),
+        label(849, 202, "LAND STATION", "pink"), rect(849, 218, 432, 20, "pink", 4),
         text(1301, 239, "3.6 m/s"),
-        label(849, 280, "ON THE RAFT", "foam"), rect(849, 297, 228, 20, "foam", 4),
+        label(849, 280, "ON THE RAFT", "mist"), rect(849, 297, 228, 20, "mist", 4),
         text(1097, 319, "1.9 m/s"),
         line("M849 214v110"),
         text(849, 388, "Same lake. Different wind input."),
       ])),
-      label(75, 511, "APPROX. POSITIONS READ FROM FIG. 3", "mist"),
-      reveal(1, label(810, 511, "FIG. 4 POOLED FIT: R² = 0.66 · LIMITED WIND RANGE", "pink")),
+      label(75, 511, "FIG. 3 APPROX.  /  LIME: LARGE  /  TEAL: SMALL", "mist"),
     ]);
     return { ...slide({
       tag: "06 / Check the instrument", title: "Move the sensor. Change the story.",

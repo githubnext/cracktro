@@ -1,4 +1,4 @@
-### The gusts shift the peak. {#wind-weight}
+### Squaring the wind shifts the peak. {#wind-weight}
 
 #### Summary
 

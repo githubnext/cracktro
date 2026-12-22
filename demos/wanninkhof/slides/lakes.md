@@ -15,7 +15,7 @@ Pyramid Lake, tracer, SF₆, anemometer, scatter
 
 #### Reading
 
-[{"type":"text","text":"The lake plot uses approximate positions from six 1–3 month SF₆ tracer averages in Figure 3; positions are not raw observations. The two colors distinguish the large lakes (Crowley, Mono, Pyramid) from the small lakes (ELA 302N, Rockland, Siblyback) in this set. In a different pooled series in Figure 4 the fit was k600 = 0.45 times wind speed to the 1.64 power (R² = 0.66) over a limited range. Observed six-week wind averages at Pyramid Lake were 3.6 m/s for a land station and 1.9 m/s at the raft. This is not a controlled estimate of the effect of fetch."}]
+[{"type":"text","text":"The lake plot uses approximate positions from six 1–3 month SF₆ tracer averages in Figure 3; positions are not raw observations. The two colors distinguish the large lakes (Crowley, Mono, Pyramid) from the small lakes (ELA 302N, Rockland, Siblyback) in this set. In a different pooled series in Figure 4 the fit was k600 = 0.45 times wind speed to the 1.64 power (R² = 0.66) over a limited range. The pooled scatter is not plotted here; check Figure 4 to see which observations support that fit. Observed six-week wind averages at Pyramid Lake were 3.6 m/s for a land station and 1.9 m/s at the raft. This is not a controlled estimate of the effect of fetch."}]
 
 #### Visualization
 

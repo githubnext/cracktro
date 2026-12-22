@@ -10,8 +10,8 @@ air–sea exchange, ocean, wind, Wanninkhof
 
 #### Captions
 
-- One wind record stays flat; the other rises and falls. Imagine someone hands you just the mean of each.
-- You would not know which sea saw the gusts. Let's find out whether that matters for the estimate.
+- Imagine someone hands you two offshore wind summaries. Each contains the same average.
+- Can those summaries tell you how fast the sea exchanges gas? Hold a prediction until we can change the gusts ourselves.
 
 #### Reading
 

@@ -1,4 +1,4 @@
-### Don’t average away the gusts. {#finale}
+### Square resolved winds before averaging. {#finale}
 
 #### Summary
 
@@ -10,8 +10,8 @@ time average, mean square, climatology, 2014 revision
 
 #### Captions
 
-- Suppose you inherit an offshore wind file. Before choosing a coefficient, check what the recorder saved.
-- If it kept only a monthly mean, the quiet hours and gusts have already collapsed into one number. Treat that as a different input, not a shortcut to the same one.
+- An offshore recorder kept the wind intervals; its summary kept only the mean. Both came from the same sea.
+- Those two records no longer contain the same information. A coefficient calibrated for a long-term mean is not a shortcut for the fit calibrated on resolved winds.
 
 #### Reading
 
@@ -19,10 +19,12 @@ time average, mean square, climatology, 2014 revision
 
 #### Visualization
 
-slide-type: concept
-techniques: custom:gust-silhouette
-composition: single
-animation: progressive-reveal
+slide-type: data
+analytical-intent: comparison
+narrative-pattern: transformation
+techniques: bar-chart, flow-diagram
+composition: juxtaposed
+animation: staged-transition
 
 #### Bibliography
 
@@ -35,3 +37,4 @@ animation: progressive-reveal
   role: further-reading
   locator: abstract
   note: A separately published update, not an erratum to the 1992 paper.
+  display: footer

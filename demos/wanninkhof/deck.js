@@ -43,8 +43,12 @@
     .gust .show[aria-hidden="true"] { visibility: hidden; }
     .gust .show[aria-hidden="true"], .gust .show[aria-hidden="true"] :is(.draw,.reveal) { animation: none; }
     .gust .bar { transition: transform .48s cubic-bezier(.2,.65,.25,1); }
+    .gust .grow { transform-box: fill-box; transform-origin: left center; animation: gust-grow .65s ease-out both; }
+    .gust .show[aria-hidden="true"] .grow { animation: none; }
     .gust .rotate-flow { transform-origin: 717px 248px; transition: transform .55s ease; }
-    .gust[data-step="1"] .rotate-flow { transform: rotate(180deg); }
+    .gust .rotate-flow path { stroke-width: 9; transition: stroke-width .55s ease; }
+    .gust:is([data-step="1"],[data-step="2"]) .rotate-flow { transform: rotate(180deg); }
+    .gust[data-step="2"] .rotate-flow path { stroke-width: 21; }
     .gust .lab { display: grid; grid-template-rows: minmax(0,1fr) auto; min-height: 0; }
     .gust .lever { display: grid; grid-template-columns: auto minmax(180px, 1fr) auto; gap: 20px; align-items: center;
       padding: 14px 22px; background: var(--deep); border: 1px solid var(--rule); border-radius: 12px; }
@@ -56,9 +60,10 @@
     .gust .sr-only { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; white-space: nowrap; }
     @keyframes gust-ink { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
     @keyframes gust-lift { from { opacity: 0; transform: translateY(28px); } to { opacity: 1; transform: translateY(0); } }
-    .gust.cr-still :is(.draw,.reveal,.bar,.rotate-flow) { animation: none; transition: none; }
+    @keyframes gust-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .gust.cr-still :is(.draw,.reveal,.bar,.grow,.rotate-flow,.rotate-flow path) { animation: none; transition: none; }
     @media (prefers-reduced-motion: reduce) {
-      .gust :is(.draw,.reveal,.bar,.rotate-flow) { animation: none; transition: none; }
+      .gust :is(.draw,.reveal,.bar,.grow,.rotate-flow,.rotate-flow path) { animation: none; transition: none; }
     }
   `;
   const kit = ({ h, s, stepper }) => {

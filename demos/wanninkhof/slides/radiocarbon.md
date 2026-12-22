@@ -15,7 +15,7 @@ radiocarbon, carbon-14, inventories, calibration, uncertainty
 
 #### Reading
 
-[{"type":"text","text":"The printed estimates in cm/h are global bomb radiocarbon 21.9 ± 3.3, global natural radiocarbon 21.2 ± 5.0 (both at 7.4 m/s climatological wind), and Red Sea bomb radiocarbon 9.11 ± 2.3 at 4.7 m/s. The paper's inventory-derived uncertainties are not confidence intervals. Figure 1 uses Sc = 600, while these values are from the text's calibration discussion at the 660 reference. Field results at 12–17 m/s were lower than Eq. 3's predictions."}]
+[{"type":"text","text":"The printed estimates in cm/h are global bomb radiocarbon 21.9 ± 3.3, global natural radiocarbon 21.2 ± 5.0 (both at 7.4 m/s climatological wind), and Red Sea bomb radiocarbon 9.11 ± 2.3 at 4.7 m/s. The whiskers represent estimated inventory uncertainties, not confidence intervals or the separate roughly ±25% uncertainty on the Eq. 1 coefficient, which excludes wind uncertainty. Figure 1 uses Sc = 600, while these values are from the text's calibration discussion at the 660 reference. Field results at 12–17 m/s were lower than Eq. 3's predictions."}]
 
 #### Visualization
 

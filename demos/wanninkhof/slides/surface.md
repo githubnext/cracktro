@@ -10,8 +10,9 @@ carbon dioxide, interface, flux, transfer velocity
 
 #### Captions
 
-- Wind can stir the surface even when the sea is releasing CO₂ rather than taking it up.
-- Flip which side has more CO₂. The arrow turns over, but you don't need a new wind speed to make that happen.
+- Tiny exchanges go both ways; the arrow shows only the net result.
+- Flip which side has the higher CO₂ partial pressure. The arrow turns over without a change in wind speed.
+- Now speed the wind up. The same pressure difference moves more gas across the surface without changing the direction.
 
 #### Reading
 
