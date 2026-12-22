@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -8,6 +8,7 @@ import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
 import { imageInfo } from "../../skills/cracktro/build/images.js";
 import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
 import { readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
+import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
 
 test("Pages serves a distinct 1200x630 card at each published deck's advertised URL", async t => {
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-cards-"));
@@ -78,4 +79,45 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   const sdt = join(site, "demos", "self-determination");
   assert.match(await readFile(join(sdt, "bibliography.bib"), "utf8"), /10\.1037\/0003-066X\.55\.1\.68/i);
   assert.match(await readFile(join(sdt, "slides", "reason-map.md"), "utf8"), /locator: figure 1/);
+});
+
+test("Pages rejects unreviewed paper demos, accepts current finish evidence, and keeps non-paper demos", async t => {
+  const temp = await mkdtemp(join(tmpdir(), "cracktro-pages-paper-gate-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const sourceRoot = join(temp, "source");
+  const site = join(temp, "site");
+  await Promise.all([mkdir(sourceRoot), mkdir(site)]);
+  for (const demo of ["paper", "ordinary"]) {
+    await cp(new URL("../../demos/onnx-webgpu/", import.meta.url), join(sourceRoot, demo), { recursive: true });
+  }
+  await cp(new URL("../../demos/gan/bibliography.csl.json", import.meta.url), join(sourceRoot, "paper", "bibliography.csl.json"));
+  await writeFile(join(site, "runtime.js"), "// Site runtime");
+  const registry = {
+    ordinary: { assets: [], paper: false },
+    paper: { assets: [], paper: false },
+  };
+  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper gallery staging requires current finish evidence/);
+  await access(join(site, "demos", "ordinary", "index.html"));
+  await assert.rejects(access(join(site, "demos", "paper", "index.html")));
+
+  const paperRoot = join(sourceRoot, "paper");
+  await mkdir(join(paperRoot, ".github"), { recursive: true });
+  await writeFile(join(paperRoot, ".github", "paper-finish.json"), JSON.stringify({
+    revision: "a".repeat(40),
+    inputFingerprint: paperInputFingerprint(paperRoot),
+    author: "@author",
+    reviewers: ["@reviewer-one", "@reviewer-two"],
+    ranked: 1,
+    below: [],
+    missing: [],
+    errors: [],
+    liveness: { complete: true, pass: true, chartFailures: [] },
+    pass: true,
+  }));
+  await stagePagesDemos(site, false, { registry, sourceRoot });
+  await access(join(site, "demos", "paper", "index.html"));
+  await assert.rejects(access(join(site, "demos", "paper", ".github", "paper-finish.json")));
+
+  await writeFile(join(paperRoot, "slides.md"), `${await readFile(join(paperRoot, "slides.md"), "utf8")}\n`);
+  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
 });
