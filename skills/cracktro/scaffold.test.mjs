@@ -38,7 +38,7 @@ test("CLI help works without a repository or deck and writes nothing", t => {
 
 // The runtime's built-in skin data, without DOM-dependent slide templates.
 const runtimeSource = readFileSync(new URL("./engine/runtime.js", import.meta.url), "utf8");
-const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, science: SCIENCE_SKIN, business: BUSINESS_SKIN, dracula: DRACULA_SKIN, ...PRESENTATION_SKINS });`)();
+const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf("  const GITHUB_SKIN"), runtimeSource.indexOf("  const BUILTIN_SKINS"))} return deepFreeze({ github: GITHUB_SKIN, academic: ACADEMIC_SKIN, science: SCIENCE_SKIN, business: BUSINESS_SKIN, dracula: DRACULA_SKIN, ...PRESENTATION_SKINS, koka: KOKA_SKIN });`)();
 
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {
@@ -665,7 +665,7 @@ test("an unknown --scheme fails before writing any file", t => {
 
 test("both starters expose the presentation skins with distinct display families", () => {
   const community = ["circuit", "folio", "tempo", "transit", "storybook"];
-  const names = ["editorial", "fieldbook", "workshop", "poster", "gallery", ...community];
+  const names = ["editorial", "fieldbook", "workshop", "poster", "gallery", ...community, "koka"];
   for (const scheme of ["auto", "light"]) {
     const { skins } = deckConfig(starterDeck("Talk", false, scheme));
     for (const name of names) assert.equal(skins[name], BUILTIN_SKINS[name], `${scheme}: ${name}`);
@@ -719,6 +719,13 @@ test("light starter skins stay light and keep text readable on the darkest tint"
         if (name === "academic") {
           for (const [token, floor] of [["--academic-ink", 7], ["--academic-navy", 4.5], ["--academic-muted", 4.5]]) {
             assert.ok(contrast(rgb(skin.lightTokens[token].slice(1)), background) >= floor, `${token} contrast`);
+          }
+          if (name === "koka") {
+            const tokens = skin.lightTokens;
+            assert.ok(contrast(rgb(tokens["--koka-ink"].slice(1)), background) >= 7, "Koka body contrast");
+            for (const surface of [background, rgb(tokens["--koka-code"].slice(1))]) {
+              assert.ok(contrast(rgb(tokens["--koka-red"].slice(1)), surface) >= 4.5, "Koka red contrast");
+            }
           }
         }
         if (name === "dracula") {

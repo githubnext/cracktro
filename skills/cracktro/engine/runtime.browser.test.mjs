@@ -1570,6 +1570,49 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       assert.doesNotMatch(github.numerals, /tabular-nums/);
       await p.evaluate(() => localStorage.removeItem("aw-skin"));
     });
+    await t.test("Koka styles the stage and ANSI code and releases the viewer's dark preference on exit", async () => {
+      const p = await page("tutorial?motion=off&skin=koka", 960, 540, [{ name: "prefers-color-scheme", value: "dark" }]);
+      const probe = () => p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        await deck.whenSettled();
+        const stage = document.querySelector(".stage");
+        const panel = stage.appendChild(CracktroDeck.ansi("\x1b[34mfun\x1b[0m greet()"));
+        const heading = stage.appendChild(CracktroDeck.h("h2", {}, "Koka"));
+        const canvas = document.querySelector("canvas.cr-bg");
+        const result = {
+          skin: deck.skin(), scheme: deck.scheme(),
+          pixel: [...canvas.getContext("2d").getImageData(0, 0, 1, 1).data],
+          margin: getComputedStyle(stage, "::before").backgroundImage,
+          heading: getComputedStyle(heading).color,
+          font: getComputedStyle(heading).fontFamily,
+          panel: getComputedStyle(panel).backgroundColor,
+          border: getComputedStyle(panel).borderTopColor,
+          keyword: getComputedStyle(panel.querySelector(".cr-ansi-fg")).color,
+        };
+        panel.remove();
+        heading.remove();
+        return result;
+      });
+      const koka = await probe();
+      assert.equal(koka.skin, "koka");
+      assert.equal(koka.scheme, "light");
+      assert.deepEqual(koka.pixel, [255, 250, 205, 255]);
+      assert.match(koka.margin, /radial-gradient.*rgb\(180, 40, 40\)/);
+      assert.equal(koka.heading, "rgb(180, 40, 40)");
+      assert.match(koka.font, /^Calibri/);
+      assert.equal(koka.panel, "rgb(255, 255, 255)");
+      assert.equal(koka.border, koka.heading);
+      assert.equal(koka.keyword, "rgb(32, 32, 173)");
+      for (const type of ["keyDown", "keyUp"]) {
+        await p.send("Input.dispatchKeyEvent", { type, key: "t", code: "KeyT", windowsVirtualKeyCode: 84 });
+      }
+      const night = await probe();
+      assert.equal(night.skin, "night");
+      assert.equal(night.scheme, "dark");
+      assert.equal(night.margin, "none");
+      assert.notEqual(night.panel, koka.panel);
+      await p.evaluate(() => localStorage.removeItem("aw-skin"));
+    });
     await t.test("Dracula code tour steps through stops and device frames keep their shape in both schemes", async () => {
       const p = await page("dracula-fixture/?motion=off#tour", 1280, 720, [{ name: "prefers-color-scheme", value: "light" }]);
       const result = await p.evaluate(async () => {
