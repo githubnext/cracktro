@@ -12,7 +12,7 @@ import { isMain } from "../is-main.mjs";
 //   node rank.mjs store --records records.json --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]
 //   node rank.mjs adventure --review FILE|-
 // Exit 0 ok, 1 invalid input, 2 tool error.
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -358,7 +358,7 @@ function storedRankCurrent(record, slide) {
   return !!stored &&
     record.kind !== "definition" &&
     !record.unresolved &&
-    !record.ignoreStoredRank &&
+    (!record.ignoreStoredRank || (!!record.review && stored.review === record.review)) &&
     /^[a-f0-9]{12}$/.test(record.fingerprint ?? "") &&
     Array.isArray(record.flags) &&
     !(record.flags.includes("still-switch") && stored.scores?.encoding > 1) &&
@@ -382,6 +382,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
   }
   const expectedSlides = requested.length ? slides.filter(s => requested.includes(s.id)) : slides;
   const missing = expectedSlides.filter(s => !filteredExtract.some(r => r.id === s.id)).map(s => s.id);
+  const review = fresh ? randomUUID() : undefined;
   const records = filteredExtract.map(r => {
     const slide = byId.get(r.id);
     if (r.definition && slide && !isDefinition(slide))
@@ -413,6 +414,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
       text: r.text,
       final: r.final,
     };
+    if (review) record.review = review;
     const code = sourceOf(blocks, r.source, r.id);
     if ((r.source && code === null) || ambiguousId(blocks, r.id)) record.unresolved = true;
     if (record.images?.some(id => !assets.some(a => a.id === id && a.slides.includes(record.id)))) record.unresolved = true;
@@ -561,7 +563,14 @@ function prepareRanks(file, slides, records, fresh, date) {
   const known = new Set(slides.map(s => s.id));
   const exempt = fresh.filter(s => isDefinition(slides.find(slide => slide.id === s.id))).map(s => s.id);
   if (exempt.length) throw new Error(`definition slides are exempt from Story Rank: ${exempt.join(", ")}`);
-  const ranks = new Map(fresh.filter(s => known.has(s.id)).map(s => [s.id, { scores: s.scores, fingerprint: byId.get(s.id).fingerprint, rubric: RUBRIC, ranked, why: s.why, fix: s.fix }]));
+  const ranks = new Map(fresh.filter(s => known.has(s.id)).map(s => {
+    const record = byId.get(s.id), previous = slides.find(slide => slide.id === s.id)?.rank;
+    if (record.review && previous?.review === record.review &&
+      (Object.keys(CRITERIA).some(key => previous.scores[key] !== s.scores[key]) ||
+       (previous.why ?? "") !== (s.why ?? "") || (previous.fix ?? "") !== (s.fix ?? "")))
+      throw new Error(`${s.id}: conflicting review for fresh evidence ${record.review}`);
+    return [s.id, { scores: s.scores, fingerprint: record.fingerprint, ...(record.review ? { review: record.review } : {}), rubric: RUBRIC, ranked, why: s.why, fix: s.fix }];
+  }));
   const original = readSlidesMarkdown(file);
   const text = writeRanks(original, ranks);
   parseSlides(text, String(file));
