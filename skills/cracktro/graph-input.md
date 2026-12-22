@@ -10,7 +10,7 @@ Part of [graph.md](graph.md). Shared rules live there.
   - Shapes: `box` (default), `round`, `ellipse`, `circle`, `diamond`, `point`.
   - `group` picks a palette color; `color` overrides it. Keep groups ≤ 8 so the palette stays distinguishable.
 - **Avatar** `image`: a URL (e.g. `https://avatars.githubusercontent.com/u/<id>?s=96`). Defaults to `shape: "circle"`, cropped to cover; label sits below. Media nodes are `mediaSize` (default 40) units square so MSAGL routes to the circle. Labels below are not obstacles: leave `layerSep` room.
-- **Mascot** `mascot: "mona" | "ducky"`: bundled `assets/avatars/<name>.jpg` (`CracktroGraph.MASCOTS`), no network/CORS. Explicit `image` wins; unknown mascot → diagnostic, plain node.
+- **Mascot** `mascot: "mona" | "ducky" | "waypoint" | "tusk" | "pip" | "patch" | "beacon" | "howl"`: bundled `assets/avatars/<name>.jpg` (`CracktroGraph.MASCOTS`), no network/CORS. Explicit `image` wins; unknown mascot → diagnostic, plain node.
 - **Octicon** `icon`: a Cracktro Octicon name (`CracktroDeck.aw.icons`, e.g. `pr`, `issue`, `repo`, `person`, `copilot`). In `box`/`round` it sits before the label and widens the node; in `circle`/`ellipse`/`diamond` it fills the centre. Unknown names warn and draw nothing. `image` wins over `icon`.
 - **Evidence** `evidence`: a `CracktroDeck.evidence` config (`{ kind, title, lines, first, href, … }`). Dashed border, pointer cursor; click or Enter on the selected node opens Show evidence. Invalid config warns (node stays plain); `normalize` drops a non-object `evidence` with a diagnostic.
 - Edge: `[source, target, label?]` or `{ source, target, label?, group?, directed? }`. Unknown ids create nodes unless `strict: true`.

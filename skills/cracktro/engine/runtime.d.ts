@@ -1182,8 +1182,8 @@ declare namespace CracktroDeck {
     mark?: string;
   }
 
-  /** The only people a deck shows: the GitHub mascots. */
-  type Mascot = "mona" | "ducky";
+  /** The only people a deck shows: the GitHub mascots Mona and Ducky and the RepoTown residents. */
+  type Mascot = "mona" | "ducky" | "waypoint" | "tusk" | "pip" | "patch" | "beacon" | "howl";
 
   /** Common placement of an `aw` node, in the SVG's user units: `x`,`y` is the node centre; a pill extends right of it. */
   interface AwNode {
@@ -1482,7 +1482,7 @@ declare namespace CracktroDeck {
   /** How decks pick agent engines: `workflow` (default) uses each workflow's declared engine, `random` a seeded draw. Set by the layout's `engines` key (`<meta name="cracktro-engines">`). */
   type EnginesMode = "workflow" | "random";
 
-  /** How decks draw people: `mascots` (default) as mona or ducky, `github` as @login with the GitHub avatar. Set by the layout's `people` key (`<meta name="cracktro-people">`). */
+  /** How decks draw people: `mascots` (default) as mascots, `github` as @login with the GitHub avatar. Set by the layout's `people` key (`<meta name="cracktro-people">`). */
   type PeopleMode = "mascots" | "github";
 
   /** A person (or an engine agent) for `aw.who`, `aw.crew` and `aw.history` events. */
@@ -1491,7 +1491,7 @@ declare namespace CracktroDeck {
     login?: string;
     /** Sub-label, e.g. a role ("maintainer"). */
     role?: string;
-    /** The mascot drawn in `mascots` mode (default: mona, ducky alternating by index). */
+    /** The mascot drawn in `mascots` mode (default: every mascot in turn by index, starting mona, ducky). */
     mascot?: Mascot;
     /** Draw an engine agent instead of a person. */
     engine?: Engine;
