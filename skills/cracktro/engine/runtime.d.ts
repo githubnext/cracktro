@@ -6,6 +6,7 @@ interface Window {
     id: string;
     graph: CracktroDeck.Ontology;
     selected(): string;
+    inSlide(): boolean;
     onSelect(id: string): void;
     links(node: CracktroDeck.Concept): CracktroDeck.Child[];
   }) => CracktroDeck.EngineHooks & { selectConcept(id: string): void };

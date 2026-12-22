@@ -10,9 +10,16 @@ suitable; new slide content follows normal authoring and content rules.
 - The Share dialog's PDF exporter makes one **static image page** per selected
   slide, in deck order: steps advanced, `still()` frame when supplied, one
   bookmark per page, PDF title from the HTML document title.
-- A [bibliography](bibliography.md) slide can span several pages. Without one,
-  the exporter appends references for just the selected slides. Check the
-  resulting page count before publishing a carousel.
+- The [bibliography](bibliography.md) is laid out like a paper's reference
+  section: white pages, serif type, hanging reference numbers, and numbered
+  continuation pages. Entries keep their deck citation numbers and flow across
+  as many pages as needed at the deck's aspect ratio. The exporter includes
+  citations from the selected slides, appending a reference section if no
+  bibliography slide is selected. If none of the selected slides cites a work,
+  a selected bibliography slide shows the full index. Check the resulting page
+  count before publishing a carousel.
+- The Ontology slide exports the first page of the unfiltered concept graph as
+  a static overview. Filters, zoom, and concept inspection remain in the web deck.
 - Default 1920 × 1080 stage → 16:9 JPEG pages at 960 × 540 pt; other stage
   sizes export at their aspect ratio. No page-layout or portrait control.
 - Rasterized: no selectable/searchable text, live links, tags or reading

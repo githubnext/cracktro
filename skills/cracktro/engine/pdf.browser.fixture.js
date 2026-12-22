@@ -19,6 +19,9 @@ async function retryExport() {
       ],
     },
     slides: [{ id: "one", group: "one", el: h("section", { class: "slide" }, h("h1", {}, "One"), h("code", {}, "mono"), frame) }],
+    captions: { reading: { one: { bibliography: [
+      { ref: "paper", role: "supporting", record: { title: "An exported reference" } },
+    ] } } },
   });
   await CracktroDeck.deck().whenSettled();
   const labels = [frame, image("ai-edited", { width: 400, height: 400 }), image("authentic", { width: 400, height: 400 })]
@@ -74,9 +77,11 @@ async function retryExport() {
   // Inspect the JPEG actually downloaded, not just the live DOM or the SVG clone.
   const bytes = await file;
   const pdf = new TextDecoder("latin1").decode(bytes);
-  const match = /\/DCTDecode \/Length (\d+) >>\nstream\n/.exec(pdf);
-  const start = match.index + match[0].length;
-  const page = await createImageBitmap(new Blob([bytes.slice(start, start + Number(match[1]))], { type: "image/jpeg" }));
+  const pages = await Promise.all([...pdf.matchAll(/\/DCTDecode \/Length (\d+) >>\nstream\n/g)].map(match => {
+    const start = match.index + match[0].length;
+    return createImageBitmap(new Blob([bytes.slice(start, start + Number(match[1]))], { type: "image/jpeg" }));
+  }));
+  const [page, bibliography, ontology] = pages;
   const ctx = h("canvas", { width: 400, height: 400 }).getContext("2d");
   ctx.drawImage(page, -200, -200);
   const green = ctx.getImageData(200, 200, 1, 1).data[1];
@@ -86,8 +91,8 @@ async function retryExport() {
     if (Math.min(ink[i], ink[i + 1], ink[i + 2]) > 220) white++;
     if (Math.max(ink[i], ink[i + 1], ink[i + 2]) < 45) dark++;
   }
-  const fonts = [];
-  for (const [, key, id] of pdf.matchAll(/\/(MonaSans|MonaspaceNeon) (\d+) 0 R/g)) {
+  const fonts = new Map([...pdf.matchAll(/\/(MonaSans|MonaspaceNeon) (\d+) 0 R/g)].map(([, key, id]) => [key, id]));
+  for (const [key, id] of fonts) {
     const object = n => pdf.slice(pdf.indexOf(`\n${n} 0 obj\n`) + 1);
     const descriptor = /\/FontDescriptor (\d+) 0 R/.exec(object(id))[1];
     const program = /\/FontFile2 (\d+) 0 R/.exec(object(descriptor))[1];
@@ -98,9 +103,21 @@ async function retryExport() {
     const ttf = await new Response(data.stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer();
     if (ttf.byteLength !== Number(header[2])) throw new Error(`Incorrect font length for ${key}`);
     await new FontFace(key, ttf).load();
-    fonts.push(key);
   }
-  return { missing, missingFont, fonts, failure, retry, labels, green, white, dark, onePage: /\/Type \/Pages .*\/Count 1\b/.test(pdf) };
+  const snapshot = h("canvas", { width: 480, height: 270 }).getContext("2d");
+  function countPixels(image, top, height, predicate) {
+    if (!image) return 0;
+    snapshot.drawImage(image, 0, 0, 480, 270);
+    const pixels = snapshot.getImageData(0, top, 480, height).data;
+    let count = 0;
+    for (let i = 0; i < pixels.length; i += 4) if (predicate(pixels[i], pixels[i + 1], pixels[i + 2])) count++;
+    return count;
+  }
+  const referenceInk = countPixels(bibliography, 23, 55, (r, g, b) => Math.max(r, g, b) < 70);
+  const referencePaper = countPixels(bibliography, 23, 55, (r, g, b) => Math.min(r, g, b) > 240);
+  const graphInk = countPixels(ontology, 50, 170, (r, g, b) => Math.min(r, g, b) > 100);
+  return { missing, missingFont, fonts: [...fonts.keys()], failure, retry, labels, green, white, dark,
+    pages: pages.length, referenceInk, referencePaper, graphInk };
 }
 
 async function run() {

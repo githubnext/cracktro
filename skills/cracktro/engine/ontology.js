@@ -1,5 +1,5 @@
 // A bounded slice of the public snapshot, laid out by the local graph worker.
-window.CracktroOntology = ({ el, id, graph, selected, onSelect, links }) => {
+window.CracktroOntology = ({ el, id, graph, selected, inSlide, onSelect, links }) => {
   const { h } = window.CracktroDeck, G = window.CracktroGraph;
   G.injectCss(document);
   const byId = new Map(graph.nodes.map(node => [node.id, node]));
@@ -25,11 +25,12 @@ window.CracktroOntology = ({ el, id, graph, selected, onSelect, links }) => {
   const back = button("Leave neighborhood", "Leave neighborhood", reset);
   const info = h("aside", { "aria-label": "Concept properties", hidden: true });
   const canvas = h("div", { class: "co-graph" });
+  const title = h("div", { class: "co-title", hidden: true }, "Ontology");
+  const toolbar = h("div", { class: "co-bar" }, search, picker, toggle,
+    button("−", "Zoom out", () => viewer?.zoom(.8)), button("+", "Zoom in", () => viewer?.zoom(1.25)),
+    button("Fit", "Fit graph", () => viewer?.fit()), back, prev, count, next);
   const box = h("div", { class: "cr-concepts", role: "region", "aria-label": "Ontology explorer" },
-    h("div", { class: "co-bar" }, search, picker, toggle,
-      button("−", "Zoom out", () => viewer?.zoom(.8)), button("+", "Zoom in", () => viewer?.zoom(1.25)),
-      button("Fit", "Fit graph", () => viewer?.fit()), back, prev, count, next),
-    filters, h("div", { class: "co-body" }, canvas, info));
+    title, toolbar, filters, h("div", { class: "co-body" }, canvas, info));
   el.append(box);
   document.head.append(h("style", { textContent: `
 .cr-concepts{--paper:#0d1117;--ink:#f0f6fc;--line:#8191a5;--hit:#79c0ff;--card:#161e29;
@@ -37,6 +38,8 @@ window.CracktroOntology = ({ el, id, graph, selected, onSelect, links }) => {
   position:absolute;inset:0;display:flex;flex-direction:column}
 body.light .cr-concepts{color-scheme:light;--paper:#fff;--ink:#1f2328;--line:#596979;--hit:#0550ae;--card:#f0f5fa}
 .cr-concepts [hidden]{display:none}
+.cr-concepts.co-static .co-bar{display:none}
+.co-title{padding:.75em 1em;font-size:2rem;font-weight:600}
 .co-bar,.co-body{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 12px}
 .co-bar+.co-bar{padding-top:0}
 .cr-concepts :is(input,select,button){min-width:34px;max-width:min(44vw,15rem);min-height:34px;padding:4px 8px;
@@ -85,7 +88,7 @@ body.light .cr-concepts{color-scheme:light;--paper:#fff;--ink:#1f2328;--line:#59
     search.value = "";
     anchor = nodeId;
     page = 0;
-    draw();
+    return draw();
   }
   function inspect(node) {
     const item = byId.get(node?.id);
@@ -136,7 +139,7 @@ body.light .cr-concepts{color-scheme:light;--paper:#fff;--ink:#1f2328;--line:#59
     next.disabled = start + limit >= total;
     info.hidden = true;
     count.textContent = total ? "Laying out…" : "No matches";
-    onSelect(anchor);
+    if (!inSlide()) onSelect(anchor);
     if (!total) return;
     try {
       const layout = await G.layout({ nodes: visible.map(({ id, label }) => ({ id, label })), edges: visibleEdges, directed: true },
@@ -151,17 +154,23 @@ body.light .cr-concepts{color-scheme:light;--paper:#fff;--ink:#1f2328;--line:#59
       picker.disabled = false;
       count.textContent = total > limit ? `Page ${page + 1} of ${Math.ceil(total / limit)}` :
         `${visible.length} concept${visible.length === 1 ? "" : "s"}`;
-      if (anchor || visible.length === 1) viewer.select(anchor || visible[0].id);
+      if (!inSlide() && (anchor || visible.length === 1)) viewer.select(anchor || visible[0].id);
     } catch (error) {
       if (!signal.aborted) count.textContent = `Graph unavailable: ${error.message}`;
     }
   }
   function selectConcept(key) {
     for (const field of [type, relation, domain, topic]) field.value = "";
-    focus(key);
+    return focus(key);
   }
   return {
-    enter() { layer.toScreen(); selectConcept(selected()); },
+    enter() {
+      const capture = inSlide();
+      title.hidden = !capture;
+      box.classList.toggle("co-static", capture);
+      if (!capture) layer.toScreen();
+      return selectConcept(capture ? "" : selected());
+    },
     leave() { clearTimeout(timer); pending?.abort(); layer.fromScreen(); },
     describe: () => viewer?.describe() || count.textContent,
     selectConcept,
