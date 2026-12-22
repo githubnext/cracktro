@@ -11,7 +11,7 @@ self-determination theory, Ryan, Deci, motivation, handover
 #### Captions
 
 - At the end of a shift, two coworkers turn in the same form. Looking only at the two checkmarks, how much can you tell about why they bothered?
-- Ryan and Deci's review gives us a way to ask a better question about behavior. Let's turn the tickets over.
+- Both tickets meet the supervisor’s requirement. Ryan and Deci’s review asks a question the supervisor can’t answer from the forms alone: what made the task worth doing to each person?
 
 #### Steps
 

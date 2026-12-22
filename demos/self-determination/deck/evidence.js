@@ -1,121 +1,171 @@
 window.CracktroDeck.slide({
   id:"evidence",
   scope:true,
-  build({ h, stepper, sdtHead, sdtFoot, sdtReveal }) {
-    const meta = { font:"700 22px/1.2 ui-monospace,monospace", letterSpacing:".05em", textTransform:"uppercase" };
-    const detail = (finding, limit) => h("div", { "aria-hidden":"true", style:{
-      display:"grid", gap:"10px", opacity:"0", transition:"opacity .24s ease",
-    } },
-      h("p", { style:{ font:"700 31px/1.22 system-ui,sans-serif" } }, finding),
-      h("p", { style:{ color:"var(--muted)", fontSize:"26px", lineHeight:"1.27" } }, limit));
-    const lab = detail(
-      "People took on the purpose of the task more in the supportive setup than in controlling settings.",
-      "The comparison doesn’t show which support worked on its own or whether the effect lasted.");
-    const diary = detail(
-      "People tended to report better well-being on days when their own needs were better met.",
-      "A link in daily reports. The studies didn’t test a way to improve well-being.");
+  css:`
+    .ev-head { align-content:start; }
+    .ev-head h2 { font-size:59px; text-wrap:balance; }
+    .ev-table {
+      display:grid; grid-template-columns:960px 676px; gap:64px;
+      align-items:start; align-content:center;
+    }
+    .ev-object { min-width:0; }
+    .ev-book-object { margin-top:42px; }
+    .ev-art { position:relative; height:465px; color:#272d29; }
+    .ev-art > svg { position:absolute; inset:0; width:100%; height:100%; }
+    .ev-type {
+      font:700 22px/1.2 ui-monospace,monospace; letter-spacing:.075em; text-transform:uppercase;
+    }
+    .ev-task { position:absolute; top:64px; left:115px; color:#204b3c; }
+    .ev-task h3 { margin-top:6px; font-size:51px; line-height:1.04; }
+    .ev-lanes { overflow:hidden; position:absolute; inset:182px 10px 24px 73px; }
+    .ev-strip {
+      box-sizing:border-box; position:absolute; left:0; display:grid; align-content:center;
+      gap:3px; padding:0 115px 0 34px;
+      transform:translateX(calc(-100% + var(--pull)));
+      transition:transform .65s cubic-bezier(.22,.7,.25,1);
+    }
+    .ev-strip p:first-child { font:700 35px/1.12 Georgia,serif; }
+    .ev-strip p + p { font:500 27px/1.15 system-ui,sans-serif; }
+    .ev-strip-support {
+      --pull:57px; top:13px; width:865px; height:112px;
+      border-block:2px solid #688274; border-radius:0 56px 56px 0;
+      color:#183e31; background:#e2edda;
+      box-shadow:0 7px 0 #314a3c20;
+    }
+    .ev-strip-support::after {
+      content:""; position:absolute; right:22px; top:calc(50% - 13px);
+      width:22px; height:22px; border:2px solid #315f4d; border-radius:50%;
+      background:#c5d5ba; box-shadow:inset 2px 3px 0 #2348393b;
+    }
+    .ev-strip-control {
+      --pull:48px; top:150px; width:611px; height:76px;
+      color:#6f2d23; border-block:2px solid #a17260;
+      background:repeating-linear-gradient(90deg,#8e4839 0 4px,transparent 4px 11px) right 18px center/27px 28px no-repeat,#f1d8ca;
+      clip-path:polygon(0 0,97% 0,100% 20%,100% 80%,97% 100%,0 100%);
+      transition-delay:.07s;
+    }
+    .ev-strip[aria-hidden="false"] { transform:translateX(0); }
+    .ev-book-title { position:absolute; left:52px; top:70px; color:#204b3c; font-size:30px; }
+    .ev-legend {
+      position:absolute; left:394px; top:66px; display:grid; gap:7px;
+      color:#324c41; font:600 24px/1.15 system-ui,sans-serif;
+    }
+    .ev-legend p { display:flex; align-items:center; gap:12px; }
+    .ev-rows {
+      position:absolute; inset:147px 51px 70px 53px; display:grid; grid-auto-flow:column;
+      grid-template:repeat(2,1fr) / repeat(2,1fr); column-gap:90px;
+    }
+    .ev-day { display:flex; align-items:center; justify-content:space-between; color:#385348; }
+    .ev-pair { position:relative; display:grid; grid-template-columns:1fr 1fr; place-items:center; width:137px; height:60px; }
+    .ev-slip {
+      display:grid; place-items:center; width:41px; height:33px; border-radius:2px;
+      background:#f7ecd9; box-shadow:0 2px 0 #9c81615c; transform:rotate(-5deg);
+    }
+    .ev-slip + .ev-slip { background:#e4ebd8; transform:rotate(5deg); }
+    .ev-mark { display:block; box-sizing:border-box; width:17px; height:17px; flex:none; }
+    .ev-need { border:3px solid #903d2d; border-radius:50%; }
+    .ev-well { background:#204b3c; clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); }
+    .ev-flap {
+      position:absolute; inset:6px 50% 6px 2px; pointer-events:none; box-sizing:border-box;
+      border:2px solid #446d5b; border-left-width:8px; border-right:0; border-radius:13px 0 0 13px;
+      transform:translateX(-11px) rotate(13deg); transform-origin:left center;
+      transition:transform .5s ease;
+    }
+    .ev-flap + .ev-flap {
+      inset:6px 2px 6px 50%; border-left:0; border-right:8px solid #446d5b; border-radius:0 13px 13px 0;
+      transform:translateX(11px) rotate(-13deg); transform-origin:right center;
+    }
+    .ev-book[data-paired="true"] .ev-flap { transform:none; }
+    .ev-result { display:grid; gap:6px; opacity:1; transition:opacity .25s ease; }
+    .ev-result[aria-hidden="true"] { opacity:0; }
+    .ev-jig-result { margin:13px 30px 0 73px; }
+    .ev-book-result { margin:10px 26px 0 40px; }
+    .ev-result p:first-child { font:700 34px/1.13 Georgia,serif; }
+    .ev-result p + p { font-size:26px; line-height:1.22; color:var(--muted); }
+  `,
+  build({ h, s, stepper, sdtFoot, sdtReveal }) {
+    const art = (width, ...parts) => s("svg", { viewBox:`0 0 ${width} 465`, "aria-hidden":"true" }, ...parts);
+    const shape = (d, fill, stroke = "none", width = 1) =>
+      s("path", { d, fill, stroke, "stroke-width":width });
+    const jigPrint = art(960,
+      shape("M28 52 885 31 916 407 879 441 43 454 20 427Z", "#624c3726"),
+      shape("M14 40 872 15 901 392 861 428 32 442 12 417Z", "#c5ae89", "#8d795c", 2),
+      shape("M15 31 871 13 894 383 861 418 34 431 12 407Z", "#f7edd6", "#9d8b6d", 2),
+      shape("M866 383 894 383 861 418Z", "#ddcaa6", "#aa9471", 1.5),
+      shape("M95 50H835V170H95Z", "#fff8e9", "#9d8b6d", 1.5),
+      shape("M86 63H72V50 M847 63V50H861 M86 158H72V171 M847 158V171H861", "none", "#577569", 2),
+      shape("M76 250H862 M76 369H848", "none", "#d4c3a3", 42),
+      shape("M88 250H852 M88 369H838", "none", "#ad9470", 2),
+      shape("M843 228V272 M809 228V272 M775 228V272 M741 228V272 M707 228V272 M673 228V272 M639 228V272 M605 228V272 M571 228V272 M843 346V392 M809 346V392 M775 346V392 M741 346V392 M707 346V392 M673 346V392 M639 346V392 M605 346V392 M571 346V392",
+        "none", "#baa481"),
+      shape("M20 183H74V417L36 419 22 401Z", "#dfcda9", "#a38b67", 2),
+      shape("M68 195V305 M68 332V409", "none", "#694f39", 6),
+      ...[206, 396].map(cy => s("circle", { cx:44, cy, r:7, fill:"#a0845e", stroke:"#806341", "stroke-width":2 })));
+    const support = h("div", { class:"ev-strip ev-strip-support", "aria-hidden":"true" },
+      h("p", {}, "Supportive setting"),
+      h("p", {}, "Meaningful reason · Support for choice and connection"));
+    const control = h("div", { class:"ev-strip ev-strip-control", "aria-hidden":"true" },
+      h("p", {}, "Controlling settings"));
+    const jig = h("div", { class:"ev-art" }, jigPrint,
+      h("div", { class:"ev-task" },
+        h("p", { class:"ev-type" }, "Experiment jig"),
+        h("h3", {}, "Same uninteresting task")),
+      h("div", { class:"ev-lanes" }, support, control));
 
-    const amendment = h("div", { class:"sdt-evidence-amendment", "aria-hidden":"true", style:{
-      display:"grid", gap:"12px", padding:"15px 26px 19px", background:"var(--warm)", color:"var(--rust)",
-      borderTop:"2px dashed var(--rust)", transform:"translateY(-101%)", transition:"transform .56s ease",
-    } },
-      h("p", { style:meta }, "What researchers varied"),
-      h("div", { style:{ display:"flex", justifyContent:"space-between", gap:"12px" } },
-        ...["Give a reason", "Support choice", "Support connection"].map(text =>
-          h("p", { style:{ borderLeft:"3px solid var(--rust)", paddingLeft:"10px",
-            font:"700 27px/1.1 system-ui,sans-serif" } }, text))));
-    const clipboard = h("div", { style:{
-      position:"relative", background:"#304d3f", borderRadius:"12px", padding:"31px 24px 23px",
-      boxShadow:"0 8px 0 #204b3c24",
-    } },
-      h("div", { "aria-hidden":"true", style:{
-        position:"absolute", zIndex:"2", top:"-6px", left:"calc(50% - 88px)", width:"176px", height:"37px",
-        borderRadius:"8px 8px 4px 4px", background:"#aa9670", borderBottom:"6px solid #6f6048",
-        boxShadow:"0 3px 4px #272d2955",
-      } }),
-      h("div", { style:{ background:"var(--card)", padding:"23px 26px 20px" } },
-        h("p", { style:{ ...meta, color:"var(--green)" } }, "Uninteresting task · example instruction"),
-        h("p", { style:{ marginTop:"11px", font:"700 44px/1.13 Georgia,serif" } },
-          "See a light? Press the space bar.")),
-      h("div", { style:{ overflow:"hidden", background:"#263f35" } }, amendment));
+    const bookPrint = art(676,
+      shape("M24 64Q175 34 336 71Q500 32 659 56L668 418Q514 402 357 440Q201 415 26 449Z", "#162d2636"),
+      shape("M12 43Q188 15 334 52Q524 12 659 40L669 413Q507 394 351 427Q179 409 16 437Z", "#284a3d", "#19352c", 3),
+      shape("M22 44Q176 26 334 50Q490 14 649 40L656 399Q491 385 348 418Q180 397 25 422Z", "#c9b894", "#7d6a53", 2),
+      shape("M25 42Q174 25 334 50Q494 17 648 40L652 391Q498 373 348 411Q191 389 29 413Z", "#ead8b8", "#a18a69", 2),
+      shape("M30 33Q191 9 334 50L346 404Q193 373 35 399Z", "#fbf3e0", "#af9b77", 2),
+      shape("M334 50Q485 7 644 31L647 381Q501 361 346 404Z", "#fff9e9", "#af9b77", 2),
+      shape("M326 47 334 50 346 404 336 402Z", "#e7d5b3"),
+      shape("M335 62Q343 213 345 394", "none", "#b8a483", 2),
+      shape("M51 137Q175 119 306 140 M374 143Q493 119 623 126", "none", "#a39d84", 2),
+      shape("M50 242Q176 226 310 248 M52 361Q177 345 313 366 M376 246Q499 222 626 235 M380 365Q499 341 628 352", "none", "#cec4a9", 1.5),
+      shape("M52 255Q176 239 310 261 M54 374Q177 358 313 379 M377 258Q499 234 626 247 M381 377Q499 353 628 364", "none", "#dfd4ba", 1.5),
+      shape("M348 403 353 424 370 451 379 433 398 435 376 398Z", "#9d5140", "#743b2d", 1.5));
+    const mark = kind => h("span", { class:`ev-mark ev-${kind}`, "aria-hidden":"true" });
+    const day = label => h("div", { class:"ev-day" }, h("p", { class:"ev-type" }, label),
+      h("div", { class:"ev-pair", role:"img", "aria-label":"Both reports for this day" },
+        h("span", { class:"ev-slip" }, mark("need")), h("span", { class:"ev-slip" }, mark("well")),
+        h("span", { class:"ev-flap" }), h("span", { class:"ev-flap" })));
+    const book = h("div", { class:"ev-art ev-book", "data-paired":"false" }, bookPrint,
+      h("h3", { class:"ev-book-title" }, "One person’s diary"),
+      h("div", { class:"ev-legend" },
+        h("p", {}, mark("need"), "Needs met"),
+        h("p", {}, mark("well"), "Well-being")),
+      h("div", { class:"ev-rows" }, ...["Mon", "Tue", "Wed", "Thu"].map(day)));
 
-    const mark = (isNeed, moving = false) => h("span", { "aria-hidden":"true", style:{
-      display:"block", boxSizing:"border-box", width:"18px", height:"18px", flex:"none",
-      ...(isNeed
-        ? { borderRadius:"50%", border:"3px solid var(--rust)" }
-        : { background:"var(--green)", clipPath:"polygon(50% 0,100% 50%,50% 100%,0 50%)" }),
-      ...(moving ? { position:"relative", zIndex:"1", transition:"transform .52s ease" } : {}),
-    } });
-    const days = ["Mon", "Tue", "Wed", "Thu"].map(day => {
-      const need = mark(true, true), wellbeing = mark(false, true);
-      const outline = h("span", { class:"sdt-evidence-pair", style:{
-        position:"absolute", width:"80px", height:"38px", boxSizing:"border-box",
-        border:"2px solid var(--green)", borderRadius:"22px", background:"var(--soft)",
-        opacity:"0", transition:"opacity .42s ease",
-      } });
-      return {
-        el:h("div", { style:{
-          display:"grid", gridTemplateRows:"auto 1fr", textAlign:"center",
-          borderRight:"1px solid #aeb8a9", paddingTop:"8px",
-        } },
-          h("p", { style:meta }, day),
-          h("div", { style:{ position:"relative", display:"flex", alignItems:"center", justifyContent:"center", gap:"15px" } },
-            outline, need, wellbeing)),
-        paint(paired) {
-          need.style.transform = paired ? "none" : "translateX(-17px)";
-          wellbeing.style.transform = paired ? "none" : "translateX(17px)";
-          outline.style.opacity = paired ? "1" : "0";
-        },
-      };
-    });
-    const key = (isNeed, text) => h("span", { style:{ display:"flex", alignItems:"center", gap:"10px" } },
-      mark(isNeed), text);
-    const calendar = h("div", { style:{
-      background:"#eef0e1", borderTop:"12px solid var(--green)", padding:"15px 18px 17px",
-      boxShadow:"6px 6px 0 #b5c3ad, 12px 12px 0 #d9debf",
-    } },
-      h("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"baseline", gap:"10px", marginBottom:"12px" } },
-        h("p", { style:{ font:"700 33px/1.1 Georgia,serif", color:"var(--green)" } }, "One person’s diary"),
-        h("p", { style:{ ...meta, fontSize:"19px", color:"var(--muted)" } }, "Schematic · no data")),
-      h("div", { "aria-hidden":"true", style:{
-        display:"grid", gridTemplateColumns:"repeat(4,1fr)", minHeight:"93px",
-        borderBlock:"1px solid #aeb8a9", borderLeft:"1px solid #aeb8a9", background:"var(--card)",
-      } }, ...days.map(day => day.el)),
-      h("p", { style:{ display:"flex", gap:"22px", paddingTop:"12px", fontSize:"24px" } },
-        key(true, "Needs met"), key(false, "Well-being")));
-
-    const panel = (label, art, outcome, style) => h("article", { style:{
-      display:"grid", alignContent:"start", minWidth:"0", gap:"20px", ...style,
-    } }, h("h3", { class:"sdt-label" }, label), art, outcome);
-    const show = (detail, visible) => {
-      sdtReveal(detail, visible);
-      detail.style.opacity = visible ? "1" : "0";
-    };
+    const result = (place, finding, limit) => h("div", { class:`ev-result ev-${place}-result`, "aria-hidden":"true" },
+      h("p", {}, finding), h("p", {}, limit));
+    const lab = result("jig", "People took on the task’s purpose more in the supportive setting.",
+      "Can’t isolate one support or tell if the effect lasted.");
+    const diary = result("book", "On days their own needs were better met, people tended to report better well-being.",
+      "No intervention was tested.");
     const el = h("section", { class:"slide sdt" },
-      sdtHead(h, "Reported in the review / Two designs", "Change the setup. Compare the days.",
-        "Changing instructions can test an effect. Comparing diary entries can show a link."),
-      h("div", { style:{
-        alignSelf:"center", display:"grid", gridTemplateColumns:"minmax(0,1.35fr) minmax(0,1fr)", gap:"90px",
-      } },
-        panel("Lab / Changed the instructions", clipboard, lab),
-        panel("Daily life / Paired reports by day", calendar, diary, { paddingTop:"42px", paddingRight:"12px" })),
-      sdtFoot(h, "Ryan & Deci (2000), pp. 74–76 · Review of existing studies, not new data"));
+      h("header", { class:"ev-head" },
+        h("p", { class:"sdt-kicker" }, "Two kinds of evidence · Schematic artwork"),
+        h("h2", {}, "The experiment tested a change. The diary showed a link.")),
+      h("div", { class:"ev-table" },
+        h("div", { class:"ev-object" }, jig, lab),
+        h("div", { class:"ev-object ev-book-object" }, book, diary)),
+      sdtFoot(h, "Ryan & Deci (2000) · Lab p. 74 / Diary pp. 75–76 · Schematic, not data"));
     return {
       group:"context", el,
       ...stepper(2, {
         el,
         onStep(i) {
-          sdtReveal(amendment, i >= 1);
-          amendment.style.transform = i >= 1 ? "none" : "translateY(-101%)";
-          show(lab, i >= 1);
-          days.forEach(day => day.paint(i >= 2));
-          show(diary, i >= 2);
+          for (const piece of [support, control, lab]) sdtReveal(piece, i >= 1);
+          book.dataset.paired = String(i >= 2);
+          sdtReveal(diary, i >= 2);
         },
         describe:[
-          "The supportive setup gave a reason and supported autonomy and relatedness. It helped people take on the purpose of the uninteresting task more than controlling settings did. This comparison does not isolate a single support or show that the effect lasted.",
-          "The schematic diary groups the two reports for each day, not across days. People tended to report better well-being on days when their own needs were better met. This did not test an intervention.",
-        ] }),
-      notes:"What: The lab varied the setting for a deliberately uninteresting task. The diary pairs two reports made by the same person on each day. The marks stand for entries, not values or a trend.\nWhy: Ryan and Deci summarize a lab comparison in which a rationale with autonomy and relatedness supports helped people take on the purpose of the task. The controlling settings led to less internalization. The daily-life studies linked reports but did not change anyone’s conditions.\nWhen: Ask which design changed something for participants and which recorded what people already experienced.",
+          "A meaningful rationale, with support for autonomy and relatedness, helped people take on the purpose of the same uninteresting task. There was less overall internalization in controlling settings. The comparison does not isolate a single support or show a lasting effect.",
+          "The diary clasps group each day’s two reports. The same person tended to report better well-being on days when their needs were better met. This links experiences without testing an intervention.",
+        ],
+      }),
+      notes:"What: Two schematic instruction strips slide out of one experiment sheet. In the daily diary, tabs close around the two reports belonging to each day. There are no scores or trend lines.\nWhy: The experiment compared supportive and controlling settings. It tested whether changing the setting would help people take on the purpose of an uninteresting task. The diary studies instead asked whether well-being and needs being met went together in the same person’s day-to-day reports.\nWhen: Ask what could make a day better on both counts, and what you would have to change to test whether that explanation is right.",
     };
   },
 });

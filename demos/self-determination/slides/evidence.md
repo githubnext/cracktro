@@ -1,8 +1,8 @@
-### Change the setup. Compare the days. {#evidence}
+### The experiment tested a change. The diary showed a link. {#evidence}
 
 #### Summary
 
-Ryan and Deci review a lab experiment that changed how a task was presented and diary studies that compared a person's reports across days. Neither verifies the deck's fictional suggestions.
+Ryan and Deci review a lab experiment that compared supportive and controlling settings for the same uninteresting task. They separately review diary studies that linked need satisfaction and well-being within the same person across days. Neither verifies the deck’s fictional suggestions.
 
 #### Keywords
 
@@ -10,18 +10,18 @@ research design, internalization, daily variation, well-being, limits
 
 #### Captions
 
-- The lab changed the instructions for an uninteresting task. The daily studies recorded what people experienced without changing their conditions.
-- The lab compared a supportive setting with controlling settings. A reason for doing the task, plus support for choice and connection, helped people take on its purpose. That does not show what one support would do alone or whether the effect lasts.
-- The diary pairs two reports for each day: how well a person's needs were met and their well-being. People tended to report better well-being on days when their own needs were better met. This was not a test of an intervention.
+- Think of an assignment people have to do. Would introducing it differently change whether they see a point in doing it? That’s a different question from asking which experiences tend to go together on an ordinary day.
+- If you lead a team or teach a class, which part would you want to try on its own? The experiment compared whole settings, so it can’t answer that question or tell you what would still matter weeks later.
+- Imagine a good day and a hard day of your own. What else might make it easier to meet your needs and feel well on the same day? The diary can show that those experiences go together; it can’t tell you what to change.
 
 #### Steps
 
-- Slide the three supports into the lab instruction sheet. Compared with controlling settings, the supportive setup helped people take on the purpose of the task.
-- Pair the two marks within each day of one person's diary. They stand for reports, not data or a trend. Reveal the link with well-being and the limit: no intervention was tested.
+- Draw two visibly different instruction strips out of the same experiment jig. The task stays fixed; the supportive setting helped people take on its purpose, compared with less overall internalization in controlling settings.
+- Close the diary’s tabs around the two reports belonging to each day. The marks represent reports, not scores or a trend. Better need satisfaction went with better well-being within a person across days; no intervention was tested.
 
 #### Reading
 
-[{"type":"text","text":"The lab instruction sheet is a schematic example. Ryan and Deci describe a study by Deci, Eghrari, Patrick, and Leone (1994). Giving people a meaningful reason for an uninteresting task, along with support for autonomy and relatedness, helped them take on its purpose. Controlling settings led to less internalization. The comparison does not establish that any single support worked alone or that the effect lasted. The review separately describes daily studies: for the same person, greater need satisfaction went with greater well-being. The diary groups the two entries for each day. The marks do not show scores or a trend, and the studies did not test a specific intervention."}]
+[{"type":"text","text":"The experiment jig and diary are schematic artwork, not study materials or data. Ryan and Deci describe a study by Deci, Eghrari, Patrick, and Leone (1994). Giving people a meaningful reason for an uninteresting task, along with support for autonomy and relatedness, helped them take on its purpose. There was less overall internalization in controlling settings. The comparison does not establish that any single support worked alone or that the effect lasted. The review separately describes daily studies: for the same person, greater need satisfaction went with greater well-being across days. The diary clasps group the two reports for each day. The marks do not show scores or a trend, and the studies did not test a specific intervention."}]
 
 #### Visualization
 
@@ -34,13 +34,13 @@ animation: staged-transition
 
 - ref: ryan-deci-2000
   role: supporting
-  claim: The review summarizes a laboratory result about internalization in a more supportive context.
+  claim: The review reports greater internalization with a meaningful rationale and support for autonomy and relatedness, compared with controlling settings.
   locator: page 74
   note: First full paragraph of the left column.
   display: footer
 - ref: ryan-deci-2000
   role: supporting
-  claim: The review summarizes associations between daily need satisfaction and daily well-being.
+  claim: The review reports within-person associations between daily need satisfaction and well-being across days.
   locator: pages 75-76
   note: Last paragraph of Psychological Needs and Mental Health.
   display: footer

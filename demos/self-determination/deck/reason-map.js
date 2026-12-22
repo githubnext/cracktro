@@ -2,109 +2,180 @@ window.CracktroDeck.slide({
   id:"reason-map",
   scope:true,
   css:`
+    .sdt-room-b-work { align-self:center; display:grid; gap:20px; }
+    .sdt-room-b-desk { position:relative; height:432px; }
+    .sdt-room-b-art { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+    .sdt-room-b-after:not(.is-shown), .sdt-room-b-before.is-replaced { visibility:hidden; }
     .sdt-reason-trace { stroke-dashoffset:1; }
-    .sdt-reason-trace.is-drawn { stroke-dashoffset:0; animation:sdt-trace-reason .48s ease both; }
+    .sdt-reason-trace.is-drawn { stroke-dashoffset:0; animation:sdt-trace-reason .65s ease both; }
     @keyframes sdt-trace-reason { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+
+    .sdt-room-b-log {
+      position:absolute; top:22px; left:calc(50% - 263px); width:526px; box-sizing:border-box;
+      padding:28px 34px 32px; border:2px solid var(--ink); background:var(--card);
+      box-shadow:10px 12px 0 color-mix(in srgb,var(--ink) 15%,transparent);
+    }
+    .sdt-room-b-log::before {
+      content:""; position:absolute; top:-11px; right:43px; width:84px; height:22px;
+      border-radius:3px; background:var(--green); transform:rotate(-6deg);
+    }
+    .sdt .sdt-room-b-log h3 { font-size:104px; line-height:1; margin:5px 0 15px; }
+    .sdt-room-b-entry { border-top:2px solid var(--rule); padding:14px 0 1px; }
+    .sdt-room-b-entry + .sdt-room-b-entry { margin-top:12px; }
+    .sdt .sdt-room-b-entry .sdt-label { color:var(--muted); font-size:19px; }
+    .sdt-room-b-entry strong { display:block; font:700 45px/1.1 Georgia,serif; }
+
+    .sdt-room-b-quote { position:absolute; top:343px; margin:0; width:555px; }
+    .sdt-room-b-quote:first-of-type { left:27px; --example-ink:var(--rust); }
+    .sdt-room-b-quote:last-of-type { right:6px; --example-ink:var(--green); }
+    .sdt .sdt-room-b-quote .sdt-label { color:var(--example-ink); }
+    .sdt-room-b-quote blockquote {
+      margin:3px 0 0; font:700 38px/1.06 Georgia,serif; letter-spacing:-.025em;
+    }
+    .sdt-room-b-key { display:grid; grid-template-columns:295px 1fr 355px; background:var(--card); }
+    .sdt-room-b-key section { padding:17px 24px; }
+    .sdt-room-b-key section + section { border-left:2px solid var(--paper); }
+    .sdt-room-b-key .sdt-label { margin-bottom:8px; }
+    .sdt-room-b-key ul { list-style:none; margin:0; padding:0; }
+    .sdt-room-b-key li { font-size:25px; line-height:1.35; padding-left:13px; border-left:4px solid transparent; }
+    .sdt-room-b-key li strong { font-size:27px; }
+    .sdt .sdt-room-b-key li :is(p,span) { color:var(--muted); }
+    .sdt-room-b-key li[aria-current="step"] { border-color:var(--muted); }
+    .sdt-room-b-key li.is-result { border-color:var(--rust); background:var(--warm); }
+    .sdt-room-b-key li.is-task { border-color:var(--green); background:var(--soft); }
+    .sdt-room-b-extrinsic li { display:grid; grid-template-columns:160px 1fr; gap:14px; align-items:baseline; }
   `,
   build({ h, s, stepper, sdtHead, sdtFoot }) {
     const cases = [
-      ["Non-regulation", "No clear intent", "I go through the motions because I don’t see what the log will accomplish."],
-      ["External", "Outside demand", "I fill it in to avoid a warning. A demand, reward, or penalty supplies the reason."],
-      ["Introjected", "Inner pressure", "I’d feel like a bad teammate if I skipped it. Guilt comes from within but can still feel controlling."],
-      ["Identified", "Outcome matters", "The next shift can act on the log. That matters to me, even if writing it isn’t fun."],
-      ["Integrated", "Fits wider values", "A reliable handover is part of how I work. It fits my wider values but still serves a separate outcome."],
-      ["Intrinsic", "Task is enjoyable", "Identified: the result matters. Intrinsic: the task itself is enjoyable."],
+      ["Non-regulation", "I don’t see what the log will accomplish.",
+        "Amotivation: there is little intent to do the task."],
+      ["External", "Outside pressure, like avoiding a warning.",
+        "I fill in the log to avoid a warning. A demand, reward, or penalty supplies the reason."],
+      ["Introjected", "Inner pressure, like feeling guilty.",
+        "I’d feel like a bad teammate if I skipped it. Guilt comes from within but can still feel controlling."],
+      ["Identified", "The result matters to me.",
+        "It helps the next shift. They can find the spare cable, even if writing the log isn’t fun for me."],
+      ["Integrated", "The purpose fits my wider values.",
+        "A reliable handover is part of how I work. It fits my wider values but still serves a separate outcome."],
+      ["Intrinsic", "I enjoy doing the task itself.",
+        "Both reasons are visible: caring that the next shift can find the spare cable is identified; enjoying sorting the notes is intrinsic."],
     ];
     const valued = 3;
     const enjoyed = 5;
-    const label = (text, style = {}) => h("p", { class:"sdt-label", style }, text);
-    const log = h("article", { style:{
-      position:"absolute", top:"22px", left:0, width:"485px", boxSizing:"border-box",
-      padding:"20px 24px 20px 52px", border:"2px solid var(--green)", background:"var(--card)",
-      boxShadow:"7px 8px 0 var(--soft)",
-    } },
-      s("svg", { viewBox:"0 0 28 150", "aria-hidden":"true",
-        style:{ position:"absolute", width:"28px", height:"150px", top:"15px", left:"10px" } },
-        s("path", { d:"M27 0V150", stroke:"var(--rule)", "stroke-dasharray":"3 5" }),
-        [24,75,126].map(cy => s("circle", { cx:10, cy, r:5, fill:"var(--paper)", stroke:"var(--rule)" }))),
-      label("Shift handover log"),
-      label("Room B / 17:45", { color:"var(--muted)", marginTop:"4px" }),
-      h("h3", { style:{ fontSize:"39px", marginTop:"10px" } }, "Projector flickers"),
-      h("p", { style:{
-        fontSize:"27px", borderTop:"1px solid var(--rule)", marginTop:"7px", paddingTop:"7px",
-      } }, "Spare cable in top drawer."));
-    const reason = (left, color, background, title, quote) => h("div", { style:{
-      position:"absolute", top:"88px", left:`${left}px`, width:"500px", height:"137px",
-      boxSizing:"border-box", padding:"15px 25px", borderTop:`4px solid ${color}`, background,
-    } },
-      label(title, { color }),
-      h("blockquote", { style:{
-        margin:"7px 0 0", font:"700 39px/1.03 Georgia,serif", textWrap:"balance",
-      } }, `“${quote}”`));
-    const trace = (d, stroke) => s("path", {
-      class:"sdt-reason-trace", d, stroke, pathLength:1, "stroke-width":5, "stroke-dasharray":"1 1",
+    const label = text => h("p", { class:"sdt-label" }, text);
+    const log = h("article", { class:"sdt-room-b-log", "aria-label":"The fictional shift handover log" },
+      label("Shift handover log / 17:45"),
+      h("h3", {}, "Room B"),
+      h("div", { class:"sdt-room-b-entry" }, label("Fault"), h("strong", {}, "Projector flickers")),
+      h("div", { class:"sdt-room-b-entry" }, label("For the next shift"), h("p", {}, "Spare cable in top drawer.")));
+    const quote = (action, text) => h("figure", { class:"sdt-room-b-quote" },
+      h("figcaption", {}, label(action)), h("blockquote", {}, `“${text}”`));
+    const resultQuote = quote("Picking up the spare cable", "It helps the next shift");
+    const taskQuote = quote("Turning scraps into a clear log", "I enjoy untangling the notes");
+
+    const ink = "var(--ink)";
+    const rule = "var(--rule)";
+    const green = "var(--green)";
+    const rust = "var(--rust)";
+    const paper = "var(--card)";
+    const warm = "var(--warm)";
+    const soft = "var(--soft)";
+    const path = (d, fill, stroke, width = 3, attrs = {}) =>
+      s("path", { d, fill, stroke, "stroke-width":width, ...attrs });
+    const trace = (d, stroke) => path(d, "none", stroke, 8, {
+      class:"sdt-reason-trace", pathLength:1, "stroke-dasharray":"1 1",
     });
-    const resultTrace = trace("M875 225V251Q875 267 891 267H976Q992 267 992 283V315", "var(--rust)");
-    const taskTrace = trace("M1450 225V251Q1450 267 1466 267H1542Q1558 267 1558 283V315", "var(--green)");
-    const paths = s("svg", { viewBox:"0 0 1700 315", "aria-hidden":"true", fill:"none",
+    const cable = trace("M269 103C322 123 387 104 407 139C433 186 294 205 273 169C254 136 341 137 378 164C400 181 401 209 354 221L338 223", ink);
+    const check = trace("M231 117l14 14 29-34", green);
+    const drawerBefore = s("g", { class:"sdt-room-b-before", transform:"translate(28 14)" },
+      path("M58 179H429V267H58Z", paper, rule),
+      path("M71 192H416V254H71Z M220 210H271V226H220Z", "none", rule));
+    const drawerAfter = s("g", { class:"sdt-room-b-after", transform:"translate(28 14)" },
+      path("M63 176H389L465 246H150Z", rust, rust),
+      path("M83 183H380L433 231H158Z", warm, rust),
+      path("M63 176L150 246V300L63 227Z", warm, rust),
+      path("M150 246H465V300H150Z", warm, rust),
+      path("M264 263H351V277H264Z", rust, rust),
+      cable,
+      path("M336 215l-28 3 2 14 28-3Z M310 220l-11 1 1 9 10-1Z", ink, ink),
+      path("M15 48L48 7 145 47 108 99Z", rust, rust),
+      path("M108 94l28-43 34 8q18 4 38 14l45 11q12 4 11 13-1 9-13 8l-42-9 37 19q8 6 4 14-4 7-14 3l-34-14 22 17q8 7 2 14-5 5-13 1l-28-19 10 15q5 9-1 13-7 4-14-4l-31-32Z",
+        warm, ink),
+      path("M252 92l25 9-5 13-25-10Z M273 103l12 5-3 8-12-5Z", ink, ink));
+    const scrap = (transform, fill) => s("g", { transform },
+      path("M0 0H142V95L115 92 90 98 68 94 48 98 20 93 0 97Z", fill, rule),
+      path("M20 24q16-10 34-1l38-1 M20 44l42-3 57 2 M20 64l28-2 26 1", "none", rule, 3));
+    const notesBefore = s("g", { class:"sdt-room-b-before", transform:"translate(1154 18)" },
+      scrap("translate(72 126) rotate(-17)", paper),
+      scrap("translate(254 92) rotate(13)", soft),
+      scrap("translate(208 188) rotate(-8)", paper),
+      path("M369 239l115-60 12 11-115 62-24 3Z", soft, rule));
+    const notesAfter = s("g", { class:"sdt-room-b-after", transform:"translate(1154 18)" },
+      scrap("translate(65 159) rotate(-15)", paper),
+      scrap("translate(133 191) rotate(7)", soft),
+      path("M200 45L422 55 406 282 191 274Z", soft, green),
+      path("M209 33H415V263H209Z", paper, green),
+      path("M232 66h123", "none", green, 7),
+      path("M285 117h96 M285 166h96 M285 215h69 M235 153h22v22h-22Z M235 202h22v22h-22Z",
+        "none", rule, 4),
+      check,
+      path("M89 315l-32-37 58-43 32 41Z", green, green),
+      path("M116 241l29-21 23-19 39-12q12-4 15 4 2 7-8 12l-27 12 39-6q10-2 12 7 1 8-9 10l-38 7 25 1q10 0 10 8 0 7-10 8l-43 5-30 20Z",
+        warm, ink),
+      path("M480 5l49 49-64 61-39-45Z", green, green),
+      path("M278 105l131-55 7 16-132 55-21 1Z", green, ink),
+      path("M459 109l-48 18-51-7q-10-2-9-10 1-8 12-8l30 1-46-17q-10-4-7-13 3-8 15-6l39 10-31-18q-8-4-4-12 5-7 15-4l32 12 26 3Z",
+        warm, ink));
+    const art = s("svg", {
+      class:"sdt-room-b-art", viewBox:"0 0 1700 432", "aria-hidden":"true",
       "stroke-linecap":"round", "stroke-linejoin":"round",
-      style:{ position:"absolute", inset:0, width:"100%", height:"100%", pointerEvents:"none" } },
-      s("path", { d:"M485 120H540Q557 120 557 103V46Q557 29 574 29H1433Q1450 29 1450 46V88M875 29V88",
-        stroke:"var(--rule)", "stroke-width":4 }),
-      s("circle", { cx:875, cy:29, r:6, fill:"var(--muted)" }),
-      s("circle", { cx:485, cy:120, r:6, fill:"var(--green)" }),
-      resultTrace, taskTrace);
-    const cells = cases.map(([name, source]) => h("div", { "data-reason":name, style:{
-      textAlign:"center", padding:"13px 6px 12px", borderTop:"2px solid var(--rule)",
-    } },
-      h("strong", {}, name), h("p", { style:{ fontSize:"25px", color:"var(--muted)" } }, source)));
-    const group = (name, start, end) => h("div", { role:"group", "aria-label":name, style:{ display:"grid" } },
-      h("div", { style:{ display:"grid", gridTemplateColumns:`repeat(${end-start},minmax(0,1fr))` } },
-        cells.slice(start, end)),
-      label(name, { textAlign:"center", background:"var(--soft)", padding:"6px 0", margin:"0 3px" }));
-    const detailName = h("strong");
-    const detailText = h("p");
-    const head = sdtHead(h, "One log / Different reasons", "You can value the handover without enjoying it",
-      "Two people make the same log clear. What matters to each?");
+    },
+      path("M31 60H1669L1698 219H2Z", "var(--soft)", rule, 2),
+      path("M2 219H1698V241H2Z", "var(--soft)", rule, 2),
+      path("M32 89H455 M1224 89H1671 M12 191H345 M1390 191H1682", "none", rule, 2, { opacity:.5 }),
+      drawerBefore, drawerAfter, notesBefore, notesAfter);
+
+    const details = cases.map(([, detail], i) => h(i === 0 || i === enjoyed ? "p" : "span", {}, detail));
+    const rows = cases.map(([name], i) => h("li", { "data-reason":name },
+      h("strong", {}, name), details[i]));
+    const group = (name, start, end, className = "") => h("section", { class:className, "aria-label":name },
+      label(name), h("ul", {}, rows.slice(start, end)));
+    const head = sdtHead(h, "One log / Illustrative example", "You can value the handover without enjoying it",
+      "Two people write the same note. What matters to each?");
     head.querySelector("h2").style.fontSize = "70px";
-    const el = h("section", { class:"slide sdt" },
-      head,
-      h("div", { style:{ alignSelf:"center" } },
-        h("div", { style:{ position:"relative", height:"315px" } }, log,
-          reason(625, "var(--rust)", "var(--warm)", "The result matters", "It helps the next shift"),
-          reason(1200, "var(--green)", "var(--soft)", "The task is enjoyable", "I enjoy untangling the notes"),
-          paths),
-        h("div", { style:{ display:"grid", gridTemplateColumns:"1fr 4fr 1fr" } },
-          group("Amotivation", 0, 1), group("Extrinsic · a separate outcome", 1, 5), group("Intrinsic", 5, 6)),
-        h("div", { style:{
-          display:"grid", gridTemplateColumns:"315px 1fr", alignItems:"center", gap:"18px",
-          boxSizing:"border-box", minHeight:"100px", marginTop:"18px", background:"var(--card)",
-          padding:"12px 22px", borderLeft:"5px solid var(--rule)", fontSize:"29px",
-        } }, detailName, detailText)),
+    const el = h("section", { class:"slide sdt" }, head,
+      h("div", { class:"sdt-room-b-work" },
+        h("div", { class:"sdt-room-b-desk" }, art, log, resultQuote, taskQuote),
+        h("div", { class:"sdt-room-b-key" },
+          group("Amotivation", 0, 1),
+          group("Extrinsic · for a separate result", 1, 5, "sdt-room-b-extrinsic"),
+          group("Intrinsic", 5, 6))),
       sdtFoot(h, "Not a ruler or a ladder · Original interpretation of Ryan & Deci (2000), Fig. 1, p. 72"));
     return {
       group:"reasons", el,
       ...stepper(cases.length-1, { el,
-        describe(step) {
-          if (step === valued) return "“It helps the next shift” traces to Identified: the result matters even if the task isn’t fun.";
-          if (step === enjoyed) return "Both paths are visible: helping the next shift traces to Identified; enjoying untangling the notes traces to Intrinsic.";
-          return `${cases[step][0]}: ${cases[step][2]}`;
-        },
+        describe:step => `${cases[step][0]}: ${cases[step][2]}`,
         onStep(i) {
-          resultTrace.classList.toggle("is-drawn", i >= valued);
-          taskTrace.classList.toggle("is-drawn", i >= enjoyed);
-          cells.forEach((cell, j) => {
-            const paired = j === valued && i >= valued || j === enjoyed && i >= enjoyed;
-            const accent = j === valued ? "var(--rust)" : "var(--green)";
-            cell.style.background = paired ? (j === valued ? "var(--warm)" : "var(--soft)") : i === j ? "var(--card)" : "none";
-            cell.style.color = paired ? accent : "";
-            cell.style.boxShadow = paired || i === j ? `inset 0 4px 0 ${accent}` : "";
+          for (const [step, before, after, stroke, caption] of [
+            [valued, drawerBefore, drawerAfter, cable, resultQuote],
+            [enjoyed, notesBefore, notesAfter, check, taskQuote],
+          ]) {
+            const shown = i >= step;
+            before.classList.toggle("is-replaced", shown);
+            after.classList.toggle("is-shown", shown);
+            stroke.classList.toggle("is-drawn", shown);
+            caption.hidden = !shown;
+          }
+          rows.forEach((row, j) => {
+            if (i === j) row.setAttribute("aria-current", "step");
+            else row.removeAttribute("aria-current");
+            details[j].hidden = i < j;
           });
-          detailName.textContent = i === enjoyed ? "Compare the reasons" : cases[i][0];
-          detailText.textContent = cases[i][2];
+          rows[valued].classList.toggle("is-result", i >= valued);
+          rows[enjoyed].classList.toggle("is-task", i >= enjoyed);
         },
       }),
-      notes:"What: Two people can make the same fictional Room B log clear for different reasons. Trace the value of helping the next shift to Identified, then enjoyment of untangling the notes to Intrinsic. Keep both paths visible.\nWhy: Pressure needn’t come from somebody else. Even when a purpose fits your broader values, valuing the outcome isn’t the same as enjoying the task.\nWhen: These are examples of reasons, not labels for people. The map is an original interpretation of Fig. 1, p. 72; the order is conceptual, not a ruler or a ladder.",
+      notes:"What: Two people write the same fictional Room B log. When the drawer opens, a hand lifts the spare cable: that’s the result the first writer values (Identified). On the same desk, hands sort scraps and check off a line: that’s the work the second writer enjoys (Intrinsic).\nWhy: Pressure needn’t come from outside. Even when a purpose fits your broader values, valuing the outcome isn’t the same as enjoying the task.\nWhen: These six kinds of reasons describe reasons, not people. This is an original interpretation of Fig. 1, p. 72. The order is conceptual; nothing is measured or required in sequence.",
     };
   },
 });

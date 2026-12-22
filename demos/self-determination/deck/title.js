@@ -37,7 +37,7 @@ window.CracktroDeck.slide({
             ticket(20, { backing:"M22 131H390V580L351 620H22Z", paper:"var(--warm)", ink:"var(--rust)",
               label:"SUPERVISOR NOTICE", heading:"Warning", lines:["Skip the checklist", "and get a warning."] }),
             ticket(478, { backing:"M22 131H390V620l-17 5-16-5-17 5-16-5-15 5-16-5H22Z", paper:"var(--soft)", ink:"var(--green)",
-              label:"HANDOVER NOTE", heading:"To the next shift", lines:["Here’s what to", "double-check."] }))),
+              label:"HANDOVER NOTE", heading:"Next shift", lines:["Here’s what to", "double-check."] }))),
         sdtFoot(h, "An interactive reading of Ryan & Deci · January 2000")),
       notes:"What: The cutaway pairs two identical completed tickets with a warning and a note to the next shift.\nWhy: The 2000 review distinguishes what people do from why they do it.\nWhen: Ask what you could infer if you could see only the checkmarks.",
     };

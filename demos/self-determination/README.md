@@ -5,6 +5,9 @@ the other wants the next shift to catch mistakes. This Cracktro demo uses
 that contrast to explain a central idea in Ryan and Deci's 2000 review: what
 you do does not, by itself, tell us why you do it.
 
+In the staged Pages site, open **Self-determination theory** from the starter
+deck’s **Pick a demo and try it** slide.
+
 From the repository root:
 
 ```sh
