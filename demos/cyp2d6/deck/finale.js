@@ -3,24 +3,24 @@ window.CracktroDeck.slide({
   scope:true,
   css:`
     .fn-stage { grid-row:1/3; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:20px; }
-    .fn-report { display:flex; align-items:center; gap:36px; padding:18px 40px 22px; border:4px solid var(--ink); border-radius:16px; background:#fff; box-shadow:0 18px 40px #0000001c; justify-self:start; }
+    .fn-report { display:flex; align-items:center; gap:36px; padding:12px 30px 14px; border:3px solid var(--ink); border-radius:14px; background:#fff; justify-self:start; }
     .fn-report .lab { font:700 24px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
-    .fn-geno { font:700 104px/1 ui-monospace,Menlo,monospace; letter-spacing:-.04em; }
+    .fn-geno { font:700 78px/1 ui-monospace,Menlo,monospace; letter-spacing:-.04em; }
     .fn-geno .ast { color:var(--verm); }
-    .cyp .fn-pheno { font-size:38px; padding:8px 18px; border:4px solid var(--blue-ink); transition:border-color .7s; }
+    .cyp .fn-pheno { font-size:30px; padding:8px 18px; border:4px solid var(--blue-ink); transition:border-color .7s; }
     .cyp .fn-pheno[data-n="1"], .cyp .fn-pheno[data-n="2"], .cyp .fn-pheno[data-n="3"] { background:#fff; color:var(--blue-ink); }
     .cyp .fn-pheno[data-n="2"] { border-style:dashed; }
     .cyp .fn-pheno[data-n="3"] { border-style:dashed; border-color:var(--verm); color:var(--verm-ink); }
     .fn-stars { margin-left:6px; color:inherit; letter-spacing:.06em; }
     .fn-mid { display:grid; align-items:center; min-height:0; }
-    .fn-mid > svg { width:100%; height:auto; max-height:470px; overflow:visible; }
+    .fn-mid > svg { width:100%; height:auto; max-height:520px; overflow:visible; }
     .fn-note { opacity:0; }
     .fn-note.on { opacity:1; animation:fn-rise .6s .5s cubic-bezier(.3,1.3,.5,1) backwards; }
     .fn-tip { opacity:0; }
     .fn-tip.on { opacity:1; animation:fn-pop .5s .6s cubic-bezier(.3,1.6,.5,1) backwards; transform-box:fill-box; transform-origin:center; }
-    .fn-end { display:grid; min-height:140px; align-items:end; }
+    .fn-end { display:grid; min-height:110px; align-items:end; }
     .fn-end > * { grid-area:1/1; }
-    .cyp .fn-punch { font:700 120px/1 Helvetica,Arial,sans-serif; letter-spacing:-.035em; opacity:0; transform-origin:left bottom; }
+    .cyp .fn-punch { font:700 96px/1 Helvetica,Arial,sans-serif; letter-spacing:-.035em; opacity:0; transform-origin:left bottom; }
     .cyp .fn-punch.on { opacity:1; animation:fn-land .7s cubic-bezier(.3,1.5,.5,1); }
     .cyp .fn-punch span { color:var(--verm); }
     .fn-prompt { font-size:48px; color:var(--muted); }
@@ -35,13 +35,13 @@ window.CracktroDeck.slide({
     const geno = h("p", { class:"fn-geno", "aria-label":"CYP2D6 star 1 slash star 10" }, ast(), "1/", ast(), "10");
     const stars = h("b", { class:"fn-stars", "aria-label":"footnote marks" });
     const pheno = h("span", { class:"pheno pheno-nm fn-pheno" }, "Normal metabolizer", stars);
-    const C = 230, R = 190, RX = 560, rowY = [];
+    const C = 240, R = 205, RX = 580, rowY = [];
     const ends = [60, 0, -60].map(a => [C + R * Math.cos(a * Math.PI / 180), C - R * Math.sin(a * Math.PI / 180)]);
     ends.forEach(([, y]) => rowY.push(y));
     const strokeD = ([x, y]) => `M${2 * C - x} ${2 * C - y}L${x} ${y}`;
     const leaders = ends.map(([x, y]) => s("path", { d:`M${x + 30} ${y}H${RX - 16}`, stroke:"var(--verm)", "stroke-width":4, "stroke-dasharray":"1 1", "stroke-dashoffset":1, pathLength:1 }));
-    const ghost = ends.map(e => s("path", { d:strokeD(e), stroke:"#e7eaee", "stroke-width":62, "stroke-linecap":"round" }));
-    const strokes = ends.map(e => s("path", { d:strokeD(e), stroke:"var(--verm)", "stroke-width":62, "stroke-linecap":"round", pathLength:1, "stroke-dasharray":"1 1", "stroke-dashoffset":1 }));
+    const ghost = ends.map(e => s("path", { d:strokeD(e), stroke:"#e7eaee", "stroke-width":72, "stroke-linecap":"round" }));
+    const strokes = ends.map(e => s("path", { d:strokeD(e), stroke:"var(--verm)", "stroke-width":72, "stroke-linecap":"round", pathLength:1, "stroke-dasharray":"1 1", "stroke-dashoffset":1 }));
     const tips = ends.map(([x, y], n) => s("g", { class:"fn-tip" },
       s("circle", { cx:x, cy:y, r:30, fill:"#fff", stroke:"var(--verm-ink)", "stroke-width":4 }),
       s("text", { x, y:y + 11, "text-anchor":"middle", "font-size":32, "font-weight":700, fill:"var(--verm-ink)", "font-family":"ui-monospace,Menlo,monospace" }, String(n + 1))));
@@ -72,14 +72,14 @@ window.CracktroDeck.slide({
       art.setAttribute("x", RX); art.setAttribute("y", rowY[n - 1] - 64);
       art.setAttribute("width", 280); art.setAttribute("height", 128);
       return s("g", { class:"fn-note" }, art,
-        s("text", { x:RX + 310, y:rowY[n - 1] + 13, "font-size":38, fill:"var(--ink)" }, ...text));
+        s("text", { x:RX + 310, y:rowY[n - 1] + 13, "font-size":36, fill:"var(--ink)" }, ...text));
     };
     const notes = [
       note(1, fan, tsp("Which SNVs? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*4", { "font-style":"italic" }), tsp(" never ruled out.")),
       note(2, copies, tsp("How many copies? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("Never counted.")),
       note(3, ruler, tsp("Which values? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*10", { "font-style":"italic" }), tsp(" = 0.25: edge of normal.")),
     ];
-    const star = s("svg", { viewBox:"0 0 1720 460", role:"img", "aria-label":"A giant asterisk drawn one stroke per footnote. Each stroke's numbered tip points along a leader line to its footnote: which SNVs were tested, how many copies were counted, and which activity values were used." },
+    const star = s("svg", { viewBox:"0 0 1720 480", role:"img", "aria-label":"A giant asterisk drawn one stroke per footnote. Each stroke's numbered tip points along a leader line to its footnote: which SNVs were tested, how many copies were counted, and which activity values were used." },
       ...ghost, ...strokes, ...leaders, ...tips, ...notes);
     const punch = h("h2", { class:"fn-punch" }, "Every ", h("span", {}, "*"), " has a footnote.");
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");
