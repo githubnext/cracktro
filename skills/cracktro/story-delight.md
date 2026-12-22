@@ -1,6 +1,6 @@
-# Story stage 5: design for delight
+# Story stage 6: design for delight
 
-`storytelling.md` stage 5, after thesis and beats exist. Output: `concepts[]` (at least three), the selected `metaphor`, and for data slides `visualization`. Delight is unexpected understanding, not decorative animation.
+`storytelling.md` stage 6, after the deck skin, thesis and beats exist. Output: `concepts[]` (at least three), the selected `metaphor`, and for data slides `visualization`. Delight is unexpected understanding, not decorative animation.
 
 ## Simulation fit
 
@@ -14,7 +14,7 @@ back to a feasible design. A familiar chart can anchor an extraordinary scene.
 - Record the starting state, one meaningful lever, the observable consequence and the model's assumptions in `concepts[].mechanics`.
 - Search the [metaphor catalog](metaphors/catalog.md) by mechanism and observable for a recognizable world with a runnable recipe ([metaphor pass](metaphors.md#metaphor-pass)).
 - Search the [model catalog](simulator-catalog.md#model-catalog) by cause and observable; configure a matching worker before considering a new model. Example: in a factory metaphor for CI and review, double CI capacity and show both queue lengths from the pipeline model instead of scripting where jobs pile up.
-- If that concept wins, build the simulation in stage 6 using the [simulation slide guide](simulation/SKILL.md). Map lever and observable in `metaphor.mapping[]`; record prediction and reveal as `interaction` or `revelation` in `metaphor.mechanics[]`.
+- If that concept wins, build the simulation in stage 7 using the [simulation slide guide](simulation/SKILL.md). Map lever and observable in `metaphor.mapping[]`; record prediction and reveal as `interaction` or `revelation` in `metaphor.mechanics[]`.
 - Normal slide steps must show the consequence without audience input.
 - Say whether the model is faithful or illustrative. Keep model outputs distinct from measured evidence: a possible mechanism does not establish what caused the observed outcome.
 
@@ -74,7 +74,7 @@ For a substantive data slide (numbers carry the thesis), also explore how to dra
 
 7. **Select and record.** The selected concept has no 0 and `accuracy` ≥ 2; break ties per the layout's preference (`visual-language.md` §6); `rationale` names the runner-up and why it lost. Repetition is a soft penalty: a familiar technique wins when clearly most accurate or when it supports a comparison or band continuity (record `continuity:` in the Visualization field). Never pick a novel encoding that misleads. Set `metaphor.world` to the selected concept's `metaphor` verbatim (`"none"` for plain assertion-evidence).
 
-After stage 6, write the shipped encoding into the slide's `#### Visualization` field in `slides.md`; it is authoritative, so do not copy it into the dossier.
+After stage 7, write the shipped encoding into the slide's `#### Visualization` field in `slides.md`; it is authoritative, so do not copy it into the dossier.
 
 ## Metaphor through mechanics
 

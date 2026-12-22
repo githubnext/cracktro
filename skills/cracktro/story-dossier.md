@@ -32,7 +32,7 @@ these ids when the matching dossier is available. Optionally declare
 `"references": ["alce"]` on a ledger entry to require a corresponding citation
 on that slide. Only the public ids travel with the slide, not the ledger.
 
-`--inventory` prints the story inventory (slide, band, patterns, structure, metaphor world, layout, interaction). Read it before stage 5 and at review.
+`--inventory` prints the story inventory (slide, band, patterns, structure, metaphor world, layout, interaction). Read it before stage 6 and at review.
 
 | Fails | Warns |
 |---|---|

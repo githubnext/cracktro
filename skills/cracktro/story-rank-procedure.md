@@ -66,6 +66,7 @@ An explicitly requested minimum above 85 is an acceptance threshold for the requ
 
 - Judge any new title or header explicitly in step 3 (the `judge:` list omits them), and use `rank --all` in step 4.
 - Review the rendered slide, revise anything below 80, and re-extract and re-rank before storing the passing score.
+- The final slide must also pass the [finale gate](#finale-gate).
 - Missing or stale scores do not pass. Step 6 worst-slide selection is for remake passes, not new slides.
 
 ### 1. Extract
@@ -170,6 +171,19 @@ plain `--summary` remains diagnostic and is not a complete review report.
 - `result()` is then `{ saved, indeterminate }`. A slide without a known final frame gets no JPEG; the runner captures it once its build visibly ends, or asks its author for a `still()`.
 - Return the paths to the same band reviewers in batches (not a new session per image). They return corrected scores where rendering contradicts the text.
 - Replace affected rows (never append duplicates), then rerun step 4.
+
+#### Finale gate
+
+Identify the actual last slide in presentation order from the full, current
+extract. Look up its ID in the ranked `--json` rows (which are ordered by score).
+Inspect its rendered final frame even if it is not among the lowest-scoring
+slides. The deck's central takeaway should land in one punchy message and one
+memorable visual.
+
+Require a current Story Rank of **90/100 or higher** on that slide. A missing,
+stale or lower rank blocks deck completion even if `--require-ranks` passes.
+Revise as needed, re-extract and independently re-rank until the finale passes;
+respect frozen slide locks. Report the finale's ID and score with the deck results.
 
 ### 6. Select
 

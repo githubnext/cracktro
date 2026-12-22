@@ -10,6 +10,12 @@ choosing any colour.
 
 ## Theme designer
 
+Use the approved thesis, band arcs, topic and audience as design inputs alongside the research below.
+The coordinator passes any known conference or presentation setting too; choose a skin direction
+that fits that room without imitating conference branding or weakening the repository's own identity
+rules. The storytelling stage 5 skin choice is a direction, not a substitute for this brand and
+contrast review.
+
 1. **Identity sources.** Beyond phase 1: view the landing page and docs site (not just their CSS); run
    `node <skill-dir>/refresh/brand.mjs` on every product page that differs from the landing page (docs,
    playground, blog); the owner's avatar (`gh api "users/<owner>" --jq .avatar_url`); favicons and

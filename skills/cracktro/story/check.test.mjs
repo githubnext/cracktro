@@ -702,12 +702,22 @@ test("SKILL.md routes to the storytelling guides, which keep their research refe
     assert.ok(survey.includes(ref), ref);
 });
 
+test("storytelling chooses one deck-level skin from story and presentation context before slide concepts", () => {
+  const hub = readFileSync(here("../storytelling.md"), "utf8");
+  assert.match(hub, /\| 5 \| Choose the deck's skin to fit its story, topic and conference context \| `theme-skins\.md`/);
+  assert.match(hub, /suits its topic, audience and presentation setting, including a named conference/);
+  assert.match(hub, /For an existing deck, inherit its skin unless the user asks for a deck-wide change; never choose a different skin per slide/);
+  assert.match(readFileSync(here("../story-review.md"), "utf8"), /\*\*Skin fit\*\*:/);
+  assert.ok(hub.indexOf("| 5 | Choose the deck's skin") < hub.indexOf("| 6 | Choose snapshot or live delivery"), "choose the skin before slide concepts");
+  assert.ok(existsSync(here("../theme-skins.md")), "skin selection guide exists");
+});
+
 test("story and one-slide producer prompts turn simulation-worthy metaphors into working models", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8");
   const fit = read("story-delight.md").split("## Simulation fit\n")[1]?.split("\n## ")[0];
   assert.ok(fit, "provide a dedicated concept selection guide");
   assert.match(fit, /include a simulation-backed concept/);
-  assert.match(fit, /build the simulation in stage 6/);
+  assert.match(fit, /build the simulation in stage 7/);
   assert.match(fit, /\]\(simulator-catalog\.md#model-catalog\)/);
   assert.match(fit, /\]\(simulation\/SKILL\.md\)/);
   for (const guide of ["storytelling.md", "remake-card.md"])
@@ -800,6 +810,18 @@ test("rank guidance blocks fabricated scores and checks higher requested targets
   assert.match(procedure, /`below` lists ids below 80; `belowTarget` lists all ids below 85/);
   assert.match(procedure, /`score` validates the shape and computes a total; it does not establish/);
   assert.match(procedure, /score "\$SLIDE_ID" --scores - --store --records "\$RECORDS"/);
+});
+
+test("finale instructions require a message-bearing last slide to pass its own rank gate", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const skill = read("SKILL.md");
+  assert.match(skill, /End every deck with a punchy final slide that makes its central message stick/);
+  const finale = read("story-rank-procedure.md").split("#### Finale gate ")[1].split("### 6. Select")[0];
+  assert.match(finale, /actual last slide in presentation order/);
+  assert.match(finale, /current Story Rank of \*\*90\/100 or higher\*\*/);
+  assert.match(finale, /missing, stale or lower rank blocks deck completion even if `--require-ranks` passes/);
+  for (const file of ["SKILL.md", "coordinator-card.md", "default-deck-review.md", "update.md"])
+    assert.match(read(file), /story-rank-procedure\.md#finale-gate/, file);
 });
 
 const scores = (v = 2) => ({ perception: v, accuracy: v, memorability: v, accessibility: v, originality: v, performance: v });

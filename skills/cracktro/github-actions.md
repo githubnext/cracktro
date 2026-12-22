@@ -66,7 +66,7 @@ Follow `voice.md` for captions; mark sample values `SYNTHETIC` unless backed by 
 
 ## 5. Story strategies for Actions
 
-Run `storytelling.md` stages 3–7 per pipeline: one dossier per slide, `workflows[]` = workflow files.
+Run `storytelling.md` stages 3–8 per pipeline: one dossier per slide, `workflows[]` = workflow files.
 Choose a shape supported by evidence:
 
 - **Path of a change:** one PR push → production; each band beat = workflow it crosses.

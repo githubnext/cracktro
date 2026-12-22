@@ -11,6 +11,10 @@ skill is separate from the consuming repository's talk. Load only the routed fil
 task ([routing](#routing-load-one-file-per-task)).
 
 **Every band is an adventure. Every deck is a journey. Every slide serves a purpose.**
+End every deck with a punchy final slide that makes its central message stick:
+one short takeaway and one memorable visual that carries it. Never end on a
+generic thank-you, link list or recap.
+
 Default to exuberant, vibrant, over-the-top visuals. Design the splash first: what
 could someone sketch from memory after a glance? Make the mechanism fill the stage.
 For a bottleneck, pile a mountain of parcels against one tiny gate, not three KPI cards.
@@ -131,7 +135,9 @@ Before calling a deck complete, in order, even for an unpublished demo:
 2. `story/rank.mjs` on every non-frozen slide, including the title and band headers. Store every
    score in `<slides>`: target **85/100**, require **80/100** with **boringness ≤1/3**; revise and re-rank failures. A missing or stale
    score does not pass. Require `rank --summary --require-ranks` on a full, current extract and
-   confirm `below` and `missing` are both empty. Also require and report full-deck liveness
+   confirm `below` and `missing` are both empty. The final slide must have a current Story Rank of
+   **90/100 or higher**; check it separately using the [finale gate](story-rank-procedure.md#finale-gate).
+   Also require and report full-deck liveness
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
    A requested higher score is an acceptance threshold, not a score to supply: revise and independently
    re-rank until the requested slides reach it. Missing browser or reviewer evidence blocks the gate;
@@ -254,13 +260,19 @@ For a router row, load the router only when the task spans several parts; otherw
   colour for both ([theme-schemes.md](theme-schemes.md)).
 - Never make text wavy. Never distinguish opposing states by red/green alone: use blue/orange
   plus a label, icon or dash.
-- Open with a demo-style title slide ([slide-patterns-title.md](slide-patterns-title.md)).
+- Open with a demo-style title slide ([slide-patterns-title.md](slide-patterns-title.md)), then a
+  seven-second hook slide in its own solo band ([story-craft.md](story-craft.md#the-hook-slide)).
 
 ## Preview loop
 
+**When generating a deck**, start the [dedicated user preview](setup-discover.md#dedicated-user-preview)
+from the integrated checkout as soon as scaffolding creates `<deck>/index.html`. Verify and share
+its URL immediately, before continuing authoring. Keep it running through handoff; use a different
+server and browser tab for agent work.
+
 ```bash
 node <skill-dir>/serve.mjs --port 0
-# Open the URL printed by this process, then navigate to #<id>.
+# Agent verification only: open the URL printed by this process, then navigate to #<id>.
 ```
 
 - Loopback, `no-store`, no metadata injection. Always open the exact printed URL so you never
