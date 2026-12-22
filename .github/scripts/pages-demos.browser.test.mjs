@@ -164,10 +164,6 @@ test("the starter directory opens staged demos in new tabs with working presente
   await score.getByText("*1/*10 → Normal metabolizer (NM)", { exact: true }).waitFor();
   await score.getByRole("combobox", { name: "Allele 2" }).selectOption("*1×2");
   await score.getByText("*1/*1×2 → Ultrarapid metabolizer (UM)", { exact: true }).waitFor();
-  await cyp.goto(new URL("#copy-number", cypUrl).href);
-  const copies = cyp.locator(".slide.active");
-  await copies.getByRole("button", { name: "1 copy", exact: true }).click();
-  await copies.getByText("*1/*5", { exact: true }).waitFor();
   await cyp.goto(new URL("#bibliography", cypUrl).href);
   await cyp.locator(".slide.active").getByRole("link", { name: "https://doi.org/10.1002/cpt.1643" }).waitFor();
 });

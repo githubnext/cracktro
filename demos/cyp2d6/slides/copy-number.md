@@ -16,12 +16,12 @@ copy number variation, CNV, structural variants, gene deletion, *5, gene duplica
 
 #### Steps
 
-- One copy: chromosome 2's CYP2D6 lifts away, a *5 deletion. *1/*5, activity score 1, intermediate.
-- Three copies: a duplicate CYP2D6 slides onto chromosome 1. *1×2/*1, activity score 3, ultrarapid.
+- One copy: chromosome 2's CYP2D6 lifts away, a *5 deletion; its “+1 · chrom 2” unit collapses, the stack shrinks to one unit and the end label reads *1/*5 · AS 1 → IM.
+- Three copies: a duplicate CYP2D6 slides onto chromosome 1 and pulses together with a third “+1 · duplicate” unit; the stack grows to three units and the end label reads *1×2/*1 · AS 3 → UM.
 
 #### Reading
 
-[{"type": "text", "text": "Two chromosome tracks show the CYP2D6 locus with its look-alike neighbour CYP2D7 and the CYP2D8 pseudogene (schematic, not to scale). The SNV result is *1/*1 throughout; only the copy-number result changes. Two copies: *1/*1, AS 2, normal. One copy: the second CYP2D6 is deleted (*5), giving *1/*5, AS 1, intermediate. Three copies: a duplicated gene gives *1×2/*1, AS 3, ultrarapid. These cases follow Figure 5A. The notes add that Figure 1 also shows hybrid genes built from CYP2D7 and CYP2D6 sequence, such as *13; PharmVar annotates them as hybrids because they can't be listed as nucleotide differences. Because CYP2D7 is so similar, tests must avoid co-amplifying it."}]
+[{"type": "text", "text": "Two chromosome tracks show the CYP2D6 locus with its look-alike neighbour CYP2D7 and the CYP2D8 pseudogene (schematic, not to scale). The SNV result is *1/*1 throughout; only the copy-number result changes. Each working CYP2D6 copy adds one activity-score unit labelled with its source chromosome, and the call is written at the end of the stack. Two copies: *1/*1, AS 2, normal. One copy: the second CYP2D6 is deleted (*5), giving *1/*5, AS 1, intermediate. Three copies: a duplicated gene gives *1×2/*1, AS 3, ultrarapid. These cases follow Figure 5A. The notes add that Figure 1 also shows hybrid genes built from CYP2D7 and CYP2D6 sequence, such as *13; PharmVar annotates them as hybrids because they can't be listed as nucleotide differences. Because CYP2D7 is so similar, tests must avoid co-amplifying it."}]
 
 #### Visualization
 
