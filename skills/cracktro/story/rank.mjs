@@ -353,6 +353,19 @@ export function fingerprint(record, code, assets = []) {
   return createHash("sha256").update(JSON.stringify(seen)).digest("hex").slice(0, 12);
 }
 
+function storedRankCurrent(record, slide) {
+  const stored = slide?.rank;
+  return !!stored &&
+    record.kind !== "definition" &&
+    !record.unresolved &&
+    !record.ignoreStoredRank &&
+    /^[a-f0-9]{12}$/.test(record.fingerprint ?? "") &&
+    Array.isArray(record.flags) &&
+    !(record.flags.includes("still-switch") && stored.scores?.encoding > 1) &&
+    stored.fingerprint === record.fingerprint &&
+    stored.rubric === RUBRIC;
+}
+
 // `fresh` ignores every stored Rank (judge all slides again). A stored Rank is cached only when its fingerprint matches,
 // its rubric is the current RUBRIC, the slide's deck block resolved and it respects the still-switch encoding cap.
 export function signals(extract, slides, deck = "", { fresh = false, ids = [], assets = [] } = {}) {
@@ -405,8 +418,8 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
     if (record.images?.some(id => !assets.some(a => a.id === id && a.slides.includes(record.id)))) record.unresolved = true;
     record.fingerprint = fingerprint(record, code, assets);
     // a stored Rank judged before the still-switch cap applied is not current
-    const capped = record.flags.includes("still-switch") && slide?.rank?.scores?.encoding > 1;
-    record.cached = !fresh && !record.unresolved && !capped && !!slide?.rank && slide.rank.fingerprint === record.fingerprint && slide.rank.rubric === RUBRIC;
+    if (fresh && slide?.rank) record.ignoreStoredRank = true;
+    record.cached = !fresh && storedRankCurrent(record, slide);
     return record;
   });
   return { records, missing };
@@ -460,7 +473,7 @@ export function merge(records, scores, slides) {
   const byId = new Map(slides.map(s => [s.id, s])),
     fresh = new Set(scores.map(s => s.id));
   const stored = records
-    .filter(r => r.cached && !fresh.has(r.id) && byId.get(r.id)?.rank)
+    .filter(r => !fresh.has(r.id) && storedRankCurrent(r, byId.get(r.id)))
     .map(r => {
       const { scores, why, fix, ranked } = byId.get(r.id).rank;
       return { id: r.id, scores, why: why ?? "", fix: fix ?? "", cached: ranked };

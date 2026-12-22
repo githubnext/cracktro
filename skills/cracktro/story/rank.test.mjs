@@ -336,13 +336,17 @@ test("signals cache a stored Rank only for a resolved block, the current rubric 
   assert.equal(run().cached, true);
   assert.equal(run({}, RUBRIC - 1).cached, false);
   assert.equal(run({}, RUBRIC, { fresh: true }).cached, false);
+  assert.equal(run({}, RUBRIC, { fresh: true }).ignoreStoredRank, true);
+  const freshWithoutStored = signals([rec({ source })], [{ id: "s", heading: "S", captions: [], summary: "y" }], DECK, { fresh: true }).records[0];
+  assert.equal(freshWithoutStored.cached, false);
+  assert.equal(freshWithoutStored.ignoreStoredRank, undefined);
   const tie = run({ source: { methods: ["enter() {"], kicker: null } });
   assert.equal(tie.unresolved, true);
   assert.equal(tie.cached, false);
 });
 
 test("store writes a parseable Rank field; rank reuses only current stored ranks", () => {
-  const scored = { scores: { ...full, evidence: null, voice: 1 }, fingerprint: "0123456789ab", rubric: 1, ranked: "2026-12-06", why: "Captions | recite the slide.", fix: "Cut the printed sentence." };
+  const scored = { scores: { ...full, evidence: null, voice: 1 }, fingerprint: "0123456789ab", rubric: RUBRIC, ranked: "2026-12-06", why: "Captions | recite the slide.", fix: "Cut the printed sentence." };
   const text = writeRanks(MD, new Map([["s", scored]]));
   const [slide] = parseSlides(text);
   assert.deepEqual(slide.rank, { total: 93, ...scored });
@@ -351,9 +355,9 @@ test("store writes a parseable Rank field; rank reuses only current stored ranks
   assert.throws(() => parseSlides(text.replace("evidence -", "evidence 4")), /Rank evidence for "S" must be 0–3/);
   assert.throws(() => parseSlides(text.replace("thesis 3, ", "")), /missing Rank criteria for "S": thesis/);
   assert.throws(() => parseSlides(text.replace("0123456789ab", "abc")), /fingerprint/);
-  assert.throws(() => parseSlides(text.replace("rubric: 1\n", "")), /missing Rank rubric/);
+  assert.throws(() => parseSlides(text.replace(`rubric: ${RUBRIC}\n`, "")), /missing Rank rubric/);
   const records = [
-    { id: "s", kind: "slide", cached: true },
+    { id: "s", kind: "slide", cached: true, flags: [], fingerprint: scored.fingerprint },
     { id: "t", kind: "slide", cached: false },
   ];
   const fresh = [{ id: "t", scores: full }];
@@ -364,7 +368,60 @@ test("store writes a parseable Rank field; rank reuses only current stored ranks
       ["s", "2026-12-06"],
     ]
   );
-  assert.deepEqual(merge([{ ...records[0], cached: false }], [], [slide]), []);
+  assert.deepEqual(merge([{ ...records[0], cached: false }], [], [slide]).map(r => r.id), ["s"]);
+});
+
+test("rank revalidates stored review batches against the extracted record without another extraction", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-batches-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const slides = join(dir, "slides.md"), records = join(dir, "records.json"),
+    first = join(dir, "first.json"), second = join(dir, "second.json"), combined = join(dir, "combined.json");
+  const section = id => MD.slice(MD.indexOf("### S")).replace("S {#s}", `${id} {#${id}}`).replace("One.", `Summary for ${id}.`);
+  writeFileSync(slides, `${MD}${section("t")}${section("u")}`);
+  const evidence = ["s", "t"].map((id, index) => ({
+    id, kind: "slide", band: "cost", flags: [], animated: true, cached: false,
+    fingerprint: index ? "bbbbbbbbbbbb" : "aaaaaaaaaaaa",
+  }));
+  const reviews = evidence.map(({ id }) => ({
+    id,
+    scores: id === "t" ? { ...full, memorability: 1 } : full,
+    ...(id === "t" ? { why: "The image is predictable." } : {}),
+  }));
+  writeFileSync(records, JSON.stringify(evidence));
+  writeFileSync(first, JSON.stringify([reviews[0]]));
+  writeFileSync(second, JSON.stringify([reviews[1]]));
+  writeFileSync(combined, JSON.stringify(reviews));
+
+  const combinedOutput = [];
+  assert.equal(await main(["rank", "--records", records, "--slides", slides, "--scores", combined, "--summary", "--require-ranks"], line => combinedOutput.push(JSON.parse(line))), 1);
+  for (const batch of [first, second]) {
+    assert.equal(await main(["store", "--records", records, "--slides", slides, "--scores", batch, "--date", "2026-12-22"], () => {}), 0);
+  }
+
+  const storedOutput = [];
+  assert.equal(await main(["rank", "--records", records, "--slides", slides, "--summary", "--require-ranks"], line => storedOutput.push(JSON.parse(line))), 1);
+  assert.deepEqual(storedOutput, combinedOutput);
+  assert.deepEqual(storedOutput[0].below, ["t"]);
+  assert.deepEqual(storedOutput[0].missing, ["u"]);
+  assert.equal(storedOutput[0].liveness.complete, false);
+});
+
+test("stored ranks are not reused when their evidence is stale, unresolved, incomplete or deliberately fresh", () => {
+  const base = { id: "s", kind: "slide", flags: [], fingerprint: "0123456789ab" };
+  const slide = { id: "s", rank: { scores: full, fingerprint: base.fingerprint, rubric: RUBRIC, ranked: "2026-12-22" } };
+  assert.equal(merge([{ ...base, cached: false }], [], [slide]).length, 1);
+  for (const record of [
+    { ...base, fingerprint: "aaaaaaaaaaaa" },
+    { ...base, unresolved: true },
+    { ...base, ignoreStoredRank: true },
+    { ...base, fingerprint: undefined },
+    { ...base, flags: undefined },
+    { ...base, kind: "definition" },
+  ]) assert.deepEqual(merge([record], [], [slide]), []);
+  assert.deepEqual(merge([base], [], [{ ...slide, rank: { ...slide.rank, rubric: RUBRIC - 1 } }]), []);
+  assert.deepEqual(merge([{ ...base, flags: ["still-switch"] }], [], [{
+    ...slide, rank: { ...slide.rank, scores: { ...full, encoding: 2 } },
+  }]), []);
 });
 
 test("liveness counts overlapping story devices once and detects quiet stretches in deck order", () => {
@@ -477,7 +534,7 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   writeFileSync(slides, writeRanks(text, new Map([["body", { scores: full, ranked: "2026-12-07", fingerprint: "0123456789ab", rubric: RUBRIC }]])));
   writeFileSync(records, JSON.stringify([
     { id: "s", kind: "title" }, { id: "header", kind: "header" },
-    { id: "body", kind: "slide", cached: true, animated: true }, { id: "ice", kind: "slide", frozen: true },
+    { id: "body", kind: "slide", cached: true, fingerprint: "0123456789ab", flags: [], animated: true }, { id: "ice", kind: "slide", frozen: true },
   ]));
   const title = { id: "s", scores: { ...full, thesis: 0, arc: 0 }, why: "Missing thesis and arc." };
   writeFileSync(scores, JSON.stringify([title, { id: "ice", scores: title.scores, why: "Locked." }]));
