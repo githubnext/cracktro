@@ -1791,7 +1791,7 @@ declare namespace CracktroDeck {
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */
     registerToolbarButton(options: ToolbarButton): () => void;
     create(config?: Config): Controller;
-    /** Built-in skins to list in `config.skins` or spread and extend. `github`: GitHub Universe light and Primer dark, with opt-in slide templates. `academic`: white research slides with serif headings. `science`: white figure-ready slides with Okabe–Ito `--sci-*` data tokens, math type and booktabs tables. `business`: white product, sales and executive slides with KPI tokens. `dracula`: Dracula dark and a white light for code demos, with code tour and device templates. */
+    /** Built-in skins to list in `config.skins` or spread and extend. `github`: GitHub Universe light and Primer dark, with opt-in slide templates. `academic`: white research slides with serif headings. `science`: white figure-ready slides with Okabe–Ito `--sci-*` data tokens, math type and booktabs tables. `business`: white product, sales and executive slides with KPI tokens. `dracula`: Dracula dark and a white light for code demos, with code tour and device templates. `broadcast`, `courtroom`, `weather`, `flightdeck` and `playbill`: community looks with author-facing image guidance and skin-specific styling tokens. */
     readonly skins: Readonly<{
       github: Readonly<Skin & { slideTemplates: Readonly<GitHubSlideTemplates> }>;
       academic: Readonly<Skin>;
@@ -1807,6 +1807,16 @@ declare namespace CracktroDeck {
       tempo: Readonly<Skin>;
       transit: Readonly<Skin>;
       storybook: Readonly<Skin>;
+      broadcast: Readonly<Skin>;
+      courtroom: Readonly<Skin>;
+      weather: Readonly<Skin>;
+      flightdeck: Readonly<Skin>;
+      playbill: Readonly<Skin>;
+      tabletop: Readonly<Skin>;
+      comics: Readonly<Skin>;
+      recipe: Readonly<Skin>;
+      pattern: Readonly<Skin>;
+      chalkboard: Readonly<Skin>;
       koka: Readonly<Skin>;
       dracula: Readonly<Skin & { slideTemplates: Readonly<DraculaSlideTemplates> }>;
     }>;
