@@ -1,0 +1,16 @@
+{
+  "id": "sydow-2009",
+  "type": "article-journal",
+  "title": "Organizational Path Dependence: Opening the Black Box",
+  "author": [
+    { "family": "Sydow", "given": "Jörg" },
+    { "family": "Schreyögg", "given": "Georg" },
+    { "family": "Koch", "given": "Jochen" }
+  ],
+  "container-title": "Academy of Management Review",
+  "volume": "34",
+  "issue": "4",
+  "issued": { "date-parts": [[2009]] },
+  "URL": "https://www.wiwiss.fu-berlin.de/forschung/pfadkolleg/downloads/summer_school_2009/Paper_Sydow_Schrey__gg_Koch.pdf",
+  "note": "Pre-publication proof PDF (21 pages, SHA-256 2672698182741548cab9ce16214a0e9971f2b5b5b2d7f0fc00477b6ae4c5e6fe); locators are PDF pages. Published version: pp. 689-709, doi:10.5465/amr.2009.44885978."
+}

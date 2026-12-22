@@ -14,6 +14,7 @@ const demos = {
   gan: ["assets", "fonts", "references", "refresh", "slides"],
   "onnx-webgpu": [],
   odyssey: ["references", "refresh"],
+  "path-dependence": ["assets", "data", "fonts", "references", "refresh", "slides"],
   tokengeist: ["figures", "references", "slides"],
 };
 
