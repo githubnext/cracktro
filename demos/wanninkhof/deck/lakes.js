@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     .gust.cr-still :is(.lake-scatter, .lake-other, .lake-scatter text) { transition: none; }
     @media (prefers-reduced-motion: reduce) { :is(.lake-scatter, .lake-other, .lake-scatter text) { transition: none; } }
   `,
-  build({ s, art, slide, label, text, line, dot, rect, reveal, plot, plotMark, graph }) {
+  build({ h, s, art, slide, label, text, line, dot, rect, reveal, plot, plotMark, graph }) {
     const s_g = (cls, children) => s("g", cls ? { class: cls } : {}, children);
     const { x, y, axes } = graph({
       left: 80, top: 70, width: 960, height: 370, xmax: 8, ymax: 10,
@@ -27,6 +27,7 @@ window.CracktroDeck.slide({
     const perMs = 176;
     const winds = [["LAND STATION · SHORE", 3.6, 290, "pink"], ["RAFT · ON THE LAKE", 1.9, 380, "foam"]];
     const mast = (cx, base, height, cls) => line(`M${cx} ${base}v-${height}m-12 0h24`, cls);
+    const title = h("span", {}, "Similar winds, different lake transfer.");
     const visual = art("First build: six approximate Figure 3 lake tracer averages, normalized to Schmidt number 600, plotted against wind. A band at about 3 meters per second highlights four lakes whose transfer velocities spread from about 2 to about 6 centimeters per hour. Second build: the scatter shrinks and dims, and a separate schematic of Pyramid Lake shows five shore instruments and one raft. Two horizontal bars from one shared zero compare their reported six-week mean winds: 3.6 meters per second at a land station and 1.9 at the raft.", [
       plot("lake-averages", [
         s_g("lake-scatter", [
@@ -52,7 +53,8 @@ window.CracktroDeck.slide({
         text(1100, 396, "different transfer.", "mist"),
       ], 0),
       reveal(1, [
-        label(50, 420, "FIG. 3 SCATTER, STEPPED BACK", "mist"),
+        label(50, 411, "FIG. 3 / FOUR LAKES NEAR 3 m/s", "mist"),
+        text(50, 455, "≈2–6 cm/h transfer", "mist"),
         label(590, 40, "PYRAMID LAKE  /  SEPARATE COMPARISON  /  SCHEMATIC SITING", "mist"),
         rect(800, 222, 620, 30, "deep", 0),
         line("M800 222H1420", "steady"),
@@ -79,10 +81,13 @@ window.CracktroDeck.slide({
       ]),
     ]);
     return { ...slide({
-      tag: "06 / Check the instrument", title: "Pyramid Lake: shore read 3.6 m/s, the raft 1.9.",
-      lead: "Lake tracer averages already scatter at similar winds; where the anemometer stands moves the input too.", visual,
+      tag: "06 / Check the instrument", title,
+      lead: "Before you compare wind readings, check where the instruments stood.", visual,
       source: "FIGS. 3–4 AND MEASUREMENT-SITE COMPARISON, P. 7375 · SF₆ LAKE TRACER STUDIES",
       steps: ["The scatter steps back. On one lake over the same six weeks, a land station averaged 3.6 m/s and the raft 1.9 m/s, from one shared zero."],
+      onStep(n) {
+        title.textContent = n ? "The shore wind was nearly twice the raft’s." : "Similar winds, different lake transfer.";
+      },
     }), group: "Field checks" };
   },
 });

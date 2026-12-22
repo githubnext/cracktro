@@ -1,4 +1,4 @@
-### Do the gust and lull cancel out? {#gust-lab}
+### The gust adds more than the lull takes away. {#gust-lab}
 
 #### Summary
 
@@ -11,7 +11,7 @@ gusts, wind variance, mean square, synthetic lab
 #### Captions
 
 - Start at six meters per second. Use Gust size to take the same amount away in one interval and add it in the next. Will the transfer changes cancel?
-- From the same zero line, the gust adds more than the lull takes away. At the default setting, averaging the two equal intervals leaves 4.96 centimeters per hour above steady.
+- Think of those arrows as a loss and a gain. Cancel the loss against part of the gain, then share what's left across both intervals.
 
 #### Reading
 

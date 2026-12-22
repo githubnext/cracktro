@@ -20,8 +20,10 @@ window.CracktroDeck.slide({
     const highWind = text(700, 119, "", "foam", "middle");
     const loss = text(160, 420, "", "foam", "middle");
     const gain = text(700, 420, "", "lime", "middle");
-    const result = text(956, 224, "", "big lime");
-    const delta = label(956, 341, "", "lime");
+    const title = h("span", {}, "Do the gust and lull cancel out?");
+    const lead = h("span", {}, "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.");
+    const delta = text(956, 238, "", "big lime");
+    const result = text(956, 341, "", "mist");
     const lever = h("input", { id: "gust-size", type: "range", min: 0, max: maxDeparture, step: 1, value: 4 });
     const caption = h("label", { for: "gust-size" }, "Gust size: 4 m/s");
     const reset = h("button", { type: "button" }, "Reset");
@@ -59,11 +61,11 @@ window.CracktroDeck.slide({
         label(956, 311, "THEN ADVANCE TO REVEAL", "foam"),
       ], 0),
       reveal(1, [
-        label(956, 143, "LULL + GUST AVERAGE · cm/h", "mist"),
-        result,
-        text(956, 271, `${steady.toFixed(2)} cm/h at steady wind`, "foam"),
+        label(956, 153, "SURPLUS AFTER AVERAGING · cm/h", "lime"),
         delta,
-        text(956, 402, "Square wind, then average.", "mist"),
+        label(956, 271, "COMPARED WITH STEADY WIND", "mist"),
+        result,
+        text(956, 385, `${steady.toFixed(2)} cm/h at steady wind`, "mist"),
       ]),
     ], "0 0 1440 486");
     let step = 0;
@@ -83,8 +85,10 @@ window.CracktroDeck.slide({
       gain.textContent = d ? `GUST +${gained.toFixed(2)}` : "GUST 0.00";
       transferLoss.style.transform = `scaleX(${lost / maxGain})`;
       transferGain.style.transform = `scaleX(${gained / maxGain})`;
-      result.textContent = k.toFixed(2);
-      delta.textContent = d ? `+${surplus.toFixed(2)} cm/h ABOVE STEADY` : "SAME TRANSFER WITH NO GUSTS";
+      result.textContent = `${k.toFixed(2)} cm/h across both intervals`;
+      delta.textContent = d ? `+${surplus.toFixed(2)}` : "0.00";
+      title.textContent = !step ? "Do the gust and lull cancel out?"
+        : d ? "The gust adds more than the lull takes away." : "No gust, no transfer surplus.";
       const winds = `Synthetic winds: equal time at ${low} and ${high} meters per second, compared with steady wind at 6.`;
       const outcome = d
         ? `The lull loses ${lost.toFixed(2)} and the gust gains ${gained.toFixed(2)} centimeters per hour relative to steady wind. The average is ${k.toFixed(2)}, or ${surplus.toFixed(2)} above steady.`
@@ -100,14 +104,16 @@ window.CracktroDeck.slide({
     const controls = h("div", { class: "lever" }, caption, lever, reset, status);
     for (const event of ["touchstart", "touchmove", "touchend"]) controls.addEventListener(event, e => e.stopPropagation(), { passive: true });
     return { ...slide({
-      tag: "02 / Make a prediction", title: "Do the gust and lull cancel out?",
-      lead: "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.",
+      tag: "02 / Make a prediction", title,
+      lead,
       visual: h("div", { class: "lab" }, graphic, controls),
       source: "SYNTHETIC · 1992 SHORT-TERM FIT (EQ. 3) · SCHMIDT NUMBER 660 · NOT A FLUX MEASUREMENT",
       steps: ["The wind changes cancel, but squaring makes the gust's gain longer than the lull's loss. Average the two equal intervals to get the surplus."],
       onStep(n, _, { instant }) {
         step = n;
         if (instant) lever.value = "4";
+        lead.textContent = n ? "Average the two transfer changes, not the two wind changes."
+          : "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.";
         update();
       },
     }), notes: [

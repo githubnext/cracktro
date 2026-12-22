@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "radiocarbon",
   scope: true,
-  build({ art, slide, label, text, line, rect, dot, reveal, plot, graph, trace }) {
+  build({ h, art, slide, label, text, line, rect, dot, reveal, plot, graph, trace }) {
     const inventoryX = value => 721 + value * 22;
     const cases = [
       { name: "Global bomb ¹⁴C", k: 21.9, spread: 3.3, precision: 1, y: 171 },
@@ -10,8 +10,10 @@ window.CracktroDeck.slide({
     ];
     const estimate = ({ k, spread, precision }) => `${k.toFixed(precision)} ± ${spread.toFixed(1)}`;
     const globalCases = cases.slice(0, 2);
-    const overlapLeft = inventoryX(Math.max(...globalCases.map(({ k, spread }) => k - spread)));
-    const overlapRight = inventoryX(Math.min(...globalCases.map(({ k, spread }) => k + spread)));
+    const overlapLow = Math.max(...globalCases.map(({ k, spread }) => k - spread));
+    const overlapHigh = Math.min(...globalCases.map(({ k, spread }) => k + spread));
+    const insetX = value => 30 + value * 10;
+    const title = h("span", {}, "Carbon-14 anchors the long-term fit.");
 
     const field = graph({
       left: 512, top: 86, width: 865, height: 331, xmax: 18, ymax: 110,
@@ -40,21 +42,27 @@ window.CracktroDeck.slide({
         text(23, 367, "Red Sea: a different region", "mist"),
         text(23, 404, "and a lower mean (4.7 m/s).", "mist"),
       ], 0),
-      reveal(1, cases.flatMap((row, i) => [
-        text(23, 109 + i * 75, row.name, "mist"),
-        label(23, 137 + i * 75, `${estimate(row)} cm/h`, "mist"),
-      ])),
-      reveal(2, [
-        line("M23 339H366"),
-        label(23, 386, "NEXT / WEIGH THE WINDS", "lime"),
-        text(23, 430, "What changes if strong"),
-        text(23, 466, "winds count for more?"),
+      reveal(1, [
+        text(23, 108, "Global ranges overlap", "mist"),
+        rect(insetX(overlapLow), 127, insetX(overlapHigh) - insetX(overlapLow), 168, "shelf", 5),
+        ...globalCases.flatMap(({ k, spread, name }, i) => {
+          const y = 172 + i * 96;
+          const x1 = insetX(k - spread), x2 = insetX(k + spread);
+          return [
+            label(23, y - 28, name, "mist"),
+            line(`M${x1} ${y}H${x2}M${x1} ${y - 10}v20M${x2} ${y - 10}v20`, "steady"),
+            dot(insetX(k), y, 7, "foam"),
+          ];
+        }),
+        line("M30 319H330"),
+        ...[0, 10, 20, 30].map(k => text(insetX(k), 350, String(k), "axis-label mist", "middle")),
+        label(23, 391, "cm/h · INVENTORY UNCERTAINTY", "mist"),
       ]),
 
       plot("radiocarbon-estimates", [
         reveal(0, [
           label(447, 55, "LONG-TERM TRANSFER SPEED (cm/h)", "mist"),
-          rect(overlapLeft, 124, overlapRight - overlapLeft, 175, "shelf", 5),
+          rect(inventoryX(overlapLow), 124, inventoryX(overlapHigh) - inventoryX(overlapLow), 175, "shelf", 5),
           ...[0, 10, 20, 30].flatMap(k => [
             line(`M${inventoryX(k)} 102V409`), text(inventoryX(k), 439, String(k), "axis-label mist", "middle"),
           ]),
@@ -68,7 +76,7 @@ window.CracktroDeck.slide({
               dot(inventoryX(k), y, 9, i < 2 ? "foam" : "mist"),
             ];
           }),
-          label((overlapLeft + overlapRight) / 2, 329, "OVERLAP", "foam", "middle"),
+          label(inventoryX((overlapLow + overlapHigh) / 2), 329, "OVERLAP", "foam", "middle"),
           text(447, 500, "Whiskers: estimated uncertainty, not confidence intervals.", "mist"),
         ], 0),
       ]),
@@ -79,24 +87,29 @@ window.CracktroDeck.slide({
           trace(field.curve(fit)),
           label(field.x(16) - 16, field.y(fit(16)) - 10, "SHORT-TERM FIT (EQ. 3)", "lime", "end"),
           ...fieldPoints.map(([u, k]) => dot(field.x(u), field.y(k), 7, "pink")),
-          label(512, 502, "APPROX. FIELD POINTS FROM FIG. 1", "pink"),
           label(1377, 502, "WIND AT 10 m (m/s)", "mist", "end"),
         ]),
+        reveal(1, [label(512, 502, "APPROX. FIELD POINTS FROM FIG. 1", "pink")], 1),
         reveal(2, [
           line(`M${pointX} ${pointY + 11}V${field.y(0)}`, "rule dash"),
           line(`M${pointX} ${fitY}H${bracketX}V${pointY}H${pointX + 10}`, "steady"),
           text(bracketX + 16, fitY + 8, `≈${Math.round(predicted)} cm/h fit`, "lime"),
           label(bracketX + 16, (fitY + pointY) / 2 + 7, `AT ${wind} m/s`, "mist"),
           text(bracketX + 16, pointY + 8, `≈${measured} cm/h field point`, "pink"),
+          label(512, 502, "FIG. 1 · NOT A SIGNIFICANCE TEST", "mist"),
         ]),
       ]),
     ]);
     return {
       ...slide({
-        tag: "03 / The evidence", title: "Radiocarbon overlap. A high-wind gap.",
-        lead: "Carbon-14 anchors the long-term fit. Field measurements check the curve at stronger winds.", visual,
+        tag: "03 / The evidence", title,
+        lead: "The global inventories and the field measurements test different parts of the model.", visual,
         source: "WANNINKHOF (1992) · INVENTORIES: P. 7376, Sc 660 · FIELD: FIG. 1 AND EQ. 3, SCALED TO Sc 600",
         steps,
+        onStep(n) {
+          title.textContent = ["Carbon-14 anchors the long-term fit.", "How well does the fit travel to strong winds?",
+            "The fit overshoots one high-wind field point."][n];
+        },
       }),
       group: "How the curve was calibrated",
       notes: [

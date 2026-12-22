@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "water-properties",
   scope: true,
-  build({ art, slide, label, text, line, rect, dot, trace, reveal, plot, plotMark }) {
+  build({ art, slide, label, text, line, rect, dot, reveal, plot, plotMark }) {
     const fit = sc => .31 * 6 ** 2 * Math.sqrt(660 / sc);
     const zero = 505;
     const scale = 62;
@@ -32,35 +32,18 @@ window.CracktroDeck.slide({
           line(`M${zero + sea * scale} 145V225`, "rule dash"),
           label(zero + sea * scale + 62, 197, `−${drop}%`, "mist"),
         ]),
-        reveal(1, [
-          trace(`M${zero + fresh * scale} 140V300C${zero + fresh * scale} 360 1160 360 1160 420`, "steady"),
-          trace(`M${zero + sea * scale} 270C${zero + sea * scale} 350 1160 360 1160 420`, "steady"),
-        ]),
       ]),
       reveal(1, [
-        rect(45, 400, 90, 112, "deep", 10),
-        rect(45, 440, 90, 72, "shelf", 10),
-        ...[[66, 462], [92, 478], [114, 458], [74, 494], [108, 494]].map(([cx, cy]) => dot(cx, cy, 6, "mist")),
-        text(160, 445, "Solubility"),
-        label(160, 480, "DISSOLVED CO₂ PER UNIT PRESSURE", "mist"),
-        text(538, 458, "×", "mist", "middle"),
-        rect(585, 412, 70, 7, "mist", 3),
-        rect(585, 490, 70, 7, "mist", 3),
-        label(667, 421, "AIR", "mist"),
-        label(667, 499, "WATER", "mist"),
-        rect(617, 432, 6, 44, "mist"),
-        line("M620 423l-12 15h24z", "mist"),
-        line("M620 486l-12-15h24z", "mist"),
-        text(760, 445, "CO₂ pressure gap"),
-        label(760, 480, "ITS SIGN SETS DIRECTION", "mist"),
-        line("M1070 452H1126"),
-        label(1118, 395, "ONE k PER CASE", "mist", "end"),
-        dot(1160, 452, 32, "deep"),
-        line("M1128 452a32 32 0 1 0 64 0a32 32 0 1 0-64 0", "steady"),
-        text(1160, 463, "×", "foam", "middle"),
-        line("M1192 452H1232m-17-10 17 10-17 10"),
-        text(1244, 445, "Net CO₂ flux"),
-        label(1244, 480, "NOT k ALONE", "mist"),
+        rect(45, 386, 1350, 138, "deep", 14),
+        label(70, 423, "FOR ONE WATER TYPE AT A TIME", "mist"),
+        text(70, 479, "Net CO₂ flux"),
+        text(292, 479, "=", "mist"),
+        text(359, 479, "Its transfer velocity k", "foam"),
+        text(669, 479, "×", "mist"),
+        text(731, 479, "Its solubility"),
+        text(933, 479, "×", "mist"),
+        text(996, 479, "Its CO₂ pressure gap"),
+        label(996, 509, "SIGN SETS DIRECTION", "mist"),
       ]),
     ]);
     return { ...slide({

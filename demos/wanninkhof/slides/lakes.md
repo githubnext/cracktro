@@ -1,4 +1,4 @@
-### Pyramid Lake: shore read 3.6 m/s, the raft 1.9. {#lakes}
+### The shore wind was nearly twice the raft's. {#lakes}
 
 #### Summary
 
@@ -10,8 +10,8 @@ Pyramid Lake, anemometer siting, shore versus raft, SF₆ tracer, scatter
 
 #### Captions
 
-- Near three meters per second, four lakes land anywhere from about two to about six centimeters per hour. Is wind just a noisy predictor here?
-- Partly, but the wind number itself moves. Over the same six weeks at Pyramid Lake, a shore station averaged 3.6 meters per second and the raft only 1.9.
+- These tracer averages spread out even at similar winds. The scatter alone can't tell us why.
+- In a separate check, two instruments on the same lake told different stories. Before putting a wind reading into the model, I'd ask where it was taken.
 
 #### Reading
 

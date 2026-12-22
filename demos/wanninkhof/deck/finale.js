@@ -1,6 +1,10 @@
 window.CracktroDeck.slide({
   id: "finale",
   scope: true,
+  css: `
+    .gust[data-step="2"] .finale-common { fill: var(--foam); }
+    .gust[data-step="2"] .finale-base { fill: var(--foam); opacity: .7; }
+  `,
   build({ art, slide, label, line, rect, text, reveal, plot, plotMark }) {
     const winds = [2, 10, 2, 10];
     const mean = winds.reduce((sum, u) => sum + u, 0) / winds.length;
@@ -12,15 +16,14 @@ window.CracktroDeck.slide({
     const unitSize = 2 * cell;
     const pitch = unitSize + 4;
     const rows = 4;
-    const gridX = 300;
-    const resolvedY = 82;
-    const meanY = 246;
+    const gridX = 380;
+    const resolvedY = 133;
+    const meanY = 318;
     const resolvedColumns = meanSquare / rows;
     const meanColumns = squareOfMean / rows;
-    const resultX = gridX + resolvedColumns * pitch + 49;
     const gapX = gridX + meanColumns * pitch;
     const gapWidth = (resolvedColumns - meanColumns) * pitch;
-    const gapCenter = gapX + (gapWidth - 4) / 2;
+    const cueX = gridX + resolvedColumns * pitch + 30;
     const samples = [...winds.map((u, i) => ({ u, x: 42 + i * 217 })), { u: mean, x: 986 }];
     let pooled = 0;
     const tiles = samples.flatMap(({ u, x }, sample) => Array.from({ length: u ** 2 }, (_, i) => {
@@ -34,10 +37,11 @@ window.CracktroDeck.slide({
       const columns = meanOnly ? meanColumns : resolvedColumns;
       const endX = gridX + (unit % columns) * pitch + (part % 2) * cell;
       const endY = (meanOnly ? meanY : resolvedY) + Math.floor(unit / columns) * pitch + Math.floor(part / 2) * cell;
-      const mark = rect(startX, startY, cell, cell, "lime bar", 0, {
+      const color = meanOnly ? "finale-base" : unit % columns < meanColumns ? "finale-common" : "";
+      const mark = rect(startX, startY, cell, cell, `lime bar ${color}`, 0, {
         ...plotMark, style: { transformBox: "fill-box", transformOrigin: "0 0" },
       });
-      return { mark, row, endX: endX - startX, endY: endY - startY, scale: meanOnly ? 2 : 1 };
+      return { mark, row, endX: endX - startX, endY: endY - startY, scale: meanOnly ? (unitSize - 1) / cell : (cell - 1) / cell };
     }));
     const visual = art("Four equal synthetic wind intervals of 2, 10, 2 and 10 meters per second become squares of 4, 100, 4 and 100. Pooling cells in groups of four gives 52 wind-statistic units; squaring the mean gives 36 of the same units. The aligned grids leave an outlined block of 16 square meters per square second: the wind variance.", [
       rect(0, 0, 1440, 540, "deep", 16),
@@ -49,24 +53,21 @@ window.CracktroDeck.slide({
         reveal(1, samples.map(({ u, x }, i) => label(x, 367, `${u} × ${u} = ${u ** 2}`, i < winds.length ? "lime" : "foam")), 1),
       ]),
       reveal(2, [
-        text(resultX, 134, `${meanSquare} m²/s²`, "value lime"),
-        text(resultX, 173, "Average the squares", "mist"),
-        text(resultX, 298, `${squareOfMean} m²/s²`, "value lime"),
-        text(resultX, 337, "Square the mean", "mist"),
+        label(42, resolvedY + 27, "AVERAGE THE SQUARES", "mist"),
+        text(42, resolvedY + 80, `${meanSquare} m²/s²`, "value"),
+        label(42, meanY + 27, "SQUARE THE MEAN", "mist"),
+        text(42, meanY + 80, `${squareOfMean} m²/s²`, "value mist"),
+        label(gridX, resolvedY - 25, "208 CELLS TOTAL · GROUP BY 4 TO AVERAGE", "mist"),
         rect(gapX - 1, meanY - 1, gapWidth - 2, rows * pitch - 2, "", 0, {
-          fill: "none", stroke: "var(--mist)", "stroke-width": 2, "stroke-dasharray": "6 5",
+          fill: "none", stroke: "var(--lime)", "stroke-width": 3, "stroke-dasharray": "6 5",
         }),
-        line(`M${gapCenter} ${meanY + rows * pitch - 3}V378`),
-        text(gapCenter, 409, `${meanSquare - squareOfMean} m²/s² · wind variance`, "", "middle"),
-        line("M42 448H1398"),
-        label(42, 480, "WHICH 1992 FIT APPLIES?", "mist"),
-        text(42, 516, "Eq. 3 · Winds resolved over time"),
-        text(745, 516, "Eq. 1 · Climatological mean only"),
+        text(cueX + 8, meanY + 57, `${meanSquare - squareOfMean} m²/s²`, "big lime"),
+        label(cueX + 10, meanY + 95, "WIND VARIANCE LOST", "lime"),
       ]),
     ]);
     return { ...slide({
       tag: "09 / The field rule", title: "Square resolved winds before averaging.",
-      lead: "When winds vary, the mean alone misses the extra weight of gusts in a quadratic estimate.", visual,
+      lead: "Keep the wind record: its average alone leaves out the variance.", visual,
       source: "WIND STATISTICS, NOT TRANSFER RATES  /  SEE [2] FOR THE 2014 REVISION",
       steps: [
         "Each wind strip grows into a square. Compare the area of a gust with the area of a lull.",

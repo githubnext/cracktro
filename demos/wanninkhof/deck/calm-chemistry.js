@@ -13,7 +13,7 @@ window.CracktroDeck.slide({
     html.motion-off .cc-cell { animation: none; }
     @media (prefers-reduced-motion: reduce) { .cc-cell { animation: none; } }
   `,
-  build({ art, slide, label, text, line, rect, reveal, plot, plotMark, s }) {
+  build({ h, art, slide, label, text, line, rect, reveal, plot, plotMark, s }) {
     const temperature = 25;
     const offset = 2.5 * (.5246 + .016256 * temperature + .00049946 * temperature ** 2);
     const physical = u => .31 * u ** 2;
@@ -39,15 +39,16 @@ window.CracktroDeck.slide({
         line(`M${left - 14} ${top}H${right + 14}`, "cc-rim"),
         line(`M${left - 14} ${top - 12}q25 -14 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0`, "cc-surface"),
         text(right + 26, top + 392, `${plain}%`, "value foam"),
-        label(right + 26, top + 326, "EQ. 3 PHYSICAL", "foam"),
+        label(right + 26, top + 326, "PHYSICAL", "foam"),
         reveal(1, [
           text(right + 26, Math.min(limeRow + 30, top + 270), `${added}%`, "value lime"),
-          label(right + 26, Math.min(limeRow + 62, top + 302), "ADDED BY EQ. 8", "lime"),
+          label(right + 26, Math.min(limeRow + 62, top + 302), "CHEMICAL SHARE", "lime"),
         ]),
       ];
     };
     const still = "Two equal chambers of 100 cells each; one cell is 1 percent of that case's modeled total transfer. At 2 meters per second, physical transfer from Eq. 3 fills 29 cells. At 8 meters per second it fills 89 cells.";
     const full = "Two equal chambers of 100 cells each; one cell is 1 percent of that case's modeled total. Chemical enhancement fills 71 of 100 cells at 2 meters per second but only 11 of 100 at 8 meters per second, at 25 degrees Celsius and Schmidt number 660. Synthetic cases; normalized shares, not molecules or absolute transfer.";
+    const title = h("span", {}, "Which case leaves more room for chemistry?");
     const visual = art(still, [
       label(0, 22, "SYNTHETIC  ·  EACH CHAMBER = 100% OF ITS CASE'S MODELED TRANSFER (EQ. 8)  ·  25 °C, Sc 660", "mist"),
       text(118, top + 8, "100%", "axis-label", "end"),
@@ -57,11 +58,14 @@ window.CracktroDeck.slide({
       label(0, 538, "1 CELL = 1% OF THAT CASE'S TOTAL  ·  NORMALIZED SHARES, NOT MOLECULES OR ABSOLUTE FLUX", "mist"),
     ]);
     const built = slide({
-      tag: "07 / At the calm end", title: "In a lull, chemistry does more of the work.",
-      lead: "Fill each case's modeled total: chemistry tops up most of the calm chamber, a sliver of the windy one.", visual,
+      tag: "07 / At the calm end", title,
+      lead: "Compare how much of each modeled total the physical model can supply on its own.", visual,
       source: "WANNINKHOF 1992, P. 7378 · SYNTHETIC FIXED-WIND CASES · EQ. 3 / EQ. 8 SHARES",
       steps: ["Lime cells fill the rest of each chamber: chemical enhancement is 71% of the modeled total at 2 m/s and 11% at 8 m/s."],
-      onStep(n) { visual.setAttribute("aria-label", n ? full : still); },
+      onStep(n) {
+        title.textContent = n ? "Chemistry accounts for a larger share in a lull." : "Which case leaves more room for chemistry?";
+        visual.setAttribute("aria-label", n ? full : still);
+      },
     });
     return { ...built, group: "What wind leaves out" };
   },

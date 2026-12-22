@@ -10,10 +10,10 @@ time average, mean square, wind variance, climatology, 2014 revision
 
 #### Captions
 
-- An offshore recorder kept the wind intervals; its summary kept only the mean. Both came from the same sea.
-- The gust goes from five times the lull's length to twenty-five times its area.
-- Pool the tiles in groups of four to average the squares. What does the empty block show?
-- The 16 missing units are wind variance, not a transfer rate. A climatological mean alone needs its own calibration.
+- An offshore recorder and a daily summary describe the same sea. Only one can tell you when the wind picked up.
+- Squaring favors the gust. Once all you have is the mean, there's no way to recover those short bursts.
+- The four intervals contribute equally, so every group of four cells becomes one tile in the average.
+- Before you choose a fit, ask what the station actually saved. A summary mean alone needs its own calibration.
 
 #### Reading
 

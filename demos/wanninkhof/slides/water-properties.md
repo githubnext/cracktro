@@ -23,7 +23,7 @@ Schmidt number, transfer velocity, solubility, partial-pressure gap, freshwater,
 
 slide-type: diagram
 techniques: flow-diagram, bar-chart
-composition: custom:branch-to-junction
+composition: custom:branch-then-formula
 animation: progressive-reveal
 
 #### Bibliography

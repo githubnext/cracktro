@@ -1,13 +1,14 @@
 window.CracktroDeck.slide({
   id: "fetch",
   scope: true,
-  build({ art, slide, label, text, line, trace, rect, reveal, plot, plotMark }) {
+  build({ h, art, slide, label, text, line, trace, rect, reveal, plot, plotMark }) {
     const zero = 870;
     const x = value => zero + value * 7;
     const rows = [
       { y: 207, name: "Tank average", value: 54, color: "foam" },
       { y: 321, name: "80 m station", value: 61, color: "pink" },
     ];
+    const title = h("span", {}, "Does the tank average match the probe?");
     const descriptions = [
       "Schematic of wind blowing left to right over a 100 meter tank. Fetch is the distance wind blows over water.",
       "A square marks the sampling station 80 meters downwind in the 100 meter tank.",
@@ -44,11 +45,12 @@ window.CracktroDeck.slide({
       label(43, 517, "A TANK COMPARISON, NOT AN OCEAN CORRECTION", "mist"),
     ]);
     return { ...slide({
-      tag: "05 / Check the tank", title: "Transfer was higher at the 80 m station.",
-      lead: "In a 100 m wind–wave tank, the downwind estimate exceeded the tank average at about 19 m/s.", visual,
+      tag: "05 / Check the tank", title,
+      lead: "Follow the wind to the sampling station, then compare estimates at the same wind speed.", visual,
       source: "WANNINKHOF (1992) · FIG. 2, P. 7374 · VALUES ESTIMATED FROM PLOTTED MARKS",
       steps: [descriptions[1], descriptions[2]],
       onStep(n) {
+        title.textContent = n === 2 ? "Transfer was higher at the 80 m station." : "Does the tank average match the probe?";
         visual.setAttribute("aria-label", descriptions.slice(0, n + 1).join(" "));
       },
     }), group: "Field checks",

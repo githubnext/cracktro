@@ -1,4 +1,4 @@
-### In a lull, chemistry does more of the work. {#calm-chemistry}
+### Chemistry accounts for a larger share in a lull. {#calm-chemistry}
 
 #### Summary
 

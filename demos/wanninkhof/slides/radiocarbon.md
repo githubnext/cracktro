@@ -1,4 +1,4 @@
-### Radiocarbon overlap. A high-wind gap. {#radiocarbon}
+### The fit overshoots one high-wind field point. {#radiocarbon}
 
 #### Summary
 

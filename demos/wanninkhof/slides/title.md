@@ -10,8 +10,8 @@ air–sea exchange, ocean, wind, Wanninkhof
 
 #### Captions
 
-- Two seas share one average wind. One stays flat on it; the other steps above and below for equal spells.
-- Equal time and equal area sit on each side of the same mean. Predict which sea has the greater modeled transfer velocity; we'll test it.
+- Imagine two weather stations that send you only a daily average. You get the same number from both and never see what happened between reports.
+- Would it matter which record you used to estimate gas exchange? Make a prediction before we put a number on it.
 
 #### Reading
 
