@@ -6,6 +6,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realp
 import { Agent, request } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { shellQuote } from "./scaffold.mjs";
 import { parseCLI, startPreview } from "./serve.mjs";
@@ -61,7 +62,9 @@ function fixture(t, deck = "public/talk", serve = "public") {
 
 async function preview(t, options) {
   const result = await startPreview({ ...options, port: 0 });
-  t.after(() => new Promise((resolve, reject) => result.server.close(error => error ? reject(error) : resolve())));
+  t.after(() => {
+    if (result.server.listening) return new Promise((resolve, reject) => result.server.close(error => error ? reject(error) : resolve()));
+  });
   assert.equal(result.server.address().address, "127.0.0.1");
   return result;
 }
@@ -99,6 +102,43 @@ test("four concurrent slide previews use distinct ports and serve only their own
     assert.equal(response.status, 200);
     assert.equal(response.body, slides[i]);
   }));
+});
+
+test("the dedicated viewer tracks integrated file changes without affecting the agent preview", async t => {
+  const cwd = fixture(t);
+  const dir = join(cwd, "public/talk");
+  mkdirSync(join(dir, "slides"));
+  const { url } = await preview(t, { cwd, ...parseCLI(["--watch"]) });
+  const { url: agentUrl, server: agent } = await preview(t, { cwd });
+  const endpoint = "/.cracktro/watch/revision";
+  const revision = async () => {
+    const response = await get(url, endpoint);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers["cache-control"], "no-store");
+    return response.body;
+  };
+  const original = await revision();
+  const tag = `<script type="module" src="/.cracktro/watch/client.js" data-revision="${original}"></script>`;
+  assert.ok((await get(url, "/talk/")).body.includes(tag));
+  assert.equal((await get(url, "/.cracktro/watch/client.js")).status, 200);
+  assert.doesNotMatch((await get(agentUrl, "/talk/")).body, /cracktro\/watch/);
+  assert.equal((await get(agentUrl, endpoint)).status, 404);
+  await new Promise(resolve => {
+    agent.once("close", resolve);
+    agent.close();
+  });
+  writeFileSync(join(dir, "slides/next.js"), "// integrated");
+  const deadline = Date.now() + 4000;
+  let latest;
+  do {
+    latest = await revision();
+    if (latest !== original) break;
+    await delay(50);
+  } while (Date.now() < deadline);
+  assert.notEqual(latest, original);
+  assert.match((await get(url, "/talk/")).body, new RegExp(`data-revision="${latest}"`));
+  assert.equal((await get(url, "/talk/slides/next.js")).body, "// integrated");
+  await assert.rejects(startPreview({ cwd, watch: true, edit: true }), /read-only/);
 });
 
 test("live queries require an authenticated same-origin request and a registered ID", async t => {

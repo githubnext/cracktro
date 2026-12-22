@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { isMain } from "./is-main.mjs";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { watch } from "node:fs";
 import { createServer } from "node:http";
 import { open, readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -28,6 +29,7 @@ Preview a deck on loopback using the nearest .github/cracktro.md layout.
   A single positional directory is an alias for --dir.
   --serve <directory>  Preview root (requires a deck directory; default: deck parent)
   --port <number>      Port 0-65535 (default: 4329; 0 chooses an available port)
+  --watch              Read-only viewer; reload the open deck when files in it change
   --forwarded-origin <https-origin>  Also accept this exact private proxy host (read-only, deck root only)
   --edit               Organize slides in the slide map; Save updates slides.md and index.html
   --live-repo <owner/name>  Enable the server-side repo-stars query for a public GitHub repository
@@ -66,6 +68,8 @@ const EDIT_CLIENT = "/.cracktro/edit/client.js";
 const EDIT_SAVE = "/.cracktro/edit/save";
 const EDIT_MODEL = "/.cracktro/edit/organize.mjs";
 const EDIT_TAG = `<script type="module" src="${EDIT_CLIENT}"></script>`;
+const WATCH_CLIENT = "/.cracktro/watch/client.js";
+const WATCH_REVISION = "/.cracktro/watch/revision";
 const LIVE_TAG = `<meta name="cracktro-live-data" content="enabled">`;
 const EDIT_MAX = 64 * 1024;
 const editRevision = (html, markdown) => createHash("sha256").update(html).update("\0").update(markdown).digest("hex");
@@ -88,6 +92,7 @@ export function parseCLI(args) {
     args, allowPositionals: true,
     options: {
       dir: { type: "string" }, serve: { type: "string" }, port: { type: "string" }, help: { type: "boolean" }, edit: { type: "boolean" },
+      watch: { type: "boolean" },
       "live-repo": { type: "string" },
       "forwarded-origin": { type: "string" },
       room: { type: "boolean" }, "room-host": { type: "string" }, "room-port": { type: "string" }, "room-url": { type: "string" },
@@ -110,6 +115,7 @@ export function parseCLI(args) {
     max: values["room-max"] === undefined ? 500 : Number(values["room-max"]),
   }) : undefined;
   const options = { dir, serve: values.serve, port: values.port === undefined ? 4329 : Number(values.port), ...(values.edit ? { edit: true } : {}), ...(values["live-repo"] !== undefined ? { liveRepo: values["live-repo"] } : {}) };
+  if (values.watch) options.watch = true;
   if (values["forwarded-origin"] !== undefined) options.forwardedOrigin = values["forwarded-origin"];
   return room ? { ...options, room } : options;
 }
@@ -119,11 +125,12 @@ export function parseCLI(args) {
 // also starts the participant listener and serves the presenter
 // room API under /.cracktro/room/api/ on this loopback server; the result then includes `room` and `presenter`.
 // With `edit`, the deck page loads the slide-map organizer. Only Save writes deck sources.
-export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, liveRepo, liveQueries = {}, forwardedOrigin, ...removed } = {}) {
+export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, port = 4329, room: roomOptions, edit = false, watch: watchDeck = false, liveRepo, liveQueries = {}, forwardedOrigin, ...removed } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
   if (removed.city || removed.standaloneCity) throw new Error("City modes moved to githubnext/repotown; see repotown.md");
   if (liveRepo !== undefined && Object.hasOwn(liveQueries, "repo-stars")) throw new Error("Specify repo-stars via liveRepo or liveQueries, not both");
   const liveData = createLiveData({ ...(liveRepo === undefined ? {} : liveRepoQueries(liveRepo)), ...liveQueries }, message => console.warn(`serve: ${message}`));
+  if (watchDeck && (edit || roomOptions || liveData)) throw new Error("--watch requires a read-only preview without edit, room or live data");
   const liveToken = liveData ? randomBytes(32).toString("base64url") : null;
   const liveAuthorization = liveToken ? Buffer.from(`Bearer ${liveToken}`) : null;
   let live = null;
@@ -167,11 +174,23 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   const page = pagePath(serve, deck);
   const root = await realpath(serve);
   if (!(await stat(root)).isDirectory()) throw new Error(`preview root is not a directory: ${serve}`);
-  if (!inside(root, await realpath(deck))) throw new Error(`deck symlink escapes preview root: ${deck}`);
+  const deckRoot = await realpath(deck);
+  if (!inside(root, deckRoot)) throw new Error(`deck symlink escapes preview root: ${deck}`);
   const index = await realpath(join(deck, "index.html"));
   if (!inside(root, index) || !(await stat(index)).isFile()) throw new Error(`deck index must be a regular file inside preview root: ${index}`);
   log("validated root %s index %s page /%s", root, index, page);
   if (edit) log("edit mode: slides %s", slidesFile);
+
+  let revision = 0, pending, watchError;
+  const watcher = watchDeck ? watch(deckRoot, { recursive: true, persistent: false }, (_event, name) => {
+    if (name?.split(sep).some(part => part === ".git" || part === "node_modules")) return;
+    clearTimeout(pending);
+    pending = setTimeout(() => { revision++; }, 250);
+  }) : null;
+  watcher?.on("error", error => {
+    watchError = error;
+    console.error(`serve: automatic reload stopped: ${error.message}`);
+  });
 
   // Serialize saves so tabs cannot interleave their reads and writes.
   let editing = Promise.resolve();
@@ -279,6 +298,18 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         throw failure(400, "Invalid request path");
       }
       if (pathname.split("/").includes("..")) throw failure(403, "Path is outside preview root");
+      if (watchDeck && (pathname === WATCH_CLIENT || pathname === WATCH_REVISION)) {
+        if (watchError && pathname === WATCH_REVISION) throw failure(503, "Automatic reload is unavailable; reload manually");
+        const client = pathname === WATCH_CLIENT;
+        const body = client ? await readFile(new URL("./preview-watch.js", import.meta.url)) : Buffer.from(String(revision));
+        res.writeHead(200, {
+          "Content-Type": TYPES[client ? ".js" : ".txt"],
+          "Content-Length": body.length,
+          "Cross-Origin-Resource-Policy": "same-origin",
+        });
+        res.end(req.method === "HEAD" ? undefined : body);
+        return;
+      }
       if (edit && (pathname === EDIT_CLIENT || pathname === EDIT_MODEL)) {
         const client = await readFile(new URL(pathname === EDIT_CLIENT ? "./edit/client.js" : "./edit/organize.mjs", import.meta.url));
         res.writeHead(200, { "Content-Type": TYPES[".js"], "Content-Length": client.length });
@@ -305,6 +336,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       }
       if (path.toLowerCase().endsWith(join(sep, ONTOLOGY))) throw failure(404, "Not found");
       if (!info.isFile()) throw failure(404, "Not a regular file");
+      const pageRevision = revision;
       file = await open(path, "r");
       info = await file.stat();
       if (!info.isFile()) throw failure(404, "Not a regular file");
@@ -320,6 +352,12 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       if (path === index) {
         const html = syncNoScript(body.toString("utf8"), dirname(index));
         body = Buffer.from(snapshot ? syncOntology(html, loadOntology(snapshot, loadSlides(slidesFile))) : html);
+        if (watchDeck) {
+          const html = body.toString("utf8");
+          const tag = `<script type="module" src="${WATCH_CLIENT}" data-revision="${pageRevision}"></script>`;
+          const at = html.search(/<\/body>/i);
+          body = Buffer.from(at < 0 ? `${html}\n${tag}` : `${html.slice(0, at)}${tag}\n${html.slice(at)}`);
+        }
       }
       if (liveData && path === index) {
         const html = body.toString("utf8");
@@ -345,10 +383,19 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
       if (file) await file.close();
     }
   });
+  const stopWatching = () => {
+    watcher?.close();
+    clearTimeout(pending);
+  };
+  server.once("close", stopWatching);
   await new Promise((resolve, reject) => {
-    server.once("error", reject);
+    const failed = error => {
+      stopWatching();
+      reject(error);
+    };
+    server.once("error", failed);
     server.listen(port, "127.0.0.1", () => {
-      server.removeListener("error", reject);
+      server.removeListener("error", failed);
       resolve();
     });
   });

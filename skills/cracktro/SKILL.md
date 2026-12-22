@@ -258,9 +258,14 @@ For a router row, load the router only when the task spans several parts; otherw
 
 ## Preview loop
 
+**When generating a deck**, start the [dedicated user preview](setup-discover.md#dedicated-user-preview)
+from the integrated checkout as soon as scaffolding creates `<deck>/index.html`. Verify and share
+its URL immediately, before continuing authoring. Keep it running through handoff; use a different
+server and browser tab for agent work.
+
 ```bash
 node <skill-dir>/serve.mjs --port 0
-# Open the URL printed by this process, then navigate to #<id>.
+# Agent verification only: open the URL printed by this process, then navigate to #<id>.
 ```
 
 - Loopback, `no-store`, no metadata injection. Always open the exact printed URL so you never
