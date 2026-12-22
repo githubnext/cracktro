@@ -10,12 +10,13 @@ window.CracktroDeck.slide({
       trace("M155 321h93V153h93v168h93V153h93"),
       label(155, 378, "EQUAL TIME SLICES", "mist"),
       label(155, 421, "DASHED LINE: MEAN WIND", "foam"),
-      line("M555 236h28l70-91h62m-132 91 70 106h62"),
+      line("M548 153h14v168h-14m14-168 91-8h62"),
+      line("M548 236h35l70 106h62"),
       label(738, 74, "RESOLVED WIND RECORD", "lime"),
       label(738, 290, "ONLY A CLIMATOLOGICAL MEAN", "foam"),
       reveal(1, [
-        text(738, 118, "Square each wind, then average."),
-        text(738, 333, "Square the mean; use its own calibration."),
+        text(738, 118, "Square each wind: average 4, 100, 4, 100."),
+        text(738, 333, "Square the mean: 6². Use its own fit."),
         plot("two-wind-statistics", [
           rect(738, 151, 416, 20, "lime grow", 6, plotMark),
           rect(738, 365, 288, 20, "foam grow", 6, plotMark),
@@ -29,7 +30,7 @@ window.CracktroDeck.slide({
     return { ...slide({
       tag: "09 / The field rule", title: "Square resolved winds before averaging.",
       lead: "The same record yields two wind statistics. The historical fits are not interchangeable.", visual,
-      source: "FIXED SCHMIDT SCALING IN BOTH FITS · THE SEPARATE 2014 REVISION USES MEAN-SQUARED WIND",
+      source: "WIND STATISTICS, NOT TRANSFER RATES  /  SEE [2] FOR THE 2014 REVISION",
       steps: ["Choose the wind statistic that matches the calibration: save the mean square if you have the wind record."],
     }), group: "Take it into the field" };
   },
