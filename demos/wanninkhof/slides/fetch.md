@@ -1,4 +1,4 @@
-### Wind has a runway. {#fetch}
+### Wind needs room to build waves. {#fetch}
 
 #### Summary
 
@@ -10,7 +10,7 @@ fetch, wind–wave tank, Liss–Merlivat, models
 
 #### Captions
 
-- Picture the same fan blowing across two stretches of water, one short, one long.
+- Follow the wind from one end of the tank to the other. The farther it blows over water, the more room the waves have to grow.
 - The tank comparisons are a hint that distance matters. They are not a recipe for converting a lake relationship into an ocean one.
 
 #### Reading

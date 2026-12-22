@@ -1,4 +1,4 @@
-### Same wind, different water. {#water-properties}
+### The water changes the wind’s effect. {#water-properties}
 
 #### Summary
 
@@ -15,12 +15,12 @@ Schmidt number, diffusivity, solubility, freshwater, salinity
 
 #### Reading
 
-[{"type":"text","text":"At 20 °C the paper uses Schmidt number 600 for CO₂ in fresh water and 660 in seawater. The Schmidt number divides water's kinematic viscosity by the gas's molecular diffusivity. Appendix Table A1 lists gas- and water-type-specific fits. Table A2 describes solubility rather than diffusivity and uses temperature and salinity."}]
+[{"type":"text","text":"At 20 °C the paper uses Schmidt number 600 for CO₂ in fresh water and 660 in seawater. The bars apply Eq. 3 at 6 m/s and those two reference values, giving 11.70 and 11.16 cm/h. The Schmidt number divides water's kinematic viscosity by the gas's molecular diffusivity. The difference in transfer velocity is not a comparison of net fluxes: flux also needs solubility and the air–sea partial-pressure difference. Appendix Table A1 lists gas- and water-type-specific fits; Table A2 reports solubility."}]
 
 #### Visualization
 
 slide-type: diagram
-techniques: illustration
+techniques: flow-diagram, bar-chart
 composition: juxtaposed
 animation: progressive-reveal
 

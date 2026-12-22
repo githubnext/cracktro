@@ -1,29 +1,40 @@
 window.CracktroDeck.slide({
   id: "water-properties",
   scope: true,
-  build({ art, slide, label, text, line, rect, dot, reveal }) {
-    const visual = art("At 20 degrees Celsius, the paper uses Schmidt number 600 for CO2 in fresh water and 660 in seawater. A second branch shows why solubility is a separate input.", [
-      rect(0, 58, 1440, 406, "deep", 16),
-      line("M56 272H1384"),
-      label(56, 114, "FRESH WATER", "foam"), label(56, 329, "SEAWATER", "foam"),
-      dot(234, 173, 9, "foam"), dot(265, 195, 8, "foam"), dot(299, 174, 12, "foam"),
-      dot(234, 384, 9, "foam"), dot(266, 407, 8, "foam"), dot(303, 378, 12, "foam"),
-      text(392, 211, "600", "big"), text(392, 427, "660", "big"),
-      label(56, 28, "REFERENCE CONDITIONS  /  CO₂ AT 20°C", "mist"),
-      label(575, 183, "SCHMIDT NUMBER", "lime"), label(575, 398, "SCHMIDT NUMBER", "lime"),
-      reveal(1, [
-        rect(883, 98, 506, 320, "shelf", 14),
-        label(923, 151, "A SEPARATE INPUT TO FLUX", "foam"), text(923, 218, "Solubility", "value"),
-        text(923, 275, "How much gas dissolves"),
-        text(923, 315, "at a given partial pressure."),
-        text(923, 368, "Depends on gas, temperature and salinity.", "axis-label"),
+  build({ art, slide, label, text, line, rect, reveal, plot, plotMark }) {
+    const fit = sc => .31 * 6 ** 2 * Math.sqrt(660 / sc);
+    const visual = art("At a modeled six meters per second and 20 degrees Celsius, Schmidt scaling gives transfer velocities of 11.70 centimeters per hour in fresh water and 11.16 in seawater. Net flux then multiplies transfer velocity by solubility and the partial pressure difference.", [
+      label(45, 37, "MODELED CO₂ TRANSFER VELOCITY  /  6 m/s WIND, 20 °C", "mist"),
+      rect(0, 67, 1440, 279, "deep", 16),
+      plot("water-transfer-velocity", [
+        line("M500 100v215"),
+        ...[[600, 150, "FRESH WATER", "foam"], [660, 268, "SEAWATER · 35‰", "lime"]].flatMap(([sc, y, name, fill]) => [
+          line(`M58 ${y - 10}h137m-17-10 17 10-17 10`, "steady"),
+          label(228, y, name, fill),
+          label(228, y + 32, `SCHMIDT ${sc}`, "mist"),
+          reveal(0, [
+            rect(500, y - 20, fit(sc) * 62, 33, `${fill} grow`, 5, plotMark),
+            text(1383, y + 9, `${fit(sc).toFixed(2)} cm/h`, fill, "end"),
+          ]),
+        ]),
       ]),
-      label(0, 514, "Sc = WATER'S KINEMATIC VISCOSITY ÷ GAS DIFFUSIVITY", "mist"),
+      reveal(1, [
+        line("M500 346v36h-78v39"),
+        text(45, 470, "Net CO₂ flux =", "foam"),
+        rect(265, 422, 317, 76, "deep", 12),
+        text(292, 470, "Transfer velocity"),
+        text(610, 470, "×", "mist"),
+        rect(656, 422, 236, 76, "shelf", 12),
+        text(678, 470, "Solubility", "lime"),
+        text(921, 470, "×", "mist"),
+        rect(960, 422, 438, 76, "deep", 12),
+        text(985, 470, "CO₂ partial-pressure gap"),
+      ]),
     ]);
     return { ...slide({
-      tag: "08 / Transfer to another setting", title: "Same wind, different water.",
-      lead: "Diffusion and solubility need their own inputs. The wind does not tell you either one.", visual,
-      source: "EQ. 1 AND APPENDIX: TABLE A1 (SCHMIDT NUMBER) · TABLE A2 (SOLUBILITY)",
+      tag: "08 / Transfer to another setting", title: "The water changes the wind’s effect.",
+      lead: "Schmidt number captures how readily a gas diffuses relative to how water flows.", visual,
+      source: "1992 EQ. 3 AND APPENDIX: SCHMIDT SCALING (A1) · SOLUBILITY (A2)",
       steps: ["Separate the Schmidt number used to scale transfer velocity from solubility used to calculate flux."],
     }), group: "What wind leaves out" };
   },

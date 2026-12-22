@@ -99,6 +99,19 @@ test("the starter directory opens staged research demos in a new tab", async t =
   await lab.getByText("22.32", { exact: true }).waitFor();
   await lab.getByRole("button", { name: "Reset" }).click();
   await lab.getByText("16.12", { exact: true }).waitFor();
+
+  await ocean.goto(new URL("#finale", wanninkhof).href);
+  const finale = ocean.locator(".slide.active");
+  await finale.getByRole("heading", { name: "Square resolved winds before averaging." }).waitFor();
+  await ocean.keyboard.press("ArrowRight");
+  const gustSquare = finale.getByText("10 × 10 = 100", { exact: true }).first();
+  await gustSquare.waitFor();
+  await ocean.keyboard.press("ArrowRight");
+  await finale.getByText("52 m²/s²", { exact: true }).waitFor();
+  await finale.getByText("36 m²/s²", { exact: true }).waitFor();
+  await ocean.keyboard.press("ArrowLeft");
+  await gustSquare.waitFor();
+  await finale.getByText("52 m²/s²", { exact: true }).waitFor({ state: "hidden" });
 });
 
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {

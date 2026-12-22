@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "lakes",
   scope: true,
-  build({ art, slide, label, text, line, dot, rect, reveal, plot, graph }) {
+  build({ art, slide, label, text, line, dot, rect, trace, reveal, plot, graph }) {
     const { x, y, axes } = graph({
       left: 75, top: 88, width: 657, height: 312, xmax: 8, ymax: 10,
       xticks: [0, 2, 4, 6, 8], yticks: [0, 2, 4, 6, 8, 10],
@@ -21,22 +21,27 @@ window.CracktroDeck.slide({
         label(732, 460, "WIND AT 10 m  /  m/s", "mist", "end"),
       ]),
       rect(810, 88, 630, 370, "deep", 16),
-      label(849, 139, "PYRAMID LAKE  /  SEPARATE SIX-WEEK SAMPLE", "mist"),
+      label(849, 136, "PYRAMID LAKE  /  SCHEMATIC", "mist"),
+      line("M822 314h139l78 66h390v60H822Z", "shelf"),
+      line("M822 314h139l78 66h390", "steady"),
+      line("M864 313v-84h36m-36 0-23-13m23 13-23 13", "caution"),
+      line("M1080 379h117m-78 0v-83h36m-36 0-23-13m23 13-23 13", "steady"),
       plot("pyramid-wind", reveal(1, [
-        label(849, 202, "LAND STATION", "pink"), rect(849, 218, 432, 20, "pink", 4),
-        text(1301, 239, "3.6 m/s"),
-        label(849, 280, "ON THE RAFT", "mist"), rect(849, 297, 228, 20, "mist", 4),
-        text(1097, 319, "1.9 m/s"),
-        line("M849 214v110"),
-        text(849, 388, "Same lake. Different wind input."),
+        trace("M864 197h360", "caution"),
+        text(1240, 205, "3.6 m/s", "pink"),
+        trace("M1119 264h190", "steady"),
+        text(1325, 273, "1.9 m/s", "foam"),
+        label(849, 352, "LAND", "pink"),
+        label(1100, 423, "RAFT", "foam"),
+        label(810, 511, "SAME SIX WEEKS · SEPARATE FROM THE SCATTER", "mist"),
       ])),
       label(75, 511, "FIG. 3 APPROX.  /  LIME: LARGE  /  TEAL: SMALL", "mist"),
     ]);
     return { ...slide({
       tag: "06 / Check the instrument", title: "Move the sensor. Change the story.",
-      lead: "Lake size, water temperature and wind measurement complicate the comparison.", visual,
+      lead: "At Pyramid Lake, a land station read nearly twice the wind measured on the raft.", visual,
       source: "FIGS. 3–4 AND MEASUREMENT-SITE COMPARISON, P. 7375 · SF₆ LAKE TRACER STUDIES",
-      steps: ["Compare the six-week readings from shore and raft. Location alone can change the input."],
+      steps: ["Compare the six-week readings from shore and raft. Substituting one for the other changes the model input."],
     }), group: "Field checks" };
   },
 });

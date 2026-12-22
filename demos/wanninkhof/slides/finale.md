@@ -11,7 +11,8 @@ time average, mean square, climatology, 2014 revision
 #### Captions
 
 - An offshore recorder kept the wind intervals; its summary kept only the mean. Both came from the same sea.
-- Those two records no longer contain the same information. A coefficient calibrated for a long-term mean is not a shortcut for the fit calibrated on resolved winds.
+- The gust goes from five times the lull's length to twenty-five times its area.
+- Group the pooled tiles in fours to divide by the number of intervals. The average tile count still carries the gusts; a long-term mean alone needs its own calibration.
 
 #### Reading
 
@@ -22,7 +23,7 @@ time average, mean square, climatology, 2014 revision
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: transformation
-techniques: bar-chart, flow-diagram
+techniques: custom:wind-square-tiles
 composition: juxtaposed
 animation: staged-transition
 

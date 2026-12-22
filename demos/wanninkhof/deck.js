@@ -43,6 +43,8 @@
     .gust .show[aria-hidden="true"] { visibility: hidden; }
     .gust .show[aria-hidden="true"], .gust .show[aria-hidden="true"] :is(.draw,.reveal) { animation: none; }
     .gust .bar { transition: transform .48s cubic-bezier(.2,.65,.25,1); }
+    .gust svg .histogram { fill: var(--foam); }
+    .gust[data-step="1"] svg .histogram { fill: var(--lime); }
     .gust .grow { transform-box: fill-box; transform-origin: left center; animation: gust-grow .65s ease-out both; }
     .gust .show[aria-hidden="true"] .grow { animation: none; }
     .gust .rotate-flow { transform-origin: 717px 248px; transition: transform .55s ease; }
