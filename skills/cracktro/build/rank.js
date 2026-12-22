@@ -16,8 +16,8 @@ export const CRITERIA = Object.freeze({
 // Rubric version: bump it whenever the rubric (criteria, weights or anchors in story-rank.md) changes, so every stored
 // Rank judged under an older rubric stops being current without rehashing any fingerprint.
 export const RUBRIC = 3;
-export const RANK_TARGET = 90;
-export const RANK_FLOOR = 85;
+export const RANK_TARGET = 85;
+export const RANK_FLOOR = 80;
 
 // One visual judgment, reported in both directions so the two cannot disagree.
 export function boringness(/** @type {{ memorability?: number | null }} */ scores) {

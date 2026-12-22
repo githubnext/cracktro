@@ -1,0 +1,26 @@
+window.CracktroDeck.slide({
+  id: "radio-shadow",
+  build({ art, text, mono, rect, path, disc, g, at, building, laptop, tower, see, frame }) {
+    const visual = art("Hypothetical cutaway: the laptop enters and leaves the shadow of a building. The configured rate falls from 120 to 40 kilobytes per second, then recovers to 120.", [
+      rect(0, 13, 1440, 484, "cream", 12),
+      path("M86 147 607 183 607 327 86 165Z", "mint"),
+      path("M823 184 1312 317 1312 397 823 331Z", "peach"),
+      path("M823 182 1312 314M823 332l489 65", "warm-line dash"),
+      path("M0 370H1440v127H0Z", "ink"), path("M31 387h1379M31 471h1379", "thin"),
+      path("M59 426h1312", "thin dash"),
+      building(600, 139, 221, 231, 66, "peach"), tower(84, 146),
+      rect(93, 311, 300, 58, "teal beam", 9),
+      mono(93, 303, "AVAILABLE BANDWIDTH · BEAM THICKNESS"),
+      see(0, text(414, 354, "120 KB/s", "number teal-text"), 0),
+      see(1, text(414, 354, "40 KB/s", "number warm-text"), 1),
+      see(2, text(414, 354, "120 KB/s", "number teal-text")),
+      g({ class: "pin" }, at(179, 399, disc(0, 27, 33, "orange"), laptop(-42, -49, .6))),
+      mono(171, 471, "OPEN STREET", "middle", "reverse"), mono(680, 471, "RADIO SHADOW", "middle", "reverse"),
+      mono(1138, 471, "BACK IN RANGE", "middle", "reverse"),
+      mono(1142, 204, "THE APPS KEEP RUNNING", "middle"),
+    ]);
+    return frame("The walk", "01 / Setting out", "A city block cuts the link",
+      "Walk the laptop behind the building, then out the other side.", visual,
+      "Synthetic illustration · 120 / 40 / 120 KB/s are scenario settings, not measured street data", 2);
+  },
+});

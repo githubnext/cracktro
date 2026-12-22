@@ -12,6 +12,7 @@ import { copyOntologyAssets, syncLoaderThumbnail } from "../../skills/cracktro/s
 const demos = {
   attention: ["assets", "fonts", "migrations", "operators", "references", "slides", "worker"],
   "onnx-webgpu": [],
+  odyssey: ["references", "refresh"],
   tokengeist: ["figures", "references", "slides"],
 };
 
@@ -23,7 +24,8 @@ export async function stagePages(site) {
   const layout = loadLayout(fileURLToPath(new URL("../../", import.meta.url)));
   const graph = loadOntology(layout.ontology, loadSlides(join(layout.root, "skills/cracktro/starter/slides.md")));
   await stagePagesDemos(site, !!graph);
-  await writeFile(index, syncOntology(syncLoaderThumbnail(starter, "./og.png"), graph));
+  const withDemos = starter.replace(/<html\b/, '<html data-cracktro-demo-base="./demos/"');
+  await writeFile(index, syncOntology(syncLoaderThumbnail(withDemos, "./og.png"), graph));
 }
 
 export async function stagePagesDemos(site, starterGraph = false) {

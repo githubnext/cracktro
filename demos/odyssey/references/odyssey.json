@@ -1,0 +1,17 @@
+{
+  "id": "odyssey",
+  "type": "paper-conference",
+  "title": "Agile Application-Aware Adaptation for Mobility",
+  "author": [
+    {"family": "Noble", "given": "Brian D."},
+    {"family": "Satyanarayanan", "given": "M."},
+    {"family": "Narayanan", "given": "Dushyanth"},
+    {"family": "Tilton", "given": "James Eric"},
+    {"family": "Flinn", "given": "Jason"},
+    {"family": "Walker", "given": "Kevin R."}
+  ],
+  "issued": {"date-parts": [[1997]]},
+  "container-title": "Proceedings of the Sixteenth ACM Symposium on Operating Systems Principles",
+  "publisher": "Association for Computing Machinery",
+  "URL": "https://www.cs.cmu.edu/~coda/docdir/s16.pdf"
+}

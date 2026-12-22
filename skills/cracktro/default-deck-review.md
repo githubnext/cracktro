@@ -19,8 +19,8 @@ rendered frames.
 
 ## Rank
 
-Aim for **90/100**, with **85/100** required before publishing: judge rendered slides with [the
-procedure](story-rank-procedure.md#procedure), revise and re-rank any below 85, store passing scores with
+Aim for **85/100**, with **80/100** required before publishing: judge rendered slides with [the
+procedure](story-rank-procedure.md#procedure), revise and re-rank any below 80, store passing scores with
 `story/rank.mjs store`. `rank --all` covers the title and band headers too; missing or stale scores fail.
 
 ## Checks

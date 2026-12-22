@@ -129,13 +129,13 @@ test("rechecks reuse the reviewer and near misses get a targeted fix instead of 
   assert.match(review, /never grade the same slides again in a separate pass/);
   const remake = read("story-rank-remake.md");
   assert.match(remake, /### Near misses: targeted fix, not a remake/);
-  assert.match(remake, /\*\*80 to below 85\*\*.*keeps the selected concept.*skips concept exploration/);
-  assert.match(remake, /Still below 85 after one targeted fix.*full remake.*The 90 target is not a hard gate/);
+  assert.match(remake, /\*\*75 to below 80\*\*.*keeps the selected concept.*skips concept exploration/);
+  assert.match(remake, /Still below 80 after one targeted fix.*full remake.*The 85 target is not a hard gate/);
   assert.match(read("remake-card.md"), /`Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check/);
   assert.match(read("coordinator-card.md"), /`story-rank-remake\.md` §Near misses/);
   const flow = read("child-sessions-roles.md");
-  assert.match(flow, /N2 -->\|"below 80, or 80 to below 85 not eligible"\| P/, "ineligible near misses fall back to a remake");
-  assert.match(flow, /N2 -->\|"80 to below 85, fix names at most two criteria, no prior targeted fix"\| T\[Targeted fix\]/);
+  assert.match(flow, /N2 -->\|"below 75, or 75 to below 80 not eligible"\| P/, "ineligible near misses fall back to a remake");
+  assert.match(flow, /N2 -->\|"75 to below 80, fix names at most two criteria, no prior targeted fix"\| T\[Targeted fix\]/);
 });
 
 test("both the inline kickoff and the producer's only preload require worker-local previews", () => {
