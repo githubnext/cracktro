@@ -22,12 +22,26 @@ export async function batch(items, width, visit) {
   return results;
 }
 
-export async function verify(revision, run) {
+export async function verify(revision, run, { interaction } = {}) {
   if (!revision) throw new Error("Missing revision");
-  const reports = await batch(audits, 2, role => runChild(run, role, { revision }));
+  const reports = await batch(audits, 2, role => runChild(run, role, {
+    revision, ...(role === "interaction" && interaction && { paper: interaction }),
+  }));
   return Object.fromEntries(reports.map((report, i) => {
     if (report?.revision !== revision || !report.evidence || typeof report.pass !== "boolean")
       throw new Error(`Missing or stale ${audits[i]} report`);
+    if (audits[i] === "interaction" && interaction) {
+      const { operableControls, exceptionApplied } = report;
+      const hasException = typeof interaction.interactionException?.reason === "string" &&
+        interaction.interactionException.reason.trim() !== "" &&
+        typeof interaction.interactionException.disclosure === "string" &&
+        interaction.interactionException.disclosure.trim() !== "";
+      if (!Number.isSafeInteger(operableControls) || operableControls < 0 ||
+          typeof exceptionApplied !== "boolean" ||
+          exceptionApplied !== (operableControls === 0 && hasException) ||
+          (operableControls === 0 && !hasException && report.pass))
+        throw new Error("Missing or inconsistent paper interaction audit");
+    }
     if (audits[i] === "liveness" && (typeof report.liveness?.complete !== "boolean" ||
         typeof report.liveness.pass !== "boolean" || !Array.isArray(report.liveness.chartFailures) ||
         (report.pass && (!report.liveness.complete || !report.liveness.pass || report.liveness.chartFailures.length))))

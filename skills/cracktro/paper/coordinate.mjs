@@ -3,6 +3,36 @@
 import { audits, batch, runChild, verify } from "../story/experiment.mjs";
 
 const text = value => typeof value === "string" && value.trim();
+const experimentNeeds = ["estimate", "mechanism-under-load", "policy-comparison", "not-required"];
+
+function checkDesignGate(plan, designs, dossier) {
+  if (designs.length !== plan.bands.length) throw new Error("Missing band design");
+  for (const [index, band] of plan.bands.entries()) {
+    const need = band.experimentNeed;
+    if (!need || !experimentNeeds.includes(need.kind) ||
+        (need.kind === "not-required" && !text(need.reason)))
+      throw new Error(`Missing experiment need for band ${index + 1}`);
+    if (need.kind === "not-required") continue;
+    const experiment = designs[index]?.experiment;
+    if (experiment?.status === "included") {
+      if (!text(experiment.prediction) || !text(experiment.observable) ||
+          !Array.isArray(experiment.controls) || !experiment.controls.length ||
+          experiment.controls.some(control => control?.audienceOperable !== true ||
+            !text(control.name) || !text(control.operation)))
+        throw new Error(`Incomplete experiment for band ${index + 1}`);
+    } else if (experiment?.status === "exception") {
+      if (!["simplification", "recording"].includes(experiment.method) ||
+          !text(experiment.reason) || experiment.disclosed !== true)
+        throw new Error(`Undisclosed experiment exception for band ${index + 1}`);
+    } else {
+      throw new Error(`Missing experiment or exception for band ${index + 1}`);
+    }
+  }
+  if (dossier.interactionException !== undefined &&
+      (!dossier.interactionException || !text(dossier.interactionException.reason) ||
+        !text(dossier.interactionException.disclosure)))
+    throw new Error("Invalid zero-control interaction exception");
+}
 
 export function checkArgument({ questions, claims, evidence }) {
   for (const rows of [questions, claims, evidence]) {
@@ -68,6 +98,7 @@ export async function author({ source, audience, adventure = false }, { run, sel
   const designs = await batch(plan.bands, 4, band =>
     runChild(run, "design", { ...common, band, formative: assessment.formative }));
   if (!designs.every(Boolean)) throw new Error("Missing band design");
+  checkDesignGate(plan, designs, dossier);
   let revision = await prepare({ ...common, plan, designs });
   if (!revision) throw new Error("Missing shell revision");
   const slides = plan.bands.flatMap((band, i) => band.slides.map(id => ({ id, band, design: designs[i] })));
@@ -85,6 +116,8 @@ export async function author({ source, audience, adventure = false }, { run, sel
       revision = next;
     }
   }
-  const reports = await verify(revision, run);
+  const reports = await verify(revision, run, {
+    interaction: { interactionException: dossier.interactionException ?? null },
+  });
   return { revision, reports, sealed: assessment.sealed, ready: audits.every(role => reports[role].pass) };
 }
