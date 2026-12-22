@@ -12,74 +12,92 @@ window.CracktroDeck.slide({
     .attention-example button:focus-visible { outline:4px solid #ffd166; outline-offset:4px; }
     .attention-example .att-stage { height:610px; }
     .attention-example .att-stage text { paint-order:stroke; stroke:#102740; stroke-width:6px; stroke-linejoin:round; }
-    .attention-example .att-mix-part { transition:x 600ms ease, width 600ms ease; }
+    .attention-example .att-stream { transition:stroke-width 600ms ease; }
+    .attention-example .att-query { transition:x2 600ms ease, y2 600ms ease; }
     .attention-example [data-beat] { visibility:hidden; }
     .attention-example [data-beat].active { visibility:visible; animation:att-appear 600ms ease-out both; }
     @keyframes att-appear { from { opacity:0; transform:translateX(-24px); } to { opacity:1; transform:translateX(0); } }
     .still .attention-example [data-beat], .motion-off .attention-example [data-beat] { animation:none; }
-    .still .attention-example .att-mix-part, .motion-off .attention-example .att-mix-part { transition:none; }
-    @media (prefers-reduced-motion:reduce) { .attention-example [data-beat] { animation:none; } .attention-example .att-mix-part { transition:none; } }
+    .still .attention-example :is(.att-stream,.att-query), .motion-off .attention-example :is(.att-stream,.att-query) { transition:none; }
+    @media (prefers-reduced-motion:reduce) { .attention-example [data-beat] { animation:none; } .attention-example :is(.att-stream,.att-query) { transition:none; } }
   `,
-  build:({h,s,stepper})=>{
+  build:({h,s,stepper,uid,url})=>{
     const blue="#61dafb", gold="#ffd166", coral="#ff9a8f", white="#edf8ff", muted="#cbe0ea";
     const text=(x,y,label,size=27,fill=white,weight=600,anchor="start")=>
       s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
     const beat=(n,...children)=>s("g",{"data-beat":n},...children);
     const keys=[[2,0],[0,2],[0,0]], values=[10,4,0];
     const scores=[], weights=[], bars=[], terms=[];
-    const mix=keys.map((_,i)=>s("rect",{class:"att-mix-part",x:740,y:546,width:0,height:36,fill:[blue,gold,coral][i]}));
-    const query=text(70,87,"q = [1, 0]",34,gold,800);
-    const output=text(1530,566,"",34,coral,800,"end");
+    const colors=[blue,coral,muted];
+    const queryArrow=s("line",{class:"att-query",x1:155,y1:395,x2:252,y2:395,stroke:gold,"stroke-width":8,"marker-end":url("query-arrow")});
+    const queryLabel=text(70,100,"q = [1, 0]",28,gold,800);
+    const insight=text(70,535,"",23,white,700);
+    const output=text(1510,565,"",46,white,800,"end");
+    const streams=keys.map((_,i)=>{
+      const y=170+i*115;
+      const landing=[1450,1370,1510][i], bend=[1490,1320,1510][i];
+      return s("path",{class:"att-stream",d:`M1250 ${y} C${bend} ${y} ${landing} 470 ${landing} 510`,
+        fill:"none",stroke:colors[i],"stroke-width":0,"stroke-linecap":"round"});
+    });
     const rows=keys.map((key,i)=>{
-      const y=172+i*112;
-      const score=text(580,y+9,"",25,white,700,"middle");
-      const weight=text(1020,y+9,"",29,white,700,"end");
-      const bar=s("rect",{x:710,y:y-20,width:0,height:30,rx:5,fill:blue});
-      const term=text(1510,y+9,"",29,white,700,"end");
+      const y=170+i*115;
+      const score=text(670,y+8,"",23,white,700,"middle");
+      const weight=text(995,y+8,"",25,white,700,"end");
+      const bar=s("rect",{x:760,y:y-14,width:0,height:24,rx:4,fill:colors[i]});
+      const term=text(1195,y+8,"",27,white,800,"end");
       scores.push(score); weights.push(weight); bars.push(bar); terms.push(term);
       return s("g",{},
-        s("rect",{x:42,y:y-48,width:1516,height:92,rx:12,fill:"#102740",stroke:"#31566c","stroke-width":2}),
-        text(70,y+9,`k${i+1} = [${key.join(", ")}]`,29,white,700),
+        s("circle",{cx:435,cy:y,r:8,fill:colors[i]}),
+        text(455,y+8,`k${i+1} [${key.join(", ")}]`,22,white,700),
         beat(1,score),
-        beat(2,s("rect",{x:710,y:y-20,width:220,height:30,rx:5,fill:"#31566c"}),bar,weight),
-        text(1105,y+9,`v${i+1} = ${values[i]}`,29,muted,700),
-        beat(3,term));
+        beat(2,s("rect",{x:760,y:y-14,width:145,height:24,rx:4,fill:"#31566c"}),bar,weight),
+        beat(3,text(1020,y+8,`× ${values[i]} =`,25,muted,700),term));
     });
     const stage=s("svg",{viewBox:"0 0 1600 610",role:"img"},
+      s("defs",{},
+        s("marker",{id:uid("key-arrow"),markerWidth:8,markerHeight:8,refX:7,refY:4,orient:"auto"},
+          s("path",{d:"M0 0 L8 4 L0 8 Z",fill:blue})),
+        s("marker",{id:uid("key2-arrow"),markerWidth:8,markerHeight:8,refX:7,refY:4,orient:"auto"},
+          s("path",{d:"M0 0 L8 4 L0 8 Z",fill:coral})),
+        s("marker",{id:uid("query-arrow"),markerWidth:8,markerHeight:8,refX:7,refY:4,orient:"auto"},
+          s("path",{d:"M0 0 L8 4 L0 8 Z",fill:gold}))),
       text(70,35,"SYNTHETIC EXAMPLE · one query, three positions · dₖ = 2",23,muted,700),
-      query,
-      text(580,87,"q · k / √2",25,blue,700,"middle"),
-      text(820,87,"softmax weight",25,blue,700,"middle"),
-      text(1105,87,"scalar value",25,coral,700),
-      text(1510,87,"weight × value",25,coral,700,"end"),
+      queryLabel,
+      text(670,100,"q · k / √2",23,blue,700,"middle"),
+      text(850,100,"softmax",23,blue,700,"middle"),
+      text(1020,100,"× value = contribution",21,coral,700),
+      s("rect",{x:70,y:135,width:305,height:315,rx:16,fill:"#102740",stroke:"#31566c","stroke-width":2}),
+      s("line",{x1:155,y1:395,x2:350,y2:395,stroke:blue,"stroke-width":4,"marker-end":url("key-arrow")}),
+      s("line",{x1:155,y1:395,x2:155,y2:200,stroke:coral,"stroke-width":4,"marker-end":url("key2-arrow")}),
+      s("circle",{cx:155,cy:395,r:6,fill:muted}),
+      queryArrow,
+      text(310,430,"k1",24,blue,700),text(175,200,"k2",24,coral,700),
+      text(86,430,"k3",24,muted,700),text(88,470,"q points toward a key",21,gold,700),
+      beat(4,...streams),
       ...rows,
-      beat(3,text(740,525,"CONTRIBUTIONS · SCALE 0–10",24,muted,700),
-        text(1190,525,"k1",23,blue,700),text(1280,525,"k2",23,gold,700),text(1370,525,"k3",23,coral,700),
-        s("rect",{x:740,y:546,width:460,height:36,rx:5,fill:"#31566c"}),
-        ...mix,text(1240,571,"sum =",28,coral,700),output),
-      beat(4,text(70,535,"A new query shifts the mixture →",26,gold,700)),
-      text(70,600,"Rounded display; full-precision weights mix each entire value vector.",21,muted,500));
+      beat(4,text(890,500,"Ribbon width ∝ contribution",21,muted,700),
+        s("rect",{x:1250,y:510,width:300,height:78,rx:18,fill:"#102740",stroke:coral,"stroke-width":3}),
+        text(1280,561,"SUM",25,coral,800),output),
+      beat(5,insight),
+      text(70,600,"Rounded display; scalar values stand in for value vectors.",21,muted,500));
     const buttons=[[1,0],[0,1]].map(q=>h("button",{type:"button","aria-pressed":"false"},`q = [${q.join(", ")}]`));
     const paintQuery=q=>{
       const dots=keys.map(key=>q[0]*key[0]+q[1]*key[1]);
       const logits=dots.map(dot=>dot/Math.sqrt(2));
       const exp=logits.map(Math.exp), sum=exp.reduce((a,b)=>a+b,0);
       const distribution=exp.map(x=>x/sum);
-      query.textContent=`q = [${q.join(", ")}]`;
+      queryLabel.textContent=`q = [${q.join(", ")}]`;
+      insight.textContent=`Same values, new query: the ${q[0]===1?"first":"second"} value contributes more.`;
+      queryArrow.setAttribute("x2",String(155+97*q[0]));
+      queryArrow.setAttribute("y2",String(395-97*q[1]));
       logits.forEach((score,i)=>{
         scores[i].textContent=`${dots[i]} / √2 = ${score.toFixed(2)}`;
         weights[i].textContent=`${(distribution[i]*100).toFixed(1)}%`;
-        bars[i].setAttribute("width",String(distribution[i]*220));
+        bars[i].setAttribute("width",String(distribution[i]*145));
         terms[i].textContent=`${(distribution[i]*values[i]).toFixed(2)}`;
       });
       const result=distribution.reduce((total,w,i)=>total+w*values[i],0);
-      let offset=740;
-      mix.forEach((part,i)=>{
-        const width=distribution[i]*values[i]*46;
-        part.setAttribute("x",String(offset));
-        part.setAttribute("width",String(width));
-        offset+=width;
-      });
+      streams.forEach((stream,i)=>stream.setAttribute("stroke-width",String(distribution[i]*values[i]*7)));
       output.textContent=result.toFixed(2);
       buttons.forEach((button,i)=>button.setAttribute("aria-pressed",String(q[i]===1)));
       stage.setAttribute("aria-label",`Synthetic example, query ${q.join(", ")}. Scaled scores ${logits.map(x=>x.toFixed(2)).join(", ")}. Softmax weights ${distribution.map(x=>(x*100).toFixed(1)+" percent").join(", ")}. Values 10, 4, and 0 produce weighted sum ${result.toFixed(2)}. Displayed numbers are rounded.`);
@@ -94,22 +112,23 @@ window.CracktroDeck.slide({
     let previousStep=0;
     return {
       group:"mechanism",stepNav:true,el,
-      ...stepper(4,{
+      ...stepper(5,{
         el,
         describe:[
           "Divide each query-key dot product by the square root of the key dimension, two.",
           "Softmax turns the three scaled scores into weights that sum to one.",
-          "Multiply each scalar value by its weight and add the contributions to get the output.",
+          "Multiply each scalar value by its weight to find each contribution.",
+          "The contributions flow into the output as a weighted sum.",
           "Switch the query to [0, 1]; the second key now dominates and the mixture changes."
         ],
         onStep(i){
-          if(i===4 && previousStep!==4) paintQuery([0,1]);
-          else if(i<4 && previousStep===4) paintQuery([1,0]);
+          if(i===5 && previousStep!==5) paintQuery([0,1]);
+          else if(i<5 && previousStep===5) paintQuery([1,0]);
           previousStep=i;
           stage.querySelectorAll("[data-beat]").forEach(node=>node.classList.toggle("active",Number(node.getAttribute("data-beat"))<=i));
         }
       }),
-      notes:"What: This synthetic example follows a query through scaled dot-product attention.\nWhy: Softmax turns key matches into weights for mixing values, not the keys themselves.\nWhen: Reveal scores, weights and their sum, then switch the query to change the mixture.",
+      notes:"What: This synthetic example follows a query through scaled dot-product attention.\nWhy: Softmax turns key matches into weights for mixing values, not the keys themselves.\nWhen: Reveal scores, weights, contributions and their sum, then switch the query.",
     };
   },
 });

@@ -23,7 +23,8 @@ query, key, value, softmax, scaling, synthetic example
 
 - Divide each query-key dot product by the square root of the key dimension, two.
 - Softmax turns the three scaled scores into weights that sum to one.
-- Multiply each scalar value by its weight and add the contributions to get the output.
+- Multiply each scalar value by its weight to find each contribution.
+- The contributions flow into the output as a weighted sum.
 - Switch the query to [0, 1]; the second key now dominates and the mixture changes.
 
 #### Reading
@@ -33,8 +34,8 @@ query, key, value, softmax, scaling, synthetic example
 #### Visualization
 
 slide-type: diagram
-techniques: table, bar-chart
-composition: sequential
+techniques: flow-diagram, bar-chart
+composition: juxtaposed
 animation: progressive-reveal
 
 #### Bibliography
