@@ -78,7 +78,15 @@ async function fixture(t, { slides: fixtureSlides, deckAtRoot = false } = {}) {
     loadSlides: () => slides,
     verifyRevisionInput: async () => {},
     checkImages: () => ({ assets: [] }),
-    signals: records => ({ records: records.map(record => ({ ...record, kind: "slide", flags: [] })), missing: [] }),
+    signals: records => ({
+      records: records.map(record => ({
+        ...record,
+        fingerprint: record.id === "slide-a" ? "a".repeat(12) : "b".repeat(12),
+        kind: "slide",
+        flags: [],
+      })),
+      missing: [],
+    }),
     liveness: (records, allSlides, metaphors) => {
       livenessCalls.push({ ids: records.map(record => record.id), metaphors });
       return {
@@ -308,6 +316,10 @@ test("same-revision extension adds only uncovered slides and rejects changed set
   assert.equal(extension.liveness.status, "passed");
   const reviewer = JSON.parse(await readFile(extension.artifacts.reviewerInputs, "utf8"));
   assert.deepEqual(reviewer.records.map(record => record.id), ["slide-a", "slide-b"]);
+  assert.deepEqual(reviewer.records.map(({ revision, fingerprint }) => ({ revision, fingerprint })), [
+    { revision: SHA, fingerprint: "a".repeat(12) },
+    { revision: SHA, fingerprint: "b".repeat(12) },
+  ]);
 
   const savedManifest = await readFile(join(f.outDir, "manifest.json"), "utf8");
   const mismatch = await runIntegratedVerification({
@@ -320,6 +332,27 @@ test("same-revision extension adds only uncovered slides and rejects changed set
   assert.equal(mismatch.status, "blocked");
   assert.match(mismatch.firstFailure.message, /settings differ/);
   assert.equal(await readFile(join(f.outDir, "manifest.json"), "utf8"), savedManifest);
+});
+
+test("reviewer input does not expose a fingerprint for an unresolved record", async t => {
+  const f = await fixture(t);
+  f.deps.signals = records => ({
+    records: records.map(record => ({
+      ...record,
+      fingerprint: "c".repeat(12),
+      unresolved: true,
+      kind: "slide",
+      flags: [],
+    })),
+    missing: [],
+  });
+
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "complete");
+  const reviewer = JSON.parse(await readFile(report.artifacts.reviewerInputs, "utf8"));
+  assert.equal(reviewer.records[0].revision, SHA);
+  assert.equal(reviewer.records[0].unresolved, true);
+  assert.equal("fingerprint" in reviewer.records[0], false);
 });
 
 test("installed verifier sources are bound to extensions and rechecked after capture", async t => {

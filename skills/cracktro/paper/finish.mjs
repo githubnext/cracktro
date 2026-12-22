@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { isMain } from "../is-main.mjs";
+import { loadLayout } from "../build/layout.js";
+import { loadSlides } from "../build/slides.js";
+import { isDefinition } from "../build/visualization.js";
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
 const rankScript = fileURLToPath(new URL("../story/rank.mjs", import.meta.url));
@@ -68,9 +71,12 @@ export async function finish({ revision, extract, records, scores, slides, metap
   if (reviewerList.some(handle => !handle)) throw new Error("--reviewers must be a comma-separated list of nonempty handles");
   const scratch = mkdtempSync(resolve(tmpdir(), "cracktro-paper-finish-"));
   const livenessFile = resolve(scratch, "liveness.json");
+  const rankedFile = resolve(scratch, "ranked.json");
   try {
+    const slideFile = slides ? resolve(root, slides) : loadLayout(root).slides;
+    const finaleSlide = loadSlides(slideFile).filter(slide => !isDefinition(slide)).at(-1);
     const livenessArgs = ["liveness", "--extract", resolve(root, extract), "--revision", head];
-    if (slides) livenessArgs.push("--slides", resolve(root, slides));
+    livenessArgs.push("--slides", slideFile);
     if (metaphors) livenessArgs.push("--metaphors", resolve(root, metaphors));
     const livenessResult = spawnSync(process.execPath, [rankScript, ...livenessArgs], { cwd: root, encoding: "utf8" });
     if (livenessResult.error) throw livenessResult.error;
@@ -93,10 +99,9 @@ export async function finish({ revision, extract, records, scores, slides, metap
     const args = [
       "rank", "--records", resolve(root, records), "--summary", "--require-ranks", "--verify-current",
       "--report", "--revision", head, "--author", author.trim(), "--reviewers", reviewerList.join(","),
-      "--liveness", livenessFile,
+      "--liveness", livenessFile, "--json", rankedFile, "--slides", slideFile,
     ];
     if (scores) args.push("--scores", resolve(root, scores));
-    if (slides) args.push("--slides", resolve(root, slides));
     if (metaphors) args.push("--metaphors", resolve(root, metaphors));
     const result = spawnSync(process.execPath, [rankScript, ...args], { cwd: root, encoding: "utf8" });
     if (result.error) throw result.error;
@@ -110,10 +115,31 @@ export async function finish({ revision, extract, records, scores, slides, metap
         liveness,
       };
     }
+    let rankedRows = [];
+    try {
+      rankedRows = JSON.parse(readFileSync(rankedFile, "utf8"));
+      if (!Array.isArray(rankedRows)) throw new Error("ranked output is not an array");
+    } catch (error) {
+      summary.errors = [...(summary.errors ?? []), `could not read current Rank rows: ${error.message}`];
+    }
+    const finaleRank = finaleSlide && rankedRows.find(row => row.id === finaleSlide.id);
+    const finale = {
+      id: finaleSlide?.id ?? null,
+      score: Number.isFinite(finaleRank?.total) ? finaleRank.total : null,
+    };
+    if (!finale.id) {
+      summary.errors = [...(summary.errors ?? []), "finale slide is missing"];
+    } else if (finale.score === null) {
+      summary.errors = [...(summary.errors ?? []), `finale ${finale.id} has no current Rank`];
+    } else if (finale.score < 90) {
+      summary.errors = [...(summary.errors ?? []), `finale ${finale.id} Rank ${finale.score}/100 is below 90/100`];
+    }
+    delete summary.path;
     const currentLiveness = summary.liveness ?? liveness;
     const pass = result.status === 0 && !summary.errors?.length && summary.below?.length === 0 &&
-      summary.missing?.length === 0 && currentLiveness?.complete === true && currentLiveness.pass === true;
-    const report = { revision: head, author: author.trim(), reviewers: reviewerList, ...summary, pass };
+      summary.missing?.length === 0 && currentLiveness?.complete === true && currentLiveness.pass === true &&
+      finale.score !== null && finale.score >= 90;
+    const report = { revision: head, author: author.trim(), reviewers: reviewerList, ...summary, finale, pass };
     log(JSON.stringify(report));
     if (!pass) {
       const reasons = [];
