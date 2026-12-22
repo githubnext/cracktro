@@ -1,52 +1,85 @@
 window.CracktroDeck.slide({
   id:"architecture",
   scope:true,
-  build:({h,s})=>{
-    let step=0;
-    const stages=[];
-    const node=(x,y,w,label,color="#61dafb")=>s("g",{transform:`translate(${x} ${y})`,"data-arch":stages.length},
-      s("rect",{width:w,height:110,rx:18,fill:"#102740",stroke:color,"stroke-width":4}),
-      s("text",{x:w/2,y:68,"text-anchor":"middle",fill:"#edf8ff","font-size":30,"font-weight":700},label));
-    stages.push(node(520,40,440,"Output embeddings + positions","#ffd166"));
-    stages.push(node(520,220,440,"Encoder × 6","#61dafb"));
-    stages.push(node(520,400,440,"Cross-attention + decoder × 6","#ff7a6b"));
-    stages.push(node(520,580,440,"Linear + softmax","#79e28c"));
-    const stage=s("svg",{viewBox:"0 0 1480 750","aria-label":"The Transformer stack: inputs enter six encoder layers, cross-attention feeds six decoder layers, and the output is classified."},
-      s("rect",{x:80,y:250,width:300,height:300,rx:24,fill:"#091c31",stroke:"#9bc1d4","stroke-width":3}),
-      s("text",{x:230,y:350,"text-anchor":"middle",fill:"#9bc1d4","font-size":28},"Input"),
-      s("text",{x:230,y:410,"text-anchor":"middle",fill:"#edf8ff","font-size":40,"font-weight":800},"Words"),
-      s("path",{d:"M380 400 L500 400",stroke:"#61dafb","stroke-width":8}),
-      s("text",{x:1100,y:120,"text-anchor":"middle",fill:"#9bc1d4","font-size":28},"Encoder"),
-      s("text",{x:1100,y:440,"text-anchor":"middle",fill:"#9bc1d4","font-size":28},"Decoder"),
-      s("text",{x:1100,y:250,"text-anchor":"middle",fill:"#61dafb","font-size":38,"font-weight":800},"self-attention"),
-      s("text",{x:1100,y:500,"text-anchor":"middle",fill:"#ff7a6b","font-size":38,"font-weight":800},"masked self-attention"),
-      s("text",{x:1100,y:650,"text-anchor":"middle",fill:"#ffd166","font-size":38,"font-weight":800},"encoder–decoder attention"),
-      ...stages,
-      s("path",{d:"M740 150 L740 210",stroke:"#ffd166","stroke-width":8}),
-      s("path",{d:"M740 330 L740 390",stroke:"#61dafb","stroke-width":8}),
-      s("path",{d:"M740 510 L740 570",stroke:"#ff7a6b","stroke-width":8}));
-    const paint=next=>{step=next;stage.querySelectorAll("[data-arch]").forEach((node,i)=>node.classList.toggle("off",i>=step));};
+  css:`
+    .architecture-slide .kicker { margin-bottom:22px; }
+    .architecture-slide.active .kicker { animation:none; }
+    .architecture-stage { width:100%; height:700px; }
+    .architecture-stage svg { width:100%; height:100%; }
+    .architecture-stage text { paint-order:stroke; stroke:#102740; stroke-width:4px; stroke-linejoin:round; }
+    .architecture-stage [data-beat] { visibility:hidden; }
+    .architecture-stage [data-beat].active { visibility:visible; }
+    .architecture-stage [data-beat].active path { animation:arch-flow 500ms ease-out both; }
+    @keyframes arch-flow { from { stroke-dasharray:1000; stroke-dashoffset:1000; } to { stroke-dasharray:1000; stroke-dashoffset:0; } }
+    .still .architecture-stage [data-beat] path, .motion-off .architecture-stage [data-beat] path { animation:none; }
+    @media (prefers-reduced-motion:reduce) { .architecture-stage [data-beat] path { animation:none; } }
+  `,
+  build:({h,s,stepper})=>{
+    const text=(x,y,label,size=27,fill="#edf8ff",weight=600)=>s("text",{
+      x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":"middle"
+    },label);
+    const box=(x,y,label,color,detail)=>s("g",{},
+      s("rect",{x,y,width:460,height:64,rx:14,fill:"#102740",stroke:color,"stroke-width":3}),
+      text(x+230,y+(detail?24:40),label,23),
+      ...(detail?[text(x+230,y+55,detail,18,"#cbe0ea",500)]:[]));
+    const path=(d,color)=>s("path",{d,fill:"none",stroke:color,"stroke-width":5,
+      "stroke-linecap":"round","stroke-linejoin":"round"});
+    const up=(x,y,color)=>s("path",{d:`M${x-9} ${y+12} L${x} ${y} L${x+9} ${y+12}`,fill:"none",stroke:color,"stroke-width":5});
+    const beat=(n,...children)=>s("g",{"data-beat":n},...children);
+    const blue="#61dafb", coral="#ff9a8f", gold="#ffd166";
+    const stage=s("svg",{viewBox:"0 0 1600 700",role:"img",
+      "aria-label":"Source tokens flow upward through an encoder stack. Shifted output tokens flow upward through a decoder stack. Masked self-attention sees only earlier outputs; cross-attention takes queries from the decoder and keys and values from the encoder output."},
+      text(330,44,"ENCODER · 6 LAYERS",29,blue,800),
+      text(1270,44,"DECODER · 6 LAYERS",29,coral,800),
+      s("path",{d:"M65 180 H595 V480 H65 Z",fill:"none",stroke:blue,"stroke-width":2,"stroke-dasharray":"9 8"}),
+      s("path",{d:"M1005 180 H1535 V480 H1005 Z",fill:"none",stroke:coral,"stroke-width":2,"stroke-dasharray":"9 8"}),
+      beat(0,
+        box(100,390,"Self-attention",blue,"source attends to source"),
+        box(100,220,"Feed-forward",blue,"position-wise"),
+        path("M330 390 V284",blue),up(330,284,blue),
+        box(100,510,"Source embeddings + positions",blue),
+        path("M330 510 V454",blue),up(330,454,blue),
+        text(330,637,"SOURCE TOKENS",25,blue,800),
+        path("M330 608 V574",blue),up(330,574,blue)),
+      beat(1,
+        box(1040,390,"Masked self-attention",coral,"only earlier output positions"),
+        box(1040,510,"Output embeddings + positions",coral),
+        path("M1270 510 V454",coral),up(1270,454,coral),
+        text(1270,637,"OUTPUT TOKENS · SHIFTED RIGHT",25,coral,800),
+        path("M1270 608 V574",coral),up(1270,574,coral)),
+      beat(2,
+        box(1040,305,"Cross-attention",gold,"decoder queries · encoder keys + values"),
+        path("M1270 390 V369",coral),up(1270,369,coral),
+        path("M330 220 V150 H850 V337 H1040",gold),
+        s("path",{d:"M1028 328 L1040 337 L1028 346",fill:"none",stroke:gold,"stroke-width":5}),
+        text(705,133,"ENCODER OUTPUT",22,gold,800)),
+      beat(3,
+        box(1040,220,"Feed-forward",coral,"position-wise"),
+        path("M1270 305 V284",coral),up(1270,284,coral),
+        box(1040,75,"Linear + softmax",coral,"next-token probabilities"),
+        path("M1270 220 V139",coral),up(1270,139,coral),
+        text(800,685,"Each sublayer: residual connection + layer normalization",23,"#cbe0ea",600))
+    );
+    const el=h("section",{class:"slide attention architecture-slide"},
+      h("p",{class:"kicker"},"The architecture"),
+      h("h2",{},"The decoder looks back—and attends to the source"),
+      h("div",{class:"architecture-stage"},stage));
     return {
-      group:"mechanism",stepNav:true,
-      enter:()=>paint(1),
-      onNext(){if(step<5){paint(step+1);return true}return false},
-      onPrev(){if(step>1){paint(step-1);return true}return false},
-      steps:()=>[step-1,4],still:()=>paint(5),
-      notes:"What: The reported six-by-six Transformer stack.\nWhy: Residuals, feed-forward networks, and attention compose at every layer.\nWhen: Trace embeddings into encoder, cross-attention, decoder, and output.",
-      el:h("section",{class:"slide attention"},
-        h("p",{class:"kicker"},"The architecture"),
-        h("h2",{},"Six attention stacks changed what sequence networks repeat"),
-        h("div",{class:"att-layout"},
-          h("div",{class:"att-stage"},stage),
-          h("div",{class:"att-callout"},
-            h("strong",{},"POSITION"),
-            h("span",{},"Positional encodings restore order without recurrence."),
-            h("strong",{},"RESIDUAL"),
-            h("span",{},"Each sub-layer adds to its input and normalizes."),
-            h("strong",{},"MASK"),
-            h("span",{},"Decoder self-attention prevents access to future output positions."),
-          )),
-      ),
+      group:"mechanism",stepNav:true,el,
+      ...stepper(3,{
+        el,
+        describe:[
+          "Shifted output tokens enter masked decoder self-attention, which cannot see future positions.",
+          "Decoder queries attend to keys and values from the encoder output.",
+          "Feed-forward layers and the output projection complete the path; each sublayer has a residual connection and layer normalization."
+        ],
+        onStep(i){
+          stage.querySelectorAll("[data-beat]").forEach(node=>{
+            node.classList.toggle("active",Number(node.getAttribute("data-beat"))<=i);
+          });
+        }
+      }),
+      notes:"What: Source and shifted output tokens travel through separate six-layer stacks.\nWhy: Masking prevents access to future output positions, while cross-attention reads the source.\nWhen: Follow the encoder, decoder history, source bridge, and next-token prediction.",
     };
   },
 });
