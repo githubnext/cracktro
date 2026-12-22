@@ -10616,6 +10616,8 @@
       if (!footer) {
         footer = h("div", { class: "cr-bib-footer" });
         root.append(footer);
+        const credited = new Set([...root.querySelectorAll("[data-bibliography-refs]")]
+          .flatMap(el => el.getAttribute("data-bibliography-refs").trim().split(/\s+/)));
         const works = new Map();
         refs.forEach(c => {
           if (!works.has(c.ref)) works.set(c.ref, []);
@@ -10627,6 +10629,7 @@
           const target = targets[0];
           const inline = target instanceof HTMLElement && targets.every(item => item === target) &&
             !target.closest("a, button, input, select, textarea, [role=button]");
+          if (!inline && credited.has(c.ref)) return;
           const { short } = sourceInfo(c);
           const number = `[${sourceNumbers.get(c.ref)}]`;
           const text = inline ? number : `${number} ${short}`;
