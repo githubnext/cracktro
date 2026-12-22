@@ -171,7 +171,10 @@ Structure (mandatory; checked in phase 7):
   suppress a header present in `BANDS`), give it its own `THEME` entry and include it in the full tour. It
   opens like a demo (`slide-patterns.md` "Title slide: a demo opening"); keep kicker, title, wrapped subtitle
   and cue/legend clear of decoration and the toolbar.
-- **Product:** the first band after the title describes what the repository builds, for whom, and its
+- **Hook:** the second slide is a punchy hook alone in its own header-less group (`solo: true`), giving the
+  presenter about seven seconds to win the audience before the product band
+  ([The hook slide](story-craft.md#the-hook-slide)).
+- **Product:** the first band after the hook describes what the repository builds, for whom, and its
   headline features in action, one per slide, modelled on the starter's Features band. Never skip it, even
   for a single-AW repository or a deck about another repository.
 - **Flow:** at least one animated flow explainer traces an AW end to end (trigger → activation gates →

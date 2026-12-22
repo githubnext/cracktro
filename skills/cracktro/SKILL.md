@@ -260,7 +260,8 @@ For a router row, load the router only when the task spans several parts; otherw
   colour for both ([theme-schemes.md](theme-schemes.md)).
 - Never make text wavy. Never distinguish opposing states by red/green alone: use blue/orange
   plus a label, icon or dash.
-- Open with a demo-style title slide ([slide-patterns-title.md](slide-patterns-title.md)).
+- Open with a demo-style title slide ([slide-patterns-title.md](slide-patterns-title.md)), then a
+  seven-second hook slide in its own solo band ([story-craft.md](story-craft.md#the-hook-slide)).
 
 ## Preview loop
 

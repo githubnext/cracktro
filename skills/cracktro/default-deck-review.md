@@ -37,8 +37,9 @@ Check that the finale lands the deck's central message in its final frame and pa
 - Re-run each refresh query once and compare with the slide's numbers.
 - Structure in preview (fail and fix, do not report):
   - `CracktroDeck.deck().slides[0].group` is used by no other slide, and its row has no band header.
-  - Next is the product band: a header and 3 to 5 slides on the product and its headline features, no
-    workflow names.
+  - The second slide is the [seven-second hook](story-craft.md#the-hook-slide), alone in a header-less group.
+  - After the hook comes the product band: a header and 3 to 5 slides on the product and its headline
+    features, no workflow names.
   - One header-less inspiration interlude before the first workflow band.
   - At least one flow explainer steps through activation → agent → detection → safe outputs → human gate;
     each band with a distinct mechanism has its own.
