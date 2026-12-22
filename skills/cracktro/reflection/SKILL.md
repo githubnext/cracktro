@@ -67,11 +67,17 @@ Read the compact table first; keep detailed output in private scratch.
 mkdir -p "$W"
 node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z
 node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --json > "$W/audit.json"
+node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --tools --csv > "$W/tools.csv"
 ```
 
 - Supply local session-state IDs or directories, `--state-dir DIR` to override the Copilot state root,
   or `--no-children` for explicit targets only. Embedded agents always count **inside** their session.
   Use `--csv` instead of `--json` for a spreadsheet. Never sum total, session and `.A` agent rows together.
+- The text report ranks **every tool** by starts across the tree, including pending calls.
+  `--tools` prints only that inventory, also available as a JSON array or CSV. Share is the
+  percentage of starts. Repeats count identical inputs within an actor, metered counts results
+  with token telemetry, and seconds sum recorded durations (including overlapping calls).
+  Full JSON retains `byTool` for the tree, each session and each embedded agent.
 - Remote app IDs can differ from local folder names. Only when authorized to inspect local session
   prefixes, add `--discover`: it indexes first nonempty user messages under the state root and matches
   exact kickoff or retry text within the same repository. Ambiguous matches stay unresolved.

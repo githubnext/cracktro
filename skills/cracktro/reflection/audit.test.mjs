@@ -104,11 +104,37 @@ test("counts repeated arguments separately from unchanged output and nonzero she
   assert.equal(total.repeatInputs, 2);
   assert.equal(total.repeatPairs, 1);
   assert.equal(total.byTool.bash.repeatTextTokens, 71);
+  assert.equal(total.byTool.bash.repeatInputs, 2);
+  assert.equal(total.byTool.bash.repeatPairs, 1);
+  assert.equal(total.byTool.bash.nonzeroShell, 3);
   assert.equal(total.measuredResults, 2);
   assert.equal(total.resultTokens, 142);
   assert.equal(total.failures, 0);
   assert.equal(total.nonzeroShell, 3);
   assert.equal(total.signals.missingPlaywright, 3);
+});
+
+test("inventory ranks every tool across sessions and embedded agents without double counting", t => {
+  const { root, write } = fixture(t);
+  const start = (id, toolName, agent) => event(3, "tool.execution_start", { toolCallId: id, toolName }, agent);
+  write("parent", [...launch, start("a", "view", "review"), start("b", "bash"),
+    event(4, "tool.execution_complete", { toolCallId: "a", success: false,
+      toolTelemetry: { metrics: { result_token_count: 0 } } }, "review"),
+    event(5, "session.usage_record", { usage: request("parent", 1e9) })]);
+  write(app, [start("c", "view"), event(4, "session.usage_record", { usage: request("child", 1e9) })]);
+  const run = (...args) => {
+    const result = spawnSync(process.execPath, [script, "parent", "--state-dir", root, ...args], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  const rows = JSON.parse(run("--tools", "--json"));
+  assert.deepEqual(rows.map(r => [r.name, r.calls, r.sharePercent, r.resultTokens]),
+    [["view", 2, 50, 0], ["bash", 1, 25, null], ["create_session", 1, 25, null]]);
+  assert.equal(rows[0].failures, 1);
+  assert.equal(rows[0].completed, 1);
+  assert.equal(rows[0].measuredResults, 1);
+  assert.match(run(), /Tool inventory: 3 tools, 4 calls.*\nCalls.*\n2\t50\.00%.*\tview\n/);
+  assert.match(run("--tools", "--csv"), /^name,calls,sharePercent,.*\n"view","2","50",/);
 });
 
 test("CLI reports missing, partial and unpriced evidence instead of inventing a charge", t => {

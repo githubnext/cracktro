@@ -11,6 +11,7 @@ const usage = `Usage: node audit.js <session-id|session-dir>... [--state-dir DIR
   --discover     match remote child IDs by first message in same-repository local logs
   --no-children  only audit the specified logs (embedded agents are always included)
   --labels       include private session and agent task names
+  --tools        only the tree-wide tool inventory, most calls first (also with --csv or --json)
   --json         full breakdown by session, embedded agent, model and tool
   --csv          one row per session plus non-additive embedded agent rows`;
 
@@ -105,6 +106,7 @@ function charge(row, u) {
 }
 
 function finish(row) {
+  for (const tool of Object.values(row.byTool)) tool.sharePercent = 100 * tool.calls / row.tools;
   for (const item of [row, ...Object.values(row.models)]) {
     item.aic = credits(item.nanoAic);
     delete item.nanoAic;
@@ -146,16 +148,18 @@ function recordResult(call, data, timestamp, pairs, texts) {
   const ms = isoTime(timestamp) - isoTime(call.timestamp);
   for (const row of call.rows) {
     const tool = row.byTool[name];
+    tool.completed++;
     if (ms >= 0) increment(tool, "elapsedMs", ms);
     row.completed++;
     if (data.success === false) { row.failures++; tool.failures++; }
-    if (shell && Number(exit)) row.nonzeroShell++;
+    if (shell && Number(exit)) { row.nonzeroShell++; tool.nonzeroShell++; }
     if (Number.isFinite(tokens)) {
       row.measuredResults++;
+      tool.measuredResults++;
       increment(row, "resultTokens", tokens);
       increment(tool, "resultTokens", tokens);
     }
-    if (repeatedPair) row.repeatPairs++;
+    if (repeatedPair) { row.repeatPairs++; tool.repeatPairs++; }
     if (repeatedText) {
       row.repeatText++;
       row.repeatTextTokens += tokens ?? 0;
@@ -234,10 +238,11 @@ async function inspect(job, state) {
       const key = hash(JSON.stringify([agentId, name, args]));
       for (const row of rows) {
         row.tools++;
-        const tool = row.byTool[name] ??= { calls: 0, failures: 0, elapsedMs: null, resultTokens: null,
+        const tool = row.byTool[name] ??= { calls: 0, completed: 0, failures: 0, nonzeroShell: 0,
+          elapsedMs: null, measuredResults: 0, resultTokens: null, repeatInputs: 0, repeatPairs: 0,
           repeatText: 0, repeatTextTokens: 0 };
         tool.calls++;
-        if (inputs.has(key)) row.repeatInputs++;
+        if (inputs.has(key)) { row.repeatInputs++; tool.repeatInputs++; }
         if (name === "bash" && /\bfinish\.mjs\b/.test(args.command)) increment(row.signals, "finishMentions");
       }
       inputs.add(key);
@@ -312,21 +317,41 @@ async function audit(targets, { root = stateDir(), cutoff, children = true, disc
   return { cutoff, coverage, total: finish(state.total), sessions };
 }
 
-function render(report, csv) {
+function quote(value) {
+  const cell = typeof value === "string" ? value.replace(/^\s*[=+@-]/, "'$&") : String(value ?? "");
+  return `"${cell.replaceAll('"', '""')}"`;
+}
+
+function inventory(total, { json, csv }) {
+  const rows = Object.entries(total.byTool).map(([name, stats]) => ({ name, ...stats }))
+    .sort((a, b) => b.calls - a.calls || a.name.localeCompare(b.name));
+  if (json) return JSON.stringify(rows);
+  if (csv) {
+    const columns = ["name", "calls", "sharePercent", "completed", "failures", "nonzeroShell", "elapsedMs",
+      "measuredResults", "resultTokens", "repeatInputs", "repeatPairs", "repeatText", "repeatTextTokens"];
+    return [columns.join(","), ...rows.map(row => columns.map(key => quote(row[key])).join(","))].join("\n");
+  }
+  return [
+    `Tool inventory: ${rows.length} tools, ${total.tools} calls (including embedded agents)`,
+    "Calls\tShare\tFailed\tRepeats\tMetered\tTokens\tSeconds\tTool",
+    ...rows.map(r => [r.calls, `${r.sharePercent.toFixed(2)}%`, r.failures, r.repeatInputs, r.measuredResults,
+      r.resultTokens ?? "?", r.elapsedMs == null ? "?" : (r.elapsedMs / 1000).toFixed(2), r.name].join("\t")),
+  ].join("\n");
+}
+
+function render(report, options) {
   const { total, sessions, coverage } = report;
+  if (options.tools) return inventory(total, options);
+  if (options.json) return JSON.stringify(report);
   const rows = [["total", total]];
   for (const session of sessions) {
     rows.push([`S${session.number}`, session]);
     for (const agent of session.agents) rows.push([`S${session.number}.A${agent.number}`, agent]);
   }
-  if (csv) {
+  if (options.csv) {
     const columns = ["label", "parent", "start", "end", "spanSeconds", "aic", "checkpointAic", "checkpointDelta",
       "requests", "unpriced", "partialUsage", "inputTokens", "cacheReadTokens", "cacheWriteTokens", "outputTokens", "peakInput",
       "tools", "failures", "nonzeroShell", "measuredResults", "resultTokens", "repeatInputs", "repeatPairs", "repeatTextTokens", "compactions"];
-    const quote = value => {
-      const cell = typeof value === "string" ? value.replace(/^\s*[=+@-]/, "'$&") : String(value ?? "");
-      return `"${cell.replaceAll('"', '""')}"`;
-    };
     return [`scope,${columns.join(",")}`, ...rows.map(([scope, row]) =>
       [scope, ...columns.map(key => quote(row[key]))].join(","))].join("\n");
   }
@@ -342,6 +367,7 @@ function render(report, csv) {
     `Repeat inputs ${total.repeatInputs}; same input and text ${total.repeatPairs}; repeated large text ${total.repeatTextTokens} reported tokens.`,
     `Signals (not verdicts): ${JSON.stringify(total.signals)}`,
     `Coverage counters: ${JSON.stringify(coverage)}`,
+    inventory(total, options),
   ].join("\n");
 }
 
@@ -350,14 +376,14 @@ async function main() {
     const { values, positionals } = parseArgs({ allowPositionals: true, options: {
       "state-dir": { type: "string" }, cutoff: { type: "string" }, "no-children": { type: "boolean" },
       discover: { type: "boolean" }, labels: { type: "boolean" }, json: { type: "boolean" },
-      csv: { type: "boolean" }, help: { type: "boolean", short: "h" },
+      csv: { type: "boolean" }, tools: { type: "boolean" }, help: { type: "boolean", short: "h" },
     } });
     if (values.help) console.log(usage);
     else {
       if (!positionals.length || (values.csv && values.json)) throw new Error(usage);
       const report = await audit(positionals, { root: stateDir(values["state-dir"]), cutoff: values.cutoff,
         children: !values["no-children"], discover: values.discover, labels: values.labels });
-      console.log(values.json ? JSON.stringify(report) : render(report, values.csv));
+      console.log(render(report, values));
       const { missing, ambiguous, unresolved, malformed, missingUsage } = report.coverage;
       if (missing || ambiguous || unresolved || malformed || missingUsage || report.sessions.some(s =>
         s.aic == null || s.unpriced || s.partialUsage || s.checkpointDelta)) {
