@@ -101,6 +101,8 @@ preview](skills/cracktro/README.md#preview-automation) instead.
 The [starter demo directory](https://githubnext.github.io/cracktro/#feature-demos)
 links to playable examples, including [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/),
 an interactive look at GAN training and mode collapse ([source and preview](demos/gan/README.md)),
+[Organizational Path Dependence](https://githubnext.github.io/cracktro/demos/path-dependence/),
+which watches options narrow into a lock-in and finds the loop that drives it ([source and preview](demos/path-dependence/README.md)),
 [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/),
 a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgpu/README.md)),
 [Tokengeist](https://githubnext.github.io/cracktro/demos/tokengeist/), which traces a claim through an agent conversation
