@@ -2,22 +2,23 @@ window.CracktroDeck.slide({
   id: "feature-demos",
   scope: true,
   css: `
+    .cr-lede { color: inherit; }
     .ct-demo-map { position: relative; }
     .ct-demo-map > svg {
-      position: absolute; inset: 0 auto auto 0; width: 244px; height: 660px;
+      position: absolute; inset: 0 auto auto 0; width: 244px; height: 642px;
       color: var(--ac); pointer-events: none;
     }
-    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 12px; list-style: none; }
+    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 9px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 10px 24px 10px 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 104px; box-sizing: border-box;
+      padding: 7px 24px 7px 26px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 84px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 80px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 38px; line-height: 1.1; }
-    .ct-demo-directory p { margin: 6px 0 0; color: #c9d1d9; font-size: 24px; }
+    .ct-demo-directory svg { width: 220px; height: 66px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 34px; line-height: 1.1; }
+    .ct-demo-directory p { margin: 4px 0 0; color: #c9d1d9; font-size: 22px; line-height: 1.2; }
     .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
@@ -33,13 +34,13 @@ window.CracktroDeck.slide({
         illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
     const routes = s("svg", {
-      viewBox: "0 0 244 660", "aria-hidden": "true", focusable: "false",
+      viewBox: "0 0 244 642", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 120v464q0 48 48 48h107M47 468q0 48 48 48h107", opacity: ".55" }),
-      s("path", { d: "M47 124v-24q0-48 48-48h107M47 120q0 48 48 48h107M47 236q0 48 48 48h107M47 352q0 48 48 48h107", "stroke-dasharray": "9 7" }),
-      s("circle", { cx: 47, cy: 124, r: 12, fill: "currentColor" }),
-      s("text", { x: 47, y: 98, fill: "currentColor", stroke: "none", "text-anchor": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
+      s("path", { d: "M47 105V560q0 40 40 40h115M47 467q0 40 40 40h115", opacity: ".55" }),
+      s("path", { d: "M47 105V82q0-40 40-40h115M47 95q0 40 40 40h115M47 188q0 40 40 40h115M47 281q0 40 40 40h115M47 374q0 40 40 40h115", "stroke-dasharray": "9 7" }),
+      s("circle", { cx: 47, cy: 105, r: 12, fill: "currentColor" }),
+      s("text", { x: 66, y: 105, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
       head("Features · demo directory", ["Pick a demo and ", em("try it")], "Open a full talk or jump into a hands-on example in this deck."),
       h("div", { class: "ct-demo-map" }, routes, h("ul", { class: "ct-demo-directory" },
@@ -47,6 +48,12 @@ window.CracktroDeck.slide({
           "Follow the Transformer from recurrence and self-attention to multi-head attention.",
           art(path("M26 76 59 43m135-19-33 33M59 43l102 14m-102-14-20 48m122-34 20 38M59 43l33-18m69 32 33-18M92 25l69 50m-69-50L59 43m102-18-69 50"),
             [26, 59, 92, 161, 194].map((x, i) => s("circle", { cx: x, cy: [76, 43, 25, 75, 24][i], r: 9, fill: "#171d2d" }))), true),
+        stop(`${demoBase}gan/`, "NEW TAB", "Generative Adversarial Nets",
+          "Change the generator’s mix and see when realistic samples hide a missing mode.",
+          art(path("M28 34h36l28 22h12M28 78h36l28-22m68 0h39m-9-9 9 9-9 9M113 25h38l9 9v43l-9 9h-38l-9-9V34z"),
+            s("circle", { cx: 28, cy: 34, r: 10, fill: "#171d2d" }),
+            path("M28 67l11 11-11 11-11-11z"),
+            s("circle", { cx: 132, cy: 56, r: 12 })), true),
         stop(`${demoBase}onnx-webgpu/`, "NEW TAB", "Inside the token factory",
           "Follow six ONNX Runtime WebGPU improvements from prompt to answer.",
           art(path("M67 25h86l8 8v44l-8 8H67l-8-8V33zM19 54h40m102 0h40m-10-10 10 10-10 10M75 16v9m18-9v9m18-9v9m18-9v9m18-9v9m-72 60v9m18-9v9m18-9v9m18-9v9m18-9v9M81 52h24v17h31m-9-9 9 9-9 9")), true),
