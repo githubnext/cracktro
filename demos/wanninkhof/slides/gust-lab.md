@@ -1,4 +1,4 @@
-### The gust adds more than the lull takes away. {#gust-lab}
+### Do the gust and lull cancel out? {#gust-lab}
 
 #### Summary
 

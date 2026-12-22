@@ -1,4 +1,4 @@
-### Slower transfer doesn't tell you the CO₂ flux. {#water-properties}
+### Seawater slows modeled transfer. {#water-properties}
 
 #### Summary
 

@@ -1,4 +1,4 @@
-### The fit overshoots one high-wind field point. {#radiocarbon}
+### Carbon-14 anchors the long-term fit. {#radiocarbon}
 
 #### Summary
 

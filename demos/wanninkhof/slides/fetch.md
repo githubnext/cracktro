@@ -1,4 +1,4 @@
-### Transfer was higher at the 80 m station. {#fetch}
+### Does the tank average match the probe? {#fetch}
 
 #### Summary
 

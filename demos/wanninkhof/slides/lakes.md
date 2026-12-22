@@ -1,4 +1,4 @@
-### The shore wind was nearly twice the raft's. {#lakes}
+### Similar winds, different lake transfer. {#lakes}
 
 #### Summary
 

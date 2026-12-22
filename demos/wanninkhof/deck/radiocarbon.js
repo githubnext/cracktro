@@ -1,7 +1,13 @@
 window.CracktroDeck.slide({
   id: "radiocarbon",
   scope: true,
-  build({ h, art, slide, label, text, line, rect, dot, reveal, plot, graph, trace }) {
+  css: `
+    .field-context { transition: opacity .55s ease; }
+    .gust[data-step="2"] .field-context { opacity: .46; }
+    .cr-still .field-context { transition: none; }
+    @media (prefers-reduced-motion: reduce) { .field-context { transition: none; } }
+  `,
+  build({ h, s, art, slide, label, text, line, rect, dot, reveal, plot, graph, trace }) {
     const inventoryX = value => 721 + value * 22;
     const cases = [
       { name: "Global bomb ¹⁴C", k: 21.9, spread: 3.3, precision: 1, y: 171 },
@@ -42,7 +48,7 @@ window.CracktroDeck.slide({
         text(23, 367, "Red Sea: a different region", "mist"),
         text(23, 404, "and a lower mean (4.7 m/s).", "mist"),
       ], 0),
-      reveal(1, [
+      reveal(1, [s("g", { class: "field-context" }, [
         text(23, 108, "Global ranges overlap", "mist"),
         rect(insetX(overlapLow), 127, insetX(overlapHigh) - insetX(overlapLow), 168, "shelf", 5),
         ...globalCases.flatMap(({ k, spread, name }, i) => {
@@ -57,7 +63,7 @@ window.CracktroDeck.slide({
         line("M30 319H330"),
         ...[0, 10, 20, 30].map(k => text(insetX(k), 350, String(k), "axis-label mist", "middle")),
         label(23, 391, "cm/h · INVENTORY UNCERTAINTY", "mist"),
-      ]),
+      ])]),
 
       plot("radiocarbon-estimates", [
         reveal(0, [
@@ -83,16 +89,21 @@ window.CracktroDeck.slide({
       plot("field-versus-fit", [
         reveal(1, [
           label(447, 55, "02 / FIELD CHECK · TRANSFER SPEED (cm/h) · Sc 600", "mist"),
-          ...field.axes,
-          trace(field.curve(fit)),
-          label(field.x(16) - 16, field.y(fit(16)) - 10, "SHORT-TERM FIT (EQ. 3)", "lime", "end"),
-          ...fieldPoints.map(([u, k]) => dot(field.x(u), field.y(k), 7, "pink")),
+          s("g", { class: "field-context" }, [
+            ...field.axes,
+            trace(field.curve(fit)),
+            label(field.x(16) - 16, field.y(fit(16)) - 10, "SHORT-TERM FIT (EQ. 3)", "lime", "end"),
+            ...fieldPoints.map(([u, k]) => dot(field.x(u), field.y(k), 7, "pink")),
+          ]),
           label(1377, 502, "WIND AT 10 m (m/s)", "mist", "end"),
         ]),
         reveal(1, [label(512, 502, "APPROX. FIELD POINTS FROM FIG. 1", "pink")], 1),
         reveal(2, [
-          line(`M${pointX} ${pointY + 11}V${field.y(0)}`, "rule dash"),
-          line(`M${pointX} ${fitY}H${bracketX}V${pointY}H${pointX + 10}`, "steady"),
+          rect(pointX - 10, fitY, bracketX - pointX + 10, pointY - fitY, "shelf"),
+          trace(`M${pointX - 23} ${fitY}H${bracketX}V${pointY}H${pointX - 23}`, "steady"),
+          dot(pointX, fitY, 8, "lime"), dot(pointX, pointY, 8, "pink"),
+          text(pointX - 44, fitY - 42, `≈${Math.round(predicted - measured)} cm/h`, "big foam", "end"),
+          label(pointX - 44, fitY - 10, "FIT MINUS FIELD ESTIMATE", "foam", "end"),
           text(bracketX + 16, fitY + 8, `≈${Math.round(predicted)} cm/h fit`, "lime"),
           label(bracketX + 16, (fitY + pointY) / 2 + 7, `AT ${wind} m/s`, "mist"),
           text(bracketX + 16, pointY + 8, `≈${measured} cm/h field point`, "pink"),

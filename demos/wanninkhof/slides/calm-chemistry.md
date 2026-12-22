@@ -1,4 +1,4 @@
-### Chemistry accounts for a larger share in a lull. {#calm-chemistry}
+### Which case leaves more room for chemistry? {#calm-chemistry}
 
 #### Summary
 

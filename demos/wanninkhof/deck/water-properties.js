@@ -40,13 +40,18 @@ window.CracktroDeck.slide({
         ]),
       ]),
       reveal(1, [
-        label(949, 99, "TWO SEPARATE FLUX CALCULATIONS", "mist"),
+        label(949, 99, "WHAT ELSE SETS NET CO₂ FLUX?", "mist"),
         ...rows.flatMap(({ y, k }) => [
           trace(`M${zero + k * scale} ${y}H944`, "steady"),
-          rect(944, y - 33, 477, 66, "deep", 10),
-          label(963, y + 7, "× SOLUBILITY × CO₂ GAP = NET FLUX", "mist"),
+          text(965, y - 12, "× Solubility", "mist"),
+          text(965, y + 29, "× CO₂ pressure gap", "mist"),
+          rect(1250, y - 48, 171, 96, "deep", 8),
+          line(`M1250 ${y}q14-8 28 0t28 0t28 0t28 0t28 0t28 0`, "steady"),
+          trace(`M1323 ${y - 30}v60m-9-10 9 10 9-10M1323 ${y - 30}m-9 10 9-10 9 10`, "caution"),
+          text(1363, y + 13, "?", "value pink", "middle"),
+          label(1335, y + 81, "NET FLUX UNKNOWN", "mist", "middle"),
         ]),
-        label(949, 455, "THE PRESSURE GAP SETS DIRECTION", "mist"),
+        label(949, 483, "THE PRESSURE GAP SETS DIRECTION", "mist"),
       ]),
     ]);
     return { ...slide({

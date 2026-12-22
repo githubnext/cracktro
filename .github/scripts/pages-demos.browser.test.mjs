@@ -92,7 +92,7 @@ test("the starter directory opens staged research demos in a new tab", async t =
   await lab.getByRole("heading", { name: "Do the gust and lull cancel out?" }).waitFor();
   await ocean.keyboard.press("ArrowRight");
   await lab.getByRole("heading", { name: "The gust adds more than the lull takes away." }).waitFor();
-  await lab.getByText("+4.96", { exact: true }).waitFor();
+  await lab.getByText("+4.96 cm/h vs steady", { exact: true }).waitFor();
   await lab.getByText("16.12 cm/h across both intervals", { exact: true }).waitFor();
   await winds.press("Home");
   await lab.getByRole("heading", { name: "No gust, no transfer surplus." }).waitFor();

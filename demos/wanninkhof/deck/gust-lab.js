@@ -22,8 +22,13 @@ window.CracktroDeck.slide({
     const gain = text(700, 420, "", "lime", "middle");
     const title = h("span", {}, "Do the gust and lull cancel out?");
     const lead = h("span", {}, "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.");
-    const delta = text(956, 238, "", "big lime");
-    const result = text(956, 341, "", "mist");
+    const delta = text(1173, 384, "", "value lime", "middle");
+    const result = text(1173, 431, "", "axis-label mist", "middle");
+    const cancelled = rect(956, 177, 0, 32, "shelf", 0);
+    const leftover = rect(956, 177, 0, 32, "lime", 0);
+    const firstHalf = rect(956, 273, 0, 26, "lime", 0);
+    const secondHalf = rect(956, 273, 0, 26, "lime", 0);
+    const shares = line("", "rule");
     const lever = h("input", { id: "gust-size", type: "range", min: 0, max: maxDeparture, step: 1, value: 4 });
     const caption = h("label", { for: "gust-size" }, "Gust size: 4 m/s");
     const reset = h("button", { type: "button" }, "Reset");
@@ -61,11 +66,13 @@ window.CracktroDeck.slide({
         label(956, 311, "THEN ADVANCE TO REVEAL", "foam"),
       ], 0),
       reveal(1, [
-        label(956, 153, "SURPLUS AFTER AVERAGING · cm/h", "lime"),
+        label(956, 147, "CANCEL THE LULL LOSS", "mist"),
+        line("M956 193H1390"),
+        reveal(1, [cancelled, leftover]),
+        label(956, 329, "SPLIT WHAT'S LEFT OVER TWO INTERVALS", "mist"),
+        reveal(1, [shares, firstHalf, secondHalf]),
         delta,
-        label(956, 271, "COMPARED WITH STEADY WIND", "mist"),
         result,
-        text(956, 385, `${steady.toFixed(2)} cm/h at steady wind`, "mist"),
       ]),
     ], "0 0 1440 486");
     let step = 0;
@@ -85,8 +92,20 @@ window.CracktroDeck.slide({
       gain.textContent = d ? `GUST +${gained.toFixed(2)}` : "GUST 0.00";
       transferLoss.style.transform = `scaleX(${lost / maxGain})`;
       transferGain.style.transform = `scaleX(${gained / maxGain})`;
+      const cardScale = 415 / maxGain;
+      const cancelledWidth = lost * cardScale;
+      const halfWidth = surplus * cardScale;
+      const left = 956 + cancelledWidth;
+      cancelled.setAttribute("width", String(cancelledWidth));
+      leftover.setAttribute("x", String(left));
+      leftover.setAttribute("width", String(2 * halfWidth));
+      firstHalf.setAttribute("x", String(left));
+      firstHalf.setAttribute("width", String(halfWidth));
+      secondHalf.setAttribute("x", String(left + halfWidth + 4));
+      secondHalf.setAttribute("width", String(halfWidth));
+      shares.setAttribute("d", d ? `M${left} 212V267M${left + 2 * halfWidth} 212V256l4 11` : "");
       result.textContent = `${k.toFixed(2)} cm/h across both intervals`;
-      delta.textContent = d ? `+${surplus.toFixed(2)}` : "0.00";
+      delta.textContent = `${d ? "+" : ""}${surplus.toFixed(2)} cm/h vs steady`;
       title.textContent = !step ? "Do the gust and lull cancel out?"
         : d ? "The gust adds more than the lull takes away." : "No gust, no transfer surplus.";
       const winds = `Synthetic winds: equal time at ${low} and ${high} meters per second, compared with steady wind at 6.`;

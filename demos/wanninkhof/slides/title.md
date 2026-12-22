@@ -1,4 +1,4 @@
-### The Weight of a Gust {#title}
+### The same mean can hide gusts. {#title}
 
 #### Summary
 
