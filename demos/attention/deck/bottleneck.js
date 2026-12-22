@@ -1,44 +1,92 @@
 window.CracktroDeck.slide({
   id: "bottleneck",
   scope: true,
-  build: ({ h, s }) => {
-    const words = ["The", "cat", "sat", "on", "the", "mat"];
-    const wordNodes = words.map((word, i) => s("g", { transform:`translate(${170+i*210} 320)` },
-      s("rect", { width:170, height:84, rx:18, fill:i===2?"#ffd166":"#17425e", stroke:i===2?"#ffd166":"#61dafb","stroke-width":3 }),
-      s("text", { x:85,y:58,"text-anchor":"middle",fill:i===2?"#091c31":"#edf8ff","font-size":34,"font-family":"Mona Sans,sans-serif","font-weight":700 },word)));
-    let step=0;
-    const paint=next=>{
-      step=next;
-      stage.querySelectorAll("[data-reveal]").forEach((node,i)=>node.classList.toggle("off",i>=step));
+  css: `
+    .bottleneck-slide { padding:70px 120px; }
+    .bottleneck-slide .kicker { margin-bottom:22px; }
+    .bottleneck-slide.active .kicker { animation:none; }
+    .bottleneck-slide h2 { max-width:1600px; }
+    .bottleneck-slide .comparison-controls { display:flex; align-items:center; gap:14px; margin-top:26px; font-size:23px; }
+    .bottleneck-slide .comparison-controls span { color:var(--muted); background:#102740; padding:6px 10px; border-radius:6px; }
+    .bottleneck-slide button { padding:8px 18px; border:2px solid #61dafb; border-radius:8px; background:#102740; color:#edf8ff; font:700 23px var(--mono); cursor:pointer; }
+    .bottleneck-slide button[aria-pressed="true"] { background:#61dafb; color:#102740; }
+    .bottleneck-slide button:focus-visible { outline:4px solid #ffd166; outline-offset:4px; }
+    .bottleneck-slide .comparison-stage { width:100%; height:620px; margin-top:10px; }
+    .bottleneck-slide .comparison-stage svg { width:100%; height:100%; }
+    .bottleneck-slide .comparison-stage text { paint-order:stroke; stroke:#102740; stroke-width:6px; stroke-linejoin:round; }
+    .bottleneck-slide .dependency { stroke-dasharray:12 8; animation:dependency-flow 1.4s linear 2; }
+    @keyframes dependency-flow { from { stroke-dashoffset:40; } to { stroke-dashoffset:0; } }
+    .still .bottleneck-slide .dependency, .motion-off .bottleneck-slide .dependency { animation:none; }
+    @media (prefers-reduced-motion:reduce) { .bottleneck-slide .dependency { animation:none; } }
+  `,
+  build: ({ h, s, stepper, uid, url }) => {
+    const blue = "#61dafb", gold = "#ffd166", white = "#edf8ff", muted = "#cbe0ea";
+    const text = (x, y, value, size = 25, fill = white, weight = 600, anchor = "start") =>
+      s("text", { x, y, fill, "font-size":size, "font-weight":weight, "text-anchor":anchor }, value);
+    const stage = s("svg", { viewBox:"0 0 1680 620", role:"img" });
+    const buttons = [4, 6].map(count => h("button", { type:"button", "aria-pressed":"false" }, `${count} positions`));
+    let count = 6;
+    let step = 0;
+    const paint = () => {
+      const start = 470, end = 1510;
+      const xs = Array.from({ length:count }, (_, i) => start + i * (end - start) / (count - 1));
+      const recurrent = xs.map((x, i) => s("g", {},
+        s("rect", { x:x-49, y:145, width:98, height:62, rx:12, fill:"#102740", stroke:blue, "stroke-width":3 }),
+        text(x, 185, `h${i+1}`, 27, white, 700, "middle")));
+      const handoffs = xs.slice(1).map((x, i) => s("line", {
+        x1:xs[i]+52, y1:176, x2:x-58, y2:176, stroke:blue, "stroke-width":5,
+        "marker-end":url("recurrent-arrow"), class:"dependency"
+      }));
+      const inputs = xs.map((x, i) => s("g", {},
+        s("rect", { x:x-32, y:448, width:64, height:64, rx:32, fill:"#102740", stroke:gold, "stroke-width":3 }),
+        text(x, 489, String(i+1), 25, white, 700, "middle")));
+      const links = xs.map((x, i) => s("line", {
+        x1:x, y1:443, x2:end-75+i*150/(count-1), y2:338, stroke:gold, "stroke-width":4,
+        "marker-end":url("attention-arrow"), class:"dependency"
+      }));
+      stage.replaceChildren(
+        s("defs", {},
+          s("marker", { id:uid("recurrent-arrow"), markerWidth:8, markerHeight:8, refX:7, refY:4, orient:"auto" },
+            s("path", { d:"M0 0 L8 4 L0 8 Z", fill:blue })),
+          s("marker", { id:uid("attention-arrow"), markerWidth:8, markerHeight:8, refX:7, refY:4, orient:"auto" },
+            s("path", { d:"M0 0 L8 4 L0 8 Z", fill:gold }))),
+        text(20, 65, "RECURRENCE", 26, blue, 800),
+        text(20, 104, "state = running context", 22, muted),
+        text(20, 176, step >= 1 ? `${count-1} sequential hops` : "How many hops", 29, white, 800),
+        text(20, 211, step >= 1 ? "to the last state" : "to the last state?", 24, muted),
+        ...recurrent,
+        ...(step >= 1 ? handoffs : []),
+        text(20, 325, "SELF-ATTENTION", 26, gold, 800),
+        text(20, 364, "query seeks relevant positions", 22, muted),
+        text(20, 438, step >= 2 ? "1 hop per position" : "Compare the path", 29, white, 800),
+        text(20, 473, step >= 2 ? "including itself" : "to the same endpoint", 24, muted),
+        ...(step >= 2 ? links : []),
+        ...inputs,
+        s("rect", { x:end-95, y:265, width:190, height:65, rx:12, fill:"#102740", stroke:gold, "stroke-width":3 }),
+        text(end, 306, "last query", 25, white, 700, "middle"),
+        text(470, 560, "Each number is a position; arrows show possible information paths.", 22, muted),
+        text(470, 598, "Path depth is not runtime: attention also compares positions and uses memory.", 22, muted));
+      buttons.forEach((button, i) => button.setAttribute("aria-pressed", String([4, 6][i] === count)));
+      stage.setAttribute("aria-label", `${count} positions. ${step >= 1 ? `A unidirectional recurrent model passes information to the last state through ${count-1} sequential handoffs.` : "Predict how information reaches the last recurrent state."} ${step >= 2 ? "In one self-attention layer the last query can directly attend to each shown position, including itself." : "Compare with self-attention next."} Path depth is not a runtime measurement.`);
     };
-    const arrows = words.slice(1).map((_,i)=>s("path",{d:`M${340+i*210} 362 C${420+i*210} 250 ${500+i*210} 250 ${550+i*210} 362`,fill:"none",stroke:"#61dafb","stroke-width":5,"stroke-dasharray":"12 12","data-reveal":i}));
-    const stage=s("svg",{viewBox:"0 0 1480 700","aria-label":"An animated sequence of six words. A recurrent path carries information one word at a time."},
-      s("text",{x:740,y:80,"text-anchor":"middle",fill:"#9bc1d4","font-size":28}, "A recurrent network forwards one hidden state at a time"),
-      ...wordNodes,...arrows,
-      s("path",{d:"M255 520 C520 620 960 620 1225 520",fill:"none",stroke:"#ff7a6b","stroke-width":10,"data-reveal":0}),
-      s("circle",{cx:255,cy:520,r:18,fill:"#ff7a6b","data-reveal":0}),
-      s("text",{x:740,y:650,"text-anchor":"middle",fill:"#ffd166","font-size":34,"font-weight":700,"data-reveal":0},"Long-range context is a chain of handoffs"));
+    buttons.forEach((button, i) => button.addEventListener("click", () => { count = [4, 6][i]; paint(); }));
+    const el = h("section", { class:"slide attention bottleneck-slide" },
+      h("p", { class:"kicker" }, "Paths to context"),
+      h("h2", {}, "Recurrence serializes the path to context"),
+      h("div", { class:"comparison-controls" }, h("span", {}, "Compare sequence lengths:"), ...buttons),
+      h("div", { class:"comparison-stage" }, stage));
+    paint();
     return {
-      group:"mechanism",stepNav:true,
-      enter:()=>paint(0),
-      onNext(){if(step<2){paint(step+1);return true}return false},
-      onPrev(){if(step>0){paint(step-1);return true}return false},
-      steps:()=>[step,2],still:()=>paint(2),
-      notes:"What: Recurrence serializes a sequence.\nWhy: A distant word must survive a chain of handoffs.\nWhen: Step once to show the recurrent path, then the bottleneck.",
-      el:h("section",{class:"slide attention"},
-        h("p",{class:"kicker"},"The bottleneck"),
-        h("h2",{},"Recurrence makes context travel through time"),
-        h("div",{class:"att-layout"},
-          h("div",{class:"att-stage"},stage),
-          h("div",{class:"att-callout"},
-            h("strong",{},"PREDICT"),
-            h("span",{},"Which word should receive context from every earlier word?"),
-            h("strong",{},"COST"),
-            h("span",{},"Sequential state updates limit parallel work across positions."),
-            h("strong",{},"BREAK"),
-            h("span",{},"Replace the handoff chain with direct comparisons."),
-          )),
-      ),
+      group:"mechanism", stepNav:true, el,
+      ...stepper(2, {
+        el,
+        describe:[
+          "A unidirectional recurrent model passes information through each successive hidden state.",
+          "The last query can attend directly to every shown position in one self-attention layer."
+        ],
+        onStep(next) { step = next; paint(); }
+      }),
+      notes:"What: Compare paths to the last position in recurrence and self-attention.\nWhy: The recurrent hidden state depends on the preceding state; a self-attention layer connects permitted positions directly.\nWhen: Reveal each path, then change the sequence length. Path depth is not a speed benchmark.",
     };
   },
 });
