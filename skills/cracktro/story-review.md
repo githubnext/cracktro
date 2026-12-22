@@ -56,6 +56,7 @@ After all slides, read the inventory and `deck.json` in order. Run the [three-le
 - repeated metaphor worlds; three structure + layout repeats in a row
 - a band without progression, a clear theme, question or payoff (`story-craft.md` §6)
 - motifs recurring without new meaning; a deck arc that only ever succeeds
-- no product band after the title (`story-craft.md` §6 Deck arc)
+- no product band after the hook (`story-craft.md` §6 Deck arc)
+- no solo hook slide right after the title, or one that needs a click, explains instead of grabbing, or overclaims the evidence ([The hook slide](story-craft.md#the-hook-slide))
 
 Then read the visualization inventory at four levels: slide (encoding), neighbours within each band (repetition pairs and runs; a band header breaks them), tours (distinct primary techniques per tour) and deck (technique and narrative-pattern frequencies, composition and animation spread). Flag checker-warned monotony, Visualization fields that contradict the slide and coverage gaps; report how many slides were unclassified. Deliberate repetition with `continuity:` is not a defect.

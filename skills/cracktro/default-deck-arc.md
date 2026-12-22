@@ -68,7 +68,7 @@ Cluster the remaining AWs by job-to-be-done: safe outputs first, then trigger, t
   strongest AW the column head (`key`) and hang the rest `under` it (`mechanics-slides.md`).
 - Over about 40 AWs: per-AW slides for the active ones with the most measured impact; the rest go on the
   band's roster slide. Dormant and failing AWs appear on the inventory slide, honestly labelled.
-- Few AWs or none: keep title, product, automation overview, flow explainer and finale; drop skeleton steps
+- Few AWs or none: keep title, hook, product, automation overview, flow explainer and finale; drop skeleton steps
   that would repeat one fact. Eight honest slides beat twelve padded ones. Actions-only: AW skeleton steps
   (campaigns, experiments, per-AW, AW proposals) → per-pipeline slides (`github-actions.md` §5) or drop.
 - Single-AW repository: one story, not a fleet; skip clustering. After the product band, spend the bands on
@@ -104,11 +104,13 @@ Cluster the remaining AWs by job-to-be-done: safe outputs first, then trigger, t
 ## Deck skeleton
 
 `deck.json` bands and slide ids; non-AW slides need no dossier. Headed bands follow the question;
-title, inspiration and finale are `solo: true`.
+title, hook, inspiration and finale are `solo: true`.
 
 1. **Title**: its own solo band (e.g. `group: "title"`) per the router's Structure Hero rule: repository
    name and thesis, a demo opening. Nothing else shares its row.
-2. **Product band** (`product`, 3 to 5 slides; header named after the product or its promise, e.g.
+2. **Hook** (solo, header-less, e.g. `group: "hook"`): the seven-second slide that wins the room, crafted per
+   [The hook slide](story-craft.md#the-hook-slide): one true, surprising idea at a glance that the deck pays off.
+3. **Product band** (`product`, 3 to 5 slides; header named after the product or its promise, e.g.
    "Features"; theme "the product", question "what is <product> and what can it do?"):
    - What it is: the product in one picture, for whom and its job, from the README's first screen.
    - One slide per headline feature from the context brief, shown in action (live demo, animated
@@ -116,29 +118,29 @@ title, inspiration and finale are `solo: true`.
    - The payoff: where the product fits (a user journey or its ecosystem), ending on why it needs the care the
      automation provides.
    - No workflow names or AW metrics.
-3. **Opening band** (`intro`, 3 to 5 slides; theme "the setting", question "what does this repository need
+4. **Opening band** (`intro`, 3 to 5 slides; theme "the setting", question "what does this repository need
    automated?"):
    - Context: the work the repository handles; measured activity strip.
    - Pain points the automation answers, measured where the window allows.
    - Project history and team, when they support the thesis (router §Rules).
    - Inventory, the payoff: every AW as a tile coloured by cluster, triggers on a 24 h clock (event vs
      schedule), counts.
-4. **Inspiration** (solo, header-less, `concept-style.md`): the thesis as problem/answer with one live
+5. **Inspiration** (solo, header-less, `concept-style.md`): the thesis as problem/answer with one live
    metaphor tested by the Metaphor scout. No numbers, no workflow names. If no
    simulation fits, use a truthful still rather than treating animation as a model.
-5. **How an AW runs**: the flow explainer opens the first workflow band as its Establisher. One
+6. **How an AW runs**: the flow explainer opens the first workflow band as its Establisher. One
    representative AW traced end to end through swimlanes for the activation, agent (read-only tools) and
    safe-output (write-scoped) jobs, a travelling token and one stepped beat per stage, ending at the human
    gate and the merged/closed outcome. Pin its `on:` + `safe-outputs:` excerpt as evidence.
-6. **One band per cluster**: header, then main-line slides, one per AW, each a different
+7. **One band per cluster**: header, then main-line slides, one per AW, each a different
    `slide-patterns.md` archetype. A band whose AWs work differently (`workflow_run` repair loop, cross-repo
    hand-off, slash-command dialogue) gets its own mechanism flow. Then the campaign bands, each opening on its
    dispatch flow, and the experiments band.
-7. **Closing band** (theme "the fleet", question "does it hold together?"; 3 slides):
+8. **Closing band** (theme "the fleet", question "does it hold together?"; 3 slides):
    - Hand-offs: where one AW's output is another's input (filed by A, assigned by B, fixed by the coding
      agent, reviewed by C), from shared labels, footers and triggers; a flow, not a table.
    - Guardrails: aggregate permissions, safe outputs, network and threat detection across the fleet, with
      evidence; with campaigns, add the CAO policy (scope, review versus live targets).
    - Results: window totals the per-AW refresh plans already measure (no new queries).
-8. **Finale** (header-less coda): gaps (clusters without AWs, top pain points left), next workflows to add,
+9. **Finale** (header-less coda): gaps (clusters without AWs, top pain points left), next workflows to add,
    the docs link the content rules allow.
