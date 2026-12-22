@@ -11,6 +11,8 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
    Sniff [addons](addons.md); delegate browser work and rank via `story-rank-procedure.md`.
 2. **Dispatch.** Use `child-sessions-coordinate.md` §Coordinator rules, `child-sessions-handoff.md`
    and `child-sessions-roles.md` for briefs and model/effort.
+   For a new deck, start and share the [dedicated user preview](setup-discover.md#dedicated-user-preview)
+   as soon as the integrated checkout has a scaffolded deck. Child previews are not user previews.
    Run up to four producers in parallel with `rank.mjs locate` ranges, host rules and
    unique preview ports (`--port 0`). Preserve frozen and structural slides; no inline edits.
 3. **Review.** `child-sessions-review.md` §Visual handoff. Transfer and batch captures for read-only

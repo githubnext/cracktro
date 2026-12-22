@@ -56,17 +56,40 @@ Inspect the root and `docs/`, `website/`, `site/`, `www/`; read only needed conf
 | Flag | Effect |
 |---|---|
 | `--port 0` | OS-chosen port for concurrent previews; open the exact printed URL (not another agent's server) |
+| `--watch` | Read-only auto-reload for changes inside the deck folder; cannot be combined with edit, room or live-data modes |
 | `--dir DIR` | Preview a deck without a layout; serves its parent by default |
 | `--serve ROOT` | With `--dir`, serve a different root containing the deck. Deck equal to root opens at `/` |
 | `--live-repo owner/name` | Server-side GitHub star count for slides that request it ([optional live data](data-refresh-live.md#optional-live-data-on-the-presentation-stage)) |
 | `--edit` | Adds **Organize slides** to the slide map (`G`); drag, then **Save** writes the draft ([Editing](slides.md#editing)) |
 
-- Responses send `Cache-Control: no-store`. Stop older previews first; after a stale-cache server,
-  hard-reload once and unregister any old service worker.
+- Responses send `Cache-Control: no-store`. Stop obsolete agent previews, not the dedicated user
+  preview. After a stale-cache server, hard-reload once and unregister any old service worker.
 - Serves only files inside the resolved `serve` root (symlink targets included), no directory listings,
   and refuses `Host` other than `127.0.0.1:PORT`/`localhost:PORT` (DNS rebinding).
 - Everything under the root is readable by local clients: choose a root without private files. It is a
   trusted-local-files preview, not a production server.
+
+#### Dedicated user preview
+
+After the first scaffold writes `index.html`, run this from the checkout where changes will be
+integrated, not from a child worktree or a staged snapshot:
+
+```bash
+node <skill-dir>/serve.mjs --watch --port 0
+```
+
+Use a persistent background process or a user-owned terminal that stays open after handoff.
+Verify that the printed deck URL responds, then give that exact URL to the user immediately and
+leave it running until they ask to stop it or close its terminal. On a remote host, use a
+user-accessible private port forward; do not share an unreachable loopback URL or start a public
+tunnel. If a persistent or reachable preview is unavailable, state the limitation and provide the
+command for the user's own terminal.
+
+The same tab reloads after saved changes in the deck folder, including integrated changes from
+children, while keeping its slide fragment. Refresh manually for changes to shared files outside
+that folder. Leave this URL and tab to the user: start separate previews without `--watch` on
+their own `--port 0` for browser checks, screenshots and editing. Stop only those agent previews
+after verification.
 
 ### Vite and monorepos
 

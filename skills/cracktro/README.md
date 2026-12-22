@@ -80,6 +80,9 @@ for slide or caption changes.
 
 ## Preview automation
 
+- While a deck is being generated, `node <skill-dir>/serve.mjs --watch --port 0` opens a
+  [dedicated read-only viewer](setup-discover.md#dedicated-user-preview). Keep its URL open to
+  see integrated edits without switching to the agent's preview.
 - Private sandbox port: `node <skill-dir>/serve.mjs --dir demo --serve demo --port 4173
   --forwarded-origin https://your-private-host.example`. Keep the port private (the proxy, not
   the Host header, controls access), serve only a standalone deck safe to share, and open the
