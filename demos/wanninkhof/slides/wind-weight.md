@@ -1,4 +1,4 @@
-### Squaring the wind shifts the peak. {#wind-weight}
+### Which winds contribute most to transfer? {#wind-weight}
 
 #### Summary
 
