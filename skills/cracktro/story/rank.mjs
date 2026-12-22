@@ -77,6 +77,7 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
 
 const words = t => (t ? String(t).trim().split(/\s+/).filter(Boolean).length : 0);
 const tokens = t => new Set(String(t).toLowerCase().match(/[a-z0-9]{4,}/g) || []);
+const reviewerIdentity = handle => handle.replace(/^@/, "").toLowerCase();
 
 // Share of the caption vocabulary already printed on the slide: high means the voice reads the slide aloud.
 export function overlap(captions, slideText) {
@@ -659,10 +660,10 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     reportReviewers = o.reviewers.split(",").map(handle => handle.trim());
     if (reportReviewers.some(handle => !handle)) throw new Error("--reviewers must be a comma-separated list of nonempty handles");
     if (reportReviewers.length < 2) throw new Error("--report needs at least two independent reviewers");
-    const identities = reportReviewers.map(handle => handle.toLowerCase());
+    const identities = reportReviewers.map(reviewerIdentity);
     if (new Set(identities).size !== identities.length)
       throw new Error("--reviewers must identify distinct reviewers");
-    if (identities.includes(author.toLowerCase()))
+    if (identities.includes(reviewerIdentity(author)))
       throw new Error("a deck author cannot review their own Story Rank");
   }
   let file = o.slides;

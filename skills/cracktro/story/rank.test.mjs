@@ -585,8 +585,12 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
     "--reviewers", "@reviewer-one", "--liveness", livenessFile], () => {}), /at least two independent reviewers/);
   await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
     "--reviewers", "@deck-author,@reviewer-two", "--liveness", livenessFile], () => {}), /cannot review their own/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "deck-author",
+    "--reviewers", "@deck-author,@reviewer-two", "--liveness", livenessFile], () => {}), /cannot review their own/);
   await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
     "--reviewers", "@reviewer-one,@REVIEWER-ONE", "--liveness", livenessFile], () => {}), /distinct reviewers/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "reviewer-one,@reviewer-one", "--liveness", livenessFile], () => {}), /distinct reviewers/);
 
   const rows = JSON.parse(readFileSync(out, "utf8"));
   assert.equal(rows.length, 3);
