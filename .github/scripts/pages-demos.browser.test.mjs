@@ -8,7 +8,7 @@ import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
 
-test("the starter and both demos display their local card before the runtime arrives", async t => {
+test("the starter and published demos display their local card before the runtime arrives", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -22,7 +22,7 @@ test("the starter and both demos display their local card before the runtime arr
   await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  for (const path of ["", "demos/tokengeist/", "demos/onnx-webgpu/"]) {
+  for (const path of ["", "demos/attention/", "demos/tokengeist/", "demos/onnx-webgpu/"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {
