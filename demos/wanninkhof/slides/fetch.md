@@ -1,28 +1,30 @@
-### Wind needs room to build waves. {#fetch}
+### Transfer was higher at the 80 m station. {#fetch}
 
 #### Summary
 
-Fetch is one plausible explanation for why empirical transfer curves differ, not a universal correction.
+At about 19 m/s in a 100 m wind–wave tank, the transfer estimate at 80 m downwind was about 61 cm/h, versus about 54 cm/h for the tank average (both at Sc 600). This pair does not establish an ocean correction.
 
 #### Keywords
 
-fetch, wind–wave tank, Liss–Merlivat, models
+fetch, wind–wave tank, sampling station, gas transfer
 
 #### Captions
 
-- Follow the wind from one end of the tank to the other. The farther it blows over water, the more room the waves have to grow.
-- The tank comparisons are a hint that distance matters. They are not a recipe for converting a lake relationship into an ocean one.
+- We just looked at when the wind blows. Now follow it across a tank: how far has it blown by the time it reaches the probe?
+- Eighty meters in a hundred-meter tank. That distance over water is called fetch.
+- At the same wind speed, how does the estimate at the probe compare with the whole-tank estimate?
+- About 61 versus 54 centimeters per hour, read from one pair of marks. That tells us about this tank, not how to correct an ocean fit.
 
 #### Reading
 
-[{"type":"text","text":"Figure 2 gathers multiple historical fits. This view compares Eq. 3 at Sc = 600 with the paper's 0–15 m/s quadratic approximation to Liss–Merlivat, not its original three-segment fit. In a 100 m wind–wave tank the plotted transfer estimate at 80 m downwind exceeded the paired tank-average estimate. The schematic does not show the paired values or how their difference varied with wind; see Figure 2 for those comparisons. Surface films, bubbles and wind measurement are other plausible contributors."}]
+[{"type":"text","text":"Figure 2 (journal p. 7374; PDF p. 2) plots 100 m wind–wave tank averages as triangles and paired estimates from the 80 m downwind station as squares. At about 19 m/s their marker centers read approximately 54 and 61 cm/h, respectively, at Schmidt number 600 (Sc 600, a common reference for comparison). These values were read from the chart, not measured independently. See Fig. 2 for other wind speeds; the tank sketch is not a measurement of wave height."},{"type":"text","text":"Separately, Fig. 2 compares published fits. The paper’s quadratic approximation to Liss–Merlivat uses c = 0.177 over 0–15 m/s, not the original three-segment fit. The tank pair neither explains the difference between published fits nor establishes a correction to ocean transfer."}]
 
 #### Visualization
 
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contextualization
-techniques: illustration, line-chart
+techniques: bar-chart, illustration
 composition: juxtaposed
 animation: progressive-reveal
 
@@ -31,5 +33,5 @@ animation: progressive-reveal
 - ref: wanninkhof-1992
   role: supporting
   locator: pages 7374–7376
-  note: Fig. 2 and Fetch Dependence of Gas Transfer.
+  note: Fig. 2 (p. 7374); values for one pair approximated from marker centers.
   display: footer
