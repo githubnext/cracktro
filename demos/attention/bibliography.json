@@ -1,0 +1,77 @@
+{
+  "records": [
+    {
+      "URL": "https://arxiv.org/abs/1706.03762v7",
+      "archive": "arXiv",
+      "archive_location": "1706.03762v7",
+      "author": [
+        {
+          "family": "Vaswani",
+          "given": "Ashish"
+        },
+        {
+          "family": "Shazeer",
+          "given": "Noam"
+        },
+        {
+          "family": "Parmar",
+          "given": "Niki"
+        },
+        {
+          "family": "Uszkoreit",
+          "given": "Jakob"
+        },
+        {
+          "family": "Jones",
+          "given": "Llion"
+        },
+        {
+          "family": "Gomez",
+          "given": "Aidan N."
+        },
+        {
+          "family": "Kaiser",
+          "given": "Lukasz"
+        },
+        {
+          "family": "Polosukhin",
+          "given": "Illia"
+        }
+      ],
+      "container-title": "Advances in Neural Information Processing Systems 30",
+      "id": "transformer-paper",
+      "issued": {
+        "date-parts": [
+          [
+            2017,
+            6
+          ]
+        ]
+      },
+      "title": "Attention Is All You Need",
+      "type": "paper-conference"
+    }
+  ],
+  "bands": {
+    "mechanism": [
+      "transformer-paper"
+    ],
+    "evidence": [
+      "transformer-paper"
+    ],
+    "finale": [
+      "transformer-paper"
+    ]
+  },
+  "usages": {
+    "transformer-paper": [
+      "bottleneck",
+      "attention",
+      "multi-head",
+      "architecture",
+      "wmt-results",
+      "tradeoffs",
+      "finale"
+    ]
+  }
+}
