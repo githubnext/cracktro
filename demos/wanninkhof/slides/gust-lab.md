@@ -38,3 +38,14 @@ animation: progressive-reveal
 #### Evidence
 
 docs: refresh/wanninkhof-paper.md
+
+#### Rank
+
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 3fdb8fda8922
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The reviewer could sketch matching cyan arms over unequal cyan/lime arms. The held split strip shows cancellation and averaging but shares attention with the main plot.
+fix: Shared-zero contrast: slide the loss over the gain on one axis, then split the exposed overhang.

@@ -33,3 +33,14 @@ animation: progressive-reveal
   locator: pages 7379–7380
   note: Appendix Tables A1–A2. The reference Schmidt numbers are defined beside Eq. 1 on p. 7376.
   display: footer
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 4571c0ded866
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The wind forks to two comparable velocities and ends in two question-mark waterlines with unknown direction; that specific pair is sketchable, though the factor labels repeat.
+fix: Flow diagram: put shared factor headings over separate slots for each water type.

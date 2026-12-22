@@ -40,3 +40,14 @@ animation: staged-transition
   locator: abstract
   note: A separately published update, not an erratum to the 1992 paper.
   display: footer
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: d0cc05d8d438
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The captured transition shows four-cell groups before the seams merge into equal tiles. Aligned grids make the lost variance a 4×4 gap. The intermediate counts still compete; synthetic scope and the separate mean-only fit are visible.
+fix: Unit chart: subordinate the five input labels during the square build while retaining the four-to-one grouping cue.

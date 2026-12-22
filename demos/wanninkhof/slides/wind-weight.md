@@ -37,3 +37,14 @@ animation: staged-transition
 #### Evidence
 
 docs: refresh/wanninkhof-paper.md
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 27f0bb714379
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The cyan staircase remains behind the yellow peak, making both crests visible and sketchable on the same bins. The formula card still competes.
+fix: Histogram transformation: hold the outline while the bins reweight, then reveal the formulas.

@@ -37,3 +37,14 @@ animation: progressive-reveal
 #### Evidence
 
 docs: refresh/wanninkhof-paper.md
+
+#### Rank
+
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 8837f19e7a63
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The grouped instruments and common-zero bars distinguish the separate shore/raft reading. The dimmed scatter loses axes; captions correctly keep it from being a causal explanation.
+fix: Overview to detail: collapse the scatter to a labeled context strip and leave the site diagram and bars as the focal comparison.

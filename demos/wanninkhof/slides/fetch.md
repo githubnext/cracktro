@@ -35,3 +35,14 @@ animation: progressive-reveal
   locator: pages 7374–7376
   note: Fig. 2 (p. 7374); values for one pair approximated from marker centers.
   display: footer
+
+#### Rank
+
+total: 84.8
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
+fingerprint: f3347c747f91
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The revealed probe leads to a matching zero-based bar, but the held tank competes. The pair is an approximate reading, bounded to this tank, and the last caption recites the pair.
+fix: Predict then reveal: dim the tank when the paired bars grow and retain just the probe as a cue.

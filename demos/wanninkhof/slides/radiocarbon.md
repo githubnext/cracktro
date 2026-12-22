@@ -48,3 +48,14 @@ continuity: The high-wind gap motivates the next slide's shift from how often wi
 #### Evidence
 
 docs: refresh/wanninkhof-paper.md
+
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 20e41d00b642
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The bracket hanging from the curve to one lower dot is sketchable. Labels separate the inventory estimates from this approximate field comparison; sampling context is incomplete.
+fix: Annotated scatterplot: attach the gap label to the bracket and state the point selection.

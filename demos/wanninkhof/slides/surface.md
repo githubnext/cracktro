@@ -32,3 +32,14 @@ animation: staged-transition
   locator: page 7379
   note: Appendix Eqs. A1–A2.
   display: footer
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 596398ceac07
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The net arrow flips, then thickens on the same wave. This is a sketchable schematic, but the fixed pressure gap and thickness cue should be labeled directly.
+fix: Stage a flow diagram: retain the thin reference as wind thickens the crossing arrow.

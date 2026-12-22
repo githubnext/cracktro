@@ -37,3 +37,14 @@ animation: progressive-reveal
 #### Evidence
 
 docs: refresh/wanninkhof-paper.md
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: ca79ba455634
+review: 67766418-113c-494d-833d-6068cd9d7be3
+rubric: 3
+ranked: 2026-12-22
+why: The lime caps show different shares of separate synthetic totals. The held subtitle still directs attention to physical transfer; narration explains why share is not absolute flux.
+fix: Unit chart: tone down the physical percentages when the lime fills appear.
