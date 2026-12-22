@@ -1,7 +1,7 @@
 # Default deck phase 6: generate slides
 
 Load as a Slide producer ([default-deck.md](default-deck.md) phase 6; its §Rules and §Execution contract
-apply). Runs `storytelling.md` stage 6 per AW, one slide per producer.
+apply). Explore concepts and build one slide per producer ([storytelling stages 6–7](storytelling.md#stages)).
 
 ## Concept
 

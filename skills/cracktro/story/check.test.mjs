@@ -894,7 +894,7 @@ test("the selected visualization must be accurate and reviewed", () => {
 });
 
 test("measured dossiers without a visualization exploration warn, persisted ones included", () => {
-  const warn = /no visualization exploration recorded \(storytelling stage 5\)/;
+  const warn = /no visualization exploration recorded \(see story-delight\.md\)/;
   assert.match(checkStories([{ story: valid(), where: "a" }]).warnings.join("\n"), warn);
   assert.doesNotMatch(checkStories([{ story: visual(), where: "a" }]).warnings.join("\n"), warn);
   const persisted = valid();
