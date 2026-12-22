@@ -3,7 +3,7 @@ window.CracktroDeck.slide({
   scope: true,
   css: `
     .field-context { transition: opacity .55s ease; }
-    .gust[data-step="2"] .field-context { opacity: .46; }
+    .gust[data-step="2"] .field-context { opacity: .55; }
     .cr-still .field-context { transition: none; }
     @media (prefers-reduced-motion: reduce) { .field-context { transition: none; } }
   `,
