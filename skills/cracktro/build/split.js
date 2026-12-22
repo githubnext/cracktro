@@ -1417,7 +1417,8 @@ function updateIndexHtmlScripts(html, { deckJsSlides = [], splitModules = new Ma
       if (deckAnchor.test(updated)) {
         updated = updated.replace(deckAnchor, (_, indent, fullDeckTag, preAttrs, quote, dotSlash = "", nl) => {
           const lineEnd = nl || "\n";
-          const hasDefer = /\bdefer\b/i.test(fullDeckTag);
+          const hasDefer = /\bdefer\b/i.test(fullDeckTag) ||
+            /\stype\s*=\s*(?:"module"|'module'|module)(?=\s|>)/i.test(fullDeckTag);
           const deferAttr = hasDefer ? " defer" : "";
           const prefix = dotSlash ? "./deck/" : "deck/";
           const injected = orderedIds
