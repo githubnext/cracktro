@@ -4,24 +4,25 @@ window.CracktroDeck.slide({
   css: `
     .ct-demo-map { position: relative; }
     .ct-demo-map > svg {
-      position: absolute; inset: 0 auto auto 0; width: 244px; height: 562px;
+      position: absolute; inset: 0 auto auto 0; width: 244px; height: 660px;
       color: var(--ac); pointer-events: none;
     }
-    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 16px; list-style: none; }
+    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 12px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 12px 24px 12px 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 126px; box-sizing: border-box;
+      padding: 10px 24px 10px 26px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 104px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 96px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 41px; line-height: 1.1; }
-    .ct-demo-directory p { margin: 6px 0 0; color: #c9d1d9; font-size: 26px; }
+    .ct-demo-directory svg { width: 220px; height: 80px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 38px; line-height: 1.1; }
+    .ct-demo-directory p { margin: 6px 0 0; color: #c9d1d9; font-size: 24px; }
     .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
   build({ h, s, head, em }) {
+    const demoBase = document.documentElement.dataset.cracktroDemoBase ?? "https://githubnext.github.io/cracktro/demos/";
     const art = (...shapes) => s("svg", {
       viewBox: "0 0 220 110", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round",
@@ -32,28 +33,31 @@ window.CracktroDeck.slide({
         illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
     const routes = s("svg", {
-      viewBox: "0 0 244 562", "aria-hidden": "true", focusable: "false",
+      viewBox: "0 0 244 660", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 120v321q0 48 48 48h107M47 299q0 48 48 48h107", opacity: ".55" }),
-      s("path", { d: "M47 124v-13q0-48 48-48h107M47 157q0 48 48 48h107", "stroke-dasharray": "9 7" }),
+      s("path", { d: "M47 120v464q0 48 48 48h107M47 468q0 48 48 48h107", opacity: ".55" }),
+      s("path", { d: "M47 124v-24q0-48 48-48h107M47 120q0 48 48 48h107M47 236q0 48 48 48h107M47 352q0 48 48 48h107", "stroke-dasharray": "9 7" }),
       s("circle", { cx: 47, cy: 124, r: 12, fill: "currentColor" }),
       s("text", { x: 47, y: 98, fill: "currentColor", stroke: "none", "text-anchor": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
       head("Features · demo directory", ["Pick a demo and ", em("try it")], "Open a full talk or jump into a hands-on example in this deck."),
       h("div", { class: "ct-demo-map" }, routes, h("ul", { class: "ct-demo-directory" },
-        stop("https://githubnext.github.io/cracktro/demos/attention/", "NEW TAB", "Attention is all you need",
+        stop(`${demoBase}attention/`, "NEW TAB", "Attention is all you need",
           "Follow the Transformer from recurrence and self-attention to multi-head attention.",
           art(path("M26 76 59 43m135-19-33 33M59 43l102 14m-102-14-20 48m122-34 20 38M59 43l33-18m69 32 33-18M92 25l69 50m-69-50L59 43m102-18-69 50"),
             [26, 59, 92, 161, 194].map((x, i) => s("circle", { cx: x, cy: [76, 43, 25, 75, 24][i], r: 9, fill: "#171d2d" }))), true),
-        stop("https://githubnext.github.io/cracktro/demos/onnx-webgpu/", "NEW TAB", "Inside the token factory",
+        stop(`${demoBase}onnx-webgpu/`, "NEW TAB", "Inside the token factory",
           "Follow six ONNX Runtime WebGPU improvements from prompt to answer.",
           art(path("M67 25h86l8 8v44l-8 8H67l-8-8V33zM19 54h40m102 0h40m-10-10 10 10-10 10M75 16v9m18-9v9m18-9v9m18-9v9m18-9v9m-72 60v9m18-9v9m18-9v9m18-9v9m18-9v9M81 52h24v17h31m-9-9 9 9-9 9")), true),
-        stop("https://githubnext.github.io/cracktro/demos/tokengeist/", "NEW TAB", "Tokengeist",
+        stop(`${demoBase}tokengeist/`, "NEW TAB", "Tokengeist",
           "Trace an agent’s claim back to the turns that supplied its evidence.",
           art(path("M181 55h-64L59 24H36m81 31L59 86H36"),
             [[36, 24], [36, 86], [117, 55], [181, 55]].map(([x, y]) =>
               s("circle", { cx: x, cy: y, r: 9, fill: "#171d2d" }))), true),
+        stop(`${demoBase}odyssey/`, "NEW TAB", "Into the Radio Shadow",
+          "See how Odyssey helps mobile apps adapt as bandwidth falls.",
+          art(path("M23 90h174M50 90l15-55 15 55M60 55h10m-13 12h16M49 40a20 20 0 0 1 0-23m32 23a20 20 0 0 0 0-23M102 90V35l21-14 23 14v55m-44-55 21 14 23-14m-23 14v41m31-29 34-14m-34 25 34-9m-34 21 34-4")), true),
         stop("#feature-statistics", "IN THIS DECK", "One review workflow, five questions",
           "Compare observed merge times with simulated policy changes.",
           art(path("M19 16v78h180M48 75l35-22 31 9 36-32 31 8"),

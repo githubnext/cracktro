@@ -1,4 +1,4 @@
-// Regenerate only this repository's five checked-in preview images, never consumer decks.
+// Regenerate only this repository's checked-in preview images, never consumer decks.
 import { copyFile, cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +25,7 @@ try {
     await renderSocial({ url: pathToFileURL(template).href, outFile, root });
     cards.set(outFile, join(skill, "starter", variant, "og.png"));
   }
-  for (const demo of ["attention", "onnx-webgpu", "tokengeist"]) {
+  for (const demo of ["attention", "onnx-webgpu", "odyssey", "tokengeist"]) {
     const dir = join(root, "demos", demo);
     const outFile = join(scratch, `${demo}.png`);
     await renderSocial({ url: pathToFileURL(join(dir, "og.html")).href, outFile, root: dir });

@@ -51,8 +51,8 @@ node --test skills/cracktro/build/visualization.test.mjs
 
 To refresh this repository's social cards, edit `skills/cracktro/starter/og.html`
 or `demos/<demo>/og.html`, then run `node .github/scripts/render-social-cards.mjs`
-with Playwright and Chromium. Inspect the five `og.png` files before committing.
-Pages publishes the tutorial and both demos with their cards. The
+with Playwright and Chromium. Inspect the resulting `og.png` files before committing.
+Pages publishes the tutorial and the registered demos with their cards. The
 [minimal](skills/cracktro/starter/minimal/og.png) and
 [light](skills/cracktro/starter/light/og.png) cards are examples; new talks
 render their own titles instead of inheriting these PNGs.

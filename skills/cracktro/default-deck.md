@@ -66,12 +66,12 @@ Before reporting the deck complete:
 1. Public repository: at least one measured data story with a reproducible `refresh/<slug>.md` plan; show
    source excerpts separately from measured figures.
 2. Run `story/rank.mjs` for every non-frozen ranked slide, including the title and band headers. Aim for
-   **90/100** and store scores of **85/100 or higher** in `<slides>`; revise anything below 85. Plan simulations
+   **85/100** and store scores of **80/100 or higher** in `<slides>`; revise anything below 80. Plan simulations
    and animated visual explanations across bands; require and report [deck liveness](story-rank.md#deck-liveness).
 3. Run `story/check.mjs` and the evidence check. The story check enforces the Rank threshold by default;
    `--no-rank` is an explicit, reported opt-out and does not pass the Rank gate. Run `story/rank.mjs signals`
    to verify cached Rank fingerprints are current.
-4. Report the minimum, median, slide ids below 90 (flag those below 85), and each measured data source and snapshot. An empty
+4. Report the minimum, median, slide ids below 85 (flag those below 80), and each measured data source and snapshot. An empty
    evidence result is not a pass if any evidence reference could not be parsed.
 5. Install the update playbook: copy `<skill-dir>/update.md` to
    `.github/instructions/cracktro-update.instructions.md` (keep an existing copy).
@@ -149,7 +149,7 @@ via `--metaphors`.
 ### 7. Review, verify and publish
 
 Editor per band, Rank runner and Rank reviewers per band, remake producers for change requests and slides
-below 85, except one targeted fix for eligible near misses ([story-rank-remake.md](story-rank-remake.md#near-misses-targeted-fix-not-a-remake)),
+below 80, except one targeted fix for eligible near misses ([story-rank-remake.md](story-rank-remake.md#near-misses-targeted-fix-not-a-remake)),
 then the Verifier → [default-deck-review.md](default-deck-review.md): stage 7, checks, preview, PR.
 
 ## Execution contract

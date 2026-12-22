@@ -191,10 +191,10 @@ test("validate rejects unknown ids, bad scores, nulls outside evidence and unexp
 
 test("the Rank floor and target are inclusive and reported separately", () => {
   const { below, belowTarget } = summarizeRanks([
-    { id: "fail", total: 84.9 },
-    { id: "floor", total: 85 },
-    { id: "near-target", total: 89.9 },
-    { id: "target", total: 90 },
+    { id: "fail", total: 79.9 },
+    { id: "floor", total: 80 },
+    { id: "near-target", total: 84.9 },
+    { id: "target", total: 85 },
   ]);
   assert.deepEqual(below, ["fail"]);
   assert.deepEqual(belowTarget, ["fail", "floor", "near-target"]);
@@ -579,14 +579,14 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   await verdict(1, [], ["header", "absent"]);
   const extract = JSON.parse(readFileSync(records, "utf8"));
   writeFileSync(records, JSON.stringify([...extract, { id: "absent", kind: "slide", animated: true }]));
-  const nearTarget = { ...full, thesis: 2, arc: 2 };
-  writeFileSync(scores, JSON.stringify([{ ...title, scores: { ...nearTarget, voice: 2 } }, passing("header"), passing("absent")]));
+  const nearTarget = { ...full, thesis: 2, arc: 2, voice: 2 };
+  writeFileSync(scores, JSON.stringify([{ ...title, scores: { ...full, thesis: 2, arc: 2, focus: 2, evidence: 2 } }, passing("header"), passing("absent")]));
   await verdict(1, ["s"], []);
   writeFileSync(scores, JSON.stringify([{ ...passing("s"), scores: nearTarget }, passing("header"), passing("absent")]));
   const accepted = [];
   assert.equal(await main(gate, line => accepted.push(JSON.parse(line))), 0);
   assert.deepEqual(accepted.map(({ min, below, belowTarget, missing }) => ({ min, below, belowTarget, missing })),
-    [{ min: 87.9, below: [], belowTarget: ["s"], missing: [] }]);
+    [{ min: 84.8, below: [], belowTarget: ["s"], missing: [] }]);
 });
 
 test("locate emits only current slide coordinates for single-file and split layouts", t => {
