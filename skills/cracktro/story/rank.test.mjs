@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { RUBRIC, deckBlocks, extractErrors, extractURL, flags, liveness, main, merge, overlap, rank, rankingURL, signals, sourceOf, topicLabel, total, validate, worst, writeRanks } from "./rank.mjs";
 import { parseSlides, splitSlidesFile } from "../build/slides.js";
 import { deckSource } from "../build/layout.js";
+import { summarizeRanks } from "../build/rank.js";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -188,7 +189,18 @@ test("validate rejects unknown ids, bad scores, nulls outside evidence and unexp
   assert.ok(errs.some(e => e.includes('needs a "why"')));
 });
 
-test("boring visuals cannot clear 80 even with otherwise perfect scores", () => {
+test("the Rank floor and target are inclusive and reported separately", () => {
+  const { below, belowTarget } = summarizeRanks([
+    { id: "fail", total: 84.9 },
+    { id: "floor", total: 85 },
+    { id: "near-target", total: 89.9 },
+    { id: "target", total: 90 },
+  ]);
+  assert.deepEqual(below, ["fail"]);
+  assert.deepEqual(belowTarget, ["fail", "floor", "near-target"]);
+});
+
+test("boring visuals cannot clear the floor even with otherwise perfect scores", () => {
   const rows = rank([], [0, 1, 2, 3].map(memorability => ({
     id: `slide-${memorability}`, scores: { ...full, memorability },
   })));
@@ -542,7 +554,7 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   const lines = [];
   assert.equal(await main(args, line => lines.push(line)), 0);
   assert.deepEqual(lines.map(line => JSON.parse(line)), [
-    { ranked: 2, min: 63.6, median: 81.8, below: ["s"], missing: ["header", "absent"], path: out,
+    { ranked: 2, min: 63.6, median: 81.8, below: ["s"], belowTarget: ["s"], missing: ["header", "absent"], path: out,
       liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], chartFailures: [], bands: [], inertBands: [], complete: false, pass: false } },
   ]);
   const rows = JSON.parse(readFileSync(out, "utf8"));
@@ -567,10 +579,14 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   await verdict(1, [], ["header", "absent"]);
   const extract = JSON.parse(readFileSync(records, "utf8"));
   writeFileSync(records, JSON.stringify([...extract, { id: "absent", kind: "slide", animated: true }]));
-  writeFileSync(scores, JSON.stringify([title, passing("header"), passing("absent")]));
+  const nearTarget = { ...full, thesis: 2, arc: 2 };
+  writeFileSync(scores, JSON.stringify([{ ...title, scores: { ...nearTarget, voice: 2 } }, passing("header"), passing("absent")]));
   await verdict(1, ["s"], []);
-  writeFileSync(scores, JSON.stringify(["s", "header", "absent"].map(passing)));
-  await verdict(0, [], []);
+  writeFileSync(scores, JSON.stringify([{ ...passing("s"), scores: nearTarget }, passing("header"), passing("absent")]));
+  const accepted = [];
+  assert.equal(await main(gate, line => accepted.push(JSON.parse(line))), 0);
+  assert.deepEqual(accepted.map(({ min, below, belowTarget, missing }) => ({ min, below, belowTarget, missing })),
+    [{ min: 87.9, below: [], belowTarget: ["s"], missing: [] }]);
 });
 
 test("locate emits only current slide coordinates for single-file and split layouts", t => {
@@ -756,7 +772,7 @@ test("rank and store accept piped scores without creating per-slide scratch file
   const input = JSON.stringify([{ id: "s", scores: full }]);
   const ranked = run(["rank", "--summary", ...args], input);
   assert.equal(ranked.status, 0, ranked.stderr);
-  assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], missing: [],
+  assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], belowTarget: [], missing: [],
     liveness: { content: 1, simulations: 0, animations: 0, data: 0, live: 0, longestQuiet: ["s"], chartFailures: [], bands: [], inertBands: [], complete: true, pass: false } });
   const table = run(["rank", ...args], input);
   assert.match(table.stdout, /Liveness: REVISE .*0\/1 live.*Longest quiet run: s/);

@@ -105,10 +105,10 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.doesNotMatch(read("slides/title.md"), /#### Rank/);
   assert.equal(execFileSync("git", ["ls-files"], { cwd, encoding: "utf8" }), "");
 
-  write(scores, JSON.stringify({ id: "title", scores: { ...full, thesis: 0, arc: 0 }, why: "No thesis or arc." }));
+  write(scores, JSON.stringify({ id: "title", scores: { ...full, thesis: 2, arc: 2, voice: 2 }, why: "Weak thesis, arc and voice." }));
   const low = run("title", "--shared", "--scores", scores);
   assert.equal(low.status, 1);
   assert.match(low.stdout, /^PASS story-check: .*1 dossier/m);
-  assert.match(low.stderr, /^FAIL rank-total: .*below the required 80/m);
+  assert.match(low.stderr, /^FAIL rank-total: 84\.8\/100 is below the required 85/m);
   assert.doesNotMatch(low.stdout, /Commit candidates|PASS title/);
 });

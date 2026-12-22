@@ -53,7 +53,8 @@ Phase 2 decides the mode from the inventory; record it as `inventory.json` `mode
   `theme.md` (moodboard). `gh aw logs --json` downloads files: use `-o` scratch, bound collection and clean
   up ([data refresh](data-refresh.md#log-downloads-and-scratch)).
 - Phase 4 gate: show the context brief, product features, detected campaigns and experiments, clusters,
-  [band plan](adventure.md) (theme, question, progression, payoff), deck arc and AW theses. Interactive: confirm with the user.
+  [band plan](adventure.md) (theme, question, progression, payoff), deck arc and AW theses, and why the
+  selected story worked better than the alternatives. Interactive: confirm with the user.
   Autopilot: state assumptions and continue.
 
 ## Construction gates
@@ -62,13 +63,13 @@ Before reporting the deck complete:
 
 1. Public repository: at least one measured data story with a reproducible `refresh/<slug>.md` plan; show
    source excerpts separately from measured figures.
-2. Run `story/rank.mjs` for every non-frozen slide, including the title and band headers. Store each score
-   at **80/100 or higher** in `<slides>`; revise lower-scoring slides before continuing. Plan simulations
+2. Run `story/rank.mjs` for every non-frozen ranked slide, including the title and band headers. Aim for
+   **90/100** and store scores of **85/100 or higher** in `<slides>`; revise anything below 85. Plan simulations
    and animated visual explanations across bands; require and report [deck liveness](story-rank.md#deck-liveness).
 3. Run `story/check.mjs` and the evidence check. The story check enforces the Rank threshold by default;
    `--no-rank` is an explicit, reported opt-out and does not pass the Rank gate. Run `story/rank.mjs signals`
    to verify cached Rank fingerprints are current.
-4. Report the minimum, median and all sub-80 slide ids, and each measured data source and snapshot. An empty
+4. Report the minimum, median, slide ids below 90 (flag those below 85), and each measured data source and snapshot. An empty
    evidence result is not a pass if any evidence reference could not be parsed.
 5. Install the update playbook: copy `<skill-dir>/update.md` to
    `.github/instructions/cracktro-update.instructions.md` (keep an existing copy).
@@ -92,7 +93,7 @@ Context researcher → [default-deck-context.md](default-deck-context.md): windo
 visual identity and guidelines.
 
 Parallel child: **C4 researcher** → [C4 summary](default-deck-context.md#c4-summary).
-Pass reply verbatim to phase 4 Story architect.
+Pass the reply verbatim to the phase 4 Story pitchers and Story architect.
 
 ### 2. Inventory AWs and Actions
 
@@ -107,9 +108,10 @@ dossier `intent`, `evidence[]`, evidence ranges.
 
 ### 4. Cluster, discover stories and compose the arc
 
-Story architect (stages 3–4; the coordinator holds the phase 4 gate) →
-[default-deck-arc.md](default-deck-arc.md): clusters, campaign and experiment bands, deck skeleton, archetypes
-→ `clusters.json`, dossier `narrative`, `deck.json`.
+After phases 1–3 are complete, run the [independent story pitch pass](story-pitches.md)
+once for the whole deck. Collect the pitches before starting the Story architect.
+The architect synthesizes them (stages 3–4) into clusters, band arcs, a [deck skeleton and archetypes](default-deck-arc.md)
+→ `clusters.json`, dossier `narrative`, `stories/deck.json`. The coordinator holds the phase 4 gate.
 
 ### 5. Build the branded theme and synth
 
@@ -131,8 +133,8 @@ refresh plans, voice, tours.
 
 ### 7. Review, verify and publish
 
-Editor per band, Rank runner and Rank reviewers per band, remake producers for change requests and sub-80
-slides, except one targeted fix for eligible 75–79 near misses ([story-rank-remake.md](story-rank-remake.md#near-misses-targeted-fix-not-a-remake)),
+Editor per band, Rank runner and Rank reviewers per band, remake producers for change requests and slides
+below 85, except one targeted fix for eligible near misses ([story-rank-remake.md](story-rank-remake.md#near-misses-targeted-fix-not-a-remake)),
 then the Verifier → [default-deck-review.md](default-deck-review.md): stage 7, checks, preview, PR.
 
 ## Execution contract

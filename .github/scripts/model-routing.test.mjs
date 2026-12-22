@@ -11,9 +11,18 @@ test("shipped instructions agree with dispatch; reserve Opus and Astra for story
   assert.equal(errors.length, 0, errors.join("\n"));
   const planners = files.get(roles).split(/\r?\n/).filter(line => line.endsWith("| large/high |"));
   assert.deepEqual(planners.map(line => line.split("|")[1].trim()).sort(),
-    ["Paper storytellers and narrative judge", "Story architect", "Structural proposer"]);
+    ["Paper storytellers and narrative judge", "Story architect", "Story pitcher", "Structural proposer"]);
   assert.match(files.get(mapping), /^\| large\/high .*opus.*astra/m);
   assert.doesNotMatch(files.get(mapping), /^\| small\/.*(?:opus|astra)/m);
+});
+
+test("default deck routes completed research through story pitches before synthesis", () => {
+  const router = files.get("skills/cracktro/default-deck.md");
+  const phase = router.split(/^### 4\. .+\n/m)[1].split(/^### 5\. /m)[0];
+  assert.match(phase, /After phases 1–3 are complete[\s\S]+\(story-pitches\.md\)/);
+  assert.match(phase, /Collect the pitches before starting the Story architect/);
+  assert.match(files.get("skills/cracktro/story-pitches.md"), /^# Independent story pitches$/m);
+  assert.match(files.get(roles), /R --> B\[Three independent story pitchers\] --> A\[Story architect synthesizes\] --> G/);
 });
 
 test("sync repairs a valid but wrong effort and model ID without changing other cells or line endings", () => {

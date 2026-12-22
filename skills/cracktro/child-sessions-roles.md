@@ -26,7 +26,8 @@ column at dispatch, not as an extra child preload.
 | Inventory researcher | 2 | `default-deck.md` §Rules; `default-deck-inventory.md`; AW decks: `gh-aw-experiments.md`; Actions-only decks: `github-actions.md` §Read one workflow, §Map the pipeline; `ado-pipelines.md` only when `# @ado-aw` lock files exist | `context.md` | `inventory.json` | small/low |
 | Intent researcher | 3 | `storytelling.md`; `story-intent.md`; AW decks: `workflow-prompts.md`; Actions-only decks: `github-actions.md` §Intent and evidence | `context.md`, `inventory.json` rows of its batch | dossier `intent` per AW or pipeline | small/high |
 | Evidence researcher | 3 | `storytelling.md`; `story-evidence.md`; `default-deck-evidence.md`; `repo-analysis.md` §Collect per lens, §Check validity; Actions-only decks: `github-actions.md` §Intent and evidence; `data-refresh.md`; `refresh/evidence.md`; `content-rules.md` | dossiers with `intent`, `raw/` | dossier `evidence[]`, `raw/` cache, evidence ranges | small/high |
-| Story architect | 4 | `storytelling.md`; `story-craft.md`; `default-deck-arc.md`; `slide-patterns-archetypes.md` §Pick an archetype | `context.md`, C4 summary, `inventory.json`, all dossiers | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions | large/high |
+| Story pitcher | 4, before synthesis | `story-pitches.md` | audience, `context.md`, C4 summary, `inventory.json`, all dossiers, one lens | read-only; one whole-deck pitch in reply | large/high |
+| Story architect | 4, after pitches | `story-pitches.md` §Synthesize, don't vote; `storytelling.md`; `story-craft.md`; `default-deck-arc.md`; `slide-patterns-archetypes.md` §Pick an archetype | `context.md`, C4 summary, `inventory.json`, all dossiers and independent pitches | `clusters.json`, dossier `narrative`, `stories/deck.json` with bands, roles, archetypes and transition questions; decision rationale in reply | large/high |
 | Theme designer | 5 | `default-deck-theme.md`; `brand.md`; `theme-design.md`; `mechanics-styling.md` §Themes | `context.md`, `brand.json`, `brand/`, band list from `stories/deck.json` | its own brand research in `brand/`, moodboard `theme.md`, first skin, band `THEME`s, tokens and loader colours in `deck.js`, themed `favicon.svg` linked from `index.html` and `og.html`, captures; commit | small/high |
 | Synth designer | 5 | `default-deck-synth.md`; `mechanics-styling.md` §Themes, sound and audio isolation | `context.md`, moodboard, theme commit | `MUSIC`, `THEME.prog` and `sound` sections of `deck.js`; commit | small/high |
 | Shell builder | 6 | `default-deck.md` §Execution contract; `default-deck-slides.md`; `mechanics-slides.md`; `slide-patterns-title.md` §Title slide | `stories/deck.json`, theme and synth commits | `index.html` script tags, one stub `deck/<id>.js` and `slides.md` section per planned id (in order), band headers, `TOURS`, shared kit helpers; commit | small/high |
@@ -42,10 +43,10 @@ column at dispatch, not as an extra child preload.
   `workflow-prompts.md`. Story architect uses the Actions arc (`github-actions.md` §Story strategies for
   Actions); no campaign, experiment or AW-proposal slide unless asked.
 - **Calibration anchors**: none on a deck's first build (say so; reviewers use the rubric alone). Later, name
-  three slides that already scored at least 80.
-- **Small deck** (fewer than about 12 AWs): Intent and Evidence may combine per batch and the Story architect
-  may draft `deck.json` without a Narrative analyst (same hint as Story architect). Never combine
-  research with slide production; Editor and Rank reviewers are always fresh.
+  three [calibration slides](story-rank.md#rubric-03-each).
+- **Small deck** (fewer than about 12 AWs): Intent and Evidence may combine per batch. Still run the
+  independent story pitch pass. Never combine research with slide production; Editor and Rank
+  reviewers are always fresh.
 - **Theme designer** is always a dedicated browser child with web access (landing page, docs, brand pages). It
   researches the repository's visual identity itself and never reuses the starter's green grid look
   (`default-deck-theme.md`).
@@ -66,10 +67,10 @@ column at dispatch, not as an extra child preload.
 
 ## Brief template
 
-Inline the complete brief in the kickoff. Aim for ≤30 lines before input payloads. Omit unused
-placeholders and sections. Deliver larger inputs as above; never substitute a parent path.
+Inline the brief (≤30 lines before inputs). Omit unused fields. Deliver larger inputs;
+never substitute a parent path.
 
-For a rank reviewer use this instead of the producer template, even on the default agent:
+For Rank reviewers, use only this template:
 
 ```markdown
 Review <band, ids, revision>. Read only: <Rubric and Flags excerpts>, <audience and anchors>,
@@ -80,10 +81,10 @@ separately return [{id,scores,why,fix}] for judged ids. I will validate and save
 
 ```markdown
 <Role> for <deck>. Request: <relevant verbatim request>. Own only <paths or fields>.
-Base: <deck branch>; expected full SHA: <40-or-64-character SHA>.
-Startup: before its first deck read, setup or edit, run the [isolated preflight](child-sessions-handoff.md#isolated-child-handoff)
-with `--expected <full-sha> --root <child-root>` (<optional explicit fresh-isolated --fast-forward authorization>).
-Stop on dirty, missing or diverged; for behind stop unless fast-forward was explicitly authorized, then recheck.
+Base: <deck branch>; expected full SHA: <full SHA>.
+Before any deck read, setup or edit, run [isolated preflight](child-sessions-handoff.md#isolated-child-handoff)
+with `--expected <full-sha> --root <child-root>` (<explicit --fast-forward permission if fresh and isolated>).
+Stop on dirty, missing or diverged; if behind, stop unless fast-forward is authorized, then recheck.
 Do not reset, stash, switch a shared checkout or substitute the remote tip.
 Reviewed release: <tag>. <child-local install command and version check>
 Preload: <only this role's list; producer: remake-card.md alone>.
@@ -110,8 +111,8 @@ reviewer's text score array at SCORES_FILE.>
 ## Finish
 <Commit only owned paths with confirmed identity and required trailer, or no commit for read-only
 and shared checkout unless granted the serialized Git writer slot.> Do not push or open a PR.
-Reply in ≤10 lines: SHA, files, result, check outcomes with skip reasons, delivered capture paths,
-blockers and added helpers. Return any required small inline outputs separately.
+Reply in ≤10 lines: SHA, files, result, checks and skips, capture paths, blockers and added helpers.
+Return required inline outputs separately.
 ```
 
 ## Pipeline
@@ -121,17 +122,17 @@ flowchart LR
   S[Layout scout] --> L[Coordinator: layout + scaffold --minimal]
   C[Context] --> R[Intent + evidence batches]
   I[Inventory] --> R
-  R --> A[Story architect] --> G{Phase 4 gate}
-  D[C4 summary] --> A
+  R --> B[Three independent story pitchers] --> A[Story architect synthesizes] --> G{Phase 4 gate}
+  D[C4 summary] --> B
   L --> G
   G --> K[Theme designer] --> Y[Synth designer] --> H[Shell builder] --> P[Slide producers, up to four in parallel]
   P --> M[Serial merges and verification] --> E[Editors per band] --> N[Rank runner] --> Q[Rank reviewers per band] --> N2[Coordinator: store] --> V[Verifier]
-  N2 -->|"below 75, or 75-79 not eligible"| P
-  N2 -->|"75-79, fix names at most two criteria, no prior targeted fix"| T[Targeted fix] --> M
+  N2 -->|"below 80, or 80 to below 85 not eligible"| P
+  N2 -->|"80 to below 85, fix names at most two criteria, no prior targeted fix"| T[Targeted fix] --> M
 ```
 
 The coordinator merges after the theme, synth, shell and each producer; runs Editors, Rank runner and Rank
-reviewers on the merged branch; sends change requests and sub-80 slides to new producer children
+reviewers on the merged branch; sends change requests and slides below 85 to new producer children
 (`story-rank-remake.md`
- Remaking the selected slides; an eligible 75–79 near miss gets one targeted fix per §Near misses, any
-other sub-80 slide a full remake); then runs the Verifier and prepares the PR itself.
+ Remaking the selected slides; an eligible near miss gets one targeted fix per §Near misses, any
+other slide below 85 a full remake); then runs the Verifier and prepares the PR itself.

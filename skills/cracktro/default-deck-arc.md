@@ -1,8 +1,9 @@
 # Default deck phase 4: cluster, discover stories and compose the arc
 
-Load as the Story architect ([default-deck.md](default-deck.md) phase 4; its §Rules and §Execution contract
-Structure apply). Runs `storytelling.md` stages 3–4. Reads `context.md`, `inventory.json` and all dossiers;
-writes `clusters.json`, dossier `narrative` and `stories/deck.json`. The coordinator holds the phase 4 gate.
+Load as the Story architect after the [independent pitches](story-pitches.md)
+([default-deck.md](default-deck.md) phase 4; its §Rules and §Execution contract Structure apply).
+Run `storytelling.md` stages 3–4 and write `clusters.json`, dossier `narrative` and `stories/deck.json`.
+The coordinator holds the phase 4 gate.
 
 Test the thesis against the C4 user journey. Which handoff does the workflow change?
 Show what users gain only when dossiers support it. Don't present repo-only automation as a product feature.

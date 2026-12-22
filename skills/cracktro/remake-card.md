@@ -123,7 +123,7 @@ For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-d
 
 ## Rank and return
 
-Score 0–3 (absent, weak, decent, strong). Require **80/100**.
+Score 0–3. Target **90/100**; require **85/100**.
 `thesis` (2) finding true when shown; `arc` (2) purposeful sequence; `focus` (1.5)
 one message, ~4 new things per step; `encoding` (2) truthful visual;
 `evidence` (1.5) verifiable or visibly illustrative, null only without a claim; `voice` (1)
@@ -140,7 +140,7 @@ inspect both final themes and flagged steps together.
 Return coverage and `clean` or findings apart from scores; recheck fixes.
 No images or delegation? Ask the coordinator for a reviewer or report blocked.
 Save `{id,scores,why,fix}` and rerun finish
-with `--scores "$SCORES_FILE"` (below 80 fails; revise). Finish stages nothing. Only the coordinator
+with `--scores "$SCORES_FILE"` (below 85 fails). No staging. Only the coordinator
 stores scores. Return ignored files separately; never commit scratch. Report `rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,
 `walk`, `smoke`, `overflow`, `diagnose`, `shoot-light`, `shoot-dark` and host checks separately

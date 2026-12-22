@@ -6,6 +6,7 @@ import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, loadLayout } from "../build/layout.js";
+import { RANK_FLOOR } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { chartFailure } from "../story/rank.mjs";
 import { defaultPaths, load } from "../story/check.mjs";
@@ -122,7 +123,7 @@ Check one local slide and save both themes, diagnostics and signals under the te
   let total;
   if (values.scores) {
     total = Number(run([tool("story/rank.mjs"), "total", id, "--scores", resolve(values.scores)]).stdout);
-    if (total < 80) throw new Error(`${total}/100 is below the required 80`);
+    if (total < RANK_FLOOR) throw new Error(`${total}/100 is below the required ${RANK_FLOOR}`);
     console.log(`PASS rank-total: ${total}/100`);
   } else console.log("SKIP rank-total: no --scores");
 

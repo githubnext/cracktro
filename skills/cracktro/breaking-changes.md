@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Story Rank now targets 90/100 and requires 85/100 in `rank --summary --require-ranks`, `story/check.mjs`, and the producer finish check. Existing current scores below 85 must be improved and re-ranked; 85 to below 90 still passes. Summary consumers should treat `below` as failures under 85 and accept the new `belowTarget` list of all scores under 90. The rubric, stored score format and boringness cap are unchanged.
+
 ## v0.11.1
 
 - Decks that generate both Bibliography and Ontology now group them in one `References` band (with a numbered suffix if taken). Use the slide IDs `#bibliography` and `#ontology` rather than assuming separate groups or a band boundary between them. Single-slide reference bands keep their names.
