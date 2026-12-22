@@ -2,7 +2,7 @@
 
 #### Summary
 
-Being stuck is not the same as being on a path. Two teams can be equally stuck: one behind a migration bill that is paid once, one in a loop where use pays off and invites more use. Sunk cost, inertia, imprinting and other look-alikes explain staying put, but each lacks one of a path's tells: an open start, escalation, or a self-reinforcing loop.
+Being stuck is not the same as being on a path. Two teams can be equally stuck: one behind a migration bill that is paid once, one in a loop where use pays off and invites more use. Both started open, but only the loop escalates and locks in: its exit price rises with every lap. A path needs all three tells: an open start, escalation and lock-in.
 
 #### Keywords
 
@@ -11,14 +11,14 @@ path dependence, imprinting, escalating commitment, sunk cost, complementarities
 #### Captions
 
 - Two teams, both still on the old CI, both just as hard to move. Same symptom. Is it the same problem?
-- Each team pays once to leave. The first team's bill is settled and the gate lifts: free for good. The second team pays too, but its cart just comes back around and misses the exit every lap.
+- The first team pays its bill once and the gate lifts: free for good. The second team's exit is wide open, but its cart just comes back around and misses it every lap.
 - Every lap on the old system makes the next lap easier, so they lean on it harder. The loop gets thicker and the way out gets fainter. No single payment breaks that; you have to cut off what feeds it.
 - So check for three things. Both teams started with a real choice. But only the second has a payoff that keeps feeding itself, and only the second is locked in. The toll was paid once; the loop raises the price of leaving with every lap.
 
 #### Steps
 
-- Each team pays once: a coin drops into Team A's MIGRATION BILL booth, the striped barrier lifts and the cart rolls on to the new CI flag; "Paid once: the track is clear for good." A coin drops into a booth at Team B's exit too and its barrier rises off the exit, but its cart keeps circling the loop (use the old CI → scripts & know-how pile up) and bounces off the exit each lap; "Paid once, still circling."
-- Team B's loop grows thicker lap after lap and its arrowheads grow; the EXIT fee on its booth climbs from $ to $$$$, one sign per lap, while the dotted exit to the still-bright new CI flag fades; STUCK stays inside the ring; the line extends: "Paid once, still circling: starve the loop."
+- A coin drops into Team A's MIGRATION BILL booth (labelled "sunk cost: paid once"), the striped barrier lifts and the cart rolls on to the new CI flag; "Paid once: the track is clear for good." Team B has no booth: its exit is open, but its cart keeps circling the loop (use the old CI → scripts & know-how pile up) and bounces off the exit each lap; "Exit open, still circling."
+- Team B's loop grows thicker lap after lap and its arrowheads grow; the EXIT price sign by its exit climbs from $ to $$$$, one sign per lap, while the dotted exit to the still-bright new CI flag fades; STUCK stays inside the ring; the line extends: "Exit open, still circling: starve the loop."
 - Both outcome lines stay; below them three tell lamps light one tell at a time across both teams: Team A lights "open start" while "no escalation" and "no lock-in: it left" stay dark; Team B lights "open start", "escalation" and "lock-in".
 
 #### Reading

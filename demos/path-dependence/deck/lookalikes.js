@@ -16,8 +16,7 @@ window.CracktroDeck.slide({
     .la-arm { fill: var(--pd-lock); transform-box: view-box; transform-origin: 330px 199px; transition: transform 1s cubic-bezier(.3, 1.3, .5, 1) .9s; }
     .la-root:not([data-step="0"]) .la-arm { transform: rotate(78deg); }
     .la-arm-stripe { fill: var(--pd-bg); }
-    .la-armB { fill: var(--pd-lock); transform-box: view-box; transform-origin: 962px 226px; transition: transform 1s cubic-bezier(.3, 1.3, .5, 1) .9s; }
-    .la-root:not([data-step="0"]) .la-armB { transform: translateY(-50px); }
+    .la-sunk { fill: var(--pd-lock); font: 700 15px/1 var(--mono); }
     .la-fee { fill: var(--pd-lock); font: 800 16px/1 var(--mono); opacity: 0; }
     .la-root:is([data-step="0"], [data-step="1"]) .la-f1, .la-root[data-step="3"] .la-f4 { opacity: 1; }
     .la-root.active[data-step="2"] .la-f1 { opacity: 1; animation: la-off .01s steps(1) 1.8s forwards; }
@@ -106,6 +105,7 @@ window.CracktroDeck.slide({
       s("text", { class: "la-newl", x: 520, y: Y + 42, "text-anchor": "end" }, "new CI"),
       cart(140, 196, "la-cartA"),
       s("text", { class: "la-stuck la-stuckA", x: 175, y: 296, "text-anchor": "middle" }, "STUCK"),
+      s("text", { class: "la-sunk", x: 360, y: 300, "text-anchor": "middle" }, "sunk cost: paid once"),
       s("text", { class: "la-ok", x: 20, y: 374 }, "Paid once: the track is clear for good."),
     ];
     const CX = 830, CY = 205, R = 92;
@@ -122,15 +122,12 @@ window.CracktroDeck.slide({
       s("path", { class: "la-head", d: `M${CX - R + 24} ${CY + 26} L${CX - R} ${CY - 2} L${CX - R - 24} ${CY + 26} Z` }),
       s("text", { class: "la-ll", x: CX, y: CY - R - 22, "text-anchor": "middle" }, "use the old CI"),
       s("text", { class: "la-pl", x: CX, y: CY + R + 36, "text-anchor": "middle" }, "scripts & know-how pile up"),
-      s("path", { class: "la-booth", d: "M972 192 V150 L992 136 L1012 150 V192 Z" }),
-      s("g", { class: "la-coin" }, s("circle", { cx: 992, cy: 166, r: 11 }), s("circle", { class: "la-ring", cx: 992, cy: 166, r: 6 })),
-      ...["$", "$$", "$$$", "$$$$"].map((f, i) => s("text", { class: `la-fee la-f${i + 1}`, x: 992, y: 126, "text-anchor": "middle" }, `EXIT ${f}`)),
-      s("g", { class: "la-armB" }, s("rect", { x: 957, y: 180, width: 10, height: 50, rx: 3 }), s("rect", { class: "la-arm-stripe", x: 957, y: 196, width: 10, height: 10 })),
+      ...["$", "$$", "$$$", "$$$$"].map((f, i) => s("text", { class: `la-fee la-f${i + 1}`, x: 1006, y: 186, "text-anchor": "middle" }, `EXIT ${f}`)),
       s("path", { class: "la-run", pathLength: 1, d: loopD }),
       s("circle", { class: "la-try", cx: CX + R, cy: CY, r: 10 }),
       s("text", { class: "la-stuck la-stuckB", x: CX, y: CY + 6, "text-anchor": "middle" }, "STUCK"),
-      s("text", { class: "la-bad la-bad1", x: 600, y: 374 }, "Paid once, still circling."),
-      s("text", { class: "la-bad la-bad2", x: 600, y: 374 }, "Paid once, still circling: starve the loop."),
+      s("text", { class: "la-bad la-bad1", x: 600, y: 374 }, "Exit open, still circling."),
+      s("text", { class: "la-bad la-bad2", x: 600, y: 374 }, "Exit open, still circling: starve the loop."),
     ];
     const svg = s("svg", { viewBox: "0 0 1120 470", preserveAspectRatio: "xMidYMid meet", role: "img",
       "aria-label": "Two stuck CI teams side by side. Team A's cart waits at a toll gate marked migration bill; one payment lifts the barrier and the cart rolls on. Team B's cart circles a loop, use the old CI then scripts and know-how pile up, and the loop thickens each lap while the exit to new CI stays unused." },
@@ -146,9 +143,9 @@ window.CracktroDeck.slide({
       h("span", {}, "Sydow, Schreyögg & Koch (2009) · pp. 8–10"));
     el.classList.add("la-root");
     const describe = [
-      "Two CI carts, both marked stuck. Team A's waits at a toll gate labelled migration bill. Team B's sits on a loop: use the old CI, then scripts and know-how pile up. An exit to new CI is open beside it.",
-      "Each team pays once. A coin drops into Team A's booth, the barrier lifts and the cart rolls on to new CI: paid once, the track is clear for good. A coin drops into a booth at Team B's exit too and its barrier lifts, but its cart keeps circling and bounces off the exit every lap: paid once, still circling.",
-      "Team B's loop grows thicker lap after lap, the exit fee on its booth climbs from one dollar sign to four, and the dotted exit to new CI fades; the new CI flag stays bright. Team B is still stuck, and only starving the loop will help.",
+      "Two CI carts, both marked stuck. Team A's waits at a toll gate labelled migration bill, marked sunk cost: paid once. Team B's sits on a loop: use the old CI, then scripts and know-how pile up. An exit to new CI is open beside it.",
+      "A coin drops into Team A's booth, the barrier lifts and the cart rolls on to new CI: paid once, the track is clear for good. Team B's exit is open, but its cart keeps circling and bounces off the exit every lap: exit open, still circling.",
+      "Team B's loop grows thicker lap after lap, the EXIT price sign by its exit climbs from one dollar sign to four, and the dotted exit to new CI fades; the new CI flag stays bright. Team B is still stuck, and only starving the loop will help.",
       "Both outcome lines stay. Below them the three tells light one at a time: Team A has an open start but no escalation and no lock-in, since it left; Team B lights open start, escalation and lock-in. Team B's loop keeps turning.",
     ];
     return {
