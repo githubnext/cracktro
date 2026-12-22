@@ -1,6 +1,11 @@
 window.CracktroDeck.slide({
   id:"reason-map",
   scope:true,
+  css:`
+    .sdt-reason-trace { stroke-dashoffset:1; }
+    .sdt-reason-trace.is-drawn { stroke-dashoffset:0; animation:sdt-trace-reason .48s ease both; }
+    @keyframes sdt-trace-reason { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+  `,
   build({ h, s, stepper, sdtHead, sdtFoot }) {
     const cases = [
       ["Non-regulation", "No clear intent", "I go through the motions because I don’t see what the log will accomplish."],
@@ -37,8 +42,7 @@ window.CracktroDeck.slide({
         margin:"7px 0 0", font:"700 39px/1.03 Georgia,serif", textWrap:"balance",
       } }, `“${quote}”`));
     const trace = (d, stroke) => s("path", {
-      d, stroke, pathLength:1, "stroke-width":5, "stroke-dasharray":"1 1",
-      style:{ strokeDashoffset:"1", transition:"stroke-dashoffset .48s ease" },
+      class:"sdt-reason-trace", d, stroke, pathLength:1, "stroke-width":5, "stroke-dasharray":"1 1",
     });
     const resultTrace = trace("M875 225V251Q875 267 891 267H976Q992 267 992 283V315", "var(--rust)");
     const taskTrace = trace("M1450 225V251Q1450 267 1466 267H1542Q1558 267 1558 283V315", "var(--green)");
@@ -87,8 +91,8 @@ window.CracktroDeck.slide({
           return `${cases[step][0]}: ${cases[step][2]}`;
         },
         onStep(i) {
-          resultTrace.style.strokeDashoffset = i >= valued ? "0" : "1";
-          taskTrace.style.strokeDashoffset = i >= enjoyed ? "0" : "1";
+          resultTrace.classList.toggle("is-drawn", i >= valued);
+          taskTrace.classList.toggle("is-drawn", i >= enjoyed);
           cells.forEach((cell, j) => {
             const paired = j === valued && i >= valued || j === enjoyed && i >= enjoyed;
             const accent = j === valued ? "var(--rust)" : "var(--green)";

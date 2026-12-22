@@ -26,12 +26,13 @@ window.CracktroDeck.slide({
       offset-distance:0%; transition:offset-distance .9s cubic-bezier(.45,0,.25,1);
     }
     .pantry-tilt { transform:rotate(-13deg); transition:transform .9s ease; }
-    .pantry-route { stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset .9s cubic-bezier(.45,0,.25,1); }
+    .pantry-route { stroke-dasharray:1; stroke-dashoffset:1; }
     .pantry-contact { opacity:0; transition:opacity .15s ease; }
     :scope[data-step="2"] .pantry-new-can { offset-distance:100%; }
     :scope[data-step="2"] .pantry-tilt { transform:rotate(0deg); }
-    :scope[data-step="2"] .pantry-route { stroke-dashoffset:0; }
+    :scope[data-step="2"] .pantry-route { stroke-dashoffset:0; animation:pantry-draw-route .9s cubic-bezier(.45,0,.25,1) both; }
     :scope[data-step="2"] .pantry-contact { opacity:.22; transition-delay:.75s; }
+    @keyframes pantry-draw-route { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
   `,
   build({ h, s, uid, url, stepper, sdtHead, sdtFoot }) {
     const prompts = ["What would you change?", "Where would you put the new can now?", "Keep the rule; show where supplies go."];
