@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, loadLayout } from "../build/layout.js";
@@ -11,6 +11,7 @@ import { loadSlides } from "../build/slides.js";
 import { chartFailure } from "../story/rank.mjs";
 import { defaultPaths, load } from "../story/check.mjs";
 import { verifySlide } from "../verify/slide.mjs";
+import { loadPlaywright, resolvedPlaywrightEntry } from "../verify/shoot.mjs";
 
 const usage = "Usage: node <skill-dir>/card/finish.mjs <id> [--story FILE] [--scores FILE] [--scores-only] [--fresh] [--shared]";
 const tool = name => fileURLToPath(new URL(`../${name}`, import.meta.url));
@@ -46,12 +47,52 @@ function filesBelow(path) {
   return readdirSync(path).sort().flatMap(name => filesBelow(join(path, name)));
 }
 
-function fingerprint(root, deck, slides, slideSource, js, story, evidenceFingerprint) {
+function playwrightPackage(entry) {
+  for (let dir = dirname(entry); dir !== dirname(dir); dir = dirname(dir)) {
+    const file = join(dir, "package.json");
+    if (!existsSync(file)) continue;
+    try {
+      const { name } = JSON.parse(readFileSync(file, "utf8"));
+      if (["playwright", "@playwright/test", "playwright-core"].includes(name)) return dir;
+    } catch {}
+  }
+}
+
+async function renderingEnvironment(root) {
+  let chromium;
+  try { chromium = await loadPlaywright(root); } catch { return { chromium: null, identity: null }; }
+  const entry = resolvedPlaywrightEntry(chromium);
+  let executable;
+  try { executable = process.env.CHROME_PATH ? resolve(process.env.CHROME_PATH) : chromium.executablePath(); } catch {}
+  const packageRoot = entry && playwrightPackage(entry);
+  let identity = null;
+  try {
+    if (packageRoot && executable) {
+      const stats = statSync(executable);
+      if (stats.isFile()) {
+        identity = {
+          playwright: realpathSync(packageRoot),
+          executable: realpathSync(executable),
+          executableSize: stats.size,
+          executableMtime: stats.mtimeMs,
+          executableMode: stats.mode,
+          modules: process.env.CRACKTRO_NODE_MODULES ?? "",
+        };
+      }
+    }
+  } catch {
+    identity = null;
+  }
+  return { chromium, identity, packageRoot };
+}
+
+function fingerprint(root, serve, slides, slideSource, js, story, evidenceFingerprint, renderer) {
   const hash = createHash("sha256");
   for (const file of [join(root, ".github", "cracktro.md"), slides, slideSource, js, story].filter(Boolean)) {
     if (existsSync(file)) hashBytes(hash, file);
   }
-  hashTree(hash, deck);
+  hashTree(hash, serve);
+  if (renderer?.packageRoot) hashTree(hash, renderer.packageRoot);
   hashTree(hash, join(root, "starter"));
   for (const name of ["engine", "build", "verify", "story", "refresh", "card"]) hashTree(hash, join(skillRoot, name));
   for (const name of ["scaffold.mjs", "package-lock.json"]) {
@@ -67,6 +108,7 @@ function fingerprint(root, deck, slides, slideSource, js, story, evidenceFingerp
     evidenceFingerprint,
     chromePath: process.env.CHROME_PATH ?? "",
     chromeArgs: process.env.CRACKTRO_SHOOT_CHROME_ARGS ?? "",
+    renderer: renderer?.identity ?? null,
   }));
   return hash.digest("hex");
 }
@@ -154,7 +196,7 @@ Check one local slide and save both themes, diagnostics and signals under the te
     throw new Error(usage);
   }
   step = "layout";
-  const { root, deck, slides } = loadLayout(findLayoutRoot(process.cwd()));
+  const { root, deck, slides, serve } = loadLayout(findLayoutRoot(process.cwd()));
   const path = file => relative(root, file);
   const slideJs = join(deck, "deck", `${id}.js`);
   const js = existsSync(slideJs) ? slideJs : join(deck, "deck.js");
@@ -172,22 +214,45 @@ Check one local slide and save both themes, diagnostics and signals under the te
   const slide = loadSlides(slides).find(slide => slide.id === id);
   if (!slide) throw new Error(`Unknown slide #${id} in ${path(slides)}`);
   const story = storyFile(root, id, values.story);
+  const check = run([tool("story/check.mjs"), "--deck", deck, "--slides", slides, "--no-rank", ...(story ? [story] : [])]);
+  console.log(`PASS story-check: no rank gate; ${check.stdout.split("\n").at(-1)}${check.stderr ? `; ${line(check.stderr)}` : ""}`);
+
+  step = "evidence";
+  const evidenceFingerprint = checkEvidence();
+
+  const renderer = await renderingEnvironment(root);
   const scoresOnly = values["scores-only"] || (values.scores && !values.fresh);
+  let readingRefreshed = false;
+  const refreshReading = () => {
+    if (readingRefreshed) return;
+    step = "reading";
+    if (values.shared) console.log("SKIP reading: shared checkout; coordinator regenerates captions");
+    else {
+      const reading = run([tool("scaffold.mjs"), "--reading", "--only", id]);
+      console.log(`PASS reading: ${line(reading.stdout)}${reading.stderr ? `; ${line(reading.stderr)}` : ""}`);
+    }
+    readingRefreshed = true;
+  };
   if (scoresOnly && values.scores) {
     let usable = cache?.id === id && cache.artifacts && cache.fingerprint;
     if (usable) usable = artifactsMatch(cache.artifacts);
     if (usable) {
-      usable = cache.fingerprint === fingerprint(root, deck, slides, slide.sourceFile, js, story, cache.evidenceFingerprint);
+      usable = renderer.identity !== null &&
+        cache.fingerprint === fingerprint(root, serve, slides, slide.sourceFile, js, story, evidenceFingerprint, renderer);
+    }
+    if (usable) {
+      refreshReading();
+      usable = cache.fingerprint === fingerprint(root, serve, slides, slide.sourceFile, js, story, evidenceFingerprint, renderer);
     }
     if (!usable) {
       if (values["scores-only"]) {
+        step = "story-check";
         throw new Error(`score-only continuation is stale or unavailable; rerun finish without --scores-only`);
       }
     } else {
-      step = "evidence";
-      const evidenceFingerprint = checkEvidence();
       if (evidenceFingerprint !== cache.evidenceFingerprint) {
         if (values["scores-only"]) {
+          step = "evidence";
           throw new Error(`score-only continuation is stale: evidence changed; rerun finish without --scores-only`);
         }
         usable = false;
@@ -211,11 +276,8 @@ Check one local slide and save both themes, diagnostics and signals under the te
       }
     }
   }
-  const check = run([tool("story/check.mjs"), "--deck", deck, "--slides", slides, "--no-rank", ...(story ? [story] : [])]);
-  console.log(`PASS story-check: no rank gate; ${check.stdout.split("\n").at(-1)}${check.stderr ? `; ${line(check.stderr)}` : ""}`);
-
-  step = "evidence";
-  const evidenceFingerprint = checkEvidence();
+  refreshReading();
+  const beforeVerification = fingerprint(root, serve, slides, slide.sourceFile, js, story, evidenceFingerprint, renderer);
 
   step = "verify";
   const dir = mkdtempSync(join(tmpdir(), `cracktro-${id}-`));
@@ -224,7 +286,7 @@ Check one local slide and save both themes, diagnostics and signals under the te
   const result = await verifySlide({
     root, ids: [id], themes: ["light", "dark"], diagnose: true, signals: true,
     outDir: join(dir, "shots"), sheet: true, brief: true, jsonFile,
-  }, { log: message => brief.push(message) });
+  }, { chromium: renderer.chromium, log: message => brief.push(message) });
   const report = `${brief.join("; ")}; ${jsonFile}; ${result.sheets[0]}`;
   if (!result.ok) throw new Error(report);
   if (result.signals.missing.length) throw new Error(`No signals for #${id}; ${jsonFile}`);
@@ -236,13 +298,6 @@ Check one local slide and save both themes, diagnostics and signals under the te
   }
   console.log(`PASS verify: ${report}`);
 
-  step = "reading";
-  if (values.shared) console.log("SKIP reading: shared checkout; coordinator regenerates captions");
-  else {
-    const reading = run([tool("scaffold.mjs"), "--reading", "--only", id]);
-    console.log(`PASS reading: ${line(reading.stdout)}${reading.stderr ? `; ${line(reading.stderr)}` : ""}`);
-  }
-
   step = "rank-total";
   let total;
   if (values.scores) {
@@ -251,19 +306,22 @@ Check one local slide and save both themes, diagnostics and signals under the te
     console.log(`PASS rank-total: ${total}/100`);
   } else console.log("SKIP rank-total: no --scores");
 
-  mkdirSync(join(root, ".cracktro-work", "finish"), { recursive: true });
-  const hashFile = file => createHash("sha256").update(readFileSync(file)).digest("hex");
-  const verification = {
-    report: jsonFile,
-    reportHash: hashFile(jsonFile),
-    files: filesBelow(join(dir, "shots")).map(file => [file, hashFile(file)]),
-  };
-  writeFileSync(cachePath, JSON.stringify({
-    id,
-    fingerprint: fingerprint(root, deck, slides, slide.sourceFile, js, story, evidenceFingerprint),
-    evidenceFingerprint,
-    artifacts: verification,
-  }, null, 2) + "\n");
+  const afterVerification = fingerprint(root, serve, slides, slide.sourceFile, js, story, evidenceFingerprint, renderer);
+  if (renderer.identity !== null && beforeVerification === afterVerification) {
+    mkdirSync(join(root, ".cracktro-work", "finish"), { recursive: true });
+    const hashFile = file => createHash("sha256").update(readFileSync(file)).digest("hex");
+    const verification = {
+      report: jsonFile,
+      reportHash: hashFile(jsonFile),
+      files: filesBelow(join(dir, "shots")).map(file => [file, hashFile(file)]),
+    };
+    writeFileSync(cachePath, JSON.stringify({
+      id,
+      fingerprint: afterVerification,
+      evidenceFingerprint,
+      artifacts: verification,
+    }, null, 2) + "\n");
+  } else console.log("SKIP finish-cache: render inputs or browser identity changed during verification");
 
   const css = join(deck, "deck", `${id}.css`);
   const sources = [];

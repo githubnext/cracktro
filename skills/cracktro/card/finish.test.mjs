@@ -20,7 +20,7 @@ function fixture(t, chrome) {
   write(".github/cracktro.md", "---\ndeck: public/talk\nslides: slides.md\n---\n");
   execFileSync(process.execPath, [here("../scaffold.mjs"), "--minimal", "--title", "Fixture"], { cwd, env });
   const run = (...args) => spawnSync(process.execPath, [here("./finish.mjs"), ...args], { cwd, env, encoding: "utf8" });
-  return { cwd, read, write, run };
+  return { cwd, read, write, run, env };
 }
 
 test("syntax errors stop the card before even a missing story is checked", t => {
@@ -81,17 +81,20 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   if (!existsSync(chrome)) return t.skip(`No Chromium at ${chrome}`);
   const { cwd, read, write, run, env } = fixture(t, chrome);
   const edit = (file, before, after) => write(file, read(file).replace(before, after));
+  write("public/shared.css", "body { color: #24292f; }\n");
+  edit("public/talk/index.html", "</head>", '  <link rel="stylesheet" href="../shared.css">\n  </head>');
   edit("slides/title.md", "Welcome to this presentation.", "New opening.");
   edit("slides/first-idea.md", "What is the one idea to remember?", "Pending neighbour.");
   const result = run("title");
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const lines = result.stdout.trim().split("\n");
   assert.deepEqual(lines.map(l => l.split(":")[0]), [
-    "PASS syntax", "PASS story-check", "SKIP evidence", "PASS verify", "PASS reading",
+    "PASS syntax", "PASS story-check", "SKIP evidence", "PASS reading", "PASS verify",
     "SKIP rank-total", "Commit candidates", "PASS title",
   ]);
-  assert.match(lines[3], /title light ok .*title dark ok /);
-  const report = JSON.parse(readFileSync(lines[3].split("; ").at(-2), "utf8"));
+  const verifyLine = lines.find(line => line.startsWith("PASS verify:"));
+  assert.match(verifyLine, /title light ok .*title dark ok /);
+  const report = JSON.parse(readFileSync(verifyLine.split("; ").at(-2), "utf8"));
   assert.deepEqual(report.signals.records.map(r => r.id), ["title"]);
   assert.deepEqual(Object.keys(report.diagnose.themes), ["light", "dark"]);
   assert.ok(existsSync(report.sheets[0]));
@@ -105,8 +108,9 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   const captions = read("public/talk/captions.js");
   assert.match(captions, /New opening/);
   assert.doesNotMatch(captions, /Pending neighbour/);
-  assert.match(lines[6], /public[\\\/]+talk[\\\/]+deck[\\\/]+title\.js.*slides[\\\/]+title\.md/);
-  assert.doesNotMatch(lines[6], /captions\.js|first-idea|verify\.json/);
+  const candidates = lines.find(line => line.startsWith("Commit candidates"));
+  assert.match(candidates, /public[\\\/]+talk[\\\/]+deck[\\\/]+title\.js.*slides[\\\/]+title\.md/);
+  assert.doesNotMatch(candidates, /captions\.js|first-idea|verify\.json/);
 
   execFileSync("git", ["init", "-q"], { cwd });
   write(".gitignore", ".cracktro-work/\n");
@@ -118,7 +122,8 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.equal(continued.status, 0, continued.stderr || continued.stdout);
   assert.match(continued.stdout, /^PASS score-only: unchanged verified artifacts for #title/m);
   assert.match(continued.stdout, /^PASS syntax:/m);
-  assert.doesNotMatch(continued.stdout, /^PASS verify|^PASS reading/m);
+  assert.match(continued.stdout, /^PASS reading:/m);
+  assert.doesNotMatch(continued.stdout, /^PASS verify/m);
   assert.match(continued.stdout, /PASS rank-total: 100\/100/m);
 
   edit("slides/title.md", "New opening.", "Changed after verification.");
@@ -140,11 +145,31 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.match(changedArgs.stderr, /score-only continuation is stale or unavailable/);
   delete env.CRACKTRO_SHOOT_CHROME_ARGS;
 
+  env.CRACKTRO_NODE_MODULES = join(cwd, "alternate-node-modules");
+  const changedPlaywright = run("title", "--scores-only", "--scores", scoresOnly);
+  assert.equal(changedPlaywright.status, 1);
+  assert.match(changedPlaywright.stderr, /score-only continuation is stale or unavailable/);
+  delete env.CRACKTRO_NODE_MODULES;
+
   env.CHROME_PATH = `${chrome}.changed`;
   const changedBrowser = run("title", "--scores-only", "--scores", scoresOnly);
   assert.equal(changedBrowser.status, 1);
   assert.match(changedBrowser.stderr, /score-only continuation is stale or unavailable/);
   env.CHROME_PATH = chrome;
+
+  write("public/shared.css", "body { color: #0969da; }\n");
+  const changedSharedStyle = run("title", "--scores-only", "--scores", scoresOnly);
+  assert.equal(changedSharedStyle.status, 1);
+  assert.match(changedSharedStyle.stderr, /score-only continuation is stale or unavailable/);
+  write("public/shared.css", "body { color: #24292f; }\n");
+
+  const neighbour = read("slides/first-idea.md");
+  edit("slides/first-idea.md", "### One clear idea", "### Your story — tokens expire");
+  const changedStory = run("title", "--scores-only", "--scores", scoresOnly);
+  assert.equal(changedStory.status, 1);
+  assert.match(changedStory.stderr, /FAIL story-check: .*heading starts with band title "Your story"/);
+  assert.doesNotMatch(changedStory.stdout, /PASS score-only:/);
+  write("slides/first-idea.md", neighbour);
 
   const cache = JSON.parse(read(".cracktro-work/finish/title.json"));
   const frame = cache.artifacts.files.find(([file]) => /step-\d+\.png$/.test(file));
@@ -169,6 +194,12 @@ test("@browser finish checks both themes and refreshes only the target; shared s
   assert.equal(read("public/talk/captions.js"), captions);
   assert.doesNotMatch(read("slides/title.md"), /#### Rank/);
   assert.equal(execFileSync("git", ["ls-files"], { cwd, encoding: "utf8" }), "");
+
+  const sharedContinuation = run("title", "--scores", scores);
+  assert.equal(sharedContinuation.status, 0, sharedContinuation.stderr || sharedContinuation.stdout);
+  assert.match(sharedContinuation.stdout, /^PASS reading:/m);
+  assert.match(sharedContinuation.stdout, /^PASS verify:/m);
+  assert.match(read("public/talk/captions.js"), /Shared draft/);
 
   write(scores, JSON.stringify({ id: "title", scores: { ...full, thesis: 0, arc: 0 }, why: "No thesis or arc." }));
   const low = run("title", "--shared", "--scores", scores);

@@ -140,7 +140,10 @@ inspect both final themes and flagged steps together.
 Return coverage and `clean` or findings apart from scores; recheck fixes.
 No images or delegation? Ask the coordinator for a reviewer or report blocked.
 Save `{id,scores,why,fix}`; rerun finish with `--scores "$SCORES_FILE"` (80 minimum).
-With only scores changed, finish may reuse an unchanged verification; `--fresh` reruns it.
+With only scores changed, finish still checks syntax, story and evidence and refreshes captions
+unless `--shared` is set. It reuses verification only when served files, browser identity and all
+verification artifacts are unchanged; otherwise it runs verification again. `--scores-only`
+requires that reusable cache, while `--fresh` always runs verification.
 Coordinator stores scores; report ignored files, never commit scratch. Report `rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,
 `walk`, `smoke`, `overflow`, `diagnose`, `shoot-light`, `shoot-dark` and host checks separately
