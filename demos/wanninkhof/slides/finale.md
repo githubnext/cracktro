@@ -2,21 +2,22 @@
 
 #### Summary
 
-Use the mean square if the wind record is resolved; a mean-only estimate needs a separately calibrated model.
+Variable winds add their variance to the mean square. Average squared winds if the record is resolved; use a separately calibrated model for a climatological mean.
 
 #### Keywords
 
-time average, mean square, climatology, 2014 revision
+time average, mean square, wind variance, climatology, 2014 revision
 
 #### Captions
 
 - An offshore recorder kept the wind intervals; its summary kept only the mean. Both came from the same sea.
 - The gust goes from five times the lull's length to twenty-five times its area.
-- Group the pooled tiles in fours to divide by the number of intervals. The average tile count still carries the gusts; a long-term mean alone needs its own calibration.
+- Pool the tiles in groups of four to average the squares. What does the empty block show?
+- The 16 missing units are wind variance, not a transfer rate. A climatological mean alone needs its own calibration.
 
 #### Reading
 
-[{"type":"text","text":"For a quadratic wind relationship and fixed conditions, calculate the time-weighted mean of squared winds when the record resolves them. Use a distinct calibration for a climatological mean if the model's conditions apply. Do not mix the 1992 coefficients between the two statistics. This is a historical talk: the separate 2014 revision uses 0.251 times the mean squared wind with Schmidt scaling and updated inputs."}]
+[{"type":"text","text":"For these four synthetic equal intervals, the mean square (52 m²/s²) exceeds the squared mean (36 m²/s²) by the wind variance (16 m²/s²). None of these is a transfer rate. For a quadratic wind relationship and fixed conditions, calculate the time-weighted mean of squared winds when the record resolves them. Use a distinct calibration for a climatological mean if the model's conditions apply. Do not mix the 1992 coefficients between the two statistics. This is a historical talk: the separate 2014 revision uses 0.251 times the mean squared wind with Schmidt scaling and updated inputs."}]
 
 #### Visualization
 

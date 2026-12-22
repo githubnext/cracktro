@@ -6,9 +6,21 @@ window.CracktroDeck.slide({
     const mean = winds.reduce((sum, u) => sum + u, 0) / winds.length;
     const squared = winds.map(u => u ** 2);
     const meanSquare = squared.reduce((sum, area) => sum + area, 0) / winds.length;
+    const squareOfMean = mean ** 2;
     const cell = 12;
     const bottom = 326;
-    const bundle = 2 * cell + 4;
+    const unitSize = 2 * cell;
+    const pitch = unitSize + 4;
+    const rows = 4;
+    const gridX = 300;
+    const resolvedY = 82;
+    const meanY = 246;
+    const resolvedColumns = meanSquare / rows;
+    const meanColumns = squareOfMean / rows;
+    const resultX = gridX + resolvedColumns * pitch + 49;
+    const gapX = gridX + meanColumns * pitch;
+    const gapWidth = (resolvedColumns - meanColumns) * pitch;
+    const gapCenter = gapX + (gapWidth - 4) / 2;
     const samples = [...winds.map((u, i) => ({ u, x: 42 + i * 217 })), { u: mean, x: 986 }];
     let pooled = 0;
     const tiles = samples.flatMap(({ u, x }, sample) => Array.from({ length: u ** 2 }, (_, i) => {
@@ -19,50 +31,51 @@ window.CracktroDeck.slide({
       // Pool the equal intervals, then group four input cells per mean-square unit.
       const unit = meanOnly ? i : Math.floor(pooled / winds.length);
       const part = meanOnly ? 0 : pooled++ % winds.length;
-      const columns = meanOnly ? 9 : 13;
-      const endX = (meanOnly ? 986 : 42) + (unit % columns) * bundle + (part % 2) * cell;
-      const endY = 218 + Math.floor(unit / columns) * bundle + Math.floor(part / 2) * cell;
-      const mark = rect(startX, startY, cell - 1, cell - 1, `${meanOnly ? "foam" : "lime"} bar`, 0, {
+      const columns = meanOnly ? meanColumns : resolvedColumns;
+      const endX = gridX + (unit % columns) * pitch + (part % 2) * cell;
+      const endY = (meanOnly ? meanY : resolvedY) + Math.floor(unit / columns) * pitch + Math.floor(part / 2) * cell;
+      const mark = rect(startX, startY, cell, cell, "lime bar", 0, {
         ...plotMark, style: { transformBox: "fill-box", transformOrigin: "0 0" },
       });
       return { mark, row, endX: endX - startX, endY: endY - startY, scale: meanOnly ? 2 : 1 };
     }));
-    const visual = art("Four equal synthetic wind intervals of 2, 10, 2 and 10 meters per second become squares of 4, 100, 4 and 100. The cells combine in groups of four to show 52 square meters per square second, the mean square. Squaring the mean alone gives 36 and uses a different fit.", [
-      rect(0, 29, 923, 375, "deep", 16),
-      rect(945, 29, 495, 375, "deep", 16),
-      label(42, 78, "SYNTHETIC RECORD · FOUR EQUAL INTERVALS", "mist"),
-      label(986, 78, "IF ONLY THE MEAN SURVIVED", "mist"),
+    const visual = art("Four equal synthetic wind intervals of 2, 10, 2 and 10 meters per second become squares of 4, 100, 4 and 100. Pooling cells in groups of four gives 52 wind-statistic units; squaring the mean gives 36 of the same units. The aligned grids leave an outlined block of 16 square meters per square second: the wind variance.", [
+      rect(0, 0, 1440, 540, "deep", 16),
+      label(42, 47, "SYNTHETIC RECORD · FOUR EQUAL INTERVALS", "mist"),
+      reveal(0, [label(986, 47, "IF ONLY THE MEAN SURVIVED", "mist")], 1),
       plot("square-the-wind", [
         ...tiles.map(({ mark }) => mark),
         reveal(0, samples.map(({ u, x }, i) => text(x, 167, `${u} m/s`, `value ${i < winds.length ? "lime" : "foam"}`)), 1),
         reveal(1, samples.map(({ u, x }, i) => label(x, 367, `${u} × ${u} = ${u ** 2}`, i < winds.length ? "lime" : "foam")), 1),
       ]),
       reveal(2, [
-        text(42, 153, `(${squared.join(" + ")}) ÷ ${winds.length}`, "value lime"),
-        text(986, 153, `${mean} × ${mean}`, "value foam"),
-        label(42, 193, "EACH GROUP OF FOUR CELLS BECOMES ONE UNIT", "mist"),
-        label(986, 193, "EACH CELL IS ONE UNIT", "mist"),
-        text(42, 378, `${meanSquare} m²/s²`, "value lime"),
-        text(986, 378, `${mean ** 2} m²/s²`, "value foam"),
-        line("M42 427H1398"),
-        text(42, 476, "Average the squares", "lime"),
-        text(986, 476, "Square the mean", "foam"),
-        label(42, 519, "RESOLVED RECORD · 1992 EQ. 3", "mist"),
-        label(986, 519, "CLIMATOLOGICAL FIT · 1992 EQ. 1", "mist"),
+        text(resultX, 134, `${meanSquare} m²/s²`, "value lime"),
+        text(resultX, 173, "Average the squares", "mist"),
+        text(resultX, 298, `${squareOfMean} m²/s²`, "value lime"),
+        text(resultX, 337, "Square the mean", "mist"),
+        rect(gapX - 1, meanY - 1, gapWidth - 2, rows * pitch - 2, "", 0, {
+          fill: "none", stroke: "var(--mist)", "stroke-width": 2, "stroke-dasharray": "6 5",
+        }),
+        line(`M${gapCenter} ${meanY + rows * pitch - 3}V378`),
+        text(gapCenter, 409, `${meanSquare - squareOfMean} m²/s² · wind variance`, "", "middle"),
+        line("M42 448H1398"),
+        label(42, 480, "WHICH 1992 FIT APPLIES?", "mist"),
+        text(42, 516, "Eq. 3 · Winds resolved over time"),
+        text(745, 516, "Eq. 1 · Climatological mean only"),
       ]),
     ]);
     return { ...slide({
       tag: "09 / The field rule", title: "Square resolved winds before averaging.",
-      lead: "The same record yields two wind statistics. The historical fits are not interchangeable.", visual,
+      lead: "When winds vary, the mean alone misses the extra weight of gusts in a quadratic estimate.", visual,
       source: "WIND STATISTICS, NOT TRANSFER RATES  /  SEE [2] FOR THE 2014 REVISION",
       steps: [
         "Each wind strip grows into a square. Compare the area of a gust with the area of a lull.",
-        "Group the pooled tiles in fours to divide by the number of intervals. Use a distinct calibration if only the climatological mean is available.",
+        "Group the pooled tiles in fours to divide by the number of intervals. The aligned grids show 52 versus 36. The outlined 16 is wind variance, not a transfer rate.",
       ],
       onStep(n) {
         for (const { mark, row, endX, endY, scale } of tiles) {
           mark.style.transform = n === 2 ? `translate(${endX}px, ${endY}px) scale(${scale})`
-            : `translateY(${n === 1 ? -row * cell : 0}px)`;
+            : `translateY(${n === 1 ? -row * cell : 0}px) scale(${(cell - 1) / cell})`;
         }
       },
     }), group: "Take it into the field" };
