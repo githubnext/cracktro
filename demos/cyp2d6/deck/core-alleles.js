@@ -2,8 +2,14 @@ window.CracktroDeck.slide({
   id:"core-alleles",
   scope:true,
   css:`
-    .ca-body { align-self:center; display:grid; grid-template-columns:1fr 380px; gap:44px; align-items:center; }
+    .ca-body { align-self:center; }
     .ca-body svg { width:100%; height:600px; overflow:visible; }
+    .ca-mask { opacity:0; }
+    .ca-mask.on { opacity:1; animation:ca-shut .7s cubic-bezier(.5,0,.3,1); }
+    .ca-mask.on.open { opacity:0; animation:ca-open .8s cubic-bezier(.5,0,.3,1); }
+    @keyframes ca-shut { from { opacity:0; } to { opacity:1; } }
+    @keyframes ca-open { from { opacity:1; transform:scaleY(1); } to { opacity:0; transform:scaleY(0); } }
+    .ca-pane { transform-box:fill-box; transform-origin:center; }
     .ca-row { transition:opacity .4s; }
     .ca-row.off { opacity:0; }
     .ca-pop { transition:transform .6s cubic-bezier(.3,1.5,.5,1), opacity .35s; transform-box:fill-box; transform-origin:bottom; }
@@ -22,12 +28,6 @@ window.CracktroDeck.slide({
     .ca-alt-label { opacity:0; transition:opacity .4s .5s; }
     .ca-alt-label.on { opacity:1; }
     .ca-badge { transition:stroke .4s; }
-    .ca-side { display:grid; gap:14px; }
-    .ca-side .lab { font:700 21px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.06em; text-transform:uppercase; }
-    .ca-snvs { display:grid; gap:8px; }
-    .ca-snvs button { text-align:left; font-family:ui-monospace,Menlo,monospace; font-size:23px; }
-    .ca-out { min-height:150px; padding:16px 20px; border-left:8px solid var(--verm); background:var(--tint); font-size:26px; }
-    .ca-out b { font-style:italic; }
   `,
   build({ h, s, stepper, cypHead, cypFoot }) {
     const exonX = [60, 150, 240, 330, 410, 500, 640, 760, 860];
@@ -80,6 +80,12 @@ window.CracktroDeck.slide({
       scan.animate([{ transform:"translateX(0px)", opacity:1 }, { transform:"translateX(920px)", opacity:1, offset:.88 }, { transform:"translateX(920px)", opacity:0 }],
         { duration:1500, easing:"cubic-bezier(.45,0,.4,1)" });
     };
+    const sx = OX + snvs[1].x, ex = OX + snvs[2].x, top = 26, bot = 540;
+    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#eef0f3", "fill-opacity":.96 });
+    const panes = [pane(OX - 10, sx - 28), pane(sx + 28, ex - 28), pane(ex + 28, OX + 930)];
+    const e410 = pane(ex - 28, ex + 28, "ca-e410");
+    const winLabel = s("text", { class:"ca-alt-label", x:sx, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--verm-ink)" }, "a test that reads only this SNV");
+    const same = s("text", { class:"ca-alt-label", x:OX + 300, y:395, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--verm-ink)" }, "*41 = *32 ?");
     const altLabel = s("text", { class:"ca-alt-label", x:OX + snvs[2].x, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--blue-ink)" }, "only E410K tells them apart");
     const svg = s("svg", { viewBox:"0 0 1240 600", role:"img",
       "aria-label":"Three CYP2D6 core alleles drawn as nine exons with SNV lollipops. *2 carries g.2851C>T and g.4181G>C. *41 adds g.2989G>A, a splice defect in intron 6. *32 carries all four including g.3854G>A, E410K." },
@@ -87,51 +93,42 @@ window.CracktroDeck.slide({
         s("rect", { width:14, height:14, fill:"#ffffffe0" }), s("path", { d:"M0 0v14", stroke:"#9aa4ad", "stroke-width":5 }))),
       ...Object.values(cols), altLabel,
       ...snvs.map((v, k) => s("text", { x:OX + v.x + (k === 1 ? 40 : 0), y:k === 1 ? 600 : 578, "text-anchor":"middle", "font-size":19, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, v.aa)),
-      ...built.map(b => b.g), scan);
-    const out = h("p", { class:"ca-out", role:"status" });
-    const btns = snvs.map(v => h("button", { type:"button", class:"cyp-btn", "aria-pressed":"false" }, `${v.label} · ${v.aa}`));
-    let fogged = false;
-    const select = id => {
-      btns.forEach((b, j) => b.setAttribute("aria-pressed", String(snvs[j].id === id)));
-      Object.entries(cols).forEach(([k, c]) => c.classList.toggle("on", k === id));
-      if (!id) return;
-      const carriers = built.filter(b => b.has.includes(id) && !(fogged && b.late === id)).map(b => b.name);
-      out.replaceChildren(`${snvs.find(v => v.id === id).label} is on `, ...carriers.flatMap((n, i) => [i ? (i === carriers.length - 1 ? " and " : ", ") : "", h("b", {}, n)]), ".");
-    };
+      ...built.map(b => b.g), scan, ...panes, e410, same, winLabel);
+    const select = id => Object.entries(cols).forEach(([k, c]) => c.classList.toggle("on", k === id));
     let last = -1;
     const paint = i => {
       if (i === 3 && last === 2) sweep();
       last = i;
       built.forEach((b, k) => b.g.classList.toggle("off", k > i && !(i >= 2 && k <= 2)));
-      fogged = i === 2;
       const r32 = built[2];
       r32.fog.classList.toggle("off", i !== 2);
       pops["*32:2989"].classList.toggle("off", i < 3);
       r32.badge.style.stroke = r32.badgeText.style.fill = i >= 3 ? "var(--blue-ink)" : "var(--orange-ink)";
       r32.badgeText.textContent = i >= 3 ? "Def" : "Lim";
-      if (i === 0) { select("2851"); out.replaceChildren("Core *2 = two amino-acid changes, shared by every *2 suballele."); }
-      if (i === 1) { select("2989"); out.replaceChildren("*41 adds an intron-6 splice defect, g.2989G>A. That SNV is what lowers function."); }
-      if (i === 2) { select(null); out.replaceChildren("*32 was first defined from exons only. The introns were never read, so its evidence level is Lim(ited)."); }
-      cols["3854"].classList.toggle("alt", i === 3);
-      altLabel.classList.toggle("on", i === 3);
-      if (i === 3) { select("2989"); out.replaceChildren("A full-length sequence found g.2989G>A on *32 as well. A test that reads only this SNV can't tell ", h("b", {}, "*41"), " from ", h("b", {}, "*32"), " unless it also tests g.3854G>A."); }
+      select(i === 0 ? "2851" : i === 2 ? null : "2989");
+      panes.forEach(p => p.classList.toggle("on", i >= 4));
+      e410.classList.toggle("on", i >= 4);
+      e410.classList.toggle("open", i >= 5);
+      winLabel.classList.toggle("on", i === 4);
+      same.classList.toggle("on", i === 4);
+      cols["3854"].classList.toggle("alt", i >= 5);
+      altLabel.classList.toggle("on", i >= 5);
     };
-    btns.forEach((b, j) => b.addEventListener("click", () => select(snvs[j].id)));
     const el = h("section", { class:"slide cyp" },
       cypHead(h, "Figure 4 · core alleles", "One splice SNV can’t tell *41 from *32.",
-        "A test that reads only the splice SNV sees the same thing on both."),
-      h("div", { class:"ca-body" }, svg,
-        h("div", { class:"ca-side" }, h("p", { class:"lab" }, "Compare view · pick an SNV"),
-          h("div", { class:"ca-snvs", role:"group", "aria-label":"Core SNVs" }, ...btns), out)),
+        "Look through the splice SNV's window alone and the two alleles match."),
+      h("div", { class:"ca-body" }, svg),
       cypFoot(h, "Schematic exons, not to scale · Lim / Def = PharmVar evidence level · Figure 4B–C"));
     return { group:"calling", el,
-      ...stepper(3, { el, onStep:paint,
+      ...stepper(5, { el, onStep:paint,
         describe:[
           "*41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.",
           "*32 appears with hatched, unread introns and a Lim badge; it shows g.2851, g.3854 and g.4181 only.",
-          "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32, while a blue column marks E410K as the only SNV that tells them apart.",
+          "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.",
+          "A grey mask shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
+          "A second window opens on E410K, marked in blue: the only SNV that tells *41 from *32.",
         ] }),
-      notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Use the compare buttons to ask which alleles carry each SNV.",
+      notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Pause on the single window and ask the room which allele they are looking at.",
     };
   },
 });
