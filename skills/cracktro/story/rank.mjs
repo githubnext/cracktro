@@ -364,7 +364,7 @@ export function staleRecords(records, slides, deck, assets = []) {
     const current = {
       ...record,
       heading: slide.heading,
-      illustrative: !!(slide.illustrative || record.labelIllustrative),
+      illustrative: !!(slide.illustrative || record.notesIllustrative),
       summary: slide.summary ?? null,
       captions: slide.captions ?? [],
       visualization: slide.visualization ?? null,
@@ -432,6 +432,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
       captions: slide?.captions ?? [],
       visualization: slide?.visualization ?? null,
       ...(slide?.bibliography ? { bibliography: slide.bibliography } : {}),
+      ...(r.notesIllustrative !== undefined ? { notesIllustrative: r.notesIllustrative } : {}),
       ...(r.labelIllustrative !== undefined ? { labelIllustrative: r.labelIllustrative } : {}),
       ...(r.source ? { source: r.source } : {}),
       text: r.text,
