@@ -78,7 +78,7 @@ window.CracktroDeck.slide({
     ];
     const leaders = [0, 1, 2].map(() => s("path", { d:"M0 0", fill:"none", stroke:"var(--verm)", "stroke-width":3, "stroke-dasharray":"1", "stroke-dashoffset":1, pathLength:1 }));
     const lines = s("svg", { class:"fn-lines", "aria-hidden":"true" }, ...leaders);
-    let shown = 0;
+    let shown = 0, frame = 0;
     const drawLeaders = i => {
       const stage = lines.parentNode;
       if (!stage || !stage.offsetWidth) return;
@@ -114,7 +114,8 @@ window.CracktroDeck.slide({
           prompt.classList.toggle("off", i > 0);
           punch.classList.toggle("on", i >= 3);
           drawLeaders(i);
-          requestAnimationFrame(() => drawLeaders(i));
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(() => drawLeaders(i));
         },
         describe:[
           "A leader line runs from mark 1 on the report to footnote 1: a *10 call fans out to untested *4, *36 and *49, which were never ruled out if only g.100C>T was tested.",
