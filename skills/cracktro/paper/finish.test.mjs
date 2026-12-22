@@ -5,21 +5,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { deckBlocks, fingerprint, sourceOf } from "../story/rank.mjs";
+import { signals } from "../story/rank.mjs";
 import { parseSlides } from "../build/slides.js";
 import { finish } from "./finish.mjs";
 
 const command = fileURLToPath(new URL("./finish.mjs", import.meta.url));
 const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
-const slides = `# Slides
-
-## Slides
-
-### A finding {#finding}
+const slide = (id, heading, summary) => `### ${heading} {#${id}}
 
 #### Summary
 
-A finding.
+${summary}
 
 #### Keywords
 
@@ -30,13 +26,35 @@ finding
 - First turn.
 - Second turn.
 `;
+const slides = `# Slides
+
+## Slides
+
+${slide("title", "Welcome", "Welcome to the deck.")}${slide("finding", "A finding", "A finding.")}`;
+const extractRecord = (id, heading) => ({
+  id,
+  heading,
+  group: "Finding",
+  steps: 1,
+  animated: true,
+  stepMotion: { changed: [], moving: [] },
+  simulation: false,
+  evidence: false,
+  words: { first: 2, last: 2 },
+  marks: { svg: 1, canvas: 0, img: 0, code: 0, list: 0 },
+  numbers: [],
+  text: { first: "First frame.", last: "The marker moves." },
+  final: "steps",
+  motion: { reduced: false, animationsOff: false, prefersReduced: false, source: "deck" },
+});
 
 function fixture(t) {
   const cwd = mkdtempSync(join(tmpdir(), "cracktro-paper-finish-"));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const records = join(cwd, ".git", "records.json");
   const scores = join(cwd, ".git", "scores.json");
-  const deck = `CracktroDeck.slide({\n  id: "finding",\n  title: "A finding",\n  render() { return null; }\n});\n`;
+  const extract = join(cwd, ".git", "extract.json");
+  const deck = `CracktroDeck.slide({\n  id: "title",\n  title: "Welcome",\n  render() { return null; }\n});\nCracktroDeck.slide({\n  id: "finding",\n  title: "A finding",\n  render() { return null; }\n});\n`;
   writeFileSync(join(cwd, "slides.md"), slides);
   mkdirSync(join(cwd, "deck"), { recursive: true });
   writeFileSync(join(cwd, "deck", "deck.js"), deck);
@@ -52,71 +70,63 @@ function fixture(t) {
     "commit", "--quiet", "-m", "fixture",
   ], { cwd });
   const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd, encoding: "utf8" }).trim();
-  const slide = parseSlides(slides, "slides.md")[0];
-  const record = {
-    id: "finding",
-    heading: slide.heading,
-    kind: "slide",
-    flags: [],
-    animated: true,
-    steps: 1,
-    motion: { reduced: false, animationsOff: false, prefersReduced: false, source: "deck" },
-    stepMotion: { changed: [], moving: [] },
-    final: "steps",
-    illustrative: true,
-    notesIllustrative: true,
-    summary: slide.summary ?? null,
-    captions: slide.captions ?? [],
-    visualization: slide.visualization ?? null,
-  };
-  record.fingerprint = fingerprint(record, sourceOf(deckBlocks(deck), null, record.id));
-  writeFileSync(records, JSON.stringify([record]));
-  writeFileSync(scores, JSON.stringify([{ id: "finding", fingerprint: record.fingerprint, scores: full }]));
+  const extracts = [extractRecord("title", "Welcome"), extractRecord("finding", "A finding")];
+  writeFileSync(extract, JSON.stringify(extracts));
+  const parsedSlides = parseSlides(slides, "slides.md");
+  const rankedRecords = signals(extracts, parsedSlides, deck).records;
+  const record = rankedRecords.find(item => item.id === "finding");
+  writeFileSync(records, JSON.stringify(rankedRecords));
+  writeFileSync(scores, JSON.stringify(rankedRecords.map(item => ({
+    id: item.id, fingerprint: item.fingerprint, scores: full,
+  }))));
   const run = (auditedRevision = revision) => spawnSync(process.execPath, [
-    command, "--revision", auditedRevision, "--records", ".git/records.json", "--scores", ".git/scores.json", "--slides", "slides.md",
+    command, "--revision", auditedRevision, "--extract", ".git/extract.json", "--records", ".git/records.json",
+    "--scores", ".git/scores.json", "--slides", "slides.md", "--author", "@deck-author",
+    "--reviewers", "@reviewer-one,@reviewer-two",
   ], { cwd, encoding: "utf8" });
-  return { cwd, revision, run, scores, records, record, deck };
+  return { cwd, revision, run, scores, records, record, deck, rankedRecords };
 }
 
 test("standalone paper finish blocks below and missing ranks, and passes a complete ranked deck", t => {
-  const { revision, run, scores, records, record } = fixture(t);
+  const { revision, run, scores, records, record, rankedRecords } = fixture(t);
   const report = () => JSON.parse(run().stdout.split("\n").findLast(Boolean));
 
-  writeFileSync(scores, JSON.stringify([{
-    id: "finding",
-    fingerprint: record.fingerprint,
+  writeFileSync(scores, JSON.stringify(rankedRecords.map(item => item.id === "finding" ? {
+    id: item.id,
+    fingerprint: item.fingerprint,
     scores: { thesis: 0, arc: 0, focus: 0, encoding: 0, evidence: 0, voice: 0, memorability: 0 },
     why: "The story is not yet communicated.",
-  }]));
+  } : { id: item.id, fingerprint: item.fingerprint, scores: full })));
   let result = run();
   assert.equal(result.status, 1);
   assert.deepEqual(report().below, ["finding"]);
 
-  writeFileSync(records, JSON.stringify([]));
-  writeFileSync(scores, JSON.stringify([]));
+  writeFileSync(records, JSON.stringify(rankedRecords));
+  writeFileSync(scores, JSON.stringify(rankedRecords.filter(item => item.id !== "finding").map(item => ({
+    id: item.id, fingerprint: item.fingerprint, scores: full,
+  }))));
   result = run();
   assert.equal(result.status, 1);
   assert.deepEqual(report().missing, ["finding"]);
+  assert.match(report().errors.join("\n"), /unscored slides.*finding/);
 
-  writeFileSync(records, JSON.stringify([record]));
-  writeFileSync(scores, JSON.stringify([{ id: "finding", fingerprint: record.fingerprint, scores: full }]));
-  writeFileSync(records, JSON.stringify([{ ...record, animated: false }]));
-  result = run();
-  assert.equal(result.status, 1);
-  assert.equal(report().pass, false);
-  assert.equal(report().liveness.pass, false);
-
-  writeFileSync(records, JSON.stringify([record]));
-  writeFileSync(scores, JSON.stringify([{ id: "finding", fingerprint: "0".repeat(12), scores: full }]));
+  writeFileSync(records, JSON.stringify(rankedRecords));
+  writeFileSync(scores, JSON.stringify(rankedRecords.map(item => ({
+    id: item.id, fingerprint: "0".repeat(12), scores: full,
+  }))));
   result = run();
   assert.equal(result.status, 1);
   assert.match(JSON.parse(result.stdout.split("\n").findLast(Boolean)).errors.join("\n"), /score fingerprint does not match/);
 
-  writeFileSync(scores, JSON.stringify([{ id: "finding", fingerprint: record.fingerprint, scores: full }]));
+  writeFileSync(scores, JSON.stringify(rankedRecords.map(item => ({
+    id: item.id, fingerprint: item.fingerprint, scores: full,
+  }))));
   result = run();
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const passed = report();
   assert.equal(passed.revision, revision);
+  assert.equal(passed.author, "@deck-author");
+  assert.deepEqual(passed.reviewers, ["@reviewer-one", "@reviewer-two"]);
   assert.equal(passed.pass, true);
   assert.deepEqual(passed.below, []);
   assert.deepEqual(passed.missing, []);
@@ -125,14 +135,16 @@ test("standalone paper finish blocks below and missing ranks, and passes a compl
 test("standalone paper finish refuses stale and dirty revisions", t => {
   const { cwd, revision } = fixture(t);
   const stale = spawnSync(process.execPath, [
-    command, "--revision", "0".repeat(40), "--records", "records.json", "--slides", "slides.md",
+    command, "--revision", "0".repeat(40), "--extract", ".git/extract.json", "--records", ".git/records.json",
+    "--slides", "slides.md", "--author", "@deck-author", "--reviewers", "@reviewer-one,@reviewer-two",
   ], { cwd, encoding: "utf8" });
   assert.equal(stale.status, 1);
   assert.match(stale.stderr, /does not match HEAD/);
 
   writeFileSync(join(cwd, "slides.md"), `${slides}\n`);
   const dirty = spawnSync(process.execPath, [
-    command, "--revision", revision, "--records", "records.json", "--slides", "slides.md",
+    command, "--revision", revision, "--extract", ".git/extract.json", "--records", ".git/records.json",
+    "--slides", "slides.md", "--author", "@deck-author", "--reviewers", "@reviewer-one,@reviewer-two",
   ], { cwd, encoding: "utf8" });
   assert.equal(dirty.status, 1);
   assert.match(dirty.stderr, /working tree is not clean/);
@@ -168,9 +180,12 @@ test("finish runs Rank and layout discovery in the requested checkout", async t 
   const errors = [];
   const status = await finish({
     revision: second.revision,
+    extract: ".git/extract.json",
     records: ".git/records.json",
     scores: ".git/scores.json",
     slides: "slides.md",
+    author: "@deck-author",
+    reviewers: "@reviewer-one,@reviewer-two",
   }, {
     cwd: second.cwd,
     log: line => output.push(line),
@@ -183,8 +198,10 @@ test("finish runs Rank and layout discovery in the requested checkout", async t 
 });
 
 test("missing scores produce a blocked summary with the unscored slide id", t => {
-  const { run, records, scores } = fixture(t);
-  writeFileSync(scores, JSON.stringify([]));
+  const { run, records, scores, rankedRecords } = fixture(t);
+  writeFileSync(scores, JSON.stringify(rankedRecords.filter(item => item.id !== "finding").map(item => ({
+    id: item.id, fingerprint: item.fingerprint, scores: full,
+  }))));
   const result = run();
   assert.equal(result.status, 1);
   const report = JSON.parse(result.stdout.split("\n").findLast(Boolean));

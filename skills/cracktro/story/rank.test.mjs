@@ -349,6 +349,10 @@ test("signals cache a stored Rank only for a resolved block, the current rubric 
   assert.equal(run({}, RUBRIC - 1).cached, false);
   assert.equal(run({}, RUBRIC, { fresh: true }).cached, false);
   assert.equal(run({}, RUBRIC, { fresh: true }).ignoreStoredRank, true);
+  const freshA = signals([rec({ source })], [{ id: "s", heading: "S", captions: [], summary: "y", rank: { fingerprint: "0123456789ab", rubric: RUBRIC } }], DECK, { fresh: true }).records[0];
+  const freshB = signals([rec({ source })], [{ id: "s", heading: "S", captions: [], summary: "y", rank: { fingerprint: "0123456789ab", rubric: RUBRIC } }], DECK, { fresh: true }).records[0];
+  assert.match(freshA.review, /^[0-9a-f-]{36}$/);
+  assert.notEqual(freshA.review, freshB.review);
   const freshWithoutStored = signals([rec({ source })], [{ id: "s", heading: "S", captions: [], summary: "y" }], DECK, { fresh: true }).records[0];
   assert.equal(freshWithoutStored.cached, false);
   assert.equal(freshWithoutStored.ignoreStoredRank, undefined);
@@ -389,10 +393,14 @@ test("rank revalidates stored review batches against the extracted record withou
   const slides = join(dir, "slides.md"), records = join(dir, "records.json"),
     first = join(dir, "first.json"), second = join(dir, "second.json"), combined = join(dir, "combined.json");
   const section = id => MD.slice(MD.indexOf("### S")).replace("S {#s}", `${id} {#${id}}`).replace("One.", `Summary for ${id}.`);
-  writeFileSync(slides, `${MD}${section("t")}${section("u")}`);
+  const oldRank = { scores: full, fingerprint: "aaaaaaaaaaaa", rubric: RUBRIC, ranked: "2026-12-21" };
+  writeFileSync(slides, writeRanks(`${MD}${section("t")}${section("u")}`, new Map([
+    ["s", oldRank], ["t", { ...oldRank, fingerprint: "bbbbbbbbbbbb" }],
+  ])));
   const evidence = ["s", "t"].map((id, index) => ({
     id, kind: "slide", band: "cost", flags: [], animated: true, cached: false,
-    fingerprint: index ? "bbbbbbbbbbbb" : "aaaaaaaaaaaa",
+    fingerprint: index ? "bbbbbbbbbbbb" : "aaaaaaaaaaaa", ignoreStoredRank: true,
+    review: "7a2bb5d1-1b91-4a14-9f22-09e22fa9fc14",
   }));
   const reviews = evidence.map(({ id }) => ({
     id,
@@ -406,9 +414,19 @@ test("rank revalidates stored review batches against the extracted record withou
 
   const combinedOutput = [];
   assert.equal(await main(["rank", "--records", records, "--slides", slides, "--scores", combined, "--summary", "--require-ranks"], line => combinedOutput.push(JSON.parse(line))), 1);
+  const beforeReviews = [];
+  assert.equal(await main(["rank", "--records", records, "--slides", slides, "--summary"], line => beforeReviews.push(line)), 1);
+  assert.match(beforeReviews.join("\n"), /unscored slides .*s, t/);
   for (const batch of [first, second]) {
     assert.equal(await main(["store", "--records", records, "--slides", slides, "--scores", batch, "--date", "2026-12-22"], () => {}), 0);
   }
+
+  const conflicting = join(dir, "conflicting.json");
+  writeFileSync(conflicting, JSON.stringify([{ ...reviews[0], scores: { ...full, thesis: 2 } }]));
+  await assert.rejects(
+    main(["store", "--records", records, "--slides", slides, "--scores", conflicting, "--date", "2026-12-22"], () => {}),
+    /s: conflicting review/,
+  );
 
   const storedOutput = [];
   assert.equal(await main(["rank", "--records", records, "--slides", slides, "--summary", "--require-ranks"], line => storedOutput.push(JSON.parse(line))), 1);
@@ -416,6 +434,12 @@ test("rank revalidates stored review batches against the extracted record withou
   assert.deepEqual(storedOutput[0].below, ["t"]);
   assert.deepEqual(storedOutput[0].missing, ["u"]);
   assert.equal(storedOutput[0].liveness.complete, false);
+
+  const staleEvidence = evidence.map(record => ({ ...record, review: "8a2bb5d1-1b91-4a14-9f22-09e22fa9fc14" }));
+  writeFileSync(records, JSON.stringify(staleEvidence));
+  const staleOutput = [];
+  assert.equal(await main(["rank", "--records", records, "--slides", slides, "--summary"], line => staleOutput.push(line)), 1);
+  assert.match(staleOutput.join("\n"), /unscored slides .*s, t/);
 });
 
 test("stored ranks are not reused when their evidence is stale, unresolved, incomplete or deliberately fresh", () => {
@@ -534,6 +558,11 @@ test("liveness CLI gates the full extract without editorial scores", async t => 
     assert.equal(lines[0].live, live);
     assert.equal(lines[0].pass, code === 0);
   }
+  writeFileSync(extract, JSON.stringify([title, moving, quiet]));
+  const revision = "a".repeat(40);
+  const revisionOutput = [];
+  assert.equal(await main([...args, "--revision", revision], line => revisionOutput.push(JSON.parse(line))), 0);
+  assert.equal(revisionOutput[0].revision, revision);
 });
 
 test("rank --summary keeps detailed scores on disk and reports deck coverage, not just remake candidates", async t => {
@@ -553,10 +582,40 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   const args = ["rank", "--records", records, "--slides", slides, "--scores", scores, "--summary", "--json", out];
   const lines = [];
   assert.equal(await main(args, line => lines.push(line)), 0);
-  assert.deepEqual(lines.map(line => JSON.parse(line)), [
+  const summaryOutput = lines.map(line => JSON.parse(line));
+  assert.deepEqual(summaryOutput, [
     { ranked: 2, min: 63.6, median: 81.8, below: ["s"], belowTarget: ["s"], missing: ["header", "absent"], path: out,
       liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], chartFailures: [], bands: [], inertBands: [], complete: false, pass: false } },
   ]);
+  const revision = "b".repeat(40);
+  const livenessFile = join(dir, "liveness.json");
+  writeFileSync(livenessFile, JSON.stringify({ ...summaryOutput[0].liveness, revision }));
+  const reportArgs = [...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "@reviewer-one,@reviewer-two", "--liveness", livenessFile];
+  const reportLines = [];
+  assert.equal(await main(reportArgs, line => reportLines.push(JSON.parse(line))), 0);
+  assert.deepEqual(reportLines[0], {
+    ...summaryOutput[0],
+    liveness: { ...summaryOutput[0].liveness, revision },
+    revision,
+    author: "@deck-author",
+    reviewers: ["@reviewer-one", "@reviewer-two"],
+  });
+  writeFileSync(livenessFile, JSON.stringify({ ...summaryOutput[0].liveness, live: 0, revision }));
+  const mismatch = [];
+  assert.equal(await main(reportArgs, line => mismatch.push(line)), 1);
+  assert.match(mismatch[0], /attached liveness output does not match/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "@reviewer-one", "--liveness", livenessFile], () => {}), /at least two independent reviewers/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "@deck-author,@reviewer-two", "--liveness", livenessFile], () => {}), /cannot review their own/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "deck-author",
+    "--reviewers", "@deck-author,@reviewer-two", "--liveness", livenessFile], () => {}), /cannot review their own/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "@reviewer-one,@REVIEWER-ONE", "--liveness", livenessFile], () => {}), /distinct reviewers/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "reviewer-one,@reviewer-one", "--liveness", livenessFile], () => {}), /distinct reviewers/);
+
   const rows = JSON.parse(readFileSync(out, "utf8"));
   assert.equal(rows.length, 3);
   assert.equal(rows.find(row => row.id === "s").why, title.why);

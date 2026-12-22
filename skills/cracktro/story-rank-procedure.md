@@ -119,9 +119,10 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 ### 3. Judge
 
 - Judge every `kind: "slide"` record on the `judge:` line (all with `--fresh`, used when asked to rerank). Give cached slides' stored scores to the reviewer only as band context.
-- Bands are separate (`storytelling.md` "Deck inventory"): one band per fresh reviewer subagent, all its slides in band order with heading and Summary. Split only bands above about 25 slides; never mix bands.
+- Bands are separate (`storytelling.md` "Deck inventory"): use at least two fresh, independent reviewer subagents for each batch, all slides in band order with heading and Summary. Neither reviewer may be the deck author or ranking coordinator. Split only bands above about 25 slides; never mix bands.
+- Record each reviewer's stable identity or handle in the final report. If the author or reviewer identities cannot be established, the independent-review gate is blocked.
 - Give each reviewer only `story-rank.md` §Rubric and §Flags, the audience, calibration anchors and compact judging inputs (no source, full guide or transcript).
-- Each returns a JSON array of `{ id, scores, why, fix }`. One reviewer per batch, never one per criterion.
+- Each reviewer independently returns a JSON array of `{ id, scores, why, fix }`. Reconcile disagreements against the rubric and rendered evidence; do not average scores or concatenate duplicate slide entries.
 - For records with `images` (including titles and headers), also supply the
   [image rubric and evidence](image-quality.md). Include one `imageReviews`
   entry per ID in the slide's JSON object. Check all uses, including intermediate
@@ -138,10 +139,30 @@ rank.mjs rank --records records.json --scores scores.json --summary --require-ra
 
 - Omit `--scores` if all are cached. Validates scores, merges current cached scores and saves all scored rows worst first, including title and headers.
 - `signals` records are a snapshot of the extract. After storing reviews in separate batches, `rank --records records.json --summary` rechecks each stored Rank against that record's fingerprint and the current rubric, so the final summary does not need another browser extraction. Unresolved records, missing fingerprints, rubric mismatches and scores that violate the still-switch cap are not reused; incomplete extracts remain visible in `missing` and liveness.
-- `signals --fresh` ignores any Rank already stored when the extract was processed. If there was no prior Rank, a Rank stored later can be reused; when fresh reviews replace prior Ranks, pass the new reviews to `rank` with `--scores` so they take precedence.
+- `signals --fresh` ignores any Rank already stored when the extract was processed and gives the records a fresh review-set ID. `store` and `score --store --records` persist that ID with the new Rank, allowing the final summary to use reviews stored in separate batches without re-extracting. A later fresh extraction has a different ID, so old scores remain excluded. Conflicting scores for the same slide and review-set ID are rejected. When fresh reviews replace prior Ranks, passing the new reviews to `rank` with `--scores` still takes precedence.
 - Stdout is only `{ranked,min,median,below,belowTarget,missing,liveness,path}` for valid input. Statistics exclude frozen slides. `below` lists ids below 80; `belowTarget` lists all ids below 85, including those in `below`. `missing` lists unscored non-frozen slide-list ids, including missing extracts. `--require-ranks` preserves the report and exits nonzero for `below` or `missing`, not for `belowTarget` alone. A plain `--summary` is diagnostic, not a completion check.
 - Report [deck liveness](story-rank.md#deck-liveness) from a full, current extract, even with cached scores. If `liveness.pass` is false, revise quiet stretches and re-extract before declaring the deck complete. For a blocking liveness-only check, use `rank.mjs liveness --extract extract.json --slides slides.md`; unlike `rank --summary`, it does not need scores and exits nonzero when liveness fails. Pass `--metaphors .cracktro-work/metaphors.json` so justified still bands are exempt from the band gate; revise every other entry in `inertBands`.
 - Unscored content records still fail validation. Omit `--summary` for a table; use `--worst N` separately for eligible remake candidates.
+
+The final report must identify the deck author, at least two independent reviewers,
+and the full audited commit SHA. Take the SHA from the revision-bound integrated
+verification bundle. Generate and attach the liveness JSON for that same extract,
+revision and metaphor pass, then let `rank --summary --report` verify it rather than
+copying motion counts by hand. If using a metaphor pass, pass the same
+`--metaphors FILE` to both commands.
+
+```bash
+rank.mjs liveness --extract extract.json --slides slides.md --revision "$REVISION" > liveness.json
+rank.mjs rank --records records.json --scores scores.json --summary --require-ranks \
+  --report --revision "$REVISION" --author "$AUTHOR_HANDLE" \
+  --reviewers "$REVIEWER_ONE,$REVIEWER_TWO" --liveness liveness.json > rank-report.json
+```
+
+`--report` rejects fewer than two distinct reviewer handles, a reviewer matching
+the author, an invalid revision, or liveness JSON that differs from the computed
+summary. Its JSON output contains the revision, author, reviewer handles and the
+verified liveness object; attach `rank-report.json` and `liveness.json`. A
+plain `--summary` remains diagnostic and is not a complete review report.
 
 ### 5. Confirm
 
@@ -174,12 +195,13 @@ Written by `store` or `score --store`, one `key: value` line each, in this order
 total: 71.2
 scores: thesis 2, arc 2, focus 2, encoding 2, evidence 1, voice 2, memorability 2
 fingerprint: 3f9c0a1b2d4e
+review: 7a2bb5d1-1b91-4a14-9f22-09e22fa9fc14
 rubric: 1
 ranked: 2026-12-06
 why: One-line reason for the weakest criterion.
 fix: Recipe, archetype or technique to apply, plus a new action title.
 ```
 
-- `scores` lists every criterion (`evidence -` when null). `total` is informational (`rank` recomputes it). `rubric` is the version the scores were judged under. `why` and `fix` are optional.
+- `scores` lists every criterion (`evidence -` when null). `total` is informational (`rank` recomputes it). `review` is an optional ID generated by `signals --fresh` and binds stored scores to that fresh record set. `rubric` is the version the scores were judged under. `why` and `fix` are optional.
 - `build/slides.js` rejects unknown keys or criteria, scores outside 0–3, a malformed fingerprint, rubric or date, and a Rank that is not the section's last field.
 - The optional `#### Evidence` field (`staleness.md`) precedes Rank and is independent of it: staleness never changes ranks, and the fingerprint ignores Evidence.

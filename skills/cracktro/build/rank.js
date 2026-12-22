@@ -25,14 +25,15 @@ export function boringness(/** @type {{ memorability?: number | null }} */ score
 }
 
 // Field keys in canonical order; `total` is informational (rank.mjs recomputes it from `scores`).
-export const RANK_KEYS = Object.freeze(["total", "scores", "fingerprint", "rubric", "ranked", "why", "fix"]);
+export const RANK_KEYS = Object.freeze(["total", "scores", "fingerprint", "review", "rubric", "ranked", "why", "fix"]);
 const REQUIRED = ["scores", "fingerprint", "rubric", "ranked"];
 const LINE = /^\s*([a-z-]+)\s*:\s*(.*?)\s*$/;
 export const FINGERPRINT = /^[0-9a-f]{12}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const REVIEW = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /**
- * @typedef {{ total?: number, scores: Record<string, number | null>, fingerprint: string, rubric: number, ranked: string, why?: string, fix?: string }} Rank
+ * @typedef {{ total?: number, scores: Record<string, number | null>, fingerprint: string, review?: string, rubric: number, ranked: string, why?: string, fix?: string }} Rank
  */
 
 // Weighted 0–100 score; null criteria leave the denominator.
@@ -114,6 +115,10 @@ export function parseRank(lines, { fail, heading, index }) {
 
   /** @type {Rank} */
   const rank = { scores, fingerprint: get("fingerprint").value, rubric: Number(get("rubric").value), ranked: get("ranked").value };
+  if (raw.has("review")) {
+    if (!REVIEW.test(get("review").value)) fail(get("review").index, `Rank review for ${label} must be a UUID (rank.mjs signals --fresh generates it)`);
+    rank.review = get("review").value;
+  }
   if (raw.has("total")) {
     const t = Number(get("total").value);
     if (!Number.isFinite(t)) fail(get("total").index, `Rank total for ${label} must be a number`);
@@ -133,6 +138,7 @@ export function formatRank(/** @type {Rank} */ rank) {
       .map(k => `${k} ${rank.scores[k] ?? "-"}`)
       .join(", ")}`,
     `fingerprint: ${rank.fingerprint}`,
+    ...(rank.review ? [`review: ${rank.review}`] : []),
     `rubric: ${rank.rubric}`,
     `ranked: ${rank.ranked}`,
   ];
