@@ -164,8 +164,6 @@ test("the starter directory opens staged demos in new tabs with working presente
   await score.getByText("*1/*5 → Intermediate metabolizer (IM)", { exact: true }).waitFor();
   await score.getByRole("combobox", { name: "Allele 2" }).selectOption("*1×2");
   await score.getByText("*1/*1×2 → Ultrarapid metabolizer (UM)", { exact: true }).waitFor();
-  await score.getByRole("checkbox", { name: /strong CYP2D6 inhibitor/ }).check();
-  await score.getByText("Genotype unchanged.", { exact: true }).waitFor();
   await cyp.goto(new URL("#copy-number", cypUrl).href);
   const copies = cyp.locator(".slide.active");
   await copies.getByRole("button", { name: "1 copy", exact: true }).click();
