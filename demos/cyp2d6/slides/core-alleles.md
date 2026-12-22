@@ -14,7 +14,7 @@ core allele definition, suballele, *2, *32, *41, g.2989G>A, rs28371725, splice d
 - Star thirty-two was first read from exons only. Nobody looked at the introns.
 - When they did, the same splice defect was there.
 - So a test that reads only that SNV sees forty-one and thirty-two as the same allele.
-- Only E410K tells them apart. And sixty-nine, ninety-one and four more alleles carry that splice SNV in their core.
+- Only E410K tells them apart, and a test that skips it can report the wrong allele.
 
 #### Steps
 

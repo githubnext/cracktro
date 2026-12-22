@@ -82,7 +82,7 @@ window.CracktroDeck.slide({
     const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#fff", "fill-opacity":.8 });
     const panes = [pane(OX - 10, sx - 28), pane(sx + 28, ex - 28), pane(ex + 28, OX + 930)];
     const e410 = pane(ex - 29, ex + 29, "ca-e410");
-    const covered = s("text", { class:"ca-alt-label", x:OX + 300, y:52, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--muted)", "letter-spacing":".06em" }, "FADED: NOT READ BY THIS TEST");
+    const covered = s("text", { class:"ca-alt-label", x:OX + 300, y:52, "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"var(--muted)" }, "faded = not read by this test");
     const winLabel = s("text", { class:"ca-alt-label", x:sx, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--verm-ink)" }, "a test that reads only this SNV");
     const same = s("g", { class:"ca-alt-label" },
       s("rect", { x:OX + 180, y:350, width:240, height:64, rx:32, fill:"#fff", stroke:"var(--verm)", "stroke-width":3 }),

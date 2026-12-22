@@ -72,12 +72,12 @@ window.CracktroDeck.slide({
       art.setAttribute("x", RX); art.setAttribute("y", rowY[n - 1] - 64);
       art.setAttribute("width", 280); art.setAttribute("height", 128);
       return s("g", { class:"fn-note" }, art,
-        s("text", { x:RX + 310, y:rowY[n - 1] + 13, "font-size":48, fill:"var(--ink)" }, ...text));
+        s("text", { x:RX + 310, y:rowY[n - 1] + 13, "font-size":40, fill:"var(--ink)" }, ...text));
     };
     const notes = [
-      note(1, fan, tsp("Which SNVs?", { "font-weight":700, fill:"var(--verm-ink)" })),
-      note(2, copies, tsp("How many copies?", { "font-weight":700, fill:"var(--verm-ink)" })),
-      note(3, ruler, tsp("Which values?", { "font-weight":700, fill:"var(--verm-ink)" })),
+      note(1, fan, tsp("Which SNVs? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*4", { "font-style":"italic" }), tsp(" not ruled out.")),
+      note(2, copies, tsp("How many copies? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("Not counted.")),
+      note(3, ruler, tsp("Which values? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*10", { "font-style":"italic" }), tsp(" = 0.25.")),
     ];
     const zx = 322, zy = -138, zr = 30, ZR = R + 46;
     const tan = sgn => {
