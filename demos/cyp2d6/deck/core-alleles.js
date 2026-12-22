@@ -79,17 +79,17 @@ window.CracktroDeck.slide({
         { duration:1500, easing:"cubic-bezier(.45,0,.4,1)" });
     };
     const sx = OX + snvs[1].x, ex = OX + snvs[2].x, top = 26, bot = 540;
-    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#d0d7de", "fill-opacity":1, stroke:"var(--muted)", "stroke-width":2 });
+    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#fff", "fill-opacity":.8 });
     const panes = [pane(OX - 10, sx - 28), pane(sx + 28, ex - 28), pane(ex + 28, OX + 930)];
     const e410 = pane(ex - 29, ex + 29, "ca-e410");
-    const covered = s("text", { class:"ca-alt-label", x:OX + 300, y:200, "text-anchor":"middle", "font-size":26, "font-weight":700, fill:"var(--ink)", "letter-spacing":".04em" }, "NOT READ BY THIS TEST");
+    const covered = s("text", { class:"ca-alt-label", x:OX + 300, y:52, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--muted)", "letter-spacing":".06em" }, "FADED: NOT READ BY THIS TEST");
     const winLabel = s("text", { class:"ca-alt-label", x:sx, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--verm-ink)" }, "a test that reads only this SNV");
     const same = s("g", { class:"ca-alt-label" },
       s("rect", { x:OX + 180, y:350, width:240, height:64, rx:32, fill:"#fff", stroke:"var(--verm)", "stroke-width":3 }),
       s("text", { class:"ca-same-text", x:OX + 300, y:396, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--verm-ink)" }, "*41 = *32 ?"));
     const kin = s("g", { class:"ca-alt-label ca-kin" },
-      s("text", { x:OX + 300, y:470, "text-anchor":"middle", "font-size":22, fill:"var(--ink)" }, "the same SNV is also core in"),
-      s("text", { x:OX + 300, y:504, "text-anchor":"middle", "font-size":24, "font-weight":700, "font-style":"italic", fill:"var(--verm-ink)", "font-family":"ui-monospace,Menlo,monospace" }, "*69 *91 *119 *123 *132 *138"));
+      s("text", { x:OX + 300, y:562, "text-anchor":"middle", "font-size":20, fill:"var(--ink)" }, "the splice SNV is also core in"),
+      s("text", { x:OX + 300, y:594, "text-anchor":"middle", "font-size":24, "font-weight":700, "font-style":"italic", fill:"var(--verm-ink)", "font-family":"ui-monospace,Menlo,monospace" }, "*69 *91 *119 *123 *132 *138"));
     const pvid = s("text", { class:"ca-alt-label", x:0, y:rows[2].y + 68, "font-size":18, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" },
       s("tspan", { x:0 }, "PV00141 →"), s("tspan", { x:0, dy:22 }, "PV00456"));
     const altLabel = s("text", { class:"ca-alt-label", x:OX + snvs[2].x, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--blue-ink)" }, "only E410K tells them apart");
@@ -133,8 +133,8 @@ window.CracktroDeck.slide({
           "*41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.",
           "*32 appears with hatched, unread introns; it shows g.2851, g.3854 and g.4181 only.",
           "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, its PharmVar ID changes from PV00141 to PV00456, and the g.2989 column highlights both *41 and *32.",
-          "An opaque grey cover marked “not read by this test” shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
-          "A second window opens in the cover on E410K, marked in blue: the only SNV that tells *41 from *32, which this test never reads. Inside the cover, six more alleles that share the splice SNV as a core SNV appear: *69, *91, *119, *123, *132 and *138.",
+          "A white fade marked “not read by this test” dims the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
+          "A second window opens in the fade on E410K, marked in blue: the only SNV that tells *41 from *32, which this test never reads. Inside the fade, six more alleles that share the splice SNV as a core SNV appear: *69, *91, *119, *123, *132 and *138.",
         ] }),
       notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Pause on the single window and ask the room which allele they are looking at.",
     };
