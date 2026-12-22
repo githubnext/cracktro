@@ -1,21 +1,20 @@
 # One slide: producer card
 
-Use the brief's reviewed release, layout, audience, host rules and assigned files. Report missing
-inputs, ownership conflicts or a different base and stop.
-A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check;
+Use the brief's reviewed release, layout, audience, host rules and files. Report missing inputs,
+ownership conflicts or a base mismatch, then stop.
+`Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun every check.
 `Migration`: same, for its rows plus their verify steps.
 
 ## Read once, edit locally
 
-- Read the assigned `### ... {#id}` Summary, then its JS block, local CSS and dossier.
-  Use the brief's one-based inclusive `view_range`; check the id before editing.
-  `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"` refreshes ranges. Never dump a whole deck,
-  runtime, diff, rank extract or tool spill file.
+- Read the assigned `### ... {#id}` Summary, JS, local CSS and dossier. Check the id before
+  editing. Use the brief's one-based inclusive `view_range`; refresh stale ranges with
+  `node "$SKILL_DIR/story/rank.mjs" locate "$SLIDE_ID"`. Never dump whole decks, runtime,
+  diffs, rank extracts or tool spill files.
 - Your scaffold stub `deck/<id>.js` already exists; overwrite or edit it in place.
   Never delete a file `index.html` loads.
-- After compaction resume from id, decisions, changed anchors and pending checks; reopen only
-  the affected range. For gaps run `rg -n '^#'` on a guide, then read that section.
-  Never preload linked guides, checker source or example files.
+- After compaction, resume from the id, decisions, changed anchors and pending checks.
+  Read only the needed range or guide section. Never preload linked guides, checker source or examples.
 - Preserve id, band, order, structural slides and frozen content. Use small anchored edits, not
   scripted replacement. Keep helpers local; report shared changes needed, including simulator
   modules or script tags. Never stage generated captions, edit Rank fields, run `store`, push or open a PR.
@@ -126,19 +125,9 @@ For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-d
 
 ## Rank and return
 
-Score 0–3. Target **85/100**; require **80/100**.
-`thesis` (2) finding true when shown; `arc` (2) purposeful sequence; `focus` (1.5)
-one message, ~4 new things per step; `encoding` (2) truthful visual;
-`evidence` (1.5) verifiable or visibly illustrative, null only without a claim; `voice` (1)
-adds perspective; `memorability` (1) distinctive image.
-**Boringness = 3 − memorability:** generic (3) or merely polished (2) fails.
-
-Flags prompt inspection, never deductions: `topic-title` label, `static` no build, `text-heavy`
-over 170 words, `bullet-list` list dominates, `unlabelled-numbers` missing provenance,
-`illustrative-label-hidden` caveat missing on stage, `captions-read-slide` high overlap,
-`unclassified-visual` missing field, `unverified-final` inspect the ended animation before judging.
-
-Give a fresh read-only reviewer (small/high) rubric, flags, audience and context;
+Target **85/100**; require **80/100** and boringness **≤1/3**.
+Send the audience and context to a fresh read-only reviewer (small/high). Route them to
+`story-rank.md` §Rubric and §Flags for scoring and image review;
 inspect both final themes and flagged steps together.
 Return coverage and `clean` or findings apart from scores; recheck fixes.
 No images or delegation? Ask the coordinator for a reviewer or report blocked.

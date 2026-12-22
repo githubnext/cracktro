@@ -141,18 +141,19 @@ Started after the theme commit is merged → [default-deck-synth.md](default-dec
 ### 6. Generate slides
 
 Shell builder, then one Slide producer per slide, up to four in parallel with distinct preview ports
-(`--port 0`) → [default-deck-slides.md](default-deck-slides.md): concepts (stages 5–6), `deck.js`, slides,
-refresh plans, voice, tours.
+(`--port 0`) → [default-deck-slides.md](default-deck-slides.md): explore concepts and build slides
+([storytelling stages 6–7](storytelling.md#stages)); update `deck.js`, refresh plans, voice and tours.
 Give each producer its relevant approved metaphor-plan entries and the scout's tested configuration,
 seed, expected results and planned world reuse. Deliver the validated pass to liveness verification
 via `--metaphors`.
 
 ### 7. Review, verify and publish
 
-Editor per band, then Rank runner and Rank reviewers per band. Dispatch remake producers for change
-requests, slides below 80 and a finale below 90. Use one targeted fix for eligible
+Follow [default-deck-review.md](default-deck-review.md). Editors review each band
+([storytelling stage 8](storytelling.md#stages)). The Rank runner gathers evidence; Rank reviewers score each band.
+Dispatch remake producers for change requests, slides below 80 and a finale below 90. Use one targeted fix for eligible
 [near misses](story-rank-remake.md#near-misses-targeted-fix-not-a-remake).
-Then the Verifier → [default-deck-review.md](default-deck-review.md): stage 7, checks, preview, PR.
+The Verifier checks the integrated deck before preview handoff and PR.
 
 ## Execution contract
 
