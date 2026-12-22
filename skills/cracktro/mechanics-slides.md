@@ -206,7 +206,9 @@ const BANDS = {
 - `chapters` (2 or more `[firstSlideId, label]` pairs): start at the band's
   first main-line slide, list later starts in deck order; each chapter holds the
   tiles up to the next start. The header opens with chapter 1 and Right reveals
-  one more chapter per press. Without `chapters` the header has no steps.
+  one more chapter per press. Long chapter lists scroll to stay below the title;
+  focus a chapter to scroll it with the keyboard. Without `chapters` the header
+  has no steps.
 - `prototypes: { group: "Product name" }` marks every slide in that band,
   including its header, as a research prototype.
 
