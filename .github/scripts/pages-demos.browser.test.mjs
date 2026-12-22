@@ -23,7 +23,7 @@ test("the starter and published demos display their local card before the runtim
   await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/self-determination/"]) {
+  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {
@@ -78,6 +78,12 @@ test("the starter directory opens staged demos in a new tab and the SDT support 
   await demo.goto(new URL("#balance-the-mix", gan).href);
   const mix = demo.locator(".slide.active").getByRole("slider", { name: /Generator mix/ });
   assert.equal(await mix.inputValue(), "75");
+
+  const pathCard = page.locator(".slide.active").getByRole("link", { name: /Organizational Path Dependence/ });
+  assert.equal(await pathCard.getAttribute("href"), "./demos/path-dependence/");
+  const [pathDeck] = await Promise.all([page.waitForEvent("popup"), pathCard.click()]);
+  await pathDeck.locator(".slide.active").getByRole("heading", { name: "Organizational Path Dependence" }).waitFor({ timeout: 7500 });
+  assert.equal(new URL(pathDeck.url()).pathname, new URL("demos/path-dependence/", url).pathname);
 
   const sdtCard = page.locator(".slide.active").getByRole("link", { name: /Self-determination theory/ });
   assert.equal(await sdtCard.getAttribute("href"), "./demos/self-determination/");

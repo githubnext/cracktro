@@ -5,20 +5,20 @@ window.CracktroDeck.slide({
     .cr-lede { color: inherit; }
     .ct-demo-map { position: relative; }
     .ct-demo-map > svg {
-      position: absolute; inset: 0 auto auto 0; width: 244px; height: 642px;
+      position: absolute; inset: 0 auto auto 0; width: 244px; height: 650px;
       color: var(--ac); pointer-events: none;
     }
-    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 8px; list-style: none; }
+    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 7px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 5px 24px 5px 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 73px; box-sizing: border-box;
+      padding: 4px 24px 4px 26px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 66px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 59px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 32px; line-height: 1.1; }
-    .ct-demo-directory p { margin: 3px 0 0; color: #c9d1d9; font-size: 21px; line-height: 1.15; }
+    .ct-demo-directory svg { width: 220px; height: 56px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 30px; line-height: 1.05; }
+    .ct-demo-directory p { margin: 2px 0 0; color: #c9d1d9; font-size: 21px; line-height: 1.05; }
     .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
@@ -34,13 +34,13 @@ window.CracktroDeck.slide({
         illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
     const routes = s("svg", {
-      viewBox: "0 0 244 642", "aria-hidden": "true", focusable: "false",
+      viewBox: "0 0 244 650", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 95V566q0 38 40 38h115M47 485q0 38 40 38h115", opacity: ".55" }),
-      s("path", { d: "M47 95V74q0-38 40-38h115M47 94q0 23 40 23h115M47 160q0 38 40 38h115M47 241q0 38 40 38h115M47 322q0 38 40 38h115M47 403q0 38 40 38h115", "stroke-dasharray": "9 7" }),
-      s("circle", { cx: 47, cy: 95, r: 12, fill: "currentColor" }),
-      s("text", { x: 66, y: 95, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
+      s("path", { d: "M47 85V581q0 36 40 36h115M47 508q0 36 40 36h115", opacity: ".55" }),
+      s("path", { d: "M47 85V69q0-36 40-36h115M47 85q0 21 40 21h115M47 143q0 36 40 36h115M47 216q0 36 40 36h115M47 289q0 36 40 36h115M47 362q0 36 40 36h115M47 435q0 36 40 36h115", "stroke-dasharray": "9 7" }),
+      s("circle", { cx: 47, cy: 85, r: 12, fill: "currentColor" }),
+      s("text", { x: 66, y: 85, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
       head("Features · demo directory", ["Pick a demo and ", em("try it")], "Open a full talk or jump into a hands-on example in this deck."),
       h("div", { class: "ct-demo-map" }, routes, h("ul", { class: "ct-demo-directory" },
@@ -54,6 +54,12 @@ window.CracktroDeck.slide({
             s("circle", { cx: 28, cy: 34, r: 10, fill: "#171d2d" }),
             path("M28 67l11 11-11 11-11-11z"),
             s("circle", { cx: 132, cy: 56, r: 12 })), true),
+        stop(`${demoBase}path-dependence/`, "NEW TAB", "Organizational Path Dependence",
+          "Watch options narrow into a lock-in, then find the loop that keeps it there.",
+          art(path("M22 22q70 0 104 26h70M22 88q70 0 104-26h70M126 48v14"),
+            [[30, 34], [52, 52], [34, 70], [70, 40], [74, 66], [98, 54]].map(([x, y]) =>
+              s("circle", { cx: x, cy: y, r: 4, fill: "currentColor", stroke: "none" })),
+            s("path", { d: "M30 55q60 0 96 0h70", "stroke-dasharray": "5 6" })), true),
         stop(`${demoBase}onnx-webgpu/`, "NEW TAB", "Inside the token factory",
           "Follow six ONNX Runtime WebGPU improvements from prompt to answer.",
           art(path("M67 25h86l8 8v44l-8 8H67l-8-8V33zM19 54h40m102 0h40m-10-10 10 10-10 10M75 16v9m18-9v9m18-9v9m18-9v9m18-9v9m-72 60v9m18-9v9m18-9v9m18-9v9m18-9v9M81 52h24v17h31m-9-9 9 9-9 9")), true),

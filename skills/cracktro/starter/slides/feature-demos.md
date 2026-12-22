@@ -2,16 +2,16 @@
 
 #### Summary
 
-The demo directory links to Attention is all you need, Generative Adversarial Nets, Inside the token factory, Tokengeist, Into the Radio Shadow, and Self-determination theory. Two interactive examples in this deck cover review policy and RepoTown.
+The demo directory links to Attention is all you need, Generative Adversarial Nets, Organizational Path Dependence, Inside the token factory, Tokengeist, Into the Radio Shadow, and Self-determination theory. Two interactive examples in this deck cover review policy and RepoTown.
 
 #### Keywords
 
-demo, examples, gallery, Attention, Transformer, GAN, generative adversarial nets, mode collapse, ONNX Runtime, WebGPU, Tokengeist, attribution, Odyssey, mobile adaptation, self-determination theory, motivation, statistics, RepoTown
+demo, examples, gallery, Attention, Transformer, GAN, generative adversarial nets, mode collapse, path dependence, lock-in, ONNX Runtime, WebGPU, Tokengeist, attribution, Odyssey, mobile adaptation, self-determination theory, motivation, statistics, RepoTown
 
 #### Captions
 
 - Where can I see Cracktro used outside this tutorial?
-- Open Attention is all you need for an interactive Transformer talk, or compare reasons behind the same task in Self-determination theory. Stay here to try a simulation or watch a repository become a city.
+- Open Attention is all you need for an interactive Transformer talk, tour the token factory, or stay here to try a simulation or watch a repository become a city.
 
 #### Reading
 
