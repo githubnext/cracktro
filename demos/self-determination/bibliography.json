@@ -1,0 +1,57 @@
+{
+  "records": [
+    {
+      "DOI": "10.1037/0003-066x.55.1.68",
+      "URL": "https://selfdeterminationtheory.org/SDT/documents/2000_RyanDeci_SDT.pdf",
+      "author": [
+        {
+          "family": "Ryan",
+          "given": "Richard M."
+        },
+        {
+          "family": "Deci",
+          "given": "Edward L."
+        }
+      ],
+      "container-title": "American Psychologist",
+      "id": "ryan-deci-2000",
+      "issue": "1",
+      "issued": {
+        "date-parts": [
+          [
+            2000,
+            1
+          ]
+        ]
+      },
+      "page": "68–78",
+      "title": "Self-Determination Theory and the Facilitation of Intrinsic Motivation, Social Development, and Well-Being",
+      "type": "article-journal",
+      "volume": "55"
+    }
+  ],
+  "bands": {
+    "intro": [
+      "ryan-deci-2000"
+    ],
+    "reasons": [
+      "ryan-deci-2000"
+    ],
+    "context": [
+      "ryan-deci-2000"
+    ],
+    "finale": [
+      "ryan-deci-2000"
+    ]
+  },
+  "usages": {
+    "ryan-deci-2000": [
+      "title",
+      "same-task",
+      "reason-map",
+      "support",
+      "evidence",
+      "finale"
+    ]
+  }
+}
