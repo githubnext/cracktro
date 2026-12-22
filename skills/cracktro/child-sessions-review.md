@@ -64,3 +64,53 @@ full extraction records stay on disk. The coordinator keeps merge and gate decis
 If an isolated child cannot reach the exact revision or reviewer artifacts, prefer a same-worktree read-only
 subagent; otherwise report the access blocker rather than forwarding unusable paths. Reviewer access and
 coverage follow [Visual handoff](#visual-handoff).
+
+Use `verify/integrated.mjs` to produce the revision-bound evidence bundle. Its
+context JSON contains the audience, host preview instructions, policy decisions,
+and required deterministic checks as argument arrays; checks run from the
+repository root without a shell:
+
+```json
+{
+  "audience": "The intended audience",
+  "previewInstructions": "How the host preview is provided",
+  "policyDecisions": ["Applicable decisions"],
+  "checks": [
+    { "name": "consumer-ci", "argv": ["node", "checks/ci.mjs"] }
+  ]
+}
+```
+
+Run it with `--sha <full-sha>`, either `--ids <changed-ids>` or `--all`,
+`--serve`, and `--context <json-file>`. Existing `--url` previews are blocked:
+the runner cannot prove that a mutable URL serves the requested revision, so
+use `--serve` to bind browser evidence to this checkout. Optionally pass
+`--metaphors <file>` with a validated metaphor pass to apply approved still-band
+exemptions to liveness. `--all` selects every non-frozen slide for the initial
+rank pass. The default private bundle is under the OS temporary directory at
+`cracktro-integrated/<full-sha>`; keep the context JSON outside the worktree so
+the clean-input guard can pass.
+The verifier loads the reviewed extractor and runner as external engine-owned
+scripts; it does not execute JavaScript supplied through the browser driver.
+It contains `manifest.json`, `extract.json`, `reviewer-input.json`, final-frame
+captures and check/run logs. A nonzero exit means blocked or failed evidence.
+Dirty inputs, a mismatched or changed HEAD, reduced motion, missing browser or
+checks, incomplete extracts, indeterminate frames, and inaccessible captures
+never pass.
+Every discovered render input must also exist in the requested Git revision;
+ignored or otherwise unrevisioned deck assets block verification. Extension
+reuse requires the installed verifier-source fingerprint to match, and each
+capture attempt writes to a fresh private directory so stale poller output
+cannot satisfy a later attempt.
+
+To extend a passing bundle for the all-deck review, rerun with the same
+revision, layout, context, preview mode and rendering settings, add
+`--extend --all --out <bundle-directory>`, and provide the same context and
+metaphor-pass inputs. Already-covered slides are reused only after their extract
+and captures pass content-digest checks; settings, browser-build,
+installed verifier-source or check changes reject extension. New extension
+output is staged and only replaces the existing bundle on success. The manifest
+marks partial liveness as `incomplete`
+and gates its pass/fail result on full non-frozen slide coverage. The tool does
+not render scores, perform independent review, change source or make gate
+decisions.
