@@ -1,44 +1,68 @@
 window.CracktroDeck.slide({
   id: "calm-chemistry",
   scope: true,
-  build({ art, slide, label, text, line, rect, reveal, plot, plotMark }) {
+  css: `
+    .cc-cell { transform-box: fill-box; transform-origin: center bottom; animation: cc-fill .32s cubic-bezier(.2,.65,.25,1) both; }
+    .cc-slot { fill: var(--deep); stroke: var(--rule); stroke-width: 1.5; }
+    .cc-wall { fill: none; stroke: var(--mist); stroke-width: 4; stroke-linejoin: round; }
+    .cc-rim { fill: none; stroke: var(--paper); stroke-width: 2.5; stroke-dasharray: 8 8; }
+    .cc-surface { fill: none; stroke: var(--foam); stroke-width: 4; stroke-linecap: round; }
+    .show[aria-hidden="true"] .cc-cell { animation: none; }
+    @keyframes cc-fill { from { transform: scaleY(0); opacity: .2; } to { transform: scaleY(1); opacity: 1; } }
+    .cr-still .cc-cell { animation: none; }
+    html.motion-off .cc-cell { animation: none; }
+    @media (prefers-reduced-motion: reduce) { .cc-cell { animation: none; } }
+  `,
+  build({ art, slide, label, text, line, rect, reveal, plot, plotMark, s }) {
     const temperature = 25;
     const offset = 2.5 * (.5246 + .016256 * temperature + .00049946 * temperature ** 2);
     const physical = u => .31 * u ** 2;
     const enhanced = u => offset + .30 * u ** 2;
-    const x = 340;
-    const width = 905;
-    const visual = art("The added transfer accounts for 71 percent of modeled enhanced transfer at 2 meters per second but only 11 percent at 8, at 25 degrees Celsius and fixed Schmidt number 660. The paper's separate reported equatorial trial used a wind distribution, not these two illustrative fixed winds.", [
-      label(x, 60, "SHARE OF MODELED TRANSFER WITH CHEMISTRY  /  25 °C, FIXED Sc 660", "mist"),
-      plot("added-transfer-share", [
-        ...[[2, 141], [8, 297]].flatMap(([u, y]) => {
-          const plain = width * physical(u) / enhanced(u);
-          const extra = Math.round(100 * (1 - plain / width));
-          return [
-            label(41, y + 34, u === 2 ? "A LULL" : "STRONGER WIND", "mist"),
-            text(41, y + 84, `${u} m/s`, "value"),
-            rect(x, y, width, 87, "deep", 7),
-            rect(x, y, plain, 87, "foam grow", 7, plotMark),
-            text(x + 21, y + 54, "Physical", "ink"),
-            reveal(1, [
-              rect(x + plain, y, width - plain, 87, "lime grow", 7, plotMark),
-              text(x + width + 21, y + 55, `${extra}%`, "lime"),
-            ]),
-          ];
-        }),
-      ]),
-      label(x, 424, "FULL BAR: 100% OF ENHANCED TRANSFER", "mist"),
-      reveal(1, [
-        label(x, 463, "LIME: SHARE ADDED BY THE ENHANCEMENT MODEL", "lime"),
-        line("M41 490H1396"),
-        label(41, 525, "SEPARATE PAPER SCENARIO, NOT REPRODUCED HERE: +20% VS +6% OVER RESPECTIVE BASELINES", "mist"),
-      ]),
+    const pitch = 38;
+    const size = 34;
+    const top = 104;
+    const cell = (left, i, cls, delay) => rect(left + 10 + (i % 10) * pitch, top + 10 + (9 - Math.floor(i / 10)) * pitch,
+      size, size, `cc-cell ${cls}`, 4, { ...plotMark, style: `animation-delay:${delay}ms` });
+    const chamber = (u, left, name) => {
+      const added = Math.round(100 * (1 - physical(u) / enhanced(u)));
+      const plain = 100 - added;
+      const right = left + 400;
+      const limeRow = top + 10 + (9 - Math.floor((plain + added / 2) / 10)) * pitch;
+      return [
+        label(left, 64, `${name}  ·  ${u} m/s`, "mist"),
+        ...Array.from({ length: 100 }, (_, i) => rect(left + 10 + (i % 10) * pitch, top + 10 + (9 - Math.floor(i / 10)) * pitch, size, size, "cc-slot", 4)),
+        plot(`calm-chemistry-${u}-physical`, Array.from({ length: plain }, (_, i) => cell(left, i, "foam", i * 7))),
+        s("g", { class: "show", "data-from": 1, "aria-hidden": "true" }, [
+          plot(`calm-chemistry-${u}-added`, Array.from({ length: added }, (_, i) => cell(left, plain + i, "lime", 120 + i * 7))),
+        ]),
+        line(`M${left} ${top}V${top + 400}H${right}V${top}`, "cc-wall"),
+        line(`M${left - 14} ${top}H${right + 14}`, "cc-rim"),
+        line(`M${left - 14} ${top - 12}q25 -14 50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0t50 0`, "cc-surface"),
+        text(right + 26, top + 392, `${plain}%`, "value foam"),
+        label(right + 26, top + 326, "EQ. 3 PHYSICAL", "foam"),
+        reveal(1, [
+          text(right + 26, Math.min(limeRow + 30, top + 270), `${added}%`, "value lime"),
+          label(right + 26, Math.min(limeRow + 62, top + 302), "ADDED BY EQ. 8", "lime"),
+        ]),
+      ];
+    };
+    const still = "Two equal chambers of 100 cells each; one cell is 1 percent of that case's modeled total transfer. At 2 meters per second, physical transfer from Eq. 3 fills 29 cells. At 8 meters per second it fills 89 cells.";
+    const full = "Two equal chambers of 100 cells each; one cell is 1 percent of that case's modeled total. Chemical enhancement fills 71 of 100 cells at 2 meters per second but only 11 of 100 at 8 meters per second, at 25 degrees Celsius and Schmidt number 660. Synthetic cases; normalized shares, not molecules or absolute transfer.";
+    const visual = art(still, [
+      label(0, 22, "SYNTHETIC  ·  EACH CHAMBER = 100% OF ITS CASE'S MODELED TRANSFER (EQ. 8)  ·  25 °C, Sc 660", "mist"),
+      text(118, top + 8, "100%", "axis-label", "end"),
+      text(118, top + 406, "0", "axis-label mist", "end"),
+      ...chamber(2, 150, "A LULL"),
+      ...chamber(8, 790, "STRONGER WIND"),
+      label(0, 538, "1 CELL = 1% OF THAT CASE'S TOTAL  ·  NORMALIZED SHARES, NOT MOLECULES OR ABSOLUTE FLUX", "mist"),
     ]);
-    return { ...slide({
+    const built = slide({
       tag: "07 / At the calm end", title: "In a lull, chemistry does more of the work.",
-      lead: "When physical mixing is weak, the added transfer can be most of the modeled total.", visual,
-      source: "WANNINKHOF 1992, P. 7378 · SYNTHETIC WIND CASES · EQ. 3 BASELINE, EQ. 8 TOTAL",
-      steps: ["See the extra share of the enhanced total fill each bar. This is not a percent increase over the baseline."],
-    }), group: "What wind leaves out" };
+      lead: "Fill each case's modeled total: chemistry tops up most of the calm chamber, a sliver of the windy one.", visual,
+      source: "WANNINKHOF 1992, P. 7378 · SYNTHETIC FIXED-WIND CASES · EQ. 3 / EQ. 8 SHARES",
+      steps: ["Lime cells fill the rest of each chamber: chemical enhancement is 71% of the modeled total at 2 m/s and 11% at 8 m/s."],
+      onStep(n) { visual.setAttribute("aria-label", n ? full : still); },
+    });
+    return { ...built, group: "What wind leaves out" };
   },
 });
