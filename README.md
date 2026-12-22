@@ -99,7 +99,9 @@ canvas tools or routing are unavailable, use a [private forwarded browser
 preview](skills/cracktro/README.md#preview-automation) instead.
 
 The [starter demo directory](https://githubnext.github.io/cracktro/#feature-demos)
-links to playable examples, including [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/),
+links to playable examples, including [Generative Adversarial Nets](https://githubnext.github.io/cracktro/demos/gan/),
+an interactive look at GAN training and mode collapse ([source and preview](demos/gan/README.md)),
+[Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/),
 a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgpu/README.md)),
 [Tokengeist](https://githubnext.github.io/cracktro/demos/tokengeist/), which traces a claim through an agent conversation
 ([source and preview](demos/tokengeist/README.md)), and
