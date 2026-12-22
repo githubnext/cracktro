@@ -16,7 +16,7 @@ export const RELEASE = Object.freeze({
 });
 export const RELEASE_URL = `https://github.com/${RELEASE.repository}/releases/download/${RELEASE.tag}/${RELEASE.asset}`;
 const UPSTREAM = `https://github.com/${RELEASE.repository}.git`;
-export const RESIDENTS_COMMIT = "955b43a2e9358dbb42465f82ecbe16e1b0ee0f33";
+export const RESIDENTS_COMMIT = "1d129dbb7aec123688c486519436c28110b7fa79";
 export const OUT = new URL("../engine/repotown/", import.meta.url);
 export const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 

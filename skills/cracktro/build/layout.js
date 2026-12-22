@@ -36,7 +36,7 @@ export const findLayoutRoot = start => {
   }
 };
 
-// The layout's `people` key: `mascots` (default) draws every person as the mona or ducky mascot; `github` lets slides
+// The layout's `people` key: `mascots` (default) draws every person as a mascot (mona, ducky or a RepoTown resident); `github` lets slides
 // show real GitHub logins and avatars. The deck page mirrors it as <meta name="cracktro-people"> for the runtime (aw.who).
 export const PEOPLE = /** @type {const} */ (["mascots", "github"]);
 export const peopleMode = (/** @type {string | undefined} */ v) => {

@@ -23,7 +23,7 @@ test("the starter and published demos display their local card before the runtim
   await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/wanninkhof/"]) {
+  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/wanninkhof/"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {
