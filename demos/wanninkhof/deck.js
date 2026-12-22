@@ -110,7 +110,7 @@
           onStep?.(n, count, info);
         },
       });
-      return { el, enter: ct.enter, onNext: ct.onNext, onPrev: ct.onPrev, still: ct.still, steps: ct.steps, stepNav: steps.length > 0 };
+      return { el, enter: ct.enter, onNext: ct.onNext, onPrev: ct.onPrev, still: ct.still, steps: ct.steps, describe: ct.describe, stepNav: steps.length > 0 };
     };
     return { h, s, text, label, rect, line, dot, trace, art, plot, reveal, graph, slide, plotMark };
   };

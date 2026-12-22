@@ -91,6 +91,9 @@ test("the starter directory opens staged research demos in a new tab", async t =
   assert.equal(await winds.inputValue(), "4");
   await ocean.keyboard.press("ArrowRight");
   await lab.getByText("16.12", { exact: true }).waitFor();
+  await ocean.locator("body > .cr-live").filter({
+    hasText: "The wind changes cancel, but squaring makes the gust's gain longer than the lull's loss. Average the two equal intervals to get the surplus.",
+  }).waitFor({ state: "attached" });
   await winds.press("Home");
   await lab.getByText("SAME TRANSFER WITH NO GUSTS").waitFor();
   await winds.press("ArrowRight");
