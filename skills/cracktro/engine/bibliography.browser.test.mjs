@@ -3,6 +3,32 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 
+test("authored source lines replace only matching automatic footer citations", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const url = new URL("./bibliography.browser.fixture.html?sourceLine#first", import.meta.url);
+  await page.goto(url.href);
+  const slide = page.locator(".slide.active");
+  assert.equal(await slide.locator("[data-bibliography-refs]").innerText(),
+    "Chen (2026) · Sections 3 and 4 · schematic, not data");
+  assert.deepEqual(await slide.locator(".cr-bib-footer .cr-cite").allTextContents(), ["[3] Chen, 2026"]);
+  const inline = slide.locator("#chart .cr-cite");
+  assert.equal(await inline.isVisible(), false);
+  await page.keyboard.press("ArrowRight");
+  await inline.waitFor();
+  await inline.click();
+  assert.match(await page.getByRole("dialog").innerText(), /Observations/);
+
+  url.hash = "works";
+  await page.goto(url.href);
+  const paper = slide.locator(".cr-bib-index [data-ref=paper]");
+  assert.match(await paper.innerText(), /Section 3[\s\S]*Section 4/);
+});
+
 test("repeated displayed uses share a marker while retaining their details and earliest step", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
