@@ -29,7 +29,9 @@ test("an illustration cannot substantiate a reproduction or hide unlinked contra
 });
 
 test("adventure planning requires complete claim links before production without exposing the bank", async () => {
-  const band = { question: "Output?", arc: "Test the gap", payoff: "Not always smaller", slides: ["s"], claims: [] };
+  const band = { question: "Output?", arc: "Test the gap", payoff: "Not always smaller", slides: ["s"], claims: [],
+    experimentNeed: { kind: "estimate" } };
+  let experiment = {};
   let live = true;
   const host = {
     run(role, input) {
@@ -37,9 +39,14 @@ test("adventure planning requires complete claim links before production without
       if (role === "assessment") return { sealed: "sealed-key", formative: "practice" };
       if (role === "synthesis") return argument();
       if (role === "slide") return { id: "s", base: input.revision, commit: "patch" };
+      if (role === "design") return { experiment };
       if (role === "liveness") {
         assert.equal(input.revision, "result");
         return { revision: input.revision, pass: live, evidence: "render audit", liveness: { complete: true, pass: live, chartFailures: [] } };
+      }
+      if (role === "interaction") {
+        assert.deepEqual(input.paper, { interactionException: null });
+        return { revision: input.revision, pass: true, evidence: "render audit", operableControls: 1, exceptionApplied: false };
       }
       return { revision: input.revision, pass: true, evidence: "report" };
     },
@@ -48,6 +55,13 @@ test("adventure planning requires complete claim links before production without
   const config = { adventure: true, source: "paper", audience: "engineers" };
   await assert.rejects(author(config, host), /Missing band argument/);
   band.claims.push({ claim: "c", slide: "s" });
+  await assert.rejects(author(config, host), /Missing experiment or exception/);
+  experiment = { status: "included", prediction: "The output changes", observable: "Output value",
+    controls: [{ name: "Scale", operation: "Change the scale", audienceOperable: true }] };
+  assert.equal((await author(config, host)).ready, true);
+  experiment = { status: "exception", method: "recording", reason: "A pinned recording is more faithful", disclosed: false };
+  await assert.rejects(author(config, host), /Undisclosed experiment exception/);
+  experiment.disclosed = true;
   assert.equal((await author(config, host)).ready, true);
   live = false;
   const quiet = await author(config, host);
@@ -70,12 +84,14 @@ test("only the assessment custodian gets the bank; adaptive slides merge in plan
         case "narrative-review": return input.arcs;
         case "slide": return { base: input.revision, id: input.id, commit: input.id };
         case "liveness": return { revision: input.revision, pass: true, evidence: "artifact", liveness: { complete: true, pass: true, chartFailures: [] } };
+        case "interaction": return { revision: input.revision, pass: true, evidence: "artifact", operableControls: 1, exceptionApplied: false };
         default: return { revision: input.revision, evidence: "artifact", pass: role !== "numbers" };
       }
     },
     select({ review }) {
       assert.equal(new Set(review).size, 3);
-      return { bands: [{ slides: ["b", "a"] }, { slides: ["c", "e", "d"] }] };
+      return { bands: [{ slides: ["b", "a"], experimentNeed: { kind: "not-required", reason: "Conceptual comparison only" } },
+        { slides: ["c", "e", "d"], experimentNeed: { kind: "not-required", reason: "Historical context only" } }] };
     },
     prepare: () => "shell",
     integrate(revision, patch) {

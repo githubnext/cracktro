@@ -138,6 +138,16 @@ click-only path. On each step, animate any replacement readout in place; use
 a short console-style reveal for trace, status or answer text. Keep exploratory
 controls optional to the main argument.
 
+The design gate checks each band declaration before production. For the first
+three `experimentNeed` kinds, return either `experiment: {status:"included",
+prediction, observable, controls:[{name, operation, audienceOperable:true}]}` with
+at least one audience-operable control, or
+`experiment: {status:"exception", method:"simplification"|"recording",
+reason, disclosed:true}`. The exception must explain the disclosed
+simplification or pinned recording. A `not-required` band needs its reason.
+These are design commitments; the rendered interaction audit still verifies
+what the audience can actually operate.
+
 Before production, lay out the live moments across the full slide order:
 at least half the non-frozen content slides must use meaningful animation or
 simulation, with no three quiet content slides in a row. At each live moment,
@@ -172,6 +182,11 @@ returns the existing dossier with these private arrays (see
   Keep shell punctuation outside this production plan. Freeze the [engine
   inventory](../adventure-profile.md#timeline) and send each designer the
   relevant comparisons. Review the assembled argument in both directions.
+- Each planned band also declares `experimentNeed.kind`: `estimate`,
+  `mechanism-under-load`, `policy-comparison` or `not-required`. A
+  `not-required` declaration includes a reason. Synthesis may add
+  `interactionException: {reason, disclosure}` to the dossier only when the
+  deck intentionally has no audience-operable controls.
 
 ### Figure handoff
 
@@ -218,7 +233,7 @@ justify non-applicable checks explicitly.
 | simulation | Compare known cases, limits, seeds, approximations and recorded output to independent calculations. |
 | story | Compare each rendered illustration at presentation size with the original figure and caption, side by side. Without narration, can the audience identify the same takeaway, supporting marks and limits at least as easily? Record the comparison by figure and slide ID. Check transitions and prerequisites; use [fresh rank reviewers](../story-rank-procedure.md), not an invented score. |
 | liveness | Run `node <skill-dir>/story/rank.mjs liveness --url "$preview" --slides "$slides"` on the full, motion-enabled deck at the audited revision. The verdict must pass with no `chartFailures`. Attach it under `liveness` in the audit report. Watch the counted motion in context and reject decorative loops, empty ticks or misleading motion even when the numbers pass. |
-| interaction | [Walk](../verify/smoke.md), operate every control, step, reset and back path in a browser; check actual outcomes. |
+| interaction | [Walk](../verify/smoke.md), operate every control, step, reset and back path in a browser; check actual outcomes. Report `operableControls` and `exceptionApplied`. A paper deck with zero operable controls fails unless the dossier records a non-empty `interactionException.reason` and `interactionException.disclosure`; verify that disclosure in the rendered deck. |
 | accessibility | [A11y](../a11y.md), [performance](../perf.md), both themes, reduced motion, visual captures and host CI. |
 
 Unless `thumbnailGeneration: off`, [prepare and verify the social card](../setup-layout.md#favicon-and-social-card)
@@ -246,7 +261,7 @@ using the [coordinator rules](../child-sessions-coordinate.md#model-and-reasonin
 `storyteller` and `narrative-review` plan the arc; `story` audits the rendered result.
 Return private artifact handles (assessment: `{sealed, formative}`; slide: `{id,base,
 commit}`; audits as above). `select` records the coordinator's choice and
-returns `{bands:[{slides:[id,...], ...}]}`; `prepare` integrates references
+returns `{bands:[{slides:[id,...], experimentNeed:{kind,...}, ...}]}`; `prepare` integrates references
 and shell, returning the base SHA. `integrate(revision, patch)` serially merges,
 checks and archives, returning the new SHA. Use handles scoped to the assigned
 slice. Only pass `ready` results to optimization. Without an adapter, execute

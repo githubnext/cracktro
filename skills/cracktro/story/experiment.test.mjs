@@ -112,6 +112,23 @@ test("liveness audit cannot pass without a complete passing verdict", async () =
   }
 });
 
+test("paper interaction audit fails zero-operable-control decks without a dossier exception", async () => {
+  const audit = (pass, operableControls, exceptionApplied) => role => ({
+    revision: "head", pass, evidence: "rendered control audit",
+    ...(role === "interaction" && { operableControls, exceptionApplied }),
+    ...(role === "liveness" && { liveness: { complete: true, pass: true, chartFailures: [] } }),
+  });
+  const noException = { interactionException: null };
+  const failed = await verify("head", audit(false, 0, false), { interaction: noException });
+  assert.equal(failed.interaction.pass, false);
+  await assert.rejects(verify("head", audit(true, 0, false), { interaction: noException }),
+    /paper interaction audit/);
+  const exception = { interactionException: { reason: "Recording only", disclosure: "Explained on slide 2" } };
+  const excepted = await verify("head", audit(true, 0, true), { interaction: exception });
+  assert.equal(excepted.interaction.pass, true);
+  assert.equal((await verify("head", audit(true, 2, false), { interaction: noException })).interaction.pass, true);
+});
+
 test("reserve nested producer sessions before editing either variant", async t => {
   const { config, host } = await setup(t);
   config.budget.sessions = 18;
