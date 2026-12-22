@@ -5,21 +5,26 @@ Authoring guide: [repotown.md](repotown.md).
 ## Release maintenance
 
 - Asset: [`repotown-runtime-v0.0.2.tar.gz`](https://github.com/githubnext/repotown/releases/tag/v0.0.2), SHA-256 `647ef26a2c2a0735784d14dec350124f5e7428a62643313e613a32f3769582e7`.
-- `repotown/vendor.mjs` verifies it **before extraction or loading release code**, copies the browser entry (`public/engine/city.js` → `repotown/repotown.js`), modules, avatars and fictional item page byte-for-byte, and emits the release's phone assets.
-- `repotown/load.js` bridges the default export to `window.RepoTown` for classic scripts. Phone asset paths, a back link and participant storage-key bridging are host integration; game logic is never patched.
-- Provenance and per-file hashes: `engine/repotown/release.json`; the MIT license ships alongside.
+- `repotown/vendor.mjs` verifies it **before extraction or loading release code**, copies the browser entry (`public/engine/city.js` → `repotown/repotown.js`), modules and fictional item page, and emits the release's phone assets.
+- The resident overlay reads the avatar roster and portraits from the pinned upstream `main` commit (`RESIDENTS_COMMIT`). It updates the embedded avatar registry, display names and synthetic issue-assignment picker without running code from `main` or importing the standalone crew demo and its newer playbooks.
+- `repotown/load.js` bridges the default export to `window.RepoTown` for classic scripts. Phone asset paths, a back link and participant storage-key bridging are host integration. Both pins and all per-file hashes are recorded in `engine/repotown/release.json`; the MIT license ships alongside.
 
 ```sh
+# Report whether the pin matches the latest published upstream runtime without changing files:
+node skills/cracktro/repotown/vendor.mjs --check-latest
+# Report whether the resident pin matches the current upstream main commit:
+node skills/cracktro/repotown/vendor.mjs --check-main
+# Regenerate or verify the artifacts for the current pin:
 node skills/cracktro/repotown/vendor.mjs
 node skills/cracktro/repotown/vendor.mjs --check
-# An already downloaded archive works offline:
-node skills/cracktro/repotown/vendor.mjs --archive /absolute/path/to/repotown-runtime-v0.0.2.tar.gz --check
+# Use an existing upstream Git checkout that contains the pinned commit, plus an already downloaded archive, offline:
+node skills/cracktro/repotown/vendor.mjs --source /path/to/repotown --archive /path/to/repotown-runtime-v0.0.2.tar.gz --check
 node --test skills/cracktro/repotown/repotown.test.mjs
 node --test skills/cracktro/room/room.browser.test.mjs
 ```
 
-- Upgrade: review an immutable release, update tag, asset and checksum together, regenerate artifacts, run the integration tests.
-- Never edit vendored modules; game fixes and performance/protocol models belong upstream.
+- To sync residents, review the changes to `src/engine/catalog.js` and `public/engine/assets/avatars/` on upstream `main`, update `RESIDENTS_COMMIT`, and rerun the vendor script and integration tests. Unrelated `main` changes do not require a resident update.
+- To upgrade the base runtime, review an immutable release, update tag, asset and checksum together, and regenerate and run the integration tests. Drop the overlay when the base release owns the desired roster and picker. Never edit generated modules by hand; game fixes and performance/protocol models belong upstream.
 
 ## Migrating City decks
 

@@ -19,8 +19,18 @@ const BRANCH_STATES = ["success", "failure", "running", "pending"];
 const SEVERITIES = ["low", "moderate", "high", "critical"];
 const ENGINES = ["codex", "claude", "copilot", "pi", "agy"];
 const ENGINE_NAMES = { copilot: "Copilot", claude: "Claude", codex: "Codex", pi: "Pi", agy: "Antigravity" };
-const AVATARS = ["mona", "ducky"];
-const AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
+export const AVATAR_NAMES = Object.freeze({
+  "mona": "Mona",
+  "ducky": "Ducky",
+  "waypoint": "Waypoint",
+  "tusk": "Professor Tusk",
+  "pip": "Pip",
+  "patch": "Patch",
+  "beacon": "Beacon",
+  "howl": "Howl"
+});
+const AVATARS = Object.keys(AVATAR_NAMES);
+const AVATAR_FILES = Object.fromEntries(AVATARS.map(id => [id, `assets/avatars/${id}.jpg`]));
 // The town hall's reserved id: flows and runs reference the default branch as "branch".
 const HALL = "branch";
 const KINDS = ["issue", "pull", "run", "agent", "dependency", "queue"];
