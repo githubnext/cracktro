@@ -16,8 +16,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import createDebug from "../debug.mjs";
 import { SANITIZER_VERSION, findSecrets, sanitizeJsonl } from "../uas/sanitize.mjs";
 
+const dbg = createDebug("cracktro:uas");
 const UAS = createRequire(import.meta.url)("../engine/uas.js");
 const SKILL = fileURLToPath(new URL("..", import.meta.url));
 export const DEFAULT_OUT = join(SKILL, "uas", "recordings");
@@ -35,14 +37,15 @@ const sha256 = s => createHash("sha256").update(s).digest("hex");
 /** Splits `gh aw logs --format jsonl` stdout into run records, the summary and progress lines. */
 export function readLog(text) {
   const runs = new Map();
-  let summary = null;
+  let summary = null, skipped = 0;
   for (const line of String(text).split(/\r?\n/)) {
     if (!line.trim()) continue;
     let o;
-    try { o = JSON.parse(line); } catch { continue; }
+    try { o = JSON.parse(line); } catch { skipped++; continue; }
     if (o?.type === "run" && o.run?.run_id != null) runs.set(String(o.run.run_id), o.run);
     else if (o?.type === "summary") summary = o.data || null;
   }
+  dbg("log parsed: %d run record(s), summary %s, %d unparsable line(s) ignored", runs.size, summary ? "present" : "absent", skipped);
   return { runs, summary };
 }
 
@@ -67,6 +70,7 @@ export function episodeOf(summary, runId) {
 export function prepare({ id, text, run, summary, acquiredAt, command, tool }) {
   const { text: clean, stats } = sanitizeJsonl(text, { runId: id });
   const leaks = findSecrets(clean);
+  dbg("run %s sanitized: %d chars in, %d chars out, %d credential-like leftover(s)", id, text.length, clean.length, leaks.length);
   if (leaks.length) throw new Error(`run ${id}: ${leaks.length} credential-like strings survived sanitizing (${leaks.join(", ")})`);
   const T = UAS.build([{ text: clean, name: id }]);
   const S = UAS.structure(T);
@@ -107,7 +111,10 @@ export function mergeManifest(old, entries, extra = {}) {
 }
 
 function ghVersion() {
-  try { return execFileSync("gh", ["aw", "version"], { encoding: "utf8" }).trim().split("\n")[0]; } catch { return null; }
+  try { return execFileSync("gh", ["aw", "version"], { encoding: "utf8" }).trim().split("\n")[0]; } catch (e) {
+    dbg("gh aw version failed (%s); provenance tool left empty", e?.code || e?.name);
+    return null;
+  }
 }
 
 export async function main(argv = process.argv.slice(2), log = console.error) {
@@ -120,6 +127,7 @@ export async function main(argv = process.argv.slice(2), log = console.error) {
     },
   });
   if (values.help || (!values.runs && !values.from)) {
+    dbg("usage shown (help=%s, runs=%s, from=%s)", !!values.help, !!values.runs, !!values.from);
     log("Usage: uas-recordings.mjs --runs <id,id> [-r owner/repo] [--out dir] [--group id --group-title text] | --from <logs dir> [--log stdout.jsonl]");
     return values.help ? 0 : 2;
   }
@@ -128,22 +136,26 @@ export async function main(argv = process.argv.slice(2), log = console.error) {
   const ids = (values.runs || "").split(/[\s,]+/).filter(Boolean);
   const tool = ghVersion();
   const command = `printf '%s\\n' ${ids.join(" ") || "<run-id>"} | gh aw logs --stdin --format jsonl -r ${values.repo} --artifacts usage -o <dir>`;
+  dbg("mode %s: %d run id(s), repo %s, out %s", dir ? "offline (--from)" : "gh aw logs", ids.length, values.repo, out);
   if (!dir) {
     temp = dir = mkdtempSync(join(tmpdir(), "cracktro-uas-"));
     log(`gh aw logs: ${ids.length} run(s) from ${values.repo}`);
+    const t0 = Date.now();
     logText = execFileSync("gh", ["aw", "logs", "--stdin", "--format", "jsonl", "-r", values.repo, "--artifacts", "usage", "-o", dir], {
       input: ids.join("\n") + "\n", encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "inherit"],
     });
+    dbg("gh aw logs finished in %dms, %d chars of stdout", Date.now() - t0, logText.length);
   }
   try {
     const { runs, summary } = readLog(logText);
     const found = readdirSync(dir).filter(n => /^run-\d+$/.test(n)).map(n => n.slice(4));
     const wanted = ids.length ? ids : found;
+    dbg("download dir has %d run folder(s); processing %d (%s)", found.length, wanted.length, ids.length ? "requested ids" : "all found");
     const acquiredAt = new Date().toISOString();
     const prepared = [];
     for (const id of wanted) {
       const p = join(dir, `run-${id}`, "usage", "aw_session.jsonl");
-      if (!existsSync(p)) { log(`run ${id}: no usage/aw_session.jsonl (skipped)`); continue; }
+      if (!existsSync(p)) { dbg("run %s: %s missing, skipping", id, p); log(`run ${id}: no usage/aw_session.jsonl (skipped)`); continue; }
       const x = prepare({ id, text: readFileSync(p, "utf8"), run: runs.get(id), summary, acquiredAt, command, tool });
       prepared.push(x);
       log(`run ${id}: ${x.entry.stats.events} events, ${x.entry.sanitizer.measured} fields measured, ${x.entry.capabilities.length} capabilities`);
@@ -153,8 +165,10 @@ export async function main(argv = process.argv.slice(2), log = console.error) {
     for (const x of prepared) writeFileSync(join(out, x.file), x.text);
     const manifestPath = join(out, "manifest.json");
     const old = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, "utf8")) : null;
+    dbg("manifest %s: %s", manifestPath, old ? `merging into ${old.recordings?.length ?? 0} existing recording(s)` : "new");
     let groups = old?.groups || [];
     if (values.group) {
+      dbg("group %s set to %d recording(s)", values.group, prepared.length);
       groups = groups.filter(g => g.id !== values.group);
       groups.push({ id: values.group, title: values["group-title"] || values.group, recordings: prepared.map(x => x.entry.id), relation: "selected together; no causal link is implied unless an episode records one" });
     }
