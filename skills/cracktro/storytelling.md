@@ -5,7 +5,7 @@ Load when generating a workflow slide or band (`default-deck.md` phases 1 to 6),
 Discover the [band adventure](adventure.md) before assigning scenes. Across the workflow story answer what the workflow does, why it was created, how it performed, what explains the outcome and why it matters. Each slide need only do its assigned job.
 
 - Discover the narrative before choosing the metaphor. The metaphor explains; it never decorates. Evidence is explorable, not merely visible. Never trade empirical accuracy for drama or novelty.
-- Read the layout's `audience` and Audience section before stage 1 (`SKILL.md` "Audience (authoring context)"). Goal selects questions and evidence; prior knowledge orders the band and prerequisites; tone and complexity choose metaphors, visualizations, code detail and pacing. Dossier `visualization.audience` specializes that profile for the slide's task, never replaces it. Review against it in stage 7. Audience fit never lowers the evidence standard.
+- Read the layout's `audience` and Audience section before stage 1 (`SKILL.md` "Audience (authoring context)"). Goal selects questions and evidence; prior knowledge orders the band and prerequisites; tone and complexity choose metaphors, visualizations, code detail and pacing. Dossier `visualization.audience` specializes that profile for the slide's task, never replaces it. Review against it in stage 8. Audience fit never lowers the evidence standard.
 - Data slides follow the layout's `visualization` preference (`analytical`, `editorial` default, `experimental`; `visual-language.md` §6). It tunes concept reach and repetition penalties; it never relaxes honesty, grounding or accessibility.
 
 ## Stages
@@ -16,18 +16,20 @@ Discover the [band adventure](adventure.md) before assigning scenes. Across the 
 | 2 | Mine evidence selected by intent | `story-evidence.md` | `evidence[]` |
 | 3 | Discover the story; write the thesis | `story-craft.md` §1 | `narrative.patterns`, `thesis`, `limits` |
 | 4 | Choose structure and devices; plan beats | `story-craft.md` §2–5 | `narrative.structure`, `techniques`, `beats[]` |
-| 5 | Choose snapshot or live delivery for measured data; explore ≥ 3 concepts, screen metaphors for [simulation fit](story-delight.md#simulation-fit), and select one | `story-delight.md`, `visual-language.md`, `data-refresh.md` | `concepts[]`, `metaphor`, `visualization`; delivery choice in the measured slide's refresh plan |
-| 6 | Produce slides; then compose their bands and deck | `remake-card.md`, `slide-patterns.md`, `data-stories.md`, `mechanics.md`, `story-craft.md` §6 | `layout`, `interaction`, `deck.js`, `slides.md` Visualization; `band.role`, band arcs and transitions, deck metadata; live binding and registered miner if selected |
-| 7 | Editorial review | `story-review.md` | `review` |
+| 5 | Choose the deck's skin to fit its story, topic and conference context | `theme-skins.md`; `theme-design.md` when creating a skin | Chosen or inherited deck-level skin and its rationale |
+| 6 | Choose snapshot or live delivery for measured data; explore ≥ 3 concepts, screen metaphors for [simulation fit](story-delight.md#simulation-fit), and select one | `story-delight.md`, `visual-language.md`, `data-refresh.md` | `concepts[]`, `metaphor`, `visualization`; delivery choice in the measured slide's refresh plan |
+| 7 | Produce slides; then compose their bands and deck | `remake-card.md`, `slide-patterns.md`, `data-stories.md`, `mechanics.md`, `story-craft.md` §6 | `layout`, `interaction`, `deck.js`, `slides.md` Visualization; `band.role`, band arcs and transitions, deck metadata; live binding and registered miner if selected |
+| 8 | Editorial review | `story-review.md` | `review` |
 
-- Stage order is a dependency order: no metaphor (5) before the thesis (3), no thesis before evidence (2) is in the ledger. Loop back when a later stage disproves an earlier one.
+- Stage order is a dependency order: no metaphor (6) before the thesis (3), no thesis before evidence (2) is in the ledger. Loop back when a later stage disproves an earlier one.
+- Stage 5 is deck-wide: choose a skin that reinforces the discovered story and suits its topic, audience and presentation setting, including a named conference when provided. Use the [skin catalog](theme-skins.md); create a skin only when none fits (`theme-design.md`). A skin changes visual treatment, never evidence or slide meaning. For an existing deck, inherit its skin unless the user asks for a deck-wide change; never choose a different skin per slide. In a new default deck, pass the chosen direction to the branded theme designer, who implements it within the repository's identity and guidelines.
 - For a new default deck, run the [independent story pitch pass](story-pitches.md)
   after deck-wide research and before the Story architect drafts the thesis and arc. Do not repeat it for each slide.
 - After the draft arc, run the dedicated [metaphor scout](metaphors.md#scout-metaphors-for-the-story)
   before the phase 4 gate. It tests band-level simulations; slide producers still explore slide-level concepts.
 - When a [project ontology](repo-analysis.md#map-the-project-before-outlining) helps, trace one path from the audience's question to an evidenced outcome. Introduce prerequisites before the concepts that use them, make each transition explain a relationship, and leave side branches for exploration. The graph suggests a story; it is not evidence or a slide order.
-- Stage 6's band and deck composition is a cross-slide pass after the slide stories exist; stage 7's Deck pass checks it.
-- `story-rank.md` is a separate scoring and remake workflow, not a storytelling stage, and never replaces stage 7 review.
+- Stage 7's band and deck composition is a cross-slide pass after the slide stories exist; stage 8's Deck pass checks it.
+- `story-rank.md` is a separate scoring and remake workflow, not a storytelling stage, and never replaces stage 8 review.
 
 Special cases:
 
@@ -50,8 +52,9 @@ Each stage runs in a child session; `child-sessions.md` is the one role table (p
 | Before 3 (new default deck) | Story pitchers |
 | 3–4 | Story architect |
 | After 4 (new default deck) | Metaphor scout |
-| 5–6 | Slide producer (explores `concepts[]` and `metaphor` before building) |
-| 7 | Editor (fresh context), Rank runner, Rank reviewers |
+| 5 (new deck only) | Theme designer |
+| 6–7 | Slide producer (explores `concepts[]` and `metaphor` before building) |
+| 8 | Editor (fresh context), Rank runner, Rank reviewers |
 
 - Separate research from creation so interpretation never leaks into evidence.
 - Cache raw API output in `.cracktro-work/raw/` and reuse it; deliver relevant entries to isolated children with `child-sessions.md`'s input/output handoff, not coordinator-local paths. If unavailable, record exact queries in evidence `source`.
