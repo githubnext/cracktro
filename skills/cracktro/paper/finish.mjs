@@ -1,0 +1,141 @@
+#!/usr/bin/env node
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { resolve } from "node:path";
+import { isMain } from "../is-main.mjs";
+
+const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
+const rankScript = fileURLToPath(new URL("../story/rank.mjs", import.meta.url));
+const usage = `Usage: node <skill-dir>/paper/finish.mjs --revision SHA --extract FILE --records FILE --author HANDLE --reviewers HANDLES [options]
+
+Run the full-deck Story Rank and liveness gates for a clean, committed revision.
+
+  --revision SHA    Full audited Git commit SHA (must match HEAD)
+  --extract FILE    Full-motion extract for the audited revision
+  --records FILE    Current full-deck Story Rank records
+  --scores FILE     Optional Story Rank scores file
+  --slides FILE     Canonical slide list, for layouts without discovery
+  --metaphors FILE  Validated metaphor pass for justified still bands
+  --author HANDLE   Deck author's stable GitHub handle
+  --reviewers LIST  At least two independent reviewers, comma-separated
+                    Each score entry must carry its record's fingerprint
+  --help            Show this help
+`;
+
+function optionsFrom(argv) {
+  const { values, positionals } = parseArgs({
+    args: argv,
+    options: {
+      help: { type: "boolean", short: "h" },
+      revision: { type: "string" },
+      extract: { type: "string" },
+      records: { type: "string" },
+      scores: { type: "string" },
+      slides: { type: "string" },
+      metaphors: { type: "string" },
+      author: { type: "string" },
+      reviewers: { type: "string" },
+    },
+    allowPositionals: true,
+  });
+  if (positionals.length) throw new Error(`unexpected argument "${positionals[0]}"`);
+  return values;
+}
+
+export async function finish({ revision, extract, records, scores, slides, metaphors, author, reviewers }, {
+  cwd = process.cwd(),
+  log = console.log,
+  error = console.error,
+} = {}) {
+  if (!revision || !SHA.test(revision)) throw new Error("--revision must be a full 40- or 64-character commit SHA");
+  if (!extract?.trim()) throw new Error("--extract FILE is required");
+  if (!records?.trim()) throw new Error("--records FILE is required");
+  if (!author?.trim()) throw new Error("--author HANDLE is required");
+  if (!reviewers?.trim()) throw new Error("--reviewers HANDLES is required");
+
+  const root = resolve(cwd);
+  const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
+  if (head.toLowerCase() !== revision.toLowerCase()) {
+    throw new Error(`audited revision ${revision} does not match HEAD ${head}`);
+  }
+  const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=normal"], { cwd: root, encoding: "utf8" }).trim();
+  if (dirty) throw new Error("working tree is not clean; commit the audited deck before checking completion");
+
+  const reviewerList = reviewers.split(",").map(handle => handle.trim());
+  if (reviewerList.some(handle => !handle)) throw new Error("--reviewers must be a comma-separated list of nonempty handles");
+  const scratch = mkdtempSync(resolve(tmpdir(), "cracktro-paper-finish-"));
+  const livenessFile = resolve(scratch, "liveness.json");
+  try {
+    const livenessArgs = ["liveness", "--extract", resolve(root, extract), "--revision", head];
+    if (slides) livenessArgs.push("--slides", resolve(root, slides));
+    if (metaphors) livenessArgs.push("--metaphors", resolve(root, metaphors));
+    const livenessResult = spawnSync(process.execPath, [rankScript, ...livenessArgs], { cwd: root, encoding: "utf8" });
+    if (livenessResult.error) throw livenessResult.error;
+    const livenessOutput = livenessResult.stdout.split(/\r?\n/).filter(Boolean).at(-1);
+    let liveness;
+    try {
+      liveness = JSON.parse(livenessOutput);
+    } catch {
+      const report = {
+        revision: head, author: author.trim(), reviewers: reviewerList, ranked: 0,
+        below: [], missing: [], errors: [`liveness did not produce a valid report: ${livenessResult.stdout}${livenessResult.stderr}`],
+        liveness: null, pass: false,
+      };
+      log(JSON.stringify(report));
+      error("paper finish blocked: liveness did not produce a valid report");
+      return 1;
+    }
+    writeFileSync(livenessFile, `${JSON.stringify(liveness)}\n`);
+
+    const args = [
+      "rank", "--records", resolve(root, records), "--summary", "--require-ranks", "--verify-current",
+      "--report", "--revision", head, "--author", author.trim(), "--reviewers", reviewerList.join(","),
+      "--liveness", livenessFile,
+    ];
+    if (scores) args.push("--scores", resolve(root, scores));
+    if (slides) args.push("--slides", resolve(root, slides));
+    if (metaphors) args.push("--metaphors", resolve(root, metaphors));
+    const result = spawnSync(process.execPath, [rankScript, ...args], { cwd: root, encoding: "utf8" });
+    if (result.error) throw result.error;
+    const output = result.stdout.split(/\r?\n/).filter(Boolean);
+    let summary;
+    try {
+      summary = JSON.parse(output.at(-1));
+    } catch {
+      summary = {
+        ranked: 0, below: [], missing: [], errors: [`Story Rank did not produce a valid report: ${result.stdout}${result.stderr}`],
+        liveness,
+      };
+    }
+    const currentLiveness = summary.liveness ?? liveness;
+    const pass = result.status === 0 && !summary.errors?.length && summary.below?.length === 0 &&
+      summary.missing?.length === 0 && currentLiveness?.complete === true && currentLiveness.pass === true;
+    const report = { revision: head, author: author.trim(), reviewers: reviewerList, ...summary, pass };
+    log(JSON.stringify(report));
+    if (!pass) {
+      const reasons = [];
+      if (summary.below?.length) reasons.push(`below: ${summary.below.join(", ")}`);
+      if (summary.missing?.length) reasons.push(`missing: ${summary.missing.join(", ")}`);
+      if (currentLiveness?.complete !== true || currentLiveness.pass !== true) reasons.push("liveness did not pass");
+      if (summary.errors?.length) reasons.push(...summary.errors);
+      error(`paper finish blocked${reasons.length ? `: ${reasons.join("; ")}` : ""}`);
+    }
+    return pass ? 0 : 1;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
+if (isMain(import.meta.url)) {
+  try {
+    const options = optionsFrom(process.argv.slice(2));
+    if (options.help) console.log(usage);
+    else process.exitCode = await finish(options);
+  } catch (error) {
+    console.error(`paper finish blocked: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
