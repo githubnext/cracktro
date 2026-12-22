@@ -302,6 +302,18 @@ test("tile labels use a nonempty kicker only when the normalized heading exceeds
   assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
 });
 
+test("search jumps push a history entry and list notes cut at a word with an ellipsis", () => {
+  const pick = source.slice(source.indexOf("    function fzPick(i) {"), source.indexOf("    function openSearch() {"));
+  assert.match(pick, /history\.pushState\(null, "", location\.href\);\n\s+go\(hit\.r\.n\)/);
+  assert.match(pick, /!EMBED/);
+  const line = source.slice(source.indexOf("    const fzLine ="), source.indexOf("    const fzKeys ="));
+  const fzLine = new Function("fzMark", `${line} return fzLine;`)(t => [t]);
+  const notes = `What: ${"word ".repeat(60)}`.trim();
+  const out = fzLine({ r: { summary: "", notes }, marks: {} });
+  assert.ok(out.endsWith("\u2026") && out.length <= 221 && !/\s\u2026$/.test(out) && out.slice(0, -1).split(" ").every(w => w === "What:" || w === "word"));
+  assert.equal(fzLine({ r: { summary: "", notes: "short note" }, marks: {} }), "short note");
+});
+
 test("chrome namespace leaves deck helper classes and public modes alone", () => {
   for (const name of ["dots", "notes", "progress", "arrows", "snd", "evb", "evd-code", "fz-list", "smp-col", "tmr-arc", "awd-ph", "ph-body", "kb-k"]) {
     assert.equal(helpers.chromeClass(name), `cr-${name}`);
