@@ -2,7 +2,7 @@
 
 #### Summary
 
-Wind records can share a mean but imply different air–sea gas transfer.
+Two schematic winds share one mean; predict which sea has the greater modeled gas-transfer velocity.
 
 #### Keywords
 
@@ -10,12 +10,12 @@ air–sea exchange, ocean, wind, Wanninkhof
 
 #### Captions
 
-- Imagine someone hands you two offshore wind summaries. Each contains the same average.
-- Can those summaries tell you how fast the sea exchanges gas? Hold a prediction until we can change the gusts ourselves.
+- Two seas share one average wind. One stays flat on it; the other steps above and below for equal spells.
+- Equal time and equal area sit on each side of the same mean. Predict which sea has the greater modeled transfer velocity; we'll test it.
 
 #### Reading
 
-[{"type":"text","text":"This deck explains Rik Wanninkhof's 1992 study. The opening traces are schematic, not observed winds. The problem is how wind changes modeled gas transfer and how to average winds before making an estimate."}]
+[{"type":"text","text":"This deck explains Rik Wanninkhof's 1992 study. The opening chart is an authored schematic, not observed winds: one steady trace and one stepped trace share a mean and a time axis. The problem is how wind changes modeled gas transfer and how to average winds before making an estimate."}]
 
 #### Visualization
 
