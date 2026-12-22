@@ -26,7 +26,7 @@ path breaking, unlocking, second-order observation, paradoxical intervention, su
 - Step outside the corridor: second-order observation, using assumption surfacing, reframing and paradoxical intervention.
 - The exit opens onto a better option, the minimum condition: a real choice with at least one superior alternative. It starts clumsy, a learning gap.
 - Lever one, for a learning loop: a subsidy ramp bridges the gap.
-- Lever two, coordination loop, toy model: 3 visible pilots climb the ramp; 3 more teams follow one by one; it stalls at 6 of 20, because each remaining team needs 7 movers.
+- Lever two, coordination loop, toy model: 3 visible pilots climb the ramp; 3 more teams follow one by one; it stalls at 6 of 20, because the other 14 teams each need 7 movers.
 - A fourth visible pilot: 7 have moved, so the next teams follow and all 20 stream up the ramp; 3 pilots → stalls at 6 · 4 pilots → all 20.
 
 #### Reading

@@ -132,7 +132,7 @@ window.CracktroDeck.slide({
         mono(X0 + 34, 478, "= VISIBLE PILOT", 21, ""),
         s("g", { class: "bp-stall" },
           s("path", { d: `M${stallX} 236V444`, stroke: "var(--pd-lock)", "stroke-width": 3, "stroke-dasharray": "7 6" }),
-          mono(752, 478, "↑ EACH NEEDS 7 MOVERS", 21, "bp-coral", { "text-anchor": "middle", "font-weight": 750 })),
+          mono(752, 478, "↑ THE OTHER 14 EACH NEED 7 MOVERS", 21, "bp-coral", { "text-anchor": "middle", "font-weight": 750 })),
         readout),
       ...teams);
 
