@@ -27,7 +27,7 @@ window.CracktroDeck.slide({
     .ca-col.alt { opacity:1; stroke:var(--blue-ink); fill:#0072b214; }
     .ca-alt-label { opacity:0; transition:opacity .4s .5s; }
     .ca-alt-label.on { opacity:1; }
-    .ca-badge { transition:stroke .4s; }
+    .ca-aa { transition:opacity .4s; } .ca-aa.off { opacity:0; }
   `,
   build({ h, s, stepper, cypHead, cypFoot }) {
     const exonX = [60, 150, 240, 330, 410, 500, 640, 760, 860];
@@ -59,15 +59,13 @@ window.CracktroDeck.slide({
         ...[[exonX[0] + exonW, exonX[1]], [exonX[1] + exonW, exonX[2]], [exonX[2] + exonW, exonX[3]], [exonX[3] + exonW, exonX[4]],
           [exonX[4] + exonW, exonX[5]], [exonX[5] + exonW, exonX[6]], [exonX[6] + exonW, exonX[7]], [exonX[7] + exonW, exonX[8]]]
           .map(([a, b]) => s("rect", { x:OX + a + 3, y:r.y - 104, width:b - a - 6, height:132, fill:"url(#ca-hatch)" }))) : null;
-      const badge = s("rect", { class:"ca-badge", x:OX + 940, y:r.y - 24, width:86, height:48, rx:8, fill:"#fff", stroke:"var(--blue-ink)", "stroke-width":3 });
-      const badgeText = s("text", { x:OX + 983, y:r.y + 9, "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"var(--blue-ink)" }, "Def");
       const g = s("g", { class:"ca-row" },
         s("text", { x:0, y:r.y + 4, "font-size":50, "font-weight":700, "font-style":"italic", fill:"var(--ink)" }, r.name),
         s("text", { x:0, y:r.y + 40, "font-size":22, fill:"var(--muted)" }, r.fn),
         s("path", { d:`M${OX} ${r.y}H${OX + 920}`, stroke:"var(--ink)", "stroke-width":3 }),
         ...exonX.map(x => s("rect", { x:OX + x, y:r.y - 20, width:exonW, height:40, rx:4, fill:"var(--gene)", stroke:"var(--sci-axis,#333)", "stroke-width":2 })),
-        ...items, fog, badge, badgeText);
-      return { ...r, g, fog, badge, badgeText };
+        ...items, fog);
+      return { ...r, g, fog };
     };
     const built = rows.map(row);
     const cols = Object.fromEntries(snvs.map(v => [v.id,
@@ -81,21 +79,21 @@ window.CracktroDeck.slide({
         { duration:1500, easing:"cubic-bezier(.45,0,.4,1)" });
     };
     const sx = OX + snvs[1].x, ex = OX + snvs[2].x, top = 26, bot = 540;
-    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#d0d7de", "fill-opacity":.88, stroke:"var(--muted)", "stroke-width":2 });
+    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#d0d7de", "fill-opacity":1, stroke:"var(--muted)", "stroke-width":2 });
     const panes = [pane(OX - 10, sx - 28), pane(sx + 28, ex - 28), pane(ex + 28, OX + 930)];
     const e410 = pane(ex - 29, ex + 29, "ca-e410");
     const covered = s("text", { class:"ca-alt-label", x:OX + 300, y:200, "text-anchor":"middle", "font-size":26, "font-weight":700, fill:"var(--ink)", "letter-spacing":".04em" }, "NOT READ BY THIS TEST");
     const winLabel = s("text", { class:"ca-alt-label", x:sx, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--verm-ink)" }, "a test that reads only this SNV");
     const same = s("g", { class:"ca-alt-label" },
       s("rect", { x:OX + 180, y:350, width:240, height:64, rx:32, fill:"#fff", stroke:"var(--verm)", "stroke-width":3 }),
-      s("text", { x:OX + 300, y:396, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--verm-ink)" }, "*41 = *32 ?"));
+      s("text", { class:"ca-same-text", x:OX + 300, y:396, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--verm-ink)" }, "*41 = *32 ?"));
     const altLabel = s("text", { class:"ca-alt-label", x:OX + snvs[2].x, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--blue-ink)" }, "only E410K tells them apart");
     const svg = s("svg", { viewBox:"0 0 1240 600", role:"img",
       "aria-label":"Three CYP2D6 core alleles drawn as nine exons with SNV lollipops. *2 carries g.2851C>T and g.4181G>C. *41 adds g.2989G>A, a splice defect in intron 6. *32 carries all four including g.3854G>A, E410K." },
       s("defs", {}, s("pattern", { id:"ca-hatch", width:14, height:14, patternUnits:"userSpaceOnUse", patternTransform:"rotate(45)" },
         s("rect", { width:14, height:14, fill:"#ffffffe0" }), s("path", { d:"M0 0v14", stroke:"#9aa4ad", "stroke-width":5 }))),
       ...Object.values(cols), altLabel,
-      ...snvs.map((v, k) => s("text", { x:OX + v.x + (k === 1 ? 40 : 0), y:k === 1 ? 600 : 578, "text-anchor":"middle", "font-size":19, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, v.aa)),
+      ...snvs.map((v, k) => s("text", { class:`ca-aa${k === 0 || k === 3 ? " ca-hide" : ""}`, x:OX + v.x + (k === 1 ? 40 : 0), y:k === 1 ? 600 : 578, "text-anchor":"middle", "font-size":19, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, v.aa)),
       ...built.map(b => b.g), scan, ...panes, e410, covered, same, winLabel);
     const select = id => Object.entries(cols).forEach(([k, c]) => c.classList.toggle("on", k === id));
     let last = -1;
@@ -106,14 +104,14 @@ window.CracktroDeck.slide({
       const r32 = built[2];
       r32.fog.classList.toggle("off", i !== 2);
       pops["*32:2989"].classList.toggle("off", i < 3);
-      r32.badge.style.stroke = r32.badgeText.style.fill = i >= 3 ? "var(--blue-ink)" : "var(--orange-ink)";
-      r32.badgeText.textContent = i >= 3 ? "Def" : "Lim";
       select(i === 0 ? "2851" : i === 2 ? null : "2989");
       panes.forEach(p => p.classList.toggle("on", i >= 4));
       e410.classList.toggle("on", i >= 4);
       e410.classList.toggle("open", i >= 5);
       winLabel.classList.toggle("on", i === 4);
-      same.classList.toggle("on", i === 4);
+      same.classList.toggle("on", i >= 4);
+      same.querySelector(".ca-same-text").textContent = i >= 5 ? "*41 ≠ *32" : "*41 = *32 ?";
+      svg.querySelectorAll(".ca-hide").forEach(t => t.classList.toggle("off", i >= 4));
       covered.classList.toggle("on", i >= 4);
       cols["3854"].classList.toggle("alt", i >= 5);
       altLabel.classList.toggle("on", i >= 5);
@@ -122,15 +120,15 @@ window.CracktroDeck.slide({
       cypHead(h, "Figure 4 · core alleles", "Read one SNV and *32 passes for *41.",
         "Look through the splice SNV's window alone and the two alleles match."),
       h("div", { class:"ca-body" }, svg),
-      cypFoot(h, "Schematic exons, not to scale · Lim / Def = PharmVar evidence level · Figure 4B–C"));
+      cypFoot(h, "Schematic exons, not to scale · Figure 4B–C"));
     return { group:"calling", el,
       ...stepper(5, { el, onStep:paint,
         describe:[
           "*41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.",
-          "*32 appears with hatched, unread introns and a Lim badge; it shows g.2851, g.3854 and g.4181 only.",
-          "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.",
+          "*32 appears with hatched, unread introns; it shows g.2851, g.3854 and g.4181 only.",
+          "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, and the g.2989 column highlights both *41 and *32.",
           "An opaque grey cover marked “not read by this test” shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
-          "A second window opens in the cover on E410K, marked in blue: the only SNV that tells *41 from *32.",
+          "A second window opens in the cover on E410K, marked in blue, and the label turns to *41 ≠ *32: E410K is the only SNV that tells them apart.",
         ] }),
       notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Pause on the single window and ask the room which allele they are looking at.",
     };
