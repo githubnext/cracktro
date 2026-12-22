@@ -18,12 +18,15 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   await stagePages(site);
   checkOntologyAssets(site);
   const cards = [];
-  for (const path of ["", "demos/onnx-webgpu/", "demos/tokengeist/"]) {
+  for (const path of ["", "demos/attention/", "demos/onnx-webgpu/", "demos/tokengeist/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
-    const graph = JSON.parse(html.match(/<template id="cracktro-ontology">(.*?)<\/template>/)[1]);
-    const snapshot = JSON.parse(await readFile(new URL(`../../${path}.github/cracktro-ontology.json`, import.meta.url), "utf8"));
-    assert.deepEqual(graph.nodes.map(n => [n.id, n.slides, n.refs]), snapshot.nodes.map(n => [n.id, n.slides, n.refs || []]), path);
-    assert.deepEqual(graph.edges, snapshot.edges.map(({ source, target, type }) => ({ source, target, label: type })), path);
+    const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
+    if (ontology) {
+      const graph = JSON.parse(ontology[1]);
+      const snapshot = JSON.parse(await readFile(new URL(`../../${path}.github/cracktro-ontology.json`, import.meta.url), "utf8"));
+      assert.deepEqual(graph.nodes.map(n => [n.id, n.slides, n.refs]), snapshot.nodes.map(n => [n.id, n.slides, n.refs || []]), path);
+      assert.deepEqual(graph.edges, snapshot.edges.map(({ source, target, type }) => ({ source, target, label: type })), path);
+    }
     const image = `https://githubnext.github.io/cracktro/${path}og.png`;
     assert.ok(html.includes(`property="og:image" content="${image}"`));
     assert.ok(html.includes(`name="twitter:image" content="${image}"`));
@@ -46,7 +49,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   t.after(() => rm(site, { recursive: true, force: true }));
   await writeFile(join(site, "runtime.js"), "// Site runtime");
   await stagePagesDemos(site);
-  for (const [demo, slide] of [["onnx-webgpu", "int4-verification"], ["tokengeist", "trace-lab"]]) {
+  for (const [demo, slide] of [["attention", "title"], ["onnx-webgpu", "int4-verification"], ["tokengeist", "trace-lab"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
     const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(([, src]) => new URL(src, index));
