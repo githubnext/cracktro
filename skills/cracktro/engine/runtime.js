@@ -2285,9 +2285,10 @@
   };
   // People are only mascots: mona (maintainer), ducky (community contributor) and the RepoTown residents (portraits
   // vendored from githubnext/repotown, MIT). Roles default to mona or ducky; unassigned people rotate through all of them.
+  /** @type {Record<CracktroDeck.Mascot, string>} */
   const AW_MASCOT_NAMES = { mona: "Mona", ducky: "Ducky", waypoint: "Waypoint", tusk: "Professor Tusk", pip: "Pip", patch: "Patch", beacon: "Beacon", howl: "Howl" };
-  const AW_MASCOTS = Object.keys(AW_MASCOT_NAMES);
-  const AW_AVATARS = Object.fromEntries(AW_MASCOTS.map(m => [m, `assets/avatars/${m}.jpg`]));
+  const AW_MASCOTS = /** @type {CracktroDeck.Mascot[]} */ (Object.keys(AW_MASCOT_NAMES));
+  const AW_AVATARS = /** @type {Record<CracktroDeck.Mascot, string>} */ (Object.fromEntries(AW_MASCOTS.map(m => [m, `assets/avatars/${m}.jpg`])));
   const AW_ROLES = {
     developer: { label: "Developer", avatar: "mona", pill: "b", ring: "#4493f8" },
     maintainer: { label: "Maintainer", avatar: "mona", pill: "b", ring: "#4493f8" },
