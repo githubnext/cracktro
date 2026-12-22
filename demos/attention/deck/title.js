@@ -21,37 +21,39 @@ window.CracktroDeck.slide({
     const xs = [100, 260, 420, 580, 740];
     const text = (x, y, value, size, fill, weight = 600, anchor = "start") =>
       s("text", { x, y, fill, "font-size":size, "font-weight":weight, "text-anchor":anchor }, value);
-    const nodes = (y, fill) => xs.map((x, i) => s("g", {},
-      s("circle", { cx:x, cy:y, r:26, fill:"#102740", stroke:fill, "stroke-width":4 }),
-      text(x, y + 9, String(i + 1), 25, "#edf8ff", 700, "middle")));
-    const chain = xs.slice(0, -1).map((x, i) => s("path", {
-      d:`M${x + 32} 190 H${xs[i + 1] - 34} m-12 -9 12 9 -12 9`,
-      fill:"none", stroke:"#ffd166", "stroke-width":5, "stroke-linecap":"round",
+    const chainXs = [420, 500, 580, 660, 740];
+    const chain = chainXs.slice(0, -1).map((x, i) => s("path", {
+      d:`M${x + 15} 600 H${chainXs[i + 1] - 17} m-9 -7 9 7 -9 7`,
+      fill:"none", stroke:"#ffd166", "stroke-width":4, "stroke-linecap":"round",
       "stroke-linejoin":"round", class:"title-link",
     }));
     const direct = xs.map(x => s("path", {
-      d:`M${x} 517 Q${x} 448 420 425`, fill:"none", stroke:"#61dafb",
-      "stroke-width":4, "stroke-linecap":"round", class:"title-link title-direct",
+      d:`M${x} 386 Q${x} 255 420 214`, fill:"none", stroke:"#61dafb",
+      "stroke-width":6, "stroke-linecap":"round", class:"title-link title-direct",
     }));
     const visual = s("svg", {
       viewBox:"0 0 840 690", role:"img",
-      "aria-label":"Recurrent layers pass state from one position to the next. In self-attention, one position can connect directly to every input position.",
+      "aria-label":"In unmasked self-attention, one query connects directly to five input positions. In a recurrent layer, state passes from one position to the next.",
     },
       s("rect", { x:0, y:0, width:840, height:690, rx:32, fill:"#102740", "fill-opacity":".65", stroke:"#45657a", "stroke-width":2 }),
-      text(58, 74, "RECURRENCE", 26, "#ffd166", 800),
-      text(58, 115, "A chain of handoffs", 30, "#edf8ff"),
-      ...chain, ...nodes(190, "#ffd166"),
-      s("path", { d:"M58 282 H782", stroke:"#45657a", "stroke-width":2 }),
-      text(58, 335, "SELF-ATTENTION", 26, "#61dafb", 800),
-      text(58, 375, "One query reads every input", 30, "#edf8ff"),
+      text(58, 68, "UNMASKED SELF-ATTENTION", 26, "#61dafb", 800),
+      text(58, 108, "One query connects directly", 32, "#edf8ff"),
+      s("circle", { cx:420, cy:214, r:82, fill:"#61dafb", "fill-opacity":".09" }),
       ...direct,
-      s("circle", { cx:420, cy:425, r:27, fill:"#61dafb" }),
-      text(420, 434, "Q", 27, "#091c31", 800, "middle"),
-      ...nodes(545, "#61dafb"),
-      text(420, 630, "CONTEXT WITHOUT RECURRENT HANDOFFS", 22, "#cbe0ea", 700, "middle"));
+      s("circle", { cx:420, cy:214, r:43, fill:"#61dafb" }),
+      text(420, 228, "Q", 40, "#091c31", 800, "middle"),
+      ...xs.map((x, i) => s("g", {},
+        s("circle", { cx:x, cy:420, r:32, fill:"#102740", stroke:"#61dafb", "stroke-width":4 }),
+        text(x, 430, String(i + 1), 28, "#edf8ff", 700, "middle"))),
+      text(420, 492, "FIVE INPUT POSITIONS", 23, "#cbe0ea", 700, "middle"),
+      s("path", { d:"M58 530 H782", stroke:"#45657a", "stroke-width":2 }),
+      text(58, 591, "RECURRENT", 24, "#ffd166", 800),
+      text(58, 626, "State passes along a chain", 23, "#cbe0ea"),
+      ...chain,
+      ...chainXs.map(x => s("circle", { cx:x, cy:600, r:12, fill:"#102740", stroke:"#ffd166", "stroke-width":3 })));
     return {
       group: "intro",
-      notes: "What: The 2017 Transformer replaces recurrent layers with attention.\nWhy: Direct links let positions exchange context without a chain of recurrent state updates; autoregressive output is still sequential.\nWhen: Open with the contrast, then ask what the recurrent chain costs.",
+      notes: "What: The 2017 Transformer replaces recurrent layers with attention.\nWhy: Direct links let positions exchange context without a chain of recurrent state updates; autoregressive output is still sequential.\nWhen: Open on the query and its direct links, then point to the recurrent chain.",
       el: h("section", { class:"slide attention att-title title-remake" },
         h("div", { class:"title-copy" },
           h("p", { class:"kicker" }, "Vaswani, Shazeer, Parmar, Uszkoreit et al."),
