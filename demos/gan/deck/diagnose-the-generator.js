@@ -131,9 +131,11 @@ window.CracktroDeck.slide({
     const el = frame("TRANSFER / SYNTHETIC TELEMETRY", "A chance score can’t diagnose the generator",
       "Real traces include steady runs and bursts. The generated bursts look plausible. What do you check next?", art,
       h("div", { class: "gan-diagnose-source" },
-        h("span", {}, "Keep D and G in sync during training · no practical convergence guarantee"),
+        h("span", {}, "Chance: a matched mix with optimal D, or a weak judge."),
+        h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=5", target: "_blank", rel: "noopener noreferrer",
+          "aria-label": "Goodfellow et al. (2014), Theorem 1, PDF page 5 (opens in a new tab)" }, "Thm. 1, p. 5"),
         h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=7", target: "_blank", rel: "noopener noreferrer",
-          "aria-label": "Goodfellow et al. (2014), section 6 and Table 2, PDF page 7 (opens in a new tab)" }, "§6 & Table 2, p. 7")));
+          "aria-label": "Goodfellow et al. (2014), Table 2, PDF page 7 (opens in a new tab)" }, "Table 2, p. 7")));
     const scenario = "Synthetic telemetry: real steady and bursty traces, generated plausible bursts but no steady examples shown. The training discriminator scores about 50 percent on a balanced test.";
     const describe = [
       "Check coverage independently of D. Label many fresh generator samples and held-out real runs by the same regime rule. Missing steady runs suggest low diversity.",

@@ -2,7 +2,7 @@
 
 #### Summary
 
-Train D to classify real and generated samples with G held fixed. Then use the gradient through fixed D to update G. After training, G alone turns fresh noise into samples.
+Give D one or more updates to classify real and generated samples with G held fixed. Then use the gradient through fixed D to update G once, toward outputs D is more likely to call real. Repeat both turns. After training, G alone turns fresh noise into samples.
 
 #### Keywords
 
@@ -11,7 +11,7 @@ GAN, discriminator, generator, alternating optimization, gradients, non-saturati
 #### Captions
 
 - On the judge's turn, train it with examples from both sources. The generator makes the fake batch but does not change its weights.
-- Swap roles. Run generated examples through the judge and follow its gradient back to the generator. The judge's weights stay fixed.
+- Swap roles. Follow the judge's gradient back to the generator so its outputs look more real to the fixed judge. Repeat the two turns over training.
 - After training, draw new noise and run the generator forward. You no longer need the judge to make samples.
 
 #### Steps
@@ -21,7 +21,7 @@ GAN, discriminator, generator, alternating optimization, gradients, non-saturati
 
 #### Reading
 
-[{"type":"text","text":"Algorithm 1 alternates one or more discriminator updates with a generator update. In the D phase, a fixed G maps fresh noise z to generated samples, and D learns binary classification on those samples and real data. In the G phase, D is evaluated on generated samples. Its derivative with respect to the sample is chained back through G; only G's weights change. Figure 1(a) shows a partially accurate judge and Figure 1(c) sketches how its gradients guide G's update. In the original minimax game, G minimizes the expected log(1 − D(G(z))). Early in training, D can easily reject poor samples and this loss can give G very little gradient. The paper suggests instead maximizing the expected log D(G(z)) (equivalently minimizing its negative). This non-saturating objective gives a stronger early signal and has the same intended fixed point, but is a different objective with different gradients. After training, draw new z and run G forward once for each sample or batch; neither D nor an iterative sampling chain is needed."}]
+[{"type":"text","text":"Algorithm 1 alternates one or more discriminator updates with a generator update. In the D phase, a fixed G maps fresh noise z to generated samples, and D learns binary classification on those samples and real data. In the G phase, D is evaluated on generated samples. Its derivative with respect to the sample is chained back through G; only G's weights change. Figure 1(b) sketches D learning to distinguish the sources, and Figure 1(c) sketches how its gradients guide G's update. In the original minimax game, G minimizes the expected log(1 − D(G(z))). Early in training, D can easily reject poor samples and this loss can give G very little gradient. The paper suggests instead maximizing the expected log D(G(z)) (equivalently minimizing its negative). This non-saturating objective gives a stronger early signal and has the same intended fixed point, but is a different objective with different gradients. After training, draw new z and run G forward once for each sample or batch; neither D nor an iterative sampling chain is needed."}]
 
 #### Visualization
 

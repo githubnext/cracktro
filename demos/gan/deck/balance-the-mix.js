@@ -19,7 +19,7 @@ window.CracktroDeck.slide({
     @media (prefers-reduced-motion:reduce) { .mix-plot .mix-mark { transition:none; } }
   `,
   build: ({ h, s, stepper, uid, frame }) => {
-    const TRACK = 268;
+    const TRACK = 232;
     const ink = "var(--gan-ink)", muted = "var(--gan-muted)", data = "var(--gan-data)";
     const model = "var(--gan-model)", gold = "var(--gan-gold)", rule = "var(--gan-rule)";
     const bg = "var(--gan-bg)", panel = "var(--gan-panel)";
@@ -82,7 +82,7 @@ window.CracktroDeck.slide({
     const bench = h("div", { class:"mix-bench" }, plot,
       h("div", { class:"mix-controls" },
         h("div", { class:"mix-control" },
-          h("label", { for:sliderId, class:"gan-mono" }, "Generator mix · Category A"),
+          h("label", { for:sliderId, class:"gan-mono" }, "Generator mix · A share (B gets the rest)"),
           h("div", { class:"gan-mono mix-range" },
             h("span", { "aria-hidden":"true" }, "0%"), slider, h("span", { "aria-hidden":"true" }, "100%"))),
         h("div", { class:"mix-prediction" }, mode, prompt)));
@@ -91,7 +91,7 @@ window.CracktroDeck.slide({
       "Balance the mix",
       "What does the optimal judge score when the data and generator mixes match?",
       bench,
-      "Goodfellow et al. · Fig. 1(b,d) · Eq. 2 · Theorem 1 & Proposition 2, pp. 4–5",
+      "Goodfellow et al. · Fig. 1(b,d) · Eq. 2 (Prop. 1) & Thm. 1, pp. 3–5",
     );
 
     const percent = fraction => `${Number((100 * fraction).toFixed(1))}%`;

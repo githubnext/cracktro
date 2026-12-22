@@ -84,8 +84,8 @@ window.CracktroDeck.slide({
         path("M1030 325 H1503 M1489 312 L1503 325 L1489 338", coral),
         ...[1110, 1210, 1310, 1410].map(x => diamond(x, 325))),
 
-      phase("judge-phase-d", "01 / TRAIN D", "Learn to tell the two streams apart.", "Update the classifier. Keep G fixed."),
-      phase("judge-phase-g", "02 / TRAIN G", "Use D’s gradient to update G.", "Backpropagate through D without changing its weights."),
+      phase("judge-phase-d", "01 / TRAIN D", "Learn to tell the two streams apart.", "Update D one or more times. Keep G fixed."),
+      phase("judge-phase-g", "02 / TRAIN G", "Train G to make D say “real”.", "Take one G step through fixed D, then repeat both turns."),
       phase("judge-phase-sample", "03 / SAMPLE", "After training, draw fresh noise.", "One forward pass through G per batch. No D needed."));
 
     const el = frame(
@@ -93,11 +93,11 @@ window.CracktroDeck.slide({
       "Teach the judge, then the press",
       "Alternate which network learns and which stays fixed.",
       art,
-      "Goodfellow et al. · §3 · Fig. 1(a,c) · Algorithm 1",
+      "Goodfellow et al. · §3 · Fig. 1(b,c) · Algorithm 1",
     );
     const descriptions = [
-      "Train the discriminator on real data and generated samples while the generator is fixed.",
-      "Pass generated samples through the fixed discriminator. Backpropagate its gradient through the generator and update the generator alone.",
+      "Give the discriminator one or more updates on real data and generated samples while the generator is fixed.",
+      "Keep D fixed. Use its gradient to update G once toward outputs D is more likely to call real. Repeat the two training turns.",
       "After training, draw fresh noise and use one forward pass through the generator to produce a batch. The discriminator is not needed.",
     ];
     return {

@@ -54,10 +54,10 @@ window.CracktroDeck.slide({
     ];
     const judgeFace = ({ title, accuracy, scores, choices, note }, i) => s("g", { "data-judge": i },
       mono(1121, 138, title, 26, "gan-gold"),
-      mono(1554, 138, "SCORE = P(REAL)", 18, "gan-muted", { "text-anchor": "end" }),
       s("g", { class: "gan-enter", "data-cr-chart-mark": "" },
         text(1120, 257, accuracy, 101, "gan-gold", { "font-weight": 850 })),
       mono(1121, 302, "HARD-LABEL ACCURACY", 24),
+      mono(1296, 347, "P(REAL)", 17, "gan-muted"),
       ...["circle", "diamond"].map((kind, j) => {
         const y = 371 + 60*j;
         return s("g", {},
@@ -75,7 +75,7 @@ window.CracktroDeck.slide({
           s("path", { d: "M0 0 L12 6 0 12Z", fill: "var(--gan-model)" })),
         s("pattern", { id: uid("unused-ink"), width: 13, height: 13, patternUnits: "userSpaceOnUse" },
           s("path", { d: "M-3 3L3 -3 M0 13L13 0 M10 16L16 10", stroke: "var(--gan-model)", "stroke-width": 2, opacity: .36 }))),
-      mono(20, 33, "SYNTHETIC TWO-SHAPE EXAMPLE", 23, "gan-muted"),
+      mono(20, 33, "SYNTHETIC · EXACT TOY CALCULATION", 23, "gan-muted"),
       mono(1575, 33, "JUDGE DRAWS: 50% REAL / 50% GENERATED", 23, "gan-gold", { "text-anchor": "end" }),
       s("path", { d: "M20 53H1580 M358 76V510 M1073 76V510 M20 523H1580", stroke: "var(--gan-rule)", fill: "none", "stroke-width": 2 }),
       mono(20, 99, "FIXED REAL TARGET", 24, "gan-data"),

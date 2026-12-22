@@ -121,7 +121,7 @@ window.CracktroDeck.slide({
       text(911, 497, "Two MNIST digit strips, shown as abstract marks.", 23, "gan-muted"),
       mono(20, 557, "LIMIT", 23, "gan-gold"),
       text(127, 557, "Examples alone don’t rule out memorization or establish global coverage.", 30, "", { "font-weight": 680 }));
-    const el = frame("Experimental evidence / sample checks", "What do the samples actually show?",
+    const el = frame("Figure protocols / schematics, not paper images", "What do the samples actually show?",
       "Compare a sample to training data, then change the noise input and run G again.", stage,
       h("span", {}, "Illustrative protocol · Goodfellow et al. (2014) · ",
         h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=6" }, "Fig. 2, p. 6"), " · ",
