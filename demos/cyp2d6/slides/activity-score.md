@@ -10,7 +10,7 @@ activity score calculator, allele function, gene duplication, *10 downgrade, CPI
 
 #### Captions
 
-- So how does a lab get from two star alleles to a word like intermediate? Lay their values end to end.
+- How does star one over star five become intermediate? Lay the values end to end: one plus zero is one.
 - Star one over star ten used to land at one and a half, comfortably normal.
 - Then the consensus cut star ten to a quarter. Same genotype, and now it sits on the very edge of normal.
 

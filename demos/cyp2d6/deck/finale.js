@@ -7,17 +7,21 @@ window.CracktroDeck.slide({
     .fn-report .lab { font:700 24px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
     .fn-geno { font:700 116px/1 ui-monospace,Menlo,monospace; letter-spacing:-.04em; }
     .fn-geno .ast { color:var(--verm); display:inline-block; animation:fn-pulse 1.6s ease-in-out infinite; }
-    .fn-pheno { font-size:40px; }
+    .cyp .fn-pheno { font-size:38px; padding:8px 18px; border:4px solid var(--blue-ink); transition:background-color .7s, color .7s, border-color .7s; }
+    .cyp .fn-pheno[data-n="1"], .cyp .fn-pheno[data-n="2"], .cyp .fn-pheno[data-n="3"] { background:#fff; color:var(--blue-ink); }
+    .cyp .fn-pheno[data-n="2"] { border-style:dashed; }
+    .cyp .fn-pheno[data-n="3"] { border-style:dashed; border-color:var(--verm); color:var(--verm-ink); }
+    .cyp .fn-pheno .fn-stars { color:inherit; }
     .fn-stars { margin-left:6px; color:#fff; letter-spacing:.06em; }
     .fn-mk { display:inline-grid; place-items:center; width:52px; height:52px; margin-left:12px; border:3px solid var(--verm); border-radius:50%; background:#fff;
       color:var(--verm-ink); font:700 30px/1 ui-monospace,Menlo,monospace; letter-spacing:0; vertical-align:middle; opacity:0; transform:scale(.3); }
     .fn-mk.on { opacity:1; transform:none; animation:fn-pop .6s cubic-bezier(.3,1.6,.5,1); }
     .fn-cols { display:grid; grid-template-columns:repeat(3,1fr); gap:40px; min-height:0; }
-    .fn-col { display:grid; grid-template-rows:auto 210px auto; gap:14px; align-content:start; padding-top:14px; border-top:4px solid var(--verm); opacity:0; transform:translateY(30px); }
+    .fn-col { display:grid; grid-template-rows:auto 170px auto; gap:14px; align-content:start; padding-top:14px; border-top:4px solid var(--verm); opacity:0; transform:translateY(30px); }
     .fn-col.on { opacity:1; transform:none; animation:fn-rise .6s cubic-bezier(.3,1.3,.5,1); }
     .fn-col .fn-ttl { display:flex; align-items:center; gap:14px; font:700 34px/1.1 Helvetica,Arial,sans-serif; }
     .fn-col .fn-ttl .fn-mk { margin:0; opacity:1; transform:none; width:46px; height:46px; font-size:26px; }
-    .fn-col svg { width:100%; height:210px; overflow:visible; }
+    .fn-col svg { width:100%; height:170px; overflow:visible; }
     .fn-col > p:last-child { font-size:32px; line-height:1.2; font-weight:600; }
     .fn-col.on .fn-draw { animation:fn-draw 1s .25s ease-out both; }
     .fn-col.on .fn-slide { animation:fn-slide 1.2s .35s cubic-bezier(.4,0,.2,1) both; }
@@ -27,7 +31,8 @@ window.CracktroDeck.slide({
     .fn-end > * { grid-area:1/1; }
     .cyp .fn-punch { font:700 128px/1 Helvetica,Arial,sans-serif; letter-spacing:-.035em; opacity:0; transform-origin:left bottom; }
     .cyp .fn-punch.on { opacity:1; animation:fn-land .7s cubic-bezier(.3,1.5,.5,1); }
-    .cyp .fn-punch span { color:var(--verm); }
+    .cyp .fn-punch span { color:var(--verm); display:inline-block; }
+    .cyp .fn-punch.on span { animation:fn-pulse 1.6s .7s ease-in-out infinite; }
     .fn-prompt { font-size:52px; color:var(--muted); }
     .fn-prompt.off { opacity:0; }
     @keyframes fn-pulse { 0%,100% { transform:scale(1) rotate(0); } 50% { transform:scale(1.18) rotate(30deg); } }
@@ -36,7 +41,7 @@ window.CracktroDeck.slide({
     @keyframes fn-land { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:none; } }
     @keyframes fn-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     @keyframes fn-slide { from { transform:translateX(57.5px); } to { transform:none; } }
-    @keyframes fn-blink { 50% { opacity:.25; } }
+    @keyframes fn-blink { 50% { opacity:.6; } }
     @media (prefers-reduced-motion:reduce) { .fn-geno .ast { animation:none; } }
   `,
   build({ h, s, stepper, cypFoot }) {
@@ -99,12 +104,12 @@ window.CracktroDeck.slide({
       shown = i;
     };
     const stars = h("b", { class:"fn-stars", "aria-label":"footnote marks" });
+    const pheno = h("span", { class:"pheno pheno-nm fn-pheno" }, "Normal metabolizer", stars);
     const punch = h("h2", { class:"fn-punch" }, "Every ", h("span", {}, "*"), " has a footnote.");
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");
     const el = h("section", { class:"slide cyp" },
       h("div", { class:"fn-stage" },
-        h("div", { class:"fn-report" }, h("p", { class:"lab" }, "CYP2D6"), h("span", {}, geno), marks[0], marks[1],
-          h("span", { class:"pheno pheno-nm fn-pheno" }, "Normal metabolizer", stars), marks[2]),
+        h("div", { class:"fn-report" }, h("p", { class:"lab" }, "CYP2D6"), h("span", {}, geno), marks[0], marks[1], pheno, marks[2]),
         h("div", { class:"fn-cols", "aria-label":"Footnotes" }, ...cols),
         h("div", { class:"fn-end" }, prompt, punch), lines),
       cypFoot(h, "Read the footnotes: tested variants · copy number · activity values"));
@@ -114,6 +119,7 @@ window.CracktroDeck.slide({
           cols.forEach((c, k) => c.classList.toggle("on", k < i));
           marks.forEach((m, k) => m.classList.toggle("on", k < i));
           stars.textContent = "*".repeat(i);
+          pheno.dataset.n = String(i);
           prompt.classList.toggle("off", i > 0);
           punch.classList.toggle("on", i >= 3);
           drawLeaders(i);
@@ -123,7 +129,7 @@ window.CracktroDeck.slide({
         describe:[
           "A leader line runs from mark 1 on the report to footnote 1: a *10 call fans out to untested *4, *36 and *49, which were never ruled out if only g.100C>T was tested.",
           "Footnote 2: two gene boxes and a blinking dashed slot; without a copy-number test, a *5 deletion or an extra copy stays invisible.",
-          "Footnote 3: the activity-score pin slides from the old 1.5 to 1.25, the edge of normal. The verdict badge now carries three asterisks, and the punchline lands: every asterisk has a footnote.",
+          "Footnote 3: the activity-score pin slides from the old 1.5 to 1.25, the edge of normal. With each footnote the solid verdict badge loses its fill, then turns dashed, and now it is a vermilion dashed outline carrying three asterisks. The punchline lands with a spinning asterisk: every asterisk has a footnote.",
         ] }),
       notes:"What: A report reads CYP2D6 *1/*10, normal metabolizer. Three numbered marks open three footnotes, each recalling an earlier slide: which SNVs were tested, whether copy number was tested, and which activity values were used.\nWhy: The review shows that star-allele calls depend on default assignments, copy-number testing and the genotype-to-phenotype rules. PharmVar standardizes the names; reports still have to say what was checked.\nWhen: Leave the final line up: every star has a footnote. Ask the room to read one on their next report.",
     };
