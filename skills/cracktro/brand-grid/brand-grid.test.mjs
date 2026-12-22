@@ -431,7 +431,7 @@ test("local assets take precedence over upstream glyphs with the same id", () =>
   assert.equal(cat.search("git", 1)[0].id, "git");
 });
 
-test("planning and validating 1,024 brands stays within an interactive budget", () => {
+test("@slow planning and validating 1,024 brands stays within an interactive budget", () => {
   const t0 = performance.now();
   const { p, resolved } = deck(1024);
   const v = BG.validate(p, resolved, { labelled: true });

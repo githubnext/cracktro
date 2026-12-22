@@ -349,7 +349,7 @@ const realChromium = await loadPlaywright().catch(() => undefined);
 const realSkip = !realChromium ? "Playwright is not installed" : realBrowsers.find(([, path]) => !path)?.[0] && `${realBrowsers.find(([, path]) => !path)[0]} is not installed`;
 const profiles = async () => (await readdir(tmpdir())).filter(name => name.startsWith("playwright_chromiumdev_profile-"));
 
-test("real browser renders a complete scaffolded deck into one PNG", {
+test("@browser real browser renders a complete scaffolded deck into one PNG", {
   skip: !realChromium && "Playwright is not installed", timeout: 60000,
 }, async t => {
   const dir = await mkdtemp(join(tmpdir(), "cracktro-mosaic-browser-"));
@@ -399,7 +399,7 @@ window.CracktroDeck.slide({
   }
 });
 
-test("real Chrome and Edge launches use distinct temporary profiles removed on close and navigation failure", { skip: realSkip, timeout: 60000 }, async () => {
+test("@browser real Chrome and Edge launches use distinct temporary profiles removed on close and navigation failure", { skip: realSkip, timeout: 60000 }, async () => {
   // Playwright places profiles in os.tmpdir(); isolate it from concurrent test files.
   const saved = { TMPDIR: process.env.TMPDIR, TEMP: process.env.TEMP, TMP: process.env.TMP, CHROME_PATH: process.env.CHROME_PATH };
   const root = await mkdtemp(join(tmpdir(), "cracktro-profiles-"));

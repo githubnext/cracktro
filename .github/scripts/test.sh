@@ -2,13 +2,16 @@
 set -eu
 
 if [ "$#" -gt 1 ]; then
-  echo "Usage: sh .github/scripts/test.sh [fast|perf]" >&2
+  echo "Usage: sh .github/scripts/test.sh [fast|full|perf]" >&2
   exit 2
 fi
 
 suite=${1-fast}
 case "$suite" in
   fast)
+    set -- ! -name 'perf.test.mjs' ! -name '*.perf.test.mjs'
+    ;;
+  full)
     set -- ! -name 'perf.test.mjs' ! -name '*.perf.test.mjs'
     ;;
   perf)
@@ -22,12 +25,18 @@ case "$suite" in
     set -- '(' -name 'perf.test.mjs' -o -name '*.perf.test.mjs' ')'
     ;;
   *)
-    echo "Usage: sh .github/scripts/test.sh [fast|perf]" >&2
+    echo "Usage: sh .github/scripts/test.sh [fast|full|perf]" >&2
     exit 2
     ;;
 esac
 
-if [ -z "$(find skills .github/scripts -name '*.test.mjs' "$@" -print)" ]; then
+if [ "$suite" = fast ]; then
+  test_files=$(find .github/scripts skills/cracktro/build skills/cracktro/engine -name '*.test.mjs' "$@" -print)
+else
+  test_files=$(find skills .github/scripts -name '*.test.mjs' "$@" -print)
+fi
+
+if [ -z "$test_files" ]; then
   echo "No $suite test files found." >&2
   exit 1
 fi
@@ -35,7 +44,11 @@ fi
 node skills/cracktro/scaffold.mjs
 
 if [ "$suite" = fast ]; then
-  # Keep real-browser tests and CPU benchmarks away from parallel load.
+  # Keep the quick suite focused on core tooling, excluding browser and slow checks.
+  find .github/scripts skills/cracktro/build skills/cracktro/engine -name '*.test.mjs' "$@" ! -name '*.browser.test.mjs' ! -name 'bench.test.mjs' \
+    -exec node --test --test-concurrency=4 --test-skip-pattern='@browser|@slow' {} +
+elif [ "$suite" = full ]; then
+  # Keep browser tests and CPU benchmarks away from parallel load.
   find skills .github/scripts -name '*.test.mjs' "$@" ! -name '*.browser.test.mjs' ! -name 'bench.test.mjs' \
     -exec node --test {} +
   find skills .github/scripts -name '*.test.mjs' "$@" \( -name '*.browser.test.mjs' -o -name 'bench.test.mjs' \) \

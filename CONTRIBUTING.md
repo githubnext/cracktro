@@ -20,10 +20,11 @@ See [script isolation](skills/cracktro/script-isolation.md) for permission profi
 
 The Node tests use Node's built-in test runner and do not require an npm
 install. Optional browser tooling is locked in `skills/cracktro/package-lock.json`.
-From the repository root, run the fast suite with
-`sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`) and the
+From the repository root, run the fast core suite with
+`sh .github/scripts/test.sh` (or `sh .github/scripts/test.sh fast`), the full
+non-performance suite with `sh .github/scripts/test.sh full`, and the
 long-running browser performance suite with `sh .github/scripts/test.sh perf`.
-Both generate the configured demo. The demo's voice track lives outside the skill in `starter-voice/`
+The fast and full suites generate the configured demo. The demo's voice track lives outside the skill in `starter-voice/`
 (layout `voice: starter-voice`); the scaffold copies it into `demo/voice/`.
 CI does not check the starter track's synchronization; run
 `node skills/cracktro/tts/voice.mjs check` manually to compare it with the captions.
@@ -31,11 +32,14 @@ Delete `demo/` to regenerate
 the demo after a starter change. When adding a captioned starter slide or changing
 its captions, rebuild the affected clip and commit it with the updated voice index
 as described in [voice.md](skills/cracktro/voice.md#voice-folder-outside-the-deck).
-Performance test files are named
-`perf.test.mjs` or `*.perf.test.mjs`; all other `*.test.mjs` files belong to
-the fast suite. The fast runner executes `*.browser.test.mjs` and
-`bench.test.mjs` files one at a time, after the parallel tests, so other test
-processes do not compete with Chrome or skew benchmark timings.
+Performance test files are named `perf.test.mjs` or `*.perf.test.mjs` and belong
+to the performance suite. The fast suite covers test files in `.github/scripts`,
+`skills/cracktro/build` and `skills/cracktro/engine`; it excludes browser files
+and skips mixed-suite tests whose names include `@browser` or `@slow`. It runs
+with concurrency 4. The full suite covers all other Node tests plus browser and
+benchmark tests, with the latter two run one at a time to avoid resource
+competition. Run skipped tests directly with `node --test <path-to-test>` when
+needed.
 
 The CI workflow runs the fast suite on pull requests and pushes to `main`.
 The separate Performance workflow runs the performance suite only on pushes to
@@ -228,10 +232,12 @@ the layout and deck, rather than adding guessed layout or deck files here.
 The LinkedIn editorial tests use in-memory slides and an isolated CLI layout
 fixture, so they run without a generated demo or a minimum deck size.
 
-The fast suite's reading-view browser test runs when Chrome or Chromium is
-available. The performance suite requires the browser; its individual browser
-tests skip when run directly without one. Consult `skills/cracktro/perf.md` for
-browser requirements and budgets. On Ubuntu 23.10+ (including GitHub-hosted
+The fast suite skips browser tests, including browser-backed subtests in mixed
+test files; the full suite includes them. Run the full suite when Chrome or
+Chromium is available. The performance suite also requires the browser, and its
+individual browser tests skip when run directly without one. Consult
+`skills/cracktro/perf.md` for browser requirements and budgets. On Ubuntu 23.10+
+(including GitHub-hosted
 runners), Chromium can abort with "No usable sandbox" when AppArmor blocks
 unprivileged user namespaces. The CI, Release test, and Performance jobs allow
 those namespaces on their runners so Chrome can run with its sandbox enabled.

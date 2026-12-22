@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
+import { chartFailure } from "../story/rank.mjs";
 import { defaultPaths, load } from "../story/check.mjs";
 import { verifySlide } from "../verify/slide.mjs";
 
@@ -102,6 +103,12 @@ Check one local slide and save both themes, diagnostics and signals under the te
   const report = `${brief.join("; ")}; ${jsonFile}; ${result.sheets[0]}`;
   if (!result.ok) throw new Error(report);
   if (result.signals.missing.length) throw new Error(`No signals for #${id}; ${jsonFile}`);
+  const record = result.signals.records.find(record => record.id === id);
+  if (!record) throw new Error(`No signals for #${id}; ${jsonFile}`);
+  if (!record.frozen) {
+    const reason = chartFailure(record);
+    if (reason) throw new Error(`#${id}: ${reason}; ${jsonFile}`);
+  }
   console.log(`PASS verify: ${report}`);
 
   step = "reading";

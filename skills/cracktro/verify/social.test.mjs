@@ -236,7 +236,7 @@ test("withDeckPage retains settled-runtime preparation and the 1280x720 viewport
   assert.deepEqual(calls, ["runtime", "close"]);
 });
 
-test("browser renders scaffolded fonts and exact PNG dimensions without a deck runtime", { timeout: 60000 }, async t => {
+test("@browser browser renders scaffolded fonts and exact PNG dimensions without a deck runtime", { timeout: 60000 }, async t => {
   let chromium;
   try { chromium = await loadPlaywright(); } catch (error) {
     if (!error.message.startsWith("Playwright is not available.")) throw error;

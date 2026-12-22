@@ -58,7 +58,7 @@ test("Steps describe in-slide steps for both static and integrated decks without
 });
 
 const chrome = findChrome();
-test("first Tab reveals accessibility settings and opens a keyboard-friendly reading view", {
+test("@browser first Tab reveals accessibility settings and opens a keyboard-friendly reading view", {
   skip: !chrome && "Chrome/Chromium is not installed",
 }, async t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-reading-"));
