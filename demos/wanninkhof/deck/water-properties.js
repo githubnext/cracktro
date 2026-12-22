@@ -7,7 +7,7 @@ window.CracktroDeck.slide({
     const scale = 62;
     const [fresh, sea] = [fit(600), fit(660)];
     const drop = (100 * (1 - sea / fresh)).toFixed(1);
-    const visual = art(`Synthetic comparison at the same 6 meters per second wind and 20 degrees Celsius. One wind arrow branches into fresh water, Schmidt number 600, and seawater at 35 per mille, Schmidt number 660. From a shared zero, modeled transfer velocity is ${fresh.toFixed(2)} centimeters per hour in fresh water and ${sea.toFixed(2)} in seawater, ${drop} percent less. Both velocities then feed a junction where solubility and the CO₂ partial-pressure gap multiply in to give net flux, whose direction follows the sign of the gap.`, [
+    const visual = art(`Synthetic comparison at the same 6 meters per second wind and 20 degrees Celsius. One wind arrow branches into fresh water, Schmidt number 600, and seawater at 35 per mille, Schmidt number 660. From a shared zero, modeled transfer velocity is ${fresh.toFixed(2)} centimeters per hour in fresh water and ${sea.toFixed(2)} in seawater, ${drop} percent less. For either water type, multiply its own velocity by solubility and the CO₂ partial-pressure gap to obtain net flux. The sign of the gap sets the direction.`, [
       label(45, 37, "SYNTHETIC COMPARISON  /  SAME 6 m/s WIND · SAME 20 °C · EQ. 3", "mist"),
       label(45, 170, "WIND 6 m/s", "lime"),
       line("M45 185H172C200 185 180 120 205 120m-17-10 17 10-17 10", "wind"),
@@ -42,7 +42,7 @@ window.CracktroDeck.slide({
         rect(45, 440, 90, 72, "shelf", 10),
         ...[[66, 462], [92, 478], [114, 458], [74, 494], [108, 494]].map(([cx, cy]) => dot(cx, cy, 6, "mist")),
         text(160, 445, "Solubility"),
-        label(160, 480, "HOW MUCH CO₂ WATER HOLDS", "mist"),
+        label(160, 480, "DISSOLVED CO₂ PER UNIT PRESSURE", "mist"),
         text(538, 458, "×", "mist", "middle"),
         rect(585, 412, 70, 7, "mist", 3),
         rect(585, 490, 70, 7, "mist", 3),
@@ -54,6 +54,7 @@ window.CracktroDeck.slide({
         text(760, 445, "CO₂ pressure gap"),
         label(760, 480, "ITS SIGN SETS DIRECTION", "mist"),
         line("M1070 452H1126"),
+        label(1118, 395, "ONE k PER CASE", "mist", "end"),
         dot(1160, 452, 32, "deep"),
         line("M1128 452a32 32 0 1 0 64 0a32 32 0 1 0-64 0", "steady"),
         text(1160, 463, "×", "foam", "middle"),
@@ -63,10 +64,10 @@ window.CracktroDeck.slide({
       ]),
     ]);
     return { ...slide({
-      tag: "08 / Transfer to another setting", title: `Same wind, saltier water: modeled transfer is ${drop}% slower.`,
+      tag: "08 / Transfer to another setting", title: "At the same wind, seawater slows modeled transfer.",
       lead: "Seawater’s higher Schmidt number slows transfer; net CO₂ flux still needs solubility and the pressure gap.", visual,
       source: "WANNINKHOF 1992 · SYNTHETIC CASES · EQ. 3 · APPENDIX A1 (SCHMIDT) · A2 (SOLUBILITY)",
-      steps: ["Trace both transfer velocities into the flux junction, where solubility and the CO₂ pressure gap multiply in and the gap’s sign sets direction."],
+      steps: ["Use the transfer velocity for your water type, then multiply by solubility and the CO₂ pressure gap. The gap’s sign sets direction."],
     }), group: "What wind leaves out" };
   },
 });

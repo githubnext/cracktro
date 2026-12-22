@@ -1,4 +1,4 @@
-### Same wind, saltier water: modeled transfer is 4.7% slower. {#water-properties}
+### At the same wind, seawater slows modeled transfer. {#water-properties}
 
 #### Summary
 
