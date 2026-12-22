@@ -43,6 +43,9 @@ A `Targeted fix` brief: apply only its fix, keep the concept, skip step 4, rerun
    buckling a conveyor, not animated cards.
    Screen metaphors for [simulation fit](story-delight.md#simulation-fit). If a simulation-backed
    concept wins, build and verify it using the [simulation slide guide](simulation/SKILL.md).
+   If the brief assigns an approved simulation beat, explore how to present it without changing its
+   tested mechanism, lever or observable. Keep the planned world for callbacks. If the beat cannot
+   work on the slide, send the conflict back to the coordinator rather than substituting animation.
    For measured slides, [decide snapshot or live](data-refresh.md#choose-snapshot-or-live-at-design-time)
    in the refresh plan before choosing a concept.
    Vary the mechanic, not the paint. On data slides compare three different technique sets or

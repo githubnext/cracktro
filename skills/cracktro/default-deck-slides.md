@@ -6,7 +6,8 @@ apply). Runs `storytelling.md` stage 5 per AW, one slide per producer.
 ## Concept
 
 - At least three concepts (`story-delight.md`), one selected, its metaphor expressed through slide
-  mechanics. Before selecting, check the deck inventory so no two slides share a metaphor world:
+  mechanics. Honor the approved simulator beat in the brief. Before selecting, check the deck inventory
+  so slides share a metaphor world only as a planned deck motif:
   `node <skill-dir>/story/check.mjs --inventory ".cracktro-work/stories"`.
 - Measured slides also follow `story-delight.md` "Data slides: visualization concepts": three materially
   different visualizations scored under the layout's `visualization` preference against the visualization

@@ -158,7 +158,7 @@ const sum = c => CRITERIA.reduce((s, k) => s + (c?.scores?.[k] ?? 0), 0);
  * Validates a band metaphor pass (private JSON kept with the story inventory, never served):
  * {version:1, deck, revision, bands:[{id, substantive, processes, mechanism, candidates, selected, ...}]}.
  * A substantive band either selects an engine with prediction, intervention, observable and slides,
- * or records `still: {reason, loss}` after comparing at least three candidates.
+ * optionally with more mechanisms in `additional[]`, or records `still: {reason, loss}`.
  */
 export function validatePass(pass, catalog = loadCatalog()) {
   const errors = [];
@@ -173,14 +173,35 @@ export function validatePass(pass, catalog = loadCatalog()) {
     if (seen.has(b.id)) errors.push(`${at}: duplicate band`);
     seen.add(b.id);
     if (typeof b.substantive !== "boolean") errors.push(`${at}: substantive must be boolean`);
-    if (!b.substantive) {
-      if (b.still !== undefined) errors.push(`${at}: still applies only to substantive bands`);
+    if (b.additional !== undefined && !Array.isArray(b.additional)) errors.push(`${at}: additional must be an array`);
+    const additional = Array.isArray(b.additional) ? b.additional : [];
+    if (!b.substantive && b.still !== undefined) {
+      errors.push(`${at}: still applies only to substantive bands`);
       continue;
     }
+    if (!b.substantive && b.selected === undefined && !additional.length) continue;
     if (!Array.isArray(b.processes) || !b.processes.length || !b.processes.every(str))
       errors.push(`${at}: list the abstract processes and hidden dynamics in processes[]`);
-    if (!str(b.mechanism)) errors.push(`${at}: name the mechanism the audience needs to understand`);
-    const candidates = Array.isArray(b.candidates) ? b.candidates : [];
+    if (b.still !== undefined && additional.length) errors.push(`${at}: still bands cannot plan additional simulations`);
+    validateMechanism(b, at, b.still !== undefined);
+    const worlds = new Set([b.selected]);
+    for (const [j, entry] of additional.entries()) {
+      const next = `${at} additional[${j}]`;
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+        errors.push(`${next}: expected a simulation plan`);
+        continue;
+      }
+      if (entry.still !== undefined) errors.push(`${next}: still applies to the whole band`);
+      validateMechanism(entry, next, false);
+      if (str(entry.selected) && worlds.has(entry.selected)) errors.push(`${next}: reuse a selected world in its slides[]`);
+      worlds.add(entry.selected);
+    }
+  }
+  return errors;
+
+  function validateMechanism(plan, at, still) {
+    if (!str(plan.mechanism)) errors.push(`${at}: name the mechanism the audience needs to understand`);
+    const candidates = Array.isArray(plan.candidates) ? plan.candidates : [];
     if (candidates.length < 3) errors.push(`${at}: compare at least three candidate metaphors`);
     const names = new Set();
     for (const c of candidates) {
@@ -193,23 +214,22 @@ export function validatePass(pass, catalog = loadCatalog()) {
         if (!Number.isInteger(c?.scores?.[k]) || c.scores[k] < 0 || c.scores[k] > 3) errors.push(`${at}: candidate ${id} needs ${k} scored 0–3`);
       if (!str(c?.breaks)) errors.push(`${at}: candidate ${id} needs breaks (where the analogy fails)`);
     }
-    if (b.still !== undefined) {
-      if (!str(b.still?.reason) || !str(b.still?.loss)) errors.push(`${at}: still needs a reason and the prediction or agency lost (loss)`);
-      continue;
+    if (still) {
+      if (!str(plan.still?.reason) || !str(plan.still?.loss)) errors.push(`${at}: still needs a reason and the prediction or agency lost (loss)`);
+      return;
     }
-    const pick = candidates.find(c => c?.metaphor === b.selected);
-    if (!pick) { errors.push(`${at}: selected must name one of its candidates, or record still`); continue; }
+    const pick = candidates.find(c => c && c.metaphor === plan.selected);
+    if (!pick) { errors.push(`${at}: selected must name one of its candidates, or record still`); return; }
     if (!(pick.scores?.fidelity >= 2)) errors.push(`${at}: selected metaphor needs structural fidelity of at least 2`);
     if (!(pick.scores?.feasibility >= 2)) errors.push(`${at}: selected metaphor needs simulation feasibility of at least 2`);
-    if (sum(pick) < Math.max(...candidates.map(sum)) && !str(b.why)) errors.push(`${at}: selected metaphor scores below another candidate; explain in why`);
-    const m = byId.get(b.selected);
-    if (!ENGINES[b.engine]) errors.push(`${at}: engine must be one of ${Object.keys(ENGINES).join(", ")}`);
-    else if (m && m.recipe.engine !== b.engine && !m.alternatives?.some(a => a.engine === b.engine) && !str(b.why))
-      errors.push(`${at}: ${b.engine} is not mapped for ${b.selected}; explain in why`);
-    for (const k of ["prediction", "intervention", "observable"]) if (!str(b[k])) errors.push(`${at}: ${k} is required`);
-    if (!Array.isArray(b.slides) || !b.slides.length || !b.slides.every(str)) errors.push(`${at}: slides[] names where the metaphor runs`);
+    if (sum(pick) < Math.max(...candidates.map(sum)) && !str(plan.why)) errors.push(`${at}: selected metaphor scores below another candidate; explain in why`);
+    const m = byId.get(plan.selected);
+    if (!Object.hasOwn(ENGINES, plan.engine)) errors.push(`${at}: engine must be one of ${Object.keys(ENGINES).join(", ")}`);
+    else if (m && m.recipe.engine !== plan.engine && !m.alternatives?.some(a => a.engine === plan.engine) && !str(plan.why))
+      errors.push(`${at}: ${plan.engine} is not mapped for ${plan.selected}; explain in why`);
+    for (const k of ["prediction", "intervention", "observable"]) if (!str(plan[k])) errors.push(`${at}: ${k} is required`);
+    if (!Array.isArray(plan.slides) || !plan.slides.length || !plan.slides.every(str)) errors.push(`${at}: slides[] names where the metaphor runs`);
   }
-  return errors;
 }
 
 const list = xs => xs.join("; ");

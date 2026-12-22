@@ -32,7 +32,9 @@ These are design choices, not established effects on learning.
    before designing slides: name the hidden mechanism, score at least three
    catalog metaphors, pick an existing engine and define prediction,
    intervention and observable. Prefer one miniature world reused across the
-   band's slides, revealing one more mechanism each time.
+   band's slides, revealing one more mechanism each time. For a new default deck,
+   the [Metaphor scout](metaphors.md#scout-metaphors-for-the-story) does this work
+   after the draft arc; use its approved plan rather than scouting again.
    Run the [image direction pass](images.md#plan-the-route) alongside it:
    where would seeing the place, object or scale change what readers infer?
    Compare [image patterns](image-patterns.md) with a native-only version.

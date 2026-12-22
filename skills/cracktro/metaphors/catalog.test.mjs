@@ -65,4 +65,13 @@ test("validatePass enforces the band metaphor pass", () => {
   bad({ selected: undefined, still: { reason: "A proof" } }, /loss/);
   bad({ substantive: false, still: { reason: "Skip it" } }, /only to substantive/);
   assert.deepEqual(validatePass({ ...pass, bands: [{ ...band, selected: undefined, still: { reason: "A proof", loss: "No prediction" } }] }), []);
+
+  const second = { mechanism: "Batching changes throughput", candidates, selected: "canal-locks", engine: "pipeline",
+    why: "The second experiment needs batching.", prediction: "More boats finish per step.", intervention: "Double the batch",
+    observable: "Boats completed", slides: ["locks"] };
+  assert.deepEqual(validatePass({ ...pass, bands: [{ ...band, additional: [second] }] }), []);
+  assert.deepEqual(validatePass({ ...pass, bands: [{ ...band, substantive: false }] }), []);
+  bad({ additional: [{ ...second, prediction: "" }] }, /additional\[0\]: prediction/);
+  bad({ additional: [{ ...second, selected: band.selected }] }, /reuse a selected world/);
+  bad({ additional: [second], still: { reason: "A proof", loss: "No prediction" } }, /still bands cannot/);
 });

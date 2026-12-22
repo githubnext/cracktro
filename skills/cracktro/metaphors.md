@@ -88,8 +88,9 @@ carries a mechanism the thesis depends on.
 
 1. **Processes.** List the abstract processes and hidden dynamics in the band:
    what accumulates, waits, competes, spreads, adapts or decays out of view?
-2. **Mechanism.** Name the one mechanism the audience must understand, as
-   "X causes Y because Z".
+2. **Mechanism.** Name the main mechanism the audience must understand, as
+   "X causes Y because Z". Repeat steps 2–9 for another mechanism only if it
+   answers a different question the band needs.
 3. **Search.** Query the catalog by mechanism, observable and engine.
 4. **Candidates.** Propose at least three candidate metaphors for each important
    mechanism. Catalog ids or `custom:<kebab-name>` for a new world.
@@ -109,8 +110,10 @@ carries a mechanism the thesis depends on.
    alternative; explain an unmapped choice.
 8. **Experiment.** Define the prediction the audience commits to, the
    intervention they or the presenter make, and the observable consequence.
-   Run the recipe with the band's real parameters and confirm the consequence
-   before writing the slide.
+   Confirm the consequence before writing the slide. Run a stock recipe with
+   `node metaphors/run.mjs <id> --seed <seed> --json`; if adapting it, rerun
+   the mapped engine with the actual proposed slide configuration. Match the
+   seed and run length across the two cases and change only the named lever.
 9. **Narrative.** Place the simulation in the band route: which slides
    introduce the world, ask for the prediction, intervene, reveal and transfer
    back to the real system.
@@ -150,6 +153,34 @@ served). Validate it with `node metaphors/catalog.mjs check-pass FILE`:
   }]
 }
 ```
+
+Keep the first simulation at the band level; put further simulations in the
+band's optional `additional[]` array. Each entry has its own `mechanism`,
+`candidates`, `selected`, `engine`, `prediction`, `intervention`, `observable`,
+`slides` and, where needed, `why`. A `still` band has no additional simulations.
+For a short band that earns a simulation, use the same plan with `substantive: false`.
+
+## Scout metaphors for the story
+
+In [default deck phase 4](default-deck.md#scout-metaphor-simulations), the Metaphor
+scout owns this pass after the Story architect has drafted the arc. Read the
+audience, evidence-backed theses, band questions and planned slide IDs. Run the
+[metaphor pass](#metaphor-pass) across substantive bands and check the inspiration
+interlude for a thesis-wide simulation. Search by mechanism and observable even
+if the pitch already suggests a world. Start with runnable catalog recipes;
+search the [simulator model catalog](simulator-catalog.md#model-catalog) for an
+existing model when a recipe does not fit. Drop options whose runs fail to show
+the claimed effect, or correct the prediction before recommending them.
+
+For each selected simulation, return the recipe or model, the reproducible
+configuration and seed, baseline and intervention results, where the analogy
+breaks, and the roles of the planned slides (introduce, predict, intervene, reveal,
+transfer; one slide can serve several roles). Results explain the model, not
+measured repository behavior. Validate the private pass with `check-pass`,
+check band and slide IDs against the draft, and return it through the
+[child handoff](child-sessions-handoff.md#isolated-child-handoff). Stop before
+editing slides or the arc. Propose story changes separately, including worlds
+to register in `deck.json` as motifs when used across several slides.
 
 ## Progressive reuse
 

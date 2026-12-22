@@ -10,7 +10,9 @@ Show what users gain only when dossiers support it. Don't present repo-only auto
 
 ## Band order
 
-Run [Adventure Design](adventure.md) across the skeleton. Counts below are illustrative.
+Run [Adventure Design](adventure.md) across the skeleton. Identify opportunities
+for the Metaphor scout to test, but leave world and engine selection to that
+[child pass](metaphors.md#scout-metaphors-for-the-story). Counts below are illustrative.
 
 Title → product → `intro` → inspiration → job-to-be-done bands → campaign bands → experiments band →
 closing band → finale ([deck skeleton](#deck-skeleton)).
@@ -122,8 +124,8 @@ title, inspiration and finale are `solo: true`.
    - Inventory, the payoff: every AW as a tile coloured by cluster, triggers on a 24 h clock (event vs
      schedule), counts.
 4. **Inspiration** (solo, header-less, `concept-style.md`): the thesis as problem/answer with one live
-   metaphor from the repository's own context (e.g. "every red build is an unopened letter"). No numbers, no
-   workflow names.
+   metaphor tested by the Metaphor scout. No numbers, no workflow names. If no
+   simulation fits, use a truthful still rather than treating animation as a model.
 5. **How an AW runs**: the flow explainer opens the first workflow band as its Establisher. One
    representative AW traced end to end through swimlanes for the activation, agent (read-only tools) and
    safe-output (write-scoped) jobs, a travelling token and one stepped beat per stage, ending at the human
