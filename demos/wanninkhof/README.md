@@ -8,4 +8,4 @@ From the repository root:
 node skills/cracktro/serve.mjs --dir demos/wanninkhof --serve . --port 0
 ```
 
-Use the arrow keys to advance and reveal the builds. On **Same mean. More transfer.**, use Tab to reach the gust slider, then the arrow keys to change the gust size. The experiment is synthetic; it does not simulate physical ocean flow. See the [archival evidence ledger](refresh/wanninkhof-paper.md) and the bibliography at the end of the talk.
+Use the arrow keys to advance and reveal the builds. On **Do the gust and lull cancel out?**, use Tab to reach the gust slider, then the arrow keys to change the gust size. The experiment is synthetic; it does not simulate physical ocean flow. See the [archival evidence ledger](refresh/wanninkhof-paper.md) and the bibliography at the end of the talk.

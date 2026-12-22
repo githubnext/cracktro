@@ -3,8 +3,8 @@
   "bands": [
     {"id": "The question", "solo": true, "arc": "Pose the same-mean puzzle without introducing coefficients.", "slides": ["title"]},
     {"id": "The wind at the surface", "arc": "Separate flux direction from transfer magnitude, then vary wind without changing its mean.", "slides": ["surface", "gust-lab"]},
-    {"id": "How the curve was calibrated", "arc": "Go from radiocarbon-based estimates to the Rayleigh weighting that connects short and long averaging periods.", "slides": ["radiocarbon", "wind-weight"]},
-    {"id": "Field checks", "arc": "Compare the fits and take the fetch hypothesis to the lake, where measurement location complicates it.", "slides": ["fetch", "lakes"]},
+    {"id": "How the curve was calibrated", "arc": "Distinguish radiocarbon calibration from a high-wind field check, then show how Rayleigh weighting connects short and long averaging periods.", "slides": ["radiocarbon", "wind-weight"]},
+    {"id": "Field checks", "arc": "Compare where transfer was sampled in a wind-wave tank with where winds were measured at Pyramid Lake.", "slides": ["fetch", "lakes"]},
     {"id": "What wind leaves out", "arc": "Keep chemistry and water properties separate from the wind calculation.", "slides": ["calm-chemistry", "water-properties"]},
     {"id": "Take it into the field", "solo": true, "arc": "Turn the opening puzzle into a decision: use the statistic that matches the calibration.", "slides": ["finale"]}
   ]
