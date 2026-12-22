@@ -2,7 +2,7 @@
 
 #### Summary
 
-Two completed checklists look the same, but the reasons for doing them can differ.
+A checkmark can’t tell you why someone finished a task.
 
 #### Keywords
 
@@ -19,12 +19,12 @@ none
 
 #### Reading
 
-[{"type":"text","text":"The two completed shift-handover tickets stand for identical actions. Their hidden reasons are the point of the talk: look past completion to understand motivation and what might support it."}]
+[{"type":"text","text":"In this fictional example, the cutaway shows two identical checked shift-handover tickets. Under one is a supervisor’s notice warning against skipping the checklist. Under the other is a note to the next shift about what to double-check. What could you tell about either coworker’s reason if you saw only the checkmarks?"}]
 
 #### Visualization
 
 slide-type: title
-techniques: custom:ticket-metaphor
+techniques: custom:ticket-cutaway
 composition: single
 animation: none
 

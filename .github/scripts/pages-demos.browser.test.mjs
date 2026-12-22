@@ -98,6 +98,15 @@ test("the starter directory opens staged demos in a new tab and the SDT support 
   assert.equal(await need("Competence").getAttribute("aria-pressed"), "true");
   await need("Autonomy").click();
   await support.getByText("Choose how to give the handover", { exact: true }).waitFor();
+  await sdt.goto(new URL("#finale", sdtUrl).href);
+  const finale = sdt.locator(".slide.active");
+  await finale.getByText("What would you change?", { exact: true }).waitFor();
+  await sdt.keyboard.press("ArrowRight");
+  await finale.getByText("CANNED GOODS", { exact: true }).waitFor();
+  await sdt.keyboard.press("ArrowRight");
+  await finale.getByText("Keep the rule; show where supplies go.", { exact: true }).waitFor();
+  await sdt.keyboard.press("ArrowLeft");
+  await finale.getByText("Where would you put the new can now?", { exact: true }).waitFor();
   await sdt.goto(new URL("#bibliography", sdtUrl).href);
   await sdt.locator(".slide.active").getByRole("link", { name: "https://doi.org/10.1037/0003-066X.55.1.68" }).waitFor();
 });

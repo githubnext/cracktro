@@ -6,7 +6,7 @@ illustrative
 
 #### Summary
 
-In a new setting, distinguish an endorsed reason from a competence barrier, then propose one change while keeping the requirement.
+A pantry volunteer already wants to help the next shift. Keep the sorting rule and show where supplies go.
 
 #### Keywords
 
@@ -14,18 +14,18 @@ transfer, practice, autonomy, competence, pantry, takeaway
 
 #### Captions
 
-- Before you step: what tells you this volunteer has an endorsed reason? What's keeping them from acting on it?
-- Giving them a prize or another choice wouldn't explain where supplies belong.
-- A label and a demonstration target the missing information. We would still have to ask or observe whether the change actually helped.
+- The volunteer wants the next shift to find supplies, but both shelves are unmarked. What would you change without dropping the sorting rule? Pause to predict.
+- One shelf now says CANNED GOODS and holds an example can. Where would you put the new can?
+- The new can goes beside the example. Keep the rule; show where supplies go. This illustrates a possible change, not a measured or guaranteed outcome.
 
 #### Steps
 
-- Notice the volunteer values helping the next shift, not necessarily sorting for its own sake.
-- Reveal a shelf label and a demonstration as ways to support competence. The task is still required; no outcome is measured.
+- Reveal the CANNED GOODS label and a single reference can on the right shelf. The new can is still between the two shelves.
+- Follow the new can's path to the spot beside the example. The sorting rule stays the same.
 
 #### Reading
 
-[{"type":"text","text":"Fictional transfer case: The pantry requires sorted supplies. A volunteer cares about the next shift's ability to find things but cannot tell which shelf is which. That personally endorsed purpose is an extrinsic reason, because its value lies in the outcome. The barrier is knowing how to do the task, not lack of incentive. One possible response is to label the shelf and show a worked example, targeting competence. This is untested in the fictional setting. In another context, start by asking why the person acts, what is in the way, and what condition could change."}]
+[{"type":"text","text":"The pantry requires volunteers to sort supplies. This volunteer wants the next shift to find what it needs; the result matters to them whether or not they enjoy sorting. A new can waits between two unmarked shelves. The right shelf gets a CANNED GOODS label and a reference can. The new can then goes right beside the example. Keep the rule; show where supplies go. At work or in class, ask what someone already cares about and what one example could make clearer. The pantry scene illustrates a possible support for knowing how to do the task, not a measured or guaranteed outcome."}]
 
 #### Visualization
 
