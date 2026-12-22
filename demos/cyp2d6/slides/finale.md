@@ -10,10 +10,10 @@ takeaway, report interpretation, test limitations, copy number, activity score, 
 
 #### Captions
 
-- A report says star one over star ten, normal metabolizer. Can we just take that?
-- First footnote: if only one SNV was tested, star four and friends were never ruled out.
-- Second: no copy-number test means a deletion or an extra copy would stay invisible.
-- And third: which values? With star ten at a quarter, it's right on the edge of normal. Every star has a footnote.
+- A report says star one over star ten, normal metabolizer. Would you dose on that?
+- First footnote: test only one SNV, and a no-function star four could be hiding behind that star ten.
+- Second: skip the copy count, and a deletion or an extra copy flips the phenotype without a trace.
+- Third: values change. Star ten now counts a quarter, so this patient sits one step from intermediate. Every star has a footnote.
 
 #### Steps
 

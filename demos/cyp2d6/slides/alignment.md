@@ -11,9 +11,9 @@ The same insertion or deletion can be written at different positions, so PharmVa
 #### Captions
 
 - One extra G in a run of three. Where exactly did it go in?
-- Nobody can say. You could write it before the first G.
-- Or after the last one. The sequence comes out identical.
-- So PharmVar always picks the right-most spot. Two names, one variant.
+- You can't tell. Write it before the first G and you get one name.
+- Write it after the last and you get another, for an identical sequence. Two labs, two names, and a database search misses the match.
+- So PharmVar always picks the right-most spot, and every lab's name lines up.
 
 #### Steps
 
