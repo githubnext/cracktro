@@ -119,9 +119,10 @@ node <skill-dir>/story/rank.mjs signals --extract $TMPDIR/rank/extract.json --ou
 ### 3. Judge
 
 - Judge every `kind: "slide"` record on the `judge:` line (all with `--fresh`, used when asked to rerank). Give cached slides' stored scores to the reviewer only as band context.
-- Bands are separate (`storytelling.md` "Deck inventory"): one band per fresh reviewer subagent, all its slides in band order with heading and Summary. Split only bands above about 25 slides; never mix bands.
+- Bands are separate (`storytelling.md` "Deck inventory"): use at least two fresh, independent reviewer subagents for each batch, all slides in band order with heading and Summary. Neither reviewer may be the deck author or ranking coordinator. Split only bands above about 25 slides; never mix bands.
+- Record each reviewer's stable identity or handle in the final report. If the author or reviewer identities cannot be established, the independent-review gate is blocked.
 - Give each reviewer only `story-rank.md` §Rubric and §Flags, the audience, calibration anchors and compact judging inputs (no source, full guide or transcript).
-- Each returns a JSON array of `{ id, scores, why, fix }`. One reviewer per batch, never one per criterion.
+- Each reviewer independently returns a JSON array of `{ id, scores, why, fix }`. Reconcile disagreements against the rubric and rendered evidence; do not average scores or concatenate duplicate slide entries.
 - For records with `images` (including titles and headers), also supply the
   [image rubric and evidence](image-quality.md). Include one `imageReviews`
   entry per ID in the slide's JSON object. Check all uses, including intermediate
@@ -142,6 +143,26 @@ rank.mjs rank --records records.json --scores scores.json --summary --require-ra
 - Stdout is only `{ranked,min,median,below,belowTarget,missing,liveness,path}` for valid input. Statistics exclude frozen slides. `below` lists ids below 80; `belowTarget` lists all ids below 85, including those in `below`. `missing` lists unscored non-frozen slide-list ids, including missing extracts. `--require-ranks` preserves the report and exits nonzero for `below` or `missing`, not for `belowTarget` alone. A plain `--summary` is diagnostic, not a completion check.
 - Report [deck liveness](story-rank.md#deck-liveness) from a full, current extract, even with cached scores. If `liveness.pass` is false, revise quiet stretches and re-extract before declaring the deck complete. For a blocking liveness-only check, use `rank.mjs liveness --extract extract.json --slides slides.md`; unlike `rank --summary`, it does not need scores and exits nonzero when liveness fails. Pass `--metaphors .cracktro-work/metaphors.json` so justified still bands are exempt from the band gate; revise every other entry in `inertBands`.
 - Unscored content records still fail validation. Omit `--summary` for a table; use `--worst N` separately for eligible remake candidates.
+
+The final report must identify the deck author, at least two independent reviewers,
+and the full audited commit SHA. Take the SHA from the revision-bound integrated
+verification bundle. Generate and attach the liveness JSON for that same extract,
+revision and metaphor pass, then let `rank --summary --report` verify it rather than
+copying motion counts by hand. If using a metaphor pass, pass the same
+`--metaphors FILE` to both commands.
+
+```bash
+rank.mjs liveness --extract extract.json --slides slides.md --revision "$REVISION" > liveness.json
+rank.mjs rank --records records.json --scores scores.json --summary --require-ranks \
+  --report --revision "$REVISION" --author "$AUTHOR_HANDLE" \
+  --reviewers "$REVIEWER_ONE,$REVIEWER_TWO" --liveness liveness.json > rank-report.json
+```
+
+`--report` rejects fewer than two distinct reviewer handles, a reviewer matching
+the author, an invalid revision, or liveness JSON that differs from the computed
+summary. Its JSON output contains the revision, author, reviewer handles and the
+verified liveness object; attach `rank-report.json` and `liveness.json`. A
+plain `--summary` remains diagnostic and is not a complete review report.
 
 ### 5. Confirm
 

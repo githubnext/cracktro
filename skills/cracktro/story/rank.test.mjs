@@ -534,6 +534,11 @@ test("liveness CLI gates the full extract without editorial scores", async t => 
     assert.equal(lines[0].live, live);
     assert.equal(lines[0].pass, code === 0);
   }
+  writeFileSync(extract, JSON.stringify([title, moving, quiet]));
+  const revision = "a".repeat(40);
+  const revisionOutput = [];
+  assert.equal(await main([...args, "--revision", revision], line => revisionOutput.push(JSON.parse(line))), 0);
+  assert.equal(revisionOutput[0].revision, revision);
 });
 
 test("rank --summary keeps detailed scores on disk and reports deck coverage, not just remake candidates", async t => {
@@ -553,10 +558,36 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   const args = ["rank", "--records", records, "--slides", slides, "--scores", scores, "--summary", "--json", out];
   const lines = [];
   assert.equal(await main(args, line => lines.push(line)), 0);
-  assert.deepEqual(lines.map(line => JSON.parse(line)), [
+  const summaryOutput = lines.map(line => JSON.parse(line));
+  assert.deepEqual(summaryOutput, [
     { ranked: 2, min: 63.6, median: 81.8, below: ["s"], belowTarget: ["s"], missing: ["header", "absent"], path: out,
       liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], chartFailures: [], bands: [], inertBands: [], complete: false, pass: false } },
   ]);
+  const revision = "b".repeat(40);
+  const livenessFile = join(dir, "liveness.json");
+  writeFileSync(livenessFile, JSON.stringify({ ...summaryOutput[0].liveness, revision }));
+  const reportArgs = [...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "@reviewer-one,@reviewer-two", "--liveness", livenessFile];
+  const reportLines = [];
+  assert.equal(await main(reportArgs, line => reportLines.push(JSON.parse(line))), 0);
+  assert.deepEqual(reportLines[0], {
+    ...summaryOutput[0],
+    liveness: { ...summaryOutput[0].liveness, revision },
+    revision,
+    author: "@deck-author",
+    reviewers: ["@reviewer-one", "@reviewer-two"],
+  });
+  writeFileSync(livenessFile, JSON.stringify({ ...summaryOutput[0].liveness, live: 0, revision }));
+  const mismatch = [];
+  assert.equal(await main(reportArgs, line => mismatch.push(line)), 1);
+  assert.match(mismatch[0], /attached liveness output does not match/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "@reviewer-one", "--liveness", livenessFile], () => {}), /at least two independent reviewers/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "@deck-author,@reviewer-two", "--liveness", livenessFile], () => {}), /cannot review their own/);
+  await assert.rejects(main([...args, "--report", "--revision", revision, "--author", "@deck-author",
+    "--reviewers", "@reviewer-one,@REVIEWER-ONE", "--liveness", livenessFile], () => {}), /distinct reviewers/);
+
   const rows = JSON.parse(readFileSync(out, "utf8"));
   assert.equal(rows.length, 3);
   assert.equal(rows.find(row => row.id === "s").why, title.why);
