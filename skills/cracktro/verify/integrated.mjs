@@ -855,6 +855,9 @@ export async function runIntegratedVerification(options, deps = {}) {
       .filter(record => manifest.coverage.extracted.includes(record.id))
       .map(record => ({
         id: record.id,
+        revision: sha,
+        ...(record.unresolved ? {} : { fingerprint: record.fingerprint }),
+        ...(record.unresolved ? { unresolved: true } : {}),
         heading: record.heading,
         band: record.band,
         kind: record.kind,
