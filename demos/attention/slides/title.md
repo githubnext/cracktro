@@ -11,7 +11,7 @@ transformer, self-attention, recurrence, parallelism, vaswani, 2017
 #### Captions
 
 - Why did the authors look beyond recurrent networks for sequence transduction?
-- The Transformer replaces recurrent layers with attention, letting positions exchange context directly. Autoregressive output generation still proceeds token by token.
+- Each recurrent state waits for the previous one; direct attention shortens the path. Autoregressive output generation still proceeds token by token.
 
 #### Reading
 

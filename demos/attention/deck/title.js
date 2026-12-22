@@ -7,11 +7,12 @@ window.CracktroDeck.slide({
     .title-copy { display:grid; gap:30px; align-content:center; }
     .title-copy h1 { font-size:112px; line-height:1.04; }
     .title-copy .title-question { color:#cbe0ea; font-size:38px; line-height:1.25; max-width:760px; }
-    .title-copy .paper { font-size:23px; line-height:1.5; }
-    .title-visual { width:100%; }
+    .title-copy .paper { font-size:23px; line-height:1.5; background:#102740;
+      padding:8px 14px; border-radius:8px; }
+    .title-visual { width:100%; background:#102740; border-radius:32px; }
     .title-visual svg { width:100%; height:auto; display:block; overflow:visible; }
     .title-visual .title-link { stroke-dasharray:900; animation:title-draw 1.4s ease-out both; }
-    .title-visual .title-direct { animation-delay:.35s; }
+    .title-visual .title-chain { animation-delay:1.1s; }
     @keyframes title-draw { from { stroke-dashoffset:900; } to { stroke-dashoffset:0; } }
     .still .title-visual .title-link, .cr-still .title-visual .title-link,
     .motion-off .title-visual .title-link { animation:none; }
@@ -25,11 +26,11 @@ window.CracktroDeck.slide({
     const chain = chainXs.slice(0, -1).map((x, i) => s("path", {
       d:`M${x + 15} 600 H${chainXs[i + 1] - 17} m-9 -7 9 7 -9 7`,
       fill:"none", stroke:"#ffd166", "stroke-width":4, "stroke-linecap":"round",
-      "stroke-linejoin":"round", class:"title-link",
+      "stroke-linejoin":"round", class:"title-link title-chain",
     }));
     const direct = xs.map(x => s("path", {
       d:`M${x} 386 Q${x} 255 420 214`, fill:"none", stroke:"#61dafb",
-      "stroke-width":6, "stroke-linecap":"round", class:"title-link title-direct",
+      "stroke-width":6, "stroke-linecap":"round", class:"title-link",
     }));
     const visual = s("svg", {
       viewBox:"0 0 840 690", role:"img",
@@ -40,8 +41,8 @@ window.CracktroDeck.slide({
       text(58, 108, "One query connects directly", 32, "#edf8ff"),
       s("circle", { cx:420, cy:214, r:82, fill:"#61dafb", "fill-opacity":".09" }),
       ...direct,
-      s("circle", { cx:420, cy:214, r:43, fill:"#61dafb" }),
-      text(420, 228, "Q", 40, "#091c31", 800, "middle"),
+      s("circle", { cx:420, cy:214, r:43, fill:"#102740", stroke:"#61dafb", "stroke-width":5 }),
+      text(420, 228, "Q", 40, "#edf8ff", 800, "middle"),
       ...xs.map((x, i) => s("g", {},
         s("circle", { cx:x, cy:420, r:32, fill:"#102740", stroke:"#61dafb", "stroke-width":4 }),
         text(x, 430, String(i + 1), 28, "#edf8ff", 700, "middle"))),
