@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +23,7 @@ test("the starter and published demos display their local card before the runtim
   await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  for (const path of ["", "demos/attention/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/"]) {
+  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {
@@ -48,6 +49,35 @@ test("the starter and published demos display their local card before the runtim
       await page.close();
     }
   }
+});
+
+test("the starter directory opens the staged GAN demo in a new tab", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const temp = await mkdtemp(join(tmpdir(), "cracktro-pages-directory-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const site = join(temp, "cracktro");
+  const root = join(import.meta.dirname, "../..");
+  execFileSync(process.execPath, ["skills/cracktro/scaffold.mjs", "--dir", site, "--title", "Cracktro"], { cwd: root });
+  await stagePages(site);
+  const { server, url } = await startPreview({ dir: site, serve: temp, port: 0 });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+  page.setDefaultTimeout(7500);
+  await page.goto(`${url}#feature-demos`);
+  const card = page.locator(".slide.active").getByRole("link", { name: /Generative Adversarial Nets/ });
+  assert.equal(await card.getAttribute("href"), "./demos/gan/");
+  const [demo] = await Promise.all([page.waitForEvent("popup"), card.click()]);
+  const gan = new URL("demos/gan/", url);
+  await demo.locator(".slide.active").getByRole("heading", { name: "Generative Adversarial Nets" }).waitFor({ timeout: 7500 });
+  assert.equal(new URL(demo.url()).pathname, gan.pathname);
+  await demo.goto(new URL("#balance-the-mix", gan).href);
+  const mix = demo.locator(".slide.active").getByRole("slider", { name: /Generator mix/ });
+  assert.equal(await mix.inputValue(), "75");
 });
 
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {

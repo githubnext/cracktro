@@ -1,0 +1,21 @@
+{
+  "id": "goodfellow-2014",
+  "type": "article",
+  "title": "Generative Adversarial Nets",
+  "author": [
+    { "family": "Goodfellow", "given": "Ian J." },
+    { "family": "Pouget-Abadie", "given": "Jean" },
+    { "family": "Mirza", "given": "Mehdi" },
+    { "family": "Xu", "given": "Bing" },
+    { "family": "Warde-Farley", "given": "David" },
+    { "family": "Ozair", "given": "Sherjil" },
+    { "family": "Courville", "given": "Aaron" },
+    { "family": "Bengio", "given": "Yoshua" }
+  ],
+  "issued": { "date-parts": [[2014, 6, 10]] },
+  "archive": "arXiv",
+  "archive_location": "1406.2661v1",
+  "version": "v1",
+  "URL": "https://arxiv.org/abs/1406.2661v1",
+  "DOI": "10.48550/arXiv.1406.2661"
+}

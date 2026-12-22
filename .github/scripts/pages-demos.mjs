@@ -11,6 +11,7 @@ import { copyOntologyAssets, syncLoaderThumbnail } from "../../skills/cracktro/s
 
 const demos = {
   attention: ["assets", "fonts", "migrations", "operators", "references", "slides", "worker"],
+  gan: ["assets", "fonts", "references", "refresh", "slides"],
   "onnx-webgpu": [],
   odyssey: ["references", "refresh"],
   tokengeist: ["figures", "references", "slides"],

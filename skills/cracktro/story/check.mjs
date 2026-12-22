@@ -87,7 +87,7 @@ const kind = x => String(x).split(":")[0].trim();
 const signature = visual => `${[...visual.techniques].sort().join("+")}|${visual.composition}`;
 const VISUAL = { takeaway: "the one sentence a viewer should remember", audience: "who reads it and what they know", data: "the data shape (fields, scale, window)", inventory: "what the visualization inventory showed" };
 
-// Visualization exploration (storytelling stage 5): `visualization` plus `concepts[].visual`. Opt-in: without a top-level
+// Visualization exploration: `visualization` plus `concepts[].visual`. Opt-in: without a top-level
 // `visualization` only malformed `visual` blocks are reported.
 function checkVisualization(d, err) {
   const cs = Array.isArray(d.concepts) ? d.concepts : [];
@@ -241,8 +241,8 @@ export function checkStories(dossiers, deck = null, { publish = false } = {}) {
     errors.push(...checkDossier(story, where, { persisted, publish }));
     if (persisted && story?.review?.reviewer === "self") warnings.push(`${where}: review was not done by a fresh editor context`);
     if (persisted && story?.review?.stage === "plan") warnings.push(`${where}: plan review is not publication-ready; rerun with --publish after slide review`);
-    // A warning, not an error: persisted dossiers written before stage 5 recorded `visualization` keep passing until reworked.
-    if (story?.status === "measured" && story.visualization === undefined) warnings.push(`${where}: no visualization exploration recorded (storytelling stage 5)`);
+    // Older persisted dossiers without `visualization` keep passing until reworked.
+    if (story?.status === "measured" && story.visualization === undefined) warnings.push(`${where}: no visualization exploration recorded (see story-delight.md)`);
     if (story?.id) {
       if (seen.has(story.id)) errors.push(`${where}: duplicate slide id ${story.id} (also in ${seen.get(story.id)})`);
       else seen.set(story.id, where);
