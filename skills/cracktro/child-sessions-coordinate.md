@@ -92,6 +92,11 @@ to `high` or `low`, not the combined label. Leave context tier unchanged. For `t
 use a comparable supported model with the required tools and image access; omit unsupported
 options. Keep routing metadata out of blind briefs.
 
+For the three independent Story pitchers, use the two story-planning examples above and Neon.
+Resolve Neon by its actual host-advertised model ID; do not guess an ID. For any unavailable pick,
+use a different available story-planning model when possible. Keep the sessions independent and
+record substitutions or reduced model diversity for the phase 4 gate.
+
 Route by the decision, not the file name. Use the Story architect hint for a band arc pass,
 Slide producer for builds, migrations and remakes, and Rank reviewer for scoring. For unlisted
 work use the cheapest capable model, raising effort before size. Send arc changes back to the planner.

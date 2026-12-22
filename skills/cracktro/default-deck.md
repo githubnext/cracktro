@@ -53,7 +53,8 @@ Phase 2 decides the mode from the inventory; record it as `inventory.json` `mode
   `theme.md` (moodboard). `gh aw logs --json` downloads files: use `-o` scratch, bound collection and clean
   up ([data refresh](data-refresh.md#log-downloads-and-scratch)).
 - Phase 4 gate: show the context brief, product features, detected campaigns and experiments, clusters,
-  [band plan](adventure.md) (theme, question, progression, payoff), deck arc and AW theses. Interactive: confirm with the user.
+  [band plan](adventure.md) (theme, question, progression, payoff), deck arc and AW theses, and why the
+  selected story worked better than the alternatives. Interactive: confirm with the user.
   Autopilot: state assumptions and continue.
 
 ## Construction gates
@@ -92,7 +93,7 @@ Context researcher → [default-deck-context.md](default-deck-context.md): windo
 visual identity and guidelines.
 
 Parallel child: **C4 researcher** → [C4 summary](default-deck-context.md#c4-summary).
-Pass reply verbatim to phase 4 Story architect.
+Pass the reply verbatim to the phase 4 Story pitchers and Story architect.
 
 ### 2. Inventory AWs and Actions
 
@@ -107,9 +108,10 @@ dossier `intent`, `evidence[]`, evidence ranges.
 
 ### 4. Cluster, discover stories and compose the arc
 
-Story architect (stages 3–4; the coordinator holds the phase 4 gate) →
-[default-deck-arc.md](default-deck-arc.md): clusters, campaign and experiment bands, deck skeleton, archetypes
-→ `clusters.json`, dossier `narrative`, `deck.json`.
+After phases 1–3 are complete, run the [independent story pitch pass](default-deck-arc.md#independent-story-pitches)
+once for the whole deck. Collect the pitches before starting the Story architect.
+The architect synthesizes them (stages 3–4) into clusters, band arcs, a deck skeleton and archetypes
+→ `clusters.json`, dossier `narrative`, `stories/deck.json`. The coordinator holds the phase 4 gate.
 
 ### 5. Build the branded theme and synth
 

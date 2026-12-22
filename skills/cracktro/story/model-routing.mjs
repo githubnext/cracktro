@@ -32,6 +32,7 @@ export const roles = {
   "Inventory researcher": ["small/low"],
   "Intent researcher": ["small/high"],
   "Evidence researcher": ["small/high"],
+  "Story pitcher": ["large/high"],
   "Story architect": ["large/high"],
   "Theme designer": ["small/high"],
   "Synth designer": ["small/high"],
