@@ -109,12 +109,10 @@ window.CracktroDeck.slide({
       r32.badge.style.stroke = r32.badgeText.style.fill = i >= 3 ? "var(--blue-ink)" : "var(--orange-ink)";
       r32.badgeText.textContent = i >= 3 ? "Def" : "Lim";
       select(i === 0 ? "2851" : i === 2 ? null : "2989");
-      panes.forEach(p => p.classList.toggle("on", i >= 4));
-      e410.classList.toggle("on", i >= 4);
-      e410.classList.toggle("open", i >= 5);
+      [...panes, e410].forEach(p => { p.classList.toggle("on", i >= 4); p.classList.toggle("open", i >= 5); });
       winLabel.classList.toggle("on", i === 4);
       same.classList.toggle("on", i === 4);
-      covered.classList.toggle("on", i >= 4);
+      covered.classList.toggle("on", i === 4);
       cols["3854"].classList.toggle("alt", i >= 5);
       altLabel.classList.toggle("on", i >= 5);
     };
@@ -130,7 +128,7 @@ window.CracktroDeck.slide({
           "*32 appears with hatched, unread introns and a Lim badge; it shows g.2851, g.3854 and g.4181 only.",
           "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.",
           "An opaque grey cover marked “not read by this test” shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
-          "A second window opens on E410K, marked in blue: the only SNV that tells *41 from *32.",
+          "The cover lifts: the full tracks return with the splice column and a blue E410K column, the only SNV that tells *41 from *32.",
         ] }),
       notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Pause on the single window and ask the room which allele they are looking at.",
     };

@@ -69,9 +69,10 @@ window.CracktroDeck.slide({
       s("text", { x:X(1.5) + 6, y:98, "font-size":18, fill:"var(--muted)", ...mono }, "was 1.5"));
     const tsp = (t, attrs = {}) => s("tspan", attrs, t);
     const note = (n, art, ...text) => {
-      art.setAttribute("x", RX); art.setAttribute("y", rowY[n - 1] - 50);
+      art.setAttribute("x", RX); art.setAttribute("y", rowY[n - 1] - 64);
+      art.setAttribute("width", 280); art.setAttribute("height", 128);
       return s("g", { class:"fn-note" }, art,
-        s("text", { x:RX + 250, y:rowY[n - 1] + 13, "font-size":38, fill:"var(--ink)" }, ...text));
+        s("text", { x:RX + 310, y:rowY[n - 1] + 13, "font-size":38, fill:"var(--ink)" }, ...text));
     };
     const notes = [
       note(1, fan, tsp("Which SNVs? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*4", { "font-style":"italic" }), tsp(" never ruled out.")),
