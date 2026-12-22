@@ -4557,7 +4557,7 @@
   .bh-chapter.cr-reveal-current { border-color: var(--bh); }
   .bh-chapter h3 { margin: 0 0 12px; color: #9198a1; font: 650 30px/1.2 var(--sans); }
   .bh-chapter.cr-reveal-current h3 { color: var(--bh2); }
-  .bh-chapter.cr-reveal-future ol { visibility: hidden; }
+  .bh-chapter.cr-reveal-future ol { display: none; }
   .bh-chapter ol { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
   .bh-chapter li { flex-direction: row; justify-content: start; align-items: center; gap: 12px; height: auto; min-height: 48px; padding: 8px 12px; border-radius: 8px; border-top-width: 1px; }
   .active .bh-chapter li { animation: none; }

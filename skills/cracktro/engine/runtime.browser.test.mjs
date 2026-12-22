@@ -796,7 +796,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         deck.go("navigate", { restart: true });
         await deck.whenSettled();
         const read = () => [...document.querySelectorAll(".active .bh-chapter")].map(e =>
-          getComputedStyle(e.querySelector("ol")).visibility === "visible");
+          getComputedStyle(e.querySelector("ol")).display !== "none");
         const first = read();
         deck.step(1);
         const second = read();
