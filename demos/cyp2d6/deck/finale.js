@@ -79,8 +79,16 @@ window.CracktroDeck.slide({
       note(2, copies, tsp("How many copies? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("Never counted.")),
       note(3, ruler, tsp("Which values? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*10", { "font-style":"italic" }), tsp(" = 0.25: edge of normal.")),
     ];
-    const star = s("svg", { viewBox:"0 0 1720 480", role:"img", "aria-label":"A giant asterisk drawn one stroke per footnote. Each stroke's numbered tip points along a leader line to its footnote: which SNVs were tested, how many copies were counted, and which activity values were used." },
-      ...ghost, ...strokes, ...leaders, ...tips, ...notes);
+    const zx = 322, zy = -138, zr = 30, ZR = R + 46;
+    const tan = sgn => {
+      const dx = C - zx, dy = C - zy, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx) + sgn * Math.asin((ZR - zr) / d) + sgn * Math.PI / 2;
+      return [[zx + zr * Math.cos(a), zy + zr * Math.sin(a)], [C + ZR * Math.cos(a), C + ZR * Math.sin(a)]];
+    };
+    const zoom = s("g", { "aria-hidden":"true", stroke:"var(--muted)", "stroke-width":3, fill:"none", "stroke-dasharray":"10 8" },
+      s("circle", { cx:zx, cy:zy, r:zr }), s("circle", { cx:C, cy:C, r:ZR }),
+      ...[1, -1].map(g => { const [[x1, y1], [x2, y2]] = tan(g); return s("path", { d:`M${x1} ${y1}L${x2} ${y2}` }); }));
+    const star = s("svg", { viewBox:"0 0 1720 480", role:"img", "aria-label":"The asterisk of *10 on the report, zoomed into a giant asterisk drawn one stroke per footnote. Each stroke's numbered tip points along a leader line to its footnote: which SNVs were tested, how many copies were counted, and which activity values were used." },
+      zoom, ...ghost, ...strokes, ...leaders, ...tips, ...notes);
     const punch = h("h2", { class:"fn-punch" }, "Every ", h("span", {}, "*"), " has a footnote.");
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");
     const el = h("section", { class:"slide cyp" },
