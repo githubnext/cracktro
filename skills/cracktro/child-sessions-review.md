@@ -86,6 +86,8 @@ Run it with `--sha <full-sha>`, either `--ids <changed-ids>` or `--all`,
 selects every non-frozen slide for the initial rank pass. The default private
 bundle is under the OS temporary directory at `cracktro-integrated/<full-sha>`;
 keep the context JSON outside the worktree so the clean-input guard can pass.
+The verifier loads the reviewed extractor and runner as external engine-owned
+scripts; it does not execute JavaScript supplied through the browser driver.
 It contains `manifest.json`, `extract.json`, `reviewer-input.json`, final-frame
 captures and check/run logs. A nonzero exit means blocked or failed evidence.
 Dirty inputs, a mismatched or changed HEAD, reduced motion, missing browser or

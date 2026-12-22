@@ -16,13 +16,12 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
 import { checkImages } from "../build/images.js";
 import { extractErrors, liveness, rankingURL, signals } from "../story/rank.mjs";
-import { serve as serveReceiver } from "../story/receive.mjs";
+import { decode as decodeReceivedBody, fileName } from "../story/receive.mjs";
 import { startPreview } from "../serve.mjs";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
 
@@ -238,19 +237,60 @@ async function runChecks(checks, root, outDir, timeout) {
   return results;
 }
 
-async function waitForRankRun(page, timeout, count = 1) {
-  const budget = timeout * Math.max(1, count);
-  await page.waitForFunction(() => !!window.CracktroRank?.state()?.done, null, { timeout: budget });
-  const state = await page.evaluate(() => window.CracktroRank.state());
-  if (state.error) throw new Error(state.error);
-  return page.evaluate(() => window.CracktroRank.result());
+const RANK_SCRIPT_PATH = "/.well-known/cracktro/rank-extract.js";
+const RUNNER_SCRIPT_PATH = "/.well-known/cracktro/integrated-runner.js";
+const RECEIVE_PATH = "/.well-known/cracktro/integrated-receive";
+
+export function integratedHTML(html, pageURL, { ids, post, timeout }) {
+  const origin = new URL(pageURL).origin;
+  const rankScript = new URL(RANK_SCRIPT_PATH, origin).href;
+  const runnerScript = new URL(RUNNER_SCRIPT_PATH, origin);
+  runnerScript.searchParams.set("ids", JSON.stringify(ids));
+  runnerScript.searchParams.set("post", post);
+  runnerScript.searchParams.set("timeout", String(timeout));
+  const tags = [rankScript, runnerScript.href]
+    .map(src => `<script src="${src.replaceAll("&", "&amp;")}"></script>`)
+    .join("");
+  const closingBody = /<\/body\s*>/i.exec(html);
+  return closingBody
+    ? `${html.slice(0, closingBody.index)}${tags}${html.slice(closingBody.index)}`
+    : `${html}${tags}`;
+}
+
+async function waitForRunnerResult(captureDir, timeout, count) {
+  const resultPath = join(captureDir, "records.json");
+  const errorPath = join(captureDir, "error.json");
+  const deadline = Date.now() + timeout * Math.max(1, count) * 2 + 5_000;
+  while (Date.now() < deadline) {
+    if (await exists(errorPath)) {
+      const { message } = JSON.parse(await readFile(errorPath, "utf8"));
+      throw new Error(message || "The integrated browser runner failed.");
+    }
+    if (await exists(resultPath)) return JSON.parse(await readFile(resultPath, "utf8"));
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error("Timed out waiting for integrated browser evidence.");
+}
+
+async function waitForCaptureResult(captureDir, timeout, count) {
+  const resultPath = join(captureDir, "capture-result.json");
+  const errorPath = join(captureDir, "error.json");
+  const deadline = Date.now() + timeout * Math.max(1, count) + 5_000;
+  while (Date.now() < deadline) {
+    if (await exists(errorPath)) {
+      const { message } = JSON.parse(await readFile(errorPath, "utf8"));
+      throw new Error(message || "The integrated browser runner failed.");
+    }
+    if (await exists(resultPath)) return JSON.parse(await readFile(resultPath, "utf8"));
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error("Timed out waiting for integrated browser captures.");
 }
 
 async function captureEvidence({ root, url, ids, outDir, timeout }) {
   let preview = null;
   let browser = null;
   let page = null;
-  let receiver = null;
   const errors = [];
   try {
     if (!url) {
@@ -268,27 +308,70 @@ async function captureEvidence({ root, url, ids, outDir, timeout }) {
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     page.setDefaultTimeout(timeout);
-    const target = rankingURL(url);
-    const response = await page.goto(target, { waitUntil: "domcontentloaded", timeout });
-    if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
-    await page.waitForFunction(() => window.CracktroDeck?.deck());
-    await page.addScriptTag({ path: fileURLToPath(new URL("../story/rank-extract.js", import.meta.url)) });
-    await page.evaluate(ids => window.CracktroRank.start({ only: ids }), ids);
-    const records = await waitForRankRun(page, timeout, ids.length);
-
     const captureDir = join(outDir, "captures");
     await mkdir(captureDir, { recursive: true, mode: 0o700 });
-    receiver = serveReceiver(captureDir, 0, { log: () => {} });
-    await new Promise((resolveListen, reject) => {
-      receiver.once("listening", resolveListen);
-      receiver.once("error", reject);
+    const scriptSources = new Map([
+      [RANK_SCRIPT_PATH, new URL("../story/rank-extract.js", import.meta.url)],
+      [RUNNER_SCRIPT_PATH, new URL("./integrated-runner.js", import.meta.url)],
+    ]);
+    let injected = false;
+    let targetOrigin = null;
+    await page.route("**/*", async route => {
+      const request = route.request();
+      const requestURL = new URL(request.url());
+      if (requestURL.origin === targetOrigin && request.frame() === page.mainFrame() &&
+          requestURL.pathname.startsWith(`${RECEIVE_PATH}/`) && request.method() === "POST") {
+        const name = fileName(`/${requestURL.pathname.slice(RECEIVE_PATH.length + 1)}`);
+        if (!name) {
+          await route.fulfill({ status: 400, body: "bad file name" });
+          return;
+        }
+        const body = request.postDataBuffer()?.toString("utf8") ?? "";
+        await writeFile(join(captureDir, name), decodeReceivedBody(body));
+        await route.fulfill({ status: 200, body: `saved ${name}` });
+        return;
+      }
+      const source = requestURL.origin === targetOrigin && request.frame() === page.mainFrame()
+        ? scriptSources.get(requestURL.pathname)
+        : null;
+      if (source) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/javascript; charset=utf-8",
+          body: await readFile(source, "utf8"),
+        });
+        return;
+      }
+      if (!injected && request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+        const response = await route.fetch({ maxRedirects: 0 });
+        if (response.status() >= 300 && response.status() < 400) {
+          await route.fulfill({ response });
+          return;
+        }
+        const contentType = response.headers()["content-type"] || "";
+        if (response.ok() && contentType.includes("text/html")) {
+          const html = integratedHTML(await response.text(), request.url(), {
+            ids,
+            post: new URL(RECEIVE_PATH, request.url()).href,
+            timeout,
+          });
+          targetOrigin = requestURL.origin;
+          injected = true;
+          await route.fulfill({ response, body: html });
+          return;
+        }
+        await route.fulfill({ response });
+        return;
+      }
+      await route.continue();
     });
-    const port = receiver.address().port;
-    await page.evaluate(({ ids, post }) => window.CracktroRank.shoot(ids, { post }), {
-      ids,
-      post: `http://127.0.0.1:${port}`,
+    const response = await page.goto(rankingURL(url), { waitUntil: "domcontentloaded", timeout });
+    if (response && !response.ok()) throw new Error(`Page returned HTTP ${response.status()}.`);
+    const records = await waitForRunnerResult(captureDir, timeout, ids.length).catch(error => {
+      if (errors.length) throw new Error(`${error.message}\nBrowser errors:\n${errors.join("\n")}`);
+      throw error;
     });
-    const captures = await waitForRankRun(page, timeout, ids.length);
+    const captures = await waitForCaptureResult(captureDir, timeout, ids.length);
     if (errors.length) throw new Error(`Browser errors:\n${errors.join("\n")}`);
     const paths = Object.fromEntries(captures.saved.map(id => [id, join(captureDir, `${id}.jpg`)]));
     for (const path of Object.values(paths)) {
@@ -304,16 +387,12 @@ async function captureEvidence({ root, url, ids, outDir, timeout }) {
     };
   } finally {
     try {
-      if (receiver) await new Promise(resolveClose => receiver.close(resolveClose));
+      if (page) await page.close();
     } finally {
       try {
-        if (page) await page.close();
+        if (browser) await browser.close();
       } finally {
-        try {
-          if (browser) await browser.close();
-        } finally {
-          if (preview) await new Promise(resolveClose => preview.server.close(resolveClose));
-        }
+        if (preview) await new Promise(resolveClose => preview.server.close(resolveClose));
       }
     }
   }

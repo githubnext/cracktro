@@ -92,7 +92,7 @@ node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # r
   - `source: "system"`: `motion=1` cannot override it. Turn the setting off for the ranking browser or emulate `prefers-reduced-motion: no-preference` for that tab (CDP `Emulation.setEmulatedMedia`); never the viewer's own browser.
   - Never toggle the deck's animations (Q, `controller.motion`): that persists the viewer's preference.
   - The extractor refuses reduced motion, records motion state per record and stops if it changes mid-run. `CracktroRank.start({ accessibility: true })` extracts reduced variants for a separate accessibility check, records `motion.accessibility` and leaves `stepMotion` unjudged; `signals` rejects that extract, even under full motion.
-- Load the installed `story/rank-extract.js` as a script file (e.g. Playwright `page.addScriptTag({ path: extractorPath })`), never by evaluating fetched text.
+- The integrated verifier loads the installed `story/rank-extract.js` as an external script from reviewed source. Do not pass JavaScript text through browser-driver APIs or inject inline scripts.
 - In the page, keep each call short; poll, never block:
 
 ```js

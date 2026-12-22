@@ -8,9 +8,28 @@ import { fileURLToPath } from "node:url";
 import { loadLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
 import { launchBrowser, loadPlaywright } from "./shoot.mjs";
-import { parseCLI, runIntegratedVerification } from "./integrated.mjs";
+import { integratedHTML, parseCLI, runIntegratedVerification } from "./integrated.mjs";
 
 const SHA = "a".repeat(40);
+
+test("integrated browser bootstrap loads reviewed external scripts with data-only options", () => {
+  const html = integratedHTML("<html><body></body></html>", "https://example.test/deck/", {
+    ids: ["slide-a"],
+    post: "https://example.test/.well-known/cracktro/integrated-receive",
+    timeout: 15000,
+  });
+  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]
+    .map(([, src]) => new URL(src.replaceAll("&amp;", "&")));
+  assert.deepEqual(scripts.map(script => script.pathname), [
+    "/.well-known/cracktro/rank-extract.js",
+    "/.well-known/cracktro/integrated-runner.js",
+  ]);
+  assert.ok(scripts.every(script => script.origin === "https://example.test"));
+  assert.deepEqual(JSON.parse(scripts[1].searchParams.get("ids")), ["slide-a"]);
+  assert.equal(scripts[1].searchParams.get("post"), "https://example.test/.well-known/cracktro/integrated-receive");
+  assert.equal(scripts[1].searchParams.get("timeout"), "15000");
+  assert.doesNotMatch(html, /<script(?:\s[^>]*)?>[^<]/i);
+});
 
 async function fixture(t) {
   const root = await mkdtemp(join(tmpdir(), "cracktro-integrated-test-"));
