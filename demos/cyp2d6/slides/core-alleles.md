@@ -14,7 +14,7 @@ core allele definition, suballele, *2, *32, *41, g.2989G>A, rs28371725, splice d
 - Star thirty-two was first read from exons only. Nobody looked at the introns.
 - When they did, the same splice defect was there.
 - So a test that reads only that SNV sees forty-one and thirty-two as the same allele.
-- Only E410K tells them apart. And six more alleles carry that splice SNV in their core.
+- Only E410K tells them apart. And sixty-nine, ninety-one and four more alleles carry that splice SNV in their core.
 
 #### Steps
 
@@ -22,7 +22,7 @@ core allele definition, suballele, *2, *32, *41, g.2989G>A, rs28371725, splice d
 - *32 appears with hatched, unread introns; it shows g.2851, g.3854 and g.4181 only.
 - A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, and the g.2989 column highlights both *41 and *32.
 - A white fade marked “not read by this test” dims the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.
-- A second window opens in the fade on E410K, marked in blue: the only SNV that tells *41 from *32, which this test never reads. Inside the fade, six more alleles that share the splice SNV as a core SNV appear: *69, *91, *119, *123, *132 and *138.
+- A second window opens in the fade on E410K, marked in blue: the only SNV that tells *41 from *32, which this test never reads.
 
 #### Reading
 

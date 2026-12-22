@@ -87,9 +87,6 @@ window.CracktroDeck.slide({
     const same = s("g", { class:"ca-alt-label" },
       s("rect", { x:OX + 180, y:350, width:240, height:64, rx:32, fill:"#fff", stroke:"var(--verm)", "stroke-width":3 }),
       s("text", { class:"ca-same-text", x:OX + 300, y:396, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--verm-ink)" }, "*41 = *32 ?"));
-    const kin = s("g", { class:"ca-alt-label ca-kin" },
-      s("text", { x:OX + 300, y:562, "text-anchor":"middle", "font-size":20, fill:"var(--ink)" }, "the splice SNV is also core in"),
-      s("text", { x:OX + 300, y:594, "text-anchor":"middle", "font-size":24, "font-weight":700, "font-style":"italic", fill:"var(--verm-ink)", "font-family":"ui-monospace,Menlo,monospace" }, "*69 *91 *119 *123 *132 *138"));
     const altLabel = s("text", { class:"ca-alt-label", x:OX + snvs[2].x, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--blue-ink)" }, "only E410K tells them apart");
     const svg = s("svg", { viewBox:"0 0 1240 600", role:"img",
       "aria-label":"Three CYP2D6 core alleles drawn as nine exons with SNV lollipops. *2 carries g.2851C>T and g.4181G>C. *41 adds g.2989G>A, a splice defect in intron 6. *32 carries all four including g.3854G>A, E410K." },
@@ -97,7 +94,7 @@ window.CracktroDeck.slide({
         s("rect", { width:14, height:14, fill:"#ffffffe0" }), s("path", { d:"M0 0v14", stroke:"#9aa4ad", "stroke-width":5 }))),
       ...Object.values(cols), altLabel,
       ...snvs.map((v, k) => s("text", { class:`ca-aa${k === 0 || k === 3 ? " ca-hide" : ""}`, x:OX + v.x + (k === 1 ? 40 : 0), y:k === 1 ? 600 : 578, "text-anchor":"middle", "font-size":19, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, v.aa)),
-      ...built.map(b => b.g), scan, ...panes, e410, covered, same, kin, winLabel);
+      ...built.map(b => b.g), scan, ...panes, e410, covered, same, winLabel);
     const select = id => Object.entries(cols).forEach(([k, c]) => c.classList.toggle("on", k === id));
     let last = -1;
     const paint = i => {
@@ -115,7 +112,6 @@ window.CracktroDeck.slide({
       same.classList.toggle("on", i >= 4);
       svg.querySelectorAll(".ca-hide").forEach(t => t.classList.toggle("off", i >= 4));
       covered.classList.toggle("on", i >= 4);
-      kin.classList.toggle("on", i >= 5);
       cols["3854"].classList.toggle("alt", i >= 5);
       altLabel.classList.toggle("on", i >= 5);
     };
@@ -131,9 +127,9 @@ window.CracktroDeck.slide({
           "*32 appears with hatched, unread introns; it shows g.2851, g.3854 and g.4181 only.",
           "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, and the g.2989 column highlights both *41 and *32.",
           "A white fade marked “not read by this test” dims the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
-          "A second window opens in the fade on E410K, marked in blue: the only SNV that tells *41 from *32, which this test never reads. Inside the fade, six more alleles that share the splice SNV as a core SNV appear: *69, *91, *119, *123, *132 and *138.",
+          "A second window opens in the fade on E410K, marked in blue: the only SNV that tells *41 from *32, which this test never reads.",
         ] }),
-      notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Pause on the single window and ask the room which allele they are looking at.",
+      notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown. g.2989G>A is also core in *69, *91, *119, *123, *132 and *138, and *32 got a new PharmVar ID (PV00141 retired, PV00456 assigned).\nWhen: Pause on the single window and ask the room which allele they are looking at.",
     };
   },
 });
