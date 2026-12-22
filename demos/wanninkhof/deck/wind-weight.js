@@ -22,7 +22,7 @@ window.CracktroDeck.slide({
       return { bar, ratio: transfer / time };
     });
     const visual = art("A normalized Rayleigh reconstruction with mean wind 7.4 meters per second. Wind frequency peaks near six; transfer contribution peaks near ten.", [
-      label(79, 33, "FRACTION PER 0.5 m/s BIN", "mist"),
+      label(79, 33, "SYNTHETIC · FRACTION PER 0.5 m/s BIN", "mist"),
       plot("rayleigh-share", [
         ...axes,
         ...bars.map(({ bar }) => bar),

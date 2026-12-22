@@ -11,6 +11,9 @@ window.CracktroDeck.slide({
       `M${zero} ${y - 16}h${280 * direction}v-12l${20 * direction} 28l${-20 * direction} 28v-12H${zero}Z`,
       `${cls} bar`, { ...plotMark, style: origin },
     );
+    const growArrows = (left, right) => s("g", {
+      class: "grow", ...plotMark, style: { ...origin, transformBox: "view-box" },
+    }, left, right);
     const windLoss = arrow(165, -1, "foam"), windGain = arrow(165, 1, "foam");
     const transferLoss = arrow(368, -1, "foam"), transferGain = arrow(368, 1, "lime");
     const lowWind = text(160, 119, "", "foam", "middle");
@@ -28,7 +31,7 @@ window.CracktroDeck.slide({
       plot("wind-offsets", [
         label(48, 77, "WIND CHANGE FROM STEADY · m/s", "foam"),
         lowWind, text(zero, 119, "0", "mist", "middle"), highWind,
-        line("M95 165H765"), windLoss, windGain,
+        line("M95 165H765"), reveal(0, growArrows(windLoss, windGain)),
         line(`M${zero} 130V200`),
         label(zero, 221, "LULL  ←    6 m/s STEADY    →  GUST", "mist", "middle"),
       ]),
@@ -42,8 +45,7 @@ window.CracktroDeck.slide({
           label(48, 299, "TRANSFER VELOCITY CHANGE · cm/h", "foam"),
           text(zero, 339, "0", "mist", "middle"),
           line("M95 368H765"),
-          s("g", { class: "grow", ...plotMark, style: { ...origin, transformBox: "view-box" } },
-            transferLoss, transferGain),
+          growArrows(transferLoss, transferGain),
           line(`M${zero} 344V397`),
           loss, gain,
         ]),

@@ -10,8 +10,8 @@ chemical enhancement, low wind, unit chart, normalized share, Eq. 3, Eq. 8
 
 #### Captions
 
-- Each chamber holds one case's whole modeled transfer. Why does the calm chamber need so much lime to fill up?
-- Physical mixing at 2 m/s fills only 29 cells, so enhancement supplies 71. At 8 m/s mixing fills 89 and chemistry adds 11.
+- Foam shows what the physical model can supply on its own. Which case leaves more room for the chemistry model to make a difference?
+- The small lime share in stronger wind is part of a larger transfer rate. These chambers tell us what makes up each total, not which wind transfers more.
 
 #### Reading
 
