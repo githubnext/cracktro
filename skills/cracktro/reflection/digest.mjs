@@ -51,9 +51,13 @@ export function readEvents(dir) {
   return events;
 }
 
-function resultText(data) {
+export function resultText(data) {
   const content = data?.result?.content ?? data?.result?.detailedContent ?? data?.error?.message ?? "";
   return typeof content === "string" ? content : JSON.stringify(content);
+}
+
+export function childSessionId(text) {
+  return text.match(/(?:\b(?:session_id|id)\b:?\s*"?|sessions\/)([0-9a-f-]{36}|[0-9a-f]{32})\b/i)?.[1] ?? null;
 }
 
 function argSummary(args) {
@@ -178,8 +182,7 @@ export function digest(events, { id } = {}) {
         if (name === "rename_branch") branches.add(text.match(/renamed to "([^"]+)"/)?.[1] ?? start.arguments?.name);
         if (typeof command === "string") for (const match of command.matchAll(/\bgit\s+(?:-C\s+\S+\s+)?(?:checkout\s+-[bB]|switch\s+-[cC]|branch\s+-[mM])\s+([\w.][\w./-]*)/g)) branches.add(match[1]);
         if (/^(create_session|open_pr_session|open_issue_session|fork_session)$/.test(name)) {
-          const child = text.match(/(?:\b(?:session_id|id)\b:?\s*"?|sessions\/)([0-9a-f-]{36}|[0-9a-f]{32})\b/i)?.[1];
-          out.children.push({ id: child ?? null, tool: name, name: start.arguments?.name, kickoff: argSummary(start.arguments) });
+          out.children.push({ id: childSessionId(text), tool: name, name: start.arguments?.name, kickoff: argSummary(start.arguments) });
         }
         if (name === "task") {
           const item = agent(data.toolCallId);
@@ -204,7 +207,7 @@ export function digest(events, { id } = {}) {
   return out;
 }
 
-function isoTime(value) {
+export function isoTime(value) {
   if (typeof value !== "string") return NaN;
   const match = /^(\d{4})(?:-(\d{2})-(\d{2})|(\d{2})(\d{2}))T(\d{2})(?:(?::(\d{2})(?::(\d{2}))?)|(\d{2})(\d{2})?)?(?:[.,](\d+))?(?:Z|([+-])(\d{2})(?::?(\d{2}))?)$/i.exec(value);
   if (!match) return NaN;
