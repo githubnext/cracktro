@@ -22,12 +22,12 @@ core allele definition, suballele, *2, *32, *41, g.2989G>A, rs28371725, splice d
 - *41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.
 - *32 appears with hatched, unread introns and a Lim badge; it shows g.2851, g.3854 and g.4181 only.
 - A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.
-- A white scrim shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.
+- An opaque grey cover marked “not read by this test” shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.
 - A second window opens on E410K, marked in blue: the only SNV that tells *41 from *32.
 
 #### Reading
 
-[{"type": "text", "text": "Three CYP2D6 core alleles are drawn as nine schematic exons with SNV lollipops. *2 (normal function) carries g.2851C>T (R296C) and g.4181G>C (S486T). *41 (decreased function) adds g.2989G>A, a splice defect in intron 6. *32 also carries g.3854G>A (E410K). A core allele includes only SNVs that change an amino acid, expression or splicing and that appear on every suballele. *32 was first defined by exon sequencing only (evidence level Lim); a full-length sequence revealed g.2989G>A on it, which was added to its core definition, and its evidence was raised to Def. A test that reads g.2989G>A without g.3854G>A could therefore call *41 when the allele is *32. Whether E410K changes function further is unknown. A white scrim then leaves a single window on g.2989G>A, through which *41 and *32 look identical, before a second window opens on E410K, the SNV that separates them."}]
+[{"type": "text", "text": "Three CYP2D6 core alleles are drawn as nine schematic exons with SNV lollipops. *2 (normal function) carries g.2851C>T (R296C) and g.4181G>C (S486T). *41 (decreased function) adds g.2989G>A, a splice defect in intron 6. *32 also carries g.3854G>A (E410K). A core allele includes only SNVs that change an amino acid, expression or splicing and that appear on every suballele. *32 was first defined by exon sequencing only (evidence level Lim); a full-length sequence revealed g.2989G>A on it, which was added to its core definition, and its evidence was raised to Def. A test that reads g.2989G>A without g.3854G>A could therefore call *41 when the allele is *32. Whether E410K changes function further is unknown. An opaque grey cover then leaves a single window on g.2989G>A, through which *41 and *32 look identical, before a second window opens on E410K, the SNV that separates them."}]
 
 #### Visualization
 

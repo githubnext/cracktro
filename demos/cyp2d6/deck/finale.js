@@ -87,7 +87,7 @@ window.CracktroDeck.slide({
         h("div", { class:"fn-report" }, h("p", { class:"lab" }, "CYP2D6"), h("span", {}, geno), pheno),
         h("div", { class:"fn-mid" }, star),
         h("div", { class:"fn-end" }, prompt, punch)),
-      cypFoot(h, "Read the footnotes: tested variants · copy number · activity values"));
+      cypFoot(h, "Fictional report · footnotes recall Figure 2, Figures 1 and 5A, and the CPIC–DPWG activity values"));
     let shown = 0;
     return { group:"finale", el,
       ...stepper(3, { el,

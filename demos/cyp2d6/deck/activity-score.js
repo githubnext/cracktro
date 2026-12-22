@@ -35,7 +35,7 @@ window.CracktroDeck.slide({
       return { fillBox, text, label, nodes:[s("g", { transform:"translate(0 120)" }, fillBox), label] };
     };
     const A = block("var(--blue)", 102), B = block("var(--sky)", 250);
-    const zones = [[0, .03, "var(--verm)", 330], [.03, 1.25, "var(--orange)", 314], [1.25, 2.25, "var(--blue)", 290], [2.25, 3.3, "var(--purple)", 268]];
+    const zones = [[0, .03, "var(--verm)", 290], [.03, 1.25, "var(--orange)", 290], [1.25, 2.25, "var(--blue)", 290], [2.25, 3.3, "var(--purple)", 290]];
     const names = [[.02, "PM", "var(--verm-ink)", "start"], [.62, "IM", "var(--orange-ink)", "middle"], [1.75, "NM", "var(--blue-ink)", "middle"], [2.78, "UM", "var(--purple-ink)", "middle"]];
     const pinText = s("text", { x:0, y:58, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--ink)" }, "AS 1");
     const pinLine = s("path", { d:"M0 70V346", stroke:"var(--ink)", "stroke-width":6 });
@@ -45,7 +45,7 @@ window.CracktroDeck.slide({
     const ghost = s("g", { opacity:0 }, ghostBox, ghostText);
     const verdict = s("text", { x:X(0), y:520, "font-size":46, "font-weight":700, fill:"var(--ink)" }, "");
     const ruler = h("div", { class:"as-ruler", "data-cr-chart":"" },
-      s("svg", { viewBox:"0 0 1712 540", role:"img", "aria-label":"Two allele bars whose lengths are their activity values stack end to end above an activity-score ruler drawn as a staircase: poor and intermediate zones sit low, normal is a raised plateau and ultrarapid higher still, so 1.25 is a cliff edge. A pin marks the sum." },
+      s("svg", { viewBox:"0 0 1712 540", role:"img", "aria-label":"Two allele bars whose lengths are their activity values stack end to end above an activity-score ruler with poor, intermediate, normal and ultrarapid zones; a pin marks the sum." },
         ...zones.map(([lo, hi, c, top]) => s("rect", { x:X(lo), y:top, width:X(hi) - X(lo), height:340 - top, fill:c })),
         ...[0, 0.5, 1, 1.25, 1.5, 2, 2.25, 2.5, 3].map(v => s("g", {},
           s("path", { d:`M${X(v)} 340v14`, stroke:"var(--sci-axis,#333)", "stroke-width":2 }),

@@ -10,8 +10,8 @@ activity score calculator, allele function, gene duplication, *10 downgrade, CPI
 
 #### Captions
 
-- Star one over star ten: one plus a half lands at one and a half, comfortably on the normal plateau.
-- Then the consensus cut star ten to a quarter. Same patient, same genotype, now teetering on the cliff edge: one more small loss and they drop to intermediate.
+- Star one over star ten: one plus a half lands at one and a half, comfortably normal.
+- Then the consensus cut star ten to a quarter. Same patient, same genotype, now sitting right on the line: one more small loss and they drop to intermediate.
 
 #### Steps
 
