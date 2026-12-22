@@ -43,19 +43,24 @@ node <skill-dir>/story/rank.mjs total <slide-id> --scores "$TMPDIR/slide-scores.
 
 ## Record one review
 
-Pipe the reviewer's JSON directly into `score` to save and total one slide. Only the coordinator adds `--store`, after reviewing the merged slide:
+Pipe the independent reviewer's JSON directly into `score` to save and total one slide. Only the coordinator adds `--store`, after reviewing the merged slide:
 
 ```bash
-printf '%s\n' "$REVIEW_JSON" | node "$SKILL_DIR/story/rank.mjs" score "$SLIDE_ID" --scores - --store
+printf '%s\n' "$REVIEW_JSON" | node "$SKILL_DIR/story/rank.mjs" score "$SLIDE_ID" --scores - --store --records "$RECORDS"
 ```
 
 - `score` reads stdin by default, or use `--scores FILE`. `--scores -` also works with `total`, `rank` and `store`.
 - Use the single object or array above. `score` validates the review before writing, saves just the requested entry as a one-element array in `.cracktro-work/rank/<slide-id>.json` under the nearest layout root (otherwise the working directory), and prints only the numeric total. Never commit or force-add this scratch file.
 - Without `--store`, no deck is needed or changed. With `--store`, the command also updates the slide's `#### Rank`. Pass `--records FILE` to use the fingerprint and flags from the merged deck's current `signals` output; only then can `score` enforce the `still-switch` [encoding cap](story-rank.md#rubric-03-each). Otherwise the CLI fingerprints the slide fields and its unique `id:` block in the configured deck. For helper-built slides without a unique block, supply `--records`. `--slides FILE`, `--deck FILE` and `--date YYYY-MM-DD` override the defaults.
+- `score` validates the shape and computes a total; it does not establish that an independent review or full-motion extract occurred. Its output, stored Rank fields and `story/check.mjs --no-rank` are not proof that the rank gate passed.
 
 ## Procedure
 
 The Rank runner does browser work and keeps full records and captures on disk. For the initial rank and after every integrated merge or fix, dispatch the revision-bound, read-only handoff in `child-sessions-review.md` §Integrated revision verification with the full SHA, changed slide IDs and required host checks. Use §Visual handoff: reviewers inspect files; the coordinator gets text only. The coordinator keeps merge and gate decisions and is the only session that stores ranks.
+
+Never invent scores, reuse another slide's scores or tune scores to meet a target, or replace independent rendered review with source-only judgment. If the required browser, captures, extract or independent reviewer is unavailable, report the rank gate blocked and name the missing evidence; do not store or report unverified scores as passing. If earlier scores lack that evidence, re-extract and independently rejudge with `signals --fresh` before relying on them.
+
+An explicitly requested score above 80 is an acceptance threshold for the requested slides, not an instruction to assign that score. After the full-deck gate, inspect the ranked rows against that threshold: `below` only reports scores below 80. Revise failures and repeat extraction and independent review until they meet the requested threshold; otherwise report the work incomplete.
 
 **New slide gate:** every new slide, including a title or band header, needs a current total of at least **80/100**. [Boringness](story-rank.md#rubric-03-each) above 1/3 caps the total at 79.
 

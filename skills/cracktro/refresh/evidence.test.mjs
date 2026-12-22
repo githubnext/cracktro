@@ -327,6 +327,35 @@ test("evidence ignores synth music track names but still rejects unverifiable ci
   assert.match(rejected.stdout, /1 passed, 2 failed, 3 checked/);
 });
 
+test("evidence ignores literal create band and theme names but checks their nested values", t => {
+  const f = fixture(t);
+  const deckPath = join(f.root, "public", "talk", "deck.js");
+  f.deck("A reproducible claim.");
+  const valid = readFileSync(deckPath, "utf8");
+  for (const property of ["bands", '"bands"']) {
+    writeFileSync(deckPath, `window.CracktroDeck.create({ themes: { evidence: theme }, ${property}: {
+      evidence: ["Evidence", "A band", "evidence"],
+      other: { evidence: { kind: "run", title: "Snapshot", first: 1, lines: ["ok"], href: "https://example.com" } }
+    } });\n${valid}`);
+    const result = f.run("check", "--json");
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).map(r => r.status), ["skipped", "ok"]);
+  }
+  for (const source of [
+    "CracktroDeck.create({ bands: { evidence: [{ evidence: getEvidence() }] } });",
+    "CracktroDeck.create({ bands: { evidence: [CracktroDeck.evidence(config)] } });",
+    "CracktroDeck.create({ themes: { evidence: { nested: { evidence: getEvidence() } } } });",
+    "CracktroDeck.create({ other: { evidence: getEvidence() } });",
+    "other.create({ bands: { evidence: getEvidence() } });",
+    "CracktroDeck.create({ bands: getBands(), evidence: getEvidence() });",
+  ]) {
+    writeFileSync(deckPath, `${source}\n${valid}`);
+    const result = f.run("check", "--json");
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).map(r => r.status), ["unverifiable", "ok"]);
+  }
+});
+
 test("evidence checks and repins excerpts in a split deck's slide files, leaving deck.js alone", t => {
   const f = fixture(t);
   writeFileSync(join(f.root, "public", "talk", "deck.js"), "const shared = 1;\n");

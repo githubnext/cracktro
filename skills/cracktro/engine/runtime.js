@@ -1258,7 +1258,7 @@
       body.light .bh-sub { color: var(--academic-muted); }
       body.light .bh-row li { border-radius: 0; border-top-width: 2px; }
       .cr-bib-footer { border-top: 1px solid var(--academic-rule); }
-      .cr-cite { color: var(--academic-navy); background: transparent; }
+      .cr-cite { color: var(--academic-navy); }
     `,
     sound: { music: false, volume: 0, ui: 0 },
   };
@@ -1412,7 +1412,7 @@
       .stage thead th { border-bottom: 1px solid var(--sci-axis); font-weight: 600; text-align: left; }
       .stage :is(th, td) { padding: .3em .8em; border-left: 0; border-right: 0; }
       .cr-bib-footer { border-top: 1px solid var(--sci-rule); }
-      .cr-cite { color: var(--sci-accent); background: transparent; }
+      .cr-cite { color: var(--sci-accent); }
     `,
     sound: { music: false, volume: 0, ui: 0 },
   };
@@ -1451,7 +1451,7 @@
       body.light .bh-q { color: var(--biz-ink-2); }
       body.light .bh-row li { border: 1px solid var(--biz-rule); border-top: 4px solid var(--bh); border-radius: 10px; background: var(--surface); box-shadow: 0 1px 3px rgba(16, 24, 40, .08); }
       .cr-bib-footer { border-top: 1px solid var(--biz-rule); }
-      .cr-cite { color: var(--biz-accent); background: transparent; }
+      .cr-cite { color: var(--biz-accent); }
     `,
     sound: { music: false, volume: 0.5, ui: 0.5 },
   };
@@ -5563,7 +5563,7 @@
   /* Public sources use stage units on slides and native text sizes in the dialog, notes and reader. */
   .cr-bib-footer { position: absolute; z-index: 5; right: 7%; bottom: 7%; max-width: 72%;
     display: flex; justify-content: end; gap: 12px; overflow-x: auto; }
-  .cr-cite { color: light-dark(#425a78, #a5b8cc); background: transparent;
+  .cr-cite { color: light-dark(#425a78, #a5b8cc); background: light-dark(#fff, #151b23);
     padding: .18em .4em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: .35em;
     font: 500 ${W * .011}px/1.2 var(--sans); white-space: nowrap; }
   .cr-bib-footer .cr-cite { font-size: ${W * .0115}px; }

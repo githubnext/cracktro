@@ -1,0 +1,20 @@
+{
+  "id": "transformer-paper",
+  "type": "paper-conference",
+  "title": "Attention Is All You Need",
+  "author": [
+    {"family": "Vaswani", "given": "Ashish"},
+    {"family": "Shazeer", "given": "Noam"},
+    {"family": "Parmar", "given": "Niki"},
+    {"family": "Uszkoreit", "given": "Jakob"},
+    {"family": "Jones", "given": "Llion"},
+    {"family": "Gomez", "given": "Aidan N."},
+    {"family": "Kaiser", "given": "Lukasz"},
+    {"family": "Polosukhin", "given": "Illia"}
+  ],
+  "issued": {"date-parts": [[2017, 6]]},
+  "archive": "arXiv",
+  "archive_location": "1706.03762v7",
+  "URL": "https://arxiv.org/abs/1706.03762v7",
+  "container-title": "Advances in Neural Information Processing Systems 30"
+}

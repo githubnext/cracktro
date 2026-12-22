@@ -133,6 +133,9 @@ Before calling a deck complete, in order, even for an unpublished demo:
    score does not pass. Require `rank --summary --require-ranks` on a full, current extract and
    confirm `below` and `missing` are both empty. Also require and report full-deck liveness
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
+   A requested higher score is an acceptance threshold, not a score to supply: revise and independently
+   re-rank until the requested slides reach it. Missing browser or reviewer evidence blocks the gate;
+   never invent scores or substitute `score --store` or `--no-rank` for the procedure.
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
 4. Update `favicon.svg` to match the deck's identity and check it at 16 × 16

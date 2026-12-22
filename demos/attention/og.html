@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+    <title>Cracktro: Interactive talk decks — social preview</title>
+    <style>
+      @font-face { font-family: Mona; src: url("./fonts/MonaSansVF.woff2") format("woff2"); font-weight: 100 900; }
+      @font-face { font-family: Monaspace; src: url("./fonts/MonaspaceNeonVF.woff") format("woff"); }
+      /* Transformer attention theme. */
+      :root { --bg: #091c31; --fg: #edf8ff; --muted: #9bc1d4; --accent: #61dafb; --gold: #ffd166; --coral: #ff7a6b; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; width: 1200px; height: 630px; }
+      body { background: radial-gradient(ellipse at 85% 50%, color-mix(in srgb, var(--accent) 18%, var(--bg)), var(--bg) 55%); color: var(--fg); font-family: Mona, sans-serif; }
+      main { height: 100%; padding: 54px 64px; display: grid; grid-template-columns: 650px 1fr; gap: 12px; align-items: center; }
+      svg { width: 100%; color: var(--accent); }
+      p, h1 { margin: 0; }
+      .kicker { color: var(--accent); font: 22px Monaspace, monospace; letter-spacing: 0.1em; text-transform: uppercase; }
+      h1 { margin: 28px 0; font-size: 78px; line-height: 1; letter-spacing: -0.025em; font-weight: 750; overflow-wrap: anywhere; text-wrap: balance; }
+      .description { color: var(--muted); font-size: 30px; line-height: 1.3; text-wrap: pretty; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <p class="kicker">NeurIPS 2017 · arXiv:1706.03762</p>
+        <h1>Attention is all you need</h1>
+        <p class="description">How direct pairwise attention replaced the sequence bottleneck.</p>
+      </div>
+      <svg viewBox="0 0 410 450" aria-hidden="true">
+        <g stroke="currentColor" stroke-width="5" fill="none">
+          <circle cx="90" cy="210" r="24" fill="#61dafb" stroke="var(--bg)" stroke-width="8"/>
+          <circle cx="205" cy="210" r="24" fill="#ffd166" stroke="var(--bg)" stroke-width="8"/>
+          <circle cx="320" cy="210" r="24" fill="#ff7a6b" stroke="var(--bg)" stroke-width="8"/>
+          <path d="M114 210h67m48 0h67" stroke="#edf8ff" stroke-width="12" stroke-linecap="round"/>
+          <path d="M90 185C135 70 275 70 320 185" stroke="#61dafb" stroke-width="7"/>
+          <path d="M205 185C250 115 300 115 320 185" stroke="#ffd166" stroke-width="7"/>
+          <path d="M205 235C250 335 300 335 320 235" stroke="#ff7a6b" stroke-width="7"/>
+        </g>
+      </svg>
+    </main>
+  </body>
+</html>
