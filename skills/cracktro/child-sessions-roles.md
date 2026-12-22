@@ -91,6 +91,7 @@ and only its printed URL. Never share ports or stop another worker's server. Clo
 ## Context
 Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.
 <Repository mode, layout, people, visibility, host rules, phase decisions and frozen slides>.
+<Browser capability record from preflight.mjs, package/browser policy and blocked status; no sibling paths>.
 <Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
 same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
 <Image handoff if relevant: policy, purpose, pattern, asset ID, crop, live layers,

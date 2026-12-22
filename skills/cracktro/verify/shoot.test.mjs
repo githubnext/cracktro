@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, shoot, walkSlides, withBrowserPage, withDeckPage, writeMosaic } from "./shoot.mjs";
+import { preflightBrowser } from "./preflight.mjs";
 import { serve } from "../perf/perf.mjs";
 
 test("CLI help works without optional browser packages", () => {
@@ -30,6 +31,33 @@ test("launch delegates temporary profile ownership to Playwright, including Chro
     assert.equal(await launchBrowser(chromium, { CHROME_PATH: executablePath, CRACKTRO_SHOOT_CHROME_ARGS: "  --disable-gpu   --mute-audio " }), browser);
     assert.deepEqual(calls.at(-1), { headless: true, executablePath, args: ["--disable-gpu", "--mute-audio"] });
   }
+});
+
+test("browser preflight closes a successful launch and returns one actionable blocked record", async () => {
+  let closed = false;
+  const chromium = {
+    executablePath: () => "/mock/chromium",
+  };
+  const ready = await preflightBrowser({
+    cwd: "/mock/project",
+    env: {},
+    load: async () => chromium,
+    launch: async () => ({ close: async () => { closed = true; } }),
+  });
+  assert.equal(ready.ok, true);
+  assert.equal(ready.status, "browser-ready");
+  assert.equal(ready.executable, "/mock/chromium");
+  assert.equal("entry" in ready, false);
+  assert.equal("modules" in ready, false);
+  assert.equal(closed, true);
+
+  const blocked = await preflightBrowser({
+    load: async () => { throw new Error("Playwright is not available"); },
+  });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.status, "browser-unavailable");
+  assert.match(blocked.error, /not available/);
+  assert.match(blocked.recipe, /npm ci --prefix "\$SKILL_DIR"/);
 });
 
 test("profile overrides fail before launch with temporary-profile guidance", async () => {

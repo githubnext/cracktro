@@ -32,7 +32,14 @@ Before launching each child:
    - Install stalls at preview: stop it and report the blocker; do not retry the same prompt. On failure use
      the [Git install](setup-install.md#install-with-git) at the same tag only when permitted, or return to
      the coordinator. Never copy the parent's install.
-3. **Inputs**: inline small text/JSON (dossier, band context, inventory batch). Transfer larger files, brand
+3. **Browser capability**: before launching slide or verifier children, run
+   `node <skill-dir>/verify/preflight.mjs --json` once on the host and carry only the resulting compact
+   record in the brief (module, version, browser/executable or blocked status). Do not carry the parent's
+   absolute `node_modules` or worktree paths. Each child reruns the preflight in its own environment before
+   expensive browser work. Never use sibling dependencies or share browser profiles/servers. If package
+   access is authorized, the brief may approve only the locked skill-local recipe from `setup-verify.md`;
+   otherwise hand off the precise missing/blocked capability and report browser checks as blocked.
+4. **Inputs**: inline small text/JSON (dossier, band context, inventory batch). Transfer larger files, brand
    assets, records and captures by host-supported attachments or an explicit copy into the child's worktree
    by an authorized host. List each destination relative to the child root and verify it exists first.
    - Slide producer: seed its dossier as `.cracktro-work/stories/<slide-id>.json` in its worktree (create the
@@ -43,7 +50,7 @@ Before launching each child:
    - A committed input may arrive on the named base branch once its prerequisite commit is merged.
    - Keep scratch ignored: never force-add `.cracktro-work/` or commit raw/private evidence to transport it.
    - Reference paths only after delivery is confirmed; expand repository-relative paths in the child.
-4. **Return route**: tracked outputs arrive by the child's commit; ignored dossiers, research, caches and
+5. **Return route**: tracked outputs arrive by the child's commit; ignored dossiers, research, caches and
    captures need a host transfer back; only small text inline. A reply naming an inaccessible path is not a
    handoff. Verify received files before dependent roles. No supported transfer: use the fallback below.
 

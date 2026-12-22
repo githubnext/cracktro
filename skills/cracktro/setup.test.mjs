@@ -36,6 +36,22 @@ test("documented skill installs close stdin in agent shells", () => {
   }
 });
 
+test("browser preflight is reusable, launch-validated and portable across isolated children", () => {
+  const verify = readFileSync(join(SKILL, "setup-verify.md"), "utf8");
+  const handoff = readFileSync(join(SKILL, "child-sessions-handoff.md"), "utf8").replace(/\s+/g, " ");
+  const brief = readFileSync(join(SKILL, "child-sessions-roles.md"), "utf8");
+  for (const text of [verify, handoff, brief]) {
+    assert.match(text, /preflight\.mjs/);
+  }
+  assert.match(verify, /once on the host/);
+  assert.match(verify, /Each child reruns the preflight once|each isolated child should run the same preflight once/);
+  assert.match(verify, /never install|It never installs packages/);
+  assert.match(verify, /never a sibling worktree/);
+  assert.match(handoff, /Do not carry the parent's absolute `node_modules`/);
+  assert.match(handoff, /No sibling dependencies|Never use sibling dependencies/);
+  assert.match(brief, /Browser capability record/);
+});
+
 test("common skill guidance covers commit identity and early delegation", () => {
   const skill = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
   assert.match(skill, /even in a single session, check `git config user\.name`\s+and `git config user\.email`/);
