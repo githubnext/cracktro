@@ -19,7 +19,7 @@ test("Pages serves a distinct 1200x630 card at each published deck's advertised 
   await stagePages(site);
   checkOntologyAssets(site);
   const cards = [];
-  for (const path of ["", "demos/attention/", "demos/gan/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/tokengeist/"]) {
+  for (const path of ["", "demos/attention/", "demos/gan/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/tokengeist/", "demos/wanninkhof/"]) {
     const html = await readFile(join(site, path, "index.html"), "utf8");
     const ontology = html.match(/<template id="cracktro-ontology">(.*?)<\/template>/);
     if (ontology) {
@@ -50,7 +50,7 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   t.after(() => rm(site, { recursive: true, force: true }));
   await writeFile(join(site, "runtime.js"), "// Site runtime");
   await stagePagesDemos(site);
-  for (const [demo, slide] of [["attention", "title"], ["gan", "balance-the-mix"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["tokengeist", "trace-lab"]]) {
+  for (const [demo, slide] of [["attention", "title"], ["gan", "balance-the-mix"], ["onnx-webgpu", "int4-verification"], ["odyssey", "contention"], ["path-dependence", "urn-lab"], ["self-determination", "reason-map"], ["tokengeist", "trace-lab"], ["wanninkhof", "gust-lab"]]) {
     const index = pathToFileURL(join(site, "demos", demo, "index.html"));
     const html = await readFile(index, "utf8");
     const scripts = [...html.matchAll(/<script defer src="([^"]+)"/g)].map(([, src]) => new URL(src, index));
@@ -79,6 +79,10 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   const sdt = join(site, "demos", "self-determination");
   assert.match(await readFile(join(sdt, "bibliography.bib"), "utf8"), /10\.1037\/0003-066X\.55\.1\.68/i);
   assert.match(await readFile(join(sdt, "slides", "reason-map.md"), "utf8"), /locator: figure 1/);
+  const wanninkhof = join(site, "demos", "wanninkhof");
+  assert.match(await readFile(join(wanninkhof, "bibliography.csl.json"), "utf8"), /10\.1029\/92jc00188/i);
+  assert.match(await readFile(join(wanninkhof, "refresh", "wanninkhof-paper.md"), "utf8"), /21\.9/);
+  assert.match(await readFile(join(wanninkhof, "slides", "gust-lab.md"), "utf8"), /\{#gust-lab\}/);
 });
 
 test("Pages rejects unreviewed paper demos, accepts current finish evidence, and keeps non-paper demos", async t => {

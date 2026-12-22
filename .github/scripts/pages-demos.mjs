@@ -18,6 +18,7 @@ const demos = {
   "path-dependence": { assets: ["assets", "data", "fonts", "references", "refresh", "slides"], paper: true },
   "self-determination": { assets: ["references", "slides", "bibliography.bib"], paper: true },
   tokengeist: { assets: ["figures", "references", "slides"], paper: true },
+  wanninkhof: { assets: ["references", "refresh", "slides"], paper: true },
 };
 
 // Preserve the already-published paper demos only while their source inputs remain byte-for-byte unchanged.
@@ -28,6 +29,7 @@ const legacyPaperInputs = {
   "path-dependence": "c36fbedd4a028a069da31316efc8dfb427e2199e58476c45048b12503120e0f9",
   "self-determination": "6ee6880095d6d7485798217136e9c2c3b2ea7ff9223051e3eeb3baecbf95c110",
   tokengeist: "7580196f1158f44379e7fb6a91894430e2f76bc423eb298154f6ffa36b69cb2a",
+  wanninkhof: "68fc23b15b4b0163493f45350fde68d509ab6b4484679337369010f87c26d1f5",
 };
 
 async function requirePaperFinish(root, demo, fingerprint) {

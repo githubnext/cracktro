@@ -23,7 +23,7 @@ test("the starter and published demos display their local card before the runtim
   await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/"]) {
+  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/wanninkhof/"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {
@@ -51,7 +51,7 @@ test("the starter and published demos display their local card before the runtim
   }
 });
 
-test("the starter directory opens staged demos in a new tab and the SDT support controls follow presenter steps", async t => {
+test("the starter directory opens staged demos in new tabs with working presenter controls", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -78,6 +78,44 @@ test("the starter directory opens staged demos in a new tab and the SDT support 
   await demo.goto(new URL("#balance-the-mix", gan).href);
   const mix = demo.locator(".slide.active").getByRole("slider", { name: /Generator mix/ });
   assert.equal(await mix.inputValue(), "75");
+
+  const gustCard = page.locator(".slide.active").getByRole("link", { name: /The Weight of a Gust/ });
+  assert.equal(await gustCard.getAttribute("href"), "./demos/wanninkhof/");
+  const [ocean] = await Promise.all([page.waitForEvent("popup"), gustCard.click()]);
+  const wanninkhof = new URL("demos/wanninkhof/", url);
+  await ocean.locator(".slide.active").getByRole("heading", { name: "The same mean can hide gusts." }).waitFor();
+  assert.equal(new URL(ocean.url()).pathname, wanninkhof.pathname);
+  await ocean.goto(new URL("#gust-lab", wanninkhof).href);
+  const lab = ocean.locator(".slide.active");
+  const winds = lab.getByRole("slider", { name: /Gust size/ });
+  assert.equal(await winds.inputValue(), "4");
+  await lab.getByRole("heading", { name: "Do the gust and lull cancel out?" }).waitFor();
+  await ocean.keyboard.press("ArrowRight");
+  await lab.getByRole("heading", { name: "The gust adds more than the lull takes away." }).waitFor();
+  await lab.getByText("+4.96 cm/h vs steady", { exact: true }).waitFor();
+  await lab.getByText("16.12 cm/h across both intervals", { exact: true }).waitFor();
+  await winds.press("Home");
+  await lab.getByRole("heading", { name: "No gust, no transfer surplus." }).waitFor();
+  await winds.press("ArrowRight");
+  await lab.getByText("11.47 cm/h across both intervals", { exact: true }).waitFor();
+  await winds.press("End");
+  await lab.getByText("22.32 cm/h across both intervals", { exact: true }).waitFor();
+  await lab.getByRole("button", { name: "Reset" }).click();
+  await lab.getByText("16.12 cm/h across both intervals", { exact: true }).waitFor();
+
+  await ocean.goto(new URL("#finale", wanninkhof).href);
+  const variance = ocean.locator(".slide.active");
+  await variance.getByRole("heading", { name: "Square resolved winds before averaging." }).waitFor();
+  await ocean.keyboard.press("ArrowRight");
+  const gustSquare = variance.getByText("100 cells", { exact: true }).first();
+  await gustSquare.waitFor();
+  await ocean.keyboard.press("ArrowRight");
+  await variance.getByText("52 m²/s²", { exact: true }).waitFor();
+  await variance.getByText("36 m²/s²", { exact: true }).waitFor();
+  await variance.getByText("16 m²/s²", { exact: true }).waitFor();
+  await ocean.keyboard.press("ArrowLeft");
+  await gustSquare.waitFor();
+  await variance.getByText("52 m²/s²", { exact: true }).waitFor({ state: "hidden" });
 
   const pathCard = page.locator(".slide.active").getByRole("link", { name: /Organizational Path Dependence/ });
   assert.equal(await pathCard.getAttribute("href"), "./demos/path-dependence/");

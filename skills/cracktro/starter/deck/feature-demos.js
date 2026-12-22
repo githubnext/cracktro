@@ -5,20 +5,20 @@ window.CracktroDeck.slide({
     .cr-lede { color: inherit; }
     .ct-demo-map { position: relative; }
     .ct-demo-map > svg {
-      position: absolute; inset: 0 auto auto 0; width: 244px; height: 650px;
+      position: absolute; inset: 0 auto auto 0; width: 244px; height: 654px;
       color: var(--ac); pointer-events: none;
     }
     .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 7px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 4px 24px 4px 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 66px; box-sizing: border-box;
+      padding: 3px 24px 3px 26px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 59px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 56px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 30px; line-height: 1.05; }
-    .ct-demo-directory p { margin: 2px 0 0; color: #c9d1d9; font-size: 21px; line-height: 1.05; }
+    .ct-demo-directory svg { width: 220px; height: 48px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 27px; line-height: 1.05; }
+    .ct-demo-directory p { margin: 2px 0 0; color: #c9d1d9; font-size: 19px; line-height: 1.05; }
     .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
@@ -34,13 +34,13 @@ window.CracktroDeck.slide({
         illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
     const routes = s("svg", {
-      viewBox: "0 0 244 650", "aria-hidden": "true", focusable: "false",
+      viewBox: "0 0 244 654", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 85V581q0 36 40 36h115M47 508q0 36 40 36h115", opacity: ".55" }),
-      s("path", { d: "M47 85V69q0-36 40-36h115M47 85q0 21 40 21h115M47 143q0 36 40 36h115M47 216q0 36 40 36h115M47 289q0 36 40 36h115M47 362q0 36 40 36h115M47 435q0 36 40 36h115", "stroke-dasharray": "9 7" }),
-      s("circle", { cx: 47, cy: 85, r: 12, fill: "currentColor" }),
-      s("text", { x: 66, y: 85, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
+      s("path", { d: "M47 78V594q0 30 40 30h115M47 528q0 30 40 30h115", opacity: ".55" }),
+      s("path", { d: "M47 78V60q0-30 40-30h115M47 78q0 18 40 18h115M47 132q0 30 40 30h115M47 198q0 30 40 30h115M47 264q0 30 40 30h115M47 330q0 30 40 30h115M47 396q0 30 40 30h115M47 462q0 30 40 30h115", "stroke-dasharray": "9 7" }),
+      s("circle", { cx: 47, cy: 78, r: 12, fill: "currentColor" }),
+      s("text", { x: 66, y: 78, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
       head("Features · demo directory", ["Pick a demo and ", em("try it")], "Open a full talk or jump into a hands-on example in this deck."),
       h("div", { class: "ct-demo-map" }, routes, h("ul", { class: "ct-demo-directory" },
@@ -74,6 +74,9 @@ window.CracktroDeck.slide({
         stop(`${demoBase}self-determination/`, "NEW TAB", "Self-determination theory",
           "Compare the reasons behind identical checkmarks and try a different kind of support.",
           art(path("M30 19h104v59H30zM89 33h102v57H89zM43 40h21m-21 14h12m60 9 10 10 22-24")), true),
+        stop(`${demoBase}wanninkhof/`, "NEW TAB", "The Weight of a Gust",
+          "Vary the gusts without changing the average wind. See what that does to ocean gas exchange.",
+          art(path("M19 54h182M19 73h37l28-48 24 48 22-33 20 33h51M19 95c22-9 43 9 65 0s43 9 65 0 33 4 52 0")), true),
         stop("#feature-statistics", "IN THIS DECK", "One review workflow, five questions",
           "Compare observed merge times with simulated policy changes.",
           art(path("M19 16v78h180M48 75l35-22 31 9 36-32 31 8"),
