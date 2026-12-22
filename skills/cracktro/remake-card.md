@@ -105,9 +105,10 @@ From the checkout root, add `--shared` in shared checkouts:
 node "$SKILL_DIR/card/finish.mjs" "$SLIDE_ID" --story "$STORY_FILE"
 ```
 
-Finish checks syntax, story, deck evidence and both themes, then refreshes only this slide's
-Reading and captions. `--shared` skips that write; return slide fields and await integrated
-captions and voice. Otherwise for recorded voice check disk space (`voice.md`), rebuild changed
+Finish checks syntax, story, deck evidence, both themes and local chart-motion signals before
+reporting success, then refreshes only this slide's Reading and captions. `--shared` skips that
+write; return slide fields and await integrated captions and voice. Otherwise for recorded voice
+check disk space (`voice.md`), rebuild changed
 clips (`tts/voice.mjs build --slides "$SLIDE_ID"`) and run `node "$SKILL_DIR/tts/voice.mjs" check`.
 Never install voice to preview.
 

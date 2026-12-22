@@ -30,7 +30,7 @@ test("smoke rejects empty decks and invalid ids before browser navigation", asyn
   await assert.rejects(checkSlides(page, [{ id: "intro" }, { id: "intro" }]), /Duplicate slide id/);
 });
 
-test("smoke exercises real static runtime hash links and detects browser failures", async t => {
+test("@browser smoke exercises real static runtime hash links and detects browser failures", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); } catch (error) {
     t.skip(`Browser prerequisite unavailable: ${error.message}`);

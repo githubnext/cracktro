@@ -36,6 +36,22 @@ test("documented skill installs close stdin in agent shells", () => {
   }
 });
 
+test("browser preflight is reusable, launch-validated and portable across isolated children", () => {
+  const verify = readFileSync(join(SKILL, "setup-verify.md"), "utf8");
+  const handoff = readFileSync(join(SKILL, "child-sessions-handoff.md"), "utf8").replace(/\s+/g, " ");
+  const brief = readFileSync(join(SKILL, "child-sessions-roles.md"), "utf8");
+  for (const text of [verify, handoff, brief]) {
+    assert.match(text, /preflight\.mjs/);
+  }
+  assert.match(verify, /once on the host/);
+  assert.match(verify, /Each child reruns the preflight once|each isolated child should run the same preflight once/);
+  assert.match(verify, /never install|It never installs packages/);
+  assert.match(verify, /never a sibling worktree/);
+  assert.match(handoff, /Do not carry the parent's absolute `node_modules`/);
+  assert.match(handoff, /No sibling dependencies|Never use sibling dependencies/);
+  assert.match(brief, /Browser capability record/);
+});
+
 test("common skill guidance covers commit identity and early delegation", () => {
   const skill = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
   assert.match(skill, /even in a single session, check `git config user\.name`\s+and `git config user\.email`/);
@@ -131,6 +147,21 @@ test("both the inline kickoff and the producer's only preload require worker-loc
     assert.match(text, /serve\.mjs"? --port 0.*printed URL/s);
   }
   assert.match(card, /EADDRINUSE.*--port 0.*stop only your server/s);
+});
+
+test("isolated kickoffs require an exact startup preflight and fail closed", () => {
+  const read = file => readFileSync(join(SKILL, file), "utf8").replace(/\s+/g, " ");
+  const roles = read("child-sessions-roles.md");
+  const handoff = read("child-sessions-handoff.md");
+  const coordinator = read("child-sessions-coordinate.md");
+  assert.match(roles, /expected full SHA/);
+  assert.match(handoff, /story\/preflight\.mjs/);
+  assert.match(handoff, /dirty.*missing.*diverged/s);
+  assert.match(handoff, /never reset, stash or switch/);
+  assert.match(handoff, /fresh isolated child only/);
+  assert.match(handoff, /merge --ff-only/);
+  assert.match(coordinator, /full expected integrated deck SHA/);
+  assert.match(coordinator, /no shared checkout may be updated/);
 });
 
 test("the router table sends analysis-only GitHub and CAO mining past deck setup", () => {

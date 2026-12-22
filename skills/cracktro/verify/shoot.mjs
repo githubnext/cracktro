@@ -9,6 +9,11 @@ import { parseArgs } from "node:util";
 import createDebug from "../debug.mjs";
 
 const dbg = createDebug("cracktro:shoot");
+const playwrightEntries = new WeakMap();
+
+export function resolvedPlaywrightEntry(chromium) {
+  return playwrightEntries.get(chromium);
+}
 
 export const HELP = `Usage: node <skill-dir>/verify/shoot.mjs <url> [ids] [options]
 
@@ -70,6 +75,7 @@ export async function loadPlaywright(cwd = process.cwd(), globalRoot = npmGlobal
       const chromium = mod.chromium || mod.default?.chromium;
       if (chromium) {
         dbg("playwright resolved: %s from %s", name, entry);
+        playwrightEntries.set(chromium, entry);
         return chromium;
       }
       dbg("%s at %s exports no chromium", name, entry);

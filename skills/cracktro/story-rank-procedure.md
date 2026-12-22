@@ -56,7 +56,7 @@ printf '%s\n' "$REVIEW_JSON" | node "$SKILL_DIR/story/rank.mjs" score "$SLIDE_ID
 
 ## Procedure
 
-The Rank runner does browser work and keeps full records and captures on disk. For the initial rank and after every integrated merge or fix, dispatch the revision-bound, read-only handoff in `child-sessions-review.md` §Integrated revision verification with the full SHA, changed slide IDs and required host checks. Use §Visual handoff: reviewers inspect files; the coordinator gets text only. The coordinator keeps merge and gate decisions and is the only session that stores ranks.
+The Rank runner does browser work and keeps full records and captures on disk. For the initial rank and after every integrated merge or fix, use `verify/integrated.mjs` as documented in `child-sessions-review.md` §Integrated revision verification, with the full SHA, changed slide IDs and required host checks. Use §Visual handoff: reviewers inspect files; the coordinator gets text only. The coordinator keeps merge and gate decisions and is the only session that stores ranks.
 
 Never invent scores, reuse another slide's scores or tune scores to meet a target, or replace independent rendered review with source-only judgment. If the required browser, captures, extract or independent reviewer is unavailable, report the rank gate blocked and name the missing evidence; do not store or report unverified scores as passing. If earlier scores lack that evidence, re-extract and independently rejudge with `signals --fresh` before relying on them.
 
@@ -92,7 +92,7 @@ node <skill-dir>/story/receive.mjs --dir "$TMPDIR/rank" --port <rx>          # r
   - `source: "system"`: `motion=1` cannot override it. Turn the setting off for the ranking browser or emulate `prefers-reduced-motion: no-preference` for that tab (CDP `Emulation.setEmulatedMedia`); never the viewer's own browser.
   - Never toggle the deck's animations (Q, `controller.motion`): that persists the viewer's preference.
   - The extractor refuses reduced motion, records motion state per record and stops if it changes mid-run. `CracktroRank.start({ accessibility: true })` extracts reduced variants for a separate accessibility check, records `motion.accessibility` and leaves `stepMotion` unjudged; `signals` rejects that extract, even under full motion.
-- Load the installed `story/rank-extract.js` as a script file (e.g. Playwright `page.addScriptTag({ path: extractorPath })`), never by evaluating fetched text.
+- The integrated verifier loads the installed `story/rank-extract.js` as an external script from reviewed source. Do not pass JavaScript text through browser-driver APIs or inject inline scripts.
 - In the page, keep each call short; poll, never block:
 
 ```js

@@ -60,6 +60,30 @@ if unavailable, report this gate as blocked, not passed.
 `node <skill-dir>/verify/shoot.mjs <deck-url> <slide-ids> --out screenshots` captures initial and
 consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-screenshot-automation)).
 
+- Before starting isolated slide or verifier children, run once on the host with the same resolver and a real browser launch:
+
+  ```bash
+  node <skill-dir>/verify/preflight.mjs --json
+  ```
+
+  It never installs packages. Reuse the `{"status":"browser-ready",...}` record only for children on that
+  host. Before expensive work, each isolated child should run the same preflight once and, if it fails,
+  report one browser-prerequisite blocker instead of starting deck commands. Children may use a separate
+  approved setup, but never a sibling worktree's `node_modules`, browser profile or running server.
+
+  The JSON names the resolved module/version and executable. For a cold child with an available locked
+  manifest, include this portable recipe in its brief only if package access is authorized:
+
+  ```bash
+  npm ci --prefix "$SKILL_DIR" --ignore-scripts --no-audit --no-fund
+  "$SKILL_DIR/node_modules/.bin/playwright" install chromium
+  node <skill-dir>/verify/preflight.mjs --json
+  ```
+
+  Then verify the actual launch again. Do not install arbitrary packages or run setup after a successful
+  preflight. If the host denies package access or browser download, preserve the exact blocker and use
+  static/source checks only; report Playwright-dependent captures and browser checks as blocked.
+
 - `--theme light|dark` sets the browser colour scheme before navigation; capture both for theme-dependent slides.
 - Needs an existing `playwright`, `@playwright/test` or `playwright-core` (project, skill or global, including
   `@playwright/cli`) plus Chromium. `CHROME_PATH` names an existing executable (required by `playwright-core`)

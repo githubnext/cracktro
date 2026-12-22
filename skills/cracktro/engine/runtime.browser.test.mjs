@@ -100,6 +100,10 @@ if(new URLSearchParams(location.search).has("progress")) lockedSlides.push(
   {id:"progress",group:"light",lock:{afterSlides:["first","light"]},el:h("section",{class:"slide"},h("h2",{},"Progress reward"))}
 );
 const withTools=new URLSearchParams(location.search).has("tools");
+const agendaFixture=new URLSearchParams(location.search).has("agenda");
+const agendaSlides=Array.from({length:18},(_,i)=>({
+  id:"agenda-"+i,group:"dark",el:h("section",{class:"slide"},h("h1",{},"Slide "+i+" with a descriptive heading"))
+}));
 if(withTools) {
   CracktroDeck.registerToolbarButton({id:"edit",label:"Edit workflow",icon:["M3 16L16 3L21 8L8 21H3Z"],
     onClick({deck,button,mode}){
@@ -117,14 +121,14 @@ CracktroDeck.create({
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle(){return this.muted=!this.muted},ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,...(frameSlide?[frameSlide]:[]),light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
+  slides:agendaFixture?agendaSlides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,...(frameSlide?[frameSlide]:[]),light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
   captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:
     new URLSearchParams(location.search).has("learning")?{reading:{
       first:{heading:"Fixture",learning:{teaches:["basics"]}},
       light:{heading:"Light",learning:{kind:"quiz",completion:"passed",assesses:["safety"],requires:["basics"]}},
       red:{heading:"Red",learning:{kind:"exercise",teaches:["safety"],requires:["basics"]}}
     }}:undefined,
-  themes:{light:{light:true}},bands:new URLSearchParams(location.search).has("band")?{dark:{title:"Agents behind a remarkably careful boundary",subtitle:"Design every workflow as if the agent is already compromised, then prove the walls hold",id:"dark-band",kicker:"Threat model",question:"What can a compromised agent still reach?",icon:"pr"},light:["Light","Tuple form"]}:undefined,tours:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
+  themes:{light:{light:true}},bands:agendaFixture?{dark:{title:"Slides can answer back",subtitle:"Watch an idea take shape, then try a scene that responds to you.",id:"agenda-band",chapters:[["agenda-0","Browse the demos"],["agenda-3","Look closer at the evidence"],["agenda-10","Choose a simulation engine"]]}}:new URLSearchParams(location.search).has("band")?{dark:{title:"Agents behind a remarkably careful boundary",subtitle:"Design every workflow as if the agent is already compromised, then prove the walls hold",id:"dark-band",kicker:"Threat model",question:"What can a compromised agent still reach?",icon:"pr"},light:["Light","Tuple form"]}:undefined,tours:agendaFixture?{}:{short:{slides:["first","light"]},fixed:{slides:["light","red"],engine:"claude"}},
   css:".fixture{--tan:#151b23}.fixture .dots{position:absolute;width:37px}.fixture .notes{position:absolute}.fixture .progress{height:13px}.viewport-probe{--mobile:0;--portrait:0}.fixture h1{color:#f0f6fc;text-shadow:0 0 2px #79c0ff}.fixture .keep{color:#ffffff}body.light .fixture .keep{color:rgb(1, 2, 3)}.gradient-bg{background:linear-gradient(var(--tan),#0d1117) no-repeat}@media(max-width:640px){.viewport-probe{--mobile:1}}@media(orientation:portrait){.viewport-probe{--portrait:1}}"
 });
 </script>`;
@@ -809,6 +813,70 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         first: [true, false, false], second: [true, true, false], last: [true, true, true],
         steps: [2, 2], back: [true, true, false],
       });
+    });
+    await t.test("long revealed chapters stay below the band title and remain scrollable", async () => {
+      const p = await page("?agenda&motion=off", 1600, 900);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        deck.go("agenda-band", { restart: true });
+        await deck.whenSettled();
+        await document.fonts.ready;
+        const head = document.querySelector(".active .bh-head");
+        const row = document.querySelector(".active .bh-row");
+        const chapters = [...row.querySelectorAll(".bh-chapter")];
+        const positions = [];
+        for (let i = 0; i < chapters.length; i++) {
+          if (i) deck.step(1);
+          positions.push({ head: head.getBoundingClientRect().bottom, row: row.getBoundingClientRect().top });
+        }
+        const chapter = chapters[2], last = chapter.querySelector("li:last-child");
+        const overflowing = chapter.scrollHeight > chapter.clientHeight;
+        chapter.focus({ focusVisible: true });
+        const focusVisible = chapter.matches(":focus-visible"), outline = getComputedStyle(chapter).outlineStyle;
+        const key = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+        chapter.dispatchEvent(key);
+        const steps = deck.state().steps;
+        const touch = (type, y, active) => {
+          const point = new Touch({ identifier: 1, target: chapter, clientX: 100, clientY: y });
+          chapter.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: active ? [point] : [], changedTouches: [point] }));
+        };
+        touch("touchstart", 200, true);
+        touch("touchend", 100, false);
+        const afterSwipe = deck.state().id;
+        chapter.scrollTop = chapter.scrollHeight;
+        const visible = last.getBoundingClientRect().bottom <= chapter.getBoundingClientRect().bottom + 1;
+        last.click();
+        return { positions, overflowing, focusVisible, outline, keyPrevented: key.defaultPrevented, steps, afterSwipe, visible, target: deck.state().id };
+      });
+      assert.ok(result.positions.every(({ head, row }) => head + 23 <= row), JSON.stringify(result.positions));
+      assert.equal(result.overflowing, true);
+      assert.equal(result.focusVisible, true);
+      assert.equal(result.outline, "solid");
+      assert.equal(result.keyPrevented, false);
+      assert.deepEqual(result.steps, [2, 2]);
+      assert.equal(result.afterSwipe, "agenda-band");
+      assert.equal(result.visible, true);
+      assert.equal(result.target, "agenda-17");
+    });
+    await t.test("the starter Features agenda stays below its title at every reveal", async () => {
+      const p = await page("tutorial?motion=off", 1600, 900);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        deck.go("features", { restart: true });
+        await deck.whenSettled();
+        await document.fonts.ready;
+        const slide = deck.slides[deck.current()].el;
+        const head = slide.querySelector(".bh-head"), row = slide.querySelector(".bh-row");
+        const positions = [];
+        for (let i = 0; i < 5; i++) {
+          if (i) deck.step(1);
+          positions.push({ head: head.getBoundingClientRect().bottom, row: row.getBoundingClientRect().top });
+        }
+        return { positions, steps: deck.state().steps, labels: [...row.querySelectorAll("h3")].map(h => h.textContent) };
+      });
+      assert.deepEqual(result.steps, [4, 4]);
+      assert.ok(result.labels.includes("Choose a simulation engine"));
+      assert.ok(result.positions.every(({ head, row }) => head + 19 <= row), JSON.stringify(result.positions));
     });
     await t.test("↓ on a column's last example wiggles the dock button once before leaving the band", async () => {
       const p = await page("tutorial?motion=off", 1600, 900);

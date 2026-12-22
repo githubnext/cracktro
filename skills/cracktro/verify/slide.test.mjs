@@ -92,7 +92,7 @@ async function fixture(t) {
   return { baseChromium, chrome, root };
 }
 
-test("watch reloads one local slide once per save, including atomic replacements, CSS and both Markdown formats", async t => {
+test("@browser watch reloads one local slide once per save, including atomic replacements, CSS and both Markdown formats", async t => {
   const setup = await fixture(t);
   if (!setup) return;
   const { root, chrome } = setup;
@@ -149,7 +149,7 @@ test("watch reloads one local slide once per save, including atomic replacements
   assert.equal(stderr.match(/title ERROR/g)?.length, 1, stderr);
 });
 
-test("verifySlide runs lint, smoke, light/dark overflow & screenshots, diagnose, and signals in one browser launch", async t => {
+test("@browser verifySlide runs lint, smoke, light/dark overflow & screenshots, diagnose, and signals in one browser launch", async t => {
   const setup = await fixture(t);
   if (!setup) return;
   const { root, baseChromium, chrome } = setup;
@@ -188,7 +188,7 @@ test("verifySlide runs lint, smoke, light/dark overflow & screenshots, diagnose,
   assert.equal(summary.signals.records[0].id, "title");
 });
 
-test("brief CLI saves full JSON and a labelled 3x2 sheet marking overflow and non-strict diagnose warnings", async t => {
+test("@browser brief CLI saves full JSON and a labelled 3x2 sheet marking overflow and non-strict diagnose warnings", async t => {
   const setup = await fixture(t);
   if (!setup) return;
   const { root, baseChromium, chrome } = setup;

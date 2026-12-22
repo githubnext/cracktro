@@ -80,7 +80,12 @@ separately return [{id,scores,why,fix}] for judged ids. I will validate and save
 
 ```markdown
 <Role> for <deck>. Request: <relevant verbatim request>. Own only <paths or fields>.
-Base: <branch, SHA>. Reviewed release: <tag>. <child-local install command and version check>
+Base: <deck branch>; expected full SHA: <40-or-64-character SHA>.
+Startup: before its first deck read, setup or edit, run the [isolated preflight](child-sessions-handoff.md#isolated-child-handoff)
+with `--expected <full-sha> --root <child-root>` (<optional explicit fresh-isolated --fast-forward authorization>).
+Stop on dirty, missing or diverged; for behind stop unless fast-forward was explicitly authorized, then recheck.
+Do not reset, stash, switch a shared checkout or substitute the remote tip.
+Reviewed release: <tag>. <child-local install command and version check>
 Preload: <only this role's list; producer: remake-card.md alone>.
 Inputs: <inline or verified child-local destinations, delivery and return route>.
 Producer: <SKILL_DIR, DECK_DIR, SLIDE_ID, STORY_FILE, SLIDES_FILE and JS_FILE with ranges,
@@ -91,6 +96,7 @@ and only its printed URL. Never share ports or stop another worker's server. Clo
 ## Context
 Audience: <layout audience summary, familiarity, goal, tone, depth, evidence and assumptions>.
 <Repository mode, layout, people, visibility, host rules, phase decisions and frozen slides>.
+<Browser capability record from preflight.mjs, package/browser policy and blocked status; no sibling paths>.
 <Slide: rank row if remaking, band thesis/question, role, incoming/outgoing questions,
 same-band neighbours in order: id, heading, Summary, archetype/Visualization>.
 <Image handoff if relevant: policy, purpose, pattern, asset ID, crop, live layers,

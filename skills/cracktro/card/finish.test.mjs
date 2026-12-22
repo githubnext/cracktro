@@ -70,7 +70,7 @@ test("scores-only requires scores and cannot be combined with fresh", t => {
   assert.match(conflictingOptions.stderr, /--scores-only cannot be combined with --fresh/);
 });
 
-test("finish checks both themes and refreshes only the target; shared scores never stage files or change captions", async t => {
+test("@browser finish checks both themes and refreshes only the target; shared scores never stage files or change captions", async t => {
   let chromium;
   try {
     chromium = await loadPlaywright();
@@ -95,6 +95,13 @@ test("finish checks both themes and refreshes only the target; shared scores nev
   assert.deepEqual(report.signals.records.map(r => r.id), ["title"]);
   assert.deepEqual(Object.keys(report.diagnose.themes), ["light", "dark"]);
   assert.ok(existsSync(report.sheets[0]));
+  const title = read("slides/title.md");
+  write("slides/title.md", `${title}\n#### Visualization\n\nslide-type: data\ntechniques: bar-chart\ncomposition: single\nanimation: progressive-reveal\n`);
+  const brokenChart = run("title");
+  assert.equal(brokenChart.status, 1);
+  assert.match(brokenChart.stderr, /^FAIL verify: #title: no chart marked with data-cr-chart; .*verify\.json\n$/);
+  assert.doesNotMatch(brokenChart.stdout, /PASS verify|PASS reading|Commit candidates/);
+  write("slides/title.md", title);
   const captions = read("public/talk/captions.js");
   assert.match(captions, /New opening/);
   assert.doesNotMatch(captions, /Pending neighbour/);

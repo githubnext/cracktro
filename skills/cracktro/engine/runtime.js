@@ -4901,8 +4901,9 @@
   .bh-row.many .bh-t { font-size: 25px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; padding-bottom: .2em; margin-bottom: -.2em; }
   .bh-t { font-size: 28px; line-height: 1.15; font-variation-settings: "wght" 600, "wdth" var(--wdth); }
   .bh-row.chapters { bottom: calc(165px + var(--bh-lift, 0px)); align-items: start; gap: 26px; }
-  .bh-chapter { flex: 1; min-width: 0; padding-top: 12px; border-top: 3px solid #3d444d; }
+  .bh-chapter { flex: 1; min-width: 0; max-height: var(--bh-agenda-height, ${H * 0.35}px); overflow-y: auto; overscroll-behavior: contain; padding-top: 12px; border-top: 3px solid #3d444d; }
   .bh-chapter.cr-reveal-item { opacity: 1; transform: none; outline: none; }
+  .bh-chapter.cr-reveal-item:focus-visible { outline: 3px solid var(--bh2); outline-offset: -3px; }
   .bh-chapter.cr-reveal-current { border-color: var(--bh); }
   .bh-chapter h3 { margin: 0 0 12px; color: #9198a1; font: 650 30px/1.2 var(--sans); }
   .bh-chapter.cr-reveal-current h3 { color: var(--bh2); }
@@ -7218,7 +7219,7 @@
         const cue = chapters ? h("p", { class: "bh-step-cue" }) : null;
         const agenda = chapters
           ? h("div", { class: "bh-row chapters" }, chapters.map(([, caption], i) =>
-              h("section", { class: "bh-chapter", "data-step": i }, h("h3", {}, caption),
+              h("section", { class: "bh-chapter", "data-step": i, tabindex: "0", role: "region", "aria-label": caption }, h("h3", {}, caption),
                 h("ol", {}, tops.slice(starts[i], starts[i + 1]).map(tile)))), cue)
           : h("ol", { class: `bh-row${tops.length > 8 ? " many" : ""}${tops.length > 14 ? " lots" : ""}` }, tops.map(tile));
         r.header = {
@@ -8185,7 +8186,10 @@
           row = head.parentElement?.querySelector(".bh-row"),
           small = [...head.querySelectorAll(".bh-sub, .bh-q")];
         [h2, ...small].forEach(e => e?.style.removeProperty("font-size"));
-        if (row instanceof HTMLElement) row.style.removeProperty("--bh-lift");
+        if (row instanceof HTMLElement) {
+          row.style.removeProperty("--bh-lift");
+          row.style.removeProperty("--bh-agenda-height");
+        }
         if (!h2 || !row || !head.clientHeight) continue;
         const fits = () => h2.scrollWidth <= head.clientWidth + 1 && head.offsetTop + head.offsetHeight <= row.offsetTop - 24;
         const base = parseFloat(getComputedStyle(h2).fontSize);
@@ -8195,8 +8199,14 @@
           k -= 0.05;
           small.forEach((e, i) => (e.style.fontSize = `${bases[i] * k}px`));
         }
+        let agendaHeight = 0;
+        if (row instanceof HTMLElement && row.classList.contains("chapters")) {
+          const available = H - 165 - head.offsetTop - head.offsetHeight - 24;
+          agendaHeight = Math.max(0, Math.min(H * 0.35, available));
+          row.style.setProperty("--bh-agenda-height", `${agendaHeight}px`);
+        }
         if (row instanceof HTMLElement && !row.classList.contains("many")) {
-          const gap = row.offsetTop - head.offsetTop - head.offsetHeight;
+          const gap = row.offsetTop - head.offsetTop - head.offsetHeight - Math.max(0, agendaHeight - row.offsetHeight);
           row.style.setProperty("--bh-lift", `${Math.min(row.classList.contains("chapters") ? 145 : 70, Math.max(0, gap - 48))}px`);
         }
       }
@@ -9106,7 +9116,7 @@
       }
       if (fz.open || smp.open || accessibility.open || shr.open || wizOpen() || evdOpen() || target.closest?.("dialog:modal")) return; // dialogs handle their own keys
       if (target.closest?.(".cr-notes") && !["n", "N", "Escape"].includes(e.key)) return;
-      if (target.closest?.(".cr-bib-index input, .cr-bib-copy textarea") || (target.closest?.(".cr-bib-index") && ["PageDown", "PageUp", "Home", "End", "ArrowUp", "ArrowDown", " "].includes(e.key))) return;
+      if (target.closest?.(".cr-bib-index input, .cr-bib-copy textarea") || (target.closest?.(".cr-bib-index, .bh-chapter") && ["PageDown", "PageUp", "Home", "End", "ArrowUp", "ArrowDown", " "].includes(e.key))) return;
       if (inkKey(e)) {
         e.preventDefault();
         return;
@@ -9321,8 +9331,11 @@
             slides[cur].onNext && stepSlide(1, undefined, true)) {
             if (e.cancelable) e.preventDefault();
           }
-        } else if (Math.abs(dy) > Math.abs(dx)) Math.abs(dy) > 50 && vstep(dy < 0 ? 1 : -1);
-        else if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
+        } else if (Math.abs(dy) > Math.abs(dx)) {
+          const chapter = e.target instanceof Element && e.target.closest(".bh-chapter");
+          if (chapter && chapter.scrollHeight > chapter.clientHeight) return;
+          Math.abs(dy) > 50 && vstep(dy < 0 ? 1 : -1);
+        } else if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
       },
       { passive: false }
     );

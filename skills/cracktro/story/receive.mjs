@@ -29,7 +29,7 @@ export function decode(body) {
   return m ? Buffer.from(m[1], "base64") : body;
 }
 
-export function serve(dir, port = 4330) {
+export function serve(dir, port = 4330, { log = console.log } = {}) {
   fs.mkdirSync(dir, { recursive: true });
   return http
     .createServer((req, res) => {
@@ -45,7 +45,7 @@ export function serve(dir, port = 4330) {
       req.on("data", c => parts.push(c));
       req.on("end", () => {
         fs.writeFileSync(path.join(dir, name), decode(Buffer.concat(parts).toString("utf8")));
-        console.log(`saved ${name}`);
+        log(`saved ${name}`);
         res.end(`saved ${name}`);
       });
     })

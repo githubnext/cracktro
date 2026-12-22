@@ -54,7 +54,7 @@ test("runCiGate validates sources, build metadata, and static deck + test lint w
   assert.equal(badTest.lint.findings.some(f => f.rule === "test/no-positional-slide-hashes"), true);
 });
 
-test("runCiGate --serve runs smoke and overflow in a single shared browser launch", async t => {
+test("@browser runCiGate --serve runs smoke and overflow in a single shared browser launch", async t => {
   let baseChromium;
   try {
     baseChromium = await loadPlaywright();

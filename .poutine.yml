@@ -1,0 +1,6 @@
+# The detector mounts the staged source read-only into its isolated AWF
+# container; the flagged shell steps run trusted gh-aw tooling, not repo code.
+skip:
+  - rule: untrusted_checkout_exec
+    path: .github/workflows/cracktro-factory-implement.lock.yml
+    job: detection
