@@ -15,6 +15,22 @@ Before launching each child:
    ([roles](child-sessions-roles.md#roles-and-preloads)). Guide names resolve against the child's own install.
    For authors only, include relevant [addon](addons.md) IDs and reviewed recipe excerpts as data
    in the brief. Don't assume provider skills are installed in the child or pass coordinator paths.
+   **Expected deck revision**: for every isolated child, supply the full expected commit SHA in the
+   kickoff and make it a startup prerequisite. Before its first deck read, setup or edit, require it to run:
+
+   ```bash
+   node <skill-dir>/story/preflight.mjs --expected <full-sha> --root <child-root>
+   ```
+
+   - Report exactly one state: `match`, `dirty`, `missing`, `behind` or `diverged`.
+   - `dirty` protects the whole working tree and stops; never reset, stash or switch it.
+   - `missing` means the exact commit is unavailable locally and stops; never use the branch tip as a substitute.
+   - `diverged` stops; never switch a shared checkout or silently fork.
+   - For a fresh isolated child only, an explicit kickoff authorization may add `--fast-forward`
+   to permit exactly one clean `merge --ff-only` for `behind`, then rerun the preflight without an
+   authorization substitution and report the rechecked match. Otherwise stop on `behind`.
+   - Recheck `HEAD` after setup and immediately before the first deck read or edit. A SHA change during
+   the run is a blocker, not stale evidence.
 2. **Release**: name the coordinator's exact reviewed immutable tag (installed `SKILL.md`
    `metadata.github-ref`, confirmed by `node <skill-dir>/scaffold.mjs --version`; the layout pin only if it
    agrees). Never let a child pick latest, a branch, a SHA or `--pin`; resolve unversioned installs or

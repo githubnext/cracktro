@@ -133,6 +133,21 @@ test("both the inline kickoff and the producer's only preload require worker-loc
   assert.match(card, /EADDRINUSE.*--port 0.*stop only your server/s);
 });
 
+test("isolated kickoffs require an exact startup preflight and fail closed", () => {
+  const read = file => readFileSync(join(SKILL, file), "utf8").replace(/\s+/g, " ");
+  const roles = read("child-sessions-roles.md");
+  const handoff = read("child-sessions-handoff.md");
+  const coordinator = read("child-sessions-coordinate.md");
+  assert.match(roles, /expected full SHA/);
+  assert.match(handoff, /story\/preflight\.mjs/);
+  assert.match(handoff, /dirty.*missing.*diverged/s);
+  assert.match(handoff, /never reset, stash or switch/);
+  assert.match(handoff, /fresh isolated child only/);
+  assert.match(handoff, /merge --ff-only/);
+  assert.match(coordinator, /full expected integrated deck SHA/);
+  assert.match(coordinator, /no shared checkout may be updated/);
+});
+
 test("the router table sends analysis-only GitHub and CAO mining past deck setup", () => {
   const router = new URL("./SKILL.md", import.meta.url);
   const skill = readFileSync(router, "utf8");
