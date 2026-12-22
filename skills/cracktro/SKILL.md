@@ -139,8 +139,10 @@ Before calling a deck complete, in order, even for an unpublished demo:
    **90/100 or higher**; check it separately using the [finale gate](story-rank-procedure.md#finale-gate).
    Also require and report full-deck liveness
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
-   A requested higher score is an acceptance threshold, not a score to supply: revise and independently
-   re-rank until the requested slides reach it. Missing browser or reviewer evidence blocks the gate;
+   A requested higher score is an acceptance threshold, not a score to supply: give each failing slide
+   at most three remake rounds, each with a revision, fresh integrated extraction and independent review.
+   If it still misses after three rounds, keep its latest version unchanged and report the miss; do not
+   waive the threshold or call it passing. Missing browser or reviewer evidence blocks the gate;
    never invent scores or substitute `score --store` or `--no-rank` for the procedure.
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.

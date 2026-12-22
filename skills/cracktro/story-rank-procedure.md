@@ -60,7 +60,7 @@ The Rank runner does browser work and keeps full records and captures on disk. F
 
 Never invent scores, reuse another slide's scores or tune scores to meet a target, or replace independent rendered review with source-only judgment. If the required browser, captures, extract or independent reviewer is unavailable, report the rank gate blocked and name the missing evidence; do not store or report unverified scores as passing. If earlier scores lack that evidence, re-extract and independently rejudge with `signals --fresh` before relying on them.
 
-An explicitly requested minimum above 85 is an acceptance threshold for the requested slides, not an instruction to assign that score. After the full-deck gate, inspect those ranked rows against the requested threshold. Revise failures and repeat extraction and independent review until they meet it; otherwise report the work incomplete.
+An explicitly requested minimum above 85 is an acceptance threshold for the requested slides, not an instruction to assign that score. After the full-deck gate, inspect those ranked rows against the requested threshold. Give each failing slide at most three remake rounds; each round includes a revision, a fresh integrated extraction and independent review. If a slide still misses its threshold after three rounds, keep its latest version unchanged and report the miss. Do not lower or waive the threshold, mark the slide as passing, or continue remaking it unless the user asks.
 
 **Story Rank target: 85/100. Hard floor: 80/100.** Aim for 85 on every ranked slide, including titles and band headers. Current scores from 80 to below 85 pass the floor but must be reported as target misses. [Boringness](story-rank.md#rubric-03-each) above 1/3 still caps the total at 79.
 
@@ -182,8 +182,10 @@ memorable visual.
 
 Require a current Story Rank of **90/100 or higher** on that slide. A missing,
 stale or lower rank blocks deck completion even if `--require-ranks` passes.
-Revise as needed, re-extract and independently re-rank until the finale passes;
-respect frozen slide locks. Report the finale's ID and score with the deck results.
+Revise as needed, re-extract and independently re-rank, up to three remake
+rounds for the finale; respect frozen slide locks. If it still misses 90 after
+three rounds, keep its latest version unchanged and report the miss. The finale
+gate remains unmet. Report the finale's ID and score with the deck results.
 
 ### 6. Select
 
