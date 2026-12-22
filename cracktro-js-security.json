@@ -136,7 +136,22 @@
         {"status": "dismissed", "where": "story/dossier.mjs:411,429; bibliography.mjs output", "category": "operator CLI --out paths"}
       ],
       "outcome": "noop, no confirmed finding"
+    },
+    {
+      "date": "2026-12-23",
+      "areas": ["addons.mjs", "pdf.mjs", "build/slides.js writeParts", "build/bibliography.js registryFiles", "build/cli.mjs --images", "build/lint.js collectTestFiles", "engine/migrate.mjs", "treemap/graph gh-aw-go.mjs", "engine src/href assignment sites", "rmSync/child_process/innerHTML/__proto__ greps"],
+      "commit": "ded7596, no patch",
+      "findings": [
+        {"status": "dismissed", "where": "addons.mjs:12-44", "category": "slug regex + isDirectory/isFile on dirent (no symlink follow)"},
+        {"status": "dismissed", "where": "build/slides.js:395-430", "category": "slide ids from parsed deck, wx flag, lstat dir check, rollback"},
+        {"status": "dismissed", "where": "build/bibliography.js:134-144, cli.mjs:80-86", "category": "lstat regular-file checks, nlink check"},
+        {"status": "dismissed", "where": "treemap/gh-aw-go.mjs:54, graph/gh-aw-go.mjs:136", "category": "execFileSync argv, encodeURIComponent ref; operator CLI"},
+        {"status": "dismissed", "where": "engine/repotown view.js:753 photo, issue-form.js:79, graph.js:2339 img.src, runtime.js:12786 audio src", "category": "https avatar prefix check; urls from deck data/built; img/audio only"},
+        {"status": "dismissed", "where": "tts/voice.mjs:228 rmSync orphans", "category": "readdir names joined into voiceDir, non-recursive"},
+        {"status": "dismissed", "where": "paper/discover.mjs:73 htmlSpans regex", "category": "still low/unbenchmarked (bash allowlist blocks node scripts)"}
+      ],
+      "outcome": "noop, no confirmed finding"
     }
   ],
-  "notes": "Run10: images, playtest, outcomes, dossier clean. Run9: bibliography, paper, card, metaphors, cloudflared clean (htmlSpans ReDoS low, unfixed). Run8: adx, workiq, is-main, debug.mjs clean. Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
+  "notes": "Run11: addons, pdf, build writers, migrate, gh-aw-go, src/href sites clean. Run10: images, playtest, outcomes, dossier clean. Run9: bibliography, paper, card, metaphors, cloudflared clean (htmlSpans ReDoS low, unfixed). Run8: adx, workiq, is-main, debug.mjs clean. Run7: a11y, lsp, mergePatch, repotown links, scaffold loader clean. Bash allowlist blocks compound/find/sed; use plain grep -rnF, ls. Run6: live-data, reflection, uas explorer, pdf, runtime peer msgs clean; remaining: runtime.js evdPeerMsg/applyView, room/*, learning storage parse. Run5 scanned edit/, sim*, split-deck, kinetic, repotown pages, brand-grid: clean; remaining: runtime.js markdown/inline renderers, uas-explorer.js, pdf.js. Earlier:  run1 serve/perf/room/story receive; run2 refresh,tts,build,a11y,starter; run3 graph,treemap,repotown,linkedin,brand-grid,uas,staleness,story,verify,release,sim,repotown links. Remaining ideas: engine/runtime.js deeper (evidence/markdown renderers), engine/room.js, room/phone/page.mjs. Only merged [security] PRs exist (221, 279). Chrome tests crash in this sandbox (env). Bash allowlist is restrictive: use plain grep -rnF, no sed/compound commands."
 }
