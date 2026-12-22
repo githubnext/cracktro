@@ -184,6 +184,23 @@ remain visible. For a diagram, trace one path before revealing the full system.
 Preserve meaningful scales, units, legends, direction and caveats. Never invent
 values to redraw a plot. Describe the same visual relationship in Reading.
 
+### Qualified numeric claims
+
+Keep a quantitative comparison and its qualification together on the final
+frame, or in a readout that remains visible through the final frame. This
+includes a goal beside a measured value, uncertainty or error bars, and
+qualifiers such as “within experimental error.” For example, show “goal:
+0.4 s; upward-pulse mean: 0.42 s; reported as within experimental error”
+together. Do not leave the qualification only in notes, the dossier or an
+earlier step when a later step replaces the readout.
+
+At fidelity review, compare each qualified claim in the dossier with that
+slide's extracted `text.last` from `story/rank.mjs signals`. Treat a missing
+number, comparison or qualifier as a finding, even when an earlier step showed
+it. This is a mechanical check for claims whose wording is intended to appear
+verbatim; judge paraphrases against the source and verify them in the rendered
+final frame. A persistent readout counts only if it remains visible there.
+
 Merge verified CSL records once; use existing theme, synth and shell children.
 For a conventional research talk, default to the built-in
 [Academic skin](../theme-skins.md#academic) unless the brief calls for a different look;
@@ -213,7 +230,7 @@ justify non-applicable checks explicitly.
 
 | Role | Gate |
 |---|---|
-| fidelity | Resolve every slide → claim → evidence → passage, including caveats, credit and contradiction. Check the reverse mapping too: account for every figure and panel against the inventory. Run `bibliography.mjs check` against generated captions and exports, open the References slide in the browser, and run `story/check.mjs`. |
+| fidelity | Resolve every slide → claim → evidence → passage, including caveats, credit and contradiction. Check qualified numeric claims against the slide's extracted final-frame `text.last`; the number, comparison and qualification must all remain visible (or in a persistent readout). Check the reverse mapping too: account for every figure and panel against the inventory. Run `bibliography.mjs check` against generated captions and exports, open the References slide in the browser, and run `story/check.mjs`. |
 | numbers | Recompute units, denominators, uncertainty, rounding and comparisons against pinned observations. |
 | simulation | Compare known cases, limits, seeds, approximations and recorded output to independent calculations. |
 | story | Compare each rendered illustration at presentation size with the original figure and caption, side by side. Without narration, can the audience identify the same takeaway, supporting marks and limits at least as easily? Record the comparison by figure and slide ID. Check transitions and prerequisites; use [fresh rank reviewers](../story-rank-procedure.md), not an invented score. |

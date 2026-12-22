@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { author, checkArgument } from "./coordinate.mjs";
 
@@ -26,6 +27,14 @@ test("an illustration cannot substantiate a reproduction or hide unlinked contra
   assert.throws(() => checkArgument(other), /unused/);
   other.claims[0].challenge.push("counter");
   checkArgument(other);
+});
+
+test("paper fidelity keeps qualified numeric claims on the final frame", () => {
+  const skill = readFileSync(new URL("./SKILL.md", import.meta.url), "utf8");
+  assert.match(skill, /Keep a quantitative comparison and its qualification together on the final\s+frame/);
+  assert.match(skill, /goal beside a measured value, uncertainty or error bars/);
+  assert.match(skill, /compare each qualified claim in the dossier with that\s+slide's extracted `text\.last`/);
+  assert.match(skill, /judge paraphrases against the source and verify them in the rendered\s+final frame/);
 });
 
 test("adventure planning requires complete claim links before production without exposing the bank", async () => {
