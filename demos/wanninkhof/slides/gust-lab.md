@@ -1,8 +1,8 @@
-### Same mean. More transfer. {#gust-lab}
+### Do the gust and lull cancel out? {#gust-lab}
 
 #### Summary
 
-For quadratic transfer, paired gusts and lulls raise the mean square without changing the mean wind.
+Equal wind changes cancel in the wind average. They do not cancel in modeled transfer velocity: squaring makes the gain from the gust larger than the loss from the lull.
 
 #### Keywords
 
@@ -10,19 +10,19 @@ gusts, wind variance, mean square, synthetic lab
 
 #### Captions
 
-- Start with quiet water under a steady breeze. Now take a little speed away in one interval and give it back in the next.
-- A fast interval pays a bigger dividend than the slow interval takes away. Move the gust control farther from zero to see the gap open.
+- Start at six meters per second. Use Gust size to take the same amount away in one interval and add it in the next. Will the transfer changes cancel?
+- From the same zero line, the gust adds more than the lull takes away. At the default setting, averaging the two equal intervals leaves 4.96 centimeters per hour above steady.
 
 #### Reading
 
-[{"type":"text","text":"Synthetic equal-duration intervals. Both traces average 6 m/s. At the default 4 m/s gust size, the variable trace alternates 2 and 10 m/s; its mean squared wind is 52 square meters per square second versus 36 for steady wind. With Eq. 3 at Sc = 660, the modeled averages are 16.12 and 11.16 cm/h. The slider can vary the deviation from 0 to 6 m/s. At zero the two outputs match. Use Left and Right when the slider is focused; use Reset to restore the initial values."}]
+[{"type":"text","text":"Compare two synthetic, equal-duration wind intervals against steady wind at 6 m/s. Use Left and Right when the Gust size slider is focused to vary the departure from 0 to 6 m/s. Reset restores 4 m/s. Predict the average transfer velocity, then advance to reveal a second row aligned to the same zero line. Both rows show changes relative to steady wind, each in its own units."},{"type":"text","text":"At the default setting, the wind offsets are −4 and +4 m/s, giving 2 and 10 m/s. The 1992 short-term fit (Eq. 3, Schmidt number 660) squares each interval's wind. Compared with steady transfer of 11.16 cm/h, the lull loses 9.92 cm/h and the gust gains 19.84 cm/h. Averaging the two changes leaves a surplus of 4.96 cm/h, for an average of 16.12 cm/h. At zero departure the average is 11.16 cm/h; at 6 m/s departure it is 22.32 cm/h. These are modeled transfer velocities, not gas fluxes."}]
 
 #### Visualization
 
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast
-techniques: line-chart
+techniques: custom:shared-zero-diverging-bars
 composition: single
 animation: progressive-reveal
 

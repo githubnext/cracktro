@@ -1,60 +1,94 @@
 window.CracktroDeck.slide({
   id: "gust-lab",
   scope: true,
-  build({ h, s, art, slide, label, text, line, rect, reveal, plot, trace, plotMark }) {
-    const readout = label(52, 109, "", "mist");
-    const result = text(1363, 312, "", "value lime", "end");
-    const delta = label(950, 383, "", "lime");
-    const gustPath = trace("", "wind");
-    const gustBar = rect(950, 328, 356, 13, "lime bar", 5, {
-      style: { transformOrigin: "950px 328px" }, ...plotMark,
-    });
-    const contribution = label(950, 424, "", "mist");
-    const lever = h("input", { id: "gust-size", type: "range", min: 0, max: 6, step: 1, value: 4 });
+  build({ h, s, art, slide, label, text, line, rect, reveal, plot, plotMark }) {
+    const mean = 6, maxDeparture = 6;
+    const transfer = wind => .31 * wind ** 2;
+    const steady = transfer(mean), maxGain = transfer(mean + maxDeparture) - steady;
+    const zero = 430;
+    const origin = { transformOrigin: `${zero}px 0` };
+    const arrow = (y, direction, cls) => line(
+      `M${zero} ${y - 16}h${280 * direction}v-12l${20 * direction} 28l${-20 * direction} 28v-12H${zero}Z`,
+      `${cls} bar`, { ...plotMark, style: origin },
+    );
+    const windLoss = arrow(165, -1, "foam"), windGain = arrow(165, 1, "foam");
+    const transferLoss = arrow(368, -1, "foam"), transferGain = arrow(368, 1, "lime");
+    const lowWind = text(160, 119, "", "foam", "middle");
+    const highWind = text(700, 119, "", "foam", "middle");
+    const loss = text(160, 420, "", "foam", "middle");
+    const gain = text(700, 420, "", "lime", "middle");
+    const result = text(956, 224, "", "big lime");
+    const delta = label(956, 341, "", "lime");
+    const lever = h("input", { id: "gust-size", type: "range", min: 0, max: maxDeparture, step: 1, value: 4 });
     const caption = h("label", { for: "gust-size" }, "Gust size: 4 m/s");
     const reset = h("button", { type: "button" }, "Reset");
     const status = h("output", { for: "gust-size", class: "sr-only", "aria-live": "polite" });
-    const graphic = art("Synthetic winds with equal time in each interval and the same mean. Advance to compare the transfer velocities.", [
-      plot("matched-winds", [
-        label(52, 56, "SYNTHETIC WIND HISTORY  /  EQUAL TIME SLICES", "foam"),
-        readout,
-        ...[0, 6, 12].flatMap(u => [
-          line(`M92 ${411 - 22 * u}H838`),
-          text(73, 418 - 22 * u, String(u), "axis-label mist", "end"),
-        ]),
-        label(96, 453, "EARLIER", "mist"), label(833, 453, "LATER", "mist", "end"),
-        gustPath,
-        line("M94 279H834", "steady dash"),
+    const graphic = art("Compare a lull and a gust against steady wind.", [
+      rect(0, 30, 874, 433, "deep", 16),
+      plot("wind-offsets", [
+        label(48, 77, "WIND CHANGE FROM STEADY · m/s", "foam"),
+        lowWind, text(zero, 119, "0", "mist", "middle"), highWind,
+        line("M95 165H765"), windLoss, windGain,
+        line(`M${zero} 130V200`),
+        label(zero, 221, "LULL  ←    6 m/s STEADY    →  GUST", "mist", "middle"),
       ]),
-      rect(907, 30, 499, 433, "deep", 16),
-      label(950, 85, "SAME MEAN  /  6 m/s", "foam"),
-      reveal(0, text(950, 145, "Which sea transfers more?"), 0),
+      line("M48 251H826"),
+      reveal(0, [
+        label(48, 299, "TRANSFER VELOCITY CHANGE · cm/h", "mist"),
+        text(zero, 381, "Do the changes cancel?", "", "middle"),
+      ], 0),
       reveal(1, [
-        label(950, 142, "SQUARE WIND, THEN AVERAGE", "mist"),
-        label(950, 206, "STEADY · CM/H", "foam"),
-        text(1363, 212, "11.16", "value foam", "end"),
-        rect(950, 228, 178, 13, "foam", 5),
-        label(950, 306, "VARIABLE · CM/H", "lime"),
-        result, gustBar, delta, contribution,
+        plot("transfer-offsets", [
+          label(48, 299, "TRANSFER VELOCITY CHANGE · cm/h", "foam"),
+          text(zero, 339, "0", "mist", "middle"),
+          line("M95 368H765"),
+          s("g", { class: "grow", ...plotMark, style: { ...origin, transformBox: "view-box" } },
+            transferLoss, transferGain),
+          line(`M${zero} 344V397`),
+          loss, gain,
+        ]),
+      ]),
+      rect(906, 30, 534, 433, "deep", 16),
+      label(956, 85, "SAME MEAN WIND · 6 m/s", "foam"),
+      reveal(0, [
+        label(956, 131, "EQUAL TIME IN LULL AND GUST", "mist"),
+        text(956, 192, "Less, the same, or more?"),
+        label(956, 272, "PICK A GUST SIZE BELOW", "mist"),
+        label(956, 311, "THEN ADVANCE TO REVEAL", "foam"),
+      ], 0),
+      reveal(1, [
+        label(956, 143, "LULL + GUST AVERAGE · cm/h", "mist"),
+        result,
+        text(956, 271, `${steady.toFixed(2)} cm/h at steady wind`, "foam"),
+        delta,
+        text(956, 402, "Square wind, then average.", "mist"),
       ]),
     ], "0 0 1440 486");
     let step = 0;
     const update = () => {
       const d = Number(lever.value);
-      const low = 6 - d, high = 6 + d;
-      const k = .31 * (36 + d * d);
-      const change = Math.round(d * d / 36 * 100);
+      const low = mean - d, high = mean + d;
+      const lowTransfer = transfer(low), highTransfer = transfer(high);
+      const k = (lowTransfer + highTransfer) / 2;
+      const lost = steady - lowTransfer, gained = highTransfer - steady;
+      const surplus = k - steady;
       caption.textContent = `Gust size: ${d} m/s`;
       lever.setAttribute("aria-valuetext", `${d} meters per second around the mean`);
-      readout.textContent = `STEADY 6 m/s   /   VARIABLE ${low} ↔ ${high} m/s`;
-      gustPath.setAttribute("d", `M94 ${411 - 22 * low}H279V${411 - 22 * high}H464V${411 - 22 * low}H649V${411 - 22 * high}H834`);
+      lowWind.textContent = d ? `−${d} → ${low} m/s` : `${low} m/s`;
+      highWind.textContent = d ? `+${d} → ${high} m/s` : `${high} m/s`;
+      windLoss.style.transform = windGain.style.transform = `scaleX(${d / maxDeparture})`;
+      loss.textContent = d ? `LULL −${lost.toFixed(2)}` : "LULL 0.00";
+      gain.textContent = d ? `GUST +${gained.toFixed(2)}` : "GUST 0.00";
+      transferLoss.style.transform = `scaleX(${lost / maxGain})`;
+      transferGain.style.transform = `scaleX(${gained / maxGain})`;
       result.textContent = k.toFixed(2);
-      delta.textContent = d ? `+${change}% AT THE SAME MEAN` : "SAME TRANSFER WITH NO GUSTS";
-      contribution.textContent = d ? `GUST +${(.31 * (high ** 2 - 36)).toFixed(2)}  ·  LULL −${(.31 * (36 - low ** 2)).toFixed(2)} CM/H` : "";
-      gustBar.style.transform = `scaleX(${k / 22.32})`;
-      graphic.setAttribute("aria-label", `Synthetic winds. Steady at 6 meters per second versus equal time at ${low} and ${high}.` +
-        (step > 0 ? ` Modeled transfer is 11.16 versus ${k.toFixed(2)} centimeters per hour, a ${change} percent increase.` : " Advance to compare transfer."));
-      status.textContent = step > 0 ? `Variable-wind transfer: ${k.toFixed(2)} centimeters per hour.` : "";
+      delta.textContent = d ? `+${surplus.toFixed(2)} cm/h ABOVE STEADY` : "SAME TRANSFER WITH NO GUSTS";
+      const winds = `Synthetic winds: equal time at ${low} and ${high} meters per second, compared with steady wind at 6.`;
+      const outcome = d
+        ? `The lull loses ${lost.toFixed(2)} and the gust gains ${gained.toFixed(2)} centimeters per hour relative to steady wind. The average is ${k.toFixed(2)}, or ${surplus.toFixed(2)} above steady.`
+        : `With no gusts, the average matches steady wind at ${steady.toFixed(2)} centimeters per hour.`;
+      graphic.setAttribute("aria-label", `${winds} ${step ? outcome : "Advance to compare transfer velocities."}`);
+      status.textContent = step ? outcome : "";
     };
     lever.addEventListener("input", update);
     lever.addEventListener("keydown", event => {
@@ -64,16 +98,20 @@ window.CracktroDeck.slide({
     const controls = h("div", { class: "lever" }, caption, lever, reset, status);
     for (const event of ["touchstart", "touchmove", "touchend"]) controls.addEventListener(event, e => e.stopPropagation(), { passive: true });
     return { ...slide({
-      tag: "02 / Make a prediction", title: "Same mean. More transfer.",
-      lead: "Move the slider: the wind rises and falls by the same amount. The mean stays put.",
+      tag: "02 / Make a prediction", title: "Do the gust and lull cancel out?",
+      lead: "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.",
       visual: h("div", { class: "lab" }, graphic, controls),
       source: "SYNTHETIC · 1992 SHORT-TERM FIT (EQ. 3) · SCHMIDT NUMBER 660 · NOT A FLUX MEASUREMENT",
-      steps: ["Square each interval before averaging. The per-interval gain from the gust exceeds the loss from the lull."],
+      steps: ["The wind changes cancel, but squaring makes the gust's gain longer than the lull's loss. Average the two equal intervals to get the surplus."],
       onStep(n, _, { instant }) {
         step = n;
         if (instant) lever.value = "4";
         update();
       },
-    }), group: "The wind at the surface" };
+    }), notes: [
+      "What: Set the gust size and ask whether equal wind changes cancel in modeled transfer velocity.",
+      "Why: The shared zero shows why the gust adds more than the lull takes away when wind is squared.",
+      "When: After revealing the surplus, turn to how the model coefficient was calibrated.",
+    ].join("\n"), group: "The wind at the surface" };
   },
 });
