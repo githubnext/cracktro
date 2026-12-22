@@ -268,7 +268,8 @@ Remake, worst first, guide's per-pass limits, one child session per slide:
 - deferred **adopt** that explains a weak criterion
 - `default-deck.md` decks: any non-frozen ranked slide below the **80/100** floor (target **85/100**)
 
-Not: slide ranked last with sound scores.
+Not: slide ranked last with sound scores. For every deck, check the actual final slide separately
+and apply the [90/100 finale gate](story-rank-procedure.md#finale-gate) before handing off the update.
 
 Child gets: compact inline brief, same reviewed release for child-local install, `remake-card.md`
 as its only skill preload, current source ranges and inputs (`child-sessions-handoff.md`). Ranking session

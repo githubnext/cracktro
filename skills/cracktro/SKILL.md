@@ -11,6 +11,10 @@ skill is separate from the consuming repository's talk. Load only the routed fil
 task ([routing](#routing-load-one-file-per-task)).
 
 **Every band is an adventure. Every deck is a journey. Every slide serves a purpose.**
+End every deck with a punchy final slide that makes its central message stick:
+one short takeaway and one memorable visual that carries it. Never end on a
+generic thank-you, link list or recap.
+
 Default to exuberant, vibrant, over-the-top visuals. Design the splash first: what
 could someone sketch from memory after a glance? Make the mechanism fill the stage.
 For a bottleneck, pile a mountain of parcels against one tiny gate, not three KPI cards.
@@ -131,7 +135,9 @@ Before calling a deck complete, in order, even for an unpublished demo:
 2. `story/rank.mjs` on every non-frozen slide, including the title and band headers. Store every
    score in `<slides>`: target **85/100**, require **80/100** with **boringness ≤1/3**; revise and re-rank failures. A missing or stale
    score does not pass. Require `rank --summary --require-ranks` on a full, current extract and
-   confirm `below` and `missing` are both empty. Also require and report full-deck liveness
+   confirm `below` and `missing` are both empty. The final slide must have a current Story Rank of
+   **90/100 or higher**; check it separately using the [finale gate](story-rank-procedure.md#finale-gate).
+   Also require and report full-deck liveness
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
    A requested higher score is an acceptance threshold, not a score to supply: revise and independently
    re-rank until the requested slides reach it. Missing browser or reviewer evidence blocks the gate;

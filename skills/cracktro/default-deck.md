@@ -66,7 +66,8 @@ Before reporting the deck complete:
 1. Public repository: at least one measured data story with a reproducible `refresh/<slug>.md` plan; show
    source excerpts separately from measured figures.
 2. Run `story/rank.mjs` for every non-frozen ranked slide, including the title and band headers. Aim for
-   **85/100** and store scores of **80/100 or higher** in `<slides>`; revise anything below 80. Plan simulations
+   **85/100** and store scores of **80/100 or higher** in `<slides>`; revise anything below 80. The finale
+   must pass the separate [90/100 gate](story-rank-procedure.md#finale-gate). Plan simulations
    and animated visual explanations across bands; require and report [deck liveness](story-rank.md#deck-liveness).
 3. Run `story/check.mjs` and the evidence check. The story check enforces the Rank threshold by default;
    `--no-rank` is an explicit, reported opt-out and does not pass the Rank gate. Run `story/rank.mjs signals`
@@ -148,9 +149,10 @@ via `--metaphors`.
 
 ### 7. Review, verify and publish
 
-Editor per band, Rank runner and Rank reviewers per band, remake producers for change requests and slides
-below 80, except one targeted fix for eligible near misses ([story-rank-remake.md](story-rank-remake.md#near-misses-targeted-fix-not-a-remake)),
-then the Verifier → [default-deck-review.md](default-deck-review.md): stage 7, checks, preview, PR.
+Editor per band, then Rank runner and Rank reviewers per band. Dispatch remake producers for change
+requests, slides below 80 and a finale below 90. Use one targeted fix for eligible
+[near misses](story-rank-remake.md#near-misses-targeted-fix-not-a-remake).
+Then the Verifier → [default-deck-review.md](default-deck-review.md): stage 7, checks, preview, PR.
 
 ## Execution contract
 

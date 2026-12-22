@@ -142,5 +142,7 @@ title, hook, inspiration and finale are `solo: true`.
    - Guardrails: aggregate permissions, safe outputs, network and threat detection across the fleet, with
      evidence; with campaigns, add the CAO policy (scope, review versus live targets).
    - Results: window totals the per-AW refresh plans already measure (no new queries).
-9. **Finale** (header-less coda): gaps (clusters without AWs, top pain points left), next workflows to add,
-   the docs link the content rules allow.
+9. **Finale** (header-less coda): land the deck's central message in one punchy takeaway and a memorable
+   visual that makes it stick. If gaps or next workflows sharpen the takeaway, use them to make the
+   next move clear. Keep the allowed docs link secondary. The finale must pass the
+   [90/100 Story Rank gate](story-rank-procedure.md#finale-gate).
