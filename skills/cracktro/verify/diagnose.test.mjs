@@ -55,7 +55,7 @@ test("addresses parse and format round-trip", () => {
 });
 
 const chrome = findChrome();
-test("diagnostics address, seek, localize and explain rendering and accessibility defects in the fixture deck", {
+test("@browser diagnostics address, seek, localize and explain rendering and accessibility defects in the fixture deck", {
   skip: !chrome && "Chrome/Chromium is not installed",
   timeout: 240000,
 }, async t => {

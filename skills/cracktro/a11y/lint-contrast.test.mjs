@@ -103,7 +103,7 @@ async function browserTools(t) {
   return { browser, axePath };
 }
 
-test("lint reports 0.65-opacity muted text on a light band in both themes and only for selected slides", async t => {
+test("@browser lint reports 0.65-opacity muted text on a light band in both themes and only for selected slides", async t => {
   const tools = await browserTools(t);
   if (!tools) return;
   const server = await serve(fileURLToPath(new URL("..", import.meta.url)));
@@ -128,7 +128,7 @@ test("lint reports 0.65-opacity muted text on a light band in both themes and on
   }
 });
 
-test("lint measures dim text over a flat stage canvas without guessing through a painted grid", async t => {
+test("@browser lint measures dim text over a flat stage canvas without guessing through a painted grid", async t => {
   const tools = await browserTools(t);
   if (!tools) return;
   const { browser, axePath } = tools;
@@ -187,7 +187,7 @@ test("lint measures dim text over a flat stage canvas without guessing through a
     canvases.map(canvas => canvas.style.visibility)), ["visible", ""]);
 });
 
-test("built-in contrast checks normal and large text, and does not guess on gradients", async t => {
+test("@browser built-in contrast checks normal and large text, and does not guess on gradients", async t => {
   const executablePath = findChrome();
   if (!executablePath) return t.skip("No Chrome/Chromium found (set CHROME_PATH).");
   let chromium;
