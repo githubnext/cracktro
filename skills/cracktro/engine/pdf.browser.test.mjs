@@ -75,7 +75,7 @@ test("PDF pictures preserve styles and assets and a failed export retries with s
 }, async () => {
   const workspace = join(tmpdir(), `.cr-pdf-${randomBytes(4).toString("hex")}`);
   mkdirSync(workspace);
-  const server = createServer((req, res) => {
+  const server = createServer(async (req, res) => {
     if (/^\/fonts\/(MonaSansVF|MonaspaceNeonVF)\.(woff2?|pdf\.json)$/.test(req.url)) {
       res.setHeader("Content-Type", req.url.endsWith(".json") ? "application/json" : `font/${req.url.split(".").pop()}`);
       return res.end(readFileSync(new URL(`.${req.url}`, import.meta.url)));
@@ -91,6 +91,11 @@ test("PDF pictures preserve styles and assets and a failed export retries with s
     if (req.url === "/pdf-picture.js") {
       res.setHeader("Content-Type", "text/javascript");
       return res.end(script);
+    }
+    if (["/graph.js", "/ontology.js", "/msagl.js"].includes(req.url)) {
+      res.setHeader("Content-Type", "text/javascript");
+      if (req.url === "/ontology.js") await new Promise(resolve => setTimeout(resolve, 350));
+      return res.end(readFileSync(new URL(`.${req.url}`, import.meta.url)));
     }
     if (req.url === "/stripes.png") {
       res.setHeader("Content-Type", "image/png");
@@ -156,8 +161,10 @@ test("PDF pictures preserve styles and assets and a failed export retries with s
     assert.deepEqual(result.fonts, ["MonaSans", "MonaspaceNeon"]);
     assert.match(result.missing, /PDF export failed: One: could not embed image "generated"/);
     assert.match(result.failure, /PDF export failed: One: the slide picture did not load/);
-    assert.match(result.retry, /Downloaded .+ \(1 page,/);
-    assert.equal(result.onePage, true);
+    assert.match(result.retry, /Downloaded .+ \(3 pages,/);
+    assert.equal(result.pages, 3);
+    assert.ok(result.referencePaper > 20000 && result.referenceInk > 100, "bibliography page contains visible paper and reference text");
+    assert.ok(result.graphInk > 100, "ontology page contains the graph, even on first entry");
     assert.deepEqual(result.labels, ["Made by AI", "Made by AI", null]);
     assert.ok(result.green > 220, "PDF shows the focused green half");
     assert.ok(result.white > 100 && result.dark > 4000, "PDF preserves disclosure ink and backing");

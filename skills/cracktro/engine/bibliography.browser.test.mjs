@@ -102,6 +102,57 @@ test("citation chips remain opaque over slide graphics in both themes and citati
   }
 });
 
+test("PDF renders a paper bibliography with whole entries across numbered pages", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 650, height: 800 }, reducedMotion: "reduce", colorScheme: "dark" });
+  const url = new URL("./bibliography.browser.fixture.html?many#first", import.meta.url);
+  await page.goto(url.href);
+  // Capture what was actually sent to the rasterizer, in PDF page order.
+  await page.evaluate(() => {
+    window.paperPages = [];
+    const picture = CracktroPdf.picture;
+    CracktroPdf.picture = (el, opts) => {
+      if (el.matches(".cr-bib-page")) {
+        const list = el.querySelector(".cr-bib-results"), style = getComputedStyle(list);
+        window.paperPages.push({
+          title: el.querySelector("h2").textContent,
+          folio: el.querySelector("footer").textContent,
+          font: style.fontFamily, paper: getComputedStyle(el).backgroundColor,
+          fits: list.scrollHeight <= list.clientHeight,
+          refs: [...list.querySelectorAll("article")].map(item => item.dataset.ref),
+          numbers: [...list.querySelectorAll(".cr-bib-number")].map(item => item.textContent),
+          controls: el.querySelectorAll("button, input, select").length,
+        });
+      }
+      return picture(el, opts);
+    };
+  });
+  await page.locator(".slide.active").waitFor();
+  await page.keyboard.press("s");
+  await page.locator("dialog.cr-shr input[value=pdf]").check();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click(),
+  ]);
+  const pdf = await readFile(await download.path(), "latin1");
+  const pages = await page.evaluate(() => window.paperPages);
+  assert.ok(pages.length > 1);
+  assert.equal(Number(pdf.match(/\/Type \/Pages .*\/Count (\d+)/)[1]), pages.length + 2);
+  assert.deepEqual(pages.flatMap(p => p.refs), [...Array.from({ length: 20 }, (_, i) => `work-${i + 1}`), "paper"]);
+  assert.deepEqual(pages.flatMap(p => p.numbers), Array.from({ length: 21 }, (_, i) => `[${i + 1}]`));
+  pages.forEach((p, i) => {
+    assert.equal(p.title, "Bibliography");
+    assert.equal(p.folio, `References · ${i + 1}`);
+    assert.match(p.font, /^Georgia/);
+    assert.equal(p.paper, "rgb(255, 255, 255)");
+    assert.equal(p.controls, 0);
+    assert.ok(p.fits && p.refs.length, "each page contains whole entries within its margins");
+  });
+});
+
 test("public citations follow steps, open accessibly, and link a searchable index to citing slides", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
@@ -167,7 +218,7 @@ test("public citations follow steps, open accessibly, and link a searchable inde
     return readFile(await (await download).path(), "latin1");
   }
   const pdf = await downloadPDF();
-  assert.ok(Number(pdf.match(/\/Type \/Pages .*\/Count (\d+)/)?.[1]) >= 4, "the reference list continues on another page");
+  assert.match(pdf, /\/Type \/Pages .*\/Count 3\b/, "the short bibliography fits on a single page");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${url}?noIndex#uncited`);
   await page.keyboard.press("ArrowRight");
