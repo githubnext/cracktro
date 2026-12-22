@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.11.1
+
 - Decks that generate both Bibliography and Ontology now group them in one `References` band (with a numbered suffix if taken). Use the slide IDs `#bibliography` and `#ontology` rather than assuming separate groups or a band boundary between them. Single-slide reference bands keep their names.
 - Stepped slides now [auto-step](mechanics-steps.md#navigation-and-steps): a slide left alone for 10 s plays its next `onNext` step, until its last step or the first manual move within it. Decks whose steps must wait for the presenter (quiz answers, spoilers) should set `autoStep: false` in `CracktroDeck.create`, or a longer interval in milliseconds. Browser automation is unaffected unless the URL sets `autostep=<ms>`.
 - Story Rank extracts need `stepMotion`: `signals` and `liveness` reject older `extract.json` files, so re-extract with the current `story/rank-extract.js`. Slides flagged [`still-switch`](story-rank.md#step-motion) (steps that only swap still states) no longer count as animated for deck liveness, and their `encoding` is capped at 1. A stored Rank above the cap stops being cached: judge and `store` it again. Give each step motion that carries the change, or drop the steps. Pass `--records` to `score --store` so the cap is checked. `signals` also rejects `CracktroRank.start({ accessibility: true })` extracts taken under full motion; rank from a plain `CracktroRank.start()` extract.
