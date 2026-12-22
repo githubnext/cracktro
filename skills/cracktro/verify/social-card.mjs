@@ -6,7 +6,7 @@ import { parseArgs } from "node:util";
 import { imageInfo } from "../build/images.js";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
 import { isMain } from "../is-main.mjs";
-import { socialCardTags, syncLoaderThumbnail, validateDeckSources, validatePreviewUrl } from "../scaffold.mjs";
+import { loaderThumbnailState, socialCardTags, syncLoaderThumbnail, validateDeckSources, validatePreviewUrl } from "../scaffold.mjs";
 import { renderSocial } from "./social.mjs";
 
 const HELP = `Usage: node <skill-dir>/verify/social-card.mjs [--root DIR] [--write | --live]
@@ -153,11 +153,24 @@ export async function socialCard({ root, write, live, log = console.log }) {
   const preview = source === undefined ? undefined : withFavicon(source, deck, write);
   const syncPage = (page, thumbnail) => {
     if (live) return;
+    const loaderState = loaderThumbnailState(page);
     const updated = syncLoaderThumbnail(page, thumbnail);
     if (!write && updated !== page) throw new Error("Loading screen is out of sync. Run social-card.mjs --write.");
-    if (!write) return;
-    if (updated !== original) writeFileSync(index, updated);
-    if (preview !== source) writeFileSync(template, preview);
+    if (write) {
+      if (updated !== original) writeFileSync(index, updated);
+      if (preview !== source) writeFileSync(template, preview);
+    }
+    if (loaderState === "custom") {
+      log("Custom loading screen skipped: no supported thumbnail slot; its thumbnail was not checked or updated.");
+    } else if (loaderState === "stock") {
+      const action = write && updated !== page ? "synchronized" : "checked";
+      log(thumbnail
+        ? `Stock loader thumbnail ${action}: ${thumbnail}.`
+        : "Stock loader checked: no local thumbnail configured.");
+    } else if (loaderState === "supported" && thumbnail) {
+      const action = write && updated !== page ? "synchronized" : "verified";
+      log(`Supported loader thumbnail ${action}: ${thumbnail}.`);
+    }
   };
   const head = cardHead(html);
   if (live && !head.icon) throw new Error("Missing favicon link on the published page.");

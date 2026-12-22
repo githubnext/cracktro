@@ -598,6 +598,25 @@ test("the Rank gate runs by default and --no-rank explicitly bypasses it", t => 
   assert.match(skipped.stdout, /story ranks: min n\/a, median n\/a, unranked 1/);
 });
 
+test("a malformed layout-selected slide manifest fails the default and explicit checks", t => {
+  const root = mkdtempSync(join(tmpdir(), "cracktro-invalid-slides-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".github"));
+  const file = join(root, "public", "talk", "slides.md");
+  mkdirSync(join(root, "public", "talk"), { recursive: true });
+  writeFileSync(join(root, ".github", "cracktro.md"), "---\ndeck: public/talk\nslides: public/talk/slides.md\n---\n");
+  writeFileSync(file, [
+    "### Opening {#opening}", "", "#### Summary", "", "Open the story.", "", "#### Keywords", "", "opening", "",
+    "#### Captions", "", "- Open.", "- Welcome.", "", "#### Visualization", "analytical-intent: unknown",
+  ].join("\n"));
+  const run = (...args) => spawnSync(process.execPath, [here("./check.mjs"), ...args], { cwd: root, encoding: "utf8" });
+  for (const result of [run(), run("--slides", file)]) {
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.ok(result.stderr.includes(file), result.stderr);
+    assert.match(result.stderr, /analytical-intent/);
+  }
+});
+
 test("empty default dossier directories fall through to populated scratch stories", t => {
   const root = mkdtempSync(join(tmpdir(), "cracktro-scratch-stories-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -672,11 +691,13 @@ test("explicit dossier-only examples are independent of an unrelated host's cano
   const root = mkdtempSync(join(tmpdir(), "cracktro-independent-stories-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(join(root, ".github"));
-  writeFileSync(join(root, ".github", "cracktro.md"), `---\ndeck: talk\nslides: ${here("../build/fixtures/visual-slides.md")}\n---\n`);
+  const slides = join(root, "slides.md");
+  writeFileSync(join(root, ".github", "cracktro.md"), `---\ndeck: talk\nslides: ${slides}\n---\n`);
+  writeFileSync(slides, "### Opening {#opening}\n\n#### Visualization\nanalytical-intent: unknown\n");
   const result = spawnSync(process.execPath, [here("./check.mjs"), "--no-rank", here("./examples/")], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /5 dossier\(s\), 0 error\(s\)/);
-  assert.doesNotMatch(result.stderr, /must be the only slide|names unknown slide id/);
+  assert.match(result.stderr, /note: slide checks skipped:/);
 });
 
 test("shipped examples pass", () => {

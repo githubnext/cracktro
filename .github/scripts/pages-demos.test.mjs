@@ -106,7 +106,8 @@ test("Pages rejects unreviewed paper demos, accepts current finish evidence, and
 
   const paperRoot = join(sourceRoot, "paper");
   await mkdir(join(paperRoot, ".github"), { recursive: true });
-  await writeFile(join(paperRoot, ".github", "paper-finish.json"), JSON.stringify({
+  const reportPath = join(paperRoot, ".github", "paper-finish.json");
+  const report = {
     revision: "a".repeat(40),
     inputFingerprint: paperInputFingerprint(paperRoot),
     author: "@author",
@@ -115,9 +116,14 @@ test("Pages rejects unreviewed paper demos, accepts current finish evidence, and
     below: [],
     missing: [],
     errors: [],
+    finale: { id: "finale", score: 90 },
     liveness: { complete: true, pass: true, chartFailures: [] },
     pass: true,
-  }));
+  };
+  await writeFile(reportPath, JSON.stringify({ ...report, finale: { ...report.finale, score: 89 } }));
+  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
+
+  await writeFile(reportPath, JSON.stringify(report));
   await stagePagesDemos(site, false, { registry, sourceRoot });
   await access(join(site, "demos", "paper", "index.html"));
   await assert.rejects(access(join(site, "demos", "paper", ".github", "paper-finish.json")));

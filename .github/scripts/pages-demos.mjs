@@ -55,6 +55,8 @@ async function requirePaperFinish(root, demo, fingerprint) {
     Array.isArray(report.below) && report.below.length === 0 &&
     Array.isArray(report.missing) && report.missing.length === 0 &&
     Array.isArray(report.errors) && report.errors.length === 0 &&
+    typeof report.finale?.id === "string" && report.finale.id.trim() &&
+    Number.isFinite(report.finale.score) && report.finale.score >= 90 && report.finale.score <= 100 &&
     report.liveness?.complete === true && report.liveness.pass === true &&
     Array.isArray(report.liveness.chartFailures) && report.liveness.chartFailures.length === 0;
   if (!valid) throw new Error(`${demo}: paper finish evidence is incomplete or stale; rerun paper/finish.mjs for the staged inputs`);

@@ -109,6 +109,8 @@ test("standalone paper finish blocks below and missing ranks, and passes a compl
   assert.equal(result.status, 1);
   assert.deepEqual(report().missing, ["finding"]);
   assert.match(report().errors.join("\n"), /unscored slides.*finding/);
+  assert.deepEqual(report().finale, { id: "finding", score: null });
+  assert.match(report().errors.join("\n"), /finale finding has no current Rank/);
 
   writeFileSync(records, JSON.stringify(rankedRecords));
   writeFileSync(scores, JSON.stringify(rankedRecords.map(item => ({
@@ -128,8 +130,37 @@ test("standalone paper finish blocks below and missing ranks, and passes a compl
   assert.equal(passed.author, "@deck-author");
   assert.deepEqual(passed.reviewers, ["@reviewer-one", "@reviewer-two"]);
   assert.equal(passed.pass, true);
+  assert.deepEqual(passed.finale, { id: "finding", score: 100 });
   assert.deepEqual(passed.below, []);
   assert.deepEqual(passed.missing, []);
+});
+
+test("standalone paper finish enforces the 90-point floor on the actual last slide", t => {
+  const { run, scores, rankedRecords } = fixture(t);
+  const withFinaleScore = finaleScores => rankedRecords.map(item => ({
+    id: item.id,
+    fingerprint: item.fingerprint,
+    scores: item.id === "finding" ? finaleScores : full,
+    ...(item.id === "finding" && finaleScores.thesis === 1 ? { why: "The story needs a stronger thesis." } : {}),
+  }));
+  const report = () => JSON.parse(run().stdout.split("\n").findLast(Boolean));
+
+  writeFileSync(scores, JSON.stringify(withFinaleScore({
+    thesis: 1, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3,
+  })));
+  let result = run();
+  assert.equal(result.status, 1);
+  assert.deepEqual(report().finale, { id: "finding", score: 87.9 }, JSON.stringify(report()));
+  assert.match(report().errors.join("\n"), /finale finding Rank 87\.9\/100 is below 90\/100/);
+  assert.equal(report().pass, false);
+
+  writeFileSync(scores, JSON.stringify(withFinaleScore({
+    thesis: 2, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 2, memorability: 3,
+  })));
+  result = run();
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.deepEqual(report().finale, { id: "finding", score: 90.9 });
+  assert.equal(report().pass, true);
 });
 
 test("standalone paper finish refuses stale and dirty revisions", t => {
@@ -169,6 +200,8 @@ test("standalone paper finish rejects evidence from before a committed slide cha
   const report = JSON.parse(result.stdout.split("\n").findLast(Boolean));
   assert.equal(report.pass, false);
   assert.match(report.errors.join("\n"), /stale records: finding/);
+  assert.deepEqual(report.finale, { id: "finding", score: null });
+  assert.match(report.errors.join("\n"), /finale finding has no current Rank/);
   assert.equal(JSON.parse(readFileSync(scores, "utf8"))[0].fingerprint, JSON.parse(readFileSync(records, "utf8"))[0].fingerprint);
 });
 

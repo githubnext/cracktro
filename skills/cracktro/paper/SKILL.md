@@ -318,7 +318,9 @@ report is not copied into the published site; do not put private captures,
 reviewer logs or source material in the staged demo. Omit `--scores` only when every slide has a current stored Rank. The
 command binds its JSON report to the named clean `HEAD` revision and exits
 nonzero unless records and score fingerprints are current, `below` and
-`missing` are empty, and full-deck liveness passes. A blocked JSON summary
+`missing` are empty, full-deck liveness passes, and the actual last slide
+scores at least 90/100. The report's `finale` gives that slide's ID and
+current score. A blocked JSON summary
 includes errors and any missing slide IDs, including slides without a score
 or current stored Rank. If it blocks, repair or extract the affected slides,
 re-rank independently, commit
