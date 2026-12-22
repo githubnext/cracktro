@@ -17,7 +17,7 @@ takeaway, report interpretation, test limitations, copy number, activity score, 
 
 #### Steps
 
-- Footnote 1 opens under the report: a *10 call fans out to untested *4, *36 and *49, which were never ruled out if only g.100C>T was tested.
+- A leader line runs from mark 1 on the report to footnote 1: a *10 call fans out to untested *4, *36 and *49, which were never ruled out if only g.100C>T was tested.
 - Footnote 2: two gene boxes and a blinking dashed slot; without a copy-number test, a *5 deletion or an extra copy stays invisible.
 - Footnote 3: the activity-score pin slides from the old 1.5 to 1.25, the edge of normal. The punchline lands: every asterisk has a footnote.
 

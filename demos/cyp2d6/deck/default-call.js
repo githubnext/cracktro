@@ -18,7 +18,9 @@ window.CracktroDeck.slide({
     .dc-card.dim rect { fill:#f1f1f1; stroke:#b8b8b8; }
     .dc-card.dim text { fill:#4a4a4a; }
     .dc-card .x { opacity:0; transition:opacity .4s; }
-    .dc-card.dim .x { opacity:1; }
+    .dc-card.struck .x { opacity:1; }
+    .dc-card .q { opacity:0; transition:opacity .4s; }
+    .dc-card.dim:not(.struck) .q { opacity:1; }
     .dc-report { padding:26px 30px; border:3px solid var(--ink); border-radius:12px; display:grid; gap:12px; background:#fff; box-shadow:0 12px 26px #0000001a; }
     .dc-report .call { font:700 92px/1 ui-monospace,Menlo,monospace; transition:color .3s; }
     .dc-report .fn { font-size:30px; }
@@ -48,7 +50,9 @@ window.CracktroDeck.slide({
         s("rect", { x:cx - 92, y:cy - 58, width:184, height:116, rx:14, fill:"#fff", stroke:color, "stroke-width":i ? 3 : 5 }),
         s("text", { x:cx, y:cy + 4, "text-anchor":"middle", "font-size":48, "font-weight":700, "font-style":"italic", fill:"var(--ink)" }, name),
         s("text", { x:cx, y:cy + 40, "text-anchor":"middle", "font-size":22, fill:color, "font-weight":700 }, fn === "?" ? "function varies" : fn),
-        s("path", { class:"x", d:`M${cx - 80} ${cy + 50}L${cx + 80} ${cy - 50}`, stroke:"var(--verm)", "stroke-width":4, "stroke-linecap":"round" }));
+        s("path", { class:"x", d:`M${cx - 80} ${cy + 50}L${cx + 80} ${cy - 50}`, stroke:"var(--verm)", "stroke-width":4, "stroke-linecap":"round" }),
+        s("g", { class:"q" }, s("circle", { cx:cx + 84, cy:cy - 52, r:22, fill:"#fff", stroke:"var(--muted)", "stroke-width":3 }),
+          s("text", { x:cx + 84, y:cy - 42, "text-anchor":"middle", "font-size":28, "font-weight":700, fill:"var(--ink)" }, "?")));
       return { g, name, dx, dy, i };
     });
     const spokes = s("g", { class:"dc-card hidden" }, ...cards.slice(1).map(c =>
@@ -66,6 +70,7 @@ window.CracktroDeck.slide({
         c.g.classList.toggle("hidden", c.i > 0 && !out);
         c.g.style.transform = out ? `translate(${c.dx}px,${c.dy}px)` : "translate(0px,0px)";
         c.g.classList.toggle("dim", i >= 2 && c.name !== "*4");
+        c.g.classList.toggle("struck", i >= 2 && c.name === "*10");
       });
       spokes.classList.toggle("hidden", i < 1);
       const prev = call.textContent;
@@ -73,7 +78,7 @@ window.CracktroDeck.slide({
         p1847.classList.add("tested", "hit");
         call.textContent = "*4"; call.style.color = "var(--verm-ink)";
         fn.textContent = "No function · value 0";
-        why.textContent = "The extra probe found the *4 splice defect. Same g.100C>T, opposite call.";
+        why.textContent = "The extra probe found the *4 splice defect: *10 is out. Faded alleles were never tested, only outranked.";
       } else {
         call.textContent = "*10"; call.style.color = "var(--orange-ink)";
         fn.textContent = "Decreased function · value 0.25";
@@ -92,7 +97,7 @@ window.CracktroDeck.slide({
       ...stepper(2, { el, onStep:paint,
         describe:[
           "Six more alleles fan out from *10. Every one of them also carries g.100C>T.",
-          "A second probe lights up g.1847G>A. All but *4 fade, and the report flips from *10, decreased, to *4, no function.",
+          "A second probe lights up g.1847G>A. *10 is struck out, untested alleles fade with a question mark, and the report flips from *10, decreased, to *4, no function.",
         ] }),
       notes:"What: A fictional panel tests g.100C>T and finds it. With nothing else tested, the allele is assigned *10 by default.\nWhy: Figure 2 shows that g.100C>T sits on many alleles, including *36, *37, *47, *49 and *100, and the review notes that the vast majority of *4 alleles carry it. Only testing their other defining SNVs rules them out. Likewise, finding no SNVs leads to a default *1 call.\nWhen: Before the fan, ask: how sure is this *10?",
     };

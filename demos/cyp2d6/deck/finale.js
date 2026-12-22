@@ -2,7 +2,7 @@ window.CracktroDeck.slide({
   id:"finale",
   scope:true,
   css:`
-    .fn-stage { grid-row:1/3; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:30px; }
+    .fn-stage { position:relative; grid-row:1/3; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:30px; }
     .fn-report { display:flex; align-items:center; gap:40px; padding:22px 40px 26px; border:4px solid var(--ink); border-radius:16px; background:#fff; box-shadow:0 18px 40px #0000001c; justify-self:start; }
     .fn-report .lab { font:700 24px/1.2 ui-monospace,Menlo,monospace; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
     .fn-geno { font:700 116px/1 ui-monospace,Menlo,monospace; letter-spacing:-.04em; }
@@ -14,13 +14,14 @@ window.CracktroDeck.slide({
     .fn-cols { display:grid; grid-template-columns:repeat(3,1fr); gap:40px; min-height:0; }
     .fn-col { display:grid; grid-template-rows:auto 210px auto; gap:14px; align-content:start; padding-top:14px; border-top:4px solid var(--verm); opacity:0; transform:translateY(30px); }
     .fn-col.on { opacity:1; transform:none; animation:fn-rise .6s cubic-bezier(.3,1.3,.5,1); }
-    .fn-col h3 { display:flex; align-items:center; gap:14px; font:700 34px/1.1 Helvetica,Arial,sans-serif; }
-    .fn-col h3 .fn-mk { margin:0; opacity:1; transform:none; width:46px; height:46px; font-size:26px; }
+    .fn-col .fn-ttl { display:flex; align-items:center; gap:14px; font:700 34px/1.1 Helvetica,Arial,sans-serif; }
+    .fn-col .fn-ttl .fn-mk { margin:0; opacity:1; transform:none; width:46px; height:46px; font-size:26px; }
     .fn-col svg { width:100%; height:210px; overflow:visible; }
     .fn-col p { font-size:30px; line-height:1.25; }
     .fn-col.on .fn-draw { animation:fn-draw 1s .25s ease-out both; }
     .fn-col.on .fn-slide { animation:fn-slide 1.2s .35s cubic-bezier(.4,0,.2,1) both; }
     .fn-col.on .fn-ghost { animation:fn-blink 1.4s .3s ease-in-out 2; }
+    .fn-lines { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
     .fn-end { display:grid; min-height:150px; align-items:end; }
     .fn-end > * { grid-area:1/1; }
     .cyp .fn-punch { font:700 128px/1 Helvetica,Arial,sans-serif; letter-spacing:-.035em; opacity:0; transform-origin:left bottom; }
@@ -69,12 +70,33 @@ window.CracktroDeck.slide({
         s("path", { d:"M0 36V118", stroke:"var(--ink)", "stroke-width":5 }),
         s("text", { x:0, y:28, "text-anchor":"middle", "font-size":30, fill:"var(--ink)", ...mono }, "1.25"))));
     const col = (n, title, art, ...text) => h("div", { class:"fn-col" },
-      h("h3", {}, h("span", { class:"fn-mk", "aria-hidden":"true" }, String(n)), title), art, h("p", {}, ...text));
+      h("p", { class:"fn-ttl" }, h("span", { class:"fn-mk", "aria-hidden":"true" }, String(n)), title), art, h("p", {}, ...text));
     const cols = [
       col(1, "Which SNVs?", fan, "Tested only g.100C>T? Then ", h("i", {}, "*4"), ", ", h("i", {}, "*36"), ", ", h("i", {}, "*49"), " … were never ruled out."),
       col(2, "How many copies?", copies, "No copy-number test? A ", h("i", {}, "*5"), " deletion or an extra copy stays invisible."),
       col(3, "Which values?", ruler, "With ", h("i", {}, "*10"), " = 0.25, AS is 1.25: the very edge of normal. Old rules said 1.5."),
     ];
+    const leaders = [0, 1, 2].map(() => s("path", { d:"M0 0", fill:"none", stroke:"var(--verm)", "stroke-width":3, "stroke-dasharray":"1", "stroke-dashoffset":1, pathLength:1 }));
+    const lines = s("svg", { class:"fn-lines", "aria-hidden":"true" }, ...leaders);
+    let shown = 0;
+    const drawLeaders = i => {
+      const stage = lines.parentNode;
+      if (!stage || !stage.offsetWidth) return;
+      const r = stage.getBoundingClientRect(), k = r.width / stage.offsetWidth;
+      if (!r.width) return;
+      lines.setAttribute("viewBox", `0 0 ${stage.offsetWidth} ${stage.offsetHeight}`);
+      const still = el.closest(".cr-still, .motion-off") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+      leaders.forEach((path, n) => {
+        const a = marks[n].getBoundingClientRect(), b = cols[n].querySelector(".fn-mk").getBoundingClientRect();
+        const x1 = (a.left + a.width / 2 - r.left) / k, y1 = (a.top + a.height / 2 - r.top) / k + 30;
+        const x2 = (b.left + b.width / 2 - r.left) / k, y2 = (b.top - r.top) / k - 4;
+        path.setAttribute("d", `M${x1} ${y1}C${x1} ${y1 + 50} ${x2} ${y2 - 60} ${x2} ${y2}`);
+        const on = n < i;
+        path.setAttribute("stroke-dashoffset", on ? 0 : 1);
+        if (on && n >= shown && !still) path.animate([{ strokeDashoffset:1 }, { strokeDashoffset:0 }], { duration:700, easing:"ease-out" });
+      });
+      shown = i;
+    };
     const punch = h("h2", { class:"fn-punch" }, "Every ", h("span", {}, "*"), " has a footnote.");
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");
     const el = h("section", { class:"slide cyp" },
@@ -82,7 +104,7 @@ window.CracktroDeck.slide({
         h("div", { class:"fn-report" }, h("p", { class:"lab" }, "CYP2D6"), h("span", {}, geno), marks[0], marks[1],
           h("span", { class:"pheno pheno-nm fn-pheno" }, "Normal metabolizer"), marks[2]),
         h("div", { class:"fn-cols", "aria-label":"Footnotes" }, ...cols),
-        h("div", { class:"fn-end" }, prompt, punch)),
+        h("div", { class:"fn-end" }, prompt, punch), lines),
       cypFoot(h, "Read the footnotes: tested variants · copy number · activity values"));
     return { group:"finale", el,
       ...stepper(3, { el,
@@ -91,9 +113,11 @@ window.CracktroDeck.slide({
           marks.forEach((m, k) => m.classList.toggle("on", k < i));
           prompt.classList.toggle("off", i > 0);
           punch.classList.toggle("on", i >= 3);
+          drawLeaders(i);
+          requestAnimationFrame(() => drawLeaders(i));
         },
         describe:[
-          "Footnote 1 opens under the report: a *10 call fans out to untested *4, *36 and *49, which were never ruled out if only g.100C>T was tested.",
+          "A leader line runs from mark 1 on the report to footnote 1: a *10 call fans out to untested *4, *36 and *49, which were never ruled out if only g.100C>T was tested.",
           "Footnote 2: two gene boxes and a blinking dashed slot; without a copy-number test, a *5 deletion or an extra copy stays invisible.",
           "Footnote 3: the activity-score pin slides from the old 1.5 to 1.25, the edge of normal. The punchline lands: every asterisk has a footnote.",
         ] }),

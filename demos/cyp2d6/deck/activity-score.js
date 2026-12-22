@@ -44,6 +44,8 @@ window.CracktroDeck.slide({
     const pinText = s("text", { x:0, y:58, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--ink)" }, "AS 1");
     const pinLine = s("path", { d:"M0 70V346", stroke:"var(--ink)", "stroke-width":6 });
     const pin = s("g", { "data-cr-chart-mark":"" }, pinLine, s("path", { d:"M-16 346h32l-16 22z", fill:"var(--ink)" }), pinText);
+    const clampLabel = s("text", { x:40, y:174, "font-size":26, "font-weight":700, fill:"var(--verm-ink)", stroke:"#fff", "stroke-width":8, "paint-order":"stroke" }, "◀ fluoxetine blocks the enzyme");
+    const clamp = s("g", { opacity:0 }, s("rect", { x:0, y:112, width:22, height:100, rx:6, fill:"var(--verm)" }), clampLabel);
     const verdict = s("text", { x:X(0), y:520, "font-size":46, "font-weight":700, fill:"var(--ink)" }, "");
     const ruler = h("div", { class:"as-ruler", "data-cr-chart":"" },
       s("svg", { viewBox:"0 0 1712 540", role:"img", "aria-label":"Two allele bars whose lengths are their activity values stack end to end above an activity-score ruler with poor, intermediate, normal and ultrarapid zones; a pin marks the sum." },
@@ -52,7 +54,7 @@ window.CracktroDeck.slide({
           s("path", { d:`M${X(v)} 340v14`, stroke:"var(--sci-axis,#333)", "stroke-width":2 }),
           s("text", { x:X(v), y:384, "text-anchor":"middle", "font-size":v % 0.5 ? 21 : 27, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, String(v)))),
         ...names.map(([v, t, c, anchor]) => s("text", { x:X(v), y:436, "text-anchor":anchor, "font-size":32, "font-weight":700, fill:c }, t)),
-        pin, ...A.nodes, ...B.nodes, verdict));
+        pin, ...A.nodes, ...B.nodes, clamp, verdict));
     let downgraded = true;
     const place = (blk, start, v, inhibited, name) => {
       const x = X(start), w = Math.max(v, 0.0001);
@@ -67,17 +69,26 @@ window.CracktroDeck.slide({
       const [a, b] = [c1.select.value, c2.select.value];
       const va = a === "*10" && !downgraded ? 0.5 : valueOf(a), vb = b === "*10" && !downgraded ? 0.5 : valueOf(b);
       const sum = va + vb, inhibited = drug.checked && sum > 0;
+      sync();
       place(A, 0, va, inhibited, a); place(B, va, vb, inhibited, b);
       const [code, name] = phenotype(sum);
       pinText.textContent = inhibited ? "acts like PM" : `AS ${fmt(sum)}`;
       pinLine.setAttribute("stroke-dasharray", inhibited ? "10 8" : "none");
-      cypGlide(pin, `translate(${X(inhibited ? 0 : Math.min(sum, 3.2)) + (inhibited ? 40 : 0)}px, 0px)`);
+      cypGlide(pin, `translate(${X(inhibited ? 0 : Math.min(sum, 3.2))}px, 0px)`);
+      pinText.setAttribute("text-anchor", inhibited ? "start" : "middle");
+      clampLabel.setAttribute("opacity", inhibited ? 1 : 0);
+      cypGlide(clamp, `translate(${X(inhibited ? 0 : Math.min(sum, 3.2)) + (inhibited ? 10 : 30)}px, 0px)`, 900, "cubic-bezier(.5,0,.3,1.2)");
+      clamp.setAttribute("opacity", inhibited ? 1 : 0);
       verdict.textContent = inhibited ? `${a}/${b} + inhibitor → acts like a poor metabolizer` : `${a}/${b} → ${name} metabolizer (${code})`;
       note.replaceChildren(...(inhibited
         ? [h("b", {}, "Genotype unchanged: "), "dashed bars keep their values, but fluoxetine blocks the enzyme."]
         : a === "*10" || b === "*10"
           ? [h("b", {}, downgraded ? "*10 shrank from 0.5 to 0.25: " : "*10 used to count 0.5: "), "the consensus downgraded its value."]
           : ["Each bar's length is its allele value; the stack's end is the activity score."]));
+    };
+    const sync = () => {
+      [c1.select, c2.select].forEach(sel => [...sel.options].forEach(o => o.toggleAttribute("selected", o.value === sel.value)));
+      drug.toggleAttribute("checked", drug.checked);
     };
     const set = (a, b, d, down = true) => { c1.select.value = a; c2.select.value = b; drug.checked = d; downgraded = down; render(); };
     [c1.select, c2.select, drug].forEach(el => el.addEventListener("change", () => { downgraded = true; render(); }));

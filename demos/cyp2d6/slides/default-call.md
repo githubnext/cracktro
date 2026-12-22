@@ -17,7 +17,7 @@ default assignment, genotyping panel, g.100C>T, rs1065852, *10, *4, *36, *49, te
 #### Steps
 
 - Six more alleles fan out from *10. Every one of them also carries g.100C>T.
-- A second probe lights up g.1847G>A. All but *4 fade, and the report flips from *10, decreased, to *4, no function.
+- A second probe lights up g.1847G>A. *10 is struck out, untested alleles fade with a question mark, and the report flips from *10, decreased, to *4, no function.
 
 #### Reading
 

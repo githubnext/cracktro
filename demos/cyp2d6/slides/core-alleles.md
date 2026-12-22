@@ -1,4 +1,4 @@
-### Reading *32’s introns made it look like *41. {#core-alleles}
+### *32’s introns hid *41’s splice defect. {#core-alleles}
 
 #### Summary
 

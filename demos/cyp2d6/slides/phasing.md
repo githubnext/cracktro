@@ -19,7 +19,7 @@ phasing, haplotype, cis, trans, heterozygous, suballele, pedigree, allele-specif
 
 - The purple SNV drops onto copy A beside the *4 SNVs: a *4 suballele, activity score 1.
 - The purple SNV moves to copy B: a new haplotype of unknown function, so the score can't be completed.
-- A long read draws along copy B: it carries the novel SNV but none of the *4 SNVs, so the variant is in trans. Pedigree, long-range PCR and long reads can each settle it.
+- A long read draws along copy B: it carries the novel SNV but none of the *4 SNVs, so the variant is in trans. A pedigree or long-range PCR could settle it too.
 
 #### Reading
 
