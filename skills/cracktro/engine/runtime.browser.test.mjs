@@ -37,7 +37,7 @@ if (mockWebMcp) {
 const {h,s,aw,evidence}=CracktroDeck;
 let step=0,until=0;
 const first={
-  id:"first",group:"dark",el:h("section",{class:"slide fixture"},
+  id:"first",group:"dark",el:h("section",{id:"first",class:"slide fixture"},
     h("h1",{},location.search.includes("band=")?"A long slide heading tells you what the slide demonstrates":"Fixture"),
     h("div",{class:"kicker"},"Generic topic"),h("div",{class:"dots"},"Deck dots"),
     h("div",{class:"notes"},"Deck notes"),h("div",{class:"progress"},"Deck progress"),
@@ -63,7 +63,7 @@ if(new URLSearchParams(location.search).has("traffic")) {
 }
 const code=h("pre",{class:"loop-code"}),example="imports:\\n  - connectors/linear.md\\ntools: [get-issue, list-comments]\\nsafe-outputs: [add-comment]";
 const light={
-  id:"light",group:"light",el:h("section",{class:"slide"},h("h1",{},"Light"),code),
+  id:"light",group:"light",el:h("section",{id:"light",class:"slide"},h("h1",{},"Light"),code),
   enter(){code.textContent=example},tick(){code.textContent="imports:"},still(){code.textContent=example}
 };
 const frameMode=new URLSearchParams(location.search).has("frame");
@@ -117,7 +117,7 @@ CracktroDeck.create({
   scheme,skins:scheme==="auto"?{plain:{},paper:{scheme:"light"}}:picked?{flip:{band:{light:false,base:[1,2,3]},light:{base:[255,255,255],glow:0,pattern:"none"}}}:undefined,
   width:1600,height:900,kioskInterval:Number(new URLSearchParams(location.search).get("ki"))||undefined,animationLoops:Number(new URLSearchParams(location.search).get("loops"))||undefined,
   sound:{muted:true,played:0,cut(){},techno(){},slide(){},touch(){},step(){},toggle(){return this.muted=!this.muted},ui(k){this.played++;uiSounds.push(k)}},forceDesktop:new URLSearchParams(location.search).has("force"),
-  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,...(frameSlide?[frameSlide]:[]),light,{id:"red",group:"light",red:true,el:h("section",{class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
+  slides:new URLSearchParams(location.search).has("reveal")?revealSlides:[first,...(frameSlide?[frameSlide]:[]),light,{id:"red",group:"light",red:true,el:h("section",{id:"red",class:"slide"},"Red"),evidence:{kind:"issue",title:"Slide evidence",href:"https://github.com/acme/demo/issues/4",first:1,lines:["Deprecated placement"]}},...lockedSlides],
   captions:lockFixture?{scripts:{bonus:["Bonus caption"]},reading:{bonus:{heading:"Bonus reading",summary:"Bonus summary"}}}:
     new URLSearchParams(location.search).has("learning")?{reading:{
       first:{heading:"Fixture",learning:{teaches:["basics"]}},
@@ -344,6 +344,21 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
     assert.equal(heading, expected);
   }
   try {
+    await t.test("rapid jumps hide older outgoing slides", async () => {
+      const p = await page("interactive?motion=0#first");
+      const state = await p.evaluate(() => {
+        const deck = CracktroDeck.deck();
+        deck.go("light");
+        deck.go("red");
+        return {
+          active: document.querySelector(".slide.active")?.id,
+          leaving: [...document.querySelectorAll(".slide.leaving")].map(el => el.id),
+          firstClipPath: getComputedStyle(document.getElementById("first")).clipPath,
+        };
+      });
+      assert.deepEqual(state, { active: "red", leaving: ["light"], firstClipPath: "inset(50%)" });
+      await p.send("Page.close");
+    });
     await t.test("mobile taps reveal one step at a time without leaving the slide or hijacking controls", async () => {
       const p = await page("#first", 844, 390);
       await p.send("Emulation.setTouchEmulationEnabled", { enabled: true });

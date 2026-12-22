@@ -8497,6 +8497,13 @@
       if (cur >= 0 && !readingMode) sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
       const vert = cur >= 0 && slides[n].group !== slides[cur].group ? (dir > 0 ? "up" : "down") : cur >= 0 && colOf(slides[n]) && colOf(slides[n]) === colOf(slides[cur]) ? (dir > 0 ? "up" : "down") : null;
       const TR = ["up-in", "up-out", "down-in", "down-out"];
+      for (const slide of slides) {
+        const el = slide.el;
+        if (el !== slides[prev]?.el && el !== slides[n].el) {
+          clearTimeout(el._lt);
+          el.classList.remove("active", "leaving", "fadeout", ...TR);
+        }
+      }
       if (cur >= 0 && covered) {
         // already hidden under the red wash: drop it instantly so it doesn't flash back when the wash moves behind the stage
         const old = slides[cur].el;
@@ -8514,6 +8521,7 @@
       const el = slides[n].el;
       clearTimeout(el._lt);
       el.classList.remove(...TR);
+      el.classList.remove("fadeout");
       if (vert) el.classList.add(vert + "-in");
       wash.classList.remove("cover");
       wash.style.transitionDuration = "";
