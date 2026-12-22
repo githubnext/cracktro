@@ -187,7 +187,8 @@ replacing talk content.
   [Playwright/Chromium](setup-verify.md#optional-screenshot-verification), then syncs `og:image`,
   `twitter:image`, both alt tags and `twitter:card=summary_large_image` in `index.html`. It adds
   type and dimensions from local files. The scaffold's loading screen reuses the local image
-  without delaying startup; keep custom loaders in sync by hand. External URLs stay in metadata
+  without delaying startup; the check reports when a custom loader has no supported thumbnail
+  slot and leaves that markup for you to update by hand. External URLs stay in metadata
   only, so opening a deck does not contact a third-party image host.
   It never overwrites images or edits the layout. Without
   flags the check is read-only. Images under the deck URL must exist in the corresponding deck

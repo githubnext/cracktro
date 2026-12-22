@@ -1,0 +1,91 @@
+{
+  "records": [
+    {
+      "DOI": "10.1029/92jc00188",
+      "URL": "https://downloads.psl.noaa.gov/BLO/Air-Sea/bulkalg/gasflux/papers/wanninkhof%20jgr%201992.pdf",
+      "author": [
+        {
+          "family": "Wanninkhof",
+          "given": "Rik"
+        }
+      ],
+      "container-title": "Journal of Geophysical Research: Oceans",
+      "id": "wanninkhof-1992",
+      "issue": "C5",
+      "issued": {
+        "date-parts": [
+          [
+            1992,
+            5,
+            15
+          ]
+        ]
+      },
+      "page": "7373–7382",
+      "title": "Relationship Between Wind Speed and Gas Exchange Over the Ocean",
+      "type": "article-journal",
+      "volume": "97"
+    },
+    {
+      "DOI": "10.4319/lom.2014.12.351",
+      "URL": "https://doi.org/10.4319/lom.2014.12.351",
+      "author": [
+        {
+          "family": "Wanninkhof",
+          "given": "Rik"
+        }
+      ],
+      "container-title": "Limnology and Oceanography: Methods",
+      "id": "wanninkhof-2014",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "page": "351–362",
+      "title": "Relationship between wind speed and gas exchange over the ocean revisited",
+      "type": "article-journal",
+      "volume": "12"
+    }
+  ],
+  "bands": {
+    "The question": [
+      "wanninkhof-1992"
+    ],
+    "The wind at the surface": [
+      "wanninkhof-1992"
+    ],
+    "How the curve was calibrated": [
+      "wanninkhof-1992"
+    ],
+    "Field checks": [
+      "wanninkhof-1992"
+    ],
+    "What wind leaves out": [
+      "wanninkhof-1992"
+    ],
+    "Take it into the field": [
+      "wanninkhof-1992",
+      "wanninkhof-2014"
+    ]
+  },
+  "usages": {
+    "wanninkhof-1992": [
+      "title",
+      "surface",
+      "gust-lab",
+      "radiocarbon",
+      "wind-weight",
+      "fetch",
+      "lakes",
+      "calm-chemistry",
+      "water-properties",
+      "finale"
+    ],
+    "wanninkhof-2014": [
+      "finale"
+    ]
+  }
+}

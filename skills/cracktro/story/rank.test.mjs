@@ -248,11 +248,6 @@ test("rank sorts worst first, breaks ties on thesis + arc, and worst skips heade
 const DECK = ["const x = 1;", "  // A", "  {", "    slides.push({ enter() { a(); } });", "  }", "  // B", "  {", "    slides.push({ enter() { b(); } });", "  }", ""].join("\n");
 const MD = ["# Slides", "", "## Slides", "", "### S {#s}", "", "#### Summary", "", "One.", "", "#### Keywords", "", "k", "", "#### Captions", "", "- c", "- d", ""].join("\n");
 
-test("a slide id resolves when its block calls a method named like an Object prototype member", () => {
-  const block = 'window.CracktroDeck.slide({\n  id: "late",\n  build() { return { opacity: (1).toString(), x: [1].valueOf() }; },\n});';
-  assert.equal(sourceOf(deckBlocks(block), null, "late"), block);
-});
-
 test("fingerprints hash the slide's deck block and slides-file fields, not its animated text", () => {
   assert.equal(deckBlocks(DECK).length, 2);
   assert.match(sourceOf(deckBlocks(DECK), "enter() { b(); }"), /\/\/ B|b\(\)/);
@@ -890,6 +885,23 @@ test("a split deck's source has one block per deck/<id>.js slide file", t => {
   assert.equal(blocks.length, 2);
   assert.match(sourceOf(blocks, null, "b"), /b\(\);/);
   assert.match(sourceOf(blocks, "enter() { a(); }"), /id: "a"/);
+});
+
+test("compact and multiline slide blocks resolve prototype-member names", () => {
+  for (const member of ["toString", "constructor", "hasOwnProperty"]) {
+    for (const source of [
+      `CracktroDeck.slide({ id: "sample", render() { return value.${member}(); } });`,
+      `CracktroDeck.slide({\n  id: "sample",\n  render() { return value.${member}(); },\n});`,
+    ]) {
+      const blocks = deckBlocks(source);
+      assert.equal(blocks.length, 1, `${member}: ${source}`);
+      assert.match(sourceOf(blocks, null, "sample"), new RegExp(`value\\.${member}\\(\\)`));
+      const fingerprint = code => signals([
+        rec({ id: "sample", source: { methods: [`return value.${member}();`], kicker: null } }),
+      ], [], code).records[0].fingerprint;
+      assert.notEqual(fingerprint(source), fingerprint(source.replace(`value.${member}`, "value.changed")));
+    }
+  }
 });
 
 test("signals refuses old and reduced-motion extracts and flags unverified final frames", () => {
