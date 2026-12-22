@@ -50,3 +50,14 @@ devices: direct-labels
 #### Evidence
 
 docs: references/ryan-deci-2000.json
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: dd522887c581
+review: 76b45ee1-e8d3-4944-bb82-15caa744b2e4
+rubric: 3
+ranked: 2026-12-22
+why: The next-shift label distinguishes the payoff from the work itself. The captions ask a useful what-if, while putting the glossary before the contrast competes with the handover.
+fix: Progressive reveal: establish the two illustrated motives before the full glossary. Title: You can value the result without enjoying the work.

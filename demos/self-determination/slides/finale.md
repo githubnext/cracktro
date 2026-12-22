@@ -46,3 +46,14 @@ animation: staged-transition
 #### Evidence
 
 docs: references/ryan-deci-2000.json
+
+#### Rank
+
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 864b305b41d4
+review: 76b45ee1-e8d3-4944-bb82-15caa744b2e4
+rubric: 3
+ranked: 2026-12-22
+why: The labeled cubby makes the missing cue tangible, and the can lands beside the example without changing the rule. The left column competes with the landing.
+fix: Predict then reveal: de-emphasize the setup once the can moves. Title: Keep the rule; show where the can goes.

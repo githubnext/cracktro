@@ -48,3 +48,14 @@ animation: staged-transition
 #### Evidence
 
 docs: references/ryan-deci-2000.json
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 213f6ea1380d
+review: 76b45ee1-e8d3-4944-bb82-15caa744b2e4
+rubric: 3
+ranked: 2026-12-22
+why: The equal tabs read as settings, not measured bars. The fixed task and paired diary entries distinguish the designs. The two bold findings compete for attention.
+fix: Set both result blocks one size smaller so the designs lead. Title: Change a setting to test an effect; compare days to spot a link.

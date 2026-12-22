@@ -47,3 +47,14 @@ devices: direct-labels
 #### Evidence
 
 docs: references/ryan-deci-2000.json
+
+#### Rank
+
+total: 87.7
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 2, memorability 2
+fingerprint: a68a1ca5c85e
+review: 76b45ee1-e8d3-4944-bb82-15caa744b2e4
+rubric: 3
+ranked: 2026-12-22
+why: The pinned form makes the unchanged task tangible across the three supports. The speech bubbles compete for attention, but the caveat in captions is useful.
+fix: Direct labels: add Choose how, See how, and Work together beside the psychology terms. Title: Keep the task fixed; change what helps.

@@ -40,3 +40,14 @@ animation: none
 #### Evidence
 
 docs: references/ryan-deci-2000.json
+
+#### Rank
+
+total: 96.5
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: ea347ca6364b
+review: 76b45ee1-e8d3-4944-bb82-15caa744b2e4
+rubric: 3
+ranked: 2026-12-22
+why: The matching checkmarks and contrasting notes make the opening point clear in one still. Both labels fit; the captions add the supervisor's perspective.
+fix: Label the paired cutaways in parallel: Avoid a warning and Help the next shift. Title: The same checkmark can hide different motives.

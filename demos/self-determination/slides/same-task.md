@@ -46,3 +46,14 @@ animation: progressive-reveal
 #### Evidence
 
 docs: references/ryan-deci-2000.json
+
+#### Rank
+
+total: 93
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence -, voice 2, memorability 2
+fingerprint: ad66b8239f9a
+review: 76b45ee1-e8d3-4944-bb82-15caa744b2e4
+rubric: 3
+ranked: 2026-12-22
+why: The checkmarks stay fixed as the warning and next-shift note emerge, but later captions partly repeat the notes.
+fix: Progressive reveal: pull each reason from directly behind its checkmark. Title: Matching checkmarks can hide different reasons.
