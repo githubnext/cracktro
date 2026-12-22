@@ -59,6 +59,17 @@ test("scores-only refuses to reuse verification when no successful cache exists"
   assert.doesNotMatch(result.stdout, /verify|reading|Commit candidates/);
 });
 
+test("scores-only requires scores and cannot be combined with fresh", t => {
+  const { run } = fixture(t);
+  const missingScores = run("title", "--scores-only");
+  assert.equal(missingScores.status, 2);
+  assert.match(missingScores.stderr, /--scores-only requires --scores FILE/);
+
+  const conflictingOptions = run("title", "--scores-only", "--scores", "scores.json", "--fresh");
+  assert.equal(conflictingOptions.status, 2);
+  assert.match(conflictingOptions.stderr, /--scores-only cannot be combined with --fresh/);
+});
+
 test("finish checks both themes and refreshes only the target; shared scores never stage files or change captions", async t => {
   let chromium;
   try {
@@ -68,7 +79,7 @@ test("finish checks both themes and refreshes only the target; shared scores nev
   }
   const chrome = findChrome() || chromium.executablePath();
   if (!existsSync(chrome)) return t.skip(`No Chromium at ${chrome}`);
-  const { cwd, read, write, run } = fixture(t, chrome);
+  const { cwd, read, write, run, env } = fixture(t, chrome);
   const edit = (file, before, after) => write(file, read(file).replace(before, after));
   edit("slides/title.md", "Welcome to this presentation.", "New opening.");
   edit("slides/first-idea.md", "What is the one idea to remember?", "Pending neighbour.");
@@ -99,8 +110,42 @@ test("finish checks both themes and refreshes only the target; shared scores nev
   const continued = run("title", "--scores", scoresOnly);
   assert.equal(continued.status, 0, continued.stderr || continued.stdout);
   assert.match(continued.stdout, /^PASS score-only: unchanged verified artifacts for #title/m);
-  assert.doesNotMatch(continued.stdout, /^PASS syntax|^PASS verify|^PASS reading/m);
+  assert.match(continued.stdout, /^PASS syntax:/m);
+  assert.doesNotMatch(continued.stdout, /^PASS verify|^PASS reading/m);
   assert.match(continued.stdout, /PASS rank-total: 100\/100/m);
+
+  edit("slides/title.md", "New opening.", "Changed after verification.");
+  const changedSlide = run("title", "--scores-only", "--scores", scoresOnly);
+  assert.equal(changedSlide.status, 1);
+  assert.match(changedSlide.stderr, /score-only continuation is stale or unavailable/);
+  edit("slides/title.md", "Changed after verification.", "New opening.");
+
+  const runtime = read("public/talk/runtime.js");
+  write("public/talk/runtime.js", `${runtime}\n`);
+  const changedRuntime = run("title", "--scores-only", "--scores", scoresOnly);
+  assert.equal(changedRuntime.status, 1);
+  assert.match(changedRuntime.stderr, /score-only continuation is stale or unavailable/);
+  write("public/talk/runtime.js", runtime);
+
+  env.CRACKTRO_SHOOT_CHROME_ARGS = "--disable-gpu";
+  const changedArgs = run("title", "--scores-only", "--scores", scoresOnly);
+  assert.equal(changedArgs.status, 1);
+  assert.match(changedArgs.stderr, /score-only continuation is stale or unavailable/);
+  delete env.CRACKTRO_SHOOT_CHROME_ARGS;
+
+  env.CHROME_PATH = `${chrome}.changed`;
+  const changedBrowser = run("title", "--scores-only", "--scores", scoresOnly);
+  assert.equal(changedBrowser.status, 1);
+  assert.match(changedBrowser.stderr, /score-only continuation is stale or unavailable/);
+  env.CHROME_PATH = chrome;
+
+  const cache = JSON.parse(read(".cracktro-work/finish/title.json"));
+  const frame = cache.artifacts.files.find(([file]) => /step-\d+\.png$/.test(file));
+  assert.ok(frame, "cache includes full-resolution frames");
+  rmSync(frame[0]);
+  const missingFrame = run("title", "--scores-only", "--scores", scoresOnly);
+  assert.equal(missingFrame.status, 1);
+  assert.match(missingFrame.stderr, /score-only continuation is stale or unavailable/);
 
   const story = ".cracktro-work/stories/title.json";
   const scores = ".cracktro-work/rank/title.json";
@@ -121,7 +166,7 @@ test("finish checks both themes and refreshes only the target; shared scores nev
   write(scores, JSON.stringify({ id: "title", scores: { ...full, thesis: 0, arc: 0 }, why: "No thesis or arc." }));
   const low = run("title", "--shared", "--scores", scores);
   assert.equal(low.status, 1);
-  assert.match(low.stdout, /^PASS story-check: .*1 dossier/m);
+  assert.match(low.stdout, /^PASS score-only: unchanged verified artifacts for #title/m);
   assert.match(low.stderr, /^FAIL rank-total: .*below the required 80/m);
   assert.doesNotMatch(low.stdout, /Commit candidates|PASS title/);
 });

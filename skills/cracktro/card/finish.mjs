@@ -37,12 +37,20 @@ function hashTree(hash, path) {
   }
 }
 
-function fingerprint(root, deck, slides, js, story, evidenceFingerprint) {
+function filesBelow(path) {
+  if (!existsSync(path)) return [];
+  const stat = statSync(path);
+  if (stat.isFile()) return [path];
+  if (!stat.isDirectory()) return [];
+  return readdirSync(path).sort().flatMap(name => filesBelow(join(path, name)));
+}
+
+function fingerprint(root, deck, slides, slideSource, js, story, evidenceFingerprint) {
   const hash = createHash("sha256");
-  for (const file of [join(root, ".github", "cracktro.md"), slides, js, join(deck, "deck.js"), join(deck, "index.html"), story].filter(Boolean)) {
+  for (const file of [join(root, ".github", "cracktro.md"), slides, slideSource, js, story].filter(Boolean)) {
     if (existsSync(file)) hashBytes(hash, file);
   }
-  hashTree(hash, join(deck, "deck"));
+  hashTree(hash, deck);
   hashTree(hash, join(root, "starter"));
   for (const name of ["engine", "build", "verify", "story", "refresh", "card"]) hashTree(hash, join(skillRoot, name));
   for (const name of ["scaffold.mjs", "package-lock.json"]) {
@@ -56,6 +64,8 @@ function fingerprint(root, deck, slides, js, story, evidenceFingerprint) {
     sheet: true,
     brief: true,
     evidenceFingerprint,
+    chromePath: process.env.CHROME_PATH ?? "",
+    chromeArgs: process.env.CRACKTRO_SHOOT_CHROME_ARGS ?? "",
   }));
   return hash.digest("hex");
 }
@@ -65,8 +75,12 @@ function cacheFile(root, id) {
 }
 
 function artifactsMatch(verification) {
-  if (!verification) return false;
-  for (const [file, hash] of [...verification.files, [verification.report, verification.reportHash]]) {
+  if (!verification || !Array.isArray(verification.files) ||
+      typeof verification.report !== "string" || typeof verification.reportHash !== "string") return false;
+  for (const entry of [...verification.files, [verification.report, verification.reportHash]]) {
+    if (!Array.isArray(entry) || entry.length !== 2 ||
+        typeof entry[0] !== "string" || typeof entry[1] !== "string") return false;
+    const [file, hash] = entry;
     if (!existsSync(file)) return false;
     const actual = createHash("sha256").update(readFileSync(file)).digest("hex");
     if (actual !== hash) return false;
@@ -133,6 +147,8 @@ Check one local slide and save both themes, diagnostics and signals under the te
     return;
   }
   const [id] = positionals;
+  if (values["scores-only"] && !values.scores) throw new Error("--scores-only requires --scores FILE");
+  if (values["scores-only"] && values.fresh) throw new Error("--scores-only cannot be combined with --fresh");
   if (positionals.length !== 1 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) || values.story === "" || values.scores === "") {
     throw new Error(usage);
   }
@@ -160,7 +176,7 @@ Check one local slide and save both themes, diagnostics and signals under the te
     let usable = cache?.id === id && cache.artifacts && cache.fingerprint;
     if (usable) usable = artifactsMatch(cache.artifacts);
     if (usable) {
-      usable = cache.fingerprint === fingerprint(root, deck, slides, js, story, cache.evidenceFingerprint);
+      usable = cache.fingerprint === fingerprint(root, deck, slides, slide.sourceFile, js, story, cache.evidenceFingerprint);
     }
     if (!usable) {
       if (values["scores-only"]) {
@@ -233,11 +249,11 @@ Check one local slide and save both themes, diagnostics and signals under the te
   const verification = {
     report: jsonFile,
     reportHash: hashFile(jsonFile),
-    files: [[result.sheets[0], hashFile(result.sheets[0])]],
+    files: filesBelow(join(dir, "shots")).map(file => [file, hashFile(file)]),
   };
   writeFileSync(cachePath, JSON.stringify({
     id,
-    fingerprint: fingerprint(root, deck, slides, js, story, evidenceFingerprint),
+    fingerprint: fingerprint(root, deck, slides, slide.sourceFile, js, story, evidenceFingerprint),
     evidenceFingerprint,
     artifacts: verification,
   }, null, 2) + "\n");
