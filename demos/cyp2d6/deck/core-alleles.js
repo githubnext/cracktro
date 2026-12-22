@@ -110,7 +110,6 @@ window.CracktroDeck.slide({
       e410.classList.toggle("open", i >= 5);
       winLabel.classList.toggle("on", i === 4);
       same.classList.toggle("on", i >= 4);
-      same.querySelector(".ca-same-text").textContent = i >= 5 ? "*41 ≠ *32" : "*41 = *32 ?";
       svg.querySelectorAll(".ca-hide").forEach(t => t.classList.toggle("off", i >= 4));
       covered.classList.toggle("on", i >= 4);
       cols["3854"].classList.toggle("alt", i >= 5);
@@ -128,7 +127,7 @@ window.CracktroDeck.slide({
           "*32 appears with hatched, unread introns; it shows g.2851, g.3854 and g.4181 only.",
           "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, and the g.2989 column highlights both *41 and *32.",
           "An opaque grey cover marked “not read by this test” shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
-          "A second window opens in the cover on E410K, marked in blue, and the label turns to *41 ≠ *32: E410K is the only SNV that tells them apart.",
+          "A second window opens in the cover on E410K, marked in blue: the only SNV that tells *41 from *32, which this test never reads.",
         ] }),
       notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Pause on the single window and ask the room which allele they are looking at.",
     };

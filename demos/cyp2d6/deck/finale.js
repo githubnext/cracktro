@@ -75,7 +75,7 @@ window.CracktroDeck.slide({
         s("text", { x:RX + 310, y:rowY[n - 1] + 13, "font-size":36, fill:"var(--ink)" }, ...text));
     };
     const notes = [
-      note(1, fan, tsp("Which SNVs? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*4", { "font-style":"italic" }), tsp(" never ruled out.")),
+      note(1, fan, tsp("Which SNVs? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*4", { "font-style":"italic" }), tsp(" missed by a one-probe test.")),
       note(2, copies, tsp("How many copies? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("Never counted.")),
       note(3, ruler, tsp("Which values? ", { "font-weight":700, fill:"var(--verm-ink)" }), tsp("*10", { "font-style":"italic" }), tsp(" = 0.25: edge of normal.")),
     ];
