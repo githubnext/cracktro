@@ -71,3 +71,15 @@ devices: direct-labels
   locator: page 16
   note: PDF page 16 of the proof.
   display: footer
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 0ae4e6e96707
+review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
+rubric: 3
+ranked: 2026-12-22
+why: Both independent reviewers found the self-reinforcing loop and staged cascade clear, but the loop-to-grid remains a familiar diagram rather than a signature image.
+fix: Apply the threshold-reveal unit-chart technique: make the fourth pilot visibly open the loop as the action title lands.
+

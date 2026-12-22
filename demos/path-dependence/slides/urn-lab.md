@@ -63,3 +63,15 @@ devices: predict-reveal, direct-labels, reference-line
   claim: Generalized urn processes model adoption under increasing returns, where early chance events can lock in an inferior technology.
   note: The runs here are our own live synthetic generalized urn (sim/urn.js), not data from either paper.
   display: footer
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 6576a7638518
+review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
+rubric: 3
+ranked: 2026-12-22
+why: A live seeded urn shows a predict→reveal across seeds, a shut-out entrant and a weak-feedback contrast, with SYNTHETIC labelled throughout. The final frame is crowded: ghost line, seed tiles, a control bar and two E percentages (10% overall vs 20% after arrival).
+fix: Data-stories §8 'predict-reveal': on the last step, hide the control bar and show one E figure ('E: 20% of later adopters'). Title: 'Strong feedback: history, not quality, picks the winner.'
+

@@ -57,3 +57,15 @@ devices: direct-labels
   claim: Ambiguity, complexity, uncertain expectations and power structures are enhancing contexts, not self-reinforcing mechanisms, and are neither necessary nor sufficient for path dependence.
   locator: page 13
   display: footer
+
+#### Rank
+
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 718b1c479161
+review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
+rubric: 3
+ranked: 2026-12-22
+why: The rut deepening with each payoff is a truthful metaphor. The fog step uses flat purple ellipses that cover the 'new CI' label, and with four dimmed labels the final frame is busy.
+fix: Visual-language 'staged transition': make the fog a soft drifting gradient that hides the new road while the rut stays the same depth, and keep the 'new CI' flag legible. Title: 'Four payoffs each wear the old CI's rut deeper; fog digs none.'
+

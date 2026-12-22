@@ -61,3 +61,14 @@ devices: direct-labels, annotation
   locator: page 4
   note: Figure redrawn in original SVG, not reproduced.
   display: footer
+
+#### Rank
+
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 75762320e1dc
+review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
+rubric: 3
+ranked: 2026-12-22
+why: Rewinding the playhead over Figure 1 and stopping at an unproven loop truthfully maps the backwards test. Three status cards, chips and a verdict bar make the final frame dense.
+fix: Visual-language 'callback': drop the PENDING/NOT REACHED badges once the rewind stops, and let the 'other cause?' arrow alone carry the exit. Title: 'No loop, no proven path: being stuck alone isn't proof.'

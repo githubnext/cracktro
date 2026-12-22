@@ -67,3 +67,15 @@ devices: direct-labels, annotation, highlight
   claim: Organizational path dependence is a rigidified, potentially inefficient action pattern built up by unintended consequences of former decisions and positive feedback processes.
   locator: page 8
   display: footer
+
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 75defd1f199a
+review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
+rubric: 3
+ranked: 2026-12-22
+why: Figure 1 builds phase by phase, and band width truthfully encodes open choice. The final frame stacks an axis label, a legend, wall callouts and a quote, so several elements compete with the corridor.
+fix: Visual-language 'direct labels': drop the legend and the 'WIDE/NARROW' callouts, since the subtitle already explains width, and animate the better option bouncing off the wall. Title: 'Each wave of reinforcement shrinks the choices until only a corridor is left.'
+

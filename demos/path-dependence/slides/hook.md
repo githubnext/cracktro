@@ -42,3 +42,15 @@ devices: direct-labels
   locator: page 1
   note: Footnote 1 reports a quick search; method not reported.
   display: footer
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: a2ad21f8e756
+review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
+rubric: 3
+ranked: 2026-12-22
+why: The paper stack stamped PATH DEPENDENT next to a needle-less gauge is a crisp contrast. The 80+ count and 4.3% share are sourced, and the limit 'method not reported' is printed.
+fix: Slide-patterns 'reveal': let the gauge needle search across the dial and fall limp, so it reads as an instrument failing. Title: '80+ papers called it path dependent; none could test it.'
+
