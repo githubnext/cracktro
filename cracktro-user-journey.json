@@ -1,0 +1,13 @@
+{
+  "runs": [
+    {"date": "2026-12-22", "commit": "01399c3", "goal": 2, "variation": "desktop 1280x800; search 'kiosk' then 'pick a demo' via keyboard, in-deck link, browser back/forward; empty-query list", "outcome": "PR proposed (pending): search jump history + ellipsis"}
+  ],
+  "quirks": {
+    "g2-search-jump-no-history": {"status": "fixed in proposed PR (pending)", "severity": "wrong"},
+    "g2-search-empty-notes-cut-no-ellipsis": {"status": "fixed in proposed PR (pending)", "severity": "polish"},
+    "g2-search-empty-list-raw-What-Why-When-notes": {"status": "reported, not fixed (starter slides.md descriptions absent: JSON-LD hasPart empty)", "severity": "polish"},
+    "g2-slide-map-or-number-jump-history-unchecked": {"status": "not checked; same replaceState pattern likely", "severity": "unknown"},
+    "g2-first-chars-lost-after-slash-once": {"status": "not reproduced (typed 'pick a demo' came out 'a demo' once right after a search jump; 3 retries fine)", "severity": "confusing"}
+  },
+  "env_notes": "bash allowlist blocks pipes, &&, background jobs; before server on 4329 also serves /after/. fast suite: 2 env failures (lint cli TLS perms, node --allow-net on Node 24)."
+}
