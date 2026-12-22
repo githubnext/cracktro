@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -74,5 +74,6 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   assert.match(await readFile(join(gan, "refresh", "gan-paper.md"), "utf8"), /Parzen/);
   const pathDemo = join(site, "demos", "path-dependence");
   assert.match(await readFile(join(pathDemo, "bibliography.csl.json"), "utf8"), /amr\.2009\.44885978/);
-  assert.match(await readFile(join(pathDemo, "data", "urn-runs.js"), "utf8"), /PathUrnRuns/);
+  assert.match(await readFile(join(pathDemo, "sim", "urn.js"), "utf8"), /CracktroSim\.simulator/);
+  await access(join(pathDemo, "sim.js"));
 });

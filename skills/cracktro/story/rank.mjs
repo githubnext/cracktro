@@ -221,7 +221,7 @@ function matchingTokenClose(tokens, start) {
   const stack = [];
   for (let i = start; i < tokens.length; i++) {
     const token = tokens[i].text;
-    if (closeFor[token]) stack.push(closeFor[token]);
+    if (Object.hasOwn(closeFor, token)) stack.push(closeFor[token]);
     else if (token === "}" || token === ")" || token === "]") {
       if (stack.pop() !== token) return -1;
       if (!stack.length) return i;

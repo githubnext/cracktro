@@ -248,6 +248,11 @@ test("rank sorts worst first, breaks ties on thesis + arc, and worst skips heade
 const DECK = ["const x = 1;", "  // A", "  {", "    slides.push({ enter() { a(); } });", "  }", "  // B", "  {", "    slides.push({ enter() { b(); } });", "  }", ""].join("\n");
 const MD = ["# Slides", "", "## Slides", "", "### S {#s}", "", "#### Summary", "", "One.", "", "#### Keywords", "", "k", "", "#### Captions", "", "- c", "- d", ""].join("\n");
 
+test("a slide id resolves when its block calls a method named like an Object prototype member", () => {
+  const block = 'window.CracktroDeck.slide({\n  id: "late",\n  build() { return { opacity: (1).toString(), x: [1].valueOf() }; },\n});';
+  assert.equal(sourceOf(deckBlocks(block), null, "late"), block);
+});
+
 test("fingerprints hash the slide's deck block and slides-file fields, not its animated text", () => {
   assert.equal(deckBlocks(DECK).length, 2);
   assert.match(sourceOf(deckBlocks(DECK), "enter() { b(); }"), /\/\/ B|b\(\)/);
