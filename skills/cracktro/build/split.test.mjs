@@ -379,6 +379,32 @@ test("splitDeck preserves slide registration order even when metadata differs", 
   assert.ok(html.indexOf("deck/feature-stage.js") < html.indexOf("deck/title.js"));
 });
 
+test("splitDeck keeps classic script scheduling and defers registrations before a module shell", t => {
+  const ws = makeWorkspace(t);
+  const cases = [
+    { name: "module", tag: '<script type="module" src="./deck.js"></script>', deferred: true },
+    { name: "deferred-classic", tag: '<script defer src="./deck.js"></script>', deferred: true },
+    { name: "sync-classic", tag: '<script src="./deck.js"></script>', deferred: false },
+    { name: "data-type-classic", tag: '<script data-type="module" src="./deck.js"></script>', deferred: false },
+  ];
+
+  for (const { name, tag, deferred } of cases) {
+    const dir = join(ws.root, name);
+    ws.write(`${name}/index.html`, `${tag}\n`);
+    ws.write(`${name}/deck.js`, `window.CracktroDeck.create({ slides: [
+      { id: "first" },
+      { id: "second" },
+    ] });\n`);
+
+    assert.equal(splitDeck(dir).changed, true);
+    const html = readFileSync(join(dir, "index.html"), "utf8");
+    const registrations = [...html.matchAll(/<script\b[^>]*src=["']\.\/deck\/(first|second)\.js["'][^>]*><\/script>/g)];
+    assert.deepEqual(registrations.map(match => match[1]), ["first", "second"]);
+    assert.deepEqual(registrations.map(([tagText]) => /\bdefer\b/i.test(tagText)), [deferred, deferred]);
+    assert.equal(splitDeck(dir).changed, false, "a second split is a no-op");
+  }
+});
+
 test("splitDeck refuses unsafe targets and missing script anchors before writing", t => {
   const ws = makeWorkspace(t);
   const badId = ws.write("bad/deck.js", 'window.CracktroDeck.create({ slides: [{ id: "../escape" }] });\n');
