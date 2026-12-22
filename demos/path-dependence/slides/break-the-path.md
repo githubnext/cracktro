@@ -1,8 +1,8 @@
-### Break the loop, not the people {#break-the-path}
+### Toy model: one more pilot tips a stall into a stampede {#break-the-path}
 
 #### Summary
 
-Insiders cannot choose their way out of a path, and waiting for a shock is fatalistic. The paper says step outside to observe, restore a real choice with a superior alternative, and aim the intervention at the loop: subsidize learning, make coordination visible.
+Insiders cannot choose their way out of a path, and waiting for a shock is fatalistic. The paper proposes, without testing, to step outside to observe, restore a real choice with a superior alternative, and aim the intervention at the loop: subsidize learning, show who moved. In a synthetic threshold cascade, 3 pilots stall at 6 of 20 and one more visible mover tips all 20.
 
 #### Keywords
 
@@ -10,35 +10,38 @@ path breaking, unlocking, second-order observation, paradoxical intervention, su
 
 #### Captions
 
-- So if the path excludes path-breaking, how does anyone escape? Wait for a crisis?
-- The paper calls waiting fatalistic. Instead, step outside the loop: surface assumptions, reframe, even ask the system to do more of it.
-- And then just offer people a different option?
-- Only a better one. The minimum condition is restoring a real choice with at least one superior alternative. An inferior option is no choice.
-- Say the old way is learned and cheap. The new one is clumsy.
-- Then nobody uses it, so it never learns. In this synthetic model a subsidy carries it to catch-up in eighteen months.
-- And if the lock is coordination, everyone waiting on everyone?
-- Make switching visible. Here three pilot teams stall at six of twenty; four tip all twenty. A top-down order alone is clearly limited.
+- We've all lived this: the build system everyone hates and nobody replaces. Can the team that built the habit just decide to drop it?
+- Not from inside. The paper says step outside and watch the routine.
+- So bring in the shiny new tool and the problem's solved?
+- Only if it's genuinely better, and even then it starts clumsy.
+- What if the old way wins simply because everyone is practised at it?
+- Then the paper proposes paying for the learning: a subsidy is the ramp.
+- And when everyone is waiting for everyone else to move first?
+- Make movers visible. In our toy model 3 pilots go, 3 follow, and it stalls at 6.
+- So it's hopeless?
+- Add one more pilot: 7 have moved, and all 20 follow. Made-up thresholds; untested.
 
 #### Steps
 
 - Step outside the corridor: second-order observation, using assumption surfacing, reframing and paradoxical intervention.
-- Draw the minimum condition: restore a real choice with at least one superior alternative.
-- Learning loop, synthetic: a subsidy of 75 per unit lets the new practice catch up in 18 months; with none, it never does.
-- Coordination loop, synthetic: 4 visible pilot teams tip all 20 teams, while 3 stall at 6 of 20; an order from the top is clearly limited.
+- The exit opens onto a better option, the minimum condition: a real choice with at least one superior alternative. It starts clumsy, a learning gap.
+- Lever one, for a learning loop: a subsidy ramp bridges the gap.
+- Lever two, coordination loop, toy model: 3 pilots (P) move; the teams needing 3, 4 and 5 movers follow one by one; it stalls at 6 of 20.
+- Second row, same 20 teams, a fourth visible pilot: 7 have moved, so the teams needing 7, 8, 9 … follow and all 20 move. Both rows stay up.
 
 #### Reading
 
-[{"type": "text", "text": "The paper's paradox: path-dependent behavior, strictly speaking, excludes path-breaking behavior, so the same actors cannot simply choose their way out, and waiting for a rare external shock is fatalistic. Its answer is to put the mechanisms of path dependence under second-order observation, shifting from doing to observing, with tools such as assumption surfacing, reframing that addresses emotional attachment, and paradoxical intervention, which asks the system to produce more of the behavior that should change. The minimum condition for path breaking is restoring a real choice with at least one superior alternative; an inferior one would not constitute a real choice. The intervention should match the loop. Where learning effects drive the path, the new alternative needs a possibly costly subsidy to catch up. Where coordination effects drive it, people wait for certainty that others will switch, so initiatives must reduce that uncertainty. Unlocking a path simply by order is clearly limited. SYNTHETIC: both lower panels are our illustrative arithmetic on fixed inputs, not data from the paper. In the learning model the old practice costs 100 per unit and the new one starts at 160 but falls only with use; with no subsidy nobody uses it, while a subsidy of 75 per unit lets it catch up in 18 months for about 284 in total. In the coordination model 20 teams each switch once a fixed number of others have; 3 visible pilot teams stall the cascade at 6 of 20 and 4 tip all 20. The paper proposes these interventions but does not test them empirically."}]
+[{"type": "text", "text": "The paper's paradox: path-dependent behavior, strictly speaking, excludes path-breaking behavior, so the same actors cannot simply choose their way out, and waiting for a rare external shock is fatalistic. Its answer is to put the mechanisms of path dependence under second-order observation, shifting from doing to observing, with tools such as assumption surfacing, reframing that addresses emotional attachment, and paradoxical intervention, which asks the system to produce more of the behavior that should change. The minimum condition for path breaking is restoring a real choice with at least one superior alternative; an inferior one would not constitute a real choice. The intervention should match the loop. Where learning effects drive the path, the new alternative needs a possibly costly subsidy to catch up. Where coordination effects drive it, people wait for certainty that others will switch, so initiatives must reduce that uncertainty. Unlocking a path simply by order is clearly limited. SYNTHETIC: the ramp and the cascade are our illustration, not data from the paper. The ramp stands for a subsidy that bridges the new option's clumsy start; its size is not modelled. In the coordination model 3 or 4 of the 20 teams volunteer as visible pilots and move first; every other team moves once a fixed number of others have moved (the number beside each team: movers needed first). With 3 pilots the teams needing 3, 4 and 5 follow and it stalls at 6 of 20, because every remaining team needs 7 or more; a fourth pilot makes 7 and all 20 move; the thresholds are a fixed made-up list. The paper proposes these interventions but does not test them empirically."}]
 
 #### Visualization
 
-slide-type: data
-analytical-intent: comparison, flow
-narrative-pattern: transformation, contrast
-techniques: flow-diagram, line-chart, unit-chart
-composition: juxtaposed
+slide-type: diagram
+analytical-intent: flow, comparison
+narrative-pattern: transformation
+techniques: flow-diagram, unit-chart
+composition: single
 animation: staged-transition
-devices: direct-labels, reference-line
+devices: direct-labels
 
 #### Bibliography
 
@@ -58,7 +61,7 @@ devices: direct-labels, reference-line
   role: supporting
   claim: Learning-effect paths need a possibly costly subsidy for the new alternative to catch up; coordination-effect paths need initiatives that reduce uncertainty about others' actions.
   locator: page 15
-  note: PDF page 15 of the proof; the slide's numeric models are synthetic illustrations.
+  note: PDF page 15 of the proof; the slide's ramp and cascade are synthetic illustrations.
   display: footer
 - ref: sydow-2009
   role: counterpoint

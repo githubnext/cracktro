@@ -1,4 +1,4 @@
-### Options narrow in three phases into a corridor {#three-phases}
+### Each wave of reinforcement shrinks the choices until only a corridor is left {#three-phases}
 
 #### Summary
 
@@ -15,24 +15,25 @@ Figure 1, preformation, formation, lock-in, critical juncture, trigger, imprint,
 - And then the options just disappear?
 - They narrow in waves. Each round of reinforcement pulls choices toward one pattern, but it is still contingent: a different sequence could still have won.
 - So lock-in means everyone does exactly the same thing?
-- No, it is a corridor. The core pattern is fixed while daily practice varies. Newcomers adopt it, and a better option can sit right there, unreachable.
+- No, it is a corridor. The core pattern is fixed while daily practice varies. Newcomers adopt it, ordinary choices can’t dislodge the core practice, and a better option can sit right there, unreachable. Unreachable is not automatically worse, though: worse for whom, compared with what?
 - So what is the one-line version?
-- A rigid, potentially inefficient pattern built from unintended consequences and positive feedback. Each piece of that definition belongs to one phase of the figure.
+- A rigid, potentially inefficient pattern built from unintended consequences and positive feedback. Each piece of that definition belongs to one phase of the figure. And “history matters” holds in every phase, so on its own it identifies nothing.
 
 #### Steps
 
-- Phase II, Formation: past the critical juncture the range of options wobbles and narrows in waves around a dotted emerging path; options outside the range dim.
-- Phase III, Lock-in: the path turns solid inside a narrow coral corridor with varied practice; a better option above is out of reach.
-- The phase cards give way to the paper’s definition, colour-matched to the three phases.
+- Phase II, Formation: past the critical juncture the range of options shrinks step by step, one wave at a time, around a dotted emerging path; options outside the range dim.
+- Phase III, Lock-in: the path turns solid inside a narrow coral corridor with varied practice; a better option sits outside the closed corridor wall, and an arrow toward it is blocked.
+- The phase cards give way to one line of the paper’s definition: a rigidified, potentially inefficient action pattern.
 
 #### Reading
 
 [
-  {"type":"text","text":"Redrawn from Figure 1, The Constitution of an Organizational Path, in Sydow, Schreyögg & Koch (2009), PDF p. 4. The vertical axis is the scope or range of variety, that is managerial discretion; the horizontal axis is time. Stars are options, the line is the emerging path, and the shaded band is the range of available options."},
+  {"type":"text","text":"Redrawn from Figure 1, The Constitution of an Organizational Path, in Sydow, Schreyögg & Koch (2009), PDF p. 4. The vertical axis is the scope or range of variety, that is managerial discretion; the horizontal axis is time. Stars are options, the line is the emerging path, and the shaded band is the range of available options: its top-to-bottom width, not its height, shows how much choice is left. The slide labels one wide cross-section in Phase I and one narrow one in the lock-in corridor."},
   {"type":"text","text":"Phase I, Preformation, has a broad scope of action whose outcome cannot be predicted (PDF p. 3). The shading in Phase I marks the institutional heritage: history always matters, but it is not destiny, so the phase is neither fully determined nor unrestricted (PDF pp. 4-5). A trigger need not be small or random in organizations: in the VHS case, Matsushita's agreement with major Hollywood studios was the crucial step in defeating the technically superior Sony Beta (PDF p. 5). Phase I ends at the critical juncture, where a self-reinforcing process takes over."},
   {"type":"text","text":"Phase II, Formation, is governed by self-reinforcing dynamics: a dominant pattern emerges and the range of options narrows, making the initial choice progressively harder to reverse. Decisions are still contingent, or nonergodic; the shading in Phase II marks this remaining contingency (PDF pp. 3, 6). On the slide, options outside the range are dimmed: they exist but are no longer available."},
-  {"type":"text","text":"Phase III, Lock-in: the dominant pattern becomes fixed, newcomers adopt it, and the system becomes potentially inefficient because it cannot adopt better alternatives (PDF p. 4). In organizations the authors draw lock-in as a corridor, not a point: an underlying deep structure that is fixed, with some variation in how it is practised, echoing Feldman and Pentland's ostensive and performative sides of routines (PDF p. 7). The better option shown above the corridor is an annotation of that text, not part of the original figure."},
-  {"type":"text","text":"The authors define organizational path dependence as a rigidified, potentially inefficient action pattern built up by the unintended consequences of former decisions and positive feedback processes (PDF p. 8). The slide colour-matches the parts of the definition to the phases: unintended consequences of early decisions to Phase I, positive feedback to Phase II, and the rigidified, potentially inefficient pattern to Phase III."}
+  {"type":"text","text":"Phase III, Lock-in: the dominant pattern becomes fixed, newcomers adopt it, and the system becomes potentially inefficient because it cannot adopt better alternatives (PDF p. 4). Ordinary choices can’t dislodge the core practice. In organizations the authors draw lock-in as a corridor, not a point: an underlying deep structure that is fixed, with some variation in how it is practised, echoing Feldman and Pentland's ostensive and performative sides of routines (PDF p. 7). The better option shown above the corridor is an annotation of that text, not part of the original figure."},
+  {"type":"text","text":"The authors define organizational path dependence as a rigidified, potentially inefficient action pattern built up by the unintended consequences of former decisions and positive feedback processes (PDF p. 8). The slide shows only the first clause; the rest maps onto the phases: unintended consequences of early decisions to Phase I, positive feedback to Phase II, and the rigidified, potentially inefficient pattern to Phase III."},
+  {"type":"text","text":"“History matters” holds in every phase, so on its own it identifies nothing (PDF p. 2), and potential inefficiency is relative: worse for whom, compared with what? (PDF p. 7)."}
 ]
 
 #### Visualization

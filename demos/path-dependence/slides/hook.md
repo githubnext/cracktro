@@ -1,8 +1,8 @@
-### Everyone says “path dependent.” Nobody could test it. {#hook}
+### 80+ papers invoked path dependence; the authors found no diagnostic indicators. {#hook}
 
 #### Summary
 
-By the authors' quick search, more than eighty papers in three leading organization journals between 1995 and 2008 referred to path dependence, yet there were no indicators for checking whether a phenomenon actually was path dependent. The term worked as a metaphor, not a testable claim.
+By the authors' quick search, more than eighty papers in three leading organization journals between 1995 and 2008 referred to path dependence, yet, in the authors' assessment, there were no indicators available for checking whether a phenomenon actually was path dependent. The term worked as a metaphor, not a testable claim.
 
 #### Keywords
 
@@ -10,26 +10,26 @@ path dependence, organization research, metaphor, indicators, Administrative Sci
 
 #### Captions
 
-- How often do you hear a team say "we're stuck, it's path dependent"? Researchers said it a lot too.
-- In three top journals, more than eighty papers over fourteen years. But ask how you'd check it and the answer was: there was no way yet.
+- How often do you hear a team say "we're stuck, it's path dependent"? Researchers said it too. By the authors' quick count, about one article in twenty-three across three top journals referred to it.
+- Now ask the engineering question: what instrument would tell you if that stamp is right? In 2009 the authors judged that no indicators were available, so the dial has no needle. This talk builds one.
 
 #### Steps
 
-- A blue scan sweeps down the grid and every paper gets a coral question mark. The readout becomes No test: no indicators are available to examine whether the phenomena are actually path dependent.
+- The stack tilts a little further. Beside it a large meter appears, asking is it really path dependent, with a dial from no to yes and no needle: a faint dashed ghost of a needle swings, never settles, and fades. Inside the dial: diagnostic indicators, none available, the authors' 2009 assessment on page 1.
 
 #### Reading
 
 [
-  {"type":"text","text":"Everyone says path dependent. Nobody could test it. According to footnote 1 of Sydow, Schreyögg and Koch (2009), a quick search of papers published from 1995 to 2008 in Administrative Science Quarterly, Organization Science and Organization Studies found more than eighty papers referring to path dependence: about 4.3 percent of the articles, an average of 0.3 papers per issue. The authors do not report the search method; the slide shows 80 icons, one per paper."},
-  {"type":"text","text":"The authors observe that the usage is more metaphorical than theoretical, and that no indicators are available that allow for examining whether or not the organizational phenomena in question are actually path dependent (PDF p. 1). The rest of the talk builds the framework that supplies such a test."}
+  {"type":"text","text":"80+ papers invoked path dependence; the authors found no diagnostic indicators. According to footnote 1 of Sydow, Schreyögg and Koch (2009), a quick search of papers published from 1995 to 2008 in Administrative Science Quarterly, Organization Science and Organization Studies found more than eighty papers referring to path dependence: about 4.3 percent of the articles, an average of 0.3 papers per issue. The authors do not report the search method or the total article count. The slide draws a leaning stack of 80 thin slips, one per paper counted (the authors report more than eighty), stamped path dependent."},
+  {"type":"text","text":"The authors observe that the usage is more metaphorical than theoretical, and that no indicators are available that allow for examining whether or not the organizational phenomena in question are actually path dependent (PDF p. 1). This is the authors' general assessment, not a paper-by-paper audit of the counted papers. On the second step a large meter appears beside the stack, asking whether it is really path dependent: its dial runs from no to yes but has no needle, only a faint dashed ghost that swings and never settles, labelled diagnostic indicators, none available, the authors' assessment on page 1. The rest of the talk builds the framework that supplies such an indicator."}
 ]
 
 #### Visualization
 
-slide-type: data
-analytical-intent: part-to-whole
+slide-type: concept
+analytical-intent: comparison
 narrative-pattern: reveal
-techniques: unit-chart, big-number
+techniques: illustration, custom:empty-gauge
 composition: juxtaposed
 animation: staged-transition
 devices: direct-labels

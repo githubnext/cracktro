@@ -1,0 +1,106 @@
+{
+  "records": [
+    {
+      "DOI": "10.5465/amr.2009.44885978",
+      "URL": "https://www.wiwiss.fu-berlin.de/forschung/pfadkolleg/downloads/summer_school_2009/Paper_Sydow_Schrey__gg_Koch.pdf",
+      "accessed": {
+        "date-parts": [
+          [
+            2026,
+            12,
+            22
+          ]
+        ]
+      },
+      "author": [
+        {
+          "family": "Sydow",
+          "given": "Jörg"
+        },
+        {
+          "family": "Schreyögg",
+          "given": "Georg"
+        },
+        {
+          "family": "Koch",
+          "given": "Jochen"
+        }
+      ],
+      "container-title": "Academy of Management Review",
+      "genre": "Pre-publication proof PDF; slide locators are PDF pages, not the published folios 689-709",
+      "id": "sydow-2009",
+      "issue": "4",
+      "issued": {
+        "date-parts": [
+          [
+            2009
+          ]
+        ]
+      },
+      "title": "Organizational Path Dependence: Opening the Black Box",
+      "type": "article-journal",
+      "version": "pre-publication proof",
+      "volume": "34"
+    },
+    {
+      "DOI": "10.2307/2234208",
+      "author": [
+        {
+          "family": "Arthur",
+          "given": "W. Brian"
+        }
+      ],
+      "container-title": "The Economic Journal",
+      "id": "arthur-1989",
+      "issue": "394",
+      "issued": {
+        "date-parts": [
+          [
+            1989,
+            3
+          ]
+        ]
+      },
+      "page": "116-131",
+      "title": "Competing Technologies, Increasing Returns, and Lock-In by Historical Events",
+      "type": "article-journal",
+      "volume": "99"
+    }
+  ],
+  "bands": {
+    "intro": [
+      "sydow-2009"
+    ],
+    "hook": [
+      "sydow-2009"
+    ],
+    "path": [
+      "sydow-2009",
+      "arthur-1989"
+    ],
+    "loops": [
+      "sydow-2009"
+    ],
+    "escape": [
+      "sydow-2009"
+    ],
+    "finale": [
+      "sydow-2009"
+    ]
+  },
+  "usages": {
+    "sydow-2009": [
+      "title",
+      "hook",
+      "three-phases",
+      "urn-lab",
+      "four-loops",
+      "lookalikes",
+      "break-the-path",
+      "no-loop-no-path"
+    ],
+    "arthur-1989": [
+      "urn-lab"
+    ]
+  }
+}
