@@ -41,7 +41,7 @@ const waitFor = async (/** @type {() => any} */ check, /** @type {string} */ lab
   for (const end = Date.now() + 10000; Date.now() < end; await sleep(50)) if (check()) return;
   assert.fail(`timed out waiting for ${label}`);
 };
-const shown = (/** @type {string} */ selector) => `(() => { const e = document.querySelector(${JSON.stringify(selector)}); return Boolean(e) && getComputedStyle(e).display !== "none"; })()`;
+const shown = () => `(() => { const e = document.querySelector(".crr-ops"); return Boolean(e) && getComputedStyle(e).display !== "none"; })()`;
 
 test("a live quiz: audience window, presenter toolbar and a phone", { skip, timeout: 120000 }, async () => {
   const preview = await startPreview({ cwd: ROOT, dir: "room/examples/quiz", serve: ".", port: 0, room: { host: "127.0.0.1", port: 0 } });
@@ -56,7 +56,7 @@ test("a live quiz: audience window, presenter toolbar and a phone", { skip, time
     assert.equal(room.state().activity.phase, "ready", "a question waits for Start");
     assert.deepEqual(await audience.evaluate(`[...document.querySelectorAll(".slide.active .cq-a")].map(a => a.getAttribute("aria-label").split(":")[0])`),
       ["Claude", "Copilot", "Codex", "Pi"]);
-    assert.equal(await audience.evaluate(shown(".crr-ops")), false, "the projected window has no operator toolbar");
+    assert.equal(await audience.evaluate(shown()), false, "the projected window has no operator toolbar");
 
     // a phone joins at a mobile viewport and follows the slide
     const phone = await open(browser, `${preview.room.join}#k=${room.joinKey()}`, { width: 390, height: 844, mobile: true });
@@ -68,11 +68,11 @@ test("a live quiz: audience window, presenter toolbar and a phone", { skip, time
     const token = room.hostToken;
     const operator = await open(browser, `${preview.url}#quiz-infra&presenter=s1&room=${token}`);
     await operator.evaluate(`CracktroDeck.deck().whenSettled({ timeout: 20000 })`);
-    await operator.until(`${shown(".crr-ops")} && document.querySelector('.crr-ops [data-action="start"]:not(:disabled)')`, "the operator toolbar");
+    await operator.until(`${shown()} && document.querySelector('.crr-ops [data-action="start"]:not(:disabled)')`, "the operator toolbar");
     assert.equal(await operator.evaluate(`location.hash.includes("room=")`), false, "the token leaves the address bar");
     await operator.evaluate(`document.querySelector('.crr-ops [data-action="start"]').click()`);
     await waitFor(() => room.state().activity?.phase === "open", "the question to open");
-    assert.equal(await audience.evaluate(shown(".crr-ops")), false, "still no toolbar on the projected window");
+    assert.equal(await audience.evaluate(shown()), false, "still no toolbar on the projected window");
 
     await phone.until(`document.querySelectorAll(".choice").length === 4`, "four answer buttons");
     const phoneView = await phone.evaluate(`(() => ({
@@ -162,7 +162,7 @@ test("without a room a quiz counts down by itself, reads as a list and prints it
     const tab = await open(browser, `${preview.url}#quiz-infra`);
     await tab.evaluate(`CracktroDeck.deck().whenSettled({ timeout: 20000 })`);
     assert.equal(await tab.evaluate(`CracktroRoom.status()`), "off");
-    assert.equal(await tab.evaluate(shown(".crr-ops")), false);
+    assert.equal(await tab.evaluate(shown()), false);
     await tab.evaluate(`CracktroDeck.deck().step(1)`);
     await tab.until(`document.querySelector(".slide.active")?.dataset.phase === "open"`, "the local countdown");
     await tab.until(`/^\\d+$/.test(document.querySelector(".slide.active .cq-num")?.textContent || "")`, "the countdown number");
@@ -172,11 +172,11 @@ test("without a room a quiz counts down by itself, reads as a list and prints it
     await tab.evaluate(`CracktroDeck.deck().setView("reading")`);
     const text = await tab.evaluate(`document.querySelector(".cracktro-reader")?.textContent || ""`);
     for (const word of ["Claude", "Copilot", "Codex", "Pi"]) assert.ok(text.includes(word), `the reading view lists ${word}`);
-    assert.equal(await tab.evaluate(shown(".crr-ops")), false);
+    assert.equal(await tab.evaluate(shown()), false);
     await tab.evaluate(`CracktroDeck.deck().setView("stage")`);
 
     await tab.send("Emulation.setEmulatedMedia", { media: "print" });
-    assert.equal(await tab.evaluate(shown(".crr-ops")), false, "no toolbar in print");
+    assert.equal(await tab.evaluate(shown()), false, "no toolbar in print");
     assert.deepEqual(await tab.evaluate(`errors`), []);
   } finally {
     await browser.close();
