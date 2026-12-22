@@ -10,6 +10,7 @@ import { isMain } from "../../skills/cracktro/is-main.mjs";
 import { copyOntologyAssets, syncLoaderThumbnail } from "../../skills/cracktro/scaffold.mjs";
 
 const demos = {
+  attention: ["assets", "fonts", "migrations", "operators", "references", "slides", "worker"],
   "onnx-webgpu": [],
   tokengeist: ["figures", "references", "slides"],
 };
@@ -36,8 +37,13 @@ export async function stagePagesDemos(site, starterGraph = false) {
       graphCopied = true;
     }
     const localRuntime = 'src="../../skills/cracktro/engine/runtime.js"';
-    if (!html.includes(localRuntime)) throw new Error(`${demo}: expected the checkout's shared runtime script`);
-    const publishedHtml = html.replace(localRuntime, 'src="../../runtime.js"');
+    const standaloneRuntime = 'src="./runtime.js"';
+    if (!html.includes(localRuntime) && !html.includes(standaloneRuntime)) {
+      throw new Error(`${demo}: expected the checkout's shared or standalone runtime script`);
+    }
+    const publishedHtml = html
+      .replace(localRuntime, 'src="../../runtime.js"')
+      .replace(standaloneRuntime, 'src="../../runtime.js"');
     const destination = join(site, "demos", demo);
     await mkdir(destination, { recursive: true });
     await Promise.all([
