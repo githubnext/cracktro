@@ -284,6 +284,42 @@ test("nested builder blocks resolve by id literal, including static slides witho
   assert.notEqual(fp(deck.replace("plain", "bolder")), fp(deck));
 });
 
+test("compact slide registrations resolve through nested callbacks and ignore comments", () => {
+  const deck = [
+    `window.CracktroDeck.slide({ id: "one-view", build({ h }) { /* id: "other", } }); */ return h("div", { onClick() { return "});"; } }); } });`,
+    `CracktroDeck.slide({ id: "other", build({ h }) { return h("section"); } });`,
+  ].join("\n");
+  const blocks = deckBlocks(deck);
+  assert.equal(blocks.length, 2);
+  assert.match(sourceOf(blocks, null, "one-view"), /onClick\(\) \{ return "\}\);"; \}/);
+  assert.match(sourceOf(blocks, null, "other"), /return h\("section"\)/);
+});
+
+test("compact slide edits invalidate only their fingerprint and duplicate IDs never cache", () => {
+  const deck = [
+    `CracktroDeck.slide({ id: "s", build({ h }) { return h("div"); } });`,
+    `CracktroDeck.slide({ id: "other", build({ h }) { return h("aside"); } });`,
+  ].join("\n");
+  const slides = ["t", "s", "other"].map(id => ({ id, heading: id, captions: [], summary: "" }));
+  const extracts = slides.map((slide, index) => rec({ id: slide.id, index, source: null }));
+  const before = signals(extracts, slides, deck).records;
+  const stored = slides.map(slide => ({
+    ...slide,
+    rank: { fingerprint: before.find(record => record.id === slide.id).fingerprint, rubric: RUBRIC },
+  }));
+  const changed = signals(extracts, stored, deck.replace('return h("div")', 'return h("main")')).records;
+  assert.equal(changed.find(record => record.id === "s").cached, false);
+  assert.equal(changed.find(record => record.id === "other").cached, true);
+
+  const duplicate = `${deck}\nCracktroDeck.slide({ id: "s", build({ h }) { return h("article"); } });`;
+  assert.equal(sourceOf(deckBlocks(duplicate), null, "s"), null);
+  const [ambiguous] = signals([rec({ source: null })], [
+    { id: "s", heading: "s", captions: [], rank: { fingerprint: "000000000000", rubric: RUBRIC } },
+  ], duplicate).records;
+  assert.equal(ambiguous.unresolved, true);
+  assert.equal(ambiguous.cached, false);
+});
+
 test("flags skip the title slide whatever its id", () => {
   const r = rec({ id: "title", heading: "Cracktro", steps: 0 });
   assert.deepEqual(flags(r, null, "title"), []);
@@ -514,11 +550,29 @@ test("locate refuses to guess a helper block without a unique source probe", asy
   writeFileSync(file, MD);
   writeFileSync(deck, DECK);
   const args = ["locate", "s", "--slides", file, "--deck", deck];
-  await assert.rejects(main(args), /no unique block/);
+  await assert.rejects(main(args), /could not resolve slide "s".*expected one static CracktroDeck\.slide/);
   writeFileSync(extract, JSON.stringify([{ id: "s", source: { methods: ["enter() { b(); }"] } }]));
   const output = [];
   assert.equal(await main([...args, "--extract", extract], line => output.push(JSON.parse(line))), 0);
   assert.deepEqual(output[0].js.range, [7, 9]);
+});
+
+test("locate resolves compact registrations and diagnoses unsupported or ambiguous syntax", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-rank-compact-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "slides.md"), deck = join(dir, "deck.js");
+  writeFileSync(file, MD);
+  writeFileSync(deck, 'window.CracktroDeck.slide({ id: "s", build({ h }) { return h("div"); } });\n');
+  const args = ["locate", "s", "--slides", file, "--deck", deck];
+  const output = [];
+  assert.equal(await main(args, line => output.push(JSON.parse(line))), 0);
+  assert.deepEqual(output[0].js.range, [1, 1]);
+
+  writeFileSync(deck, 'const register = CracktroDeck.slide;\nregister({ id: "s" });\n');
+  await assert.rejects(main(args), error => /"s" in .*expected one static CracktroDeck\.slide\(\{ id: "s", \.\.\. \}\) registration/.test(error.message));
+
+  writeFileSync(deck, 'CracktroDeck.slide({ id: "s" });\nCracktroDeck.slide({ id: "s" });\n');
+  await assert.rejects(main(args), error => /ambiguous slide id "s".*expected one static CracktroDeck\.slide/.test(error.message));
 });
 
 test("total prints one slide's stored rank without modifying slides.md", async t => {

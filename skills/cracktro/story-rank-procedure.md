@@ -19,7 +19,7 @@ Extract, judge, rank, confirm, select and store. The rubric and flags are in [st
 Judged scores live in each slide's agent-only `#### Rank` field in `slides.md` (never published), so a slide is judged again only when it changed.
 
 - `fingerprint` hashes the slide's `deck.js` block (split deck: `deck/<id>.js`'s `CracktroDeck.slide({ … })` block), Heading, Notes, Summary, Captions, Visualization and its own citations and resolved records. Citation order and `display` are excluded, as is rendered text, which varies between runs on animated slides.
-- Block resolution: the outermost `{ … }` or bare `out.push({ … });` (top-level or inside a slides builder) that declares its `id:` literal; otherwise its method source, or its kicker text for slides built by a runtime helper such as `aw.concept`.
+- Block resolution: static `CracktroDeck.slide({ … })` registrations (including compact formatting), or the outermost `{ … }` / bare `out.push({ … });` block that declares its `id:` literal; otherwise its method source, or its kicker text for slides built by a runtime helper such as `aw.concept`. Duplicate IDs are unresolved and cannot be cached. `locate` reports the file, ID and expected registration form when static source cannot be resolved.
 - `signals` marks a record `cached` when the stored fingerprint matches, `rubric` equals `RUBRIC` in `build/rank.js`, the block resolved and a `still-switch` record's stored `encoding` is at most 1, then prints the ids left to judge. `rank` reuses stored scores of cached slides that `scores.json` omits; `store` writes fresh scores back.
 - A remake changes the slide's code or fields, so its Rank goes stale by itself.
 - For registered images, `signals` checks the rendered IDs against `images.json`.

@@ -20,6 +20,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { checkImages } from "../build/images.js";
 import { deckSource, findLayoutRoot, loadLayout } from "../build/layout.js";
 import { loadSlides, parseSlides, readSlidesMarkdown, slideSourceFiles, writeSlidesMarkdown } from "../build/slides.js";
+import { tokenizeWithSpans } from "../build/split.js";
 import { CRITERIA, RUBRIC, boringness, formatRank, summarizeRanks, total } from "../build/rank.js";
 import { researchFingerprint } from "../build/bibliography.js";
 import { profile } from "./profile.mjs";
@@ -209,16 +210,51 @@ export function extractErrors(extract) {
   return errors;
 }
 
-// Slide blocks of the deck source: the outermost `{` ... `}` sections (or bare `out.push({` ... `});` statements and
-// per-slide `CracktroDeck.slide({` ... `});` files) at any indent that build slides, whether top-level (gh-aw), inside
-// a slides builder or one per deck/<id>.js file (starter). Shared helpers outside
+// Slide blocks of the deck source: statically parsed CracktroDeck.slide registrations, outermost `{` ... `}` sections
+// or bare `out.push({` ... `});` statements at any indent that build slides, whether top-level (gh-aw), inside a slides
+// builder or one per deck/<id>.js file (starter). Shared helpers outside
 // these blocks (repoWidget, kpi) are not hashed (story-rank-procedure.md "Stored ranks").
 const OPEN = /^(\s*)(?:\{|[\w$.]+\.(?:push|slide)\(\{)$/;
+function matchingTokenClose(tokens, start) {
+  const closeFor = { "{": "}", "(": ")", "[": "]" };
+  const stack = [];
+  for (let i = start; i < tokens.length; i++) {
+    const token = tokens[i].text;
+    if (closeFor[token]) stack.push(closeFor[token]);
+    else if (token === "}" || token === ")" || token === "]") {
+      if (stack.pop() !== token) return -1;
+      if (!stack.length) return i;
+    }
+  }
+  return -1;
+}
+
+function compactSlideRegistrations(source) {
+  const tokens = tokenizeWithSpans(source);
+  const blocks = [];
+  for (let i = 2; i < tokens.length; i++) {
+    if (tokens[i].text !== "slide" || tokens[i - 1]?.text !== "." || tokens[i - 2]?.text !== "CracktroDeck" ||
+        tokens[i + 1]?.text !== "(" || tokens[i + 2]?.text !== "{") continue;
+    const closeObject = matchingTokenClose(tokens, i + 2);
+    if (closeObject < 0 || tokens[closeObject + 1]?.text !== ")") continue;
+    let end = closeObject + 1;
+    if (tokens[end + 1]?.text === ";") end++;
+    let start = i - 2;
+    if (tokens[start - 1]?.text === "." && tokens[start - 2]?.text === "window") start -= 2;
+    blocks.push({
+      code: source.slice(tokens[start].start, tokens[end].end),
+      range: [tokens[start].line, tokens[end].line],
+    });
+  }
+  return blocks;
+}
+
 function blocksWithRanges(deck) {
   const blocks = [];
   let start = -1,
     indent = "";
-  const lines = String(deck).split("\n");
+  const source = String(deck);
+  const lines = source.split("\n");
   lines.forEach((line, i) => {
     const open = line.match(OPEN);
     // An opener at or left of the open block's indent means that block never closed: restart there.
@@ -230,11 +266,53 @@ function blocksWithRanges(deck) {
       start = -1;
     }
   });
-  return blocks;
+  const registrations = compactSlideRegistrations(source);
+  return [
+    ...blocks.filter(block => !registrations.some(registration =>
+      block.range[0] <= registration.range[0] && block.range[1] >= registration.range[1]
+    )),
+    ...registrations,
+  ];
 }
 
 export function deckBlocks(deck) {
   return blocksWithRanges(deck).map(b => b.code);
+}
+
+function idOccurrences(block, id) {
+  const tokens = tokenizeWithSpans(block);
+  const matches = [];
+  const objectStarts = [];
+  for (let i = 0; i + 2 < tokens.length; i++) {
+    const method = tokens[i].text;
+    if ((method === "slide" && tokens[i - 2]?.text === "CracktroDeck") ||
+        (method === "push" && tokens[i - 1]?.text === ".")) {
+      if (tokens[i - 1]?.text === "." && tokens[i + 1]?.text === "(" && tokens[i + 2]?.text === "{")
+        objectStarts.push(i + 2);
+    }
+  }
+  if (!objectStarts.length && tokens[0]?.text === "{") objectStarts.push(0);
+  for (const open of objectStarts) {
+    const close = matchingTokenClose(tokens, open);
+    if (close < 0) continue;
+    const nesting = [];
+    for (let i = open + 1; i < close; i++) {
+      if (nesting.length === 0) {
+        const key = tokens[i].string ? tokens[i].staticText : tokens[i].text;
+        if (key === "id" && tokens[i + 1]?.text === ":" && tokens[i + 2]?.string && tokens[i + 2]?.staticText === id)
+          matches.push(i);
+      }
+      if (tokens[i].text === "{" || tokens[i].text === "(" || tokens[i].text === "[")
+        nesting.push(tokens[i].text === "{" ? "}" : tokens[i].text === "(" ? ")" : "]");
+      else if (tokens[i].text === "}" || tokens[i].text === ")" || tokens[i].text === "]")
+        nesting.pop();
+    }
+  }
+  return matches;
+}
+
+function ambiguousId(blocks, id) {
+  return blocks.reduce((count, block) => count + idOccurrences(block, id).length, 0) > 1;
 }
 
 // The deck block holding a slide's code. The unique block declaring the slide's id literal wins: it also covers static
@@ -245,10 +323,10 @@ export function deckBlocks(deck) {
 // cached.
 export function sourceOf(blocks, probe, id = null) {
   if (id) {
-    const lit = new RegExp(`\\bid:\\s*(["'\`])${id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\1`);
-    const own = blocks.filter(b => lit.test(b));
-    if (own.length === 1) return own[0];
-    if (own.length > 1) blocks = own;
+    const own = blocks.filter(b => idOccurrences(b, id).length);
+    const occurrences = own.reduce((count, block) => count + idOccurrences(block, id).length, 0);
+    if (occurrences === 1) return own[0];
+    if (occurrences > 1) return null;
   }
   if (!probe) return null;
   const { methods, kicker = null } = typeof probe === "object" && !Array.isArray(probe) ? probe : { methods: [probe].flat() };
@@ -323,7 +401,7 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
       final: r.final,
     };
     const code = sourceOf(blocks, r.source, r.id);
-    if (r.source && code === null) record.unresolved = true;
+    if ((r.source && code === null) || ambiguousId(blocks, r.id)) record.unresolved = true;
     if (record.images?.some(id => !assets.some(a => a.id === id && a.slides.includes(record.id)))) record.unresolved = true;
     record.fingerprint = fingerprint(record, code, assets);
     // a stored Rank judged before the still-switch cap applied is not current
@@ -502,7 +580,12 @@ function locate(id, options) {
       range = [source.slice(0, registrations[0].index).split("\n").length, source.trimEnd().split("\n").length];
     }
   }
-  if (!range) throw new Error(`no unique block for "${id}" in ${js}; check the source anchors or supply a current --extract`);
+  if (!range) {
+    const expected = `expected one static CracktroDeck.slide({ id: "${id}", ... }) registration`;
+    if (ambiguousId(blocks.map(b => b.code), id))
+      throw new Error(`ambiguous slide id "${id}" in ${js}; ${expected}`);
+    throw new Error(`could not resolve slide "${id}" in ${js}; ${expected}, or supply --extract with a unique source probe`);
+  }
   const next = slides[index + 1];
   const last = next ? next.line - 1 : text.replace(/\n$/, "").split("\n").length;
   const part = slideSourceFiles(file)[index + 1];
