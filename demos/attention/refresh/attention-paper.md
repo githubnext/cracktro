@@ -11,9 +11,12 @@
 | Use | Reported value | Locator |
 |---|---:|---|
 | Transformer big, English→German | 28.4 BLEU | Table 2 |
-| Transformer big, English→French | 41.0 BLEU | Table 2 |
+| Transformer big, English→French | 41.8 BLEU | Table 2 and abstract |
 | Base model training | 100,000 steps / 12 hours | Section 5.1 |
 | Big model training | 300,000 steps / 3.5 days | Section 5.1 |
+
+Section 6 reports 41.0 BLEU for the English-to-French big model instead of
+the 41.8 shown in Table 2 and the abstract; the slide discloses this conflict.
 
 ## Synthetic values
 
