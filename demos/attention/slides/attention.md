@@ -36,7 +36,7 @@ query, key, value, softmax, scaling, synthetic example
 slide-type: diagram
 techniques: flow-diagram, bar-chart
 composition: juxtaposed
-animation: progressive-reveal
+animation: progressive-reveal, staged-transition
 
 #### Bibliography
 

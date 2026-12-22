@@ -14,12 +14,16 @@ window.CracktroDeck.slide({
     .attention-example .att-stage text { paint-order:stroke; stroke:#102740; stroke-width:6px; stroke-linejoin:round; }
     .attention-example .att-stream { transition:stroke-width 600ms ease; }
     .attention-example .att-query { transition:x2 600ms ease, y2 600ms ease; }
+    .attention-example .att-bar { transition:width 600ms ease; transform-box:fill-box; transform-origin:left center; }
     .attention-example [data-beat] { visibility:hidden; }
     .attention-example [data-beat].active { visibility:visible; animation:att-appear 600ms ease-out both; }
+    .attention-example [data-beat].active .att-bar { animation:att-grow 600ms ease-out both; }
     @keyframes att-appear { from { opacity:0; transform:translateX(-24px); } to { opacity:1; transform:translateX(0); } }
+    @keyframes att-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .still .attention-example [data-beat], .motion-off .attention-example [data-beat] { animation:none; }
-    .still .attention-example :is(.att-stream,.att-query), .motion-off .attention-example :is(.att-stream,.att-query) { transition:none; }
-    @media (prefers-reduced-motion:reduce) { .attention-example [data-beat] { animation:none; } .attention-example :is(.att-stream,.att-query) { transition:none; } }
+    .still .attention-example .att-bar, .motion-off .attention-example .att-bar { animation:none !important; }
+    .still .attention-example :is(.att-stream,.att-query,.att-bar), .motion-off .attention-example :is(.att-stream,.att-query,.att-bar) { transition:none; }
+    @media (prefers-reduced-motion:reduce) { .attention-example [data-beat], .attention-example .att-bar { animation:none !important; } .attention-example :is(.att-stream,.att-query,.att-bar) { transition:none; } }
   `,
   build:({h,s,stepper,uid,url})=>{
     const blue="#61dafb", gold="#ffd166", coral="#ff9a8f", white="#edf8ff", muted="#cbe0ea";
@@ -43,7 +47,7 @@ window.CracktroDeck.slide({
       const y=170+i*115;
       const score=text(670,y+8,"",23,white,700,"middle");
       const weight=text(995,y+8,"",25,white,700,"end");
-      const bar=s("rect",{x:760,y:y-14,width:0,height:24,rx:4,fill:colors[i]});
+      const bar=s("rect",{class:"att-bar","data-cr-chart-mark":"",x:760,y:y-14,width:0,height:24,rx:4,fill:colors[i]});
       const term=text(1195,y+8,"",27,white,800,"end");
       scores.push(score); weights.push(weight); bars.push(bar); terms.push(term);
       return s("g",{},
@@ -74,7 +78,7 @@ window.CracktroDeck.slide({
       text(310,430,"k1",24,blue,700),text(175,200,"k2",24,coral,700),
       text(86,430,"k3",24,muted,700),text(88,470,"q points toward a key",21,gold,700),
       beat(4,...streams),
-      ...rows,
+      s("g",{"data-cr-chart":""},...rows),
       beat(4,text(890,500,"Ribbon width ∝ contribution",21,muted,700),
         s("rect",{x:1250,y:510,width:300,height:78,rx:18,fill:"#102740",stroke:coral,"stroke-width":3}),
         text(1280,561,"SUM",25,coral,800),output),
