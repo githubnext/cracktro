@@ -47,14 +47,16 @@ Phase 2 decides the mode from the inventory; record it as `inventory.json` `mode
   not zero. Never infer causation, individual identities or unmeasured team size; apply the layout's people
   mode. Measured values need a refresh plan and the host's policy/exception record where required.
 - Scratch lives in an ignored, never-committed `.cracktro-work/`: `context.md`, `inventory.json`,
-  `clusters.json`, `kickoffs/` (optional brief records, not child-readable inputs), `raw/` (cached API
+  `clusters.json`, `metaphors.json` (validated simulation plan), `kickoffs/` (optional brief records,
+  not child-readable inputs), `raw/` (cached API
   output delivered to children as needed, not a shared cross-worktree path), `brand/` (downloaded
   brand images and files), `stories/<slide-id>.json` (dossiers), `stories/deck.json` (deck and band arcs),
   `theme.md` (moodboard). `gh aw logs --json` downloads files: use `-o` scratch, bound collection and clean
   up ([data refresh](data-refresh.md#log-downloads-and-scratch)).
 - Phase 4 gate: show the context brief, product features, detected campaigns and experiments, clusters,
   [band plan](adventure.md) (theme, question, progression, payoff), deck arc and AW theses, and why the
-  selected story worked better than the alternatives. Interactive: confirm with the user.
+  selected story worked better than the alternatives. Include each planned simulator's audience
+  prediction and payoff, and why any substantive band stays still. Interactive: confirm with the user.
   Autopilot: state assumptions and continue.
 
 ## Construction gates
@@ -111,7 +113,17 @@ dossier `intent`, `evidence[]`, evidence ranges.
 After phases 1–3 are complete, run the [independent story pitch pass](story-pitches.md)
 once for the whole deck. Collect the pitches before starting the Story architect.
 The architect synthesizes them (stages 3–4) into clusters, band arcs, a [deck skeleton and archetypes](default-deck-arc.md)
-→ `clusters.json`, dossier `narrative`, `stories/deck.json`. The coordinator holds the phase 4 gate.
+→ `clusters.json`, dossier `narrative`, `stories/deck.json`.
+
+#### Scout metaphor simulations
+
+After the draft arc and before the phase 4 gate, dispatch one dedicated **Metaphor scout** child for
+the whole deck using the [role's model and reasoning route](child-sessions-roles.md#roles-and-preloads).
+Give it the audience, evidence-backed theses, band arcs and planned slide IDs. It runs the
+[story-building metaphor pass](metaphors.md#scout-metaphors-for-the-story), returns the validated private
+`metaphors.json` and reports simulator results, story changes and still bands. Integrate the plan
+before approving the arc; send any change to the thesis, band order or slide IDs back to the Story
+architect and have the scout reconcile and revalidate the plan before the gate.
 
 ### 5. Build the branded theme and synth
 
@@ -130,6 +142,9 @@ Started after the theme commit is merged → [default-deck-synth.md](default-dec
 Shell builder, then one Slide producer per slide, up to four in parallel with distinct preview ports
 (`--port 0`) → [default-deck-slides.md](default-deck-slides.md): concepts (stages 5–6), `deck.js`, slides,
 refresh plans, voice, tours.
+Give each producer its relevant approved metaphor-plan entries and the scout's tested configuration,
+seed, expected results and planned world reuse. Deliver the validated pass to liveness verification
+via `--metaphors`.
 
 ### 7. Review, verify and publish
 
@@ -162,7 +177,7 @@ Structure (mandatory; checked in phase 7):
   `aw.process` and `aw.cues`, stepped beat by beat; one more per band whose mechanics differ. A static row of
   boxes is not a flow. Actions-only: trace the main CI/CD pipeline (`github-actions.md` §4).
 - **Inspiration:** one header-less concept interlude (`concept-style.md`) between the inventory and the first
-  workflow band: the thesis as problem/answer, one live metaphor, no data.
+  workflow band: the thesis as problem/answer, one live metaphor if the scout finds a fit, no data.
 - **Diversity:** no two slides in a band share a `slide-patterns.md` archetype, and adjacent slides never
   share a layout, even across bands. Shared data tables are fine; a shared per-AW slide factory is not.
 - **Bands:** every headed band has one theme and motivating question (`story-craft.md` §6).

@@ -34,6 +34,7 @@ export const roles = {
   "Evidence researcher": ["small/high"],
   "Story pitcher": ["large/high"],
   "Story architect": ["large/high"],
+  "Metaphor scout": ["large/high"],
   "Theme designer": ["small/high"],
   "Synth designer": ["small/high"],
   "Shell builder": ["small/high"],

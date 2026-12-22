@@ -11,7 +11,7 @@ test("shipped instructions agree with dispatch; reserve Opus and Astra for story
   assert.equal(errors.length, 0, errors.join("\n"));
   const planners = files.get(roles).split(/\r?\n/).filter(line => line.endsWith("| large/high |"));
   assert.deepEqual(planners.map(line => line.split("|")[1].trim()).sort(),
-    ["Paper storytellers and narrative judge", "Story architect", "Story pitcher", "Structural proposer"]);
+    ["Metaphor scout", "Paper storytellers and narrative judge", "Story architect", "Story pitcher", "Structural proposer"]);
   assert.match(files.get(mapping), /^\| large\/high .*opus.*astra/m);
   assert.doesNotMatch(files.get(mapping), /^\| small\/.*(?:opus|astra)/m);
 });
@@ -22,7 +22,9 @@ test("default deck routes completed research through story pitches before synthe
   assert.match(phase, /After phases 1–3 are complete[\s\S]+\(story-pitches\.md\)/);
   assert.match(phase, /Collect the pitches before starting the Story architect/);
   assert.match(files.get("skills/cracktro/story-pitches.md"), /^# Independent story pitches$/m);
-  assert.match(files.get(roles), /R --> B\[Three independent story pitchers\] --> A\[Story architect synthesizes\] --> G/);
+  assert.match(phase, /After the draft arc and before the phase 4 gate, dispatch one dedicated \*\*Metaphor scout\*\* child/);
+  assert.match(phase, /returns the validated private\s+`metaphors\.json`/);
+  assert.match(files.get(roles), /R --> B\[Three independent story pitchers\] --> A\[Story architect synthesizes\] --> X\[Metaphor scout tests simulations\] --> G/);
 });
 
 test("sync repairs a valid but wrong effort and model ID without changing other cells or line endings", () => {
