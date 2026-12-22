@@ -477,7 +477,7 @@ test("publishes a deck at the site root through the API, CLI and dev middleware"
 test("adds a layout or CLI short link to output JSON-LD sameAs and a shortlink tag", async t => {
   const f = fixture(t);
   const layout = join(f.root, ".github/cracktro.md");
-  writeFileSync(layout, readFileSync(layout, "utf8").replace("---\n", "---\nshort-url: https://gh.io/demo\n").replace(/\n---\n$/, "\n---\n"));
+  writeFileSync(layout, readFileSync(layout, "utf8").replace("---\n", "---\nshort-url: https://gh.io/demo\n"));
   const linkOf = html => [...html.matchAll(/<link rel="shortlink" href="([^"]+)">/g)].map(m => m[1]);
   const ldOf = html => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1])).find(d => d["@type"] === "PresentationDigitalDocument");
 

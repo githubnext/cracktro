@@ -13,7 +13,7 @@ import { defineWorkflow, TRIGGER_YAML, command, STOP_AFTER, IMPORT, MAX_IMPORTS,
 
 const MAX_SOURCE = 64 * 1024;
 const KINDS = ["agent", "run"];
-const KEY = /^(\s*)("((?:[^"\\]|\\.)*)"|'((?:[^']|'')*)'|[^\s#'":[\]{},-](?:[^:#]*[^\s:#])?)[ \t]*:(?=[ \t]|$)(.*)$/;
+const KEY = /^(\s*)("((?:[^"\\]|\\.)*)"|'((?:[^']|'')*)'(?!')|[^\s#'":[\]{},-](?:[^:#]*[^\s:#])?)[ \t]*:(?=[ \t]|$)(.*)$/;
 const ITEM = /^(\s*)-(?:[ \t]+(.*)|[ \t]*)$/;
 const indentOf = line => /^ */.exec(line)[0].length;
 const blank = line => /^\s*(#.*)?$/.test(line);
@@ -30,23 +30,73 @@ function scalar(raw) {
     if (!m) return null;
     try { return JSON.parse(`"${m[1]}"`); } catch { return null; }
   }
-  if (v[0] === "'") { const m = /^'((?:[^']|'')*)'\s*(#.*)?$/.exec(v); return m ? m[1].replace(/''/g, "'") : null; }
+  if (v[0] === "'") {
+    let value = "";
+    for (let i = 1; i < v.length; i++) {
+      if (v[i] !== "'") { value += v[i]; continue; }
+      if (v[i + 1] === "'") { value += "'"; i++; continue; }
+      return /^\s*(?:#.*)?$/.test(v.slice(i + 1)) ? value : null;
+    }
+    return null;
+  }
   if (/^[|>[{&*!%@`]/.test(v)) return null;
   return v.replace(/\s+#.*$/, "");
 }
 // The closing bracket and comment marker can also appear inside quotes.
-const FLOW = /^\s*\[((?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\]"'])*)\](?:\s+#.*)?\s*$/;
+function flowInner(raw) {
+  let i = 0;
+  while (/\s/.test(raw[i] ?? "")) i++;
+  if (raw[i++] !== "[") return null;
+  const start = i;
+  let quote = "";
+  for (; i < raw.length; i++) {
+    const char = raw[i];
+    if (quote === '"') {
+      if (char === "\\") { i++; continue; }
+      if (char === '"') quote = "";
+    } else if (quote === "'") {
+      if (char === "'" && raw[i + 1] === "'") { i++; continue; }
+      if (char === "'") quote = "";
+    } else if (char === '"' || char === "'") quote = char;
+    else if (char === "]") return /^\s*(?:#.*)?$/.test(raw.slice(i + 1)) ? raw.slice(start, i) : null;
+  }
+  return null;
+}
 // Keep the spelling of flow entries, including quoted commas and hashes.
 function flowTokens(raw) {
-  const m = FLOW.exec(raw);
-  if (!m) return null;
-  const inner = m[1].trim(), tokens = [], token = /("(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,'"[\]{}]+)\s*(?:,\s*|$)/y;
-  while (token.lastIndex < inner.length) {
-    const part = token.exec(inner);
-    if (!part || !part[1].trim() || scalar(part[1]) == null || (!/^['"]/.test(part[1]) && /(?:^|\s)#|:\s/.test(part[1]))) return null;
-    tokens.push(part[1].trim());
+  const content = flowInner(raw);
+  if (content == null) return null;
+  const inner = content.trim(), tokens = [];
+  if (!inner) return tokens;
+  let start = 0, quote = "", closedQuote = false;
+  for (let i = 0; i <= inner.length; i++) {
+    const char = inner[i];
+    if (quote === '"') {
+      if (char === "\\") { i++; continue; }
+      if (char === '"') { quote = ""; closedQuote = true; }
+      continue;
+    }
+    if (quote === "'") {
+      if (char === "'" && inner[i + 1] === "'") { i++; continue; }
+      if (char === "'") { quote = ""; closedQuote = true; }
+      continue;
+    }
+    if (char === '"' || char === "'") {
+      if (inner.slice(start, i).trim()) return null;
+      quote = char;
+      continue;
+    }
+    if (char === "," || i === inner.length) {
+      const token = inner.slice(start, i).trim();
+      if (!token || scalar(token) == null || (!/^['"]/.test(token) && /(?:^|\s)#|:\s/.test(token))) return null;
+      tokens.push(token);
+      start = i + 1;
+      closedQuote = false;
+      continue;
+    }
+    if ("[]{}".includes(char) || (closedQuote && !/\s/.test(char))) return null;
   }
-  return tokens;
+  return quote ? null : tokens;
 }
 const flow = raw => flowTokens(raw)?.map(scalar) ?? null;
 const plain = value => (/^[A-Za-z0-9_][\w./@+-]*$/.test(value) && !/^(true|false|null|yes|no|on|off|~)$/i.test(value) ? value : JSON.stringify(value));
@@ -94,8 +144,8 @@ const nest = (lines, ind) => lines.map(l => { const m = /^( *)(.*)$/.exec(l); re
 // Replace only a scalar's value, retaining its key, spacing, quote style and trailing comment.
 function replaceValue(line, value) {
   const raw = KEY.exec(line)[5], old = raw.trimStart();
-  const list = FLOW.exec(old);
-  const token = list ? `[${list[1]}]` : /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|.*?)(?=\s+#|\s*$)/.exec(old)[0];
+  const list = flowInner(old);
+  const token = list != null ? `[${list}]` : /^(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'(?!')|.*?)(?=\s+#|\s*$)/.exec(old)[0];
   const start = line.length - old.length;
   if (value && /^['"]/.test(token)) value = token[0] + value + token[0];
   else if (/^[+-]\d+$/.test(value)) value = JSON.stringify(value);
