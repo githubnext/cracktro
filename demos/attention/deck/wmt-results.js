@@ -1,48 +1,58 @@
 window.CracktroDeck.slide({
   id:"wmt-results",
   scope:true,
-  css:`.att-bar { transform-origin:left center; }`,
-  build:({h,s})=>{
-    const results=[
-      {label:"En→De",base:27.3,big:28.4,prev:26.3},
-      {label:"En→Fr",base:38.1,big:41.0,prev:40.4},
-    ];
-    let step=0;
-    const rows=results.map((row,i)=>{
-      const y=190+i*300;
-      return s("g",{transform:`translate(200 ${y})`,"data-result":i},
-        s("text",{x:-30,y:-35,fill:"#9bc1d4","font-size":30,"font-weight":700},row.label),
-        s("rect",{x:0,y:40,width:row.prev*28,height:58,rx:12,fill:"#3b5d70"}),
-        s("rect",{class:"att-bar",x:0,y:120,width:row.big*28,height:58,rx:12,fill:"#61dafb"}),
-        s("text",{x:row.prev*28+20,y:82,fill:"#edf8ff","font-size":28},`${row.prev}`),
-        s("text",{x:row.big*28+20,y:162,fill:"#ffd166","font-size":28, "font-weight":800},`Transformer big ${row.big}`));
-    });
-    const stage=s("svg",{viewBox:"0 0 1480 700","aria-label":"Reported WMT 2014 BLEU scores: 28.4 for English to German and 41.0 for English to French."},
-      s("text",{x:200,y:80,fill:"#edf8ff","font-size":32,"font-weight":800},"newstest2014 · BLEU, higher is better"),...rows,
-      s("text",{x:1300,y:220,"text-anchor":"end",fill:"#9bc1d4","font-size":24},"previous published"),
-      s("text",{x:1300,y:470,"text-anchor":"end",fill:"#9bc1d4","font-size":24},"previous published"));
-    const paint=next=>{step=next;stage.querySelectorAll("[data-result]").forEach((node,i)=>node.classList.toggle("off",i>=step));};
+  css:`
+    .wmt-slide { box-sizing:border-box; padding:70px 100px; }
+    .wmt-slide h2 { max-width:none; font-size:62px; }
+    .wmt-stage { width:100%; height:650px; }
+    .wmt-stage svg { width:100%; height:100%; }
+    .wmt-stage [data-beat] { visibility:hidden; }
+    .wmt-stage [data-beat].active { visibility:visible; }
+    .wmt-stage [data-beat].active [data-cr-chart-mark] { animation:wmt-grow 700ms ease-out both; transform-box:fill-box; transform-origin:left center; }
+    @keyframes wmt-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+    .still .wmt-stage [data-cr-chart-mark], .motion-off .wmt-stage [data-cr-chart-mark] { animation:none !important; }
+    @media (prefers-reduced-motion:reduce) { .wmt-stage [data-cr-chart-mark] { animation:none !important; } }
+  `,
+  build:({h,s,stepper})=>{
+    const text=(x,y,label,size=27,fill="#edf8ff",weight=600,anchor="start")=>
+      s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
+    const scale=16;
+    const plot=(y,direction,base,big,beat)=>s("g",{"data-beat":beat,"data-cr-chart":""},
+      text(0,y,direction,32,"#edf8ff",750),
+      text(0,y+66,"Base",27,"#9bc1d4"),
+      text(0,y+129,"Big",27,"#61dafb",750),
+      s("line",{x1:210,y1:y+155,x2:1010,y2:y+155,stroke:"#9bc1d4","stroke-width":2}),
+      ...[0,10,20,30,40,50].map(n=>s("g",{},
+        s("line",{x1:210+n*scale,y1:y+150,x2:210+n*scale,y2:y+162,stroke:"#9bc1d4","stroke-width":2}),
+        text(210+n*scale,y+188,String(n),22,"#9bc1d4",500,"middle"))),
+      s("rect",{x:210,y:y+38,width:base*scale,height:36,rx:5,fill:"#658da1","data-cr-chart-mark":""}),
+      s("rect",{x:210,y:y+101,width:big*scale,height:36,rx:5,fill:"#61dafb","data-cr-chart-mark":""}),
+      text(225+base*scale,y+66,base.toFixed(1),28,"#edf8ff",750),
+      text(225+big*scale,y+129,big.toFixed(1),28,"#edf8ff",750),
+      text(1130,y+100,`+${(big-base).toFixed(1)}`,52,"#ffd166",800),
+      text(1130,y+140,"BLEU vs base",24,"#9bc1d4"));
+    const stage=s("svg",{viewBox:"0 0 1450 650",role:"img",
+      "aria-label":"WMT 2014 newstest2014, BLEU, higher is better. Table 2 reports Transformer base and big scores of 27.3 and 28.4 for English to German, and 38.1 and 41.8 for English to French. The paper's section 6 says 41.0 for the French big model."},
+      text(0,40,"WMT 2014 · newstest2014 · BLEU: translation overlap score ↑",27,"#9bc1d4",650),
+      plot(100,"English → German",27.3,28.4,0),
+      plot(340,"English → French",38.1,41.8,1),
+      text(0,610,"Vaswani et al. (2017), arXiv v7, Table 2 · §6 instead says 41.0 for French big",22,"#9bc1d4",500));
+    const el=h("section",{class:"slide attention wmt-slide"},
+      h("p",{class:"kicker"},"Reported translation results"),
+      h("h2",{},"Transformer big outscored base on both tests"),
+      h("div",{class:"wmt-stage"},stage));
     return {
-      group:"evidence",stepNav:true,
-      enter:()=>paint(1),
-      onNext(){if(step<3){paint(step+1);return true}return false},
-      onPrev(){if(step>1){paint(step-1);return true}return false},
-      steps:()=>[step-1,2],still:()=>paint(3),
-      notes:"What: Authors' reported WMT 2014 BLEU results.\nWhy: Show the measured outcome beside a named baseline.\nWhen: Reveal En→De, then En→Fr. The synthetic attention matrices are on separate slides.",
-      el:h("section",{class:"slide attention"},
-        h("p",{class:"kicker"},"Reported evidence"),
-        h("h2",{},"The new state arrived with fewer sequential constraints"),
-        h("div",{class:"att-layout"},
-          h("div",{class:"att-stage"},stage),
-          h("div",{class:"att-callout"},
-            h("strong",{},"28.4"),
-            h("span",{},"English → German, Transformer big."),
-            h("strong",{},"41.0"),
-            h("span",{},"English → French, single model."),
-            h("strong",{},"12 hours"),
-            h("span",{},"Base models trained for 100,000 steps on eight P100 GPUs."),
-          )),
-      ),
+      group:"evidence",stepNav:true,el,
+      ...stepper(1,{
+        el,
+        describe:["On English to French, Table 2 reports 38.1 BLEU for base and 41.8 for big, 3.7 points higher."],
+        onStep(i){
+          stage.querySelectorAll("[data-beat]").forEach(node=>{
+            node.classList.toggle("active",Number(node.getAttribute("data-beat"))<=i);
+          });
+        }
+      }),
+      notes:"What: Table 2 reports higher BLEU for Transformer big than base on both translation tests.\nWhy: Compare model sizes within each language direction; the paper reports conflicting French big values.\nWhen: Reveal German first, then French, before discussing architectural tradeoffs.",
     };
   },
 });
