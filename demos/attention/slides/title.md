@@ -2,13 +2,33 @@
 
 #### Summary
 
-The opening title identifies the paper and edition.
+The Transformer replaces recurrent handoffs between sequence positions with direct attention links, while autoregressive generation remains sequential.
 
 #### Keywords
 
-transformer, attention, vaswani, 2017
+transformer, self-attention, recurrence, parallelism, vaswani, 2017
 
 #### Captions
 
-- This talk follows the original Transformer paper, “Attention Is All You Need.”
-- It asks a practical question: how did direct attention replace recurrence?
+- Why did the authors look beyond recurrent networks for translation?
+- The Transformer replaces recurrent layers with attention, letting positions exchange context directly. Autoregressive output generation still proceeds token by token.
+
+#### Reading
+
+[{"type":"text","text":"The title slide contrasts a recurrent chain of five positions with one self-attention position connected directly to all five input positions. The Transformer replaces recurrent layers with attention, allowing direct communication between positions without recurrent state handoffs. Autoregressive output generation remains sequential. This talk follows Vaswani et al.'s 2017 paper, using the arXiv version dated 2 August 2023."}]
+
+#### Visualization
+
+slide-type: diagram
+techniques: network-graph
+composition: juxtaposed
+animation: custom:draw-links
+devices: direct-labels
+
+#### Bibliography
+
+- ref: transformer-paper
+  role: supporting
+  claim: The Transformer replaces recurrent layers with self-attention while generating output autoregressively.
+  locator: section 3
+  display: footer
