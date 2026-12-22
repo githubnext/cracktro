@@ -1,47 +1,88 @@
 window.CracktroDeck.slide({
   id: "lakes",
   scope: true,
-  build({ art, slide, label, text, line, dot, rect, trace, reveal, plot, graph }) {
+  css: `
+    .lake-scatter { transform-box: view-box; transform-origin: 0 0; transition: transform .7s cubic-bezier(.2,.65,.25,1), opacity .7s ease; }
+    .gust[data-step="1"] .lake-scatter { transform: translate(30px, 140px) scale(.5); opacity: .5; }
+    .lake-scatter text { transition: opacity .5s ease; }
+    .gust[data-step="1"] .lake-scatter text { opacity: 0; }
+    .lake-other { opacity: .7; transition: opacity .5s ease; }
+    .gust[data-step="1"] .lake-other { opacity: 1; }
+    .gust.cr-still :is(.lake-scatter, .lake-other, .lake-scatter text) { transition: none; }
+    @media (prefers-reduced-motion: reduce) { :is(.lake-scatter, .lake-other, .lake-scatter text) { transition: none; } }
+  `,
+  build({ s, art, slide, label, text, line, dot, rect, reveal, plot, plotMark, graph }) {
+    const s_g = (cls, children) => s("g", cls ? { class: cls } : {}, children);
     const { x, y, axes } = graph({
-      left: 75, top: 88, width: 657, height: 312, xmax: 8, ymax: 10,
+      left: 80, top: 70, width: 960, height: 370, xmax: 8, ymax: 10,
       xticks: [0, 2, 4, 6, 8], yticks: [0, 2, 4, 6, 8, 10],
     });
     const lakes = [
-      [2.8, 2.2, "302N", -10, 28, "foam"], [3.3, 3.6, "Mono", 22, 38, "lime"],
-      [3.3, 4, "Crowley", 23, -10, "lime"], [3, 5.6, "Pyramid", 20, -12, "lime"],
-      [4.3, 3.7, "Rockland", 24, 4, "foam"], [7, 8.6, "Siblyback", -10, -18, "foam"],
+      [2.8, 2.2, "302N", -14, 30, "foam"], [3.3, 3.6, "Mono", 18, 8, "lime"],
+      [3.3, 4, "Crowley", 18, -10, "lime"], [3, 5.6, "Pyramid", 18, -12, "lime"],
+      [4.3, 3.7, "Rockland", 18, 8, "foam"], [7, 8.6, "Siblyback", -12, -18, "foam"],
     ];
-    const visual = art("Six approximate points from the source lake comparison show scatter at similar winds. The second build shows six-week average wind at Pyramid Lake: 3.6 meters per second at the land station and 1.9 at the raft.", [
-      label(75, 43, "LAKE AVERAGES  /  k₆₀₀ IN CM/H", "mist"),
+    const near = ([u]) => u >= 2.6 && u <= 3.5;
+    const zero = 640;
+    const perMs = 176;
+    const winds = [["LAND STATION · SHORE", 3.6, 290, "pink"], ["RAFT · ON THE LAKE", 1.9, 380, "foam"]];
+    const mast = (cx, base, height, cls) => line(`M${cx} ${base}v-${height}m-12 0h24`, cls);
+    const visual = art("First build: six approximate Figure 3 lake tracer averages, normalized to Schmidt number 600, plotted against wind. A band at about 3 meters per second highlights four lakes whose transfer velocities spread from about 2 to about 6 centimeters per hour. Second build: the scatter shrinks and dims, and a separate schematic of Pyramid Lake shows five shore instruments and one raft. Two horizontal bars from one shared zero compare their reported six-week mean winds: 3.6 meters per second at a land station and 1.9 at the raft.", [
       plot("lake-averages", [
-        ...axes,
-        ...lakes.map(([u, k, name, dx, dy, cls]) => reveal(0, [
-          dot(x(u), y(k), 8, cls), text(x(u) + dx, y(k) + dy, name, `axis-label ${cls}`),
-        ])),
-        label(732, 460, "WIND AT 10 m  /  m/s", "mist", "end"),
+        s_g("lake-scatter", [
+          label(80, 40, "FIG. 3 APPROX.  /  1–3 MONTH LAKE TRACER AVERAGES  /  k₆₀₀ cm/h", "mist"),
+          ...axes,
+          reveal(0, [rect(x(2.6), y(10), x(3.5) - x(2.6), y(0) - y(10), "shelf", 8)], 0),
+          ...lakes.map(lake => {
+            const [u, k, name, dx, dy, cls] = lake;
+            return s_g(near(lake) ? "" : "lake-other", [reveal(0, [
+              dot(x(u), y(k), 10, cls), text(x(u) + dx, y(k) + dy, name, `axis-label ${cls}`, dx < 0 ? "end" : "start"),
+            ])]);
+          }),
+          label(x(8), y(0) + 62, "WIND AT 10 m  /  m/s", "mist", "end"),
+          label(80, y(0) + 62, "LIME: LARGE LAKES  /  TEAL: SMALL", "mist"),
+        ]),
       ]),
-      rect(810, 88, 630, 370, "deep", 16),
-      label(849, 136, "PYRAMID LAKE  /  SCHEMATIC", "mist"),
-      line("M822 314h139l78 66h390v60H822Z", "shelf"),
-      line("M822 314h139l78 66h390", "steady"),
-      line("M864 313v-84h36m-36 0-23-13m23 13-23 13", "caution"),
-      line("M1080 379h117m-78 0v-83h36m-36 0-23-13m23 13-23 13", "steady"),
-      plot("pyramid-wind", reveal(1, [
-        trace("M864 197h360", "caution"),
-        text(1240, 205, "3.6 m/s", "pink"),
-        trace("M1119 264h190", "steady"),
-        text(1325, 273, "1.9 m/s", "foam"),
-        label(849, 352, "LAND", "pink"),
-        label(1100, 423, "RAFT", "foam"),
-        label(810, 511, "SAME SIX WEEKS · SEPARATE FROM THE SCATTER", "mist"),
-      ])),
-      label(75, 511, "FIG. 3 APPROX.  /  LIME: LARGE  /  TEAL: SMALL", "mist"),
+      reveal(0, [
+        label(1100, 120, "NEAR 3 m/s", "lime"),
+        text(1100, 178, "4 lakes,", "value"),
+        text(1100, 236, "k₆₀₀ ≈2–6", "value"),
+        text(1100, 278, "cm/h", "mist"),
+        text(1100, 360, "Similar wind,", "mist"),
+        text(1100, 396, "different transfer.", "mist"),
+      ], 0),
+      reveal(1, [
+        label(50, 420, "FIG. 3 SCATTER, STEPPED BACK", "mist"),
+        label(590, 40, "PYRAMID LAKE  /  SEPARATE COMPARISON  /  SCHEMATIC SITING", "mist"),
+        rect(800, 222, 620, 30, "deep", 0),
+        line("M800 222H1420", "steady"),
+        line("M590 210H770L830 252H590Z", "shelf"),
+        ...[604, 682, 724, 766].map((cx, i) => mast(cx, 210, 74 + (i % 2) * 16, "rule")),
+        mast(zero, 210, 96, "caution"),
+        rect(1120, 214, 92, 10, "steady", 3),
+        mast(1166, 214, 80, "steady"),
+        label(590, 84, "5 SHORE INSTRUMENTS · PINK: THE LAND STATION", "mist"),
+        label(1192, 170, "1 RAFT", "foam"),
+      ]),
+      plot("pyramid-wind", [
+        reveal(1, [
+          line(`M${zero} 280V448`),
+          ...[0, 1, 2, 3, 4].map(u => text(zero + u * perMs, 474, String(u), "axis-label mist", "middle")),
+          ...winds.flatMap(([name, u, top, cls]) => [
+            label(zero + 14, top + 4, name, cls),
+            rect(zero, top + 14, u * perMs, 44, `${cls} grow`, 5, plotMark),
+            text(zero + u * perMs + 14, top + 48, `${u} m/s`, cls),
+          ]),
+          label(zero + 4 * perMs, 502, "SIX-WEEK MEAN WIND  /  m/s", "mist", "end"),
+          label(590, 530, "SAME SIX WEEKS · ENDPOINTS AS REPORTED · NOT POINTS IN FIG. 3", "mist"),
+        ]),
+      ]),
     ]);
     return { ...slide({
-      tag: "06 / Check the instrument", title: "Move the sensor. Change the story.",
-      lead: "At Pyramid Lake, a land station read nearly twice the wind measured on the raft.", visual,
+      tag: "06 / Check the instrument", title: "Pyramid Lake: shore read 3.6 m/s, the raft 1.9.",
+      lead: "Lake tracer averages already scatter at similar winds; where the anemometer stands moves the input too.", visual,
       source: "FIGS. 3–4 AND MEASUREMENT-SITE COMPARISON, P. 7375 · SF₆ LAKE TRACER STUDIES",
-      steps: ["Compare the six-week readings from shore and raft. Substituting one for the other changes the model input."],
+      steps: ["The scatter steps back. On one lake over the same six weeks, a land station averaged 3.6 m/s and the raft 1.9 m/s, from one shared zero."],
     }), group: "Field checks" };
   },
 });
