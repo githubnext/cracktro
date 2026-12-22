@@ -2,16 +2,16 @@
 
 #### Summary
 
-The demo directory links to two standalone talks: Inside the token factory tours six ONNX Runtime WebGPU changes, and Tokengeist traces the evidence behind an agent's claim. Two interactive examples in this deck cover review policy and RepoTown.
+The demo directory links to standalone talks including Attention is all you need, Inside the token factory, and Tokengeist. Two interactive examples in this deck cover review policy and RepoTown.
 
 #### Keywords
 
-demo, examples, gallery, ONNX Runtime, WebGPU, Tokengeist, attribution, statistics, RepoTown
+demo, examples, gallery, Attention, Transformer, ONNX Runtime, WebGPU, Tokengeist, attribution, statistics, RepoTown
 
 #### Captions
 
 - Where can I see Cracktro used outside this tutorial?
-- Open the token factory for a talk built around real pull requests. Or stay here to try an interactive simulation or watch a repository turn into a city.
+- Open Attention is all you need for an interactive Transformer talk, tour the token factory, or stay here to try a simulation or watch a repository become a city.
 
 #### Reading
 
