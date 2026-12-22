@@ -114,6 +114,11 @@ test("Pages rejects unreviewed paper demos, accepts current finish evidence, and
     reviewers: ["@reviewer-one", "@reviewer-two"],
     ranked: 1,
     below: [],
+    targetCount: 1,
+    targetRequired: 1,
+    targetShare: 1,
+    distributionPass: true,
+    boringnessFailures: [],
     missing: [],
     errors: [],
     finale: { id: "finale", score: 90 },
@@ -121,6 +126,10 @@ test("Pages rejects unreviewed paper demos, accepts current finish evidence, and
     pass: true,
   };
   await writeFile(reportPath, JSON.stringify({ ...report, finale: { ...report.finale, score: 89 } }));
+  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
+  await writeFile(reportPath, JSON.stringify({ ...report, distributionPass: false }));
+  await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
+  await writeFile(reportPath, JSON.stringify({ ...report, targetRequired: 0 }));
   await assert.rejects(stagePagesDemos(site, false, { registry, sourceRoot }), /paper finish evidence is incomplete or stale/);
 
   await writeFile(reportPath, JSON.stringify(report));

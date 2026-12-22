@@ -317,16 +317,18 @@ whose input fingerprint is checked by Pages before staging a paper demo. The
 report is not copied into the published site; do not put private captures,
 reviewer logs or source material in the staged demo. Omit `--scores` only when every slide has a current stored Rank. The
 command binds its JSON report to the named clean `HEAD` revision and exits
-nonzero unless records and score fingerprints are current, `below` and
-`missing` are empty, full-deck liveness passes, and the actual last slide
-scores at least 90/100. The report's `finale` gives that slide's ID and
+nonzero unless records and score fingerprints are current, `below`,
+`boringnessFailures` and `missing` are empty, the 85+ distribution passes,
+full-deck liveness passes, and the actual last slide scores at least 90/100.
+The report's `finale` gives that slide's ID and
 current score. A blocked JSON summary
 includes errors and any missing slide IDs, including slides without a score
 or current stored Rank. If it blocks, repair or extract the affected slides,
 re-rank independently, commit
 the audited revision and run the gate again. Never hand off a playable deck as
-finished work while the gate is blocked; report the `below` and `missing` lists
-and the liveness blocker instead. A playable preview or
+finished work while the gate is blocked; report the `below`, `belowTarget`,
+`boringnessFailures` and `missing` lists, target distribution and liveness blocker
+instead. A playable preview or
 `story/check.mjs --no-rank` does not pass this gate.
 
 Local preview remains available while review is underway; Pages staging is the

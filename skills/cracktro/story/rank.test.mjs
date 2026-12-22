@@ -189,15 +189,41 @@ test("validate rejects unknown ids, bad scores, nulls outside evidence and unexp
   assert.ok(errs.some(e => e.includes('needs a "why"')));
 });
 
-test("the Rank floor and target are inclusive and reported separately", () => {
-  const { below, belowTarget } = summarizeRanks([
-    { id: "fail", total: 79.9 },
-    { id: "floor", total: 80 },
-    { id: "near-target", total: 84.9 },
-    { id: "target", total: 85 },
+test("the 85+ target distribution allows at most a 20% minority at the 70 floor", () => {
+  const allowed = summarizeRanks([
+    { id: "target-1", total: 100 }, { id: "target-2", total: 100 },
+    { id: "target-3", total: 100 }, { id: "target-4", total: 100 },
+    { id: "minority", total: 70 },
   ]);
-  assert.deepEqual(below, ["fail"]);
-  assert.deepEqual(belowTarget, ["fail", "floor", "near-target"]);
+  assert.deepEqual({
+    below: allowed.below,
+    belowTarget: allowed.belowTarget,
+    targetCount: allowed.targetCount,
+    targetRequired: allowed.targetRequired,
+    targetShare: allowed.targetShare,
+    distributionPass: allowed.distributionPass,
+  }, {
+    below: [],
+    belowTarget: ["minority"],
+    targetCount: 4,
+    targetRequired: 4,
+    targetShare: 0.8,
+    distributionPass: true,
+  });
+  const rejected = summarizeRanks([
+    { id: "target-1", total: 100 }, { id: "target-2", total: 100 },
+    { id: "target-3", total: 100 }, { id: "minority-1", total: 70 },
+    { id: "minority-2", total: 70 },
+  ]);
+  assert.equal(rejected.distributionPass, false);
+  assert.deepEqual(rejected.below, []);
+  const belowFloor = summarizeRanks([{ id: "too-low", total: 69.9 }]);
+  assert.deepEqual(belowFloor.below, ["too-low"]);
+});
+
+test("summary identifies boringness failures independently from floor and distribution", () => {
+  const summary = summarizeRanks([{ id: "boring", total: 79, boringness: 2 }]);
+  assert.deepEqual(summary.boringnessFailures, ["boring"]);
 });
 
 test("boring visuals cannot clear the floor even with otherwise perfect scores", () => {
@@ -431,7 +457,8 @@ test("rank revalidates stored review batches against the extracted record withou
   const storedOutput = [];
   assert.equal(await main(["rank", "--records", records, "--slides", slides, "--summary", "--require-ranks"], line => storedOutput.push(JSON.parse(line))), 1);
   assert.deepEqual(storedOutput, combinedOutput);
-  assert.deepEqual(storedOutput[0].below, ["t"]);
+  assert.deepEqual(storedOutput[0].below, []);
+  assert.deepEqual(storedOutput[0].boringnessFailures, ["t"]);
   assert.deepEqual(storedOutput[0].missing, ["u"]);
   assert.equal(storedOutput[0].liveness.complete, false);
 
@@ -570,7 +597,7 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const slides = join(dir, "slides.md"), records = join(dir, "records.json"), scores = join(dir, "scores.json"), out = join(dir, "ranked.json");
   const section = id => MD.slice(MD.indexOf("### S")).replace("S {#s}", `${id} {#${id}}`).replace("One.", `Summary for ${id}.`);
-  const text = MD + section("body") + section("header") + section("absent") +
+  const text = MD + section("body") + section("header") + section("absent") + section("bonus") +
     section("ice").replace("#### Summary", "#### Frozen\n\nArchive.\n\n#### Summary");
   writeFileSync(slides, writeRanks(text, new Map([["body", { scores: full, ranked: "2026-12-07", fingerprint: "0123456789ab", rubric: RUBRIC }]])));
   writeFileSync(records, JSON.stringify([
@@ -584,7 +611,8 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
   assert.equal(await main(args, line => lines.push(line)), 0);
   const summaryOutput = lines.map(line => JSON.parse(line));
   assert.deepEqual(summaryOutput, [
-    { ranked: 2, min: 63.6, median: 81.8, below: ["s"], belowTarget: ["s"], missing: ["header", "absent"], path: out,
+    { ranked: 2, min: 63.6, median: 81.8, below: ["s"], belowTarget: ["s"], targetCount: 1, targetRequired: 2,
+      targetShare: 0.5, distributionPass: false, boringnessFailures: [], missing: ["header", "absent", "bonus"], path: out,
       liveness: { content: 1, simulations: 0, animations: 1, data: 0, live: 1, longestQuiet: [], chartFailures: [], bands: [], inertBands: [], complete: false, pass: false } },
   ]);
   const revision = "b".repeat(40);
@@ -632,20 +660,24 @@ test("rank --summary keeps detailed scores on disk and reports deck coverage, no
     assert.deepEqual(output.map(report => [report.below, report.missing]), [[below, missing]]);
   };
   writeFileSync(scores, JSON.stringify([title]));
-  await verdict(1, ["s"], ["header", "absent"]);
+  await verdict(1, ["s"], ["header", "absent", "bonus"]);
   const passing = id => ({ id, scores: full, why: "Clear story." });
   writeFileSync(scores, JSON.stringify([passing("s")]));
-  await verdict(1, [], ["header", "absent"]);
+  await verdict(1, [], ["header", "absent", "bonus"]);
   const extract = JSON.parse(readFileSync(records, "utf8"));
-  writeFileSync(records, JSON.stringify([...extract, { id: "absent", kind: "slide", animated: true }]));
+  writeFileSync(records, JSON.stringify([...extract, { id: "absent", kind: "slide", animated: true }, { id: "bonus", kind: "slide", animated: true }]));
   const nearTarget = { ...full, thesis: 2, arc: 2, voice: 2 };
-  writeFileSync(scores, JSON.stringify([{ ...title, scores: { ...full, thesis: 2, arc: 2, focus: 2, evidence: 2 } }, passing("header"), passing("absent")]));
+  const belowFloor = { thesis: 2, arc: 2, focus: 2, encoding: 2, evidence: 2, voice: 2, memorability: 2 };
+  writeFileSync(scores, JSON.stringify([{ ...title, scores: belowFloor }, passing("header"), passing("absent"), passing("bonus")]));
   await verdict(1, ["s"], []);
-  writeFileSync(scores, JSON.stringify([{ ...passing("s"), scores: nearTarget }, passing("header"), passing("absent")]));
+  writeFileSync(scores, JSON.stringify([{ ...passing("s"), scores: nearTarget }, passing("header"), passing("absent"), { ...passing("bonus"), scores: nearTarget }]));
+  await verdict(1, [], []);
+  writeFileSync(scores, JSON.stringify([{ ...passing("s"), scores: nearTarget }, passing("header"), passing("absent"), passing("bonus")]));
   const accepted = [];
   assert.equal(await main(gate, line => accepted.push(JSON.parse(line))), 0);
-  assert.deepEqual(accepted.map(({ min, below, belowTarget, missing }) => ({ min, below, belowTarget, missing })),
-    [{ min: 84.8, below: [], belowTarget: ["s"], missing: [] }]);
+  assert.deepEqual(accepted.map(({ min, below, belowTarget, targetCount, targetRequired, targetShare, distributionPass, missing }) =>
+    ({ min, below, belowTarget, targetCount, targetRequired, targetShare, distributionPass, missing })),
+  [{ min: 84.8, below: [], belowTarget: ["s"], targetCount: 4, targetRequired: 4, targetShare: 0.8, distributionPass: true, missing: [] }]);
 });
 
 test("locate emits only current slide coordinates for single-file and split layouts", t => {
@@ -831,7 +863,8 @@ test("rank and store accept piped scores without creating per-slide scratch file
   const input = JSON.stringify([{ id: "s", scores: full }]);
   const ranked = run(["rank", "--summary", ...args], input);
   assert.equal(ranked.status, 0, ranked.stderr);
-  assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], belowTarget: [], missing: [],
+  assert.deepEqual(JSON.parse(ranked.stdout), { ranked: 1, min: 100, median: 100, below: [], belowTarget: [],
+    targetCount: 1, targetRequired: 1, targetShare: 1, distributionPass: true, boringnessFailures: [], missing: [],
     liveness: { content: 1, simulations: 0, animations: 0, data: 0, live: 0, longestQuiet: ["s"], chartFailures: [], bands: [], inertBands: [], complete: true, pass: false } });
   const table = run(["rank", ...args], input);
   assert.match(table.stdout, /Liveness: REVISE .*0\/1 live.*Longest quiet run: s/);

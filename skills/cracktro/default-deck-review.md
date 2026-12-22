@@ -19,8 +19,9 @@ rendered frames.
 
 ## Rank
 
-Aim for **85/100**, with **80/100** required before publishing: judge rendered slides with [the
-procedure](story-rank-procedure.md#procedure), revise and re-rank any below 80, store passing scores with
+Aim for **85/100**, with at least **80%** of ranked slides at 85+ and every remaining slide at **70/100**
+required before publishing: judge rendered slides with [the procedure](story-rank-procedure.md#procedure),
+revise and re-rank slides below 70 and enough slides below 85 to meet the distribution, store passing scores with
 `story/rank.mjs store`. `rank --all` covers the title and band headers too; missing or stale scores fail.
 Check that the finale lands the deck's central message in its final frame and passes the separate
 [90/100 gate](story-rank-procedure.md#finale-gate).

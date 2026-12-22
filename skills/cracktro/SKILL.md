@@ -133,12 +133,14 @@ Before calling a deck complete, in order, even for an unpublished demo:
    plan; keep source excerpts distinct from measured figures. Optional live data:
    [data-refresh-live.md](data-refresh-live.md#optional-live-data-on-the-presentation-stage).
 2. `story/rank.mjs` on every non-frozen slide, including the title and band headers. Store every
-   score in `<slides>`: target **85/100**, require **80/100** with **boringness ≤1/3**; revise and re-rank failures. A missing or stale
-   score does not pass. Require `rank --summary --require-ranks` on a full, current extract and
-   confirm `below` and `missing` are both empty. The final slide must have a current Story Rank of
+   score in `<slides>`: at least **80%** of ranked slides must score **85/100 or higher**, every
+   other slide must score at least **70/100**, and **boringness must be ≤1/3**. Revise and re-rank
+   failures. A missing or stale score does not pass. Require `rank --summary --require-ranks` on
+   a full, current extract and confirm `below`, boringness failures and `missing` are empty and
+   the 85+ distribution passes. The final slide must have a current Story Rank of
    **90/100 or higher**; check it separately using the [finale gate](story-rank-procedure.md#finale-gate).
    Also require and report full-deck liveness
-   ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
+   ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when the score distribution passes.
    A requested higher score is an acceptance threshold, not a score to supply: give each failing slide
    at most three remake rounds, each with a revision, fresh integrated extraction and independent review.
    If it still misses after three rounds, keep its latest version unchanged and report the miss; do not
@@ -161,7 +163,8 @@ Before calling a deck complete, in order, even for an unpublished demo:
    blank slides at a glance. Fix defects and regenerate after the final edit. Keep the image on disk
    and include its path in the handoff; never commit captures. This complements, not replaces,
    per-slide and per-step review. Missing browser prerequisites block this gate; report it as not run.
-6. Report minimum, median and slide ids below 85 (flag those below 80), plus the measured-data source and snapshot.
+6. Report minimum, median, the 85+ share and required count, slide ids below 85 (flag those below 70),
+   plus the measured-data source and snapshot.
    A zero-item evidence check is never a pass.
 
 `verify/ci.mjs` covers source/build/lint/voice and optional smoke/overflow, not gates 2-5.

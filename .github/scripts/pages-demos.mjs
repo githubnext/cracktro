@@ -5,6 +5,7 @@ import { createBuild } from "../../skills/cracktro/build/index.js";
 import { writeBibliography } from "../../skills/cracktro/build/bibliography.js";
 import { loadLayout } from "../../skills/cracktro/build/layout.js";
 import { loadOntology, syncOntology } from "../../skills/cracktro/build/ontology.js";
+import { RANK_TARGET_SHARE } from "../../skills/cracktro/build/rank.js";
 import { loadSlides } from "../../skills/cracktro/build/slides.js";
 import { isMain } from "../../skills/cracktro/is-main.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
@@ -53,6 +54,12 @@ async function requirePaperFinish(root, demo, fingerprint) {
     reviewers.length >= 2 && new Set(reviewers).size >= 2 &&
     reviewers.every(handle => handle && handle !== author) && Number.isSafeInteger(report.ranked) && report.ranked > 0 &&
     Array.isArray(report.below) && report.below.length === 0 &&
+    report.distributionPass === true && Number.isSafeInteger(report.targetCount) &&
+    report.targetCount <= report.ranked && Number.isSafeInteger(report.targetRequired) &&
+    report.targetRequired === Math.ceil(report.ranked * RANK_TARGET_SHARE) &&
+    report.targetCount >= report.targetRequired &&
+    report.targetShare === Math.round((report.targetCount / report.ranked) * 1000) / 1000 &&
+    Array.isArray(report.boringnessFailures) && report.boringnessFailures.length === 0 &&
     Array.isArray(report.missing) && report.missing.length === 0 &&
     Array.isArray(report.errors) && report.errors.length === 0 &&
     typeof report.finale?.id === "string" && report.finale.id.trim() &&

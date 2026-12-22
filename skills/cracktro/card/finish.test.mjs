@@ -107,8 +107,18 @@ test("@browser finish checks both themes and refreshes only the target; shared s
 
   write(scores, JSON.stringify({ id: "title", scores: { ...full, thesis: 2, arc: 2, voice: 2 }, why: "Weak thesis, arc and voice." }));
   const low = run("title", "--shared", "--scores", scores);
-  assert.equal(low.status, 1);
+  assert.equal(low.status, 0, low.stderr || low.stdout);
   assert.match(low.stdout, /^PASS story-check: .*1 dossier/m);
-  assert.match(low.stderr, /^FAIL rank-total: 84\.8\/100 is below the required 85/m);
-  assert.doesNotMatch(low.stdout, /Commit candidates|PASS title/);
+  assert.match(low.stdout, /^PASS rank-total: 84\.8\/100/m);
+  assert.match(low.stdout, /PASS title 84\.8\/100/);
+
+  write(scores, JSON.stringify({ id: "title", scores: { thesis: 2, arc: 2, focus: 2, encoding: 2, evidence: 2, voice: 2, memorability: 2 } }));
+  const belowFloor = run("title", "--shared", "--scores", scores);
+  assert.equal(belowFloor.status, 1);
+  assert.match(belowFloor.stderr, /^FAIL rank-total: 66\.7\/100 is below the required 70/m);
+
+  write(scores, JSON.stringify({ id: "title", scores: { ...full, memorability: 1 }, why: "The image is predictable." }));
+  const boring = run("title", "--shared", "--scores", scores);
+  assert.equal(boring.status, 1);
+  assert.match(boring.stderr, /^FAIL rank-total: boringness 2\/3 exceeds 1/m);
 });
