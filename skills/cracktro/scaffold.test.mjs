@@ -321,7 +321,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo"]);
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["avatars", "sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -1185,7 +1185,7 @@ test("--with statistics installs every catalog worker but loads only the host on
 test("scaffold copies optional engine modules and demo assets only when the deck uses them", t => {
   const dir = fixture(t);
   const scaffold = (...args) => spawnSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Static", ...args], { cwd: dir, encoding: "utf8" });
-  const optional = ["sim.js", "knobs.js", "agents.js", "dynamics.js", "monte-carlo.js", "pde1d.js", "physics2d.js", "kinetic.js", "treemap.js", "repotown.js", "repotown/repotown.js", "repotown/LICENSE.txt", "repotown/release.json", "repotown/assets/avatars/mona.jpg", "repotown/assets/avatars/ducky.jpg", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js", "quiz.js"];
+  const optional = ["sim.js", "knobs.js", "agents.js", "dynamics.js", "monte-carlo.js", "pde1d.js", "physics2d.js", "kinetic.js", "treemap.js", "repotown.js", "repotown/repotown.js", "repotown/LICENSE.txt", "repotown/release.json", "repotown/assets/avatars/mona.jpg", "repotown/assets/avatars/ducky.jpg", "assets/avatars/mona.jpg", "assets/avatars/ducky.jpg", "assets/github-skin/mona-full.png", "graph.js", "msagl.js", "msagl-LICENSE.txt", "uas.js", "uas-explorer.js", "uas-modules.js", "room.js", "quiz.js"];
   const has = file => existsSync(join(dir, "talk", file));
   assert.equal(scaffold("--minimal").status, 0);
   for (const file of CORE_ENGINE) assert.ok(has(file), file);
@@ -1251,19 +1251,23 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles('<script defer src="./scenes.js"></script>'), [...CORE_ENGINE, "scenes.js"]);
   assert.deepEqual(engineFiles("window.CracktroMeasurements"), [...CORE_ENGINE, "measurements.js"]);
   assert.deepEqual(optionalModules('<script defer src="./measurements.js"></script>'), ["measurements"]);
-  assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["repotown", "room"]);
+  assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["avatars", "repotown", "room"]);
   assert.deepEqual(optionalModules('<title>RepoTown</title> h("div", {}, "Welcome to RepoTown. Start here.")'), []);
   for (const source of ["RepoTown.mount(el)", "window.RepoTown", "RepoTown['games']", "RepoTown?.mount(el)"]) {
-    assert.deepEqual(optionalModules(source), ["repotown", "room"]);
+    assert.deepEqual(optionalModules(source), ["avatars", "repotown", "room"]);
   }
-  assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["room"]);
-  assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["room", "quiz"]);
+  assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["avatars", "room"]);
+  assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["avatars", "room", "quiz"]);
+  for (const source of ["aw.developer({ id: 'd', x: 0, y: 0 })", "CracktroDeck.aw.crew({ groups })", "aw.who(p, 0)", '{ id: "m", mascot: "mona" }', "history({ events: [{ who: p }] })"])
+    assert.deepEqual(engineFiles(source), [...CORE_ENGINE, ...["mona", "ducky", "waypoint", "tusk", "pip", "patch", "beacon", "howl"].map(m => `assets/avatars/${m}.jpg`)], source);
+  assert.deepEqual(optionalModules("aw.agent({ engine: 'copilot' }) aw.avatarClip('c')"), []);
+  assert.deepEqual(optionalModules("CracktroDeck.skins.github.slideTemplates.floatingMona({ title })"), ["github-skin"]);
   assert.deepEqual(optionalModules('fetch("assets/uas/synthetic-fan-out.jsonl")'), ["sim", "uas", "uas-demo"]);
   assert.deepEqual(optionalModules("", ["graph-demo"]), ["graph", "graph-demo"]);
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "uas", "graph-demo", "uas-demo", "shader-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {

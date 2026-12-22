@@ -170,11 +170,12 @@ test("avatar and icon nodes size for MSAGL so edges meet the circle, and their f
   assert.ok(l.bbox.y + l.bbox.h >= n.bot.y + 20 + 22 - 0.01, "the bounding box keeps the label below a media node");
   const base = { nodes: [{ id: "a" }], edges: [] };
   assert.notEqual(Graph.graphKey({ nodes: [{ id: "a", image: "x.png" }], edges: [] }), Graph.graphKey(base));
-  const m = Graph.normalize({ nodes: [{ id: "m", mascot: "mona" }, { id: "d", mascot: "ducky", image: "x.png" }, { id: "z", mascot: "zebra" }], edges: [] });
-  assert.deepEqual(m.nodes.map(n => n.image), [Graph.MASCOTS.mona, "x.png", undefined], "a mascot is the bundled avatar; an explicit image wins");
+  const m = Graph.normalize({ nodes: [{ id: "m", mascot: "mona" }, { id: "d", mascot: "ducky", image: "x.png" }, { id: "p", mascot: "pip" }, { id: "z", mascot: "zebra" }], edges: [] });
+  assert.deepEqual(m.nodes.map(n => n.image), [Graph.MASCOTS.mona, "x.png", "assets/avatars/pip.jpg", undefined], "a mascot is the bundled avatar; an explicit image wins");
   assert.match(m.diagnostics.join("\n"), /unknown mascot zebra/);
-  const aw = read(new URL("../engine/runtime.js", import.meta.url)).match(/const AW_AVATARS = (\{[^}]*\})/)?.[1];
-  assert.deepEqual(Graph.MASCOTS, Function(`return ${aw}`)(), "graph mascots are the deck's aw avatars");
+  const aw = read(new URL("../engine/runtime.js", import.meta.url)).match(/const AW_MASCOT_NAMES = (\{[^}]*\})/)?.[1];
+  assert.deepEqual(Object.keys(Graph.MASCOTS), [...aw.matchAll(/(\w+):/g)].map(x => x[1]), "graph mascots are the deck's aw avatars");
+  for (const [id, path] of Object.entries(Graph.MASCOTS)) assert.equal(path, `assets/avatars/${id}.jpg`);
   assert.notEqual(Graph.graphKey({ nodes: [{ id: "a", icon: "pr" }], edges: [] }), Graph.graphKey({ nodes: [{ id: "a", icon: "issue" }], edges: [] }));
   assert.equal(Graph.isStale(l, graph), false);
   assert.equal(Graph.isStale(l, { ...graph, nodes: [{ ...graph.nodes[0], image: "other.png" }, ...graph.nodes.slice(1)] }), true, "a new avatar URL is a new layout");

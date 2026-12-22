@@ -25,7 +25,7 @@ try {
     await renderSocial({ url: pathToFileURL(template).href, outFile, root });
     cards.set(outFile, join(skill, "starter", variant, "og.png"));
   }
-  for (const demo of ["attention", "gan", "onnx-webgpu", "odyssey", "tokengeist", "wanninkhof"]) {
+  for (const demo of ["attention", "gan", "onnx-webgpu", "odyssey", "path-dependence", "tokengeist", "wanninkhof"]) {
     const dir = join(root, "demos", demo);
     const outFile = join(scratch, `${demo}.png`);
     await renderSocial({ url: pathToFileURL(join(dir, "og.html")).href, outFile, root: dir });
