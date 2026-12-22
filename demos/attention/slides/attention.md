@@ -1,25 +1,41 @@
-### Attention is a query, a score, and a weighted sum {#attention}
+### Softmax weights set each value’s share {#attention}
+
+#### Notes
+
+illustrative
 
 #### Summary
 
-Scaled dot-product attention matches a query with keys, softmaxes the scores, and mixes values.
+In a synthetic example, scaled query-key scores become softmax weights that mix values.
 
 #### Keywords
 
-query, key, value, softmax, scaling
+query, key, value, softmax, scaling, synthetic example
 
 #### Captions
 
-- Start with a query and a set of keys. Their dot products identify how strongly each position matches.
-- Scale before softmax, then use the resulting weights to mix the values. The formula is the paper's central operation.
+- How does a query decide which positions contribute to its output?
+- The first key aligns with the query, so after scaling and softmax it gets about two-thirds of the weight.
+- What do those weights actually combine?
+- They multiply the values, not the keys. Changing the query shifts weight from the first key to the second, so the same values produce a different output.
+
+#### Steps
+
+- Divide each query-key dot product by the square root of the key dimension, two.
+- Softmax turns the three scaled scores into weights that sum to one.
+- Multiply each scalar value by its weight and add the contributions to get the output.
+- Switch the query to [0, 1]; the second key now dominates and the mixture changes.
 
 #### Reading
 
-[{"type":"text","text":"The query Q compares with three key positions K. Dot products are divided by the square root of the key dimension, softmax converts them to weights, and the weights mix values V."}]
+[{"type":"text","text":"Synthetic example: one query compares with three keys, [2, 0], [0, 2], and [0, 0]. For query [1, 0], divide dot products 2, 0, and 0 by the square root of the key dimension, 2, to get approximately 1.41, 0, and 0. Softmax gives approximately 67.3%, 16.4%, and 16.4%. These weights mix scalar values 10, 4, and 0 to produce approximately 7.38. Choosing query [0, 1] instead swaps the first two weights and gives approximately 4.33. Numbers are rounded; weights are computed before rounding."}]
 
 #### Visualization
 
 slide-type: diagram
+techniques: table, bar-chart
+composition: sequential
+animation: progressive-reveal
 
 #### Bibliography
 
