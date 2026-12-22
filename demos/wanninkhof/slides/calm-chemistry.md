@@ -2,28 +2,28 @@
 
 #### Summary
 
-The relative impact of modeled CO₂ chemical enhancement is greatest at low wind; its size depends on the transfer model.
+In two synthetic fixed-wind cases, modeled CO₂ chemical enhancement makes up 71% of the total at 2 m/s but only 11% at 8 m/s.
 
 #### Keywords
 
-chemical enhancement, low wind, equations, equatorial scenario
+chemical enhancement, low wind, unit chart, normalized share, Eq. 3, Eq. 8
 
 #### Captions
 
-- Fast physical mixing can dominate the estimate. In a lull, reactions have more opportunity to change the exchange.
-- Each lime share is relative to that bar's enhanced total. The paper also compares two models in a separate equatorial example; those increases use unenhanced baselines instead.
+- Each chamber holds one case's whole modeled transfer. Why does the calm chamber need so much lime to fill up?
+- Physical mixing at 2 m/s fills only 29 cells, so enhancement supplies 71. At 8 m/s mixing fills 89 and chemistry adds 11.
 
 #### Reading
 
-[{"type":"text","text":"The bars divide the modeled addition, Eq. 8 minus Eq. 3, by Eq. 8 at fixed winds of 2 and 8 m/s, 25 °C and reference Sc = 660. For the separate equatorial example at 4.7 m/s mean Rayleigh winds and 25 °C, the paper reports +20% with its formula and +6% with Liss–Merlivat, each relative to its own unenhanced case. Averaging Eqs. 3 and 8 over that Rayleigh distribution gives 8.72 and 11.55 cm/h (+32.4%), so the illustration does not reproduce the reported +20%. Neither comparison is a field measurement. The Liss–Merlivat curves and Peng laboratory points are not plotted here; check Figure 6 for their agreement and remember that the laboratory wind speeds were inferred from unenhanced transfer."}]
+[{"type":"text","text":"Each chamber is normalized to its own modeled total: 100 cells equal Eq. 8 at that wind, so one cell is 1% of that case, not a molecule or an absolute amount. The 8 m/s total is about five times the 2 m/s total in cm/h. Foam cells show Eq. 3 (0.31u²) divided by Eq. 8; lime cells show Eq. 8 minus Eq. 3, divided by Eq. 8, at synthetic fixed winds of 2 and 8 m/s, 25 °C and reference Sc = 660. These are shares of the enhanced total, not percent increases over the physical baseline. The paper's separate equatorial example is a different model comparison: at 4.7 m/s mean Rayleigh-distributed winds and 25 °C it reports +20% with its formula and +6% with Liss–Merlivat, each relative to its own unenhanced baseline. Averaging Eqs. 3 and 8 over that Rayleigh distribution gives 8.72 and 11.55 cm/h (+32.4%), so this reconstruction does not reproduce the reported +20%. None of these values is a field measurement. The Liss–Merlivat curves and Peng laboratory points are not plotted here; check Figure 6 for their agreement and remember that the laboratory wind speeds were inferred from unenhanced transfer."}]
 
 #### Visualization
 
 slide-type: data
-analytical-intent: comparison, part-to-whole
+analytical-intent: part-to-whole, comparison
 narrative-pattern: contrast
-techniques: stacked-bar
-composition: single
+techniques: unit-chart, big-number
+composition: juxtaposed
 animation: progressive-reveal
 
 #### Bibliography
