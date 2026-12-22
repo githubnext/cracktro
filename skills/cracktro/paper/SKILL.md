@@ -225,11 +225,26 @@ Unless `thumbnailGeneration: off`, [prepare and verify the social card](../setup
 before staging. Use the talk's title and a recognizable, publication-cleared visual of
 its central idea, not a PDF thumbnail or a text-only Teams preview.
 
-Before calling even an unpublished demo complete, run the full-deck
-[`rank --summary --require-ranks`](../story-rank-procedure.md#4-rank) on the audited
-revision. If `below` or `missing` is nonempty, repair or extract the affected
-slides and re-rank independently. A playable preview or `story/check.mjs --no-rank`
-does not pass this gate.
+Before calling any paper deck complete, including an unpublished demo, draft or
+preview, commit the audited revision and run the standalone finish gate:
+
+```bash
+REVISION=$(git rev-parse HEAD)
+node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
+  --records "$RECORDS" --scores "$SCORES" --slides "$SLIDES"
+```
+
+`$RECORDS` is the current full-deck extract processed by `signals`, and
+`$SCORES` is the independent review file; the finish command runs
+[`rank --summary --require-ranks`](../story-rank-procedure.md#4-rank) itself.
+Omit `--scores` only when every slide has a current stored Rank. The command
+binds its JSON report to the named clean `HEAD` revision and exits nonzero
+unless `below` and `missing` are empty and full-deck liveness passes. If it
+blocks, repair or extract the affected slides, re-rank independently, commit
+the audited revision and run the gate again. Never hand off a playable deck as
+finished work while the gate is blocked; report the `below` and `missing` lists
+and the liveness blocker instead. A playable preview or
+`story/check.mjs --no-rank` does not pass this gate.
 
 Missing or failed liveness, missing figure coverage, weaker visual explanations, unsupported claims,
 wrong results, misleading models or broken actions block
