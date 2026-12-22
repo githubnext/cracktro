@@ -18,7 +18,7 @@ test("integrated browser bootstrap loads reviewed external scripts with data-onl
     post: "https://example.test/.well-known/cracktro/integrated-receive",
     timeout: 15000,
   });
-  const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)]
+  const scripts = [...html.matchAll(/<script src="([^"]+)">([\s\S]*?)<\/script\s*>/gi)]
     .map(([, src]) => new URL(src.replaceAll("&amp;", "&")));
   assert.deepEqual(scripts.map(script => script.pathname), [
     "/.well-known/cracktro/rank-extract.js",
@@ -28,7 +28,7 @@ test("integrated browser bootstrap loads reviewed external scripts with data-onl
   assert.deepEqual(JSON.parse(scripts[1].searchParams.get("ids")), ["slide-a"]);
   assert.equal(scripts[1].searchParams.get("post"), "https://example.test/.well-known/cracktro/integrated-receive");
   assert.equal(scripts[1].searchParams.get("timeout"), "15000");
-  assert.doesNotMatch(html, /<script(?:\s[^>]*)?>[^<]/i);
+  assert.ok([...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].every(([, content]) => !content.trim()));
 });
 
 async function fixture(t) {
