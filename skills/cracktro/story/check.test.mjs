@@ -802,6 +802,18 @@ test("rank guidance blocks fabricated scores and checks higher requested targets
   assert.match(procedure, /score "\$SLIDE_ID" --scores - --store --records "\$RECORDS"/);
 });
 
+test("finale instructions require a message-bearing last slide to pass its own rank gate", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const skill = read("SKILL.md");
+  assert.match(skill, /End every deck with a punchy final slide that makes its central message stick/);
+  const finale = read("story-rank-procedure.md").split("#### Finale gate ")[1].split("### 6. Select")[0];
+  assert.match(finale, /actual last slide in presentation order/);
+  assert.match(finale, /current Story Rank of \*\*90\/100 or higher\*\*/);
+  assert.match(finale, /missing, stale or lower rank blocks deck completion even if `--require-ranks` passes/);
+  for (const file of ["SKILL.md", "coordinator-card.md", "default-deck-review.md", "update.md"])
+    assert.match(read(file), /story-rank-procedure\.md#finale-gate/, file);
+});
+
 const scores = (v = 2) => ({ perception: v, accuracy: v, memorability: v, accessibility: v, originality: v, performance: v });
 const visual = () => {
   const d = valid();
