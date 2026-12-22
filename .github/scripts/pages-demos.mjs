@@ -17,6 +17,7 @@ const demos = {
   "path-dependence": ["assets", "data", "fonts", "references", "refresh", "slides"],
   "self-determination": ["references", "slides", "bibliography.bib"],
   tokengeist: ["figures", "references", "slides"],
+  wanninkhof: ["references", "refresh", "slides"],
 };
 
 export async function stagePages(site) {
