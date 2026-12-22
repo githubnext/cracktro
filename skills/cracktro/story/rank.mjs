@@ -7,14 +7,14 @@ import { isMain } from "../is-main.mjs";
 //   node rank.mjs total <slide-id> [--scores FILE|-] [--slides FILE]
 //   node rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]
 //   node rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]
-//   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary [--require-ranks]] [--json out.json] [--slides FILE] [--metaphors FILE]
-//   node rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--metaphors FILE]
+//   node rank.mjs rank --records records.json [--scores FILE|-] [--worst 10] [--all] [--summary [--require-ranks]] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json out.json] [--slides FILE] [--metaphors FILE]
+//   node rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--metaphors FILE] [--revision SHA]
 //   node rank.mjs store --records records.json --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]
 //   node rank.mjs adventure --review FILE|-
 // Exit 0 ok, 1 invalid input, 2 tool error.
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join, relative } from "node:path";
 import { checkImages } from "../build/images.js";
@@ -77,6 +77,7 @@ export async function extractURL({ url, ids = [], timeout = 10000, chromium, bro
 
 const words = t => (t ? String(t).trim().split(/\s+/).filter(Boolean).length : 0);
 const tokens = t => new Set(String(t).toLowerCase().match(/[a-z0-9]{4,}/g) || []);
+const reviewerIdentity = handle => handle.replace(/^@/, "").toLowerCase();
 
 // Share of the caption vocabulary already printed on the slide: high means the voice reads the slide aloud.
 export function overlap(captions, slideText) {
@@ -638,7 +639,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, "require-ranks": { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
+    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, report: { type: "boolean" }, revision: { type: "string" }, author: { type: "string" }, reviewers: { type: "string" }, liveness: { type: "string" }, "require-ranks": { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
   });
   if (o.metaphors && cmd !== "liveness" && cmd !== "rank") throw new Error("--metaphors is only available for liveness and rank");
   let metaphors = null;
@@ -653,6 +654,27 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (o.summary && cmd !== "rank") throw new Error("--summary is only available for rank");
   if (o["require-ranks"] && !o.summary) throw new Error("--require-ranks needs rank --summary");
   if (o.summary && o.worst !== undefined) throw new Error("--summary covers the deck; use --worst separately");
+  if (o.report && (cmd !== "rank" || !o.summary)) throw new Error("--report needs rank --summary");
+  if (!o.report && (o.author !== undefined || o.reviewers !== undefined || o.liveness !== undefined))
+    throw new Error("--author, --reviewers and --liveness are only available with --report");
+  if (o.revision !== undefined && !(cmd === "liveness" || (cmd === "rank" && o.report)))
+    throw new Error("--revision is only available for liveness or rank --summary --report");
+  if (o.revision !== undefined && !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(o.revision))
+    throw new Error("--revision must be a full 40- or 64-character commit SHA");
+  let reportReviewers;
+  if (o.report) {
+    if (!o.revision || !o.author?.trim() || !o.reviewers || !o.liveness)
+      throw new Error("--report needs --revision, --author, --reviewers and --liveness");
+    const author = o.author.trim();
+    reportReviewers = o.reviewers.split(",").map(handle => handle.trim());
+    if (reportReviewers.some(handle => !handle)) throw new Error("--reviewers must be a comma-separated list of nonempty handles");
+    if (reportReviewers.length < 2) throw new Error("--report needs at least two independent reviewers");
+    const identities = reportReviewers.map(reviewerIdentity);
+    if (new Set(identities).size !== identities.length)
+      throw new Error("--reviewers must identify distinct reviewers");
+    if (identities.includes(reviewerIdentity(author)))
+      throw new Error("a deck author cannot review their own Story Rank");
+  }
   let file = o.slides;
   const load = () => {
     file ??= loadLayout().slides;
@@ -715,7 +737,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     if (cmd === "liveness") {
       const { records } = signals(extract, slides);
       const pulse = liveness(records, slides, metaphors);
-      log(JSON.stringify(pulse));
+      log(JSON.stringify(o.revision ? { ...pulse, revision: o.revision.toLowerCase() } : pulse));
       return pulse.pass ? 0 : 1;
     }
     const assets = readAssets(o.deck);
@@ -760,22 +782,46 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     }
     const ranked = rank(records, scores);
     const rows = o.worst ? worst(ranked, Number(o.worst)) : (o.all || o.summary) ? ranked : ranked.filter(r => r.kind === "slide");
-    if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
     const pulse = liveness(records, slides, metaphors);
     if (o.summary) {
       const current = rows.filter(r => !r.frozen);
       const scored = new Set(current.map(r => r.id));
       const missing = slides.filter(s => !s.frozen && !isDefinition(s) && !scored.has(s.id)).map(s => s.id);
       const summary = summarizeRanks(current);
-      log(JSON.stringify({ ranked: current.length, ...summary, missing, liveness: pulse, path: o.json }));
+      const reportLiveness = o.report ? { ...pulse, revision: o.revision.toLowerCase() } : pulse;
+      if (o.report) {
+        let attached;
+        try { attached = read(o.liveness); }
+        catch (e) {
+          if (!(e instanceof SyntaxError)) throw e;
+          log("error: attached liveness output is malformed JSON");
+          return 1;
+        }
+        if (!isDeepStrictEqual(attached, reportLiveness)) {
+          log("error: attached liveness output does not match this rank summary and audited revision");
+          return 1;
+        }
+      }
+      if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
+      log(JSON.stringify({
+        ranked: current.length,
+        ...summary,
+        missing,
+        liveness: reportLiveness,
+        path: o.json,
+        ...(o.report ? { revision: o.revision.toLowerCase(), author: o.author.trim(), reviewers: reportReviewers } : {}),
+      }));
       if (o["require-ranks"] && (summary.below.length || missing.length)) return 1;
-    } else log(`${table(rows)}\n\n${activityReport(pulse)}`);
+    } else {
+      if (o.json) writeFileSync(o.json, JSON.stringify(rows, null, 2) + "\n");
+      log(`${table(rows)}\n\n${activityReport(pulse)}`);
+    }
     return 0;
   }
   log("usage: rank.mjs signals (--extract FILE | --url URL) [--out FILE] [--fresh] [--timeout MS] [--slides FILE] [--deck FILE] | total <slide-id> [--scores FILE|-] [--slides FILE] | rank --records FILE [--scores FILE|-] [--worst N] [--all] [--json FILE] [--slides FILE] | store --records FILE --scores FILE|- [--date YYYY-MM-DD] [--slides FILE]");
   log("       rank.mjs score <slide-id> [--scores FILE|-] [--store [--records FILE] [--date YYYY-MM-DD] [--slides FILE] [--deck FILE]]");
-  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--require-ranks] [--json FILE] [--slides FILE]");
-  log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE]");
+  log("       rank.mjs rank --records FILE [--scores FILE|-] --summary [--require-ranks] [--report --revision SHA --author HANDLE --reviewers HANDLES --liveness FILE] [--json FILE] [--slides FILE]");
+  log("       rank.mjs liveness (--extract FILE | --url URL) [--slides FILE] [--timeout MS] [--metaphors FILE] [--revision SHA]");
   log("       rank.mjs locate <slide-id> [--slides FILE] [--deck FILE] [--extract FILE]");
   log("       rank.mjs adventure --review FILE|-");
   log("       rank.mjs image --review FILE|-");
