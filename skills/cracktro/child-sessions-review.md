@@ -64,3 +64,39 @@ full extraction records stay on disk. The coordinator keeps merge and gate decis
 If an isolated child cannot reach the exact revision or reviewer artifacts, prefer a same-worktree read-only
 subagent; otherwise report the access blocker rather than forwarding unusable paths. Reviewer access and
 coverage follow [Visual handoff](#visual-handoff).
+
+Use `verify/integrated.mjs` to produce the revision-bound evidence bundle. Its
+context JSON contains the audience, host preview instructions, policy decisions,
+and required deterministic checks as argument arrays; checks run from the
+repository root without a shell:
+
+```json
+{
+  "audience": "The intended audience",
+  "previewInstructions": "How the host preview is provided",
+  "policyDecisions": ["Applicable decisions"],
+  "checks": [
+    { "name": "consumer-ci", "argv": ["node", "checks/ci.mjs"] }
+  ]
+}
+```
+
+Run it with `--sha <full-sha>`, either `--ids <changed-ids>` or `--all`,
+`--serve` or `--url <preview-url>`, and `--context <json-file>`. `--all`
+selects every non-frozen slide for the initial rank pass. The default private
+bundle is under the OS temporary directory at `cracktro-integrated/<full-sha>`;
+keep the context JSON outside the worktree so the clean-input guard can pass.
+It contains `manifest.json`, `extract.json`, `reviewer-input.json`, final-frame
+captures and check/run logs. A nonzero exit means blocked or failed evidence.
+Dirty inputs, a mismatched or changed HEAD, reduced motion, missing browser or
+checks, incomplete extracts, indeterminate frames, and inaccessible captures
+never pass.
+
+To extend a passing bundle for the all-deck review, rerun with the same
+revision, layout, context, preview mode/URL and rendering settings, add
+`--extend --all --out <bundle-directory>`, and provide the same context file.
+Already-covered slides are reused only after their extract and captures are
+verified; settings, browser-build or check changes reject extension. The manifest
+marks partial liveness as `incomplete` and gates its pass/fail result on full
+non-frozen slide coverage. The tool does not render scores, perform independent
+review, change source or make gate decisions.

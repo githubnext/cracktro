@@ -56,7 +56,7 @@ printf '%s\n' "$REVIEW_JSON" | node "$SKILL_DIR/story/rank.mjs" score "$SLIDE_ID
 
 ## Procedure
 
-The Rank runner does browser work and keeps full records and captures on disk. For the initial rank and after every integrated merge or fix, dispatch the revision-bound, read-only handoff in `child-sessions-review.md` §Integrated revision verification with the full SHA, changed slide IDs and required host checks. Use §Visual handoff: reviewers inspect files; the coordinator gets text only. The coordinator keeps merge and gate decisions and is the only session that stores ranks.
+The Rank runner does browser work and keeps full records and captures on disk. For the initial rank and after every integrated merge or fix, use `verify/integrated.mjs` as documented in `child-sessions-review.md` §Integrated revision verification, with the full SHA, changed slide IDs and required host checks. Use §Visual handoff: reviewers inspect files; the coordinator gets text only. The coordinator keeps merge and gate decisions and is the only session that stores ranks.
 
 Never invent scores, reuse another slide's scores or tune scores to meet a target, or replace independent rendered review with source-only judgment. If the required browser, captures, extract or independent reviewer is unavailable, report the rank gate blocked and name the missing evidence; do not store or report unverified scores as passing. If earlier scores lack that evidence, re-extract and independently rejudge with `signals --fresh` before relying on them.
 
