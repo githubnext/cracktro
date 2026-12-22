@@ -18,7 +18,7 @@ test("the scaffold ships the verified browser modules and worker without a stand
   assert.equal(typeof api.mount, "function");
   assert.equal(typeof api.hostRoom, "function");
   assert.throws(() => verifyArchive(Buffer.from("not the approved release")), /SHA-256 mismatch/);
-  assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["repotown", "room"]);
+  assert.deepEqual(optionalModules("CracktroRepotown.slide({})"), ["avatars", "repotown", "room"]);
   const files = engineFiles("RepoTown.mount(container)");
   assert.ok(files.includes("repotown/repotown.js"));
   assert.ok(files.includes("repotown/load.js"));

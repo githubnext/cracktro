@@ -36,7 +36,7 @@
   // Above this many nodes + edges the viewer switches to WebGL when renderer is "auto".
   const WEBGL_THRESHOLD = 1500;
   const SHAPES = ["box", "round", "ellipse", "circle", "diamond", "point"];
-  // The deck's mascot avatars (runtime.js AW_AVATARS, copied into every scaffolded deck): a node's `mascot` names one,
+  // The deck's mascot avatars (runtime.js AW_AVATARS, copied by scaffold.mjs when the deck mentions `mascot`): a node's `mascot` names one,
   // and becomes its image, relative to the deck page like aw person nodes.
   const MASCOTS = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
   const ALGORITHMS = ["auto", "layered", "mds", "force"];

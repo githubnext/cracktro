@@ -156,12 +156,6 @@ export const CORE_ENGINE = [
   "fonts/MonaSansVF.woff2",
   "fonts/MonaSansVF.pdf.json",
   "fonts/MonaSans-LICENSE.txt",
-  // Mascot avatars drawn by CracktroDeck.aw person nodes (aw.developer, aw.maintainer, aw.contributor).
-  "assets/avatars/mona.jpg",
-  "assets/avatars/ducky.jpg",
-  "assets/github-skin/universe-mona.webp",
-  "assets/github-skin/mona-full.png",
-  "assets/github-skin/LICENSE.txt",
 ];
 
 // Keep the complete release module graph, including the module worker, out of decks that don't use RepoTown.
@@ -172,6 +166,13 @@ const repotownFiles = Object.keys(repotown.files).filter(name => !name.startsWit
 // one of `uses` (a global or file name) or `--with <name>` asks for them; `needs` names modules they depend on.
 // The demo assets are Cracktro's own #feature-* data: only a deck that still loads them by path receives them.
 export const OPTIONAL_ENGINE = {
+  // Mascot avatars (mona, ducky) drawn for people: aw person nodes, aw.who, aw.crew and aw.history faces, graph `mascot`
+  // nodes and anonymous room members.
+  avatars: { files: ["assets/avatars/mona.jpg", "assets/avatars/ducky.jpg"],
+    uses: ["aw.person", "aw.developer", "aw.maintainer", "aw.contributor", "aw.who", "aw.crew", "aw.avatars", "who:", "mascot", "avatar", "avatars", "assets/avatars/"] },
+  // Artwork for the GitHub skin's opt-in slide templates (mona, floatingMona).
+  "github-skin": { files: ["assets/github-skin/universe-mona.webp", "assets/github-skin/mona-full.png", "assets/github-skin/LICENSE.txt"],
+    uses: ["github.slideTemplates", "slideTemplates.mona", "floatingMona", "assets/github-skin/"] },
   // Micro-simulators (window.CracktroSim, simulator.md): idle until a slide attaches one, which runs it in a Worker.
   // Hardware-style controls (window.CracktroKnobs) are loaded by CracktroSim.knobs() from beside sim.js on first use.
   sim: { files: ["sim.js", "knobs.js"], uses: ["CracktroSim", "CracktroKnobs", "sim.js", "knobs.js"] },
@@ -204,7 +205,7 @@ export const OPTIONAL_ENGINE = {
   ontology: { files: ["ontology.js"], uses: [], needs: ["graph"] },
   // Live audience room client (window.CracktroRoom, room.md): presence pill and join dialog; idle unless the deck was
   // opened from `serve.mjs --room` with its presenter token.
-  room: { files: ["room.js"], uses: ["CracktroRoom", "room.js"] },
+  room: { files: ["room.js"], uses: ["CracktroRoom", "room.js"], needs: ["avatars"] },
   // Live quiz, vote and leaderboard slides (window.CracktroQuiz, room-activities.md "Activities"): a local countdown standalone,
   // the room's authoritative activity with room.js.
   quiz: { files: ["quiz.js"], uses: ["CracktroQuiz", "quiz.js"], needs: ["room"] },

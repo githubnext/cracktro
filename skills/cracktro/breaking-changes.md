@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Scaffolding copies the mascot avatars (`assets/avatars/`) and GitHub skin template artwork (`assets/github-skin/`) only when the deck's `index.html`, `deck.js` or `deck/<id>.js` uses them (people helpers, `mascot`, `avatar`, `who:`, `room.js`, `skins.github.slideTemplates`). Existing decks keep their copies. A new deck that names mascots only in loaded data files (for example graph JSON) must scaffold with `--with avatars`.
+
 - Paper2Cracktro adapters must classify each band's `experimentNeed` and supply an experiment design or disclosed exception where required. Update the paper `interaction` auditor to return `operableControls` and `exceptionApplied`. Re-audit existing paper decks in a browser; add a working control or record and disclose a dossier exception if the count is zero. See the [Paper2Cracktro gates](paper/SKILL.md#45-design-then-produce).
 
 - Story Rank targets 85/100 and requires 80/100 in `rank --summary --require-ranks`, `story/check.mjs`, and the producer finish check. Improve and re-rank current scores below 80; scores from 80 to below 85 pass but miss the target. Summary consumers should treat `below` as failures under 80 and `belowTarget` as all scores under 85. The rubric, stored score format and boringness cap are unchanged; current scores need not be regenerated solely for this change.
