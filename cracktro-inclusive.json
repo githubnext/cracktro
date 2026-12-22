@@ -1,5 +1,25 @@
 {
   "personas": {
+    "1": {
+      "utcDate": "2026-12-21",
+      "commit": "d1cc979d928f484cb2229098ac5316f900820c58",
+      "persona": "Blind screen-reader user",
+      "modesUsed": [],
+      "emulationsUsed": [],
+      "outcome": "Incomplete: the 51-slide fixture scaffolded and the loopback preview started. The axe scan could not find its expected Chromium executable, and the named persona browser exited before navigation. No screenshots, patch, or PR. Runtime tests: 40 passed. Fast suite: 1086 passed, 17 failed, 7 skipped; failures included Chromium startup and Node permission errors.",
+      "journey": [
+        {
+          "slideId": null,
+          "step": null,
+          "mode": "Not reached",
+          "expected": "At the title, use Tab and Enter to open Accessibility settings, then enter reading view and follow the talk using keyboard input and accessibility snapshots.",
+          "actual": "Chromium exited before navigation with chrome_crashpad_handler: --database is required. Neither the title nor settings was reached, so no product friction was verified.",
+          "severity": "blocker (test infrastructure, not a product finding)"
+        }
+      ],
+      "topRemainingFrictionPoints": [],
+      "followUp": "Rerun with matching preinstalled Chromium for the axe scan and a working persona browser. Verify slide and step orientation, reading-view focus and announcements, and whether captions, notes, and chart and diagram alternatives carry the story without the stage. Check subjective usability with blind screen-reader users."
+    },
     "4": {
       "utcDate": "2026-12-16",
       "commit": "f702a6d45ce297e4982227e9babbb96f4f0d339b",
