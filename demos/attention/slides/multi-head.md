@@ -1,8 +1,12 @@
-### Multi-head attention lets one position ask several questions {#multi-head}
+### Independent heads mix values before one projection {#multi-head}
+
+#### Notes
+
+illustrative
 
 #### Summary
 
-Independent attention heads give the network different learned pairing views.
+Each head mixes its own projected values. Their output vectors are concatenated and transformed by a learned output projection.
 
 #### Keywords
 
@@ -10,16 +14,26 @@ multi-head attention, concatenation, projections
 
 #### Captions
 
-- The paper projects queries, keys, and values through several learned heads.
-- Each head runs the same operation with a different projection. The matrices shown here are synthetic illustrations, not extracted model weights.
+- Why use more than one attention head for the same position?
+- Each head learns its own query, key, and value projections, so it can produce a different weighted mixture. These two patterns are synthetic, not trained weights.
+- How do those separate mixtures become the layer's output?
+- Concatenate the head output vectors, then apply a learned output projection. The paper's Transformer uses eight heads; this example shows two.
+
+#### Steps
+
+- Concatenate the two head output vectors into one longer vector.
+- Transform the concatenation with a learned output projection.
 
 #### Reading
 
-[{"type":"text","text":"Four separate three-by-three matrices show that each head can emphasize a different pairing pattern. These values are synthetic and are shown only to illustrate independent heads."}]
+[{"type":"text","text":"Synthetic example: for one query over three positions, head one assigns weights of 70, 20 and 10 percent, while head two assigns 10, 20 and 70 percent. Each head mixes its own projected values to produce an output vector. Ribbon width represents the attention weight, not the magnitude of the value. The vectors are concatenated into a longer vector, then transformed by a learned output projection. Two heads are shown for clarity; the paper uses eight."}]
 
 #### Visualization
 
 slide-type: diagram
+techniques: flow-diagram, bar-chart
+composition: sequential
+animation: progressive-reveal
 
 #### Bibliography
 
