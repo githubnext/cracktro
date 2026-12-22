@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { resolve } from "node:path";
 import { isMain } from "../is-main.mjs";
-import { main as rank } from "../story/rank.mjs";
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
+const rankScript = fileURLToPath(new URL("../story/rank.mjs", import.meta.url));
 const usage = `Usage: node <skill-dir>/paper/finish.mjs --revision SHA --records FILE [options]
 
 Run the full-deck Story Rank and liveness gates for a clean, committed revision.
@@ -15,6 +16,7 @@ Run the full-deck Story Rank and liveness gates for a clean, committed revision.
   --scores FILE     Optional Story Rank scores file
   --slides FILE     Canonical slide list, for layouts without discovery
   --metaphors FILE  Validated metaphor pass for justified still bands
+                    Each score entry must carry its record's fingerprint
   --help            Show this help
 `;
 
@@ -50,21 +52,22 @@ export async function finish({ revision, records, scores, slides, metaphors }, {
   const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=normal"], { cwd, encoding: "utf8" }).trim();
   if (dirty) throw new Error("working tree is not clean; commit the audited deck before checking completion");
 
-  const args = ["rank", "--records", records, "--summary", "--require-ranks"];
-  if (scores) args.push("--scores", scores);
-  if (slides) args.push("--slides", slides);
-  if (metaphors) args.push("--metaphors", metaphors);
-
-  const output = [];
-  const status = await rank(args, line => output.push(line));
+  const root = resolve(cwd);
+  const args = ["rank", "--records", resolve(root, records), "--summary", "--require-ranks", "--verify-current"];
+  if (scores) args.push("--scores", resolve(root, scores));
+  if (slides) args.push("--slides", resolve(root, slides));
+  if (metaphors) args.push("--metaphors", resolve(root, metaphors));
+  const result = spawnSync(process.execPath, [rankScript, ...args], { cwd: root, encoding: "utf8" });
+  if (result.error) throw result.error;
+  const output = result.stdout.split(/\r?\n/).filter(Boolean);
   let summary;
   try {
     summary = JSON.parse(output.at(-1));
   } catch {
-    throw new Error(`Story Rank did not produce a valid summary: ${output.join("\n")}`);
+    throw new Error(`Story Rank did not produce a valid summary: ${result.stdout}${result.stderr}`);
   }
   const liveness = summary.liveness;
-  const pass = status === 0 && summary.below?.length === 0 && summary.missing?.length === 0 &&
+  const pass = result.status === 0 && !summary.errors?.length && summary.below?.length === 0 && summary.missing?.length === 0 &&
     liveness?.complete === true && liveness.pass === true;
   const report = { revision: head, ...summary, pass };
   log(JSON.stringify(report));
@@ -73,6 +76,7 @@ export async function finish({ revision, records, scores, slides, metaphors }, {
     if (summary.below?.length) reasons.push(`below: ${summary.below.join(", ")}`);
     if (summary.missing?.length) reasons.push(`missing: ${summary.missing.join(", ")}`);
     if (liveness?.complete !== true || liveness?.pass !== true) reasons.push("liveness did not pass");
+    if (summary.errors?.length) reasons.push(...summary.errors);
     error(`paper finish blocked${reasons.length ? `: ${reasons.join("; ")}` : ""}`);
   }
   return pass ? 0 : 1;

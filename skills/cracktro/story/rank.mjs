@@ -353,6 +353,28 @@ export function fingerprint(record, code, assets = []) {
   return createHash("sha256").update(JSON.stringify(seen)).digest("hex").slice(0, 12);
 }
 
+export function staleRecords(records, slides, deck, assets = []) {
+  const byId = new Map(slides.map(slide => [slide.id, slide]));
+  const blocks = deckBlocks(deck);
+  return records.filter(record => {
+    const slide = byId.get(record.id);
+    const code = sourceOf(blocks, record.source ?? null, record.id);
+    if (!slide || !code || record.unresolved) return true;
+    if (!!record.frozen !== !!slide.frozen) return true;
+    const current = {
+      ...record,
+      heading: slide.heading,
+      illustrative: !!(slide.illustrative || record.labelIllustrative),
+      summary: slide.summary ?? null,
+      captions: slide.captions ?? [],
+      visualization: slide.visualization ?? null,
+    };
+    delete current.bibliography;
+    if (slide.bibliography) current.bibliography = slide.bibliography;
+    return record.fingerprint !== fingerprint(current, code, assets);
+  }).map(record => record.id);
+}
+
 function storedRankCurrent(record, slide) {
   const stored = slide?.rank;
   return !!stored &&
@@ -410,6 +432,8 @@ export function signals(extract, slides, deck = "", { fresh = false, ids = [], a
       captions: slide?.captions ?? [],
       visualization: slide?.visualization ?? null,
       ...(slide?.bibliography ? { bibliography: slide.bibliography } : {}),
+      ...(r.labelIllustrative !== undefined ? { labelIllustrative: r.labelIllustrative } : {}),
+      ...(r.source ? { source: r.source } : {}),
       text: r.text,
       final: r.final,
     };
@@ -629,7 +653,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   const { values: o, positionals } = parseArgs({
     args: rest,
     allowPositionals: true,
-    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, "require-ranks": { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
+    options: { extract: { type: "string" }, url: { type: "string" }, ids: { type: "string" }, timeout: { type: "string", default: "10000" }, out: { type: "string" }, records: { type: "string" }, scores: { type: "string" }, store: { type: "boolean" }, worst: { type: "string" }, json: { type: "string" }, slides: { type: "string" }, deck: { type: "string" }, all: { type: "boolean" }, summary: { type: "boolean" }, "require-ranks": { type: "boolean" }, "verify-current": { type: "boolean" }, fresh: { type: "boolean" }, date: { type: "string" }, metaphors: { type: "string" } },
   });
   if (o.metaphors && cmd !== "liveness" && cmd !== "rank") throw new Error("--metaphors is only available for liveness and rank");
   let metaphors = null;
@@ -642,6 +666,7 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
   if (o.store && cmd !== "score") throw new Error("--store is only available for score");
   if (o.ids !== undefined && cmd !== "signals") throw new Error("--ids is only available for signals");
   if (o.summary && cmd !== "rank") throw new Error("--summary is only available for rank");
+  if (o["verify-current"] && (cmd !== "rank" || !o.summary)) throw new Error("--verify-current needs rank --summary");
   if (o["require-ranks"] && !o.summary) throw new Error("--require-ranks needs rank --summary");
   if (o.summary && o.worst !== undefined) throw new Error("--summary covers the deck; use --worst separately");
   let file = o.slides;
@@ -735,12 +760,27 @@ export async function main(argv = process.argv.slice(2), log = console.log) {
     const slides = load();
     const scores = cmd === "rank" ? merge(records, fresh, slides) : fresh;
     if (cmd === "rank") {
+      if (o["verify-current"]) {
+        const stale = staleRecords(records, slides, readDeck(o.deck), readAssets(o.deck));
+        if (stale.length) errors.push(`stale records: ${stale.join(", ")}`);
+        const byId = new Map(records.map(record => [record.id, record]));
+        for (const score of fresh) {
+          if (!score.fingerprint || score.fingerprint !== byId.get(score.id)?.fingerprint)
+            errors.push(`${score.id}: score fingerprint does not match current record`);
+        }
+      }
       const scored = new Set(scores.map(s => s.id));
       const unscored = records.filter(r => judged(r) && !(o.summary && r.frozen) && !scored.has(r.id)).map(r => r.id);
       if (unscored.length) errors.push(`unscored slides (no score and no current stored Rank): ${unscored.join(", ")}`);
     }
     if (errors.length) {
       errors.forEach(e => log(`error: ${e}`));
+      if (cmd === "rank" && o.summary) {
+        const scored = new Set(scores.map(score => score.id));
+        const missing = slides.filter(slide => !slide.frozen && !isDefinition(slide) && !scored.has(slide.id)).map(slide => slide.id);
+        const pulse = liveness(records, slides, metaphors);
+        log(JSON.stringify({ ranked: 0, below: [], missing, errors, liveness: pulse, path: o.json }));
+      }
       return 1;
     }
     if (cmd === "store") {

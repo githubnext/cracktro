@@ -235,12 +235,17 @@ node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
 ```
 
 `$RECORDS` is the current full-deck extract processed by `signals`, and
-`$SCORES` is the independent review file; the finish command runs
+`$SCORES` is the independent review file. Copy each record's `fingerprint`
+into its matching score entry so the gate can reject scores judged against
+different slide content. The finish command rechecks each record fingerprint
+against the clean checkout's slide metadata and deck source, then runs
 [`rank --summary --require-ranks`](../story-rank-procedure.md#4-rank) itself.
 Omit `--scores` only when every slide has a current stored Rank. The command
 binds its JSON report to the named clean `HEAD` revision and exits nonzero
-unless `below` and `missing` are empty and full-deck liveness passes. If it
-blocks, repair or extract the affected slides, re-rank independently, commit
+unless records and score fingerprints are current, `below` and `missing` are
+empty, and full-deck liveness passes. A blocked JSON summary includes errors
+and any missing slide IDs, including slides without a score or current stored
+Rank. If it blocks, repair or extract the affected slides, re-rank independently, commit
 the audited revision and run the gate again. Never hand off a playable deck as
 finished work while the gate is blocked; report the `below` and `missing` lists
 and the liveness blocker instead. A playable preview or
