@@ -3,8 +3,9 @@ window.CracktroDeck.slide({
   scope:true,
   css:`
     .wmt-slide { box-sizing:border-box; padding:70px 100px; }
+    .wmt-slide .kicker { margin-bottom:22px; }
     .wmt-slide h2 { max-width:none; font-size:62px; }
-    .wmt-stage { width:100%; height:650px; }
+    .wmt-stage { box-sizing:border-box; width:100%; height:650px; margin-top:18px; padding:16px 24px; background:#102740; border-radius:20px; }
     .wmt-stage svg { width:100%; height:100%; }
     .wmt-stage [data-beat] { visibility:hidden; }
     .wmt-stage [data-beat].active { visibility:visible; }
@@ -32,11 +33,11 @@ window.CracktroDeck.slide({
       text(1130,y+100,`+${(big-base).toFixed(1)}`,52,"#ffd166",800),
       text(1130,y+140,"BLEU vs base",24,"#9bc1d4"));
     const stage=s("svg",{viewBox:"0 0 1450 650",role:"img",
-      "aria-label":"WMT 2014 newstest2014, BLEU, higher is better. Table 2 reports Transformer base and big scores of 27.3 and 28.4 for English to German, and 38.1 and 41.8 for English to French. The paper's section 6 says 41.0 for the French big model."},
+      "aria-label":"WMT 2014 newstest2014, BLEU, higher is better. Table 2 reports Transformer base and big scores of 27.3 and 28.4 for English to German, and 38.1 and 41.8 for English to French. The abstract also says 41.8, but section 6 says 41.0 for the French big model."},
       text(0,40,"WMT 2014 · newstest2014 · BLEU: translation overlap score ↑",27,"#9bc1d4",650),
       plot(100,"English → German",27.3,28.4,0),
       plot(340,"English → French",38.1,41.8,1),
-      text(0,610,"Vaswani et al. (2017), arXiv v7, Table 2 · §6 instead says 41.0 for French big",22,"#9bc1d4",500));
+      text(0,610,"Vaswani et al. (2017), arXiv v7: Table 2 and abstract say 41.8 · §6 says 41.0",22,"#9bc1d4",500));
     const el=h("section",{class:"slide attention wmt-slide"},
       h("p",{class:"kicker"},"Reported translation results"),
       h("h2",{},"Transformer big outscored base on both tests"),
