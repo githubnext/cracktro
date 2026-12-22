@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { signals } from "../story/rank.mjs";
 import { parseSlides } from "../build/slides.js";
-import { finish } from "./finish.mjs";
+import { finish, paperInputFingerprint } from "./finish.mjs";
 
 const command = fileURLToPath(new URL("./finish.mjs", import.meta.url));
 const full = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
@@ -228,6 +228,27 @@ test("finish runs Rank and layout discovery in the requested checkout", async t 
   assert.equal(process.cwd(), originalCwd);
   assert.equal(JSON.parse(output[0]).revision, second.revision);
   assert.notEqual(first.cwd, second.cwd);
+});
+
+test("paper finish writes input-bound evidence without fingerprinting the evidence file", async t => {
+  const { cwd, revision } = fixture(t);
+  const fingerprint = paperInputFingerprint(cwd);
+  const reportPath = join(cwd, ".github", "paper-finish.json");
+  const status = await finish({
+    revision,
+    extract: ".git/extract.json",
+    records: ".git/records.json",
+    scores: ".git/scores.json",
+    slides: "slides.md",
+    author: "@deck-author",
+    reviewers: "@reviewer-one,@reviewer-two",
+    inputs: ".",
+    "report-out": ".github/paper-finish.json",
+  }, { cwd, log: () => {}, error: () => {} });
+  assert.equal(status, 0);
+  const report = JSON.parse(readFileSync(reportPath, "utf8"));
+  assert.equal(report.inputFingerprint, fingerprint);
+  assert.equal(paperInputFingerprint(cwd), fingerprint);
 });
 
 test("missing scores produce a blocked summary with the unscored slide id", t => {

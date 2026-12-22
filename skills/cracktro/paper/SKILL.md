@@ -297,7 +297,8 @@ REVISION=$(git rev-parse HEAD)
 node <skill-dir>/paper/finish.mjs --revision "$REVISION" \
   --extract "$EXTRACT" --records "$RECORDS" --scores "$SCORES" \
   --slides "$SLIDES" --author "$AUTHOR_HANDLE" \
-  --reviewers "$REVIEWER_ONE,$REVIEWER_TWO"
+  --reviewers "$REVIEWER_ONE,$REVIEWER_TWO" \
+  --inputs "$PAPER_ROOT" --report-out "$PAPER_ROOT/.github/paper-finish.json"
 ```
 
 `$EXTRACT` is the full-motion browser extract, `$RECORDS` is that extract
@@ -309,7 +310,12 @@ reviewer may be the author. The finish command rechecks record fingerprints
 against the clean checkout's slide metadata and deck source, verifies that the
 separately generated liveness output matches the rank summary and audited
 revision, and runs [`rank --summary --require-ranks --report`](../story-rank-procedure.md#4-rank)
-itself. Omit `--scores` only when every slide has a current stored Rank. The
+itself. `$PAPER_ROOT` is the exact deck input directory (for example,
+`demos/tokengeist` in this repository); omit `--inputs` only when running from
+that directory. On success, `--report-out` writes a small JSON completion report
+whose input fingerprint is checked by Pages before staging a paper demo. The
+report is not copied into the published site; do not put private captures,
+reviewer logs or source material in the staged demo. Omit `--scores` only when every slide has a current stored Rank. The
 command binds its JSON report to the named clean `HEAD` revision and exits
 nonzero unless records and score fingerprints are current, `below` and
 `missing` are empty, full-deck liveness passes, and the actual last slide
@@ -322,6 +328,14 @@ the audited revision and run the gate again. Never hand off a playable deck as
 finished work while the gate is blocked; report the `below` and `missing` lists
 and the liveness blocker instead. A playable preview or
 `story/check.mjs --no-rank` does not pass this gate.
+
+Local preview remains available while review is underway; Pages staging is the
+public-release gate. Existing gallery entries are grandfathered only while
+their source inputs stay unchanged. Adding a paper deck or changing a
+grandfathered one requires passing current finish evidence. Gallery
+registrations must explicitly classify each entry as paper or non-paper;
+paper bibliographies are also detected automatically so a new paper entry
+cannot bypass the gate by omitting the classification.
 
 Missing or failed liveness, missing figure coverage, weaker visual explanations, unsupported claims,
 wrong results, misleading models or broken actions block

@@ -887,6 +887,23 @@ test("a split deck's source has one block per deck/<id>.js slide file", t => {
   assert.match(sourceOf(blocks, "enter() { a(); }"), /id: "a"/);
 });
 
+test("compact and multiline slide blocks resolve prototype-member names", () => {
+  for (const member of ["toString", "constructor", "hasOwnProperty"]) {
+    for (const source of [
+      `CracktroDeck.slide({ id: "sample", render() { return value.${member}(); } });`,
+      `CracktroDeck.slide({\n  id: "sample",\n  render() { return value.${member}(); },\n});`,
+    ]) {
+      const blocks = deckBlocks(source);
+      assert.equal(blocks.length, 1, `${member}: ${source}`);
+      assert.match(sourceOf(blocks, null, "sample"), new RegExp(`value\\.${member}\\(\\)`));
+      const fingerprint = code => signals([
+        rec({ id: "sample", source: { methods: [`return value.${member}();`], kicker: null } }),
+      ], [], code).records[0].fingerprint;
+      assert.notEqual(fingerprint(source), fingerprint(source.replace(`value.${member}`, "value.changed")));
+    }
+  }
+});
+
 test("signals refuses old and reduced-motion extracts and flags unverified final frames", () => {
   const slides = [{ id: "t", heading: "T", captions: [] }, { id: "s", heading: "S", captions: [] }];
   assert.deepEqual(extractErrors([rec({ id: "t" }), rec()]), []);

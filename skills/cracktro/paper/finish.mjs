@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
+import { createHash } from "node:crypto";
 import { isMain } from "../is-main.mjs";
 import { loadLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
@@ -25,8 +26,33 @@ Run the full-deck Story Rank and liveness gates for a clean, committed revision.
   --author HANDLE   Deck author's stable GitHub handle
   --reviewers LIST  At least two independent reviewers, comma-separated
                     Each score entry must carry its record's fingerprint
+  --inputs DIR      Inputs to fingerprint (default: current directory)
+  --report-out FILE Write passing completion evidence to this path
   --help            Show this help
 `;
+
+export function paperInputFingerprint(root) {
+  const inputRoot = resolve(root);
+  const hash = createHash("sha256");
+  const visit = dir => {
+    for (const entry of readdirSync(dir).sort()) {
+      const path = join(dir, entry);
+      const name = relative(inputRoot, path).split(sep).join("/");
+      if (name === ".github/paper-finish.json" || name.split("/").some(part => part === ".git" || part === "node_modules")) continue;
+      const stat = lstatSync(path);
+      if (stat.isSymbolicLink()) throw new Error(`paper input contains a symbolic link: ${name}`);
+      if (stat.isDirectory()) visit(path);
+      else if (stat.isFile()) {
+        hash.update(name);
+        hash.update("\0");
+        hash.update(readFileSync(path));
+        hash.update("\0");
+      }
+    }
+  };
+  visit(inputRoot);
+  return hash.digest("hex");
+}
 
 function optionsFrom(argv) {
   const { values, positionals } = parseArgs({
@@ -41,6 +67,8 @@ function optionsFrom(argv) {
       metaphors: { type: "string" },
       author: { type: "string" },
       reviewers: { type: "string" },
+      inputs: { type: "string" },
+      "report-out": { type: "string" },
     },
     allowPositionals: true,
   });
@@ -48,7 +76,7 @@ function optionsFrom(argv) {
   return values;
 }
 
-export async function finish({ revision, extract, records, scores, slides, metaphors, author, reviewers }, {
+export async function finish({ revision, extract, records, scores, slides, metaphors, author, reviewers, inputs, "report-out": reportOut }, {
   cwd = process.cwd(),
   log = console.log,
   error = console.error,
@@ -66,6 +94,17 @@ export async function finish({ revision, extract, records, scores, slides, metap
   }
   const dirty = execFileSync("git", ["status", "--porcelain", "--untracked-files=normal"], { cwd: root, encoding: "utf8" }).trim();
   if (dirty) throw new Error("working tree is not clean; commit the audited deck before checking completion");
+
+  const inputRoot = resolve(root, inputs || ".");
+  const relativeInputs = relative(root, inputRoot);
+  if (relativeInputs === ".." || relativeInputs.startsWith(`..${sep}`))
+    throw new Error("--inputs must be inside the audited repository");
+  const inputFingerprint = paperInputFingerprint(inputRoot);
+  if (reportOut) {
+    const reportPath = resolve(root, reportOut);
+    if (relative(inputRoot, reportPath).split(sep).join("/") !== ".github/paper-finish.json")
+      throw new Error("--report-out must be .github/paper-finish.json inside --inputs");
+  }
 
   const reviewerList = reviewers.split(",").map(handle => handle.trim());
   if (reviewerList.some(handle => !handle)) throw new Error("--reviewers must be a comma-separated list of nonempty handles");
@@ -139,7 +178,15 @@ export async function finish({ revision, extract, records, scores, slides, metap
     const pass = result.status === 0 && !summary.errors?.length && summary.below?.length === 0 &&
       summary.missing?.length === 0 && currentLiveness?.complete === true && currentLiveness.pass === true &&
       finale.score !== null && finale.score >= 90;
-    const report = { revision: head, author: author.trim(), reviewers: reviewerList, ...summary, finale, pass };
+    const report = {
+      revision: head, author: author.trim(), reviewers: reviewerList, inputFingerprint,
+      ...summary, errors: summary.errors ?? [], finale, pass,
+    };
+    if (pass && reportOut) {
+      const reportPath = resolve(root, reportOut);
+      mkdirSync(resolve(reportPath, ".."), { recursive: true });
+      writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+    }
     log(JSON.stringify(report));
     if (!pass) {
       const reasons = [];
