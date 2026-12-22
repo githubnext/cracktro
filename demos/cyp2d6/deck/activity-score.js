@@ -88,14 +88,12 @@ window.CracktroDeck.slide({
         h("div", { class:"as-pick" }, c1.el, c2.el),
         ruler, note),
       cypFoot(h, "Zones: PM AS = 0 · IM 0 < AS < 1.25 · NM 1.25 ≤ AS ≤ 2.25 · UM AS > 2.25 · CPIC–DPWG consensus"));
-    const nav = stepper(2, { el,
+    const nav = stepper(1, { el,
       onStep(i) {
-        if (i === 0) set("*1", "*5");
-        if (i === 1) set("*1", "*10", false);
-        if (i === 2) set("*1", "*10", true);
+        if (i === 0) set("*1", "*10", false);
+        if (i === 1) set("*1", "*10", true);
       },
       describe:[
-        "*1/*10 under the old value: the *10 bar is 0.5 long and the stack ends at 1.5, inside normal.",
         "The consensus downgrade: the *10 bar shrinks to 0.25, and the stack's end slides to 1.25, the lower edge of normal.",
       ] });
     return { group:"score", el, ...nav,

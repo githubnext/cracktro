@@ -12,10 +12,11 @@ window.CracktroDeck.slide({
     .cyp .fn-pheno[data-n="2"] { border-style:dashed; }
     .cyp .fn-pheno[data-n="3"] { border-style:dashed; border-color:var(--verm); color:var(--verm-ink); }
     .fn-stars { margin-left:6px; color:inherit; letter-spacing:.06em; }
-    .fn-mid { display:grid; grid-template-columns:460px 1fr; gap:56px; align-items:center; min-height:0; }
-    .fn-mid svg { width:460px; height:460px; overflow:visible; }
-    .fn-notes { display:grid; gap:26px; }
-    .fn-note { display:grid; grid-template-columns:56px 1fr; gap:18px; align-items:start; font-size:34px; line-height:1.25; opacity:0; transform:translateX(30px); }
+    .fn-mid { display:grid; grid-template-columns:440px 1fr; gap:48px; align-items:center; min-height:0; }
+    .fn-mid > svg { width:440px; height:440px; overflow:visible; }
+    .fn-notes { display:grid; gap:34px; }
+    .fn-note { display:grid; grid-template-columns:56px 220px 1fr; gap:22px; align-items:center; font-size:36px; line-height:1.2; opacity:0; transform:translateX(30px); }
+    .fn-note svg { width:220px; height:100px; overflow:visible; }
     .fn-note.on { opacity:1; transform:none; animation:fn-rise .6s cubic-bezier(.3,1.3,.5,1); }
     .fn-mk { display:inline-grid; place-items:center; width:52px; height:52px; border:3px solid var(--verm); border-radius:50%; background:#fff;
       color:var(--verm-ink); font:700 28px/1 ui-monospace,Menlo,monospace; }
@@ -48,11 +49,32 @@ window.CracktroDeck.slide({
       s("text", { x, y:y + 11, "text-anchor":"middle", "font-size":32, "font-weight":700, fill:"var(--verm-ink)", "font-family":"ui-monospace,Menlo,monospace" }, String(n + 1))));
     const star = s("svg", { viewBox:"0 0 460 460", role:"img", "aria-label":"A giant asterisk drawn one stroke per footnote: tested SNVs, copy number and activity values." },
       ...ghost, ...strokes, ...tips);
-    const note = (n, ...text) => h("p", { class:"fn-note" }, h("span", { class:"fn-mk", "aria-hidden":"true" }, String(n)), h("span", {}, ...text));
+    const mono = { "font-family":"ui-monospace,Menlo,monospace", "font-weight":700 };
+    const thumb = (label, ...kids) => s("svg", { viewBox:"0 0 220 100", role:"img", "aria-label":label }, ...kids);
+    const fan = thumb("A *10 call with untested spokes to *4, *36 and *49.",
+      ...[[18, "*4"], [50, "*36"], [82, "*49"]].map(([y, t]) => s("g", {},
+        s("path", { d:`M80 50L150 ${y}`, stroke:"var(--muted)", "stroke-width":3 }),
+        s("text", { x:158, y:y + 8, "font-size":24, fill:"var(--ink)", "font-style":"italic", ...mono }, t))),
+      s("rect", { x:2, y:28, width:78, height:44, rx:8, fill:"#fff", stroke:"var(--ink)", "stroke-width":3 }),
+      s("text", { x:41, y:59, "text-anchor":"middle", "font-size":24, fill:"var(--ink)", "font-style":"italic", ...mono }, "*10"));
+    const copies = thumb("Two CYP2D6 copies and a dashed slot for a missing or extra copy.",
+      s("path", { d:"M0 50H220", stroke:"var(--ink)", "stroke-width":3 }),
+      ...[6, 78].map(x => s("rect", { x, y:28, width:62, height:44, rx:7, fill:"var(--gene)", stroke:"var(--ink)", "stroke-width":3 })),
+      s("rect", { x:150, y:28, width:62, height:44, rx:7, fill:"#fff", stroke:"var(--verm)", "stroke-width":3, "stroke-dasharray":"7 6" }),
+      s("text", { x:181, y:60, "text-anchor":"middle", "font-size":26, fill:"var(--verm-ink)", ...mono }, "±1"));
+    const X = v => 10 + (v - 0.6) * 140;
+    const ruler = thumb("An activity-score bar where *1/*10 drops from 1.5 to 1.25, the lower edge of normal.",
+      s("rect", { x:X(0.6), y:50, width:X(1.25) - X(0.6), height:24, fill:"var(--orange)" }),
+      s("rect", { x:X(1.25), y:50, width:X(2) - X(1.25), height:24, fill:"var(--blue)" }),
+      s("path", { d:`M${X(1.5)} 38V80`, stroke:"var(--muted)", "stroke-width":3, "stroke-dasharray":"4 4" }),
+      s("path", { d:`M${X(1.25)} 30V86`, stroke:"var(--ink)", "stroke-width":5 }),
+      s("text", { x:X(1.25), y:22, "text-anchor":"middle", "font-size":22, fill:"var(--ink)", ...mono }, "1.25"),
+      s("text", { x:X(1.5) + 6, y:98, "font-size":18, fill:"var(--muted)", ...mono }, "was 1.5"));
+    const note = (n, art, ...text) => h("p", { class:"fn-note" }, h("span", { class:"fn-mk", "aria-hidden":"true" }, String(n)), art, h("span", {}, ...text));
     const notes = [
-      note(1, h("b", {}, "Which SNVs? "), "Only g.100C>T tested: ", h("i", {}, "*4"), ", ", h("i", {}, "*36"), " and ", h("i", {}, "*49"), " were never ruled out."),
-      note(2, h("b", {}, "How many copies? "), "No copy-number test: a ", h("i", {}, "*5"), " deletion or an extra copy stays hidden."),
-      note(3, h("b", {}, "Which values? "), h("i", {}, "*10"), " now counts 0.25, so AS 1.25 sits on the edge of normal (1.5 under the old 0.5)."),
+      note(1, fan, h("b", {}, "Which SNVs? "), h("i", {}, "*4"), " never ruled out."),
+      note(2, copies, h("b", {}, "How many copies? "), "Never counted."),
+      note(3, ruler, h("b", {}, "Which values? "), h("i", {}, "*10"), " = 0.25: edge of normal."),
     ];
     const punch = h("h2", { class:"fn-punch" }, "Every ", h("span", {}, "*"), " has a footnote.");
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");

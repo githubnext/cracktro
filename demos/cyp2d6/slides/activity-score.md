@@ -10,13 +10,11 @@ activity score calculator, allele function, gene duplication, *10 downgrade, CPI
 
 #### Captions
 
-- How does star one over star five become intermediate? Lay the values end to end: one plus zero is one.
-- Star one over star ten used to land at one and a half, comfortably normal.
+- Star one over star ten: lay the allele values end to end. One plus a half used to land at one and a half, comfortably normal.
 - Then the consensus cut star ten to a quarter. Same genotype, and now it sits on the very edge of normal.
 
 #### Steps
 
-- *1/*10 under the old value: the *10 bar is 0.5 long and the stack ends at 1.5, inside normal.
 - The consensus downgrade: the *10 bar shrinks to 0.25, and the stack's end slides to 1.25, the lower edge of normal.
 
 #### Reading

@@ -81,11 +81,13 @@ window.CracktroDeck.slide({
         { duration:1500, easing:"cubic-bezier(.45,0,.4,1)" });
     };
     const sx = OX + snvs[1].x, ex = OX + snvs[2].x, top = 26, bot = 540;
-    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#eef0f3", "fill-opacity":.96 });
+    const pane = (x0, x1, extra = "") => s("rect", { class:`ca-mask ca-pane ${extra}`, x:x0, y:top, width:x1 - x0, height:bot - top, fill:"#1f2328", "fill-opacity":.9 });
     const panes = [pane(OX - 10, sx - 28), pane(sx + 28, ex - 28), pane(ex + 28, OX + 930)];
-    const e410 = pane(ex - 28, ex + 28, "ca-e410");
+    const e410 = pane(ex - 29, ex + 29, "ca-e410");
     const winLabel = s("text", { class:"ca-alt-label", x:sx, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--verm-ink)" }, "a test that reads only this SNV");
-    const same = s("text", { class:"ca-alt-label", x:OX + 300, y:395, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--verm-ink)" }, "*41 = *32 ?");
+    const same = s("g", { class:"ca-alt-label" },
+      s("rect", { x:OX + 180, y:350, width:240, height:64, rx:32, fill:"#fff" }),
+      s("text", { x:OX + 300, y:396, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--verm-ink)" }, "*41 = *32 ?"));
     const altLabel = s("text", { class:"ca-alt-label", x:OX + snvs[2].x, y:14, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--blue-ink)" }, "only E410K tells them apart");
     const svg = s("svg", { viewBox:"0 0 1240 600", role:"img",
       "aria-label":"Three CYP2D6 core alleles drawn as nine exons with SNV lollipops. *2 carries g.2851C>T and g.4181G>C. *41 adds g.2989G>A, a splice defect in intron 6. *32 carries all four including g.3854G>A, E410K." },
@@ -115,7 +117,7 @@ window.CracktroDeck.slide({
       altLabel.classList.toggle("on", i >= 5);
     };
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 4 · core alleles", "One splice SNV can’t tell *41 from *32.",
+      cypHead(h, "Figure 4 · core alleles", "Read one SNV and *32 passes for *41.",
         "Look through the splice SNV's window alone and the two alleles match."),
       h("div", { class:"ca-body" }, svg),
       cypFoot(h, "Schematic exons, not to scale · Lim / Def = PharmVar evidence level · Figure 4B–C"));
@@ -125,7 +127,7 @@ window.CracktroDeck.slide({
           "*41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.",
           "*32 appears with hatched, unread introns and a Lim badge; it shows g.2851, g.3854 and g.4181 only.",
           "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.",
-          "A grey mask shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
+          "A dark mask shuts over the alleles, leaving one window on the splice SNV: through it, *41 and *32 look identical.",
           "A second window opens on E410K, marked in blue: the only SNV that tells *41 from *32.",
         ] }),
       notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Pause on the single window and ask the room which allele they are looking at.",

@@ -23,7 +23,7 @@ takeaway, report interpretation, test limitations, copy number, activity score, 
 
 #### Reading
 
-[{"type": "text", "text": "A fictional report reads CYP2D6 *1/*10, normal metabolizer. Each of three footnotes draws one stroke of a giant asterisk and strips the verdict badge from solid fill to a dashed warning outline. 1: if only g.100C>T was tested, *4, *36, *49 and other alleles carrying it were never ruled out. 2: without a copy-number test, a *5 deletion or a duplicated copy stays invisible. 3: with *10 scored 0.25 under the consensus, the activity score is 1.25, the lower edge of normal; under the older 0.5 value it was 1.5. The takeaway: every star allele has a footnote. Ask which variants and copies were tested and which activity values were used. The review's reporting templates exist so studies and labs state exactly this."}]
+[{"type": "text", "text": "A fictional report reads CYP2D6 *1/*10, normal metabolizer. Each of three footnotes draws one stroke of a giant asterisk and strips the verdict badge from solid fill to a dashed warning outline. Each footnote carries a small callback picture: an allele fan, a copy-number slot and an activity-score pin. 1: if only g.100C>T was tested, *4, *36, *49 and other alleles carrying it were never ruled out. 2: without a copy-number test, a *5 deletion or a duplicated copy stays invisible. 3: with *10 scored 0.25 under the consensus, the activity score is 1.25, the lower edge of normal; under the older 0.5 value it was 1.5. The takeaway: every star allele has a footnote. Ask which variants and copies were tested and which activity values were used. The review's reporting templates exist so studies and labs state exactly this."}]
 
 #### Visualization
 

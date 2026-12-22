@@ -1,4 +1,4 @@
-### One probe says *10. One more says *4. {#default-call}
+### A one-probe *10 call can hide a no-function *4. {#default-call}
 
 #### Summary
 

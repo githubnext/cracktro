@@ -90,7 +90,7 @@ window.CracktroDeck.slide({
       if (prev && prev !== call.textContent) { call.classList.remove("dc-flip"); void call.offsetWidth; call.classList.add("dc-flip"); }
     };
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 2 · default assignment", "One probe says *10. One more says *4.",
+      cypHead(h, "Figure 2 · default assignment", "A one-probe *10 call can hide a no-function *4.",
         "Many panels test a few common SNVs. When g.100C>T is the only hit, the call defaults to *10."),
       h("div", { class:"dc-body" },
         h("div", { class:"dc-panel" }, h("p", { class:"lab" }, "Fictional panel · probes"), p100, p1847, pMore),
