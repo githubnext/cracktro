@@ -1807,6 +1807,7 @@ declare namespace CracktroDeck {
       tempo: Readonly<Skin>;
       transit: Readonly<Skin>;
       storybook: Readonly<Skin>;
+      koka: Readonly<Skin>;
       dracula: Readonly<Skin & { slideTemplates: Readonly<DraculaSlideTemplates> }>;
     }>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */

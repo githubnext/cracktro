@@ -39,6 +39,7 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `tempo` | Wide, heavy Mona Sans italics and violet accents for electronic music and audio software. |
 | `transit` | Frutiger-style wayfinding, tabular numbers and blue route markers for urban planning and public transport. |
 | `storybook` | Heavy Bookman-style serif titles and leaf-green frames for children's authors and librarians. |
+| `koka` | Pale yellow canvas, curved red margin and white code panels inspired by Daan Leijen's Koka slides. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
   light bands stay readable.
@@ -52,7 +53,7 @@ designing a new skin: [theme-design.md](theme-design.md).
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
   starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `dracula`,
   `science`, `business`, `editorial`, `fieldbook`, `workshop`, `poster`, `gallery`, `circuit`, `folio`, `tempo`,
-  `transit` and `storybook`.
+  `transit`, `storybook` and `koka`.
 
 ### Image direction for community skins
 
@@ -124,6 +125,18 @@ Use `--academic-ink`, `--academic-navy`, `--academic-muted` and
 `--academic-rule` with fallbacks in custom slide CSS. Figures retain their
 authored palettes; check marks, labels and legends on white rather than
 assuming the skin recolors them.
+
+### Koka
+
+Use `skins: { koka: CracktroDeck.skins.koka }, skin: "koka"` for the look of
+[Daan Leijen's Koka overview slides](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/koka-2012-overviewkoka.pdf).
+The skin stays light regardless of viewer preference, with a pale yellow canvas, a curved red left margin,
+Calibri-style headings and no music. Leave the stage's left edge clear for the decorative margin. No fonts or
+artwork from the reference deck are bundled.
+
+The `ansi` helper uses square white code panels with thin red borders. Use ANSI `34` for keywords, `36` for types,
+`31` for strings and `32` for comments. For custom slide CSS, use `--koka-ink`, `--koka-red` and `--koka-code`
+with fallbacks for other skins.
 
 ### Dracula
 

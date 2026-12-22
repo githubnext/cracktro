@@ -62,6 +62,7 @@
       tempo: window.CracktroDeck.skins.tempo,
       transit: window.CracktroDeck.skins.transit,
       storybook: window.CracktroDeck.skins.storybook,
+      koka: window.CracktroDeck.skins.koka,
     },
     skin: "github",
     type: {
