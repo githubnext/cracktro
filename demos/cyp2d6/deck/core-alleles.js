@@ -10,7 +10,8 @@ window.CracktroDeck.slide({
     .ca-pop.off { opacity:0; transform:translateY(-60px) scale(.4); }
     .ca-row:not(.off) .ca-pop:not(.off) { animation:ca-drop .65s cubic-bezier(.3,1.5,.5,1) both; }
     .ca-row:not(.off) .ca-pop:nth-of-type(2) { animation-delay:.1s; } .ca-row:not(.off) .ca-pop:nth-of-type(3) { animation-delay:.2s; } .ca-row:not(.off) .ca-pop:nth-of-type(4) { animation-delay:.3s; }
-    .ca-fog.off { animation:ca-clear .7s ease-out both; }
+    .ca-fog.off { animation:ca-clear .9s ease-out .45s both; }
+    .ca-scan { opacity:0; }
     @keyframes ca-drop { from { opacity:0; transform:translateY(-60px) scale(.4); } to { opacity:1; transform:none; } }
     @keyframes ca-clear { from { opacity:1; transform:none; } to { opacity:0; transform:translateY(-24px); } }
     .ca-fog { transition:opacity .7s; }
@@ -68,13 +69,21 @@ window.CracktroDeck.slide({
     const built = rows.map(row);
     const cols = Object.fromEntries(snvs.map(v => [v.id,
       s("rect", { class:"ca-col", x:OX + v.x - 26, y:20, width:52, height:520, rx:26, fill:"#d55e0018", stroke:"var(--verm)", "stroke-width":3, "stroke-dasharray":"8 6" })]));
+    const scan = s("g", { class:"ca-scan" },
+      s("rect", { x:OX - 8, y:rows[2].y - 112, width:16, height:150, rx:8, fill:"var(--blue)" }),
+      s("text", { x:OX, y:rows[2].y - 122, "text-anchor":"middle", "font-size":21, "font-weight":700, fill:"var(--blue-ink)" }, "full-length read"));
+    const sweep = () => {
+      if (el.closest(".cr-still, .motion-off") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      scan.animate([{ transform:"translateX(0px)", opacity:1 }, { transform:"translateX(920px)", opacity:1, offset:.88 }, { transform:"translateX(920px)", opacity:0 }],
+        { duration:1500, easing:"cubic-bezier(.45,0,.4,1)" });
+    };
     const svg = s("svg", { viewBox:"0 0 1240 600", role:"img",
       "aria-label":"Three CYP2D6 core alleles drawn as nine exons with SNV lollipops. *2 carries g.2851C>T and g.4181G>C. *41 adds g.2989G>A, a splice defect in intron 6. *32 carries all four including g.3854G>A, E410K." },
       s("defs", {}, s("pattern", { id:"ca-hatch", width:14, height:14, patternUnits:"userSpaceOnUse", patternTransform:"rotate(45)" },
         s("rect", { width:14, height:14, fill:"#ffffffe0" }), s("path", { d:"M0 0v14", stroke:"#9aa4ad", "stroke-width":5 }))),
       ...Object.values(cols),
       ...snvs.map((v, k) => s("text", { x:OX + v.x + (k === 1 ? 40 : 0), y:k === 1 ? 600 : 578, "text-anchor":"middle", "font-size":19, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, v.aa)),
-      ...built.map(b => b.g));
+      ...built.map(b => b.g), scan);
     const out = h("p", { class:"ca-out", role:"status" });
     const btns = snvs.map(v => h("button", { type:"button", class:"cyp-btn", "aria-pressed":"false" }, `${v.label} · ${v.aa}`));
     let fogged = false;
@@ -85,7 +94,10 @@ window.CracktroDeck.slide({
       const carriers = built.filter(b => b.has.includes(id) && !(fogged && b.late === id)).map(b => b.name);
       out.replaceChildren(`${snvs.find(v => v.id === id).label} is on `, ...carriers.flatMap((n, i) => [i ? (i === carriers.length - 1 ? " and " : ", ") : "", h("b", {}, n)]), ".");
     };
+    let last = -1;
     const paint = i => {
+      if (i === 3 && last === 2) sweep();
+      last = i;
       built.forEach((b, k) => b.g.classList.toggle("off", k > i && !(i >= 2 && k <= 2)));
       fogged = i === 2;
       const r32 = built[2];
@@ -100,7 +112,7 @@ window.CracktroDeck.slide({
     };
     btns.forEach((b, j) => b.addEventListener("click", () => select(snvs[j].id)));
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 4 · core alleles", "A missing intron changed the name.",
+      cypHead(h, "Figure 4 · core alleles", "Reading *32’s introns made it look like *41.",
         "A core allele keeps only the SNVs that change function and appear on every suballele."),
       h("div", { class:"ca-body" }, svg,
         h("div", { class:"ca-side" }, h("p", { class:"lab" }, "Compare view · pick an SNV"),
@@ -111,7 +123,7 @@ window.CracktroDeck.slide({
         describe:[
           "*41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.",
           "*32 appears with hatched, unread introns and a Lim badge; it shows g.2851, g.3854 and g.4181 only.",
-          "The hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.",
+          "A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.",
         ] }),
       notes:"What: Three core alleles share SNVs. *2 has R296C and S486T; *41 adds the intron-6 splice defect g.2989G>A; *32 also carries E410K.\nWhy: *32 was first defined from exon sequencing only. A full-length submission found g.2989G>A on it too, so a test that reads g.2989G>A without g.3854G>A could call *41 when the allele is *32. Whether E410K changes function further is unknown.\nWhen: Use the compare buttons to ask which alleles carry each SNV.",
     };

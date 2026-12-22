@@ -3,7 +3,7 @@ window.CracktroDeck.slide({
   scope:true,
   css:`
     .ph-body { align-self:center; display:grid; grid-template-columns:1fr 470px; gap:48px; align-items:center; }
-    .ph-body svg { width:100%; height:560px; overflow:visible; }
+    .ph-body svg { width:100%; height:590px; overflow:visible; }
     .ph-chrom { transition:opacity .4s; }
     .ph-q { transition:opacity .35s; }
     .ph-q.off, .ph-chrom.off { opacity:0; }
@@ -17,6 +17,8 @@ window.CracktroDeck.slide({
     .ph-as { font-size:30px; }
     .ph-why { font-size:25px; color:var(--muted); min-height:100px; }
     .ph-toggle { display:flex; gap:12px; }
+    .ph-read-label { transition:opacity .4s; }
+    .ph-read-label.off { opacity:0; }
   `,
   build({ h, s, stepper, cypHead, cypFoot, cypGlide }) {
     const L = 140, R = 1060, YA = 150, YB = 330;
@@ -31,10 +33,10 @@ window.CracktroDeck.slide({
     const q = s("g", { class:"ph-q" },
       s("text", { x:1010, y:YA + (YB - YA) / 2 + 34, "text-anchor":"middle", "font-size":96, "font-weight":700, fill:"var(--purple-ink)" }, "?"));
     const method = (x, title, sub, icon) => s("g", { class:"ph-method off", style:`animation-delay:${((x - 100) / 325 * .12).toFixed(2)}s` },
-      s("rect", { x, y:430, width:310, height:120, rx:14, fill:"#fff", stroke:"var(--blue)", "stroke-width":3 }),
-      s("g", { transform:`translate(${x + 20} 452)` }, icon),
-      s("text", { x:x + 96, y:480, "font-size":22, "font-weight":700, fill:"var(--ink)" }, title),
-      s("text", { x:x + 96, y:512, "font-size":19, fill:"var(--muted)" }, sub));
+      s("rect", { x, y:458, width:310, height:120, rx:14, fill:"#fff", stroke:"var(--blue)", "stroke-width":3 }),
+      s("g", { transform:`translate(${x + 20} 480)` }, icon),
+      s("text", { x:x + 104, y:508, "font-size":23, "font-weight":700, fill:"var(--ink)" }, title),
+      s("text", { x:x + 104, y:540, "font-size":20, fill:"var(--muted)" }, sub));
     const icons = {
       ped:s("g", { stroke:"var(--blue-ink)", "stroke-width":3, fill:"none" },
         s("rect", { x:0, y:0, width:24, height:24 }), s("circle", { cx:56, cy:12, r:12 }), s("path", { d:"M24 12h20M34 12v30" }), s("circle", { cx:34, cy:58, r:12, fill:"var(--purple)" })),
@@ -44,16 +46,25 @@ window.CracktroDeck.slide({
         s("path", { d:"M0 18h70" }), s("path", { d:"M0 44h70", stroke:"var(--purple)" })),
     };
     const methods = [
-      method(100, "Pedigree", "inheritance shows the side", icons.ped),
-      method(425, "Allele-specific PCR", "amplify one copy, sequence", icons.pcr),
-      method(750, "Long reads", "SMRT or Nanopore", icons.lr),
+      method(100, "Pedigree", "parents show it", icons.ped),
+      method(425, "Long-range PCR", "one copy at a time", icons.pcr),
+      method(750, "Long reads", "SMRT, Nanopore", icons.lr),
     ];
     const chroms = s("g", { class:"ph-chrom" }, chrom(YA, "Copy A"), chrom(YB, "Copy B"),
       ...marks.map(x => snv(x, YA, "var(--verm)")),
       s("text", { x:530, y:YA - 50, "text-anchor":"middle", "font-size":22, fill:"var(--verm-ink)", "font-weight":700 }, "the three SNVs that define *4"));
-    const svg = s("svg", { viewBox:"0 0 1080 560", role:"img",
+    const read = s("path", { d:`M${L + 10} ${YB + 46}H${R - 10}`, stroke:"var(--blue-ink)", "stroke-width":10, "stroke-linecap":"round", pathLength:1, "stroke-dasharray":"1 1", "stroke-dashoffset":1 });
+    const readLabel = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 88, "font-size":23, "font-weight":700, fill:"var(--blue-ink)" }, "one long read: novel SNV, none of the *4 SNVs → trans");
+    const drawRead = on => {
+      const to = on ? 0 : 1, from = read.getAttribute("stroke-dashoffset");
+      read.setAttribute("stroke-dashoffset", to);
+      readLabel.classList.toggle("off", !on);
+      if (String(from) === String(to) || el.closest(".cr-still, .motion-off") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      read.animate([{ strokeDashoffset:from }, { strokeDashoffset:to }], { duration:on ? 1100 : 300, easing:"cubic-bezier(.5,0,.3,1)" });
+    };
+    const svg = s("svg", { viewBox:"0 0 1080 590", role:"img",
       "aria-label":"Two copies of CYP2D6. Copy A carries the three SNVs that define *4. A purple novel SNV could sit on copy A (cis) or copy B (trans). Below, three ways to tell: pedigree, allele-specific PCR and long-read sequencing." },
-      chroms, s("g", { class:"ph-novel-wrap" }, novel), q, ...methods);
+      chroms, read, readLabel, s("g", { class:"ph-novel-wrap" }, novel), q, ...methods);
     const geno = h("p", { class:"ph-geno" }), as = h("p", { class:"ph-as" }), why = h("p", { class:"ph-why" });
     const btns = ["In cis (copy A)", "In trans (copy B)"].map(t => h("button", { type:"button", class:"cyp-btn", "aria-pressed":"false" }, t));
     const place = p => {
@@ -66,8 +77,8 @@ window.CracktroDeck.slide({
       if (p === "trans") { geno.textContent = "*4 / new"; as.textContent = "Activity score 0 + ?"; why.textContent = "On the other copy: a new haplotype. Its function is unknown until someone measures it."; }
     };
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 5 · phasing", "Which copy carries the new variant?",
-        "Four heterozygous SNVs. Where one of them sits decides the diplotype."),
+      cypHead(h, "Figure 5 · phasing", "Same four SNVs: still *4, or a brand-new allele.",
+        "Short reads see four heterozygous SNVs. Which copy holds the new one decides the call."),
       h("div", { class:"ph-body" }, svg,
         h("div", { class:"ph-side" }, h("p", { class:"lab" }, "Try both placements"),
           h("div", { class:"ph-toggle", role:"group", "aria-label":"Novel SNV placement" }, ...btns),
@@ -77,11 +88,12 @@ window.CracktroDeck.slide({
       onStep(i) {
         place(i === 0 ? null : i === 1 ? "cis" : "trans");
         methods.forEach(m => m.classList.toggle("off", i < 3));
+        drawRead(i === 3);
       },
       describe:[
         "The purple SNV drops onto copy A beside the *4 SNVs: a *4 suballele, activity score 1.",
         "The purple SNV moves to copy B: a new haplotype of unknown function, so the score can't be completed.",
-        "Three cards rise: pedigree, allele-specific long-range PCR and long-read sequencing can each show which copy it is on.",
+        "A long read draws along copy B: it carries the novel SNV but none of the *4 SNVs, so the variant is in trans. Pedigree, long-range PCR and long reads can each settle it.",
       ] });
     btns.forEach((b, j) => b.addEventListener("click", () => place(j ? "trans" : "cis")));
     return { group:"naming", el, ...nav,

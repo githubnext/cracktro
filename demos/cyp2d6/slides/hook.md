@@ -1,4 +1,4 @@
-### Same genotype. Two verdicts. {#hook}
+### Same *1/*5, two verdicts. The consensus says IM. {#hook}
 
 #### Summary
 

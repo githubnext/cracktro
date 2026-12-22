@@ -17,20 +17,20 @@ takeaway, report interpretation, test limitations, copy number, activity score, 
 
 #### Steps
 
-- Footnote 1 appears under the report: if only g.100C>T was tested, *4, *36 and *49 were never ruled out.
-- Footnote 2: without a copy-number test, a *5 deletion or a duplicate copy stays invisible.
-- Footnote 3: with *10 scored 0.25, the activity score is 1.25, the edge of normal. The punchline appears: every asterisk has a footnote.
+- Footnote 1 opens under the report: a *10 call fans out to untested *4, *36 and *49, which were never ruled out if only g.100C>T was tested.
+- Footnote 2: two gene boxes and a blinking dashed slot; without a copy-number test, a *5 deletion or an extra copy stays invisible.
+- Footnote 3: the activity-score pin slides from the old 1.5 to 1.25, the edge of normal. The punchline lands: every asterisk has a footnote.
 
 #### Reading
 
-[{"type": "text", "text": "A fictional report reads CYP2D6 *1/*10, normal metabolizer. Three footnotes appear beneath it. 1: if only g.100C>T was tested, *4, *36, *49 and other alleles carrying it were never ruled out. 2: without a copy-number test, a *5 deletion or a duplicated copy stays invisible. 3: with *10 scored 0.25 under the consensus, the activity score is 1.25, the lower edge of normal; under the older 0.5 value it was 1.5. The takeaway: every star allele has a footnote. Ask which variants and copies were tested and which activity values were used. The review's reporting templates exist so studies and labs state exactly this."}]
+[{"type": "text", "text": "A fictional report reads CYP2D6 *1/*10, normal metabolizer. Three numbered marks open three footnote columns beneath it, each with a small callback picture: an allele fan, a copy-number slot and an activity-score pin. 1: if only g.100C>T was tested, *4, *36, *49 and other alleles carrying it were never ruled out. 2: without a copy-number test, a *5 deletion or a duplicated copy stays invisible. 3: with *10 scored 0.25 under the consensus, the activity score is 1.25, the lower edge of normal; under the older 0.5 value it was 1.5. The takeaway: every star allele has a footnote. Ask which variants and copies were tested and which activity values were used. The review's reporting templates exist so studies and labs state exactly this."}]
 
 #### Visualization
 
 slide-type: concept
 narrative-pattern: accumulation
 techniques: custom:report-footnotes
-composition: single
+composition: panels
 animation: progressive-reveal
 devices: annotation
 

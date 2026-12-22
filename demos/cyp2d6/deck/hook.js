@@ -65,7 +65,7 @@ window.CracktroDeck.slide({
           s("text", { x:X(1) + 26, y:40, "font-size":28, "font-weight":700, fill:"var(--ink)" }, "AS 1 → intermediate"))),
       h("p", { class:"cyp-kicker" }, "CPIC–DPWG consensus translation of activity score"));
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Same patient, two labs", "Same genotype. Two verdicts.",
+      cypHead(h, "Same patient, two labs", "Same *1/*5, two verdicts. The consensus says IM.",
         "Both labs found one working CYP2D6 copy and one deleted copy."),
       h("div", { class:"hook-stage" }, a.el, b.el, rule),
       cypFoot(h, "Before the consensus, AS = 1 was called NM by some users and IM by others"));

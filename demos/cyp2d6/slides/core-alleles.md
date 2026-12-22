@@ -1,4 +1,4 @@
-### A missing intron changed the name. {#core-alleles}
+### Reading *32’s introns made it look like *41. {#core-alleles}
 
 #### Summary
 
@@ -19,7 +19,7 @@ core allele definition, suballele, *2, *32, *41, g.2989G>A, rs28371725, splice d
 
 - *41 appears with the same two SNVs plus a vermillion splice-defect lollipop in intron 6.
 - *32 appears with hatched, unread introns and a Lim badge; it shows g.2851, g.3854 and g.4181 only.
-- The hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.
+- A full-length read sweeps along *32; the hatching clears, g.2989G>A drops onto *32 too, the badge turns Def, and the g.2989 column highlights both *41 and *32.
 
 #### Reading
 
