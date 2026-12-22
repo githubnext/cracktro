@@ -16,8 +16,8 @@ phasing, haplotype, cis, trans, heterozygous, suballele, pedigree, allele-specif
 
 #### Steps
 
-- The purple SNV drops onto copy A, and a long read draws along it carrying all four SNVs: in cis, a *4 suballele, activity score 1.
-- The SNV moves to copy B, and the long read redraws there with the novel SNV alone: in trans, a new haplotype of unknown function.
+- The purple SNV drops onto copy A, and a broad long read sweeps along it, ringing all four SNVs it carries: in cis, a *4 suballele, activity score 1.
+- The SNV moves to copy B, and the long read sweeps there instead, ringing the novel SNV alone: in trans, a new haplotype of unknown function.
 
 #### Reading
 

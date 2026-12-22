@@ -15,6 +15,9 @@ window.CracktroDeck.slide({
     .ph-toggle { display:flex; gap:12px; }
     .ph-read-label { transition:opacity .4s; }
     .ph-read-label.off { opacity:0; }
+    .ph-hit { transform-box:fill-box; transform-origin:center; animation:ph-hit .45s cubic-bezier(.3,1.6,.5,1) backwards; }
+    @keyframes ph-hit { from { transform:scale(0); } }
+    .cr-still .ph-hit, .motion-off .ph-hit { animation:none; }
   `,
   build({ h, s, stepper, cypHead, cypFoot, cypGlide }) {
     const L = 140, R = 1060, YA = 150, YB = 330;
@@ -31,12 +34,15 @@ window.CracktroDeck.slide({
     const chroms = s("g", { class:"ph-chrom" }, chrom(YA, "Copy A"), chrom(YB, "Copy B"),
       ...marks.map(x => snv(x, YA, "var(--verm)")),
       s("text", { x:530, y:YA - 62, "text-anchor":"middle", "font-size":24, fill:"var(--verm-ink)", "font-weight":700 }, "the three SNVs that define *4"));
-    const read = s("path", { d:`M${L + 10} ${YB + 46}H${R - 10}`, stroke:"var(--blue-ink)", "stroke-width":10, "stroke-linecap":"round", pathLength:1, "stroke-dasharray":"1 1", "stroke-dashoffset":1 });
+    const read = s("path", { d:`M${L + 10} ${YB}H${R - 10}`, stroke:"var(--blue)", "stroke-opacity":.45, "stroke-width":34, "stroke-linecap":"round", pathLength:1, "stroke-dasharray":"1 1", "stroke-dashoffset":1 });
     const readLabel = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 88, "font-size":23, "font-weight":700, fill:"var(--blue-ink)" }, "");
     const readAlt = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 120, "font-size":21, fill:"var(--muted)" }, "one SMRT or Nanopore read · a pedigree or long-range PCR can phase it too");
+    const hits = s("g", { "aria-hidden":"true" });
     const drawRead = p => {
       const on = !!p, y = p === "cis" ? YA : YB;
-      read.setAttribute("d", `M${L + 10} ${y + 46}H${R - 10}`);
+      read.setAttribute("d", `M${L + 10} ${y}H${R - 10}`);
+      hits.replaceChildren(...(p === "cis" ? [...marks, 930] : p ? [930] : []).map((x, n) =>
+        s("circle", { class:"ph-hit", cx:x, cy:y, r:17, fill:"#fff", stroke:"var(--blue-ink)", "stroke-width":5, style:`animation-delay:${700 + n * 220}ms` })));
       readLabel.setAttribute("y", y + 88); readAlt.setAttribute("y", y + 120);
       readLabel.textContent = p === "cis" ? "one read carries all four SNVs → cis" : "one read: novel SNV, none of the *4 SNVs → trans";
       readLabel.classList.toggle("off", !on); readAlt.classList.toggle("off", !on);
@@ -46,7 +52,7 @@ window.CracktroDeck.slide({
     };
     const svg = s("svg", { viewBox:"0 0 1080 480", role:"img",
       "aria-label":"Two copies of CYP2D6. Copy A carries the three SNVs that define *4. A purple novel SNV could sit on copy A (cis) or copy B (trans). A long read along one copy can show which." },
-      chroms, read, readLabel, readAlt, s("g", { class:"ph-novel-wrap" }, novel), q);
+      chroms, read, readLabel, readAlt, s("g", { class:"ph-novel-wrap" }, novel), hits, q);
     const geno = h("p", { class:"ph-geno" }), as = h("p", { class:"ph-as" }), why = h("p", { class:"ph-why" });
     const btns = ["In cis (copy A)", "In trans (copy B)"].map(t => h("button", { type:"button", class:"cyp-btn", "aria-pressed":"false" }, t));
     const place = p => {
@@ -70,8 +76,8 @@ window.CracktroDeck.slide({
     const nav = stepper(2, { el,
       onStep(i) { place(i === 0 ? null : i === 1 ? "cis" : "trans"); },
       describe:[
-        "The purple SNV drops onto copy A, and a long read draws along it carrying all four SNVs: in cis, a *4 suballele, activity score 1.",
-        "The SNV moves to copy B, and the long read redraws there with the novel SNV alone: in trans, a new haplotype of unknown function.",
+        "The purple SNV drops onto copy A, and a broad long read sweeps along it, ringing all four SNVs it carries: in cis, a *4 suballele, activity score 1.",
+        "The SNV moves to copy B, and the long read sweeps there instead, ringing the novel SNV alone: in trans, a new haplotype of unknown function.",
       ] });
     btns.forEach((b, j) => b.addEventListener("click", () => place(j ? "trans" : "cis")));
     return { group:"naming", el, ...nav,

@@ -18,7 +18,7 @@ window.CracktroDeck.slide({
     .fn-col .fn-ttl { display:flex; align-items:center; gap:14px; font:700 34px/1.1 Helvetica,Arial,sans-serif; }
     .fn-col .fn-ttl .fn-mk { margin:0; opacity:1; transform:none; width:46px; height:46px; font-size:26px; }
     .fn-col svg { width:100%; height:210px; overflow:visible; }
-    .fn-col p { font-size:30px; line-height:1.25; }
+    .fn-col > p:last-child { font-size:32px; line-height:1.2; font-weight:600; }
     .fn-col.on .fn-draw { animation:fn-draw 1s .25s ease-out both; }
     .fn-col.on .fn-slide { animation:fn-slide 1.2s .35s cubic-bezier(.4,0,.2,1) both; }
     .fn-col.on .fn-ghost { animation:fn-blink 1.4s .3s ease-in-out 2; }
@@ -73,9 +73,9 @@ window.CracktroDeck.slide({
     const col = (n, title, art, ...text) => h("div", { class:"fn-col" },
       h("p", { class:"fn-ttl" }, h("span", { class:"fn-mk", "aria-hidden":"true" }, String(n)), title), art, h("p", {}, ...text));
     const cols = [
-      col(1, "Which SNVs?", fan, "Only g.100C>T tested? ", h("i", {}, "*4"), ", ", h("i", {}, "*36"), ", ", h("i", {}, "*49"), " were never ruled out."),
-      col(2, "How many copies?", copies, "No copy-number test? A ", h("i", {}, "*5"), " deletion or extra copy stays hidden."),
-      col(3, "Which values?", ruler, "With ", h("i", {}, "*10"), " at 0.25, AS 1.25 sits on the edge of normal."),
+      col(1, "Which SNVs?", fan, h("i", {}, "*4"), " never ruled out."),
+      col(2, "How many copies?", copies, "Copy number never tested."),
+      col(3, "Which values?", ruler, h("i", {}, "*10"), " at 0.25: edge of normal."),
     ];
     const leaders = [0, 1, 2].map(() => s("path", { d:"M0 0", fill:"none", stroke:"var(--verm)", "stroke-width":3, "stroke-dasharray":"1", "stroke-dashoffset":1, pathLength:1 }));
     const lines = s("svg", { class:"fn-lines", "aria-hidden":"true" }, ...leaders);

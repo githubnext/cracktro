@@ -82,26 +82,24 @@ window.CracktroDeck.slide({
     const set = (a, b, down = true) => { c1.select.value = a; c2.select.value = b; downgraded = down; render(); };
     [c1.select, c2.select].forEach(el => el.addEventListener("change", () => { downgraded = true; render(); }));
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Genotype → activity score → phenotype", "Add the allele values. The sum picks the zone.",
-        "Normal counts 1, decreased 0.25 or 0.5, none 0."),
+      cypHead(h, "Genotype → activity score → phenotype", "Halving *10 put *1/*10 on the edge of normal.",
+        "Add the allele values; the sum picks the zone. Normal 1, decreased 0.25 or 0.5, none 0."),
       h("div", { class:"as-body" },
         h("div", { class:"as-pick" }, c1.el, c2.el),
         ruler, note),
       cypFoot(h, "Zones: PM AS = 0 · IM 0 < AS < 1.25 · NM 1.25 ≤ AS ≤ 2.25 · UM AS > 2.25 · CPIC–DPWG consensus"));
-    const nav = stepper(3, { el,
+    const nav = stepper(2, { el,
       onStep(i) {
         if (i === 0) set("*1", "*5");
-        if (i === 1) set("*1×2", "*5");
-        if (i === 2) set("*1", "*10", false);
-        if (i === 3) set("*1", "*10", true);
+        if (i === 1) set("*1", "*10", false);
+        if (i === 2) set("*1", "*10", true);
       },
       describe:[
-        "*1×2/*5: the duplicated normal gene's bar is twice as long, so the stack ends at 2, normal metabolizer.",
         "*1/*10 under the old value: the *10 bar is 0.5 long and the stack ends at 1.5, inside normal.",
         "The consensus downgrade: the *10 bar shrinks to 0.25, and the stack's end slides to 1.25, the lower edge of normal.",
       ] });
     return { group:"score", el, ...nav,
-      notes:"What: Each chromosome's allele has a value: 1 for normal function, 0.25 or 0.5 for decreased, 0 for none. Lay the two bars end to end; where the stack ends is the activity score, and fixed cut-offs turn it into a phenotype.\nWhy: *1/*5 sums to 1 (IM); *1×2/*5 sums to 2 because the duplicated gene doubles its value. The consensus downgraded *10 from 0.5 to 0.25, so *1/*10 slides from 1.5 to 1.25, the very edge of normal. The review also notes that drugs such as fluoxetine can make a normal genotype act like a poor metabolizer.\nWhen: Let someone pick their own pair from the menus, and ask what the score can't see.",
+      notes:"What: Each chromosome's allele has a value: 1 for normal function, 0.25 or 0.5 for decreased, 0 for none. Lay the two bars end to end; where the stack ends is the activity score, and fixed cut-offs turn it into a phenotype.\nWhy: *1/*5 sums to 1 (IM). The consensus downgraded *10 from 0.5 to 0.25, so *1/*10 slides from 1.5 to 1.25, the very edge of normal. The review also notes that drugs such as fluoxetine can make a normal genotype act like a poor metabolizer.\nWhen: Let someone pick their own pair from the menus, and ask what the score can't see.",
     };
   },
 });
