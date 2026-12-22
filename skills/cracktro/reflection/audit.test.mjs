@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { audit } from "./audit.js";
+import { bashCommands } from "./bash-commands.js";
 
 const script = fileURLToPath(new URL("./audit.js", import.meta.url));
 const app = "11111111-1111-4111-8111-111111111111";
@@ -112,6 +113,38 @@ test("counts repeated arguments separately from unchanged output and nonzero she
   assert.equal(total.failures, 0);
   assert.equal(total.nonzeroShell, 3);
   assert.equal(total.signals.missingPlaywright, 3);
+});
+
+test("Bash inventory distinguishes command mentions from calls without exposing arguments", t => {
+  const { root, write } = fixture(t);
+  const shell = (id, command, agent) => event(3, "tool.execution_start",
+    { toolName: "bash", toolCallId: id, arguments: { command } }, agent);
+  write("parent", [...launch,
+    shell("a", `cd '/private folder' && git -C . status --short; git status | head -2`),
+    shell("b", `env X=private node "$SKILL_DIR/story/rank.mjs" signals --url private && git diff`, "review"),
+    event(4, "session.usage_record", { usage: request("parent", 1e9) })]);
+  write(app, [shell("c", "git status && node ../../card/finish.mjs private"),
+    event(4, "session.usage_record", { usage: request("child", 1e9) })]);
+  const run = spawnSync(process.execPath, [script, "parent", "--state-dir", root, "--bash", "--json"], { encoding: "utf8" });
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(run.stdout, /private|SKILL_DIR/);
+  const rows = JSON.parse(run.stdout);
+  assert.deepEqual(rows[0], { command: "git status", mentions: 3, bashCalls: 2, sharePercent: 200 / 3 });
+  assert.deepEqual(rows.slice(1).map(r => r.command), ["cd", "git diff", "head", "node card/finish.mjs", "node story/rank.mjs signals"]);
+});
+
+test("Bash aggregation ignores quoted text, comments, redirects and heredoc bodies", () => {
+  const command = `echo 'git status && gh pr edit' 2>&1 # git status
+python3 - <<'PY' | sort
+git status; node story/rank.mjs signals
+PY
+git -c user.name=private commit -m "git diff; git status"
+node --test \\
+  private.test.mjs && gh pr view 2`;
+  assert.deepEqual(Object.fromEntries(bashCommands(command)), {
+    echo: 1, python3: 1, sort: 1, "git commit": 1, "node --test": 1, "gh pr view": 1,
+  });
+  assert.deepEqual([...bashCommands("./private-helper --private")], [["other", 1]]);
 });
 
 test("inventory ranks every tool across sessions and embedded agents without double counting", t => {

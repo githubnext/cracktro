@@ -68,6 +68,7 @@ mkdir -p "$W"
 node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z
 node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --json > "$W/audit.json"
 node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --tools --csv > "$W/tools.csv"
+node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z --bash --csv > "$W/commands.csv"
 ```
 
 - Supply local session-state IDs or directories, `--state-dir DIR` to override the Copilot state root,
@@ -78,6 +79,14 @@ node <skill-dir>/reflection/audit.js <session-id> --cutoff 2026-12-21T01:50:00Z 
   percentage of starts. Repeats count identical inputs within an actor, metered counts results
   with token telemetry, and seconds sum recorded durations (including overlapping calls).
   Full JSON retains `byTool` for the tree, each session and each embedded agent.
+- The text inventory also breaks down Bash by command, including Git subcommands and common
+  Cracktro scripts. `--bash` isolates this ranking; JSON reports also include `byTool.bash.commands`.
+  `mentions` counts command positions in chains and pipelines; `bashCalls` counts distinct Bash
+  calls containing each command. Shares use all Bash calls as the denominator and can overlap.
+  This is static analysis, not a shell trace: conditional commands may not run, and loops,
+  substitutions and generated scripts are not expanded. Unknown commands are grouped as
+  `other` or `dynamic`. Arguments and script bodies stay private; duration and result tokens
+  belong to the whole Bash call, not each command.
 - Remote app IDs can differ from local folder names. Only when authorized to inspect local session
   prefixes, add `--discover`: it indexes first nonempty user messages under the state root and matches
   exact kickoff or retry text within the same repository. Ambiguous matches stay unresolved.

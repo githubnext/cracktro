@@ -6,12 +6,14 @@ const { open } = require("node:fs/promises");
 const { join, resolve } = require("node:path");
 const { parseArgs } = require("node:util");
 const { childSessionId, isoTime, resultText, stateDir } = require("./digest.mjs");
+const { bashCommands } = require("./bash-commands.js");
 
 const usage = `Usage: node audit.js <session-id|session-dir>... [--state-dir DIR] [--cutoff ISO-8601]
   --discover     match remote child IDs by first message in same-repository local logs
   --no-children  only audit the specified logs (embedded agents are always included)
   --labels       include private session and agent task names
   --tools        only the tree-wide tool inventory, most calls first (also with --csv or --json)
+  --bash         only the Bash command inventory, most mentions first (also with --csv or --json)
   --json         full breakdown by session, embedded agent, model and tool
   --csv          one row per session plus non-additive embedded agent rows`;
 
@@ -236,12 +238,21 @@ async function inspect(job, state) {
     if (type === "tool.execution_start") {
       const name = d.toolName ?? "unknown", args = d.arguments ?? {};
       const key = hash(JSON.stringify([agentId, name, args]));
+      const commands = name === "bash" ? bashCommands(args.command) : null;
       for (const row of rows) {
         row.tools++;
         const tool = row.byTool[name] ??= { calls: 0, completed: 0, failures: 0, nonzeroShell: 0,
           elapsedMs: null, measuredResults: 0, resultTokens: null, repeatInputs: 0, repeatPairs: 0,
           repeatText: 0, repeatTextTokens: 0 };
         tool.calls++;
+        if (commands) {
+          tool.commands ??= Object.create(null);
+          for (const [command, count] of commands) {
+            const entry = tool.commands[command] ??= { mentions: 0, bashCalls: 0 };
+            entry.mentions += count;
+            entry.bashCalls++;
+          }
+        }
         if (inputs.has(key)) { row.repeatInputs++; tool.repeatInputs++; }
         if (name === "bash" && /\bfinish\.mjs\b/.test(args.command)) increment(row.signals, "finishMentions");
       }
@@ -322,6 +333,21 @@ function quote(value) {
   return `"${cell.replaceAll('"', '""')}"`;
 }
 
+function bashInventory(total, { json, csv }) {
+  const bash = total.byTool.bash;
+  const rows = Object.entries(bash?.commands ?? {}).map(([command, counts]) => ({
+    command, ...counts, sharePercent: 100 * counts.bashCalls / bash.calls,
+  })).sort((a, b) => b.mentions - a.mentions || a.command.localeCompare(b.command));
+  if (json) return JSON.stringify(rows);
+  if (csv) return ["command,mentions,bashCalls,sharePercent", ...rows.map(r =>
+    [quote(r.command), r.mentions, r.bashCalls, r.sharePercent].join(","))].join("\n");
+  return [
+    `Bash commands: ${bash?.calls ?? 0} calls (static mentions, not confirmed executions)`,
+    "Mentions\tCalls\tShare\tCommand",
+    ...rows.map(r => [r.mentions, r.bashCalls, `${r.sharePercent.toFixed(2)}%`, r.command].join("\t")),
+  ].join("\n");
+}
+
 function inventory(total, { json, csv }) {
   const rows = Object.entries(total.byTool).map(([name, stats]) => ({ name, ...stats }))
     .sort((a, b) => b.calls - a.calls || a.name.localeCompare(b.name));
@@ -336,11 +362,13 @@ function inventory(total, { json, csv }) {
     "Calls\tShare\tFailed\tRepeats\tMetered\tTokens\tSeconds\tTool",
     ...rows.map(r => [r.calls, `${r.sharePercent.toFixed(2)}%`, r.failures, r.repeatInputs, r.measuredResults,
       r.resultTokens ?? "?", r.elapsedMs == null ? "?" : (r.elapsedMs / 1000).toFixed(2), r.name].join("\t")),
+    ...(total.byTool.bash ? [bashInventory(total, {})] : []),
   ].join("\n");
 }
 
 function render(report, options) {
   const { total, sessions, coverage } = report;
+  if (options.bash) return bashInventory(total, options);
   if (options.tools) return inventory(total, options);
   if (options.json) return JSON.stringify(report);
   const rows = [["total", total]];
@@ -376,11 +404,11 @@ async function main() {
     const { values, positionals } = parseArgs({ allowPositionals: true, options: {
       "state-dir": { type: "string" }, cutoff: { type: "string" }, "no-children": { type: "boolean" },
       discover: { type: "boolean" }, labels: { type: "boolean" }, json: { type: "boolean" },
-      csv: { type: "boolean" }, tools: { type: "boolean" }, help: { type: "boolean", short: "h" },
+      csv: { type: "boolean" }, tools: { type: "boolean" }, bash: { type: "boolean" }, help: { type: "boolean", short: "h" },
     } });
     if (values.help) console.log(usage);
     else {
-      if (!positionals.length || (values.csv && values.json)) throw new Error(usage);
+      if (!positionals.length || (values.csv && values.json) || (values.tools && values.bash)) throw new Error(usage);
       const report = await audit(positionals, { root: stateDir(values["state-dir"]), cutoff: values.cutoff,
         children: !values["no-children"], discover: values.discover, labels: values.labels });
       console.log(render(report, values));
