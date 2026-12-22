@@ -26,11 +26,11 @@ window.CracktroDeck.slide({
     const chain = chainXs.slice(0, -1).map((x, i) => s("path", {
       d:`M${x + 15} 600 H${chainXs[i + 1] - 17} m-9 -7 9 7 -9 7`,
       fill:"none", stroke:"#ffd166", "stroke-width":4, "stroke-linecap":"round",
-      "stroke-linejoin":"round", class:"title-link title-chain",
+      "stroke-linejoin":"round", class:"title-link title-chain", "data-cr-chart-mark":"",
     }));
     const direct = xs.map(x => s("path", {
       d:`M${x} 386 Q${x} 255 420 214`, fill:"none", stroke:"#61dafb",
-      "stroke-width":6, "stroke-linecap":"round", class:"title-link",
+      "stroke-width":6, "stroke-linecap":"round", class:"title-link", "data-cr-chart-mark":"",
     }));
     const visual = s("svg", {
       viewBox:"0 0 840 690", role:"img",
@@ -62,7 +62,7 @@ window.CracktroDeck.slide({
           h("p", { class:"title-question" }, "Self-attention connects positions without recurrent handoffs."),
           h("p", { class:"paper" }, "NeurIPS 2017 · arXiv:1706.03762v7", h("br"), " 2 August 2023 version"),
         ),
-        h("div", { class:"title-visual" }, visual),
+        h("div", { class:"title-visual", "data-cr-chart":"" }, visual),
       ),
     };
   },
