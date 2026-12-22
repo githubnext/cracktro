@@ -1548,6 +1548,10 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         ["poster", /Impact/], ["gallery", /Helvetica Neue/, "dark"],
         ["circuit", /Monaspace Neon/, "dark"], ["folio", /Palatino/], ["tempo", /Mona Sans/, "dark"],
         ["transit", /Frutiger/], ["storybook", /Cooper Black/],
+        ["broadcast", /Impact/, "dark"], ["courtroom", /Palatino/], ["weather", /Avenir Next/, "dark"],
+        ["flightdeck", /Roboto Condensed/, "dark"], ["playbill", /Bodoni/, "dark"],
+        ["tabletop", /Garamond/], ["comics", /Arial Black/], ["recipe", /Book Antiqua/],
+        ["pattern", /Century Gothic/], ["chalkboard", /Comic Sans MS/, "dark"],
       ]) {
         for (const type of ["keyDown", "keyUp"]) {
           await p.send("Input.dispatchKeyEvent", { type, key: "t", code: "KeyT", windowsVirtualKeyCode: 84 });
@@ -1557,6 +1561,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         assert.equal(current.scheme, scheme);
         assert.match(current.heading, family);
         assert.equal(current.up, "");
+        if (name === "chalkboard") assert.deepEqual(current.pixel, [21, 37, 34, 255]);
       }
       await p.evaluate(() => CracktroDeck.deck().skin("github"));
       const github = await probe();
