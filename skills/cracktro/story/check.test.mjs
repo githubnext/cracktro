@@ -702,12 +702,22 @@ test("SKILL.md routes to the storytelling guides, which keep their research refe
     assert.ok(survey.includes(ref), ref);
 });
 
+test("storytelling chooses one deck-level skin from story and presentation context before slide concepts", () => {
+  const hub = readFileSync(here("../storytelling.md"), "utf8");
+  assert.match(hub, /\| 5 \| Choose the deck's skin to fit its story, topic and conference context \| `theme-skins\.md`/);
+  assert.match(hub, /suits its topic, audience and presentation setting, including a named conference/);
+  assert.match(hub, /For an existing deck, inherit its skin unless the user asks for a deck-wide change; never choose a different skin per slide/);
+  assert.match(readFileSync(here("../story-review.md"), "utf8"), /\*\*Skin fit\*\*:/);
+  assert.ok(hub.indexOf("| 5 | Choose the deck's skin") < hub.indexOf("| 6 | Choose snapshot or live delivery"), "choose the skin before slide concepts");
+  assert.ok(existsSync(here("../theme-skins.md")), "skin selection guide exists");
+});
+
 test("story and one-slide producer prompts turn simulation-worthy metaphors into working models", () => {
   const read = file => readFileSync(here(`../${file}`), "utf8");
   const fit = read("story-delight.md").split("## Simulation fit\n")[1]?.split("\n## ")[0];
   assert.ok(fit, "provide a dedicated concept selection guide");
   assert.match(fit, /include a simulation-backed concept/);
-  assert.match(fit, /build the simulation in stage 6/);
+  assert.match(fit, /build the simulation in stage 7/);
   assert.match(fit, /\]\(simulator-catalog\.md#model-catalog\)/);
   assert.match(fit, /\]\(simulation\/SKILL\.md\)/);
   for (const guide of ["storytelling.md", "remake-card.md"])

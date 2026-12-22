@@ -21,7 +21,7 @@ Phase 2 decides the mode from the inventory; record it as `inventory.json` `mode
     experiments, footer attribution, AW job-to-be-done clusters, the AW flow explainer (activation, safe
     outputs, threat detection), agent mascots doing work, `/agentic-workflows` prompt lines, the
     "adoption of agentic engineering" thesis.
-  - Keep: context, brand, product band, skin, storytelling stages 3 to 7, evidence rules, review.
+  - Keep: context, brand, product band, skin, storytelling stages 3 to 8, evidence rules, review.
   - No AW pitch unless the user asks. Phase files mark Actions-only replacements; none given = skip the AW part.
 
 ## Rules

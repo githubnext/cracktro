@@ -11,7 +11,7 @@ The layout's optional `visualization` key (`.github/cracktro.md` front matter; `
 for novelty. Missing means `editorial`; any other value fails the build (`build/layout.js`). Every mode keeps the
 honesty and accessibility rules of `data-stories.md`: never trade accuracy for novelty.
 
-| Mode | Emphasis | Concept range at stage 5 | Repetition warning | Dominance warning |
+| Mode | Emphasis | Concept range at stage 6 | Repetition warning | Dominance warning |
 |---|---|---|---|---|
 | `analytical` | quantitative precision and readability | conventional techniques favoured; one concept may be the plain precise chart | 3 adjacent slides with the same primary technique | one primary technique on more than 50% of slides |
 | `editorial` (default) | clarity, memorability, storytelling and variety together | at least one concept beyond the §1 first options | 2 adjacent slides | more than 34% |
@@ -31,7 +31,7 @@ honesty and accessibility rules of `data-stories.md`: never trade accuracy for n
 
 ## 7. Creative direction record
 
-At stage 5 (`story-delight.md` "Data slides: visualization concepts") a substantive data slide's dossier adds
+At stage 6 (`story-delight.md` "Data slides: visualization concepts") a substantive data slide's dossier adds
 `visualization` and gives each concept a `visual`. `story/check.mjs` validates them and only warns on a measured
 dossier without `visualization`, so older dossiers pass until reworked.
 
@@ -86,7 +86,7 @@ continuity: shares the unit grid with the previous slide so the counts compare
   Missing required keys → `partial`; no field → `unclassified`.
 - Unknown keys or ids fail the parse with a line number. The field is agent-only: it adds a `[viz: …]` tag to
   the agent-guide slide index and is never published in JSON-LD, captions or the deck.
-- Write it when you add or change a data slide (stage 6). Never guess metadata for slides you did not inspect.
+- Write it when you add or change a data slide (stage 7). Never guess metadata for slides you did not inspect.
 
 ```bash
 node .github/skills/cracktro/story/check.mjs --visuals                       # visualization inventory of the layout's slides

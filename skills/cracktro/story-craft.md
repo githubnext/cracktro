@@ -23,7 +23,7 @@ Read `intent` and the `evidence[]` ledger side by side; list matching patterns i
 | `trade-off` | an improvement with a measured cost (AIC, noise, review load) | the cost is assumed |
 | `unfinished` | the intent is not yet met and the data shows the gap | you need a happy ending |
 
-- These are story patterns (what the evidence shows). How a data slide's visual states unfold is the visual narrative pattern, chosen at stage 5 (`visual-language.md` §2).
+- These are story patterns (what the evidence shows). How a data slide's visual states unfold is the visual narrative pattern, chosen at stage 6 (`visual-language.md` §2).
 - Never manufacture tension, success or causality. Correlation in time is "after", never "because", unless the ledger has an `impact` entry with `attribution`.
 - **Thesis** (`narrative.thesis`): one sentence, at most 220 characters, with a point of view, stating the most interesting evidence-supported observation. It must teach a maintainer of this workflow something and survive the editor reading the ledger. Bad: "Delight improves UX." Good: "Once Delight shrank each task to one file, every closed fix in its newest generation merged; its broader plans before that shipped no PR."
 - **Limits** (`narrative.limits[]`): the failures, uncertainty and contradicting evidence the slide must show. Never empty.
@@ -88,7 +88,7 @@ should follow one object through sequential states.
 - `narrative.beats[]`: 2 to 5 entries `{ assertion, evidence: [ids], visual }` in stepping order; each assertion true at the step the audience sees it.
 - The final beat answers "why it matters" and reconnects to intent (Labov's coda).
 - Captions (`slides.md`) speak the beats, not the metaphor's vocabulary alone.
-- If a beat turns on an evolving mechanism or a what-if, note in `visual` what the audience could change or advance and what they should predict; leave metaphor and model choice to stage 5 ([Simulation fit](story-delight.md#simulation-fit)).
+- If a beat turns on an evolving mechanism or a what-if, note in `visual` what the audience could change or advance and what they should predict; leave metaphor and model choice to stage 6 ([Simulation fit](story-delight.md#simulation-fit)).
 
 ## 6. Band and deck composition
 

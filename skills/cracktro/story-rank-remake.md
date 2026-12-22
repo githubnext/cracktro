@@ -26,7 +26,7 @@ Record the arc (thesis, roles, transitions) with the ranked table in the session
   - Uses the layout's slide list and `deck/<id>.js` if present, otherwise `deck.js`. Override with `--slides FILE --deck FILE` (the JS file, not a directory).
   - For helper-built slides pass `--extract FILE` from the same revision to disambiguate methods or kicker.
   - If unresolved, get verified anchors from the rank runner; never guess or forward the deck.
-- The child keeps the id, updates the slide list and recorded voice together, and preserves the hero/title slide and every band-title slide. It keeps workflow stages 3–7, including three different concepts, classification and fresh editorial review.
+- The child keeps the id, updates the slide list and recorded voice together, and preserves the hero/title slide and every band-title slide. It keeps workflow stages 3–8, including the deck skin, three different concepts, classification and fresh editorial review.
 - Read back only the short summary (changed id, Visualization, before and after notes, checks and outputs), not the transcript.
 - Merge each branch in planned order, regenerate captions and commit them, then archive the child (`archive_session`). In the shared-checkout fallback, integrate and commit returned outputs instead of merging.
 - Refresh each batch's band context from the merged slide fields so it sees updated neighbours.
