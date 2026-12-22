@@ -17,6 +17,8 @@ const many = Array.from({ length: 20 }, (_, i) => ({
 const first = h("section", { class: "slide" }, h("h1", {}, "First claim"), h("p", { id: "chart", "data-step": 1 }, "Chart"));
 const exported = { paper: '@article{paper,\n  title = {{An example <paper>}}\n}\n', data: '@misc{data,\n  title = {{Observations}}\n}\n' };
 const params = new URLSearchParams(location.search);
+if (params.has("sourceLine")) first.append(h("footer", { "data-bibliography-refs": "paper  work-1" },
+  "Chen (2026) · Sections 3 and 4 · schematic, not data"));
 if (params.has("surfaces")) first.append(CracktroDeck.s("svg", {
   style: "position:absolute;right:7%;bottom:7%;width:260px;height:50px", viewBox: "0 0 260 50", "aria-hidden": "true",
 }, CracktroDeck.s("line", { x1: 0, y1: 25, x2: 260, y2: 25, stroke: "red", "stroke-width": 4 })));
@@ -52,7 +54,13 @@ window.deck = create({
       { id: "works", group: "Discussion", el: works, enter: mountIndex },
   ],
   captions: { reading: params.has("uncited") ? {} : {
-    first: { heading: "First claim", bibliography: params.has("many") ? many : params.has("duplicatesInline") ? [
+    first: { heading: "First claim", bibliography: params.has("sourceLine") ? [
+      { ...paper, display: "footer" },
+      { ...paper, display: "inline", element: "chart", step: 1, locator: "Section 4" },
+      { ...many[0], display: "footer" },
+      { ...many[1], display: "footer" },
+      data,
+    ] : params.has("many") ? many : params.has("duplicatesInline") ? [
       { ...paper, display: "inline", element: "chart", step: 2 },
       { ...paper, display: "inline", element: "chart", step: 1, locator: "Section 4" },
     ] : params.has("duplicates") ? [

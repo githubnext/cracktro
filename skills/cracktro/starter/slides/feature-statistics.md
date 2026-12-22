@@ -30,6 +30,6 @@ analytical-intent: comparison
 narrative-pattern: overview-to-detail
 techniques: bar-chart, dot-plot, interval-plot, scatter-plot, custom:live-simulation
 composition: juxtaposed
-animation: custom:manual-advance
+animation: outcome-loop
 devices: direct-labels
 continuity: move from choosing a process model in #feature-simulators to choosing a statistical question about a review workflow

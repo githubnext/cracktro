@@ -4,7 +4,7 @@
   "asset": "repotown-runtime-v0.0.2.tar.gz",
   "sha256": "647ef26a2c2a0735784d14dec350124f5e7428a62643313e613a32f3769582e7",
   "url": "https://github.com/githubnext/repotown/releases/download/v0.0.2/repotown-runtime-v0.0.2.tar.gz",
-  "residentsCommit": "955b43a2e9358dbb42465f82ecbe16e1b0ee0f33",
+  "residentsCommit": "1d129dbb7aec123688c486519436c28110b7fa79",
   "files": {
     "LICENSE.txt": "a247a33f6931231e1a556e3ff871980c1be65f4039223fcf38a84033fffcc6a9",
     "assets/avatars/beacon.jpg": "05f3b169351d8c282ccd5c8d1975ed614a511a87cd6bcdfa1129cd60e5bce709",

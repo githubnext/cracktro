@@ -5,20 +5,20 @@ window.CracktroDeck.slide({
     .cr-lede { color: inherit; }
     .ct-demo-map { position: relative; }
     .ct-demo-map > svg {
-      position: absolute; inset: 0 auto auto 0; width: 244px; height: 642px;
+      position: absolute; inset: 0 auto auto 0; width: 244px; height: 654px;
       color: var(--ac); pointer-events: none;
     }
-    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 9px; list-style: none; }
+    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 7px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 5px 24px 5px 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 72px; box-sizing: border-box;
+      padding: 3px 24px 3px 26px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 59px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 60px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 30px; line-height: 1.1; }
-    .ct-demo-directory p { margin: 3px 0 0; color: #c9d1d9; font-size: 20px; line-height: 1.2; }
+    .ct-demo-directory svg { width: 220px; height: 48px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 27px; line-height: 1.05; }
+    .ct-demo-directory p { margin: 2px 0 0; color: #c9d1d9; font-size: 19px; line-height: 1.05; }
     .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
@@ -34,13 +34,13 @@ window.CracktroDeck.slide({
         illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
     const routes = s("svg", {
-      viewBox: "0 0 244 642", "aria-hidden": "true", focusable: "false",
+      viewBox: "0 0 244 654", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 105V576q0 27 27 27h128M47 495q0 27 27 27h128", opacity: ".55" }),
-      s("path", { d: "M47 105V63q0-27 27-27h128M47 105q9 12 27 12h128M47 171q0 27 27 27h128M47 252q0 27 27 27h128M47 333q0 27 27 27h128M47 414q0 27 27 27h128", "stroke-dasharray": "9 7" }),
-      s("circle", { cx: 47, cy: 105, r: 12, fill: "currentColor" }),
-      s("text", { x: 66, y: 105, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
+      s("path", { d: "M47 78V594q0 30 40 30h115M47 528q0 30 40 30h115", opacity: ".55" }),
+      s("path", { d: "M47 78V60q0-30 40-30h115M47 78q0 18 40 18h115M47 132q0 30 40 30h115M47 198q0 30 40 30h115M47 264q0 30 40 30h115M47 330q0 30 40 30h115M47 396q0 30 40 30h115M47 462q0 30 40 30h115", "stroke-dasharray": "9 7" }),
+      s("circle", { cx: 47, cy: 78, r: 12, fill: "currentColor" }),
+      s("text", { x: 66, y: 78, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
       head("Features · demo directory", ["Pick a demo and ", em("try it")], "Open a full talk or jump into a hands-on example in this deck."),
       h("div", { class: "ct-demo-map" }, routes, h("ul", { class: "ct-demo-directory" },
@@ -54,6 +54,12 @@ window.CracktroDeck.slide({
             s("circle", { cx: 28, cy: 34, r: 10, fill: "#171d2d" }),
             path("M28 67l11 11-11 11-11-11z"),
             s("circle", { cx: 132, cy: 56, r: 12 })), true),
+        stop(`${demoBase}path-dependence/`, "NEW TAB", "Organizational Path Dependence",
+          "Watch options narrow into a lock-in, then find the loop that keeps it there.",
+          art(path("M22 22q70 0 104 26h70M22 88q70 0 104-26h70M126 48v14"),
+            [[30, 34], [52, 52], [34, 70], [70, 40], [74, 66], [98, 54]].map(([x, y]) =>
+              s("circle", { cx: x, cy: y, r: 4, fill: "currentColor", stroke: "none" })),
+            s("path", { d: "M30 55q60 0 96 0h70", "stroke-dasharray": "5 6" })), true),
         stop(`${demoBase}onnx-webgpu/`, "NEW TAB", "Inside the token factory",
           "Follow six ONNX Runtime WebGPU improvements from prompt to answer.",
           art(path("M67 25h86l8 8v44l-8 8H67l-8-8V33zM19 54h40m102 0h40m-10-10 10 10-10 10M75 16v9m18-9v9m18-9v9m18-9v9m18-9v9m-72 60v9m18-9v9m18-9v9m18-9v9m18-9v9M81 52h24v17h31m-9-9 9 9-9 9")), true),
@@ -65,6 +71,9 @@ window.CracktroDeck.slide({
         stop(`${demoBase}odyssey/`, "NEW TAB", "Into the Radio Shadow",
           "See how Odyssey helps mobile apps adapt as bandwidth falls.",
           art(path("M23 90h174M50 90l15-55 15 55M60 55h10m-13 12h16M49 40a20 20 0 0 1 0-23m32 23a20 20 0 0 0 0-23M102 90V35l21-14 23 14v55m-44-55 21 14 23-14m-23 14v41m31-29 34-14m-34 25 34-9m-34 21 34-4")), true),
+        stop(`${demoBase}self-determination/`, "NEW TAB", "Self-determination theory",
+          "Compare the reasons behind identical checkmarks and try a different kind of support.",
+          art(path("M30 19h104v59H30zM89 33h102v57H89zM43 40h21m-21 14h12m60 9 10 10 22-24")), true),
         stop(`${demoBase}wanninkhof/`, "NEW TAB", "The Weight of a Gust",
           "Vary the gusts without changing the average wind. See what that does to ocean gas exchange.",
           art(path("M19 54h182M19 73h37l28-48 24 48 22-33 20 33h51M19 95c22-9 43 9 65 0s43 9 65 0 33 4 52 0")), true),

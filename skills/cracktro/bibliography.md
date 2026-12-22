@@ -123,6 +123,16 @@ example, with a registered `alce-code` and that element:
   locator: lines 355-376
 ```
 
+If the slide already has a visible source line, put `data-bibliography-refs`
+on that element in the slide module (for example,
+`{ "data-bibliography-refs": "alce alce-code" }` in `h(...)`). List the
+bibliography IDs credited by that line, separated by spaces. The authored
+line stays as written, including page numbers and caveats, and Cracktro omits
+the automatic footer chips for those works. Other footer chips and inline
+markers still render, and all registered citations remain in the bibliography
+and reading view. Use this on source lines that are visible throughout the
+slide, not on content that appears only on a later step.
+
 Cracktro automatically adds **Bibliography** after the last authored slide
 when at least one unlocked slide cites a work. If the [Ontology explorer](#ontology-explorer)
 is also generated, both slides share the **References** band. Otherwise the

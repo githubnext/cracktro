@@ -19,7 +19,8 @@ and are not defaults for a new deck.
   scenarios and metaphors get no `SYNTHETIC` or `ILLUSTRATIVE` label; notes disclose synthetic
   data, not conceptual content.
 - `people: mascots` (default): `mona` is a maintainer, `ducky` a community contributor; either can
-  be a developer. Never substitute a real name, handle or avatar. `people: github` is a host
+  be a developer. The RepoTown residents `waypoint`, `tusk`, `pip`, `patch`, `beacon` and `howl` add
+  variety: people without a `mascot` rotate through all eight by index. Never substitute a real name, handle or avatar. `people: github` is a host
   opt-in requiring consent (real logins via `aw.who`/`aw.crew`); record it in the layout.
 - Use only the supplied official mascot assets, never generated or redrawn imitations. Per the
   [mascot guidelines](https://brand.github.com/graphic-elements/mascots): sparingly, never as

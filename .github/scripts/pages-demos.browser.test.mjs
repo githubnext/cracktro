@@ -23,7 +23,7 @@ test("the starter and published demos display their local card before the runtim
   await stagePages(site);
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/wanninkhof/"]) {
+  for (const path of ["", "demos/attention/", "demos/gan/", "demos/tokengeist/", "demos/onnx-webgpu/", "demos/odyssey/", "demos/path-dependence/", "demos/self-determination/", "demos/wanninkhof/"]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const gate = Promise.withResolvers();
     await page.route("**/runtime.js", async route => {
@@ -51,7 +51,7 @@ test("the starter and published demos display their local card before the runtim
   }
 });
 
-test("the starter directory opens staged research demos in a new tab", async t => {
+test("the starter directory opens staged demos in new tabs with working presenter controls", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -104,18 +104,55 @@ test("the starter directory opens staged research demos in a new tab", async t =
   await lab.getByText("16.12 cm/h across both intervals", { exact: true }).waitFor();
 
   await ocean.goto(new URL("#finale", wanninkhof).href);
-  const finale = ocean.locator(".slide.active");
-  await finale.getByRole("heading", { name: "Square resolved winds before averaging." }).waitFor();
+  const variance = ocean.locator(".slide.active");
+  await variance.getByRole("heading", { name: "Square resolved winds before averaging." }).waitFor();
   await ocean.keyboard.press("ArrowRight");
-  const gustSquare = finale.getByText("100 cells", { exact: true }).first();
+  const gustSquare = variance.getByText("100 cells", { exact: true }).first();
   await gustSquare.waitFor();
   await ocean.keyboard.press("ArrowRight");
-  await finale.getByText("52 m²/s²", { exact: true }).waitFor();
-  await finale.getByText("36 m²/s²", { exact: true }).waitFor();
-  await finale.getByText("16 m²/s²", { exact: true }).waitFor();
+  await variance.getByText("52 m²/s²", { exact: true }).waitFor();
+  await variance.getByText("36 m²/s²", { exact: true }).waitFor();
+  await variance.getByText("16 m²/s²", { exact: true }).waitFor();
   await ocean.keyboard.press("ArrowLeft");
   await gustSquare.waitFor();
-  await finale.getByText("52 m²/s²", { exact: true }).waitFor({ state: "hidden" });
+  await variance.getByText("52 m²/s²", { exact: true }).waitFor({ state: "hidden" });
+
+  const pathCard = page.locator(".slide.active").getByRole("link", { name: /Organizational Path Dependence/ });
+  assert.equal(await pathCard.getAttribute("href"), "./demos/path-dependence/");
+  const [pathDeck] = await Promise.all([page.waitForEvent("popup"), pathCard.click()]);
+  await pathDeck.locator(".slide.active").getByRole("heading", { name: "Organizational Path Dependence" }).waitFor({ timeout: 7500 });
+  assert.equal(new URL(pathDeck.url()).pathname, new URL("demos/path-dependence/", url).pathname);
+
+  const sdtCard = page.locator(".slide.active").getByRole("link", { name: /Self-determination theory/ });
+  assert.equal(await sdtCard.getAttribute("href"), "./demos/self-determination/");
+  const [sdt] = await Promise.all([page.waitForEvent("popup"), sdtCard.click()]);
+  const sdtUrl = new URL("demos/self-determination/", url);
+  await sdt.locator(".slide.active").getByRole("heading", { name: "Self-determination theory" }).waitFor();
+  assert.equal(new URL(sdt.url()).pathname, sdtUrl.pathname);
+  await sdt.goto(new URL("#support", sdtUrl).href);
+  const support = sdt.locator(".slide.active");
+  const need = name => support.getByRole("button", { name, exact: true });
+  await need("Autonomy").waitFor();
+  assert.equal(await need("Autonomy").getAttribute("aria-pressed"), "true");
+  await need("Relatedness").press("Space");
+  await support.getByText("Make the next shift a partner", { exact: true }).waitFor();
+  assert.equal(await need("Relatedness").getAttribute("aria-pressed"), "true");
+  await sdt.keyboard.press("ArrowLeft");
+  await support.getByText("Make a good handover visible", { exact: true }).waitFor();
+  assert.equal(await need("Competence").getAttribute("aria-pressed"), "true");
+  await need("Autonomy").click();
+  await support.getByText("Choose how to give the handover", { exact: true }).waitFor();
+  await sdt.goto(new URL("#finale", sdtUrl).href);
+  const finale = sdt.locator(".slide.active");
+  await finale.getByText("What would you change?", { exact: true }).waitFor();
+  await sdt.keyboard.press("ArrowRight");
+  await finale.getByText("CANNED GOODS", { exact: true }).waitFor();
+  await sdt.keyboard.press("ArrowRight");
+  await finale.getByText("Keep the rule; show where supplies go.", { exact: true }).waitFor();
+  await sdt.keyboard.press("ArrowLeft");
+  await finale.getByText("Where would you put the new can now?", { exact: true }).waitFor();
+  await sdt.goto(new URL("#bibliography", sdtUrl).href);
+  await sdt.locator(".slide.active").getByRole("link", { name: "https://doi.org/10.1037/0003-066X.55.1.68" }).waitFor();
 });
 
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
