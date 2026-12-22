@@ -40,6 +40,21 @@ test("integrated verifier captures a full-motion deck into a revision-bound bund
     checks: [{ name: "node-version", argv: ["node", "--version"] }],
   }));
   const outDir = join(outRoot, sha);
+  const testDeps = {
+    liveness: records => ({
+      complete: true,
+      pass: true,
+      content: records.length,
+      live: records.length,
+      simulations: 0,
+      animations: 0,
+      data: 0,
+      longestQuiet: [],
+      chartFailures: [],
+      bands: [],
+      inertBands: [],
+    }),
+  };
   try {
     const chromium = await loadPlaywright(root);
     const browser = await launchBrowser(chromium);
@@ -56,7 +71,7 @@ test("integrated verifier captures a full-motion deck into a revision-bound bund
     contextFile,
     outDir,
     timeout: 30000,
-  });
+  }, testDeps);
   assert.equal(report.status, "complete", JSON.stringify(report.firstFailure));
   assert.equal(report.browser.status, "passed");
   assert.deepEqual(report.coverage.extracted, [slideIds[0]]);
@@ -65,4 +80,22 @@ test("integrated verifier captures a full-motion deck into a revision-bound bund
   assert.ok(report.artifacts.captures[slideIds[0]]);
   assert.ok((await readFile(report.artifacts.captures[slideIds[0]])).length > 0);
   assert.deepEqual(report.checks.map(check => check.status), ["passed"]);
+
+  const extension = await runIntegratedVerification({
+    root,
+    sha,
+    ids: null,
+    all: true,
+    serve: true,
+    contextFile,
+    outDir,
+    extend: true,
+    timeout: 30000,
+  }, testDeps);
+  assert.equal(extension.status, "complete", JSON.stringify(extension.firstFailure));
+  assert.deepEqual(extension.coverage.extracted, slideIds);
+  assert.deepEqual(extension.coverage.captured, slideIds);
+  for (const id of slideIds) {
+    assert.ok((await readFile(extension.artifacts.captures[id])).length > 0);
+  }
 });

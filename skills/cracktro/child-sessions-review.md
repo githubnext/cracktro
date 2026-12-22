@@ -97,14 +97,20 @@ captures and check/run logs. A nonzero exit means blocked or failed evidence.
 Dirty inputs, a mismatched or changed HEAD, reduced motion, missing browser or
 checks, incomplete extracts, indeterminate frames, and inaccessible captures
 never pass.
+Every discovered render input must also exist in the requested Git revision;
+ignored or otherwise unrevisioned deck assets block verification. Extension
+reuse requires the installed verifier-source fingerprint to match, and each
+capture attempt writes to a fresh private directory so stale poller output
+cannot satisfy a later attempt.
 
 To extend a passing bundle for the all-deck review, rerun with the same
 revision, layout, context, preview mode and rendering settings, add
 `--extend --all --out <bundle-directory>`, and provide the same context and
 metaphor-pass inputs. Already-covered slides are reused only after their extract
-and captures pass content-digest checks; settings, browser-build or check
-changes reject extension. New extension output is staged and only replaces the
-existing bundle on success. The manifest marks partial liveness as `incomplete`
+and captures pass content-digest checks; settings, browser-build,
+installed verifier-source or check changes reject extension. New extension
+output is staged and only replaces the existing bundle on success. The manifest
+marks partial liveness as `incomplete`
 and gates its pass/fail result on full non-frozen slide coverage. The tool does
 not render scores, perform independent review, change source or make gate
 decisions.

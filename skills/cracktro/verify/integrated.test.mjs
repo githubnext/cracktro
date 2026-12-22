@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { integratedHTML, parseCLI, runIntegratedVerification } from "./integrated.mjs";
+import { acceptReceiverWrite, integratedHTML, parseCLI, runIntegratedVerification } from "./integrated.mjs";
 
 const SHA = "a".repeat(40);
 
@@ -27,6 +28,21 @@ test("integrated browser bootstrap loads reviewed external scripts with data-onl
   assert.deepEqual(JSON.parse(runner.searchParams.get("ids")), ["slide-a"]);
   assert.equal(runner.searchParams.get("post"), "https://example.test/.well-known/cracktro/integrated-receive");
   assert.equal(runner.searchParams.get("timeout"), "15000");
+});
+
+test("integrated receiver accepts only ordered, write-once runner artifacts", () => {
+  const ids = ["slide-a", "slide-b"];
+  const received = new Set();
+  assert.equal(acceptReceiverWrite("/manifest.json", ids, received), null);
+  assert.equal(acceptReceiverWrite("/slide-c.jpg", ids, received), null);
+  assert.equal(acceptReceiverWrite("/slide-a.jpg", ids, received), null);
+  assert.equal(acceptReceiverWrite("/records.json", ids, received), "records.json");
+  assert.equal(acceptReceiverWrite("/records.json", ids, received), null);
+  assert.equal(acceptReceiverWrite("/slide-a.jpg", ids, received), "slide-a.jpg");
+  assert.equal(acceptReceiverWrite("/slide-a.jpg", ids, received), null);
+  assert.equal(acceptReceiverWrite("/capture-result.json", ids, received), "capture-result.json");
+  assert.equal(acceptReceiverWrite("/error.json", ids, received), null);
+  assert.equal(acceptReceiverWrite("/slide-b.jpg", ids, received), null);
 });
 
 async function fixture(t, { slides: fixtureSlides, deckAtRoot = false } = {}) {
@@ -60,6 +76,7 @@ async function fixture(t, { slides: fixtureSlides, deckAtRoot = false } = {}) {
     gitState: async () => ({ head: SHA, status: "" }),
     loadLayout: () => ({ root, deck: deckAtRoot ? root : join(root, "deck"), slides: join(root, "slides.md") }),
     loadSlides: () => slides,
+    verifyRevisionInput: async () => {},
     checkImages: () => ({ assets: [] }),
     signals: records => ({ records: records.map(record => ({ ...record, kind: "slide", flags: [] })), missing: [] }),
     liveness: (records, allSlides, metaphors) => {
@@ -305,6 +322,37 @@ test("same-revision extension adds only uncovered slides and rejects changed set
   assert.equal(await readFile(join(f.outDir, "manifest.json"), "utf8"), savedManifest);
 });
 
+test("installed verifier sources are bound to extensions and rechecked after capture", async t => {
+  const f = await fixture(t);
+  let fingerprint = "installed-sources-v1";
+  f.deps.verificationSourcesFingerprint = async () => fingerprint;
+  const first = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(first.status, "complete");
+
+  fingerprint = "installed-sources-v2";
+  const extension = await runIntegratedVerification({
+    ...f.options,
+    ids: null,
+    all: true,
+    extend: true,
+  }, f.deps);
+  assert.equal(extension.status, "blocked");
+  assert.match(extension.firstFailure.message, /inputs or render settings differ/);
+
+  const changedDuringCapture = await fixture(t);
+  let captureFingerprint = "installed-sources-v1";
+  changedDuringCapture.deps.verificationSourcesFingerprint = async () => captureFingerprint;
+  const capture = changedDuringCapture.deps.captureEvidence;
+  changedDuringCapture.deps.captureEvidence = async input => {
+    const evidence = await capture(input);
+    captureFingerprint = "installed-sources-v2";
+    return evidence;
+  };
+  const changed = await runIntegratedVerification(changedDuringCapture.options, changedDuringCapture.deps);
+  assert.equal(changed.status, "blocked");
+  assert.match(changed.firstFailure.message, /sources changed during verification/);
+});
+
 test("same-revision extension rejects a different browser build", async t => {
   const f = await fixture(t);
   const first = await runIntegratedVerification(f.options, f.deps);
@@ -346,6 +394,37 @@ test("extension rejects altered extract and capture artifacts", async t => {
     assert.equal(await readFile(join(f.outDir, "manifest.json"), "utf8"), savedManifest);
     assert.equal(await readFile(logPath, "utf8"), savedLog);
   }
+});
+
+test("unreadable reused captures block an extension", async t => {
+  const f = await fixture(t);
+  const first = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(first.status, "complete");
+  const reusedCapture = first.artifacts.captures["slide-a"];
+  let reads = 0;
+  f.deps.fs = {
+    readFile: async (path, ...args) => {
+      if (path === reusedCapture && ++reads === 2) {
+        const error = new Error("Permission denied");
+        error.code = "EACCES";
+        throw error;
+      }
+      return readFile(path, ...args);
+    },
+    writeFile,
+    mkdir,
+    chmod: async () => {},
+    stat: async path => ({ size: (await readFile(path)).length }),
+    access: async path => readFile(path),
+  };
+  const extension = await runIntegratedVerification({
+    ...f.options,
+    ids: null,
+    all: true,
+    extend: true,
+  }, f.deps);
+  assert.equal(extension.status, "blocked");
+  assert.match(extension.firstFailure.message, /Permission denied/);
 });
 
 test("failed extension keeps the prior manifest and check logs unchanged", async t => {
@@ -556,6 +635,47 @@ test("changes under an in-deck skills directory invalidate the revision-bound ru
   const report = await runIntegratedVerification(f.options, f.deps);
   assert.equal(report.status, "blocked");
   assert.match(report.firstFailure.message, /Layout, slide, or deck inputs changed/);
+});
+
+test("generated output directories are excluded from layout inputs", async t => {
+  const f = await fixture(t);
+  const outputs = ["dist", "build", "out"];
+  for (const name of outputs) {
+    const directory = join(f.root, "deck", name);
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, "generated.js"), "before\n");
+  }
+  const capture = f.deps.captureEvidence;
+  f.deps.captureEvidence = async input => {
+    const evidence = await capture(input);
+    for (const name of outputs) await writeFile(join(f.root, "deck", name, "generated.js"), "after\n");
+    return evidence;
+  };
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "complete", JSON.stringify(report.firstFailure));
+});
+
+test("ignored render inputs not present in the requested revision are rejected", async t => {
+  const f = await fixture(t);
+  await writeFile(join(f.root, ".gitignore"), "deck/ignored-slide.js\n");
+  execFileSync("git", ["init", "--quiet"], { cwd: f.root });
+  execFileSync("git", ["config", "user.name", "Cracktro Test"], { cwd: f.root });
+  execFileSync("git", ["config", "user.email", "cracktro-test@example.test"], { cwd: f.root });
+  execFileSync("git", ["add", "-A"], { cwd: f.root });
+  execFileSync("git", ["commit", "--quiet", "-m", "Fixture"], { cwd: f.root });
+  f.options.sha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: f.root, encoding: "utf8" }).trim();
+  f.deps.gitRoot = async () => f.root;
+  f.deps.gitState = undefined;
+  f.deps.verifyRevisionInput = undefined;
+  await writeFile(join(f.root, "deck/ignored-slide.js"), "export const slide = 'unrevisioned';\n");
+  let captures = 0;
+  const capture = f.deps.captureEvidence;
+  f.deps.captureEvidence = async input => { captures++; return capture(input); };
+
+  const report = await runIntegratedVerification(f.options, f.deps);
+  assert.equal(report.status, "blocked");
+  assert.match(report.firstFailure.message, /not present in the requested revision/);
+  assert.equal(captures, 0);
 });
 
 test("split slide sources and reference registries outside the deck are fingerprinted", async t => {

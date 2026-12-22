@@ -258,6 +258,25 @@ const RANK_SCRIPT_PATH = "/.well-known/cracktro/rank-extract.js";
 const RUNNER_SCRIPT_PATH = "/.well-known/cracktro/integrated-runner.js";
 const RECEIVE_PATH = "/.well-known/cracktro/integrated-receive";
 
+export function acceptReceiverWrite(pathname, ids, received) {
+  const name = fileName(pathname);
+  const allowed = new Set([
+    "records.json",
+    "capture-result.json",
+    "error.json",
+    ...ids.map(id => `${id}.jpg`),
+  ]);
+  if (!name || !allowed.has(name) || received.has("error.json") || received.has("capture-result.json")) {
+    return null;
+  }
+  if (name === "records.json" && received.size !== 0) return null;
+  if (name === "capture-result.json" && !received.has("records.json")) return null;
+  if (name.endsWith(".jpg") && !received.has("records.json")) return null;
+  if (received.has(name)) return null;
+  received.add(name);
+  return name;
+}
+
 export function integratedHTML(html, pageURL, { ids, post, timeout }) {
   const origin = new URL(pageURL).origin;
   const rankScript = new URL(RANK_SCRIPT_PATH, origin).href;
@@ -304,6 +323,16 @@ async function waitForCaptureResult(captureDir, timeout, count) {
   throw new Error("Timed out waiting for integrated browser captures.");
 }
 
+async function writeAtomically(path, contents) {
+  const temporaryPath = `${path}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporaryPath, contents, { flag: "wx", mode: 0o600 });
+    await rename(temporaryPath, path);
+  } finally {
+    await rm(temporaryPath, { force: true }).catch(() => {});
+  }
+}
+
 async function captureEvidence({ root, url, ids, outDir, timeout }) {
   let preview = null;
   let browser = null;
@@ -325,7 +354,7 @@ async function captureEvidence({ root, url, ids, outDir, timeout }) {
     page.on("pageerror", error => errors.push(error.message));
     page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
     page.setDefaultTimeout(timeout);
-    const captureDir = join(outDir, "captures");
+    const captureDir = join(outDir, "capture-attempts", randomUUID());
     await mkdir(captureDir, { recursive: true, mode: 0o700 });
     const scriptSources = new Map([
       [RANK_SCRIPT_PATH, new URL("../story/rank-extract.js", import.meta.url)],
@@ -333,18 +362,23 @@ async function captureEvidence({ root, url, ids, outDir, timeout }) {
     ]);
     let injected = false;
     let targetOrigin = null;
+    const received = new Set();
     await page.route("**/*", async route => {
       const request = route.request();
       const requestURL = new URL(request.url());
       if (requestURL.origin === targetOrigin && request.frame() === page.mainFrame() &&
           requestURL.pathname.startsWith(`${RECEIVE_PATH}/`) && request.method() === "POST") {
-        const name = fileName(`/${requestURL.pathname.slice(RECEIVE_PATH.length + 1)}`);
+        const name = acceptReceiverWrite(
+          `/${requestURL.pathname.slice(RECEIVE_PATH.length + 1)}`,
+          ids,
+          received,
+        );
         if (!name) {
           await route.fulfill({ status: 400, body: "bad file name" });
           return;
         }
         const body = request.postDataBuffer()?.toString("utf8") ?? "";
-        await writeFile(join(captureDir, name), decodeReceivedBody(body));
+        await writeAtomically(join(captureDir, name), decodeReceivedBody(body));
         await route.fulfill({ status: 200, body: `saved ${name}` });
         return;
       }
@@ -435,7 +469,11 @@ async function exists(path) {
   try { await access(path); return true; } catch { return false; }
 }
 
-async function layoutFingerprint(root, layout) {
+async function layoutFingerprint(root, layout, {
+  sha,
+  gitRoot,
+  verifyRevisionInput,
+}) {
   const files = [
     join(layout.root, ".github/cracktro.md"),
     ...slideSourceFiles(layout.slides),
@@ -445,6 +483,7 @@ async function layoutFingerprint(root, layout) {
     ".github", ".agents", ".copilot", ".vscode", "node_modules",
     ".cracktro-work", ".cracktro", "coverage", "dist", "build", "out", ".cache", ".vite", ".next",
   ]);
+  const resolvedGitRoot = await realpath(gitRoot);
   const visit = async dir => {
     for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
       if (entry.name === ".git" ||
@@ -458,6 +497,8 @@ async function layoutFingerprint(root, layout) {
   await visit(layout.deck);
   const digest = createHash("sha256");
   for (const path of [...new Set(files)].sort()) {
+    const repoPath = relative(resolvedGitRoot, await realpath(path)).split(sep).join("/");
+    await verifyRevisionInput(path, { sha, gitRoot, repoPath });
     digest.update(relative(root, path));
     digest.update(Buffer.from([0]));
     await new Promise((resolveRead, rejectRead) => {
@@ -466,6 +507,41 @@ async function layoutFingerprint(root, layout) {
       stream.once("error", rejectRead);
       stream.once("end", resolveRead);
     });
+    digest.update(Buffer.from([0xff]));
+  }
+  return digest.digest("hex");
+}
+
+async function verificationSourcesFingerprint(fs) {
+  const sources = [
+    ["entrypoint", new URL("../is-main.mjs", import.meta.url)],
+    ["verifier", new URL("./integrated.mjs", import.meta.url)],
+    ["runner", new URL("./integrated-runner.js", import.meta.url)],
+    ["extractor", new URL("../story/rank-extract.js", import.meta.url)],
+    ["browser-driver", new URL("./shoot.mjs", import.meta.url)],
+    ["debug", new URL("../debug.mjs", import.meta.url)],
+    ["layout-loader", new URL("../build/layout.js", import.meta.url)],
+    ["slide-loader", new URL("../build/slides.js", import.meta.url)],
+    ["reference-registry", new URL("../build/bibliography.js", import.meta.url)],
+    ["bibtex", new URL("../build/bibtex.js", import.meta.url)],
+    ["staleness", new URL("../build/staleness.js", import.meta.url)],
+    ["rank-model", new URL("../build/rank.js", import.meta.url)],
+    ["visualization", new URL("../build/visualization.js", import.meta.url)],
+    ["image-validator", new URL("../build/images.js", import.meta.url)],
+    ["ontology", new URL("../build/ontology.js", import.meta.url)],
+    ["rank", new URL("../story/rank.mjs", import.meta.url)],
+    ["rank-profile", new URL("../story/profile.mjs", import.meta.url)],
+    ["rank-timeline", new URL("../story/timeline.mjs", import.meta.url)],
+    ["rank-image-quality", new URL("../story/image-quality.mjs", import.meta.url)],
+    ["metaphor-validator", new URL("../metaphors/catalog.mjs", import.meta.url)],
+    ["receiver", new URL("../story/receive.mjs", import.meta.url)],
+    ["preview-server", new URL("../serve.mjs", import.meta.url)],
+  ];
+  const digest = createHash("sha256");
+  for (const [name, path] of sources) {
+    digest.update(name);
+    digest.update(Buffer.from([0]));
+    digest.update(await fs.readFile(path));
     digest.update(Buffer.from([0xff]));
   }
   return digest.digest("hex");
@@ -524,6 +600,19 @@ export async function runIntegratedVerification(options, deps = {}) {
   } = options;
   const fs = deps.fs ?? { readFile, writeFile, mkdir, chmod, stat, access };
   const state = deps.gitState ?? gitState;
+  const verifyRevisionInput = deps.verifyRevisionInput ?? ((_path, { sha, gitRoot, repoPath }) => {
+    if (repoPath === ".." || repoPath.startsWith("../") || repoPath.startsWith("/")) {
+      throw new Error(`Render input is outside the revision-bound checkout: ${_path}`);
+    }
+    try {
+      execFileSync("git", ["cat-file", "-e", `${sha}:${repoPath}`], {
+        cwd: gitRoot,
+        stdio: "ignore",
+      });
+    } catch {
+      throw new Error(`Render input is not present in the requested revision: ${_path}`);
+    }
+  });
   const manifest = {
     schemaVersion: 1,
     requestedSha: sha,
@@ -545,7 +634,8 @@ export async function runIntegratedVerification(options, deps = {}) {
   let priorManifest = null;
   let metaphors = null;
   let metaphorsHash = null;
-  let extractorHash = null;
+  let sourcesHash = null;
+  let checkoutRoot = null;
   let workingDir = outDir;
   let extensionStage = null;
   let sawBlockedFailure = false;
@@ -568,7 +658,7 @@ export async function runIntegratedVerification(options, deps = {}) {
   };
   try {
     if (!SHA.test(sha || "")) throw new Error("Expected a full 40- or 64-character commit SHA.");
-    const checkoutRoot = deps.gitRoot
+    checkoutRoot = deps.gitRoot
       ? resolve(await deps.gitRoot(root))
       : deps.gitState
         ? resolve(root)
@@ -606,8 +696,7 @@ export async function runIntegratedVerification(options, deps = {}) {
     if (unknown.length) throw new Error(`Unknown slide ID(s): ${unknown.join(", ")}.`);
     manifest.coverage.requested = [...ids];
 
-    const extractor = await fs.readFile(new URL("../story/rank-extract.js", import.meta.url));
-    extractorHash = hash(extractor);
+    sourcesHash = await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs);
     const settings = {
       viewport: [1280, 720],
       deviceScaleFactor: 1,
@@ -616,12 +705,16 @@ export async function runIntegratedVerification(options, deps = {}) {
       capture: "rank-final-jpeg",
       chromeArgs: (process.env.CRACKTRO_SHOOT_CHROME_ARGS || "").split(/\s+/).filter(Boolean),
       chromePath: process.env.CHROME_PATH || null,
-      extractorHash,
+      verificationSourcesHash: sourcesHash,
     };
     const currentInputs = {
       sha,
       root: resolve(root),
-      layoutHash: await layoutFingerprint(root, layout),
+      layoutHash: await layoutFingerprint(root, layout, {
+        sha,
+        gitRoot: checkoutRoot,
+        verifyRevisionInput,
+      }),
       contextHash,
       metaphorsHash,
       previewMode: serve ? "serve" : "url",
@@ -800,8 +893,8 @@ export async function runIntegratedVerification(options, deps = {}) {
       ...Object.values(manifest.artifacts.captures),
       ...checkResults.map(check => check.logPath),
     ]) {
-      await fs.access(path);
-      if ((await fs.stat(path)).size === 0) throw new Error(`Evidence artifact is empty: ${path}`);
+      const bytes = await fs.readFile(path);
+      if (bytes.length === 0) throw new Error(`Evidence artifact is empty: ${path}`);
     }
     const extractBytes = await fs.readFile(manifest.artifacts.extract);
     const captureBytes = {};
@@ -825,10 +918,14 @@ export async function runIntegratedVerification(options, deps = {}) {
       if (metaphorsFile && hash(await fs.readFile(metaphorsFile)) !== manifest.inputs?.metaphorsHash) {
         addFailure("Metaphor pass changed during the run.");
       }
-      if (extractorHash !== hash(await fs.readFile(new URL("../story/rank-extract.js", import.meta.url)))) {
-        addFailure("Rank extractor changed during verification.");
+      if (sourcesHash !== await (deps.verificationSourcesFingerprint ?? verificationSourcesFingerprint)(fs)) {
+        addFailure("Installed integrated verifier sources changed during verification.");
       }
-      if (layout && await layoutFingerprint(root, layout) !== manifest.inputs?.layoutHash) {
+      if (layout && await layoutFingerprint(root, layout, {
+        sha,
+        gitRoot: checkoutRoot,
+        verifyRevisionInput,
+      }) !== manifest.inputs?.layoutHash) {
         addFailure("Layout, slide, or deck inputs changed during verification.");
       }
     } catch (error) {
