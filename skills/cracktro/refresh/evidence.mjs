@@ -119,10 +119,9 @@ const maskNonCode = src => {
   return chars.join("");
 };
 
-// `SynthDef.music` is a map whose keys are arbitrary track names, not citation fields.
-// Mask only direct `evidence` keys in that map; keep track values visible and never
-// evaluate deck source.
-const maskSynthMusic = (src, code) => {
+// Track, band and theme names are not citation fields. Mask only direct map keys,
+// leaving their values visible for citation discovery without executing source.
+const maskNamedMaps = (src, code) => {
   const chars = code.split("");
   const skipSpace = index => {
     while (/\s/.test(code[index] ?? "")) index++;
@@ -132,9 +131,10 @@ const maskSynthMusic = (src, code) => {
     while (index >= 0 && /\s/.test(code[index])) index--;
     return code[index];
   };
-  const configOpen = call => {
+  const configOpen = (call, allowArrow) => {
     const argument = skipSpace(call);
     if (code[argument] === "{") return argument;
+    if (!allowArrow) return -1;
     const arrow = /^(?:[A-Za-z_$][\w$]*|\(\s*(?:[A-Za-z_$][\w$]*)?\s*\))\s*=>\s*\(\s*/.exec(code.slice(argument));
     if (!arrow) return -1;
     const open = skipSpace(argument + arrow[0].length);
@@ -145,7 +145,7 @@ const maskSynthMusic = (src, code) => {
       return -1;
     }
   };
-  const maskTrackNames = open => {
+  const maskNames = open => {
     let end;
     try {
       end = literalEnd(src, open);
@@ -172,8 +172,9 @@ const maskSynthMusic = (src, code) => {
       else if (code[i] === ")") parens--;
     }
   };
-  for (const match of code.matchAll(/\bCracktroDeck\s*\.\s*synth\s*\(/g)) {
-    const open = configOpen(match.index + match[0].lastIndexOf("(") + 1);
+  for (const match of code.matchAll(/\bCracktroDeck\s*\.\s*(synth|create)\s*\(/g)) {
+    const mapNames = match[1] === "synth" ? ["music"] : ["bands", "themes"];
+    const open = configOpen(match.index + match[0].lastIndexOf("(") + 1, match[1] === "synth");
     if (open < 0) continue;
     let end;
     try {
@@ -184,14 +185,17 @@ const maskSynthMusic = (src, code) => {
 
     let braces = 0, brackets = 0, parens = 0;
     for (let i = open + 1; i < end - 1; i++) {
-      if (braces === 0 && brackets === 0 && parens === 0 && (code.startsWith("music", i) || src[i] === "'" || src[i] === '"')) {
-        const identifier = code.startsWith("music", i) && !/[\w$]/.test(code[i + 5] ?? "");
-        const quoted = !identifier && /^(['"])music\1/.exec(src.slice(i));
-        if ((identifier || quoted) && ["{", ","].includes(previousCode(i - 1))) {
-          const colon = skipSpace(i + (identifier ? 5 : quoted[0].length));
-          const value = skipSpace(colon + 1);
-          if (code[colon] === ":" && code[value] === "{") {
-            maskTrackNames(value);
+      for (const mapName of mapNames) {
+        if (braces === 0 && brackets === 0 && parens === 0 && (code.startsWith(mapName, i) || src[i] === "'" || src[i] === '"')) {
+          const identifier = code.startsWith(mapName, i) && !/[\w$]/.test(code[i + mapName.length] ?? "");
+          const quoted = !identifier && (src[i] === "'" || src[i] === '"') &&
+            src.slice(i, i + mapName.length + 2) === `${src[i]}${mapName}${src[i]}`;
+          if ((identifier || quoted) && ["{", ","].includes(previousCode(i - 1))) {
+            const colon = skipSpace(i + mapName.length + (identifier ? 0 : 2));
+            const value = skipSpace(colon + 1);
+            if (code[colon] === ":" && code[value] === "{") {
+              maskNames(value);
+            }
           }
         }
       }
@@ -309,7 +313,7 @@ const excerptError = cfg => {
 const findConfigs = (src, deckFile) => {
   const file = relative(layout.deck, deckFile);
   const location = offset => `${file}:${src.slice(0, offset).split("\n").length}`;
-  const code = maskSynthMusic(src, maskNonCode(src));
+  const code = maskNamedMaps(src, maskNonCode(src));
   // Forwarding an excerpt that is defined as a literal elsewhere, e.g. `evidence: stage.evidence` in a shared helper.
   const forwards = new Set([...code.matchAll(/\bevidence\s*:\s*[A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*)*\s*\??\.\s*evidence\b(?!\s*[\w$.?([])/g)].map(m => m.index));
   return [...code.matchAll(/\b(?:CracktroDeck\s*\.\s*evidence\s*\(|evidence\s*:)\s*/g)].flatMap(m => {

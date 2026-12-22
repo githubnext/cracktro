@@ -71,6 +71,37 @@ test("inline and footer citation chips shrink with slide text across viewport si
   }
 });
 
+test("citation chips remain opaque over slide graphics in both themes and citation skins", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+  await page.goto(new URL("./bibliography.browser.fixture.html?diagnose&surfaces#first", import.meta.url).href);
+  await page.locator(".cr-bib-footer .cr-cite").waitFor();
+  const transparent = await page.addStyleTag({ content: ".cr-cite { background: transparent !important; }" });
+  const exposed = await page.evaluate(async () =>
+    (await (await window.CracktroDeck.deck().diagnose()).scan("first", { samples: 0 })).findings);
+  assert.ok(exposed.some(f => f.rule === "see-through-text" && f.text === "[1] Chen, 2026"), "the graphic exposes transparent citation text");
+  await transparent.evaluate(node => node.remove());
+  for (const skin of ["default", "academic", "science", "business"]) {
+    for (const theme of skin === "default" ? ["light", "dark"] : ["light"]) {
+      const result = await page.evaluate(async ({ skin, theme }) => {
+        const deck = window.CracktroDeck.deck();
+        deck.skin(skin);
+        deck.scheme(theme);
+        const scan = await (await deck.diagnose()).scan("first", { samples: 0 });
+        const backgrounds = [...document.querySelectorAll(".slide.active .cr-cite")].map(el => getComputedStyle(el).backgroundColor);
+        return { backgrounds, findings: scan.findings.filter(f => f.rule === "see-through-text" && ["[1] Chen, 2026", "[2]"].includes(f.text)) };
+      }, { skin, theme });
+      assert.equal(result.backgrounds.length, 2);
+      assert.ok(result.backgrounds.every(background => /^rgb\(/.test(background)), `${skin} ${theme}: ${result.backgrounds}`);
+      assert.deepEqual(result.findings, [], `${skin} ${theme}`);
+    }
+  }
+});
+
 test("public citations follow steps, open accessibly, and link a searchable index to citing slides", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

@@ -14,6 +14,9 @@ const data = {
 const first = h("section", { class: "slide" }, h("h1", {}, "First claim"), h("p", { id: "chart", "data-step": 1 }, "Chart"));
 const exported = { paper: '@article{paper,\n  title = {{An example <paper>}}\n}\n', data: '@misc{data,\n  title = {{Observations}}\n}\n' };
 const params = new URLSearchParams(location.search);
+if (params.has("surfaces")) first.append(CracktroDeck.s("svg", {
+  style: "position:absolute;right:7%;bottom:7%;width:260px;height:50px", viewBox: "0 0 260 50", "aria-hidden": "true",
+}, CracktroDeck.s("line", { x1: 0, y1: 25, x2: 260, y2: 25, stroke: "red", "stroke-width": 4 })));
 const noIndex = params.has("noIndex");
 const copied = h("output", { id: "copied", hidden: true });
 document.body.append(copied);
@@ -31,6 +34,7 @@ new MutationObserver(records => {
   }
 }).observe(document.body, { childList: true, subtree: true });
 window.deck = create({
+  skins: params.has("surfaces") ? { default: {}, academic: CracktroDeck.skins.academic, science: CracktroDeck.skins.science, business: CracktroDeck.skins.business } : undefined,
   css: ".slide { padding: 8%; font-size: 36px; display: grid; grid-template-rows: auto 1fr; } [data-bibliography-index] { max-height: 410px; }",
   slides: [
     { id: "first", group: "Research", el: first, notes: "Why: Review the results.", ...reveal(first, 1) },

@@ -93,6 +93,8 @@ node "$SKILL_DIR/refresh/evidence.mjs" check --measurement research/results.json
   `music` map is treated as a track name. Map values remain in citation discovery, including nested evidence fields
   and `CracktroDeck.evidence(...)` calls. Other dynamic configs, including block-bodied arrows and computed music
   maps, are not specially excluded.
+  Similarly, a direct `evidence` key in a literal `bands` or `themes` map inside a literal
+  `CracktroDeck.create({...})` config is a name, not a citation; its value remains subject to citation discovery.
 - Results: valid `run`/`diff` → `skipped` (neither verified nor failure); unreadable config (incl. template
   expressions) → `unverifiable` with file, line and reason; failures `invalid-pin`, `invalid-config`, `drift`. It
   reports all and continues; any failure exits 1 (also with `--json`). Empty deck → zero checked. A missing layout is

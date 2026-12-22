@@ -1,5 +1,8 @@
 # Authoring a bibliography
 
+Inline and footer citation buttons have opaque, theme-aware surfaces so slide
+graphics cannot show through their text.
+
 Use this for “cite this paper”, “where did this number come from?”, research
 decks and source audits. Existing decks need no registry or migration. The
 **record** identifies the work once; each **use** explains what it does here.
