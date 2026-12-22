@@ -1,7 +1,7 @@
 // The WebGL viewer: renders a world (see world.js) as an isometric city with a DOM HUD, keyboard-navigable building
 // list, tooltips and camera controls. Building meshes come from render/buildings.js; NPCs are drawn from the world.
 import { fail, clamp, hash } from "./util.js";
-import { ENGINE_NAMES, AVATARS, AVATAR_FILES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } from "./catalog.js";
+import { ENGINE_NAMES, AVATARS, AVATAR_FILES, AVATAR_NAMES, HALL, KINDS, KIND_NAMES, BUILDINGS, SIGNS } from "./catalog.js";
 import { OCTICONS } from "./octicons.js";
 import { summarize } from "./model.js";
 import { PITCH, roadAt, keyOf, route, lengthOf, pointAt, heightOf, spansOf, lotAt } from "./layout.js";
@@ -902,8 +902,8 @@ function view(container, input, options = {}) {
   const swatch = color => h("span", { class: "ccity-dot", style: `background:${color}` });
   // The mascot photo in a ring of its role colour (Mona maintainer blue, Ducky contributor green), as in the aw kit.
   const face = name => h("img", { class: "ccity-face", alt: "", src: new URL(AVATAR_FILES[name], assetBase).href, style: `border-color:${hex(name === "mona" ? theme.info : theme.ok)}` });
-  // A mascot (Mona, Ducky) or a coding agent's engine (Copilot, Claude, ...) by name.
-  const who = name => ENGINE_NAMES[name] || (name === "mona" ? "Mona" : "Ducky");
+  // A mascot or a coding agent's engine by name.
+  const who = name => ENGINE_NAMES[name] || AVATAR_NAMES[name];
   const STATE_TEXT = { success: "passing", failure: "failing", running: "running", pending: "pending" };
   function describe(e) {
     const ref = e.ref ? ` ${e.ref}` : "";

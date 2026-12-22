@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Copies release artifacts, never builds or patches the game implementation.
+// Copies release artifacts and overlays the upstream resident roster and portraits.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtemp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -15,6 +15,8 @@ export const RELEASE = Object.freeze({
   sha256: "647ef26a2c2a0735784d14dec350124f5e7428a62643313e613a32f3769582e7",
 });
 export const RELEASE_URL = `https://github.com/${RELEASE.repository}/releases/download/${RELEASE.tag}/${RELEASE.asset}`;
+const UPSTREAM = `https://github.com/${RELEASE.repository}.git`;
+export const RESIDENTS_COMMIT = "955b43a2e9358dbb42465f82ecbe16e1b0ee0f33";
 export const OUT = new URL("../engine/repotown/", import.meta.url);
 export const digest = bytes => createHash("sha256").update(bytes).digest("hex");
 
@@ -22,7 +24,66 @@ export function verifyArchive(bytes) {
   if (digest(bytes) !== RELEASE.sha256) throw new Error("Repotown release SHA-256 mismatch");
 }
 
-export async function vendor({ archive, check = false } = {}) {
+export async function checkLatestRelease(fetchRelease = fetch) {
+  const response = await fetchRelease(`https://api.github.com/repos/${RELEASE.repository}/releases/latest`);
+  if (!response.ok) throw new Error(`Repotown latest release: HTTP ${response.status}`);
+  const { tag_name: tag, assets } = await response.json();
+  if (typeof tag !== "string" || !/^v\d+\.\d+\.\d+$/.test(tag) || !Array.isArray(assets)) {
+    throw new Error("Repotown latest release has invalid metadata");
+  }
+  const asset = `repotown-runtime-${tag}.tar.gz`;
+  const runtime = assets.find(entry => entry?.name === asset && entry.state === "uploaded");
+  if (typeof runtime?.digest !== "string" || !/^sha256:[a-f0-9]{64}$/.test(runtime.digest)) {
+    throw new Error(`Repotown ${tag}: no published runtime asset with a SHA-256 digest`);
+  }
+  if (tag !== RELEASE.tag) {
+    throw new Error(`Repotown is pinned to ${RELEASE.tag}; upstream latest is ${tag}. Review ${asset} and update the pin before vendoring.`);
+  }
+  if (asset !== RELEASE.asset || runtime.digest !== `sha256:${RELEASE.sha256}`) {
+    throw new Error(`Repotown ${tag}: published runtime asset does not match the pin`);
+  }
+}
+
+function replaceOnce(source, before, after) {
+  const at = source.indexOf(before);
+  if (at < 0 || at !== source.lastIndexOf(before)) throw new Error(`Repotown resident overlay expected one occurrence of: ${before}`);
+  return source.slice(0, at) + after + source.slice(at + before.length);
+}
+
+function addResidents(files, source) {
+  const read = path => execFileSync("git", ["-C", source, "show", `${RESIDENTS_COMMIT}:${path}`]);
+  // Read the upstream catalog as data, without executing code from main.
+  const catalog = read("src/engine/catalog.js").toString();
+  const block = catalog.match(/^export const AVATAR_NAMES = \{([^}]+)\};$/m)?.[1];
+  if (!block) throw new Error("Repotown upstream avatar catalog has changed format");
+  const names = Object.fromEntries(block.split(",").map(entry => entry.trim()).filter(Boolean).map(entry => {
+    const match = entry.match(/^([a-z][a-z0-9-]*): ("[^"\\]+")$/);
+    if (!match) throw new Error(`Invalid RepoTown avatar entry: ${entry}`);
+    return [match[1], JSON.parse(match[2])];
+  }));
+  if (!names.mona || !names.ducky) throw new Error("Repotown upstream catalog must include Mona and Ducky");
+  for (const path of Object.keys(files)) if (/^assets\/avatars\/[^/]+\.jpg$/.test(path)) delete files[path];
+  for (const id of Object.keys(names)) files[`assets/avatars/${id}.jpg`] = read(`public/engine/assets/avatars/${id}.jpg`);
+  files["LICENSE.txt"] = read("LICENSE");
+
+  const patch = (file, ...edits) => {
+    const path = `modules/${file}.js`;
+    files[path] = Buffer.from(edits.reduce((body, [from, to]) => replaceOnce(body, from, to), files[path].toString()));
+  };
+  patch("catalog", [
+    'const AVATARS = ["mona", "ducky"];\nconst AVATAR_FILES = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };',
+    `export const AVATAR_NAMES = Object.freeze(${JSON.stringify(names, null, 2)});\nconst AVATARS = Object.keys(AVATAR_NAMES);\nconst AVATAR_FILES = Object.fromEntries(AVATARS.map(id => [id, \`assets/avatars/\${id}.jpg\`]));`,
+  ]);
+  patch("view",
+    ["import { ENGINE_NAMES, AVATARS, AVATAR_FILES,", "import { ENGINE_NAMES, AVATARS, AVATAR_FILES, AVATAR_NAMES,"],
+    ["// A mascot (Mona, Ducky) or a coding agent's engine (Copilot, Claude, ...) by name.", "// A mascot or a coding agent's engine by name."],
+    ['ENGINE_NAMES[name] || (name === "mona" ? "Mona" : "Ducky")', "ENGINE_NAMES[name] || AVATAR_NAMES[name]"]);
+  patch("issue-form",
+    ['import { ENGINE_NAMES } from "./catalog.js";', 'import { AVATAR_NAMES, ENGINE_NAMES } from "./catalog.js";'],
+    ['["mona", "Mona"], ["ducky", "Ducky"]', "...Object.entries(AVATAR_NAMES)"]);
+}
+
+export async function vendor({ archive, source, check = false } = {}) {
   const bytes = archive ? await readFile(archive) : await (async () => {
     const response = await fetch(RELEASE_URL);
     if (!response.ok) throw new Error(`Repotown download: HTTP ${response.status}`);
@@ -56,8 +117,15 @@ export async function vendor({ archive, check = false } = {}) {
         files[relative(engine, path).split(sep).join("/")] = await readFile(path);
       }
     }
+    if (!source) {
+      source = join(work, "upstream");
+      execFileSync("git", ["init", "--quiet", source]);
+      execFileSync("git", ["-C", source, "fetch", "--quiet", "--no-tags", "--depth=1", UPSTREAM, RESIDENTS_COMMIT]);
+    }
+    addResidents(files, source);
     const sorted = Object.keys(files).sort();
-    const manifest = { ...RELEASE, url: RELEASE_URL, files: Object.fromEntries(sorted.map(name => [name, digest(files[name])])) };
+    const manifest = { ...RELEASE, url: RELEASE_URL, residentsCommit: RESIDENTS_COMMIT,
+      files: Object.fromEntries(sorted.map(name => [name, digest(files[name])])) };
     files["release.json"] = Buffer.from(JSON.stringify(manifest, null, 2) + "\n");
     if (!check) await mkdir(OUT, { recursive: true });
     for (const [name, body] of Object.entries(files)) {
@@ -77,7 +145,25 @@ export async function vendor({ archive, check = false } = {}) {
 
 if (isMain(import.meta.url)) {
   const args = process.argv.slice(2);
-  const at = args.indexOf("--archive");
-  await vendor({ check: args.includes("--check"), archive: at < 0 ? undefined : args[at + 1] });
-  console.log(`Repotown ${RELEASE.tag}: release artifacts ${args.includes("--check") ? "verified" : "updated"}`);
+  if (args.includes("--check-latest")) {
+    if (args.length !== 1) throw new Error("Use --check-latest on its own");
+    await checkLatestRelease();
+    console.log(`Repotown ${RELEASE.tag}: pin matches upstream latest release`);
+  } else if (args.includes("--check-main")) {
+    if (args.length !== 1) throw new Error("Use --check-main on its own");
+    const [commit] = execFileSync("git", ["ls-remote", "--exit-code", UPSTREAM, "refs/heads/main"], { encoding: "utf8" }).trim().split("\t");
+    if (commit !== RESIDENTS_COMMIT) throw new Error(`RepoTown main is at ${commit}; review its NPC changes before updating the resident pin ${RESIDENTS_COMMIT}`);
+    console.log(`RepoTown residents: pin matches main (${commit})`);
+  } else {
+    const option = flag => {
+      const at = args.indexOf(flag);
+      if (at === -1) return undefined;
+      const value = args[at + 1];
+      if (!value || value.startsWith("--")) throw new Error(`Missing path after ${flag}`);
+      return value;
+    };
+    const check = args.includes("--check");
+    await vendor({ check, archive: option("--archive"), source: option("--source") });
+    console.log(`Repotown ${RELEASE.tag}: release artifacts ${check ? "verified" : "updated"}`);
+  }
 }

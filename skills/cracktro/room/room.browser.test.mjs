@@ -299,6 +299,13 @@ test("a city server in the presenter's Web Worker serves participants over the r
     })()`);
     assert.equal(await evaluate("!!gameSlide.viewer"), true);
     assert.equal(await evaluate(`RepoTown.diagnostics({ within: CracktroRepotown.backdropHosts(gameStage)[0] }).cities.length`), 1);
+    assert.deepEqual(await evaluate(`(() => {
+      gameSlide.viewer.newIssue();
+      const choices = [...CracktroRepotown.backdropHosts(gameStage)[0]
+        .querySelectorAll('.ccity-is [aria-label="Assignee"] button')].map(button => button.textContent);
+      gameSlide.viewer.closeIssue();
+      return choices.filter(name => ["Pip", "Patch", "Beacon", "Howl"].includes(name));
+    })()`), ["Pip", "Patch", "Beacon", "Howl"]);
     await evaluate(`gameSlide.el.dispatchEvent(new Event("pointerdown"))`);
     assert.equal(await evaluate(`getComputedStyle(gameStage).visibility`), "hidden");
     const phone = await browser.send("Target.createTarget", { url: "about:blank" });

@@ -3,7 +3,7 @@
 Use a playable town to show how GitHub work fits together. Start from one question (e.g. **What's holding up this
 pull request?**), use synthetic data, and report outcomes from the running simulation, not a scripted result.
 
-- [Repotown](https://github.com/githubnext/repotown) owns the game, renderer, simulation, worker, protocol, authoring tools and game tests. Cracktro integrates its **v0.0.2** release only.
+- [Repotown](https://github.com/githubnext/repotown) owns the game, renderer, simulation, worker, protocol, authoring tools and game tests. Cracktro uses the **v0.0.2** runtime with the resident roster and portraits pinned separately from upstream `main`.
 - Standalone play, history mining and live GitHub modes use Repotown's CLI; Cracktro's preview server exposes no GitHub game write APIs.
 - One integration per slide: standalone decks use `CracktroRepotown.slide()` (no RepoTown checkout, downloader or game server); inside githubnext/repotown use [its own deck helpers](#repotowns-own-deck), not the pinned adapter.
 - Release upgrades, vendoring and City-deck migration: [repotown-release.md](repotown-release.md).
@@ -51,6 +51,7 @@ node .agents/skills/cracktro/serve.mjs --port 0
 
 - Open the printed URL + `#ci-tour`; inspect the issue plot, the PR under construction and the Actions factory.
 - `closes` and `for` link **IDs**, not display numbers. `host: false` keeps fictional items from linking to GitHub.
+- Add residents with `people: [{ id: "pip", avatar: "pip", label: "New contributor" }]` and assign them in synthetic issues with `assignee: "pip"`. `RepoTown.avatars` lists the supported resident IDs, including `patch`, `beacon` and `howl`. Picking an avatar does not start work or install its upstream playbook.
 - Approved PR with running checks: green `main` doesn't mean this change is ready.
 - Leave and return to verify a fresh town. Don't also call `RepoTown.mount()` on this slide.
 

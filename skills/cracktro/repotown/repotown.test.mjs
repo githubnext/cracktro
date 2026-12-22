@@ -3,13 +3,14 @@ import { readFile } from "node:fs/promises";
 import api from "../engine/repotown/repotown.js";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { digest, OUT, RELEASE, verifyArchive } from "./vendor.mjs";
+import { checkLatestRelease, digest, OUT, RELEASE, RESIDENTS_COMMIT, verifyArchive } from "./vendor.mjs";
 import { engineFiles, optionalModules } from "../scaffold.mjs";
 
 test("the scaffold ships the verified browser modules and worker without a standalone server or phone UI", async () => {
   const manifest = JSON.parse(await readFile(new URL("release.json", OUT), "utf8"));
   assert.equal(manifest.tag, RELEASE.tag);
   assert.equal(manifest.sha256, RELEASE.sha256);
+  assert.equal(manifest.residentsCommit, RESIDENTS_COMMIT);
   for (const [file, hash] of Object.entries(manifest.files)) {
     assert.equal(digest(await readFile(new URL(file, OUT))), hash, file);
   }
@@ -27,6 +28,38 @@ test("the scaffold ships the verified browser modules and worker without a stand
   assert.ok(files.includes("room.js"));
   assert.ok(!files.includes("city.js"));
   assert.throws(() => optionalModules("", ["city"]), /unknown optional module/);
+});
+
+test("upstream residents can appear in deck towns and be assigned work", () => {
+  const cast = ["pip", "patch", "beacon", "howl", "waypoint", "tusk"];
+  const model = api.normalize({
+    name: "demo/residents",
+    people: cast.map(avatar => ({ id: avatar, avatar })),
+    issues: cast.map(assignee => ({ id: `issue-${assignee}`, assignee })),
+  });
+  const files = engineFiles("RepoTown.mount(container)");
+  for (const id of cast) {
+    assert.equal(model.byId.get(id)?.avatar, id);
+    assert.equal(model.byId.get(`issue-${id}`)?.assignee, id);
+    assert.ok(files.includes(`repotown/assets/avatars/${id}.jpg`), id);
+  }
+});
+
+test("the latest-release check detects a stale pin and rejects changed or unverified assets", async () => {
+  const runtime = { name: RELEASE.asset, state: "uploaded", digest: `sha256:${RELEASE.sha256}` };
+  const latest = (tag_name, assets) => async () => Response.json({ tag_name, assets });
+  await checkLatestRelease(latest(RELEASE.tag, [runtime]));
+  const nextTag = "v99.0.0";
+  await assert.rejects(checkLatestRelease(latest(nextTag, [
+    { ...runtime, name: `repotown-runtime-${nextTag}.tar.gz` },
+  ])), /upstream latest is v99\.0\.0/);
+  await assert.rejects(checkLatestRelease(latest(RELEASE.tag, [
+    { ...runtime, digest: `sha256:${"0".repeat(64)}` },
+  ])), /does not match the pin/);
+  await assert.rejects(checkLatestRelease(latest(RELEASE.tag, [
+    { ...runtime, digest: null },
+  ])), /no published runtime asset with a SHA-256 digest/);
+  await assert.rejects(checkLatestRelease(async () => new Response(null, { status: 503 })), /HTTP 503/);
 });
 
 async function fixture({ released = true } = {}) {

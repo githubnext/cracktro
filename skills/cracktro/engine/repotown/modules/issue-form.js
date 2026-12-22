@@ -3,10 +3,10 @@
 // issue in the world (a zoned plot is staked out on the chosen lot, or in the issues district) and offers the same
 // issue as a prefilled GitHub "new issue" link. Clicking an issue's plot reopens the permit to edit that issue: its
 // title, labels, assignee and whether it is open or closed.
-import { ENGINE_NAMES } from "./catalog.js";
+import { AVATAR_NAMES, ENGINE_NAMES } from "./catalog.js";
 import { LABELS, MAX_TITLE, aboutOf, suggestIssue, newIssueUrl } from "./issues.js";
 
-const ASSIGNEES = [["", "Nobody"], ["mona", "Mona"], ["ducky", "Ducky"], ["copilot", "Copilot"]];
+const ASSIGNEES = [["", "Nobody"], ...Object.entries(AVATAR_NAMES), ["copilot", "Copilot"]];
 let forms = 0;
 
 /**
