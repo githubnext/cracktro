@@ -2283,8 +2283,11 @@
     pi: { bg: "#111111", fg: "#f6f6f6", ring: "#f6f6f6", mark: "#f6f6f6" },
     agy: { bg: "#3186ff", fg: "#ffffff", mark: "#3186ff" },
   };
-  // People are only the GitHub mascots: mona (maintainer) and ducky (community contributor); a developer is either.
-  const AW_AVATARS = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
+  // People are only mascots: mona (maintainer), ducky (community contributor) and the RepoTown residents (portraits
+  // vendored from githubnext/repotown, MIT). Roles default to mona or ducky; unassigned people rotate through all of them.
+  const AW_MASCOT_NAMES = { mona: "Mona", ducky: "Ducky", waypoint: "Waypoint", tusk: "Professor Tusk", pip: "Pip", patch: "Patch", beacon: "Beacon", howl: "Howl" };
+  const AW_MASCOTS = Object.keys(AW_MASCOT_NAMES);
+  const AW_AVATARS = Object.fromEntries(AW_MASCOTS.map(m => [m, `assets/avatars/${m}.jpg`]));
   const AW_ROLES = {
     developer: { label: "Developer", avatar: "mona", pill: "b", ring: "#4493f8" },
     maintainer: { label: "Maintainer", avatar: "mona", pill: "b", ring: "#4493f8" },
@@ -3027,13 +3030,12 @@
     };
   };
   // People policy: the layout's `people` setting, mirrored into the page as <meta name="cracktro-people" content="...">.
-  // "mascots" (default, also when the tag is missing) draws every person as mona or ducky and never shows a login;
+  // "mascots" (default, also when the tag is missing) draws every person as a mascot and never shows a login;
   // "github" draws people that carry a `login` as @login with their GitHub avatar. aw.who resolves one person.
   /** @type {CracktroDeck.PeopleMode | ""} */
   let awPeopleMode = "";
   /** @returns {CracktroDeck.PeopleMode} */
   const awPeople = () => awPeopleMode || (awPeopleMode = document.querySelector('meta[name="cracktro-people"]')?.getAttribute("content")?.trim() === "github" ? "github" : "mascots");
-  const AW_MASCOT_NAMES = { mona: "Mona", ducky: "Ducky" };
   // Avatar base for `people: github` only; mascot decks never request it.
   const AW_GITHUB = "https://github.com/";
   // Legacy GitHub logins may end in or repeat hyphens (for example "Artur-"), so only the first character is restricted.
@@ -3046,7 +3048,7 @@
       if (!AW_LOGIN.test(p.login)) throw new Error(`CracktroDeck.aw: invalid GitHub login "${p.login}"`);
       return { kind: "github", label: `@${p.login}`, sub, src: `${AW_GITHUB}${p.login}.png?size=160` };
     }
-    const m = p.mascot || (i % 2 ? "ducky" : "mona");
+    const m = p.mascot || AW_MASCOTS[Math.abs(i | 0) % AW_MASCOTS.length];
     if (!AW_AVATARS[m]) throw new Error(`CracktroDeck.aw: unknown mascot "${m}"; people are only the mascots ${Object.keys(AW_AVATARS).join(", ")}`);
     return { kind: "mascot", mascot: m, label: AW_MASCOT_NAMES[m], sub, src: AW_AVATARS[m] };
   };

@@ -23,7 +23,7 @@ node --test skills/cracktro/repotown/repotown.test.mjs
 node --test skills/cracktro/room/room.browser.test.mjs
 ```
 
-- To sync residents, review the changes to `src/engine/catalog.js` and `public/engine/assets/avatars/` on upstream `main`, update `RESIDENTS_COMMIT`, and rerun the vendor script and integration tests. Unrelated `main` changes do not require a resident update.
+- To sync residents, review the changes to `src/engine/catalog.js` and `public/engine/assets/avatars/` on upstream `main`, update `RESIDENTS_COMMIT`, and rerun the vendor script and integration tests. Copy new or changed resident portraits to `engine/assets/avatars/` and add them to `AW_MASCOT_NAMES` (runtime.js), `MASCOTS` (graph.js), the `Mascot` type and the scaffold's `avatars` module; `engine/runtime.test.mjs` checks the copies match. Clover is the chat assistant, not a person, so it stays out of the mascots. Unrelated `main` changes do not require a resident update.
 - To upgrade the base runtime, review an immutable release, update tag, asset and checksum together, and regenerate and run the integration tests. Drop the overlay when the base release owns the desired roster and picker. Never edit generated modules by hand; game fixes and performance/protocol models belong upstream.
 
 ## Migrating City decks

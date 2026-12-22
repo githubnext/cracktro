@@ -166,9 +166,9 @@ const repotownFiles = Object.keys(repotown.files).filter(name => !name.startsWit
 // one of `uses` (a global or file name) or `--with <name>` asks for them; `needs` names modules they depend on.
 // The demo assets are Cracktro's own #feature-* data: only a deck that still loads them by path receives them.
 export const OPTIONAL_ENGINE = {
-  // Mascot avatars (mona, ducky) drawn for people: aw person nodes, aw.who, aw.crew and aw.history faces, graph `mascot`
+  // Mascot avatars (mona, ducky and the RepoTown residents) drawn for people: aw person nodes, aw.who, aw.crew and aw.history faces, graph `mascot`
   // nodes and anonymous room members.
-  avatars: { files: ["assets/avatars/mona.jpg", "assets/avatars/ducky.jpg"],
+  avatars: { files: ["mona", "ducky", "waypoint", "tusk", "pip", "patch", "beacon", "howl"].map(m => `assets/avatars/${m}.jpg`),
     uses: ["aw.person", "aw.developer", "aw.maintainer", "aw.contributor", "aw.who", "aw.crew", "aw.avatars", "who:", "mascot", "avatar", "avatars", "assets/avatars/"] },
   // Artwork for the GitHub skin's opt-in slide templates (mona, floatingMona).
   "github-skin": { files: ["assets/github-skin/universe-mona.webp", "assets/github-skin/mona-full.png", "assets/github-skin/LICENSE.txt"],

@@ -1259,7 +1259,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('<script defer src="./room.js"></script> CracktroRoom.on(update)'), ["avatars", "room"]);
   assert.deepEqual(optionalModules("CracktroQuiz.slide({})"), ["avatars", "room", "quiz"]);
   for (const source of ["aw.developer({ id: 'd', x: 0, y: 0 })", "CracktroDeck.aw.crew({ groups })", "aw.who(p, 0)", '{ id: "m", mascot: "mona" }', "history({ events: [{ who: p }] })"])
-    assert.deepEqual(engineFiles(source), [...CORE_ENGINE, "assets/avatars/mona.jpg", "assets/avatars/ducky.jpg"], source);
+    assert.deepEqual(engineFiles(source), [...CORE_ENGINE, ...["mona", "ducky", "waypoint", "tusk", "pip", "patch", "beacon", "howl"].map(m => `assets/avatars/${m}.jpg`)], source);
   assert.deepEqual(optionalModules("aw.agent({ engine: 'copilot' }) aw.avatarClip('c')"), []);
   assert.deepEqual(optionalModules("CracktroDeck.skins.github.slideTemplates.floatingMona({ title })"), ["github-skin"]);
   assert.deepEqual(optionalModules('fetch("assets/uas/synthetic-fan-out.jsonl")'), ["sim", "uas", "uas-demo"]);

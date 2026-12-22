@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- In `people: mascots` mode, people without a `mascot` now rotate through all eight mascots by index (Mona, Ducky, then the RepoTown residents Waypoint, Professor Tusk, Pip, Patch, Beacon and Howl) instead of alternating Mona and Ducky. Indexes 0 and 1 are unchanged. Set `mascot: "mona"` or `"ducky"` on people that must keep the old look, and update screenshots or tests that expect only two mascots. The `Mascot` type and `aw.avatars` include the new names.
+
 - Scaffolding copies the mascot avatars (`assets/avatars/`) and GitHub skin template artwork (`assets/github-skin/`) only when the deck's `index.html`, `deck.js` or `deck/<id>.js` uses them (people helpers, `mascot`, `avatar`, `who:`, `room.js`, `skins.github.slideTemplates`). Existing decks keep their copies. A new deck that names mascots only in loaded data files (for example graph JSON) must scaffold with `--with avatars`.
 
 - Paper2Cracktro adapters must classify each band's `experimentNeed` and supply an experiment design or disclosed exception where required. Update the paper `interaction` auditor to return `operableControls` and `exceptionApplied`. Re-audit existing paper decks in a browser; add a working control or record and disclose a dossier exception if the count is zero. See the [Paper2Cracktro gates](paper/SKILL.md#45-design-then-produce).

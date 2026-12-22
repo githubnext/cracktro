@@ -38,7 +38,7 @@
   const SHAPES = ["box", "round", "ellipse", "circle", "diamond", "point"];
   // The deck's mascot avatars (runtime.js AW_AVATARS, copied by scaffold.mjs when the deck mentions `mascot`): a node's `mascot` names one,
   // and becomes its image, relative to the deck page like aw person nodes.
-  const MASCOTS = { mona: "assets/avatars/mona.jpg", ducky: "assets/avatars/ducky.jpg" };
+  const MASCOTS = Object.fromEntries(["mona", "ducky", "waypoint", "tusk", "pip", "patch", "beacon", "howl"].map(m => [m, `assets/avatars/${m}.jpg`]));
   const ALGORITHMS = ["auto", "layered", "mds", "force"];
   const BUNDLED_MAX = 800;
   const ROUTINGS = ["auto", "sugiyama", "spline", "bundled", "straight", "rectilinear", "none"];
