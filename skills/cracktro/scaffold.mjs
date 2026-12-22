@@ -338,13 +338,23 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
       })();
     </script>`;
 
+const LOADER_THUMBNAIL = /(<div id="cracktro-loader"[^>]*>)(\s*)(?:<p class="ld-kicker">An interactive talk<\/p>\s*<p class="ld-title">([^<]*)<\/p>|<img class="ld-thumbnail" src="[^"]*" alt="([^"]*)"[^>]*>)(?=\s*<div class="ld-bar">)/;
+
+export function loaderThumbnailState(html) {
+  if (!/<div id="cracktro-loader"[^>]*>/.test(html)) return "absent";
+  const match = LOADER_THUMBNAIL.exec(html);
+  if (!match) return "custom";
+  return match[3] !== undefined || match[0].includes("data-cracktro-loader-thumbnail") ? "stock" : "supported";
+}
+
 // Only replace the scaffold's title block, not a host's custom loading screen.
 export function syncLoaderThumbnail(html, src) {
-  return html.replace(/(<div id="cracktro-loader"[^>]*>)(\s*)(?:<p class="ld-kicker">An interactive talk<\/p>\s*<p class="ld-title">([^<]*)<\/p>|<img class="ld-thumbnail" src="[^"]*" alt="([^"]*)"[^>]*>)(?=\s*<div class="ld-bar">)/,
+  return html.replace(LOADER_THUMBNAIL,
     (match, open, gap, title, previous) => {
       if (!src) return title !== undefined ? match : `${open}${gap}<p class="ld-kicker">An interactive talk</p>${gap}<p class="ld-title">${previous}</p>`;
       const alt = (title ?? previous).replaceAll('"', "&quot;");
-      return `${open}${gap}<img class="ld-thumbnail" src="${esc(src)}" alt="${alt}" decoding="async" style="width:min(90vw,1200px,125vh);height:auto;max-height:66vh;object-fit:contain;border-radius:12px">`;
+      const marker = title !== undefined || match.includes("data-cracktro-loader-thumbnail") ? " data-cracktro-loader-thumbnail" : "";
+      return `${open}${gap}<img class="ld-thumbnail" src="${esc(src)}" alt="${alt}"${marker} decoding="async" style="width:min(90vw,1200px,125vh);height:auto;max-height:66vh;object-fit:contain;border-radius:12px">`;
     });
 }
 

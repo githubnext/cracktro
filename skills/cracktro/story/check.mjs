@@ -717,7 +717,7 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
       errors.push(...inspectBands(source.deck, source.slides).titleErrors);
     }
   } catch (e) {
-    if (source || opts.slides || opts.inventory || opts.deck) errors.push(e.message);
+    if (source || opts.slides || opts.inventory || opts.deck || !opts.paths.length) errors.push(e.message);
     else console.warn(`note: slide checks skipped: ${e.message}`);
     source = null;
   }

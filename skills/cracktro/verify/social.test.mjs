@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { startPreview } from "../serve.mjs";
+import { loaderBody } from "../scaffold.mjs";
 import { parseCLI, renderSocial } from "./social.mjs";
 import { socialCard } from "./social-card.mjs";
 import { loadPlaywright, withDeckPage } from "./shoot.mjs";
@@ -150,6 +151,50 @@ test("a local-only deck uses the thumbnail without advertising a guessed public 
   assert.match(html, /class="ld-thumbnail" src="\.\/og.png"/);
   assert.doesNotMatch(html, /og:image|twitter:image/);
   await assert.rejects(socialCard({ ...options, live: true }), /published url/);
+});
+
+test("social card reports stock, supported, and skipped custom loader thumbnail states", async t => {
+  const stock = socialFixture(t, "");
+  writeFileSync(join(stock.deck, "og.png"), cover);
+  const stockLogs = [];
+  await socialCard({ ...stock.options, write: true, log: message => stockLogs.push(message) });
+  assert.ok(stockLogs.includes("Stock loader thumbnail synchronized: ./og.png."));
+  stockLogs.length = 0;
+  await socialCard({ ...stock.options, log: message => stockLogs.push(message) });
+  assert.ok(stockLogs.includes("Stock loader thumbnail checked: ./og.png."));
+
+  const supported = socialFixture(t, "");
+  writeFileSync(join(supported.deck, "og.png"), cover);
+  const stockMarkup = loaderBody("Trace");
+  const supportedMarkup = stockMarkup
+    .replace(/<p class="ld-kicker">[^<]*<\/p>\s*<p class="ld-title">[^<]*<\/p>/, '<img class="ld-thumbnail" src="./og.png" alt="Trace">');
+  assert.match(supportedMarkup, /<img class="ld-thumbnail" src="\.\/og\.png" alt="Trace">/);
+  const supportedHtml = readFileSync(supported.index, "utf8");
+  assert.ok(supportedHtml.includes(stockMarkup));
+  writeFileSync(supported.index, supportedHtml.replace(stockMarkup, supportedMarkup));
+  const supportedLogs = [];
+  await socialCard({ ...supported.options, write: true, log: message => supportedLogs.push(message) });
+  assert.ok(supportedLogs.includes("Supported loader thumbnail synchronized: ./og.png."), supportedLogs.join("\n"));
+
+  const custom = socialFixture(t, "");
+  writeFileSync(join(custom.deck, "og.png"), cover);
+  const customMarkup = `<div id="cracktro-loader" role="status"><p>Preparing the presentation</p><div class="ld-bar"><i></i></div></div>${stockMarkup.slice(stockMarkup.indexOf("<script>"))}`;
+  const customHtml = readFileSync(custom.index, "utf8");
+  assert.ok(customHtml.includes(stockMarkup));
+  const expectedCustom = customHtml.replace(stockMarkup, customMarkup);
+  writeFileSync(custom.index, expectedCustom);
+  const customLogs = [];
+  await socialCard({ ...custom.options, write: true, log: message => customLogs.push(message) });
+  assert.ok(customLogs.some(message => /Custom loading screen skipped:.*not checked or updated/.test(message)));
+  assert.equal(readFileSync(custom.index, "utf8"), expectedCustom);
+
+  const noLoader = socialFixture(t, "");
+  writeFileSync(join(noLoader.deck, "og.png"), cover);
+  const noLoaderHtml = readFileSync(noLoader.index, "utf8");
+  assert.ok(noLoaderHtml.includes(stockMarkup));
+  writeFileSync(noLoader.index, noLoaderHtml.replace(stockMarkup, ""));
+  await assert.doesNotReject(socialCard({ ...noLoader.options, write: true }));
+  assert.doesNotMatch(readFileSync(noLoader.index, "utf8"), /id="cracktro-loader"/);
 });
 
 test("live social check reads anonymous static HTML and rejects an HTML fallback or wrong image type", async t => {
