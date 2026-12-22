@@ -12152,14 +12152,13 @@
       await pdfFrame(); // the background repaints with the slide's theme
       return final;
     }
-    async function pdfPages(lib, n, out, run) {
+    async function preparePdfSlide(n) {
       const s = slides[n];
       if ((await finishSlide(n)) === "indeterminate" && !s.still) {
         clockOff -= 60000; // best effort: tick-driven builds run a minute ahead
         await pdfFrame();
         await pdfSettle(s.el);
       }
-      return renderPdfPages(lib, s, out, run);
     }
     async function pdfReferences(lib, selection, out, run, slide) {
       const folio = h("footer", {}, "References · 1");
@@ -12341,21 +12340,23 @@
         pdfBusy = true;
         const pages = [];
         const selection = order.some(n => citations(n).length) ? new Set(order) : null;
-        const hasIndex = n => isBibliography(n) && slides[n].el.querySelector("[data-bibliography-index]");
+        let renderedIndex = false;
         for (const [i, n] of order.entries()) {
           if (run.cancelled) return;
           say(`Rendering slide ${i + 1} of ${order.length}: ${label(slides[n])}`);
           try {
-            if (hasIndex(n))
+            if (n !== autoBibliography) await preparePdfSlide(n);
+            if (isBibliography(n) && slides[n].el.querySelector("[data-bibliography-index]")) {
               pages.push(...await pdfReferences(lib, selection, out, run, n === autoBibliography ? undefined : slides[n]));
-            else pages.push(...await pdfPages(lib, n, out, run));
+              renderedIndex = true;
+            } else pages.push(...await renderPdfPages(lib, slides[n], out, run));
           } catch (e) {
             if (e instanceof Error && e.name !== "SecurityError") e.message = `${label(slides[n])}: ${e.message}`;
             throw e;
           }
           bar((i + 1) / order.length);
         }
-        if (!run.cancelled && selection && !order.some(hasIndex)) {
+        if (!run.cancelled && selection && !renderedIndex) {
           say("Rendering references…");
           pages.push(...await pdfReferences(lib, selection, out, run));
         }

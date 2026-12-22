@@ -21,6 +21,12 @@ if (params.has("surfaces")) first.append(CracktroDeck.s("svg", {
   style: "position:absolute;right:7%;bottom:7%;width:260px;height:50px", viewBox: "0 0 260 50", "aria-hidden": "true",
 }, CracktroDeck.s("line", { x1: 0, y1: 25, x2: 260, y2: 25, stroke: "red", "stroke-width": 4 })));
 const noIndex = params.has("noIndex");
+const works = h("section", { class: "slide" },
+  h("header", {}, h("h1", {}, "Bibliography"), h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })));
+const mountIndex = () => {
+  if (!works.querySelector("[data-bibliography-index]")) works.append(h("div", { "data-bibliography-index": "" }));
+};
+if (!params.has("many")) mountIndex();
 const copied = h("output", { id: "copied", hidden: true });
 document.body.append(copied);
 Object.defineProperty(navigator, "clipboard", { value: {
@@ -43,9 +49,7 @@ window.deck = create({
     { id: "first", group: "Research", el: first, notes: "Why: Review the results.", ...reveal(first, 1) },
     { id: "second", group: "Discussion", el: h("section", { class: "slide" }, h("h1", {}, "Other claim")) },
     noIndex ? { id: params.has("collision") ? "bibliography" : "uncited", group: "Discussion", el: h("section", { class: "slide" }, h("h1", {}, "Conclusion")) } :
-      { id: "works", group: "Discussion", el: h("section", { class: "slide" },
-        h("header", {}, h("h1", {}, "Bibliography"), h("nav", { "data-bibliography-downloads": "", "aria-label": "Citation downloads" })),
-        h("div", { "data-bibliography-index": "" })) },
+      { id: "works", group: "Discussion", el: works, enter: mountIndex },
   ],
   captions: { reading: params.has("uncited") ? {} : {
     first: { heading: "First claim", bibliography: params.has("many") ? many : params.has("duplicatesInline") ? [
