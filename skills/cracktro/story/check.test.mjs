@@ -783,6 +783,23 @@ test("deck coordination stays text-only and delegates capture batches to a read-
     assert.ok([reviewer, handoff].every(text => text.includes(contract)), contract);
 });
 
+test("rank guidance blocks fabricated scores and checks higher requested targets", () => {
+  const read = file => readFileSync(here(`../${file}`), "utf8").replace(/\s+/g, " ");
+  const skill = read("SKILL.md");
+  assert.match(skill, /even for an unpublished demo/);
+  assert.match(skill, /requested higher score is an acceptance threshold/);
+  assert.match(skill, /Missing browser or reviewer evidence blocks the gate/);
+  const coordinator = read("coordinator-card.md");
+  assert.match(coordinator, /higher requested target requires checking each requested score, not just `below`/);
+  assert.match(coordinator, /Missing extract or independent review: report blocked/);
+  const procedure = read("story-rank-procedure.md");
+  assert.match(procedure, /Never invent scores, reuse another slide's scores or tune scores to meet a target/);
+  assert.match(procedure, /re-extract and independently rejudge with `signals --fresh`/);
+  assert.match(procedure, /`below` only reports scores below 80/);
+  assert.match(procedure, /`score` validates the shape and computes a total; it does not establish/);
+  assert.match(procedure, /score "\$SLIDE_ID" --scores - --store --records "\$RECORDS"/);
+});
+
 const scores = (v = 2) => ({ perception: v, accuracy: v, memorability: v, accessibility: v, originality: v, performance: v });
 const visual = () => {
   const d = valid();

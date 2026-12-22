@@ -39,6 +39,16 @@ designing a new skin: [theme-design.md](theme-design.md).
 | `tempo` | Wide, heavy Mona Sans italics and violet accents for electronic music and audio software. |
 | `transit` | Frutiger-style wayfinding, tabular numbers and blue route markers for urban planning and public transport. |
 | `storybook` | Heavy Bookman-style serif titles and leaf-green frames for children's authors and librarians. |
+| `broadcast` | Condensed scoreboards, tabular clocks and stadium contrast for sports production. |
+| `courtroom` | Serif authority, restrained exhibit rules and clear citation margins for legal analysis. |
+| `weather` | Forecast-map blues, time-horizon markers and legible alert and uncertainty colors. |
+| `flightdeck` | Instrument-panel contrast, tabular readouts and distinct checklist and caution states. |
+| `playbill` | Black-and-cream theatre typography, cast credits and formal act-break rules. |
+| `tabletop` | Parchment, ruled stat blocks and deep red accents for role-playing adventures. |
+| `comics` | Bold panel borders and speech-balloon cards for sequential stories. |
+| `recipe` | Warm kitchen whites and ingredient and step cards for home cooks. |
+| `pattern` | Cutting-grid marks, stitch lines and measured details for textile makers. |
+| `chalkboard` | Dark board, chalk-like type and spare rules for math educators. |
 | `koka` | Pale yellow canvas, curved red margin and white code panels inspired by Daan Leijen's Koka slides. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
@@ -53,7 +63,8 @@ designing a new skin: [theme-design.md](theme-design.md).
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
   starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `dracula`,
   `science`, `business`, `editorial`, `fieldbook`, `workshop`, `poster`, `gallery`, `circuit`, `folio`, `tempo`,
-  `transit`, `storybook` and `koka`.
+  `transit`, `storybook`, `broadcast`, `courtroom`, `weather`, `flightdeck`, `playbill`, `tabletop`, `comics`,
+  `recipe`, `pattern`, `chalkboard` and `koka`.
 
 ### Image direction for community skins
 
@@ -67,6 +78,16 @@ an image generator. Keep labels and titles as live text. Switching skins does no
 | `tempo` | Crop tightly around a synth knob with violet rim light and exposure trails on black. Plot waveforms from real audio. |
 | `transit` | Draw a vehicle side-on in flat cobalt and white over one ground line. Build maps and station labels from verified data. |
 | `storybook` | Layer torn moss, ochre and cream paper with soft shadows. Give one character a clear silhouette and leave the facing page open for text. |
+| `broadcast` | Use a licensed sideline action photo with stadium lights and dark negative space. Keep scores, clocks and team names as live text; source logos and statistics. |
+| `courtroom` | Use a neutral still life of a closed case file, blank paper and evidence tabs. Never generate legal documents, citations, seals or purported evidence. |
+| `weather` | Build maps and forecast graphics from verified meteorological data. Decorative cloud imagery should carry no labels or imply a specific forecast. |
+| `flightdeck` | Use licensed aircraft or simulator panel photography with no legible fabricated readings. Keep procedures, checklists and instrument values as verified live text. |
+| `playbill` | Use a licensed theatre performance photograph with a restrained spotlight and dark negative space. Keep cast credits, titles and act numbers as live text. |
+| `tabletop` | Use decorative parchment maps or inked objects; draw encounter statistics and map labels from authored data. |
+| `comics` | Illustrate sequential panels with clear gutters; leave balloons empty for live text. |
+| `recipe` | Show a dish or ingredients in soft window light; keep quantities and instructions as live text. |
+| `pattern` | Show fabric swatches and cutting pieces; draw measurements and labels from verified pattern data. |
+| `chalkboard` | Use spare chalk marks as decoration; build formulas, graphs and derivation steps as accessible authored content. |
 
 ## Built-in skins
 
@@ -81,7 +102,9 @@ skins: {
 skin: "github", // make it the default
 ```
 
-`editorial`, `fieldbook`, `workshop`, `poster`, `folio`, `transit` and `storybook` keep their paper backgrounds in dark mode.
+`editorial`, `fieldbook`, `workshop`, `poster`, `folio`, `transit`, `storybook`, `tabletop`, `comics`, `recipe` and
+`pattern` keep their paper backgrounds in dark mode. `chalkboard` uses a dark board except in forced-light decks,
+where it uses a light-paper fallback.
 `gallery`, `circuit` and `tempo` follow the deck scheme, switching between a near-black and an off-white canvas.
 These skins use system fonts and starter font fallbacks, so check line breaks on the presentation machine,
 especially for `poster`'s uppercase headings and `fieldbook`'s fixed-width titles.
@@ -322,6 +345,22 @@ The skin does not change slide content. For PM and sales content:
   slide; use the notes for objection handling and talk tracks.
 - Keep customer names, revenue and pipeline data out of public decks unless the
   host's content policy allows them.
+
+### Community skins
+
+These skins change visual treatment only; they do not add, infer or replace slide content. Use
+`skins: { broadcast: CracktroDeck.skins.broadcast, courtroom: CracktroDeck.skins.courtroom,
+weather: CracktroDeck.skins.weather, flightdeck: CracktroDeck.skins.flightdeck,
+playbill: CracktroDeck.skins.playbill }` to list them in a deck. Their `imageStyle` fields are optional-artwork
+guidance. Scores, citations, forecasts, procedures and credits must remain author-supplied content.
+
+| Skin | Author-facing styling |
+|---|---|
+| `broadcast` | Dual dark/light scoreboard styling, condensed headlines and tabular figures. Optional `.broadcast-scorebug`, `.broadcast-clock`, `.broadcast-live`, `.broadcast-replay` and `.broadcast-replay-enter` classes; the entry animation respects reduced motion and the viewer's motion toggle. Use live text for scores and clock values. Tokens: `--broadcast-ink`, `--broadcast-muted`, `--broadcast-rule`, `--broadcast-panel`, `--broadcast-live`, `--broadcast-alert`. |
+| `courtroom` | Light-only serif styling with exhibit rules and citation colors. Optional `.courtroom-exhibit` and `.courtroom-citation` classes. Tokens: `--courtroom-ink`, `--courtroom-muted`, `--courtroom-rule`, `--courtroom-citation`, `--courtroom-navy`. |
+| `weather` | Dual dark/light forecast palette and distinct alert, watch and uncertainty tokens. Optional `.weather-alert`, `.weather-watch` and `.weather-uncertain` classes. Tokens: `--weather-alert`, `--weather-alert-bg`, `--weather-watch`, `--weather-watch-bg`, `--weather-uncertain`. Maps and forecast values must come from verified data. |
+| `flightdeck` | Dual dark/light instrument palette and tabular readouts. Optional `.flightdeck-instrument`, `.flightdeck-checklist`, `.flightdeck-safe`, `.flightdeck-caution` and `.flightdeck-danger` classes. Tokens: `--flightdeck-safe`, `--flightdeck-caution`, `--flightdeck-danger`; do not use color alone for operational status. |
+| `playbill` | Dual dark/light theatre palette with serif display type. Optional `.playbill-credits` and `.playbill-act-break` classes for author-provided credits and act markers. Tokens: `--playbill-ink`, `--playbill-muted`, `--playbill-rule`, `--playbill-red`, `--playbill-gold`. |
 
 ### GitHub slide templates
 
