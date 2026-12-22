@@ -1,4 +1,4 @@
-### At the same wind, seawater slows modeled transfer. {#water-properties}
+### Slower transfer doesn't tell you the CO₂ flux. {#water-properties}
 
 #### Summary
 
@@ -23,7 +23,7 @@ Schmidt number, transfer velocity, solubility, partial-pressure gap, freshwater,
 
 slide-type: diagram
 techniques: flow-diagram, bar-chart
-composition: custom:branch-then-formula
+composition: custom:parallel-flux-calculations
 animation: progressive-reveal
 
 #### Bibliography

@@ -2,8 +2,11 @@ window.CracktroDeck.slide({
   id: "finale",
   scope: true,
   css: `
-    .gust[data-step="2"] .finale-common { fill: var(--foam); }
     .gust[data-step="2"] .finale-base { fill: var(--foam); opacity: .7; }
+    .finale-tile { animation: finale-join .28s ease .46s both; }
+    .show[aria-hidden="true"] .finale-tile, .cr-still .finale-tile, html.motion-off .finale-tile { animation: none; }
+    @keyframes finale-join { from { opacity: 0; } to { opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .finale-tile { animation: none; } }
   `,
   build({ art, slide, label, line, rect, text, reveal, plot, plotMark }) {
     const winds = [2, 10, 2, 10];
@@ -37,8 +40,7 @@ window.CracktroDeck.slide({
       const columns = meanOnly ? meanColumns : resolvedColumns;
       const endX = gridX + (unit % columns) * pitch + (part % 2) * cell;
       const endY = (meanOnly ? meanY : resolvedY) + Math.floor(unit / columns) * pitch + Math.floor(part / 2) * cell;
-      const color = meanOnly ? "finale-base" : unit % columns < meanColumns ? "finale-common" : "";
-      const mark = rect(startX, startY, cell, cell, `lime bar ${color}`, 0, {
+      const mark = rect(startX, startY, cell, cell, meanOnly ? "lime bar finale-base" : "lime bar", 0, {
         ...plotMark, style: { transformBox: "fill-box", transformOrigin: "0 0" },
       });
       return { mark, row, endX: endX - startX, endY: endY - startY, scale: meanOnly ? (unitSize - 1) / cell : (cell - 1) / cell };
@@ -50,14 +52,23 @@ window.CracktroDeck.slide({
       plot("square-the-wind", [
         ...tiles.map(({ mark }) => mark),
         reveal(0, samples.map(({ u, x }, i) => text(x, 167, `${u} m/s`, `value ${i < winds.length ? "lime" : "foam"}`)), 1),
-        reveal(1, samples.map(({ u, x }, i) => label(x, 367, `${u} × ${u} = ${u ** 2}`, i < winds.length ? "lime" : "foam")), 1),
+        reveal(1, [
+          label(42, 105, "SQUARE EACH WIND SPEED TO GET ITS AREA", "mist"),
+          ...samples.map(({ u, x }, i) => label(x, 367, `${u ** 2} cells`, i < winds.length ? "lime" : "foam")),
+        ], 1),
       ]),
       reveal(2, [
+        ...Array.from({ length: meanSquare }, (_, i) => rect(
+          gridX + (i % resolvedColumns) * pitch,
+          resolvedY + Math.floor(i / resolvedColumns) * pitch,
+          unitSize - 1, unitSize - 1, `finale-tile ${i % resolvedColumns < meanColumns ? "foam" : "lime"}`,
+        )),
         label(42, resolvedY + 27, "AVERAGE THE SQUARES", "mist"),
         text(42, resolvedY + 80, `${meanSquare} m²/s²`, "value"),
         label(42, meanY + 27, "SQUARE THE MEAN", "mist"),
         text(42, meanY + 80, `${squareOfMean} m²/s²`, "value mist"),
-        label(gridX, resolvedY - 25, "208 CELLS TOTAL · GROUP BY 4 TO AVERAGE", "mist"),
+        label(42, meanY + 117, "MEAN ONLY? SEPARATE FIT.", "mist"),
+        label(gridX, resolvedY - 25, "208 CELLS ÷ 4 INTERVALS = 52 TILES", "mist"),
         rect(gapX - 1, meanY - 1, gapWidth - 2, rows * pitch - 2, "", 0, {
           fill: "none", stroke: "var(--lime)", "stroke-width": 3, "stroke-dasharray": "6 5",
         }),

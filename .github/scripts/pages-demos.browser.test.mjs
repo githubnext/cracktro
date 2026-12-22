@@ -107,7 +107,7 @@ test("the starter directory opens staged research demos in a new tab", async t =
   const finale = ocean.locator(".slide.active");
   await finale.getByRole("heading", { name: "Square resolved winds before averaging." }).waitFor();
   await ocean.keyboard.press("ArrowRight");
-  const gustSquare = finale.getByText("10 × 10 = 100", { exact: true }).first();
+  const gustSquare = finale.getByText("100 cells", { exact: true }).first();
   await gustSquare.waitFor();
   await ocean.keyboard.press("ArrowRight");
   await finale.getByText("52 m²/s²", { exact: true }).waitFor();
