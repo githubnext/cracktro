@@ -96,7 +96,7 @@ Plan the [adventure](adventure.md) before assigning scenes; repeat after integra
 
 - **Band theme** (`deck.json` `bands[].arc`): one band, one theme. The header names it in two or three words; the arc states the dramatic question and how the last slide answers it ("Review: can a bot's review be trusted? Only the findings that survive a second check reach the PR."). Slides sharing a cluster but no question are a list: find the question or regroup.
 - **Band size**: use the scenes the argument needs. Split at a change of question; merge redundant detours. Memory studies do not prescribe slide counts.
-  - Header-less solo slides (title, inspiration interlude, standalone finale) are punctuation, not bands: mark them `solo: true` in `deck.json`.
+  - Header-less solo slides (title, hook, inspiration interlude, standalone finale) are punctuation, not bands: mark them `solo: true` in `deck.json`.
   - List every main-line slide in `bands[].slides`, dossier or not.
 - **Band shape**: choose from the intended discovery and record each slide's role in `band.role`. Optional dramatic examples, not size or peak requirements:
 
@@ -109,10 +109,20 @@ Plan the [adventure](adventure.md) before assigning scenes; repeat after integra
 
 - **Band arc** (`deck.json` `bands[].arc`): relate workflows as a pipeline, contrast, pair or escalation. Record `bands[].transitions`; a held comparison can bridge as well as a spoken question. Open fresh after the header while recalling the relevant earlier insight.
 - **Deck arc** (`deck.json` `thesis`): the repository's adoption of agentic engineering (Actions-only: how the repo verifies and ships, `github-actions.md` §5).
-  - Open in medias res, then always give the product its own band right after the title: what the repository builds, for whom, and its headline features in action (`default-deck-arc.md` deck skeleton step 2).
+  - Open in medias res: the title, then a [hook slide](#the-hook-slide) in its own solo band, then always the product's own band: what the repository builds, for whom, and its headline features in action (`default-deck-arc.md` deck skeleton step 3).
   - Vary demand; distinguish measured "what is" from hypothetical "what could be".
   - Close with an honest `unfinished` coda and a callback to the opening.
 - **Motifs** (`deck.json` `motifs`): two or three recurring elements showing progress or a new view.
+
+### The hook slide
+
+The slide right after the title gives the presenter about seven seconds to win the room. Craft it last, after the thesis and arc exist, as deliberately as the Peak: it decides whether the audience leans in for everything that follows.
+
+- **Own band:** a solo, header-less group (e.g. `group: "hook"`, `solo: true` in `deck.json`) between the title and the product band. Never a band header, kicker stack or agenda in front of it; a header spends the seven seconds on a label.
+- **One idea, read at a glance:** a single headline of about ten words or fewer and one dominant visual. Fully legible on arrival with no click, step or scroll; motion may draw the eye but never gates the message.
+- **Open a gap:** pick the strongest true tension in the evidence, such as a surprising measured number, a before/after contrast, a pointed question the deck answers, or one live moment of the product doing the unexpected. Withhold the explanation; the bands that follow close the gap and the finale calls back to it.
+- **Earned, not invented:** cite measured claims from the ledger like any other slide. A hook that overstates, teases a result the deck never delivers, or relies on shock unrelated to the thesis fails review. No workflow names, jargon or acronyms the audience has not met.
+- **Tested:** draft at least three hooks (number, question, contrast or moment), and keep the one a newcomer could repeat after a seven-second glance. Its caption in `slides.md` is the line the presenter says, not a description of the slide.
 
 ### Band entry and exit surveys
 
