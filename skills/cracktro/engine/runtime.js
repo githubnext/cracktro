@@ -1262,6 +1262,45 @@
     `,
     sound: { music: false, volume: 0, ui: 0 },
   };
+  /** @type {CracktroDeck.Skin} */
+  const KOKA_SKIN = {
+    title: "Koka",
+    summary: "Pale yellow slides, a curved red margin and white code panels inspired by Daan Leijen's Koka talks",
+    imageStyle: "Prefer live code and simple diagrams with dark ink and restrained red annotations. Skip decorative images.",
+    scheme: "light",
+    light: {
+      base: [255, 250, 205], pattern: "none", glow: 0, drift: 0,
+      accent: ["#b42828", "#8b211e", "#b42828", "#f4dfc2"],
+    },
+    lightTokens: {
+      "--surface": "#fffacd", "--ui-accent": "#b42828",
+      "--koka-ink": "#181610", "--koka-red": "#b42828", "--koka-code": "#ffffff",
+    },
+    type: {
+      display: 'Calibri, Carlito, "Segoe UI", Arial, sans-serif',
+      sans: 'Calibri, Carlito, "Segoe UI", Arial, sans-serif',
+      mono: 'Consolas, "Liberation Mono", ui-monospace, monospace',
+      weight: 400,
+    },
+    css: `
+      html[data-scheme="light"], html[data-scheme="light"] body { background: var(--surface); }
+      html[data-scheme="light"] body.light { color: var(--koka-ink); }
+      .stage::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 11%; pointer-events: none;
+        background: radial-gradient(ellipse 90% 80% at 117% 22%, transparent 99%, var(--koka-red) 100%); }
+      body.light .stage :is(h1, h2, .kicker) { color: var(--koka-red); font-weight: 400; }
+      body.light .stage .l-grad .ch { background-image: linear-gradient(var(--koka-red), var(--koka-red)); }
+      .stage ul > li::marker { color: var(--koka-red); }
+      .stage .cr-ansi:not(.dr-frame .cr-ansi) { color-scheme: light; border-color: var(--koka-red); border-radius: 0;
+        --cr-ansi-bgd: var(--koka-code); --cr-ansi-fgd: var(--koka-ink);
+        --cr-ansi-0: #181610; --cr-ansi-1: #8b211e; --cr-ansi-2: #247328; --cr-ansi-3: #7c5400;
+        --cr-ansi-4: #2020ad; --cr-ansi-5: #863567; --cr-ansi-6: #006f73; --cr-ansi-7: #515151;
+        --cr-ansi-8: #595959; --cr-ansi-9: var(--koka-red); --cr-ansi-10: #247328; --cr-ansi-11: #7c5400;
+        --cr-ansi-12: #2020ad; --cr-ansi-13: #863567; --cr-ansi-14: #006f73; --cr-ansi-15: #181610; }
+      .stage .cr-ansi:not(.dr-frame .cr-ansi) mark.cr-ansi-l { background: #fff0d9; border-left-color: var(--koka-red); }
+      @media (forced-colors: active) { .stage::before { content: none; } }
+    `,
+    sound: { music: false, volume: 0, ui: 0 },
+  };
   // Dracula for code demos: the Dracula dark palette, and a white light variant with the Alucard hues. Code panels
   // (ansi, kinetic) stay Dracula dark in both schemes. Every --dracula-<hue> token is >= 4.5:1 on its scheme's canvas,
   // and every ANSI hue is >= 4.5:1 on the #282a36 panel; --dracula-line and --dracula-comment are decorative only.
@@ -1655,6 +1694,7 @@
     science: SCIENCE_SKIN,
     business: BUSINESS_SKIN,
     ...PRESENTATION_SKINS,
+    koka: KOKA_SKIN,
   });
   const PATTERNS = ["grid", "dots", "cross", "lines", "none"];
   const SKIN_KEY = storeKey("aw-skin");
