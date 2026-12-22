@@ -16,6 +16,8 @@ export const CRITERIA = Object.freeze({
 // Rubric version: bump it whenever the rubric (criteria, weights or anchors in story-rank.md) changes, so every stored
 // Rank judged under an older rubric stops being current without rehashing any fingerprint.
 export const RUBRIC = 3;
+export const RANK_TARGET = 90;
+export const RANK_FLOOR = 85;
 
 // One visual judgment, reported in both directions so the two cannot disagree.
 export function boringness(/** @type {{ memorability?: number | null }} */ scores) {
@@ -52,7 +54,12 @@ export function summarizeRanks(rows) {
   const scores = rows.map(row => row.total).sort((a, b) => a - b);
   const mid = Math.floor(scores.length / 2);
   const median = !scores.length ? null : scores.length % 2 ? scores[mid] : Math.round((scores[mid - 1] + scores[mid]) * 5) / 10;
-  return { min: scores[0] ?? null, median, below: rows.filter(row => row.total < 80).map(row => row.id) };
+  return {
+    min: scores[0] ?? null,
+    median,
+    below: rows.filter(row => row.total < RANK_FLOOR).map(row => row.id),
+    belowTarget: rows.filter(row => row.total < RANK_TARGET).map(row => row.id),
+  };
 }
 
 /**

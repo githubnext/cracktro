@@ -16,7 +16,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findLayoutRoot, LAYOUT, loadLayout, readLayout } from "../build/layout.js";
-import { RUBRIC, boringness, summarizeRanks, total as rankTotal } from "../build/rank.js";
+import { RANK_FLOOR, RANK_TARGET, RUBRIC, boringness, summarizeRanks, total as rankTotal } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { inspectBands } from "../build/deck.js";
 import { isMain } from "../is-main.mjs";
@@ -562,7 +562,7 @@ export function checkRanks(slides) {
     }
     const rank = slide.rank;
     if (!rank) {
-      errors.push(`#${slide.id}: missing Rank (run story/rank.mjs and store a score of at least 80)`);
+      errors.push(`#${slide.id}: missing Rank (run story/rank.mjs and store a score of at least ${RANK_FLOOR})`);
       continue;
     }
     if (rank.rubric !== RUBRIC) {
@@ -571,7 +571,7 @@ export function checkRanks(slides) {
     }
     const score = rankTotal(rank.scores);
     if (boringness(rank.scores) >= 2) errors.push(`#${slide.id}: boringness ${boringness(rank.scores)}/3 exceeds 1; redesign the visual and re-rank`);
-    else if (score < 80) errors.push(`#${slide.id}: Rank ${score} is below the required 80`);
+    else if (score < RANK_FLOOR) errors.push(`#${slide.id}: Rank ${score} is below the required ${RANK_FLOOR}`);
   }
   return errors;
 }
@@ -667,7 +667,7 @@ Without paths, discover host dossiers from the layout, deck/stories or scratch s
   --tours FILE     JSON object mapping tour names to arrays of slide ids
   --mode MODE      analytical, editorial or experimental (default: layout or editorial)
   --publish        Require every story to have slide-stage review before publication
-  --no-rank        Skip the default Rank >= 80 gate (prints an explicit notice)
+  --no-rank        Skip the default Rank >= ${RANK_FLOOR} gate (prints an explicit notice)
   --json           Print visualization inventory as JSON; other output goes to stderr
   -h, --help       Show this help without reading a deck layout
 
@@ -746,7 +746,10 @@ Visualization warnings never fail the run. See storytelling.md for dossier forma
   if (ranks || opts.noRank) {
     const unranked = source?.slides.filter(slide => !slide.frozen && !isDefinition(slide) && !(slide.rank?.rubric === RUBRIC)).length ?? 0;
     if (!ranks || ranks.min === null) info(`story ranks: min n/a, median n/a, unranked ${unranked}`);
-    else info(`story ranks: min ${ranks.min}, median ${ranks.median}, sub-80 ${ranks.below.length ? ranks.below.map(id => `#${id}`).join(", ") : "none"}, unranked ${unranked}`);
+    else {
+      const ids = list => list.map(id => `#${id}`).join(", ") || "none";
+      info(`story ranks: min ${ranks.min}, median ${ranks.median}, sub-${RANK_FLOOR} ${ids(ranks.below)}, sub-${RANK_TARGET} ${ids(ranks.belowTarget)}, unranked ${unranked}`);
+    }
   }
   if (!paths.length) info("note: no host story dossiers configured; set layout `stories` or pass dossier paths (bundled examples are not checked)");
   else if (!loaded.deck) info("note: deck-wide checks skipped (no deck.json supplied)");

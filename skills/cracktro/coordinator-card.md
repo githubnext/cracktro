@@ -30,8 +30,8 @@ Verified: [blind visits](playtest/SKILL.md), then [bounded variants](optimize/SK
    Report [deck liveness](story-rank.md#deck-liveness) and the
    [impacted-slide mosaic scope](setup-verify.md#required-impacted-slide-mosaic).
    Do not mark complete while `--require-ranks` fails or `below`/`missing` is nonempty.
-   Revise and independently re-rank; 75–79: `story-rank-remake.md` §Near misses.
-   A higher requested target requires checking each requested score, not just `below`.
+   Report `belowTarget` (under 90). Re-rank failures independently (`story-rank-remake.md` §Near misses).
+   Check any explicitly requested minimum against the ranked rows.
    Missing extract or independent review: report blocked, never invent scores or treat
    `score --store` or `--no-rank` as a rank pass. Report skips separately.
 

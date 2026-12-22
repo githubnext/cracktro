@@ -129,7 +129,7 @@ Before calling a deck complete, in order, even for an unpublished demo:
    plan; keep source excerpts distinct from measured figures. Optional live data:
    [data-refresh-live.md](data-refresh-live.md#optional-live-data-on-the-presentation-stage).
 2. `story/rank.mjs` on every non-frozen slide, including the title and band headers. Store every
-   score at **80/100 or higher** with **boringness ≤1/3** in `<slides>`; revise and re-rank failures. A missing or stale
+   score in `<slides>`: target **90/100**, require **85/100** with **boringness ≤1/3**; revise and re-rank failures. A missing or stale
    score does not pass. Require `rank --summary --require-ranks` on a full, current extract and
    confirm `below` and `missing` are both empty. Also require and report full-deck liveness
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when every slide scores 80+.
@@ -153,7 +153,7 @@ Before calling a deck complete, in order, even for an unpublished demo:
    blank slides at a glance. Fix defects and regenerate after the final edit. Keep the image on disk
    and include its path in the handoff; never commit captures. This complements, not replaces,
    per-slide and per-step review. Missing browser prerequisites block this gate; report it as not run.
-6. Report minimum, median and any sub-80 slide ids, plus the measured-data source and snapshot.
+6. Report minimum, median and slide ids below 90 (flag those below 85), plus the measured-data source and snapshot.
    A zero-item evidence check is never a pass.
 
 `verify/ci.mjs` covers source/build/lint/voice and optional smoke/overflow, not gates 2-5.

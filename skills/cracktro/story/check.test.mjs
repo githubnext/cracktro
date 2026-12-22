@@ -144,19 +144,21 @@ test("a complete dossier passes", () => {
   assert.deepEqual(checkDossier(valid()), []);
 });
 
-test("the construction gate requires a current Rank of at least 80 except on frozen slides", () => {
+test("the construction gate fails below 85 but allows scores below the 90 target", () => {
+  const scores = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
+  const nearTarget = { ...scores, thesis: 2, arc: 2 };
   const slides = [
     { id: "opening" },
-    { id: "low", rank: { rubric: RUBRIC, scores: { thesis: 2, arc: 2, focus: 2, encoding: 3, evidence: 2, voice: 3, memorability: 3 } } },
-    { id: "stale", rank: { rubric: RUBRIC - 1, scores: { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 } } },
+    { id: "low", rank: { rubric: RUBRIC, scores: { ...nearTarget, voice: 2 } } },
+    { id: "near-target", rank: { rubric: RUBRIC, scores: nearTarget } },
+    { id: "stale", rank: { rubric: RUBRIC - 1, scores } },
     { id: "locked", frozen: "reviewed record" },
   ];
   assert.deepEqual(checkRanks(slides), [
-    "#opening: missing Rank (run story/rank.mjs and store a score of at least 80)",
-    "#low: Rank 78.8 is below the required 80",
+    "#opening: missing Rank (run story/rank.mjs and store a score of at least 85)",
+    "#low: Rank 84.8 is below the required 85",
     `#stale: stale Rank rubric ${RUBRIC - 1} (current rubric is ${RUBRIC})`,
   ]);
-  const scores = { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 };
   assert.deepEqual(checkRanks([{ id: "passing", rank: { rubric: RUBRIC, scores } }]), []);
   const definition = { "slide-type": "definition" };
   assert.deepEqual(checkRanks([{ id: "term", visualization: definition }]), []);
@@ -176,7 +178,7 @@ test("public all-illustrative decks without refresh plans warn, and Rank reports
     { id: "high", rank: { rubric: RUBRIC, scores: { thesis: 3, arc: 3, focus: 3, encoding: 3, evidence: 3, voice: 3, memorability: 3 } } },
     { id: "frozen", frozen: "reviewed", rank: { rubric: RUBRIC, scores: {} } },
   ];
-  assert.deepEqual(rankSummary(slides), { min: 78.8, median: 89.4, below: ["low"] });
+  assert.deepEqual(rankSummary(slides), { min: 78.8, median: 89.4, below: ["low"], belowTarget: ["low"] });
 });
 
 test("causal claims need attributed impact evidence", () => {
@@ -790,12 +792,12 @@ test("rank guidance blocks fabricated scores and checks higher requested targets
   assert.match(skill, /requested higher score is an acceptance threshold/);
   assert.match(skill, /Missing browser or reviewer evidence blocks the gate/);
   const coordinator = read("coordinator-card.md");
-  assert.match(coordinator, /higher requested target requires checking each requested score, not just `below`/);
+  assert.match(coordinator, /Check any explicitly requested minimum against the ranked rows/);
   assert.match(coordinator, /Missing extract or independent review: report blocked/);
   const procedure = read("story-rank-procedure.md");
   assert.match(procedure, /Never invent scores, reuse another slide's scores or tune scores to meet a target/);
   assert.match(procedure, /re-extract and independently rejudge with `signals --fresh`/);
-  assert.match(procedure, /`below` only reports scores below 80/);
+  assert.match(procedure, /`below` lists ids below 85; `belowTarget` lists all ids below 90/);
   assert.match(procedure, /`score` validates the shape and computes a total; it does not establish/);
   assert.match(procedure, /score "\$SLIDE_ID" --scores - --store --records "\$RECORDS"/);
 });

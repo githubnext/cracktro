@@ -19,9 +19,9 @@ test("shipped instructions agree with dispatch; reserve Opus and Astra for story
 test("default deck routes completed research through story pitches before synthesis", () => {
   const router = files.get("skills/cracktro/default-deck.md");
   const phase = router.split(/^### 4\. .+\n/m)[1].split(/^### 5\. /m)[0];
-  assert.match(phase, /After phases 1–3 are complete[\s\S]+\(default-deck-arc\.md#independent-story-pitches\)/);
+  assert.match(phase, /After phases 1–3 are complete[\s\S]+\(story-pitches\.md\)/);
   assert.match(phase, /Collect the pitches before starting the Story architect/);
-  assert.match(files.get("skills/cracktro/default-deck-arc.md"), /^## Independent story pitches$/m);
+  assert.match(files.get("skills/cracktro/story-pitches.md"), /^# Independent story pitches$/m);
   assert.match(files.get(roles), /R --> B\[Three independent story pitchers\] --> A\[Story architect synthesizes\] --> G/);
 });
 
