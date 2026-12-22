@@ -13,22 +13,25 @@ import { integratedHTML, parseCLI, runIntegratedVerification } from "./integrate
 const SHA = "a".repeat(40);
 
 test("integrated browser bootstrap loads reviewed external scripts with data-only options", () => {
+  const runner = new URL("https://example.test/.well-known/cracktro/integrated-runner.js");
+  runner.searchParams.set("ids", JSON.stringify(["slide-a"]));
+  runner.searchParams.set("post", "https://example.test/.well-known/cracktro/integrated-receive");
+  runner.searchParams.set("timeout", "15000");
   const html = integratedHTML("<html><body></body></html>", "https://example.test/deck/", {
     ids: ["slide-a"],
     post: "https://example.test/.well-known/cracktro/integrated-receive",
     timeout: 15000,
   });
-  const scripts = [...html.matchAll(/<script src="([^"]+)">([\s\S]*?)<\/script\s*>/gi)]
-    .map(([, src]) => new URL(src.replaceAll("&amp;", "&")));
-  assert.deepEqual(scripts.map(script => script.pathname), [
-    "/.well-known/cracktro/rank-extract.js",
-    "/.well-known/cracktro/integrated-runner.js",
-  ]);
-  assert.ok(scripts.every(script => script.origin === "https://example.test"));
-  assert.deepEqual(JSON.parse(scripts[1].searchParams.get("ids")), ["slide-a"]);
-  assert.equal(scripts[1].searchParams.get("post"), "https://example.test/.well-known/cracktro/integrated-receive");
-  assert.equal(scripts[1].searchParams.get("timeout"), "15000");
-  assert.ok([...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].every(([, content]) => !content.trim()));
+  const expectedHTML = [
+    "<html><body>",
+    '<script src="https://example.test/.well-known/cracktro/rank-extract.js"></script>',
+    `<script src="${runner.href.replaceAll("&", "&amp;")}"></script>`,
+    "</body></html>",
+  ].join("");
+  assert.equal(html, expectedHTML);
+  assert.deepEqual(JSON.parse(runner.searchParams.get("ids")), ["slide-a"]);
+  assert.equal(runner.searchParams.get("post"), "https://example.test/.well-known/cracktro/integrated-receive");
+  assert.equal(runner.searchParams.get("timeout"), "15000");
 });
 
 async function fixture(t) {
