@@ -15,6 +15,7 @@ const demos = {
   "onnx-webgpu": [],
   odyssey: ["references", "refresh"],
   tokengeist: ["figures", "references", "slides"],
+  wanninkhof: ["references", "refresh", "slides"],
 };
 
 export async function stagePages(site) {

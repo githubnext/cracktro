@@ -11,14 +11,14 @@ window.CracktroDeck.slide({
     .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 9px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 7px 24px 7px 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 84px; box-sizing: border-box;
+      padding: 5px 24px 5px 26px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 72px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 66px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 34px; line-height: 1.1; }
-    .ct-demo-directory p { margin: 4px 0 0; color: #c9d1d9; font-size: 22px; line-height: 1.2; }
+    .ct-demo-directory svg { width: 220px; height: 60px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 30px; line-height: 1.1; }
+    .ct-demo-directory p { margin: 3px 0 0; color: #c9d1d9; font-size: 20px; line-height: 1.2; }
     .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
@@ -37,8 +37,8 @@ window.CracktroDeck.slide({
       viewBox: "0 0 244 642", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 105V560q0 40 40 40h115M47 467q0 40 40 40h115", opacity: ".55" }),
-      s("path", { d: "M47 105V82q0-40 40-40h115M47 95q0 40 40 40h115M47 188q0 40 40 40h115M47 281q0 40 40 40h115M47 374q0 40 40 40h115", "stroke-dasharray": "9 7" }),
+      s("path", { d: "M47 105V576q0 27 27 27h128M47 495q0 27 27 27h128", opacity: ".55" }),
+      s("path", { d: "M47 105V63q0-27 27-27h128M47 105q9 12 27 12h128M47 171q0 27 27 27h128M47 252q0 27 27 27h128M47 333q0 27 27 27h128M47 414q0 27 27 27h128", "stroke-dasharray": "9 7" }),
       s("circle", { cx: 47, cy: 105, r: 12, fill: "currentColor" }),
       s("text", { x: 66, y: 105, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
@@ -65,6 +65,9 @@ window.CracktroDeck.slide({
         stop(`${demoBase}odyssey/`, "NEW TAB", "Into the Radio Shadow",
           "See how Odyssey helps mobile apps adapt as bandwidth falls.",
           art(path("M23 90h174M50 90l15-55 15 55M60 55h10m-13 12h16M49 40a20 20 0 0 1 0-23m32 23a20 20 0 0 0 0-23M102 90V35l21-14 23 14v55m-44-55 21 14 23-14m-23 14v41m31-29 34-14m-34 25 34-9m-34 21 34-4")), true),
+        stop(`${demoBase}wanninkhof/`, "NEW TAB", "The Weight of a Gust",
+          "Vary the gusts without changing the average wind. See what that does to ocean gas exchange.",
+          art(path("M19 54h182M19 73h37l28-48 24 48 22-33 20 33h51M19 95c22-9 43 9 65 0s43 9 65 0 33 4 52 0")), true),
         stop("#feature-statistics", "IN THIS DECK", "One review workflow, five questions",
           "Compare observed merge times with simulated policy changes.",
           art(path("M19 16v78h180M48 75l35-22 31 9 36-32 31 8"),

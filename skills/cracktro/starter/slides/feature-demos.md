@@ -2,11 +2,11 @@
 
 #### Summary
 
-The demo directory links to Attention is all you need, Generative Adversarial Nets, Inside the token factory, Tokengeist, and Into the Radio Shadow. Two interactive examples in this deck cover review policy and RepoTown.
+The demo directory links to Attention is all you need, Generative Adversarial Nets, Inside the token factory, Tokengeist, Into the Radio Shadow, and The Weight of a Gust. Two interactive examples in this deck cover review policy and RepoTown.
 
 #### Keywords
 
-demo, examples, gallery, Attention, Transformer, GAN, generative adversarial nets, mode collapse, ONNX Runtime, WebGPU, Tokengeist, attribution, Odyssey, mobile adaptation, statistics, RepoTown
+demo, examples, gallery, Attention, Transformer, GAN, generative adversarial nets, mode collapse, ONNX Runtime, WebGPU, Tokengeist, attribution, Odyssey, mobile adaptation, wind, gas exchange, Wanninkhof, statistics, RepoTown
 
 #### Captions
 

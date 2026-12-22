@@ -1,0 +1,29 @@
+# Wanninkhof 1992 archival evidence
+
+**Snapshot:** [NOAA copy of the 1992 journal article](https://downloads.psl.noaa.gov/BLO/Air-Sea/bulkalg/gasflux/papers/wanninkhof%20jgr%201992.pdf), reviewed 2026-12-22. SHA-256: `7078c910f2637f81f7a5a37bbbb041f33e0d51edffeb924687036f561b6fbbd5`. Data delivery: snapshot; the deck is about the published 1992 evidence, not current ocean conditions. PDF pages below are one-based; journal pages are printed on the paper.
+
+| Slide | Locator | Provenance and limits |
+|---|---|---|
+| Across the surface | Appendix A1–A2, journal p. 7379 / PDF p. 7 | Schematic of the reported bulk flux relationship. A positive water-minus-air difference signifies net release. |
+| Same mean. More transfer. | Eq. 3, journal p. 7376 / PDF p. 4 | Synthetic time series. For equal-duration winds at 2 and 10 m/s the mean square is 52; steady 6 m/s gives 36. Multiply by 0.31 at fixed Sc = 660: 16.12 and 11.16 cm/h. The change is about 44%, not an observed CO₂ flux. |
+| Radiocarbon anchors the curve | Fig. 1 and text before Eq. 1, journal pp. 7374, 7376–7377 / PDF pp. 2, 4–5 | Reported estimates below. Field observations at 12–17 m/s fell below the curve; their relation to the fit is not resolved by the calibration. |
+| The gusts shift the peak | Fig. 5, Eqs. 1 and 3, journal pp. 7376–7377 / PDF pp. 4–5 | Model reconstruction, not digitized observations. Use a normalized Rayleigh density with scale equal to the mean wind times `sqrt(2/π)`. The plot shows density times 0.5 m/s bin width; the transfer share weights by the squared wind and divides by its mean square. The continuous approximation gives peaks near 5.9 and 10.2 m/s, respectively. It is not a verbatim transcription of the printed Eq. 2. |
+| Wind has a runway | Fig. 2, journal pp. 7374–7376 / PDF pp. 2–4 | Plots a subset of the paper's comparisons: Eq. 3 at Sc = 600 and the author's quadratic approximation to Liss–Merlivat over 0–15 m/s (`0.177 u²`). The 80 m station is an original tank schematic; paired station values and prior curves remain in Fig. 2. |
+| Move the sensor | Figs. 3–4, journal p. 7375 / PDF p. 3 | Approximate point positions from Fig. 3, read from each mark's center against linear axes and rounded to the closest 0.1. Fig. 4 is a different pooled series; the reported power fit is `k600 = 0.45 u10^1.64`, with R² = 0.66. The 3.6 m/s land and 1.9 m/s raft six-week means are printed in the adjoining text. These are not controlled fetch estimates. |
+| Chemistry matters most in a lull | Fig. 6 and Eqs. 3, 8, journal p. 7378 / PDF p. 6 | Recomputed Eq. 3/8 curves at 25 °C and fixed Sc = 660. The paper's separate 4.7 m/s, 25 °C Rayleigh scenario reports +20% with its model vs +6% with Liss–Merlivat, each relative to its own unenhanced case. The four lab and model series in Fig. 6 are not an in situ field test; the plotted lab winds were inferred from measured unenhanced transfer. |
+| Same wind, different water | Eq. 1, Tables A1–A2, journal pp. 7376, 7379–7380 / PDF pp. 4, 7–8 | Reference Sc values from the text. A1 contains gas-specific polynomial coefficients for fresh water and 35‰ seawater from 0–30 °C. A2 fits gas solubility against temperature (K) and salinity (‰); see its gas-specific footnotes for coverage. |
+| Don’t average away the gusts | Eqs. 1–3, Conclusion; [2014 revision, p. 351](https://doi.org/10.4319/lom.2014.12.351) | Takeaway for a quadratic model, not an endorsement of using 1992 coefficients today. The 2014 abstract uses updated input data, a 0.251 coefficient on mean-squared wind, and a stated 20% uncertainty. |
+
+## Radiocarbon anchor values
+
+Use the **text** immediately above Eq. 1, not the marks from Fig. 1 (which are normalized to Sc = 600). These are inventories converted to transfer velocities at the paper's reference conditions. “±” is the paper's estimated inventory uncertainty, not a stated confidence interval.
+
+| Case | Mean wind, m/s | Transfer estimate, cm/h | Estimated uncertainty, cm/h |
+|---|---:|---:|---:|
+| Global bomb radiocarbon | 7.4 | 21.9 | 3.3 |
+| Global natural radiocarbon | 7.4 | 21.2 | 5.0 |
+| Red Sea bomb radiocarbon | 4.7 | 9.11 | 2.3 |
+
+## Refresh and validation
+
+Redownload the linked PDF and compare its SHA-256 against the pin. If the bytes change, verify the edition, read the cited passages and check the values against the printed text before updating the snapshot, plots, and slide citations together. The original paper's prose and artwork are not redistributed. The deck does not claim to rerun the original fit: no exact companion implementation or fitting dataset was verified.

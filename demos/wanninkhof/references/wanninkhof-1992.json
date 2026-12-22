@@ -1,0 +1,13 @@
+{
+  "id": "wanninkhof-1992",
+  "type": "article-journal",
+  "title": "Relationship Between Wind Speed and Gas Exchange Over the Ocean",
+  "author": [{"family": "Wanninkhof", "given": "Rik"}],
+  "container-title": "Journal of Geophysical Research: Oceans",
+  "issued": {"date-parts": [[1992, 5, 15]]},
+  "volume": "97",
+  "issue": "C5",
+  "page": "7373–7382",
+  "DOI": "10.1029/92JC00188",
+  "URL": "https://downloads.psl.noaa.gov/BLO/Air-Sea/bulkalg/gasflux/papers/wanninkhof%20jgr%201992.pdf"
+}

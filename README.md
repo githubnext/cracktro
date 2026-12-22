@@ -104,9 +104,11 @@ an interactive look at GAN training and mode collapse ([source and preview](demo
 [Inside the token factory](https://githubnext.github.io/cracktro/demos/onnx-webgpu/),
 a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgpu/README.md)),
 [Tokengeist](https://githubnext.github.io/cracktro/demos/tokengeist/), which traces a claim through an agent conversation
-([source and preview](demos/tokengeist/README.md)), and
+([source and preview](demos/tokengeist/README.md)),
 [Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/), which explores how mobile apps adapt to falling bandwidth
-([source and preview](demos/odyssey/README.md)).
+([source and preview](demos/odyssey/README.md)), and
+[The Weight of a Gust](https://githubnext.github.io/cracktro/demos/wanninkhof/), which shows why two winds with the same average can yield different ocean gas transfer estimates
+([source and preview](demos/wanninkhof/README.md)).
 
 ## Acknowledgements
 
