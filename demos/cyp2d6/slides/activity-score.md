@@ -1,4 +1,4 @@
-### Allele values stack. The sum picks the phenotype. {#activity-score}
+### Alleles add up. A drug can override the sum. {#activity-score}
 
 #### Summary
 
@@ -19,7 +19,7 @@ activity score calculator, allele function, gene duplication, *10 downgrade, phe
 
 - *1×2/*5: the duplicated normal gene's bar is twice as long, so the stack ends at 2, normal metabolizer.
 - *1/*10: the *10 bar shrinks from 0.5 to 0.25, and the stack's end slides from 1.5 to 1.25, the lower edge of normal.
-- *1/*2 is a normal genotype, AS 2. Adding fluoxetine collapses both bars to dashed outlines: genotype unchanged, but the person acts like a poor metabolizer.
+- *1/*2 is a normal genotype, AS 2. Adding fluoxetine, drawn as a capsule, crushes both bars to dashed outlines: genotype unchanged, but the person acts like a poor metabolizer.
 
 #### Reading
 

@@ -21,16 +21,16 @@ window.CracktroDeck.slide({
     const marks = [300, 520, 760];
     const chrom = (y, label) => s("g", {},
       s("text", { x:0, y:y + 9, "font-size":24, "font-weight":700, fill:"var(--muted)", "font-family":"ui-monospace,Menlo,monospace" }, label),
-      s("rect", { x:L, y:y - 20, width:R - L, height:40, rx:20, fill:"var(--gene)", stroke:"var(--sci-axis,#333)", "stroke-width":2 }));
-    const snv = (x, y, color) => s("rect", { x:x - 7, y:y - 34, width:14, height:68, rx:4, fill:color });
+      s("rect", { x:L, y:y - 28, width:R - L, height:56, rx:28, fill:"var(--gene)", stroke:"var(--sci-axis,#333)", "stroke-width":2 }));
+    const snv = (x, y, color) => s("rect", { x:x - 9, y:y - 46, width:18, height:92, rx:5, fill:color });
     const novel = s("g", { class:"ph-novel" },
-      s("rect", { x:-9, y:-40, width:18, height:80, rx:5, fill:"var(--purple)", stroke:"var(--purple-ink)", "stroke-width":3 }),
-      s("text", { x:0, y:-52, "text-anchor":"middle", "font-size":24, "font-weight":700, fill:"var(--purple-ink)" }, "novel SNV"));
+      s("rect", { x:-11, y:-52, width:22, height:104, rx:6, fill:"var(--purple)", stroke:"var(--purple-ink)", "stroke-width":3 }),
+      s("text", { x:0, y:-64, "text-anchor":"middle", "font-size":26, "font-weight":700, fill:"var(--purple-ink)" }, "novel SNV"));
     const q = s("g", { class:"ph-q" },
       s("text", { x:1010, y:YA + (YB - YA) / 2 + 34, "text-anchor":"middle", "font-size":96, "font-weight":700, fill:"var(--purple-ink)" }, "?"));
     const chroms = s("g", { class:"ph-chrom" }, chrom(YA, "Copy A"), chrom(YB, "Copy B"),
       ...marks.map(x => snv(x, YA, "var(--verm)")),
-      s("text", { x:530, y:YA - 50, "text-anchor":"middle", "font-size":22, fill:"var(--verm-ink)", "font-weight":700 }, "the three SNVs that define *4"));
+      s("text", { x:530, y:YA - 62, "text-anchor":"middle", "font-size":24, fill:"var(--verm-ink)", "font-weight":700 }, "the three SNVs that define *4"));
     const read = s("path", { d:`M${L + 10} ${YB + 46}H${R - 10}`, stroke:"var(--blue-ink)", "stroke-width":10, "stroke-linecap":"round", pathLength:1, "stroke-dasharray":"1 1", "stroke-dashoffset":1 });
     const readLabel = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 88, "font-size":23, "font-weight":700, fill:"var(--blue-ink)" }, "one long read: novel SNV, none of the *4 SNVs → trans");
     const readAlt = s("text", { class:"ph-read-label off", x:L + 10, y:YB + 124, "font-size":21, fill:"var(--muted)" }, "SMRT or Nanopore read · a pedigree or long-range PCR can phase it too");

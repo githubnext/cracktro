@@ -1,4 +1,4 @@
-### One probe lights up. Many alleles fit. {#default-call}
+### One probe says *10. One more says *4. {#default-call}
 
 #### Summary
 
@@ -16,7 +16,7 @@ default assignment, genotyping panel, g.100C>T, rs1065852, *10, *4, *36, *49, te
 
 #### Steps
 
-- Six more alleles fan out from *10. Every one of them also carries g.100C>T.
+- The probe becomes the hub: *10 moves out to join six more alleles that all carry g.100C>T.
 - A second probe lights up g.1847G>A. *10 is struck out, untested alleles fade with a question mark, and the report flips from *10, decreased, to *4, no function.
 
 #### Reading

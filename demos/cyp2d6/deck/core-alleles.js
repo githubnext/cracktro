@@ -112,7 +112,7 @@ window.CracktroDeck.slide({
     };
     btns.forEach((b, j) => b.addEventListener("click", () => select(snvs[j].id)));
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 4 · core alleles", "*32’s introns hid *41’s splice defect.",
+      cypHead(h, "Figure 4 · core alleles", "One splice SNV can’t tell *41 from *32.",
         "A core allele keeps only the SNVs that change function and appear on every suballele."),
       h("div", { class:"ca-body" }, svg,
         h("div", { class:"ca-side" }, h("p", { class:"lab" }, "Compare view · pick an SNV"),

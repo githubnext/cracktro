@@ -8,6 +8,7 @@ window.CracktroDeck.slide({
     .fn-geno { font:700 116px/1 ui-monospace,Menlo,monospace; letter-spacing:-.04em; }
     .fn-geno .ast { color:var(--verm); display:inline-block; animation:fn-pulse 1.6s ease-in-out infinite; }
     .fn-pheno { font-size:40px; }
+    .fn-stars { margin-left:6px; color:#fff; letter-spacing:.06em; }
     .fn-mk { display:inline-grid; place-items:center; width:52px; height:52px; margin-left:12px; border:3px solid var(--verm); border-radius:50%; background:#fff;
       color:var(--verm-ink); font:700 30px/1 ui-monospace,Menlo,monospace; letter-spacing:0; vertical-align:middle; opacity:0; transform:scale(.3); }
     .fn-mk.on { opacity:1; transform:none; animation:fn-pop .6s cubic-bezier(.3,1.6,.5,1); }
@@ -72,9 +73,9 @@ window.CracktroDeck.slide({
     const col = (n, title, art, ...text) => h("div", { class:"fn-col" },
       h("p", { class:"fn-ttl" }, h("span", { class:"fn-mk", "aria-hidden":"true" }, String(n)), title), art, h("p", {}, ...text));
     const cols = [
-      col(1, "Which SNVs?", fan, "Tested only g.100C>T? Then ", h("i", {}, "*4"), ", ", h("i", {}, "*36"), ", ", h("i", {}, "*49"), " … were never ruled out."),
-      col(2, "How many copies?", copies, "No copy-number test? A ", h("i", {}, "*5"), " deletion or an extra copy stays invisible."),
-      col(3, "Which values?", ruler, "With ", h("i", {}, "*10"), " = 0.25, AS is 1.25: the very edge of normal. Old rules said 1.5."),
+      col(1, "Which SNVs?", fan, "Only g.100C>T tested? ", h("i", {}, "*4"), ", ", h("i", {}, "*36"), ", ", h("i", {}, "*49"), " were never ruled out."),
+      col(2, "How many copies?", copies, "No copy-number test? A ", h("i", {}, "*5"), " deletion or extra copy stays hidden."),
+      col(3, "Which values?", ruler, "With ", h("i", {}, "*10"), " at 0.25, AS 1.25 sits on the edge of normal."),
     ];
     const leaders = [0, 1, 2].map(() => s("path", { d:"M0 0", fill:"none", stroke:"var(--verm)", "stroke-width":3, "stroke-dasharray":"1", "stroke-dashoffset":1, pathLength:1 }));
     const lines = s("svg", { class:"fn-lines", "aria-hidden":"true" }, ...leaders);
@@ -97,12 +98,13 @@ window.CracktroDeck.slide({
       });
       shown = i;
     };
+    const stars = h("b", { class:"fn-stars", "aria-label":"footnote marks" });
     const punch = h("h2", { class:"fn-punch" }, "Every ", h("span", {}, "*"), " has a footnote.");
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");
     const el = h("section", { class:"slide cyp" },
       h("div", { class:"fn-stage" },
         h("div", { class:"fn-report" }, h("p", { class:"lab" }, "CYP2D6"), h("span", {}, geno), marks[0], marks[1],
-          h("span", { class:"pheno pheno-nm fn-pheno" }, "Normal metabolizer"), marks[2]),
+          h("span", { class:"pheno pheno-nm fn-pheno" }, "Normal metabolizer", stars), marks[2]),
         h("div", { class:"fn-cols", "aria-label":"Footnotes" }, ...cols),
         h("div", { class:"fn-end" }, prompt, punch), lines),
       cypFoot(h, "Read the footnotes: tested variants · copy number · activity values"));
@@ -111,6 +113,7 @@ window.CracktroDeck.slide({
         onStep(i) {
           cols.forEach((c, k) => c.classList.toggle("on", k < i));
           marks.forEach((m, k) => m.classList.toggle("on", k < i));
+          stars.textContent = "*".repeat(i);
           prompt.classList.toggle("off", i > 0);
           punch.classList.toggle("on", i >= 3);
           drawLeaders(i);
@@ -120,7 +123,7 @@ window.CracktroDeck.slide({
         describe:[
           "A leader line runs from mark 1 on the report to footnote 1: a *10 call fans out to untested *4, *36 and *49, which were never ruled out if only g.100C>T was tested.",
           "Footnote 2: two gene boxes and a blinking dashed slot; without a copy-number test, a *5 deletion or an extra copy stays invisible.",
-          "Footnote 3: the activity-score pin slides from the old 1.5 to 1.25, the edge of normal. The punchline lands: every asterisk has a footnote.",
+          "Footnote 3: the activity-score pin slides from the old 1.5 to 1.25, the edge of normal. The verdict badge now carries three asterisks, and the punchline lands: every asterisk has a footnote.",
         ] }),
       notes:"What: A report reads CYP2D6 *1/*10, normal metabolizer. Three numbered marks open three footnotes, each recalling an earlier slide: which SNVs were tested, whether copy number was tested, and which activity values were used.\nWhy: The review shows that star-allele calls depend on default assignments, copy-number testing and the genotype-to-phenotype rules. PharmVar standardizes the names; reports still have to say what was checked.\nWhen: Leave the final line up: every star has a footnote. Ask the room to read one on their next report.",
     };

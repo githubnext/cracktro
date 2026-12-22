@@ -1,4 +1,4 @@
-### *32’s introns hid *41’s splice defect. {#core-alleles}
+### One splice SNV can’t tell *41 from *32. {#core-alleles}
 
 #### Summary
 

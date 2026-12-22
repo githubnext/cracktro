@@ -44,8 +44,10 @@ window.CracktroDeck.slide({
     const pinText = s("text", { x:0, y:58, "text-anchor":"middle", "font-size":40, "font-weight":700, fill:"var(--ink)" }, "AS 1");
     const pinLine = s("path", { d:"M0 70V346", stroke:"var(--ink)", "stroke-width":6 });
     const pin = s("g", { "data-cr-chart-mark":"" }, pinLine, s("path", { d:"M-16 346h32l-16 22z", fill:"var(--ink)" }), pinText);
-    const clampLabel = s("text", { x:40, y:174, "font-size":26, "font-weight":700, fill:"var(--verm-ink)", stroke:"#fff", "stroke-width":8, "paint-order":"stroke" }, "◀ fluoxetine blocks the enzyme");
-    const clamp = s("g", { opacity:0 }, s("rect", { x:0, y:112, width:22, height:100, rx:6, fill:"var(--verm)" }), clampLabel);
+    const clampLabel = s("text", { x:174, y:173, "font-size":28, "font-weight":700, fill:"var(--verm-ink)", stroke:"#fff", "stroke-width":8, "paint-order":"stroke" }, "fluoxetine");
+    const clamp = s("g", { opacity:0 },
+      s("rect", { x:0, y:136, width:150, height:52, rx:26, fill:"#fff", stroke:"var(--verm-ink)", "stroke-width":4 }),
+      s("path", { d:"M75 138H124a24 24 0 0 1 0 48H75z", fill:"var(--verm)" }), clampLabel);
     const verdict = s("text", { x:X(0), y:520, "font-size":46, "font-weight":700, fill:"var(--ink)" }, "");
     const ruler = h("div", { class:"as-ruler", "data-cr-chart":"" },
       s("svg", { viewBox:"0 0 1712 540", role:"img", "aria-label":"Two allele bars whose lengths are their activity values stack end to end above an activity-score ruler with poor, intermediate, normal and ultrarapid zones; a pin marks the sum." },
@@ -81,10 +83,10 @@ window.CracktroDeck.slide({
       clamp.setAttribute("opacity", inhibited ? 1 : 0);
       verdict.textContent = inhibited ? `${a}/${b} + inhibitor → acts like a poor metabolizer` : `${a}/${b} → ${name} metabolizer (${code})`;
       note.replaceChildren(...(inhibited
-        ? [h("b", {}, "Genotype unchanged: "), "dashed bars keep their values, but fluoxetine blocks the enzyme."]
+        ? [h("b", {}, "Genotype unchanged: "), "the dashed bars keep their values; the drug blocks the enzyme."]
         : a === "*10" || b === "*10"
           ? [h("b", {}, downgraded ? "*10 shrank from 0.5 to 0.25: " : "*10 used to count 0.5: "), "the consensus downgraded its value."]
-          : ["Each bar's length is its allele value; the stack's end is the activity score."]));
+          : ["Bar length = allele value. The stack's end is the score."]));
     };
     const sync = () => {
       [c1.select, c2.select].forEach(sel => [...sel.options].forEach(o => o.toggleAttribute("selected", o.value === sel.value)));
@@ -93,8 +95,8 @@ window.CracktroDeck.slide({
     const set = (a, b, d, down = true) => { c1.select.value = a; c2.select.value = b; drug.checked = d; downgraded = down; render(); };
     [c1.select, c2.select, drug].forEach(el => el.addEventListener("change", () => { downgraded = true; render(); }));
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Genotype → activity score → phenotype", "Allele values stack. The sum picks the phenotype.",
-        "One allele per chromosome. Normal counts 1, decreased 0.25 or 0.5, none 0."),
+      cypHead(h, "Genotype → activity score → phenotype", "Alleles add up. A drug can override the sum.",
+        "Normal counts 1, decreased 0.25 or 0.5, none 0."),
       h("div", { class:"as-body" },
         h("div", { class:"as-pick" }, c1.el, c2.el, h("label", { class:"as-drug", for:"as-drug" }, drug, "+ inhibitor (fluoxetine)")),
         ruler, note),
@@ -109,7 +111,7 @@ window.CracktroDeck.slide({
       describe:[
         "*1×2/*5: the duplicated normal gene's bar is twice as long, so the stack ends at 2, normal metabolizer.",
         "*1/*10: the *10 bar shrinks from 0.5 to 0.25, and the stack's end slides from 1.5 to 1.25, the lower edge of normal.",
-        "*1/*2 is a normal genotype, AS 2. Adding fluoxetine collapses both bars to dashed outlines: genotype unchanged, but the person acts like a poor metabolizer.",
+        "*1/*2 is a normal genotype, AS 2. Adding fluoxetine, drawn as a capsule, crushes both bars to dashed outlines: genotype unchanged, but the person acts like a poor metabolizer.",
       ] });
     return { group:"score", el, ...nav,
       notes:"What: Each chromosome's allele has a value: 1 for normal function, 0.25 or 0.5 for decreased, 0 for none. Lay the two bars end to end; where the stack ends is the activity score, and fixed cut-offs turn it into a phenotype.\nWhy: *1/*5 sums to 1 (IM); *1×2/*5 sums to 2 because the duplicated gene doubles its value. The consensus downgraded *10 from 0.5 to 0.25. Fluoxetine inhibits CYP2D6 and converts most people to PM status even though the genotype is unchanged.\nWhen: Let someone pick their own pair from the menus, and ask what the score can't see.",
