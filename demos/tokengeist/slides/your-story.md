@@ -10,13 +10,13 @@ depth limit, relative cutoff, alpha, backward traversal, recursion, pruning
 
 #### Captions
 
-- If the scoring model never changes, what actually decides whether a trace reaches the turn a fact came from?
-- Two rules. A depth limit closes the line after a set number of hops, and a relative cutoff drops branches weaker than a share of each turn's strongest.
+- If an earlier user message is missing from the trace, does that mean the scorer found nothing there?
+- Not necessarily. The trace might have discarded the route to that message, or exhausted its hop budget before the scorer even had a chance to look.
 
 #### Steps
 
-- The relative cutoff trims weak branches.
-- The hop limit closes the line.
+- Keep branches at or above alpha times the local strongest score.
+- At the hop limit the train stops; earlier turns are not visited.
 
 #### Reading
 
