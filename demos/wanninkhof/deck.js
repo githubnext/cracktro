@@ -152,6 +152,6 @@
   } });
   window.CracktroDeck.create({
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
-    captions: window.CracktroCaptions, css, kit, sound, scoreButton: true,
+    captions: window.CracktroCaptions, css, kit, sound,
   });
 })();

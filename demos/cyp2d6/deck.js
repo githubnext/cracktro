@@ -1,7 +1,6 @@
 (() => {
   const { create, skins } = window.CracktroDeck;
   const css = `
-    .cr-score-button { border-color:#005a8c; background:#fff; color:#005a8c; }
     .slide.cyp {
       --ink:var(--sci-ink,#1a1a1a); --muted:var(--sci-muted,#5b5b5b); --rule:var(--sci-rule,#c9c9c9);
       --blue:var(--sci-blue,#0072b2); --blue-ink:var(--sci-blue-ink,#005a8c);
@@ -96,7 +95,7 @@
   } });
   const science = { ...skins.science, sound:{ volume:.8, ui:0 } };
   create({
-    width:1920, height:1080, scheme:"light", css, autoStep:false, sound, scoreButton:true,
+    width:1920, height:1080, scheme:"light", css, autoStep:false, sound,
     skins:{ science }, skin:"science",
     themes:{ intro:theme, hook:theme, score:theme, calling:theme, naming:theme, finale:theme },
     solo:{ intro:"Opening", hook:"Hook", score:"Score", calling:"Calling", naming:"Naming", finale:"Takeaway" },

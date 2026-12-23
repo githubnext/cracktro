@@ -53,17 +53,19 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
       ] });
     }, { scoreButton, music });
   }
-  const button = page.getByRole("button", { name: "Score", exact: true });
+  const button = page.locator(".cr-snd");
   await open("?embed=1#one", true);
-  assert.equal(await button.count(), 0);
+  assert.equal(await page.locator(".cr-score-button").count(), 0);
   await page.keyboard.press("m");
   assert.equal(await page.evaluate(() => kit.ac), null);
   await open("?diagnose", true);
-  assert.equal(await button.count(), 0);
+  assert.equal(await page.locator(".cr-score-button").count(), 0);
   await page.keyboard.press("m");
   assert.equal(await page.evaluate(() => kit.ac), null);
   await open("", true);
   await page.waitForFunction(() => window.CracktroSoundtrack && controller.state().settled);
+  assert.equal(await page.locator(".cr-score-button").count(), 0);
+  assert.equal(await button.count(), 1);
   await t.test("score export warns for silent mixes, not ordinary pre-opt-in mute", async t => {
     const warn = t.mock.method(console, "warn", () => {});
     const score = await declaredSoundtrack(page);
@@ -99,7 +101,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
     await page.keyboard.press("Escape");
   });
   await button.click();
-  assert.equal(await button.textContent(), "Score on · M");
+  assert.equal(await button.getAttribute("aria-pressed"), "true");
   assert.equal(await page.locator(".cr-snd").getAttribute("aria-pressed"), "true");
   await page.waitForFunction(() => starts.length >= 2);
   await page.keyboard.press("v");
@@ -112,7 +114,6 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   await page.waitForFunction(() => controller.current() === 1);
   await page.keyboard.press("m");
   assert.equal(await button.getAttribute("aria-pressed"), "false");
-  assert.equal(await button.textContent(), "Score off · M");
   assert.equal(await page.evaluate(() => starts.length), 2);
   // Supply only this test's tracks, never request the user's screen or microphone.
   await page.evaluate(() => {
@@ -156,7 +157,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   await page.waitForFunction(() => stream.getTracks().every(track => track.readyState === "ended"));
   await page.waitForFunction(() => document.querySelector("video.cr-shr-vid")?.videoWidth > 0);
   await open();
-  assert.equal(await button.count(), 0);
+  assert.equal(await page.locator(".cr-score-button").count(), 0);
   await page.waitForFunction(() => window.CracktroSoundtrack);
   const stats = await page.evaluate(async () => {
     const offline = new OfflineAudioContext(2, 48000 * 3, 48000);

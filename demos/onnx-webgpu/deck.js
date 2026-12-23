@@ -38,7 +38,6 @@ function factorySound() {
 
 window.CracktroDeck.create({
   sound: factorySound(),
-  scoreButton: true,
   animationLoops: 1,
   solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },
   tours: {
@@ -47,7 +46,6 @@ window.CracktroDeck.create({
     draft: { title: "Speculative decoding", slides: ["draft-topk", "int4-verification"] },
   },
   css: `
-    .cr-score-button { border-color: #76edff; background: #120e27; color: #fff6f1; }
     .slide.factory {
       --paper: #120e27; --ink: #fff6f1; --dim: #c9c4df; --rule: #675b8a;
       --active: #76edff; --old: #f9ad69; --panel: #221941;

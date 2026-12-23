@@ -482,7 +482,6 @@
     tours: TOURS,
     last: "finale",
     sound,
-    scoreButton: true,
     type: TYPE,
     skins: SKINS,
     // The scaffold seeds captions.js; a docs build refreshes it. Recorded voice is optional (voice/index.js).

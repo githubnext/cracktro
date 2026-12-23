@@ -877,7 +877,7 @@ declare namespace CracktroDeck {
     loader?: false | Loader;
     last?: string | null;
     sound?: Sound;
-    /** Show a labelled `.cr-score-button` alongside the dock toggle for an adaptive soundtrack. Does not enable playback. */
+    /** @deprecated The dock speaker button or M toggles an adaptive soundtrack; this legacy option is ignored. */
     scoreButton?: boolean;
     /** Milliseconds each slide stays up in kiosk mode (K) after its in-slide steps, which kiosk plays one every quarter interval; default 15000, minimum 1000. */
     kioskInterval?: number;

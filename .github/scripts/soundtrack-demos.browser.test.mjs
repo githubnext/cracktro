@@ -68,9 +68,7 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await page.goto(`${url}?score=1#feature-animation-graph`);
     await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
     assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreHasBandMusic), false);
-    const button = page.getByRole("button", { name: "Score", exact: true });
-    assert.equal(await button.getAttribute("aria-pressed"), "false");
-    await speakerButton(page, false);
+    const button = await speakerButton(page, false);
     const meter = await soundtrackMeter(page);
     await button.click();
     await speakerButton(page, true);
@@ -96,7 +94,7 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       const gallery = path.startsWith("demos/");
       await withDeckPage({ url, browser }, async (page, slides) => {
         if (gallery) {
-          assert.equal(await page.getByRole("button", { name: "Score", exact: true }).count(), 1);
+          assert.equal(await page.locator(".cr-score-button").count(), 0);
           await speakerButton(page, false);
         } else {
           await page.keyboard.press("m");
@@ -116,12 +114,10 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       await page.goto(`${url}${gallery ? "" : "?score=1"}#${id}`);
       await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
       assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreBlockedBySkin), false);
-      const button = page.getByRole("button", { name: "Score", exact: true });
-      assert.equal(await button.getAttribute("aria-pressed"), "false");
-      const speaker = await speakerButton(page, false);
+      const button = await speakerButton(page, false);
       const meter = await soundtrackMeter(page);
       assert.equal(await meter.evaluate(level => level()), undefined);
-      await speaker.click();
+      await button.click();
       await speakerButton(page, true);
       assert.equal(await button.getAttribute("aria-pressed"), "true");
       const quiet = () => page.waitForFunction(level => level() < -100, meter);
