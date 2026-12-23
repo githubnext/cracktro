@@ -20,11 +20,10 @@ window.CracktroDeck.slide({
         const t = k(1);
         // The ranks march through the smoke; keep the foreground clear around the drum.
         for (let i = 0; i < 150; i++) {
-          const size = .45 + hash(i, 1) * .76;
+          const size = 1 + hash(i, 1) * 1.6;
           const x = (hash(i, 2) - .5) * 12 + .45 * t;
           const z = -3.5 + hash(i, 3) * 2.4 + Math.min(2.3, Math.abs(x) * .54);
-          army.at(x, .25 + hash(i, 4) * 1.7 + .22 * t, z)
-            .box(0, 0, 0, size, size * .8, size, i % 4 ? C.smoke : C.white);
+          army.cloud(x, .25 + hash(i, 4) * 1.7 + .22 * t, z, size, size * .8, i % 4 ? C.smoke : C.white, .8 - .35 * t);
         }
         for (let i = -4; i <= 4; i++) for (let r = 0; r < 4; r++) {
           if (!i && r < 3) continue;
