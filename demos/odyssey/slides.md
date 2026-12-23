@@ -124,20 +124,25 @@ ranked: 2026-12-23
 why: The needle and notification animate the range crossing and finish the handoff. The dark app box competes with the gauge, shared pipe styling suggests a split allocation despite the caveat, and captions mostly repeat range-crossing and warden labels.
 fix: Use a flow diagram with different marks: a dashed notification on crossing the threshold and a separate solid service request. Title: Odyssey signals the change; the app chooses the response.
 
-### Each app sheds a different cost {#three-choices}
+### Video and Web cut bytes; speech moves work {#three-choices}
 
 #### Summary
 
-Video changes tracks, web images change compression, and speech recognition changes where it does the work.
+Xanim chooses a server track, Netscape requests more image compression, and Janus splits recognition between laptop feature extraction and server matching.
 
 #### Keywords
 
-Xanim, Netscape, image distillation, speech recognition
+Xanim, Netscape, image distillation, Janus, feature extraction
 
 #### Captions
 
-- The video player aims to keep its frame schedule; the browser aims to fetch an image within its time budget.
-- Speech recognition has another lever: move part of the processing onto the client instead of doing it all remotely. Recognition quality is constant in the reported comparison.
+- Why not give every app the same quality knob? The video player needs to keep its frame schedule, while the browser can ask the distiller for a more compressed image.
+- For speech, the choice is where to compute. In hybrid mode the laptop sends features instead of raw audio; the reported comparison held recognition quality constant.
+
+#### Steps
+
+- Netscape requests more image compression. The image stays the same size while its encoded byte payload shrinks schematically.
+- Janus moves feature extraction from the server to the laptop. The server still handles matching.
 
 #### Reading
 
@@ -146,7 +151,7 @@ Xanim, Netscape, image distillation, speech recognition
 #### Visualization
 
 slide-type: diagram
-techniques: illustration
+techniques: flow-diagram, illustration
 composition: sequential
 animation: staged-transition
 
