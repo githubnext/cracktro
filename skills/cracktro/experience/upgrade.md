@@ -121,11 +121,21 @@ CracktroDeck.create({
 const experience = { graph, soundtrack: layers };
 ```
 
-`sound: false` disables audio for the deck; `experience.soundtrack: false`
-silences just one slide, including shared music. Keep M as the separate
-playback opt-in. If the deck instead passes `sound: undefined`, pass `offer`
-through `kit` and omit local declarations when off: `offer ? layers :
-undefined` or `offer ? false : undefined`. `offer && layers` gets this wrong.
+Keep M as the separate playback opt-in. These settings are not equivalent:
+
+| Setting | Result |
+|---|---|
+| Deck `sound: false` | No audio, including local scores. |
+| `experience.soundtrack: layers` | Add local voices to shared music (`multi-head`). |
+| `experience.soundtrack: false` | Silence even deck and band music (`attention`). |
+| Omitted `experience.soundtrack` | Inherit shared music only (`architecture`). |
+
+These three slides share [one band](../../../demos/attention/deck.js).
+Check that inherited IDs stay absent from the score's `slides` map.
+
+If the deck instead passes `sound: undefined`, pass `offer` through `kit`
+and omit local declarations when off: `offer ? layers : undefined` or
+`offer ? false : undefined`. `offer && layers` gets this wrong.
 
 ## 3. Refresh and compare
 
