@@ -10,8 +10,12 @@ node <skill-dir>/soundtrack-grade.mjs score.json --slides slides.json
 ```
 
 `score.json` is the plain data you pass as `CracktroDeck.synth({ soundtrack })`,
-or the whole synth definition. Copy the literal; the grader reads JSON and
-never runs deck code. `slides.json` lists every slide in order:
+or the whole synth definition. The grader reads JSON and never runs deck code.
+Don't hand-convert the literal: add `--score score.json` to the manifest
+command below to save the score the live deck declared
+(`soundState().score`). Load the URL with the deck's opt-in query, such as
+`?score=1`; the command fails when that page declares no score.
+`slides.json` lists every slide in order:
 `[{ "id": "reactor", "group": "lab", "steps": 2, "speech": true },
 { "id": "derivation", "quiet": true }]`. Don't write it from the source:
 `node <skill-dir>/verify/soundtrack-slides.mjs <deck-url>` reads every live
