@@ -160,6 +160,31 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await quiet();
   }, ["bottleneck", "parcel-detail", "flow", "takeaway"], "skills/cracktro/images/examples");
 
+  await demo("Kinetic", "kinetic-agent-execution", async ({ page, meter, button, mute, quiet }) => {
+    const advance = async (id, listen) => {
+      await page.keyboard.press("ArrowRight");
+      if (listen) await listen();
+      await page.locator(`.slide.active .kn-lit[data-node="${id}"]`).waitFor();
+      if (!listen) {
+        await page.waitForFunction(() => CracktroDeck.deck().state().settled);
+        await quiet();
+      }
+    };
+    const fifth = (hz, near, far) => page.waitForFunction(({ level, hz, near, far }) =>
+      level(hz) > -70 && level(220, near) > -65 && level(220, near) > level(220, far) + 6,
+      { level: meter, hz, near, far });
+    for (const id of ["start", "read", "search"]) await advance(id);
+    await advance("emit", () => fifth(330, "left", "right"));
+    await quiet();
+    await advance("agent");
+    await page.waitForURL("**#kinetic-safe-outputs");
+    await advance("detect");
+    await advance("safe", () => fifth(147, "right", "left"));
+    await mute();
+    await button.click();
+    await advance("api");
+  }, ["kinetic-workflow-yaml", "kinetic-markdown-to-lock", "kinetic-compiler-walkthrough"], "skills/cracktro/kinetic/examples");
+
   await demo("cyp2d6", "alignment", async ({ page, meter, mute }) => {
     await page.waitForFunction(level => level(147) > -70 && level(880) < -80, meter);
     for (let step = 1; step <= 3; step++) await page.keyboard.press("ArrowRight");
