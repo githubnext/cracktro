@@ -72,6 +72,8 @@ the source notes in `slides.md` remain English.
 
 The recurring theme is the French drum march at 100 bpm. Hear it on its own
 with the play buttons on [`read-the-drums`](deck/read-the-drums.js).
+The deck loads the soundtrack module before showing the controls so the
+first click can play a tambour call even on a direct link.
 The march gives way to assembly when troops form up, alarm when the
 Prussians appear, charge on the advance and recall when the Guard retreats.
 The gallop suggests hoofbeats, not an infantry order to cavalry. The solo
