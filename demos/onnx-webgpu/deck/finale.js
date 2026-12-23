@@ -2,156 +2,141 @@ window.CracktroDeck.slide({
   id: "finale",
   scope: true,
   css: `
-    .slide.factory.finale { background-color: var(--paper); }
-    .finale-stage { position: relative; margin-top: 44px; }
-    .finale-line { display: block; width: 100%; }
-    .finale-line .finale-phase { font: 650 24px ui-monospace, monospace; }
-    .finale-line .finale-metric { fill: var(--ink); font: 720 60px system-ui, sans-serif; letter-spacing: -.04em; }
-    .finale-line .finale-mark { fill: var(--paper); font: 750 30px ui-monospace, monospace; }
-    .finale-line .finale-booth { fill: none; stroke: var(--rule); stroke-width: 4; stroke-linejoin: round; }
-    .finale-line .finale-gate { fill: none; stroke: var(--active); stroke-width: 6; stroke-linejoin: round; }
-    .finale-line .finale-loop { fill: none; stroke: var(--rule); stroke-width: 5; stroke-linecap: round; }
-    .finale-line .finale-draw { stroke-dasharray: 1; }
-    .finale-line .finale-tok, .finale-line .finale-pop { transform-box: fill-box; transform-origin: center; }
-    .finale-plate {
-      position: absolute; translate: -50% -100%; width: 146px; display: grid; gap: 1px;
-      padding: 7px 9px 8px; border: 1px solid var(--rule); border-top: 3px solid var(--old);
-      background: var(--panel); color: var(--ink); font-size: 22px; line-height: 1.12;
-      text-decoration: none; text-align: center;
+    .factory.finale { background: var(--paper); }
+    .finale h2 { font-size: 64px; }
+    .finale-board { position: relative; margin-top: 16px; }
+    .finale-input {
+      width: max-content; margin: auto; padding: 14px 28px;
+      border: 2px solid var(--rule); border-radius: 48px; color: var(--ink);
+      font: 650 24px/1.2 ui-monospace, monospace; letter-spacing: .06em;
     }
-    .finale-plate[data-stage="decode"] { border-top-color: var(--active); }
-    .finale-plate .finale-pr { color: var(--dim); font: 19px ui-monospace, monospace; }
-    .finale-plate .finale-tag { color: var(--old); font: 650 15px ui-monospace, monospace; letter-spacing: .06em; }
-    .finale-plate:is(:hover, :focus-visible) span:nth-child(2) { text-decoration: underline; text-underline-offset: .18em; }
-    .finale-plate:focus-visible { outline: 3px solid var(--active); outline-offset: 4px; }
-    .finale-foot { margin-top: 28px; display: flex; justify-content: space-between; gap: 32px; align-items: baseline; }
-    .finale-foot .factory-side-note { font-size: 30px; }
-    .finale[data-step="3"] .finale-foot .factory-side-note { color: var(--ink); }
-    .finale-foot .finale-note { color: var(--dim); font: 18px ui-monospace, monospace; white-space: nowrap; }
-
-    .finale[data-step="0"] [data-from="1"], .finale:is([data-step="0"], [data-step="1"]) [data-from="2"] { visibility: hidden; }
-    .finale:not([data-step="0"]) .finale-work { transform: translateX(620px); }
-    .finale:is([data-step="2"], [data-step="3"]) .finale-plate[data-stage="prefill"] { opacity: .6; }
-    .finale[data-step="3"] .finale-plate { opacity: .6; }
-    .finale .finale-again { display: none; }
-    .finale[data-step="3"] .finale-again { display: inline; }
-    .finale[data-step="3"] .finale-first { display: none; }
-
-    .finale[data-step="1"] .finale-plate[data-stage="prefill"],
-    .finale[data-step="2"] .finale-plate[data-stage="decode"] { animation: finale-drop .45s ease-out both; }
-    .finale[data-step="1"] .finale-plate[data-stage="prefill"]:nth-of-type(2),
-    .finale[data-step="2"] .finale-plate[data-stage="decode"]:nth-of-type(5) { animation-delay: .1s; }
-    .finale[data-step="1"] .finale-plate[data-stage="prefill"]:nth-of-type(3),
-    .finale[data-step="2"] .finale-plate[data-stage="decode"]:nth-of-type(6) { animation-delay: .2s; }
-    .finale:is([data-step="1"], [data-step="3"]) .finale-work { animation: finale-ride 1.5s cubic-bezier(.45,0,.3,1) .15s both; }
-    .finale:is([data-step="1"], [data-step="3"]) .finale-ttft { animation: finale-draw 1.5s cubic-bezier(.45,0,.3,1) .15s both; }
-    .finale:is([data-step="1"], [data-step="3"]) .finale-pop { animation: finale-pop .45s cubic-bezier(.2,1.4,.4,1) 1.55s both; }
-    .finale[data-step="1"] .finale-metric[data-from="1"],
-    .finale[data-step="2"] .finale-metric[data-from="2"] { animation: finale-rise .5s ease-out .2s both; }
-    .finale[data-step="2"] .finale-tps { animation: finale-draw 1s ease-in-out both; }
-    .finale[data-step="3"] .finale-tps { animation: finale-draw 1s ease-in-out 1.9s both; }
-    .finale[data-step="2"] .finale-tok { animation: finale-roll var(--dur) linear both; }
-    .finale[data-step="3"] .finale-tok { animation: finale-roll var(--dur) linear 1.9s both; }
-    .finale[data-step="2"] .finale-tok:nth-of-type(2) { animation-delay: .4s; }
-    .finale[data-step="2"] .finale-tok:nth-of-type(3) { animation-delay: .8s; }
-    .finale[data-step="3"] .finale-tok:nth-of-type(2) { animation-delay: 2.3s; }
-    .finale[data-step="3"] .finale-tok:nth-of-type(3) { animation-delay: 2.7s; }
-
-    @keyframes finale-drop { from { opacity: 0; transform: translateY(-26px); } }
-    @keyframes finale-ride { from { transform: translateX(0); } to { transform: translateX(620px); } }
-    @keyframes finale-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-    @keyframes finale-pop { from { opacity: 0; transform: translateX(-60px) scale(.4); } }
-    @keyframes finale-rise { from { opacity: 0; transform: translateY(18px); } }
-    @keyframes finale-roll { 0% { opacity: 0; transform: translateX(var(--from)); } 12% { opacity: 1; } }
-    .finale.cr-still *, .still .finale *, .motion-off .finale * { animation: none !important; }
-    @media (prefers-reduced-motion: reduce) { .finale * { animation: none !important; } }
+    .finale-branches { display: block; width: 100%; height: 106px; }
+    .finale-branches path { fill: none; stroke: var(--rule); stroke-width: 5; stroke-linejoin: round; }
+    .finale-branches .finale-signal {
+      stroke: var(--old); stroke-width: 9; stroke-dasharray: 1;
+      stroke-dashoffset: 1; transition: stroke-dashoffset .65s ease;
+    }
+    .finale-branches .finale-signal[data-signal="2"] { stroke: var(--active); }
+    .finale:not([data-step="0"]) [data-signal="1"],
+    .finale:is([data-step="2"], [data-step="3"]) [data-signal="2"] { stroke-dashoffset: 0; }
+    .finale-lanes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 48px; }
+    .finale-lane {
+      --signal: var(--old); position: relative; display: grid; align-content: start; gap: 13px;
+      padding: 28px 32px 0; border-top: 6px solid var(--rule); min-width: 0;
+    }
+    .finale-lane[data-lane="2"] { --signal: var(--active); }
+    .finale:not([data-step="0"]) [data-lane="1"],
+    .finale:is([data-step="2"], [data-step="3"]) [data-lane="2"] { border-color: var(--signal); }
+    .finale-icon {
+      position: absolute; width: 140px; right: 32px; top: 21px;
+      fill: none; stroke: var(--rule); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .finale-icon .finale-stroke { stroke: var(--signal); stroke-width: 6; }
+    .finale .finale-question { font-size: 29px; font-weight: 650; color: var(--dim); }
+    .finale .finale-measure {
+      margin: 0; color: var(--ink); font-size: 59px; line-height: 1; letter-spacing: -.05em;
+    }
+    .finale-unit { color: var(--signal); font: 650 22px/1.3 ui-monospace, monospace; letter-spacing: .045em; }
+    .finale .finale-claim { color: var(--dim); font-size: 24px; }
+    .finale-instrument {
+      display: grid; gap: 12px; visibility: visible;
+      transition: opacity .32s ease, transform .38s ease, visibility .38s;
+    }
+    .finale[data-step="0"] .finale-instrument,
+    .finale[data-step="1"] [data-lane="2"] .finale-instrument {
+      opacity: 0; transform: translateY(18px); visibility: hidden;
+    }
+    .finale-detail {
+      min-height: 150px; opacity: 1; visibility: visible;
+      transition: opacity .42s ease, transform .42s ease, visibility .42s;
+    }
+    .finale[data-step="3"] .finale-detail { opacity: 0; transform: translateY(-14px); visibility: hidden; }
+    .finale-links { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-bottom: 14px; }
+    .finale-links a { color: var(--ink); font-size: 21px; text-underline-offset: .23em; }
+    .finale-links a:focus-visible { outline: 3px solid var(--signal); outline-offset: 4px; }
+    .finale-outcome { display: grid; margin: -104px 32px 0; }
+    .finale-outcome > * { grid-area: 1 / 1; }
+    .finale .finale-open { align-self: end; color: var(--dim); font-size: 26px; }
+    .finale:not([data-step="0"]) .finale-open { visibility: hidden; }
+    .finale-rerun {
+      border: 2px solid var(--rule); border-left: 6px solid var(--old); border-right: 6px solid var(--active);
+      border-radius: 14px; padding: 21px 30px 24px; background: var(--panel);
+      visibility: visible; transition: opacity .45s ease, transform .5s ease, visibility .5s;
+    }
+    .finale:not([data-step="3"]) .finale-rerun {
+      opacity: 0; transform: translateY(28px); visibility: hidden;
+    }
+    .finale .finale-action { color: var(--ink); font-size: 46px; font-weight: 720; letter-spacing: -.03em; }
+    .finale .finale-baseline { color: var(--dim); font-size: 29px; margin-top: 5px; }
+    .finale .finale-note { text-align: right; color: var(--dim); font: 20px/1.3 ui-monospace, monospace; }
+    .finale.still *, .finale.cr-still *, .still .finale *, .motion-off .finale * { transition: none !important; }
+    @media (prefers-reduced-motion: reduce) { .finale * { transition: none !important; } }
   `,
-  build({ h, s, stepper, factoryGraph }) {
-    const top = 60, height = 470, width = 1704;
-    const path = "https://github.com/microsoft/onnxruntime/pull/";
-    const plate = (stage, x, n, name, tag) => h("a", {
-      class: "finale-plate", href: path + n, "data-stage": stage,
-      "data-from": stage === "prefill" ? "1" : "2",
-      "aria-label": `Pull request ${n}: ${name}${tag ? `, ${tag.toLowerCase()}` : ""}`,
-      style: `left: ${(x / width * 100).toFixed(2)}%; top: ${((200 - top) / height * 100).toFixed(2)}%`,
-    }, h("span", { class: "finale-pr" }, `#${n}`), h("span", {}, name), tag ? h("span", { class: "finale-tag" }, tag) : null);
-    const prefillX = [262, 412, 562], decodeX = [975, 1125, 1275];
-    const plates = [
-      plate("prefill", prefillX[0], 34489, "Wider attention sums", "ACCURACY"),
-      plate("prefill", prefillX[1], 34613, "Chunked prefill"),
-      plate("prefill", prefillX[2], 34687, "Scan state in vectors"),
-      plate("decode", decodeX[0], 34501, "Share cache reads"),
-      plate("decode", decodeX[1], 34589, "Select drafts locally"),
-      plate("decode", decodeX[2], 34719, "Reuse verifier weights"),
-    ];
-    const text = (x, y, value, cls, extra = {}) => s("text", { x, y, class: cls, "text-anchor": "middle", ...extra }, value);
-    const tile = (x, y, size, cls = "") => s("rect", { x, y, width: size, height: size, rx: 9, class: cls });
-    const booth = x => s("path", { class: "finale-booth", d: `M${x - 50} 330V205H${x + 50}V330` });
-    const work = s("g", { class: "finale-work" },
-      Array.from({ length: 8 }, (_, i) => tile(52 + (i % 4) * 25, 280 + Math.floor(i / 4) * 25, 22, "old")));
-    const finals = [1420, 1520, 1620];
-    const tokens = s("g", { "data-from": "2" }, finals.map((x, i) =>
-      s("g", { class: "finale-tok", style: `--from: ${900 - x}px; --dur: ${((x - 900) / 520).toFixed(2)}s` },
-        tile(x - 35, 260, 70, "new"), text(x, 306, String(i + 2), "finale-mark"))));
-    const art = s("svg", { class: "finale-line", viewBox: `0 ${top} ${width} ${height}`, role: "img" },
-      s("path", { class: "cell", d: "M30 330H1670a15 15 0 0 1 0 30H30a15 15 0 0 1 0-30Z" }),
-      Array.from({ length: 21 }, (_, i) => s("circle", { cx: 45 + i * 81, cy: 345, r: 7, class: "cell" })),
-      s("path", { class: "cell", d: "M30 200H150l20 30V330H30Z" }),
-      s("text", { x: 100, y: 185, class: "finale-phase old", "text-anchor": "middle" },
-        s("tspan", { class: "finale-first" }, "PROMPT"), s("tspan", { class: "finale-again" }, "SAME PROMPT")),
-      prefillX.map(booth), decodeX.map(booth),
-      s("path", { class: "finale-gate", d: "M662 330V215Q720 180 778 215V330" }),
-      text(720, 168, "FIRST TOKEN", "finale-phase new"),
-      s("path", { class: "finale-loop", d: "M1670 360c45 0 45 70 0 70H910c-45 0-45-70 0-70" }),
-      s("path", { class: "finale-loop", d: "M896 349l14 11-14 11" }),
-      work,
-      s("g", { "data-from": "1" },
-        s("path", { class: "wire warm-wire finale-draw finale-ttft", pathLength: 1, d: "M30 385v18H830v-18" }),
-        s("g", { class: "finale-pop" }, tile(795, 260, 70, "new"), text(830, 306, "1", "finale-mark"))),
-      s("g", { "data-from": "2" },
-        s("path", { class: "wire finale-draw finale-tps", pathLength: 1, d: "M1670 360c45 0 45 70 0 70H910c-45 0-45-70 0-70" }),
-        s("path", { class: "wire", d: "M896 349l14 11-14 11" })),
-      tokens,
-      text(430, 452, "PREFILL  ·  ONCE", "finale-phase old"),
-      text(1290, 403, "DECODE  ·  REPEAT", "finale-phase new"),
-      text(430, 510, "Time to first token", "finale-metric", { "data-from": "1" }),
-      text(1290, 510, "Tokens per second", "finale-metric", { "data-from": "2" }));
-    const caption = h("p", { class: "factory-side-note" });
+  build({ h, s, stepper }) {
+    const prRoot = "https://github.com/microsoft/onnxruntime/pull/";
+    const bubble = mark => s("svg", {
+      class: "finale-icon", viewBox: "0 0 128 90", "aria-hidden": "true", focusable: "false",
+    }, s("path", { d: "M20 7H108Q120 7 120 19V60Q120 72 108 72H36L20 84V72Q8 72 8 60V19Q8 7 20 7Z" }),
+    s("path", { class: "finale-stroke", d: mark }));
+    const lane = (id, question, metric, unit, links, caveat) =>
+      h("div", { class: "finale-lane", "data-lane": id },
+        bubble(id === "1" ? "M30 26V54" : "M29 32H99M29 49H77"),
+        h("p", { class: "finale-question" }, question),
+        h("div", { class: "finale-instrument" },
+          h("h3", { class: "finale-measure" }, metric),
+          h("p", { class: "finale-unit" }, unit),
+          h("div", { class: "finale-detail" },
+            h("div", { class: "finale-links" }, links.map(([pr, label]) =>
+              h("a", { href: prRoot + pr, "aria-label": `${label}, pull request ${pr}` }, label))),
+            h("p", { class: "finale-claim" }, caveat))));
+    const routes = ["M852 0V24L414 78V106", "M852 0V24L1290 78V106"];
+    const fork = s("svg", {
+      class: "finale-branches", viewBox: "0 0 1704 106", "aria-hidden": "true", focusable: "false",
+    }, routes.map(d => s("path", { d })),
+    routes.map((d, i) => s("path", { d, class: "finale-signal", pathLength: 1, "data-signal": i + 1 })));
     const el = h("section", { class: "slide factory finale" },
-      h("p", { class: "factory-eyebrow" }, "Exit the factory / Field notes"),
-      h("h2", {}, "Time the prompt and the stream as two different waits"),
-      h("div", { class: "finale-stage" }, art, plates),
-      h("div", { class: "finale-foot" }, caption, h("span", { class: "finale-note" }, "Schematic, not a timing trace")));
-    const labels = [
-      "The prompt waits in the hopper. Prefill stations sit before the first-token gate; decode stations sit on the repeating loop after it.",
-      "The prompt rides once under three prefill stations to the first-token gate: time to first token.",
-      "Tokens two to four roll around the decode loop under three decode stations: tokens per second.",
-      "The same prompt runs the whole line again, so each wait is remeasured on the same workload.",
-    ];
+      h("p", { class: "factory-eyebrow" }, "Exit the factory / Diagnostic fork"),
+      h("h2", {}, "Measure the delay where the user feels it"),
+      h("div", { class: "finale-board" },
+        h("div", { class: "finale-input" }, "WHERE IS THE ANSWER SLOW?"),
+        fork,
+        h("div", { class: "finale-lanes" },
+          lane("1", "Nothing has appeared yet", "Time to first token", "PREFILL · ONCE PER PROMPT",
+            [[34489, "Wider sums"], [34613, "Chunked prefill"], [34687, "Vector scans"]],
+            "Wider sums fix accuracy, not necessarily latency."),
+          lane("2", "The answer starts, then trickles", "Tokens per second", "DECODE · REPEATS AFTER THE FIRST TOKEN",
+            [[34501, "Shared cache"], [34589, "Local TopK"], [34719, "Shared INT4 reads"]],
+            "Fewer TopK dispatches barely moved decode throughput."))),
+      h("div", { class: "finale-outcome" },
+        h("p", { class: "finale-open" }, "The symptom tells you what to measure."),
+        h("div", { class: "finale-rerun" },
+          h("p", { class: "finale-action" }, "Changed a kernel? Rerun the same workload."),
+          h("p", { class: "finale-baseline" }, "Each PR uses its own baseline. Don’t add the gains."))),
+      h("p", { class: "finale-note" }, "Diagnostic schematic · no timescale"));
+    const instruments = [...el.querySelectorAll(".finale-instrument")];
+    const details = [...el.querySelectorAll(".finale-detail")];
+    const rerun = el.querySelector(".finale-rerun");
     const navigation = stepper(3, {
       el,
       describe: [
-        "The prompt rides once through the prefill stations to the first token. The accuracy station fixes error, not necessarily latency.",
-        "Later tokens roll through the decode stations on the repeating loop. Each pull request has its own baseline.",
-        "The same prompt runs the line again: pick one wait and remeasure it on the same workload.",
+        "If nothing has appeared, measure time to first token. Wider sums fix accuracy, not necessarily latency.",
+        "If the answer has started but trickles out, measure tokens per second. Fewer TopK dispatches barely moved that metric.",
+        "Rerun the same workload for the metric you chose. Each pull request uses its own baseline; do not add the gains.",
       ],
       onStep(step) {
-        art.setAttribute("aria-label", `${labels[step]} Schematic, not a timing trace.`);
-        caption.textContent = [
-          "Where would you start if an answer takes too long to appear?",
-          "#34489: wider sums fix numerical error, not necessarily latency.",
-          "#34589: TopK dispatches fell, yet decode barely moved. Each PR has its own baseline.",
-          "Pick the wait you want to fix. Measure it again on the same workload.",
-        ][step];
+        const hide = (item, hidden) => {
+          item.inert = hidden;
+          item.setAttribute("aria-hidden", String(hidden));
+        };
+        instruments.forEach((item, i) => hide(item, step <= i));
+        details.forEach(item => hide(item, step === 3));
+        hide(rerun, step !== 3);
       },
     });
-    const experience = {
-      graph: factoryGraph,
-      soundtrack: {
+    return { group: "finale", ...navigation, el,
+      experience: { soundtrack: {
         echo: { instrument: "bloom", motif: ["return", "feed"], beats: 1.5, everyBars: 4.5, gain: .065, cutoff: 850 },
-      },
-    };
-    return { group: "finale", experience, ...navigation, el,
-      notes: "What: The prompt crosses prefill once to the first token; decode repeats for every later token.\nWhy: Each PR sits on the stage it changes, and accuracy, kernel time and user-visible waits measure different things.\nWhen: Pick one wait, time to first token or tokens per second, and remeasure it on the same workload." };
+      } },
+      notes: "What: Diagnose the delay by asking whether the first token has arrived.\nWhy: Accuracy, kernel work, and user-facing performance are different measures, and each PR compares with its own baseline.\nWhen: After changing a kernel, rerun the same workload and measure the wait you set out to fix." };
   },
 });

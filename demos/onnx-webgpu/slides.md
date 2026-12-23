@@ -256,11 +256,11 @@ ranked: 2026-12-23
 why: The wall of 173 marks collapses to two, then zero-based decode bars expose a modest change and the slide separates the benchmarks. The held frame retains ghost marks under ‘one mark = one GPU dispatch’, and the kernel-time number competes with the decode result.
 fix: Use a contrast reveal under ‘TopK fell from 173 dispatches to two, but decode barely sped up’: label the ghosts ‘before’ and give the decode bars priority at the last click.
 
-### Eight rows can share one weight read {#int4-verification}
+### One INT4 weight read feeds eight verification rows {#int4-verification}
 
 #### Summary
 
-The target model verifies several positions per round. A small-row INT4 kernel shares each weight block across the batch and nearly doubles the reported decode throughput at 32K.
+The target model verifies several positions per round. A small-row INT4 kernel feeds the same eight rows from one weight-block read and nearly doubles reported decode throughput at 32K against this PR’s baseline.
 
 #### Keywords
 
@@ -268,13 +268,15 @@ speculative decoding, verification, MatMulNBits, INT4, DFlash2, show evidence
 
 #### Captions
 
-- The draft was only a proposal. The bigger target model still has to verify several positions, creating a shape between one row and a large batch.
-- This time the gain survives outside the kernel. A shorter trip through verification shows up in the rate the answer appears.
+- The draft was only a proposal. Why does the target model need another kernel just to check it?
+- Verification lands between the single-row and big-batch cases. Keep those candidate positions where they are and stop fetching a separate copy of the same block for each one.
+- Does that change the rate the answer appears, or just shorten a kernel?
+- Here it changes the rate too. Compare the paired runs in this PR; the earlier attention benchmark was a different comparison.
 
 #### Steps
 
-- Fit the tile to the tiny batch and share its weights, rather than doing the equivalent of buying each row its own copy.
-- The before and after numbers are paired inside this PR, not with the decode numbers from the earlier attention change.
+- Eight separate weight reads converge into one shared feed; the eight verification rows stay put.
+- The measured decode rate rises from 20.6 to 41.1 tokens per second at 32K against this PR’s own baseline.
 
 #### Reading
 
@@ -283,9 +285,9 @@ deck
 #### Visualization
 
 slide-type: diagram
-techniques: custom:weight-broadcast
-composition: juxtaposed
-animation: progressive-reveal, staged-transition
+techniques: custom:fixed-endpoint-fanout
+composition: custom:ledger-and-workbench
+animation: custom:route-consolidation, progressive-reveal
 devices: direct-labels, evidence-drill
 
 #### Rank
@@ -298,11 +300,11 @@ ranked: 2026-12-23
 why: Eight dashed reads versus one solid fan-out makes reuse concrete, with workload and run counts present. Both routes are already present at step zero; the kernel reveal moves the emphasis outline more than it changes the routing story.
 fix: Use object constancy under ‘One INT4 weight read feeds eight verification rows’: keep the eight endpoints fixed while separate reads consolidate into one shared feed, then reveal throughput.
 
-### Time the prompt and the stream as two different waits {#finale}
+### Measure the delay where the user feels it {#finale}
 
 #### Summary
 
-The prompt crosses prefill once to the first token; decode repeats for every later token. Time each wait separately, diagnose accuracy and kernel work at their own stations, then remeasure the chosen wait on the same workload.
+Use the symptom to choose the metric: time to first token for a slow start, or tokens per second for a slow stream. After changing a kernel, rerun the same workload. Gains reported against separate PR baselines don’t add up.
 
 #### Keywords
 
@@ -310,17 +312,17 @@ prefill, first token, decode cadence, throughput, diagnosis, baselines
 
 #### Captions
 
-- Where would you start if an answer takes too long to appear?
-- Split it into two waits. The prompt passes the prefill stations once; wider sums there fix accuracy, not necessarily latency, while chunking and fixed vectors change how the prompt runs.
-- And if the first token arrives, but the rest trickle out?
-- That's the loop: every later token passes the decode stations again. TopK showed a faster kernel can leave tokens per second nearly unchanged, so remeasure the stream itself.
-- Pick the wait you want to fix and run the same workload again. Each PR has its own baseline; their gains don't add up.
+- Someone says the answer feels slow. What’s the first thing you ask?
+- Whether any text appeared. Before that first token, you're waiting on prefill. The wider sums change is a reminder that getting the right answer and getting it sooner are different goals.
+- What if the answer appears promptly but arrives a word at a time?
+- Follow the decode branch. A cheaper operation can disappear into the rest of the work, as it did with draft TopK. Compare the same workload before and after your change.
+- So these PRs are leads to investigate, not gains you can stack.
 
 #### Steps
 
-- The prompt rides once through the prefill stations to the first token. The accuracy station fixes error, not necessarily latency.
-- Later tokens roll through the decode stations on the repeating loop. Each pull request has its own baseline.
-- The same prompt runs the line again: pick one wait and remeasure it on the same workload.
+- If nothing has appeared, measure time to first token. Wider sums fix accuracy, not necessarily latency.
+- If the answer has started but trickles out, measure tokens per second. Fewer TopK dispatches barely moved that metric.
+- Rerun the same workload for the metric you chose. Each pull request uses its own baseline; do not add the gains.
 
 #### Reading
 
@@ -329,11 +331,11 @@ deck
 #### Visualization
 
 slide-type: diagram
-techniques: custom:token-conveyor
+techniques: custom:symptom-to-metric-fork
 composition: single
-animation: custom:workpiece-travel
+animation: custom:route-activation, progressive-reveal
 devices: direct-labels
-continuity: Echoes the title's prefill-then-repeat factory; each pull request is a station on the belt segment it changes.
+continuity: Changes perspective from the factory’s internals to the user's symptom; the six PRs are leads for diagnosis, not comparable measurements.
 
 #### Rank
 
