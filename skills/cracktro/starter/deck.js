@@ -160,17 +160,13 @@
     tourStop: { events: [{ voice: "osc", type: "triangle", note: [79, 86], every: .07, dur: .22, vol: .06, dry: true }], always: true },
   };
   const soundtrack = {
-    seed: 544, key: "C", bpm: 124,
+    seed: 544, key: "C", bpm: 120,
     motifs: {
-      out: { degrees: [8, null, 12, 15, null, 14, 12, null, 13, null, 10, 9, 8, null, null, 5] },
-      back: { degrees: [15, 12, null, 8, 9, null, 10, 12, null, 9, 8, null, 5, null, 7, null] },
-      spin: { degrees: [8, null, 12, 15, null, 17, 16, null, 15, 12, null, 13, null, 12, 10, 9] },
       drive: { degrees: [1, null, 5, null, null, 8, 5, null, 6, null, null, 6, 4, null, 5, null] },
     },
     layers: {
-      shuttle: { instrument: "chip", motif: ["out", "back", "spin", "back"], beats: .5, everyBars: 2, gain: .055, cutoff: 1650 },
-      drive: { instrument: "bass", motif: "drive", beats: .5, everyBars: 2, transpose: -12, gain: .045, cutoff: 550 },
-      beat: { instrument: "kick", everyBars: .5, gain: .04 },
+      drive: { instrument: "bass", motif: "drive", beats: .5, everyBars: 2, transpose: -12, gain: .025, cutoff: 500 },
+      beat: { instrument: "kick", everyBars: .5, gain: .02 },
     },
     bands: {
       build: { ratchet: { instrument: "mechanical", everyBars: .25, sync: "deck", gain: .018, cutoff: 4800 } },
