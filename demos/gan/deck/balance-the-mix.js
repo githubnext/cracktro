@@ -18,7 +18,7 @@ window.CracktroDeck.slide({
     .cr-still .mix-mark, html.motion-off .mix-mark { transition:none; }
     @media (prefers-reduced-motion:reduce) { .mix-plot .mix-mark { transition:none; } }
   `,
-  build: ({ h, s, stepper, uid, frame }) => {
+  build: ({ h, s, stepper, uid, frame, inks }) => {
     const TRACK = 232;
     const ink = "var(--gan-ink)", muted = "var(--gan-muted)", data = "var(--gan-data)";
     const model = "var(--gan-model)", gold = "var(--gan-gold)", rule = "var(--gan-rule)";
@@ -129,6 +129,7 @@ window.CracktroDeck.slide({
     });
     return {
       el, group:"game", stepNav:true,
+      experience: { soundtrack: inks },
       ambientInputs: () => mix,
       ...stepper(1, {
         el,

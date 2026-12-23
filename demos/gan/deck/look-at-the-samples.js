@@ -133,6 +133,7 @@ window.CracktroDeck.slide({
     ];
     return {
       el, group: "limits", stepNav: true,
+      experience: { soundtrack: false },
       ...stepper(2, {
         el,
         describe: descriptions.slice(1),

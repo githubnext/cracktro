@@ -144,6 +144,7 @@ window.CracktroDeck.slide({
     ];
     return {
       el, group: "evidence",
+      experience: { soundtrack: false },
       notes: "What: Apply the lesson to synthetic telemetry with steady and bursty regimes.\nWhy: A weak judge and missing diversity can coexist; chance accuracy does not tell them apart.\nWhen: Pause for a prediction; reveal the coverage test, a held-out test of a fresh judge, then the three distinct questions.",
       ...stepper(3, { el, describe, onStep(i) {
         art.dataset.beat = String(i);

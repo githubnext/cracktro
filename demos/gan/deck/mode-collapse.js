@@ -20,7 +20,7 @@ window.CracktroDeck.slide({
       .gan-mc .mc-ink { transition: none; }
     }
   `,
-  build({ h, s, stepper, uid, url, frame }) {
+  build({ h, s, stepper, uid, url, frame, inks }) {
     const text = (x, y, label, size, className = "", extra = {}) => s("text", {
       x, y, class: className, style: `font-size:${size}px`, ...extra,
     }, label);
@@ -124,6 +124,7 @@ window.CracktroDeck.slide({
     let mix;
     return {
       el, group: "limits", stepNav: true,
+      experience: { soundtrack: inks },
       ambientInputs: () => mix,
       ...stepper(2, {
         el,
