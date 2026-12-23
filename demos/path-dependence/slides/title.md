@@ -40,12 +40,11 @@ devices: direct-labels
 
 #### Rank
 
-total: 80.7
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 2, memorability 2
-fingerprint: 6e1c57cece59
-review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 3
+fingerprint: 402005a79ab2
 rubric: 3
-ranked: 2026-12-22
-why: Path draws from a starry open field through looping waves into a red lock-in corridor; the action title lands, but the dense star field competes with the line.
-fix: Visual-language 'path draw': thin the stars so they fade out as the band narrows, so the corridor is the only bright thing left. Title: 'Small early choices can lock you into a corridor you never chose.'
+ranked: 2026-12-23
+why: The critical-juncture corridor makes lock-in legible, but the self-reinforcing mechanism is not shown.
+fix: Use visual-language.md's 'metaphor maps truthfully' to show each repeated choice reinforcing the corridor; title: 'Repeated choices can reinforce one path until alternatives disappear.'
 

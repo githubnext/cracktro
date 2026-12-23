@@ -53,12 +53,11 @@ devices: direct-labels
 
 #### Rank
 
-total: 83.3
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 2
-fingerprint: 6f1d56eef10a
-review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
+total: 93.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 3
+fingerprint: a06c9af88c15
 rubric: 3
-ranked: 2026-12-22
-why: Toll gate vs thickening loop with EXIT $→$$$$ is a distinctive juxtaposition and the title is a true finding; but the loop's exit stays visibly open so 'why can't they leave' is under-drawn, and the closing three-dot checklist rows read as a bullet scorecard bolted onto the diagram (unlabelled-numbers flag is a false positive: page refs).
-fix: Apply visual-language.md 'metaphor maps truthfully': make the exit physically recede/narrow (dotted spur shrinks and drifts further from the ring each lap) while the ring thickens, and fold the three tells into the scene as stamps on each track instead of a separate dot row; title: 'A toll is paid once; a loop moves its own exit further away every lap'.
+ranked: 2026-12-23
+why: The EXIT $→$$$$ ladder conveys rising conceptual exit cost, but no adjacent qualifier separates it from measured prices.
+fix: Use visual-language.md's 'metaphor maps truthfully' to label the EXIT ladder as conceptual; title: 'A paid-once toll clears; a loop keeps raising exit costs.'
 
