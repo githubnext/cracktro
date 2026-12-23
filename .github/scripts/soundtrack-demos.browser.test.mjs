@@ -170,8 +170,12 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     const page = await browser.newPage();
     t.after(() => page.close());
     page.setDefaultTimeout(7500);
-    await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/#read-the-drums`);
-    await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
+    // Play as soon as the controls appear, even on a slow soundtrack fetch.
+    await page.route("**/soundtrack.js", async route => {
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      await route.continue();
+    });
+    await page.goto(`http://127.0.0.1:${server.address().port}/demos/waterloo/#read-the-drums`, { waitUntil: "commit" });
     const meter = await soundtrackMeter(page);
     const button = name => page.getByRole("button", { name, exact: true });
     await button("Play L’Assemblée").click();

@@ -826,6 +826,13 @@
     "URL": "https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html"
   },
   {
+    "id": "britannica-longwood",
+    "type": "webpage",
+    "title": "Napoleon I: Exile on St. Helena",
+    "publisher": "Encyclopaedia Britannica",
+    "URL": "https://www.britannica.com/biography/Napoleon-I/Exile-on-St-Helena"
+  },
+  {
     "id": "napoleon-org-death",
     "type": "webpage",
     "title": "A close-up on Napoleon's death",

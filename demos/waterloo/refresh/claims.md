@@ -218,6 +218,7 @@ the battle disagree, most of all about times.
 - In later accounts he blamed Ney and Grouchy: https://euroclio.eu/wp-content/uploads/2019/07/Teaching-1815-EN.-Chapter-2.pdf
 - He sent Grouchy after the Prussians on 17 June with about 33,000 men: https://www.britannica.com/event/Why-did-Napoleon-send-Marshal-Emmanuel-de-Grouchy-after-the-Prussian-army
 - The squares stood behind the hill, as on the slides "The hill hides an army" and "Nine thousand horsemen meet a wall": https://en.wikipedia.org/wiki/Battle_of_Waterloo
+- At Longwood on St Helena he dictated his memoirs to his companions. The seated pose is imagined: https://www.britannica.com/biography/Napoleon-I/Exile-on-St-Helena
 - He died on 5 May 1821, aged 51: https://www.napoleon.org/en/history-of-the-two-empires/close-up/a-close-up-on-napoleons-death/ and https://en.wikipedia.org/wiki/Death_of_Napoleon
 - His carriage, shown in London and burned in 1925: https://collection.nam.ac.uk/detail.php?acc=2002-07-279-1
 - The French name Mont-Saint-Jean: https://theatrum-belli.com/bataille-de-waterloo-18-juin-1815-napoleon-wellington-blucher/

@@ -79,6 +79,24 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("Back from the lone hat restores the St Helena portrait and memoirs", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}#the-last-island`);
+      const slide = page.locator(".wl-the-last-island.active");
+      await slide.locator(".wl-world[data-rendered]").waitFor();
+      for (let i = 1; i <= 7; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+      }
+      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /Only Napoleon's black hat/);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-7: 0;"]').waitFor();
+      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /stick resting on the ground/);
+      assert.match(await slide.locator(".wl-line").textContent(), /Longwood House.*memoirs/);
+    } finally { await page.close(); }
+  });
+
   await t.test("the overhead memorial shows one pixel per light, including after Back", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     try {
