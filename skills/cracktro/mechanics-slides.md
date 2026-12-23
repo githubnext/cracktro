@@ -97,7 +97,9 @@ For interactive visuals, build them in reviewed deck source, attach their hooks
 to the returned slide, and provide a reading equivalent where needed. A split
 does not create a second slide or consume a navigation step by itself.
 
-The [workshop example deck](engine/split-slide.browser.fixture.html) exercises
+Open `#feature-split-slide` in the full starter deck's Features band to step
+through a workflow run beside its lesson. The
+[workshop example deck](engine/split-slide.browser.fixture.html) exercises
 an SVG image, a static flow, and a stepped visualization using a shared course
 template. Existing figures for these topics were found in the workshop's
 Markdown; the example uses original visuals rather than redistributing these

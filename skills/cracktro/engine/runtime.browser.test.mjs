@@ -1829,6 +1829,25 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         await d.whenSettled();
         return [consumed, before, state(), slide.steps()];
       }), [true, false, true, [1, 2]]);
+
+      const starterPage = await page("tutorial?motion=off#feature-split-slide", 1280, 720);
+      assert.deepEqual(await starterPage.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const slide = deck.slides[deck.current()];
+        const lesson = slide.el.querySelector(".ct-split-lesson");
+        const before = lesson.textContent;
+        const current = () => slide.el.querySelector(".ct-split-flow .cr-reveal-current strong").textContent;
+        const labels = [current()];
+        for (let i = 0; i < 2; i++) {
+          deck.step();
+          await deck.whenSettled();
+          labels.push(current());
+        }
+        return { id: slide.id, group: slide.group, labels, fixedLesson: before === lesson.textContent };
+      }), {
+        id: "feature-split-slide", group: "features",
+        labels: ["Queued", "In progress", "Completed"], fixedLesson: true,
+      });
     });
 
     await t.test("a band template renders its context as the band's title slide and fits it above the tiles", async () => {
