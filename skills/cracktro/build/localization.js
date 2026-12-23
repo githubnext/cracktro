@@ -298,24 +298,12 @@ export async function mountLocalization({ source, root, storageKey, picker = tru
     if (frame) return;
     frame = requestAnimationFrame(() => { frame = 0; refresh(); });
   };
-  const select = document.createElement("select");
   const resize = new ResizeObserver(queue);
-  select.className = "cr-language-picker cracktro-stage-only";
-  select.setAttribute("aria-label", "Language");
-  select.style.cssText = "position:fixed;top:12px;right:12px;z-index:90;max-width:180px;padding:8px;color:var(--ui-fg,#fff);background:var(--surface,#161b22);border:1px solid var(--ui-line,#666);border-radius:8px";
-  for (const [id, spec] of Object.entries(data.locales)) {
-    const option = document.createElement("option");
-    option.value = id;
-    option.textContent = spec.label;
-    option.lang = id;
-    select.append(option);
-  }
   const language = value => {
     if (value === undefined) return locale;
     if (!own(data.locales, value)) fail(`unknown language "${value}"`);
     locale = value;
     translateSource = sourceTranslator(data, locale);
-    select.value = locale;
     document.documentElement.lang = locale;
     document.documentElement.dir = data.locales[locale].dir;
     const result = refresh();
@@ -333,10 +321,6 @@ export async function mountLocalization({ source, root, storageKey, picker = tru
     const ids = Object.keys(data.locales);
     return choose(ids[(ids.indexOf(locale) + 1) % ids.length]);
   };
-  select.addEventListener("change", () => choose(select.value));
-  // Keep navigation shortcuts from consuming native select keyboard input.
-  select.addEventListener("keydown", event => event.stopPropagation());
-  if (picker) document.body.append(select);
   language(locale);
   const mutations = new MutationObserver(queue);
   mutations.observe(root, { subtree: true, childList: true, characterData: true, attributes: true,

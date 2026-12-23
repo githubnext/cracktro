@@ -27,7 +27,7 @@ const resources = {
     play: "Play {call}", call: "March", count: "{count} men" },
 };
 
-test("resource picker and compiled playback correct measured text, reflow changes and preserve navigation", async t => {
+test("toolbar language control and compiled playback correct measured text, reflow changes and preserve navigation", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -70,17 +70,17 @@ test("resource picker and compiled playback correct measured text, reflow change
       try { (await window.localizedDeck.localization).language("unknown"); return false; }
       catch (error) { return error.message.includes("unknown language"); }
     }), true);
-    const picker = page.getByRole("combobox", { name: "Language", exact: true });
     const cycle = page.locator('.cr-toolbar [data-toolbar-id="cracktro-locale"]');
+    assert.equal(await page.locator(".cr-language-picker").count(), 0, "stage dropdown is removed");
     assert.equal(await cycle.getAttribute("aria-label"), "Cycle language (en)");
     await cycle.click();
-    assert.equal(await picker.inputValue(), "de");
+    assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).language()), "de");
     assert.equal(await cycle.getAttribute("aria-label"), "Cycle language (de)");
     await cycle.focus();
     await page.keyboard.press("Enter");
-    assert.equal(await picker.inputValue(), "ar");
+    assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).language()), "ar");
     await page.keyboard.press("Space");
-    assert.equal(await picker.inputValue(), "en", "last language wraps to the first");
+    assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).language()), "en", "last language wraps to the first");
     assert.equal(await page.evaluate(() => window.localizedDeck.list()[window.localizedDeck.current()].id), "intro");
     await cycle.click();
     const title = page.locator('[data-i18n-box="title"]');
@@ -108,13 +108,13 @@ test("resource picker and compiled playback correct measured text, reflow change
     const correctedTop = geometry.top;
     for (let i = 0; i < 3; i++) await page.evaluate(async () => (await window.localizedDeck.localization).relayout());
     assert.equal((await positions()).top, correctedTop, "relayout is idempotent on a scaled stage");
-    await picker.selectOption("en");
+    await page.evaluate(async () => (await window.localizedDeck.localization).language("en"));
     assert.equal(await title.innerText(), "Welcome");
     assert.equal(await page.locator(".animated").textContent(), "Play March");
     assert.equal(await page.locator(".mixed").textContent(), "Play March!");
     assert.equal(await page.locator(".dynamic").textContent(), "17 men");
     assert.equal((await positions()).top, 120, "shorter translations restore authored positions");
-    await picker.selectOption("ar");
+    await page.evaluate(async () => (await window.localizedDeck.localization).language("ar"));
     assert.equal(await page.locator("html").getAttribute("dir"), "rtl");
     assert.equal(await page.locator("html").getAttribute("lang"), "ar");
     await cycle.click();
@@ -136,11 +136,11 @@ test("resource picker and compiled playback correct measured text, reflow change
     await page.evaluate(async () => (await window.localizedDeck.localization).relayout());
     geometry = await positions();
     assert.ok(geometry.top >= geometry.bottom + 16);
-    await picker.selectOption("en");
-    await picker.focus();
+    await page.evaluate(async () => (await window.localizedDeck.localization).language("en"));
+    await cycle.focus();
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.evaluate(() => window.localizedDeck.list()[window.localizedDeck.current()].id), "intro");
-    await picker.selectOption("en");
+    await page.evaluate(async () => (await window.localizedDeck.localization).language("en"));
     await page.locator("body").click({ position: { x: 5, y: 5 } });
     await page.keyboard.press("ArrowRight");
     assert.equal(await page.evaluate(() => window.localizedDeck.list()[window.localizedDeck.current()].id), "next");
@@ -162,7 +162,7 @@ test("resource picker and compiled playback correct measured text, reflow change
 
     await page.evaluate(() => window.localizedDeck.kiosk(true));
     await cycle.click();
-    assert.equal(await picker.inputValue(), "de", "locale button remains usable in kiosk mode");
+    assert.equal(await page.evaluate(async () => (await window.localizedDeck.localization).language()), "de", "locale button remains usable in kiosk mode");
     await page.evaluate(() => window.localizedDeck.kiosk(false));
 
     const originalTitle = resources.de["intro.title"];

@@ -255,12 +255,12 @@ Localization uses a fixed engine ES module and therefore requires HTTP(S), not
 opening `index.html` via `file://`. Compiled playback does not fetch resource
 files and can run on a local/offline HTTP server.
 
-The accessible native language picker uses locale labels from the manifest.
 For decks with more than one locale, a globe button in the **Deck tools**
 toolbar cycles in manifest order and wraps to the first language. Its accessible
 name identifies the current locale; its tooltip names the next one. It works
 with pointer, Enter or Space, without advancing slides, and persists the same
-deck-scoped preference as the picker. `picker: false` hides both controls.
+deck-scoped preference. `picker: false` hides the toolbar control. The former
+native stage dropdown is not used.
 
 Initial selection prefers `?lang=`, then the language preference saved for this
 deck, then browser languages, then `defaultLocale`. Set
@@ -270,8 +270,8 @@ regardless of their browser; explicit URL and saved choices still win.
 language differs from the language in authored slide code (for example
 `"defaultLocale": "fr", "sourceLocale": "en"`). Keys, fallback messages and
 source matching use `sourceLocale`. Exact locale matches precede
-base-language matches. Switching updates `<html lang>` and `dir`. Picker keys
-do not navigate slides. Embeds and private presenter windows omit the picker.
+base-language matches. Switching updates `<html lang>` and `dir`. Toolbar keys do not navigate slides.
+Embeds and private presenter windows omit the language control.
 
 ## Correction and diagnostics
 
@@ -311,7 +311,7 @@ Unknown languages and invalid resources fail explicitly. The readiness promise
 rejects on initialization failure; the runtime also logs the error and emits
 `cracktro:localization-error`. `cracktro:language` and
 `cracktro:localization-layout` events carry `{ locale, layouts }`.
-Programmatic selection applies to the current session; picker selection persists.
+Programmatic selection applies to the current session; toolbar selection persists.
 This contract translates slide DOM and supplied caption scripts, not engine
 chrome, canonical slide Markdown, recorded voice or search metadata. DOM-based
 captures retain the current language; independently generated text exports need
