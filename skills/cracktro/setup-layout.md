@@ -41,6 +41,9 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
   Repeat `--root` for every layout, including the deck that owns the runtime. Scaffold copies the
   combined dependencies once for that owner and links only each page's own engine scripts.
   Without the owner, `runtime` is a read-only reference: scaffold does not create or update that directory.
+  Once the page links to the shared engine, scaffold and `--runtime-only` remove redundant local
+  copies matching the installed engine and prune empty directories. Modified or older files that
+  cannot be verified are left for review. Run normal scaffold first to migrate local script links.
   Unchanged engine files are not rewritten. Consumers keep slides, captions, voice and authored assets
   locally, but no engine copies. Resolve custom engine assets against the runtime URL, not the page.
   A single-deck `--stage` makes

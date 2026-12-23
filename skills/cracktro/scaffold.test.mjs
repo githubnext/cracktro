@@ -1064,6 +1064,52 @@ test("a runtime reference never creates or refreshes another deck's engine witho
   assert.equal(readFileSync(join(root, "starter/runtime.js"), "utf8"), "// separately managed");
 });
 
+test("switching to a shared runtime cleans verified copies and preserves custom files", t => {
+  const root = fixture(t);
+  const dir = join(root, "gallery");
+  mkdirSync(join(root, ".github"));
+  const layout = runtime => writeFileSync(join(root, LAYOUT), `---\ndeck: gallery\nserve: .\n${runtime}\n---\n`);
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, "--title", "Cleanup", ...args], { cwd: root, encoding: "utf8", stdio: "pipe" });
+  layout("");
+  run("--minimal", "--with", "sim,avatars");
+  writeFileSync(join(dir, "scenes.js"), "// authored scene");
+  writeFileSync(join(dir, "assets/notes.txt"), "keep");
+  writeFileSync(join(dir, "pdf.js"), "// customized export");
+  layout("runtime: starter");
+  run("--runtime-only");
+  assert.ok(existsSync(join(dir, "runtime.js")), "the page still loads the local engine");
+  run();
+  for (const file of ["runtime.js", "sim.js", "knobs.js", "worker", "fonts", "assets/avatars"]) {
+    assert.ok(!existsSync(join(dir, file)), file);
+  }
+  assert.equal(readFileSync(join(dir, "scenes.js"), "utf8"), "// authored scene");
+  assert.equal(readFileSync(join(dir, "pdf.js"), "utf8"), "// customized export");
+  assert.equal(readFileSync(join(dir, "assets/notes.txt"), "utf8"), "keep");
+  assert.match(readFileSync(join(dir, "og.html"), "utf8"), /\.\.\/starter\/fonts\/MonaSansVF\.woff2/);
+  assert.ok(!existsSync(join(root, "starter")));
+  writeFileSync(join(dir, "sim.js"), readFileSync(join(ENGINE_DIR, "sim.js")));
+  run("--runtime-only");
+  assert.ok(!existsSync(join(dir, "sim.js")));
+  assert.doesNotMatch(run(), /removed \d+ local runtime/);
+});
+
+test("shared runtime cleanup does not follow a symlink into another deck", t => {
+  const root = fixture(t);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: gallery\nserve: .\nruntime: starter\n---\n");
+  const dir = join(root, "gallery");
+  mkdirSync(dir);
+  writeFileSync(join(dir, "index.html"), '<script src="../starter/runtime.js"></script>');
+  const outside = join(root, "other-worker");
+  mkdirSync(outside);
+  writeFileSync(join(outside, "index.js"), readFileSync(join(ENGINE_DIR, "worker/index.js")));
+  symlinkSync(outside, join(dir, "worker"), "junction");
+  const result = spawnSync(process.execPath, [SCAFFOLD, "--runtime-only"], { cwd: root, encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /symbolic links: worker/);
+  assert.ok(existsSync(join(outside, "index.js")));
+});
+
 test("staging a shared deck restores local engine links without changing the source", t => {
   const root = fixture(t);
   mkdirSync(join(root, ".github"));

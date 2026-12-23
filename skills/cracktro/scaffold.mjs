@@ -28,7 +28,7 @@ import { isMain } from "./is-main.mjs";
 // run per setup.md; --dir overrides `deck` (slides.md then sits beside it) and, like `deck`, must stay inside the
 // repository root or the OS temp folder. No layout and no --dir is an error:
 // the layout differs per repository, so it is discovered, never assumed.
-import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,7 +40,7 @@ import { inspectBands } from "./build/deck.js";
 import { checkImages, renderImages } from "./build/images.js";
 import { enginesMode, findLayoutRoot, LAYOUT, ONTOLOGY, ontologyFile, peopleMode, readLayout, runtimeDirectory, thumbnailMode } from "./build/layout.js";
 import { checkOntologyAssets, loadOntology, syncOntology } from "./build/ontology.js";
-import { describeRelease, installedRelease, stampRuntime } from "./release.mjs";
+import { describeRelease, installedRelease, RELEASE_TAG, stampRuntime } from "./release.mjs";
 import { createSlidesFile, loadSlides, missingReading, parseSlides, readSlidesMarkdown, renderCaptions, renderReading, serializeJsonLd, slideSourceFiles } from "./build/slides.js";
 import { repo as repositorySlug, repoRoot } from "./refresh/repo.mjs";
 import createDebug from "./debug.mjs";
@@ -730,6 +730,58 @@ export function copyEngineFiles(dir, files, release = installedRelease()) {
   return writes.map(({ target }) => relative(dir, target));
 }
 
+// A filename alone isn't proof of ownership: a deck can have its own scenes.js, for example.
+function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
+  const html = readFileSync(join(dir, "index.html"), "utf8");
+  const scripts = new Set([...html.matchAll(/<script\b[^>]*?\ssrc=["']([^"']+)["']/gi)].map(match => match[1]));
+  const prefix = runtimePrefix(dir, runtime);
+  if (!scripts.has(`${prefix}runtime.js`)) return;
+  if (!lstatSync(dir).isDirectory() || realpathSync(dir) === realpathSync(ENGINE_DIR)) {
+    throw new Error(`Cannot clean runtime copies in ${dir}`);
+  }
+  // --runtime-only leaves HTML untouched. Keep the dependencies of any still-local scripts.
+  const localScripts = [...scripts].map(src => src.replace(/^\.\//, "").split(/[?#]/)[0]).filter(file => ENGINE.includes(file));
+  if (localScripts.includes("runtime.js")) return;
+  const imports = [...deckSources(dir).matchAll(/\b(?:import\s*\(?|from)\s*["']\.\.?\/([^"']+\.js)["']/g)].map(match => match[1]);
+  const keep = new Set(optionalModules([...localScripts, ...imports].join("\n")).flatMap(name => OPTIONAL_ENGINE[name].files));
+  const card = join(dir, "og.html");
+  if (existsSync(card)) {
+    checkNoSymlinkAncestors(dir, card);
+    const original = readFileSync(card, "utf8");
+    const updated = runtimeOnly ? original : original.replace(/url\("\.\/fonts\/(MonaSansVF\.woff2|MonaspaceNeonVF\.woff)"\)/g,
+      (_, font) => `url("${prefix}fonts/${font}")`);
+    if (original !== updated) writeFileSync(card, updated);
+    if (/url\(\s*["']?(?:\.\/)?fonts\//.test(updated)) {
+      for (const file of CORE_ENGINE) if (file.startsWith("fonts/")) keep.add(file);
+    }
+  }
+  const nested = within(dir, runtime);
+  const copies = [];
+  const folders = new Set();
+  for (const file of ENGINE) {
+    const path = join(dir, file);
+    if ((nested && within(runtime, path)) || keep.has(file) || localScripts.includes(file) || !existsSync(path)) continue;
+    checkNoSymlinkAncestors(dir, path);
+    if (!lstatSync(path).isFile()) continue;
+    const local = readFileSync(path);
+    const source = readFileSync(join(ENGINE_DIR, file));
+    if (!local.equals(source)) {
+      const tag = file === "runtime.js" && /"tag":"([^"]+)"\}\); \/\/ cracktro-release/.exec(local.toString("utf8"))?.[1];
+      if (!tag || !RELEASE_TAG.test(tag) || !local.equals(Buffer.from(stampRuntime(source.toString("utf8"), tag)))) {
+        console.warn(`cracktro: keeping ${path}: differs from the installed engine`);
+        continue;
+      }
+    }
+    copies.push(path);
+    for (let folder = dirname(path); folder !== dir; folder = dirname(folder)) folders.add(folder);
+  }
+  for (const path of copies) unlinkSync(path);
+  for (const folder of [...folders].sort().reverse()) {
+    if (!readdirSync(folder).length) rmdirSync(folder);
+  }
+  if (copies.length) console.log(`cracktro: removed ${copies.length} local runtime file(s) from ${dir}`);
+}
+
 /**
  * Validate source talk files, copy the deck into a fresh staging directory, refresh engine/meta/voice assets there
  * without mutating the source tree, and emit the rendered HTML + captions.
@@ -948,10 +1000,12 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
   try {
     const groups = new Map();
     const owners = new Set();
+    const consumers = new Map();
     const release = installedRelease();
     for (const root of roots) {
       const { dir, runtime, modules } = await scaffold(root, o, selected, release);
       if (dir === runtime) owners.add(dir);
+      else consumers.set(dir, runtime);
       if (!groups.has(runtime)) groups.set(runtime, new Set());
       for (const name of modules) groups.get(runtime).add(name);
     }
@@ -963,6 +1017,7 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       const changed = copyRuntime(runtime, [...modules], { release });
       if (o["runtime-only"]) console.log(`cracktro: ${runtime}: ${changed.length ? `updated ${changed.length} runtime file(s)` : "runtime already current"}`);
     }
+    for (const [dir, runtime] of consumers) cleanRuntimeCopies(dir, runtime, o["runtime-only"]);
   } catch (error) {
     console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
@@ -988,6 +1043,7 @@ async function scaffold(root, o, selected, release) {
   const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
   const shared = !o.dir && layout.runtime;
   const runtime = shared ? runtimeDirectory(root, layout, dir) : dir;
+  if (runtime !== dir) checkNoSymlinkAncestors(root, dir);
   const prefix = shared ? runtimePrefix(dir, runtime) : "";
   if (o.stage !== undefined) {
     try {

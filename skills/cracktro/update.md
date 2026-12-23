@@ -162,7 +162,9 @@ grep cracktro-release <deck>/runtime.js
   only when `index.html`, `deck.js` or `deck/<id>.js` reference their global or file (`CracktroSim`,
   `CracktroGraph`, `graph.js`, …); Cracktro's `#feature-*` demo data (`assets/graph/gh-aw-go.*`,
   `assets/uas/synthetic-fan-out.jsonl`) only while a slide loads it by that path. The scaffold prints
-  `optional: …` and never deletes deck files; remove engine files it no longer copies if nothing loads them.
+  `optional: …`. For a standalone deck, remove unused engine files manually. For shared decks,
+  scaffold automatically removes verified local copies after switching the script links; review
+  any files it reports as different from the installed engine.
 - Add a module: write the slide using its global (plus its `<script>` tag, e.g. `sim.js` after `runtime.js`)
   and rerun `node <skill-dir>/scaffold.mjs`, or copy it ahead with `node <skill-dir>/scaffold.mjs --with graph,uas`
   (comma-separated; `uas`, `pipeline`, `pde1d` and `physics2d` bring `sim`).
