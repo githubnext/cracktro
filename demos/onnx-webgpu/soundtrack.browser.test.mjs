@@ -5,7 +5,7 @@ import { serve } from "../../skills/cracktro/perf/perf.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { gradeSoundtrack } from "../../skills/cracktro/soundtrack-grade.mjs";
 import { soundtrackSlides } from "../../skills/cracktro/verify/soundtrack-slides.mjs";
-import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
+import { launchBrowser, loadPlaywright, soundtrackMeter } from "../../skills/cracktro/verify/shoot.mjs";
 
 test("Return Path adds the handoff voice and falls silent for the benchmark", async t => {
   let chromium;
@@ -35,32 +35,16 @@ test("Return Path adds the handoff voice and falls silent for the benchmark", as
   await page.goto(url + "?score=1#chunked-default");
   await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
   assert.equal(await button.getAttribute("aria-pressed"), "false");
-  await page.evaluate(() => {
-    const connect = AudioNode.prototype.connect;
-    AudioNode.prototype.connect = function (dest, ...args) {
-      if (dest === this.context.destination) {
-        const analyser = this.context.createAnalyser();
-        analyser.fftSize = 4096;
-        analyser.smoothingTimeConstant = 0;
-        connect.call(this, analyser);
-        const bins = new Float32Array(analyser.frequencyBinCount);
-        window.level = hz => {
-          analyser.getFloatFrequencyData(bins);
-          return bins[Math.round(hz * analyser.fftSize / this.context.sampleRate)];
-        };
-      }
-      return connect.call(this, dest, ...args);
-    };
-  });
+  const meter = await soundtrackMeter(page);
   await button.click();
-  await page.waitForFunction(() => level(247) > -65 && level(370) < -80);
+  await page.waitForFunction(level => level(247) > -65 && level(370) < -80, meter);
   await page.keyboard.press("ArrowRight");
-  await page.waitForFunction(() => level(247) > -65 && level(370) > -65);
+  await page.waitForFunction(level => level(247) > -65 && level(370) > -65, meter);
   await page.keyboard.press("ArrowRight");
-  await page.waitForFunction(() => level(247) < -100 && level(370) < -100);
+  await page.waitForFunction(level => level() < -100, meter);
   await page.keyboard.press("ArrowLeft");
-  await page.waitForFunction(() => level(247) > -65 && level(370) > -65);
+  await page.waitForFunction(level => level(247) > -65 && level(370) > -65, meter);
   await page.keyboard.press("m");
   assert.equal(await button.getAttribute("aria-pressed"), "false");
-  await page.waitForFunction(() => level(247) < -100 && level(370) < -100);
+  await page.waitForFunction(level => level() < -100, meter);
 });

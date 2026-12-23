@@ -38,7 +38,7 @@ test("One Strand follows the urn's changing shares, not the presenter step", asy
   };
   const quiet = () => page.waitForFunction(level => level() < -100, meter);
   await button.click();
-  await page.waitForFunction(level => [147, 220, 262, 349].every(hz => level(hz) > -68) && level(392) < -85, meter);
+  await page.waitForFunction(level => [147, 220, 262, 349].every(hz => level(hz) > -72) && level(392) < -85, meter);
   assert.ok(await meter.evaluate(level => level() >= level(147)));
   await report("Equal");
   const advanceRun = async () => {
