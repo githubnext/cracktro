@@ -21,6 +21,14 @@ to try a new case. The in-deck Reading and Bibliography views provide the
 text equivalents and citations; the deck is keyboard operable and respects
 reduced motion. No audience responses are collected.
 
+**Carbon Copy** is an optional score. Open `?score=1` and press **M** or
+**Score** to listen or mute. The ordinary URL keeps the silent academic skin.
+Two matching plucked figures frame the tickets; both slips get the same
+paper sound. At `?score=1#support` a low G stays with the pinned sheet.
+Try the buttons in any order: the surrounding cards bring different notes
+of the same chord forward, without ranking the supports or judging motives.
+The category map, evidence, final question and references stay silent.
+
 The source is [Ryan and Deci, *American Psychologist* 55(1), 68–78, January
 2000](https://selfdeterminationtheory.org/SDT/documents/2000_RyanDeci_SDT.pdf),
 DOI `10.1037/0003-066X.55.1.68`. The reviewed PDF SHA-256 is
