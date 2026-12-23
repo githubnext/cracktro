@@ -25,10 +25,11 @@ window.CracktroDeck.slide({
     .fn-tip.on { opacity:1; animation:fn-pop .5s .6s cubic-bezier(.3,1.6,.5,1) backwards; transform-box:fill-box; transform-origin:center; }
     .fn-end { display:grid; min-height:110px; align-items:end; }
     .fn-end > * { grid-area:1/1; }
-    .cyp .fn-punch { font:700 76px/1 Helvetica,Arial,sans-serif; letter-spacing:-.035em; visibility:hidden; transform-origin:left bottom; }
+    .cyp .fn-punch { visibility:hidden; transform-origin:left bottom; }
     .cyp .fn-punch.on { visibility:visible; animation:fn-land .7s cubic-bezier(.3,1.5,.5,1); }
+    .cyp .fn-punch h2 { font:700 76px/1 Helvetica,Arial,sans-serif; letter-spacing:-.035em; }
     .cyp .fn-punch span { color:var(--verm); }
-    .fn-punch small { display:block; margin-top:8px; font:500 42px/1.15 Helvetica,Arial,sans-serif; letter-spacing:0; }
+    .fn-punch p { margin-top:8px; font:500 42px/1.15 Helvetica,Arial,sans-serif; letter-spacing:0; }
     .fn-prompt { font-size:48px; color:var(--muted); }
     .fn-prompt.off { visibility:hidden; }
     @keyframes fn-pop { from { transform:scale(0); } }
@@ -89,8 +90,9 @@ window.CracktroDeck.slide({
     ];
     const star = s("svg", { viewBox:"0 0 1720 480", role:"img", "aria-label":"A giant asterisk drawn one stroke per report footnote. Each numbered stroke leads to its own footnote." },
       ...ghost, ...strokes, ...leaders, ...tips, ...notes);
-    const punch = h("h2", { class:"fn-punch" }, "Every ", h("span", {}, "*"), " has a footnote.",
-      h("small", {}, "Check what was tested, measured and assumed before trusting the label."));
+    const punch = h("div", { class:"fn-punch" },
+      h("h2", {}, "Every ", h("span", {}, "*"), " has a footnote."),
+      h("p", {}, "Check what was tested, measured and assumed before trusting the label."));
     const prompt = h("p", { class:"fn-prompt" }, "What would you need to know before trusting this?");
     const el = h("section", { class:"slide cyp" },
       h("div", { class:"fn-stage" },
