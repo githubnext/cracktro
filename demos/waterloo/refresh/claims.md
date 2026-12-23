@@ -150,6 +150,10 @@ the battle disagree, most of all about times.
 - The cask: https://www.thedrinksbusiness.com/2015/06/wine-and-waterloo/
 - Decoster, a farmer and an unwilling guide: https://en.wikipedia.org/wiki/Jean-Baptiste_Decoster_(guide)
 
+## Charge! (`#up-the-ridge`)
+
+“Nearly ten thousand” rounds the disputed estimate of 9,000 below across successive attacks, not a single formation. The ride and the timing of the gunfire are dramatized.
+
 ## Nine thousand horsemen meet a wall (`#horses-and-squares`)
 
 - Cavalry attacks began at about 15:30 or 16:00, depending on the account: https://annalium.com/battle/waterloo

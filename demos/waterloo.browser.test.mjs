@@ -164,6 +164,23 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the uphill charge reaches the guns and rewinds in reduced motion", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}?lang=fr#up-the-ridge`);
+      const scene = page.locator(".wl-up-the-ridge.active");
+      await scene.locator(".wl-world[data-rendered]").waitFor();
+      const field = () => page.screenshot({ clip: { x: 120, y: 150, width: 720, height: 270 } });
+      const approach = await field();
+      await page.keyboard.press("ArrowRight");
+      await scene.locator(".wl-line").filter({ hasText: "Le canon tonne" }).waitFor();
+      assert.ok(!approach.equals(await field()));
+      await page.keyboard.press("ArrowLeft");
+      await scene.locator(".wl-line").filter({ hasText: "dix mille" }).waitFor();
+      assert.deepEqual(await field(), approach);
+    } finally { await page.close(); }
+  });
+
   await t.test("the detailed horses fit both cavalry waves", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
@@ -526,6 +543,8 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     assert.deepEqual(drums("first-assaults", 0), ["assembly"]);
     assert.deepEqual(drums("first-assaults", 1), ["march"]);
     assert.ok(drums("first-assaults", 3).includes("charge"));
+    assert.deepEqual(drums("up-the-ridge", 0), ["gallop"]);
+    assert.deepEqual(drums("up-the-ridge", 1), ["gallop"]);
     assert.deepEqual(drums("the-guard-recoils", 3), []);
     assert.deepEqual(drums("the-guard-recoils", 4), ["recall"]);
     assert.deepEqual(drums("la-butte-du-lion", 0), []);
