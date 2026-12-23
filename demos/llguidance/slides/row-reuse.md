@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 90.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 7c67b6e04ab4
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The pointer returns while N stays put, making retention clear; the reuse ring borrows the earlier accepting-state convention even though the list is unfinished.
+fix: Transition diagram — “Rewinding preserves a reusable N row”: merge the digit paths into a rectangular r+1 slot with a validity check rather than an acceptance ring.

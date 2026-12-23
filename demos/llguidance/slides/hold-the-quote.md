@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: f410f52c64d9
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The quote-colon span straddles the provisional cut exactly; the crucial retreat is tiny beside the long key, and narration properly qualifies bounded lookback.
+fix: Detail inset — “Moving the cut back one token preserves quote-colon”: magnify the last two bytes and slide the cut left while keeping the four committed spans fixed.

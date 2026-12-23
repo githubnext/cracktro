@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 2, focus 3, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 7e3501041cb6
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The dashed missing bracket distinguishes interruption from a value instantly, but the operational detour arrives abruptly after lookback and captions mostly restate the warning.
+fix: Branching diagram — “A budget stop before ] leaves no list to return”: interrupt the decoding cursor one byte early and tie the absent bracket to the EOS test.

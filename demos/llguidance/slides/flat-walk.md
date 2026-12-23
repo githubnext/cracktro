@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 87.9
+scores: thesis 2, arc 3, focus 3, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: b7843d809514
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The arc over three shaded slots makes cursor arithmetic exact; only two tests are avoided, and the caption mentions paths where cells show incoming bytes.
+fix: Direct annotation — “Rejecting slot 5 skips both children and lands at 8”: cross the tested comma, bracket the untested pair and mark 8 as next to test.

@@ -67,3 +67,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 619a71e869c7
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The two double rises line up with the delimiters while digits sit on plateaus; the intermediate dots and lookahead caveat distinguish logical scans from implementation timing.
+fix: Direct annotation — “Each delimiter triggers two scans here”: label the two risers ‘finish N’ and ‘scan delimiter’ beside their respective dots.

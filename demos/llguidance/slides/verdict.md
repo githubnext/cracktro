@@ -39,3 +39,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 63a26f761b38
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The 261 shortcut reaches the same accepting state as two 93s, yet the adjacent default bit is zero; the opening dead-byte callback resolves the question without conflating validation and sampling.
+fix: Direct annotation — “Default forcing masks out a token that validates”: connect the 261 shortcut to the zero bit and keep the accepting double ring fixed as policy changes.

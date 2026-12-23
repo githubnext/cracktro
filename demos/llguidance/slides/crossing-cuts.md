@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 2c47a2665aa5
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The orange cut bisects the blue 123 span on a shared byte ruler; the mismatch is legible without the takeaway.
+fix: Aligned spans — “The next token extends 12 across the cut”: carry the same cut into the four-byte trace.

@@ -67,3 +67,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 8cf94cf2178c
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The merged accepting ring loses precisely what the outer tagged routes preserve, but the C and Z labels require inference.
+fix: Transition diagram — “Tags recover which terminal to scan”: attach C and Z to their punctuation before merging the untagged paths.

@@ -66,3 +66,14 @@ narrative-pattern: contrast
 techniques: bar-chart
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 8246fbb4a811
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The nearly invisible frequency bar faces the longest latency stem; source, sample and the warning against paired speedup support the comparison, though four rows compete.
+fix: Direct annotation — “The rarest group averages 1,577 µs against 60 µs overall”: link the 0.5% sliver to its distant dot and mute the comparison rows.

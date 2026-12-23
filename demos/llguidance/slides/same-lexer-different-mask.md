@@ -62,3 +62,14 @@ narrative-pattern: reveal
 techniques: custom:live-simulation
 composition: sequential
 animation: custom:live-simulation
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 558970170c77
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The empty stack opposite a surviving caller explains why identical derivatives cannot key the mask; four controls compete with the contrast.
+fix: Small multiples — “Identical lexer states give opposite bits for ]]”: align the probe with the active stack and highlight the surviving caller.

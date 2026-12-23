@@ -67,3 +67,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 2bdbde01b4b3
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The rebounding bracket explains k minus one; stacks still containing bytes are captioned empty, mixing pre-pop pictures and post-pop states with cursor indices.
+fix: Progressive reveal — “A failed push rewinds k minus one bytes”: lift popped cells out of one stack and advance a separate array cursor to 8.

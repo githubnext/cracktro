@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: c3a629fcc76e
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The fork proves overlap with two witnesses, but the barrier on 80 alone illustrates only one failed suffix; the caption carries the universal argument for the guard.
+fix: Progressive reveal — “61 can start both A and its byte complement”: split all suffixes into valid and malformed paths and block each at its own failed condition.

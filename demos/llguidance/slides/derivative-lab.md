@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:live-simulation
 composition: sequential
 animation: custom:live-simulation
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 9891cf41cda8
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The unequal lengths of the two accepting tracks show the surviving ID; the completed example and reset readout describe different moments.
+fix: Live simulation — “The x kills IF but keeps ID”: mark the current input column across both tracks and distinguish preview from live state.

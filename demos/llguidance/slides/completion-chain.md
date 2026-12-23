@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 95.5
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 5ef05365ff72
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: Three nested return arcs over [[x]] make the origin lookup memorable; even the first prediction shows every future completion.
+fix: Progressive reveal — “Completion finds the caller at the origin and advances it here”: draw each arc only on completion and highlight the waiting item and advanced copy together.

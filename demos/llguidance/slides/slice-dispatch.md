@@ -67,3 +67,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 86.4
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: b69a4920bc94
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: Successive cutouts make the three dispatch cases inspectable; strict shrinkage is not guaranteed for arbitrary overlapping masks and the heading omits that this is remaining root work.
+fix: Small multiples — “The root walk excludes the union of handled children”: keep space marked in all three panels and distinguish remaining IDs from total cost.

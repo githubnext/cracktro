@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: b867ab1d2a24
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The path turns from a failed number transition to a new scan without duplicating the comma; flag changes and rollback add substantial implementation detail.
+fix: Path tracing — “One comma triggers two scans but consumes one byte”: carry a single comma marker down the row boundary and attach each flag to that marker.

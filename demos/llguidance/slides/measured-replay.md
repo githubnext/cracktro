@@ -66,3 +66,14 @@ narrative-pattern: contrast
 techniques: custom:bit-mask-overlay
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 80.3
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 88453256ef29
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The sparse tracks collapse to one EOS tick, but the selected detail shows a different prefix from the question. Default versus disabled slicing establishes equality, not that a slice ran.
+fix: Focus plus context — “Default and slices-off masks agree at all three prefixes”: finish on '[12]' and magnify ID 260 beside its six zero probes.

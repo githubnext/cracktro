@@ -62,3 +62,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: e4343ef5d4d5
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: Nested contours express inclusion for these ordinary greedy cases, but the examples are separate states and can read as one descriptor.
+fix: Nested sets — “Only the comma must emit now”: label the contours as predicates over isolated cases and explicitly mark growth on D*.

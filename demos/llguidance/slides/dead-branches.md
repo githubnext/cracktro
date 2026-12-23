@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 525158836acd
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The fork reunites at one empty quotient despite different intermediate acceptance; the caption explains why no subsequent derivative can recover.
+fix: Path tracing — “A legal first byte cannot save either token”: trace both second bytes into the same sink and add its all-byte self-loop.

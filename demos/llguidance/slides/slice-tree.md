@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: cb404a7e300b
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: Space lands in both siblings and newline outside A, a constructive noncontainment proof; the unexplained stair arrow distracts from the intersection.
+fix: Set diagram — “A space token belongs to both sibling masks”: spotlight space in the intersection and replace the stair arrow with exclusive witnesses on either side.

@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: adfdf097a36a
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The broken bracket track makes the E₃ exclusion concrete, but the orange slash and printed resolution give away the prediction before the scan reaches E₂.
+fix: Progressive reveal — “Scanning N reopens the close after a comma”: hold the gap and restored rail back until the cursor reaches each.

@@ -67,3 +67,14 @@ narrative-pattern: contrast
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: fe300c94670c
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The shared hex axis makes the two disjoint continuation runs visible by position and length; the B1 callout connects one measured bit to a completed scalar.
+fix: Direct annotation — “The lead byte splits α–ω into two disjoint runs”: anchor ω to CF 89 as a counterpart to α at CE B1.

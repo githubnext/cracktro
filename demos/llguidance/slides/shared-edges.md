@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 5c46ad6f4152
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: An endpoint on an internal node explains reuse, but comma’s two depth-two children sit almost a column beyond their peers, obscuring byte depth.
+fix: Node-link diagram — “Six tokens need only three first-byte tests”: align nodes by depth and trace through the 3 endpoint to the longer token.

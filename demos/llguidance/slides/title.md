@@ -56,3 +56,14 @@ llguidance, mask, title
 #### Visualization
 
 slide-type: title
+
+#### Rank
+
+total: 93.9
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: eae0c665d7b2
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The accepting ring followed by a stray zero makes the veto concrete; the forcing question introduces a second puzzle before the first is settled.
+fix: Transition diagram — “A trailing zero vetoes the whole token”: bracket each candidate as a single ID and postpone forcing until the quotient test.

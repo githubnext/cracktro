@@ -72,3 +72,14 @@ narrative-pattern: contrast
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 4b8b5dfae6b1
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: Two gates stop the first two tracks at different distances while CE gains B1 and emerges as α; this silhouette explains the measured 111-to-001 change without implying CE alone is valid UTF-8.
+fix: Direct annotation — “Only CE has a valid a-free completion among these starts”: mark B1 as a suffix witness rather than another sampled first byte.

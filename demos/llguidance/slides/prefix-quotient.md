@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 80c50f76f6f2
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The blocked stop and completed digit path distinguish nullability from nonemptiness; the two formulas and forcing caveat compete with that contrast.
+fix: Branching paths — “A digit can continue where EOS cannot”: place each predicate directly at its branch end.

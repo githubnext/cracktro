@@ -67,3 +67,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 00f41f7db6f7
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The orange hop over T and retained lower comma arm show both closure consequences at one fixed row; the narration preserves the origin distinction.
+fix: Transition diagram — “Nullable T adds a close without losing comma”: keep the original waiting item visibly present beside the advanced copy.

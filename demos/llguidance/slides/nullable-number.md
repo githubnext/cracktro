@@ -67,3 +67,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: ede6f59fa3e5
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: Nested number and list boundaries localize the two nullability tests, and the comma example anticipates the handoff.
+fix: Containment — “12 can end before the list does”: move the comma across the inner boundary while keeping the outer list open.

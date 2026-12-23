@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 5ad6ace9e376
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The return path into the same cell explains reuse; the separate DEAD hit and several cache names dilute the first-versus-next comparison.
+fix: Path tracing — “The second digit skips derivation”: trace the miss loop, then the short hit, and reserve DEAD for the comma transition.

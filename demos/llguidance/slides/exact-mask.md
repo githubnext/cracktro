@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 87eac7b98ae5
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: Open slots and double rings separate two kinds of one bit cleanly; the first four individual highlights repeat the paired explanation and the last hold emphasizes only zeros.
+fix: Grouping — “Only two of four live tokens permit EOS next”: reveal witness pairs together and finish with a brace spanning the four ones.

@@ -67,3 +67,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 100
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 37689caaccc5
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: Ten digit paths converge into one reserved cell, separating alphabet compression from delayed target computation in a single shape.
+fix: Convergence diagram — “Ten digits share one reserved slot”: retain the fan above the cell when the next slide writes q.

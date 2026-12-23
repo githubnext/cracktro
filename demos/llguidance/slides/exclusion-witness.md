@@ -67,3 +67,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: c2fe3bd8a426
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The fork from t to immediate failure or an accepting s! path proves the distinction; the bound and captions justify generalizing beyond one witness.
+fix: Progressive reveal — “Extending to four letters escapes every exclusion here”: carry s past a three-letter limit line before expanding to the slice.

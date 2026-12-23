@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 48f7a2bce7c2
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The returning walk accounts for rejected IDs, but an unlabeled arrow replaces the space witness and the final V minus A test shows only quote, leaving newline unresolved visually.
+fix: Progressive reveal — “Finishing B lets A skip all of B”: shade each exhausted region and resolve raw newline alongside quote in the last root walk.

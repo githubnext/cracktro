@@ -72,3 +72,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 90.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 67f3d14dce76
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The common barrier versus a literal turning aside distinguishes two scopes, but “same repeat” hides which residual witnesses D and the other veto appears only in prose.
+fix: Small multiples — “A lazy alternative vetoes every witness; a literal skips only itself”: put the bounded repeat at both gates and label the open exit with its inclusion test.

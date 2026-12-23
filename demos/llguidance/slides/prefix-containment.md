@@ -66,3 +66,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: fae493d4797f
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: One ruler locates the bound at 20 and a counterexample one cell later; narration distinguishes failed inclusion from blanket rejection.
+fix: Reference line — “One 21-letter witness forces a walk of the mixed band”: fill cell 21 with the offending letter and mark the still-viable 11–20 interval.

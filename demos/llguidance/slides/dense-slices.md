@@ -86,3 +86,14 @@ narrative-pattern: reveal
 techniques: custom:transition-diagram
 composition: sequential
 animation: progressive-reveal
+
+#### Rank
+
+total: 95.5
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 3
+fingerprint: 6592da742aa5
+review: 02126a36-81f9-48c6-8289-375509ab3dd0
+rubric: 3
+ranked: 2026-12-23
+why: The five-toothed comb striking four new bits and one already-ringed bit makes OR tangible; the row of additions duplicates what the teeth show.
+fix: Direct annotation — “Five slice hits set only four new bits”: retain the comb, label the overlap at blue once and remove the four +1 labels.
