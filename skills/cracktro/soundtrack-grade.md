@@ -1,0 +1,72 @@
+# Grade a soundtrack
+
+A minimum-quality gate, not a taste test. It answers two questions
+separately: **does the score break an objective rule?** and **has a person
+listened?** Passing automation never means the music is good, helpful or
+comfortable. Silence always passes.
+
+```sh
+node <skill-dir>/soundtrack-grade.mjs score.json --slides slides.json
+```
+
+`score.json` is the plain data you pass as `CracktroDeck.synth({ soundtrack })`,
+or the whole synth definition. Copy the literal; the grader reads JSON and
+never runs deck code. `slides.json` lists every slide in order:
+`[{ "id": "reactor", "group": "lab", "steps": 2, "speech": true },
+{ "id": "derivation", "quiet": true }]`. Mark `speech` where narration or a
+speaker talks, and `quiet` for code, math, dense reading or testimony.
+Optional `dwell` overrides the simulated hold (600 s). `--json` prints the
+report. Exit 0: silent or no failure, 1: failures, 2: tool error.
+
+## Verdicts
+
+- `silent`: no score (`null`, `false` or absent). Done after the silent
+  traversal you already owe every deck.
+- `fail`: fix every failure, then rerun.
+- `needs-listening`: objective rules hold. The gate closes only after a
+  person completes every pending review item below and records it in the
+  PR or playtest notes, with any warnings explained or fixed.
+
+## Objective failures
+
+| Rule | Fails when |
+| --- | --- |
+| `contract` | The engine's `compileSoundtrack` rejects the declaration. |
+| `dead-scope` | A `slides` id or `bands` group matches no slide in the manifest. |
+| `dead-cue` | A `{ step }` cue exceeds the slide's `steps`. |
+| `quiet` | A `quiet` slide inherits or declares any layer. Use `slides[id]: false`. |
+| `headroom` | Peak layer gains on one slide sum above .25. |
+| `voices` | The real player, driven by a worst-case frame, exceeds 24 of its 32 sources. |
+
+The simulation runs the engine's own player against a mock audio clock,
+every binding at the top of its `input` span and threshold cues toggling
+each sample. It counts onset events and simultaneous sources. It cannot
+hear timbre, masking, latency or fatigue.
+
+## Warnings to audition
+
+`headroom` above .12, `speech-density` above 30 onsets/min with bright
+attacks under `speech`, `short-loop` (an unvaried deck or band phrase
+repeating within 8 s), `neutral-pose` (an ambient input span that excludes
+the resting `scale` 1 or position 0, so it saturates), `unused` motifs,
+`double-score` (both `music` and `soundtrack`) and `no-manifest`. These
+thresholds are [proposals](soundtrack-composition.md#what-warrants-these-choices),
+not science. Keep a warning only with a written reason.
+
+## Listening review
+
+Report each as passed or failed; never infer it from the numbers. Follow
+[listen and measure](soundtrack.md#listen-and-measure).
+
+1. `silent-control`: the silent traversal keeps every distinction.
+2. `opt-in`: nothing sounds before M; mute, `music: false` and zero volume stop it.
+3. `speech`: words stay intelligible over the ducked bed.
+4. `transitions`: fast navigation, direct links and interruptions cut cleanly.
+5. `dwell`: ten minutes on the busiest slide at low volume is not fatiguing.
+6. `devices`: headphones, mono laptop and room.
+7. `bindings` and `cues` (listed when present): each input moves its layer,
+   a missing input remains acceptable, and each cue marks a transition,
+   not correctness or severity.
+
+Claims about learning or engagement need the [playtest](playtest/SKILL.md)
+comparison against silence, not this grade.
