@@ -3,6 +3,10 @@
 WebGL2 scene API. For selection and staging see [storytelling](cracktro3d-storytelling.md)
 and the [recipe selector](cracktro3d-recipes.md).
 
+Prefer [role-first composition](art-direction.md) for a new explanation.
+`CracktroArt.compile` returns an ordinary scene plus adapter options; the
+low-level contract below is unchanged.
+
 ## Full screen in one call
 
 **Full slide:** spread `...CracktroDeck.scene3D(el, scene)` into the slide.

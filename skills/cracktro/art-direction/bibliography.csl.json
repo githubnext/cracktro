@@ -1,0 +1,15 @@
+[
+  {"id":"staging","type":"paper-conference","title":"Principles of Traditional Animation Applied to 3D Computer Animation","author":[{"given":"John","family":"Lasseter"}],"DOI":"10.1145/280811.281005"},
+  {"id":"ink","type":"paper-conference","title":"A Non-Photorealistic Lighting Model for Automatic Technical Illustration","author":[{"given":"Amy","family":"Gooch"},{"given":"Bruce","family":"Gooch"},{"given":"Peter","family":"Shirley"},{"given":"Elaine","family":"Cohen"}],"issued":{"date-parts":[[1998]]},"DOI":"10.1145/280814.280950"},
+  {"id":"shape","type":"article-journal","title":"Suggestive Contours for Conveying Shape","author":[{"given":"Douglas","family":"DeCarlo"},{"given":"Adam","family":"Finkelstein"},{"given":"Szymon","family":"Rusinkiewicz"},{"given":"Anthony","family":"Santella"}],"issued":{"date-parts":[[2003]]},"DOI":"10.1145/882262.882354"},
+  {"id":"clutter","type":"article-journal","title":"Measuring Visual Clutter","author":[{"given":"Ruth","family":"Rosenholtz"},{"given":"Yuanzhen","family":"Li"},{"given":"Lisa","family":"Nakano"}],"issued":{"date-parts":[[2007]]},"DOI":"10.1167/7.2.17"},
+  {"id":"occlusion","type":"article-journal","title":"A Taxonomy of 3D Occlusion Management for Visualization","author":[{"given":"Niklas","family":"Elmqvist"},{"given":"Philippas","family":"Tsigas"}],"DOI":"10.1109/TVCG.2008.59"},
+  {"id":"correspondence","type":"article-journal","title":"Animated Transitions in Statistical Data Graphics","author":[{"given":"Jeffrey","family":"Heer"},{"given":"George","family":"Robertson"}],"issued":{"date-parts":[[2007]]},"DOI":"10.1109/TVCG.2007.70539"},
+  {"id":"webgl","type":"webpage","title":"WebGL 2.0 Specification","author":[{"literal":"Khronos Group"}],"URL":"https://registry.khronos.org/webgl/specs/latest/2.0/"},
+  {"id":"motion","type":"webpage","title":"Media Queries Level 5: prefers-reduced-motion","author":[{"literal":"W3C"}],"URL":"https://www.w3.org/TR/mediaqueries-5/"},
+  {"id":"wcag","type":"webpage","title":"Web Content Accessibility Guidelines (WCAG) 2.2","author":[{"literal":"W3C"}],"URL":"https://www.w3.org/TR/WCAG22/"},
+  {"id":"cutaway","type":"article-journal","title":"Interactive Cutaway Illustrations of Complex 3D Models","DOI":"10.1145/1276377.1276416"},
+  {"id":"narrative","type":"article-journal","title":"Narrative Visualization: Telling Stories with Data","author":[{"family":"Segel","given":"Edward"},{"family":"Heer","given":"Jeffrey"}],"DOI":"10.1109/TVCG.2010.179"},
+  {"id":"instancing","type":"webpage","title":"WebGL2 Instanced Drawing","author":[{"family":"Tavares","given":"Gregg"}],"URL":"https://webgl2fundamentals.org/webgl/lessons/webgl-instanced-drawing.html"},
+  {"id":"camera","type":"article-journal","title":"CineFolio: Cinematography-guided camera planning for immersive narrative visualization","DOI":"10.1016/j.visinf.2025.100259"}
+]

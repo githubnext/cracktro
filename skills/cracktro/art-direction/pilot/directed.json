@@ -1,0 +1,252 @@
+[
+  {
+    "id": 12, "medium": "hybrid", "title": "A section through B",
+    "conclusion": "The middle slice, B, measures 7 mm in section.",
+    "roles": {"stack":"context","a":"context","b":"subject","c":"context","cut":"reference","sectionB":"evidence","gauge":"reference"},
+    "relationships": ["stack contains a","stack contains b","stack contains c","cut annotates b","b transforms-to sectionB","gauge annotates sectionB"],
+    "pattern": "plan-depth-plan", "camera": "overview → cutaway → profile", "silhouette": "stepped tabs left, broad single section right", "depth": "backing / registered slices / cut and gauge",
+    "motif": "index notch and paired witness ticks", "palette": "technical-ink", "material": "matte cut stock with ink edges", "density": "three tabs, one dimension", "primitives": [], "nativePass": false,
+    "composition": "A flat section alone loses which buried sample was cut: separate A and C along the stack axis, keeping B’s notched edge and cut station fixed. Turn to the cut face, then hold the view as B becomes a dimensioned SVG section beside its stack index.",
+    "marks": [
+      ["text",145,51,"Slice index","#b5c9dd",19],["text",495,51,"Section through B","#f2f7fc",21],
+      ["path","M47 85H224L241 102V122H47Z","#435f78","#8faac3",2],["text",143,111,"A","#edf4fb",21],
+      ["path","M47 137H224L241 154V180H47Z","#ffbf62","#ffbf62",2],["text",143,166,"B","#102034",23],
+      ["path","M47 195H224L241 212V232H47Z","#435f78","#8faac3",2],["text",143,221,"C","#edf4fb",21],
+      ["line",251,158,311,158,"#ffbf62",3],["path","M307 151L320 158L307 165Z","#ffbf62","#ffbf62",1],
+      ["path","M337 100H529L559 130V216H337Z","#ffbf62","#ffbf62",2],["text",445,169,"B","#102034",34],
+      ["line",551,100,616,100,"#dceaf6",2],["line",570,216,616,216,"#dceaf6",2],["line",600,100,600,216,"#dceaf6",2],
+      ["path","M593 112L600 100L607 112Z M593 204L600 216L607 204Z","#dceaf6","#dceaf6",1],["text",655,166,"7 mm","#ffbf62",23]
+    ]
+  },
+  {
+    "id": 11, "medium": "hybrid", "title": "Which track is on top?",
+    "conclusion": "Track B passes above A at the crossing.",
+    "roles": {"a":"reference","b":"subject","crossing":"reference","aProfile":"context","bProfile":"evidence"},
+    "relationships": ["a compares-with b","crossing annotates b","a transforms-to aProfile","b transforms-to bProfile","bProfile compares-with aProfile"],
+    "pattern": "plan-depth-plan", "camera": "overview → oblique structure → profile", "silhouette": "X beside an open pair of rails", "depth": "lower rail / clear air / upper rail",
+    "motif": "double rail with upright station ticks", "palette": "technical-ink", "material": "ink outlines and solid track beds", "density": "two tracks, one station", "primitives": [], "nativePass": false,
+    "composition": "The flat X hides vertical order: lift the rails to their elevations under a locked plan camera, then tip about the crossing to see B clear A. Project both into a side profile with the crossing centered and retain the keyed plan at left.",
+    "marks": [
+      ["text",167,42,"Plan","#c6d8ea",21],["text",513,42,"Profile at crossing","#f4f8fc",21],
+      ["line",72,91,262,243,"#b3c9df",13],["line",72,91,262,243,"#334e66",5],
+      ["line",72,243,262,91,"#ffbf62",13],["line",72,243,262,91,"#805128",5],
+      ["circle",167,167,15,"#102034"],["text",167,174,"×","#f4f8fc",23],
+      ["text",54,85,"A","#c6d8ea",22],["text",280,85,"B","#ffbf62",22],
+      ["line",328,78,328,257,"#35516d",2],
+      ["line",514,79,514,257,"#58758f",2],["line",382,117,647,117,"#ffbf62",13],["line",382,117,647,117,"#805128",5],
+      ["line",382,218,647,218,"#b3c9df",13],["line",382,218,647,218,"#334e66",5],
+      ["text",677,124,"B","#ffbf62",22],["text",677,225,"A","#c6d8ea",22],
+      ["text",517,285,"B above A","#ffbf62",23]
+    ]
+  },
+  {
+    "id": 10, "medium": "2d", "title": "A one-hour half-life",
+    "conclusion": "Each hour halves the remaining mass: 40 mg, 20 mg, then 10 mg.",
+    "roles": {"time":"reference","start":"evidence","hourOne":"evidence","hourTwo":"subject","baseline":"reference"},
+    "relationships": ["start transforms-to hourOne","hourOne transforms-to hourTwo","time annotates hourOne","baseline supports hourTwo"],
+    "pattern": "guided-route", "camera": "profile", "silhouette": "descending three-point staircase", "depth": "datum / measured stems / direct labels",
+    "motif": "button ends and halving ticks", "palette": "data-topographic", "material": "flat ink on ruled paper", "density": "three observations, zero baseline", "primitives": [], "nativePass": false,
+    "composition": "Use three flat stems on a shared zero line, adding one per hour from left to right. Keep numeric labels on their endpoints and mark each interval with a halving sign rather than implying a linear path between measurements.",
+    "marks": [
+      ["line",69,245,655,245,"#829eb7",2],["text",48,251,"0","#b8cde1",17],
+      ["line",141,245,141,65,"#9bb9d3",7],["circle",141,65,10,"#dcebf8"],["text",141,38,"40 mg","#edf6ff",23],
+      ["line",361,245,361,155,"#9bb9d3",7],["circle",361,155,10,"#dcebf8"],["text",361,128,"20 mg","#edf6ff",23],
+      ["line",581,245,581,200,"#ffad77",7],["circle",581,200,10,"#ffad77"],["text",581,173,"10 mg","#ffad77",23],
+      ["text",251,109,"÷ 2","#abc6df",21],["text",471,175,"÷ 2","#abc6df",21],
+      ["text",141,280,"0 h","#dcebf8",20],["text",361,280,"1 h","#dcebf8",20],["text",581,280,"2 h","#dcebf8",20]
+    ]
+  },
+  {
+    "id": 9, "medium": "2d", "title": "Two days of doubling",
+    "conclusion": "The colony doubles daily, growing from 8 to 16 to 32 in two days.",
+    "roles": {"dayZero":"reference","dayOne":"evidence","dayTwo":"subject","unit":"reference"},
+    "relationships": ["dayZero transforms-to dayOne","dayOne transforms-to dayTwo","unit annotates dayZero"],
+    "pattern": "population-and-threshold", "camera": "orthographic-summary", "silhouette": "one, two and four clusters on a common left edge", "depth": "row guides / individual cells / totals",
+    "motif": "four-by-two brood repeated at equal pitch", "palette": "editorial-toon", "material": "solid round cell stamps", "density": "56 countable units in seven eights", "primitives": [], "nativePass": false,
+    "composition": "A flat unit chart lets each new row copy the row above and append a matching set of cells. Reveal the three totals in a fixed right column and leave the last doubling highlighted.",
+    "marks": [
+      ["text",73,75,"Day 0","#d3e4f1",21],["text",73,166,"Day 1","#d3e4f1",21],["text",73,257,"Day 2","#d3e4f1",21],
+      ["line",40,115,678,115,"#314a61",1],["line",40,206,678,206,"#314a61",1],
+      ["circle",159,56,9,"#bfd5e8"],["circle",185,56,9,"#bfd5e8"],["circle",211,56,9,"#bfd5e8"],["circle",237,56,9,"#bfd5e8"],
+      ["circle",159,80,9,"#bfd5e8"],["circle",185,80,9,"#bfd5e8"],["circle",211,80,9,"#bfd5e8"],["circle",237,80,9,"#bfd5e8"],
+      ["circle",159,147,9,"#bfd5e8"],["circle",185,147,9,"#bfd5e8"],["circle",211,147,9,"#bfd5e8"],["circle",237,147,9,"#bfd5e8"],
+      ["circle",159,171,9,"#bfd5e8"],["circle",185,171,9,"#bfd5e8"],["circle",211,171,9,"#bfd5e8"],["circle",237,171,9,"#bfd5e8"],
+      ["circle",279,147,9,"#bfd5e8"],["circle",305,147,9,"#bfd5e8"],["circle",331,147,9,"#bfd5e8"],["circle",357,147,9,"#bfd5e8"],
+      ["circle",279,171,9,"#bfd5e8"],["circle",305,171,9,"#bfd5e8"],["circle",331,171,9,"#bfd5e8"],["circle",357,171,9,"#bfd5e8"],
+      ["circle",159,238,9,"#84edc8"],["circle",185,238,9,"#84edc8"],["circle",211,238,9,"#84edc8"],["circle",237,238,9,"#84edc8"],
+      ["circle",159,262,9,"#84edc8"],["circle",185,262,9,"#84edc8"],["circle",211,262,9,"#84edc8"],["circle",237,262,9,"#84edc8"],
+      ["circle",279,238,9,"#84edc8"],["circle",305,238,9,"#84edc8"],["circle",331,238,9,"#84edc8"],["circle",357,238,9,"#84edc8"],
+      ["circle",279,262,9,"#84edc8"],["circle",305,262,9,"#84edc8"],["circle",331,262,9,"#84edc8"],["circle",357,262,9,"#84edc8"],
+      ["circle",399,238,9,"#84edc8"],["circle",425,238,9,"#84edc8"],["circle",451,238,9,"#84edc8"],["circle",477,238,9,"#84edc8"],
+      ["circle",399,262,9,"#84edc8"],["circle",425,262,9,"#84edc8"],["circle",451,262,9,"#84edc8"],["circle",477,262,9,"#84edc8"],
+      ["circle",519,238,9,"#84edc8"],["circle",545,238,9,"#84edc8"],["circle",571,238,9,"#84edc8"],["circle",597,238,9,"#84edc8"],
+      ["circle",519,262,9,"#84edc8"],["circle",545,262,9,"#84edc8"],["circle",571,262,9,"#84edc8"],["circle",597,262,9,"#84edc8"],
+      ["text",655,78,"8","#edf6ff",28],["text",655,169,"16","#edf6ff",28],["text",655,260,"32","#84edc8",28]
+    ]
+  },
+  {
+    "id": 8, "medium": "hybrid", "title": "Where the relief clears 4 m",
+    "conclusion": "Only the middle station rises above 4 m: its height is 5 m, versus 2 m and 3 m on either side.",
+    "roles": {"field":"context","front":"subject","limit":"reference","a":"evidence","b":"evidence","c":"evidence","profile":"path"},
+    "relationships": ["field contains front","front contains b","b compares-with limit","a compares-with limit","c compares-with limit","field transforms-to profile"],
+    "pattern": "plan-depth-plan", "camera": "overview → structure → profile", "silhouette": "nested island at left, peaked section at right", "depth": "relief / threshold contour / labeled stations",
+    "motif": "closed contour and matching section ticks", "palette": "data-topographic", "material": "matte contour bands with a warm crest", "density": "one schematic front and three measured stations", "primitives": [], "nativePass": false,
+    "composition": "A profile alone loses the front’s location in plan: raise a schematic relief around A–B–C and trace where the 4 m plane meets it. Turn to the transect, then flatten to a zero-based profile with the same station order and retain a small contour locator.",
+    "marks": [
+      ["text",143,37,"Risk front · plan","#ffad77",19],["text",497,37,"A–C section","#e5f1fb",20],
+      ["path","M36 166Q33 70 125 76Q223 50 251 150Q264 233 175 246Q55 263 36 166Z","#203d55","#507791",2],
+      ["path","M69 173Q70 101 143 95Q218 90 227 166Q216 217 146 221Q75 227 69 173Z","#2c5069","#6892aa",2],
+      ["path","M100 167Q103 121 147 117Q190 114 196 162Q197 192 148 198Q109 200 100 167Z","#664a3c","#ffad77",3],
+      ["line",35,163,251,163,"#d8eaf8",2],["circle",51,163,5,"#d8eaf8"],["circle",146,163,6,"#ffad77"],["circle",227,163,5,"#d8eaf8"],
+      ["text",51,149,"A","#f4faff",17],["text",146,149,"B","#ffceae",17],["text",227,149,"C","#f4faff",17],
+      ["line",286,70,286,262,"#405c73",2],
+      ["path","M345 255V187L500 85L655 153V255Z","#29485f","#29485f",1],
+      ["path","M448.3 119L500 85L577.5 119Z","#825440","#ffad77",2],
+      ["line",345,187,500,85,"#c8ddec",3],["line",500,85,655,153,"#c8ddec",3],
+      ["line",319,119,678,119,"#ffad77",2],["text",345,109,"4 m","#ffad77",18],
+      ["line",320,255,678,255,"#8099af",2],["text",304,261,"0","#b7cfdf",16],
+      ["circle",345,187,6,"#d8eaf8"],["circle",500,85,7,"#ffad77"],["circle",655,153,6,"#d8eaf8"],
+      ["text",345,173,"2 m","#edf6ff",19],["text",500,69,"5 m","#ffad77",21],["text",655,142,"3 m","#edf6ff",19],
+      ["text",345,282,"A","#edf6ff",18],["text",500,282,"B","#ffad77",18],["text",655,282,"C","#edf6ff",18]
+    ]
+  },
+  {
+    "id": 7, "medium": "2d", "title": "The token check",
+    "conclusion": "The service has no token, so the trust boundary stops its request.",
+    "roles": {"service":"subject","request":"path","boundary":"boundary","tokenCheck":"evidence","inside":"context"},
+    "relationships": ["service flows-to request","boundary blocks request","tokenCheck annotates boundary","boundary contains inside"],
+    "pattern": "inside-outside", "camera": "orthographic-summary", "silhouette": "single approach ending at the tooth of an enclosure", "depth": "protected interior / gate / stop mark",
+    "motif": "square keyway and blunt stop", "palette": "technical-ink", "material": "flat blueprint wash with opaque gate", "density": "one service, one rule, one refusal", "primitives": [], "nativePass": false,
+    "composition": "Outline the trusted zone in plan and label the one token check at its entrance. Extend the service’s request only to the outside stop, exposing the missing token beside it and leaving the inside empty.",
+    "marks": [
+      ["path","M423 66H662V259H423V194H445V128H423Z","#1d394f","#95b5cc",3],
+      ["text",541,47,"Trust boundary","#dbebf8",20],["text",555,168,"Trusted zone","#b2cede",19],
+      ["rect",423,129,21,64,"#ffbf62"],["text",344,103,"Token required","#ffbf62",20],
+      ["path","M51 129H187L205 147V193H51Z","#28445e","#aac3d9",2],["text",128,168,"Service","#eff6ff",22],
+      ["line",205,161,369,161,"#dceaf7",4],["path","M358 152L375 161L358 170Z","#dceaf7","#dceaf7",1],
+      ["line",385,147,409,175,"#ffbf62",6],["line",385,175,409,147,"#ffbf62",6],
+      ["text",290,146,"Request","#dceaf7",17],["text",302,225,"No token · blocked","#ffbf62",21]
+    ]
+  },
+  {
+    "id": 6, "medium": "2d", "title": "Traffic takes the high route",
+    "conclusion": "The tunnel is blocked, so traffic crosses the bridge above it.",
+    "roles": {"traffic":"subject","bridge":"path","tunnel":"context","block":"hazard","fork":"reference","ground":"context"},
+    "relationships": ["traffic flows-to fork","fork connects bridge","fork connects tunnel","block blocks tunnel","bridge supports traffic","ground contains tunnel"],
+    "pattern": "guided-route", "camera": "profile", "silhouette": "raised span above a dark horizontal bore", "depth": "cut bank / two road levels / detour arrows",
+    "motif": "ramp shoulders and repeated forward chevrons", "palette": "editorial-toon", "material": "flat cut-earth fill and bold route stripe", "density": "two paths, one obstruction", "primitives": [], "nativePass": false,
+    "composition": "A side section already separates the tunnel and bridge: anchor their common fork, then close the bore with a cross. Trace only the elevated traffic route in a single continuous stripe from approach to exit.",
+    "marks": [
+      ["path","M154 263V200L222 150H498L566 200V263Z","#29465c","#456781",2],
+      ["rect",155,204,410,39,"#102034"],["line",134,224,586,224,"#89a6bc",5],
+      ["rect",218,104,18,47,"#66889f"],["rect",484,104,18,47,"#66889f"],["rect",201,99,318,13,"#92aec1"],
+      ["path","M38 224H130L202 95H518L590 224H678L678 231H586L514 102H206L134 231H38Z","#84edc8","#84edc8",2],
+      ["path","M148 166L172 157L174 182Z M342 85L367 99L342 112Z M652 214L681 227L652 241Z","#84edc8","#84edc8",1],
+      ["circle",132,227,8,"#eef8ff"],["text",360,65,"Traffic over bridge","#84edc8",22],
+      ["circle",360,224,23,"#102034"],["line",345,209,375,239,"#edf6ff",6],["line",345,239,375,209,"#edf6ff",6],
+      ["text",360,294,"Tunnel blocked","#edf6ff",21]
+    ]
+  },
+  {
+    "id": 5, "medium": "2d", "title": "All twelve responses, accounted for",
+    "conclusion": "Four respondents said yes and eight said no; every respondent appears once.",
+    "roles": {"respondents":"subject","yes":"evidence","no":"evidence","ids":"reference"},
+    "relationships": ["respondents contains yes","respondents contains no","yes compares-with no","ids annotates respondents"],
+    "pattern": "paired-worlds", "camera": "orthographic-summary", "silhouette": "one quartet opposite two quartets", "depth": "group baselines / individual badges / stable IDs",
+    "motif": "numbered round badges in rows of four", "palette": "editorial-toon", "material": "flat ink stamps with knockout numerals", "density": "twelve keyed units, two totals", "primitives": [], "nativePass": false,
+    "composition": "Start from a flat roster with illustrative IDs 01–12 and move each badge intact to its answer column in ID order. Hold the equal-size quartets with the two counts above and no duplicate roster beneath.",
+    "marks": [
+      ["text",187,63,"Yes · 4","#84edc8",26],["text",533,63,"No · 8","#e0eefa",26],
+      ["line",53,86,321,86,"#84edc8",3],["line",399,86,667,86,"#91acc3",3],
+      ["circle",85,140,26,"#84edc8"],["circle",153,140,26,"#84edc8"],["circle",221,140,26,"#84edc8"],["circle",289,140,26,"#84edc8"],
+      ["text",85,147,"02","#102034",20],["text",153,147,"05","#102034",20],["text",221,147,"08","#102034",20],["text",289,147,"11","#102034",20],
+      ["circle",431,140,26,"#c3d8e9"],["circle",499,140,26,"#c3d8e9"],["circle",567,140,26,"#c3d8e9"],["circle",635,140,26,"#c3d8e9"],
+      ["text",431,147,"01","#102034",20],["text",499,147,"03","#102034",20],["text",567,147,"04","#102034",20],["text",635,147,"06","#102034",20],
+      ["circle",431,217,26,"#c3d8e9"],["circle",499,217,26,"#c3d8e9"],["circle",567,217,26,"#c3d8e9"],["circle",635,217,26,"#c3d8e9"],
+      ["text",431,224,"07","#102034",20],["text",499,224,"09","#102034",20],["text",567,224,"10","#102034",20],["text",635,224,"12","#102034",20],
+      ["text",360,291,"Respondent IDs","#adc6d8",17]
+    ]
+  },
+  {
+    "id": 4, "medium": "2d", "title": "The blue line",
+    "conclusion": "The blue line runs from A through B to C without a crossing.",
+    "roles": {"a":"reference","b":"subject","c":"evidence","blue":"path"},
+    "relationships": ["a flows-to b","b flows-to c","blue connects a","blue connects b","blue connects c"],
+    "pattern": "guided-route", "camera": "overview", "silhouette": "single low-to-high dogleg", "depth": "route / station rings / letters",
+    "motif": "white station eyes and directional wedges", "palette": "technical-ink with route blue", "material": "smooth enamel line on a flat map", "density": "three stops, no secondary lines", "primitives": [], "nativePass": false,
+    "composition": "Hold a flat strip map still and trace the blue route from A up the dogleg to B, pausing there before continuing to C. Embed two forward wedges in the line so its direction survives the final hold.",
+    "marks": [
+      ["path","M88 212H218Q237 212 252 197L335 114Q350 99 369 99H632V111H369Q355 111 343 123L260 206Q242 224 218 224H88Z","#499dff","#499dff",2],
+      ["path","M175 204L199 218L175 232Z M500 91L524 105L500 119Z","#bcdfff","#bcdfff",1],
+      ["circle",88,218,19,"#499dff"],["circle",88,218,10,"#f2f8ff"],["circle",369,105,19,"#499dff"],["circle",369,105,10,"#f2f8ff"],
+      ["circle",632,105,19,"#499dff"],["circle",632,105,10,"#f2f8ff"],
+      ["text",88,269,"A","#e7f3ff",26],["text",369,69,"B","#e7f3ff",26],["text",632,69,"C","#e7f3ff",26]
+    ]
+  },
+  {
+    "id": 3, "medium": "3d", "title": "What stops the bolt?",
+    "conclusion": "The bolt clears the first plate but hits the washer trapped before the second plate.",
+    "roles": {"bolt":"subject","axis":"reference","nearPlate":"boundary","washer":"hazard","farPlate":"boundary","contact":"evidence"},
+    "relationships": ["axis annotates bolt","nearPlate supports washer","farPlate supports washer","washer blocks bolt","contact annotates washer"],
+    "pattern": "layered-cutaway", "camera": "cutaway", "silhouette": "long shank entering two upright leaves around a ring", "depth": "far plate / trapped ring / near plate and shank",
+    "motif": "bore echoes and contact notch", "palette": "technical-ink", "material": "matte machined faces with dark cut edges", "density": "four parts, one point of contact", "primitives": [], "nativePass": false,
+    "composition": "A flat section splits the washer into two slivers; instead hold an oblique view of the bolt axis and slide the plates just apart to reveal one ring between their bores. Keep the bolt tip touching the washer and mark the contact while both retaining faces remain visible.",
+    "marks": [
+      ["line",63,166,658,166,"#6888a1",2],
+      ["path","M532 56L557 48L632 87V262L607 270L532 231Z","#38546e","#86a4bf",2],
+      ["path","M532 56L607 95V270L532 231Z","#7192ac","#b5cddd",2],
+      ["path","M570 131A17 35 0 1 1 569.9 131Z","#102034","#c2d8e8",3],
+      ["path","M420 96A36 70 0 1 1 419.9 96Z","#a26932","#e69c47",3],
+      ["path","M407 96A36 70 0 1 1 406.9 96Z","#ffbf62","#ffe2ab",2],
+      ["path","M407 150A9 16 0 1 1 406.9 150Z","#102034","#9b612d",3],
+      ["path","M210 56L235 48L310 87V262L285 270L210 231Z","#38546e","#86a4bf",2],
+      ["path","M210 56L285 95V270L210 231Z","#7192ac","#b5cddd",2],
+      ["path","M248 130A18 36 0 1 1 247.9 130Z","#102034","#c2d8e8",3],
+      ["path","M111 145H246L259 155V178L246 187H111Z","#d9e7f0","#f6fbff",2],
+      ["path","M310 145H372L384 155V178L372 187H310Z","#d9e7f0","#f6fbff",2],
+      ["path","M56 126H108L126 145V187L108 206H56L39 187V145Z","#8daac1","#e5f2fa",3],
+      ["line",381,147,381,187,"#ffbf62",7],["line",382,199,352,251,"#ffbf62",2],
+      ["text",82,108,"Bolt","#edf6ff",21],["text",251,32,"Plate 1","#c7dbe9",19],["text",419,74,"Washer","#ffbf62",21],["text",574,32,"Plate 2","#c7dbe9",19],
+      ["text",368,282,"Bolt stops here","#ffbf62",21]
+    ]
+  },
+  {
+    "id": 2, "medium": "3d", "title": "Under the roof",
+    "conclusion": "Five jobs are waiting for a single bay.",
+    "roles": {"roof":"context","floor":"reference","queue":"evidence","lane":"path","bay":"subject","stop":"boundary"},
+    "relationships": ["roof contains queue","floor supports lane","queue flows-to bay","stop blocks queue","lane connects bay"],
+    "pattern": "corridor-and-gate", "camera": "structure", "silhouette": "raised long canopy over a row tapering into a single mouth", "depth": "rear wall / service lane and bay / queue faces",
+    "motif": "folded ticket corners and one matching slot", "palette": "technical-ink", "material": "opaque folded canopy, pale enamel tickets and inked bay", "density": "five separate jobs and one gate", "primitives": [], "nativePass": false,
+    "composition": "A bare plan omits the roof that hides the queue, so hold an oblique view on the bay and lift the opaque canopy clear of the lane. Show all five ticket faces stopped short of the one narrow opening, keeping the floor and bay fixed.",
+    "marks": [
+      ["path","M43 240L129 164H664L578 240Z","#29465c","#5a7c95",2],
+      ["path","M43 240H578V253H43Z","#446681","#446681",1],
+      ["path","M60 83L144 28H565L481 83Z","#365572","#7493ad",2],["rect",60,83,421,12,"#7593ab"],["text",310,63,"Roof lifted","#e2eff9",19],
+      ["line",95,153,95,109,"#96afc3",2],["path","M87 117L95 105L103 117Z","#96afc3","#96afc3",1],
+      ["path","M480 196L522 159H560L518 196Z","#ffbf62","#ffbf62",1],
+      ["path","M544 207V108H626V207H606V128H564V207Z","#ffbf62","#ffda99",2],
+      ["path","M544 108L571 87H653L626 108Z","#bd803b","#ffda99",2],["path","M626 108L653 87V186L626 207Z","#896135","#dab07a",2],
+      ["rect",565,129,40,77,"#102034"],["text",589,64,"1 bay","#ffbf62",23],
+      ["path","M116 222V153H153L169 169V222Z M193 222V153H230L246 169V222Z M270 222V153H307L323 169V222Z M347 222V153H384L400 169V222Z M424 222V153H461L477 169V222Z","#cfe2f0","#f4faff",2],
+      ["text",142,199,"5","#102034",22],["text",219,199,"4","#102034",22],["text",296,199,"3","#102034",22],["text",373,199,"2","#102034",22],["text",450,199,"1","#102034",22],
+      ["line",502,154,502,224,"#ffbf62",7],["text",296,288,"5 jobs waiting","#e8f3fb",23]
+    ]
+  },
+  {
+    "id": 1, "medium": "2d", "title": "April and May tickets",
+    "conclusion": "May had 34 tickets, three more than April’s 31.",
+    "roles": {"april":"reference","may":"subject","change":"evidence","zero":"reference"},
+    "relationships": ["may compares-with april","change annotates may","zero supports april","zero supports may"],
+    "pattern": "paired-worlds", "camera": "orthographic-summary", "silhouette": "two almost equal bars and a short overhang", "depth": "origin / shared lengths / difference bracket",
+    "motif": "square ends and paired witness ticks", "palette": "technical-ink", "material": "opaque flat ink with a single accent cap", "density": "two values and a difference", "primitives": [], "nativePass": false,
+    "composition": "Start both bars at zero with the exact counts in a fixed column, then expose the last three units of May as a cap. A bracket spans just the extra length so the near tie and the exact difference are both visible.",
+    "marks": [
+      ["text",646,56,"Tickets","#c3d8ec",18],["text",75,123,"April","#eaf3fc",23],["text",75,213,"May","#eaf3fc",23],
+      ["line",143,75,143,245,"#8faac3",2],["text",143,270,"0","#bfd5e8",17],
+      ["rect",143,94,403,42,"#b4cfe4"],["rect",143,184,403,42,"#b4cfe4"],["rect",546,184,39,42,"#ffbf62"],
+      ["text",646,125,"31","#f0f7ff",29],["text",646,215,"34","#f0f7ff",29],
+      ["line",546,138,546,178,"#829fb8",2],["line",546,236,546,250,"#ffbf62",2],["line",585,236,585,250,"#ffbf62",2],["line",546,245,585,245,"#ffbf62",2],
+      ["text",565,279,"+3","#ffbf62",24]
+    ]
+  }
+]
