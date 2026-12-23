@@ -120,6 +120,28 @@ test("ontology is opt-in, fail-closed and never carries raw data or stale links 
   await assert.rejects(buildDeck(f.options), /exclude .github\/cracktro-ontology.json/);
 });
 
+function sharedOntology(f) {
+  const layout = readFileSync(join(f.root, ".github/cracktro.md"), "utf8");
+  f.put(".github/cracktro.md", layout.replace("deck:", "ontology: on\nruntime: web/static/shared\ndeck:"));
+  const approved = { reviewed: true, publish: true };
+  f.put(".github/cracktro-ontology.json", JSON.stringify({
+    ...approved, version: 1, nodes: [{ ...approved, id: "a", label: "Theory", type: "Idea" }], edges: [],
+  }));
+  for (const name of ["ontology.js", "graph.js", "msagl.js", "msagl-LICENSE.txt"])
+    f.put(`web/output/shared/${name}`, readFileSync(join(HERE, "../engine", name)));
+}
+
+test("ontology checks the published shared runtime without leaving the output root", async t => {
+  const f = fixture(t);
+  sharedOntology(f);
+  assert.match((await buildDeck(f.options)).html, /cracktro-ontology/);
+  rmSync(join(f.root, "web/output/shared/ontology.js"));
+  f.put("web/static/shared/ontology.js", "");
+  await assert.rejects(buildDeck(f.options), /missing local ontology.js/);
+  f.put("web/output/index.html", HTML);
+  await assert.rejects(buildDeck({ ...f.options, deck: dirname(f.deck), page: "/" }), /runtime.*inside.*output/);
+});
+
 test("disabled ontology strips complete projections without rescanning unmatched openers", () => {
   const keep = `<template id="other">keep</template>`;
   const stale = `<template id=cracktro-ontology>{"old":true}</template>\n`;
@@ -725,6 +747,7 @@ test("CLI exposes help, rejects bad flags, and fails on invalid canonical slides
 
 test("existing Astro integration remains usable from an .agents installation", t => {
   const f = fixture(t);
+  sharedOntology(f);
   const moduleUrl = pathToFileURL(join(vendor(f), "integration.js")).href;
   const result = spawnSync(process.execPath, ["--input-type=module", "--eval", `
     import assert from "node:assert/strict";
@@ -753,6 +776,7 @@ test("existing Astro integration remains usable from an .agents installation", t
   `], { cwd: f.root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   assert.match(readFileSync(f.output, "utf8"), /#ending/);
+  assert.match(readFileSync(f.output, "utf8"), /cracktro-ontology/);
   assert.match(readFileSync(join(dirname(f.output), "captions.js"), "utf8"), /window.CracktroCaptions/);
   assert.equal(readFileSync(f.deck, "utf8"), HTML);
 });

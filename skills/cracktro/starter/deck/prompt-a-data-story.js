@@ -116,6 +116,7 @@ window.CracktroDeck.slide({
         ),
       ),
     );
+    /** @type {[HTMLDivElement, string][]} */
     const stations = [[mine, "1 2"], [thesis, "3"], [drawn, "4"]];
 
     const board = h(

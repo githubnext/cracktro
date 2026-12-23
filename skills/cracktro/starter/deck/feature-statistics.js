@@ -40,10 +40,24 @@ window.CracktroDeck.slide({
   build: ({ h, s, head, em }) => {
     const checks = [1, 0, 1, 1, 0, 1];
     const mark = { class: "ct-mark-enter", "data-cr-chart-mark": "" };
+    /** @typedef {["circle" | "line" | "text", Record<string, string | number>, string?]} PlotMark */
+    /** @returns {PlotMark} */
     const dot = (cx, cy, r, fill = "currentColor") => ["circle", { ...mark, cx, cy, r, fill }];
+    /** @returns {PlotMark} */
     const line = (x1, y1, x2, y2, stroke = "#52647c", width = 3, attrs = {}) =>
       ["line", { ...attrs, x1, y1, x2, y2, stroke, "stroke-width": width, "stroke-linecap": "round" }];
     const minutes = value => 335 + 72 * value;
+    /**
+     * @template State
+     * @typedef {[string, string, string, (state: State) => string, (state: State) => PlotMark[]]} Question
+     */
+    /** @type {[
+     *   Question<CracktroDeck.Sim.PopulationState>,
+     *   Question<CracktroDeck.Sim.InferenceState>,
+     *   Question<CracktroDeck.Sim.BayesState>,
+     *   Question<CracktroDeck.Sim.RegressionState>,
+     *   [string, string, string]
+     * ]} */
     const questions = [
       ["Population", "Who reports their wait?", "Fast teams volunteer more often",
         ({ report }) => {
@@ -104,8 +118,9 @@ window.CracktroDeck.slide({
     const lesson = "Hard pull requests get extra review more often. The observed same-day merge rate looks worse with extra review, yet assigning each PR both ways in the model shows a benefit. Differences are in percentage points (pp).";
     const { CracktroSim } = window;
     let current, round, timer, playing, reduced, paired = false;
+    /** @type {CracktroDeck.Slide} */
     const slide = {
-      id: "feature-statistics", group: "features", el, steps: () => [0],
+      id: "feature-statistics", group: "features", el, steps: () => [0, 0],
       reading: { blocks: [
         { type: "text", text: questions.map(([name, question, hint]) => `${name}: ${question} ${hint}.`).join(" ") },
         { type: "text", text: lesson },
@@ -176,7 +191,7 @@ When: The six rounds loop at half a second per round unless reduced motion is en
         if (!chart.children.length) chart.replaceChildren(...plot.map(args => s(...args)));
         else plot.forEach(([, attrs, text], index) => {
           const node = chart.children[index];
-          for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+          for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
           if (text !== undefined) node.textContent = text;
         });
       });

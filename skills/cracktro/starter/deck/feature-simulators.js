@@ -30,7 +30,7 @@ window.CracktroDeck.slide({
       reading: { blocks: [{ type: "text", text: "Micro-simulators run typed computational models in dedicated Web Workers. The overview links pipeline, agent population, system dynamics, Monte Carlo, one-dimensional partial differential equation and recorded UAS replay models. The engine examples live in the secondary column below this slide." }] },
       notes: "What: An overview of Cracktro's built-in simulation engines. Choose a model for the process and observable the audience should predict. The secondary column contains worked examples.\nWhy: Each engine has a different clock and state shape. Naming the engine and linking to its example keeps model selection concrete.\nWhen: Start here, choose an engine card, then press Down to enter the worked examples. Secondary slides do not run until they become active.",
       el,
-      steps: () => [0],
+      steps: () => [0, 0],
     };
   },
 });

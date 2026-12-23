@@ -10,9 +10,9 @@ const scaffold = (layoutRoot, ...args) => execFileSync(process.execPath, ["skill
   stdio: "inherit",
 });
 
-function refresh(path, options) {
+function refresh(path) {
   const dir = join(root, path);
-  const changed = updateRuntime(dir, options);
+  const changed = updateRuntime(dir);
   console.log(`${path}: ${changed.length ? `updated ${changed.length} runtime file(s)` : "runtime already current"}`);
 }
 
@@ -22,12 +22,14 @@ for (const [path, args] of [
   ["out/cracktro-starters/light", ["--dir", ".", "--scheme", "light"]],
 ]) {
   if (!existsSync(join(root, path, "index.html"))) scaffold(args.length ? join(root, path) : root, ...args);
-  else refresh(path);
+  else if (args.length) refresh(path);
 }
 
 const gallery = join(root, "demos");
+const roots = [];
 for (const entry of readdirSync(gallery, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
   const dir = join(gallery, entry.name);
   if (!entry.isDirectory() || !existsSync(join(dir, "index.html"))) continue;
-  refresh(`demos/${entry.name}`, { sharedRuntime: true });
+  roots.push("--root", dir);
 }
+scaffold(root, "--runtime-only", ...roots);

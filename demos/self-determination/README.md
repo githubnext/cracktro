@@ -11,6 +11,7 @@ deck’s **Pick a demo and try it** slide.
 From the repository root:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/self-determination --serve . --port 0
 ```
 

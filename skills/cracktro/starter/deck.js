@@ -119,6 +119,7 @@
   `;
 
   // ---------- slide kit ----------
+  /** @returns {CracktroDeck.SlideLoop | undefined} */
   const entryLoop = (el, cues = {}) => {
     if (window.location?.protocol === "file:" || window.CracktroDeck.reducedMotion()) return;
     el.classList.add("ct-heading-loop");
@@ -143,22 +144,27 @@
     }, ...shapes));
     // reveal mirrors the step on the section (data-step) for slide CSS and calls onStep after every change.
     const steps = (el, n, options) => reveal(el, n, options);
+    const runtime = /** @type {HTMLScriptElement} */ (document.querySelector('script[src$="/runtime.js"]'));
     return { TITLE, W, H, SOUNDS, sound, THEME, BANDS, TOURS, SKINS, runDurations, runTable, row, em, at, steps, dockIcon, entryLoop,
-      simLab: engineeringLab.kit({ h }, true), shaderPlate };
+      simLab: engineeringLab.kit({ h }, true), shaderPlate,
+      shaderBase: new URL(".", runtime.src).href.replace(/\/$/, "") };
   };
 
   // ---------- sound: Shuttle runs from first input to finale (M to mute) ----------
   // Named in-slide sounds; the sound-is-data slide draws and lists these entries.
+  /** @satisfies {Record<string, CracktroDeck.SynthSound>} */
   const SOUNDS = {
     chime: [{ voice: "bell", note: 84, vol: 0.09 }],
     chord: [{ voice: "pad", note: [59, 62, 66], dur: 1.6, vol: 0.05 }],
     sweep: [{ voice: "osc", type: "triangle", hz: 220, to: 880, dur: 0.5, vol: 0.06, pan: 0.6 }],
   };
   // The #feature-graph tour: a ping as the camera lights each path node, a rising chime when it settles on a stop.
+  /** @satisfies {Record<string, CracktroDeck.SynthSound>} */
   const TOUR_SOUNDS = {
     tourNode: { events: [{ voice: "osc", type: "triangle", note: 84, dur: .09, vol: .04, dry: true }], gap: .08, always: true },
     tourStop: { events: [{ voice: "osc", type: "triangle", note: [79, 86], every: .07, dur: .22, vol: .06, dry: true }], always: true },
   };
+  /** @satisfies {CracktroDeck.Soundtrack} */
   const soundtrack = {
     seed: 544, key: "C", bpm: 120,
     motifs: {
@@ -240,6 +246,7 @@
 
   // ---------- bands ----------
   // Groups without an entry (intro, finale) get no header slide.
+  /** @satisfies {Record<string, CracktroDeck.BandTemplate>} */
   const BANDS = {
     features: {
       title: "Slides can answer back", subtitle: "Watch an idea take shape, then try a scene that responds to you.", id: "features", kicker: "Features",
@@ -278,6 +285,7 @@
     ],
   };
   // Data-only looks: T / Shift+T cycle them, ?skin=<name> picks one. Design new ones with the /cracktro skill (theme.md).
+  /** @satisfies {Record<string, CracktroDeck.Skin>} */
   const SKINS = {
     night: { title: "Night", summary: "deep canvas, drifting glows and a grid" },
     projector: {

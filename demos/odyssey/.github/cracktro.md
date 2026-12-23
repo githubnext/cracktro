@@ -2,6 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
+runtime: ../../demo
 url: https://githubnext.github.io/cracktro/demos/odyssey/
 social-image: https://githubnext.github.io/cracktro/demos/odyssey/og.png
 social-image-alt: A portable computer passes through the radio shadow of a city block.

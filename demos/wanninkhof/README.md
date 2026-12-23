@@ -5,6 +5,7 @@ An interactive guide to [Rik Wanninkhof's 1992 study](https://doi.org/10.1029/92
 From the repository root:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/wanninkhof --serve . --port 0
 ```
 

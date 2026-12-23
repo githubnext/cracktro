@@ -33,7 +33,19 @@ window.CracktroDeck.slide({
   `,
   build: ({ h, s, letters, resetIndex, TITLE }) => {
     resetIndex();
-    const intro = "%INTRO%";
+    /**
+     * Scaffold replaces the placeholder with the graph and track documents.
+     * @typedef {{ label: string, description: string }} IntroStep
+     * @typedef {{
+     *   kicker: string, slogan: string, repo: string, href: string, snapshot: string,
+     *   command: string, install: string, generate: IntroStep, present: IntroStep, cues: string[], notes: string,
+     *   copy: { label: string, ariaLabel: string, selected: string, selectionStatus: string, copied: string, copiedStatus: string }
+     * }} IntroContent
+     */
+    /** @returns {string | { graph: CracktroDeck.SlideGraph & { content: IntroContent }, tracks: CracktroDeck.SlideGraph["tracks"] }} */
+    const introDocuments = () => ("%INTRO%");
+    const intro = introDocuments();
+    if (typeof intro === "string") throw new Error("Scaffold the tutorial to load its intro documents.");
     const content = intro.graph.content;
     const { command, cues, copy: feedback, generate, present } = content;
     const enabled = window.location?.protocol !== "file:" && !window.CracktroDeck.reducedMotion?.();
@@ -97,8 +109,8 @@ window.CracktroDeck.slide({
       liveData: {
         query: "repo-stars",
         render(data, asOf) {
-          if (typeof data?.repo !== "string" || data.repo.toLowerCase() !== content.repo.toLowerCase()) return;
-          if (!Number.isSafeInteger(data.count) || data.count < 0) throw new Error("Invalid star count");
+          if (!data || typeof data !== "object" || !("repo" in data) || typeof data.repo !== "string" || data.repo.toLowerCase() !== content.repo.toLowerCase()) return;
+          if (!("count" in data) || typeof data.count !== "number" || !Number.isSafeInteger(data.count) || data.count < 0) throw new Error("Invalid star count");
           stars.textContent = `Live: ${window.CracktroMeasurements.format({ value: data.count })} stars · ${asOf.slice(0, 10)} UTC`;
         },
         reset() { stars.textContent = ""; },

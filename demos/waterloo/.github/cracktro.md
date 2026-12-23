@@ -2,6 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
+runtime: ../../demo
 url: https://githubnext.github.io/cracktro/demos/waterloo/
 social-image: https://githubnext.github.io/cracktro/demos/waterloo/og.png
 social-image-alt: A voxel Napoleon on a white horse in front of a striped setting sun, under the word Waterloo.

@@ -2,6 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
+runtime: ../../demo
 url: https://githubnext.github.io/cracktro/demos/attention/
 social-image: https://githubnext.github.io/cracktro/demos/attention/og.png
 social-image-alt: Attention Is All You Need. A three-step attention mechanism transforms every word into a weighted conversation.

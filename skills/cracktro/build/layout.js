@@ -36,6 +36,18 @@ export const findLayoutRoot = start => {
   }
 };
 
+export function runtimeDirectory(root, layout, deck) {
+  if (!layout.runtime) return deck;
+  const serve = layout.serve ? resolve(root, layout.serve) : dirname(deck);
+  const runtime = resolve(root, layout.runtime);
+  const path = relative(serve, runtime);
+  if (isAbsolute(layout.runtime) || /^[a-z][\w+.-]*:/i.test(layout.runtime) ||
+      isAbsolute(path) || path === ".." || path.startsWith(`..${sep}`)) {
+    throw new Error(`cracktro: layout runtime must be a relative directory inside serve: ${layout.runtime}`);
+  }
+  return runtime;
+}
+
 // The layout's `people` key: `mascots` (default) draws every person as a mascot (mona, ducky or a RepoTown resident); `github` lets slides
 // show real GitHub logins and avatars. The deck page mirrors it as <meta name="cracktro-people"> for the runtime (aw.who).
 export const PEOPLE = /** @type {const} */ (["mascots", "github"]);
@@ -106,5 +118,5 @@ export function loadLayout(root = findLayoutRoot(process.cwd()) || findLayoutRoo
   const serve = fm.serve ? resolve(root, fm.serve) : dirname(deck);
   const page = relative(serve, deck).split(sep).join("/");
   if (page.startsWith("..") || isAbsolute(page)) throw new Error(`cracktro: layout deck ${fm.deck} is not inside serve ${fm.serve}`);
-  return { root, deck, slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, visualization: visualizationMode(fm.visualization), ...(ontology && { ontology }), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
+  return { root, deck, ...(fm.runtime && { runtime: runtimeDirectory(root, fm, deck) }), slides: fm.slides ? resolve(root, fm.slides) : join(deck, "slides.md"), voice: fm.voice ? resolve(root, fm.voice) : join(deck, "voice"), serve, page: page ? `${page}/` : "", url: fm.url || "", ...(fm["short-url"] ? { shortUrl: fm["short-url"] } : {}), ...(fm.stories ? { stories: resolve(root, fm.stories) } : {}), release: fm.release || "", people: peopleMode(fm.people), engines: enginesMode(fm.engines), imageGeneration, thumbnailGeneration, visualization: visualizationMode(fm.visualization), ...(ontology && { ontology }), ...(fm.staleness ? { staleness: resolve(root, fm.staleness) } : {}) };
 }

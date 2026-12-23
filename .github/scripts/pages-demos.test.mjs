@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { access, cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,7 +8,7 @@ import { test } from "node:test";
 import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
 import { imageInfo } from "../../skills/cracktro/build/images.js";
 import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
-import { readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
+import { CORE_ENGINE, readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 
@@ -17,15 +18,19 @@ test("gallery authoring previews serve the shared runtime at the deck's script U
     if (!entry.isDirectory()) continue;
     const { name } = entry;
     const cwd = fileURLToPath(new URL(`${name}/`, root));
+    assert.deepEqual(CORE_ENGINE.filter(file => existsSync(join(cwd, file))), [], name);
     const { server, url } = await startPreview({ cwd, port: 0, log() {} });
     try {
       const page = await fetch(url);
       assert.equal(page.status, 200, name);
-      const runtime = (await page.text()).match(/<script defer src="([^"]*\/runtime\.js)"/)?.[1];
-      assert.ok(runtime, `${name}: missing shared runtime script`);
-      const script = await fetch(new URL(runtime, url));
-      await script.arrayBuffer();
-      assert.equal(script.status, 200, `${name}: ${runtime}`);
+      const html = await page.text();
+      const scripts = [...html.matchAll(/<script\b[^>]*src="(\.\.\/\.\.\/demo\/[^"]+\.js)"/g)].map(match => match[1]);
+      assert.equal(scripts[0], "../../demo/runtime.js", name);
+      for (const src of scripts) {
+        const script = await fetch(new URL(src, url));
+        await script.arrayBuffer();
+        assert.equal(script.status, 200, `${name}: ${src}`);
+      }
     } finally {
       await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     }
@@ -89,7 +94,10 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
     for (const script of scripts) assert.ok((await readFile(script, "utf8")).length);
     assert.ok(html.includes(`https://githubnext.github.io/cracktro/demos/${demo}/#title`));
   }
-  assert.match(await readFile(join(site, "demos/waterloo/index.html"), "utf8"), /type="module" src="\.\.\/\.\.\/voxels\.js"/);
+  const waterloo = await readFile(join(site, "demos/waterloo/index.html"), "utf8");
+  assert.match(waterloo, /type="module" src="\.\.\/\.\.\/voxels\.js"/);
+  assert.match(waterloo, /src="\.\/scenes\.js"/);
+  await assert.rejects(access(join(site, "scenes.js")), { code: "ENOENT" });
   for (const file of ["voxels.js", "cracktro3d.js", "voxel-worker.js", "voxel-bricks.js", "assets/voxels/raycast.frag", "demos/waterloo/chapters.svg"])
     await access(join(site, file));
   const cyp2d6 = join(site, "demos", "cyp2d6");
@@ -114,7 +122,11 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   const pathDemo = join(site, "demos", "path-dependence");
   assert.match(await readFile(join(pathDemo, "bibliography.csl.json"), "utf8"), /amr\.2009\.44885978/);
   assert.match(await readFile(join(pathDemo, "sim", "urn.js"), "utf8"), /CracktroSim\.simulator/);
-  await access(join(pathDemo, "sim.js"));
+  await assert.rejects(access(join(pathDemo, "sim.js")), { code: "ENOENT" });
+  await assert.rejects(access(join(pathDemo, "fonts")), { code: "ENOENT" });
+  await assert.rejects(access(join(pathDemo, "assets/avatars")), { code: "ENOENT" });
+  await access(join(site, "knobs.js"));
+  assert.match(await readFile(join(pathDemo, "index.html"), "utf8"), /src="\.\.\/\.\.\/sim\.js"/);
   const sdt = join(site, "demos", "self-determination");
   assert.match(await readFile(join(sdt, "bibliography.bib"), "utf8"), /10\.1037\/0003-066X\.55\.1\.68/i);
   assert.match(await readFile(join(sdt, "slides", "reason-map.md"), "utf8"), /locator: figure 1/);

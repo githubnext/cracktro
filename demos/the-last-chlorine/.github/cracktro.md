@@ -2,6 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
+runtime: ../../demo
 url: https://githubnext.github.io/cracktro/demos/the-last-chlorine/
 social-image: https://githubnext.github.io/cracktro/demos/the-last-chlorine/og.png
 social-image-alt: The Last Chlorine. A vinyl chloride molecule with one chlorine tag waits at a lock before chlorine-free ethylene.

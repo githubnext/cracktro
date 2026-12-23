@@ -139,6 +139,7 @@ window.CracktroDeck.slide({
       ref,
       ticks
     );
+    /** @type {CracktroDeck.Sim.AttachSpec["sims"]} */
     const sims = {};
     let showAdvance;
     const paint = () => {
@@ -158,7 +159,9 @@ window.CracktroDeck.slide({
       }
       const max = Math.ceil((stay + CAP) / 15) * 15 + 15;
       const pct = s => `${(s / max) * 100}%`;
-      for (const [b, v, s] of [[kBar, kVal, CLOCK], [cBar, cVal, stay], [vBar, vVal, stay]]) {
+      /** @type {[HTMLDivElement, HTMLDivElement, number][]} */
+      const timings = [[kBar, kVal, CLOCK], [cBar, cVal, stay], [vBar, vVal, stay]];
+      for (const [b, v, s] of timings) {
         b.style.setProperty("--w", pct(s));
         v.style.setProperty("--x", pct(s));
       }
@@ -223,6 +226,7 @@ window.CracktroDeck.slide({
       )
     );
     const st = steps(el, 4);
+    /** @type {CracktroDeck.Slide} */
     const slide = {
       id: "kiosk-captions-and-voice",
       group: "show",

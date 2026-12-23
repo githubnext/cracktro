@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { loadLayout } from "./layout.js";
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
-import { blockOntologySource, checkOntologyAssets, checkOntologyOutput, loadOntology, syncOntology } from "./ontology.js";
+import { blockOntologySource, checkOntologyOutput, checkPublishedOntologyAssets, loadOntology, syncOntology } from "./ontology.js";
 import { injectSlideMetadata, loadSlides, missingReading, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
 
 /**
@@ -26,10 +26,10 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
   let base = "/";
   let pageUrl = "";
   let reported = new Set();
-  const pageHtml = (html, dir, slides, publish = false) => {
+  const pageHtml = (html, dir, slides, output) => {
     const layout = loadLayout();
     const graph = loadOntology(PAGE === layout.page && layout.ontology, slides);
-    if (publish && graph) checkOntologyAssets(dir);
+    if (output && graph) checkPublishedOntologyAssets(output, dir, layout);
     return syncOntology(injectSlideMetadata(syncNoScript(html, dir), slides, pageUrl, SHORT), graph);
   };
   const diagnose = (slides, warn = console.warn) => {
@@ -82,7 +82,8 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         });
       },
       "astro:build:done": async ({ dir, logger }) => {
-        checkOntologyOutput(fileURLToPath(dir));
+        const output = fileURLToPath(dir);
+        checkOntologyOutput(output);
         const file = new URL(`${PAGE}index.html`, dir);
         const slides = loadSlides();
         const order = diagnose(slides, message => logger.warn(message));
@@ -90,7 +91,7 @@ export default function cracktroMetadata({ page, shortUrl } = {}) {
         for (const { id, line, sourceFile } of missingReading(slides)) {
           logger.warn(`${sourceFile ?? "slides.md"}:${line}: #${id} needs a Reading equivalent for its visualization`);
         }
-        const html = pageHtml(await readFile(file, "utf8"), fileURLToPath(new URL(".", file)), slides, true);
+        const html = pageHtml(await readFile(file, "utf8"), fileURLToPath(new URL(".", file)), slides, output);
         await writeFile(file, html);
         if (html.includes('src="./reading.js"')) await writeFile(new URL("reading.js", file), renderReading(slides));
         logger.info(`added ${slides.length} slides to ${fileURLToPath(file)} JSON-LD and slide index`);
