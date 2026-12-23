@@ -79,6 +79,46 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the Lion’s Mound reveals the modern climb only after 1826", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.goto(`${url}#la-butte-du-lion`);
+      const slide = page.locator(".wl-la-butte-du-lion.active");
+      await slide.locator(".wl-world[data-rendered]").waitFor();
+      for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+        assert.ok(await slide.locator(".wl-world[data-rendered] canvas").isVisible());
+        if (i === 1) assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /Workers haul baskets/);
+      }
+      assert.match(await slide.locator(".wl-line").textContent(), /226 steps.*41 metres/);
+      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /visitors climb.*Hot-air balloons.*planes/);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-3: 0;"]').waitFor();
+      assert.equal(await slide.locator(".wl-when").textContent(), "1826");
+      assert.doesNotMatch(await slide.locator(".wl-view").getAttribute("aria-label"), /balloons|planes/);
+      assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  });
+
+  await t.test("only the sky keeps moving above the completed Lion’s Mound", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}#la-butte-du-lion`);
+      await page.locator(".wl-la-butte-du-lion.active .wl-world[data-rendered]").waitFor();
+      for (let i = 1; i <= 3; i++) await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-3: 1;"] .wl-world[data-rendered] canvas').waitFor();
+      const sky = { x: 305, y: 10, width: 650, height: 155 };
+      const slope = { x: 350, y: 220, width: 260, height: 100 };
+      const before = await page.screenshot({ clip: sky });
+      const ground = await page.screenshot({ clip: slope });
+      assert.ok(!before.equals(await page.screenshot({ clip: sky })), "sky froze after the reveal");
+      assert.ok(ground.equals(await page.screenshot({ clip: slope })), "mound moved during the hold");
+    } finally { await page.close(); }
+  });
+
   await t.test("Back from the lone hat restores the St Helena portrait and memoirs", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {

@@ -276,7 +276,7 @@ window.WaterlooField = (() => {
   }
 
   const SKY = "sky";
-  function scene(el, { host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, live, draw, pixel = 2 }) {
+  function scene(el, { host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, paintAmbient, live, draw, pixel = 2 }) {
     const details = statics ? landscape(Kind, layers, statics, volumes) : new Map();
 
     const screen = document.createElement("div");
@@ -321,6 +321,8 @@ window.WaterlooField = (() => {
       view.camera.position.set(shot.position); view.camera.target.set(shot.target); view.camera.fov = shot.fov ?? 38;
       view.nodes.get(SKY).position.set(shot.position);
       relight(view, light(), typeof disc === "function" ? disc(frame) : disc);
+      // Ambient layers can keep moving without rebuilding the held terrain.
+      paintAmbient?.(brushes, sample);
       const next = `${Object.values(values).join()}|${revision}|${live ? t : ""}`;
       if (next === key) return;
       key = next;

@@ -1531,16 +1531,18 @@ La Butte du Lion, Lion’s Mound, Prince of Orange, William I, battlefield, 1826
 - Look at the skyline you faced in 1815. A low ridge, no lion. The Prince of Orange was wounded in the fighting.
 - His father, King William I of the Netherlands, wanted to mark the spot where he believed it happened. In 1824 workers began moving earth from the battlefield.
 - In 1826 a cast-iron lion stood on a mound 41 metres high. The monument changed the landscape it helps us remember.
+- Today visitors climb 226 steps up the grassy mound to look out over the Belgian fields.
 
 #### Steps
 
 - The low ridge of 18 June 1815 has no mound.
-- In 1824 a cone of earth begins to rise to a steady drumbeat.
+- In 1824 workers carry baskets up the slope and shovel earth across the top to a steady drumbeat.
 - In 1826 the iron lion stands above the grassy mound. The drum slows to a tribute.
+- The view pulls back to show visitors climbing the grass-covered mound today. Hot-air balloons rise and two planes sweep across the sky.
 
 #### Reading
 
-[{"type": "text", "text": "The Prince of Orange was wounded at Waterloo. His father, William I of the Netherlands, commissioned a monument at the presumed spot. Workers moved earth from the battlefield to build the 41-metre Lion’s Mound in 1824–1826. The iron lion is enlarged in this illustration."}]
+[{"type": "text", "text": "The Prince of Orange was wounded at Waterloo. His father, William I of the Netherlands, commissioned a monument at the presumed spot. Workers moved earth from the battlefield to build the 41-metre Lion’s Mound in 1824–1826. Today visitors climb 226 steps up the grassy slope to the iron lion."}]
 
 #### Visualization
 
@@ -1557,6 +1559,9 @@ animation: progressive-reveal
 - ref: waterloo-butte
   role: supporting
   claim: William I commissioned the monument at the presumed site. Workers moved local earth to form the 41-metre cone topped by a cast-iron lion.
+- ref: waterloo-steps
+  role: supporting
+  claim: Visitors climb 226 steps to the summit today.
 
 #### Evidence
 
