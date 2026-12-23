@@ -157,6 +157,14 @@ Compare normal motion, Q, back/forward, re-entry, no WebGL and cold capture.
 Check score off at load, M opt-in, mute and `controller.soundState().score`.
 If the score exists but stays silent, check `scoreBlockedBySkin` in that
 same state. Preserve any existing opt-in skin override, not just the synth.
+Record each cue's slide ID, layer and one-based step. Compare
+[visit plans](../soundtrack.md#score-contract) with and without `stepTimes`.
+For example, listen for `copies` on the second advance in
+[copy-number](../../../demos/cyp2d6/deck/copy-number.js) and `pinned` on
+the third in [alignment](../../../demos/cyp2d6/deck/alignment.js), neither
+on entry. Start at step zero: navigating backward can enter on the last
+step. Silent traversal alone cannot check cue timing.
+
 Confirm the same model outcome and no stale CSS, sound, workers or canvases
 after leaving. [Runnable example](examples/deck.js) · [API](../experience.md).
 

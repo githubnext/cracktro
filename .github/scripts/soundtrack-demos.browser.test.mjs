@@ -185,7 +185,13 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await advance("api");
   }, ["kinetic-workflow-yaml", "kinetic-markdown-to-lock", "kinetic-compiler-walkthrough"], "skills/cracktro/kinetic/examples");
 
-  await demo("cyp2d6", "alignment", async ({ page, meter, mute }) => {
+  await demo("cyp2d6", "copy-number", async ({ page, meter, mute }) => {
+    await page.waitForFunction(level => level(294) > -80 && level(587) < -90, meter);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(level => CracktroDeck.deck().state().settled && level(587) < -90, meter);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(level => level(587) > -80 && level(880) > -80, meter);
+    await page.evaluate(() => CracktroDeck.deck().go("alignment"));
     await page.waitForFunction(level => level(147) > -70 && level(880) < -80, meter);
     for (let step = 1; step <= 3; step++) await page.keyboard.press("ArrowRight");
     await page.waitForFunction(level => level(440) > -75 && level(880) > -75, meter);
