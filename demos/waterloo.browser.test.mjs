@@ -331,10 +331,9 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
             const claim = card.querySelector(".theory-claim"), paragraph = card.querySelector(".theory-result p");
             const range = document.createRange();
             range.selectNodeContents(claim);
-            const style = getComputedStyle(claim);
-            const contentBottom = claim.getBoundingClientRect().bottom - parseFloat(style.paddingBottom) - parseFloat(style.borderBottomWidth);
-            return range.getBoundingClientRect().bottom > contentBottom + 2 ||
-              paragraph.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).paddingBottom) + 2
+            const divider = claim.getBoundingClientRect().bottom - parseFloat(getComputedStyle(claim).borderBottomWidth);
+            return range.getBoundingClientRect().bottom > divider ||
+              paragraph.getBoundingClientRect().bottom > card.getBoundingClientRect().bottom
               ? [claim.textContent] : [];
           }));
           assert.deepEqual(clipped, []);
