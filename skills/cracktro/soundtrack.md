@@ -57,6 +57,15 @@ const motion = {
   `motif: ["question", "answer"]` rotates alternatives from a seeded
   starting point. With `bind.intensity`, list them from quiet to active:
   intensity chooses a phrase at the next boundary and scales gain live.
+  Seeds are fixed by layer name, so a sparse layer may rest for its first
+  bars. Before listening, print the visit with `soundtrackPlan(score,
+  { id, group }, { seconds: 60, intensity })` from `engine/soundtrack.js`
+  in Node. It lists sustained layers at 0 and each repeating layer's
+  admitted note starts (seconds from entry) at that fixed intensity. It
+  omits cues, live gain/pan/cutoff bindings and the voice cap, so it is
+  not a full playback render. If the first entry lands after the likely
+  dwell, change probability, interval or layer name; never add a
+  catch-up note.
 - `gain` 0–.1 (.025, shared across chord notes), `pan` −1–1 (0), `cutoff`
   40–16000 Hz (1800). `bind` maps these and `intensity` (0–1) from a host
   `source` (`"--energy"`, `"t"` or `"ambientTime"`) or `ambient` target ID
@@ -87,7 +96,10 @@ const motion = {
 
 ## Playback
 
-M or the dock button opts in for this page only. No default step chime,
+M or the dock button opts in for this page only. When music matters to the
+demo, add a visible labeled button that calls `CracktroDeck.deck().sound()`
+on click and repaints `aria-pressed` from `soundState()` on `cracktro:sound`;
+hide it when `soundState().available` is false. No default step chime,
 click or whoosh. Existing `music`, `sounds`, `extend` and low-level
 [SynthKit](mechanics-styling.md#themes-sound-and-audio-isolation) remain
 available. Do not double-score a band. `music: false` or zero skin volume

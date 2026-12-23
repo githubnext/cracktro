@@ -5,15 +5,61 @@ import { ambientInstance } from "../../engine/operators/Ambient.js";
 const { h, s, stepper, scene3D } = CracktroDeck;
 const colors = ["#a4a4fe", "#74edcd", "#ffc079"];
 const bench = new URLSearchParams(location.search).has("bench");
+// Brief: a quiet control room at night. Filtered air under every study; a low D–A pad
+// breathes with the middle agent; one glass rise when work is assigned. The queue adds a
+// damped pulse and a motor whose filter opens with accepted load. The field pans one
+// distant voice. Nothing per agent, machine or particle; silence until opted in.
+const room = { instrument: "air", gain: .009, cutoff: 520 };
+const waitingScore = {
+  hum: { instrument: "pad", notes: [50, 57], gain: .016, bind: {
+    cutoff: { ambient: "agent1", component: "scale", input: [.99, 1.01], range: [360, 860], smooth: .25 } } },
+  assigned: { instrument: "glass", notes: [69, 76], gain: .01, cue: { source: "--reveal-1", above: .37, hysteresis: .1, cooldown: 2 } },
+};
+const fieldScore = {
+  beacon: { instrument: "glass", motif: "constellation", everyBars: 3, probability: .5, gain: .009, bind: {
+    pan: { ambient: "field", component: "x", input: [-.03, .03], range: [-.6, .6], smooth: .4 },
+    cutoff: { ambient: "field", component: "y", input: [-.03, .03], range: [1100, 2400], smooth: .4 } } },
+};
+const sound = CracktroDeck.synth({ soundtrack: {
+  seed: 42, bpm: 60, key: "D", scale: "dorian",
+  motifs: {
+    sparse: { degrees: [1, null, null, null, 5, null, null, null] },
+    busy: { degrees: [1, null, 5, null, 2, null, 5, null] },
+    constellation: { degrees: [12, null, 9, null, 8] },
+  },
+  bands: { dark: { room } },
+  slides: {
+    "waiting-svg": waitingScore, "waiting-3d": waitingScore,
+    factory: {
+      motor: { instrument: "air", gain: .007, bind: {
+        cutoff: { source: "--load", range: [180, 640], smooth: .6 } } },
+      line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 2, gain: .012, cutoff: 900, bind: {
+        intensity: { source: "--load", input: [.25, .9], range: [0, 1], smooth: .3 } } },
+    },
+    population: fieldScore, "gpu-1000": fieldScore, "gpu-10000": fieldScore,
+  },
+} });
+const musicButtons = [];
+function paintMusic() {
+  const on = !!CracktroDeck.deck()?.soundState().on;
+  for (const button of musicButtons) {
+    button.setAttribute("aria-pressed", String(on));
+    button.textContent = on ? "Music on  /  M" : "Music off  /  M";
+  }
+}
+addEventListener("cracktro:sound", paintMusic);
 const idle = ["breathe", "hover", "glance"].map(type => ({ type, bind: { intensity: "--gain", weight: "--idle" } }));
 function study(id, number, title, accent, copy, description) {
   const art = h("div", { class: "art", role: "img", "aria-label": description });
   const status = h("output");
   const intensity = h("input", { type: "range", min: 0, max: 100, value: 65 });
+  const music = h("button", { class: "music", type: "button", "aria-pressed": "false",
+    onclick(event) { event.stopPropagation(); CracktroDeck.deck()?.sound(); paintMusic(); } }, "Music off  /  M");
+  musicButtons.push(music);
   const el = h("section", { class: "slide standby" },
     h("header", {}, h("span", {}, "On standby   /   Motion studies"), `0${number}   /   ${id.replaceAll("-", " ")}`),
     h("div", { class: "copy" }, h("h1", {}, title, h("em", {}, accent)), h("p", {}, copy), status), art,
-    h("footer", {}, h("label", {}, "Intensity", intensity), "Q   /   Toggle all motion"));
+    h("footer", {}, h("label", {}, "Intensity", intensity), music, "Q   /   Toggle all motion"));
   const signals = { "--gain": .65, "--idle": 1 };
   intensity.oninput = () => { signals["--gain"] = +intensity.value / 100; };
   const slide = { id, group: "dark", el, ambient: { seed: 42, intensity: "normal" }, ambientInputs: () => signals };
@@ -86,6 +132,7 @@ function factory() {
       el.dataset.on = String(i < busy);
       signals[`--busy-${i}`] = +(i < busy);
     });
+    signals["--load"] = busy / machines.length;
   }
   function finish() {
     pending?.resolve();
@@ -200,6 +247,8 @@ function grid(svg, count) {
     : h("div", { class: "nodes" }, Array.from({ length: count }, (_,i) => h("i", attrs(i)))));
   return slide;
 }
-CracktroDeck.create({ scheme: "dark", slides: bench
+const deck = CracktroDeck.create({ scheme: "dark", sound, slides: bench
   ? [grid(false,20), grid(true,100), population(false,1000), population(true,1000), population(true,10000)]
   : [waiting(false), waiting(true), factory(), population()] });
+document.documentElement.toggleAttribute("data-music", deck.soundState().available);
+paintMusic();

@@ -87,6 +87,36 @@ export function compileSoundtrack(score) {
   };
 }
 
+/** The seeded phrase for a bar, or undefined when probability rests it. */
+function phraseAt(spec, bar, intensity) {
+  if (random(spec.seed, bar) >= spec.probability) return;
+  const n = spec.lines.length;
+  const choice = spec.bind.intensity ? Math.min(n - 1, Math.floor(intensity * n))
+    : (bar + Math.floor(random(spec.seed, -1) * n)) % Math.max(n, 1);
+  return n ? spec.lines[choice] : [spec.chord];
+}
+
+/**
+ * Deterministic preview of a visit, without audio: when each repeating layer's
+ * admitted notes would start, in seconds from entry, at a fixed intensity.
+ * Sustained layers start at 0; cues and live bindings other than intensity are omitted.
+ */
+export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1 } = {}) {
+  const events = [];
+  for (const spec of compileSoundtrack(score)(slide)) {
+    if (spec.sustained) events.push({ layer: spec.id, at: 0, notes: spec.noise ? [] : spec.chord.map(n => n + spec.transpose) });
+    if (spec.sustained || spec.cue) continue;
+    for (let bar = 0; bar * spec.period < seconds; bar++) {
+      phraseAt(spec, bar, intensity)?.forEach((note, i) => {
+        const at = bar * spec.period + i * spec.spacing;
+        if (note !== null && at < seconds)
+          events.push({ layer: spec.id, at, notes: spec.noise ? [] : [note].flat().map(n => n + spec.transpose) });
+      });
+    }
+  }
+  return events.sort((a, b) => a.at - b.at);
+}
+
 function mapValue(b, frame, inputs) {
   const value = b.ambient ? frame?.ambient?.[b.ambient]?.[b.component] :
     channel(b.source) ? frame?.values[b.source] ?? inputs?.[b.source] : frame?.[b.source];
@@ -234,11 +264,8 @@ export function createSoundtrack(score, kit, read) {
         while (position.line || position.next * spec.period <= elapsed + .1) {
           if (!position.line) {
             const bar = position.next++;
-            if (random(spec.seed, bar) >= spec.probability) continue;
-            const n = spec.lines.length;
-            const choice = spec.bind.intensity ? Math.min(n - 1, Math.floor(params.intensity * n))
-              : (bar + Math.floor(random(spec.seed, -1) * n)) % Math.max(n, 1);
-            position.line = n ? spec.lines[choice] : [spec.chord];
+            position.line = phraseAt(spec, bar, params.intensity);
+            if (!position.line) continue;
             position.start = bar * spec.period;
             position.index = 0;
           }
