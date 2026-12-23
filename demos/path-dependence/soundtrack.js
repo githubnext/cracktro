@@ -1,0 +1,341 @@
+import { hash, random } from "./operators/Ambient.js";
+
+const scales = {
+  major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10],
+  dorian: [0, 2, 3, 5, 7, 9, 10], pentatonic: [0, 2, 4, 7, 9],
+};
+const keys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+const limits = { gain: [0, .1], cutoff: [40, 16000], pan: [-1, 1], intensity: [0, 1] };
+const instruments = ["pad", "air", "drone", "pluck", "glass", "bell", "pulse", "texture", "mechanical"];
+const poses = ["x", "y", "z", "rx", "ry", "rz", "scale", "opacity", "intensity", "strength", "seed", "phase", "variation"];
+const between = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
+const record = x => !!x && typeof x === "object" && !Array.isArray(x);
+const check = (ok, path) => {
+  if (!ok) throw new TypeError(`Invalid soundtrack: ${path}`);
+};
+const channel = name => typeof name === "string" && /^--[\w-]+$/.test(name);
+
+/** Compile data once, before creating any audio nodes. */
+export function compileSoundtrack(score) {
+  check(record(score), "score");
+  const { seed = 0, bpm = 120, key = "C", scale = "major", motifs = {}, bands = {}, slides = {} } = score;
+  check(Number.isSafeInteger(seed) && between(bpm, 30, 240) && keys.includes(key) &&
+    Object.hasOwn(scales, scale) && record(motifs) && record(bands) && record(slides), "settings");
+  const steps = scales[scale], root = 48 + keys.indexOf(key);
+  const phrases = new Map();
+  for (const [id, m] of Object.entries(motifs)) {
+    check(Array.isArray(m?.degrees) && between(m.degrees.length, 1, 64), `motifs.${id}`);
+    phrases.set(id, m.degrees.map(d => {
+      if (d === null) return null;
+      check(Number.isInteger(d) && between(d, 1, 24), `motifs.${id}.degrees`);
+      return root + steps[(d - 1) % steps.length] + 12 * Math.floor((d - 1) / steps.length);
+    }));
+  }
+  function layers(scope, rows) {
+    check(record(rows) && Object.keys(rows).length <= 12, scope);
+    return Object.entries(rows).map(([name, row]) => {
+      const id = `${scope}:${name}`;
+      check(name && instruments.includes(row?.instrument), id);
+      const { instrument, notes, motif, transpose = 0, gain = .025, pan = 0, cutoff = 1800,
+        everyBars = 1, beats = 1, probability = 1, cue, bind = {} } = row;
+      check(record(bind) && between(gain, 0, .1) && between(pan, -1, 1) && between(cutoff, 40, 16000) &&
+        between(transpose, -24, 24) && between(probability, 0, 1) && between(beats, .25, 64) &&
+        between(everyBars, .0625, 64), id);
+      const bindings = Object.entries(bind);
+      for (const [param, b] of bindings) {
+        const path = `${id}.bind.${param}`;
+        check(Object.hasOwn(limits, param) && record(b) &&
+          (b.ambient === undefined ? channel(b.source) || ["t", "ambientTime"].includes(b.source) : b.source === undefined && typeof b.ambient === "string" &&
+            b.ambient && poses.includes(b.component)), path);
+        const { input = [0, 1], range, smooth = .08 } = b;
+        check(Array.isArray(input) && input.length === 2 && input.every(Number.isFinite) && input[0] < input[1] &&
+          Array.isArray(range) && range.length === 2 && range.every(v => between(v, ...limits[param])) &&
+          between(smooth, .005, 5), path);
+      }
+      if (cue !== undefined) {
+        check(scope.startsWith("slide:") && record(cue) && motif === undefined &&
+          ["step", "beat", "row", "source"].filter(k => k in cue).length === 1 &&
+          ("source" in cue ? channel(cue.source) && Number.isFinite(cue.above) &&
+            between(cue.hysteresis ?? .05, 0, 1e6) && between(cue.cooldown ?? 1, .1, 3600) :
+            "step" in cue ? Number.isInteger(cue.step) && cue.step > 0 : between(cue.beat ?? cue.row, 0, 1e9)), `${id}.cue`);
+      }
+      const noise = ["air", "texture", "mechanical"].includes(instrument);
+      const sustained = ["pad", "air", "drone"].includes(instrument);
+      check(!sustained || (!cue && motif === undefined && row.everyBars === undefined && probability === 1), id);
+      const alternatives = motif === undefined ? [] : [motif].flat();
+      check(motif === undefined || (alternatives.length && !noise && notes === undefined), `${id}.motif`);
+      const lines = alternatives.map(key => {
+        check(phrases.has(key), `${id}.motif`);
+        const line = phrases.get(key);
+        check(line.length * beats <= everyBars * 4, `${id}.everyBars`);
+        return line;
+      });
+      const chord = noise ? [0] : notes;
+      check(noise ? notes === undefined : lines.length || (Array.isArray(chord) && between(chord.length, 1, 8)), `${id}.notes`);
+      const pitches = lines.length ? lines.flat().filter(n => n !== null) : chord;
+      check(noise || pitches.every(n => Number.isInteger(n) && between(n + transpose, 0, 127)), `${id}.pitch`);
+      return { id, seed: hash(JSON.stringify([seed, scope, name])), instrument, noise, sustained, chord, lines, bind,
+        transpose, gain, pan, cutoff, bindings, cue, probability, period: everyBars * 240 / bpm, spacing: beats * 60 / bpm };
+    });
+  }
+  const deck = layers("deck", score.layers ?? {});
+  const groups = new Map(Object.entries(bands).map(([k, v]) => [k, layers(`band:${k}`, v)]));
+  const visits = new Map(Object.entries(slides).map(([k, v]) => [k, v === false ? null : layers(`slide:${k}`, v)]));
+  return slide => {
+    const local = visits.get(slide.id);
+    return local === null ? [] : [...deck, ...(groups.get(slide.group) ?? []), ...(local ?? [])];
+  };
+}
+
+/** The seeded phrase for a bar, or undefined when probability rests it. */
+function phraseAt(spec, bar, intensity) {
+  if (random(spec.seed, bar) >= spec.probability) return;
+  const n = spec.lines.length;
+  const choice = spec.bind.intensity ? Math.min(n - 1, Math.floor(intensity * n))
+    : (bar + Math.floor(random(spec.seed, -1) * n)) % Math.max(n, 1);
+  return n ? spec.lines[choice] : [spec.chord];
+}
+
+/**
+ * Deterministic preview in seconds from entry. Sustains start at 0; step cues
+ * need rehearsed stepTimes. A fixed frame applies bindings instead of intensity.
+ */
+export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1, frame, stepTimes = {} } = {}) {
+  check(between(seconds, 0, 3600) && between(intensity, 0, 1), "preview duration or intensity");
+  check(frame === undefined || (record(frame) && record(frame.values)), "preview frame.values");
+  check(record(stepTimes) && Object.entries(stepTimes).every(([step, at]) =>
+    /^[1-9]\d*$/.test(step) && Number.isSafeInteger(Number(step)) && Number.isFinite(at) && at >= 0), "preview stepTimes");
+  const events = [];
+  for (const spec of compileSoundtrack(score)(slide)) {
+    const params = frame && layerParams(spec, frame);
+    if (params && (params.missing || !params.gain || !params.intensity)) continue;
+    if (spec.sustained || spec.cue) {
+      if (spec.cue && !Object.hasOwn(stepTimes, spec.cue.step)) continue;
+      const at = spec.sustained ? 0 : stepTimes[spec.cue.step];
+      if (at < seconds || spec.sustained)
+        events.push({ layer: spec.id, at, notes: spec.noise ? [] : spec.chord.map(n => n + spec.transpose) });
+      continue;
+    }
+    for (let bar = 0; bar * spec.period < seconds; bar++) {
+      phraseAt(spec, bar, params?.intensity ?? intensity)?.forEach((note, i) => {
+        const at = bar * spec.period + i * spec.spacing;
+        if (note !== null && at < seconds)
+          events.push({ layer: spec.id, at, notes: spec.noise ? [] : [note].flat().map(n => n + spec.transpose) });
+      });
+    }
+  }
+  return events.sort((a, b) => a.at - b.at);
+}
+
+function mapValue(b, frame, inputs) {
+  const value = b.ambient ? frame?.ambient?.[b.ambient]?.[b.component] :
+    channel(b.source) ? frame?.values[b.source] ?? inputs?.[b.source] : frame?.[b.source];
+  if (!Number.isFinite(value)) return;
+  const [lo, hi] = b.input ?? [0, 1], [a, z] = b.range;
+  return a + (z - a) * Math.min(1, Math.max(0, (value - lo) / (hi - lo)));
+}
+
+function layerParams(spec, frame, inputs) {
+  const params = { gain: spec.gain, cutoff: spec.cutoff, pan: spec.pan, intensity: 1, missing: false };
+  for (const [key, b] of spec.bindings) {
+    const value = mapValue(b, frame, inputs);
+    if (value !== undefined) params[key] = value;
+    else if (!b.ambient) params.missing = true;
+  }
+  return params;
+}
+
+// The interval only fills a short audio queue. All positions derive from the presentation clock.
+export function createSoundtrack(score, kit, read) {
+  const select = compileSoundtrack(score), live = new Map(), voices = new Set();
+  let slide, timer, buffer, offset;
+  let voiceLimitHit = false;
+  const positions = new Map();
+  function retire(layer, fade = .06) {
+    const t = kit.ac.currentTime;
+    const g = layer.level.gain;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(0, t + fade);
+    let pending;
+    for (const [src, { start, cursor }] of layer.sources) {
+      if (start > t) pending ??= cursor;
+      src.stop(start > t ? t : t + fade);
+    }
+    // A pause cancels the lookahead, not the musical time it covers.
+    if (pending) Object.assign(positions.get(layer.spec), pending);
+    if (!layer.sources.size) layer.level.disconnect();
+    live.delete(layer.spec);
+  }
+  function clear(fade) {
+    for (const layer of live.values()) retire(layer, fade);
+    offset = undefined;
+  }
+  function mount(spec, time) {
+    const ac = kit.ac, level = ac.createGain(), filter = ac.createBiquadFilter(), pan = ac.createStereoPanner?.();
+    level.gain.value = 0;
+    filter.frequency.value = spec.cutoff;
+    filter.connect(pan || level);
+    pan?.connect(level);
+    level.connect(kit.dry);
+    const layer = { spec, level, filter, pan, sources: new Map(), values: {} };
+    if (!positions.has(spec)) positions.set(spec, { origin: time, next: 0, last: -Infinity, armed: true });
+    live.set(spec, layer);
+    return layer;
+  }
+  function play(layer, notes, t, cursor) {
+    const { spec: s, filter, sources } = layer, ac = kit.ac;
+    const attack = { start: t, cursor };
+    const add = src => {
+      sources.set(src, attack);
+      voices.add(src);
+      src.onended = () => {
+        sources.delete(src);
+        voices.delete(src);
+        src.disconnect();
+        if (!sources.size && live.get(s) !== layer) layer.level.disconnect();
+      };
+    };
+    const kind = s.instrument;
+    const partials = kind === "glass" ? [1, 2.01] : kind === "bell" ? [1, 2.76, 5.4] : [1];
+    if (voices.size + notes.length * partials.length > 32) {
+      voiceLimitHit = true;
+      return;
+    }
+    if (s.noise) {
+      if (!buffer) {
+        buffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < data.length; i++) data[i] = random(score.seed ?? 0, i) * 2 - 1;
+      }
+      const src = ac.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      if (s.sustained) src.connect(filter);
+      else {
+        const g = ac.createGain(), dur = kind === "mechanical" ? .055 : .65;
+        kit.env(g, t, .004, .7, dur);
+        src.connect(g);
+        g.connect(filter);
+      }
+      src.start(t, random(s.seed, positions.get(s).next) * 2);
+      if (!s.sustained) src.stop(t + (kind === "mechanical" ? .07 : .7));
+      add(src);
+      return;
+    }
+    for (const note of notes) {
+      const hz = kit.hz(note + s.transpose + (kit.style.transpose ?? 0));
+      if (s.sustained) {
+        const src = ac.createOscillator();
+        src.type = kit.style.wave || (kind === "pad" ? "triangle" : "sine");
+        src.frequency.value = hz;
+        src.connect(filter);
+        src.start(t);
+        add(src);
+      } else partials.forEach((ratio, i) => {
+        const dur = kind === "pulse" ? .16 : kind === "pluck" ? .45 : 1.8;
+        add(kit.osc(dur < 1 ? "triangle" : "sine", hz * ratio, t, dur / ratio ** .4,
+          .8 / (1 + 4 * i), { dest: filter, a: kind === "glass" ? .035 : .008 }));
+      });
+    }
+  }
+  function triggered(cue, position, frame, inputs, time, step) {
+    if ("source" in cue) {
+      const v = frame?.values[cue.source] ?? inputs?.[cue.source];
+      if (!Number.isFinite(v)) return false;
+      if (v < cue.above - (cue.hysteresis ?? .05)) position.armed = true;
+      if (!position.armed || v < cue.above) return false;
+      position.armed = false;
+      if (time - position.last < (cue.cooldown ?? 1)) return false;
+    } else {
+      if (position.last !== -Infinity) return false;
+      if ("step" in cue) {
+        if (step !== cue.step) return false;
+      } else {
+        if (!frame || !("beat" in cue ? frame.beat >= cue.beat : frame.row >= cue.row)) return false;
+      }
+    }
+    position.last = time;
+    return true;
+  }
+  function pump() {
+    const { paused, time, frame, duck, step } = read();
+    const ac = kit.ac;
+    if (paused || ac.state !== "running") return clear(0);
+    const t = ac.currentTime;
+    if (offset === undefined || Math.abs(t - time - offset) > .05) offset = t - time;
+    const inputs = slide.ambientInputs?.();
+    for (const spec of active) {
+      const layer = live.get(spec) ?? mount(spec, time);
+      const position = positions.get(spec);
+      const params = layerParams(spec, frame, inputs);
+      const automate = (name, param, value, smooth) => {
+        if (!param || layer.values[name] === value) return;
+        layer.values[name] = value;
+        param.setTargetAtTime(value, t, smooth);
+      };
+      automate("cutoff", layer.filter.frequency, params.cutoff, spec.bind.cutoff?.smooth ?? .08);
+      automate("pan", layer.pan?.pan, params.pan, spec.bind.pan?.smooth ?? .08);
+      const gain = params.missing ? 0 : params.gain * params.intensity * Math.min(1, kit.style.volume ?? 1) / (spec.chord?.length || 1);
+      automate("gain", layer.level.gain, duck ? gain * .12 : gain, duck ? .015 : spec.bind.gain?.smooth ?? spec.bind.intensity?.smooth ?? .08);
+      // A worker frame may still be in flight. Don't consume cues or lookahead slots before it arrives.
+      if (params.missing) continue;
+      if (spec.sustained) {
+        if (!layer.sources.size) play(layer, spec.chord, t + .01);
+      } else if (spec.cue) {
+        if (triggered(spec.cue, position, frame, inputs, time, step) && gain > 0) play(layer, spec.chord, t + .01);
+      } else {
+        // Skip missed bars after a stall. Never burst through an unbounded backlog.
+        const elapsed = time - position.origin;
+        position.next = Math.max(position.next, Math.floor(elapsed / spec.period));
+        while (position.line || position.next * spec.period <= elapsed + .1) {
+          if (!position.line) {
+            const bar = position.next++;
+            position.line = phraseAt(spec, bar, params.intensity);
+            if (!position.line) continue;
+            position.start = bar * spec.period;
+            position.index = 0;
+          }
+          const at = position.start + position.index * spec.spacing;
+          if (at > elapsed + .1) break;
+          const { line, index, start, next } = position;
+          const note = line[index];
+          if (note !== null && at >= elapsed - .04 && gain > 0)
+            play(layer, Array.isArray(note) ? note : [note], Math.max(t + .005, position.origin + at + offset + .04),
+              { line, index, start, next });
+          if (++position.index === line.length) position.line = undefined;
+        }
+      }
+    }
+  }
+  let active = [];
+  function refresh() {
+    if (!active.length || kit.muted || kit.style.music === false || kit.style.volume === 0 || read().hidden || !kit.ac) {
+      clearInterval(timer);
+      timer = undefined;
+      clear(0);
+    } else {
+      timer ??= setInterval(pump, 25);
+      pump();
+    }
+  }
+  return {
+    get voiceLimitHit() { return voiceLimitHit; },
+    enter(next, previousTime) {
+      slide = next;
+      active = select(slide);
+      const time = read().time;
+      for (const [spec, position] of positions) {
+        if (spec.id.startsWith("slide:") || !active.includes(spec)) {
+          if (live.has(spec)) retire(live.get(spec));
+          positions.delete(spec);
+        } else position.origin += time - previousTime;
+      }
+      offset = undefined;
+      refresh();
+    },
+    refresh,
+  };
+}
+
+if (typeof window !== "undefined") Object.assign(window, { CracktroSoundtrack: createSoundtrack });
