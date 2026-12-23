@@ -43,7 +43,9 @@ const unregister = CracktroDeck.registerToolbarButton({
   `controller.motion(false)`; a `motion=0` link applies without saving.
 - Reading view: `controller.setView("reading")` or `?view=reading#slide-id`;
   `setView()` reads the mode; `"stage"` or **Back to stage** returns. It
-  reflows with light/dark palettes, authored captions and labeled navigation,
+  reflows with light/dark palettes, a **Text size** control (Default, 150%, 200%
+  or 300% of the base size, remembered per deck and compounding with browser
+  zoom), authored captions and labeled navigation,
   keeps the current slide and tour, and pauses stage animation, audio and kiosk
   rotation without changing the motion preference. Presenter windows and embeds
   stay in stage mode. Author reading content per `slides.md`.

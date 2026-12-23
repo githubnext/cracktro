@@ -155,6 +155,67 @@ test("the starter directory opens staged demos in new tabs with working presente
   await sdt.locator(".slide.active").getByRole("link", { name: "https://doi.org/10.1037/0003-066X.55.1.68" }).waitFor();
 });
 
+test("Wanninkhof keeps slide graphics and source notes clear of citation links", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const root = join(import.meta.dirname, "../..");
+  const { server, url } = await startPreview({ dir: join(root, "demos", "wanninkhof"), serve: root, port: 0 });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(7500);
+  const slide = page.locator(".slide.active.gust");
+  const citations = slide.getByRole("button", { name: /^Show reference/ });
+  for (const viewport of [{ width: 1280, height: 720 }, { width: 568, height: 320 }]) {
+    await page.setViewportSize(viewport);
+    for (const [id, count] of [["finale", 2], ["gust-lab", 1], ["title", 1]]) {
+      await page.goto(`${url}#${id}`);
+      await citations.nth(count - 1).waitFor();
+      await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+      assert.equal(await citations.count(), count, id);
+      const bounds = await slide.evaluate(el => {
+        const art = el.querySelector('svg[role="img"]');
+        const { x, y, width, height } = art.viewBox.baseVal;
+        const matrix = art.getScreenCTM();
+        const chartTop = new DOMPoint(x, y).matrixTransform(matrix).y;
+        const chartBottom = new DOMPoint(x + width, y + height).matrixTransform(matrix).y;
+        const lead = el.querySelector(".lead").getBoundingClientRect();
+        const controls = el.querySelector(".lever")?.getBoundingClientRect();
+        const source = el.querySelector(".source").getBoundingClientRect();
+        const links = el.querySelector(".cr-bib-footer").getBoundingClientRect();
+        const dock = document.querySelector(".cr-fzb").getBoundingClientRect();
+        return { chartTop, chartBottom, leadBottom: lead.bottom, controlsTop: controls?.top, controlsBottom: controls?.bottom,
+          sourceTop: source.top, sourceBottom: source.bottom, linksTop: links.top, linksBottom: links.bottom, dockTop: dock.top };
+      });
+      const detail = `${viewport.width}px #${id}: ${JSON.stringify(bounds)}`;
+      if (id !== "title") {
+        assert.ok(bounds.chartTop >= bounds.leadBottom && bounds.chartTop - bounds.leadBottom < viewport.width * .025,
+          `chart must sit just below the lead (${detail})`);
+        assert.ok(bounds.chartBottom < bounds.sourceTop, `chart must sit above the source line (${detail})`);
+      }
+      if (id === "gust-lab") {
+        assert.ok(bounds.chartBottom - bounds.controlsTop < .5 && bounds.controlsBottom < bounds.sourceTop,
+          `slider must fit between the chart and source line (${detail})`);
+      }
+      assert.ok(Math.max(bounds.chartBottom, bounds.sourceBottom) < bounds.linksTop, `citations must clear slide content (${detail})`);
+      assert.ok(bounds.linksBottom < bounds.dockTop, `citations must clear the dock (${detail})`);
+    }
+  }
+
+  await page.goto(`${url}#bibliography`);
+  const index = page.locator(".slide.active").getByRole("region", { name: "References" });
+  await index.waitFor();
+  await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+  const [results, dock] = await Promise.all([index.boundingBox(), page.locator(".cr-fzb").boundingBox()]);
+  assert.ok(results.y + results.height < dock.y, "bibliography links must scroll above the dock");
+  await index.getByRole("link", { name: /Square resolved winds before averaging/ }).last().click();
+  await citations.nth(1).click();
+  await page.getByRole("dialog").getByRole("link", { name: "https://doi.org/10.4319/lom.2014.12.351" }).waitFor();
+});
+
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }

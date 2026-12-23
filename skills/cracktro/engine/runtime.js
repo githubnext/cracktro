@@ -4725,10 +4725,14 @@
   .cracktro-reader {
     --read-bg: #fff; --read-fg: #161616; color-scheme: light;
     min-block-size: 100vh; background: var(--read-bg); color: var(--read-fg);
-    font: 400 1.25rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere;
+    font: 400 var(--read-size, 1.25rem)/1.5 system-ui, sans-serif; overflow-wrap: anywhere;
     padding: 1rem max(1rem, env(safe-area-inset-right)) 2rem max(1rem, env(safe-area-inset-left));
   }
   .cracktro-reader[data-palette="dark"] { --read-bg: #111; --read-fg: #fafafa; color-scheme: dark; }
+  /* Text size replaces the 1.25rem base, so browser zoom and the reader's own size still compound */
+  .cracktro-reader[data-size="150"] { --read-size: 1.875rem; }
+  .cracktro-reader[data-size="200"] { --read-size: 2.5rem; }
+  .cracktro-reader[data-size="300"] { --read-size: 3.75rem; }
   .cracktro-reader > * { max-inline-size: 65ch; margin-inline: auto; }
   .cracktro-reader h1 { font: 700 1.75em/1.2 system-ui, sans-serif; margin-block: .35em; }
   .cracktro-read-controls { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
@@ -13691,6 +13695,7 @@
     // ---------- low vision reading view ----------
     const READING_KEY = storeKey("cracktro-display-mode");
     const PALETTE_KEY = storeKey("cracktro-reading-palette");
+    const SIZE_KEY = storeKey("cracktro-reading-size");
     const readPref = key => {
       try { return localStorage.getItem(key); } catch { return null; }
     };
@@ -13711,11 +13716,18 @@
         saveReadPref(PALETTE_KEY, readPalette.value);
       },
     }, h("option", { value: "light" }, "Light"), h("option", { value: "dark" }, "Dark"));
+    const readSize = h("select", {
+      onchange: () => {
+        reader.dataset.size = readSize.value;
+        saveReadPref(SIZE_KEY, readSize.value);
+      },
+    }, [["100", "Default"], ["150", "Large (150%)"], ["200", "Larger (200%)"], ["300", "Largest (300%)"]].map(([value, label]) => h("option", { value }, label)));
     const reader = h("main", { class: "cracktro-reader", hidden: true, "aria-label": "Low vision reading view" },
       h("div", { class: "cracktro-read-controls" },
         readButton("Back to stage", () => setDisplayMode("stage", true, true)),
         sourceNumbers.size ? readButton("Browse bibliography", () => openBibliography()) : null,
-        h("label", {}, "Color palette", readPalette)
+        h("label", {}, "Color palette", readPalette),
+        h("label", {}, "Text size", readSize)
       ),
       readStatus,
       readArticle,
@@ -13726,6 +13738,8 @@
     readArticle.append(readTitle, readBlocks);
     const palette = readPref(PALETTE_KEY);
     reader.dataset.palette = readPalette.value = palette === "dark" || (palette !== "light" && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    const savedSize = readPref(SIZE_KEY);
+    reader.dataset.size = readSize.value = ["150", "200", "300"].includes(savedSize) ? savedSize : "100";
     if (!EMBED && !PRESENTER) document.body.append(reader);
     const allReadSlides = slides.map((_, i) => i);
     let readOrder = [], readAt = -1, readCurrent = -1;
