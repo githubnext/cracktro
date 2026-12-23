@@ -19,6 +19,9 @@ test("a groove needs a deck melody, not just percussion, a gated hook or a local
   assert.deepEqual(rules(grade(lead)), []);
   assert.deepEqual(rules(grade({ ...lead, probability: .9 })), ["no-tune layers"]);
   assert.deepEqual(rules(grade({ ...lead, gain: 0 })), ["no-tune layers"]);
+  const call = { instrument: "tambour", motif: "call" };
+  motifs.call = { degrees: [2, 1, 1, 2] };
+  assert.deepEqual(rules(grade(call)).filter(r => !r.startsWith("unused")), ["no-tune layers"]);
 });
 
 test("intentional silence passes without a listening review", () => {

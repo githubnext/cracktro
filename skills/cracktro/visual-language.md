@@ -1,5 +1,8 @@
 # Visualization pattern language
 
+Use [semantic art direction](art-direction.md) to turn a chosen pattern into
+roles, relationships and a readable still. It does not require depth.
+
 Router for choosing, building or reviewing a data slide (stage 6 of `storytelling.md`, `story-delight.md`
 "Data slides: visualization concepts", stage 8 of `story-review.md`). Ids here are the canonical values of the
 `#### Visualization` slide field and the visualization inventory. Every option must also pass the encoding,

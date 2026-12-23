@@ -57,6 +57,9 @@ Name the identity keys in the rationale and the precise 2D return in `still`.
 
 ## Camera grammar
 
+The optional [art director](art-direction.md) compiles bounded rigs, not a
+camera planner. State the edge each move reveals; stop on a readable still.
+
 Use only the beats needed. **Establish** the complete scene and orientation.
 **Anchor** it with a meaningful landmark or familiar unit. **Reveal** one relation
 by tilting, orbiting, separating, peeling, tracking or extruding. **Inspect**: stop

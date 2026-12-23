@@ -196,6 +196,7 @@ export const OPTIONAL_ENGINE = {
   "3d": { files: ["cracktro3d.js", ...shaderFiles], uses: ["Cracktro3D", "cracktro3d.js", "scene3D"] },
   // 8-bit voxel dioramas on Cracktro3D (window.CracktroVoxel, voxel.md): slides paint with it at build time.
   voxel: { files: ["voxel.js"], uses: ["CracktroVoxel", "voxel.js"], needs: ["3d"] },
+  "art-direction": { files: ["art-direction.js", "art-direction.d.ts"], uses: ["CracktroArt", "art-direction.js"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
   scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
   shaders: { files: ["shaders.js", ...shaderFiles], uses: ["shaders.js", "CracktroDeck.shader"] },
@@ -631,7 +632,7 @@ export const syncSlideScripts = (html, ids) => {
 
 // These optional modules are page scripts; the other optional engines load lazily or as workers.
 export const syncOptionalScripts = (html, modules = []) => {
-  const missing = ["sim", "plot", "measurements", "voxel"].filter(name =>
+  const missing = ["sim", "plot", "measurements", "art-direction", "voxel"].filter(name =>
     modules.includes(name) && !new RegExp(`<script\\b[^>]*\\ssrc=["']\\./${name}\\.js["'][^>]*>\\s*<\\/script\\s*>`, "i").test(html));
   if (!missing.length) return html;
 
