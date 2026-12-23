@@ -97,6 +97,16 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       const state = await page.evaluate(() => CracktroDeck.deck().soundState());
       assert.ok(state.available && state.on && !state.scoreHasBandMusic);
       assert.ok(state.score.slides["feature-orbital-loom"]);
+      const { score } = state;
+      const lead = leadNotes(score, slides[0], soundtrackPlan(score, slides[0], { seconds: 23 }));
+      const phrases = [0, 10, 20].map(start => lead
+        .filter(({ at }) => at >= start && at < start + 3)
+        .map(({ at, notes: [pitch] }) => [at - start, pitch]));
+      assert.deepEqual(phrases[2], phrases[0], "Shuttle returns to its opening phrase after twenty seconds");
+      assert.deepEqual(phrases.slice(0, 2).sort((a, b) => a[0][1] - b[0][1]), [
+        [[0, 72], [1.5, 79], [2.25, 86]],
+        [[0, 86], [.75, 79], [2.25, 72]],
+      ]);
       await button.click();
       await page.reload();
       await page.waitForFunction(() => window.CracktroDeck?.deck?.());
@@ -115,15 +125,17 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     page.setDefaultTimeout(12000);
     await page.goto(`${url}#feature-orbital-loom`);
     await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
-    const meter = await soundtrackMeter(page);
+    const loomMeter = await soundtrackMeter(page);
     await page.keyboard.press("Tab");
-    await page.waitForFunction(level => level(196) > -70, meter);
+    await page.waitForFunction(level => level(196) > -70, loomMeter);
     await page.keyboard.press("m");
-    await page.waitForFunction(level => level() < -100, meter);
+    await page.waitForFunction(level => level() < -100, loomMeter);
     await page.goto(`${url}#feature-animation-graph`);
+    await page.reload();
     await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
     assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreHasBandMusic), false);
     const button = await speakerButton(page, false);
+    const meter = await soundtrackMeter(page);
     await button.click();
     await speakerButton(page, true);
     await melody(t, page, slides.find(s => s.id === "feature-animation-graph"), meter);
