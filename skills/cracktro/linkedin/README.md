@@ -1,12 +1,12 @@
 # LinkedIn editorial helper
 
-`editorial.mjs` backs the consuming repository's LinkedIn Editorial Agent workflow
-(`.github/workflows/linkedin-editorial-agent.md`). Each run proposes at most one LinkedIn post and Cracktro PDF
-carousel grounded in the deck, and files an issue for a maintainer to review and publish by hand.
+`.github/workflows/linkedin-editorial-agent.md` + `editorial.mjs`: at most one deck-based
+post and PDF carousel per run. File issue for manual review and publication.
 
-- Never publish; the workflow and helper need no LinkedIn credentials.
-- Node built-ins only (`node:sqlite` for the ledger projection). Reads `slides.md` via `build/slides.js` and the deck URL from `.github/cracktro.md`.
-- Writes nothing itself: ledger writes go through the workflow's `ledger_append` safe output.
+- Never publish. No LinkedIn credentials.
+- Node built-ins only (`node:sqlite` ledger projection). Input: `slides.md` via `build/slides.js`,
+  deck URL via `.github/cracktro.md`.
+- Read-only helper. Ledger writes: `ledger_append` safe output only.
 - Tests: `node --test <skill-dir>/linkedin/editorial.test.mjs`.
 
 ## Commands
@@ -55,7 +55,8 @@ Per LinkedIn's [Professional Community Policies](https://www.linkedin.com/legal/
 - **Disclosure:** the issue checklist asks the reviewer whether to disclose AI assistance (recommended when heavy AI reliance isn't obvious; synthetic media must be labelled). Slide images are original deck renders.
 - **No spam or bait:** at most one proposal per run, two runs a week, conceptual dedup. No "comment YES", artificial urgency or engagement pods ([engagement bait](https://www.linkedin.com/help/linkedin/answer/a1335776/) and [misleading content](https://www.linkedin.com/help/linkedin/answer/a1340752/) lose reach).
 - **No detection evasion:** never rewrite to dodge AI-content detection; [Content Credentials](https://www.linkedin.com/help/linkedin/answer/a6282984) cover only images and video, so disclosure is the reviewer's call.
-- **Post style:** technically substantive hook; one concept with concrete detail and natural keywords; 0–3 hashtags; minimal formatting; stands alone without links; links go in the first comment.
+- **Post:** technical hook, one concrete concept, natural keywords, 0–3 hashtags, minimal formatting.
+  Standalone text. Links in first comment only.
 
 ## Evidence-based publishing guidance
 

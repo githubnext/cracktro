@@ -1,12 +1,10 @@
 # Script isolation
 
-Use host-enforced isolation for commands that execute deck, plugin, dependency, or
-repository code you do not trust. Run a reviewed Cracktro release with only the
-required inputs mounted read-only, a separate writable output or scratch area,
-no inherited credentials or unnecessary sockets, and network off unless the task
-requires it. Use a separate OS identity, container, or VM as appropriate, with
-time, memory, and process limits. If the required policy is unavailable, report
-the command as not run; do not fall back to running untrusted code on the host.
+Untrusted deck/plugin/dependency/repo code: require host isolation.
+Separate OS identity, container or VM. Limit time, memory, processes.
+Reviewed release only. Read-only inputs, separate writable output. No inherited
+credentials or unnecessary sockets. Network off unless required.
+Isolation unavailable? Report not run. Never fall back to host execution.
 
 ## Choose a profile for every command
 
@@ -82,12 +80,8 @@ mode permitted every operation tested. On Node 26, `--allow-net` restored
 the HTTP request; it is an [active-development, broad grant](https://nodejs.org/download/release/v26.15.1/docs/api/cli.html#--allow-net),
 not a way to allow only loopback or a specific host.
 
-Cracktro pins Node 26 to make the network guardrail available for offline
-Node-only commands. Keep it enabled by omitting `--allow-net` from those
-profiles. Preview and live-room commands need network access; use host policy
-to constrain them to loopback or other necessary destinations. Node 26 does not
-isolate browser slides, constrain external tools, or sandbox untrusted code.
-Worker flags and already-open resources also need care: explicit worker
-`execArgv` replaces inherited flags, and dropping a permission does not revoke
-open handles. Do not make permission mode global; validate each command and its
-inputs separately before adopting a profile.
+- Offline Node 26: omit `--allow-net`. Preview/live rooms: restrict via host policy
+  to loopback or required destinations.
+- Node permissions don't isolate browser slides, external tools or untrusted code.
+  Worker `execArgv` replaces inherited flags. Dropping permissions leaves handles open.
+- Never enable globally. Validate command and inputs per profile.

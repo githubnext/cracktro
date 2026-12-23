@@ -1,9 +1,7 @@
 # Refresh paths and preview
 
-Load the active skill's `SKILL.md` first. Run commands from the **host repository root**. Set `SKILL_DIR` to the
-absolute directory containing that loaded `SKILL.md` (`<skill-dir>` elsewhere); never infer it from `.github/skills`,
-`.agents/skills` or the current directory. Resolve host paths with the skill's layout reader, not a docs framework's
-directory names:
+Load `SKILL.md` first. From the **host repository root**, set `SKILL_DIR` (`<skill-dir>`) to its absolute
+parent, never guessed from `.github/skills`, `.agents/skills` or cwd. Resolve host paths via layout:
 
 ```bash
 export SKILL_DIR="/absolute/path/to/the/active/cracktro"
@@ -31,11 +29,10 @@ export DECK_DIR SLIDES_FILE
 node "$SKILL_DIR/serve.mjs"
 ```
 
-- Open the **deck URL the server prints** plus the slide fragment (`#<id>`); never assume a port, `/cracktro/` route or
-  site base. Stop your server after verification. Follow the preview loop in `../SKILL.md`, preserving each guide's
-  step timing, screenshots and visual checks.
-- Run the host's configured tests from `.github/cracktro.md`, if any; never assume a docs build, npm project or
-  `docs/tests/talk.spec.ts`. **gh-aw-only** commands are host examples, not prerequisites.
+- Open the **printed deck URL** + `#<id>`; never assume port, `/cracktro/` or base. Follow `../SKILL.md`
+  and guide-specific timing, screenshots and visual checks. Stop your server afterward.
+- Run tests configured in `.github/cracktro.md`. Don't assume a docs build, npm, `docs/tests/talk.spec.ts`
+  or **gh-aw-only** commands.
 - Report missing browser, dependencies or host tests separately from passed checks. Don't install dependencies or
   generate a deck to satisfy examples.
 
@@ -45,11 +42,9 @@ This directory ships only reusable tooling: `evidence.md` (Show evidence excerpt
 `uas-recordings.md` (sanitized Unified Agent Session traces for `../uas-explorer.md`; needs `gh aw` and repository
 access only at refresh time, playback needs no auth), `repo.mjs`/`repo.sh` (repository resolvers) and `brand.mjs`.
 
-- Per-slide refresh recipes belong to the deck, in the `refresh/` folder beside the layout's `slides` file
-  (`../data-refresh.md`), never in the installed skill. Worked examples:
-  [github/gh-aw `docs/src/cracktro/refresh`](https://github.com/github/gh-aw/tree/main/docs/src/cracktro/refresh);
-  their workflows, dates, paths and baselines are that deck's, not generic requirements.
-- Authoring paths don't change the measured repository. Query helpers resolve `REPO`, `GH_REPO`, `GITHUB_REPOSITORY`,
-  then checkout context; confirm it before querying. Local `git`, workflow-file and `gh aw` queries need the source
-  checkout; an environment variable doesn't supply another repository's history.
+- Keep per-slide recipes in `refresh/` beside `slides` (`../data-refresh.md`), never the skill.
+  [github/gh-aw `docs/src/cracktro/refresh`](https://github.com/github/gh-aw/tree/main/docs/src/cracktro/refresh)
+  gives deck-specific examples, not defaults.
+- Confirm measured repo before querying (`REPO`, `GH_REPO`, `GITHUB_REPOSITORY`, then checkout).
+  Local `git`, workflow files and `gh aw` require the source checkout regardless of environment overrides.
 - Never substitute host data for a historical cohort or treat missing data as zero.

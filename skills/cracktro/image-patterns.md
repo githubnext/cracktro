@@ -7,11 +7,10 @@ rg -i 'reveal|detail|zoom' image-patterns.md
 rg -i 'interactive|simulation|model' image-patterns.md
 ```
 
-Each row is one recipe. Use its ID in the [shot list](images.md#plan-the-route).
-Generation describes **only** what could be commissioned if permitted, not
-an instruction to invoke a tool. Approved existing assets, native drawing
-and no image remain options. Keep all labels and data live; reserve the
-AI disclosure area on every generated or AI-edited layer.
+Record recipe ID in [shot list](images.md#plan-the-route). Generation column
+≠ tool instruction or permission. Consider approved assets, native drawing
+or no image. Keep labels/data live. Generated or AI-edited layer → reserve
+AI disclosure area every time.
 
 ## Open, explain or pause
 
@@ -49,12 +48,10 @@ An interactive picture is not necessarily a simulation. See
 
 ## Choose an art direction
 
-These visual languages are independent of the pattern. Choose by subject
-and audience, not by fashion. Translate the choice into concrete constraints
-in the [brief](images.md#direct-the-shot), not a list of style names.
-Apply the [medium rule](images.md#choose-the-medium) first: draw geometric
-styles such as technical drawings and isometric diagrams in SVG. A style
-in this table is not a prompt to generate raster artwork.
+Apply [medium rule](images.md#choose-the-medium) first. Geometric styles
+(technical drawings, isometric diagrams) → SVG, not generated raster.
+Choose by subject and audience, independent of pattern. Put constraints,
+not style names, in [brief](images.md#direct-the-shot).
 
 | Language | Good fit | Direction and boundary |
 |---|---|---|

@@ -1,9 +1,9 @@
 # Migrate slides to the experience API
 
-**Optional, one slide at a time.** Existing APIs still work. Follow the
-[update playbook](../update.md) for release pins, frozen slides, assignment
-and verification. Use a release whose `engine/runtime.d.ts` declares
-`Experience`. Scaffolding refreshes the engine, not authored slide code.
+**Optional: migrate one slide at a time.** Existing APIs still work.
+Follow the [update playbook](../update.md) for pins, frozen slides, assignment
+and verification. Confirm `engine/runtime.d.ts` declares `Experience`.
+Scaffolding updates the engine, not authored slides.
 
 ## 1. Inventory ownership
 
@@ -154,24 +154,22 @@ node <skill-dir>/build/cli.mjs --check --lint
 node <skill-dir>/verify/slide.mjs <id> --diagnose --out .cracktro-work/update/experience
 ```
 
-Check scaffold's `optional:` list. If declarations live outside scanned
-sources, rerun with the needed modules, e.g. `--with shaders,3d,pipeline`
-(`pipeline` includes `sim`). Refresh runtime, loop, worker and applier
-together; never hand-edit generated engine copies.
+Check scaffold `optional:` list. Declarations outside scan → rerun with
+required modules, e.g. `--with shaders,3d,pipeline` (`pipeline` includes
+`sim`). Refresh runtime, loop, worker and applier together. Never hand-edit
+generated engine copies.
 
-Compare normal motion, Q, back/forward, re-entry and cold capture. For
-`scene3D`, [record the recipe and still](../cracktro3d-storytelling.md#record-the-decision);
-assume WebGL2. Check non-WebGL alternatives for standalone shader effects.
-Check the original start state, M, mute and `controller.soundState().score`.
-If the score exists but stays silent, check `scoreBlockedBySkin` in that
-same state. Preserve any existing opt-in skin override, not just the synth.
-Record each cue's slide ID, layer and one-based step. Compare
+Compare normal motion, Q, back/forward, re-entry, cold capture.
+`scene3D` → [record recipe and still](../cracktro3d-storytelling.md#record-the-decision);
+assume WebGL2. Standalone shaders → test non-WebGL alternatives.
+Check original start state, M, mute, `controller.soundState().score`.
+Silent score → inspect `scoreBlockedBySkin` in same state. Preserve
+opt-in skin override and synth. Log cue slide ID, layer, one-based step. Compare
 [visit plans](../soundtrack.md#score-contract) with and without `stepTimes`.
-For example, listen for `copies` on the second advance in
-[copy-number](../../../demos/cyp2d6/deck/copy-number.js) and `pinned` on
-the third in [alignment](../../../demos/cyp2d6/deck/alignment.js), neither
-on entry. Start at step zero: navigating backward can enter on the last
-step. Silent traversal alone cannot check cue timing.
+Listen from step zero; Back may enter on last step. Expect `copies` on
+advance 2 in [copy-number](../../../demos/cyp2d6/deck/copy-number.js),
+`pinned` on advance 3 in [alignment](../../../demos/cyp2d6/deck/alignment.js),
+neither on entry. Silent traversal can't verify timing.
 
 Confirm the same model outcome and no stale CSS, sound, workers or canvases
 after leaving. [Runnable example](examples/deck.js) · [API](../experience.md).

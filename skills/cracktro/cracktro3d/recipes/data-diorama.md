@@ -1,20 +1,17 @@
 # How does the simulated system behave?
 
-Choose `3d:data-diorama` when a population fills a space. Reject for comparing
-waiting-time probabilities: use aligned distributions. For live or stochastic
-models use [accepted worker snapshots](../examples/deck/backlog.js), not a
-second simulation in the renderer.
+Use `3d:data-diorama` for occupancy; aligned distributions for waiting-time
+probabilities. For live or stochastic models, render
+[accepted worker snapshots](../examples/deck/backlog.js); never resimulate.
 
-**Map and stage.** One cylinder = one waiting passenger; a movable barrier =
-the second gate. (1) Establish 18 waiting. (2) Open the barrier on `--reveal-1`.
-(3) Inspect the next discrete snapshot at the end of `--reveal-2`, not a
-fractional passenger count. Fixed orthographic `[3,8,6]` targeting the hall
-center throughout keeps floor occupancy comparable.
+**Map and stage.** Cylinder = waiting passenger; barrier = second gate.
+(1) Show 18 waiting. (2) `--reveal-1` → open barrier. (3) End of `--reveal-2`
+→ next snapshot, never fractional passengers. Lock orthographic `[3,8,6]` on hall center.
 
 **Still and HTML.** Step 2, six at the gates, rear aisle clear. “In this
 illustrative run, two gates each serve six people. With no arrivals, 18
-waiting become 6.” No ambient displacement. Avoid mistaking this worked
-example for a forecast, accumulating deltas or sampling wall time.
+waiting become 6.” No ambient displacement, forecasts, accumulated deltas
+or wall-clock sampling.
 
 ## Dossier and slide metadata
 

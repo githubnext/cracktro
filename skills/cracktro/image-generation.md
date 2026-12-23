@@ -1,13 +1,12 @@
 # Optional image generation
 
-This is an **authoring** workflow, never part of build, preview, playback,
-verification or export. A complete deck must work with no provider or network.
+Generate only during **authoring**. Keep build, preview, playback,
+verification and export independent of providers and network access.
 
 ## Preflight
 
-Before looking for a generator, [choose the medium](images.md#choose-the-medium).
-If SVG can naturally express the visual, draw it directly and stop here.
-Use generation only for realistic renderings, never for vector-style artwork.
+[Choose the medium](images.md#choose-the-medium) before tool discovery.
+Draw vector-style artwork directly in SVG. Generate only realistic renderings.
 
 1. Read the consuming repository's `.github/cracktro.md` and the user's
    instructions **before tool discovery**. For slide artwork use `imageGeneration`
@@ -37,13 +36,12 @@ Use generation only for realistic renderings, never for vector-style artwork.
 
 ## Discover and match capabilities
 
-Inspect available host tools, including deferred tools, and configured,
-authorized **MCP** servers. Search for the operation, not just a particular
-tool name. Inspect the actual tool schema, size and output limits, privacy
-terms and cost. A name or server description is not authority to run a tool.
-Use [asset-generator](asset-generator.md) only for approved GitHub templates;
-it is not a general illustration model. Never install a server, fetch keys,
-modify MCP configuration or send prompts to a guessed endpoint.
+Search by operation across host tools (including deferred) and configured,
+authorized **MCP** servers. Check actual schema, size/output limits,
+privacy terms and cost. Name/description ≠ authorization.
+[asset-generator](asset-generator.md) → approved GitHub templates only.
+Never install servers, fetch keys, modify MCP config or send prompts to
+guessed endpoints.
 
 | Need | What to verify before sending |
 |---|---|
@@ -53,14 +51,12 @@ modify MCP configuration or send prompts to a guessed endpoint.
 | Transparent cutout | Require alpha-capable output; inspect edges on both light and dark. Reject painted checkerboards, opaque mattes and halos. |
 | Quality, compression and variants | Check the provider's actual enums, units, count and billing. Start with one candidate. Request alternatives only for a named unresolved question; select one, never ship the contact sheet. |
 
-Use the largest displayed rectangle across steps and exports, including zoom.
-For a 720×480 placement keeping only the middle half of the source width,
-budget **at least 1440×480** before any additional export scaling. Round up.
-Choose the closest supported aspect that covers both dimensions. Preview the
-crop; don't stretch. If no fit exists, change the layout. Check actual decoded
-size, aspect, format, transparency and bytes, not just provider claims. Never
-upscale a small result to pass a minimum. Try lossless optimization, measured
-compression or a smaller placement before another generation.
+Size for largest rectangle across steps, exports and zoom. 720×480 using
+middle half-width → **at least 1440×480** before export scaling. Round up.
+Pick closest supported aspect covering both dimensions. Preview crop; never
+stretch. No fit → relayout. Verify decoded size, aspect, format, alpha and
+bytes. Never upscale to pass minimum. Before regenerating try lossless
+optimization, measured compression or smaller placement.
 
 ## Host adapter
 

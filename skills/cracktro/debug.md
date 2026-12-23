@@ -1,8 +1,8 @@
 # Debug logging
 
-Dependency-free logger modeled on [`debug`](https://www.npmjs.com/package/debug).
-`engine/debug.js` is both a browser classic script (`window.CracktroDebug`,
-works from `file://`) and a Node module; Node ESM imports it via `debug.mjs`.
+Use the built-in [`debug`](https://www.npmjs.com/package/debug)-style logger:
+`engine/debug.js` for classic scripts (`window.CracktroDebug`, including `file://`)
+or Node, `debug.mjs` for Node ESM.
 
 ```js
 // Node (skills/cracktro/*.mjs and subfolders)
@@ -29,13 +29,10 @@ In `engine/runtime.js`, create loggers once with `debugLog("cracktro:<area>")`.
 
 ## Cost when off
 
-- Browser: without a switch, `debug.js` is never fetched and every logger is a
-  shared no-op; with one, it loads beside `runtime.js` and replays earlier
-  messages.
-- Node: a disabled call is one function call plus a boolean check. Pass
-  arguments instead of building strings; wrap costly values in a function or
-  `log.enabled`.
-- `build/` is a standalone package and is not instrumented.
+- Browser off: shared no-op, no fetch. On: load `debug.js` beside `runtime.js`, replay early messages.
+- Node off: one call and boolean check. Pass arguments, not built strings.
+  Guard costly values with callback or `log.enabled`.
+- Standalone `build/`: no instrumentation.
 
 ## Namespaces
 
@@ -64,6 +61,5 @@ adds logging to one area at a time and extends this table.
 
 ## Rendering diagnostics
 
-Logging traces control flow. For rendering defects (clipping, overlap, flicker,
-missing assets, undescribed step changes) use `?diagnose` with
+Control flow: logs. Rendering defects: `?diagnose` with
 `CracktroDeck.deck().diagnose()` or `verify/diagnose.mjs` (`diagnose.md`).

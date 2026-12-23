@@ -1,8 +1,8 @@
 # Engineering simulators: pipelines, agents, dynamics, Monte Carlo
 
-Load to configure `CracktroSim.pipeline`, `agents`, `dynamics` or `monteCarlo`. Each factory
-returns options for `create` or one entry of `attach`'s `sims`. Load only `sim.js` on the page;
-the scaffold detects the factory or worker name, and `--with <name>` also copies `sim`.
+Pass `CracktroSim.pipeline`, `agents`, `dynamics` or `monteCarlo` factory output
+to `create` or one `attach` `sims` entry. Load only `sim.js` on the page.
+Scaffold detects factory or worker names; `--with <name>` also copies `sim`.
 
 ## Discrete-event pipelines
 
@@ -47,9 +47,9 @@ Use `CracktroSim.pipeline({ graph: { entry, nodes, arrival } })` **instead of** 
   room, then lowest total depth, then declaration order). Paths may merge. `all` forks to **every**
   successor atomically; set `join` to the downstream node all paths reach (only the last sibling
   enters it). No nested fork, retry or early exit before the join.
-- `retry: { to: "Implement", p: 0.3, limit: 2 }` is checked before routing; `limit` (1–32) counts
-  retries per job at this node; the next failure ends the job. Retry transfers wait outside node
-  capacities (no upstream deadlock); other blocked transfers keep the worker.
+- Check `retry: { to: "Implement", p: 0.3, limit: 2 }` before routing.
+  `limit` = 1–32 retries/job/node; next failure ends job. Retries wait outside
+  capacity to avoid deadlock. Other blocked transfers hold worker.
 - `Inject`: ≤ 1024 jobs, optional signed `priority` (higher first, FIFO ties, no preemption;
   automatic arrivals are 0). A full entry or 1024 live jobs rejects excess. `SetWorkers` resizes;
   `SetTiming` replaces the selected distribution with a constant.
@@ -149,9 +149,9 @@ units and steps small relative to feedback delays (stability not guaranteed).
   `min`, `max`, two args. Reference `time`, stocks or earlier auxiliaries; feedback passes through
   stocks. Stock lags 1–256 ticks use initial levels before time zero. Depth ≤ 12, ≤ 1024 nodes. No
   source strings or callbacks.
-- Flows reserve against old supply and destination headroom in proportion to demand; the tighter
-  endpoint wins and unused reservations are not redistributed. `flows` reports effective
-  **upcoming** rates. `historyLimit` keeps 1–128 samples (default 32) in declaration order, independent of delay storage.
+- Reserve old supply and destination headroom proportionally to demand.
+  Tighter endpoint wins; no redistribution. `flows` = effective **upcoming** rates.
+  `historyLimit`: 1–128 samples (default 32), declaration order, separate from delays.
   See the [debt and productivity model](starter/deck/dynamics.js).
 
 ### Monte Carlo experiments
@@ -163,11 +163,11 @@ units and steps small relative to feedback delays (stability not guaranteed).
   Optional `threshold` → 1 if ≤ threshold else 0; then `scale`, `offset` (defaults 1, 0). Seeded π:
   two uniform [0, 1) inputs, `operation: "sumSquares", threshold: 1, scale: 4` (the separate π
   reference stays nondeterministic).
-- Inputs align by index: each trial uses common uniform draws across alternatives, even with
-  different distributions. `deltaMean`/`deltaStderr` summarize paired differences from experiment 0.
-- Welford mean and sample variance over all trials; `ciLow`/`ciHigh` are approximate pointwise 95%
-  normal intervals for the **mean**, not completion dates or sequential guarantees. Ignore zero
-  uncertainty before two trials.
+- Align inputs by index for shared uniform draws across distributions.
+  `deltaMean`/`deltaStderr`: paired differences vs experiment 0.
+- Welford mean/sample variance over all trials. `ciLow`/`ciHigh`: approximate pointwise 95%
+  normal intervals for **mean**, not completion dates or sequential guarantees.
+  Ignore zero uncertainty before two trials.
 - For [completion dates](starter/deck/experiments.js) use `quantiles` (≤ 16; default 0.5, 0.9,
   0.99): exact nearest ranks through 2048 trials, then approximate from a shared uniform reservoir.
 - `histogram: { min, max, bins }`: underflow, 1–128 equal-width left-inclusive bins, overflow

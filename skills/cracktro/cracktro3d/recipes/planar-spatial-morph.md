@@ -1,22 +1,18 @@
 # What does depth add to a plan?
 
-Choose `3d:planar-spatial-morph` to expose a ridge profile in a map.
-Reject for a conventional time series; a line already shows the dip.
+Use `3d:planar-spatial-morph` for a mapped ridge profile; a line for time series.
 
-**Map and stage.** Nine terrain strips retain their map positions. Height
-is elevation. (1) Establish an orthographic plan. (2) Move from near-vertical
-`[0,8,.01]` to `[0,4,8.01]` on `--reveal-1` so the audience notices the
-footprint's near edge. (3) Extrude and inspect on `--reveal-2`. (4) Move
-from oblique to `[0,0,8.01]` on `--reveal-3` so the audience notices the
-dip between summits. Keep the origin targeted throughout.
+**Map and stage.** Fix nine strips in plan. Height = elevation. Target origin throughout.
+(1) Orthographic plan `[0,8,.01]`. (2) `--reveal-1` → `[0,4,8.01]` for near edge.
+(3) `--reveal-2` → extrude and inspect. (4) `--reveal-3` → `[0,0,8.01]`
+for dip between summits.
 
 **Still and HTML.** Step 3, orthographic profile. “The two 4-unit peaks
 share a 2-unit saddle.” No ambient relief changes. Avoid changing the
 horizontal spacing, unmarked exaggeration or tilting while extruding.
 
 **Hybrid: projection ambiguity.** Keep `cell0` through `cell8` in order.
-A direct swap from plan to profile loses which footprint became the saddle.
-Let the audience follow `cell4` (strip 5) from footprint to ridge to dip.
+Track `cell4` (strip 5) from footprint to ridge to dip; a cut loses its identity.
 Back restores the oblique ridge before lowering it. Q and reduced motion
 snap to the same poses; export the last one.
 

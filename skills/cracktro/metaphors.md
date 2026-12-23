@@ -1,8 +1,6 @@
 # Living metaphors
 
-Cracktro is an engine for scientific and educational adventures, not a slide
-maker. Every band is an adventure and every deck a journey. Whenever possible,
-explain an abstract mechanism through a **recognizable miniature world governed
+Where possible, explain abstract mechanisms through a **recognizable miniature world governed
 by executable rules**: a supermarket for queueing, a forest for cascades, a
 bathtub for stocks and flows.
 
@@ -20,9 +18,8 @@ Keep decorative motion; just don't present it as a mechanism.
 
 ### Use an image as the setting, not the model
 
-An image can introduce a world before the audience knows its rules. Return to
-the same viewpoint for the experiment so people can find what changed. Plan
-the [image](images.md) and the live layer together:
+Plan the [image](images.md) and live layer together. Reuse the establishing
+viewpoint for the experiment:
 
 1. **Setting.** Ask what would stay put under every intervention. A depot,
    chute and empty belt can be one still. Leave clear space for queues,
@@ -47,20 +44,18 @@ pair or scripted parade of parcels is still an illustration. Never tag it
 
 ## Find a metaphor
 
-The [metaphor catalog](metaphors/catalog.md) lists 44 miniature worlds in 14
+Search the [metaphor catalog](metaphors/catalog.md) by mechanism, not domain:
+canal locks can explain CI stages, cell signalling and customs checkpoints.
+Choose among 44 miniature worlds in 14
 mechanism families: flow, queuing, scheduling, allocation, feedback,
 competition, emergence, optimization, uncertainty, failure, adaptation,
-governance, information and conservation. It is organized by mechanism, not by
-domain, because the same canal locks explain CI stages, cell signalling and
-customs checkpoints.
+governance, information and conservation.
 
-Each entry records the environment, the concepts it can explain, entities and
-relationships, state variables, transition rules, levers, observables,
-discoveries, engine mappings, the recommended visual, assumptions and where the
-analogy breaks. Each entry also carries a declarative **recipe** for an existing
-`CracktroSim` engine: a config, a step count, one intervention, the observables
-and a prediction that the recipe tests confirm. Search the catalog rather than
-reading it, from the skill directory:
+Check the environment, concepts, entities, relationships, state, rules,
+levers, observables, discoveries, engine mappings, recommended visual,
+assumptions and analogy limits. Run the entry's `CracktroSim` **recipe**
+(config, step count, one intervention, observables and tested prediction).
+From the skill directory:
 
 ```sh
 node metaphors/catalog.mjs search overload waiting --signal queue  # terms + filters
@@ -92,8 +87,8 @@ carries a mechanism the thesis depends on.
    "X causes Y because Z". Repeat steps 2–9 for another mechanism only if it
    answers a different question the band needs.
 3. **Search.** Query the catalog by mechanism, observable and engine.
-4. **Candidates.** Propose at least three candidate metaphors for each important
-   mechanism. Catalog ids or `custom:<kebab-name>` for a new world.
+4. **Candidates.** Propose ≥3 metaphors per important mechanism. Use catalog
+   ids or `custom:<kebab-name>` for a new world.
 5. **Score** each 0–3 on:
    - **fidelity**: the entities, constraints and causal structure match the
      mechanism, not just its surface (3: the same rule produces the same
@@ -103,25 +98,20 @@ carries a mechanism the thesis depends on.
    - **feasibility**: an existing engine runs it (3: a catalog recipe;
      2: a config change on a mapped engine; 1: a new model; 0: not executable).
    Write where each analogy breaks.
-6. **Select** the strongest candidate. It needs fidelity and feasibility of at
-   least 2. If a lower-scoring candidate wins (for example, it reuses the deck's
-   motif), say why.
-7. **Engine.** Choose the existing engine from the recipe or a mapped
-   alternative; explain an unmapped choice.
-8. **Experiment.** Define the prediction the audience commits to, the
-   intervention they or the presenter make, and the observable consequence.
-   Confirm the consequence before writing the slide. Run a stock recipe with
-   `node metaphors/run.mjs <id> --seed <seed> --json`; if adapting it, rerun
-   the mapped engine with the actual proposed slide configuration. Match the
-   seed and run length across the two cases and change only the named lever.
-9. **Narrative.** Place the simulation in the band route: which slides
-   introduce the world, ask for the prediction, intervene, reveal and transfer
-   back to the real system.
+6. **Select** the strongest candidate with fidelity and feasibility each ≥2.
+   Justify any lower-scoring choice (e.g. reusing the deck's motif).
+7. **Engine.** Use the recipe engine or a mapped alternative. Justify exceptions.
+8. **Experiment.** Specify the audience prediction, audience or presenter
+   intervention and observable consequence. Verify before authoring:
+   `node metaphors/run.mjs <id> --seed <seed> --json`. For adaptations,
+   rerun the mapped engine with the proposed slide config. Match seed and
+   duration; change only the named lever.
+9. **Narrative.** Assign slides for introduction, prediction, intervention,
+   reveal and transfer to the real system.
 
-If no candidate clears the bar, record a **still** with the reason and the
-prediction or agency the audience loses. Proofs read line by line, a
-historical narrative or a sourced measurement often belong here. Recording a
-still after an honest search is better than a decorative simulation.
+If none qualify, record a **still**, reason and lost prediction or agency.
+Prefer stills to decorative simulations for line-by-line proofs, historical
+narratives or sourced measurements.
 
 Keep the pass with the story inventory as `.cracktro-work/metaphors.json` (never
 served). Validate it with `node metaphors/catalog.mjs check-pass FILE`:
@@ -162,35 +152,28 @@ For a short band that earns a simulation, use the same plan with `substantive: f
 
 ## Scout metaphors for the story
 
-In [default deck phase 4](default-deck.md#scout-metaphor-simulations), the Metaphor
-scout owns this pass after the Story architect has drafted the arc. Read the
-audience, evidence-backed theses, band questions and planned slide IDs. Run the
-[metaphor pass](#metaphor-pass) across substantive bands and check the inspiration
-interlude for a thesis-wide simulation. Search by mechanism and observable even
-if the pitch already suggests a world. Start with runnable catalog recipes;
-search the [simulator model catalog](simulator-catalog.md#model-catalog) for an
-existing model when a recipe does not fit. Drop options whose runs fail to show
-the claimed effect, or correct the prediction before recommending them.
+[Default deck phase 4](default-deck.md#scout-metaphor-simulations): Story
+architect drafts arc → Metaphor scout reads audience, evidence-backed theses,
+band questions and planned slide IDs. Run [metaphor pass](#metaphor-pass)
+per substantive band. Check inspiration interlude for thesis-wide simulation.
+Search by mechanism and observable even with proposed world. Runnable
+recipes first; no fit → [simulator model catalog](simulator-catalog.md#model-catalog).
+Run contradicts prediction → correct prediction or drop option.
 
-For each selected simulation, return the recipe or model, the reproducible
-configuration and seed, baseline and intervention results, where the analogy
-breaks, and the roles of the planned slides (introduce, predict, intervene, reveal,
-transfer; one slide can serve several roles). Results explain the model, not
-measured repository behavior. Validate the private pass with `check-pass`,
-check band and slide IDs against the draft, and return it through the
-[child handoff](child-sessions-handoff.md#isolated-child-handoff). Stop before
-editing slides or the arc. Propose story changes separately, including worlds
-to register in `deck.json` as motifs when used across several slides.
+Return per simulation: recipe/model, reproducible config and seed,
+baseline/intervention results, analogy limits, slide roles (introduce,
+predict, intervene, reveal, transfer; allow multiple). Model output ≠
+measured repository behavior. Validate private pass via `check-pass`.
+Match band/slide IDs to draft. Return via [child handoff](child-sessions-handoff.md#isolated-child-handoff).
+Never edit slides or arc here. Separately propose story changes and recurring
+worlds for `deck.json` motifs.
 
 ## Progressive reuse
 
-Prefer one world reused across several slides, each revealing one more
-mechanism, over a parade of unrelated miniatures. Every catalog entry lists a
-`progression`. For example, the supermarket first runs round-robin lanes and
-asks which one fails, then switches to shortest-queue choice, then slows the
-slow cashier further and compares the tails. Keep the same
-layout, colors and labels between slides so the audience tracks what changed.
-Introduce a second world only when the mechanism changes family.
+Reuse one world; reveal one mechanism per slide via catalog `progression`.
+Supermarket: round-robin lanes → predict failing lane → shortest queue →
+slow slowest cashier further → compare tails. Preserve layout, colors and
+labels. New world only for new mechanism family.
 
 ## From recipe to slide
 

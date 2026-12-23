@@ -1,7 +1,7 @@
 # Cracktro
 
-An agent skill for creating and maintaining an interactive, browser-based talk deck. The starter
-deck demonstrates navigation, animated slides, sound and presentation controls.
+Create and maintain interactive browser talks. Explore navigation, animation, sound
+and presenter controls in the starter deck.
 
 Try “Turn arXiv:1706.03762 into an interactive talk for programmers”
 ([Paper2Cracktro](paper/SKILL.md)), “playtest this deck without reading its source”
@@ -10,13 +10,11 @@ Try “Turn arXiv:1706.03762 into an interactive talk for programmers”
 
 Try “Art-direct the opening, then let the audience test the bottleneck.”
 See [image direction](images.md) and the [Night shift example](images/examples/README.md).
-Set `imageGeneration: off` for slide artwork. [Social and loading-screen thumbnails](setup-layout.md#favicon-and-social-card)
-are independent: `thumbnailGeneration: on` by default, `off` to skip generation.
-Generation is never needed for playback.
+Skip slide art generation: `imageGeneration: off`. [Social/loading thumbnails](setup-layout.md#favicon-and-social-card):
+independent `thumbnailGeneration: on` by default, `off` to skip. Playback needs neither.
 
-Extend the author's choices with [Cracktro addons](addons.md): drop a Markdown recipe into
-the host repository or ship a collection of skins, story strategies and other recipes in
-a separate skill. No runtime plugin or change to the Cracktro installation is required.
+[Addons](addons.md): put Markdown recipes in host repo or separate skill.
+No runtime plugin or Cracktro install changes.
 
 ## Requirements
 
@@ -28,7 +26,7 @@ See the [coordinator's model mapping](child-sessions-coordinate.md#model-and-rea
 
 ## Install
 
-Install the latest release into the repository that will hold the deck, and keep it out of Git:
+Host repo: install latest release. Keep out of Git:
 
 ```bash
 gh skill install githubnext/cracktro skills/cracktro --agent universal --force </dev/null
@@ -99,18 +97,15 @@ Press **S**, choose **PDF** and select slides. Pages are static images, not tagg
 
 ## Viewing without JavaScript
 
-When JavaScript is disabled, viewers see the talk title and instructions to enable
-JavaScript and reload. The slides themselves require JavaScript unless you publish
-a static copy. To offer **View slides (PDF)**, run `node <skill-dir>/pdf.mjs` before
-publishing and include `slides.pdf` beside the deck's `index.html`. This step is
-optional. See [PDF setup and refresh](pdf.md#viewing-without-javascript).
+Without JavaScript, viewers get the title and reload instructions. To add
+**View slides (PDF)**, run `node <skill-dir>/pdf.mjs` before publishing and ship
+`slides.pdf` beside `index.html` ([PDF setup and refresh](pdf.md#viewing-without-javascript)).
 
 ## Host build integration
 
-No bundler is needed to preview. For refreshed captions, JSON-LD and the agent-guide index, wire
-`<skill-dir>/build/integration.js` (Astro), `build/vite.js` (Vite), or `build/index.js` /
-`node <skill-dir>/build/cli.mjs --root . --out-dir dist` into the host build, reinstalling the
-skill first ([setup-build.md](setup-build.md#build-integration)).
+Preview: no bundler. Build captions, JSON-LD and agent index: [reinstall first](setup-build.md#build-integration).
+Use `<skill-dir>/build/integration.js` (Astro), `build/vite.js` (Vite), `build/index.js`
+or `node <skill-dir>/build/cli.mjs --root . --out-dir dist`.
 
 ## Update
 

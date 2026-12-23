@@ -1,11 +1,11 @@
 # Reading results
 
-Upstream `@msagl/core` 1.1.28 API; not a deck entry point ([SKILL.md](../SKILL.md)). After `layoutGeomGraph(gg)` all geometry lives on the `Geom*` objects. Source paths are relative to msagljs `modules/core/src/`.
+Upstream `@msagl/core` 1.1.28 (`modules/core/src/`), not a deck API ([SKILL.md](../SKILL.md)). Read `Geom*` after `layoutGeomGraph(gg)`.
 
 ## Coordinate system
 
-- Y-up: with TB layered, sources get the **largest** y.
-- `layoutGeomGraph` shifts the bounding box (nodes + `gg.margins`, 10 per side) so its bottom-left is (0, 0) (`shiftToFirstQuarter`, `layout/driver.ts`).
+- `layoutGeomGraph` → y-up. TB layered → sources at **largest** y.
+- `shiftToFirstQuarter` (`layout/driver.ts`) moves bottom-left to (0, 0), including `gg.margins` (10 per side).
 - To screen: `x' = x - bb.left`, `y' = bb.top - y`, `bb = gg.boundingBox` (`top` is the larger y).
 - Only built-in flip: `layoutGraphWithSugiayma(gg, token, true)` (`layout/layered/layeredLayout.ts:56-59`).
 
@@ -18,7 +18,7 @@ for (const n of gg.nodesBreadthFirst) {     // includes nodes inside subgraphs
 }
 ```
 
-- `gg.shallowNodes`: top level only; `gg.findNode(id)`: lookup; subgraph nodes are `GeomGraph`s with their own `boundingBox`.
+- Top level → `gg.shallowNodes`; lookup → `gg.findNode(id)`. Subgraphs: `GeomGraph`s with own `boundingBox`.
 
 ## Edges and curves
 
@@ -37,12 +37,12 @@ for (const e of gg.deepEdges) {
 | Class | Comes from | Convert with |
 |---|---|---|
 | `LineSegment` | Straight routing, short edges | `L end` |
-| `BezierSeg` | Inside a spline `Curve` | `C B(1) B(2) B(3)`; `B(0)` is the start |
+| `BezierSeg` | Spline `Curve` | `C B(1) B(2) B(3)`; start `B(0)` |
 | `Curve` | Spline, SugiyamaSplines, Sleeve, Rectilinear | Iterate `curve.segs` recursively |
 | `Polyline` | Some router paths | `for (const pp of poly.skip(1)) L pp.point`; add `Z` when `poly.closed` |
 | `Ellipse` (arc) | Rectilinear corner arcs, self-loops | Sample `value(t)` from `parStart` to `parEnd`, or emit an SVG `A` arc |
 
-Upstream conversion: `modules/renderer-svg/src/svgCreator.ts` (~L530–620). Illustration only; deck code uses Cracktro's graph APIs.
+Upstream example: `modules/renderer-svg/src/svgCreator.ts` (~L530–620). Decks → Cracktro graph APIs only.
 
 ```js
 import {Curve, LineSegment, BezierSeg, Polyline} from '@msagl/core'
@@ -63,15 +63,15 @@ export function curveToPath(c, P) {           // P(point) -> "x y" in screen spa
 }
 ```
 
-An affine y-flip preserves Bézier control points, so converting each point is enough.
+Affine y-flip → transform each Bézier control point.
 
 ## Arrowheads
 
 - Base/tip: see [edge-routing](edge-routing.md#arrowheads-layoutcorearrowheadts).
 - Triangle: tip, base + n, base − n with `n ⟂ (tip − base)`, `|n| = |tip − base| · tan(θ)`; renderer-svg uses θ = 12.5° (25° apex).
-- Line-marker heads: keep `stroke-linecap: butt` so the curve doesn't poke through.
+- Line-marker heads → `stroke-linecap: butt` prevents protrusion.
 
 ## Labels
 
 - `GeomLabel.center`/`.boundingBox`: placed box, sized as constructed. Placement: [edge-routing](edge-routing.md#edge-labels).
-- MSAGL never draws text: measure before layout, draw at the flipped `label.center`.
+- Measure text before layout; draw at flipped `label.center` yourself.

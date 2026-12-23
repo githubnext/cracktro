@@ -4,10 +4,10 @@ Part of [Cracktro deck mechanics](mechanics.md).
 
 ## HTML card connectors (opt-in)
 
-Slide builders and `kit(services)` receive
-`connect(container, pairs, { shape = "straight", step = pairs.length })`, where
-`pairs` is an array of `[fromElement, toElement]` HTML descendants of
-`container`. (`aw.wire()` is the SVG-path equivalent.)
+In slide builders or `kit(services)`, call
+`connect(container, pairs, { shape = "straight", step = pairs.length })`.
+Pass an array of `[fromElement, toElement]` HTML descendants of `container`.
+Use `aw.wire()` for SVG paths.
 
 ```js
 build: ({ h, connect }) => {
@@ -39,19 +39,17 @@ build: ({ h, connect }) => {
   hidden/zero-size endpoints get no path.
 - `links.step(n)` (nonnegative integer) shows the first `n` pairs and persists
   across redraws, including a hidden slide becoming visible.
-- Container/endpoint/window resize and descendant scroll trigger a coalesced
-  redraw. Call `links.redraw()` after position-only changes (reordering
-  same-size grid cells, translating a card) or from `tick` while positions
-  animate.
-- Endpoints are fixed at creation; destroy and recreate to change pairs.
-- Lines use `currentColor` and an animated dash; restyle with `.cr-connect` /
-  `.cr-connect-line`. Reduced motion (OS or Q) stops only the dash.
-- The overlay carries no semantics: keep labels and a reading equivalent in the
-  slide content.
-- Observation starts at creation, even before attachment. `stop()` disconnects
-  observers/listeners and animation but keeps overlay and step; `start()`
-  resumes and redraws; `destroy()` removes the overlay, is idempotent and
-  cannot restart. There is no automatic slide-leave hook: call these yourself.
+- Container/endpoint/window resize or descendant scroll → coalesced redraw.
+  Position-only change (reorder same-size cells, translate card) → call
+  `links.redraw()`. Animating positions → call from `tick`.
+- Changed pairs → destroy and recreate.
+- Lines: `currentColor`, animated dash. Restyle `.cr-connect` /
+  `.cr-connect-line`. OS reduced motion or Q → stop dash only.
+- Nonsemantic overlay → keep labels and reading equivalent in slide.
+- Observation starts at creation, before attachment. Manage leave manually.
+  `stop()` → disconnect observers/listeners, halt animation, retain overlay
+  and step. `start()` → resume/redraw. `destroy()` → remove overlay;
+  idempotent, irreversible.
 
 ## SVG icons and workflow builders
 

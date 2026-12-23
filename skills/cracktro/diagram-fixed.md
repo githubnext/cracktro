@@ -1,12 +1,13 @@
 # Route between existing SVG elements (fixed placement)
 
-Part of [diagram-layout.md](diagram-layout.md). MSAGL routes around authored bounds without moving the artwork.
+Use [MSAGL](diagram-layout.md) to route around fixed artwork.
 
 ## Bounds
 
-- Compose the slide first. In the shared SVG `viewBox`, record each item's top-left `x`, `y` and positive `w`, `h`; prefer authored coordinates.
-- Measuring a rendered SVG: take `getBBox()`, map all four corners through the element's transform into the connector SVG's coordinates, take the enclosing rectangle. Never pass `getBoundingClientRect()` viewport coordinates.
-- Include occupied areas (e.g. labels) as nodes even without edges. One box per item, covering visible art, not transparent margins.
+- Compose first. Use authored top-left `x`, `y`, positive `w`, `h` in shared SVG `viewBox`.
+- Rendered SVG → transform four `getBBox()` corners to connector space; take enclosing rectangle.
+  Never pass `getBoundingClientRect()` viewport coordinates.
+- Box each visible item including unconnected labels. Exclude transparent margins.
 
 ```json
 {
@@ -35,8 +36,8 @@ Part of [diagram-layout.md](diagram-layout.md). MSAGL routes around authored bou
 ## Workflow
 
 1. `node <skill-dir>/graph/diagram.mjs routes.json --emit svg --out /tmp/routes.svg` (shows proxy rectangles, not artwork). Read stderr; inspect where strands converge and split.
-2. Leave more than 2 × `edgePadding` where you want a channel between boxes. Overlapping padding can close that channel without preventing routing. Tune `edgePadding`, `edgeSeparation` or bounds if needed.
-3. Rerun with `--emit layout`, paste as `const L = …`, render only its edges in a group behind the artwork in the **same** SVG coordinate space:
+2. Leave gaps > 2 × `edgePadding`; overlapping padding can close a channel without failing routing. Tune `edgePadding`, `edgeSeparation` or bounds.
+3. Rerun `--emit layout`; paste as `const L = …`. Group edges behind art in **same** SVG space:
 
 ```js
 const connectors = s("g", { "aria-hidden": "true", "pointer-events": "none" },
@@ -47,4 +48,4 @@ const connectors = s("g", { "aria-hidden": "true", "pointer-events": "none" },
 
 - Describe meaningful connections in the slide's accessible text.
 - `length` drives draw-on reveals; `d` drives pulses along the route.
-- Review connectors over the real artwork at every reveal step. Keep the spec beside the slide source; rerun when artwork moves. Node callers: `layoutDiagram(spec)`.
+- Check connectors over art every step. Keep spec beside source. Art moved → rerun. Node: `layoutDiagram(spec)`.

@@ -1,12 +1,9 @@
 # Statistical simulators
 
-Load to build or compose `population`, `monteCarlo`, `inference`, `bayes`, `regression` or
-`causal` workers.
-
 ## Statistics lab
 
-The [generated statistical catalog](sim/catalog.md) (source: `CracktroSim.statistics.catalog`)
-lists each worker's assumptions, limits, replay support, compatible next steps and example config.
+Check the [generated statistical catalog](sim/catalog.md) (`CracktroSim.statistics.catalog`)
+for assumptions, limits, replay, compatible workers and configs.
 Per-method guides: [population](sim/population.md), [inference](sim/inference.md),
 [bayes](sim/bayes.md), [regression](sim/regression.md), [causal](sim/causal.md).
 
@@ -17,12 +14,11 @@ node "$SKILL_DIR/scaffold.mjs" --dir talk --minimal --with statistics
 node "$SKILL_DIR/serve.mjs" --dir talk --port 0
 ```
 
-- `statistics` copies all six workers and the shared host, not the lab slides. For fewer, use
-  catalog names, e.g. `--with population,inference` or `--with monte-carlo,inference`.
-- Direct `CracktroSim.population(...)` calls are detected on refresh; keep `--with` for aliases or
-  dynamic factory selection, including when staging.
-- New pages load `sim.js`; on existing pages add `<script defer src="./sim.js"></script>` after
-  `runtime.js` and before slide scripts. Never load the six workers as page scripts.
+- `statistics` → six workers + host, no lab slides. Subsets: `--with population,inference`
+  or `--with monte-carlo,inference`.
+- Refresh detects `CracktroSim.population(...)`. Aliases/dynamic factories → keep `--with`, even in staging.
+- Existing pages: add `<script defer src="./sim.js"></script>` between `runtime.js`
+  and slide scripts. New pages include it. Never load workers as page scripts.
 
 ### Run a model
 
@@ -41,9 +37,9 @@ return CracktroSim.attach(slide, {
 });
 ```
 
-`slide` and `out` come from the slide builder; `attach` closes the worker on leave. For another method, copy the first JSON object of
-its guide as `config` and swap the factory. Feed the next engine from a completed frame's `state`,
-never from text read back out of the DOM.
+Builder supplies `slide`, `out`. `attach` closes worker on leave.
+Change method → swap factory and use guide's first JSON as `config`.
+Chain via completed frame `state`, never DOM text.
 
 ### Reports, replay and composition helpers
 
@@ -99,11 +95,11 @@ const second = CracktroSim.inference({
 });
 ```
 
-- Across two slides: save **data only** from the first slide's `onFrame` after a completed draw; on
-  entering the second, `await study.reset({ config: second.config, seed: 42 })` before stepping.
-  Provide a labelled valid initial dataset for direct navigation. Never carry a worker across slides.
-- Resampling a biased survey does not repair selection bias. A [causal](sim/causal.md) snapshot's
-  `data` can feed regression, but fitting an association does not establish identification.
+- Across slides: save completed `onFrame` **data only**, never worker.
+  Next entry → `await study.reset({ config: second.config, seed: 42 })` before stepping.
+  Direct entry needs labelled valid initial data.
+- Resampling preserves selection bias. [Causal](sim/causal.md) `data` → regression
+  for association only, not identification.
 
 ### Labs
 

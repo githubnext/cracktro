@@ -1,6 +1,6 @@
 # Hierarchical treemaps
 
-`engine/treemap.js` exposes `window.CracktroTreemap`, a full-screen-first canvas explorer for weighted trees and forests. Use the [graph viewer](graph.md) for connections, treemaps for containment and relative size.
+Use `engine/treemap.js` (`window.CracktroTreemap`) for containment and relative size in weighted trees or forests; use the [graph viewer](graph.md) for connections.
 
 - No library, CDN, worker or install. Load `runtime.js` first, then `treemap.js` lazily from the owning slide only, never globally in deck HTML.
 - The scaffold copies `treemap.js` when the deck references `CracktroTreemap` or `treemap.js` (or `--with treemap`).
@@ -25,7 +25,7 @@ const flat = { nodes: [
 ] };
 ```
 
-- `id`: unique string (numbers converted); omitted ids get traversal ids — set explicit ids for stable integrations.
+- Set stable unique `id` strings. Numbers convert; omissions use traversal ids.
 - `label` → `name` → id.
 - `value`: default 1, finite and ≥ 0. Branch size = sum of descendant **leaf values**, not its own `value`.
 - Zero-weight nodes stay searchable and keyboard-accessible but take no area; an all-zero or empty forest announces it.
@@ -33,11 +33,15 @@ const flat = { nodes: [
 - Throws descriptively on empty/duplicate ids, unknown parents, cycles, shared nested objects, malformed children, invalid values, aggregate overflow. Input is not mutated.
 - `data`: retained for selection callbacks.
 - `color`: CSS canvas color, inherited by descendants; must keep contrast with the theme's tile text.
-- `icon`: bundled `CracktroDeck.aw.icons` Octicon, painted as a cached vector in the box header (native 16/24 grid, theme text color). Unknown names throw before attaching DOM. Icons are culled with labels on tiny boxes; no image requests or per-icon DOM.
+- `icon`: bundled `CracktroDeck.aw.icons` Octicon. Cached header vector, native 16/24 grid,
+  theme text color. Unknown → throw before DOM attach. Tiny tiles → cull icons with labels.
+  No requests or per-icon DOM.
 
 ## Theme
 
-The viewer inherits the active Cracktro deck theme: no skin picker or own palette. `controller.skin(...)`, T / Shift+T outside the focused viewer, color-scheme and token changes repaint canvas and controls, including in the full-screen overlay. Set tokens in the deck's `tokens` / `skins[name].tokens`:
+Set deck `tokens` / `skins[name].tokens`, not a viewer palette.
+`controller.skin(...)`, T / Shift+T outside viewer focus, scheme and token changes
+repaint canvas and controls even in full screen:
 
 ```js
 skins: {
@@ -78,7 +82,8 @@ const viewer = CracktroTreemap.view(document.querySelector("#map"), data, {
 ```
 
 - Give the container an explicit height (e.g. `height:100dvh`); the viewer fills it, observes resizes and scales for high DPI.
-- `screen: true` moves the viewer into a window-filling overlay on `body` (escapes transformed deck stages); not native browser full screen. F, toolbar or Escape toggles/exits and restores DOM position and focus. The overlay traps Tab; handled input doesn't advance the deck.
+- `screen: true` uses a `body` overlay outside the transformed stage, not native full screen.
+  It traps Tab and isolates handled input from the deck. Exit restores DOM position and focus.
 
 | Action | Controls |
 |---|---|
@@ -121,15 +126,17 @@ CracktroDeck.slide({
 
 ## Massive hierarchies
 
-- Iterative walks (no stack overflow on deep trees); siblings sorted by weight, tiled by balanced binary splits along the longer axis; prefix sums let culling skip sibling ranges; rendering coalesced per animation frame, no per-tile DOM; breadth-first budget spreads detail across trees.
-- Subpixel sibling ranges render as aggregate tiles: **click to zoom** until children emerge.
-- Budget: 4,000 rectangles and 32 levels per frame; zoom ≤ 65,536x. Budget-limited ranges stay aggregate tiles, not holes.
-- Weights are doubles: values below sibling precision may get no area.
-- Everything stays in memory; normalization is synchronous with sorting (O(n log n)). Not streaming: fetch/parse first, partition data that exceeds host memory.
+- Iterative traversal, weight-sorted siblings, balanced long-axis splits, prefix-sum culling.
+  Breadth-first detail; one render/frame, no per-tile DOM.
+- Subpixel or over-budget ranges → aggregate tiles. **Click to zoom** for children.
+- Budget: 4,000 rectangles, 32 levels/frame; zoom ≤ 65,536x.
+- Double weights below sibling precision may lose area.
+- Fetch/parse first. Synchronous O(n log n) normalization; no streaming.
+  Data exceeds memory → partition.
 
 ## Demo slides and data
 
-- [Go folder demo](treemap/examples/gh-aw.html): **real tracked Go file bytes in github/gh-aw** (incl. tests, fixtures, generated `.go`), not invented data. Starts in `pkg/`; Home shows the repo; footer and selections link the exact commit; the Candy/Neon/Grove dropdown calls the real deck skin API.
+- [Go folder demo](treemap/examples/gh-aw.html): tracked `.go` bytes in github/gh-aw including tests, fixtures and generated files. Start in `pkg/`; Home shows the repo. Footer and selections link the commit; Candy/Neon/Grove uses the deck skin API.
 - `treemap/gh-aw-go.json`: committed snapshot with provenance (repository, full commit SHA, date, file/folder counts, total bytes, test count). `treemap/gh-aw-go.mjs` regenerates it via `gh api` tree metadata, rejecting truncated trees and missing sizes. Viewing needs no network. Refresh only at a reviewed commit:
 
 ```sh

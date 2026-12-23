@@ -1,6 +1,6 @@
 # Graph input, clusters and layout format
 
-Part of [graph.md](graph.md). Shared rules live there.
+Rules: [graph.md](graph.md).
 
 ## Input
 
@@ -8,11 +8,17 @@ Part of [graph.md](graph.md). Shared rules live there.
 
 - Node: an id string, or `{ id, label?, group?, color?, shape?, image?, mascot?, icon?, evidence?, w?, h?, data?, parent? }`.
   - Shapes: `box` (default), `round`, `ellipse`, `circle`, `diamond`, `point`.
-  - `group` picks a palette color; `color` overrides it. Keep groups ≤ 8 so the palette stays distinguishable.
-- **Avatar** `image`: a URL (e.g. `https://avatars.githubusercontent.com/u/<id>?s=96`). Defaults to `shape: "circle"`, cropped to cover; label sits below. Media nodes are `mediaSize` (default 40) units square so MSAGL routes to the circle. Labels below are not obstacles: leave `layerSep` room.
+  - `group` → palette color; `color` overrides. Keep ≤ 8 groups.
+- **Avatar** `image`: URL (e.g. `https://avatars.githubusercontent.com/u/<id>?s=96`).
+  Default `shape: "circle"`, cover crop, `mediaSize` square (40 units). MSAGL routes to
+  circle, ignores label below; increase `layerSep` for clearance.
 - **Mascot** `mascot: "mona" | "ducky" | "waypoint" | "tusk" | "pip" | "patch" | "beacon" | "howl"`: bundled `assets/avatars/<name>.jpg` (`CracktroGraph.MASCOTS`), resolved beside `graph.js` even in precomputed layouts. Explicit `image` wins; unknown mascot → diagnostic, plain node.
-- **Octicon** `icon`: a Cracktro Octicon name (`CracktroDeck.aw.icons`, e.g. `pr`, `issue`, `repo`, `person`, `copilot`). In `box`/`round` it sits before the label and widens the node; in `circle`/`ellipse`/`diamond` it fills the centre. Unknown names warn and draw nothing. `image` wins over `icon`.
-- **Evidence** `evidence`: a `CracktroDeck.evidence` config (`{ kind, title, lines, first, href, … }`). Dashed border, pointer cursor; click or Enter on the selected node opens Show evidence. Invalid config warns (node stays plain); `normalize` drops a non-object `evidence` with a diagnostic.
+- **Octicon** `icon`: `CracktroDeck.aw.icons` name (e.g. `pr`, `issue`, `repo`, `person`, `copilot`).
+  `box`/`round` → widen, prefix label. `circle`/`ellipse`/`diamond` → fill centre.
+  Unknown → warning, no icon. `image` wins.
+- **Evidence** `evidence`: `CracktroDeck.evidence` config (`{ kind, title, lines, first, href, … }`).
+  Dashed border, pointer; click or Enter on selection → Show evidence. Invalid → warning,
+  plain node. `normalize` drops non-objects with diagnostic.
 - Edge: `[source, target, label?]` or `{ source, target, label?, group?, directed? }`. Unknown ids create nodes unless `strict: true`.
 - `normalize()` never throws; it drops or merges entries and lists changes in `diagnostics`.
 
@@ -20,8 +26,8 @@ Part of [graph.md](graph.md). Shared rules live there.
 
 `clusters` makes nested MSAGL subgraphs.
 
-- Cluster: unique `id`, optional `label`, optional `parent` cluster id. Nodes pick their cluster with `parent`.
-- Edges still name leaf-node ids; MSAGL routes cross-cluster edges as part of the parent graph.
+- Give clusters unique `id`, optional `label`. Set `parent` on nested clusters and member nodes.
+- Connect leaf ids only. Cross-cluster routes use parent graph.
 - Layout JSON and `.cgl` carry `clusters: [{ id, parent?, label, x, y, w, h }]`; both renderers draw the frames.
 
 ```json

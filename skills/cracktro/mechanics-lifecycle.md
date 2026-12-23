@@ -95,14 +95,11 @@ the slide. Full slide by default; pass `{ host }` to embed.
 
 ### Worker graph loop
 
-For worked examples, technique selection and sources, see
-[Authoring animation graphs](animation-graph.md).
-
-**Choose per slide.** Set `loop: "legacy"` to keep `tick(t)` alone.
-To run a graph, add a `graph` object or its `loop` shorthand beside `id` in
-`CracktroDeck.slide`, or on the slide returned by `build`, not both.
-No change to the deck's `create()` call or HTML is needed after refreshing
-the engine. This example reuses an existing `.meter` descendant:
+Choose per slide ([Authoring animation graphs](animation-graph.md)).
+Set `loop: "legacy"` for `tick(t)` alone. Otherwise add `graph` or its
+`loop` shorthand beside `id` in `CracktroDeck.slide` or on the slide
+returned by `build`, never both. Refresh the engine; leave `create()` and
+HTML unchanged. Reuse an existing `.meter` descendant:
 
 ```js
 CracktroDeck.slide({
@@ -221,8 +218,7 @@ its worker. Direct `file:` playback cannot start it.
 
 ### Managed slide workers
 
-Put one sync or async function in a reviewed file under the deck's own `workers/` directory,
-e.g. `workers/total.js`:
+One sync/async function per reviewed deck `workers/` file, e.g. `workers/total.js`:
 
 ```js
 CracktroWorker.register(values => values.reduce((sum, value) => sum + value, 0));
@@ -279,11 +275,10 @@ CracktroWorker.register(command => {
 
 ### Lazy slide engines
 
-Use `CracktroDeck.lazyEngine(id, options)` in `build` for an optional engine.
-Pass a literal `"graph"`, `"kinetic"`, `"repotown"` or `"uas"` so the scaffold
-can include its dependencies. The runtime loads only fixed scripts beside
-`runtime.js`, in dependency order, sharing requests across slides; it accepts no
-script URL or source.
+Optional engine → `CracktroDeck.lazyEngine(id, options)` in `build`.
+For scaffold dependency detection, pass literal `"graph"`, `"kinetic"`,
+`"repotown"` or `"uas"`. Fixed scripts beside `runtime.js` only, dependency
+order, shared requests across slides. No script URL or source.
 
 ```js
 const wait = h("p", { role: "status" }, "Loading scene…");

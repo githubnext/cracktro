@@ -2,19 +2,16 @@
 
 Part of [room.md](room.md).
 
-The pipe lets deck code (such as a game server) exchange messages with phones over connections the room already holds:
-the presenter's event stream and each participant's `/api/events` stream. It relays opaque string frames on named
-channels and never reads them, so any protocol can ride on it. The [Repotown release](repotown.md) uses it to serve
-participants from the presenter window.
+Relay opaque string frames on named channels over the presenter's event stream
+and each phone's `/api/events` stream. The room never interprets frames.
+See [Repotown](repotown.md) for a presenter-hosted game server.
 
 ## Transports
 
-- Presenter, phone page and Repotown clients prefer **WebSocket** (`ws:` on HTTP, `wss:` on HTTPS); join and leave
-  still use HTTP. If a socket fails they fall back to **SSE**, then **HTTP long polling** if the event stream is
-  unavailable or buffered. Both HTTP modes write through the existing POST endpoints.
-- Each connection negotiates independently (a phone behind a restrictive proxy can play with a presenter on WebSocket).
-- A rejected token or channel claim is an error, not a reason to switch transports. In-flight writes are not replayed
-  on disconnect.
+- Negotiate per connection: **WebSocket** (`ws:` HTTP, `wss:` HTTPS) → **SSE**
+  → **HTTP long polling** if stream unavailable/buffered. Join/leave via HTTP;
+  both HTTP transports write via POST.
+- Rejected token/channel claim → error, never fallback. Never replay in-flight writes on disconnect.
 
 Custom clients:
 
@@ -39,11 +36,11 @@ link.send("p1", "hello");    // false once the pipe is closed
 link.close();
 ```
 
-- **Channels.** 1-32 lowercase letters, digits, `_`, `.` or `-`, starting with a letter. One presenter window owns a
-  channel; a second window asking for it gets `error`. A stream subscribes to at most 4 channels.
-- **Presenter side.** `CracktroRoom.pipe` reopens the presenter stream as `GET events?pipe=<channels>`, claiming the
-  channels. Frames to phones go in batches to `POST pipe` with `{ ch, messages: [[participantId, frame], …] }`, one
-  request in flight per channel (keeps order). The reply lists recipients with no stream on the channel as `gone`.
+- **Channels.** 1-32 lowercase letters, digits, `_`, `.` or `-`; letter first.
+  ≤ 4 per stream. One presenter owner per channel; second claim → `error`.
+- **Presenter side.** `CracktroRoom.pipe` claims channels by reopening `GET events?pipe=<channels>`.
+  Batch `POST pipe` with `{ ch, messages: [[participantId, frame], …] }`.
+  One in-flight request/channel for ordering. No recipient stream → `gone`.
 - **Participant side.**
   - Open `GET /api/events?pipe=<channels>`; receive `event: pipe` messages `{ ch, data: [frames] }`, or
     `{ ch, closed: true }` when the owner goes away. `{ ch, open: true }` announces an owned channel, including to
@@ -51,11 +48,10 @@ link.close();
   - Send with `POST /api/send` and `{ ch, data: [frames] }` (1-64 strings, at most 16 KiB); needs its own stream on
     that channel and an owner. The owner receives `{ ch, from, data }`, then `{ ch, from, closed: true }` once the
     participant has no stream on the channel (closed, left or kicked).
-  - The built-in phone subscribes to Repotown's upstream `city-play` channel. **Play Repotown** opens the
-    release-owned controls on this listener, reusing the participant credential (no new room or identity); the back
-    link returns to quizzes, votes and scores. Joining a game creates a temporary actor for that participant id. The
-    presenter uses the room roster for the GitHub photo or anonymous mascot, never an identity or avatar from a game
-    command.
+  - Built-in phone → `city-play`. **Play Repotown** opens release controls on same listener;
+    reuse participant credential, room and identity. Back → quizzes, votes and scores.
+    Join → temporary actor per participant id. Use roster for GitHub photo/anonymous
+    mascot; never trust identity or avatar from game commands.
 - **Limits.** Participant sends: burst 40, then 20/s per participant, 500/s room-wide. Presenter `pipe` body ≤ 1 MiB.
   A participant stream more than 256 KiB behind is closed; keep frames well under that.
 - **Compatibility.** Streams without `?pipe=` never see `event: pipe`; the phone page ignores unknown event types.

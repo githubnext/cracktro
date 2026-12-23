@@ -1,11 +1,10 @@
 # Build a slide animation graph
 
-Start with the **still**. What relationship must the audience see without
-motion? Draw that state in HTML or SVG, label it, then decide what moves
-first and what responds. Apply [John Lasseter's staging and secondary
+Draw and label the relationship as a **still** in HTML or SVG. Choose
+lead and response using [John Lasseter's staging and secondary
 action][staging]: in the [radar slide](starter/deck/feature-animation-graph.js)
-the arm leads, the echo rides on it, and the bearings stay put. Nesting the
-echo inside the rotating arm removes the need for a second angle calculation.
+the arm leads and the bearings stay fixed. Nest the echo inside the rotating
+arm to share its angle.
 
 ## Choose the smallest clock
 
@@ -230,27 +229,24 @@ Two production talks address what happens when motions overlap:
 
 ## Check before shipping
 
-**Target 60 fps; require at least 30 fps during motion.** That leaves
-about 16.7 ms per frame at the target and 33.3 ms at the floor, including
-style, paint and compositing. Run the [performance guard](perf.md) on the
-served deck at 1080p. For the loom, two 8 s windows cover a full cycle:
+**Target 60 fps; require at least 30 fps during motion.** Budget 16.7 ms
+target, 33.3 ms maximum including style, paint and compositing. Run
+[performance guard](perf.md) at 1080p on served deck. Loom cycle: two 8 s windows.
 
 ```sh
 node <skill-dir>/perf/perf.mjs --root <deck-dir> --path /index.html --slides feature-orbital-loom --window 8000 --min-fps 30
 node <skill-dir>/perf/graph-fps.mjs 'http://127.0.0.1:4329/#feature-orbital-loom' --flow 16
 ```
 
-Check the busiest morph and the longest frame gap, not just the average.
-The first command counts browser frames. The second samples a continuously
-changing host channel on a running deck and fails if any measured second
-has fewer than 30 changes. Avoid tracks with intentional holds. If it falls behind,
-remove repeated blur and shadow work, isolate static artwork from repaint,
-then remeasure. Don't speed up the score or add a second timer.
+Check busiest morph and longest gap, not just average. First command:
+browser frames. Second: continuously changing host channel; <30 changes
+in any measured second → fail. Avoid intentional holds. Slow → remove
+repeated blur/shadow work, isolate static art from repaint, remeasure.
+Never speed score or add second timer.
 
-For dense geometry, try the loom's [worker canvas](mechanics-lifecycle.md#worker-graph-loop)
-before creating hundreds of styled elements. For pixel effects such as
-flow or glow, use a [WebGL shader](shaders.md) driven by the same graph
-values. Keep labels in HTML/SVG and check the still and WebGL-off versions.
+Dense geometry → try loom's [worker canvas](mechanics-lifecycle.md#worker-graph-loop)
+before hundreds of styled elements. Flow/glow → [WebGL shader](shaders.md),
+same graph values. Keep HTML/SVG labels. Check still and WebGL-off versions.
 
 1. Serve over HTTP(S). Inspect the host's computed variables at entry, a
    key and the hold. Check `cracktro:error` and [diagnostics](diagnose.md);

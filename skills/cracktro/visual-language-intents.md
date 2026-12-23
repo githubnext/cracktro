@@ -3,14 +3,13 @@
 Before implementation, name the subject, evidence and the directed relationship
 that answers the question. Try the [flat alternative](art-direction.md) first.
 
-§1 and §2 of the [visualization pattern language](visual-language.md) (layers, evidence tags). Load when naming
-what a data slide must show and how its states unfold.
+See [visualization pattern language](visual-language.md) for layers and evidence tags.
 
 ## 1. Analytical intents
 
-Name the relationship before the chart. Intents follow the Financial Times Visual Vocabulary [H] (a
-relationship-first chooser, neither exhaustive nor a wizard); Cracktro adds `hierarchy` and `uncertainty`.
-Keep one primary intent per slide; list a second only when the slide also answers it.
+Choose one primary intent before choosing a chart. List a second only if the
+slide answers it too. Intents follow the Financial Times Visual Vocabulary [H]
+plus `hierarchy` and `uncertainty`.
 
 | Id | The audience must see | FT category | Strong first options (§3) |
 |---|---|---|---|
@@ -40,9 +39,8 @@ Keep one primary intent per slide; list a second only when the slide also answer
 
 ## 2. Visual narrative patterns
 
-How visual states unfold across a slide's steps. Sources (Bach et al. narrative design patterns and data-comics
-patterns, Segel & Heer tactics) are descriptive design spaces [H]; none measured effectiveness. Pick the pattern
-that serves the takeaway, then find a §3 technique that carries it.
+Takeaway → step pattern → §3 technique. Bach et al. narrative design and
+data-comics patterns, Segel & Heer tactics: descriptive [H], not measured effectiveness.
 
 | Id | States unfold as | Serves | Source patterns | Pitfall |
 |---|---|---|---|---|

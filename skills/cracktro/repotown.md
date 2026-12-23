@@ -1,7 +1,7 @@
 # Render GitHub simulations with RepoTown
 
-Use a playable town to show how GitHub work fits together. Start from one question (e.g. **What's holding up this
-pull request?**), use synthetic data, and report outcomes from the running simulation, not a scripted result.
+Ask one question (e.g. **What's holding up this pull request?**). Use synthetic data;
+report simulated outcomes, never scripted results.
 
 - [Repotown](https://github.com/githubnext/repotown) owns the game, renderer, simulation, worker, protocol, authoring tools and game tests. Cracktro uses the **v0.0.2** runtime with the resident roster and portraits pinned separately from upstream `main`.
 - Standalone play, history mining and live GitHub modes use Repotown's CLI; Cracktro's preview server exposes no GitHub game write APIs.
@@ -16,7 +16,10 @@ Read `.github/cracktro.md` for deck and slide-list paths; adjust the installed s
 node .agents/skills/cracktro/scaffold.mjs --with repotown
 ```
 
-- The scaffold detects `CracktroRepotown`, `RepoTown.mount` and other member access, `window.RepoTown` or `repotown.js`, not the name alone in a title. Use `--with repotown` for indirect references. It copies the adapter, upstream browser modules, worker, assets, license, release manifest and room client. Everything is served locally; viewers never download executable code from GitHub or a CDN.
+- Scaffold detects `CracktroRepotown`, `RepoTown.mount` or other member access, `window.RepoTown`
+  or `repotown.js`, not titles. Indirect reference → `--with repotown`.
+  Serve copied adapter, modules, worker, assets, license, manifest and room client locally.
+  Never download executable code from GitHub/CDN at runtime.
 - In `index.html` load `runtime.js`, then `<script defer src="./repotown.js"></script>`, then deferred slide scripts, then `deck.js`.
 
 Save as `deck/ci-tour.js`:
@@ -57,9 +60,8 @@ node .agents/skills/cracktro/serve.mjs --port 0
 
 ## Direct a software development story
 
-Treat the town as a film set: open wide, then follow one issue and its linked PR. Cut when responsibility changes or
-progress blocks. Hold each shot long enough to read one **broadcast message**: a short on-screen caption saying what
-the buildings alone can't.
+Open wide, then follow one issue and its linked PR. Cut at handoffs or blockers.
+Hold each shot for one readable **broadcast message** explaining what buildings can't show.
 
 Example for **What's keeping the approved fix from merging?**:
 
@@ -71,10 +73,12 @@ Example for **What's keeping the approved fix from merging?**:
 | Recovery | Return to `p2` for a revised patch, then show a new run passing. | Contributor: Both labels now match. CI passed. |
 | Payoff | Show the merge, then return to the original plot. | Maintainer: Fix merged. Issue closed. |
 
-- Pause on the failure before revealing the fix; let the audience predict. End on the state that answers the question (a merge is not proof of deployment).
-- Scripted film: label it synthetic and follow the [starter City slide](starter/deck/feature-city.js): `viewer.update(state(step))`, then `viewer.select(id)` on an entity in that snapshot; keep IDs stable across cuts.
-- Show the broadcast as a step caption over the town, not a room network message; include action and message in Reading view; step backward to check shot and caption rewind together.
-- Live play: cue cuts and messages from observed state; never announce a failure or merge just because the storyboard says so.
+- Hold failure for predictions. End on answer; merge ≠ deployment.
+- Scripted → label synthetic. Follow [starter City slide](starter/deck/feature-city.js):
+  `viewer.update(state(step))` → `viewer.select(id)` from snapshot. Keep IDs stable.
+- Broadcast via step caption, not room message. Include action + message in Reading.
+  Back → check shot and caption rewind together.
+- Live → cue cuts/messages from observed state only. Never script failure or merge.
 
 ### Adapter lifecycle
 
@@ -107,7 +111,12 @@ game.destroy();
 
 ## Shared rooms and participants
 
-- Run `serve.mjs --room` and open the private presenter URL. The adapter passes `window.CracktroRoom` (or explicit `room`) to `RepoTown.mount`; Repotown reuses the roster, participant IDs, avatars and authenticated pipes and never starts another room or rejoins participants. `players: false` disables phone play.
-- The phone discovers the upstream `city-play` channel and offers **Play Repotown**: release-owned controls on the same origin, reusing only that phone's participant credential from sessionStorage. **Back to the presentation** returns to quizzes, votes and scores. No presenter token or game server code is served on the participant listener. The upstream UI still says "City".
-- Pipe owners announce availability: subscribers get `{ ch, open: true }` on claim (and when joining an owned channel) and `{ ch, closed: true }` on release. The room doesn't interpret game frames.
+- `serve.mjs --room` → open private presenter URL. Adapter passes `window.CracktroRoom`
+  (or `room`) to `RepoTown.mount`. Reuse roster, IDs, avatars and authenticated pipes.
+  No second room or rejoining. `players: false` disables phone play.
+- Phone `city-play` → **Play Repotown** (upstream "City"). Same-origin controls;
+  reuse only phone's participant credential from sessionStorage. **Back to the presentation**
+  → quizzes, votes and scores. Never serve presenter token or game server code to participants.
+- Pipe claim/late join → `{ ch, open: true }`; release → `{ ch, closed: true }`.
+  Room never interprets game frames.
 - Replicated clients: `RepoTown.hostRoom(server, { room: CracktroRoom })`, `RepoTown.roomEndpoint({ url, token })`.

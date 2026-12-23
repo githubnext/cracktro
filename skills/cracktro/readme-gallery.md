@@ -2,14 +2,12 @@
 
 ## Prerequisites
 
-- A layout (`.github/cracktro.md`) and a built deck at its `serve`/`page`.
-- An existing Playwright (`playwright`, `@playwright/test` or
-  `playwright-core`, in the project, skill location or global npm root,
-  including `@playwright/cli`). Set `CHROME_PATH` to an installed Chrome or
-  Chromium when Playwright's own browser is missing. Nothing is installed.
-- For uploads only: `gh` signed in with push access to the repository, using an
-  OAuth token or personal access token. GitHub App tokens are rejected.
-  GitHub Enterprise Server has no attachment upload endpoint.
+- `.github/cracktro.md` and built deck at `serve`/`page`.
+- Existing `playwright`, `@playwright/test` or `playwright-core` (project, skill or
+  global npm, including `@playwright/cli`). Browser missing? Set `CHROME_PATH` to
+  installed Chrome/Chromium. No installs.
+- Uploads: `gh`, push access, OAuth or personal access token. No App tokens.
+  No attachment endpoint on GitHub Enterprise Server.
 
 ## PR screenshots
 
@@ -28,11 +26,9 @@
 
 ## Refresh the README gallery
 
-Only on request. `verify/gallery.mjs` serves the layout's `serve`, opens its
-`page`, captures 5 slides' final builds as chrome-free 1920×1080 `.stage` PNGs
-(reduced motion), uploads them as GitHub user attachments and rewrites the
-README between two markers (first slide full width, others two per row, each
-linking to `<url>#<id>`).
+Only on request, run `verify/gallery.mjs`. It uploads five settled 1920×1080 `.stage`
+PNGs (reduced motion, no chrome) as GitHub attachments and replaces the marked
+README section. Link each slide to `<url>#<id>`; show the first full width, then two per row.
 
 1. Add the markers once where the gallery belongs, usually after the intro:
 
@@ -51,20 +47,14 @@ linking to `<url>#<id>`).
    node <skill-dir>/verify/gallery.mjs <id1>,<id2>,<id3>,<id4>,<id5> --dry-run
    ```
 
-4. View every PNG. Reject and replace slides with clipped or overlapping text,
-   an empty or mid-transition stage, placeholder data or anything private.
-
-5. Run without `--dry-run`. `--link <url>` sets the deck URL (default: the
-   layout `url`; with none, images are not linked). `--readme` and `--out`
-   change the README and PNG directory (default `screenshots/gallery`).
-
-6. Verify the README diff: only the marked block changed, it holds 5
-   `https://github.com/user-attachments/assets/` URLs and no local paths.
-   Do not commit the PNGs; delete them or keep the output directory ignored.
-
-7. Publish: fresh uploads 404 for everyone else until a saved issue/PR body
-   references them, so paste the block into the README PR's description (or a
-   comment on it). Then confirm each URL serves without authentication:
+4. Inspect every PNG. Replace clipped, overlapping, empty, mid-transition,
+   placeholder or private slides.
+5. Drop `--dry-run`. `--link <url>` overrides layout `url`; absent both, no links.
+   `--readme` selects README; `--out` selects PNG directory (default `screenshots/gallery`).
+6. Verify README diff: marked block only, 5 `https://github.com/user-attachments/assets/`
+   URLs, no local paths. Delete or ignore PNGs; never commit.
+7. Paste block into README PR description or comment. Until referenced, others get 404.
+   Check each URL without authentication:
    `curl -sL -o /dev/null -w '%{http_code} %{content_type}\n' <url>` prints
    `200 image/png`.
 

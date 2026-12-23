@@ -3,23 +3,21 @@
 ## Design the assessment
 
 Emit **claim -> evidence -> task -> alternative explanations -> decision** [R21].
-Example: diagnose CI failure -> cite log/cause/safe action -> novel failed
-workflow -> rule out tool/access barriers -> targeted feedback or readiness.
+Example: diagnose CI failure → cite log/cause/safe action → novel failed
+workflow → rule out tool/access barriers → targeted feedback or readiness.
 
-Before outcomes: define rubric, criterion, adjudication, equivalent forms,
-assistance policy. Pilot clarity/alignment/difficulty/shortcuts; sample enough
-tasks and estimate scorer agreement. Validity concerns interpretation/use in
-context, not a permanent property of a grader.
+Predefine rubric, criterion, adjudication, equivalent forms, assistance.
+Pilot clarity/alignment/difficulty/shortcuts. Sample enough tasks; estimate
+scorer agreement. Validate in context.
 
-Embedded predictions, choices, and explanations can support assessment [R21].
-Disclose collection, purpose, decision effects, access/challenge rights; minimize
-data. Code tests establish artifact behavior, not understanding. Add explanation,
-novel debugging, or delayed unsupported work. Validate automated labels/graders
-against human-coded responses; include abstention.
+Embedded predictions/choices/explanations [R21] → minimize data; disclose collection,
+purpose, decision effects, access/challenge rights. Code tests → add explanation,
+novel debugging or delayed unaided work. Validate automated labels/graders
+against human coding; allow abstention.
 
 ## Metric reference
 
-Suggested operational definitions, not a single validated instrument.
+Suggested measures, not validated instrument.
 [Evidence rules](SKILL.md#evidence-rules).
 
 | Metric | Protocol / observations | Main threats |
@@ -35,7 +33,7 @@ Suggested operational definitions, not a single validated instrument.
 | Cognitive load | Consistent validated/piloted post-task mental-effort scale; wording, timing, task/context [R34] | Self-report, not direct cognitive state; gaze/time/clicks/errors not interchangeable |
 | Mastery coverage | Competencies meeting evidence criterion / defined denominator; separate uncertainty [R12, R21] | Weak/redundant objectives, invalid criteria, changing denominator |
 
-Keep engagement proxies separate; do not invent one weighted "learning score."
+Separate engagement proxies. No weighted "learning score."
 
 ## Run a study
 
@@ -43,19 +41,18 @@ Keep engagement proxies separate; do not invent one weighted "learning score."
    sample size/attrition rationale, exclusions, missing-data handling, subgroup
    analyses, assignment, and stopping rule. Candidates:
    [research backlog](https://github.com/githubnext/cracktro/blob/main/docs/learning-references.md#research-backlog).
-2. Randomize learners/groups where feasible. Match content/exposure; plan
+2. Randomize learners/groups if feasible. Match content/exposure; handle
    clustering, contamination, consent/privacy/ethics.
-3. Use equivalent pre/post/delayed forms; counterbalance where practical.
+3. Match pre/post/delayed forms; counterbalance if practical.
    Blind open-response scorers; estimate agreement.
 4. Record version, actual exposure, help, deviations, noncompletion, outside
    practice. Analyze assigned conditions as planned; report uncertainty/harms.
-5. Pilot small workshops for instrumentation, task clarity, variance; do not
-   turn an underpowered null or synthetic run into efficacy evidence.
+5. Pilot small workshops: instrumentation, clarity, variance. Underpowered
+   null/synthetic run ≠ efficacy evidence.
 
 ## Agent tasks
 
-Load only the row needed. Findings need source location, evidence, consequence,
-and bounded correction; separate machine checks from human validation.
+Report location → evidence → consequence → bounded fix. Machine checks ≠ human validation.
 
 | Task | Agent output | Human/empirical boundary |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Performance and workers
 
-Historical `@msagl/core` 1.1.25 benchmarks, before the 1.1.28 layered ordering and PivotMDS optimizations. Do not use these timings as current performance limits. Deck layout choices follow [graph-layout.md](../../graph-layout.md); precompute large graphs so layout cost never reaches the presentation.
+Historical `@msagl/core` 1.1.25 timings, before 1.1.28 layered ordering/PivotMDS optimizations. Not current limits. Decks → [graph-layout.md](../../graph-layout.md); precompute large graphs.
 
 ## Benchmarks
 
@@ -40,10 +40,10 @@ Bundling: 486 ms at 200 nodes, 2 987 ms at 1k.
 
 ### Takeaways
 
-- Routing dominates on large graphs; `Spline` is superlinear in time and memory. Above ~300 nodes use `Sleeve`, above ~3000 `StraightLine`, above ~5000 nodes MDS over force.
-- Lay out with `EdgeRoutingMode.None` first, route in a second pass ([edge-routing](edge-routing.md#two-phase-layout-and-re-routing)).
+- Large graphs → routing dominates. `Spline` time/memory superlinear. Above ~300 nodes → `Sleeve`; above ~3000 → `StraightLine`; above ~5000 → MDS over force.
+- `EdgeRoutingMode.None` first → [second-pass routing](edge-routing.md#two-phase-layout-and-re-routing).
 
 ## Cracktro worker and precompute path
 
-- Cracktro owns the worker lifecycle, cancellation and vendored engine: `node <skill-dir>/scaffold.mjs --with graph`, then `CracktroGraph` + `graph/layout.mjs` ([graph.md](../../graph.md)) or `graph/diagram.mjs` ([diagram-layout.md](../../diagram-layout.md)).
-- The graph worker is an engine file importing only the scaffolded `msagl.js`. Never create a custom worker, copy an upstream bundle, use Blob/inline worker source, or load MSAGL from a CDN.
+- Run `node <skill-dir>/scaffold.mjs --with graph`, then `CracktroGraph` + `graph/layout.mjs` ([graph.md](../../graph.md)) or `graph/diagram.mjs` ([diagram-layout.md](../../diagram-layout.md)).
+- Cracktro owns lifecycle/cancellation. Engine worker imports scaffolded `msagl.js` only. No custom, Blob or inline workers, upstream bundles or CDNs.

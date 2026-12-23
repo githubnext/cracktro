@@ -1,40 +1,32 @@
 # Runtime bugs and end-of-run reflection
 
-Load when you suspect a defect in the reusable Cracktro runtime/engine (not ordinary deck
-edits or feature work), or when a deck session has ended and needs a reflection.
+Engine defects or post-session reflection only.
 
 ## Bug record
 
-- Keep one sanitized bug record per run. With coordinated child chats, one read-only scribe
-  may maintain it; without messaging, keep it in the parent and say so at handoff.
-- Record status (suspected/confirmed/disproved), a synthetic repro, observation vs
-  hypothesis, the local fix and its verification. Never relay consumer content or raw logs.
+- One sanitized record per run. Optional read-only child scribe. No messaging?
+  Keep in parent; disclose at handoff.
+- Status (suspected/confirmed/disproved), synthetic repro, observations vs hypotheses,
+  local fix, verification. Never relay consumer content or raw logs.
 
 ## Provenance
 
-- Before changing the runtime, record installed upstream provenance from the active skill
-  metadata (`metadata.github-repo`, `metadata.github-ref`, `metadata.github-tree-sha`; see
-  [Version and source](SKILL.md#version-and-source)) or the matching installed-skill entry.
-- A tree SHA is not a commit SHA. Absent or non-upstream provenance is **unknown**, never the
-  consumer's HEAD or the latest upstream release.
-- Compare vendored and canonical engine files where possible and record divergence.
+- Before edits: record [installed provenance](SKILL.md#version-and-source) from active skill
+  or matching install entry: `metadata.github-repo`, `metadata.github-ref`, `metadata.github-tree-sha`.
+- Tree SHA ≠ commit SHA. Missing/non-upstream: **unknown**, never host HEAD or latest release.
+- Compare vendored vs canonical engine where possible. Record differences.
 
 ## Handoff issue suggestion
 
-- If no runtime bug was actually fixed, do not suggest an issue.
-- Otherwise review the diff, verification and the scribe's final draft, then suggest a
-  copy-ready issue-as-intent for [githubnext/cracktro](https://github.com/githubnext/cracktro/issues):
-  problem, desired outcome, minimal synthetic repro, expected/actual behavior, public upstream
-  area, provenance or unknown, implementation-independent acceptance criteria with regression
-  coverage, verification and uncertainty.
-- A local fix is evidence, not a prescribed implementation or proof of an upstream repro.
-- Remove all consumer/user content, identifiers, paths, URLs, screenshots and code. Never
-  invent missing evidence; never create the issue without an explicit request.
+- No runtime fix? No issue suggestion. Otherwise review diff, verification and scribe draft.
+- Draft [upstream issue](https://github.com/githubnext/cracktro/issues): problem, goal,
+  minimal synthetic repro, expected/actual, public area, provenance or unknown,
+  implementation-neutral acceptance criteria, regression coverage, verification, uncertainty.
+- Local fix: evidence only, not upstream repro or prescription. Strip consumer/user content,
+  identifiers, paths, URLs, screenshots and code. Never invent evidence. File only on explicit request.
 
 ## Session reflection
 
-To review a completed deck session and its child sessions, start a **fresh** session and
-follow [reflection/SKILL.md](reflection/SKILL.md). It reviews the skill and tooling, not the
-deck's story or design. Inspect generated helpers, including successful ones, group them by
-task across sessions and check for gaps in current Cracktro tools. File at most one anonymized
-issue. Never run the reflection inside the session being reviewed.
+**Fresh session only**: follow [reflection/SKILL.md](reflection/SKILL.md).
+Review parent and children for tooling gaps, not story/design. Group generated helpers
+by task, successes included. At most one anonymized issue.

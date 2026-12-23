@@ -3,11 +3,10 @@
 [Directed scenes](art-direction.md) reject ambient motion on evidence, labels,
 axes and measured marks. Keep atmosphere removable and export neutral.
 
-When a presenter holds a step, what would still be moving? A mascot can
-breathe, a cloud drift or a motor shake. Keep the main action unmistakable
-with **Q** pressed. Leave text, code, tables, data marks, axes, measurements,
-precision diagrams and the camera still. Decoration is not a step, interaction,
-simulation or evidence of activity. It earns no liveness credit.
+During holds, let a mascot breathe, a cloud drift or a motor shake. Keep
+the main action clear with **Q** pressed. Freeze text, code, tables, data
+marks, axes, measurements, precision diagrams and camera. Never count
+decoration as a step, interaction, simulation or liveness evidence.
 
 ## One property
 
@@ -152,11 +151,11 @@ tooling can pass `{ ambientTime, signals }` to `evaluateAt` independently of
 the score time. `null` requests neutral. No per-object worker, timer or rAF.
 
 Serve `skills/cracktro` and open [On standby](ambient/examples/index.html).
-Watch an entire idle interval, advance and reverse, open evidence, switch
-tabs and revisit. Look for synchronized crowds, drifting labels or a jump on
-resume. Compare Q, `?motion=0`, OS reduced motion, `still()` and PDF: keep
-all information and suppress offsets. Check forced colors. Test the fallback
-for standalone shader effects; [3D scenes](cracktro3d-storytelling.md) assume WebGL2.
+Watch full idle interval. Advance, reverse, open evidence, switch tabs,
+revisit. Flag synchronized crowds, label drift, resume jumps.
+Q, `?motion=0`, OS reduced motion, `still()`, PDF → all information,
+no offsets. Check forced colors and standalone shader fallback;
+[3D scenes](cracktro3d-storytelling.md) assume WebGL2.
 Run `node perf/perf.mjs --root . --path '/ambient/examples/?bench'` from the
 skill directory. Add recipes as reviewed registry rows, update public types
 and run `node ambient/catalog.mjs`. See [research and limits](../../docs/references.md#ambient-motion).

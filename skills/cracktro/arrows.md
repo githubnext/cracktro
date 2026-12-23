@@ -1,8 +1,7 @@
 # Arrows
 
-Use for any SVG arrow, wire, jump arc or callout pointer. A head bent off its line, floating beside it or
-pointing where the line does not go reads as a mistake from the back row. Node-link graphs beyond a handful
-of nodes are not hand-drawn: `graph.js` routes their edges and draws their heads (`graph.md`).
+Align SVG arrow, wire, jump arc and callout heads with the shaft endpoint and tangent.
+Beyond a handful of nodes, let `graph.js` route edges and draw heads (`graph.md`).
 
 ## Prefer markers
 
@@ -38,13 +37,11 @@ Run on the deck's slide sources before review (dependency-free):
 node <skill-dir>/verify/arrows.mjs <deck>
 ```
 
-It pairs each three-point chevron head (literal `<path d="…">` or `s("path", { d: "…" })`) with the shaft
-that starts or ends at its apex and reports:
+Three-point chevron (literal `<path d="…">` or `s("path", { d: "…" })`) → shaft starting/ending at apex:
 
-- **skewed**: the wings' bisector is more than `--max-skew` degrees (default 8) off the shaft's end tangent,
-  or both wings sit on one side. The message includes a symmetric replacement `d`.
-- **detached**: the apex lies on the shaft's line but more than `--join` pixels (default 6) past or short of
-  its end.
+- **skewed**: bisector deviates from end tangent by > `--max-skew` degrees (default 8)
+  or both wings on same side. Use suggested symmetric `d`.
+- **detached**: apex on shaft line, > `--join` pixels (default 6) past or short of endpoint.
 
 Exit **0** clean, **1** broken arrows, **2** tool error. Paths with `${…}` placeholders or a `transform`, and
 arc (`A`) shaft ends, are skipped: test generated arrows with `lintArrows([{ d }])` and still review the

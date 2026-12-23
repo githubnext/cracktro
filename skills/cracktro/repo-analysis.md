@@ -1,9 +1,8 @@
 # Analyze a GitHub repository: playbook
 
-Load when: phase 1 to 3 research (`default-deck.md`); slide claims repo health, activity, team, code,
-popularity, supply chain; analysis-only report. Output: question-led findings with window, snapshot,
-validity notes; feed `context.md`, `inventory.json`, dossier `evidence[]` (`level: "context"` unless
-attributed). Distilled from MSR/ICSE/FSE/EMSE work and industry tools; sources + pitfalls in
+`default-deck.md` phases 1–3, repo claims, analysis-only reports: record findings,
+window, snapshot, validity in `context.md`, `inventory.json`, dossier `evidence[]`
+(`level: "context"` unless attributed). See
 [references](https://github.com/githubnext/cracktro/blob/main/docs/references.md#repository-analysis).
 
 Rules:
@@ -16,15 +15,15 @@ Rules:
 
 ## 1. Frame the questions
 
-Pick lenses the deck or report needs. Phase 1: product, activity, team shape. Phase 2: delivery,
-automation, supply chain. Phase 3: lenses the story `intent.questions[]` asks.
+Phase 1 → product, activity, team shape. Phase 2 → delivery, automation, supply chain.
+Phase 3 → follow `intent.questions[]`.
 
 | Lens | Question | Signals |
 |---|---|---|
 | Product | What is it, for whom, how mature? | README, docs, topics, releases, age, license |
 | Activity + flow | Is work moving? Where does it wait? | commits/week, PR + issue flow (`github-usage-mining.md`) |
 | Team shape | How many hands? Concentrated? Newcomers welcome? | active contributors, truck factor, first-time contributors, first response |
-| Code | Where does change concentrate? How is it wired? | size, languages, churn hotspots, ownership (`CODEOWNERS`); definitions, references and call graphs from a language server (`lsp.md`); large codebases: hybrid search (`qmd.md`) and an off-the-shelf code graph with impact and affected tests (`codegraph.md`) |
+| Code | Hotspots? Dependencies? | size, languages, churn, ownership (`CODEOWNERS`); definitions, references, calls (`lsp.md`); large repos → hybrid search (`qmd.md`), impact graph + affected tests (`codegraph.md`) |
 | Delivery | How is change verified + shipped? | workflows, runs, releases, deploys (`github-actions.md`) |
 | Automation | Who/what does the work? | bot + agent share of PRs, comments, commits |
 | Supply chain + security | What does it depend on? How hardened? | SBOM, Dependabot, Scorecard checks, pinning, permissions |
@@ -32,25 +31,18 @@ automation, supply chain. Phase 3: lenses the story `intent.questions[]` asks.
 
 ### Map the project before outlining
 
-Start with the audience's question. Use an existing project ontology when available,
-or sketch a few concepts and directed relationships from the README, code and
-examples. Name the verbs: what calls, produces, constrains or verifies what?
-Check each relationship against a primary source. A missing link is a research
-question, not permission to invent a connection.
+Map question onto project ontology or sketch edges from README/code/examples.
+Label (calls, produces, constrains, verifies). Verify via primary sources; never invent links.
 
-For example, "Why is the first token slow?" leads from inference to prefill,
-then to the chunked execution path. Compare time to first token with decode
-throughput before claiming an improvement. That contrast gives the story its
-ending; the other kernels can stay in optional examples.
+"Why is the first token slow?" → inference → prefill → chunked execution.
+Compare first-token time vs decode throughput before claiming improvement. Other kernels optional.
 
-This is an authoring aid, not a requirement to publish a graph. Keep the working
-map and tentative findings out of the deck. Only export a separately reviewed,
-publication-approved [snapshot](bibliography.md#ontology-explorer) when requested.
+No working map or tentative findings in deck. Export only requested, separately reviewed,
+publication-approved [snapshot](bibliography.md#ontology-explorer).
 
 ## 2. Qualify the repository first
 
-Perils of mining GitHub: most repos personal, inactive or mirrors; PRs merged outside GitHub look
-unmerged; history rewritten; issues tracked elsewhere. Check before any count:
+Check before counting:
 
 ```bash
 gh repo view "$REPO" --json isFork,isMirror,isArchived,isTemplate,pushedAt,createdAt,defaultBranchRef,hasIssuesEnabled,hasDiscussionsEnabled,squashMergeAllowed,rebaseMergeAllowed,mergeCommitAllowed
@@ -60,8 +52,8 @@ gh api "repos/$REPO/community/profile" --jq '{health_percentage, files: (.files 
 - Fork/mirror: upstream holds history + issues. Analyze upstream or say "mirror".
 - Archived or stale `pushedAt`: retrospective window (`default-deck-context.md` §Window).
 - Issues disabled or linked tracker (Jira, Azure Boards, mailing list): issue metrics N/A.
-- Squash/rebase merges: `merged_at` reliable; commit authorship rewritten. PR closed unmerged but change
-  landed (cherry-pick, external merge bot): check commit `(#123)` refs before "rejected".
+- Squash/rebase → use `merged_at`; authorship rewritten. Closed unmerged → check `(#123)` refs
+  for cherry-picks/external merge bots before "rejected".
 - Monorepo: scope by path (`git log -- <dir>`), not whole repo.
 - Generated, vendored, lock files: exclude from size + churn (`linguist-generated`, `vendor/`, `dist/`,
   `*.lock`, `package-lock.json`).
@@ -93,20 +85,19 @@ Window `[start, end)` UTC, snapshot date, raw JSON in `.cracktro-work/raw/`, eac
 | Traffic | `repos/$REPO/traffic/views` | push access only, 14 days, private: never publish |
 
 Automation and agents:
-- Bot: `user.type == "Bot"` or login ends `[bot]`. Also machine users with `User` type: check name
-  patterns, comment templates, activity at all hours; BoDeGHa-style classifier when it matters.
-- Agent-authored PR: author `Copilot` or other agent app, head branch `copilot/*`, agent footer, gh-aw
-  footer `gh-aw-workflow-id:`. Separate cohort from humans + classic bots; humans who merge agent PRs stay human.
-- Report shares (bot, agent, human, unknown); never fold unknown into human.
+- Bot: `user.type == "Bot"` or `[bot]` suffix. Machine `User` → check names, templated comments,
+  round-the-clock activity; use BoDeGHa-style classifier if needed.
+- Agent PR: `Copilot`/agent app, `copilot/*` head, agent footer or `gh-aw-workflow-id:`.
+  Human mergers stay human.
+- Report separate bot/agent/human/unknown shares. Unknown ≠ human.
 
-Cross-repo comparison (benchmark, "typical project"): never compare to all GitHub. Build matched sample
-(language, age, size, activity) via SEART GitHub Search or GH Archive in BigQuery; state criteria.
-GHTorrent stopped collection in 2019: history only. World of Code, Software Heritage: whole-ecosystem
-code + identity questions, heavy; use only when question needs them.
+Benchmark against a matched sample, never all GitHub. State criteria (language, age, size, activity).
+Use SEART GitHub Search or GH Archive in BigQuery; GHTorrent only through 2019.
+Reserve World of Code and Software Heritage for ecosystem code/identity questions.
 
 ## 4. Check validity
 
-Before a number goes in the ledger:
+Before ledger entry:
 
 | Threat | Check |
 |---|---|
@@ -119,15 +110,13 @@ Before a number goes in the ledger:
 | Reliability | rerun query; drop figure that changes beyond snapshot drift |
 | Ethics | public aggregates only; no person ranking; private data stays private (`content-rules.md`) |
 
-SZZ (bug-introducing commits) and defect prediction: noisy; avoid on slides unless the story needs it,
-then say "heuristic".
+Avoid SZZ (bug-introducing commits) and defect prediction. Essential → label "heuristic".
 
 ## 5. Report
 
-Per finding: claim, lens, `level` (`story-evidence.md`), value, source query, window, snapshot,
-uncertainty, alternative. Analysis-only report: **scope + coverage**, **qualification** (§2), **findings**
-(≤5), **threats** (§4), **reproduction** (queries, filters, sample criteria). Follows ACM SIGSOFT Empirical
-Standard for repository mining: sampling, data, filters, threats stated.
+Per finding: claim, lens, `level` (`story-evidence.md`), value, query, window, snapshot,
+uncertainty, alternative. Analysis-only (ACM SIGSOFT Empirical Standard): scope/coverage, qualification
+(§2), ≤5 findings, threats (§4), reproduction (queries, filters, sample criteria).
 
 Never: health score from mixed metrics, universal targets, DORA without deployment data, causal claim
 from repository-wide trend, leaderboard of people.

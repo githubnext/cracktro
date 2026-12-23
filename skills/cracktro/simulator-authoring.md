@@ -1,16 +1,15 @@
 # Authoring a simulator model
 
-Load to write a custom worker model, or to test or tune one. First check the
-[model catalog](simulator-catalog.md#model-catalog) for a built-in model; follow the
-[architecture rules](simulator.md#architecture) for model files.
+Check the [model catalog](simulator-catalog.md#model-catalog) before writing
+a worker. Follow the [architecture rules](simulator.md#architecture).
 
 ## Authoring a model
 
 First check the [band opportunity map](adventure-engines.md): identify the discriminating observation and simpler alternative.
 
-A model is a classic worker script that calls `CracktroSim.simulator(def)` once; the host injects
-`CracktroSim` (no imports). Put the file in the deck folder (beside the slide or under `assets/`)
-and resolve it from the slide script **at file load**, not in `build` or `enter`:
+Call `CracktroSim.simulator(def)` once in a classic worker script (host-injected
+`CracktroSim`, no imports). Save beside the slide or under `assets/`. Resolve
+from the slide script **at file load**, not in `build` or `enter`:
 `new URL("../assets/sim/queue.js", document.currentScript.src).href`. Start from
 [a working worker](sim/work-queue.js); this is a schema sketch, not its scheduling rules:
 
@@ -60,8 +59,7 @@ CracktroSim.simulator({
 
 ### Reader inputs
 
-Declare one `input` message and describe each field in `inputs`; the client renders controls and
-sends them through the standard `Input` RPC (no domain command needed for a slider or button).
+Declare one `input` message. The client renders controls from `inputs` and uses the `Input` RPC.
 
 ```js
 types: { Input: { agents: [1, "uint32"], burst: [2, "uint32"] } },
@@ -75,26 +73,24 @@ inputs: {
 onInput(internal, values, ctx) { /* apply only the fields present */ },
 ```
 
-- Every input field needs an `inputs` entry. Fields are scalar numbers, `bool` or an enum, made
-  `optional` so a request carries only what changed. Numbers need `min < max`; out-of-range values
-  fail with `OUT_OF_RANGE`.
-- Persistent (non-`trigger`) values reset to `default` after every `init` (including `Reset` and
-  replay) and are published in each snapshot's `inputs`. Triggers are one-shot, not stored.
-- Inputs are journaled like commands (backward seek reproduces them). `onInput` may return an
-  object to merge into the published `inputs`. Control styling: [knob kit](simulator-knobs.md).
+- One `inputs` entry per `optional` field (number, `bool`, enum). Send changes only.
+  Numbers: `min < max`; bounds violation → `OUT_OF_RANGE`.
+- Non-`trigger` → `default` after every `init` (including `Reset`/replay); publish in
+  snapshot `inputs`. Triggers one-shot, never stored.
+- Journal inputs like commands for backward seek. `onInput` return object merges
+  into published `inputs`. See [knob kit](simulator-knobs.md).
 
 ### Internal versus public state
 
-`init` returns the *internal* state (event lists, buffers, indexes). Only
-`publicState(internal, at)` is published and must match `State`. Keep it small (tens of fields,
-short arrays, a few KB): snapshots are always complete, never patches; tens of KB at 30 Hz is
-noticeable. Slow publication with `publishHz` or `maxRateHz`.
+Return internal buffers, events and indexes from `init`. Publish only
+`publicState(internal, at)` matching `State`. Keep snapshots to a few KB
+(complete, never patches). Throttle with `publishHz` or `maxRateHz`.
 
 ### Acquiring data
 
-In `init`, inside the worker: `fetch()` a trace or JSONL file, parse, index. Pass URLs or small
-inline text through `config`. Call `ctx.token.throwIfCancelled()` between chunks so leaving the
-slide cancels download and parse. Throwing from `init` fails Initialize with a structured error.
+Worker `init`: `fetch()` trace/JSONL, parse, index. Pass URLs or short text via `config`.
+Call `ctx.token.throwIfCancelled()` between chunks to cancel on leave.
+Throw → structured Initialize error.
 
 ### The clock
 
@@ -127,10 +123,8 @@ Declare only what the model supports; nothing is required.
 | `backwardSeek` | Seeking to an earlier position is allowed | Restore the nearest earlier checkpoint (or re-init) and roll forward |
 | `replay` | Commands are journaled with their positions | Mutating commands are re-applied at the same positions when rolling forward |
 
-- Deterministic models must draw randomness only from `ctx.random()` (seeded PRNG). Otherwise leave
-  `deterministic` off; the host reports that a seek may land on different state.
-- Backward seek without checkpoints replays from the start (slow for long runs); each checkpoint
-  costs one `structuredClone` of internal state.
+- Deterministic → `ctx.random()` only. Otherwise leave `deterministic` off; seeks may diverge.
+- No checkpoints → rewind replays from start. Each checkpoint costs one `structuredClone` of internal state.
 
 ### Cancelable computation
 
@@ -179,5 +173,4 @@ See [script isolation](script-isolation.md) for the host controls needed when te
 
 ## Performance and limitations
 
-Each simulator is a separate OS thread: a handful per slide is fine, dozens are not. Other limits
-are listed with their topics above (public state size, slicing, checkpoints, classic scripts).
+Limit each slide to a handful of simulators; each uses a separate OS thread.

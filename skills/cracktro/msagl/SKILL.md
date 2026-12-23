@@ -6,28 +6,27 @@ license: MIT
 
 # MSAGL layout through Cracktro
 
-Low-level reference for Cracktro's vendored MSAGL engine (`@msagl/core` 1.1.28, msagljs `ac3b12ee`). Upstream snippets here explain engine behavior; they are **not deck entry points**.
+Vendored `@msagl/core` 1.1.28 (msagljs `ac3b12ee`). Upstream snippets **not deck APIs**.
 
-- Deck work goes through Cracktro: after discovering `.github/cracktro.md` ([setup.md](../setup.md)), run `node <skill-dir>/scaffold.mjs --with graph`, then use [graph.md](../graph.md) (large or explorable graphs) or [diagram-layout.md](../diagram-layout.md) (static diagrams).
-- The scaffold copies the pinned `graph.js`, `msagl.js` and license when the deck uses graphs or `--with graph` is given.
-- Never install or bundle `@msagl/core` (or any MSAGL renderer) in a deck, and never build a separate MSAGL worker or viewer.
+- Discover `.github/cracktro.md` ([setup.md](../setup.md)); run `node <skill-dir>/scaffold.mjs --with graph`. Graph use or `--with graph` copies pinned `graph.js`, `msagl.js` and license.
+- Large/explorable → [graph.md](../graph.md). Static → [diagram-layout.md](../diagram-layout.md). Never install/bundle MSAGL or renderers in decks. No custom worker/viewer.
 - Precompute known graphs: `node <skill-dir>/graph/layout.mjs <graph.json> --out <deck>/assets/graphs/<name>.layout.cgl [--check]`.
-- Deck layout/routing preference order: [graph-layout.md](../graph-layout.md#choosing-layout-and-routing) (layered for directed/hierarchical, force only for undirected networks, MDS when layered can't finish; keep bundling; rectilinear only for orthogonal diagrams; no deck-side worker or routing fallback).
+- [graph-layout.md](../graph-layout.md#choosing-layout-and-routing): directed/hierarchical → layered; stalled → MDS. Force only for undirected. Keep bundling. Rectilinear only for orthogonal diagrams. No deck-side routing fallback.
 
 ## References
 
 | Need | Load |
 |---|---|
-| Geometry graph, node boundaries, entry points, Sugiyama / MDS / FastIncremental fields and defaults | [references/layout-settings.md](references/layout-settings.md) |
-| Routing modes, bundling, sleeve, rectilinear, re-routing after moves, arrowheads, edge labels | [references/edge-routing.md](references/edge-routing.md) |
-| Benchmarks to 20k nodes, memory, Cracktro's worker path | [references/performance-and-workers.md](references/performance-and-workers.md) |
-| Positions, curve segment types, SVG path conversion, arrowhead and label boxes | [references/reading-results.md](references/reading-results.md) |
-| Every verified pitfall with reproduction notes and source lines | [references/gotchas.md](references/gotchas.md) |
+| Geometry, entry points, layout fields and defaults | [references/layout-settings.md](references/layout-settings.md) |
+| Routing modes, moves, arrowheads and labels | [references/edge-routing.md](references/edge-routing.md) |
+| Benchmarks to 20k nodes, memory, workers | [references/performance-and-workers.md](references/performance-and-workers.md) |
+| Positions, curves, SVG, arrowhead/label boxes | [references/reading-results.md](references/reading-results.md) |
+| Pitfalls, reproductions, source lines | [references/gotchas.md](references/gotchas.md) |
 | `@msagl/parser`, `renderer-svg`, `renderer-webgl`, `drawing` (context only) | [references/renderers-and-parsers.md](references/renderers-and-parsers.md) |
 
 ## Upstream layout and routing by size
 
-Explains the engine; deck settings follow graph-layout.md. Timings are historical [1.1.25 benchmarks](references/performance-and-workers.md), not measurements of the current build.
+Historical [1.1.25 benchmarks](references/performance-and-workers.md), not current timings.
 
 | Graph | Layout | Edge routing | Typical time |
 |---|---|---|---|
@@ -39,26 +38,26 @@ Explains the engine; deck settings follow graph-layout.md. Timings are historica
 
 ## Recommended settings
 
-Relative to median node height `h`:
+`h` = median node height.
 
-- Layered `NodeSeparation` ≈ 0.75 h, via `commonSettings`. `LayerSeparation` ≈ 1.5 h (values < 30 clamp to 30). Force keeps its default 20.
+- Layered `NodeSeparation` ≈ 0.75 h via `commonSettings`; `LayerSeparation` ≈ 1.5 h (minimum 30). Force: keep 20.
 - `edgeRoutingSettings.Padding = 4` (default 2); `PolylinePadding = 2` (default 1).
-- `Arrowhead.length = max(6, 5 × strokeWidth)` (default 5 is too small at 1.5 px). The curve is trimmed by that length: draw from `curve.end` (base) to `targetArrowhead.tipPosition` (tip).
-- `bundlingSettings.EdgeSeparation = 2` (default 0.5 merges a bundle into one strand). In every other mode set `bundlingSettings = null`.
+- `Arrowhead.length = max(6, 5 × strokeWidth)` (default 5 too small at 1.5 px). Draw trimmed `curve.end` → `targetArrowhead.tipPosition`.
+- Bundled → `bundlingSettings.EdgeSeparation = 2` (default 0.5 merges strands). Otherwise `bundlingSettings = null`.
 - Nodes: rounded rectangles sized to text, `CurveFactory.mkRectangleWithRoundedCorners(w, h, r, r, center)`, `r = min(6, h/4)`.
-- Fallback: catch layout errors, switch to `StraightLine`, `requireRouting()`, `routeEdges` again; give any edge still without a curve a straight `LineSegment`.
+- Engine layout error → `StraightLine`, `requireRouting()`, retry `routeEdges`. Still missing curve → `LineSegment`.
 
 ## Must-know gotchas
 
-See [references/gotchas.md](references/gotchas.md) for details and changes since 1.1.25.
+[Changes since 1.1.25](references/gotchas.md).
 
-1. Coordinates are y-up; flip with `top - y`. Only `layoutGraphWithSugiayma(gg, null, true)` returns screen coordinates.
-2. `bundlingSettings` is sticky: switching back to `Spline` still bundles. Set it to `null`.
-3. Bundling handles overlapping padding, but `Sleeve` can still throw on overlapping obstacles.
-4. Edge labels need curves: with `None` or unrouted edges, label placement can throw `reading 'edgePoints'`.
-5. Use force or MDS for large cyclic or undirected graphs.
+1. Y-up → `top - y`. Only `layoutGraphWithSugiayma(gg, null, true)` returns screen coordinates.
+2. Back to `Spline` → clear sticky `bundlingSettings` to `null`.
+3. Bundling tolerates overlapping padding; `Sleeve` may throw on overlapping obstacles.
+4. Label without curve (`None`/unrouted) → possible `reading 'edgePoints'`.
+5. Large cyclic/undirected → force or MDS.
 
 ## Validation
 
 - Cracktro source checkout: `node --test skills/cracktro/graph/`.
-- Decks: use the scaffolded graph or diagram CLI, preview, run the deck's checks; never add `@msagl/core` as a deck dependency.
+- Decks: scaffolded graph/diagram CLI → preview → checks.

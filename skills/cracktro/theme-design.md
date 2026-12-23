@@ -1,7 +1,7 @@
 # Design a Cracktro skin
 
-Load when creating or restyling a skin. Router and rules for every skin: [theme.md](theme.md); shipped skins:
-[theme-skins.md](theme-skins.md); light and color-vision behaviour: [theme-schemes.md](theme-schemes.md).
+Follow [skin rules](theme.md). Check [shipped skins](theme-skins.md) and
+[light and color-vision behaviour](theme-schemes.md).
 
 ## Steps
 
@@ -77,9 +77,9 @@ paper: {
 
 ## Verify
 
-1. Follow the Preview loop in `SKILL.md`. Open `http://127.0.0.1:4329/cracktro/?skin=<name>#security` (dark band), `#stop-manually-translating-intent-into-code` (light band) and the title slide, and capture `.stage` for each.
-2. Press T and Shift+T: the toast shows title and summary; `document.documentElement.dataset.skin` matches; the share dialog (S) Theme link carries `skin=<name>`.
+1. Follow `SKILL.md` Preview loop. Capture `.stage`: `http://127.0.0.1:4329/cracktro/?skin=<name>#security` (dark), `#stop-manually-translating-intent-into-code` (light), title slide.
+2. T and Shift+T → toast title/summary, matching `document.documentElement.dataset.skin`, share dialog (S) Theme link with `skin=<name>`.
 3. `getComputedStyle(document.documentElement).getPropertyValue("--display")` (and `--sans`, `--mono`, `--ui-accent`) and `CracktroDeck.font("mono")` resolve as designed.
-4. Turn sound on (M) and move across bands: the music, wave and echo match the brief.
-5. From `docs/`: `npm run check:cracktro` and `npx playwright test tests/talk.spec.ts -g "skin"` (cycles every skin). If you changed `runtime.js`, keep the perf guard green (`perf.md`).
-6. In the PR, attach the `.stage` captures for each skin (`SKILL.md` §Tests and pull requests).
+4. Enable sound (M), cross bands. Match music, wave and echo to brief.
+5. From `docs/`: `npm run check:cracktro` and `npx playwright test tests/talk.spec.ts -g "skin"` (all skins). `runtime.js` changed → pass perf guard (`perf.md`).
+6. Attach `.stage` captures per skin to PR (`SKILL.md` §Tests and pull requests).

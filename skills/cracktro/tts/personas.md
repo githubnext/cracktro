@@ -1,12 +1,10 @@
 # Cracktro voice personas
 
-Kiosk captions (`slides.md` Captions) are a two-host GitHub developer-relations
-show: two developer advocates walking the layout's audience through a feature.
-Every caption and generated clip uses these identities; change them only
-together with `voice.json` and a full rebuild.
+Use the same two GitHub developer advocates for all kiosk Captions and clips.
+Changing identities requires updating `voice.json` and rebuilding all clips.
 
 - Read `.github/cracktro.md`'s `audience` summary and Audience section; adapt tone, vocabulary, examples and depth to those readers without changing identities or turn order. Persona tones below are defaults.
-- Turns 1, 3, 5, … are the **Host**; 2, 4, 6, … the **Builder**. Voices are assigned by turn parity, so never give one speaker two consecutive lines.
+- Alternate **Host** (odd turns) and **Builder** (even). Parity selects the voice.
 
 | | Host | Builder |
 |---|---|---|
@@ -43,11 +41,10 @@ Conversation (write):
 
 ## Writing for speech
 
-- One or two short sentences per turn, under ~30 words. Each turn is one utterance: punctuation sets pauses inside it; `timing.turn` sets the hand-off.
+- One utterance per turn: 1–2 short sentences, under ~30 words. `timing.turn` sets hand-off.
 - Spell out symbols: "versus" not "vs.", "and" not "&"; no parentheses, slashes or emoji.
-- Keep product names and acronyms as written; fix pronunciation with a `voice.json` `lexicon` entry (e.g. `gh-aw` → "G H A W", `YAML` → "yammel"), never a respelling in the caption.
-- Keep natural punctuation (commas, sentence ends) for pauses and intonation.
-- Short numbers in words ("two rounds"); keep figures that age out of captions, as for Summaries.
+- Preserve names and acronyms. Fix pronunciation in `voice.json` `lexicon` only (`gh-aw` → "G H A W", `YAML` → "yammel").
+- Natural punctuation for pauses and intonation. Spell short numbers ("two rounds"). Omit ageing figures.
 
 ## Audio identity (`voice.json`)
 
@@ -58,4 +55,4 @@ Conversation (write):
 | Pauses | lead 0.15 s, turn 0.35 s, tail 0.4 s | Natural hand-offs; the tail is a beat before the kiosk moves on. |
 | Loudness | -16 dBFS speech RMS, -1 dBFS peak cap, one gain per slide | Even level across slides, under the synth music. |
 
-Any `voice.json` change (engine, voices, timing, encoding, lexicon) changes the config fingerprint and requires rebuilding every slide (`../voice.md`).
+Any `voice.json` change invalidates fingerprint. Rebuild every slide (`../voice.md`).

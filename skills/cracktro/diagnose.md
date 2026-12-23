@@ -1,20 +1,15 @@
 # Structured diagnostics
 
-Find rendering defects at any slide, step or animation sub-step: where, when
-first seen, cause, and source line. Use screenshots only for aesthetics and
-what structured data cannot show (canvas, WebGL, text baked into images).
-
-Library: `engine/diagnose.js` (copied by the scaffold). CLI:
-`verify/diagnose.mjs`. Fixture with planted defects: `verify/fixtures/diagnose/`.
+Use `verify/diagnose.mjs` (`engine/diagnose.js`) for slide, step and animation
+sub-step defects. Reserve screenshots for aesthetics, canvas, WebGL and raster text.
+Repro fixture: `verify/fixtures/diagnose/`.
 
 ## Agent loop
 
-1. `scan` the changed slides (`--errors` for confirmed defects only).
-2. `explain` (or `inspect`) the element at each finding's `firstSeen`; edit the
-   reported `source` line.
-3. Re-`scan` the same slides; confirm with `snapshot` or `diff`.
-4. After changing steps, text or animation timing, run `describe` so every
-   meaningful text change has a textual equivalent (`a11y.md`).
+1. `scan` changed slides (`--errors`: confirmed defects only).
+2. `explain` or `inspect` at `firstSeen`. Fix reported `source`.
+3. Repeat `scan`. Confirm via `snapshot` or `diff`.
+4. Steps, text or timing changed? Run `describe`. Require text equivalents (`a11y.md`).
 5. `shoot <address>` only to judge colour, balance, typography, art, or
    defects invisible to structured data.
 
@@ -188,22 +183,12 @@ part of the entrance (`entrance`) or still in the settled entrance DOM (`dom`).
 
 - Mid-animation positions are sampled (every boundary plus `--samples`
   between); shorter defects can be missed. Probe with `@k+ms`.
-- Only `document.getAnimations()` motion (CSS animations/transitions, Web
-  Animations) is seekable. Canvas, WebGL and `requestAnimationFrame` motion is
-  captured as-is; the pinned slide clock steadies most clock-driven slides.
-- Runtime exceptions are reported on every slide, not attributed to one.
-- `overlap`, `contrast` and visibility thresholds are heuristics. Background
-  images and gradients don't stop the contrast check, but it uses the solid
-  colours and band underneath, not the image pixels, gradient stops or moving
-  glows. Check those visually in both themes. Without `--axe`, only built-in
-  a11y rules run.
-- `see-through-text` runs at settled positions to avoid catching a background
-  mid-transition. `verify/slide.mjs --diagnose` scans every step in both light
-  and dark themes.
-- Source locations need `?diagnose` from page load; bundled decks point at the
-  served file (no source maps).
-- Assumes the default 1920×1080 stage.
-- SVG text is not checked against surrounding shapes (no layout box);
-  ancestor clipping is still reported.
-- `scan` skips fully clipped-away elements; `explain` the element to find the
-  clipping ancestor.
+- Seekable: `document.getAnimations()` only (CSS transitions/animations, Web Animations).
+  Canvas, WebGL, `requestAnimationFrame`: as-is, slide clock pinned.
+- Runtime exceptions: all slides, no attribution.
+- `overlap`, `contrast`, visibility: heuristics. Contrast uses underlying solid colours/band.
+  Check images, gradients and glows manually in both themes. Built-in rules only unless `--axe`.
+- `see-through-text`: settled positions only. `verify/slide.mjs --diagnose`: every step, both themes.
+- Source locations: load with `?diagnose`. Bundles: served file, no source maps.
+- Assumes 1920×1080 stage. SVG text: ancestor clipping checked, surrounding shapes ignored.
+- Fully clipped? `scan` skips. Use `explain` to locate clipping ancestor.

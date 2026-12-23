@@ -1,6 +1,6 @@
 # Brand Grid
 
-Load when adding, configuring or reviewing a slide that shows third-party logos. The space the logos fill and their turnover carry the scale, without captions or numbers by default. Engine: `engine/brand-grid.js` (`window.CracktroBrandGrid`, types `CracktroDeck.BrandGrid` in `engine/runtime.d.ts`); opt-in, `scaffold.mjs` never copies it. Brand rules for public decks come from `.github/skills/brand-guidelines-research/SKILL.md`; research every logo before publishing.
+Show scale through third-party logo density and turnover, without captions or numbers by default. Add `engine/brand-grid.js` manually (`window.CracktroBrandGrid`, types `CracktroDeck.BrandGrid` in `engine/runtime.d.ts`); `scaffold.mjs` never copies it. Research every logo before publishing using `.github/skills/brand-guidelines-research/SKILL.md`.
 
 ## Rules (mandatory)
 
@@ -130,9 +130,9 @@ Custom overlays: use `reserve` and `slide(config).onRender(t, plan)` (called bef
 
 ## Brand constraints in motion
 
-- Logos never move, resize or flip while visible; they fade in and out of fixed slots. Brands without opacity permission appear and leave instantly, except for unknown permission in internal mode.
-- `validate(plan)` checks minimum size, aspect ratio, clear space (including the reserve), clipping, opacity and duplicates in sampled frames; exposure below `exposureMin` is a warning. The report also lists exclusions and items needing human review.
-- Sizes and clear space are in stage px (`stage`, default 1920×1080); a brand minimum beats `maxLogoHeight`/`maxLogoWidth`. The stage scales to the window (a 40 px logo at 960×540 is 20 CSS px), and the plan does not re-plan on resize. `report.minDisplayScale` is the smallest safe scale; `validate(plan, resolved, { displayScale })` warns below it. Present and record at or above it.
+- Fixed slots. Never move, resize or flip visible logos. No opacity permission → instant entry/exit, except unknown permission in internal mode; otherwise fade.
+- Run `validate(plan)` on sampled frames: minimum size, aspect ratio, clear space (including reserve), clipping, opacity, duplicates. Below `exposureMin` → warning. Check exclusions and human-review list.
+- Measure size and clear space in stage px (`stage`, default 1920×1080). Brand minimum overrides `maxLogoHeight`/`maxLogoWidth`. Resize scales stage, never replans (40 px at 960×540 → 20 CSS px). Present/record ≥ `report.minDisplayScale`; `validate(plan, resolved, { displayScale })` warns below.
 
 ## Reduced motion and navigation
 

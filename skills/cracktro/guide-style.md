@@ -1,21 +1,18 @@
 # Guide slide style
 
-Load to add or restyle a slide that explains **how to use** a gh-aw tool or process. Reference
-slides: `gdr-` (Ask once. The agent picks the guide), `gdl-` (The compiler corrects the agent) and
-`gdp-` (Personas test the guide) hang under Turn Intent to Workflows; `gde-` (Workflows evolve.
-Runs select.) uses the style on the main line right after it. Also follow `brand.md` and
-`mechanics-slides.md` (columns, `under`).
+Teach one gh-aw usage pattern step by step in blue (not `concept-style.md` green).
+Include measured data if useful. Never label a conceptual process or diagram.
+Follow `brand.md` and `mechanics-slides.md` (columns, `under`).
 
-A guide slide teaches one usage pattern step by step, may carry measured data and uses blue
-(versus green in `concept-style.md`). Never label a conceptual process or diagram.
+References under Turn Intent to Workflows: `gdr-` (Ask once. The agent picks the guide),
+`gdl-` (The compiler corrects the agent), `gdp-` (Personas test the guide).
+Next on the main line: `gde-` (Workflows evolve. Runs select.).
 
 ## Ingredients
 
-1. **Column.** `group: "platform"`, `under: "intent"` (head `key: "intent"`); kids follow source
-   order and their `slides.md` sections follow the head's. In another band, hang under that band's
-   matching column head.
-2. **Theme.** Inherit the band `THEME`. Guide styles are dark-only; add `body.light` overrides if a
-   guide slide moves to a light band.
+1. **Column.** `group: "platform"`, `under: "intent"` (head `key: "intent"`).
+   Children in source order; `slides.md` sections after head. Other band → matching head.
+2. **Theme.** Inherit band `THEME`. Dark-only styles; light band → add `body.light` overrides.
 3. **Title block (`gd-head`).** `.kicker` naming tool and topic (`/agentic-workflows · authoring
    loop`), an `h2` equal to the `slides.md` Heading whose second sentence is a blue `<em>` answer,
    then one 30px `p` explaining the mechanism with inline `code`.
@@ -23,9 +20,8 @@ A guide slide teaches one usage pattern step by step, may carry measured data an
    in board pixels. Wires: one `s("svg", { viewBox: "0 0 1700 600" }, ...)` of `s("path", { d })`.
    Shared parts: `gd-lab` (mono uppercase label), `gd-box` (+`.on`), `gd-wire` (+`.on`: blue flowing
    dash), `gd-ok` (blue `✓`), `gd-bad` (orange `✗`).
-5. **One looping process.** `tick(t)` drives a timed phase table, throttled to 110 ms, starting
-   ~1 s after entry; `enter()` resets every element. Show real artefacts (guide names, real
-   `gh aw compile` messages, measured counts), revealed one step at a time.
+5. **One loop.** Reset all in `enter()`. Start phase table ~1 s later via `tick(t)`,
+   throttled to 110 ms. Step through real guide names, `gh aw compile` messages, measured counts.
 6. **Caption (`gd-cap`).** Mono uppercase at `top: 972px`, left of the sound button. Measured data:
    `MEASURED · snapshot <date> · <window>`; synthetic-derived visualization: `SYNTHETIC`.
 7. **Notes.** What/Why/When per `speaker-notes.md`. Only when the slide visualizes synthetic data,

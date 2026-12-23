@@ -67,10 +67,9 @@ window.CracktroDeck.slide({
 
 ## Split a templated slide
 
-Use `splitSlide(content, visual)` when a generated slide should keep its usual
-template on the left and show a diagram, SVG image, or interactive visualization
-on the right. It is available on `CracktroDeck` and in slide build services.
-Opt in by slide ID; leave all other slides on the original template path.
+Call `splitSlide(content, visual)` from `CracktroDeck` or build services to
+keep the template left and place a diagram, SVG or interactive visual right.
+Opt in by slide ID; leave other templates unchanged.
 
 ```js
 CracktroDeck.slide({
@@ -88,14 +87,12 @@ CracktroDeck.slide({
 });
 ```
 
-The helper moves the original elements rather than copying them and returns the
-new `.slide` root. The template retains its own classes but loses its `.slide`
-class, so target its template class for styling. The default stage split is
-60/40; size each element to its pane using `.cr-split-content` and
-`.cr-split-visual`. Check long titles and dense templates at the reduced width.
-For interactive visuals, build them in reviewed deck source, attach their hooks
-to the returned slide, and provide a reading equivalent where needed. A split
-does not create a second slide or consume a navigation step by itself.
+The helper moves both elements into a new `.slide` root. Style the template
+by its retained classes; it loses `.slide`. Size panes with `.cr-split-content`
+and `.cr-split-visual` (default 60/40). Check long titles and dense templates
+at reduced width. Build interactive visuals in reviewed deck source, attach
+hooks to the returned slide and supply a reading equivalent where needed.
+Splitting alone adds no slide or step.
 
 Open `#feature-split-slide` in the full starter deck's Features band to step
 through a workflow run beside its lesson. The
@@ -264,11 +261,10 @@ const BANDS = {
 - `prototypes: { group: "Product name" }` marks every slide in that band,
   including its header, as a research prototype.
 
-For a produced default talk, plan [headed bands](adventure.md) around
-one theme and dramatic question (`story-craft.md` §6). Title, inspiration and
-standalone finale are header-less `solo: true` entries in the **story
-inventory**; this editorial field is distinct from the runtime `solo` map. The
-band-size advisory flags unusually short or long unplanned bands for arc review, not resizing.
+Default talk: one theme and dramatic question per [headed band](adventure.md)
+(`story-craft.md` §6). Title, inspiration, standalone finale → header-less
+`solo: true` in **story inventory**, distinct from runtime `solo` map.
+Unplanned band-size outlier → review arc, don't resize automatically.
 
 ### Worked examples from gh-aw, not host requirements
 

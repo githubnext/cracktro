@@ -5,108 +5,89 @@ description: Design a Cracktro simulation slide that teaches one causal mental m
 
 # Simulation slides
 
-Goal: the reader leaves with transferable intuition about causality, not an animation.
-Check [band fit](../adventure.md) and the [engine map](../adventure-engines.md) before committing to a model.
+Check [band fit](../adventure.md) and [engine map](../adventure-engines.md).
 
-- Before choosing or writing a model, search the
-  [model catalog](../simulator-catalog.md#model-catalog); [simulator.md](../simulator.md) routes
-  to the other simulator guides. Worked example:
+- Search [model catalog](../simulator-catalog.md#model-catalog) first.
+  [Other guides](../simulator.md) ·
   [moving a bottleneck](../starter/deck/feature-simulation.js).
 - Engineering ([lab](../simulator-engineering.md#engineering-lab)): workflow routing `pipeline`, individual
   decisions `agents`, aggregate feedback `dynamics`, repeated sampling `monteCarlo`.
 - Statistics ([lab](../simulator-statistics.md#statistics-lab), [generated statistical catalog](../sim/catalog.md)):
-  who enters a sample `population`, repeated-study uncertainty `inference`, posterior belief `bayes`,
-  prediction `regression`, effect of changing a mechanism `causal`.
-- Adapt the configuration, not the worker lifecycle. Compare only matched steps or paired trials.
-- Keep seed and configuration with `state.report`; compose engines from completed snapshots via
-  `CracktroSim.statistics.dataFrom` / `splitFrom` / `powerFrom`. Keep calculations out of the view
-  (see the [review lab](../sim/review/index.html) and its [study](../sim/review/review.js)).
-- Pick the world before the widget: run the [metaphor pass](../metaphors.md#metaphor-pass) and start
-  from a catalog recipe (`node metaphors/run.mjs <id>`) so the slide shows a living metaphor, not an
-  animated illustration.
+  sample entry `population`, repeated-study uncertainty `inference`, posterior `bayes`,
+  prediction `regression`, intervention effect `causal`.
+- Adapt config, not worker lifecycle. Compare matched steps/paired trials only.
+- Save seed/config with `state.report`. Completed snapshots → `CracktroSim.statistics.dataFrom` /
+  `splitFrom` / `powerFrom`. No view calculations ([review lab](../sim/review/index.html),
+  [study](../sim/review/review.js)).
+- Before controls → [metaphor pass](../metaphors.md#metaphor-pass), catalog recipe (`node metaphors/run.mjs <id>`).
 
 ## Decide first
 
-- Simulate only an evolving process or a result computed from reader inputs. Fixed beats: slide
-  steps. Decoration: CSS. Known data: bake in.
-- Write "Reader learns X causes Y because Z." No sentence: no simulation.
-- One simulation, one mental model. A second idea gets a second slide.
+- Evolving process/result computed from reader input → simulate. Fixed beats → steps.
+  Decoration → CSS. Known data → bake in.
+- One model per slide: "Reader learns X causes Y because Z."
 
 ## Rules
 
-- Show mechanism, not only outcome. Start simple; add one mechanism per step (`steps`, `at(n, …)`).
-- Make invisible state visible (queue, capacity, in-flight, budget, rate); put the cause metric beside the effect metric.
-- Expose only parameters that serve the objective. No decorative controls.
-- Open in the interesting regime (near threshold, already failing).
-- Give the reader one real lever: declare `input`/`inputs` (slider, toggle, choice, trigger), wire with `control`/`widget`; use the same lever as the slide steps.
-- Input → visible consequence within ~1 s; tune sim `speed`.
-- Loop predict → manipulate → observe → explain. Ask for the prediction on the slide or in a caption before the reveal.
-- Guide with affordances, constraints, cues, feedback: bounded ranges, labelled lever, highlight what changed.
-- Show the counterintuitive case and trade-offs. No rigged conclusion.
-- Keep explanation beside its visual; direct labels over legends. Remove irrelevant detail.
+- Start near threshold/failure. One mechanism per step (`steps`, `at(n, …)`).
+- Show hidden state (queue, capacity, rate), adjacent cause/effect metrics and direct labels.
+- Share one lever (slider, toggle, choice, trigger) with steps: `input`/`inputs`
+  → `control`/`widget`. Label, bound ranges, tune `speed` for visible effect within ~1 s.
+- Predict → manipulate → observe → explain. Prompt on slide/caption before reveal.
+  Surface surprises/trade-offs. Never rig results. Explain beside visuals.
 - Math for high-school algebra or rusty first-year graduate readers:
-  - Descriptive variable names over Greek letters; define each variable and unit in plain language beside the formula; use inline code spans for variables in prose.
-  - Order result-first: answer and meaning → given values and assumptions → general formula → substitution → simplification → interpretation and limits. Interleave each paragraph with its formula step (`CracktroDeck.explain({ steps })`); never all equations in one block and prose after.
-- Prove every formula and threshold claim, including the `step` rule behind it, in a companion Lean 4 file per [lean.md](../lean.md). Lean never ships in the browser runtime.
-- Randomness → fixed `seed`; same story every rehearsal. Reset/Pause/Step/Seek are built in.
-- State model assumptions; cite sources for faithful behavior and measured rates. Conceptual simulations need no synthetic label; label visualizations derived from synthetic data `SYNTHETIC`.
+  - Prefer descriptive names to Greek letters. Define variables and units plainly beside formulas; use code spans in prose.
+  - Answer and meaning → givens and assumptions → formula → substitution → simplification → interpretation and limits. Interleave prose per formula step (`CracktroDeck.explain({ steps })`).
+- Prove every formula, threshold claim and underlying `step` rule in companion Lean 4 file ([lean.md](../lean.md)). Never ship Lean in browser.
+- Randomness → fixed `seed`. Built-in Reset/Pause/Step/Seek.
+- State assumptions; cite faithful behavior and measured rates. Synthetic data visualization → `SYNTHETIC`; conceptual simulation → no label required.
 - Reuse Cracktro (`CracktroSim.attach`, `bind`, `onFrame`, slide steps, deck CSS). No new framework, library or render engine.
-- Side-by-side fixed-step comparisons: use [`sync: true` and `clock.onFrame`](../simulator-slides.md#synchronized-groups), not independently delivered snapshots.
-- Never encode state by red/green alone; pair hue with a label or icon.
+- Side-by-side fixed steps → [`sync: true` and `clock.onFrame`](../simulator-slides.md#synchronized-groups), never independent snapshots.
+- Pair hue with label/icon. Never red/green alone.
 
 ## Factorio as a design reference
 
-Borrow only the principle from Factorio's live tutorial and main-menu simulations (Wube Software,
-Friday Facts 361, 362): a working system can demonstrate a mechanism better than a static picture.
+Tutorial/menu simulations: written reference only (Wube Software, Friday Facts 361, 362).
 
-- Separate things moving through a system from the rules that control them (train stops make
-  reservations and capacity visible before the bottleneck, FFF 361).
-- Explain the invariant behind an optimization before its outcome (belt spacing, FFF 176). Its
-  performance figures are that example's results, not general benchmarks.
-- Model the talk's actual subject from original work; never imply a model reproduces Factorio.
-- Written reference only: do not reuse or extract its code, assets, screenshots, sounds, music,
+- Separate moving entities from rules (train stops expose reservations and capacity before bottleneck, FFF 361).
+- Explain optimization invariant before outcome (belt spacing, FFF 176). Never generalize example benchmarks.
+- Model actual talk subject with original work. Never imply Factorio reproduction.
+- Never reuse/extract code, assets, screenshots, sounds, music,
   blueprints, maps, scene layouts or UI.
 
 ## Ideation patterns
 
-Pick one and name it in notes. For the reader's part (what to move, inspect, compare, replay), see
-[interaction design](../interaction-design.md).
+Name one pattern in notes. Plan [reader actions](../interaction-design.md).
 
 | Pattern | Shape |
 |---|---|
-| What-if | Change a parameter, observe the outcome |
+| What-if | Change parameter → observe outcome |
 | Comparison | Same workload, different strategies |
 | Emergence | Simple agent rules → collective behavior |
-| Saturation | Raise load until a bottleneck appears |
+| Saturation | Raise load → expose bottleneck |
 | Feedback loop | Reinforcing or balancing effect |
 | Failure cascade | Inject failure, watch propagation |
-| Threshold | Find the tipping point |
+| Threshold | Find tipping point |
 | Delay | Stale information → overshoot, oscillation |
-| Counterfactual | Replay history with a different decision |
+| Counterfactual | Replay alternate decision |
 | Progressive construction | One mechanism per step |
-| Resource competition | Agents compete for a constrained resource |
-| Prediction challenge | Commit to a guess, then run |
+| Resource competition | Agents compete for scarce resource |
+| Prediction challenge | Commit guess → run |
 
 ## Build loop
 
 1. Sentence + pattern + faithful/illustrative.
-2. Reuse a catalog model; only if none fits, [author a worker](../simulator-authoring.md#authoring-a-model). Public state = only what the slide draws.
+2. Reuse catalog model. None fits → [author worker](../simulator-authoring.md#authoring-a-model). Expose drawn state only.
 3. Steps: default regime → lever change → surprising consequence.
 4. Bind state to existing DOM/SVG; label units.
-5. Captions: host asks for the prediction, builder explains the mechanism. Keep caveat words ("illustrative").
-6. Define formula variables in plain language and check the Lean proofs.
-7. Test the model in Node (`sim.mjs`), then in the browser at every step. Confirm leaving the slide stops the worker.
+5. Captions: host prompts prediction; builder explains mechanism. Keep caveats ("illustrative").
+6. Define variables plainly. Check Lean proofs.
+7. Test Node (`sim.mjs`) → every browser step → confirm slide exit stops worker.
 
 ## Self-review
 
-Fix any "no" before shipping:
-
-- Can you state the reader's intuition in one sentence?
-- Can the reader discover something unexpected?
-- Does every control serve the objective?
-- Is the causal mechanism observable on screen?
-- Is this the simplest version?
-- Does the mental model transfer to another system?
+Require simplest visible mechanism, purposeful controls, discoverable surprise,
+one-sentence intuition transferable across systems.
 
 ## References
 

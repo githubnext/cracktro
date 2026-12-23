@@ -1,9 +1,8 @@
 # Game music and action sounds
 
-**One deck, one infinite tune.** Start a deck, put the controls down and
-listen. The tune should carry the world for as long as you stay. Jump to
-another band or go backwards: the melody keeps its place. Actions sound
-over it, never instead of it. Mute must leave the whole deck playable.
+**One deck, one infinite tune.** Check uninterrupted playback at idle,
+across bands and on backtracking. Layer actions over the tune. Keep the
+whole deck playable on mute.
 
 `CracktroDeck.create()` supplies a playable default: a Dorian chip lead
 with three different replies, a syncopated bass and a kick. For a new
@@ -268,16 +267,15 @@ preview-only gain change and judge the actual deck mix separately.
 
 ## Listen and measure
 
-Run the [minimum-quality grader](soundtrack-grade.md) on the plain score
-and slide manifest. Fix objective failures before listening. `needs-listening`
-is not a passing listening review. Use Playwright for browser checks.
+Run [minimum-quality grader](soundtrack-grade.md) on plain score and slide
+manifest. Fix objective failures first. `needs-listening` ≠ pass.
+Browser checks → Playwright.
 
-To check a live binding, import `soundtrackMeter` from `verify/shoot.mjs`
-in a browser test. On a fresh scored page, before enabling audio, tap the
-synth's compressor output once. Compare the same pitches before and after
-an interaction **on the same step** to distinguish data changes from cues.
-For example, at `urn-lab` step 4 in the Path Dependence demo, changing
-feedback suppresses the late entrant's 392 Hz voice but leaves 147 Hz:
+Live binding: import `soundtrackMeter` from `verify/shoot.mjs` in browser
+test. Fresh scored page → tap synth compressor output once before audio.
+Compare identical pitches before/after interaction **on the same step**
+to isolate data from cues. Path Dependence `urn-lab` step 4: changing
+feedback suppresses late entrant's 392 Hz voice, preserves 147 Hz:
 
 ```js
 const meter = await soundtrackMeter(page);

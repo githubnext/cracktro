@@ -1,85 +1,67 @@
 # Default deck phase 5: branded theme and favicon
 
-Load as the Theme designer ([default-deck.md](default-deck.md) §Theme designer; its §Rules apply). Inputs:
-`context.md`, `brand.json`, `.cracktro-work/brand/`. Writes `.cracktro-work/theme.md`, the skin, band
+Theme designer ([default-deck.md](default-deck.md) §Rules):
+`context.md`, `brand.json`, `.cracktro-work/brand/` → `.cracktro-work/theme.md`, skin, band
 `THEME`s, tokens, loader colours and `<deck>/favicon.svg`. Skin mechanics: `brand.md`, `theme.md`.
 
-The starter's `night` look (green accents over a square grid on a green-black canvas, GitHub green hero
-ramp) is GitHub's own identity: a neutral fallback, never the answer for another product. Research before
-choosing any colour.
+Research before choosing colours. Reserve starter `night` (GitHub green grid) for fallback.
 
 ## Theme designer
 
-Use the approved thesis, band arcs, topic and audience as design inputs alongside the research below.
-The coordinator passes any known conference or presentation setting too; choose a skin direction
-that fits that room without imitating conference branding or weakening the repository's own identity
-rules. The storytelling stage 5 skin choice is a direction, not a substitute for this brand and
-contrast review.
+Fit the stage 5 direction to the approved thesis, arcs, topic, audience and supplied setting.
+Never imitate conference branding or skip repository identity and contrast checks.
 
-1. **Identity sources.** Beyond phase 1: view the landing page and docs site (not just their CSS); run
-   `node <skill-dir>/refresh/brand.mjs` on every product page that differs from the landing page (docs,
-   playground, blog); the owner's avatar (`gh api "users/<owner>" --jq .avatar_url`); favicons and
-   `manifest.json` theme colours; brand, press or style-guide pages and their rules; release banners and
-   talks or videos the README links. Download into `.cracktro-work/brand/` and view each image.
-2. **Palette.** Hero hue from the guidelines, else the logo, else the sniffed primary, else the visual motifs
-   (`context.md`), in that order. Build one ramp of it for `accent`, `--ui-accent`, the title gradient and
-   `pal` glows, and a canvas `base` tinted toward it (a very dark shade of the hero hue, or of its complement
-   when the logo sits on that). Note each hex's origin. Monochrome brand: take the hue from the logo's
-   background, the docs' link colour or the domain motif; never fall back to green.
-3. **Background.** Choose `pattern`, `cell`, `ang`, `glow`, `drift` and `blend` from the graphical style and
-   motifs: structured or infrastructure `grid`; data or science `dots`; security or compliance `cross`;
-   writing or docs `lines`; calm or minimal `none`. Angle and `cell` echo the motif (diagonal for motion,
-   wide cells for calm, dense for precision). `grid` at the starter's cell must be justified.
-4. **Distinctness.** Against the starter `night` look and any other decks the coordinator names, the first
-   skin differs in canvas hue, accent hue and at least one of `pattern`, `cell` or `ang`. A GitHub-owned
-   product with a green identity may keep green but still needs its own pattern, glows and type.
-5. **Moodboard.** `.cracktro-work/theme.md` (at most 20 lines): sources with links, hero hue and ramp with each
-   hex's origin, canvas, pattern and motion choices with reasons, fonts and licences, guideline rules
-   followed, the favicon's mark, colours and sources, and what was rejected (e.g. "green grid: starter
-   default, not the brand"). Return it inline to the coordinator.
+1. **Identity sources.** View landing page and docs, not CSS alone. Run
+   `node <skill-dir>/refresh/brand.mjs` on distinct product pages (docs, playground, blog).
+   Inspect owner avatar (`gh api "users/<owner>" --jq .avatar_url`), favicons, `manifest.json`
+   colours, brand/press/style rules, release banners, README talks/videos.
+   Download to `.cracktro-work/brand/`; view each image.
+2. **Palette.** Hero hue priority: guidelines → logo → sniffed primary → `context.md` motifs.
+   Monochrome: logo background, docs links or domain motif, never default green. Use one ramp for
+   `accent`, `--ui-accent`, title gradient and `pal` glows. Tint `base` very dark in that hue or
+   the logo's complementary background. Source every hex.
+3. **Background.** Derive `pattern`, `cell`, `ang`, `glow`, `drift`, `blend` from motifs.
+   Infrastructure → `grid`; science/data → `dots`; security/compliance → `cross`; writing/docs →
+   `lines`; minimal → `none`. Motion → diagonal; calm → wide; precision → dense.
+   Justify starter-sized `grid`.
+4. **Distinctness.** First skin vs `night` and named decks: change canvas hue, accent hue and
+   ≥1 of `pattern`, `cell`, `ang`. GitHub-owned green brands may keep green with distinct pattern,
+   glows and type.
+5. **Moodboard.** Return `.cracktro-work/theme.md` inline (≤20 lines): linked sources, hero ramp
+   and hex origins, canvas/pattern/motion rationale, fonts/licences, applied guidelines,
+   favicon mark/colours/sources, rejections (e.g. "green grid: starter default, not the brand").
 6. **Favicon**: see [Favicon](#favicon).
 
 ## Skin
 
-One skin from the research, first in `SKINS`, named after the product.
-
-- `skin.base` and `skin.pal` set the dark canvas and glows; `skin.uiAccent` the chrome `--ui-accent` and
-  title gradient hue; band accents come from `skin.accents`, matched to the semantic hues (`brand.md`).
-  Never red against green for opposing states.
-- The brand tints the deck; it does not replace the rules: neutral text, one chrome accent, vivid illustration, no product
-  mascots, no product logo or mark unless its guidelines permit it ([phase 1
-  Logos](default-deck-context.md#visual-identity)). Follow the recorded graphical style and guidelines.
-- Fonts: a sniffed family only when OFL or similarly licensed and shipped with its licence under the deck's
-  `fonts/`; otherwise Mona Sans and Monaspace.
-- Keep a neutral fallback skin (the starter's) second in `SKINS` for projectors and print.
-- Title, intro and finale bands carry the hero hue, not the starter's green; other bands take one accent hue
-  each, from the brand ramp where it fits, semantic hues where colour carries meaning. Titles `#f0f6fc` or a
-  single-hue gradient of the hero hue.
-- The skin's `dark` layer sets the pattern for every band unless a band's meaning calls for its own (e.g.
-  `cross` on a security band).
-- Light deck only when the author chose `scheme: "light"`: brand in the skin's `light` layer (pale `base`,
-  light `pal`, dark `accent[2]`), titles `#1f2328`, the light palette (`brand.md`; `theme.md` Light decks and
-  colour schemes). `scheme: "auto"`: brand in `dark`; check the derived light mode and add `light`,
-  `lightThemes` or `lightTokens` where it misses the brand.
-- Check contrast with the `theme.md` command.
-- Verify per `theme.md` Verify: capture the title slide, one dark band and one light band in the new skin,
-  view them beside a starter capture; redo the palette or pattern when they read as the same deck.
-- Commit the skin and themes; reply with the moodboard and the captures' locations.
+- `SKINS`: researched product-named skin first, neutral starter fallback second (projectors/print).
+- `skin.base` → dark canvas; `skin.pal` → glows; `skin.uiAccent` → chrome `--ui-accent` and
+  title gradient; `skin.accents` → semantic band hues (`brand.md`). Never oppose red/green.
+- Follow recorded style/guidelines. Neutral text, one chrome accent, vivid illustration.
+  No product mascots. Marks require [permission](default-deck-context.md#visual-identity).
+- Sniffed fonts → require OFL or equivalent and licence under `fonts/`; else Mona Sans and Monaspace.
+- Title/intro/finale → hero hue. Other bands → one brand or semantic accent each.
+  Titles `#f0f6fc` or single-hue hero gradient.
+- Default pattern from `dark`; override for meaning only (security → `cross`).
+- Explicit `scheme: "light"` only → `light` layer (pale `base`, light `pal`, dark `accent[2]`),
+  titles `#1f2328`, light palette (`brand.md`; `theme.md` Light decks and colour schemes).
+  `scheme: "auto"` → brand in `dark`; check derived light. Correct via `light`, `lightThemes` or `lightTokens`.
+- Run `theme.md` contrast command. Per §Verify compare title, dark band and light band captures
+  beside starter. Too similar → redo palette or pattern.
+- Commit skin/themes; return moodboard and capture paths.
 
 ## Favicon
 
-Always ship a themed `<deck>/favicon.svg` from the same research. When refreshing a social card,
-simplify its distinctive motif for the tab icon. Keep the starter's play badge only for Cracktro itself.
+Ship branded `<deck>/favicon.svg`. Social refresh → simplify card motif for tab.
+Starter play badge only for Cracktro.
 
 - Sources, in order: favicons on the landing page and docs site (`<link rel="icon">`, `apple-touch-icon`,
   `manifest.json` `icons` and `theme_color`), the README logo, the owner's avatar, the social preview.
-- Guidelines permit it (phase 1 Logos): redraw a simplified version of the product's mark. Otherwise: an
-  original glyph from the domain motif or the product's initial in the deck's display font; never a
-  third-party mark.
-- Rounded square filled with the skin's canvas `base`, glyph in the hero hue (light deck: pale `base`, dark
-  `accent[2]`); glyph contrast at least 3:1 against the fill; legible at 16 × 16.
+- Phase 1 Logos permit → simplify product mark. Else original domain glyph or product initial in
+  display font. Never third-party mark.
+- Rounded square `base`, hero-hue glyph (light: pale `base`, dark `accent[2]`); ≥3:1 contrast,
+  legible at 16 × 16.
 - Hand-written SVG with a `viewBox`; no scripts, external references, embedded rasters or fonts (convert
   letters to paths); under 2 KB.
-- `index.html` and `og.html` link it with `<link rel="icon" href="./favicon.svg" type="image/svg+xml">` (add
-  it when missing). Unless `thumbnailGeneration: off`, match `og.html` to the skin and title artwork, then
-  [render and wire the social card](setup-layout.md#favicon-and-social-card) before handoff.
+- Ensure `index.html` and `og.html` contain `<link rel="icon" href="./favicon.svg" type="image/svg+xml">`.
+  Unless `thumbnailGeneration: off`, match `og.html` to skin/title art; [render and wire card](setup-layout.md#favicon-and-social-card) before handoff.

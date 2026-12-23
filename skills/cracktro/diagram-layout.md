@@ -1,6 +1,6 @@
 # Static diagram layout (MSAGL at authoring time)
 
-`graph/diagram.mjs` runs the vendored MSAGL (`engine/msagl.js`) while you **write** a slide: JSON boxes, clusters and arrows in → node rectangles, cluster frames, routed edges, arrowheads and label positions in slide pixels out. Bake the result into the slide as `CracktroDeck.s(...)` SVG; the shipped slide loads no `graph.js`, worker or MSAGL. Use it instead of hand-guessing coordinates whenever a slide has more than a few connected boxes.
+Run `graph/diagram.mjs` offline. Bake slide-pixel geometry into `CracktroDeck.s(...)` SVG.
 
 ## When to use it
 
@@ -8,11 +8,11 @@
 |---|---|
 | 2–5 boxes in a row or a simple fork | Hand-placed markup ([arrows.md](arrows.md)). |
 | Existing SVG cards, illustrations or panels that must not move | Fixed placement: [diagram-fixed.md](diagram-fixed.md). |
-| ~5–40 connected boxes known at build time, shown not explored (architecture maps, request paths, pipelines, flowcharts, dependency/ownership trees, state machines) | Automatic placement (this file). |
+| ~5–40 static connected boxes, no exploration | Automatic placement. |
 | > ~40 nodes, or panned/zoomed/searched/toured | Live viewer ([graph.md](graph.md)). |
 | Built or edited while the deck runs | Live viewer with worker layout ([graph.md](graph.md)). |
 
-A diagram needing > ~40 nodes to fit is usually two slides or a viewer: split before shrinking labels.
+Above ~40 nodes, split or use a viewer before shrinking labels.
 
 ## Load only what you need
 
@@ -26,14 +26,14 @@ A diagram needing > ~40 nodes to fit is usually two slides or a viewer: split be
 
 ## Workflow
 
-1. Write the spec as JSON in the consuming repository (e.g. beside slides metadata), outside the shipped deck folder.
-2. Preview: `node <skill-dir>/graph/diagram.mjs spec.json --emit svg --out /tmp/<id>.svg`. Fix crossings, crowding and direction in the spec. Read every `cracktro:` diagnostic on stderr.
-3. Bake with one emitter:
-   - `--emit layout`: positions and routes as `const L = ...`; the slide draws its own cards, connectors and motion. For rich, designed slides.
-   - `--emit js --prefix ct-<slide>-dia`: a ready `s(...)` SVG tree; paste into `build()` and add CSS. For plain box diagrams.
+1. Save JSON spec in consuming repo, outside shipped deck.
+2. Preview: `node <skill-dir>/graph/diagram.mjs spec.json --emit svg --out /tmp/<id>.svg`. Read all `cracktro:` stderr diagnostics. Fix crossings, crowding, direction.
+3. Bake:
+   - Custom cards/connectors/motion → `--emit layout` as `const L = ...`.
+   - Plain boxes → `--emit js --prefix ct-<slide>-dia`. Paste `s(...)` SVG into `build()`; style with CSS.
 4. Check: `node <skill-dir>/verify/arrows.mjs <deck>`, then review every step ([diagnose.md](diagnose.md)).
 
-Never hand-edit generated coordinates; edit the spec and re-bake (the snippet's first line names its spec).
+Edit spec named on first line; rebake. Never edit generated coordinates.
 
 ## Rules
 

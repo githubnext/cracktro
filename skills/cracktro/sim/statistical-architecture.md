@@ -1,13 +1,8 @@
 # Statistical engine integration rules
 
-For changing the six statistical workers (`population`, `monteCarlo`, `inference`, `bayes`,
-`regression`, `causal`).
-
-- Reuse the simulator host for schema coercion, JSON transport, Mulberry32 state, deadlines,
+- Reuse simulator host for schema coercion, JSON transport, Mulberry32 state, deadlines,
   yielding, reset, disposal, watch, checkpoints and seek. No new generator or transport.
-- Pipeline/workflow graphs, agents, dynamics, PDE/traffic, physics, UAS, work queue, handshake,
-  capacity, sky and the non-replayable π workers are not statistical services: leave their
-  lifecycles and seeds alone.
+- Change only six workers below. Preserve other workers' lifecycles and seeds.
 
 | Worker | Reuse | Gap / decision |
 | --- | --- | --- |
@@ -22,13 +17,12 @@ For changing the six statistical workers (`population`, `monteCarlo`, `inference
   reservoir slots in `CracktroSim.statistics` or their existing Sim exports.
 - Use `statistics.invalid`, `statistics.dataset` and `statistics.register` instead of per-model
   error factories, manual `.sample.data` unwrapping and lifecycle declarations.
-- Raw column datasets stay valid; prefer passing a sample directly to `data`. Generated populations
-  must be materialized by population before reuse. Never infer a causal effect from a fitted
-  coefficient.
+- Prefer sample → `data`; raw columns still valid. Materialize generated frames via
+  population before reuse. Never infer causal effects from fitted coefficients.
 - Factories return worker options. Each full domain state adds `report` (engine, seed, logical step,
   algorithm, assumptions, warnings, diagnostics, estimates) beside the domain fields.
-- Only model code passes a trial function to `statistics.replicate(ctx, pending, target, trial,
-  work)`: it increments `pending.samples` before each trial and yields between trials; the model
-  commits pending state only at the batch boundary.
+- Only model code supplies `trial` to `statistics.replicate(ctx, pending, target, trial,
+  work)`. Helper increments `pending.samples` before trials, yields between.
+  Commit pending state only at batch boundary.
 - Named streams derive separately from the seed; legacy draws use `ctx.random`. Catalog metadata
   lives on `statistics.catalog`, not in the UI.

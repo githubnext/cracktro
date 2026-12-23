@@ -1,17 +1,15 @@
 # What is hidden by this viewpoint?
 
-Choose `3d:hidden-depth-reveal` when a face masks additional layers, as in
-[the cube study](../../starter/deck/feature-cracktro3d.js). Reject for comparing
-inventory totals: aligned bars show the difference without occlusion.
+Use `3d:hidden-depth-reveal` for masked layers as in
+[the cube study](../../starter/deck/feature-cracktro3d.js); aligned bars for inventory totals.
 
-**Map and stage.** One cube per unit, nine per plane. (1) Establish the ambiguous
-3 × 3 face. (2) Tilt on `--reveal-1`. (3) Inspect the exposed edges on the hold.
-Orthographic, target the origin. Move from the front `[0,0,6]` to `[6,3,6]`
-so the audience notices the two layers behind the same nine faces.
+**Map and stage.** One cube/unit, nine/plane. Orthographic, target origin.
+(1) Show 3 × 3 face at `[0,0,6]`. (2) `--reveal-1` → tilt to `[6,3,6]`
+to expose two hidden layers. (3) Hold for edge inspection.
 
 **Still and HTML.** Step 1, oblique, no ambient motion. “Two more layers sit behind
 the front nine. The stack is three cubes deep.” Keep the 27 total visible.
-Watch for gaps that spoil the reveal, or a steep tilt that hides the front face.
+Avoid telltale gaps and tilts that hide the front face.
 
 ## Dossier and slide metadata
 

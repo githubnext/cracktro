@@ -1,6 +1,6 @@
 # Adaptation: design decisions
 
-Produce conceptual decisions, not a learner-state schema or selected algorithm.
+Design only. No state schemas or algorithm selection.
 [Evidence rules](SKILL.md#evidence-rules).
 
 ## Separate the objects
@@ -12,22 +12,20 @@ Produce conceptual decisions, not a learner-state schema or selected algorithm.
 | Learner trajectory | One learner's observed activities and evidence | May branch, revisit, pause, or enrich without changing the graph |
 | Learner estimate | Competency/version, evidence provenance, task, assistance, exposure, recency, uncertainty | Missing != failed; assisted != independent; probability != diagnosis |
 
-Validate prerequisite edges with experts and assessment evidence, not
-co-occurrence alone. Check cycles, missing links, alternate preparation, and
-unreachable modules. Preserve learner review, route choice, and overrides where safe.
+Validate prerequisites via experts + assessment, not co-occurrence.
+Check cycles, gaps, alternate preparation, unreachable modules.
 
 ## Specify a policy
 
-For each recommendation, record **evidence -> trigger -> action -> rationale ->
-fallback -> independent recheck**. Expose uncertainty to authors and explain
-routes to learners.
+Per recommendation: **evidence → trigger → action → rationale → fallback →
+independent recheck**. Authors get uncertainty; learners get route rationale.
 
 | Decision | Trigger/action | Fallback / constraint |
 | --- | --- | --- |
 | Progress | Sufficient criterion-level independent evidence | Review or equivalent second form; no endless gate |
 | Remediate | Supported misconception/prerequisite gap -> targeted activity | Discriminating question or learner choice when uncertain |
 | Enrich | Readiness -> harder context or transfer task | Optional; speed alone is not mastery |
-| Tune difficulty | Change concept count, steps, distractors, representation, ambiguity, prerequisite load, or time pressure | One axis at a time for causal tests; inaccessible layout/motion is not difficulty |
+| Tune difficulty | Vary concept count, steps, distractors, representation, ambiguity, prerequisite load or time pressure | Causal test → one axis; inaccessible layout/motion ≠ difficulty |
 | Scaffold | Orienting cue -> strategy -> partial step -> worked example -> explanation | Learner-requested help; fade/restore by evidence, not punishment |
 | Revisit | Objective and retention interval -> later retrieval | Late return/failure is new evidence, not misconduct |
 | Preserve agency | Explain recommendation; allow review, bypass with evidence, alternate routes | Safety/access requirements remain explicit |
@@ -44,20 +42,16 @@ routes to learners.
 | Competency graph | Relations among goals, evidence, activities | Explainable routes; costly edge validation; not a mastery estimator | Local design option |
 | Adaptive hypermedia | Presentation/navigation from knowledge, goals, preferences, history | Learner control possible; more branches to validate, opaque recommendations possible | [R38] |
 
-Prediction fit != useful instruction. Compare calibration on held-out human
-data, downstream learning, subgroup error, drift, and item quality.
+Fit ≠ instruction. Check held-out human calibration, downstream learning,
+subgroup error, drift, item quality.
 
 ## Diagnosis and evaluation
 
-Source misconception taxonomy; include uncertain and execution/access failures.
-Validate classifiers against expert-coded target-population responses:
-precision, recall, class imbalance, abstention. Test whether remediation helps.
-Guessing/copying can inflate correctness; language, interface, or broken items
-can depress it.
+Source misconception categories; include uncertainty and execution/access failures.
+Check precision, recall, imbalance and abstention against expert-coded target
+responses. Test remediation. Account for guessing, copying, language, UI and item defects.
 
-Validate a fixed experience first. Compare adaptation with equivalent
-non-adaptive content/practice; separate extra time/attention from policy effects.
-Log eligibility, recommendation, choice, exposure, assistance, outcomes,
-missingness. Report uncertainty, subgroup effects, fallbacks, and harms.
-Use [assessment](assessment.md); unresolved thresholds/data requirements belong
-in the [research backlog](https://github.com/githubnext/cracktro/blob/main/docs/learning-references.md#research-backlog).
+Validate fixed baseline first. Match content/practice; isolate extra time/attention.
+Log eligibility, recommendation, choice, exposure, assistance, outcomes, missingness.
+Report uncertainty, subgroup effects, fallbacks, harms. Follow [assessment](assessment.md).
+Unresolved thresholds/data needs → [research backlog](https://github.com/githubnext/cracktro/blob/main/docs/learning-references.md#research-backlog).

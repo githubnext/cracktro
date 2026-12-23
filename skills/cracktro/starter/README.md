@@ -87,35 +87,31 @@ for the slide lifecycle and examples.
 
 ## Update Cracktro
 
-The Cracktro skill is local tooling and is not committed. To update this deck,
-ask your coding agent to follow these steps from the repository root:
+Repo root. Never commit installed skill.
 
-1. Read `release` from `.github/cracktro.md` front matter. Missing: stop; ask the user.
-2. Find the latest stable release:
+1. Read `release` from `.github/cracktro.md` front matter. Missing? Stop and ask.
+2. Find latest stable release:
 
    ```sh
    gh api repos/githubnext/cracktro/releases/latest --jq '{tag_name, immutable, html_url}'
    ```
 
-   If your enterprise SAML token cannot read the public repository and your
-   organization permits anonymous access, fetch the same metadata without a token:
+   SAML blocked and anonymous access permitted? Fetch without token:
 
    ```sh
    curl --disable -fsSL --max-time 30 https://api.github.com/repos/githubnext/cracktro/releases/latest
    ```
 
-   Review the release and require `"immutable": true`. If the release cannot be
-   verified or is not immutable, stop and report. Never use a branch, SHA or `--pin`.
-3. Install that `tag_name` as local tooling (do not commit it):
+   Stop and report unless the reviewed release has `"immutable": true`.
+   Never use a branch, SHA or `--pin`.
+3. Install the verified `tag_name`:
 
    ```sh
    gh skill install githubnext/cracktro "skills/cracktro@$tag_name" --agent universal --force </dev/null
    ```
 
-   If you know your enterprise SAML token cannot read the public repository,
-   choose the [anonymous `curl` fallback](https://github.com/githubnext/cracktro/blob/main/skills/cracktro/setup.md#when-saml-blocks-github-cli)
-   instead, using the same verified `tag_name`. If the chosen install fails,
-   stop and report; don't silently change methods or tags.
+   For known SAML blocks, use the [anonymous `curl` fallback](https://github.com/githubnext/cracktro/blob/main/skills/cracktro/setup.md#when-saml-blocks-github-cli)
+   instead with the same verified tag. Stop and report failures; don't switch methods or tags.
 4. Read `.agents/skills/cracktro/SKILL.md`, then `.github/cracktro.md`.
-   Follow `.agents/skills/cracktro/update.md` step by step, with
-   `release` as the current pin and `tag_name` as the target to review.
+   Follow `.agents/skills/cracktro/update.md` in order. Current pin: `release`.
+   Review target: `tag_name`.

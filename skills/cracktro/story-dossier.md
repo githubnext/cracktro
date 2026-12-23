@@ -1,6 +1,6 @@
 # Story dossier: storage and checks
 
-Where dossiers live, how `story/check.mjs` finds and validates them, and what the inventory checks enforce. Field table: [storytelling.md](storytelling.md#dossier-one-per-workflow-slide).
+`story/check.mjs` fields: [storytelling.md](storytelling.md#dossier-one-per-workflow-slide).
 
 ## Validate
 
@@ -9,37 +9,35 @@ node <skill-dir>/story/check.mjs [--deck <deck>] <dir-or-file>…   # validate d
 node <skill-dir>/story/check.mjs --print-schema                    # allowed values + one filled example
 ```
 
-- `--print-schema` needs no layout, validates nothing and prints `{dossier, visualization, customKeys, example}`. Use it instead of reading validator source or mining example files. The example is synthetic, not evidence.
+- Use `--print-schema` instead of source or examples: `{dossier, visualization, customKeys, example}`. No layout or validation. Synthetic example, not evidence.
 - Producers use `remake-card.md` and their assigned dossier first.
-- Record the [spatial check](cracktro3d-storytelling.md#record-the-decision) even for
-  a flat slide. Only a selected 3D scene needs the camera sheet, HTML equivalent and
-  deterministic endpoint. The full checker compares the selected recipe to `Visualization`
-  (including any [hybrid transition](cracktro3d-recipes.md#hybrid-transitions))
-  and scans `deck/<id>.js` for `scene3D` calls or experience properties without executing
-  the slide. For shared helpers declare the technique on each calling slide. Inspect
-  the actual captures: fields alone cannot prove a description or hold is accurate.
-- Without explicit paths, the checker tries layout `stories`, `<deck>/stories`, then `<root>/.cracktro-work/stories`, skipping empty directories, and prints the absolute sources it loads. A configured missing path fails rather than checking a different deck.
-- `--deck <directory>` selects a standalone deck without a layout; its canonical slides default to `<deck>/slides.md`. `--slides` overrides that. `--json` sends source diagnostics to stderr.
+- Always record the [spatial check](cracktro3d-storytelling.md#record-the-decision).
+  Selected 3D: supply camera sheet, HTML equivalent and deterministic endpoint.
+  Match `Visualization` to the recipe and [hybrid transition](cracktro3d-recipes.md#hybrid-transitions).
+  The checker statically scans `deck/<id>.js` for `scene3D` calls or experience properties;
+  declare shared techniques per caller. Verify descriptions and holds on captures.
+- No paths → layout `stories` → `<deck>/stories` → `<root>/.cracktro-work/stories`.
+  Skip empty directories. Missing configured path fails. Check printed absolute sources.
+- Standalone → `--deck <directory>` uses `<deck>/slides.md`; override via `--slides`.
+  `--json` → diagnostics on stderr.
 
 ## Store
 
-- Default deck: scratch `.cracktro-work/stories/<slide-id>.json`, plus `.cracktro-work/stories/deck.json` (deck thesis, motifs, bands with arcs and ordered slide ids).
-- Persisted (slide ships with measured data): copy the dossier into its `refresh/<slug>.md` as a `## Story` section holding one fenced block with info string `json story`, after the refresh procedure (`data-refresh.md`).
-- Delete the scratch copy after promotion. If both copies remain, the refresh-plan Story block takes precedence; the checker warns that the scratch dossier is stale and ignores it.
-- Persist the deck-wide metadata as `deck.json` in the same `refresh/` folder (`data-refresh.md` Location). Maintain its thesis, motif exemptions, band arcs and ordered slide ids whenever stories or deck order change.
-- Set the layout's `stories` to that refresh directory so normal checks load both the dossiers and `deck.json`.
+- Default scratch: `.cracktro-work/stories/<slide-id>.json`, `.cracktro-work/stories/deck.json`
+  (thesis, motifs, band arcs and ordered ids).
+- Measured slides: append `## Story` with one `json story` fence after the `refresh/<slug>.md`
+  procedure (`data-refresh.md`). Delete scratch copies; checker warns and ignores duplicates.
+- Keep `refresh/deck.json` thesis, motif exemptions, band arcs and ordered slide ids current
+  (`data-refresh.md` Location). Point layout `stories` at that directory.
 
 ## Inventory checks
 
-With a [bibliography](bibliography.md), `evidence: ev-mechanism` on a citation
-joins it to the ledger entry whose `source` locates the pinned excerpt.
-`measurement: ev-outcome` joins to a measured entry with a value, snapshot,
-window and source (the measurement file or refresh command). The checker resolves
-these ids when the matching dossier is available. Optionally declare
-`"references": ["alce"]` on a ledger entry to require a corresponding citation
-on that slide. Only the public ids travel with the slide, not the ledger.
+Link [citations](bibliography.md) to dossier entries: `evidence: ev-mechanism` for a pinned
+excerpt `source`; `measurement: ev-outcome` for value, snapshot, window and source (file or
+refresh command). IDs resolve when dossiers exist. Optional ledger `"references": ["alce"]`
+requires a matching slide citation. Ship only public ids, never the ledger.
 
-`--inventory` prints the story inventory (slide, band, patterns, structure, metaphor world, layout, interaction). Read it before stage 6 and at review.
+Before stage 6 and at review read `--inventory`: slide, band, patterns, structure, world, layout, interaction.
 
 | Fails | Warns |
 |---|---|
@@ -48,16 +46,18 @@ on that slide. Only the public ids travel with the slide, not the ledger.
 | Two slides in a planned band sharing a layout archetype or `custom: <name>`, unless the band's `layoutRepeats` maps it to a reason | A non-`solo: true` band with fewer than 3 or more than 7 slides |
 | Bands named `title` or `finale` without exactly one slide and `solo: true` (even dossier-only) | Stale slide ids in `bands[].slides` (with canonical slides) |
 
-- Repetition is allowed only as a deliberate motif, callback or justified layout repeat named in `refresh/deck.json`.
-- With canonical slides, the first (title) and last (finale) slides, plus any `finale`/`finale-*` slide, must each be the sole member of its own `solo: true` band, even when that band was omitted from `deck.json`.
-- Explicit dossier-only paths stay independent of host band membership; add `--deck` or `--slides` to check them against canonical slides.
+- Repeats require explicit motif, callback or layout justification in `refresh/deck.json`.
+- Canonical first, last and every `finale`/`finale-*` → separate one-slide `solo: true` bands,
+  even when omitted from `deck.json`.
+- Explicit dossier paths ignore host membership. Add `--deck` or `--slides` for canonical checks.
 
 ## Visualization inventory
 
-The same command appends the visualization inventory from the layout's `slides` file (`visual-language.md` §8).
+`--inventory` appends layout `slides` visualization inventory (`visual-language.md` §8).
 
-- `--visuals` prints it alone; also `--tours FILE`, `--mode`, `--json` (stdout is only the JSON; the rest goes to stderr).
-- Reports technique, narrative, composition and animation frequencies, consecutive repeats, per-tour diversity, example slides per technique and metadata coverage.
-- Slides without a `#### Visualization` field are unclassified: counts are lower bounds, and a technique with no example is unknown, never unused.
-- Visual repetition only warns (soft penalty); a deliberate repeat records `continuity:` in the later slide's Visualization field.
-- Authority: `slides.md` Visualization describes the implemented slide; the dossier's `visualization` and `concepts[].visual` record the alternatives and why one won. Never copy one into the other; the checker warns when the selected concept and the slide disagree.
+- Alone: `--visuals`. Options: `--tours FILE`, `--mode`, `--json` (JSON stdout, diagnostics stderr).
+- Inspect technique/narrative/composition/animation frequencies, runs, tour diversity, examples and coverage.
+- Missing `#### Visualization` → unclassified. Counts lower bounds; absent technique unknown, not unused.
+- Visual repeats warn only. Deliberate → `continuity:` on later slide.
+- `slides.md` Visualization = implementation; dossier `visualization` and `concepts[].visual`
+  = options and rationale. Never copy between them; mismatch warns.

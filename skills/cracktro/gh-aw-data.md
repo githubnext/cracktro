@@ -19,8 +19,9 @@ Missing != zero; success != delivery != adoption != value.
 
 ## Collect
 
-`$REPO`: [refresh](data-refresh.md); matching checkout/read access. Check `gh aw version`,
---help, `gh aw json-schema logs`/`audit`. Install: `gh extension install github/gh-aw`; no auto-upgrade.
+Resolve `$REPO` via [refresh](data-refresh.md); require matching checkout/read access.
+Check `gh aw version`, --help, `gh aw json-schema logs`/`audit`.
+Missing → `gh extension install github/gh-aw`; no auto-upgrade.
 Fix filename `$WORKFLOW`, branch, UTC `$FROM`/`$TO`, cap/snapshot/SHA/model.
 
 ```bash
@@ -30,10 +31,9 @@ gh aw logs "$WORKFLOW" --repo "$REPO" --start-date "$FROM" --end-date "$TO" \
   --count 100 --artifacts usage,delivery,graders --adoption --output "$D/logs" --json > "$D/runs.json"
 ```
 
-Reuse `$D`. JSON writes/downloads. Adoption = delivery + provider reads.
-Execution only: usage, omit adoption. Cache first; default cap 10 despite dates.
-Follow continuation/continuations end_date/before_run_id; deduplicate run/attempt, recompute union,
-never sum pages. Separate caches; disclose cap/API/timeout/retention gaps.
+Cache downloads under `$D` even with JSON. Execution only: usage, omit adoption (delivery + provider reads).
+Default cap 10 despite dates. Follow continuation/continuations end_date/before_run_id;
+deduplicate run/attempt across caches, never sum pages. Disclose cap/API/timeout/retention gaps.
 
 ## Layers
 
@@ -46,10 +46,10 @@ never sum pages. Separate caches; disclose cap/API/timeout/retention gaps.
 | Episode | `.episodes[]`/`.edges[]`: lineage, not proximity |
 | Value | Measurement + attribution + full-window durability |
 
-Run: zero/many effects. Fallback issue != PR. Separate types,
-explicit_human/automation/fallback_delivery; check human_verified. Snapshot != durable survival.
-Join host/repo/workflow/run/attempt/invocation/target IDs, not titles. Separate event/collection
-clocks. Denominator: eligible effects + decision lag, not runs. Keep pending/unknown/immature cases.
+Run → 0+ effects. Fallback issue != PR. Split types, explicit_human/automation/fallback_delivery;
+check human_verified. Snapshot != durability. Join host/repo/workflow/run/attempt/invocation/target IDs,
+never titles. Split event/collection clocks. Denominator: eligible effects + decision lag, not runs.
+Keep pending/unknown/immature.
 
 ## Episodes
 
@@ -57,9 +57,9 @@ clocks. Denominator: eligible effects + decision lag, not runs. Keep pending/unk
 gh aw logs episode "$RUN_URL" --adoption --output "$D/episode" --json > "$D/episode.json"
 ```
 
-Group nonempty context.episode_id; representative != recorded_roots[]. Check coverage/parents/
-truncation; no cursor != complete. Honor repo allowlist/budgets; record cached vs --refresh.
-Deduplicate children; never add episode + member totals. Partial cost != end-to-end.
+Group by nonempty context.episode_id; representative != recorded_roots[]. Check coverage/parents/
+truncation even without cursor. Honor repo allowlist/budgets; record cache vs --refresh.
+Deduplicate children; never sum episode + members or report partial costs as complete.
 
 ## Routing
 
@@ -73,8 +73,8 @@ Pin head/version/generation/snapshot; no date flags. Scopes: incumbent/next_acti
 runs/rate/hopeful/last_ok/credits/model_credits/tests. Decayed rate != cohort rate; hopeful != gain.
 Excluded != failed; judge != grade/adoption.
 Check reconciled_through/unresolved_runs/unexplained/reset_after_run; last_run != coverage.
-Default-branch first attempts only. Retained: pair 50 outcomes/60 days; runs.jsonl 500 lines.
-Task mix blocks causal rankings. **Never reset:** writes/fences evidence.
+Default-branch first attempts only. Retention: pair 50 outcomes/60 days; runs.jsonl 500 lines.
+Mixed tasks → no causal rankings. **Never reset:** writes/fences evidence.
 
 ## Experiments
 
@@ -83,12 +83,12 @@ gh aw experiments list --repo "$REPO" --json
 gh aw experiments analyze "$LEDGER_SUFFIX" --repo "$REPO" --json
 ```
 
-[Trial playbook](gh-aw-experiments.md): verify deployment/hypothesis/variants/window/metric/guardrails.
-Empty git list != no trials; cache/broker: artifacts. Resolve ledger suffix.
-Collect experiment,graders,evals,usage; join trial/variant/run/attempt, not totals/grade-filtered samples.
+[Verify trials](gh-aw-experiments.md): deployment/hypothesis/variants/window/metric/guardrails.
+Resolve ledger suffix; empty git list doesn't exclude cache/broker trials.
+Join experiment,graders,evals,usage artifacts by trial/variant/run/attempt, never totals/grade-filtered samples.
 analyses[]: assigned/usable/excluded/readiness/decision/reason/effect/uncertainty.
-Verify config/min_samples; assignment != outcome readiness. --adoption adds reads; state lag.
-PROMOTE advisory; INCONCLUSIVE no winner. No broker assignment calls.
+Verify config/min_samples; assignment != outcome readiness. --adoption → extra reads; state lag.
+PROMOTE advisory; INCONCLUSIVE → no winner. Never call broker assignment.
 
 ## Audit
 
@@ -98,16 +98,16 @@ gh aw audit "$RUN_URL" --search "github.issue_read timeout" --search-limit 5 \
   --output "$D/audit" --json > "$D/search.json"
 ```
 
-Sample successes/failures/no-ops/counterexamples; search session references/neighbors.
-Disclose missing/truncated data; zero matches != correct; relevance != causality.
-Single-run search, no --group. Label self-reports; separate no-op/crash, compare like revisions.
+Sample successes/failures/no-ops/counterexamples across like revisions. Search references/neighbors
+per run, no --group. Disclose gaps/truncation; zero matches != correctness; relevance != causality.
+Label self-reports; distinguish no-op/crash.
 
 ## Graders
 
-Pure deterministic immutable/redacted Unified Agent Session metrics; no model calls. Built-ins: conclusion;
-custom JS: downstream job after usage. Evals/judges != grades.
-Read usage/graders/{grader_manifest,grader_results}.json, usage/aw_session.jsonl; audit gets custom results,
-never rewrites session. Keep ID/digest/config/unit/status/value/threshold/coverage.
+Grade immutable/redacted Unified Agent Sessions deterministically, without model calls. Built-ins: conclusion;
+custom JS: downstream after usage. Evals/judges != grades.
+Read usage/graders/{grader_manifest,grader_results}.json, usage/aw_session.jsonl; audit retrieves custom results
+without rewriting sessions. Keep ID/digest/config/unit/status/value/threshold/coverage.
 Zero/threshold miss valid; error != zero; tool success != correctness.
 
 **Authorized design:** built-ins first. Fix population/denominator/inputs/formula/unit/direction/threshold/
@@ -123,7 +123,7 @@ gh aw compile "$WORKFLOW"
 gh aw graders run "$WORKFLOW" loops < "$D/aw_session.jsonl"
 ```
 
-Review code; use grader ID/session path. Auto-grade future runs; replay never replaces originals.
+Review code; supply grader ID/session path. Auto-grade future runs; never replace originals via replay.
 
 ## 5. Turn evidence into operational decisions and value
 
@@ -136,8 +136,7 @@ before outcomes freeze population/producer/formula/direction/baseline/sampling/c
 overlap/missing-zero rules/fixtures. Cost/safety separate, not weighted activity; unobservable unknown.
 graders.operational-value.script: nonempty ordered unique `{id,value}` array, finite/null; first primary,
 rest diagnostics. Session effect only, no later GitHub reads.
-Longitudinal report: no regrade/provider refresh. Current attributed subtotal: qualifying directly
-human-adopted PR windows only.
+Longitudinal: no regrade/provider refresh. Attribute only qualifying directly human-adopted PR windows.
 
 ```bash
 gh aw value "$WORKFLOW" --repo "$REPO" --logs-dir "$D/logs" --json > "$D/value.json"

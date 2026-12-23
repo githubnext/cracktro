@@ -1,7 +1,5 @@
 # Simulator protocol and diagnostics
 
-Load to work on the simulator wire contract, backpressure, or to debug a running simulator.
-
 ## Protocol
 
 Strict gRPC service `cracktro.sim.v1.Simulator`, generated to `engine/sim.proto` (`node -e` with
@@ -48,11 +46,10 @@ Local `postMessage`; **every frame is JSON text**:
 
 ### Backpressure
 
-`WatchState` is credit-based: the client grants a `window` of credits and re-grants only after its
-consumer has run. Without credit the worker keeps only the newest snapshot (`coalesce`, default)
-and counts the rest in `coalesced`. `delivery: {mode: "queue", maxQueue}` keeps up to `maxQueue`
-client-side and counts overflow in `dropped`. `maxRateHz` caps the rate. Memory is bounded in both
-modes.
+`WatchState`: grant `window` credits; replenish only after consumption.
+No credit → worker keeps latest snapshot (`coalesce`, default); count rest in `coalesced`.
+`delivery: {mode: "queue", maxQueue}` → bound client queue; count overflow in `dropped`.
+Cap rate with `maxRateHz`.
 
 ## Diagnostics
 
@@ -65,10 +62,8 @@ counts, termination events. `verify/diagnose.mjs` snapshots include it under `si
   navigates and seeks.
 - `CracktroSim.instrument(true)` (or debug logger namespaces `cracktro:sim:rpc` /
   `cracktro:sim:snap`) enables the per-call log and snapshot size tracking (off by default).
-- While instrumented, User Timing measures `cracktro-sim <slide/name> <Method>` (per RPC) and
-  `cracktro-sim <slide/name> frame` are recorded. A simulator created while instrumented (or with
-  `marks: true`) also measures `cracktro-sim <service> init`, `slice` (detail: steps, time) and
-  `input` in the worker. View in DevTools Performance → Timings, or
-  `performance.getEntriesByType("measure")`.
-- `record: true` with `recordLimit: N` keeps a bounded worker log of commands and snapshots,
-  returned by `inspect()`, for debugging nondeterministic runs.
+- Inspect User Timing via DevTools Performance → Timings or `performance.getEntriesByType("measure")`.
+  RPC: `cracktro-sim <slide/name> <Method>`; frame: `cracktro-sim <slide/name> frame`.
+  Instrument before creation or set `marks: true` for worker `cracktro-sim <service> init`,
+  `slice` (steps, time) and `input`.
+- Nondeterministic runs → `record: true`, `recordLimit: N`; read bounded command/snapshot log via `inspect()`.

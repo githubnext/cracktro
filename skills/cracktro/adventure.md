@@ -1,35 +1,30 @@
 # Adventure design
 
-**Every band is an adventure. Every deck is a journey. Every slide serves a purpose.**
-
-Use this pass before commissioning slides and again on the integrated revision.
-Keep plans with the private story inventory; do not ship them or the assessment.
-These are design choices, not established effects on learning.
+Run before commissioning slides and on the integrated revision. Keep plans
+and assessment in the private story inventory. Don't claim learning effects.
 Pair each band's question with a [change of arrangement](soundtrack-composition.md):
 which part joins the continuous tune and which actions get a sound of their own.
 
 ## Plan from the question outward
 
-1. **Deck.** Name the audience, thesis and a new case they should be able to
-   tackle at the end. Order bands by what each makes possible next. Reuse a
-   visual motif (the same axis, trace or pair of values) when it helps readers
-   recognize what changed. Close by connecting discoveries, limits and transfer.
-2. **Band.** Put the question, starting knowledge, discriminating observation,
-   payoff and takeaway in `deck.json` `bands[].arc`. List `slides` in route
-   order. Mark punctuation separately; don't exempt a weak band as an interlude.
-   Make the band intelligible on entry and record how it advances the thesis.
-   Give presenter-led explanation a complete, accessible route; for guided
-   investigation demonstrate the readout before the answer; for open exploration
-   keep the baseline visible and rejoin at a comparison anyone can inspect.
+1. **Deck.** Name the audience, thesis and transfer case. Order bands by
+   prerequisites. Reuse an axis, trace or pair of values to expose changes.
+   Close by connecting discoveries, limits and transfer.
+2. **Band.** `deck.json` `bands[].arc`: question, starting knowledge,
+   discriminating observation, payoff, takeaway. `slides`: route order.
+   Mark punctuation separately. Never disguise weak bands as interludes.
+   Orient on entry; record thesis contribution. Presenter-led → complete
+   accessible route. Guided → demonstrate readout before answer. Open →
+   keep baseline visible; rejoin at accessible comparison.
 3. **Opportunity pass.** Before selecting a variant, a fresh reviewer inventories
    hidden processes, competing accounts, parameters, boundary cases and visual
    comparisons. Use [eleven stars](story-delight.md#eleven-star-exploration)
    at band scale: sketch a clear still, an ambitious working exhibit and an
    unconstrained version. Check the [engine map](adventure-engines.md) against
    actual host assets. State the lever, observable, scientific gain and cost.
-   For consequential dynamics and missed opportunities, substitute the best
-   still: what prediction, comparison or sense of agency disappears? If none,
-   keep the still. Freeze the inventory, not the design. No engine quota.
+   Test consequential dynamics and missed opportunities against the best
+   still. Keep it unless it costs prediction, comparison or agency.
+   Freeze the inventory, not the design. No engine quota.
    For every substantive band, run the [metaphor pass](metaphors.md#metaphor-pass)
    before designing slides: name the hidden mechanism, score at least three
    catalog metaphors, pick an existing engine and define prediction,
@@ -45,15 +40,14 @@ which part joins the continuous tune and which actions get a sound of their own.
 4. **Scene.** Set dossier `band.role` and a testable success condition:
    orientation, context, definition, prerequisite, evidence, anticipation,
    mechanism, experiment, exploration, counterexample, reveal, reflection,
-   synthesis or transition. A definition succeeds when the next figure is
-   readable; it needs neither a surprise nor a control. Use a claim and
-   labelled evidence when that is enough. Give each scene a reason to be here.
+   synthesis or transition. A definition need only make the next figure
+   readable. Prefer a claim and labelled evidence when sufficient.
 5. **Rhythm.** Sketch the [timeline](adventure-profile.md#timeline). Choose
    calm orientation, focused explanation, rising curiosity, active investigation,
    kinetic demonstration, surprising discovery, dramatic peak or consolidation
-   as useful. They need not occur in that order or at all. Separate visual
-   force, mental effort and action demands. Hold the result still, make room
-   to think, and check fatigue at band boundaries. No prescribed size or curve.
+   as useful, in any order. Separate visual force, mental effort and action
+   demands. Hold results still for reflection; check fatigue at band
+   boundaries. No prescribed size or curve.
 
 Try mystery → discovery, mechanism → consequence, prediction → experiment,
 contrasting hypotheses, escalating challenges with recovery, explore → synthesize,
@@ -65,23 +59,20 @@ unmet gate rather than weakening the science.
 
 ## Review the route, not a highlight reel
 
-Fresh reviewers visit rendered scenes, then entire substantive bands in order,
-then the whole deck. Keep full and reduced motion, keyboard, silent and reading
-paths equivalent. Check sources, numbers, model assumptions, resets and access
-first; a false claim, unsupported inference or inaccessible route blocks release.
-Record [profiles](adventure-profile.md) separately by scope and channel.
+Fresh reviewers: rendered scenes → complete substantive bands in order →
+whole deck. Require equivalent full/reduced motion, keyboard, silent and
+reading paths. First check sources, numbers, assumptions, resets and access.
+False claim, unsupported inference or inaccessible route → block release.
+Separate [profiles](adventure-profile.md) by scope and channel.
 
 - **Scene:** Can the audience do its stated job? Simplify a distracting control,
   add a missing visual comparison or replace an inert explanation with a test.
-- **Band:** Without prompts, reconstruct question → evidence → resolution →
-  limitation. Remove a scene mentally: what breaks? Identify missing prerequisites,
-  unnecessary detours, abrupt jumps, long stretches without progress, monotonous
-  actions and payoffs visible too early. Reorder, insert a bridge, move a reveal
-  or pause. Revisit the complete band, not just its repaired scenes.
-- **Journey:** Have readers link milestones to the thesis, explain what a later
-  band borrows from an earlier one and apply the synthesis elsewhere. Compare
-  the weakest bands, repeated mechanics and unrealized alternatives. Reorder
-  bands if necessary. Recheck frozen boundaries, tours and all affected paths.
+- **Band:** Reconstruct question → evidence → resolution → limitation unaided.
+  Test scene removal. Flag missing prerequisites, detours, jumps, stalls,
+  monotony and spoilers. Reorder, bridge, delay reveal or pause. Revisit full band.
+- **Journey:** Ask readers to link milestones to thesis, explain dependencies
+  and transfer synthesis. Compare weak bands, repeats and missed alternatives.
+  Reorder as needed. Recheck frozen boundaries, tours and affected paths.
 
 Use [blind visits](playtest/SKILL.md) for observations, [optimization](optimize/SKILL.md)
 for decisions. Load the [evidence index](https://github.com/githubnext/cracktro/tree/main/docs/adventure)

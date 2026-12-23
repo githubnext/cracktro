@@ -1,7 +1,7 @@
 # Setup: install, layout, publishing and verification
 
-First run: when `.github/cracktro.md` is missing, inspect the consuming repository read-only, then write the
-layout; later tasks read it. Load only the file for the current step.
+Read `.github/cracktro.md`. Missing? Discover read-only, then write.
+Load current step only.
 
 | When you need to… | Load |
 |---|---|
@@ -14,10 +14,10 @@ layout; later tasks read it. Load only the file for the current step.
 
 Shared rules:
 
-- Cite `path:line` evidence; never invent values. Repositories differ (gh-aw's layout is one example).
-- Cracktro is static: prefer GitHub Pages and reuse an existing publisher.
-- Pin a reviewed immutable release tag everywhere (layout `release`, CI, reinstalls); never branches, commit
-  SHAs or `--pin`. Never commit or vendor the skill; keep `.agents/skills/cracktro/` gitignored.
+- Cite `path:line`. No borrowed defaults.
+- Prefer GitHub Pages. Reuse existing publisher.
+- Layout `release`, CI, reinstalls: same reviewed immutable tag. No branches, SHAs or `--pin`.
+  Gitignore `.agents/skills/cracktro/`; never commit or vendor.
 
 ## Install
 

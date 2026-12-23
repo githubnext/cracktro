@@ -1,45 +1,45 @@
 # Gotchas
 
-Upstream `@msagl/core` 1.1.28 behavior; not a deck entry point ([SKILL.md](../SKILL.md)). Source paths are relative to msagljs `modules/core/src/` at `ac3b12ee`.
+Upstream `@msagl/core` 1.1.28 (`modules/core/src/`, `ac3b12ee`). Not deck API ([SKILL.md](../SKILL.md)).
 
 ## Changes since 1.1.25
 
-- Layered and fast incremental layouts check `CancelToken` and throw on cancellation. Cracktro still terminates its worker on abort: a busy synchronous layout cannot process a cancellation message.
-- Layered `NodeSeparation` is writable and `AspectRatio` stretches the layout. PivotMDS respects `ScaleX` and `ScaleY` directly; remove any accessor overrides. See [layout settings](layout-settings.md).
-- Overlapping padded boundaries no longer leave the entire graph unrouted. If bundling fails, MSAGL tries unbundled splines. Inspect the routes, not just the requested mode.
-- `EdgeRoutingSettings` JSON preserves `Sleeve`. This does not mean graph parsers preserve all layout settings.
+- Layered and fast incremental throw on `CancelToken` cancellation. Cracktro terminates busy synchronous workers on abort; they can't process messages.
+- Layered: writable `NodeSeparation`, stretching `AspectRatio`. PivotMDS: direct `ScaleX`/`ScaleY`; remove accessor overrides. [Layout settings](layout-settings.md).
+- Inspect actual routes: overlapping padding no longer blocks all routing; failed bundling retries unbundled splines.
+- `EdgeRoutingSettings` JSON preserves `Sleeve`; don't assume parsers preserve all settings.
 - Router timing and diagnostic logs are off by default.
 
 ## Coordinates are y-up
 
-- `layoutGeomGraph` returns mathematical coordinates: with `LayerDirectionEnum.TB` the first layer has the **largest** y (source y = 542, sink y = 23 in the test pipeline).
-- Fix: `bb.top - y`, or `layoutGraphWithSugiayma(gg, null, true)` for layered layouts.
+- `layoutGeomGraph` + `LayerDirectionEnum.TB` → first layer **largest** y (test pipeline: source y = 542, sink y = 23).
+- Flip `bb.top - y`; layered → `layoutGraphWithSugiayma(gg, null, true)`.
 
 ## `bundlingSettings` is sticky
 
-- `EdgeRoutingMode = SplineBundling` creates `edgeRoutingSettings.bundlingSettings` (`routing/EdgeRoutingSettings.ts:77`); switching back to `Spline` does not clear it. `routeSplines` passes it to `SplineRouter` (`routing/splineRouter.ts:1307`), which also reads it from the graph's layout settings (L200-206) and bundles whenever it is non-null.
-- Fix: `ers.bundlingSettings = null` for every non-bundled mode.
+- `EdgeRoutingMode = SplineBundling` creates `edgeRoutingSettings.bundlingSettings` (`routing/EdgeRoutingSettings.ts:77`). `Spline` retains it. `SplineRouter` reads `routeSplines` arguments (`routing/splineRouter.ts:1307`) and graph settings (L200-206). Non-null → bundle.
+- Non-bundled modes → `ers.bundlingSettings = null`.
 
 ## Sleeve throws on overlaps
 
-- With overlapping boundaries, `Sleeve` throws from the constrained Delaunay triangulation (`CdtTriangle.mkSSSD`). `Spline`, `StraightLine` and `Rectilinear` still route.
-- Fix: catch, switch to `StraightLine` (or `Spline` for small graphs), `requireRouting()`, `routeEdges` again.
+- Overlap → `Sleeve` throws during constrained Delaunay triangulation (`CdtTriangle.mkSSSD`). `Spline`, `StraightLine`, `Rectilinear` still route.
+- Catch → `StraightLine` (small graph: `Spline`), `requireRouting()`, retry `routeEdges`.
 
 ## Labels need curves
 
-- A labelled edge without a curve can make `EdgeLabelPlacement` throw `Cannot read properties of undefined (reading 'edgePoints')` inside `layoutGeomGraph` or `routeEdges`.
-- Fix: no `GeomLabel`s with routing `None`.
+- Missing curve → `EdgeLabelPlacement` risks `Cannot read properties of undefined (reading 'edgePoints')` in `layoutGeomGraph`/`routeEdges`.
+- Routing `None` → no `GeomLabel`s.
 
 ## Layered layout on non-DAGs is very slow
 
-- The driver auto-picks layered for any directed graph up to 2000 nodes / 4000 edges (`layout/driver.ts` `figureOutSettings`).
-- Fix: set settings explicitly; layered only for mostly acyclic graphs up to ~1000 nodes.
+- Directed ≤2000 nodes / ≤4000 edges → auto-layered (`layout/driver.ts` `figureOutSettings`).
+- Set explicitly. Layered only for mostly acyclic graphs ≤~1000 nodes.
 
 ## Weak defaults
 
-- `Arrowhead.length` 5 and `BundlingSettings.EdgeSeparation` 0.5 look weak; use the values in [SKILL.md](../SKILL.md#recommended-settings).
+- Override `Arrowhead.length` 5 and `BundlingSettings.EdgeSeparation` 0.5 per [SKILL.md](../SKILL.md#recommended-settings).
 
 ## Only unrouted edges are routed
 
 - `layoutGeomGraph` and `routeEdges` route only edges with `curve == null`.
-- Fix: after moving nodes, `e.requireRouting()` on affected edges before `routeEdges`, then `gg.pumpTheBoxToTheGraphWithMargins()` to refresh the bounding box.
+- Node moved → affected edges `e.requireRouting()` → `routeEdges` → `gg.pumpTheBoxToTheGraphWithMargins()` for fresh bounds.

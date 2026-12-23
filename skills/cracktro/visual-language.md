@@ -1,12 +1,12 @@
 # Visualization pattern language
 
-Use [semantic art direction](art-direction.md) to turn a chosen pattern into
-roles, relationships and a readable still. It does not require depth.
+Apply [semantic art direction](art-direction.md): assign roles and relationships,
+then compose a readable still. Depth is optional.
 
-Router for choosing, building or reviewing a data slide (stage 6 of `storytelling.md`, `story-delight.md`
-"Data slides: visualization concepts", stage 8 of `story-review.md`). Ids here are the canonical values of the
-`#### Visualization` slide field and the visualization inventory. Every option must also pass the encoding,
-honesty, colour and accessibility rules of `data-stories.md`. Load only the file for your task:
+Use these canonical ids for `#### Visualization` and the inventory at `storytelling.md`
+stage 6, `story-delight.md` "Data slides: visualization concepts" and `story-review.md`
+stage 8. Enforce `data-stories.md` encoding, honesty, colour and accessibility rules.
+Load only the relevant file:
 
 | You need | Load |
 |---|---|
@@ -25,11 +25,10 @@ present [H] or [A] as [E].
 
 ## Layers: one taxonomy
 
-Choose layers in this order; a choice at one layer never stands in for another (a new colour or skin is not a
-new visualization; a new chart type does not change the story).
-Record the actual encoding, not the backdrop. Use `illustration` for a
-non-quantitative depiction. Image pattern IDs belong in the private brief,
-not as new `#### Visualization` techniques.
+Choose layers independently in order. New colour/skin ≠ new visualization;
+new chart ≠ new story. Record encoding, not backdrop. Non-quantitative →
+`illustration`. Image pattern IDs → private brief, never `#### Visualization`
+techniques.
 
 | Layer | Question | Recorded in | Vocabulary |
 |---|---|---|---|
@@ -56,5 +55,5 @@ the plot or to the marks). A story pattern suggests visual patterns but does not
 | Hand-off, journey | journey, transformation |
 | Restraint | contrast, contextualization |
 
-The literary device "juxtaposition" (`story-craft.md` TECHNIQUES) sets two ideas against each other; the
-composition `juxtaposed` places two views side by side. Either may appear without the other.
+Distinguish literary "juxtaposition" (`story-craft.md` TECHNIQUES: opposing
+ideas) from `juxtaposed` composition (side-by-side views). Neither requires the other.

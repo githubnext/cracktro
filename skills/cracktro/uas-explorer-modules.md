@@ -1,6 +1,6 @@
 # UAS explorer: architecture, modules, navigation and testing
 
-Router and shared rules: [uas-explorer.md](uas-explorer.md).
+Rules: [uas-explorer.md](uas-explorer.md).
 
 ## Architecture
 
@@ -15,14 +15,16 @@ flowchart LR
   E --> T[timeline tracks]
 ```
 
-- Parsing, indexing and aggregation run in the worker: `engine/uas.js` is micro-simulator model `cracktro.uas.v1.Replay` ([simulator.md](simulator.md)). The page gets small snapshots and bounded query results, never the trace.
-- One engine and one clock per explorer: every view and track reads the same `state.t` and selection. Queries are cached in an LRU keyed by request; switching views or story steps never reparses.
+- Parse, index and aggregate in worker: `engine/uas.js`, `cracktro.uas.v1.Replay` ([simulator.md](simulator.md)).
+  Page gets small snapshots and bounded results, never full trace.
+- Share engine, clock, `state.t` and selection across views/tracks. Cache requests by LRU.
+  Never reparse on view/step change.
 - Modules declare queries (`from`, `where`, `range`, `asOf`, `bins`, `groupBy`, `measures`, `items`); the worker answers. Modules see raw events only when inspecting a single item.
 - Lifecycle comes from `CracktroSim.attach`: worker starts on enter; on leave it closes and computation is cancelled.
 
 ## Writing a module
 
-One `register()` call adds a module; no core or engine change. Every module must declare:
+Call `register()` once per module; don't edit core or engine:
 
 ```js
 CracktroUASExplorer.register({
@@ -48,14 +50,18 @@ CracktroUASExplorer.register({
 - `validate(module)` reports missing declarations. A track implements `lane(data, ctx, box)` instead of `render` and returns an SVG node tree for its box.
 - Never parse markup: no reading or writing `innerHTML`, `outerHTML` or `insertAdjacentHTML`; the only allowed `innerHTML` write is `""` to clear an element.
 - Build with `CracktroUASExplorer.dom`: `E(tag, attrs, ...children)` (HTML) and `S(...)` (SVG). Children: nodes, strings (inserted as text), nested arrays; `null`, `false`, `""` skipped. Attribute `true` → empty; `null`/`false` → omitted. `fill(el, tree)` clears and appends; `build(doc, tree)` returns a node or fragment.
-- Keep no timers or listeners after `render` returns; the explorer re-renders from shared state and releases the DOM on detach. Declare anything held in `lifecycle`.
-- Views don't re-render on playhead moves. To make HTML rows follow playback, set `data-at="<ms>"`: rows after the playhead get `uasx-future`, the first `uasx-next`, and the view scrolls to keep it visible while playing.
+- Return from `render` without timers/listeners. Declare retained resources in `lifecycle`.
+  Detach releases DOM.
+- Playhead moves don't rerender. Set `data-at="<ms>"` on HTML rows.
+  Future rows → `uasx-future`; first → `uasx-next` + autoscroll during playback.
 
 ## Navigation, deep links and accessibility
 
 - Toolbar: view switcher, split, track toggles, session picker with ↑ Parent, search, filters, zoom (−, Fit, +), play/pause/step/speed, time slider. Brushing a time axis selects a range.
 - Views fill the board; the details panel opens only while something is selected (× closes and clears).
-- Full screen (⛶, `f`, `slide.ui.fullscreen(true)`) moves the explorer to a viewport-sized overlay outside the scaled stage (native full screen where allowed), copying the slide's text colour, fonts and nearest opaque background. Escape, the button or leaving the slide restores it in place with state; `ui.isFullscreen` reports the mode.
+- ⛶, `f`, `slide.ui.fullscreen(true)` → viewport overlay outside scaled stage; native where allowed.
+  Copy text colour, fonts, nearest opaque background. Escape/button/leave → restore in place
+  with state. Check `ui.isFullscreen`.
 - Selection is shared across views (costliest call in `economics` → `context` at that call's time).
 - Deep links live in the hash as `&uas=…` (mode, split, session, compare, selection, filters, tracks, range, time, speed, layout, collapsed, highlights, dims, story index, dirty flag). `explorer.link()`/`explorer.restore(link)` use the same encoding. The slide restores on entry and rewrites the hash (debounced) while active.
 - Keyboard: marks are a roving-focus group; ←/→ (Home/End) along a lane, ↑/↓ between lanes or rows, Enter/Space inspect, Shift+Enter also seeks. `[`/`]` switch views, `r` returns to story, `f` toggles full screen. Escape leaves full screen first, else returns the keyboard to the deck.

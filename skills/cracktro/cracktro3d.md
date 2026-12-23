@@ -1,17 +1,13 @@
 # Cracktro3D
 
-WebGL2 scene API. For selection and staging see [storytelling](cracktro3d-storytelling.md)
+Choose and stage WebGL2 scenes with [storytelling](cracktro3d-storytelling.md)
 and the [recipe selector](cracktro3d-recipes.md).
 
-Prefer [role-first composition](art-direction.md) for a new explanation.
-`CracktroArt.compile` returns an ordinary scene plus adapter options; the
-low-level contract below is unchanged.
-
-For bounded grids use [CracktroVoxels](voxels.md), not a box for every
-cell. Its `compile` returns the same `scene` and `options` pair. Each
-volume is a transform group and a `before` pass that writes the depth of
-the first occupied cell. Keep meshes, volumes and native passes on the
-same canvas so transparent meshes can use that depth.
+Prefer [role-first composition](art-direction.md) with `CracktroArt.compile`.
+For bounded grids, use [CracktroVoxels](voxels.md) instead of per-cell boxes.
+Both compilers return `scene` and `options`. Each volume's transform group
+has a `before` pass writing first-occupied-cell depth. Share one canvas across
+volumes, meshes and native passes so transparent meshes can test that depth.
 
 ## Full screen in one call
 
@@ -125,10 +121,9 @@ try {
 
 `Scene` validates and copies data into `nodes`, `geometries`, `materials` Maps.
 Late `add` requires `renderer.prepare()`. Manual owners handle resize and context loss.
-The slide adapter accepts `options.maxRenderSize` (positive integer pixels)
-to cap the long side of the **shared** color and depth buffers. It preserves
-the host aspect ratio and does not shrink HTML labels. Shader slides also
-retain their 1920px cap. Manual `renderer.resize` takes actual buffer dimensions.
+Set `options.maxRenderSize` (positive integer px) to cap **shared** color/depth
+buffer long side. Host aspect and HTML labels unchanged. Shader slides retain
+1920px cap. Manual `renderer.resize` takes actual buffer dimensions.
 
 ## Custom GLSL and native passes
 
@@ -136,10 +131,9 @@ retain their 1920px cap. Manual `renderer.resize` takes actual buffer dimensions
 from JSON, clients or participants. Scene data selects names only.
 
 For [presets, typed graphs, displacement and paired shader files](shaders.md#cracktro3d-materials),
-pass `options.shaders` to `scene3D` or `slide`. With direct `slide`, await
-`enter()` before drawing. An optional `options.prepare({ signal })` hook is
-awaited before shader preparation and canvas creation. Leave aborts the signal;
-context recovery reuses the prepared data rather than refetching it.
+pass `options.shaders` to `scene3D` or `slide`. Direct `slide` → await `enter()`
+before drawing. Optional `options.prepare({ signal })` completes before shaders
+and canvas creation. Leave → abort signal. Context recovery → reuse prepared data.
 Hand-loaded `cracktro3d.js` is an ES module.
 
 Set `options.programs = new Map([["water", { vertex, fragment }]])`.
@@ -149,13 +143,11 @@ Material: `program: "water"`. GLSL ES 3.00:
 - Reserved uniforms: `mat4 viewProjection, world`, `bool instanced, lit`,
   `vec3 color, light`, `float opacity, pointSize`. Declare only what you use.
 
-Use `options.passes: [background, overlay]` for ordered, synchronous native passes.
-`setup(ctx)` runs once per context, `before(ctx, frame)` after the clear but
-before meshes, `after(ctx, frame)` after meshes. Each phase runs in array order.
-Write opaque depth in `before` so translucent meshes can test against it.
-`dispose(ctx)` runs in reverse setup order, including the pass whose setup threw;
-later passes that never started are not disposed. A restored context starts fresh.
-Reuse the supplied graph frame; do not start a clock.
+`options.passes: [background, overlay]`: synchronous, array order per phase.
+`setup(ctx)` once/context. Clear → `before(ctx, frame)` → meshes → `after(ctx, frame)`.
+Write opaque depth in `before` for translucent mesh tests.
+`dispose(ctx)` reverses setup order; include throwing pass, exclude unstarted passes.
+Restored context → fresh setup. Reuse graph frame; no extra clock.
 
 `options.pass` still accepts a single pass instead of `passes`. Legacy `draw`
 is used when `after` is absent. `ctx` is the renderer:
@@ -188,13 +180,11 @@ node skills/cracktro/perf/perf.mjs --root skills/cracktro --path /cracktro3d/exa
 [Find where two waves meet (advanced)](cracktro3d/examples/deck/interference.js) ·
 [Sources and design decisions](cracktro3d/references.md)
 
-To try **Soundings**, append `#replicas` to the served URL and interact with
-the deck to start the chip melody that connects all three studies.
-Advance twice: a high F# enters on the left and
-crosses right over a held A. The accepted queue depth draws it down an
-octave, then the surface's four-second wave trades the two registers.
-No per-job attacks or result chimes. Press **M** to mute; the labels,
-counts and surface tell the same story without audio.
+**Soundings:** open `#replicas`, interact to start the chip melody, then
+advance twice. Check high F# crosses left to right over a held A, accepted
+queue depth lowers it an octave and the four-second wave swaps registers.
+No per-job attacks or result chimes. Mute with **M**; verify labels, counts
+and surface still convey the finding.
 
 - [Performance](perf.md): 1080p, target 60 FPS, floor 30.
   Run `perf/graph-fps.mjs <url>#interference --phase 4` from the skill directory.
