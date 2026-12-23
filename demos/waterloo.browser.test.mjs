@@ -262,6 +262,22 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the French gun crew renders at full resolution and replays in reduced motion", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      await page.goto(`${url}#one-french-gun`);
+      const scene = page.locator(".wl-one-french-gun.active");
+      await scene.locator(".wl-world[data-rendered]").waitFor();
+      const size = await scene.locator(".wl-world canvas").evaluate(canvas => [canvas.width, canvas.height]);
+      assert.deepEqual(size, [1920, 1080]);
+      for (const [key, text] of [["ArrowRight", "loader steps away"], ["ArrowRight", "wheels"],
+        ["ArrowRight", "heave"], ["ArrowLeft", "wheels"]]) {
+        await page.keyboard.press(key);
+        await scene.locator(".wl-say").filter({ hasText: text }).waitFor();
+      }
+    } finally { await page.close(); }
+  });
+
   await t.test("soundtrack", async () => {
     const { score, slides } = await soundtrackSlides({ browser, url, score: true, quiet: ["one-cube-ten-men"] });
     assert.deepEqual(gradeSoundtrack(score, { slides }).failures, []);
