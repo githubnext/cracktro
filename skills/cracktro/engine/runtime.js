@@ -2336,7 +2336,7 @@
   };
   // People are only mascots: mona (maintainer), ducky (community contributor) and the RepoTown residents (portraits
   // vendored from githubnext/repotown, MIT). Roles default to mona or ducky; unassigned people rotate through all of them.
-  const runtimePath = document.currentScript?.src || "";
+  const runtimePath = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src || "";
   const assetBase = runtimePath.replace(/[^/]*$/, "").replace(/^\.\//, "");
   /** @type {Record<CracktroDeck.Mascot, string>} */
   const AW_MASCOT_NAMES = { mona: "Mona", ducky: "Ducky", waypoint: "Waypoint", tusk: "Professor Tusk", pip: "Pip", patch: "Patch", beacon: "Beacon", howl: "Howl" };

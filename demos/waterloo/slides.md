@@ -1412,7 +1412,7 @@ Napoleon's command flag, a gold-edged French tricolour, stands on a tiny rock in
 
 #### Keywords
 
-St Helena, exile, Ney, Grouchy, blame, HMS Bellerophon, 1821
+St Helena, Longwood House, memoirs, exile, Ney, Grouchy, blame, HMS Bellerophon, 1821
 
 #### Captions
 
@@ -1427,7 +1427,8 @@ St Helena, exile, Ney, Grouchy, blame, HMS Bellerophon, 1821
 - A hill rises behind them, with red squares on its far side.
 - Grouchy's blue column rises on the right, marching away.
 - A gold line runs from the rock to the column: Napoleon's own order of 17 June.
-- 5 May 1821. The figures sink. Only Napoleon's black hat is left where the flag stood.
+- The view closes in on St Helena. Napoleon sits with his chin in his hand and a stick touching the ground. The pose is imagined. At Longwood House, he dictated his memoirs to his companions.
+- 5 May 1821. Napoleon dies at Longwood House, aged 51. Only his black hat remains on the rock.
 
 #### Reading
 
@@ -1455,6 +1456,9 @@ devices: annotation
 - ref: wikipedia-waterloo
   role: supporting
   claim: The squares stood behind the hill, as on the slides "The hill hides an army" and "Nine thousand horsemen meet a wall".
+- ref: britannica-longwood
+  role: supporting
+  claim: Napoleon lived at Longwood on St Helena and dictated his memoirs in exile.
 - ref: napoleon-org-death
   role: supporting
   claim: He died on 5 May 1821, aged 51.

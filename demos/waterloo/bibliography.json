@@ -1430,6 +1430,13 @@
       "type": "webpage"
     },
     {
+      "URL": "https://www.britannica.com/biography/Napoleon-I/Exile-on-St-Helena",
+      "id": "britannica-longwood",
+      "publisher": "Encyclopaedia Britannica",
+      "title": "Napoleon I: Exile on St. Helena",
+      "type": "webpage"
+    },
+    {
       "URL": "https://www.napoleon.org/en/history-of-the-two-empires/close-up/a-close-up-on-napoleons-death/",
       "author": [
         {
@@ -1643,6 +1650,7 @@
       "euroclio-1815",
       "britannica-grouchy",
       "wikipedia-waterloo",
+      "britannica-longwood",
       "napoleon-org-death",
       "wikipedia-napoleon-death",
       "nam-carriage",
@@ -2028,6 +2036,9 @@
       "the-last-island"
     ],
     "euroclio-1815": [
+      "the-last-island"
+    ],
+    "britannica-longwood": [
       "the-last-island"
     ],
     "napoleon-org-death": [
