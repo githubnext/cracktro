@@ -1,6 +1,7 @@
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { compileLocalization, resourcePath } from "./localization.js";
 
 export function localizationFiles(deck) {
@@ -60,19 +61,41 @@ function localizationReview(deck) {
     else throw new Error(`cracktro: localization: source is not a regular file: ${file}`);
   };
   for (const file of new Set(["deck.js", ...(existsSync(join(deck, "deck")) ? ["deck"] : []), ...(manifest.sources ?? [])])) collect(file);
-  const sourceHash = digest(JSON.stringify([compiled.sourceLocale, messagesDigest(messages[compiled.sourceLocale]),
-    [...sources].sort(byKey)]));
-  return { missing, sourceHash, locales: Object.fromEntries(Object.entries(messages).map(([locale, values]) =>
-    [locale, { sourceHash, messagesHash: messagesDigest(values) }])) };
+  const { sourceLocale } = compiled;
+  const source = messages[sourceLocale];
+  const filesByPath = [...sources].sort(byKey);
+  // Separate adjacent hashes with stable JSON lines so Git can merge neighboring edits.
+  const reviewedFiles = Object.fromEntries(filesByPath.map(([path, hash]) => [path, { hash }]));
+  const keys = Object.keys(source).sort();
+  const locales = Object.fromEntries(Object.entries(messages).map(([locale, values]) => [locale, {
+    sourceLocale, files: reviewedFiles,
+    messages: Object.fromEntries(keys.map(key => [key, {
+      hash: digest(JSON.stringify([source[key], Object.hasOwn(values, key) ? values[key] : null])),
+    }])),
+  }]));
+  const legacy = () => {
+    const sourceHash = digest(JSON.stringify([sourceLocale, messagesDigest(source), filesByPath]));
+    return Object.fromEntries(Object.entries(messages).map(([locale, values]) =>
+      [locale, { sourceHash, messagesHash: messagesDigest(values) }]));
+  };
+  return { missing, locales, legacy };
 }
 
-function readReview(deck) {
+function readReview(deck, current) {
   const file = reviewFile(deck);
-  if (!existsSync(file)) return { version: 1, locales: {} };
+  if (!existsSync(file)) return { version: 2, locales: {} };
   if (lstatSync(file).isSymbolicLink()) throw new Error("cracktro: localization: review lock must not be a symbolic link");
   const lock = JSON.parse(readFileSync(file, "utf8"));
-  if (lock?.version !== 1 || !lock.locales || typeof lock.locales !== "object" || Array.isArray(lock.locales))
+  if (![1, 2].includes(lock?.version) || !lock.locales || typeof lock.locales !== "object" || Array.isArray(lock.locales))
     throw new Error("cracktro: localization: invalid localization.lock.json");
+  if (lock.version === 1 || Object.values(lock.locales).some(entry => entry?.sourceHash)) {
+    // A stale aggregate cannot prove which individual entries were reviewed.
+    const legacy = current.legacy();
+    for (const [locale, entry] of Object.entries(legacy)) {
+      if (isDeepStrictEqual(lock.locales[locale], entry)) lock.locales[locale] = current.locales[locale];
+    }
+    lock.version = 2;
+  }
   return lock;
 }
 
@@ -80,9 +103,9 @@ function readReview(deck) {
 export function checkLocalizations(deck) {
   const current = localizationReview(deck);
   if (!current) return;
-  const lock = readReview(deck);
+  const lock = readReview(deck, current);
   const stale = Object.entries(current.locales).filter(([locale, value]) =>
-    lock.locales[locale]?.sourceHash !== value.sourceHash || lock.locales[locale]?.messagesHash !== value.messagesHash).map(([locale]) => locale);
+    !isDeepStrictEqual(lock.locales[locale], value)).map(([locale]) => locale);
   if (!stale.length) return;
   const message = `stale or unreviewed locales: ${stale.join(", ")}. Update their resources, complete a second-session translation quality review, then run scaffold.mjs --accept-localization LOCALE for each reviewed locale.`;
   if (current.missing.length) console.warn(`cracktro: localization: warning: ${message}`);
@@ -95,7 +118,7 @@ export function acceptLocalizations(deck, locales) {
   if (!current) throw new Error("cracktro: localization: no localization.json to review");
   for (const locale of locales) if (!Object.hasOwn(current.locales, locale))
     throw new Error(`cracktro: localization: unknown language "${locale}"`);
-  const lock = readReview(deck);
+  const lock = readReview(deck, current);
   for (const locale of locales) lock.locales[locale] = current.locales[locale];
   writeFileSync(reviewFile(deck), `${JSON.stringify(lock, null, 2)}\n`);
 }

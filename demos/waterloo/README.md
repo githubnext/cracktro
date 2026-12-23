@@ -127,8 +127,11 @@ panels; an empty notes container does not displace them.
 - [`two-battles-at-once`](deck/two-battles-at-once.js) leaves the depleted
   reserve in view while you compare two possible starting times.
 - [`hour-by-hour`](deck/hour-by-hour.js) pairs the timeline with a voxel minimap.
-  The animation graph drives one clock for the cards and the schematic army
-  movements, including rewind and autoplay. The final overview spaces all ten
+  Colour identifies the army. Three bars mark infantry and a chevron marks
+  Ney's cavalry.
+  The cards, formations and staggered volleys share one clock. Powder smoke,
+  cannonballs and brief blood spills follow the same timeline on rewind and
+  autoplay. The final overview spaces all ten
   events evenly, not by duration.
 - [`La Butte du Lion`](deck/la-butte-du-lion.js) shows the low ridge of 1815
   before workers carry baskets of soil uphill and shovel it into place.

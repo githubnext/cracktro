@@ -28,6 +28,10 @@
       .hour-field { position: relative; height: 408px; }
       .hour-key { display: flex; justify-content: space-evenly; padding: 14px 0 6px; font: 700 25px/1.2 var(--sans); }
       .hour-key span::before { content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 9px; background: var(--c); }
+      .hour-key.units { padding-top: 2px; }
+      .hour-key.units span::before { width: 30px; background: currentColor; }
+      .hour-key.units .foot::before { background: repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 11px); }
+      .hour-key.units .horse::before { clip-path: polygon(0 55%, 50% 0, 100% 55%, 100% 100%, 50% 50%, 0 100%); }
       .hour-sky.full ~ .hour-map { top: 16px; right: 340px; transform: scale(.46); }
       .hour-sky.full ~ .hour-clock { top: 90px; font-size: 74px; }
       .hour-sky.full ~ .hs { width: 1920px !important; }
@@ -63,12 +67,14 @@
       .hour-note p { font-size: 28px; line-height: 1.3; }
       .hour-note p + p { margin-top: 6px; font: 600 20px/1.3 var(--mono); color: var(--soft); }
     `,
-    build({ h, hbib, scene, Brush, terrain, landmarks, ground, battleLight, rgb, smooth, mix }) {
+    build({ h, hbib, scene, Brush, C, terrain, landmarks, ground, battleLight, rgb, smooth, mix }) {
       const sky = h("div", { class: "hour-sky", "aria-hidden": "true" });
       const field = h("div", { class: "hour-field", "aria-hidden": "true" });
       const map = h("div", { class: "hour-map wl-panel" }, field,
         h("div", { class: "hour-key" }, ["French", "Allies", "Prussians"].map(side =>
-          h("span", { style: `--c:${SIDES[side]}` }, side))));
+          h("span", { style: `--c:${SIDES[side]}` }, side))),
+        h("div", { class: "hour-key units" },
+          h("span", { class: "foot" }, "Infantry"), h("span", { class: "horse" }, "Cavalry")));
       const times = EVENTS.map(([time]) => Date.parse(`1815-06-18T${time}:00Z`));
       let battleTime = times[0], paintedTime, lighting;
       // The widget's own clock shows whole hours; this one shows the time under the marker.
@@ -115,18 +121,23 @@
         },
         paint({ army }) {
           army.begin();
-          const block = (x, z, color, yaw = 0) => {
+          const block = (x, z, color, yaw = 0, mounted = false) => {
             army.at(x, ground(x, z), z, yaw).box(0, .8, 0, 4, 1.6, 2.6, ink);
-            for (const dx of [-1.2, 0, 1.2]) army.box(dx, 1.8, 0, 1, .5, 2, color);
+            if (mounted) {
+              for (let j = -2; j <= 2; j++) army.box(j * .72, 1.8, Math.abs(j) * .65 - .65, .72, .5, 1.2, color);
+            } else {
+              for (const dx of [-1.2, 0, 1.2]) army.box(dx, 1.8, 0, 1, .5, 2, color);
+            }
           };
           const battery = progress(1), infantry = progress(3), cavalry = progress(4), flank = progress(5);
           const farm = progress(6), guard = progress(7), advance = progress(8), pursuit = progress(9);
           for (let i = -4; i <= 4; i++) {
             const x = i * 5;
             block(x, -13 + 6 * advance + (i <= 0 ? 20 : 10) * pursuit, allies);
-            const assault = i < -2 ? 6 : i > 0 ? 3 * battery + 14 * (infantry - cavalry) :
-              17 * (cavalry - flank) + 12 * farm;
-            block(x, mix(11 - assault, 15 + Math.abs(i), advance) + 12 * pursuit, french);
+            const mounted = i >= -2 && i <= 0;
+            const assault = mounted ? 17 * (cavalry - flank) + 12 * farm :
+              i < -2 ? 6 : 3 * battery + 14 * (infantry - cavalry);
+            block(x, mix(11 - assault, 15 + Math.abs(i), advance) + 12 * pursuit, french, 0, mounted);
           }
           for (const x of [-7, -2, 3]) block(x, 18 - 24 * guard + 20 * advance + 16 * pursuit, french);
           if (battleTime >= times[2]) {
@@ -134,6 +145,31 @@
               block(mix(32 - 10 * flank, 5 + i * 4, pursuit), mix(i * 4, 13, pursuit), prussians, Math.PI / 2);
             }
           }
+          // Stagger the guns so a timeline stop shows both flight and impact.
+          const volley = (phase, x, from, to) => {
+            for (let i = -1; i <= 1; i++) {
+              const lane = x + i * 5, t = phase + i * .17;
+              if (t <= 0 || t >= 1) continue;
+              const y = ground(lane, from);
+              army.puff(lane, y, from, t, 3);
+              const flight = t * 2;
+              if (flight < 1) {
+                const z = mix(from, to, flight);
+                army.at(lane, mix(y, ground(lane, to), flight) + 1 + 8 * flight * (1 - flight), z)
+                  .box(0, 0, 0, .86, .86, .86, C.black)
+                  .box(-.16, .45, -.16, .28, .08, .28, C.steel);
+              } else {
+                const hit = flight - 1, floor = ground(lane, to);
+                army.puff(lane, floor, to, hit, 1.6, { color: C.soil, light: C.wheat });
+                army.death(lane, floor, to, hit, 2.5);
+              }
+            }
+          };
+          volley(.45 + battery, -15, 2, -10);
+          volley(battery + progress(2) - .55, 12, 5, -10);
+          volley(infantry + cavalry - .55, 12, -11, -8);
+          volley(cavalry + flank - .55, -5, -11, -8);
+          volley(guard + advance - .55, -2, -11, -8);
           army.end();
         },
       });
