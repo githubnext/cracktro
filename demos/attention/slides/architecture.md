@@ -1,8 +1,8 @@
-### The decoder reads both inputs {#architecture}
+### The decoder sees the source, not the future {#architecture}
 
 #### Summary
 
-The Transformer predicts the next token from two inputs: the generated prefix, read by masked self-attention, and the encoded source, read by cross-attention.
+The Transformer can look back at the entire encoded source, but it cannot peek ahead in the output. Masked self-attention reads the generated prefix; cross-attention uses it to pull context from the source before the next-token prediction.
 
 #### Keywords
 
@@ -10,12 +10,12 @@ encoder, decoder, generated prefix, shift right, masking, cross-attention, next-
 
 #### Captions
 
-- We started translating “je suis ici” and have “I am.” What goes into the next prediction?
-- Feed “I am” back after the start token. That's shift right: each prediction gets the outputs before it, and the mask blocks future output positions.
-- That prefix tells us we're missing something. How does the decoder look back at the French?
-- Cross-attention matches a decoder query to keys from the encoder and blends the corresponding source values.
-- So what could come next?
-- The output layer turns the decoder state into token probabilities. “Here” is one possible next token; we haven't measured the model's probabilities.
+- We’re translating “je suis ici” and have “I am.” What can the decoder look at without cheating?
+- It feeds back earlier outputs after the start token. That's shift right. The shutter marks the target positions that masking keeps out of view.
+- The shutter is down. Can the decoder still look back at the whole French sentence?
+- Yes. Its query matches keys from the encoder, then blends their values. The mask on future output positions doesn’t hide any of the source.
+- Does that make “here” the answer?
+- It's one candidate. The output layer assigns probabilities across the vocabulary; we haven’t run the model or measured those probabilities.
 
 #### Steps
 
@@ -30,9 +30,9 @@ encoder, decoder, generated prefix, shift right, masking, cross-attention, next-
 #### Visualization
 
 slide-type: diagram
-techniques: flow-diagram, swimlane
-composition: juxtaposed
-animation: progressive-reveal
+techniques: custom:translation-strip, custom:causal-shutter, custom:query-frame
+composition: custom:subtitle-cutaway
+animation: custom:mask-scan-and-print
 
 #### Bibliography
 
