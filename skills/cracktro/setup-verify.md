@@ -135,6 +135,10 @@ initial frame and every consumed step for:
 
 - text/geometry outside the scaled stage (tolerance default 1 unscaled stage pixel);
 - in-stage text collisions, including text covered by a higher-painted background box;
+- text crossed by a graphic (`kind: "graphic"`): a visible SVG mark, image, canvas, tinted box or frame
+  border painted through the middle band of a text line. A label sitting wholly on its bar or plate,
+  marks with under 1.5:1 contrast against their backdrop, and marks hidden by the text's own opaque
+  panel are not reported;
 - text bleeding out of the card, pill or panel framing it.
 
 Omit comma-separated stable `ids` to check all slides. Prerequisites as for
@@ -142,8 +146,9 @@ Omit comma-separated stable `ids` to check all slides. Prerequisites as for
 
 - Exit codes: **0** fits, **1** overflow, text overlap or text bleed, **2** tool/browser/runtime failure.
 - Overlap reports name both elements and the build step; JSON lists `overlaps` separately from overflow `findings`.
-- Uses text rectangles and sampled hit tests (can miss `pointer-events: none` covers); ignores small
-  intersections; not pixel-based.
+- Uses text rectangles, sampled SVG fill/stroke geometry and hit tests (can miss `pointer-events: none`
+  covers); ignores small intersections, canvas transparency and marks inside the same SVG as the text;
+  not pixel-based.
 - `data-cracktro-overlap="ignore"` on an element or group allows intentional layering; it does not suppress
   stage overflow.
 
