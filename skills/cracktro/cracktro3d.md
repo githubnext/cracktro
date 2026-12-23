@@ -120,6 +120,10 @@ Late `add` requires `renderer.prepare()`. Manual owners handle resize and contex
 **Reviewed, same-origin deck source only.** Never load code, shaders or URLs
 from JSON, clients or participants. Scene data selects names only.
 
+For [presets, typed graphs, displacement and paired shader files](shaders.md#cracktro3d-materials),
+pass `options.shaders` to `scene3D` or `slide`. With direct `slide`, await
+`enter()` before drawing. Hand-loaded `cracktro3d.js` is an ES module.
+
 Set `options.programs = new Map([["water", { vertex, fragment }]])`.
 Material: `program: "water"`. GLSL ES 3.00:
 

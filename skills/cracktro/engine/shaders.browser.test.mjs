@@ -14,6 +14,7 @@ const files = new Map([
     <div id="host" style="position:relative;width:2048px;height:128px"><p>Queue full</p></div>
     <script type="module" src="./fixture.js"></script>`]],
   ["/deck/shaders.js", ["text/javascript", readFileSync(new URL("./shaders.js", import.meta.url))]],
+  ["/deck/shader-program.js", ["text/javascript", readFileSync(new URL("./shader-program.js", import.meta.url))]],
   ["/deck/fixture.js", ["text/javascript", readFileSync(new URL("./shaders.browser.fixture.js", import.meta.url))]],
   ["/deck/test.frag", ["text/plain", `
     precision mediump float;

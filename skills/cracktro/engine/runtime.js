@@ -6305,6 +6305,7 @@
   /** @type {Record<CracktroDeck.LazyEngineId, [string, string][]>} */
   const engineScripts = {
     "3d": [["cracktro3d.js", "Cracktro3D"]],
+    shader: [["shaders.js", "CracktroShaders"]],
     graph: [["graph.js", "CracktroGraph"]],
     ontology: [["graph.js", "CracktroGraph"], ["ontology.js", "CracktroOntology"]],
     kinetic: [["kinetic.js", "CracktroKinetic"]],
@@ -6337,7 +6338,7 @@
     const base = new URL(".", RUNTIME_SRC || location.href).href;
     const load = async () => {
       for (const [file, name] of engineScripts[id])
-        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base);
+        if (!Reflect.get(window, name)) await loadEngineScript(file, name, base, id === "3d" || id === "shader" ? "module" : undefined);
     };
     /** @type {ReturnType<CracktroDeck.LazyEngineOptions["mount"]> | undefined} */
     let inner;
@@ -6388,14 +6389,29 @@
 
   /** @type {CracktroDeck.API["scene3D"]} */
   function scene3D(el, scene, options = {}) {
+    return sampledEngine("3d", el, scene, options);
+  }
+
+  /** @type {CracktroDeck.API["shader"]} */
+  function shader(el, effect, options = {}) {
+    return sampledEngine("shader", el, effect, options);
+  }
+
+  /** @param {"3d"|"shader"} id
+   * @param {HTMLElement} el
+   * @param {object} scene
+   * @param {{host?: HTMLElement}} options
+   * @returns {ReturnType<CracktroDeck.API["scene3D"]>} */
+  function sampledEngine(id, el, scene, options = {}) {
     const wait = h("span", { role: "status", hidden: true });
     el.append(wait);
     /** @type {CracktroDeck.Slide["tick"]} */
     let draw;
-    const hooks = lazyEngine("3d", {
-      el, wait, steps: 0, error: message => `Cracktro3D: ${message}`,
+    const name = engineScripts[id][0][1];
+    const hooks = lazyEngine(id, {
+      el, wait, steps: 0, error: message => `${name}: ${message}`,
       mount() {
-        const view = Reflect.get(window, "Cracktro3D").slide(options.host ?? el, scene, options);
+        const view = Reflect.get(window, name).slide(options.host ?? el, scene, options);
         draw = view.tick;
         return view;
       },
@@ -14041,5 +14057,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

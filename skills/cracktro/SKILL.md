@@ -246,7 +246,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `speaker-notes.md` · `voice.md` | Speaker notes · recorded voice, caption sync. |
 | `a11y.md` · `diagnose.md` | Accessibility · rendering or step defects. |
 | `perf.md` · `debug.md` | Runtime budgets · `CracktroDebug` logging. |
-| `arrows.md` · `shaders.md` | SVG arrows, wires · WebGL fragment layers. |
+| `arrows.md` · [shaders.md](shaders.md) | SVG arrows, wires · [shader presets and operations](shaders/catalog.md), graph bindings, simulation, GLSL and 3D materials. |
 | [cracktro3d.md](cracktro3d.md) | WebGL2 scenes · full slide or embedded · graph, simulation, native passes. |
 | `kinetic.md` · `treemap.md` | Animated code · weighted trees. |
 | `github-usage-mining.md` | Issue/PR metrics. Analysis-only reports skip deck layout and authoring. |

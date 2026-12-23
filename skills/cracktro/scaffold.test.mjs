@@ -227,7 +227,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(53 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(56 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
   assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
@@ -307,7 +307,10 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 53);
+  assert.equal(ids.length, 56);
+  const shaders = slides.findIndex(s => s.id === "feature-shaders");
+  assert.deepEqual(slides.slice(shaders + 1, shaders + 5).map(s => s.id), ["flow", "field", "relief", "build-with-the-skill"]);
+  for (const stage of ["land.vert", "land.frag"]) assert.ok(existsSync(join(dir, "deck/assets/shaders", stage)));
   assert.ok(existsSync(join(dir, "deck/cracktro3d.js")));
   const manifest = checkImages(join(dir, "deck"));
   assert.equal(readFileSync(join(dir, "deck/images.js"), "utf8"), renderImages(manifest));
@@ -326,7 +329,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["avatars", "sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "3d", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo"]);
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["avatars", "sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "3d", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -1254,6 +1257,14 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('CracktroDeck.lazyEngine("3d", options)'), ["3d"]);
   assert.deepEqual(optionalModules("CracktroDeck.scene3D(el, scene)"), ["3d"]);
   assert.ok(!engineFiles("").includes("cracktro3d.js"));
+  assert.ok(!engineFiles("").includes("shader-program.js"));
+  const layers = engineFiles("CracktroDeck.shader(el, effect)");
+  assert.ok(!layers.includes("cracktro3d.js"));
+  assert.ok(!layers.includes("assets/shaders/land.frag"));
+  for (const file of ["shaders.js", "shader-program.js", "shader-graph.js", "shader-presets.js"]) {
+    assert.ok(layers.includes(file));
+    assert.equal(engineFiles("CracktroDeck.shader(el, effect); CracktroDeck.scene3D(el, scene)").filter(x => x === file).length, 1);
+  }
   assert.deepEqual(optionalModules("CracktroPlot.linear([0, 16])"), ["plot"]);
   assert.deepEqual(optionalModules("CracktroScenes.create([])"), ["scenes"]);
   assert.deepEqual(engineFiles('<script defer src="./scenes.js"></script>'), [...CORE_ENGINE, "scenes.js"]);
@@ -1275,7 +1286,7 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(engineFiles("", ["sim-demo"]), engineFiles("", ["pipeline"]));
   assert.throws(() => optionalModules("", ["nope"]), /unknown optional module nope/);
   assert.deepEqual(engineFiles(""), CORE_ENGINE);
-  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "sim-demo"])]));
+  assert.deepEqual(new Set(ENGINE), new Set([...CORE_ENGINE, ...engineFiles("", ["sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "physics2d", "kinetic", "3d", "plot", "scenes", "shaders", "treemap", "measurements", "repotown", "graph", "ontology", "room", "quiz", "avatars", "github-skin", "uas", "graph-demo", "uas-demo", "shader-demo", "relief-demo", "sim-demo"])]));
 });
 
 class TestElement extends EventTarget {
@@ -1335,6 +1346,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
   const modules = [];
   api.scene3D = (_el, spec) => ({ scene: new Scene(spec), enter() {}, still() {} });
+  api.shader = () => ({ tick() {} });
   api.image = id => new TestElement("img", { id });
   api.slide = mod => modules.push(mod);
   const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: { documentElement: new TestElement("html"), createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" },
