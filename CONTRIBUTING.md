@@ -41,6 +41,12 @@ benchmark tests, with the latter two run one at a time to avoid resource
 competition. Run skipped tests directly with `node --test <path-to-test>` when
 needed.
 
+Run `node --test .github/scripts/soundtrack-demos.browser.test.mjs` for the
+gallery's silent traversals, live score grades and Playwright audio checks.
+Add each deck's listening probe there so the full suite discovers it and
+shares one browser across decks. These checks do not replace a
+[listening review](skills/cracktro/soundtrack-grade.md#listening-review).
+
 The CI workflow runs the fast suite on pull requests and pushes to `main`.
 The separate Performance workflow runs the performance suite only on pushes to
 `main`. The release workflow runs the fast suite. To run one test file directly:
