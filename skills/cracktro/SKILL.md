@@ -234,6 +234,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `a11y.md` · `diagnose.md` | Accessibility · rendering or step defects. |
 | `perf.md` · `debug.md` | Runtime budgets · `CracktroDebug` logging. |
 | `arrows.md` · `shaders.md` | SVG arrows, wires · WebGL fragment layers. |
+| [cracktro3d.md](cracktro3d.md) | Full-screen or embedded WebGL2 scenes, graph bindings, simulation snapshots and native passes. |
 | `kinetic.md` · `treemap.md` | Animated code · weighted trees. |
 | `github-usage-mining.md` | Issue/PR metrics. Analysis-only reports skip deck layout and authoring. |
 | `cao-mining.md` | CAO campaigns, failures, AI Credits. Analysis-only reports skip deck layout and authoring. |

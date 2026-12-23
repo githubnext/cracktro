@@ -169,6 +169,7 @@ node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser
 | Area | Source of truth | Debugging focus |
 |---|---|---|
 | Browser deck runtime | `skills/cracktro/engine/runtime.js` and `runtime.d.ts` | Navigation, transitions, rendering, audio, browser APIs |
+| Cracktro3D | [Authoring and design](skills/cracktro/cracktro3d.md), `skills/cracktro/engine/cracktro3d.js`, `skills/cracktro/cracktro3d/examples/` | Lazy slide adapter, graph samples, GPU resources, WebGL2 browser and export tests |
 | Scaffold and starter deck | `skills/cracktro/scaffold.mjs` and `skills/cracktro/starter/` | Generated starter files (`starter/deck.js` shared CSS and kit, `starter/deck/<id>.js` one slide each), slide script tags, layout paths, files preserved on rerun, the deck `README.md` update bootstrap (`starter/README.md`) |
 | Build integration | `skills/cracktro/build/` | Layout parsing, slide metadata, static deck/CSS/test linting (`lint.js`, `cli.mjs --lint`), generated captions and slide index |
 | Verification CLIs | `skills/cracktro/verify/` (`slide.mjs`, `ci.mjs`, `integrated.mjs`, `integrated-runner.js`, `smoke.mjs`, `overflow.mjs`, `diagnose.mjs`, `shoot.mjs`, `walk.mjs`, `arrows.mjs`, `social.mjs`) | Revision-bound integrated Rank evidence (`integrated.mjs` and its browser runner), single-browser per-slide authoring checks (`slide.mjs`), consumer-deck CI gating (`ci.mjs`), stepped smoke/overflow/sub-step diagnostics and captures |

@@ -82,6 +82,9 @@ then hold their last frame; re-entry restarts the count.
 
 Use `loadShaderLayer` only for optional WebGL visuals, not simulation, controls
 or accessible content; follow [shaders.md](shaders.md).
+For depth, meshes or instancing, spread `CracktroDeck.scene3D(el, scene)`
+into the slide. It fills the slide behind the HTML; pass `{ host }` for an
+embedded illustration. See [Cracktro3D](cracktro3d.md).
 
 ### Worker graph loop
 

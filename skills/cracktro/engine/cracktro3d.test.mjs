@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+import { slideLoopDocuments } from "./loop.js";
+import { createRuntime } from "./worker/runtime.js";
+
+const { Scene, Renderer } = createRequire(import.meta.url)("./cracktro3d.js");
+const close = (x, y) => assert.ok(Math.abs(x-y) < 1e-5, `${x} != ${y}`);
+
+test("parent TRS, visibility, perspective and pole-safe orthographic look-at", () => {
+  const scene = new Scene({ camera: { position: [0,0,5], fov: 90 }, objects: [
+    { id: "group", position: [1,2,3], rotation: [0,0,Math.PI/2], scale: [2,3,1], children: [
+      { id: "child", position: [1,1,0] },
+    ] },
+  ] });
+  const child = scene.nodes.get("child");
+  const other = scene.add({ id: "other" }, "group");
+  assert.equal(child.geometry, other.geometry);
+  assert.equal(child.material, other.material);
+  scene.sample(2);
+  close(child.world[12], -2);
+  close(child.world[13], 4);
+  close(child.world[14], 3);
+  const screen = { camera: scene.camera, canvas: { clientWidth: 200, clientHeight: 100 } };
+  const project = point => Renderer.prototype.project.call(screen, point);
+  assert.deepEqual(project([5,0,0]), [150,50]);
+  assert.equal(project([0,0,6]), null);
+  scene.nodes.get("group").visible = 0;
+  Object.assign(scene.camera, { type: "orthographic", position: [0,5,0], height: 4 });
+  scene.sample(2);
+  assert.equal(child.shown, false);
+  assert.deepEqual(project([2,0,1]), [150,75]);
+});
+
+test("real track and expression samples bind without carrying state across seeks", () => {
+  const { graph, tracks } = slideLoopDocuments({
+    bindings: { "--move": "track:x", "--pulse": "cos(t)", "--lit": "t" },
+    tracks: { version: 1, bpm: 60, rowsPerBeat: 1, tracks: {
+      x: [{ row: 0, value: 0, interp: "linear" }, { row: 2, value: 4 }],
+    } },
+  });
+  const runtime = createRuntime();
+  assert.equal(runtime.load(graph, tracks), null);
+  const scene = new Scene({
+    camera: { bind: { "position.x": "--move", "target.y": "--pulse" } },
+    materials: { wave: { program: "custom", uniforms: { gain: 1 } } },
+    objects: [{ id: "mark", material: "wave", bind: {
+      "position.x": "--move", "rotation.z": "--move", "scale.y": "--pulse", visible: "--lit",
+      "uniforms.gain": "--move", opacity: "--pulse", "color.b": "--pulse",
+    } }],
+  });
+  const mark = scene.nodes.get("mark");
+  function seek(t) {
+    const { slots, values } = runtime.sampleAt(t);
+    const sample = Object.freeze({ t, values: Object.freeze(Object.fromEntries(slots.map(s => [s.prop, values[s.slot]]))) });
+    scene.sample(1, sample);
+    return [...mark.world, ...scene.camera.viewProjection, ...mark.color, mark.opacity, mark.uniforms.gain, mark.shown];
+  }
+  const first = seek(.5);
+  close(scene.camera.position[0], 1);
+  close(scene.camera.target[1], Math.cos(.5));
+  close(mark.opacity, Math.cos(.5));
+  close(mark.color[2], Math.cos(.5));
+  close(mark.world[12], 1);
+  close(mark.uniforms.gain, 1);
+  seek(2);
+  seek(0);
+  assert.equal(mark.shown, false);
+  assert.deepEqual(seek(.5), first);
+  scene.sample(1, { values: {} });
+  assert.equal(mark.position[0], 0);
+  assert.equal(mark.uniforms.gain, 1);
+  assert.throws(() => scene.sample(1, { values: { "--move": Infinity } }), /--move/);
+});
+
+test("validate scene data before drawing and diagnose the offending resource", () => {
+  const triangle = [0,0,0, 1,0,0, 0,1,0];
+  for (const [spec, error] of [
+    [{ objects: [{ id: "x", children: [{ id: "x" }] }] }, /duplicate id x/],
+    [{ objects: [{ id: "x", geometry: "missing" }] }, /x: unknown geometry missing/],
+    [{ objects: [{ id: "x", material: "toString" }] }, /x: unknown material/],
+    [{ objects: [{ id: "x", scale: [NaN,0,1] }] }, /x.scale/],
+    [{ objects: [{ id: "x", bind: { "__proto__.a": "--x" } }] }, /invalid binding/],
+    [{ camera: { far: -1 } }, /camera/],
+    [{ geometries: { edge: { mode: "lines", positions: triangle } } }, /edge/],
+    [{ geometries: { bad: { positions: triangle, indices: [0,1,3] } } }, /bad.indices/],
+    [{ geometries: { bad: { positions: triangle, normals: [0,1,0] } } }, /bad.normals/],
+    [{ geometries: { bad: { positions: [1,2,Infinity] } } }, /bad.positions/],
+    [{ materials: { bad: { uniforms: { u: NaN } } } }, /bad.uniforms.u/],
+    [{ materials: { bad: { fragment: "void main() {}" } } }, /unknown field fragment/],
+    [{ pass: { draw() {} } }, /unknown field pass/],
+  ]) assert.throws(() => new Scene(spec), error);
+});
+
+test("a snapshot writes instance TRS, tint and dynamic particles into stable typed storage", () => {
+  const scene = new Scene({ objects: [{ id: "row", instances: 3 }, { id: "dust", geometry: "points" }] });
+  const row = scene.nodes.get("row"), dust = scene.nodes.get("dust").geometry;
+  const storage = row.instances;
+  function update(scene, frame, { state }) {
+    row.count = state.length;
+    state.forEach((x, i) => row.instance(i, [x,0,0], [0,1,0], [2,1,1]));
+    dust.positions[0] = state[0];
+    dust.version++;
+  }
+  for (const state of [[1,2], [3], [1,2]]) scene.sample(1, undefined, { state }, update);
+  assert.equal(row.instances, storage);
+  assert.equal(row.count, 2);
+  assert.equal(storage[19], 2);
+  assert.deepEqual([...storage.slice(31,38)], [2,0,0,1,0,1,0]);
+  assert.equal(dust.positions[0], 1);
+  assert.throws(() => row.instance(3, [0,0,0]), /capacity/);
+});

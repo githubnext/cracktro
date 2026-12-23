@@ -88,6 +88,8 @@ after the first sample. Draw from `frame.values["--angle"]` and `frame.t`
 (applied seconds), not `t` (deck milliseconds). The immutable sample can
 repeat; redraw from values rather than advancing a counter. Export applies
 the sample and calls `tick` before the slide's `still` hook.
+For a [Cracktro3D scene](cracktro3d.md), bind a property directly, e.g.
+`bind: { "position.x": "--offset" }`. The scene hooks consume that same sample.
 
 ## Let the presenter set the pace
 

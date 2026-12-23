@@ -172,6 +172,14 @@ See [simulation design](../skills/cracktro/simulation/SKILL.md#references) and [
 
 ## Runtime precedents, inputs, and dependencies
 
+[Cracktro3D](../skills/cracktro/cracktro3d.md) uses [OGL](https://github.com/oframe/ogl)
+as its primary architectural precedent, [WebGL2 Fundamentals](https://webgl2fundamentals.org/)
+for the native drawing model and [The Book of Shaders](https://thebookofshaders.com/)
+for procedural authoring. [MathBox](https://github.com/unconed/mathbox) is a
+comparison for mathematical surfaces. The [source register](../skills/cracktro/cracktro3d/references.md)
+maps specific passages to decisions, tradeoffs, licensing and deferred alternatives.
+None of these projects is a runtime dependency.
+
 | Reference | Role in Cracktro |
 | --- | --- |
 | [GitHub Agentic Workflows](https://github.com/github/gh-aw) and its [original Cracktro deck](https://github.github.com/gh-aw/cracktro/) | The skill started in the original deck, whose diagrams and simulations supply [reference slide patterns](../skills/cracktro/slide-patterns.md). Its [runner-queue experiment](https://github.com/github/gh-aw/commit/ae50a24902f7bab9c95882435649be945280bdf3) led to the slider-first example. |
