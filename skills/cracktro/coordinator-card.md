@@ -8,11 +8,13 @@ After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.
 
 1. **Scope.** Confirm layout, audience, visibility, policy, release, base, Git identity.
    Missing layout/audience → `setup.md`. Apply `content-rules.md` and `SKILL.md`.
-   New: `default-deck.md`; paper: `paper/SKILL.md`; refresh: `update.md` §§1–8 in order; migrations in children.
+   Paper: `paper/SKILL.md`; refresh: `update.md` §§1–8 in order; migrations in children.
+   New non-paper: scan → three independent [whole-deck pitches](story-pitches.md)
+   → Story architect → slide briefs. Workflow talks: `default-deck.md`.
    Start and share the [generation journal](story-rank-procedure.md#generation-report).
    Sniff [addons](addons.md). Delegate browser work and Rank.
-2. **Dispatch.** Follow `child-sessions-coordinate.md` §Coordinator rules, `child-sessions-handoff.md`
-   and `child-sessions-roles.md` for briefs and model/effort. Scaffold → share only integrated
+2. **Dispatch.** `child-sessions-coordinate.md`, `child-sessions-handoff.md`,
+   `child-sessions-roles.md`. Scaffold → share only integrated
    [user preview](setup-discover.md#dedicated-user-preview).
    Run up to four producers in parallel: `rank.mjs locate` ranges, host rules, separate `--port 0` previews.
    Preserve frozen and structural slides. No inline slide edits.
@@ -20,7 +22,7 @@ After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.
    Separate text-only and editorial feedback.
 4. **Integrate.** Check SHA, ownership, checks and artifacts. Merge serially; sync reordered scripts
    (`scaffold.mjs --sync-scripts`), commit captions, archive. Refresh ranges and neighbours each batch.
-   Merge shared records once. Conflicts: `story-rank-remake.md`; fixes: `story-rank-remake.md` §Near misses.
+   Merge shared records once. See `story-rank-remake.md` §Near misses.
    Theme author: [favicon and card](setup-layout.md#favicon-and-social-card) per `thumbnailGeneration`.
    Verifier: `bibliography.mjs check` and `verify/social-card.mjs` (read-only).
    After every merge or revision-changing fix, dispatch a read-only Integrated verifier
@@ -35,8 +37,8 @@ After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.
    Run [finale gate](story-rank-procedure.md#finale-gate).
    [Fix failing slides, re-extract and re-rank](story-rank-procedure.md#bounded-refinement).
    Check any explicitly requested minimum against the ranked rows.
-   Missing extract or independent review: report blocked, never invent scores or treat
-   `score --store` or `--no-rank` as a rank pass. Report skips separately.
+   Missing extract or independent review: report blocked. No invented scores.
+   `score --store` and `--no-rank` never pass. Report skips.
 
 ```bash
 node "$SKILL_DIR/story/rank.mjs" rank --records "$RECORDS" --scores "$SCORES_FILE" \

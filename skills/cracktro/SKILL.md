@@ -3,7 +3,7 @@ name: cracktro
 description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
 metadata:
-    keywords: Cracktro, talk deck, authoring, routing, guide index, slide creation, verification, Story Rank, final handoff
+    keywords: Cracktro, talk deck, authoring, routing, story pitches, slide creation, verification, Story Rank, final handoff
 ---
 
 # Cracktro talk deck
@@ -20,6 +20,15 @@ one takeaway, one visual. No generic thank-you, link list or recap.
 not a follow-up. Share previews as drafts. For standalone decks too, complete the
 [construction gates](#construction-gates) before delivering a final ZIP, PDF or deck link.
 Regenerate exports from the reviewed revision after fixes.
+
+## Before writing slides
+
+For every new non-paper deck, including standalone technical talks, run
+[independent story pitches](story-pitches.md) before choosing the thesis or assigning slides.
+Scan the sources for the audience's question, mechanisms, evidence and limits. Give the
+same findings to three independent writers. Each pitches the **whole talk** from a different
+angle. Only then does a separate Story architect synthesize one arc and explain the choice.
+Splitting an outline among slide writers does not count. Papers use [Paper2Cracktro](paper/SKILL.md).
 
 ## Design before handoff
 
