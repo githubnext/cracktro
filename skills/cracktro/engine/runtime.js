@@ -8704,6 +8704,10 @@
     fitTiles();
     document.fonts?.ready.then(fitTiles);
     document.fonts?.addEventListener?.("loadingdone", fitTiles);
+    if (localizationPending) {
+      window.addEventListener("cracktro:language", fitTiles);
+      window.addEventListener("cracktro:slide", fitTiles);
+    }
     // the pressed state (sound on) and the struck-out icon (.off) always follow the sound service
     const paintSound = () => {
       snd.classList.toggle("off", !!sfx.muted);

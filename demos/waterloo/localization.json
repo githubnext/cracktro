@@ -1,7 +1,10 @@
 {
   "version": 1,
-  "defaultLocale": "en",
+  "defaultLocale": "fr",
+  "sourceLocale": "en",
+  "detectBrowserLanguage": false,
   "sourceMatching": true,
+  "sources": ["stage.js", "slides.md"],
   "locales": {
     "en": { "label": "English", "file": "locales/en.json" },
     "fr": { "label": "Français (1815)", "file": "locales/fr.json" }

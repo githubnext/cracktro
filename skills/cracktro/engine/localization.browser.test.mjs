@@ -187,5 +187,19 @@ test("resource picker and compiled playback correct measured text, reflow change
     await page.evaluate(() => window.localizedDeck.localization);
     assert.equal(await page.locator('[data-toolbar-id="cracktro-locale"]').count(), 0, "one locale needs no cycle control");
   } finally { manifest.locales = allLocales; }
+  const fresh = await browser.newPage({ locale: "en-US" });
+  try {
+    manifest.defaultLocale = "de";
+    manifest.sourceLocale = "en";
+    manifest.detectBrowserLanguage = false;
+    await fresh.goto(`${base}#intro`);
+    await fresh.evaluate(() => window.localizedDeck.localization);
+    assert.equal(await fresh.locator("html").getAttribute("lang"), "de", "authored default can override browser language");
+    assert.equal(await fresh.locator(".animated").textContent(), "Spiele Marsch", "source matching still uses English");
+    await fresh.locator('[data-toolbar-id="cracktro-locale"]').click();
+    await fresh.reload();
+    await fresh.evaluate(() => window.localizedDeck.localization);
+    assert.equal(await fresh.locator("html").getAttribute("lang"), "ar", "an explicit saved choice beats the authored default");
+  } finally { await fresh.close(); }
   assert.deepEqual(errors, []);
 });

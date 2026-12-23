@@ -8,6 +8,7 @@ import { soundtrackSlides } from "../skills/cracktro/verify/soundtrack-slides.mj
 import { launchBrowser, loadPlaywright, walkSlides } from "../skills/cracktro/verify/shoot.mjs";
 import { readFile } from "node:fs/promises";
 import { compileLocalization } from "../skills/cracktro/build/localization.js";
+import { checkLocalizations } from "../skills/cracktro/build/localization-files.js";
 
 test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   let chromium;
@@ -84,17 +85,17 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   await t.test("Back from the lone hat restores the St Helena portrait and memoirs", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
-      await page.goto(`${url}#the-last-island`);
+      await page.goto(`${url}?lang=en#the-last-island`);
       const slide = page.locator(".wl-the-last-island.active");
       await slide.locator(".wl-world[data-rendered]").waitFor();
       for (let i = 1; i <= 7; i++) {
         await page.keyboard.press("ArrowRight");
         await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
       }
-      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /Only Napoleon's black hat/);
+      assert.match(await slide.locator(".wl-description").textContent(), /Only Napoleon's black hat/);
       await page.keyboard.press("ArrowLeft");
       await page.locator('.slide.active[style*="--reveal-7: 0;"]').waitFor();
-      assert.match(await slide.locator(".wl-view").getAttribute("aria-label"), /stick resting on the ground/);
+      assert.match(await slide.locator(".wl-description").textContent(), /stick resting on the ground/);
       assert.match(await slide.locator(".wl-line").textContent(), /Longwood House.*memoirs/);
     } finally { await page.close(); }
   });
@@ -136,7 +137,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   await t.test("theories reveal one verdict at a time and Back restores the question", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
-      await page.goto(`${url}#theories`);
+      await page.goto(`${url}?lang=en#theories`);
       const slide = page.locator(".wl-theories.active");
       await slide.locator(".wl-world[data-rendered]").waitFor();
       assert.equal(await slide.locator(".theory-claim:visible").count(), 4);
@@ -160,11 +161,12 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     const [manifest, en, fr] = await Promise.all(["localization.json", "locales/en.json", "locales/fr.json"].map(readJSON));
     assert.deepEqual(Object.keys(fr).sort(), Object.keys(en).sort());
     assert.deepEqual(compileLocalization(manifest, { en, fr }).warnings, []);
+    checkLocalizations(fileURLToPath(new URL("waterloo/", import.meta.url)));
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     try {
-      await page.goto(`${url}?lang=fr#title`);
+      await page.goto(`${url}#title`);
       await page.evaluate(() => window.CracktroDeck.deck().localization);
       assert.equal(await page.locator("html").getAttribute("lang"), "fr");
       assert.match(await page.locator(".title-line").textContent(), /18 juin 1815/);
@@ -190,6 +192,10 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
         fallbacks.push(...remaining.map(text => `${slide.id}/${step}: ${text}`));
         if (slide.id === "theories" && step === 4) assert.deepEqual(
           await page.locator(".slide.active .theory-verdict").allTextContents(), ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);
+        if (slide.id === "the-last-island" && step === 6) {
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /À Longwood, vous dictez vos mémoires/);
+          assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
+        }
       } });
       assert.deepEqual(fallbacks, []);
       await page.evaluate(() => window.CracktroDeck.deck().go("read-the-drums"));
@@ -198,7 +204,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("fr");
       assert.equal(await page.locator(".slide.active h2").textContent(), "Trois ordres sur un tambour");
       await page.getByRole("button", { name: "Jouer La Marche", exact: true }).click();
-      await page.waitForFunction(() => /Batterie en cours|Le tambour est indisponible/.test(document.querySelector(".slide.active [role=status]").textContent));
+      await page.waitForFunction(() => /On bat|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   });

@@ -58,13 +58,17 @@ export function compileLocalization(manifest, resources) {
       fail(`${locale} resource must be a flat object of string messages`);
     return [locale, { label: spec.label, dir: spec.dir ?? "ltr", messages }];
   }));
-  const fallback = locales[manifest.defaultLocale].messages;
+  const sourceLocale = manifest.sourceLocale ?? manifest.defaultLocale;
+  if (!own(locales, sourceLocale)) fail("sourceLocale must be a listed locale");
+  if (manifest.detectBrowserLanguage !== undefined && typeof manifest.detectBrowserLanguage !== "boolean")
+    fail("detectBrowserLanguage must be boolean");
+  const fallback = locales[sourceLocale].messages;
   const warnings = [];
   for (const [locale, spec] of Object.entries(locales)) {
     for (const key of Object.keys(spec.messages)) if (!own(fallback, key)) fail(`${locale} has unknown message key "${key}"`);
     for (const [key, value] of Object.entries(spec.messages))
       if (placeholders(value).join(",") !== placeholders(fallback[key]).join(",")) fail(`${locale} has mismatched placeholders in "${key}"`);
-    for (const key of Object.keys(fallback)) if (!own(spec.messages, key)) warnings.push(`${locale} is missing "${key}"; using ${manifest.defaultLocale}`);
+    for (const key of Object.keys(fallback)) if (!own(spec.messages, key)) warnings.push(`${locale} is missing "${key}"; using ${sourceLocale}`);
     spec.messages = { ...fallback, ...spec.messages };
   }
   if (manifest.layouts !== undefined && !record(manifest.layouts)) fail("layouts must be an object");
@@ -92,12 +96,13 @@ export function compileLocalization(manifest, resources) {
     return [id, { width: layout.width, height: layout.height, gap, boxes, plans }];
   }));
   if (manifest.sourceMatching !== undefined && typeof manifest.sourceMatching !== "boolean") fail("sourceMatching must be boolean");
-  return { version: 1, defaultLocale: manifest.defaultLocale, locales, layouts, warnings, sourceMatching: manifest.sourceMatching ?? false };
+  return { version: 1, defaultLocale: manifest.defaultLocale, sourceLocale,
+    detectBrowserLanguage: manifest.detectBrowserLanguage ?? true, locales, layouts, warnings, sourceMatching: manifest.sourceMatching ?? false };
 }
 
 /** Match reviewed source strings, including named data placeholders; no expressions are evaluated. */
 export function sourceTranslator(data, locale) {
-  const messages = data.locales[data.defaultLocale].messages;
+  const messages = data.locales[data.sourceLocale ?? data.defaultLocale].messages;
   const exact = new Map(Object.entries(messages).map(([key, text]) => [text.trim(), key]));
   const patterns = Object.entries(messages).filter(([, text]) => placeholders(text).length).map(([key, text]) => {
     const names = [];
@@ -157,7 +162,7 @@ export async function mountLocalization({ source, root, storageKey, picker = tru
   let saved;
   try { saved = localStorage.getItem(storageKey); }
   catch (error) { console.warn("cracktro: localization: language preference unavailable", error); }
-  const candidates = [requested, saved, ...(navigator.languages ?? [])].filter(Boolean);
+  const candidates = [requested, saved, ...(data.detectBrowserLanguage !== false ? navigator.languages ?? [] : [])].filter(Boolean);
   for (const candidate of candidates) {
     const match = Object.keys(data.locales).find(id => id.toLowerCase() === candidate.toLowerCase()) ??
       Object.keys(data.locales).find(id => id.split("-")[0].toLowerCase() === candidate.split("-")[0].toLowerCase());

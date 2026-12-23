@@ -100,6 +100,37 @@ test("source validation requires existing deck files and rejects symlinks", t =>
   assert.throws(() => validateDeckSources(dir, deck, files[2]), /Cracktro source contains symbolic links: website\/static\/cracktro\/linked\.txt/);
 });
 
+test("scaffold rejects stale locales until their reviews are explicitly renewed", t => {
+  const root = fixture(t);
+  const args = ["--dir", "talk"];
+  execFileSync(process.execPath, [SCAFFOLD, ...args, "--minimal"], { cwd: root });
+  const deck = join(root, "talk");
+  writeFileSync(join(deck, "localization.json"), JSON.stringify({ version: 1, defaultLocale: "en", locales: {
+    en: { label: "English", file: "en.json" }, fr: { label: "Français", file: "fr.json" },
+  } }));
+  writeFileSync(join(deck, "en.json"), '{"title":"Welcome"}');
+  const french = '{"title":"Bienvenue"}';
+  writeFileSync(join(deck, "fr.json"), french);
+  const run = more => spawnSync(process.execPath, [SCAFFOLD, ...args, ...more], { cwd: root, encoding: "utf8" });
+  const stale = run(["--validate-sources"]);
+  assert.equal(stale.status, 1);
+  assert.match(stale.stderr, /stale or unreviewed locales: en, fr/);
+  const accept = run(["--accept-localization", "en", "--accept-localization", "fr"]);
+  assert.equal(accept.status, 0, accept.stdout + accept.stderr);
+  assert.equal(readFileSync(join(deck, "fr.json"), "utf8"), french);
+  assert.equal(run(["--validate-sources"]).status, 0);
+  writeFileSync(join(deck, "deck/new-slide.js"), "// additional prose\n");
+  const index = readFileSync(join(deck, "index.html"), "utf8");
+  const changed = run([]);
+  assert.equal(changed.status, 1);
+  assert.match(changed.stderr, /stale or unreviewed locales/);
+  assert.equal(readFileSync(join(deck, "index.html"), "utf8"), index, "fail before scaffold writes");
+  assert.equal(run(["--accept-localization", "en"]).status, 0);
+  assert.throws(() => validateDeckSources(root, deck, join(deck, "slides.md")), /locales: fr\./);
+  assert.equal(run(["--accept-localization", "fr"]).status, 0);
+  assert.doesNotThrow(() => validateDeckSources(root, deck, join(deck, "slides.md")));
+});
+
 test("source validation rejects symlinked deck and external-slide parents", t => {
   const dir = fixture(t);
   const externalDeck = join(dir, "external/cracktro");

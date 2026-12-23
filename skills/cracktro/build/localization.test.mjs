@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { compileLocalization, correctPositions, sourceTranslator, syncLocalization } from "./localization.js";
-import { loadLocalization } from "./localization-files.js";
+import { acceptLocalizations, checkLocalizations, loadLocalization } from "./localization-files.js";
 
 export const manifest = {
   version: 1, defaultLocale: "en",
@@ -43,6 +43,16 @@ test("compiler precomputes locale-specific corrections, deterministic fallback a
   assert.deepEqual(overflowing.layouts.intro.plans.de.overflow, ["title", "body"]);
   assert.ok(overflowing.warnings.some(warning => warning.includes("may overflow")));
   assert.deepEqual(resources.ar, { "intro.title": "Welcome", "intro.body": "Build a deck." });
+});
+
+test("the initial language can differ from the source language", () => {
+  const data = compileLocalization({ ...manifest, defaultLocale: "de", sourceLocale: "en", detectBrowserLanguage: false }, resources);
+  assert.equal(data.defaultLocale, "de");
+  assert.equal(data.sourceLocale, "en");
+  assert.equal(data.detectBrowserLanguage, false);
+  assert.equal(sourceTranslator(data, "de")("Welcome"), resources.de["intro.title"]);
+  assert.throws(() => compileLocalization({ ...manifest, sourceLocale: "fr" }, resources), /sourceLocale must be a listed locale/);
+  assert.throws(() => compileLocalization({ ...manifest, detectBrowserLanguage: "false" }, resources), /detectBrowserLanguage must be boolean/);
 });
 
 test("collision correction handles cascades, columns and cannot silently clip content", () => {
@@ -119,4 +129,41 @@ test("resource files load fresh and symlinks cannot escape the deck", t => {
   try { symlinkSync(join(dir, "outside.json"), join(deck, "locales/en.json")); }
   catch (error) { if (error.code === "EPERM") return t.skip("cannot create symlinks"); throw error; }
   assert.throws(() => loadLocalization(deck), /stay inside the deck/);
+});
+
+test("freshness requires complete resources and per-locale review of current sources", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-localization-review-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const config = { version: 1, defaultLocale: "en", locales: {
+    en: { label: "English", file: "en.json" }, fr: { label: "Français", file: "fr.json" },
+  }, sources: ["stage.js"] };
+  writeFileSync(join(dir, "localization.json"), JSON.stringify(config));
+  writeFileSync(join(dir, "deck.js"), "// reviewed\n");
+  writeFileSync(join(dir, "stage.js"), "// shared text\n");
+  writeFileSync(join(dir, "en.json"), '{"title":"Welcome"}');
+  writeFileSync(join(dir, "fr.json"), '{"title":"Bienvenue"}');
+  assert.throws(() => checkLocalizations(dir), /stale or unreviewed locales: en, fr/);
+  acceptLocalizations(dir, ["en", "fr"]);
+  assert.doesNotThrow(() => checkLocalizations(dir));
+  writeFileSync(join(dir, "deck.js"), "// reviewed\r\n");
+  assert.doesNotThrow(() => checkLocalizations(dir), "CRLF checkout does not stale the review");
+  mkdirSync(join(dir, "deck"));
+  writeFileSync(join(dir, "deck/new.js"), "// new slide\n");
+  assert.throws(() => checkLocalizations(dir), /stale or unreviewed/);
+  acceptLocalizations(dir, ["en"]);
+  assert.throws(() => checkLocalizations(dir), /locales: fr\./);
+  acceptLocalizations(dir, ["fr"]);
+  writeFileSync(join(dir, "stage.js"), "// changed shared text\n");
+  assert.throws(() => checkLocalizations(dir), /stale or unreviewed/);
+  acceptLocalizations(dir, ["en", "fr"]);
+  writeFileSync(join(dir, "en.json"), '{"title":"A new heading"}');
+  assert.throws(() => checkLocalizations(dir), /stale or unreviewed/);
+  acceptLocalizations(dir, ["en", "fr"]);
+  writeFileSync(join(dir, "fr.json"), '{"title":"Un nouveau titre"}');
+  assert.throws(() => checkLocalizations(dir), /locales: fr\./);
+  acceptLocalizations(dir, ["fr"]);
+  assert.doesNotThrow(() => checkLocalizations(dir));
+  writeFileSync(join(dir, "en.json"), '{"title":"A new heading","body":"New message"}');
+  assert.throws(() => checkLocalizations(dir), /missing translations: fr: body/);
+  assert.throws(() => acceptLocalizations(dir, ["fr"]), /missing translations/);
 });

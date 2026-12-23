@@ -52,7 +52,7 @@ Put `localization.json` beside the deck's `index.html`:
 
 Use canonical BCP 47 tags (`pt-BR`, not `pt_br`). For a right-to-left locale, add
 `"dir": "rtl"` to its locale specification. Missing translations warn and fall
-back to the default language; unknown keys fail validation to catch agent typos.
+back to the source language; unknown keys fail validation to catch agent typos.
 Empty strings intentionally render empty text. Resource paths must be relative
 JSON paths without traversal and resolve inside the deck. All listed resources
 are public deck assets; do not put secrets or private source material in them.
@@ -104,6 +104,34 @@ for their complete source lines as well as slide text. Recorded voice is not
 translated. Source matching does not invent a translation for unmatched text;
 review dynamic states and accessible descriptions in every language.
 
+### Freshness checks in scaffold
+
+Every scaffold mode, including `--validate-sources`, `--runtime-only` and staging,
+checks that localized decks have complete resources and a current
+`localization.lock.json`. Nonlocalized decks need no lock. Source and translation
+changes fail explicitly before scaffolding; resources are never silently rewritten.
+
+The review fingerprint covers default messages, `deck.js` and every file in
+`deck/` (including newly added or removed slides). Add other authored sources in
+the manifest, for example `"sources": ["stage.js", "slides.md"]`. Paths are
+deck-relative files or directories, without traversal. Do not list generated
+runtime files or the locale resource directory. Text line endings and resource
+key ordering do not affect review fingerprints.
+
+After updating and reviewing the translations, acknowledge each reviewed locale:
+
+```sh
+node <skill-dir>/scaffold.mjs --root <layout-root> --accept-localization en --accept-localization fr
+node <skill-dir>/scaffold.mjs --root <layout-root> --validate-sources
+```
+
+Acceptance writes review evidence only; it does not translate, fill missing
+messages, or approve any other locale. Commit the lock alongside the resources.
+This intentionally conservative check also flags source-only refactors: an
+unchanged key set cannot prove that new dynamic prose has been translated.
+Acceptance records human/agent review, not an automatic translation-quality
+certificate; inspect new text and dynamic states before acknowledging it.
+
 Managed groups own their relative positioning, width and height in stage CSS
 pixels. Managed boxes own their absolute position, width, minimum height,
 font size, line height, wrapping and margins. `lineHeight` defaults to `1.2`.
@@ -145,7 +173,13 @@ with pointer, Enter or Space, without advancing slides, and persists the same
 deck-scoped preference as the picker. `picker: false` hides both controls.
 
 Initial selection prefers `?lang=`, then the language preference saved for this
-deck, then browser languages, then `defaultLocale`. Exact locale matches precede
+deck, then browser languages, then `defaultLocale`. Set
+`"detectBrowserLanguage": false` to start new viewers in the authored default
+regardless of their browser; explicit URL and saved choices still win.
+`sourceLocale` defaults to `defaultLocale`; set it separately when the initial
+language differs from the language in authored slide code (for example
+`"defaultLocale": "fr", "sourceLocale": "en"`). Keys, fallback messages and
+source matching use `sourceLocale`. Exact locale matches precede
 base-language matches. Switching updates `<html lang>` and `dir`. Picker keys
 do not navigate slides. Embeds and private presenter windows omit the picker.
 

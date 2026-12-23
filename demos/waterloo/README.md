@@ -25,15 +25,25 @@ the slide map, **M** mutes the drums, and **Q** stops the motion.
 Use the language picker or the toolbar's globe button for **English** or
 **Français (1815)**, or append
 `?lang=fr` before the slide fragment (for example `?lang=fr#title`).
-The French edition uses an early-nineteenth-century register and occasional
-period spellings such as *étoit*, *François* and *événemens*. It is a modern
-translation, not an authentic quotation or medieval Old French. Later research
-and monuments retain their actual dates and uncertainty.
+New viewers start in French regardless of browser language; `?lang=en` selects
+English, and a saved explicit choice takes precedence on later visits.
+The French edition uses the register of 1815: formal address, military terms
+such as *solder les troupes*, and pre-1835 spellings such as *étoit*, *François*,
+*disparoître*, *établissemens* and *événemens*. Maintain that wording in prose,
+captions, controls and scene descriptions rather than modernizing it. Modern
+institutions keep their proper names; later research and monuments keep their
+actual dates and uncertainty. This is a newly written period-style translation,
+not an authentic quotation or medieval Old French.
 
 `localization.json` declares the languages and precomputed title-text layout.
 The flat resources in `locales/` cover slide prose, captions, controls and scene
 descriptions. Source matching preserves the shared English slide code, including
 dynamic text; keep the resource keys and named placeholders aligned when editing.
+Scaffold rejects missing translations or stale review evidence in
+`localization.lock.json`. After reviewing changed slide prose and captions, run
+`node skills/cracktro/scaffold.mjs --root demos/waterloo --accept-localization en --accept-localization fr`
+from the repository root, then `--validate-sources`. The review includes
+`deck.js`, `deck/`, `stage.js` and the canonical `slides.md`.
 The browser refines title geometry with actual fonts and corrects projected
 label positions to reduce collisions as text lengths change. Engine menus and
 the source notes in `slides.md` remain English.
