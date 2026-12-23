@@ -415,22 +415,22 @@ test("the token factory traces routes and keeps comparisons visible through the 
     paths.length > 0 && paths.every(path => Number.parseFloat(getComputedStyle(path).strokeDashoffset) === 0)));
 
   await page.goto(`${url}#draft-topk`);
-  await slide.locator('[aria-hidden="false"] h3', { hasText: "Before" }).waitFor();
+  const topk = page.locator('.slide.active[data-beat="0"]');
+  await topk.waitFor();
+  assert.equal(await slide.locator(".topk-mark").count(), 173);
+  assert.equal(await slide.locator(".topk-mark.keep").count(), 2);
+  const decode = slide.locator(".topk-decode");
+  assert.equal(Number(await decode.evaluate(panel => getComputedStyle(panel).opacity)), 0);
   await page.keyboard.press("ArrowRight");
-  await slide.locator('[aria-hidden="false"] h3', { hasText: "What changed" }).waitFor();
+  await page.locator('.slide.active[data-beat="1"]').waitFor();
   await page.keyboard.press("ArrowRight");
+  await page.locator('.slide.active[data-beat="2"]').waitFor();
   await slide.getByRole("heading", { name: "Measured result" }).waitFor();
-  const proof = slide.locator('.topk-proof[aria-hidden="false"]');
-  await proof.waitFor();
-  const plots = proof.locator("[data-cr-chart]");
-  assert.equal(await plots.count(), 2);
-  assert.match(await plots.nth(0).textContent(), /Before\s*173\s*After\s*2/);
-  assert.match(await plots.nth(1).textContent(), /Before\s*13\.49\s*After\s*13\.65/);
-  const dispatches = plots.nth(0).locator("[data-cr-chart-mark]");
-  assert.deepEqual(await dispatches.evaluateAll(marks => marks.map(mark => mark.children.length)), [173, 2]);
+  await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+  assert.match(await decode.textContent(), /SEPARATE BENCHMARK · DECODE[\s\S]*13\.49[\s\S]*13\.65/);
+  assert.equal(Number(await decode.evaluate(panel => getComputedStyle(panel).opacity)), 1);
   await page.keyboard.press("ArrowLeft");
-  await slide.locator('.topk-proof[aria-hidden="true"]').waitFor({ state: "hidden" });
-  await slide.locator('[aria-hidden="false"] h3', { hasText: "What changed" }).waitFor();
+  await page.locator('.slide.active[data-beat="1"]').waitFor();
 
   await page.goto(`${url}#int4-verification`);
   const before = slide.locator('[data-compare-id="before"]');
