@@ -4,7 +4,7 @@
 
   const css = `
     .slide.bh { background: #12121d; color: #f6f1e4; }
-    .slide.bh::before { content: ""; position: absolute; inset: 0 0 auto; height: 660px; pointer-events: none;
+    .slide.bh::before { content: ""; position: absolute; inset: 0 0 auto; height: 820px; pointer-events: none;
       background: linear-gradient(90deg, #12121df5, #12121dc9 46%, transparent 66%),
         url("chapters.svg") 0 var(--scene, 0%) / 100% 400% no-repeat; }
     /* Select the landscape from the highlighted row of the engine's section map. */
@@ -23,15 +23,19 @@
     .bh .bh-head h2 { margin-top: 76px; font-size: 148px; line-height: 1.06; letter-spacing: .005em; word-spacing: .06em; white-space: nowrap; }
     .bh .bh-head .l-grad .ch { background: none; color: #fff4d6; font-variation-settings: "wght" 900, "wdth" 100; text-shadow: 0 8px #8a482b, 0 16px #100e1c; }
     .bh .bh-q { margin-top: 48px; padding: 0; border: 0; color: #f6f1e4; font-size: 52px; line-height: 1.2; text-wrap: balance; }
-    .bh .bh-row { left: 96px; right: 96px; bottom: 126px; gap: 24px; }
-    .bh .bh-row li { height: 260px; padding: 26px; border: 0; border-radius: 0; background: #25253b; color: #f6f1e4;
-      justify-content: flex-start; gap: 24px; clip-path: polygon(0 12px, 12px 12px, 12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) calc(100% - 12px), calc(100% - 12px) 100%, 0 100%); }
-    .bh .bh-n { color: #f2c230; font: 800 34px/1 var(--mono); }
-    .bh .bh-n::after { content: ""; width: 40px; height: 30px; background: currentColor;
-      clip-path: polygon(0 33%, 60% 33%, 60% 0, 75% 0, 75% 20%, 88% 20%, 88% 40%, 100% 40%, 100% 60%, 88% 60%, 88% 80%, 75% 80%, 75% 100%, 60% 100%, 60% 67%, 0 67%); }
-    .bh .bh-t { flex: none; font-size: 36px; line-height: 1.16; padding-bottom: .2em; font-variation-settings: "wght" 700, "wdth" 100; text-wrap: pretty; }
-    .bh .bh-row li:is(:hover,:focus-visible) { background: #f2c230; color: #12121d; }
-    .bh .bh-row li:is(:hover,:focus-visible) .bh-n { color: inherit; }
+    /* Keep the jump targets, but don't give away the answers before the march. */
+    .slide.bh .bh-row { display: flex; left: 96px; right: 96px; bottom: 128px; gap: 0; justify-content: space-between;
+      background: repeating-linear-gradient(90deg, #81745c 0 12px, transparent 12px 22px) center / 100% 5px no-repeat; }
+    .slide.bh .bh-row li { position: relative; flex: none; height: 80px; padding: 0 26px; border: 0; border-radius: 0;
+      background: #12121d; color: #f2c230; justify-content: center; }
+    .bh .bh-n { color: inherit; font: 800 34px/1 var(--mono); }
+    .bh .bh-k { color: #f6f1e4; background: #25253b; }
+    .slide.bh .bh-row .bh-t { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%);
+      width: 420px; padding: 18px; background: #25253b; color: #fff4d6; font-size: 32px; line-height: 1.18; display: block; }
+    .bh .bh-row li:first-child .bh-t { left: 0; transform: none; }
+    .bh .bh-row li:last-child .bh-t { left: auto; right: 0; transform: none; }
+    .bh .bh-row li:not(:hover,:focus-visible) .bh-t { clip-path: inset(50%); }
+    .slide.bh .bh-row li:is(:hover,:focus-visible) { background: #f2c230; color: #12121d; z-index: 1; }
 
     .slide.wl { --ink: #12121d; --plate: #181827; --line: #4b4c66; --text: #f6f1e4; --soft: #cfcbd8; --gold: #f2c230; --parchment: #f0deb0;
       --brown: #3b2413; --french: #8fa8ff; --allied: #ff8b78; --prussian: #f2c230;
@@ -106,7 +110,7 @@
     themes: { intro: ember, hook: night, road: night, trap: night, battle: ember, after: night, finale: ember },
     solo: { intro: "Waterloo", hook: "The question", finale: "The mud" },
     bands: {
-      road: { title: "The road", id: "the-road", kicker: "The road", question: "How did an emperor with 1,100 men get here, and why is he late?" },
+      road: { title: "The road", id: "the-road", kicker: "The road", question: "How did you win back a throne and end up waiting in the mud?" },
       trap: { title: "The trap", id: "the-trap", kicker: "The trap", question: "Why is one low ridge worth an army?" },
       battle: { title: "The battle", id: "the-battle", kicker: "The battle", question: "Can you break Wellington before Blücher arrives?" },
       after: { title: "The aftermath", id: "the-aftermath", kicker: "The aftermath", question: "What does one day leave behind?" },

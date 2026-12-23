@@ -4,7 +4,7 @@
 
 #### Summary
 
-The word WATERLOO stands in chrome letters over blue, white and red bars. A gold-fringed French command flag stands in front of a striped setting sun while guns flash on the far ridge. A slow line of text gives the date and the first instruction.
+A gilt date plaque reads 18 VI 1815. Glints cross the chrome WATERLOO lettering over blue, white and red bars. An imperial eagle tops the French tricolour, with Napoleon's N between laurel branches. Guns flash on the far ridge beneath a striped setting sun. A slow line of text gives the date and the first instruction.
 
 #### Keywords
 
@@ -12,8 +12,8 @@ Waterloo, Napoleon Bonaparte, 18 June 1815
 
 #### Captions
 
-- For the next few minutes you are Napoleon. You see what he sees, and you know only what he knows.
-- This deck looks like a home computer demo from the 1980s. The look is a game. The dates and numbers come from historians.
+- You are Napoleon. Before you give your first order, look at the hill.
+- Can you count an army if you can only see its front rank?
 
 #### Visualization
 
@@ -42,7 +42,7 @@ Napoleon, Mont-Saint-Jean, hidden army, guess
 #### Captions
 
 - It is 11:30 on the morning of 18 June 1815. You stand where Napoleon stood and look where he looked. Count what you see on the far hill.
-- Pick a number and keep it. He had to choose with no more than this.
+- Choose a number. What would make you change your mind?
 
 #### Steps
 
@@ -76,7 +76,7 @@ Elba, Belgium, weather
 
 #### Captions
 
-- How did an emperor with 1,100 men get here, and why is he late?
+- How did you win back a throne and end up waiting in the mud?
 - First, how did you lose the throne?
 
 #### Visualization
@@ -95,9 +95,9 @@ Napoleon Bonaparte, Corsica, First Consul, Banque de France, lycées, Civil Code
 
 #### Captions
 
-- You are Napoleon Bonaparte. Your guns help win the battle for Toulon. The French army makes you a general at just 24. After your victories in Italy, you help seize power in Paris.
-- Even before you crown yourself, your government sets up the Bank of France and state secondary schools. The Civil Code gives France one law for matters like marriage and property.
-- You retreat from Russia in 1812 and lose at Leipzig the next year. In 1814 your enemies enter Paris. You give up the throne. They send you to Elba.
+- Your guns at Toulon made you a general. Victory in Italy made your name known across France.
+- In Paris you take power. Five years later, you put the crown on your own head.
+- Then comes the retreat from Russia. By 1814 the enemy is in Paris. You began on an island. Now you are back on one.
 
 #### Visualization
 
@@ -136,9 +136,9 @@ Elba, Golfe-Juan, Laffrey, Grenoble, Paris, Charleroi, Ligny, Quatre Bras, Baisy
 #### Captions
 
 - Follow the three colours. White is the sea, gold is the road to Paris, red is the road to war.
-- He goes through the mountains for a reason. The easy road, along the Rhône, runs through towns that support the king.
+- The easy road follows the Rhône through towns loyal to the king. You take the mountains.
 - Laffrey is the moment it could have ended. One soldier who obeyed his order would have been enough.
-- The last map sets up the whole battle. Remember the men who walk off to the right, because they will be missed.
+- At Ligny you divide your army. Grouchy follows the Prussians. You follow Wellington. How will you reach Grouchy now?
 
 #### Steps
 
@@ -257,7 +257,7 @@ rain, mud, Le Caillou, Soult, Grouchy, delay, Prussians, march clock, Jardin Aî
 
 #### Captions
 
-- Meet the clock in the corner. The hat is you. The small column with the yellow flag is the Prussian army. Watch the gap between them for the rest of the story.
+- The hat marks your position. The yellow flag marks the army you sent Grouchy to chase. You cannot see that road from here.
 - The storm began this afternoon. Through the night the rain eases and comes back. Look at the wheels of your guns.
 - By morning the rain has stopped. How long can you afford to wait for firmer ground?
 - You can see Wellington's ridge, but not the road from Wavre. Look back at the clock as your guns open fire.
@@ -333,12 +333,12 @@ wine, gin, Branntwein, rations, alcohol, Thomas Morris
 
 #### Captions
 
-- What might a soldier drink before a battle? Your Guard reported wine in 1809. British soldiers could get gin. In 1813 the Prussians bought Branntwein, a distilled spirit.
-- Getting a ration and drinking it are two different things. At Waterloo a British soldier remembered a cannonball going straight through the cask.
+- Your Guard drew wine on an earlier campaign. Across the valley, a British company might draw gin.
+- A wooden cask can hold a ration. Can it stop an iron ball?
 
 #### Steps
 
-- Close in on the British ration cask as a hole appears in its side.
+- A cannonball tears through the British ration cask. Gin pours through the splintered wood.
 
 #### Reading
 
@@ -457,10 +457,10 @@ Tambora, volcano, year without a summer, 1816, Central England Temperature, HadC
 
 #### Captions
 
-- Tambora began erupting on 5 April 1815. The main blast came on the evening of 10 April, 69 calendar days before Waterloo on 18 June.
-- The 2018 idea is about electrically charged ash rising very high and disturbing clouds. Weather records for 1815 are sparse, so it is hard to test.
-- Neither the dates nor summer temperatures in Central England can confirm or rule out a link to one storm in Belgium.
-- The Smithsonian reports global cooling in both 1815 and 1816. The name “Year Without a Summer” refers to 1816.
+- You know when the rain began. Can you tell where it came from?
+- A cloud above a distant mountain and a storm over your camp. What would connect them?
+- Even a summer’s worth of English weather tells you little about one night in Belgium.
+- Find the coldest summer. Did it come before the battle or after it?
 
 #### Steps
 
@@ -551,7 +551,7 @@ Mont-Saint-Jean, reverse slope, ridge, Wellington, Reille, Ohain road
 
 - This is the view you had a moment ago. Now the front of the hill sinks away, and you see what stood behind it.
 - Follow one French column down the list. Each part of the hill takes something from it before it can fight.
-- At the end the hill closes again. Wellington did not need a wall. He needed you to believe what you saw.
+- Back at your guns, the line looks just as thin. Would you still give the same order?
 
 #### Steps
 
@@ -682,7 +682,7 @@ musket, Baker rifle, bayonet, lance, 12-pounder, canister, roundshot, range, rat
 
 - Read the bars as rough guides. A bullet can fly further than its bar, but the shooter can no longer count on a hit.
 - The rifle has a grooved barrel that spins the ball. That makes it more accurate, and slower to load.
-- Many wounded men died of infection days or weeks later.
+- A rifle buys distance. A musket buys time for another shot.
 - A 12-pounder is a cannon that fires a ball of about twelve pounds.
 - Look at what remains in the last step. Without your cannon, your men must walk into range of the muskets.
 
@@ -882,7 +882,7 @@ tambour, L'Assemblée, La Marche, La Charge, drum notation
 #### Captions
 
 - Loop the march, then switch to the charge. Hear how the gaps disappear?
-- We wrote these rhythms at the same tempo so you can compare them. The names come from a French drum manual.
+- Keep the beat with your hand. The pace stays the same. Which call leaves the least silence?
 
 #### Reading
 
@@ -930,7 +930,7 @@ courier, dispatch, Soult, Grouchy, Walhain, delay
 #### Captions
 
 - At ten in the morning, your chief of staff, Soult, writes to Marshal Grouchy. You can put a whole plan on paper. Now someone has to find him.
-- The rider sets out with a morning order. By one account it is afternoon when he hands it over.
+- The ink is dry. Grouchy is still moving. How much of the morning will the rider spend looking for him?
 
 #### Steps
 
@@ -971,7 +971,7 @@ French cipher, encryption, Napoleon, Maret, Russia, 1812
 #### Captions
 
 - On 20 October 1812, you send a letter in numbers and sign it “Nap”.
-- In Vilnius, your foreign minister gets a transcript of your plan for the Kremlin. Secrecy and delivery are separate problems.
+- That was Russia, three years ago. At Waterloo your problem is different. How do you get an order into Grouchy’s hands?
 
 #### Steps
 
@@ -1031,8 +1031,8 @@ Hougoumont, La Haye Sainte, d'Erlon, Grand Battery, British cavalry, Scots Greys
 #### Captions
 
 - Watch the left side of the field. A small job at a farm keeps asking for more men.
-- You hope to see Grouchy in the east. In Hooper's account, a courier reached him only that afternoon with Soult's 10 am order.
-- In Spain in 1812, Britain's George Scovell could read some French messages written in the Great Paris Code. These sources don't show that the Waterloo order was coded or that Wellington or Blücher read it.
+- Now look east. A dark line is coming out of the woods. Is it Grouchy?
+- Prussians. You need to break the centre before they reach your right.
 - The columns meet the parts of the hill you saw in the cut-open view: first the climb, then the blind crest, then the hidden line.
 - Both sides make the same mistake here. A successful charge that does not stop becomes a target.
 
@@ -1212,7 +1212,7 @@ docs: refresh/claims.md
 
 #### Summary
 
-A tray holds the French reserve. Each Prussian push on the right pulls blocks off it, until Ney asks for troops and almost none are left. A "what if" button starts the battle two hours earlier and moves only the Prussian arrival.
+A tray holds the French reserve. Each Prussian push on the right pulls blocks off it, until Ney asks for troops and almost none are left. An optional comparison keeps the Prussian arrival fixed and moves the French start two hours earlier.
 
 #### Keywords
 
@@ -1221,8 +1221,8 @@ Prussians, Bülow, Blücher, Lobau, Young Guard, Old Guard, Plancenoit, La Haye 
 #### Captions
 
 - Count the empty places on the tray. Each one is a unit that can no longer be sent against Wellington.
-- The late start did not only cost hours. It cost the troops that Napoleon needed at the end of the day.
-- The "what if" keeps the Prussian march the same and changes only the start of the battle. It does not say who would have won.
+- Ney asks for fresh troops just as you take the farm. Which of those units can you spare?
+- Suppose you had attacked two hours earlier. Would the extra time have been enough?
 
 #### Steps
 
@@ -1230,11 +1230,10 @@ Prussians, Bülow, Blücher, Lobau, Young Guard, Old Guard, Plancenoit, La Haye 
 - The eight Young Guard blocks go to Plancenoit, take the village and are pushed out again.
 - Two Old Guard blocks go in and win the village back.
 - A French flag goes up over La Haye Sainte. Ney asks for fresh troops, but only two of sixteen blocks are left.
-- The reserve is back on the tray, five hours after the start. A button starts the battle two hours earlier: the Prussians are then still on the road.
 
 #### Reading
 
-[{"type": "table", "caption": "Where the French reserve goes", "columns": ["About", "Who leaves", "Why"], "rows": [["16:30", "Lobau's corps", "Bülow's Prussians attack from the woods"], ["Later", "All eight Young Guard battalions", "They take the village of Plancenoit, then lose it"], ["Then", "Two Old Guard battalions", "They win the village back"], ["After 18:00", "Almost nobody is left", "Ney asks for troops to finish the attack on the centre"]]}, {"type": "text", "text": "The last step moves the start of the battle earlier. It shows only where the Prussians would be. It does not say who would have won."}]
+[{"type": "table", "caption": "Where the French reserve goes", "columns": ["About", "Who leaves", "Why"], "rows": [["16:30", "Lobau's corps", "Bülow's Prussians attack from the woods"], ["Later", "All eight Young Guard battalions", "They take the village of Plancenoit, then lose it"], ["Then", "Two Old Guard battalions", "They win the village back"], ["After 18:00", "Almost nobody is left", "Ney asks for troops to finish the attack on the centre"]]}, {"type": "text", "text": "The optional comparison shows five hours before the Prussian attack, or seven with an earlier French start and the same Prussian march. It does not say who would have won."}]
 
 #### Visualization
 
@@ -1429,7 +1428,7 @@ ambulances, losses, exile, Lion’s Mound, theories
 
 - What does one day leave behind?
 - Follow the wagons off the field, then count the lights.
-- Napoleon told his story from exile. Which claims can you check?
+- Your army has left the field. Who is still out there?
 
 #### Visualization
 
@@ -1450,7 +1449,7 @@ Larrey, flying ambulance, triage, field hospital, surgery, amputation, infection
 - The battle ends, and for these men the longest part begins. Look at how small one lantern is on this field.
 - Choose before you go on. You know only what the surgeon knows: how badly each man is hurt.
 - The coats were hidden for a reason. A uniform tells you the rank and the side, but not who needs help first.
-- At Waterloo on 18 June, surgeons performed perhaps 500 amputations on Allied troops. Many wounded men died of infection days or weeks later.
+- One wagon is ready. The men it leaves behind must wait for another journey.
 
 #### Steps
 
@@ -1524,10 +1523,10 @@ casualties, killed, wounded, missing, losses, Waterloo teeth, unit chart
 
 #### Captions
 
-- Speak quietly here, and leave a pause after each army. The blocks appear at a steady pace.
-- Do not read 49,000 as an exact count. The armies counted in different ways, and historians still disagree.
-- When all the lights are on screen, say nothing for a moment.
-- The last step is about the dead. Researchers have an answer for some of the bones, but not for all of them.
+- Take one light. It stands for ten men who will not answer the next roll call.
+- A hundred lights make one block. That is a thousand men.
+- The three armies do not count alike. Wellington’s return includes men who are missing.
+- Now look back at that first light. Ten men.
 
 #### Steps
 
@@ -1579,7 +1578,7 @@ devices: direct-labels, annotation
 
 docs: refresh/claims.md
 
-### You spend six years explaining it {#the-last-island}
+### You spend six years explaining Waterloo {#the-last-island}
 
 #### Summary
 
@@ -1651,7 +1650,7 @@ devices: annotation
 
 docs: refresh/claims.md
 
-### La Butte du Lion {#la-butte-du-lion}
+### A monument reshapes the ridge {#la-butte-du-lion}
 
 #### Summary
 
@@ -1664,9 +1663,9 @@ La Butte du Lion, Lion’s Mound, Prince of Orange, William I, battlefield, 1826
 #### Captions
 
 - Look at the skyline you faced in 1815. A low ridge, no lion. The Prince of Orange was wounded in the fighting.
-- His father, King William I of the Netherlands, wanted to mark the spot where he believed it happened. In 1824 workers began moving earth from the battlefield.
-- In 1826 a cast-iron lion stood on a mound 41 metres high. The monument changed the landscape it helps us remember.
-- Today visitors climb 226 steps up the grassy mound to look out over the Belgian fields.
+- Remember the earth that hid Wellington’s men. Where would you have to dig to raise a hill here?
+- A mound that high gives you a view you never had from your guns.
+- Would you recognise the battlefield from up there?
 
 #### Steps
 
@@ -1771,7 +1770,7 @@ devices: predict-reveal, direct-labels
 
 docs: refresh/claims.md
 
-### You waited for the mud to dry {#mud-and-march}
+### Your guns stood in mud {#mud-and-march}
 
 #### Summary
 
@@ -1783,13 +1782,13 @@ mud, delay, Blücher, Prussians, march
 
 #### Captions
 
-- Read the first sentence, then stop. Let the empty mud on the right stay empty for a moment.
-- It is the same ground and the same rain. One army waited, and the other kept walking.
+- You could see the mud around your wheels.
+- What you couldn’t see was the road from Wavre.
 
 #### Steps
 
-- "You waited for the mud to dry." appears over the French command standard and the sunken gun.
-- "Blücher marched through it." appears, and a deep Prussian column fills the other half.
+- "Your guns stood in mud." appears over the French command standard and the sunken gun.
+- "Blücher kept marching." appears, and a deep Prussian column fills the other half.
 
 #### Reading
 

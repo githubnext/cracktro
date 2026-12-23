@@ -15,7 +15,7 @@ window.CracktroDeck.slide({
     .wl-side[data-small] li { padding: 3px 14px; grid-template-columns: auto; }
     .wl-side[data-small] li span { display: none; }
   `,
-  build({ h, C, diorama, terrain, landmarks, ground, grid, span, smooth, mix, guess, places, farm, hash, battleLight }) {
+  build({ h, C, diorama, terrain, landmarks, ground, grid, span, smooth, mix, guess, count, places, farm, hash, battleLight }) {
     const { FRONT, allies, emperor, visibleLine } = window.WaterlooScenes;
     // The slice of ridge that stays when the rest sinks away.
     const CUT = -2, BACK = 10, SIDE = { p: [-56, 12, 3.7], t: [2, 1.6, 3.7], f: 31 }, CREST = { p: [-32, 8.6, -5.4], t: [4, 2.6, -5.4], f: 28 };
@@ -50,7 +50,7 @@ window.CracktroDeck.slide({
         { when: "3", say: "It exhausts. Your columns cross the valley and climb through mud and tall crops, under fire all the way." },
         { when: "4", cam: CREST, say: "It blinds. The lane along the top is sunken in places. They reach it out of breath and see nothing beyond." },
         { when: "5", say: "It springs. The hidden line steps up and every musket fires. In your column, only the front ranks can answer." },
-        { cam: FRONT, say: "From where you stand, nothing has changed." },
+        { cam: FRONT, say: "Wellington has about 68,000 men. From here you still see one thin line." },
       ],
       labels: [
         { at: [1, 5], text: "Hidden infantry", cls: "al", pos: n => n > 3 ? [2, 4.3, -15.4] : [0, 5.2, -17.5] }, { at: [1, 3], text: "Crest", cls: "plain", pos: [4, 6.4, -9.4] },
@@ -60,7 +60,7 @@ window.CracktroDeck.slide({
       onBeat(n) {
         side.hidden = n === 0; side.toggleAttribute("data-small", n === 6);
         rows.forEach((row, i) => { row.toggleAttribute("data-lit", i < n); row.toggleAttribute("data-now", i === n - 1); });
-        return n === 1 && guess.value ? `You guessed ${window.CracktroMeasurements.format({ value: guess.value })}.` : "";
+        return (n === 1 || n === 6) && guess.value ? `You guessed ${count(guess.value)}.` : "";
       },
       layers: ["ground", "near", "far", "army"], capacity: { ground: 1300, near: 5200, far: 2600, army: 14000 },
       statics({ ground: slice, near, far }) {

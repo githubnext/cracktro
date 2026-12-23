@@ -43,6 +43,13 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.goto(`${url}#title`);
       await page.locator(".wl-title.active").waitFor();
       assert.deepEqual(await shown(page), expected);
+      if (expected.line) {
+        await page.evaluate(() => window.CracktroDeck.deck().localization);
+        const line = await page.locator(".title-line").boundingBox();
+        const slide = await page.locator(".wl-title.active").boundingBox();
+        assert.ok(line.y > slide.y + slide.height / 2 && line.y + line.height <= slide.y + slide.height,
+          "static marching instructions must stay inside the lower half of the title");
+      }
       if (name === "forced colors") await page.locator(".wl-title .wl-description").waitFor();
       if (name !== "motion") return;
       await page.locator(".wl-title .wl-world[data-rendered]").waitFor();
@@ -50,6 +57,26 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.keyboard.press("q");
       await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
       assert.deepEqual(await shown(page), { line: true, wave: false });
+    } finally { await page.close(); }
+  });
+
+  await t.test("landing language choices switch the deck in place and remember the selection", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(url);
+      const title = page.locator(".wl-title.active");
+      const french = title.getByRole("button", { name: "Français (1815)", exact: true });
+      const english = title.getByRole("button", { name: "English", exact: true });
+      await french.waitFor();
+      await page.evaluate(() => window.CracktroDeck.deck().localization);
+      assert.equal(await french.getAttribute("aria-pressed"), "true");
+      await english.click();
+      assert.match(await title.locator(".title-line").textContent(), /18 June 1815/);
+      await page.reload();
+      await title.locator('[lang="en"][aria-pressed="true"]').waitFor();
+      await french.click();
+      assert.match(await title.locator(".title-line").textContent(), /18 juin 1815/);
+      assert.equal(await english.getAttribute("aria-pressed"), "false");
     } finally { await page.close(); }
   });
 
@@ -473,6 +500,30 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           return values;
         }, sourceOnly);
         fallbacks.push(...remaining.map(text => `${slide.id}/${step}: ${text}`));
+        if (slide.id === "year-without-summer" && step === 4) {
+          const chart = page.locator(".slide.active .summer");
+          const head = await page.locator(".slide.active .wl-head").boundingBox();
+          assert.ok((await chart.boundingBox()).y >= head.y + head.height);
+          assert.match(await chart.textContent(), /1816: −1,64 °C/);
+          assert.doesNotMatch(await chart.textContent(), /average/);
+        }
+        if (slide.id === "two-battles-at-once" && step === 4) {
+          const button = page.locator(".slide.active .prussian-hours button");
+          const time = page.locator(".slide.active .wl-time");
+          const held = await time.textContent();
+          await button.click();
+          assert.equal(await page.locator(".slide.active #prussian-comparison section:visible").count(), 2);
+          assert.equal(await time.textContent(), held);
+          await button.click();
+          assert.equal(await button.getAttribute("aria-expanded"), "false");
+        }
+        if (slide.id === "hour-by-hour" && step === slide.steps) {
+          const cards = await page.locator(".slide.active .hs-card").evaluateAll(nodes => nodes.map(node => {
+            const { left, right } = node.getBoundingClientRect();
+            return left >= 0 && right <= innerWidth && node.scrollHeight <= node.clientHeight + 1;
+          }));
+          assert.deepEqual(cards, Array(10).fill(true));
+        }
         if (slide.id === "theories" && step === 4) {
           assert.deepEqual(await page.locator(".slide.active .theory-verdict").allTextContents(),
             ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);
