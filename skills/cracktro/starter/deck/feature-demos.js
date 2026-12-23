@@ -8,18 +8,18 @@ window.CracktroDeck.slide({
       position: absolute; inset: 0 auto auto 0; width: 244px; height: 654px;
       color: var(--ac); pointer-events: none;
     }
-    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 6px; list-style: none; }
+    .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 4px; list-style: none; }
     .ct-demo-directory a {
-      display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 0 24px 0 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 49px; box-sizing: border-box;
+      display: grid; grid-template-columns: 200px 1fr auto; align-items: center; gap: 18px;
+      padding: 1px 18px 1px 22px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 46px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 44px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 25px; line-height: 1.05; }
-    .ct-demo-directory p { margin: 1px 0 0; color: #c9d1d9; font-size: 18px; line-height: 1.05; }
-    .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
+    .ct-demo-directory svg { width: 200px; height: 40px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 23px; line-height: 1.05; }
+    .ct-demo-directory p { margin: 1px 0 0; color: #c9d1d9; font-size: 16px; line-height: 1.05; }
+    .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 17px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
   build({ h, s, head, em }) {
@@ -33,18 +33,26 @@ window.CracktroDeck.slide({
       h("a", { href, ...(external ? { target: "_blank", rel: "noopener noreferrer" } : {}) },
         illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
+    const routeYs = Array.from({ length: 13 }, (_, i) => 23 + i * 50);
     const routes = s("svg", {
       viewBox: "0 0 244 654", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 52V602q0 27.5 40 27.5h115M47 547q0 27.5 40 27.5h115", opacity: ".55" }),
-      s("path", { d: "M47 52q0-27.5 40-27.5h115" + Array.from({ length: 9 }, (_, i) =>
-        `M47 ${52 + 55 * i}q0 27.5 40 27.5h115`).join(""), "stroke-dasharray": "9 7" }),
-      s("circle", { cx: 47, cy: 52, r: 12, fill: "currentColor" }),
-      s("text", { x: 66, y: 52, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
+      s("path", { d: `M47 ${routeYs[0]}V${routeYs.at(-1)}`, opacity: ".55" }),
+      routeYs.map(y => s("path", {
+        d: `M47 ${y}q0-20 28-20h115q16 0 16 20`, "stroke-dasharray": "9 7",
+      })),
+      s("circle", { cx: 47, cy: routeYs[0], r: 12, fill: "currentColor" }),
+      s("text", { x: 66, y: routeYs[0], fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
       head("Features · demo directory", ["Pick a demo and ", em("try it")], "Open a full talk or jump into a hands-on example in this deck."),
       h("div", { class: "ct-demo-map" }, routes, h("ul", { class: "ct-demo-directory" },
+        stop(`${demoBase}the-last-chlorine/`, "NEW TAB", "The Last Chlorine",
+          "Follow PCE's carbon tag through the last lock, then ask what the tracer proves.",
+          art(path("M18 55h54m20 0h32m20 0h58M81 30v50M88 30v50"),
+            s("circle", { cx: 65, cy: 55, r: 9, fill: "#171d2d" }),
+            s("circle", { cx: 145, cy: 55, r: 8, fill: "#171d2d" }),
+            s("circle", { cx: 168, cy: 55, r: 8, fill: "#171d2d" })), true),
         stop(`${demoBase}attention/`, "NEW TAB", "Attention is all you need",
           "Follow the Transformer from recurrence and self-attention to multi-head attention.",
           art(path("M26 76 59 43m135-19-33 33M59 43l102 14m-102-14-20 48m122-34 20 38M59 43l33-18m69 32 33-18M92 25l69 50m-69-50L59 43m102-18-69 50"),

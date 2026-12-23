@@ -2,7 +2,7 @@
 
 #### Summary
 
-The demo directory links to Attention is all you need, Generative Adversarial Nets, Organizational Path Dependence, Inside the token factory, Tokengeist, Into the Radio Shadow, Self-determination theory, The Weight of a Gust, The Hidden Carbon Bill, and PharmVar GeneFocus: CYP2D6. Two interactive examples in this deck cover review policy and RepoTown.
+The demo directory links to The Last Chlorine, Attention is all you need, Generative Adversarial Nets, Organizational Path Dependence, Inside the token factory, Tokengeist, Into the Radio Shadow, Self-determination theory, The Weight of a Gust, The Hidden Carbon Bill, and PharmVar GeneFocus: CYP2D6. Two interactive examples in this deck cover review policy and RepoTown.
 
 #### Keywords
 
@@ -11,7 +11,7 @@ demo, examples, gallery, Attention, Transformer, GAN, generative adversarial net
 #### Captions
 
 - Where can I see Cracktro used outside this tutorial?
-- Open Attention is all you need for an interactive Transformer talk, tour the token factory, or stay here to try a simulation or watch a repository become a city.
+- Follow the carbon tag in The Last Chlorine, explore an interactive Transformer talk, tour the token factory, or stay here to try a simulation or watch a repository become a city.
 
 #### Reading
 
