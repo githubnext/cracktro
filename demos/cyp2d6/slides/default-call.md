@@ -1,8 +1,8 @@
-### A shared hit cannot distinguish *10 from other alleles. {#default-call}
+### One detected variant can fit several star alleles. {#default-call}
 
 #### Summary
 
-In this fictional panel, the first hit is shared and the report defaults to *10. A second hit specific to a *4 core variant changes the report to *4 in this example. The flip from decreased to no function shows why a default is not a definitive call.
+The fictional panel reports *10, but its first detected variant fits several alleles. A second finding, the *4 core splice variant, changes this example call to *4. A default is not evidence that the panel ruled out the other matches.
 
 #### Keywords
 
@@ -15,20 +15,20 @@ default assignment, genotyping panel, g.100C>T, rs1065852, *10, *4, *36, *49, te
 
 #### Steps
 
-- The first hit is shared across alleles. The report still holds the provisional *10 call, with decreased function.
-- The second probe detects the *4 core splice variant. The same report flips to *4 in this example, and the gate blocks the path to show no function.
+- The first detected variant, g.100C>T, branches to several possible matches. The test has not distinguished them, even though its provisional report says *10.
+- The second test detects g.1847G>A, the *4 core splice variant. The two paths meet at *4, changing the example call to *4, no function.
 
 #### Reading
 
-[{"type":"text","text":"A fictional panel finds g.100C>T and defaults to *10 (decreased function). Figure 2 shows that *36, *37, *47, *49, *100 and others also carry the variant; the review says most *4 alleles carry it too. The first hit cannot distinguish these alleles. When the second probe detects the *4 core splice variant g.1847G>A in this example, the same report flips to *4 (no function). The card depicts a partly open path for decreased function and a blocked path for absent function. The example is not a complete genotype or an exhaustive interpretation rule."}]
+[{"type":"text","text":"A fictional panel finds g.100C>T and defaults to *10 (decreased function). A path from that first finding forks to *10, *4 and a group of additional matches; Figure 2 shows that *36, *37, *47, *49, *100 and others also carry the variant, and the review says most *4 alleles carry it too. A second path connects the detected *4 core splice variant g.1847G>A to *4. With both findings, this example revises the call to *4 (no function). Other matches remain labelled as fitting the first finding only. This is not a complete genotype or an exhaustive interpretation rule."}]
 
 #### Visualization
 
 slide-type: diagram
 narrative-pattern: reveal
-techniques: custom:reversible-report-card, custom:function-gate
-composition: custom:evidence-and-report
-animation: progressive-reveal
+techniques: custom:variant-evidence-routing
+composition: custom:assay-to-allele
+animation: custom:path-draw
 devices: highlight, predict-reveal
 
 #### Bibliography

@@ -6,83 +6,94 @@ window.CracktroDeck.slide({
   } },
   scope:true,
   css:`
-    .dc-stage { min-height:0; display:grid; grid-template-columns:570px minmax(0,1fr); align-items:center; gap:108px; }
-    .dc-panel { display:grid; gap:22px; }
-    .dc-label { font:700 24px/1.2 ui-monospace,Menlo,monospace; color:var(--ink); letter-spacing:.06em; text-transform:uppercase; }
-    .dc-probe { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:center;
-      border-block-start:2px solid var(--rule); padding:22px 0 0; }
-    .dc-probe i { width:28px; height:28px; border-radius:50%; border:4px solid var(--blue-ink); }
-    .dc-probe i.hit { background:var(--blue-ink); box-shadow:0 0 0 8px var(--gene); }
-    .dc-probe code { font-size:37px; font-weight:700; }
-    .dc-probe small { display:block; font-size:26px; color:var(--muted); }
-    .dc-shared { min-height:145px; padding:16px 0 0 50px; border-inline-start:5px solid var(--blue-ink);
-      opacity:0; transform:translateX(-35px); transition:opacity .28s, transform .42s ease-out; }
-    .dc-shared.on { opacity:1; transform:none; }
-    .dc-shared b { display:block; font-size:31px; margin-bottom:9px; }
-    .dc-stand { perspective:1400px; }
-    .dc-card { display:grid; transform-style:preserve-3d; transition:transform .68s .20s cubic-bezier(.42,0,.25,1); }
-    .dc-card.flipped { transform:rotateY(180deg); }
-    .dc-face { grid-area:1/1; display:grid; align-content:center; gap:18px; min-height:510px; padding:38px 58px;
-      border:4px solid var(--blue-ink); border-radius:22px; background:var(--paper); box-shadow:0 16px 0 var(--gene);
-      backface-visibility:hidden; }
-    .dc-face.back { transform:rotateY(180deg); border-color:var(--verm-ink); }
-    .dc-allele { font:760 163px/.94 ui-monospace,Menlo,monospace; letter-spacing:-.08em; }
-    .dc-function { font-weight:750; font-size:43px; }
-    .dc-face svg { width:100%; height:96px; }
+    .dc-stage { display:grid; grid-template-rows:minmax(0,1fr) auto; gap:30px; min-height:0; }
+    .dc-board { position:relative; isolation:isolate; display:grid; align-items:center;
+      grid-template-columns:425px 1fr 415px; border-block:2px solid var(--rule); }
+    .dc-board svg { position:absolute; inset:0; z-index:-1; width:100%; height:100%; }
+    .dc-track, .dc-flow { fill:none; stroke-linecap:round; stroke-width:12; }
+    .dc-track { stroke:var(--gene); }
+    .dc-board[data-step="0"] .dc-track:not(:first-child),
+    .dc-board:not([data-step="2"]) .dc-track:last-child { visibility:hidden; }
+    .dc-flow { stroke:var(--blue-ink); stroke-width:7; stroke-dasharray:1 1; stroke-dashoffset:1;
+      transition:opacity .4s; }
+    .dc-board[data-step="0"] .dc-flow:first-of-type, .dc-board[data-step="1"] .dc-flow,
+    .dc-board[data-step="2"] .dc-flow.dc-core { stroke-dashoffset:0; }
+    .dc-board[data-step="1"] .dc-flow:not(:first-of-type):not(.dc-second),
+    .dc-board[data-step="2"] .dc-second { animation:dc-draw .78s ease-in-out backwards; }
+    .dc-board[data-step="1"] .dc-second { stroke-dashoffset:1; }
+    .dc-board[data-step="2"] .dc-flow:not(.dc-core) { opacity:0; }
+    @keyframes dc-draw { from { stroke-dashoffset:1; } }
+    .dc-assay, .dc-names { display:grid; grid-template-rows:repeat(3,1fr); height:100%; align-items:center; }
+    .dc-assay { grid-column:1; }
+    .dc-names { grid-column:3; }
+    .dc-input, .dc-route { padding:18px 24px; background:var(--paper); border:3px solid var(--rule); border-radius:14px; }
+    .dc-input:nth-child(2) { grid-row:3; }
+    .dc-input:first-child, .dc-board[data-step="2"] .dc-input:nth-child(2) { border-color:var(--blue-ink); }
+    .dc-input strong { display:block; font-size:42px; }
+    .dc-input small, .dc-route small { display:block; color:var(--muted); font-size:26px; }
+    .dc-route { border-inline-start-width:10px; transition:transform .35s ease; }
+    .dc-route strong { display:block; font:750 53px/1 ui-monospace,Menlo,monospace; }
+    .dc-route[hidden] { display:none; }
+    .dc-names .dc-core-label { grid-row:2; }
+    .dc-more { grid-row:3; }
+    .dc-board[data-step="0"] .dc-default, .dc-board[data-step="2"] .dc-core-label {
+      border-color:var(--blue-ink); transform:translateX(12px);
+    }
+    .dc-board[data-step="2"] :is(.dc-default,.dc-more) { border-style:dashed; }
+    .cyp .dc-result { display:flex; align-items:center; gap:28px; min-height:105px; padding:16px 27px;
+      border-radius:12px; color:#fff; background:var(--blue-ink); }
+    .dc-result strong { flex:none; font:750 58px/1 ui-monospace,Menlo,monospace; }
+    .dc-result span { font-size:35px; }
   `,
   build({ h, s, stepper, cypHead, cypFoot }) {
-    const probe = (variant, status) => {
-      const state = h("small", {}, status);
-      const light = h("i", { "aria-hidden":"true" });
-      return { light, state, el:h("div", { class:"dc-probe" }, light,
-        h("div", {}, h("code", {}, variant), state)) };
-    };
-    const first = probe("g.100C>T", "Detected");
-    first.light.classList.add("hit");
-    const second = probe("g.1847G>A", "Not tested");
-    const shared = h("p", { class:"dc-shared" },
-      h("b", {}, "The first hit is shared."),
-      "*36, *37, *47, *49, *100 and most *4 alleles also carry it.");
-    const gate = blocked => s("svg", { viewBox:"0 0 760 96", "aria-hidden":"true" },
-      s("path", { d:"M26 48H733", stroke:"var(--gene)", "stroke-width":62, "stroke-linecap":"round" }),
-      s("path", { d:"M302 8h155l-52 29h-51Zm0 80h155l-52 -29h-51Z", fill:"var(--ink)" }),
-      blocked ? s("rect", { x:367, y:8, width:25, height:80, fill:"var(--ink)" }) : null,
-      s("path", { d:blocked ? "M24 48H348m-19 -15 19 15 -19 15" : "M24 48H730m-19 -15 19 15 -19 15",
-        fill:"none", stroke:blocked ? "var(--verm-ink)" : "var(--blue-ink)", "stroke-width":8,
-        "stroke-linecap":"round", "stroke-linejoin":"round" }));
-    const face = (back, call, fn) => h("div", { class:`dc-face${back ? " back" : ""}` },
-      h("p", { class:"dc-label" }, back ? "Revised call · this example" : "Default call · provisional"),
-      h("p", { class:"dc-allele" }, call), gate(back), h("p", { class:"dc-function" }, fn));
-    const front = face(false, "*10", "Decreased function");
-    const back = face(true, "*4", "No function");
-    const card = h("div", { class:"dc-card" }, front, back);
+    const paths = [
+      "M397 100H1320",
+      "M397 100H555C850 100 840 300 1135 300H1320",
+      "M397 100H555C850 100 840 500 1135 500H1320",
+      "M397 500H555C850 500 840 300 1135 300H1320",
+    ];
+    const wires = s("svg", { viewBox:"0 0 1712 600", preserveAspectRatio:"none", "aria-hidden":"true" },
+      s("g", {}, ...paths.map(d => s("path", { class:"dc-track", d }))),
+      ...paths.map((d, i) => s("path", { class:["dc-flow", "dc-flow dc-core", "dc-flow", "dc-flow dc-core dc-second"][i],
+        d, pathLength:1 })));
+    const input = (variant, status) => h("div", { class:"dc-input" },
+      h("strong", {}, h("code", {}, variant)), status);
+    const route = (cls, allele, status) => h("div", { class:`dc-route ${cls}` },
+      h("strong", {}, allele), status);
+    const test = h("small", {});
+    const defaultStatus = h("small", {});
+    const coreStatus = h("small", {});
+    const moreStatus = h("small", {});
+    const defaultRoute = route("dc-default", "*10", defaultStatus);
+    const coreRoute = route("dc-core-label", "*4", coreStatus);
+    const moreRoute = route("dc-more", "*36, *37…", moreStatus);
+    const board = h("div", { class:"dc-board", "data-step":"0" }, wires,
+      h("div", { class:"dc-assay" },
+        input("g.100C>T", h("small", {}, "Detected")), input("g.1847G>A", test)),
+      h("div", { class:"dc-names" }, defaultRoute, coreRoute, moreRoute));
+    const call = h("strong", {});
+    const consequence = h("span", {});
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 2 · default assignment", "A shared hit cannot distinguish *10 from other alleles."),
-      h("div", { class:"dc-stage" },
-        h("div", { class:"dc-panel" }, h("p", { class:"dc-label" }, "Fictional panel"), first.el, second.el, shared),
-        h("div", { class:"dc-stand" }, card)),
-      cypFoot(h, "Figure 2 & core allele definitions · an allele-call example, not a complete genotype"));
+      cypHead(h, "Figure 2 · fictional test panel", "One detected variant can fit several star alleles."),
+      h("div", { class:"dc-stage" }, board, h("p", { class:"dc-result" }, call, consequence)),
+      cypFoot(h, "Figure 2 & core allele definitions · example only, not a full genotype"));
     return {
       group:"calling", el,
-      ...stepper(2, { el, onStep(i, total, { instant }) {
-        const flipped = i === total;
-        if (instant) card.style.transition = "none";
-        shared.classList.toggle("on", i > 0);
-        shared.setAttribute("aria-hidden", String(i === 0));
-        second.light.classList.toggle("hit", flipped);
-        second.state.textContent = flipped ? "Detected · *4 core splice variant" : "Not tested";
-        card.classList.toggle("flipped", flipped);
-        front.setAttribute("aria-hidden", String(flipped));
-        back.setAttribute("aria-hidden", String(!flipped));
-        if (instant) {
-          card.getBoundingClientRect();
-          card.style.removeProperty("transition");
-        }
+      ...stepper(2, { el, onStep(i) {
+        board.dataset.step = String(i);
+        const revised = i === 2;
+        coreRoute.hidden = moreRoute.hidden = i === 0;
+        test.textContent = revised ? "Detected · *4 core splice variant" : "Not tested";
+        defaultStatus.textContent = revised ? "Fits the first hit only" : "Fits · panel default";
+        coreStatus.textContent = revised ? "Fits both hits" : "Most *4 alleles share the first hit";
+        moreStatus.textContent = revised ? "Fits the first hit only" : "Other matches include *47, *49, *100";
+        call.textContent = revised ? "*4" : "*10";
+        consequence.textContent = revised ? "Revised call · no function in this example" : "Provisional call · decreased function";
       }, describe:[
-        "The first hit is shared across alleles. The report still holds the provisional *10 call, with decreased function.",
-        "The second probe detects the *4 core splice variant. The same report flips to *4 in this example, and the gate blocks the path to show no function.",
+        "The first detected variant, g.100C>T, branches to several possible matches. The test has not distinguished them, even though its provisional report says *10.",
+        "The second test detects g.1847G>A, the *4 core splice variant. The two paths meet at *4, changing the example call to *4, no function.",
       ] }),
-      notes:"What: One shared variant supports a provisional *10 call in a fictional panel. In this example a second hit changes the call to *4, from decreased to no function.\nWhy: Figure 2 and the review show why a shared variant alone does not distinguish *10 from other alleles. The example is not a test design or a complete genotype.\nWhen: Hold on *10 while the audience identifies what the first hit cannot distinguish.",
+      notes:"What: A fictional panel detects a variant and reports *10 by default. Follow the fork to see other matches, then show how the second hit changes this example call to *4.\nWhy: A default records the panel's assumption, not everything it ruled out. This is not a test design or a complete genotype.\nWhen: Pause at the fork before showing the second hit.",
     };
   },
 });
