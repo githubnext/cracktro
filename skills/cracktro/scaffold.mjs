@@ -653,7 +653,7 @@ const pathExistsOrLink = target => {
   }
 };
 
-const checkNoSymlinkAncestors = (base, target) => {
+export const checkNoSymlinkAncestors = (base, target) => {
   const rel = relative(base, target);
   if (isAbsolute(rel) || rel === ".." || rel.startsWith(`..${sep}`)) return;
   let current = base;
@@ -661,7 +661,7 @@ const checkNoSymlinkAncestors = (base, target) => {
     current = join(current, part);
     try {
       if (lstatSync(current).isSymbolicLink()) {
-        throw new Error(`Cracktro staging path contains symbolic links: ${relative(base, current)}`);
+        throw new Error(`Cracktro path contains symbolic links: ${relative(base, current)}`);
       }
     } catch (error) {
       if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") return;

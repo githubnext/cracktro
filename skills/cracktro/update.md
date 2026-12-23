@@ -127,6 +127,19 @@ re-verifying. Don't silently replace editions or rewrite unchanged records from 
 
 ## 4. New runtime
 
+### Runtime-only refresh
+
+To copy runtime files from the skill already on disk without rebuilding or
+migrating a deck, run `node <skill-dir>/update.mjs <deck>`. It refreshes core
+files and optional modules used by the deck, preserving the HTML, slides,
+captions, and layout pin. It does not install a release or add script tags.
+Use `--with <module,module>` to include optional modules explicitly.
+For a deck whose HTML points at a shared runtime, use `--shared-runtime`:
+it refreshes only vendored engine files and completes the core file set
+if a local `runtime.js` mirror already exists.
+
+For a full release upgrade, continue with the reviewed target below.
+
 ```sh
 gh skill install githubnext/cracktro "skills/cracktro@<target-tag>" --agent universal --force </dev/null
 node <skill-dir>/scaffold.mjs --version

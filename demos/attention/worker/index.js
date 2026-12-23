@@ -4,11 +4,11 @@ import { sharedViews, WRITE_SEQ, READY_BANK, LAYOUT_VERSION, SLOT_COUNT } from "
 export function enginePort(send, options = {}) {
   /** @type {ReturnType<typeof sharedViews> | undefined} */
   let shared;
-  let runtime, playing = false, loaded = false, time = 0;
+  let runtime, playing = false, loaded = false, time = 0, ambientTime, signals;
   const buffers = [];
   function render(t, initial = false) {
     if (!loaded) return;
-    const { ops, slots, layoutVersion, values, changed } = runtime.sampleAt(t);
+    const { ops, slots, layoutVersion, values, changed } = runtime.sampleAt(t, ambientTime, signals);
     time = t;
     if (initial || ops.length || changed) send({ type: "patch", ops, slots, layoutVersion });
     if (shared) {
@@ -36,17 +36,22 @@ export function enginePort(send, options = {}) {
           runtime = createRuntime({ ...options, capacity: shared?.banks[0].length ?? Infinity });
           break;
         case "load": {
-          const error = runtime.load(message.graph, message.tracks);
+          const error = runtime.load(message.graph, message.tracks, message.channels);
           if (error) return send(error);
           loaded = true;
-          render(time, true);
+          ambientTime = null; // no decorative first-frame flash before motion policy arrives
+          signals = undefined;
+          // Observations arrive with the first seek. Never publish an invented initial state.
+          if (!message.channels?.length) render(time, true);
           break;
         }
-        case "tick": if (playing) render(message.t); break;
+        case "tick": if (playing) { ambientTime = message.t; render(message.t); } break;
         case "play": playing = true; break;
         case "pause": playing = false; break;
         case "seek":
           if (message.steps) runtime.input("steps", message.steps);
+          ambientTime = message.ambientTime;
+          signals = message.signals;
           time = message.t;
           render(time);
           break;
