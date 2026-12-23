@@ -46,10 +46,10 @@ docs: references/nofziger-2020.json
 
 #### Rank
 
-total: 78.8
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 2, memorability 2
-fingerprint: 13f3955ff787
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: ba771180cee0
 rubric: 3
 ranked: 2026-12-23
-why: Weakest: the encoding is two report cards plus a scale that arrives late, and captions mostly restate the stamps.
-fix: slide-patterns.md predict-reveal: drop both stamps onto the AS scale so the NM stamp slides past 1.25 and is struck. Title: 'One score of 1, two labels, until the consensus drew the line.'
+why: The headline states the historical finding and the AS 1 pin resolves it; the large broken stamp competes with the pin, and the sourced ruler leaves inclusion at 2.25 implicit.
+fix: Reference-line annotation: spell out activity score at the pin, mark inclusive endpoints, and mute the old stamp. Title: A score of 1 once got two labels; the consensus calls it intermediate.

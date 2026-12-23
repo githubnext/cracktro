@@ -55,10 +55,10 @@ docs: references/nofziger-2020.json
 
 #### Rank
 
-total: 68.2
-scores: thesis 3, arc 2, focus 1, encoding 2, evidence 2, voice 2, memorability 2
-fingerprint: 743e3f179710
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: e40fce92aeb5
 rubric: 3
 ranked: 2026-12-23
-why: Focus: 187 words, three-row grid plus a limits box make a wall of labels around the copy-count reveal.
-fix: Small-multiples with unit-stack: show only chromosome tracks and copy units, move limits to the caption; title 'One SNV result, three phenotypes: copy number decides.'
+why: The visible subtitle states the causal comparison. Identical readouts become countable 1/2/3-copy examples and then calls; the end frame retains the premise in the heading but drops the shared readout and stacks several label levels. The caption adds the scoring rule and limits.
+fix: Aligned small multiples: retain a shared sequence-only result strip, then spotlight the missing or extra tile. Title: Counting working copies can change the metabolizer label.

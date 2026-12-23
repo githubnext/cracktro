@@ -43,10 +43,10 @@ docs: references/nofziger-2020.json
 
 #### Rank
 
-total: 72.7
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 2, voice 2, memorability 2
-fingerprint: c29053eb49c4
+total: 90.9
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: e885c4c5bac1
 rubric: 3
 ranked: 2026-12-23
-why: Weakest: thesis is a tagline, and the lanes are only ambient; nothing moves the pill into its group.
-fix: visual-language.md flow technique: release one pill per lane and show it racing, coasting, slowing or jamming at the PM dam. Title: 'Your CYP2D6 copies decide which lane this pill takes.'
+why: One start and a stopped pill make the qualitative point legible, but distance can imply quantitative speed ratios; the cited normal reference and caption bound the claim.
+fix: Progressive reveal: send the pills from one start to unscaled ordinal markers. Title: CYP2D6 can break down the same drug at different speeds.

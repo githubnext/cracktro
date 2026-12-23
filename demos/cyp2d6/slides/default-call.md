@@ -52,10 +52,10 @@ docs: references/nofziger-2020.json
 
 #### Rank
 
-total: 78.8
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 2, memorability 2
-fingerprint: c8e5afbff9ed
+total: 80.3
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 871d24b62d90
 rubric: 3
 ranked: 2026-12-23
-why: Weakest: encoding, because the radial fan places alleles arbitrarily and the probe panel, fan and report card split attention.
-fix: slide-patterns.md predict-reveal: hold the *10 card as the probe lights up, then flip it over to show *4. Title: 'One probe says *10; a second probe finds a no-function *4.'
+why: The provisional-to-revised report works, but shared hit assumes jargon and the closing gate shows loss of function rather than why one variant fits several candidates. The fictional case is explicitly bounded and cited.
+fix: Predict-reveal funnel: branch from the first detected variant, then narrow the options when the second arrives. Title: One detected variant can fit more than one star allele.
