@@ -1,3 +1,7 @@
+---
+keywords: gh-aw, experiments, active trials, results, refresh, experiments band
+---
+
 # Playbook: experiments in flight
 
 [Default deck](default-deck.md) inventory/bands: inspect only. No dispatch, replay, edits or traffic changes.

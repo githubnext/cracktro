@@ -1,3 +1,7 @@
+---
+keywords: MSAGL, layout results, coordinates, boundingBox, y-up, geometry
+---
+
 # Reading results
 
 Upstream `@msagl/core` 1.1.28 (`modules/core/src/`), not a deck API ([SKILL.md](../SKILL.md)). Read `Geom*` after `layoutGeomGraph(gg)`.

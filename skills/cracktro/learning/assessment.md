@@ -1,3 +1,7 @@
+---
+keywords: learning assessment, metrics, study design, task protocols, evaluation
+---
+
 # Assessment: task protocols
 
 ## Design the assessment

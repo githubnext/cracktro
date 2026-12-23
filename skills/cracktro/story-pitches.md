@@ -1,3 +1,7 @@
+---
+keywords: story pitches, independent proposals, synthesis, thesis, hook, architect
+---
+
 # Independent story pitches
 
 Run once per deck in [phase 4](default-deck.md#4-cluster-discover-stories-and-compose-the-arc), before thesis and arc.

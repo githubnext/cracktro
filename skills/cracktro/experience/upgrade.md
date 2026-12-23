@@ -1,3 +1,7 @@
+---
+keywords: experience migration, upgrade, ownership, declarations, slide conversion
+---
+
 # Migrate slides to the experience API
 
 **Optional: migrate one slide at a time.** Existing APIs still work.

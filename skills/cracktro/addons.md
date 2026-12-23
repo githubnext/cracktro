@@ -1,3 +1,7 @@
+---
+keywords: addons, extensions, plugins, third-party skills, publishing
+---
+
 # Authoring addons
 
 Skip for analysis, blind reviews, assigned children. After layout/audience, before arc/design:

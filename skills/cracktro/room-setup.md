@@ -1,3 +1,7 @@
+---
+keywords: room setup, join code, QR, GitHub username, presence, dot voting
+---
+
 # Live room: run, join and dot voting
 
 Part of [room.md](room.md).

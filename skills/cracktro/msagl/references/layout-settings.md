@@ -1,3 +1,7 @@
+---
+keywords: MSAGL, layout settings, GeomGraph, layered, PivotMDS, geometry
+---
+
 # Layout settings
 
 Upstream `@msagl/core` 1.1.28, [microsoft/msagljs](https://github.com/microsoft/msagljs) `modules/core/src/` at `ac3b12ee`. Not deck API ([SKILL.md](../SKILL.md)).

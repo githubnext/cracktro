@@ -1,3 +1,7 @@
+---
+keywords: visualization, motion, composition, animation, presentation devices
+---
+
 # Visualization composition, animation and devices
 
 In a [directed scene](art-direction.md), protect the focal silhouette and copy

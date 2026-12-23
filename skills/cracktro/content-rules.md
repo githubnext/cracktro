@@ -1,3 +1,7 @@
+---
+keywords: content rules, editorial, wording, image safety, copywriting
+---
+
 # Cracktro content rules
 
 Public text/data/people/images/links → check `.github/cracktro.md` first.

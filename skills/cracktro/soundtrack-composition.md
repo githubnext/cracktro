@@ -1,3 +1,7 @@
+---
+keywords: soundtrack composition, tune, hook, groove, player, music
+---
+
 # Write the tune you play to
 
 Write **one original, hummable theme that runs indefinitely** without

@@ -1,3 +1,7 @@
+---
+keywords: workflow prompts, agentic-workflows, command lines, mining, references
+---
+
 # Workflow prompt lines (`/agentic-workflows …`)
 
 gh-aw slides: show creating Copilot session's first user message at `top: 30px`, prefixed `/agentic-workflows`.

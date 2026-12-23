@@ -1,3 +1,7 @@
+---
+keywords: paper corpus, discovery, benchmark cases, research journey, reproducibility
+---
+
 # Paper discovery and ten benchmark cases
 
 ## Journey comparison

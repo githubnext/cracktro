@@ -1,3 +1,7 @@
+---
+keywords: physics, 2D, simulator, bodies, collisions
+---
+
 # 2D physics simulator
 
 ## 2D physics

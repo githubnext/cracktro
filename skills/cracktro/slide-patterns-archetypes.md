@@ -1,3 +1,7 @@
+---
+keywords: slide archetypes, pattern selection, examples, structure, layouts
+---
+
 # Slide archetypes
 
 See [slide-patterns.md](slide-patterns.md) for shared rules and gh-aw references (`#id` and prefix).

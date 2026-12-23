@@ -1,3 +1,7 @@
+---
+keywords: default deck, phase 1, repository research, context.md, C4, brand
+---
+
 # Default deck phase 1: research the context and brand
 
 C4 researcher: [C4 summary](#c4-summary) only. Context researcher: rest of guide.

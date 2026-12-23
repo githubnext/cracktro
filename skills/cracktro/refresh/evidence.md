@@ -1,6 +1,7 @@
 ---
 name: cracktro-refresh-evidence
 description: Add, check, re-pin or mine the cracktro Show evidence excerpts (bundled workflow source, or the generated issue, PR, comment, review comment or discussion a workflow posted that led to an outcome) and keep their links reproducible.
+keywords: Show evidence, excerpts, source panel, re-pin, workflow links, mining
 ---
 
 # Show evidence excerpts

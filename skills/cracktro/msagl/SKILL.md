@@ -2,6 +2,8 @@
 name: cracktro-msagl
 description: Use Cracktro's scaffolded graph and diagram tools, which use the vendored MSAGL layout engine; choose layouts and routing and understand the engine's verified gotchas.
 license: MIT
+metadata:
+    keywords: MSAGL, graph layout, diagram tools, routing, settings, msagljs
 ---
 
 # MSAGL layout through Cracktro

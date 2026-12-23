@@ -1,3 +1,7 @@
+---
+keywords: story evidence, mining, intent, ledger, facts, claims
+---
+
 # Story stage 2: mine evidence selected by intent
 
 `intent.questions[]` → dossier `evidence[]`. Use public data only (`content-rules.md`).

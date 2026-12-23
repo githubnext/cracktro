@@ -289,7 +289,11 @@ ${ms.map(renderEntry).join("\n\n")}`;
   });
   const engines = Object.keys(ENGINES).filter(e => catalog.some(m => m.recipe.engine === e || m.alternatives?.some(a => a.engine === e)));
   const used = (e, pick) => catalog.filter(pick).map(m => link(m.id)).join(", ") || "—";
-  return `# Visual metaphor catalog
+  return `---
+keywords: metaphor catalog, mechanisms, observable, teaching objectives, engine, families
+---
+
+# Visual metaphor catalog
 
 Generated from \`metaphors/families/*.json\`; regenerate from the skill directory with
 \`node metaphors/catalog.mjs\`. ${catalog.length} metaphors in ${FAMILIES.length} mechanism families.

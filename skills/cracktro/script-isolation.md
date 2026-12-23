@@ -1,3 +1,7 @@
+---
+keywords: script isolation, Node permissions, profiles, sandbox, filesystem access
+---
+
 # Script isolation
 
 Untrusted deck/plugin/dependency/repo code: require host isolation.

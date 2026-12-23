@@ -1,3 +1,7 @@
+---
+keywords: slide cookbook, DOM, SVG, tooltips, icons, avatars, timing
+---
+
 # Slide technique cookbook
 
 Shared rules, gh-aw references: [slide-patterns.md](slide-patterns.md).

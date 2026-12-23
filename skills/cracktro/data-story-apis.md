@@ -1,3 +1,7 @@
+---
+keywords: data story APIs, reading view, shared measurements, CSS, SVG coordinates
+---
+
 # Data story APIs
 
 Optional modules. Follow [data-stories.md](data-stories.md).

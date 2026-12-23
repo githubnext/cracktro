@@ -1,3 +1,7 @@
+---
+keywords: qmd, hybrid search, codebase indexing, semantic search, LSP
+---
+
 # qmd: hybrid search over large codebases
 
 Discover via local [qmd](https://github.com/tobi/qmd) (SQLite BM25 + vectors, GGUF reranking). Verify via LSP.

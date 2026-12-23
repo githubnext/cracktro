@@ -1,3 +1,7 @@
+---
+keywords: speaker notes, presenter, tone, structure, speaking style
+---
+
 # Cracktro speaker notes
 
 Apply `content-rules.md` to public claims, provenance and experimental features.

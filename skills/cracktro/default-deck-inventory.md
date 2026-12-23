@@ -1,3 +1,7 @@
+---
+keywords: default deck, phase 2, inventory, agentic workflows, campaigns, GitHub Actions
+---
+
 # Default deck phase 2: inventory AWs, campaigns and Actions
 
 Inventory researcher ([phase 2](default-deck.md) §Rules): `context.md` → `.cracktro-work/inventory.json`

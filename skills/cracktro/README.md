@@ -1,3 +1,7 @@
+---
+keywords: installation, quickstart, prerequisites, preview, automation, PDF export
+---
+
 # Cracktro
 
 Create and maintain interactive browser talks. Explore navigation, animation, sound

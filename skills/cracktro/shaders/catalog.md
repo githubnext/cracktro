@@ -1,3 +1,7 @@
+---
+keywords: shader catalog, operations, presets, GLSL, shader graph
+---
+
 # Shader catalog
 
 Generated from the engine registries with `node shaders/catalog.mjs` in the skill directory.

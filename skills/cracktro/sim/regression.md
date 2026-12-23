@@ -1,3 +1,7 @@
+---
+keywords: regression, generalization, holdout, validation, prediction, model fit
+---
+
 # Regression: will the fit generalize?
 
 Spread `CracktroSim.regression(config)` into `CracktroSim.create` or `attach` with

@@ -1,3 +1,7 @@
+---
+keywords: simulator protocol, worker messages, diagnostics, transport, backpressure
+---
+
 # Simulator protocol and diagnostics
 
 ## Protocol

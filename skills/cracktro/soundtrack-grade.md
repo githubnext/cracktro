@@ -1,3 +1,7 @@
+---
+keywords: soundtrack grading, listening review, audio quality, warnings, verdicts
+---
+
 # Grade a soundtrack
 
 Report objective checks and human listening separately. Never infer quality,

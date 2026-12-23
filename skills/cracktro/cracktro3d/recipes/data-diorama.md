@@ -1,3 +1,7 @@
+---
+keywords: data-diorama, 3D, simulation, occupancy, backlog, worker snapshots
+---
+
 # How does the simulated system behave?
 
 Use `3d:data-diorama` for occupancy; aligned distributions for waiting-time

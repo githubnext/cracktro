@@ -1,3 +1,7 @@
+---
+keywords: hidden-depth-reveal, 3D, occlusion, viewpoint, cube, masked layers
+---
+
 # What is hidden by this viewpoint?
 
 Use `3d:hidden-depth-reveal` for masked layers as in

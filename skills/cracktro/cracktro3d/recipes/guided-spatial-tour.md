@@ -1,3 +1,7 @@
+---
+keywords: guided-spatial-tour, 3D, camera, relay, circuit board, orientation
+---
+
 # Where is the important part?
 
 Use `3d:guided-spatial-tour` to locate a relay on a board; index part numbers separately.

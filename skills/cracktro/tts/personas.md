@@ -1,3 +1,7 @@
+---
+keywords: voice personas, dialogue, identity, speech writing, audio, hosts
+---
+
 # Cracktro voice personas
 
 Use the same two GitHub developer advocates for all kiosk Captions and clips.

@@ -1,3 +1,7 @@
+---
+keywords: UAS explorer, Unified Agent Session, replay, recorded sessions, storytelling
+---
+
 # UAS explorer: story-driven replays of recorded agent sessions
 
 Replay a [Unified Agent Session](https://github.com/github/gh-aw) (UAS) recording on a slide.

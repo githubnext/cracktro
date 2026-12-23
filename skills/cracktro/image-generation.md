@@ -1,3 +1,7 @@
+---
+keywords: image generation, host adapter, preflight, capabilities, createImageSession
+---
+
 # Optional image generation
 
 Generate only during **authoring**. Keep build, preview, playback,

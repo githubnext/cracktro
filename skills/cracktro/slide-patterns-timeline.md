@@ -1,3 +1,7 @@
+---
+keywords: timeline, crew clusters, stepped reveal, team, history
+---
+
 # Stepped timeline and crew clusters
 
 Archetype: [slide-patterns-archetypes.md](slide-patterns-archetypes.md).

@@ -1,3 +1,7 @@
+---
+keywords: live room, quiz, vote, leaderboard, activities, scoring, timer
+---
+
 # Live room: quizzes, votes, leaderboard and activities
 
 [Room](room.md) · [Survey design, timing and room-free delivery](survey-design.md)

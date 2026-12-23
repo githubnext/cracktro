@@ -1,3 +1,7 @@
+---
+keywords: causal modeling, causal graph, confounding, review time, pull requests
+---
+
 # Causal modeling: does extra review slow down pull requests?
 
 Compare policies on the **same PRs** with `CracktroSim.causal(config)`.

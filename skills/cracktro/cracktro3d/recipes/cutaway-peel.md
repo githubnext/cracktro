@@ -1,3 +1,7 @@
+---
+keywords: cutaway-peel, 3D, blockage, bottleneck, conveyor, housing
+---
+
 # What is happening inside?
 
 Use `3d:cutaway-peel` for a hidden blockage; compare stage throughput in 2D.

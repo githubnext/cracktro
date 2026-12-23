@@ -1,3 +1,7 @@
+---
+keywords: editorial review, story tests, rubric, deck pass, narrative quality
+---
+
 # Story stage 8: editorial review
 
 Use an independent Editor for `storytelling.md` stage 8 and refreshes rerunning stages 3–7.

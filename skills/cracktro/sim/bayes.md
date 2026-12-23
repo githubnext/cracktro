@@ -1,3 +1,7 @@
+---
+keywords: Bayesian updating, CracktroSim.bayes, prior, posterior, observations
+---
+
 # Bayesian updating · `CracktroSim.bayes`
 
 Test whether most CI failures are false alarms despite 90% sensitivity with `CracktroSim.bayes(config)`:

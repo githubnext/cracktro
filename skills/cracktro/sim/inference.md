@@ -1,3 +1,7 @@
+---
+keywords: statistical inference, paired, outcomes, hypothesis testing, replay
+---
+
 # Statistical inference
 
 Pass `spec = CracktroSim.inference(config)` to `CracktroSim.create({ ...spec, seed: 42 })`.

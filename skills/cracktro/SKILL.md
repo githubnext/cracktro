@@ -2,11 +2,15 @@
 name: cracktro
 description: Create, update, preview, verify, playtest or optimize interactive Cracktro decks. Turn papers into research talks (Paper2Cracktro), export PDFs or LinkedIn carousels, or mine GitHub issues, PRs and Central Agentic Ops (CAO) metrics. For a first deck, discover the docs layout and present agentic workflows or, if absent, GitHub Actions CI/CD.
 license: MIT
+metadata:
+    keywords: Cracktro, talk deck, authoring, routing, guide index, slide creation, verification
 ---
 
 # Cracktro talk deck
 
 [Pick role](#start-here). Load [one guide](#routing-load-one-file-per-task).
+Find candidates from the skill directory: `rg -il -g '*.md' '^ *keywords:.*(screen reader|contrast)' .`
+Replace the example terms with your topic. If nothing matches, search the full text.
 Edit host deck, not installed skill.
 
 End every deck with a punchy final slide that makes its central message stick:

@@ -1,3 +1,7 @@
+---
+keywords: statistical architecture, worker integration, JSON transport, schema, Mulberry32
+---
+
 # Statistical engine integration rules
 
 - Reuse simulator host for schema coercion, JSON transport, Mulberry32 state, deadlines,

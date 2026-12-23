@@ -1,3 +1,7 @@
+---
+keywords: default deck, first talk, repository modes, agentic workflows, phases, construction gates
+---
+
 # Default deck: a repository's agentic workflows, as a talk
 
 Use for starter-only or empty `slides`, default decks and workflow talks. Cover GitHub Actions

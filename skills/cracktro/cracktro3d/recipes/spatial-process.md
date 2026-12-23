@@ -1,3 +1,7 @@
+---
+keywords: spatial-process, 3D, traversal, fork, replicas, actor path
+---
+
 # How does an actor traverse the system?
 
 Choose `3d:spatial-process` when elevation or a fork matters, as with

@@ -1,3 +1,7 @@
+---
+keywords: live data, query registration, results table, stage, refresh
+---
+
 # Optional live data on the presentation stage
 
 Use table snapshots in either [delivery mode](data-refresh.md). Live queries require

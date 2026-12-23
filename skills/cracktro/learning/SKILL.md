@@ -1,6 +1,8 @@
 ---
 name: cracktro-learning
 description: Design and evaluate research-grounded interactive learning experiences; use for learning objectives, adaptive workshops, educational activities, assessment, or curriculum research.
+metadata:
+    keywords: learning, education, curriculum, workshops, competency, transfer
 ---
 
 # Learning experiences

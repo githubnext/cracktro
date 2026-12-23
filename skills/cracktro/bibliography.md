@@ -1,3 +1,7 @@
+---
+keywords: bibliography, citations, references, sources, attribution, locator
+---
+
 # Authoring a bibliography
 
 Register each cited work once. Describe each **use** separately: the same paper

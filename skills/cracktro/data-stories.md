@@ -1,3 +1,7 @@
+---
+keywords: data stories, measurements, chart selection, encoding, attention, narrative
+---
+
 # Data stories: telling a story with measured data
 
 Apply to presenter-stepped 1920×1080 slides with numbers: distributions, time series, heat maps, funnels, dashboards, fleet grids, cost meters.
