@@ -62,10 +62,21 @@ const motion = {
   { id, group }, { seconds: 60, intensity })` from `engine/soundtrack.js`
   in Node. It lists sustained layers at 0 and each repeating layer's
   admitted note starts (seconds from entry) at that fixed intensity. It
-  omits cues, live gain/pan/cutoff bindings and the voice cap, so it is
-  not a full playback render. If the first entry lands after the likely
+  ignores bindings by default, so two mutually exclusive voices can both
+  appear. If the first entry lands after the likely
   dwell, change probability, interval or layer name; never add a
   catch-up note.
+- For a **fixed snapshot**, pass `frame` instead of `intensity` to
+  `soundtrackPlan`. Supply `frame.values` (merge accepted `ambientInputs()`
+  first, then graph slots) and any bound `t`, `ambientTime` or `ambient`
+  poses. The plan uses the player's mappings to select phrases and omit
+  layers with missing scalars or zero target gain or intensity. For example,
+  on [Night Shift](images/examples/README.md), compare
+  `soundtrackPlan(score, { id: "dispatch" }, { frame: { values:
+  { "--bay-busy": 1, "--sort-wait": 5, "--load-wait": 0 } } })`
+  with the waits changed to 0 and 6. Only the bay should appear in both.
+  Neither mode simulates cues, smoothing, the skin or the voice cap.
+  Check actual level and stereo changes with the live meter below.
 - `gain` 0–.1 (.025, shared across chord notes), `pan` −1–1 (0), `cutoff`
   40–16000 Hz (1800). `bind` maps these and `intensity` (0–1) from a host
   `source` (`"--energy"`, `"t"` or `"ambientTime"`) or `ambient` target ID
