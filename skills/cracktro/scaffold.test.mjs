@@ -1212,8 +1212,10 @@ test("voxel decks load the compiler before slide scripts and copy its worker and
   assert.match(page, /runtime\.js"[\s\S]*<script type="module" src="\.\/voxels\.js"><\/script>[\s\S]*src="\.\/deck\//);
   assert.equal(page.match(/voxels\.js/g).length, 1);
   assert.doesNotMatch(page, /voxel-worker\.js|art-direction\.js/);
-  for (const path of ["cracktro3d.js", "voxel-worker.js", "voxel-writer.js", "voxel-patches.js", "voxel-bricks.js",
-    "assets/voxels/raycast.frag", "assets/voxels/write.vert", "assets/voxels/city.glsl", "assets/voxels/replace.glsl"])
+  for (const path of ["cracktro3d.js", "shader-program.js", "shader-graph.js", "shader-presets.js",
+    "voxels.js", "voxel-worker.js", "voxel-writer.js", "voxel-patches.js", "voxel-bricks.js",
+    "assets/voxels/raycast.vert", "assets/voxels/raycast.frag", "assets/voxels/write.vert",
+    "assets/voxels/write.frag", "assets/voxels/city.glsl", "assets/voxels/replace.glsl"])
     assert.deepEqual(readFileSync(join(dir, "talk", path)), readFileSync(join(ENGINE_DIR, path)));
   for (const source of ['import "./voxels.js"', "CracktroVoxels.compile({})", 'visual: "voxels"'])
     assert.deepEqual(optionalModules(source), ["3d", "voxels"]);

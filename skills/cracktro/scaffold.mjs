@@ -5,7 +5,7 @@ import { isMain } from "./is-main.mjs";
 //   node <skill-dir>/scaffold.mjs [--root DIR] [--dir DIR] [--title TEXT] [--voice DIR] [--with LIST] [--minimal | --scheme auto|dark|light | --reading [--only ID] | --validate-sources | --version]
 // Engine files (engine/: runtime.js, runtime.d.ts, fonts, mascot avatars) are copied from this skill's folder, so the
 // installed skill version is the engine version; rerun after `gh skill update` to update them. Optional modules
-// (OPTIONAL_ENGINE: simulator models, kinetic, treemap, repotown, graph, uas, room and the #feature-* demo assets) are copied only when the deck's
+// (OPTIONAL_ENGINE: simulator models, kinetic, treemap, repotown, graph, uas, room, Cracktro3D, voxels and the #feature-* demo assets) are copied only when the deck's
 // index.html, deck.js or deck/<id>.js reference their globals or files, or --with names them. runtime.js is stamped
 // with the release tag from the installer's SKILL.md metadata (CracktroDeck.release); --version prints that identity. Talk files (index.html,
 // deck.js, deck/<id>.js, slides.md and slides/<id>.md) are seeded once from the self-teaching tutorial in
