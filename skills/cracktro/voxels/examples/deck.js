@@ -6,19 +6,26 @@ function viaduct() {
   for (let x = 0; x < 64; x++) for (let y = 0; y < 26; y++) for (let z = 0; z < 12; z++) {
     const pier = x % 20 < 4, edge = z < 2 || z >= 10;
     const arch = Math.hypot((x % 20) - 11.5, y-10);
-    if (y >= 22 && y < 24) cells.push([x,y,z,"deck"]);
-    else if (y >= 24 && edge) cells.push([x,y,z,"rail"]);
+    if (y >= 22 && y < 24) cells.push([x,y,z,"deck",240]);
+    else if (y >= 24 && edge) cells.push([x,y,z,"rail",255]);
     else if (y < 22 && (pier || (y >= 10 && arch > 8)))
-      cells.push([x,y,z,pier ? "support" : edge && arch < 10 ? "rim" : "wall"]);
+      cells.push([x,y,z,pier ? "support" : edge && arch < 10 ? "rim" : "wall",pier ? 0 : (y-9)*18]);
   }
   return { id: "bridge", size: [64,26,12], cellSize: .09, source: { type: "cells", cells },
     palette: { support: { color: "#ffaa6a" }, wall: { color: "#549abd" }, rim: { color: "#9cdaf4" },
       deck: { color: "#71ebcf" }, rail: { color: "#baffec" } },
-    render: { ao: true } };
+    channels: ["material","story"], bind: { reveal: "--reveal-1" }, render: { ao: true } };
 }
 
 CracktroDeck.slide({
   id: "supports",
+  graph: {
+    operators: { build: { op: "StepRise", params: { count: 1 } } },
+    tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: {
+      reveal: [{ row: 0, value: 0, interp: "smooth" }, { row: 850, value: 1 }],
+    } },
+    stepMs: 850, stillMs: 0,
+  },
   build({ h }) {
     const explanation = "Each end needs one pier. The two middle piers each support two spans.";
     const host = h("div", { class: "model", role: "img", "aria-label": "Three arches share four orange piers." },
@@ -30,7 +37,12 @@ CracktroDeck.slide({
       scene: { camera: { type: "orthographic", height: 6, position: [4,4,8] }, light: [.35,.8,1] },
       volumes: [viaduct()],
     }, { host });
-    return { el, group: "dark", ...CracktroDeck.scene3D(el, scene, options) };
+    const view = CracktroDeck.scene3D(el, scene, options);
+    const steps = CracktroDeck.stepper(1, { el, describe: ["Join the four piers with three spans."],
+      onStep: i => host.setAttribute("aria-label", i ? "Three arches share four orange piers." : "Four piers before spanning.") });
+    return { el, group: "dark", ...view, ...steps,
+      enter(dir) { steps.enter(dir); return view.enter(dir); },
+      still() { steps.still(); return view.still(); } };
   },
 });
 CracktroDeck.create({ scheme: "dark", css: `

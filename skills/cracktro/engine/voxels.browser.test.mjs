@@ -5,7 +5,8 @@ import { fileURLToPath } from "node:url";
 import { findChrome, launch, serve } from "../perf/perf.mjs";
 
 const chrome = findChrome();
-test("WebGL2 rays match CPU traversal, compose mesh depth and release GL resources",
+for (const forced of [false,true]) test(forced ? "voxel fallback survives forced colors" :
+  "WebGL2 rays, depth, workers, patches, graph replay, still capture and resource cleanup",
   { skip: !chrome && "Chrome/Chromium not found", timeout: 60000 }, async t => {
     const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
     t.after(() => server.close());
@@ -19,7 +20,10 @@ test("WebGL2 rays match CPU traversal, compose mesh depth and release GL resourc
       if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description);
     });
     await send("Runtime.enable");
-    await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/engine/voxels.browser.fixture.html` });
+    await send("Emulation.setEmulatedMedia", { features: [
+      { name: "prefers-reduced-motion", value: "reduce" }, { name: "forced-colors", value: forced ? "active" : "none" },
+    ] });
+    await send("Page.navigate", { url: `http://127.0.0.1:${server.address().port}/engine/voxels.browser.fixture.html${forced ? "?forced" : ""}` });
     const deadline = Date.now() + 45000;
     while (Date.now() < deadline) {
       await delay(100);

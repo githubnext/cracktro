@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Scene } from "./cracktro3d.js";
 import { compile } from "./voxels.js";
+import { BrickPatches, snapshotRouter } from "./voxel-patches.js";
 import { atlasLayout, atlasPixels, decodeVox, descriptor, dimensions, index, MIXED, OWNER, packCells, packDense, SLOT, tileCell, tileIndex } from "./voxel-bricks.js";
 
 test("8 cubed maps bijectively to four by two slices, with adjacent channels", () => {
@@ -111,4 +112,56 @@ test("decode one bounded .vox model, rotating Z up into Y and rejecting malforme
   assert.throws(() => decodeVox(file.slice(0,-1),layout,4), /length/);
   int(56,2);
   assert.throws(() => decodeVox(file,layout,4), /XYZI/);
+});
+
+test("snapshots fork shared slots, conservatively mark macros and rewind to the checkpoint", () => {
+  const layout = dimensions([48,8,8]), data = new Uint8Array(48*64);
+  data[0] = data[8] = 1;
+  const base = packDense(layout, 2, data);
+  const volume = { id: "field", maxPatches: 2 };
+  const route = snapshotRouter([volume]);
+  const state = new BrickPatches(base, atlasLayout(base, 3, 256), 2, 2);
+  function apply(snapshot) {
+    route(snapshot);
+    if (!state.stage(volume.batch)) return false;
+    state.publish(volume.batch);
+    return true;
+  }
+  const brick = (x, data) => ({ volume: "field", coord: [x,0,0], data });
+  const other = new Uint8Array(512);
+  other[37] = 2;
+  const first = { revision: 17, bricks: [brick(0, other), brick(5, new Uint8Array(512).fill(2))] };
+  assert.equal(apply(first), true);
+  assert.deepEqual([...state.pages], [descriptor(1),descriptor(0),0,0,0,2]);
+  assert.equal(base.data[0], 1);
+  assert.equal(state.resident, 2);
+  assert.equal(state.uniform, 1);
+  assert.deepEqual([...state.macros], [1,1]);
+  assert.equal(apply({ revision: 17, bricks: [] }), false);
+  assert.equal(apply({ state: { voxels: { revision: 18, bricks: [brick(1, new Uint8Array(512))] } } }), true);
+  assert.deepEqual([...state.pages], [descriptor(0),0,0,0,0,0]);
+  assert.equal(state.resident, 1);
+  assert.equal(state.macros[1], 1);
+  assert.equal(apply(first), true);
+  assert.equal(state.pages[0], descriptor(1));
+  assert.equal(apply(undefined), true);
+  assert.deepEqual(state.pages, base.pages);
+  assert.equal(state.mixed - state.resident, 1);
+});
+
+test("invalid snapshot data never publishes partial page state", () => {
+  const base = packCells(dimensions([9,8,8]), 1, []);
+  const volume = { id: "field", maxPatches: 2 }, route = snapshotRouter([volume]);
+  const state = new BrickPatches(base, atlasLayout(base, 2, 256), 2, 1);
+  const brick = { volume: "field", coord: [0,0,0], data: new Uint8Array(512).fill(1) };
+  for (const [i, bad] of [[brick,brick], [{ ...brick, coord: [2,0,0] }], [{ ...brick, data: new Uint8Array(511) }],
+    [{ ...brick, coord: [1,0,0] }], [{ ...brick, data: new Uint8Array(512).fill(2) }]].entries()) {
+    route({ revision: i, bricks: bad });
+    assert.throws(() => state.stage(volume.batch), /brick|palette|outside/);
+    assert.deepEqual(state.pages, base.pages);
+  }
+  assert.throws(() => route({ revision: 6, bricks: [brick,brick,brick] }), /maxPatches/);
+  assert.throws(() => route({ revision: 7, bricks: [{ ...brick, volume: "bad" }] }), /Unknown/);
+  assert.throws(() => route({ revision: -1, bricks: [] }), /revision/);
+  assert.throws(() => compile({ volumes: [{ id: "field", size: [8,8,8], maxPatches: 2 }] }), /maxPatches/);
 });

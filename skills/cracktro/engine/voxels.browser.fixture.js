@@ -162,10 +162,101 @@ async function workerSources() {
   host.remove();
 }
 
+async function predicatesAndPatches() {
+  const compiled = compile({ scene: { camera: { type: "orthographic", height: 8, position: [0,0,5] } }, volumes: [{
+    id: "field", size: [32,8,8], cellSize: .2, maxPatches: 4, channels: ["material","story"],
+    palette: { base: { color: "#ff0000", emission: 1 }, risk: { color: "#00ff00", emission: 1 } },
+    source: { type: "cells", cells: [[4,4,4,1,45],[12,4,4,1,45]] },
+    bind: { reveal: "--build", sliceZ: "--slice", clipZ: "--cut", dissolve: "--fade", opacity: "--opacity",
+      highlight: "--risk", emphasis: "--focus", fog: "--fog" },
+  }] });
+  await compiled.prepare();
+  canvas.width = canvas.height = 121;
+  const renderer = new Renderer(canvas, new Scene(compiled.scene), compiled.options);
+  let uploads = 0, rows = 0, proxies = 0;
+  for (const name of ["texSubImage2D","texSubImage3D","drawArrays"]) {
+    const call = gl[name].bind(gl);
+    gl[name] = (...args) => {
+      if (name === "drawArrays") proxies++;
+      else { uploads++; if (name === "texSubImage2D") rows++; }
+      return call(...args);
+    };
+  }
+  const data = new Uint8Array(1024);
+  data.set([1,45], (4+4*8+4*64)*2);
+  data.set([2,220], (4+4*8+5*64)*2);
+  const snapshot = { revision: 17, bricks: [0,2,3].map(x => ({ volume: "field", coord: [x,0,0], data })) };
+  const sample = (values, next = snapshot) => {
+    const n = proxies;
+    renderer.render({ values }, next);
+    check(proxies === n + +(values["--opacity"] !== 0) && !gl.getError(), "expected one proxy per visible volume");
+    return pixel(26,62).join();
+  };
+  const base = sample({}, null);
+  check(base === "255,0,0,255", `missing base ${base}`);
+  const risk = sample({});
+  check(risk === "0,255,0,255" && pixel(50,62)[0] === 255 && pixel(98,62)[1] === 255, `bad COW upload ${risk}`);
+  check(rows === 2 && compiled.diagnostics[0].dirty === 3, "adjacent tiles not batched");
+  const updated = uploads;
+  check(sample({ "--build": .5 }) === base && sample({ "--slice": .625 }) === base, "reveal or slicing");
+  check(sample({ "--cut": .8 }) === "0,0,0,0" && sample({ "--opacity": 0 }) === "0,0,0,0", "clipping or opacity");
+  check(sample({ "--risk": 220 }) !== risk && sample({ "--focus": 1 }) !== risk && sample({ "--fog": .1 }) !== risk,
+    "highlight, palette or fog");
+  const dissolved = sample({ "--fade": .55 });
+  check(sample({ "--fade": 1 }) === "0,0,0,0" && sample({ "--fade": .55 }) === dissolved, "unstable dissolve");
+  check(sample({}, { ...snapshot }) === risk && uploads === updated && !compiled.diagnostics[0].uploadedBytes,
+    "unchanged revision uploaded data");
+  check(sample({}, { revision: 18, bricks: [] }) === base && sample({}) === risk, "snapshot Back");
+  renderer.dispose();
+}
+
+async function deckChecks(forced) {
+  const iframe = document.createElement("iframe");
+  iframe.width = "960"; iframe.height = "540";
+  iframe.src = "../voxels/examples/";
+  const loaded = event(iframe, "load");
+  document.body.append(iframe);
+  await loaded;
+  const win = iframe.contentWindow, deck = win.CracktroDeck.deck(), doc = win.document;
+  const settle = () => deck.whenSettled({ timeout: 10000 });
+  await settle();
+  const host = doc.querySelector(".active .model");
+  check(deck.motionState().reduced && doc.querySelector(".active h1").textContent.includes("Four piers."), "missing HTML conclusion");
+  if (forced) {
+    check(!host.hasAttribute("data-rendered") && host.querySelector("p").offsetHeight > 0, "forced colors hid HTML fallback");
+    return;
+  }
+  const image = () => host.querySelector("canvas").toDataURL();
+  check(host.hasAttribute("data-rendered") && host.querySelector("canvas").getAttribute("aria-hidden") === "true", "missing model");
+  const piers = image();
+  check(deck.step(1), "could not build");
+  await settle();
+  const built = image();
+  check(piers !== built && host.getAttribute("aria-label").includes("arches"), "reduced step did not build");
+  deck.step(-1); await settle();
+  check(image() === piers, "Back did not restore the first layer");
+  deck.go(0, { restart: true }); await settle();
+  check(image() === piers && doc.querySelectorAll(".study canvas").length === 1, "revisit left stale state");
+  const shot = await deck.capture("supports", { width: 480, height: 270 });
+  check(shot.final === "still" && shot.image, "no still capture");
+  const img = new Image(); img.src = shot.image; await img.decode();
+  const stamp = document.createElement("canvas");
+  stamp.width = 480; stamp.height = 270;
+  const ctx = stamp.getContext("2d");
+  ctx.drawImage(img,0,0);
+  const bytes = ctx.getImageData(200,0,280,240).data;
+  let mint = 0;
+  for (let i = 0; i < bytes.length; i += 4) if (bytes[i] < 170 && bytes[i+1] > 180 && bytes[i+2] > 150) mint++;
+  check(mint > 100, `capture did not include the completed deck (${mint})`);
+}
+
 async function run() {
+  if (location.search === "?forced") return deckChecks(true);
   const sources = await prepareRaycast();
   rays(sources);
   composition(sources);
   await workerSources();
+  await predicatesAndPatches();
+  await deckChecks(false);
 }
 run().then(() => { result.dataset.status = "ok"; }, e => { result.dataset.status = e.stack || String(e); });

@@ -7,17 +7,26 @@ uniform usampler3D pages, macros;
 uniform usampler2D atlas;
 uniform sampler2D palette;
 uniform mat4 world, viewProjection;
-uniform vec3 grid, light;
+uniform vec3 grid, light, clipLow, clipHigh;
 uniform vec4 lens;
 uniform vec2 pixelScale;
-uniform float cellSize, fog;
-uniform int columns, debugView, stepLimit, highlight;
+uniform float cellSize, fog, dissolve, opacity;
+uniform int columns, debugView, stepLimit, highlight, emphasis, storyLimit;
 uniform bool ao, shadows;
 flat in mat4 eyeToLocal;
 flat in mat3 worldToLocal;
 out vec4 pixel;
 
 const uint MIXED = 0x80000000u, OWNER = 0x40000000u;
+vec3 low, high;
+float threshold(uvec3 p) {
+  uint n = p.x * 73856093u ^ p.y * 19349663u ^ p.z * 83492791u;
+  n = (n ^ (n >> 16)) * 2246822519u;
+  return float((n ^ (n >> 13)) & 0xffffffu) / 16777216.;
+}
+bool visible(ivec3 cell, uvec2 value) {
+  return value.x != 0u && int(value.y) <= storyLimit && (dissolve <= 0. || threshold(uvec3(cell)) >= dissolve);
+}
 uvec2 sampleCell(ivec3 cell, uint page) {
   if ((page & MIXED) == 0u) return uvec2(page, 0);
   int slot = int(page & 0x3fffffffu);
@@ -27,8 +36,8 @@ uvec2 sampleCell(ivec3 cell, uint page) {
   return texelFetch(atlas, uv, 0).rg;
 }
 float occupied(ivec3 c) {
-  if (any(lessThan(c, ivec3(0))) || any(greaterThanEqual(c, ivec3(grid)))) return 0.;
-  return sampleCell(c, texelFetch(pages, c >> 3, 0).r).x == 0u ? 0. : 1.;
+  if (any(lessThan(c, ivec3(low))) || any(greaterThanEqual(c, ivec3(high)))) return 0.;
+  return visible(c, sampleCell(c, texelFetch(pages, c >> 3, 0).r)) ? 1. : 0.;
 }
 
 struct Hit {
@@ -47,7 +56,7 @@ vec3 face(vec3 d, vec3 s) {
 // Each iteration crosses at least one cell plane, including at edge/corner ties.
 int trace(vec3 origin, vec3 ray, int limit, out Hit hit) {
   vec3 inv = 1. / mix(ray, vec3(1.e-25), equal(ray, vec3(0)));
-  vec3 a = -origin * inv, b = (grid - origin) * inv;
+  vec3 a = (low - origin) * inv, b = (high - origin) * inv;
   vec3 enter = min(a,b), leave = max(a,b);
   float start = max(enter.x, max(enter.y, enter.z));
   float end = min(leave.x, min(leave.y, leave.z));
@@ -58,7 +67,7 @@ int trace(vec3 origin, vec3 ray, int limit, out Hit hit) {
   hit.normal = face(start < 0. ? abs(ray) : enter, vec3(direction));
   vec3 entry = origin + ray * hit.t;
   ivec3 boundary = ivec3(equal(entry, floor(entry))) * (1 - forward);
-  hit.cell = clamp(ivec3(floor(entry)) - boundary, ivec3(0), ivec3(grid) - 1);
+  hit.cell = clamp(ivec3(floor(entry)) - boundary, ivec3(low), ivec3(high) - 1);
   ivec3 brick = ivec3(-1), macro = ivec3(-1);
   uint present = 0u;
   vec3 tMax = vec3(0);
@@ -78,7 +87,7 @@ int trace(vec3 origin, vec3 ray, int limit, out Hit hit) {
     }
     if (hit.page != 0u) {
       hit.value = sampleCell(hit.cell, hit.page);
-      if (hit.value.x != 0u) return 1;
+      if (visible(hit.cell, hit.value)) return 1;
     }
     int shift = present == 0u ? 5 : hit.page == 0u ? 3 : 0;
     ivec3 base = (hit.cell >> shift) << shift;
@@ -96,7 +105,7 @@ int trace(vec3 origin, vec3 ray, int limit, out Hit hit) {
       cell = clamp(cell, base, base + ((1 << shift) - 1));
       hit.cell = cell + ivec3(crossAxis) * (wall + forward - 1 - cell);
     }
-    if (any(lessThan(hit.cell, ivec3(0))) || any(greaterThanEqual(hit.cell, ivec3(grid)))) return 0;
+    if (any(lessThan(hit.cell, ivec3(low))) || any(greaterThanEqual(hit.cell, ivec3(high)))) return 0;
   }
   return -1;
 }
@@ -113,6 +122,11 @@ vec3 diagnostic(Hit h) {
 }
 
 void main() {
+  low = floor(grid * clipLow + .5);
+  high = floor(grid * clipHigh + .5);
+  if (any(greaterThanEqual(low,high)) || dissolve >= 1.) discard;
+  // Ordered coverage, not translucent volume integration. Holes never write depth.
+  if (opacity < 1. && threshold(uvec3(gl_FragCoord.xy, 1.)) >= opacity) discard;
   vec2 xy = (gl_FragCoord.xy * pixelScale - 1.) * lens.xy;
   vec3 dir = vec3(lens.w > 0. ? vec2(0) : xy, -1.);
   vec3 eye = dir * lens.z + vec3(lens.w > 0. ? xy : vec2(0), 0.);
@@ -148,6 +162,7 @@ void main() {
     ambient -= .055 * (occupied(outside+u) + occupied(outside-u) + occupied(outside+v) + occupied(outside-v));
   }
   vec3 color = material.rgb * (ambient + .58 * key + material.a);
+  if (emphasis > 0 && int(hit.value.x) != emphasis) color *= .42;
   if (highlight > 0 && int(hit.value.y) == highlight) color = mix(color, vec3(1.,.78,.38), .55);
   if (fog > 0.) {
     float distanceToHit = length(mat3(world) * (hit.t * ray)) * cellSize;

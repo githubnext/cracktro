@@ -58,3 +58,49 @@ Never supply shaders, code or worker paths through data or participant input.
 bytes per unique mixed brick plus row padding. Empty and uniform materials
 need no tile. Allocation checks the budget and device limits, not a guessed
 texture size. See [comparative measurements](perf.md#voxel-comparison).
+
+## Animate the view first
+
+Use `bind` for [animation graph](animation-graph.md) outputs. A missing
+channel uses its authored default, not the preceding frame. In addition to
+ordinary transform bindings, the following keys accept a static `render`
+value or a `--channel` binding:
+
+| Key | Meaning |
+|---|---|
+| `reveal` | 0–1, show story bytes up to `floor(255 * reveal)`. Zero is the anchor layer. Default 1. |
+| `clipX/Y/Z`, `sliceX/Y/Z` | Lower and upper fractions of each axis, rounded to cell boundaries. Default whole model. |
+| `dissolve` | 0–1, stable hash of cell coordinates, never frame noise. |
+| `emphasis`, `highlight` | Emphasize a palette index, or warm a matching story byte. Zero disables either. |
+| `fog` | 0–1 per world unit, capped at 80% haze. |
+
+Bind `opacity` on the transform for deterministic screen coverage. Discarded
+pixels leave the depth buffer untouched; this is not glass. Use story
+channels for `reveal` and `highlight`. Slices, highlights, dissolve and
+camera changes never upload voxel data. The [viaduct](voxels/examples/deck.js)
+uses StepRise, not elapsed frames, to join the piers. Reverse the step to
+return to the exact first view.
+
+## Accepted snapshot patches
+
+Reserve `maxPatches` on each mutable volume (default 0). Budget one extra
+tile per reserved override, even when the initial brick is uniform or shared.
+Pass `snapshot: () => latest` in the second argument to `compile`. `latest`
+is the current visit's accepted state, not a queued simulator request:
+
+```js
+const data = new Uint8Array(512); // one material channel
+data[3 + 8*2 + 64*5] = 1;
+latest = { revision: 17, bricks: [{ volume: "city", coord: [4, 2, 9], data }] };
+```
+
+Each revision is an **absolute overlay on the prepared checkpoint**. Include
+all overrides for that state, not a delta from the last frame. Coordinates
+are in bricks, not cells; data replaces one full X-fastest 8³ brick (1,024
+interleaved bytes with story). Pad partial edges with zeros. Omitted bricks
+revert to the checkpoint. Each coordinate appears once. An unchanged
+nonnegative integer revision skips all transfers, even for a new snapshot
+object; use a different revision for different data. Back may decrease the
+revision. Clear the snapshot on leave. For a CracktroSim JSON wire format,
+adapt accepted arrays to typed buffers once, outside `tick`. Read the overlay
+directly or under `snapshot.state.voxels`.
