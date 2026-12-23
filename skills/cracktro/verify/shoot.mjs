@@ -134,7 +134,11 @@ async function settleSlide(page, slide, timeout, phase, index) {
   }
 }
 
-export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 1000, visit }) {
+export function declaredSoundtrack(page) {
+  return page.evaluate(() => window.CracktroDeck.deck().soundState().score ?? null);
+}
+
+export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 1000, entryOnly = false, visit }) {
   let count = 0;
   for (const slide of slides) {
     await settleSlide(page, slide, timeout, "on entry", slide.index);
@@ -144,6 +148,7 @@ export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 100
       if (state.index !== slide.index || !state.settled) throw new Error(`Slide "${slide.id}" changed before capture.`);
       await visit({ slide, step, state });
       count++;
+      if (entryOnly) break;
       const consumed = await page.evaluate(() => window.CracktroDeck.deck().step(1));
       if (!consumed) {
         dbg("slide %s settled after %d steps", slide.id, step);

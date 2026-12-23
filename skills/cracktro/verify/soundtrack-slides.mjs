@@ -2,7 +2,7 @@
 import { isMain } from "../is-main.mjs";
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { withDeckPage } from "./shoot.mjs";
+import { declaredSoundtrack, walkSlides, withDeckPage } from "./shoot.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/soundtrack-slides.mjs <url> [--score <file>] [--timeout <ms>]
 
@@ -18,17 +18,11 @@ Uses shoot.mjs's existing Playwright and browser lookup; no packages are install
 /** Read [{ id, group, steps, quiet? }] for every slide of a served deck; with `score`, { slides, score }. */
 export function soundtrackSlides({ url, timeout = 10000, score = false, ...options }) {
   return withDeckPage({ ...options, url, timeout }, async (page, slides) => {
-    const declared = score ? await page.evaluate(() => window.CracktroDeck.deck().soundState().score ?? null) : undefined;
+    const declared = score ? await declaredSoundtrack(page) : undefined;
     const manifest = [];
-    for (const { id, group, index } of slides) {
-      const total = await page.evaluate(async ({ index, timeout }) => {
-        const deck = window.CracktroDeck.deck();
-        deck.go(index, { restart: true });
-        await deck.whenSettled({ timeout });
-        return deck.state().steps?.[1] ?? 0;
-      }, { index, timeout });
-      manifest.push({ id, group, steps: total, ...(id === "bibliography" && { quiet: true }) });
-    }
+    await walkSlides(page, slides, { timeout, entryOnly: true, visit({ slide: { id, group }, state }) {
+      manifest.push({ id, group, steps: state.steps?.[1] ?? 0, ...(id === "bibliography" && { quiet: true }) });
+    } });
     return score ? { slides: manifest, score: declared } : manifest;
   });
 }

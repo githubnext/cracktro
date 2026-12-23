@@ -9,7 +9,7 @@ test("soundtrack manifest lists generated slides with live step counts", async (
   let index = 0;
   const deck = {
     list: () => slides, kiosk() {}, tour() {}, motion() {},
-    go(i) { index = i; }, async whenSettled() {}, step: () => false,
+    go(i) { index = i; }, async whenSettled() {}, step: () => assert.fail("manifest collection must not trigger steps"),
     state: () => ({ index, settled: true, steps: steps[index] === null ? null : [0, steps[index]] }),
   };
   const page = {
