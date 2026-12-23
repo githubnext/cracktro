@@ -44,12 +44,14 @@ report. Exit 0: silent or no failure, 1: failures, 2: tool error.
 | `dead-cue` | A `{ step }` cue exceeds the slide's `steps`. |
 | `quiet` | A `quiet` slide inherits or declares any layer. Use `slides[id]: false`. |
 | `headroom` | Peak layer gains on one slide sum above .25. |
-| `voices` | The real player, driven by a stress sample, exceeds 24 of its 32 sources. |
+| `voices` | The real player exceeds 24 simultaneous sources or rejects an attack at its 32-source limit. |
 
 The simulation runs the engine's own player against a mock audio clock,
 every binding at the top of its `input` span and threshold cues toggling
 each sample. Inverted mappings or a different phrase can be busier. It
-counts onset events and simultaneous sources. It cannot
+counts onset events and simultaneous sources. `peakSources` counts admitted
+sources only: two simultaneous eight-note bells need 48 partials, so the
+player starts 24 and rejects the second chord (`voiceLimitHit`). It cannot
 hear timbre, masking, latency or fatigue.
 
 ## Warnings to audition

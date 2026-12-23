@@ -29,10 +29,20 @@ test("a manifest exposes dead scopes, unreachable cues and sound on quiet slides
   }, { slides: [{ id: "intro", group: "lab", steps: 2 }, { id: "code", quiet: true }, { id: "proof", quiet: true }], dwell: 30 });
   assert.equal(r.verdict, "fail");
   assert.deepEqual(rules(r), ["dead-scope slides.typo", "dead-scope bands.gone", "dead-cue slide:intro:hit.cue", "quiet slide proof"]);
-  assert.deepEqual(r.slides.find(s => s.id === "code"), { id: "code", layers: 0, gain: 0, onsets: 0, onsetsPerMinute: 0, peakSources: 0 });
+  assert.deepEqual(r.slides.find(s => s.id === "code"), { id: "code", layers: 0, gain: 0, onsets: 0, onsetsPerMinute: 0, peakSources: 0, voiceLimitHit: false });
 });
 
-test("worst-case simulation fails a crowded, hot mix and warns on busy speech and saturated poses", () => {
+test("a rejected chord fails even when the admitted sources stay inside the grading budget", () => {
+  const chord = { instrument: "bell", notes: [45, 50, 57, 62, 67, 69, 74, 78], everyBars: 5 };
+  const grade = layers => gradeSoundtrack({ layers }, { slides: [{ id: "start" }], dwell: 5 });
+  assert.equal(grade({ a: chord }).ok, true);
+  const crowded = grade({ a: chord, b: chord });
+  assert.equal(crowded.slides[0].peakSources, 24);
+  assert.deepEqual(rules(crowded), ["voices slide start"]);
+  assert.match(crowded.failures[0].message, /blocked an attack/);
+});
+
+test("stress simulation fails a crowded, hot mix and warns on busy speech and saturated poses", () => {
   const busy = { instrument: "bell", notes: [60, 64, 67], everyBars: .25, gain: .1 };
   const r = gradeSoundtrack({ bpm: 240, slides: { talk: { busy, more: { ...busy, notes: [72] }, bed: { ...bed, bind: {
     cutoff: { ambient: "core", component: "scale", range: [400, 900] },

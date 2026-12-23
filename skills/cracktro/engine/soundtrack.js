@@ -130,6 +130,7 @@ function mapValue(b, frame, inputs) {
 export function createSoundtrack(score, kit, read) {
   const select = compileSoundtrack(score), live = new Map(), voices = new Set();
   let slide, timer, buffer, offset;
+  let voiceLimitHit = false;
   const positions = new Map();
   function retire(layer, fade = .06) {
     const t = kit.ac.currentTime;
@@ -171,7 +172,10 @@ export function createSoundtrack(score, kit, read) {
     };
     const kind = s.instrument;
     const partials = kind === "glass" ? [1, 2.01] : kind === "bell" ? [1, 2.76, 5.4] : [1];
-    if (voices.size + notes.length * partials.length > 32) return;
+    if (voices.size + notes.length * partials.length > 32) {
+      voiceLimitHit = true;
+      return;
+    }
     if (s.noise) {
       if (!buffer) {
         buffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
@@ -292,6 +296,7 @@ export function createSoundtrack(score, kit, read) {
     }
   }
   return {
+    get voiceLimitHit() { return voiceLimitHit; },
     enter(next, previousTime) {
       slide = next;
       active = select(slide);

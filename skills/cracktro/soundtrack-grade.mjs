@@ -100,7 +100,8 @@ function simulate(score, slide, dwell) {
   }
   kit.muted = true;
   player.refresh();
-  return { onsets: onsets.size, onsetsPerMinute: +(onsets.size * 60 / dwell).toFixed(1), peakSources: peak };
+  return { onsets: onsets.size, onsetsPerMinute: +(onsets.size * 60 / dwell).toFixed(1), peakSources: peak,
+    voiceLimitHit: player.voiceLimitHit };
 }
 
 /** Grade plain soundtrack data. Returns { verdict, failures, warnings, slides, review }. */
@@ -170,7 +171,7 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     const layers = layersFor(score, slide);
     const at = `slide ${slide.id}`;
     const gain = +layers.reduce((sum, l) => sum + peakGain(l.row), 0).toFixed(4);
-    const row = { id: slide.id, layers: layers.length, gain, onsets: 0, onsetsPerMinute: 0, peakSources: 0 };
+    const row = { id: slide.id, layers: layers.length, gain, onsets: 0, onsetsPerMinute: 0, peakSources: 0, voiceLimitHit: false };
     report.push(row);
     if (slide.quiet && layers.length)
       fail("quiet", at, `Marked quiet (code, math, dense reading or testimony) but plays ${layers.map(l => l.id).join(", ")}; use slides["${slide.id}"]: false.`);
@@ -178,7 +179,9 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     Object.assign(row, simulate(score, slide, slide.dwell ?? o.dwell));
     if (gain > o.maxGain) fail("headroom", at, `Peak layer gains sum to ${gain} (> ${o.maxGain}); lower gains or drop layers.`);
     else if (gain > o.warnGain) warn("headroom", at, `Peak layer gains sum to ${gain} (> ${o.warnGain}); audition for masking.`);
-    if (row.peakSources > o.maxSources)
+    if (row.voiceLimitHit)
+      fail("voices", at, `The 32-source limit blocked an attack; peak admitted sources: ${row.peakSources}.`);
+    else if (row.peakSources > o.maxSources)
       fail("voices", at, `${row.peakSources} simultaneous sources (> ${o.maxSources} of the 32 budget); chords may drop.`);
     if (slide.speech && row.onsetsPerMinute > o.speechOnsets && layers.some(l => bright.has(l.row.instrument)))
       warn("speech-density", at, `${row.onsetsPerMinute} articulated onsets/min under speech (> ${o.speechOnsets}); subtract rhythm and bright attacks.`);
