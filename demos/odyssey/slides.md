@@ -128,7 +128,7 @@ fix: Use a flow diagram with different marks: a dashed notification on crossing 
 
 #### Summary
 
-Xanim chooses a server track, Netscape requests more image compression, and Janus splits recognition between laptop feature extraction and server matching.
+On one weak link, Xanim switches to a lower-detail track, Netscape requests a more compressed image, and Janus moves feature extraction to the laptop so features cross instead of the raw utterance.
 
 #### Keywords
 
@@ -136,17 +136,19 @@ Xanim, Netscape, image distillation, Janus, feature extraction
 
 #### Captions
 
-- Why not give every app the same quality knob? The video player needs to keep its frame schedule, while the browser can ask the distiller for a more compressed image.
-- For speech, the choice is where to compute. In hybrid mode the laptop sends features instead of raw audio; the reported comparison held recognition quality constant.
+- One quality knob would fail all three apps. The video player has to keep its frame schedule, so it asks the server for a cheaper track.
+- Netscape's source code was not publicly available, so a client-side proxy asks the distiller for a more compressed copy of the same picture.
+- Speech does not have to give up accuracy. It spends laptop CPU on the first recognition phase, so the smaller result crosses the link instead of the raw utterance; the reported comparison held recognition quality constant.
 
 #### Steps
 
-- Netscape requests more image compression. The image stays the same size while its encoded byte payload shrinks schematically.
-- Janus moves feature extraction from the server to the laptop. The server still handles matching.
+- Xanim moves from the high-detail track to the lower-detail track, and its frames fit through the link.
+- Netscape requests a more compressed image. The image keeps its size while its encoded payload shrinks schematically to fit.
+- Janus moves feature extraction from the server to the laptop. Features cross the link instead of the raw utterance, and the server still handles matching.
 
 #### Reading
 
-[{"type":"text","text":"Xanim selects from differently encoded video tracks. The adapted Netscape setup uses a client component called the cellophane and a distillation server to request a more compressed image. The speech system switches between remote recognition and a hybrid mode that separates feature extraction from matching. These are decisions about three different workloads, not a universal quality slider."}]
+[{"type":"text","text":"Xanim selects from differently encoded video tracks. The adapted Netscape setup uses a client component called the cellophane and a distillation server to request a more compressed image. The speech warden decides whether to run the first recognition phase on the laptop or ship the larger raw utterance to the server; in hybrid mode the server receives the processed utterance and still does matching. These are decisions about three different workloads, not a universal quality slider."}]
 
 #### Visualization
 

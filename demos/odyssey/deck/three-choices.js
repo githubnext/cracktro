@@ -3,66 +3,81 @@ window.CracktroDeck.slide({
   scope: true,
   experience: { soundtrack: false },
   css: `
-    .ody .ody-lane { opacity: 1; transition: none; }
-    [data-step="0"] .ody-lane-video .label,
-    [data-step="1"] .ody-lane-web .label,
-    [data-step="2"] .ody-lane-speech .label { fill: var(--teal); }
-    .choices-payload, .choices-feature {
-      transition: transform .68s cubic-bezier(.22,.7,.25,1);
+    .tc-cap {
+      transform-box: fill-box; transform-origin: center;
+      fill: var(--peach); stroke: var(--orange); stroke-width: 4;
+      transition: transform .68s cubic-bezier(.22,.7,.25,1), fill .68s ease, stroke .68s ease;
     }
-    .choices-payload {
-      transform-box: fill-box;
-      transform-origin: left center;
-    }
-    [data-step="1"] .choices-payload, [data-step="2"] .choices-payload { transform: scaleX(.42); }
-    [data-step="2"] .choices-feature { transform: translateX(-338px); }
-    .cr-still :is(.choices-payload,.choices-feature),
-    html.motion-off :is(.choices-payload,.choices-feature) { transition: none; }
+    .tc-pick, .tc-extract { transition: transform .68s cubic-bezier(.22,.7,.25,1); }
+    .tc-side :is(rect,path,circle) { transition: opacity .3s ease; }
+    .ody[data-step="0"] .tc-side :is(rect,path,circle),
+    .ody[data-step="1"] :is(.tc-row-web,.tc-row-speech) .tc-side :is(rect,path,circle),
+    .ody[data-step="2"] :is(.tc-row-video,.tc-row-speech) .tc-side :is(rect,path,circle),
+    .ody[data-step="3"] :is(.tc-row-video,.tc-row-web) .tc-side :is(rect,path,circle) { opacity: .4; }
+    .tc-focus { fill: none; stroke: var(--teal); stroke-width: 4; opacity: 0; transition: opacity .3s ease; }
+    .ody:not([data-step="0"]) .tc-cap-video,
+    .ody:is([data-step="2"],[data-step="3"]) .tc-cap-web,
+    .ody[data-step="3"] .tc-cap-speech { transform: scaleX(.5); fill: var(--cream); stroke: var(--teal); }
+    .ody:not([data-step="0"]) .tc-pick { transform: translateX(180px); }
+    .ody[data-step="3"] .tc-extract { transform: translateX(-480px); }
+    .ody[data-step="1"] .tc-row-video .tc-focus,
+    .ody[data-step="2"] .tc-row-web .tc-focus,
+    .ody[data-step="3"] .tc-row-speech .tc-focus { opacity: 1; }
+    .ody[data-step="1"] .tc-row-video .label,
+    .ody[data-step="2"] .tc-row-web .label,
+    .ody[data-step="3"] .tc-row-speech .label { fill: var(--teal); }
+    .ody.cr-still :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *),
+    html.motion-off :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *) { transition: none; }
     @media (prefers-reduced-motion: reduce) {
-      :is(.choices-payload,.choices-feature) { transition: none; }
+      :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *) { transition: none; }
     }
   `,
-  notes: "What: Odyssey leaves each app in charge of its own adaptation.\nWhy: Speech can split its pipeline instead of changing recognition quality.\nWhen: After an upcall, the app decides which lever to use.",
-  build({ art, text, mono, rect, path, disc, g, at, see, frame, pipe, film, photo }) {
-    const visual = art("A shared link forks into three adaptation choices: Xanim selects a server track, Netscape requests more image compression, and Janus can move feature extraction to the laptop while matching stays on the server.", [
-      pipe("M25 242H139Q200 242 200 182v-35q0-52 52-52h1123", 29),
-      pipe("M200 242h1175", 29),
-      pipe("M200 242v102q0 54 54 54h1121", 29),
-      disc(200, 242, 48, "ink"), disc(200, 242, 34, "mint"),
-      path("M180 242h40m-20-20v40", "line"), mono(31, 202, "ONE LINK"),
+  notes: "What: One weak link, three apps, and three different ways to fit through it.\nWhy: Video and Web lower fidelity; speech keeps recognition and moves feature extraction to the laptop.\nWhen: After an upcall, each app decides which lever to use.",
+  build({ art, text, mono, rect, path, g, at, see, frame, film, photo }) {
+    const capsule = (cy, kind, before, after, at2, leftward) => [
+      see(0, mono(740, cy - 34, before, "middle"), at2 - 1),
+      see(at2, mono(740, cy - 34, after, "middle", "teal-text")),
+      rect(590, cy - 20, 300, 40, `tc-cap tc-cap-${kind}`, 20),
+      path(leftward ? `M780 ${cy + 40}h-80m14-11-14 11 14 11` : `M700 ${cy + 40}h80m-14-11 14 11-14 11`, "line"),
+    ];
+    const row = (kind, cy, name, lever, side, link) => g({ class: `tc-row tc-row-${kind}` },
+      rect(2, cy - 66, 1436, 138, "tc-focus", 16),
+      g({ class: "tc-side" }, text(14, cy - 4, name, "label"), mono(14, cy + 30, lever), ...side), ...link);
+    const wave = cy => path(`M330 ${cy}h10l8-22 10 44 10-34 10 26 9-14h11`, "warm-line");
 
-      g({ class: "ody-lane ody-lane-video" },
-        text(321, 55, "Xanim video", "label"), mono(321, 143, "SELECT A SERVER TRACK"),
-        rect(962, 51, 120, 87, "peach", 11, { stroke: "var(--orange)", "stroke-width": 3 }),
-        film(751, 63), film(978, 63, 88, 63, "orange"), film(1203, 63),
-        mono(795, 169, "HIGH DETAIL", "middle"), mono(1022, 169, "LOWER DETAIL", "middle", "warm-text"),
-        mono(1247, 169, "GRAYSCALE", "middle")),
+    const visual = art("One weak link sits between the laptop and the server. Each app's payload starts too wide for it. Xanim switches to a lower-detail video track, Netscape requests a more compressed image of the same size, and Janus moves feature extraction to the laptop so features cross the link instead of the raw utterance while matching stays on the server.", [
+      rect(620, 40, 240, 440, "mint", 14),
+      path("M620 40v440M860 40v440", "line dash"),
+      mono(460, 24, "LAPTOP", "middle"), mono(740, 24, "ONE WEAK LINK", "middle", "teal-text"), mono(1160, 24, "SERVER", "middle"),
 
-      g({ class: "ody-lane ody-lane-web" },
-        text(321, 208, "Netscape Web", "label"), mono(321, 286, "REQUEST MORE COMPRESSION"),
-        g({ class: "choices-web-image" },
-          see(0, photo(751, 196, 128), 0),
-          see(1, photo(751, 196, 128, true))),
-        mono(931, 212, "ENCODED IMAGE BYTES"),
-        rect(931, 234, 338, 16, "cream", 8),
-        g({ class: "choices-payload" }, rect(931, 234, 338, 16, "teal", 8)),
-        see(0, mono(931, 286, "ORIGINAL IMAGE"), 0),
-        see(1, mono(931, 286, "MORE COMPRESSED IMAGE"))),
+      row("video", 118, "Xanim video", "PICKS A SERVER TRACK", [
+        film(416, 87),
+        g({ class: "tc-pick" }, rect(906, 62, 116, 91, "peach", 12, { stroke: "var(--orange)", "stroke-width": 4 })),
+        film(920, 76), film(1100, 76), film(1280, 76),
+        see(0, mono(964, 176, "HIGH DETAIL", "middle", "warm-text"), 0), see(1, mono(964, 176, "HIGH DETAIL", "middle")),
+        see(0, mono(1144, 176, "LOWER DETAIL", "middle"), 0), see(1, mono(1144, 176, "LOWER DETAIL", "middle", "warm-text")),
+        mono(1324, 176, "BLACK & WHITE", "middle")],
+        capsule(118, "video", "HIGH-DETAIL FRAMES", "LOWER-DETAIL FRAMES", 1, true)),
 
-      g({ class: "ody-lane ody-lane-speech" },
-        text(321, 354, "Janus speech", "label"), mono(321, 441, "MOVE WORK TO THE CLIENT"),
-        rect(632, 370, 735, 56, "cream", 28),
-        path("M958 376v44", "thin dash"),
-        g({ class: "choices-feature" },
-          at(1080, 398, rect(-117, -23, 234, 46, "orange", 23),
-            mono(0, 6, "FEATURE EXTRACTION", "middle", "reverse"))),
-        at(1283, 398, rect(-72, -23, 144, 46, "mint", 23), mono(0, 6, "MATCHING", "middle")),
-        mono(742, 458, "LAPTOP", "middle"), mono(1181, 458, "SERVER", "middle"),
-        see(0, text(632, 498, "Remote: send raw audio to the server."), 1),
-        see(2, text(632, 498, "Hybrid: send features to the server for matching."))),
+      row("web", 268, "Netscape Web", "ASKS FOR MORE COMPRESSION", [
+        see(0, photo(396, 216, 128), 1), see(2, photo(396, 216, 128, true)),
+        photo(1000, 216, 128), mono(1064, 326, "DISTILLER", "middle")],
+        capsule(268, "web", "ORIGINAL IMAGE", "COMPRESSED IMAGE", 2, true)),
+
+      row("speech", 418, "Janus speech", "MOVES WORK TO THE LAPTOP", [
+        wave(418), mono(369, 470, "UTTERANCE", "middle"),
+        g({ class: "tc-extract" }, at(905, 386, rect(0, 0, 170, 64, "peach", 14, { stroke: "var(--orange)", "stroke-width": 3 }),
+          mono(85, 27, "FEATURE", "middle"), mono(85, 49, "EXTRACTION", "middle"))),
+        at(1230, 386, rect(0, 0, 170, 64, "mint", 14, { stroke: "var(--teal)", "stroke-width": 3 }),
+          mono(85, 38, "MATCHING", "middle"))],
+        capsule(418, "speech", "RAW UTTERANCE", "FEATURES", 3, false)),
+      see(0, mono(740, 512, "TOO WIDE FOR THE LINK", "middle", "warm-text"), 0),
+
+      see(0, text(900, 512, "Remote: ship the raw utterance.", "", "start"), 2),
+      see(3, text(900, 512, "Hybrid: send features; matching stays.", "", "start")),
     ]);
     return frame("The design", "Three ways to adapt", "Video and Web cut bytes; speech moves work",
-      "On the same link, each app decides what to change.", visual,
-      "Schematic, not to scale \u00b7 speech recognition quality was unchanged in the prototype comparison", 2);
+      "On one weak link, each app decides what to change.", visual,
+      "Schematic, not to scale \u00b7 speech recognition quality was unchanged in the prototype comparison", 3);
   },
 });
