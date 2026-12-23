@@ -6,7 +6,7 @@ const scales = {
 };
 const keys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const limits = { gain: [0, .1], cutoff: [40, 16000], pan: [-1, 1], intensity: [0, 1] };
-const instruments = ["pad", "air", "drone", "pluck", "glass", "bell", "pulse", "texture", "mechanical"];
+const instruments = ["pad", "air", "drone", "bloom", "pluck", "glass", "bell", "pulse", "texture", "mechanical"];
 const poses = ["x", "y", "z", "rx", "ry", "rz", "scale", "opacity", "intensity", "strength", "seed", "phase", "variation"];
 const between = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
 const record = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -225,7 +225,21 @@ export function createSoundtrack(score, kit, read) {
     }
     for (const note of notes) {
       const hz = kit.hz(note + s.transpose + (kit.style.transpose ?? 0));
-      if (s.sustained) {
+      if (kind === "bloom") {
+        // Compensate the half-level dry bus so a single soft lead can carry over the sustained voices.
+        const src = ac.createOscillator(), envelope = ac.createGain();
+        src.type = "sine";
+        src.frequency.value = hz;
+        envelope.gain.setValueAtTime(0, t);
+        envelope.gain.linearRampToValueAtTime(2, t + .18);
+        envelope.gain.linearRampToValueAtTime(1, t + .65);
+        envelope.gain.linearRampToValueAtTime(0, t + 1.85);
+        src.connect(envelope);
+        envelope.connect(filter);
+        src.start(t);
+        src.stop(t + 1.85);
+        add(src);
+      } else if (s.sustained) {
         const src = ac.createOscillator();
         src.type = kit.style.wave || (kind === "pad" ? "triangle" : "sine");
         src.frequency.value = hz;
