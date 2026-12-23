@@ -48,6 +48,11 @@ Initial Chrome/ANGLE SwiftShader baseline, two CPU cores, outside perspective,
 | heightfield 512³ | 262,144 | 561.3 | 3,347.1 |
 | city | 918,500 | 307.9 | 16,334.3 |
 | checker, all 4,096 bricks distinct | 1,048,576 | 131.6 | 10,822.6 |
+| dirty, 82 checker bricks per frame | 1,048,576 | 148.1 | 18,325.8 |
+
+`dirty` toggles the material on the same 2% of pages at each sampled
+revision. Once the override slots are mapped this uploads 41,984 bytes
+per changed frame in adjacent tile runs; duplicate revisions upload zero.
 
 The heightfield took 1,930.5 vs 3,036.9 inside perspective; orthographic
 was 556.7 vs 4,468 outside and 291.7 vs 2,824.8 inside. The guard measured

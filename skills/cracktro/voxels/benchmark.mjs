@@ -11,7 +11,7 @@ if (!chrome) throw Error("Chrome required; set CHROME_PATH");
 const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
 const browser = launch(chrome, values.software ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : [], 180000);
 try {
-  const works = positionals.length ? positionals : ["discrete","dense","heightfield","city","checker"];
+  const works = positionals.length ? positionals : ["discrete","dense","heightfield","city","checker","dirty"];
   for (const work of works) for (const backend of ["bricks","instances"]) {
     const params = new URLSearchParams({ work, backend, runs: values.runs, measure: "" });
     for (const flag of ["inside","ortho"]) if (values[flag]) params.set(flag, "");

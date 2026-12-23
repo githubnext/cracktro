@@ -46,10 +46,11 @@ export function atlasLayout(layout, slots, maxTexture, copies = 1) {
 }
 
 // A uniform descriptor can encode only a material, not a nonzero story byte.
-export function classify(raw, channels, maxMaterial, tile) {
+export function classify(raw, channels, maxMaterial, tile, offset = 0, pitch = 32) {
   let uniform = true, empty = true, hash = 2166136261;
   for (let i = 0; i < 512; i++) {
-    const src = i * channels, dst = tileIndex(i & 7, (i >> 3) & 7, i >> 6) * channels;
+    const src = i * channels, pixel = tileIndex(i & 7, (i >> 3) & 7, i >> 6);
+    const dst = (offset + (pixel >> 5)*pitch + (pixel & 31)) * channels;
     const material = raw[src], story = channels === 2 ? raw[src + 1] : 0;
     if (material > maxMaterial || (!material && story)) throw new RangeError("Invalid voxel palette index or empty story");
     if (material) empty = false;

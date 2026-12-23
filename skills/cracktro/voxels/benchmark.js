@@ -1,13 +1,16 @@
 /* global CracktroDeck */
 import { Renderer, Scene } from "../engine/cracktro3d.js";
 import { dimensions, index, packBricks } from "../engine/voxel-bricks.js";
+import { snapshotRouter } from "../engine/voxel-patches.js";
 import { createVoxelPass, prepareRaycast } from "../engine/voxels.js";
 
 const query = new URLSearchParams(location.search);
 const work = query.get("work") ?? "city";
 const backend = query.get("backend") ?? "bricks";
-const size = { discrete: [160,8,160], dense: [128,128,128], checker: [128,128,128],
+const size = { discrete: [160,8,160], dense: [128,128,128], checker: [128,128,128], dirty: [128,128,128],
   heightfield: [512,512,512], city: [256,96,256] }[work];
+const dirty = work === "dirty" ? Math.ceil(.02 * 4096) : 0;
+const revision = frame => Math.round((frame?.t ?? 0) * 60);
 const palette = new Uint8Array(1024);
 palette.set([118,199,226,0, 116,245,207,0, 253,160,102,0], 4);
 const rgb = [null, [118/255,199/255,226/255], [116/255,245/255,207/255], [253/255,160/255,102/255]];
@@ -53,8 +56,9 @@ async function prepare() {
     const capacity = 1000000;
     for (let i = 0; i < cells; i += capacity)
       group.children.push({ id: `batch-${i}`, material: "cube", instances: Math.min(capacity, cells-i) });
-    options.update = ({ nodes }) => {
-      if (nodes.get("batch-0").version) return;
+    const offsets = [];
+    function init(nodes) {
+      offsets.length = 0;
       const position = [0,0,0], scale = [cellSize,cellSize,cellSize];
       let batch, i = 0;
       visit((x,y,z,m) => {
@@ -62,9 +66,18 @@ async function prepare() {
         position[0] = (x+.5-size[0]/2)*cellSize;
         position[1] = (y+.5-size[1]/2)*cellSize;
         position[2] = (z+.5-size[2]/2)*cellSize;
+        if (dirty && (x>>3) + (y>>3)*16 + (z>>3)*256 < dirty) offsets.push(batch.count*19 + 16);
         batch.instance(batch.count++, position, rgb[m], scale);
         i++;
       });
+    }
+    options.update = ({ nodes }, frame) => {
+      const first = nodes.get("batch-0");
+      if (!first.version) init(nodes);
+      if (!dirty) return;
+      const tint = rgb[2 + (revision(frame) & 1)];
+      for (const offset of offsets) first.instances.set(tint, offset);
+      first.version++;
     };
   } else {
     const layout = dimensions(size), source = new Map();
@@ -80,7 +93,19 @@ async function prepare() {
       if (!brick) return false;
       raw.set(brick);
     });
-    options.passes = [createVoxelPass({ id: group.id, cellSize, palette, render: {} }, packed, await prepareRaycast())];
+    const volume = { id: group.id, cellSize, palette, render: {}, maxPatches: dirty, maxMaterial: 3 };
+    if (dirty) {
+      const route = snapshotRouter([volume]);
+      const overlays = [2,3].map(material => ({ revision: 0, bricks: Array.from({ length: dirty }, (_, i) => ({
+        volume: group.id, coord: [i%16, i>>4, 0], data: source.get(i).map(v => v ? material : 0),
+      })) }));
+      options.update = (_, frame) => {
+        const n = revision(frame), overlay = overlays[n&1];
+        overlay.revision = n;
+        route(overlay);
+      };
+    }
+    options.passes = [createVoxelPass(volume, packed, await prepareRaycast())];
   }
   return { scene, options, cells };
 }
@@ -111,12 +136,14 @@ async function measure({ scene, options, cells }) {
     if (!Number.isInteger(runs) || runs < 1 || runs > 100) throw Error("Expected 1..100 runs");
     for (let i = -1; i < runs; i++) {
       const start = performance.now();
-      renderer.render({ values: { "--turn": i*.002 } });
+      renderer.render({ t: (i+1)/60, values: { "--turn": i*.002 } });
       await fence(gl);
       if (i >= 0) samples.push(performance.now() - start);
     }
     samples.sort((a,b) => a-b);
-    return { work, backend, cells, gpu, medianMs: +samples[runs>>1].toFixed(2), resident: options.passes?.[0].diagnostics.resident };
+    const stats = options.passes?.[0].diagnostics;
+    return { work, backend, cells, gpu, medianMs: +samples[runs>>1].toFixed(2),
+      resident: stats?.resident, dirty: stats?.dirty, uploadedBytes: stats?.uploadedBytes };
   } finally { renderer.dispose(); }
 }
 
