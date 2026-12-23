@@ -1,7 +1,7 @@
 ---
 deck: .
 slides: slides.md
-serve: .
+serve: ../..
 url: https://githubnext.github.io/cracktro/demos/gan/
 social-image: https://githubnext.github.io/cracktro/demos/gan/og.png
 audience: Software engineers who know basic probability, binary classification, and gradients, but are new to GANs.
