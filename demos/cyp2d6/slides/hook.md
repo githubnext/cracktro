@@ -1,4 +1,4 @@
-### The same score once produced two labels. {#hook}
+### One score, two labels, until consensus drew the line. {#hook}
 
 #### Summary
 
@@ -11,12 +11,12 @@ activity score, AS 1, phenotype translation, CPIC, DPWG, consensus, *1/*5, genot
 #### Captions
 
 - If two reports agree on the genetic result, where can the disagreement creep in?
-- Between the score and the label. When comparing old reports, look for the rule they used before treating different labels as different genetic results.
+- Between the score and the label. Under the CPIC–DPWG consensus, a score of 1 is intermediate; the genotype never moved, only the rule did. Before treating different labels in older reports as different genetic results, check which rule they used.
 
 #### Steps
 
 - Two historical labels, intermediate and normal, appear for the same score of 1.
-- The consensus ruler rises as the score 1 pin lands below the 1.25 boundary, inside intermediate. The old normal stamp cracks; the genotype did not change.
+- The consensus ruler rises. The pin lands below the 1.25 line, the intermediate label settles into its band, the normal label cracks against 1.25, and the verdict reads: AS 1 is intermediate. The genotype did not change.
 
 #### Reading
 
