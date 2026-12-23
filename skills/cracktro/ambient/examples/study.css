@@ -35,3 +35,10 @@
 .standby .machine i::after { content: ""; display: block; height: 54px; background: repeating-linear-gradient(90deg,#142439 0 11px,transparent 11px 23px); }
 .standby .nodes { grid-template-columns: repeat(5, 1fr); }
 .standby .nodes i { height: 118px; }
+.standby .music {
+  display: none; font: inherit; letter-spacing: inherit; text-transform: inherit; color: #bbcfdb;
+  background: none; border: 2px solid #405364; border-radius: 999px; padding: 6px 22px; cursor: pointer;
+}
+[data-music] .standby .music { display: block; }
+.standby .music[aria-pressed=true] { color: #101923; background: #74edcd; border-color: #74edcd; }
+.standby .music:focus-visible { outline: 3px solid #ffc079; outline-offset: 4px; }
