@@ -201,6 +201,11 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   const monaAssets = new Map(["universe-mona.webp", "mona-full.png"].map(file => [
     `/mona-engine/assets/github-skin/${file}`, readFileSync(new URL(`./assets/github-skin/${file}`, import.meta.url)),
   ]));
+  const splitFixture = new Map([
+    ["split-slide.browser.fixture.html", "text/html"],
+    ["split-slide.browser.fixture.js", "text/javascript"],
+    ["split-slide-actions.svg", "image/svg+xml"],
+  ].map(([file, type]) => [`/${file}`, { type, body: readFileSync(new URL(`./${file}`, import.meta.url)) }]));
   const workerScripts = new Map([
     ["/slide-worker.js", readFileSync(new URL("./slide-worker.js", import.meta.url), "utf8")],
     ["/workers/traffic.js", `
@@ -228,6 +233,8 @@ test("runtime Chromium smoke: chrome isolation, steps, settled transitions and f
   ]);
   const server = createServer((req, res) => {
     if (workerScripts.has(req.url)) return res.setHeader("Content-Type", "text/javascript"), res.end(workerScripts.get(req.url));
+    const splitFile = splitFixture.get(req.url);
+    if (splitFile) return res.setHeader("Content-Type", splitFile.type), res.end(splitFile.body);
     if (monaAssets.has(req.url)) {
       res.setHeader("Content-Type", req.url.endsWith(".webp") ? "image/webp" : "image/png");
       return res.end(monaAssets.get(req.url));
@@ -1778,6 +1785,71 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
       });
       await p.send("Page.close");
     });
+    await t.test("split workshop templates preserve course content beside SVG and stepped visualizations", async () => {
+      const p = await page("/split-slide.browser.fixture.html#actions", 1280, 720, [
+        { name: "prefers-reduced-motion", value: "reduce" },
+      ]);
+      const result = await p.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const [actions, agentic, run, plain] = ["actions", "agentic", "run", "plain"]
+          .map(id => deck.slides.find(slide => slide.id === id));
+        const sameContent = actions.el.querySelector(".course-template").innerHTML === plain.el.innerHTML;
+        const fits = [];
+        for (const slide of [actions, agentic, run]) {
+          deck.go(slide.id);
+          await deck.whenSettled();
+          const [left, right] = slide.el.children;
+          const l = left.getBoundingClientRect(), r = right.getBoundingClientRect();
+          const visual = right.firstElementChild.getBoundingClientRect();
+          const checkpoint = left.querySelector(".course-checkpoint").getBoundingClientRect();
+          fits.push(l.width > r.width && r.width > 0 && Math.abs(l.right - r.left) < 1 &&
+            Math.abs(r.bottom - slide.el.getBoundingClientRect().bottom) < 1 &&
+            visual.width > 0 && visual.height > 0 && visual.left >= r.left && visual.right <= r.right &&
+            visual.top >= r.top && visual.bottom <= r.bottom && checkpoint.bottom <= l.bottom);
+        }
+        const img = actions.el.querySelector("img");
+        await img.decode();
+        return {
+          sameContent, fits, imageLoaded: img.naturalWidth > 0 && Boolean(img.alt),
+          nestedSlides: actions.el.querySelectorAll(".slide").length,
+          plain: plain.el.matches(".slide.course-template") && !plain.el.querySelector(".cr-split-visual"),
+          headings: deck.list().filter(s => ["actions", "agentic", "run"].includes(s.id)).map(s => s.heading),
+          notes: actions.notes === plain.notes,
+        };
+      });
+      assert.deepEqual(result, {
+        sameContent: true, fits: [true, true, true], imageLoaded: true, nestedSlides: 0, plain: true,
+        headings: ["GitHub Actions basics", "An agentic workflow", "Watch a workflow run"], notes: true,
+      });
+      assert.deepEqual(await p.evaluate(async () => {
+        const d = CracktroDeck.deck(), slide = d.slides.find(s => s.id === "run");
+        const state = () => slide.el.querySelector('[data-step="1"]').classList.contains("cr-reveal-current");
+        const before = state();
+        const consumed = d.step();
+        await d.whenSettled();
+        return [consumed, before, state(), slide.steps()];
+      }), [true, false, true, [1, 2]]);
+
+      const starterPage = await page("tutorial?motion=off#feature-split-slide", 1280, 720);
+      assert.deepEqual(await starterPage.evaluate(async () => {
+        const deck = CracktroDeck.deck();
+        const slide = deck.slides[deck.current()];
+        const lesson = slide.el.querySelector(".ct-split-lesson");
+        const before = lesson.textContent;
+        const current = () => slide.el.querySelector(".ct-split-flow .cr-reveal-current strong").textContent;
+        const labels = [current()];
+        for (let i = 0; i < 2; i++) {
+          deck.step();
+          await deck.whenSettled();
+          labels.push(current());
+        }
+        return { id: slide.id, group: slide.group, labels, fixedLesson: before === lesson.textContent };
+      }), {
+        id: "feature-split-slide", group: "features",
+        labels: ["Queued", "In progress", "Completed"], fixedLesson: true,
+      });
+    });
+
     await t.test("a band template renders its context as the band's title slide and fits it above the tiles", async () => {
       const p = await page("?band=1&motion=off", 1600, 900);
       await p.evaluate(() => document.fonts.ready);

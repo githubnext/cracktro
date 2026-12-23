@@ -43,11 +43,6 @@
     css,
     autoStep: false,
     themes: { intro: theme, hook: theme, path: theme, loops: theme, escape: theme, finale: theme },
-    bands: {
-      path: ["Watch a path form", "When does history become a trap?", "watch-a-path-form"],
-      loops: ["Find the loop", "What keeps narrowing the options?", "find-the-loop"],
-      escape: ["Break the path", "Can a locked-in organization choose again?", "break-the-path-band"],
-    },
     last: "finale",
     type: {
       sans: '"Mona Sans", -apple-system, "Segoe UI", sans-serif',

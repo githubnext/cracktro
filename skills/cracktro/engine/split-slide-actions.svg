@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="960" viewBox="0 0 640 480">
+  <rect x="4" y="4" width="632" height="472" rx="32" fill="#161b22" stroke="#58a6ff" stroke-width="4"/>
+  <path d="M320 137v49m-12-12 12 12 12-12m-12 119v49m-12-12 12 12 12-12" fill="none" stroke="#58a6ff" stroke-width="5"/>
+  <g fill="#f0f6fc" text-anchor="middle" font-family="monospace" font-size="42">
+    <text x="320" y="112">Event</text>
+    <text x="320" y="266">Job</text>
+    <text x="320" y="418">Runner steps</text>
+  </g>
+</svg>

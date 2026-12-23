@@ -27,7 +27,7 @@ it; it does not reproduce the publisher's image.
 
 ## Synthetic illustration
 
-`urn-runs.mjs` generates `data/urn-runs.js`: seeded adoption histories from a
+[`sim/urn.js`](../sim/urn.js) simulates seeded adoption histories from a
 generalized urn in the spirit of Arthur (1989), where each new adopter picks a
 practice with probability proportional to `quality × adopters^alpha`. Alpha,
 seeds, the entrant's 3× quality and its arrival at adopter 120 are arbitrary
@@ -41,5 +41,5 @@ Keep the proof edition pinned. Download the PDF, compare its SHA-256, then
 check footnote 1 visually on PDF p. 1. If the host removes or replaces the
 file, switch to the published version only after remapping every locator to
 its printed pages and updating the bibliography, slide Reading and this
-snapshot together. Regenerate the urn runs with `node refresh/urn-runs.mjs`
-and recheck the urn-lab Reading if any parameter changes.
+snapshot together. If any urn parameter or seed in `sim/urn.js` or `deck/urn-lab.js` changes,
+rerun the model with `skills/cracktro/sim.mjs` and recheck the urn-lab Reading.

@@ -2,42 +2,37 @@ window.CracktroDeck.slide({
   id: "break-the-path",
   scope: true,
   css: `
-    .bp-wrap { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
     .bp-art { width: 100%; height: 100%; display: block; }
     .bp-art text { fill: var(--pd-ink); }
     .bp-art .bp-mono { font-family: var(--mono); font-weight: 650; letter-spacing: .03em; }
     .bp-art .bp-muted { fill: var(--pd-muted); }
     .bp-art .bp-amber { fill: var(--pd-path); }
-    .bp-art .bp-teal { fill: var(--pd-option); }
     .bp-art .bp-blue { fill: var(--pd-blue); }
     .bp-art .bp-coral { fill: var(--pd-lock); }
     .bp-art .bp-beat { transition: opacity .5s, transform .6s cubic-bezier(.2,.8,.25,1); }
     .bp-art .bp-draw { stroke-dasharray: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 1s cubic-bezier(.3,.7,.2,1); }
-    .bp-art[data-beat="0"] .bp-b1, .bp-art[data-beat="0"] .bp-b2, .bp-art[data-beat="1"] .bp-b2 { opacity: 0; transform: translateY(-14px); }
-    .bp-art[data-beat="0"] .bp-b2 .bp-draw, .bp-art[data-beat="1"] .bp-b2 .bp-draw { stroke-dashoffset: 1; }
-    .bp-art .bp-panel { transition: opacity .5s; }
-    .bp-art:is([data-beat="0"], [data-beat="1"], [data-beat="2"]) .bp-p3,
-    .bp-art:not([data-beat="4"]) .bp-p4 { opacity: .22; }
-    .bp-art:not([data-beat="4"]) .bp-b4 { opacity: 0; }
-    .bp-art .bp-shock-x { transition: opacity .4s; }
-    .bp-art[data-beat="0"] .bp-shock-x { opacity: 0; }
-    .bp-art .bp-team { transition: transform .45s cubic-bezier(.2,.8,.25,1); }
-    .bp-art .bp-team .bp-hold { fill: var(--pd-path); transition: opacity .3s; }
-    .bp-art .bp-team .bp-go { fill: var(--pd-blue); opacity: 0; transition: opacity .3s; }
-    .bp-art .bp-team.on .bp-hold { opacity: 0; }
-    .bp-art .bp-team.on .bp-go { opacity: 1; }
-    .bp-art .bp-front { transition: transform .45s cubic-bezier(.2,.8,.25,1); }
-    .bp-art .bp-curve { transition: d .5s; }
-    .bp-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; }
-    .bp-ctl { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; }
-    .bp-ctl label { font: 650 21px/1.1 var(--mono); color: var(--pd-muted); text-transform: uppercase; letter-spacing: .05em; }
-    .bp-ctl input { width: 100%; min-width: 0; height: 36px; margin: 0; cursor: pointer; }
-    .bp-ctl output { font: 750 24px/1.1 var(--mono); color: var(--pd-blue); min-width: 9.5ch; text-align: right; }
-    .bp-pop { animation: bp-pop .45s ease-out; }
-    @keyframes bp-pop { from { opacity: .2; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .bp-art[data-beat="0"] .bp-b1, .bp-art:is([data-beat="0"], [data-beat="1"]) .bp-b2,
+    .bp-art:is([data-beat="0"], [data-beat="1"], [data-beat="2"]) .bp-b3,
+    .bp-art:not(:is([data-beat="4"], [data-beat="5"], [data-beat="6"])) .bp-b4 { opacity: 0; visibility: hidden; transform: translateY(-12px); transition: opacity .4s, transform .4s, visibility 0s .4s; }
+    .bp-art:is([data-beat="0"], [data-beat="1"], [data-beat="2"]) .bp-b3 .bp-draw { stroke-dashoffset: 1; }
+    .bp-art:is([data-beat="4"], [data-beat="5"], [data-beat="6"]) .bp-b1,
+    .bp-art:is([data-beat="4"], [data-beat="5"], [data-beat="6"]) .bp-b3 { opacity: 0; visibility: hidden; }
+    .bp-art .bp-gapnote { transition: opacity .3s; }
+    .bp-art:is([data-beat="3"], [data-beat="4"], [data-beat="5"], [data-beat="6"]) .bp-gapnote { opacity: 0; visibility: hidden; }
+    .bp-art .bp-b4 { opacity: 0; visibility: hidden; transition: opacity .4s; }
+    .bp-art:is([data-beat="4"], [data-beat="5"], [data-beat="6"]) .bp-b4 { opacity: 1; visibility: visible; }
+    .bp-art .bp-closed-arc { transition: opacity .5s; }
+    .bp-art:is([data-beat="5"], [data-beat="6"]) .bp-closed-arc { opacity: 0; }
+    .bp-art .bp-open-route { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 1.2s ease, opacity .2s; }
+    .bp-art:is([data-beat="5"], [data-beat="6"]) .bp-open-route { stroke-dashoffset: 0; opacity: 1; }
+    .bp-art .bp-u .bp-hold { fill: var(--pd-path); transition: opacity .3s; }
+    .bp-art .bp-u .bp-go { fill: var(--pd-blue); opacity: 0; transition: opacity .3s; }
+    .bp-art .bp-u.on .bp-hold { opacity: 0; }
+    .bp-art .bp-u.on .bp-go { opacity: 1; }
+    .bp-art .bp-u .bp-pilot-mark { fill: none; stroke: var(--pd-blue); stroke-width: 4px; opacity: 0; }
+    .bp-art .bp-u.pilot .bp-pilot-mark { opacity: 1; }
     .cr-still .bp-art *, html.motion-off .bp-art * { transition: none !important; }
-    .cr-still .bp-pop, html.motion-off .bp-pop { animation: none !important; }
-    @media (prefers-reduced-motion: reduce) { .bp-art * { transition: none !important; } .bp-pop { animation: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .bp-art * { transition: none !important; } }
   `,
   build({ h, s, stepper, uid, url, frame }) {
     const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
@@ -48,213 +43,170 @@ window.CracktroDeck.slide({
         return `${i ? "L" : "M"}${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`;
       }).join("") + "Z", ...attrs,
     });
+    const diamond = (x, y, r, attrs = {}) => s("path", { d: `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`, ...attrs });
 
-    // Top band: the locked corridor, the outside observer and the superior branch.
-    const pathD = "M0 160 C80 146 140 176 220 160 S360 146 440 160 S580 174 660 160 S800 146 880 160 S960 170 1000 160";
-    const top = s("g", {},
-      s("path", { d: "M0 118H1000 M0 202H1000", stroke: "var(--pd-lock)", "stroke-width": 8, "stroke-linecap": "round" }),
-      s("path", { d: pathD, fill: "none", stroke: "var(--pd-path)", "stroke-width": 7, "stroke-linecap": "round" }),
-      ...[120, 330, 540, 750, 930].map(x => s("circle", { cx: x, cy: 160, r: 10, fill: "var(--pd-path)", stroke: "var(--pd-bg)", "stroke-width": 3 })),
-      mono(14, 236, "INSIDE THE LOOP: DOING", 21, "bp-coral"),
-      t(330, 236, "“Path-dependent behavior … excludes path-breaking behavior.”", 24, "bp-muted", { "font-style": "italic" }),
-      s("g", { class: "bp-beat bp-b1" },
-        s("path", { d: "M240 54 L120 114 M240 54 L360 114", stroke: "var(--pd-ink)", "stroke-width": 2.5, "stroke-dasharray": "6 8", fill: "none" }),
-        s("path", { d: "M204 44 Q240 18 276 44 Q240 70 204 44Z", fill: "none", stroke: "var(--pd-ink)", "stroke-width": 4 }),
-        s("circle", { cx: 240, cy: 44, r: 9, fill: "var(--pd-ink)" }),
-        mono(300, 34, "STEP OUTSIDE: FROM DOING TO OBSERVING", 22, ""),
-        t(300, 70, "assumption surfacing · reframing · paradoxical intervention (“do more of it”)", 23, "bp-muted")),
-      s("g", { class: "bp-beat bp-b2" },
-        s("path", { d: "M760 118 C800 60 860 40 930 34", pathLength: 1, class: "bp-draw", fill: "none", stroke: "var(--pd-blue)", "stroke-width": 7, "stroke-linecap": "round", "marker-end": url("tip") }),
-        star(985, 34, 30, { fill: "var(--pd-blue)" }),
-        mono(1030, 30, "MINIMUM CONDITION FOR PATH BREAKING", 22, "bp-blue"),
-        t(1030, 66, "Restore a real choice: at least one superior alternative.", 25, ""),
-        t(1030, 98, "An inferior option is no real choice.", 22, "bp-muted")),
-      s("g", { transform: "translate(1080 128)" },
-        s("path", { d: "M26 0 L6 40 H24 L12 76 L46 28 H28 L40 0Z", fill: "none", stroke: "var(--pd-muted)", "stroke-width": 3, "stroke-linejoin": "round" }),
-        mono(66, 22, "WAIT FOR A SHOCK?", 22, "bp-muted"),
-        t(66, 56, "Fatalistic: shocks are rare; the firm may fail first.", 23, "bp-muted"),
-        s("path", { class: "bp-shock-x", d: "M60 14 H306", stroke: "var(--pd-lock)", "stroke-width": 4 })),
-      s("g", { class: "bp-beat bp-b4" },
-        mono(1146, 236, "ORDER IT FROM THE TOP? “CLEARLY LIMITED”", 20, "bp-coral")));
-
-    // Learning loop: deterministic catch-up arithmetic.
-    const OLD = 100, MONTHS = 36;
-    const cost = x => 60 + 100 / Math.pow(1 + x, .6);
-    const learn = sub => {
-      let x = 0, spent = 0, caught = null;
-      const pts = [];
-      for (let k = 0; k <= MONTHS; k++) {
-        const c = cost(x), subsidized = caught === null && c > OLD;
-        if (caught === null && c <= OLD) caught = k;
-        pts.push({ k, c, eff: subsidized ? c - sub : c });
-        const u = caught === null ? Math.min(1, Math.max(0, (OLD + sub - c) / 50)) : 1;
-        if (caught === null) spent += sub * u * .25;
-        x += u * .25;
+    // Coordination loop: deterministic threshold cascade over a fixed list (synthetic).
+    // The same 20 teams throughout. Teams 0–3 can volunteer as pilots and move unconditionally;
+    // every other team moves once TH[i] others have moved.
+    const TH = [1, 1, 1, 7, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+    const climb = (seq, moved) => {
+      for (;;) {
+        const i = TH.findIndex((th, j) => !moved.has(j) && j >= 4 && th <= moved.size);
+        if (i < 0) return seq;
+        moved.add(i); seq.push(i);
       }
-      return { pts, caught, spent: Math.round(spent) };
     };
-    const LX0 = 70, LX1 = 780, LY = v => 548 - (v - 50) / 120 * 210, LXk = k => LX0 + (LX1 - LX0) * k / MONTHS;
-    const linePath = (pts, key, until = MONTHS) => pts.filter(p => p.k <= until).map((p, i) => `${i ? "L" : "M"}${LXk(p.k).toFixed(1)} ${LY(p[key]).toFixed(1)}`).join("");
-    const curve = s("path", { class: "bp-curve", fill: "none", stroke: "var(--pd-blue)", "stroke-width": 6, "stroke-linejoin": "round", "data-cr-chart-mark": "" });
-    const effCurve = s("path", { class: "bp-curve", fill: "none", stroke: "var(--pd-blue)", "stroke-width": 3, "stroke-dasharray": "9 7", opacity: .8 });
-    const band = s("path", { class: "bp-curve", fill: url("hatch"), stroke: "none" });
-    const catchLine = s("path", { stroke: "var(--pd-ink)", "stroke-width": 2, "stroke-dasharray": "4 6" });
-    const catchText = mono(0, 0, "", 20, "");
-    const learnRead = mono(LX1, 330, "", 24, "bp-blue", { "text-anchor": "end" });
-    const stuck = learn(0);
-    const p3 = s("g", { class: "bp-panel bp-p3" },
-      s("rect", { x: 0, y: 282, width: 810, height: 298, rx: 14, fill: "var(--pd-panel)", stroke: "var(--pd-rule)", "stroke-width": 2 }),
-      mono(20, 316, "LEARNING LOOP → SUBSIDIZE THE CATCH-UP", 22, "bp-amber"),
-      learnRead,
-      ...[60, 100, 140].map(v => s("g", {},
-        s("path", { d: `M${LX0} ${LY(v)}H${LX1}`, stroke: "var(--pd-rule)", "stroke-width": 1.5 }),
-        mono(LX0 - 10, LY(v) + 7, String(v), 18, "bp-muted", { "text-anchor": "end" }))),
-      mono(LX0 - 52, 366, "UNIT COST", 16, "bp-muted"),
-      ...[0, 12, 24, 36].map(k => mono(LXk(k), 572, k ? `${k} mo` : "0", 18, "bp-muted", { "text-anchor": "middle" })),
-      s("path", { d: linePath(stuck.pts, "c"), fill: "none", stroke: "var(--pd-muted)", "stroke-width": 3, "stroke-dasharray": "2 7", "stroke-linecap": "round" }),
-      mono(LX1, LY(160) - 10, "NO SUBSIDY: UNUSED, SO IT NEVER LEARNS", 17, "bp-muted", { "text-anchor": "end" }),
-      s("path", { d: `M${LX0} ${LY(OLD)}H${LX1}`, stroke: "var(--pd-path)", "stroke-width": 6 }),
-      mono(LX1, LY(OLD) - 10, "OLD PRACTICE, ALREADY LEARNED", 17, "bp-amber", { "text-anchor": "end" }),
-      band, effCurve, curve, catchLine, catchText);
-
-    // Coordination loop: threshold cascade over a fixed list.
-    const TH = [2, 3, 3, 4, 4, 5, 10, 10, 11, 12, 12, 13, 13, 14, 15, 15, 16, 17, 18, 19];
-    const cascade = c => {
-      const round = TH.map(() => null);
-      let count = c, r = 0, changed = c > 0;
-      while (changed) {
-        changed = false; r++;
-        const now = count;
-        TH.forEach((th, i) => { if (round[i] === null && now >= th) { round[i] = r; count++; changed = true; } });
-      }
-      return { round, switched: round.filter(v => v !== null).length, front: count };
+    // The 4-pilot run replays the 3-pilot stall, then the 4th pilot steps up and the rest follow.
+    const arrivals = c => {
+      const seq = climb([0, 1, 2], new Set([0, 1, 2]));
+      if (c < 4) return seq;
+      seq.push(3);
+      return climb(seq, new Set(seq));
     };
-    const CX0 = 940, CX = v => CX0 + v * 33;
-    const seen = {};
-    const teams = TH.map(th => {
-      const slot = seen[th] = (seen[th] ?? -1) + 1;
-      const x = CX(th), y = 520 - slot * 44;
-      const g = s("g", { class: "bp-team" },
-        s("circle", { class: "bp-hold", cx: x, cy: y, r: 15 }),
-        s("path", { class: "bp-go", d: `M${x} ${y - 19}L${x + 19} ${y}L${x} ${y + 19}L${x - 19} ${y}Z` }));
-      return g;
+    const home = i => {
+      const angle = -.15 + i * Math.PI * 2 / TH.length;
+      return { x: 430 + 150 * Math.cos(angle), y: 320 + 130 * Math.sin(angle) };
+    };
+    const slot = k => ({ x: 1035 + (k % 5) * 74, y: 270 + Math.floor(k / 5) * 40 });
+    const teams = TH.map((_, i) => {
+      const p = home(i);
+      return s("g", { class: "bp-u" },
+        s("circle", { class: "bp-hold", cx: p.x, cy: p.y, r: 13, "data-cr-chart-mark": "" }),
+        s("circle", { class: "bp-go", cx: p.x, cy: p.y, r: 13, "data-cr-chart-mark": "" }),
+        diamond(p.x, p.y, 19, { class: "bp-pilot-mark", "data-cr-chart-mark": "" }));
     });
-    const pilots = Array.from({ length: 6 }, (_, i) => s("path", {
-      d: `M${900} ${520 - i * 34 - 13}L${913} ${520 - i * 34}L${900} ${520 - i * 34 + 13}L${887} ${520 - i * 34}Z`,
-      fill: "var(--pd-blue)", class: "bp-beat",
-    }));
-    const front = s("g", { class: "bp-front" },
-      s("path", { d: `M${CX0} 372V545`, stroke: "var(--pd-blue)", "stroke-width": 4, "stroke-dasharray": "10 6" }),
-      s("path", { d: `M${CX0 - 10} 372 L${CX0} 356 L${CX0 + 10} 372Z`, fill: "var(--pd-blue)" }));
-    const coordRead = mono(1660, 330, "", 24, "bp-blue", { "text-anchor": "end" });
-    const p4 = s("g", { class: "bp-panel bp-p4" },
-      s("rect", { x: 860, y: 282, width: 820, height: 298, rx: 14, fill: "var(--pd-panel)", stroke: "var(--pd-rule)", "stroke-width": 2 }),
-      mono(880, 316, "COORDINATION LOOP → MAKE SWITCHERS VISIBLE", 22, "bp-amber"),
-      coordRead,
-      s("path", { d: `M${CX0} 545H${CX(21)}`, stroke: "var(--pd-rule)", "stroke-width": 3 }),
-      ...[0, 5, 10, 15, 20].map(v => mono(CX(v), 572, String(v), 18, "bp-muted", { "text-anchor": "middle" })),
-      mono(CX(21), 572, "OTHERS SEEN SWITCHING", 16, "bp-muted", { "text-anchor": "end" }),
-      mono(900, 572, "PILOTS", 15, "bp-blue", { "text-anchor": "middle" }),
-      mono(CX(7.5), 380, "THE GAP", 17, "bp-muted", { "text-anchor": "middle" }),
-      mono(CX(7.5), 400, "everyone waits", 15, "bp-muted", { "text-anchor": "middle" }),
-      ...pilots, front, ...teams);
+    const readout = mono(1230, 226, "", 20, "bp-blue", { "text-anchor": "middle" });
 
     const art = s("svg", { class: "bp-art", viewBox: "0 0 1680 585", role: "img", "data-cr-chart": "" },
       s("defs", {},
-        s("marker", { id: uid("tip"), viewBox: "0 0 12 12", refX: 6, refY: 6, markerWidth: 3.2, markerHeight: 3.2, orient: "auto" },
-          s("path", { d: "M0 0L12 6L0 12Z", fill: "var(--pd-blue)" })),
         s("pattern", { id: uid("hatch"), width: 12, height: 12, patternUnits: "userSpaceOnUse" },
-          s("path", { d: "M-3 3L3 -3M0 12L12 0M9 15L15 9", stroke: "var(--pd-blue)", "stroke-width": 2, opacity: .5 }))),
-      top, p3, p4);
+          s("path", { d: "M-3 3L3 -3M0 12L12 0M9 15L15 9", stroke: "var(--pd-blue)", "stroke-width": 2.5, opacity: .8 })),
+        s("marker", { id: uid("feedback-arrow"), viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 16, markerHeight: 16, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" },
+          s("path", { d: "M0 0L10 5L0 10Z", fill: "var(--pd-path)" })),
+        s("marker", { id: uid("escape-arrow"), viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 16, markerHeight: 16, markerUnits: "userSpaceOnUse", orient: "auto" },
+          s("path", { d: "M0 0L10 5L0 10Z", fill: "var(--pd-blue)" }))),
 
-    // Controls.
-    const subIn = h("input", { type: "range", min: 0, max: 100, step: 5, value: 75, "aria-label": "Subsidy per unit of work, old practice costs 100" });
-    const subOut = h("output", {}, "");
-    const comIn = h("input", { type: "range", min: 0, max: 6, step: 1, value: 4, "aria-label": "Visible commitments by pilot teams" });
-    const comOut = h("output", {}, "");
-    const controls = h("div", { class: "bp-controls" },
-      h("div", { class: "bp-ctl" }, h("label", {}, "Subsidy / unit"), subIn, subOut),
-      h("div", { class: "bp-ctl" }, h("label", {}, "Visible pilots"), comIn, comOut));
+      s("path", { d: "M250 320C250 220 330 170 430 170C530 170 610 220 610 300", fill: "none", stroke: "var(--pd-path)", "stroke-width": 12, "stroke-linecap": "round", "marker-end": url("feedback-arrow") }),
+      s("path", { d: "M610 350C590 430 530 470 430 470C330 470 250 420 250 340", fill: "none", stroke: "var(--pd-path)", "stroke-width": 12, "stroke-linecap": "round", "marker-end": url("feedback-arrow") }),
+      mono(430, 298, "OLD PRACTICE", 22, "bp-coral", { "text-anchor": "middle" }),
+      mono(430, 334, "USE → PAYOFF → MORE USE", 19, "bp-amber", { "text-anchor": "middle" }),
+      s("path", { d: "M250 320C230 326 230 334 250 340", fill: "none", stroke: "var(--pd-path)", "stroke-width": 12, "stroke-linecap": "round" }),
+      s("path", { class: "bp-closed-arc", d: "M610 300C630 315 630 335 610 350", fill: "none", stroke: "var(--pd-path)", "stroke-width": 12, "stroke-linecap": "round" }),
 
-    const pop = el => { el.classList.remove("bp-pop"); void el.getBoundingClientRect(); el.classList.add("bp-pop"); };
-    let sub = 75, com = 0;
-    function paintLearn(animate) {
-      const r = learn(sub);
-      const until = r.caught ?? MONTHS;
-      curve.setAttribute("d", linePath(r.pts, "c"));
-      effCurve.setAttribute("d", r.caught === null && sub === 0 ? "" : linePath(r.pts, "eff", until));
-      const top = r.pts.filter(p => p.k <= until), bottom = [...top].reverse();
-      band.setAttribute("d", sub && top.length > 1
-        ? `${linePath(top, "c")}${bottom.map(p => `L${LXk(p.k).toFixed(1)} ${LY(p.eff).toFixed(1)}`).join("")}Z` : "");
-      if (r.caught !== null) {
-        const x = LXk(r.caught);
-        catchLine.setAttribute("d", `M${x} ${LY(165)}V548`);
-        catchText.setAttribute("x", x + 10); catchText.setAttribute("y", LY(150));
-        catchText.textContent = `CAUGHT UP · MONTH ${r.caught}`;
-      } else { catchLine.setAttribute("d", ""); catchText.textContent = ""; }
-      const text = r.caught === null ? "never catches up in 36 months" : `catches up in ${r.caught} months · subsidy ≈ ${r.spent}`;
-      learnRead.textContent = text;
-      learnRead.setAttribute("class", `bp-mono ${r.caught === null ? "bp-coral" : "bp-blue"}`);
-      subOut.textContent = String(sub);
-      subIn.value = String(sub);
-      subIn.setAttribute("aria-valuetext", `${sub} per unit: ${text}`);
-      if (animate) pop(learnRead);
-      return text;
-    }
-    function paintCoord(animate) {
-      const r = cascade(com);
-      const delay = window.CracktroDeck.reducedMotion() || !animate ? 0 : 1;
+      s("g", { class: "bp-beat bp-b1" },
+        s("path", { d: "M160 272L240 292M160 328L240 348", stroke: "var(--pd-ink)", "stroke-width": 2.5, "stroke-dasharray": "6 8", fill: "none" }),
+        s("path", { d: "M108 248Q150 215 192 248Q150 281 108 248Z", fill: "none", stroke: "var(--pd-ink)", "stroke-width": 4 }),
+        s("circle", { cx: 150, cy: 248, r: 10, fill: "var(--pd-ink)" }),
+        mono(150, 210, "STEP OUTSIDE", 20, "", { "text-anchor": "middle" }),
+        t(150, 382, "observe the loop", 20, "bp-muted", { "text-anchor": "middle" })),
+
+      s("g", { class: "bp-beat bp-b2" },
+        s("path", { d: "M610 320C735 320 790 260 930 260H960", fill: "none", stroke: "var(--pd-blue)", "stroke-width": 6, "stroke-dasharray": "10 9", "marker-end": url("escape-arrow") }),
+        s("path", { class: "bp-open-route", d: "M610 320C735 320 790 260 930 260H960", pathLength: 1, fill: "none", stroke: "var(--pd-blue)", "stroke-width": 7, "marker-end": url("escape-arrow") }),
+        s("rect", { x: 960, y: 150, width: 540, height: 320, rx: 22, fill: "var(--pd-panel)", stroke: "var(--pd-blue)", "stroke-width": 4 }),
+        star(1000, 190, 15, { fill: "var(--pd-blue)" }),
+        mono(1255, 198, "SUPERIOR ALTERNATIVE", 21, "bp-blue", { "text-anchor": "middle" }),
+        s("g", { class: "bp-gapnote" },
+          mono(1255, 244, "STARTS CLUMSY: LEARNING GAP", 18, "bp-coral", { "text-anchor": "middle" }))),
+
+      s("g", { class: "bp-beat bp-b3" },
+        s("path", { d: "M650 365L930 292L940 322L660 395Z", fill: url("hatch"), stroke: "none" }),
+        s("path", { d: "M655 378L935 307", pathLength: 1, class: "bp-draw", stroke: "var(--pd-blue)", "stroke-width": 7, "stroke-linecap": "round" }),
+        mono(790, 420, "LEARNING EFFECT → SUBSIDY RAMP", 19, "bp-blue", { "text-anchor": "middle", "font-weight": 750 })),
+
+      s("g", { class: "bp-beat bp-b4" },
+        readout,
+        mono(1230, 448, "SYNTHETIC · PAPER PROPOSAL UNTESTED", 17, "bp-amber", { "text-anchor": "middle" }),
+        s("g", { class: "bp-legend" },
+          s("circle", { cx: 330, cy: 530, r: 11, fill: "var(--pd-path)" }),
+          mono(352, 537, "= STILL IN OLD LOOP", 18, ""),
+          s("circle", { cx: 700, cy: 530, r: 11, fill: "var(--pd-blue)" }),
+          mono(722, 537, "= FOLLOWER MOVED", 18, ""),
+          diamond(1030, 530, 15, { fill: "none", stroke: "var(--pd-blue)", "stroke-width": 4 }),
+          mono(1054, 537, "= VISIBLE PILOT", 18, ""))),
+      ...teams);
+
+    let beat = 0, timers = [];
+    const pilotsAt = b => b === 4 ? 3 : b >= 5 ? 4 : 0;
+
+    function paint(animate) {
+      timers.forEach(clearTimeout); timers = [];
+      const live = pilotsAt(beat);
+      const seq = beat === 5 ? arrivals(4).slice(0, 7) : live ? arrivals(live) : [];
+      const prior = beat === 4 ? 0 : beat === 5 ? arrivals(3).length : beat === 6 ? 7 : 0;
+      const stagger = animate && !window.CracktroDeck.reducedMotion();
       teams.forEach((g, i) => {
-        g.style.transitionDelay = delay && r.round[i] ? `${(r.round[i] - 1) * .28}s` : "0s";
-        g.querySelectorAll("circle, path").forEach(n => { n.style.transitionDelay = g.style.transitionDelay; });
-        g.classList.toggle("on", r.round[i] !== null);
+        const k = seq.indexOf(i);
+        const fresh = stagger && k >= prior;
+        const delay = fresh ? 300 + (k - prior) * 380 : 0;
+        g.querySelectorAll("circle, path").forEach(n => { n.style.transitionDelay = fresh ? `${(delay + 1200) / 1000}s` : "0s"; });
+        const from = home(i), trigger = beat === 5 && i === 3 && k >= 0;
+        const to = k >= 0 ? trigger ? { x: 790, y: 280 } : slot(k) : from;
+        const end = `translate(${to.x - from.x}px, ${to.y - from.y}px)`;
+        const was = g.style.transform || "translate(0px, 0px)";
+        g.getAnimations().forEach(x => x.cancel());
+        g.style.transform = end;
+        if (stagger && was !== end) {
+          // Draw the exit route so the loop break and cascade are visible between frames.
+          const via = (x, y) => `translate(${x - from.x}px, ${y - from.y}px)`;
+          const frames = k >= 0 && was === "translate(0px, 0px)"
+            ? trigger
+              ? [{ transform: was }, { transform: via(610, 320), offset: .4 }, { transform: end }]
+              : [{ transform: was }, { transform: via(610, 320), offset: .35 }, { transform: via(760, 300), offset: .55 }, { transform: via(930, 260), offset: .75 }, { transform: end }]
+            : [{ transform: was }, { transform: end }];
+          g.animate(frames, { duration: frames.length > 2 ? 1500 : 1100, delay, easing: "ease-in-out", fill: "backwards" });
+        }
+        g.classList.toggle("on", k >= 0);
+        g.classList.toggle("pilot", i < live);
       });
-      pilots.forEach((p, i) => { p.style.opacity = i < com ? 1 : .12; });
-      const rounds = Math.max(0, ...r.round.filter(v => v !== null));
-      front.style.transitionDuration = delay ? `${.3 + rounds * .28}s` : "0s";
-      front.style.transform = `translateX(${CX(Math.min(r.front, 20.5)) - CX0}px)`;
-      const text = r.switched === 20 ? `${com} visible → all 20 teams switch` : r.switched ? `${com} visible → stalls at ${r.switched} of 20` : `${com} visible → nobody moves`;
-      coordRead.textContent = text;
-      coordRead.setAttribute("class", `bp-mono ${r.switched === 20 ? "bp-blue" : "bp-coral"}`);
-      comOut.textContent = `${com} of 6`;
-      comIn.value = String(com);
-      comIn.setAttribute("aria-valuetext", text);
-      if (animate) pop(coordRead);
-      return text;
+      const tipped = seq.length === 20;
+      const done = () => {
+        readout.textContent = live === 3
+          ? `3 pilots → 6 of 20 move; 14 wait`
+          : beat === 5 ? "4th pilot → 7 of 20; cascade begins"
+            : tipped ? "Cascade completes → all 20 move" : "";
+        readout.setAttribute("class", `bp-mono ${live === 3 ? "bp-coral" : "bp-blue"}`);
+      };
+      if (stagger && seq.length > prior) {
+        readout.textContent = beat === 5 ? "4th pilot starts the cascade" : "Cascade continues";
+        readout.setAttribute("class", "bp-mono bp-muted");
+        for (let n = prior; n < seq.length; n++) {
+          timers.push(setTimeout(() => { readout.textContent = `${beat === 5 ? "4th pilot → " : ""}${n + 1} of 20 moved`; }, 300 + (n - prior) * 380 + 1500));
+        }
+        timers.push(setTimeout(done, 300 + (seq.length - 1 - prior) * 380 + 1700));
+      } else done();
     }
-    subIn.addEventListener("input", () => { sub = subIn.valueAsNumber; paintLearn(true); });
-    comIn.addEventListener("input", () => { com = comIn.valueAsNumber; paintCoord(true); });
 
     const descriptions = [
-      "An observer steps outside the locked corridor: from doing to observing. Tools named by the paper: assumption surfacing, reframing for emotional attachment, and paradoxical intervention, asking the system to do more of the behavior.",
-      "A blue branch leaves the corridor toward a superior alternative: the minimum condition for path breaking is restoring a real choice with at least one superior option.",
-      "Synthetic learning model: the old practice costs 100 per unit; the new one starts at 160 and gets cheaper only with use. With no subsidy nobody uses it, so it never learns. A subsidy of 75 per unit lets it catch up in 18 months at a total subsidy of about 284.",
-      "Synthetic coordination model: 20 teams each switch once a fixed number of others have. With 3 visible pilot teams the cascade stalls at 6 of 20; with 4, all 20 switch. Ordering a switch from the top is clearly limited, and the paper does not test these interventions empirically.",
+      "An observer steps outside the self-reinforcing loop: from doing to observing. Tools named by the paper include assumption surfacing, reframing for emotional attachment, and paradoxical intervention.",
+      "A branch opens onto a superior alternative, the minimum condition for path breaking. It starts clumsy, with a learning gap.",
+      "For a learning effect, a subsidy ramp can help the alternative catch up. The paper proposes this lever; it does not test it.",
+      "Lever two, coordination loop: teams use a practice, gain a coordination payoff, and repeat it. In this synthetic threshold cascade, 3 pilots move and 3 follow, then 14 remain in the loop.",
+      "A fourth visible pilot breaks the loop and raises the synthetic cascade to 7 of 20; the remaining teams are still on the old path.",
+      "The other 13 teams now follow the visible movers to the superior alternative. All 20 exit in the toy model; these invented thresholds are not evidence of real-world effectiveness.",
     ];
-    const el = frame("Implications · breaking a path", "Break the loop, not the people",
-      "Insiders can’t choose their way out. Step outside, restore a better choice, and aim the intervention at the loop that locked it in.",
-      h("div", { class: "bp-wrap" }, art, controls),
-      h("span", {}, "Sydow, Schreyögg & Koch (2009), PDF pp. 13–16. SYNTHETIC: both lower panels are illustrative arithmetic on fixed inputs; the paper proposes these interventions but does not test them empirically."));
+    const el = frame("Implications · breaking a path", "Break the loop by making the first movers visible",
+      "The paper proposes matching each lever to a loop; this synthetic cascade illustrates the coordination case.",
+      art,
+      h("span", {}, "Sydow et al. (2009), pp. 13–16 · numbers synthetic"));
 
-    const OPEN = "A locked corridor with a team inside, doing what worked. Path-dependent behavior excludes path-breaking behavior, and waiting for a shock is fatalistic.";
+    const OPEN = "Twenty teams circle the old practice: use brings a coordination payoff, so they use it again. The loop can be observed and eventually exited.";
     art.setAttribute("aria-label", OPEN);
-    const st = stepper(4, {
+    const st = stepper(6, {
       el,
       describe: descriptions,
       onStep(i, _total, meta) {
+        const prev = beat;
+        beat = i;
         art.dataset.beat = String(i);
-        const animate = !meta?.instant;
-        if (i >= 3) { sub = 75; } else sub = 0;
-        com = i >= 4 ? 4 : 0;
-        const a = paintLearn(animate && i === 3), b = paintCoord(animate && i === 4);
-        art.setAttribute("aria-label", i ? `${descriptions[i - 1]}${i >= 3 ? ` Now: ${i === 3 ? a : b}.` : ""}` : OPEN);
-        subIn.disabled = i < 3; comIn.disabled = i < 4;
+        paint(!meta?.instant && i !== prev);
+        art.setAttribute("aria-label", i ? descriptions[i - 1] : OPEN);
       },
     });
 
     return {
       el, group: "escape", stepNav: true,
-      notes: "What: The paper's paradox and its answer: step outside, restore a superior choice, then match the intervention to the loop.\nWhy: Engineers default to mandates or waiting for a crisis; the paper says aim at the self-reinforcing mechanism instead.\nWhen: Walk the corridor beats quickly, then let the audience move the two sliders; stress the models are synthetic and untested.",
+      notes: "What: The paper's paradox and its answer: step outside, restore a superior choice, then aim each lever at its loop.\nWhy: Engineers default to mandates or waiting for a crisis; the paper proposes acting on the self-reinforcing mechanism instead.\nWhen: The old-practice loop stays visible throughout. Reveal observation, a superior alternative and the learning subsidy, then run the synthetic coordination cascade: 3 pilots plus 3 followers stall at 6; the fourth pilot breaks the loop and leaves 7 of 20 on the route; step again to show the other 13 follow. These thresholds are illustrative, not empirical evidence, and the paper's proposals are untested.",
       ...st,
     };
   },
