@@ -80,7 +80,8 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   assert.match(await readFile(join(gan, "refresh", "gan-paper.md"), "utf8"), /Parzen/);
   const pathDemo = join(site, "demos", "path-dependence");
   assert.match(await readFile(join(pathDemo, "bibliography.csl.json"), "utf8"), /amr\.2009\.44885978/);
-  assert.match(await readFile(join(pathDemo, "data", "urn-runs.js"), "utf8"), /PathUrnRuns/);
+  assert.match(await readFile(join(pathDemo, "sim", "urn.js"), "utf8"), /CracktroSim\.simulator/);
+  await access(join(pathDemo, "sim.js"));
   const sdt = join(site, "demos", "self-determination");
   assert.match(await readFile(join(sdt, "bibliography.bib"), "utf8"), /10\.1037\/0003-066X\.55\.1\.68/i);
   assert.match(await readFile(join(sdt, "slides", "reason-map.md"), "utf8"), /locator: figure 1/);

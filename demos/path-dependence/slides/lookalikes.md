@@ -1,8 +1,8 @@
-### Sticky isn’t path dependent: each skips a tell {#lookalikes}
+### Pay a toll once and you're free; a loop raises the price {#lookalikes}
 
 #### Summary
 
-Six concepts also explain persistence, yet each lacks one of a path's three tells. Imprinting and escalating commitment lack an open start, sunk cost and structural inertia lack escalation, and reactive sequences and institutionalizing lack a self-reinforcing loop.
+Being stuck is not the same as being on a path. Two teams can be equally stuck: one behind a migration bill that is paid once, one in a loop where use pays off and invites more use. Both started open, but only the loop escalates and locks in: its exit price rises with every lap. A path needs all three tells: an open start, escalation and lock-in.
 
 #### Keywords
 
@@ -10,36 +10,32 @@ path dependence, imprinting, escalating commitment, sunk cost, complementarities
 
 #### Captions
 
-- Lots of ideas explain why organizations stay put. Why not just call all of them path dependence?
-- Because then every past decision counts, and the term stops testing anything. A path has three tells: an open start, escalation, and a feedback loop.
-- So check the start first. What about founders stamping their habits on a company?
-- Imprinting is ready-made at founding, and escalating commitment fails from day one. A path begins open and succeeds for a long time before turning inefficient.
-- Next, big investments we can't walk away from?
-- Sunk costs make switching hard, not increasingly impossible. Inertia is universal and intended for reliability. Paths need avalanche-like escalation into lock-in.
-- And plain history, one event after another, or norms that harden?
-- A reactive chain reproduces no pattern, and institutionalizing sediments norms without escalating reinforcement. No loop, so neither is a path.
+- Two teams, both still on the old CI, both just as hard to move. Same symptom. Is it the same problem?
+- The first team pays its bill once and the gate lifts: free for good. The second team's exit is wide open, but its cart just comes back around and misses it every lap.
+- Every lap on the old system makes the next lap easier, so they lean on it harder. The loop thickens and the route to the still-visible new CI withdraws. No single payment breaks that; you have to cut off what feeds it.
+- So check for three things. Both teams started with a real choice. But only the second has a payoff that keeps feeding itself, and only the second is locked in. The toll was paid once; the loop raises the price of leaving with every lap.
 
 #### Steps
 
-- Trace the path over row 1: imprinting sits high from founding and escalating commitment is failing from day one; a ring marks the missing open start.
-- Trace the path over row 2: it climbs past sunk cost's one-off plateau and accelerates away from inertia's steady line; a ring marks the missing escalation.
-- Trace the path over row 3: its feedback loop has no counterpart in the reactive zigzag or the levelling institutional curve; a ring marks the missing loop.
+- A coin drops into Team A's MIGRATION BILL booth (labelled "sunk cost: paid once"), the striped barrier lifts and the cart rolls on to the new CI flag; "Paid once: the track is clear for good." Team B has no booth: its exit is open, but its cart keeps circling the loop (use the old CI → scripts & know-how pile up) and bounces off the exit each lap; "Exit open, still circling."
+- Team B's loop grows thicker lap after lap and its arrowheads grow; the EXIT price sign by its exit climbs from $ to $$$$, one sign per lap, while the dotted route retracts from the still-bright new CI flag, leaving a growing gap; STUCK stays inside the ring; the line extends: "Exit open, still circling: starve the loop."
+- Both outcome lines stay; below them three tell lamps light one tell at a time across both teams: Team A lights "open start" while "no escalation" and "no lock-in: it left" stay dark; Team B lights "open start", "escalation" and "lock-in".
 
 #### Reading
 
 [
-  {"type":"text","text":"Sydow, Schreyögg and Koch (2009, PDF page 8) define organizational path dependence as a rigidified, potentially inefficient action pattern built up by the unintended consequences of former decisions and positive feedback processes. The slide reduces this to three tells shown on a schematic reference curve of how hard it is to leave a practice over time: an open start, where an accidental lead emerges among several options and the path's shape is unknown early, with success first and inefficiency only later; escalation, where leaving becomes harder and harder, avalanche-like, until lock-in; and a feedback loop, a self-reinforcing mechanism that reproduces one pattern. Each of six small charts shows a look-alike's own persistence curve in blue on the same axes; on each step the path's curve is traced over one row in dashed amber and a coral ring marks where the two part. The tell grouping and the curves are our schematic summary, not data."},
+  {"type":"text","text":"Sydow, Schreyögg and Koch (2009, PDF page 8) define organizational path dependence as a rigidified, potentially inefficient action pattern built up by the unintended consequences of former decisions and positive feedback processes. The slide reduces this to three tells: an open start, with an accidental lead and success first; escalation, avalanche-like, until lock-in; and a feedback loop that reproduces one pattern. The slide uses our own example of two CI teams that are equally hard to move: one waits at a toll gate, a migration bill paid once, after which the track is clear; the other circles a loop in which use builds payoffs that invite more use, the loop thickens each lap and its route to the still-visible new CI marker withdraws. How stuck something looks cannot tell these apart; the cause can, and it points to different fixes. The six look-alike concepts below are discussed in the captions and notes, each with the tell it lacks. The tell grouping is our summary of the paper."},
   {"type":"text","text":"Tell 1, open start. Imprinting: initial schemes or founding conditions persist, but the replicated pattern is ready-made at the beginning, whereas a path's gestalt is unforeseeable early; imprints can still explain the restrictions of the preformation phase (PDF page 8). Escalating commitment: decision makers keep a course despite negative feedback, but the course fails from the very beginning, driven by self-justification and fear of losing face, without increasing returns; a path has a more or less accidental start and a long phase of success (PDF page 8)."},
-  {"type":"text","text":"Tell 2, escalation. Commitment and sunk cost: past investment alone cannot be equated with path dependence, or every investment would create a path; pure complementarities describe a stable fit of resources, so switching may be difficult but not increasingly impossible (PDF page 9). Structural inertia: a universal, intended feature that guarantees reliability and accountability for all organizations, while path dependence applies only to special cases and requires an avalanche-like process to bring about lock-in (PDF page 9)."},
-  {"type":"text","text":"Tell 3, feedback loop. Reactive sequences: a chain of singular cause-and-effect events, A causing B causing C, in which the intermediate state is not reached by increasingly reproducing a pattern and is not locked in or inefficient (PDF pages 9 to 10). Institutionalizing: neoinstitutional theory explains how structures sediment and become taken for granted, but in its present form it does not address the systemic logic of an escalating reinforcement of an action pattern (PDF page 10). The authors draw these contrasts conceptually; they do not test them empirically."}
+  {"type":"text","text":"Tell 2, escalation. Commitment and sunk cost: past investment alone cannot be equated with path dependence, or every investment would create a path; pure complementarities describe a stable fit of resources, so switching may be difficult but not increasingly impossible (PDF page 9). Structural inertia: a universal, intended feature that guarantees reliability and accountability for all organizations, while path dependence applies only to special cases and requires an avalanche-like process to bring about lock-in (PDF page 9). Institutionalizing: neoinstitutional theory explains how structures sediment and become taken for granted, but in its present form it does not address the systemic logic of an escalating reinforcement of an action pattern (PDF page 10)."},
+  {"type":"text","text":"Tell 3, feedback loop. Reactive sequences: a chain of singular cause-and-effect events, A causing B causing C, in which the intermediate state is not reached by increasingly reproducing a pattern and is not locked in or inefficient (PDF pages 9 to 10). The authors draw these contrasts conceptually; they do not test them empirically."}
 ]
 
 #### Visualization
 
 slide-type: diagram
-techniques: small-multiples, line-chart
+techniques: illustration
 composition: juxtaposed
-animation: staged-transition, progressive-reveal
+animation: progressive-reveal
 devices: direct-labels
 
 #### Bibliography
@@ -54,3 +50,14 @@ devices: direct-labels
   claim: Imprinting, escalating commitment, sunk cost and pure complementarities, structural inertia, reactive sequences and institutionalizing differ from path dependence in start, escalation or self-reinforcing logic.
   locator: pages 8-10
   display: footer
+
+#### Rank
+
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: a06c9af88c15
+rubric: 3
+ranked: 2026-12-23
+why: The rising EXIT marks make escalation visible, but the familiar gate-versus-loop split is less distinctive.
+fix: Use visual-language.md's progressive spatial contrast to recede the new-CI exit each lap; title: 'Every lap makes the new CI harder to reach.'
+

@@ -1,0 +1,66 @@
+{
+  "revision": "2ca14b1322f078f60e216139438b4b0a5e41029f",
+  "author": "pelikhan",
+  "reviewers": [
+    "f89f9f42-0521-49c9-a1cf-f48f1d47773a",
+    "9ab5f8eb-a22d-42b6-a72e-1dac82c4d5df"
+  ],
+  "inputFingerprint": "9fb33b43452acb9e45445327b38ae4d3ecca80a1573fd2d7854b317d7107de01",
+  "ranked": 8,
+  "min": 86.4,
+  "median": 91.8,
+  "below": [],
+  "belowTarget": [],
+  "targetCount": 8,
+  "targetRequired": 7,
+  "targetShare": 1,
+  "distributionPass": true,
+  "boringnessFailures": [],
+  "missing": [],
+  "liveness": {
+    "content": 7,
+    "simulations": 1,
+    "animations": 7,
+    "data": 1,
+    "live": 7,
+    "longestQuiet": [],
+    "chartFailures": [],
+    "bands": [
+      {
+        "id": "hook",
+        "content": 1,
+        "simulations": 0
+      },
+      {
+        "id": "path",
+        "content": 2,
+        "simulations": 1
+      },
+      {
+        "id": "loops",
+        "content": 2,
+        "simulations": 0
+      },
+      {
+        "id": "escape",
+        "content": 1,
+        "simulations": 0
+      },
+      {
+        "id": "finale",
+        "content": 1,
+        "simulations": 0
+      }
+    ],
+    "inertBands": [],
+    "complete": true,
+    "pass": true,
+    "revision": "2ca14b1322f078f60e216139438b4b0a5e41029f"
+  },
+  "errors": [],
+  "finale": {
+    "id": "no-loop-no-path",
+    "score": 91.2
+  },
+  "pass": true
+}

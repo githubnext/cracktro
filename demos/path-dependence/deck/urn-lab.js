@@ -1,289 +1,357 @@
-window.CracktroDeck.slide({
-  id: "urn-lab",
-  scope: true,
-  css: `
-    .ul-wrap { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; }
-    .ul-art { width: 100%; height: 100%; display: block; }
-    .ul-art text { fill: var(--pd-ink); }
-    .ul-art .ul-mono { font-family: var(--mono); font-weight: 650; letter-spacing: .03em; }
-    .ul-art .ul-muted { fill: var(--pd-muted); }
-    .ul-art .ul-amber { fill: var(--pd-path); }
-    .ul-art .ul-teal { fill: var(--pd-option); }
-    .ul-art .ul-blue { fill: var(--pd-blue); }
-    .ul-art .ul-coral { fill: var(--pd-lock); }
-    .ul-art rect.ul-cell { fill: none; stroke: var(--pd-rule); stroke-width: 2; transition: fill .25s, stroke .25s; }
-    .ul-art .ul-row { font: 700 15px/1 var(--mono); text-anchor: middle; }
-    .ul-art rect.ul-cell.opt { fill: color-mix(in srgb, var(--pd-option) 26%, transparent); stroke: var(--pd-option); }
-    .ul-art tspan.opt { fill: var(--pd-option); }
-    .ul-art rect.ul-cell.lead { fill: var(--pd-path); stroke: var(--pd-path); }
-    .ul-art rect.ul-cell.ent { fill: var(--pd-blue); stroke: var(--pd-blue); }
-    .ul-art tspan.lead, .ul-art tspan.ent { fill: var(--pd-bg); }
-    .ul-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-    .ul-line.opt { stroke: var(--pd-option); stroke-width: 3; opacity: .7; }
-    .ul-line.lead { stroke: var(--pd-path); stroke-width: 7; opacity: 1; }
-    .ul-line.ent { stroke: var(--pd-blue); stroke-width: 6; stroke-dasharray: 14 8; opacity: 1; }
-    .ul-entry, .ul-strip, .ul-prompt, .ul-entrant-read { transition: opacity .4s; }
-    .ul-art:not([data-entrant="on"]) .ul-entry { opacity: 0; }
-    .ul-art:not([data-strip="on"]) .ul-strip { opacity: 0; }
-    .ul-art:not([data-prompt="on"]) .ul-prompt { opacity: 0; }
-    .ul-art[data-prompt="on"] .ul-readout { opacity: 0; }
-    .ul-chip rect { fill: var(--pd-panel); stroke: var(--pd-rule); stroke-width: 2; }
-    .ul-chip.on rect { stroke: var(--pd-path); stroke-width: 4; }
-    .ul-verdict rect { stroke-width: 3; }
-    .ul-verdict[data-v="lock"] rect { fill: var(--pd-lock); stroke: var(--pd-lock); }
-    .ul-verdict[data-v="lock"] text { fill: var(--pd-bg); }
-    .ul-verdict[data-v="open"] rect { fill: none; stroke: var(--pd-option); stroke-dasharray: 10 7; }
-    .ul-verdict[data-v="open"] text { fill: var(--pd-option); }
-    .ul-verdict[data-v="none"] { opacity: 0; }
-    .ul-find { transition: opacity .35s; }
-    .ul-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; }
-    .ul-group { display: flex; align-items: center; gap: 8px; }
-    .ul-group > span { font: 650 21px/1 var(--mono); color: var(--pd-muted); text-transform: uppercase; letter-spacing: .05em; margin-right: 6px; }
-    .ul-controls button { padding: 10px 15px; font-size: 21px; }
-    .ul-controls .pd-synthetic { margin-left: auto; }
-    .cr-still .ul-art *, html.motion-off .ul-art * { transition: none !important; }
-    @media (prefers-reduced-motion: reduce) { .ul-art * { transition: none !important; } }
-  `,
-  build({ h, s, stepper, frame }) {
-    const D = window.PathUrnRuns;
-    const N = D.adopters, ENTRY = D.entry, DUR = 2600;
-    const MODES = ["weak", "linear", "strong"];
-    const LETTERS = ["A", "B", "C", "D", "E"];
-    const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
-    const pct = v => `${Math.round(v * 100)}%`;
+(() => {
+  const model = new URL("../sim/urn.js", document.currentScript.src).href;
+  const ALPHA = { weak: 0.6, linear: 1, strong: 2 };
+  const SEEDS = [1, 2, 3, 7, 10, 12];
+  const N = 240, ENTRY = 120, RUN_MS = 3000;
 
-    const run = (mode, seed, entrant) => D.runs[mode][entrant ? "entrant" : "plain"][seed - 1];
-    const tally = str => {
-      const cum = Object.fromEntries(LETTERS.map(k => [k, new Uint16Array(N + 1)]));
-      for (let i = 0; i < N; i++) for (const k of LETTERS) cum[k][i + 1] = cum[k][i] + (str[i] === k ? 1 : 0);
-      return cum;
-    };
-    const leaderAt = (cum, n, incumbentsOnly) => {
-      let best = "A";
-      for (const k of LETTERS) {
-        if (incumbentsOnly && k === "E") continue;
-        if (cum[k][n] > cum[best][n]) best = k;
-      }
-      return best;
-    };
-    const summarize = (mode, seed, entrant) => {
-      const str = run(mode, seed, entrant), cum = tally(str);
-      const lead = leaderAt(cum, N, false), from = N - 60;
-      const tail = Math.max(...LETTERS.map(k => cum[k][N] - cum[k][from])) / 60;
-      return { lead, share: cum[lead][N] / N, lock: tail >= .9, late: (cum.E[N] - cum.E[ENTRY]) / (N - ENTRY) };
-    };
+  window.CracktroDeck.slide({
+    id: "urn-lab",
+    scope: true,
+    css: `
+      .ul-wrap { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 10px; }
+      .ul-art { width: 100%; height: 100%; display: block; }
+      .ul-art text { fill: var(--pd-ink); }
+      .ul-art .ul-mono { font-family: var(--mono); font-weight: 650; letter-spacing: .03em; }
+      .ul-art .ul-muted { fill: var(--pd-muted); }
+      .ul-art .ul-amber { fill: var(--pd-path); }
+      .ul-art .ul-teal { fill: var(--pd-option); }
+      .ul-art .ul-blue { fill: var(--pd-blue); }
+      .ul-art .ul-coral { fill: var(--pd-lock); }
+      .ul-seed { fill: var(--pd-option); }
+      .ul-seed.lead { fill: var(--pd-path); }
+      .ul-seed.ent { fill: none; stroke: var(--pd-blue); stroke-width: 4; }
+      .ul-tick { fill: var(--pd-option); opacity: .55; }
+      .ul-tick.lead { fill: var(--pd-path); opacity: 1; }
+      .ul-tick.ent { fill: var(--pd-blue); opacity: 1; }
+      .ul-tick.on { animation: ul-pop .3s ease-out; }
+      .ul-tick.off { opacity: 0; }
+      @keyframes ul-pop { from { opacity: .1; } }
+      .ul-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+      .ul-line.opt { stroke: var(--pd-option); stroke-width: 3; opacity: .75; }
+      .ul-line.lead { stroke: var(--pd-path); stroke-width: 7; }
+      .ul-line.ent { stroke: var(--pd-blue); stroke-width: 6; stroke-dasharray: 14 8; }
+      .ul-line.ghost { stroke: var(--pd-muted); stroke-width: 4; opacity: .5; stroke-dasharray: 3 7; }
+      .ul-entry, .ul-strip, .ul-prompt, .ul-ghost, .ul-ent-seed { transition: opacity .4s; }
+      .ul-art:not([data-entrant="on"]) :is(.ul-entry, .ul-ent-seed) { opacity: 0; }
+      .ul-art:not([data-strip="on"]) .ul-strip { opacity: 0; }
+      .ul-art:not([data-prompt="on"]) .ul-prompt { opacity: 0; }
+      .ul-art:not([data-ghost="on"]) .ul-ghost { opacity: 0; }
+      .ul-art[data-prompt="on"] .ul-readout { opacity: 0; }
+      .ul-chip.on rect { stroke: var(--pd-path); stroke-width: 4; }
+      .ul-chip rect { fill: var(--pd-panel); stroke: var(--pd-rule); stroke-width: 2; }
+      .ul-verdict[data-v="lock"] rect { fill: none; stroke: var(--pd-lock); stroke-width: 3; }
+      .ul-verdict[data-v="lock"] text { fill: var(--pd-lock); }
+      .ul-verdict[data-v="open"] rect { fill: none; stroke: var(--pd-option); stroke-width: 3; stroke-dasharray: 10 7; }
+      .ul-verdict[data-v="open"] text { fill: var(--pd-option); }
+      .ul-verdict[data-v="none"] { opacity: 0; }
+      .ul-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; opacity: .85; }
+      .ul-group { display: flex; align-items: center; gap: 6px; }
+      .ul-group > span { font: 650 19px/1 var(--mono); color: var(--pd-muted); text-transform: uppercase; letter-spacing: .05em; margin-right: 4px; }
+      .ul-controls { transition: opacity .5s, visibility 0s; }
+      .ul-controls.ul-off { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+      .ul-controls button { padding: 8px 13px; font-size: 19px; }
+      .ul-controls .pd-synthetic { margin-left: auto; }
+      .cr-still .ul-art *, html.motion-off .ul-art * { transition: none !important; animation: none !important; }
+      @media (prefers-reduced-motion: reduce) { .ul-art * { transition: none !important; animation: none !important; } }
+    `,
+    build({ h, s, stepper, frame }) {
+      const LETTERS = ["A", "B", "C", "D", "E"];
+      const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
+      const pct = v => `${Math.round(v * 100)}%`;
+      const cfg = st => ({ alpha: ALPHA[st.mode], entrant: st.entrant, entry: ENTRY, quality: 3, adopters: N });
 
-    // Grid of 240 adopters, 20 by 12; one text per row keeps the letters a single word.
-    const COLS = 20, CELL = 30, GX = 0, GY = 50;
-    const rowTexts = Array.from({ length: N / COLS }, () => s("text", { class: "ul-row" }));
-    const cells = Array.from({ length: N }, (_, i) => {
-      const x = GX + (i % COLS) * CELL, y = GY + Math.floor(i / COLS) * CELL;
-      const label = s("tspan", { x: x + 13, y: y + 19 }, "");
-      rowTexts[Math.floor(i / COLS)].append(label);
-      const g = s("rect", { class: "ul-cell", x: x + 1, y: y + 1, width: 25, height: 25, rx: 5 });
-      return { g, label, cls: "", ch: "" };
-    });
-    const rowsY = GY + (ENTRY / COLS) * CELL - 2;
-
-    // Share-over-time chart.
-    const CX0 = 720, CX1 = 1600, CY0 = 92, CY1 = 412;
-    const X = n => CX0 + (CX1 - CX0) * n / N, Y = v => CY1 - (CY1 - CY0) * v;
-    const lines = Object.fromEntries(LETTERS.map(k => [k, s("path", { class: "ul-line opt", d: "", "data-cr-chart-mark": "" })]));
-    const ends = Object.fromEntries(LETTERS.map(k => [k, t(0, 0, "", 24, "ul-mono", { opacity: 0 })]));
-    const playhead = s("path", { d: "", stroke: "var(--pd-muted)", "stroke-width": 2, "stroke-dasharray": "3 6" });
-    const axis = s("g", {},
-      ...[0, .25, .5, .75, 1].map(v => s("g", {},
-        s("path", { d: `M${CX0} ${Y(v)}H${CX1}`, stroke: "var(--pd-rule)", "stroke-width": v ? 1.5 : 3 }),
-        t(CX0 - 14, Y(v) + 8, pct(v), 21, "ul-mono ul-muted", { "text-anchor": "end" }))),
-      ...[0, 60, 120, 180, 240].map(n => t(X(n), CY1 + 30, n === 240 ? "240 adopters" : String(n), 21, "ul-mono ul-muted", { "text-anchor": n === 240 ? "end" : "middle" })),
-      t(CX0, CY0 - 26, "SHARE OF ADOPTERS SO FAR", 22, "ul-mono ul-muted"));
-    const entryMark = s("g", { class: "ul-entry" },
-      s("path", { d: `M${X(ENTRY)} ${CY0 - 6}V${CY1}`, stroke: "var(--pd-blue)", "stroke-width": 3, "stroke-dasharray": "8 7" }),
-      t(X(ENTRY) + 12, CY0 + 18, "3× BETTER ENTRANT E ARRIVES", 20, "ul-mono ul-blue"),
-      s("path", { d: `M${GX - 4} ${rowsY}H${GX + COLS * CELL + 2}`, stroke: "var(--pd-blue)", "stroke-width": 4, "stroke-dasharray": "8 7" }),
-      t(GX + COLS * CELL + 10, rowsY + 7, "E", 22, "ul-mono ul-blue"));
-
-    // Readouts.
-    const leadBig = t(0, 512, "–", 92, "ul-mono", { "font-weight": 800 });
-    const leadSub = t(0, 550, "", 23, "ul-mono ul-muted");
-    const verdictText = t(494, 495, "", 22, "ul-mono", { "text-anchor": "middle" });
-    const verdict = s("g", { class: "ul-verdict", "data-v": "none" },
-      s("rect", { x: 400, y: 462, width: 188, height: 48, rx: 8 }), verdictText);
-    const entrantRead = t(0, 586, "", 23, "ul-mono ul-blue", { class: "ul-mono ul-entrant-read" });
-    const counter = t(GX + COLS * CELL, 436, "", 22, "ul-mono ul-muted", { "text-anchor": "end" });
-    const readout = s("g", { class: "ul-readout" }, t(0, 436, "LEADER SO FAR", 21, "ul-mono ul-muted"), leadBig, leadSub, verdict, entrantRead);
-
-    // Six histories strip.
-    const chips = [1, 2, 3, 4, 5, 6].map((seed, i) => {
-      const x = CX0 + i * 150, a = t(x + 14, 523, `HISTORY #${seed}`, 16, "ul-mono ul-muted"), b = t(x + 14, 556, "", 29, "ul-mono", { "font-weight": 800 }),
-        c = t(x + 14, 582, "", 17, "ul-mono ul-blue");
-      return { g: s("g", { class: "ul-chip" }, s("rect", { x, y: 498, width: 140, height: 96, rx: 10 }), a, b, c), b, c };
-    });
-    const strip = s("g", { class: "ul-strip" }, t(CX0, 488, "SAME RULES · SIX HISTORIES · FINAL LEADER", 20, "ul-mono ul-muted"), ...chips.map(c => c.g));
-
-    const prompt = s("g", { class: "ul-prompt" },
-      s("rect", { x: CX0 + 60, y: 150, width: 760, height: 230, rx: 18, fill: "var(--pd-panel)", stroke: "var(--pd-path)", "stroke-width": 3 }),
-      t(CX0 + 100, 205, "PREDICT", 24, "ul-mono ul-amber"),
-      t(CX0 + 100, 262, "Four practices. Same quality.", 40, "", { "font-weight": 750 }),
-      t(CX0 + 100, 312, "Each starts with one adopter.", 40, "", { "font-weight": 750 }),
-      t(CX0 + 100, 358, "Strong feedback: which one wins?", 30, "ul-amber", { "font-weight": 650 }));
-
-    const find = t(0, 30, "", 30, "ul-find", { "font-weight": 750 });
-    const art = s("svg", { class: "ul-art", viewBox: "0 0 1680 600", role: "img", "data-cr-chart": "" },
-      find, counter, ...cells.map(c => c.g), ...rowTexts, axis, entryMark, ...LETTERS.map(k => lines[k]), playhead,
-      ...LETTERS.map(k => ends[k]), readout, strip, prompt);
-
-    // Controls.
-    const btn = (label, on) => {
-      const b = h("button", { type: "button", "aria-pressed": "false" }, label);
-      b.addEventListener("click", on);
-      return b;
-    };
-    const modeBtns = MODES.map(m => btn(m, () => user({ mode: m })));
-    const seedBtns = [1, 2, 3, 4, 5, 6].map(n => btn(String(n), () => user({ seed: n })));
-    const entBtns = [btn("off", () => user({ entrant: false })), btn("on", () => user({ entrant: true }))];
-    const controls = h("div", { class: "ul-controls" },
-      h("div", { class: "ul-group", role: "group", "aria-label": "Feedback strength" }, h("span", {}, "Feedback"), ...modeBtns),
-      h("div", { class: "ul-group", role: "group", "aria-label": "History" }, h("span", {}, "History"), ...seedBtns),
-      h("div", { class: "ul-group", role: "group", "aria-label": "Better entrant" }, h("span", {}, "3× entrant"), ...entBtns),
-      btn("↻ replay", () => user({})),
-      h("span", { class: "pd-synthetic" }, "SYNTHETIC"));
-
-    let state = { mode: "strong", seed: 1, entrant: false }, cum = tally(run("strong", 1, false));
-    let shown = 0, target = 0, t0 = null, replaying = false;
-
-    function draw(n) {
-      shown = n;
-      const lead = n ? leaderAt(cum, n, true) : "";
-      const str = run(state.mode, state.seed, state.entrant);
-      for (let i = 0; i < N; i++) {
-        const c = cells[i], ch = i < n ? str[i] : "";
-        const cls = !ch ? "ul-cell" : ch === "E" ? "ul-cell ent" : ch === lead ? "ul-cell lead" : "ul-cell opt";
-        if (cls !== c.cls) { c.g.setAttribute("class", cls); c.label.setAttribute("class", cls.slice(8)); c.cls = cls; }
-        if (ch !== c.ch) { c.label.textContent = ch; c.ch = ch; }
-      }
-      const labels = [];
-      for (const k of LETTERS) {
-        const has = k !== "E" || state.entrant;
-        let d = "";
-        if (has && n) for (let i = 1; i <= n; i++) {
-          if (k === "E" && i < ENTRY) continue;
-          d += `${d ? "L" : "M"}${X(i).toFixed(1)} ${Y(cum[k][i] / i).toFixed(1)}`;
+      // Share of all adopters (seed adopters included) after each new adopter, from the run's pick string.
+      const series = (picks, entrant) => {
+        const c = [1, 1, 1, 1, 0], out = [c.slice()];
+        for (let i = 0; i < picks.length; i++) {
+          if (entrant && i === ENTRY) c[4] = 1;
+          c[LETTERS.indexOf(picks[i])]++;
+          out.push(c.slice());
         }
-        lines[k].setAttribute("d", d);
-        lines[k].setAttribute("class", `ul-line ${k === "E" ? "ent" : k === lead ? "lead" : "opt"}`);
-        if (d && (k !== "E" || n >= ENTRY)) labels.push({ k, y: Y(cum[k][n] / n), v: cum[k][n] / n });
-        else ends[k].setAttribute("opacity", 0);
-      }
-      labels.sort((a, b) => b.y - a.y);
-      labels.forEach((l, i) => { l.y = Math.min(l.y, i ? labels[i - 1].y - 26 : CY1 + 4); });
-      for (const l of labels) {
-        const e = ends[l.k];
-        e.setAttribute("x", X(n) + 12); e.setAttribute("y", l.y + 8); e.setAttribute("opacity", 1);
-        e.setAttribute("class", `ul-mono ${l.k === "E" ? "ul-blue" : l.k === lead ? "ul-amber" : "ul-teal"}`);
-        e.textContent = `${l.k} ${pct(l.v)}`;
-      }
-      playhead.setAttribute("d", n ? `M${X(n)} ${CY0 - 6}V${CY1}` : "");
-      counter.textContent = `ADOPTER ${n} / ${N}`;
-      const top = n ? leaderAt(cum, n, false) : "";
-      leadBig.textContent = top ? `${top} ${pct(cum[top][n] / n)}` : "–";
-      leadBig.setAttribute("class", `ul-mono ${top === "E" ? "ul-blue" : top ? "ul-amber" : "ul-muted"}`);
-      leadSub.textContent = top ? `${state.mode} feedback · history #${state.seed}` : "nobody has adopted yet";
-      if (n >= 60) {
-        const tail = Math.max(...LETTERS.map(k => cum[k][n] - cum[k][n - 60])) / 60;
-        verdict.dataset.v = tail >= .9 ? "lock" : "open";
-        verdictText.textContent = tail >= .9 ? "LOCKED IN" : "STILL OPEN";
-      } else verdict.dataset.v = "none";
-      entrantRead.textContent = !state.entrant ? "No entrant in this run"
-        : n <= ENTRY ? "Better entrant E arrives at adopter 120"
-        : `Entrant E won ${pct((cum.E[n] - cum.E[ENTRY]) / (n - ENTRY))} of later adopters`;
-    }
+        return out;
+      };
+      const leaderOf = (c, incumbents) => {
+        let best = 0;
+        for (let k = 1; k < (incumbents ? 4 : 5); k++) if (c[k] > c[best]) best = k;
+        return LETTERS[best];
+      };
 
-    function paintStrip() {
-      chips.forEach((c, i) => {
-        const r = summarize(state.mode, i + 1, state.entrant);
-        c.b.textContent = `${r.lead} ${pct(r.share)}`;
-        c.b.setAttribute("class", `ul-mono ${r.lead === "E" ? "ul-blue" : "ul-amber"}`);
-        c.c.textContent = state.entrant ? `E late ${pct(r.late)}` : r.lock ? "locked in" : "still open";
-        c.c.setAttribute("class", `ul-mono ${state.entrant ? "ul-blue" : r.lock ? "ul-coral" : "ul-teal"}`);
-        c.g.setAttribute("class", `ul-chip${i + 1 === state.seed ? " on" : ""}`);
+      // Left column: the four seed adopters, then the leader readout.
+      const seedDots = LETTERS.map((k, i) => {
+        const y = 104 + i * 52, dot = s("circle", { class: k === "E" ? "ul-seed ent" : "ul-seed", cx: 26, cy: y, r: 16 });
+        return { dot, g: s("g", { class: k === "E" ? "ul-ent-seed" : "" }, dot, t(56, y + 9, k === "E" ? "E · 3× weight" : k, 26, k === "E" ? "ul-mono ul-blue" : "ul-mono")) };
       });
-    }
+      const seeds = s("g", {}, t(0, 56, "SEED ADOPTERS", 20, "ul-mono ul-muted"), t(0, 78, "one each = 25% each", 20, "ul-mono ul-muted"), ...seedDots.map(d => d.g));
+      const leadBig = t(0, 452, "", 72, "ul-mono", { "font-weight": 800 });
+      const verdictText = t(110, 503, "", 21, "ul-mono", { "text-anchor": "middle" });
+      const verdict = s("g", { class: "ul-verdict", "data-v": "none" }, s("rect", { x: 0, y: 474, width: 220, height: 42, rx: 8 }), verdictText);
+      const entrantRead = t(0, 0, "", 28, "ul-mono ul-blue", { "font-weight": 800 });
+      const placeEntrant = () => { entrantRead.setAttribute("x", X(ENTRY) + 14); entrantRead.setAttribute("y", Y(.55)); };
+      const lockRule = t(0, 552, "", 18, "ul-mono ul-muted");
+      const readout = s("g", { class: "ul-readout" }, t(0, 386, "LEADER", 20, "ul-mono ul-muted"), leadBig, verdict, lockRule);
 
-    function apply(next, { instant, prompt: showPrompt, strip: showStrip, text }) {
-      state = { ...state, ...next };
-      cum = tally(run(state.mode, state.seed, state.entrant));
-      art.dataset.entrant = state.entrant ? "on" : "off";
-      art.dataset.prompt = showPrompt ? "on" : "off";
-      if (showStrip !== undefined) art.dataset.strip = showStrip ? "on" : "off";
-      modeBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(MODES[i] === state.mode)));
-      seedBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(i + 1 === state.seed)));
-      entBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(!!i === state.entrant)));
-      paintStrip();
-      find.textContent = text;
-      target = showPrompt ? 0 : N;
-      t0 = null;
-      replaying = !instant && target > 0 && !window.CracktroDeck.reducedMotion();
-      draw(replaying ? 0 : target);
-      art.setAttribute("aria-label", `${text} ${describeNow()}`);
-    }
-    function describeNow() {
-      const r = summarize(state.mode, state.seed, state.entrant);
-      return `Synthetic run: ${state.mode} feedback, history ${state.seed}, entrant ${state.entrant ? "on" : "off"}. Final leader ${r.lead} with ${pct(r.share)} of 240 adopters; ${r.lock ? "locked in" : "still open"}${state.entrant ? `; entrant took ${pct(r.late)} of the 120 later adopters` : ""}.`;
-    }
-    function user(next) {
-      const merged = { ...state, ...next }, r = summarize(merged.mode, merged.seed, merged.entrant);
-      apply(next, { instant: false, prompt: false, strip: true,
-        text: `${merged.mode} feedback, history #${merged.seed}: ${r.lead} ends at ${pct(r.share)}${merged.entrant ? `, entrant ${pct(r.late)} of later adopters` : ""}.` });
-    }
+      // Main chart: share of adopters over time, starting at 25% each.
+      const CX0 = 380, CX1 = 1530, CY0 = 40, CY1 = 400;
+      const RY = 418;
+      const X = n => CX0 + (CX1 - CX0) * n / N, Y = v => CY1 - (CY1 - CY0) * v;
+      const lines = LETTERS.map(() => s("path", { class: "ul-line opt", d: "" }));
+      const ghosts = LETTERS.map(() => s("path", { class: "ul-line ghost", d: "" }));
+      const ghostLabel = t(0, 0, "", 21, "ul-mono ul-muted");
+      const ends = LETTERS.map(() => t(0, 0, "", 24, "ul-mono", { opacity: 0 }));
+      const axis = s("g", {},
+        ...[0, .25, .5, .75, 1].map(v => s("g", {},
+          s("path", { d: `M${CX0} ${Y(v)}H${CX1}`, stroke: "var(--pd-rule)", "stroke-width": v ? 1.5 : 3 }),
+          t(CX0 - 12, Y(v) + 8, pct(v), 20, "ul-mono ul-muted", { "text-anchor": "end" }))),
+        t(CX0, Y(1) - 16, "SHARE OF ALL ADOPTERS", 17, "ul-mono ul-muted"),
+        s("circle", { cx: CX0, cy: Y(.25), r: 9, fill: "var(--pd-option)" }));
+      placeEntrant();
+      const entryMark = s("g", { class: "ul-entry" },
+        s("path", { d: `M${X(ENTRY)} ${CY0}V${RY + 40}`, stroke: "var(--pd-blue)", "stroke-width": 3, "stroke-dasharray": "8 7" }),
+        t(X(ENTRY), RY + 60, "E ARRIVES AT 120 · 3× PICK WEIGHT", 18, "ul-mono ul-blue", { "text-anchor": "middle" }),
+        entrantRead);
 
-    const BEATS = [
-      [{ mode: "strong", seed: 1, entrant: false }, { prompt: true, strip: false, text: "Equal options, equal quality. Make a prediction first." }],
-      [{ mode: "strong", seed: 1, entrant: false }, { strip: false, text: "History #1: B takes 98%, and nothing about B was better." }],
-      [{ mode: "strong", seed: 4, entrant: false }, { strip: true, text: "History #4: A takes 100%. Six histories, three different winners." }],
-      [{ mode: "strong", seed: 4, entrant: true }, { strip: true, text: "A 3× better entrant arrives at adopter 120 and is shut out." }],
-      [{ mode: "weak", seed: 4, entrant: true }, { strip: true, text: "Weak feedback: no lock-in, and the better entrant gains ground." }],
-    ];
-    const descriptions = [
-      "Strong feedback, history 1, replayed: B becomes the path and ends with 98 percent of 240 adopters. B had no advantage; early chance picks plus feedback selected it. The run is locked in.",
-      "Same rules, history 4: A ends with 100 percent. Across six histories the winners are B, B, C, A, C, C, each above 90 percent. History, not quality, picks the winner.",
-      "A three-times-better entrant E arrives at adopter 120 under strong feedback. It wins 0 percent of the 120 later adopters in history 4, and at most 1 percent in any history. Lock-in shuts out the superior option.",
-      "Weak feedback, same history and entrant: no practice locks in, the leader D ends at 32 percent, and the entrant wins 13 percent of later adopters, 11 to 33 percent across the six histories.",
-    ];
-    const el = frame("Synthetic experiment · urn lab", "Same rules, different history, different winner",
-      "Each adopter picks a practice with odds that grow with its adopters so far. Only chance early picks differ between runs.",
-      h("div", { class: "ul-wrap" }, art, controls),
-      h("span", {}, "SYNTHETIC: 36 precomputed generalized-urn runs (refresh/urn-runs.mjs), after Arthur (1989). Caveat: urns build feedback in from the start, a simulation necessity, not theory (Sydow et al. 2009, PDF p. 5, fn. 3)."));
+      // Adoption ribbon: one tick per adopter, on the chart's time axis.
+      const TW = (CX1 - CX0) / N;
+      const ticks = Array.from({ length: N }, (_, i) => s("rect", { class: "ul-tick off", "data-cr-chart-mark": "", x: (X(i) + .5).toFixed(1), y: RY, width: (TW - 1).toFixed(1), height: 34 }));
+      const ribbon = s("g", {}, ...ticks,
+        t(CX0, RY + 60, "each tick = one adopter", 18, "ul-mono ul-muted"),
+        t(CX1, RY + 60, "240 adopters", 18, "ul-mono ul-muted", { "text-anchor": "end" }));
 
-    const st = stepper(4, {
-      el,
-      describe: descriptions,
-      onStep(i, _total, meta) {
-        const [next, opts] = BEATS[i];
-        apply(next, { instant: meta?.instant, ...opts });
-      },
-    });
+      // Six seeds under strong feedback: the final leader of each.
+      const chips = SEEDS.map((seed, i) => {
+        const x = CX0 + 360 + i * 130, b = t(x + 64, 572, "", 26, "ul-mono", { "text-anchor": "middle", "font-weight": 800 });
+        return { seed, g: s("g", { class: "ul-chip" }, s("rect", { x, y: 512, width: 118, height: 76, rx: 10 }), t(x + 64, 538, `seed ${seed}`, 17, "ul-mono ul-muted", { "text-anchor": "middle" }), b), b };
+      });
+      const stripHead = t(CX0, 560, "", 21, "ul-mono ul-muted");
+      const strip = s("g", { class: "ul-strip" }, stripHead, ...chips.map(c => c.g));
 
-    return {
-      el, group: "path", stepNav: true,
-      notes: "What: Replay one synthetic adoption urn: equal practices, different early chance, strong or weak feedback.\nWhy: It shows nonergodicity and inefficiency directly: history picks the winner and a better entrant gets shut out.\nWhen: Ask for a prediction first, then replay; end on weak feedback before moving to the four loops.",
-      ...st,
-      tick(time) {
-        if (!replaying) return;
-        if (t0 === null) t0 = time;
-        const n = Math.min(target, Math.floor((time - t0) / DUR * target));
-        if (n !== shown) draw(n);
-        if (n >= target) replaying = false;
-      },
-      remaining() {
-        if (!replaying) return 0;
-        return t0 === null ? DUR : Math.max(0, DUR - (window.CracktroDeck.now() - t0));
-      },
-      still() {
-        st.still();
-        replaying = false;
-        draw(target);
-      },
-    };
-  },
-});
+      const prompt = s("g", { class: "ul-prompt" },
+        s("rect", { x: CX0 + 200, y: 110, width: 700, height: 170, rx: 18, fill: "var(--pd-panel)", stroke: "var(--pd-path)", "stroke-width": 3 }),
+        t(CX0 + 240, 160, "PREDICT", 24, "ul-mono ul-amber"),
+        t(CX0 + 240, 222, "Strong feedback.", 44, "", { "font-weight": 750 }),
+        t(CX0 + 240, 260, "Which of A–D ends on top?", 30, "ul-amber", { "font-weight": 650 }));
+
+      const msg = t(CX0, 300, "", 26, "ul-mono ul-coral");
+      const art = s("svg", { class: "ul-art", viewBox: "0 0 1680 600", role: "img", "data-cr-chart": "" },
+        seeds, readout, axis, entryMark, ...ghosts, ghostLabel, ...lines, ...ends, ribbon, strip, prompt, msg);
+
+      const btn = (label, on) => {
+        const b = h("button", { type: "button", "aria-pressed": "false" }, label);
+        b.addEventListener("click", on);
+        return b;
+      };
+      const MODES = Object.keys(ALPHA);
+      const modeBtns = MODES.map(m => btn(m, () => user({ mode: m })));
+      const seedBtns = SEEDS.map(n => btn(String(n), () => user({ seed: n })));
+      const entBtns = [btn("off", () => user({ entrant: false })), btn("on", () => user({ entrant: true }))];
+      const controls = h("div", { class: "ul-controls" },
+        h("div", { class: "ul-group", role: "group", "aria-label": "Feedback strength" }, h("span", {}, "Feedback"), ...modeBtns),
+        h("div", { class: "ul-group", role: "group", "aria-label": "Seed" }, h("span", {}, "Seed"), ...seedBtns),
+        h("div", { class: "ul-group", role: "group", "aria-label": "Better entrant" }, h("span", {}, "Entrant"), ...entBtns),
+        btn("↻ replay", () => user({})),
+        h("span", { class: "pd-synthetic" }, "SYNTHETIC"));
+
+      let state = { mode: "strong", seed: 1, entrant: false }, view = { prompt: true, strip: false };
+      let slide = null, startedAt = 0, token = 0, pending = false, lastPicks = null, deferred = null;
+      const cache = new Map();
+      let queue = Promise.resolve();
+
+      function paint(picks) {
+        if (picks === lastPicks) return;
+        lastPicks = picks;
+        const cs = series(picks, state.entrant), n = picks.length, last = cs[n], tot = last.reduce((a, b) => a + b, 0);
+        const lead = n ? leaderOf(last, true) : "";
+        const cls = k => (k === "E" ? "ent" : k === lead ? "lead" : "opt");
+        LETTERS.forEach((k, j) => {
+          let d = "";
+          if (k !== "E" || state.entrant) for (let i = 0; i <= n; i++) {
+            if (k === "E" && i < ENTRY) continue;
+            const c = cs[i], all = c.reduce((a, b) => a + b, 0);
+            d += `${d ? "L" : "M"}${X(i).toFixed(1)} ${Y(c[j] / all).toFixed(1)}`;
+          }
+          lines[j].setAttribute("d", d);
+          lines[j].setAttribute("class", `ul-line ${cls(k)}`);
+          seedDots[j].dot.setAttribute("class", `ul-seed ${cls(k)}`);
+        });
+        const labels = LETTERS.map((k, j) => ({ k, j, v: last[j] / tot, y: Y(last[j] / tot) }))
+          .filter(l => n && (l.k !== "E" || (state.entrant && n > ENTRY)));
+        ends.forEach(e => e.setAttribute("opacity", 0));
+        labels.sort((a, b) => b.y - a.y);
+        labels.forEach((l, i) => { l.y = Math.min(l.y, i ? labels[i - 1].y - 26 : CY1 + 4); });
+        for (const l of labels) {
+          const e = ends[l.j];
+          e.setAttribute("x", X(n) + 12); e.setAttribute("y", l.y + 8); e.setAttribute("opacity", 1);
+          e.setAttribute("class", `ul-mono ${l.k === "E" ? "ul-blue" : l.k === lead ? "ul-amber" : "ul-teal"}`);
+          e.textContent = l.k === "E" ? `E ${pct(l.v)}` : `${l.k} ${pct(l.v)}`;
+        }
+        for (let i = 0; i < N; i++) {
+          const k = picks[i], c = !k ? "ul-tick off" : `ul-tick on ${cls(k)}`;
+          if (ticks[i].getAttribute("class") !== c) ticks[i].setAttribute("class", c);
+        }
+        const top = n ? leaderOf(last, false) : "";
+        leadBig.textContent = top ? `${top} ${pct(last[LETTERS.indexOf(top)] / tot)}` : "";
+        leadBig.setAttribute("class", `ul-mono ${top === "E" ? "ul-blue" : "ul-amber"}`);
+        if (n >= 60) {
+          const tail = picks.slice(n - 60), share = Math.max(...LETTERS.map(k => tail.split(k).length - 1)) / 60;
+          verdict.dataset.v = share >= .9 ? "lock" : "open";
+          verdictText.textContent = share >= .9 ? "LOCKED IN" : "STILL OPEN";
+        } else verdict.dataset.v = "none";
+        lockRule.textContent = n >= 60 ? "locked = ≥90% of last 60" : "";
+        const later = n - ENTRY;
+        entrantRead.textContent = !state.entrant ? "" : later <= 0 ? "E arrives at 120"
+          : `E: ${picks.slice(ENTRY).split("E").length - 1} of ${later} picks after arrival`;
+      }
+
+      function paintGhost(picks) {
+        ghosts.forEach(g => g.setAttribute("d", ""));
+        if (!picks) { ghostLabel.textContent = ""; return; }
+        const cs = series(picks, state.entrant), last = cs[N], lead = LETTERS.indexOf(leaderOf(last, true));
+        for (let j = 0; j < 4; j++) {
+          let d = "";
+          for (let i = 0; i <= N; i += 2) { const c = cs[i]; d += `${d ? "L" : "M"}${X(i).toFixed(1)} ${Y(c[j] / c.reduce((a, b) => a + b, 0)).toFixed(1)}`; }
+          if (j === lead) ghosts[j].setAttribute("d", d);
+        }
+        const v = last[lead] / last.reduce((a, b) => a + b, 0);
+        ghostLabel.setAttribute("x", X(150)); ghostLabel.setAttribute("y", Y(v) - 16);
+        ghostLabel.textContent = `strong, same seed: ${LETTERS[lead]} ${pct(v)}`;
+      }
+
+      // Final state of any run, computed on the separate sweep simulator (serialized).
+      const finalOf = (sweep, st) => {
+        const key = `${st.mode}/${st.seed}/${st.entrant}`;
+        if (!cache.has(key)) {
+          const p = queue.then(async () => {
+            await sweep.reset({ config: cfg(st), seed: st.seed });
+            const rid = sweep.runId;
+            let off = null;
+            const done = new Promise(resolve => {
+              off = sweep.subscribe(snap => {
+                if (snap.runId === rid && snap.state?.adopted === N) resolve(snap.state);
+              });
+            });
+            await sweep.seek({ step: N });
+            const out = await done;
+            off?.();
+            return out;
+          });
+          queue = p.catch(() => {});
+          cache.set(key, p);
+        }
+        return cache.get(key);
+      };
+
+      async function play(instant) {
+        const my = ++token, sims = slide?.sims?.sims, run = sims?.run, sweep = sims?.sweep;
+        lastPicks = null;
+        paint("");
+        if (!run || run.status === "FAILED" || !sweep || sweep.status === "FAILED") {
+          if (run?.status === "FAILED" || sweep?.status === "FAILED") { msg.textContent = "Simulator unavailable"; pending = false; }
+          else deferred = !!instant;
+          return;
+        }
+        try {
+          await run.ready; await sweep.ready;
+          if (my !== token || slide?.sims?.sims?.run !== run) return;
+          const strongTwin = state.mode !== "strong" ? finalOf(sweep, { ...state, mode: "strong" }) : null;
+          const rows = view.strip ? Promise.all(SEEDS.map(seed => finalOf(sweep, { ...state, seed }))) : null;
+          await run.pause().catch(() => {});
+          await run.reset({ config: cfg(state), seed: state.seed });
+          if (my !== token) return;
+          if (instant || view.prompt) await run.seek({ step: view.prompt ? 0 : N });
+          else await run.start();
+          paintGhost(strongTwin ? (await strongTwin).picks : null);
+          if (rows) {
+            const finals = await rows;
+            if (my !== token) return;
+            stripHead.textContent = state.entrant ? "E's share after 120" : "six seeds' winners";
+            chips.forEach((c, i) => {
+              const f = finals[i];
+              c.b.textContent = state.entrant ? `E ${pct(f.entrantLate)}` : `${f.leader} ${pct(f.leaderShare)}`;
+              c.b.setAttribute("class", `ul-mono ${state.entrant ? "ul-blue" : f.locked ? "ul-amber" : "ul-teal"}`);
+              c.g.setAttribute("class", `ul-chip${c.seed === state.seed ? " on" : ""}`);
+            });
+          }
+        } catch (e) {
+          if (my === token) { msg.textContent = "Simulator unavailable"; pending = false; console.error(e); }
+        }
+      }
+
+      function apply(next, opts) {
+        state = { ...state, ...next };
+        view = { prompt: !!opts.prompt, strip: opts.strip ?? view.strip };
+        art.dataset.entrant = state.entrant ? "on" : "off";
+        art.dataset.prompt = view.prompt ? "on" : "off";
+        art.dataset.strip = view.strip ? "on" : "off";
+        art.dataset.ghost = state.mode !== "strong" ? "on" : "off";
+        modeBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(MODES[i] === state.mode)));
+        seedBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(SEEDS[i] === state.seed)));
+        entBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(!!i === state.entrant)));
+        art.setAttribute("aria-label", `Synthetic urn simulation: ${state.mode} feedback, seed ${state.seed}, entrant ${state.entrant ? "on" : "off"}. ${opts.text || ""}`);
+        pending = !view.prompt;
+        startedAt = window.CracktroDeck.now();
+        msg.textContent = "";
+        if (lead) lead.textContent = opts.lead || LEAD;
+        return play(opts.instant || window.CracktroDeck.reducedMotion());
+      }
+      const user = next => apply(next, { strip: true });
+
+      const LEAD = "Each adopter favours what's already popular. Only early luck differs.";
+      const BEATS = [
+        [{ mode: "strong", seed: 1, entrant: false }, { prompt: true, strip: false, lead: LEAD }],
+        [{ mode: "strong", seed: 1, entrant: false }, { strip: false, lead: "Early luck snowballs: equal-quality C ends with 96%." }],
+        [{ mode: "strong", seed: 7, entrant: false }, { strip: true, lead: "Same rules, new seed: A wins. Six seeds, four winners." }],
+        [{ mode: "strong", seed: 7, entrant: true }, { strip: true, lead: "A latecomer with 3× the pick weight can't break in: 0% after adopter 120." }],
+        [{ mode: "weak", seed: 7, entrant: true }, { strip: true, lead: "Weaken feedback instead: nothing locks in; E wins 20% of later adopters." }],
+      ];
+      const descriptions = [
+        "Strong feedback, seed 1: C ends with 96 percent of all adopters and locks in. C was no better; early luck plus feedback chose it.",
+        "Same rules, seed 7: A ends with 97 percent. Six seeds give four different winners, A, B, C and D, each locked in.",
+        "An entrant E with three times the pick weight arrives at adopter 120 under strong feedback. It wins 0 percent of the 120 later adopters in all six seeds.",
+        "Weak feedback, seed 7, with the entrant: nothing locks in, leader C ends at 27 percent, and E wins 20 percent of later adopters, 13 to 26 percent across six seeds. The strong-feedback trace stays ghosted on the same scale.",
+      ];
+      const el = frame("Synthetic experiment · urn lab", "Strong feedback: history, not quality, picks the winner",
+        LEAD,
+        h("div", { class: "ul-wrap" }, art, controls),
+        h("span", {}, "SYNTHETIC. Urns build feedback in from the start (fn. 3)."));
+
+      const lead = el.querySelector(".pd-lead");
+      const st = stepper(4, {
+        el,
+        describe: descriptions,
+        onStep(i, _total, meta) {
+          const [next, opts] = BEATS[i];
+          controls.classList.toggle("ul-off", i < BEATS.length - 1);
+          apply(next, { instant: meta?.instant, ...opts });
+        },
+      });
+
+      slide = {
+        el, group: "path", stepNav: true,
+        notes: "What: A live synthetic urn simulation: four equal practices, strong or weak feedback, an optional 3x better latecomer. Illustrative, not the paper's model.\nWhy: Nonergodicity and inefficiency, seen directly: history picks the winner and the better entrant is shut out.\nWhen: Get a prediction first; end on weak feedback before the four loops.",
+        ...st,
+        remaining() {
+          return pending ? Math.max(0, RUN_MS - (window.CracktroDeck.now() - startedAt)) : 0;
+        },
+        async still() {
+          st.still();
+          await slide.sims?.sims?.run?.ready?.catch(() => {});
+          const [next, opts] = BEATS[st.steps()[0]] ?? BEATS[4];
+          await apply(next, { ...opts, instant: true });
+        },
+      };
+      CracktroSim.attach(slide, {
+        autostart: false,
+        sims: {
+          run: { model, seed: 1, config: cfg(state) },
+          sweep: { model, seed: 1, config: cfg(state) },
+        },
+        ready(sims) {
+          if (slide?.sims?.sims !== sims) return;
+          sims.run.onFrame?.(snap => { if (snap.runId === sims.run.runId && snap.state) { paint(snap.state.picks); if (snap.state.adopted >= N) pending = false; } });
+          if (deferred !== null) { const instant = deferred; deferred = null; play(instant); }
+        },
+      });
+      return slide;
+    },
+  });
+})();
