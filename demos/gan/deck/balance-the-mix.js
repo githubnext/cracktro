@@ -82,18 +82,17 @@ window.CracktroDeck.slide({
           h("div", { class:"gan-mono mix-range" },
             h("span", { "aria-hidden":"true" }, "0%"), slider, h("span", { "aria-hidden":"true" }, "100%"))),
         h("div", { class:"mix-prediction" }, mode, prompt)));
-    const question = "Which ticket gives the fake away?";
-    const answer = "When the mixes match, the judge can only guess.";
+    const heading = "When the mixes match, the judge can only guess.";
     const el = frame(
       "BEST RESPONSE / TWO CATEGORIES",
-      question,
-      "An overprinted ticket is more likely to be fake.",
+      heading,
+      "Which ticket gives the fake away? An overprinted ticket is more likely to be fake.",
       bench,
       "Goodfellow et al. · Fig. 1(b,d) · Eq. 2 (Prop. 1) & Thm. 1, pp. 3–5",
     );
     el.classList.add("mix-slide");
-    const title = el.querySelector("h2"), lead = el.querySelector(".gan-lead");
-    const leads = ["An overprinted ticket is more likely to be fake.", "Neither ticket shape gives the fake away any more."];
+    const lead = el.querySelector(".gan-lead");
+    const leads = ["Which ticket gives the fake away? An overprinted ticket is more likely to be fake.", "Neither ticket shape gives the fake away any more."];
 
     const percent = fraction => `${Number((100 * fraction).toFixed(1))}%`;
     let mix;
@@ -103,7 +102,6 @@ window.CracktroDeck.slide({
       const tilt = (50 - a) * .19;
       mix = { "--ink-a": shares[0] / 100, "--ink-b": shares[1] / 100 };
       el.dataset.match = String(a === 50);
-      if (title.textContent !== (a === 50 ? answer : question)) title.textContent = a === 50 ? answer : question;
       lead.textContent = leads[a === 50 ? 1 : 0];
       beam.style.transform = `rotate(${tilt}deg)`;
       pans.forEach(({ generated, score, moving, stack }, i) => {
