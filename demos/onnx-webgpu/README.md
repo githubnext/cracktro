@@ -31,6 +31,10 @@ slides, a second pitch joins the motor as the new route hands off its work.
 Both fade out for the benchmark. The two side-by-side comparisons and the
 ontology stay silent.
 
+The slide experiences own the factory and reveal graphs and the local score
+layers. The same `?score=1` gate controls both the synth and those layers;
+the shared band music stays in `deck.js`.
+
 The deck uses the shared Cracktro engine from this checkout and doesn't change
 the repository's generated starter demo. [Slide notes and captions](slides.md)
 explain the mechanism and [the benchmark refresh plan](refresh/onnx-webgpu-benchmarks.md)

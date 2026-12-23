@@ -1,3 +1,5 @@
+const scoreEnabled = new URLSearchParams(location.search).get("score") === "1";
+
 // Return Path: the prompt's two stacked fifths become the motor and its
 // handoff. Both wind down as the benchmark replaces the mechanism.
 function factorySound() {
@@ -20,24 +22,11 @@ function factorySound() {
       attention: station(52, 59),
       recurrence: station(59, 66),
     },
-    slides: {
-      title: {
-        motor: { instrument: "drone", notes: [52], gain: .013,
-          bind: { pan: { source: "--factory-output", range: [-.25, .25] } } },
-        feed: { instrument: "pluck", motif: "feed", everyBars: 8, probability: .6, gain: .029 },
-      },
-      "draft-topk": false,
-      "int4-verification": false,
-      finale: {
-        echo: { instrument: "glass", motif: "return", beats: 1.5, everyBars: 10,
-          probability: .6, gain: .021, cutoff: 850 },
-      },
-    },
   } });
 }
 
 window.CracktroDeck.create({
-  sound: new URLSearchParams(location.search).get("score") === "1" ? factorySound() : undefined,
+  sound: scoreEnabled ? factorySound() : undefined,
   scoreButton: true,
   animationLoops: 1,
   solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },
@@ -225,7 +214,11 @@ window.CracktroDeck.create({
       show(0);
       return {
         el,
-        ...(comparison ? { describe: comparison.describe } : { graph: revealGraph }),
+        describe: comparison?.describe,
+        experience: {
+          graph: comparison ? undefined : revealGraph,
+          soundtrack: comparison && scoreEnabled ? false : undefined,
+        },
         enter(dir) { controller.enter(dir); show(controller.current()); },
         onNext() { if (!controller.onNext()) return false; show(controller.current()); return true; },
         onPrev() { if (!controller.onPrev()) return false; show(controller.current()); return true; },
@@ -234,6 +227,6 @@ window.CracktroDeck.create({
         still() { controller.still(); show(controller.current()); },
       };
     };
-    return { node, wire, flow, label, layer, diagram, sideDiagram, factory, factoryGraph, scene };
+    return { node, wire, flow, label, layer, diagram, sideDiagram, factory, factoryGraph, scene, scoreEnabled };
   },
 });
