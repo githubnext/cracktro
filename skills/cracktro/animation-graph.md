@@ -12,6 +12,14 @@ arm to share its angle.
 
 ## Choose the smallest clock
 
+Run `node <skill-dir>/build/cli.mjs --lint-animations` from the deck root
+to add animation checks to ordinary `--lint`. The
+`deck/animation-clock` warning flags CSS animations and transitions, browser
+animation and timer calls, direct clock reads and `tick` hooks that don't
+draw from the applied frame. It checks for a second clock even on slides
+with a graph. Use `--strict` to fail on warnings. This is a static heuristic:
+review non-animation timers separately and check indirect helper calls by hand.
+
 For several outputs, [experience](experience.md) compiles named signals to
 this same loop or accepts the native `graph` below. Use one declaration.
 

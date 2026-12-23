@@ -54,7 +54,7 @@
     .wl .wl-road { position: relative; height: 50px; border-bottom: 6px dotted var(--line); }
     .wl .wl-road svg { display: block; }
     .wl .wl-hat { position: absolute; right: 0; bottom: 2px; width: 72px; }
-    .wl .wl-marker { position: absolute; left: 0; right: 124px; bottom: 2px; transform: translateX(calc(var(--march, 0) * 100%)); transition: transform 1.1s steps(12); }
+    .wl .wl-marker { position: absolute; left: 0; right: 124px; bottom: 2px; transform: translateX(calc(var(--march, 0) * 100%)); }
     .wl .wl-column { width: 78px; margin-left: -8px; }
     .wl .wl-clock-words { display: block; margin-top: 6px; font: 600 20px/1.2 var(--mono); color: var(--soft); }
     .wl .wl-right { position: absolute; right: 64px; top: 190px; width: 460px; display: grid; gap: 14px; }
@@ -88,8 +88,6 @@
     .wl .wl-controls button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: #1b1405; }
     .wl .wl-controls :is(button,input):focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
     .wl .wl-controls input[type="range"] { width: 380px; height: 32px; accent-color: var(--gold); }
-    .wl.cr-still .wl-marker, html.motion-off .wl .wl-marker { transition: none; }
-    @media (prefers-reduced-motion: reduce) { .wl .wl-marker { transition: none; } }
   `;
 
   /** @returns {Partial<CracktroDeck.Theme>} */

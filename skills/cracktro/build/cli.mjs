@@ -26,6 +26,7 @@ Run after your site's build, which must copy the deck into outDir/<page>/
   --check            Validate source slides/index and report deck diagnostics; write nothing
   --images           Validate images.json and generate local images.js before preview
   --lint             Statically lint deck JS, CSS, slides.md parity, and optional --tests
+  --lint-animations  Include warnings for animation outside the graph (implies --lint)
   --tests PATH       Test file or directory to lint with --lint (repeatable)
   --strict           Treat --lint warnings as non-zero exit errors
   --split            Break monolithic deck.js / multi-slide deck/*.js into one file per slide
@@ -46,6 +47,7 @@ try {
   let check = false;
   let images = false;
   let lint = false;
+  let animations = false;
   let strict = false;
   let split = false;
   let dryRun = false;
@@ -59,6 +61,7 @@ try {
       if (flag === "--check") { check = true; continue; }
       if (flag === "--images") { images = true; continue; }
       if (flag === "--lint") { lint = true; continue; }
+      if (flag === "--lint-animations") { lint = true; animations = true; continue; }
       if (flag === "--strict") { strict = true; continue; }
       if (flag === "--split") { split = true; continue; }
       if (flag === "--dry-run") { dryRun = true; continue; }
@@ -101,7 +104,7 @@ try {
         if (check) process.exitCode = 1;
       }
     } else if (lint && !check) {
-      const report = runLint({ root: options.root, deck: options.deck, slides: options.slides, tests });
+      const report = runLint({ root: options.root, deck: options.deck, slides: options.slides, tests, animations });
       for (const finding of report.findings) console.error(`cracktro: ${formatFinding(finding)}`);
       const summary = `linted ${report.slides.length} slides${report.testFiles.length ? ` + ${report.testFiles.length} test file(s)` : ""}: ${report.errors.length} error(s), ${report.warnings.length} warning(s)`;
       console.log(`cracktro: ${summary}`);
@@ -117,7 +120,7 @@ try {
       console.log("cracktro: slide order (from canonical slides):");
       for (const { band, slides } of result.order) console.log(`  ${band} -> ${slides.map(id => `#${id}`).join(" -> ")}`);
       if (lint) {
-        const report = runLint({ root: options.root, deck: options.deck, slides: options.slides, tests });
+        const report = runLint({ root: options.root, deck: options.deck, slides: options.slides, tests, animations });
         for (const finding of report.findings) console.error(`cracktro: ${formatFinding(finding)}`);
         console.log(`cracktro: linted ${report.slides.length} slides: ${report.errors.length} error(s), ${report.warnings.length} warning(s)`);
         if (report.errors.length || (strict && report.warnings.length)) process.exitCode = 1;

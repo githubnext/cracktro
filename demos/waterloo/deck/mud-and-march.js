@@ -4,12 +4,11 @@ window.CracktroDeck.slide({
   css: `
     .wl-mud-and-march .wl-foot { display: none; }
     .wl-mud-and-march .mud-split { position: absolute; left: 954px; top: 0; bottom: 0; width: 12px; background: var(--ink); }
-    .wl-mud-and-march :is(.wl-head,.mud-answer) { top: 72px; width: 800px; max-width: 800px; padding: 30px 40px 36px; transition: opacity .5s; }
-    .wl-mud-and-march .wl-head { left: 77px; }
-    .wl-mud-and-march .mud-answer { position: absolute; left: 1043px; color: var(--gold); }
+    .wl-mud-and-march :is(.wl-head,.mud-answer) { top: 72px; width: 800px; max-width: 800px; padding: 30px 40px 36px; opacity: calc(var(--fade) * var(--beat-seconds) / .5); }
+    .wl-mud-and-march .wl-head { left: 77px; --fade: var(--reveal-1, 0); }
+    .wl-mud-and-march .mud-answer { position: absolute; left: 1043px; color: var(--gold); --fade: var(--reveal-2, 0); }
     .wl-mud-and-march :is(.wl-head h2,.mud-answer) { font-size: 84px; line-height: 1.04; font-weight: 800; text-wrap: balance; }
     .wl-mud-and-march .wl-head h2::after { content: "."; }
-    .wl-mud-and-march[data-step="0"] :is(.wl-head,.mud-answer), .wl-mud-and-march[data-step="1"] .mud-answer { opacity: 0; }
   `,
   build({ h, C, diorama, mix3, smooth, hash, shade, terrain }) {
     const SINK = .14, COLUMN = 5.1;
