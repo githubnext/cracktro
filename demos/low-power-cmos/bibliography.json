@@ -1,0 +1,63 @@
+{
+  "records": [
+    {
+      "DOI": "10.1109/4.126534",
+      "URL": "https://www.ece.ucdavis.edu/~bbaas/281/papers/ChandrakasanLowPower.pdf",
+      "author": [
+        {
+          "family": "Chandrakasan",
+          "given": "Anantha P."
+        },
+        {
+          "family": "Sheng",
+          "given": "Samuel"
+        },
+        {
+          "family": "Brodersen",
+          "given": "Robert W."
+        }
+      ],
+      "container-title": "IEEE Journal of Solid-State Circuits",
+      "id": "chandrakasan-1992",
+      "issue": "4",
+      "issued": {
+        "date-parts": [
+          [
+            1992,
+            4
+          ]
+        ]
+      },
+      "page": "473–484",
+      "title": "Low-Power CMOS Digital Design",
+      "type": "article-journal",
+      "volume": "27"
+    }
+  ],
+  "bands": {
+    "The question": [
+      "chandrakasan-1992"
+    ],
+    "Mechanism": [
+      "chandrakasan-1992"
+    ],
+    "Architecture": [
+      "chandrakasan-1992"
+    ],
+    "The design rule": [
+      "chandrakasan-1992"
+    ]
+  },
+  "usages": {
+    "chandrakasan-1992": [
+      "title",
+      "square-law",
+      "deadline",
+      "logic-choice",
+      "routes",
+      "silicon-receipt",
+      "limits",
+      "finale"
+    ]
+  }
+}
