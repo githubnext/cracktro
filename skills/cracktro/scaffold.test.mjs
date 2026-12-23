@@ -45,7 +45,7 @@ const BUILTIN_SKINS = new Function(`${runtimeSource.slice(runtimeSource.indexOf(
 // The config a starter deck.js passes to create(), with the rest of the runtime API stubbed.
 const deckConfig = source => {
   let config;
-  runInNewContext(source, { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value), synth: () => ({}) } } });
+  runInNewContext(source, { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value), synth: spec => spec } } });
   return config;
 };
 
@@ -301,7 +301,9 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
       slides.some(s => s.id === id),
       id
     );
-  assert.match(shared, /CracktroDeck\.synth\(\{\s*muted: Boolean\(scored\)/);
+  const { sound } = deckConfig(shared);
+  assert.ok(sound.soundtrack.slides["feature-orbital-loom"].sphere.bind.gain);
+  assert.ok(sound.musicFallback && sound.music.features.length);
   execFileSync("node", ["--check", join(dir, "deck/deck.js")]);
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js

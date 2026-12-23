@@ -107,21 +107,25 @@ Pass only shared layers through `kit` and treat them as read-only:
 | Extend the whole map ([title](../../../demos/wanninkhof/deck/title.js)) | `{ ...sea, gusts }` |
 | Adapt one layer without importing `breeze` ([gust lab](../../../demos/wanninkhof/deck/gust-lab.js)) | `{ mean: { ...sea.mean, bind: { intensity: prediction } }, lull, gust }` |
 
-If a URL flag gates the synth, use `sound: false` on the silent path.
-Gate the whole score once, never the animation or simulation:
+Keep the synth on the ordinary URL. A muted score still gives the viewer
+a working speaker, **Score** button and **M** shortcut. Don't introduce a
+`?score=1` gate during migration.
 
 ```js
 // deck.js: keep the existing score settings, without the moved slide entries.
-const offer = new URLSearchParams(location.search).get("score") === "1";
 CracktroDeck.create({
-  sound: offer && CracktroDeck.synth({ soundtrack }),
+  sound: CracktroDeck.synth({ soundtrack }),
   scoreButton: true,
 });
 // In a slide module, no flag needed:
 const experience = { graph, soundtrack: layers };
 ```
 
-Keep M as the separate playback opt-in. These settings are not equivalent:
+For a deck that already plays band music, use
+`synth({ music, soundtrack, musicFallback: true })` like the
+[starter](../starter/deck.js). This keeps the existing mute preference
+and plays band transitions only where the score has no declaration.
+These settings are not equivalent:
 
 | Setting | Result |
 |---|---|
@@ -133,6 +137,8 @@ Keep M as the separate playback opt-in. These settings are not equivalent:
 These three slides share [one band](../../../demos/attention/deck.js).
 Check that inherited IDs stay absent from the score's `slides` map.
 
+Only if the deck deliberately offers a version with no audio, use
+`sound: offer && CracktroDeck.synth({ soundtrack })` to gate it once.
 If the deck instead passes `sound: undefined`, pass `offer` through `kit`
 and omit local declarations when off: `offer ? layers : undefined` or
 `offer ? false : undefined`. `offer && layers` gets this wrong.
@@ -154,7 +160,7 @@ sources, rerun with the needed modules, e.g. `--with shaders,3d,pipeline`
 together; never hand-edit generated engine copies.
 
 Compare normal motion, Q, back/forward, re-entry, no WebGL and cold capture.
-Check score off at load, M opt-in, mute and `controller.soundState().score`.
+Check the original start state, M, mute and `controller.soundState().score`.
 If the score exists but stays silent, check `scoreBlockedBySkin` in that
 same state. Preserve any existing opt-in skin override, not just the synth.
 Record each cue's slide ID, layer and one-based step. Compare

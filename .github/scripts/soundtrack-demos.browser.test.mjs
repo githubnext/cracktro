@@ -24,19 +24,17 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
   t.after(() => browser.close());
 
   async function grade(url, quiet) {
-    const { score, slides } = await soundtrackSlides({ browser, url: `${url}?score=1`, score: true, quiet });
+    const { score, slides } = await soundtrackSlides({ browser, url, score: true, quiet });
     assert.ok(score, url);
     assert.deepEqual(gradeSoundtrack(score, { slides }).failures, []);
     return slides;
   }
 
-  async function speakerButton(page, on = null) {
-    const available = on !== null;
-    const speaker = page.getByRole("button", { name: available ? "Toggle sound (M)" : "Sound", exact: true });
+  async function speakerButton(page, on) {
+    const speaker = page.getByRole("button", { name: "Toggle sound (M)", exact: true });
     await speaker.locator("svg").waitFor({ state: "visible" });
-    assert.equal(await speaker.isDisabled(), !available);
-    assert.equal(await speaker.getAttribute("aria-pressed"), String(on === true));
-    if (!available) assert.equal(await speaker.getAttribute("title"), "scoring not available");
+    assert.equal(await speaker.isEnabled(), true);
+    assert.equal(await speaker.getAttribute("aria-pressed"), String(on));
     return speaker;
   }
 
@@ -47,24 +45,34 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
     t.after(() => server.close());
     await withDeckPage({ url, browser }, async (page, slides) => {
-      assert.equal(await page.locator(".cr-score-button").count(), 0);
-      assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().soundState()), { available: true, on: true });
+      const button = page.getByRole("button", { name: "Score", exact: true });
+      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      const state = await page.evaluate(() => CracktroDeck.deck().soundState());
+      assert.ok(state.available && state.on && state.scoreHasBandMusic);
+      assert.ok(state.score.slides["feature-orbital-loom"]);
       await (await speakerButton(page, true)).click();
       await page.reload();
       await page.waitForFunction(() => window.CracktroDeck?.deck?.());
       await speakerButton(page, false);
       const count = await walkSlides(page, slides, { async visit() {
-        assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().soundState()), { available: true, on: false });
+        assert.equal(await button.getAttribute("aria-pressed"), "false");
       } });
       t.diagnostic(`Silent traversal: ${slides.length} slides, ${count} states`);
       const meter = await soundtrackMeter(page);
       await page.keyboard.press("m");
       await page.waitForFunction(level => level() > -75, meter);
     });
-    await grade(url, ["feature-graph", "sound-is-data", "feature-animation-graph", "feature-cracktro3d"]);
+    await grade(`${url}?score=1`, ["feature-graph", "sound-is-data", "feature-animation-graph", "feature-cracktro3d"]);
     const page = await browser.newPage();
     t.after(() => page.close());
     page.setDefaultTimeout(12000);
+    await page.goto(`${url}#feature-orbital-loom`);
+    await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
+    const live = await soundtrackMeter(page);
+    await page.keyboard.press("Tab");
+    await page.waitForFunction(level => level(196) > -70, live);
+    await page.keyboard.press("m");
+    await page.waitForFunction(level => level() < -100, live);
     await page.goto(`${url}?score=1#feature-animation-graph`);
     await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
     assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreHasBandMusic), false);
@@ -92,20 +100,12 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
   function demo(name, id, listen, quietIds, path = `demos/${name}`) {
     return t.test(name, async t => {
       const url = `http://127.0.0.1:${server.address().port}/${path}/`;
-      // Gallery decks always load their score muted; skill examples offer it only at ?score=1.
-      const gallery = path.startsWith("demos/");
       await withDeckPage({ url, browser }, async (page, slides) => {
-        if (gallery) {
-          assert.equal(await page.getByRole("button", { name: "Score", exact: true }).count(), 1);
-          await speakerButton(page, false);
-        } else {
-          await page.keyboard.press("m");
-          assert.equal(await page.locator(".cr-score-button").count(), 0);
-          await speakerButton(page);
-        }
+        assert.equal(await page.getByRole("button", { name: "Score", exact: true }).count(), 1);
+        await speakerButton(page, false);
         const count = await walkSlides(page, slides, { async visit() {
           assert.deepEqual(await page.evaluate(() => (({ available, on }) => ({ available, on }))(CracktroDeck.deck().soundState())),
-            gallery ? { available: true, on: false } : { available: false, on: false });
+            { available: true, on: false });
         } });
         t.diagnostic(`Silent traversal: ${slides.length} slides, ${count} states`);
       });
@@ -113,7 +113,7 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       const page = await browser.newPage();
       t.after(() => page.close());
       page.setDefaultTimeout(7500);
-      await page.goto(`${url}${gallery ? "" : "?score=1"}#${id}`);
+      await page.goto(`${url}#${id}`);
       await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
       assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreBlockedBySkin), false);
       const button = page.getByRole("button", { name: "Score", exact: true });

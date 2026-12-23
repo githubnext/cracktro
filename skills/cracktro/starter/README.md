@@ -10,8 +10,8 @@ list instead. In a fresh deck, `slides.md` orders the links and each
 
 ## Try the interactive examples
 
-Sound is on by default once the browser allows audio. Click the speaker in the
-bottom-right corner or press **M** to mute; the deck remembers your choice.
+Sound is on by default after your first interaction. Click the speaker or
+**Score**, or press **M**, to mute; the deck remembers your choice.
 Use the right arrow to reveal each example.
 On **Data-driven augmentation**,
 change the third run and watch the median update in both the source row and
@@ -29,12 +29,13 @@ Next, open `#feature-orbital-loom`. Follow the pulses through the MSAGL
 diagram as the point clouds change shape. The routes are laid out once;
 the diagram and the sculpture share the slide's animation clock.
 
-To hear **Shuttle**, open `?score=1#feature-orbital-loom` over HTTP(S)
-and press **M** or **Score**. The `--form` track fades the sphere's low C
+**Shuttle** plays here without a special URL. The `--form` track fades the sphere's low C
 out at the trefoil, leaving G, then brings in a higher D for the galaxy.
 The title and **Make it yours** play the same intervals in opposite directions.
-Elsewhere the score rests. This replaces the usual band music on that URL
-only; named sounds still work and silent skins still suppress the music.
+Other slides keep their usual band transitions. For **Shuttle** alone,
+open `?score=1#feature-orbital-loom` over HTTP(S) and press **M** or **Score**.
+That mix starts muted and omits band transitions. Named sounds still work
+and silent skins still suppress the music.
 
 `#feature-cracktro3d`: press right once to orbit the stack through a light
 sweep, then again to pull back as its three layers fan out. The scene holds between steps

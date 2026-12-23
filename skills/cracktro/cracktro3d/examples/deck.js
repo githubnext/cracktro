@@ -12,7 +12,6 @@ function study(h, number, topic, title, accent, caption, description, spec, { fu
 }
 
 // Soundings: one A holds while the same F# changes position, depth and phase.
-const offer = new URLSearchParams(location.search).get("score") === "1";
 const soundtrack = {
   bands: { dark: { axis: { instrument: "pad", notes: [57], gain: .026, cutoff: 520 } } },
   slides: {
@@ -42,7 +41,7 @@ const soundtrack = {
 };
 
 CracktroDeck.create({ scheme: "dark", scoreButton: true,
-  sound: offer ? CracktroDeck.synth({ soundtrack }) : undefined,
+  sound: CracktroDeck.synth({ soundtrack }),
   css: `
   .study { overflow:hidden; background:radial-gradient(ellipse 53% 65% at 70% 47%,#12354b,#081624 76%,#07131e);
     color:#f3f8ff; font:36px/1.38 system-ui,sans-serif; }

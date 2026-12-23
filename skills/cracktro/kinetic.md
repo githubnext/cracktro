@@ -123,7 +123,7 @@ Compose them by appending beats: `const cfg = K.inputToOutput(…); cfg.beats.pu
 Demos in `kinetic/examples/deck/`: progressive YAML, Markdown-to-lock compilation, cross-file walkthrough, agent execution with
 runtime events, safe-output request and execution.
 
-The examples are silent by default. Open `kinetic/examples/?score=1#kinetic-agent-execution` and click **Score** for
+The examples start muted. Open `kinetic/examples/#kinetic-agent-execution` and click **Score** for
 *Write Boundary*. Advance through the prompt: the comment request gets a short A–E pluck on the left. On the next slide
 the JSON and scan stay quiet. When the separate job takes over, a lower D–A rings on the right. Both cues play once
 per visit; there is no typing rhythm, reading bed or success sound for `201 Created`.

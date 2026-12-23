@@ -52,9 +52,10 @@ elements in `build`. No implicit simulation, animation of text or music.
   Then add `soundtrack: { motor: { instrument: "drone", notes: [45],
   bind: { gain: { source: "--load", range: [0, .025] } } } }` locally.
   Omit for no local layers; `false` silences the whole score on that slide.
-  [Conditional synth](experience/upgrade.md#optional-scores)? Set
-  `sound: false` on the silent path instead of gating every layer.
-  The score starts muted. Voice, skin, capture and presenter rules still apply.
+  Keep the synth available on the ordinary URL. Scores start muted by default;
+  `sound: false` disables the speaker. [Migrating band music](experience/upgrade.md#optional-scores)?
+  Use `musicFallback: true` to keep its mute preference and unscored transitions.
+  Voice, skin, capture and presenter rules still apply.
 - **[Simulation](simulator.md):** `sim` takes the existing
   [attach options](simulator-slides.md), including `ready`, `autostart`
   and `sync`. Use reviewed model files only. Until all observed fields have

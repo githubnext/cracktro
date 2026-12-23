@@ -121,12 +121,21 @@ const motion = {
 
 ## Playback
 
-M or the dock button opts in for this page only. For a visible, labeled
+By default, M or the dock button opts in for this page only. For a visible, labeled
 toggle, set `scoreButton: true` in `create`, not in the score. The button
 shares the dock's mute state and keyboard shortcut. Override `.cr-score-button`
 in deck CSS for placement and colors. It only appears with an adaptive score,
-not in embeds, presenter, diagnostics or reading view. To keep the ordinary
-URL silent and offer music only at `?score=1`, gate the synth, not playback:
+not in embeds, presenter, diagnostics or reading view. Keep the synth
+available on the ordinary URL; muting does not require a query flag.
+
+To add a score to a deck with existing band music, use
+`synth({ music, soundtrack, musicFallback: true })` as in the
+[starter](starter/deck.js). This keeps the band synth's feedback and saved
+mute choice. Sound starts on the first interaction unless `muted: true`
+or the viewer muted it. Deck, band or slide layers replace the band
+transition for that visit. A slide entry of `false` suppresses both.
+
+Only if a separate version must have **no sound controls enabled**, gate the synth:
 
 ```js
 const offer = new URLSearchParams(location.search).get("score") === "1";

@@ -71,6 +71,33 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
     assert.deepEqual(state, { available: false, on: false });
     await page.locator('.active[style*="--lift: 1;"]').waitFor();
     assert.equal(await page.locator(".cr-score-button").count(), 0);
+    const speaker = page.getByRole("button", { name: "Sound", exact: true });
+    await speaker.locator("svg").waitFor({ state: "visible" });
+    assert.equal(await speaker.isDisabled(), true);
+    assert.equal(await speaker.getAttribute("title"), "scoring not available");
+    assert.deepEqual(errors, []);
+  });
+  await t.test("band transitions fill unscored visits, not local layers or explicit rests", async t => {
+    await page.goto(`${root}/study`);
+    await page.evaluate(() => {
+      const { create, h, synth } = window.CracktroDeck;
+      window.transitions = [];
+      const sound = synth({ soundtrack: { layers: {}, bands: { dark: {} } }, musicFallback: true, whoosh: false,
+        music: { theme: () => transitions.push("theme") } });
+      const slide = (id, soundtrack) => ({ id, group: "dark", el: h("section", { class: "slide" }, h("h1", {}, id)),
+        experience: { soundtrack } });
+      create({ sound, skins: { normal: { sound: { music: "theme" } } }, slides: [
+        slide("entry"), slide("motor", { hum: { instrument: "drone", notes: [45] } }), slide("rest", false), slide("exit"),
+      ] });
+    });
+    const warn = t.mock.method(console, "warn", () => {});
+    await declaredSoundtrack(page);
+    assert.match(warn.mock.calls[0].arguments[0], /omits fallback band music/);
+    for (const id of ["motor", "rest", "exit"]) {
+      await page.evaluate(id => CracktroDeck.deck().go(id), id);
+      await page.waitForFunction(id => location.hash === `#${id}` && CracktroDeck.deck().state().settled, id);
+      assert.deepEqual(await page.evaluate(() => transitions), id === "exit" ? ["theme"] : []);
+    }
     assert.deepEqual(errors, []);
   });
   await t.test("ambiguous declarations fail at creation with the slide ID", async () => {

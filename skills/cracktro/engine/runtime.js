@@ -3951,9 +3951,13 @@
   });
 
   // ---------- synth ----------
-  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, hasBandMusic: boolean, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
+  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, hasBandMusic: boolean, musicFallback: boolean, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
   const soundtracks = new WeakMap();
   const blocksScore = (/** @type {CracktroDeck.SoundStyle} */ style) => style.music === false || style.volume === 0;
+  const hasScore = (/** @type {CracktroDeck.Soundtrack} */ score, /** @type {CracktroDeck.Slide} */ slide) => {
+    const local = score.slides?.[slide.id];
+    return local === false || [local, score.bands?.[slide.group], score.layers].some(layers => layers && Object.keys(layers).length);
+  };
   // synth(def) builds a CracktroDeck.Sound from a declaration: a tiny WebAudio synth with shared voices (tone, bell,
   // pad, osc, click, whoosh), a per-slide bus and the mute, skin and in-slide cue rules every deck needs. `def` (or a
   // function of the voice kit returning it) names band music and in-slide sounds as event lists or functions; see
@@ -4252,11 +4256,14 @@
     /** @type {CracktroDeck.SynthDef} */
     const spec = (typeof def === "function" ? def(kit) : def) || {};
     const key = storeKey(spec.storage || "aw-mute");
+    const musicFallback = !!(spec.soundtrack && spec.music && spec.musicFallback);
+    const scoreOnly = !!spec.soundtrack && !musicFallback;
     // an embedded slide and the presenter window stay silent without touching the saved preference
     muted =
       EMBED ||
       PRESENTER ||
-      !!spec.soundtrack ||
+      scoreOnly ||
+      (musicFallback && DIAGNOSE) ||
       (() => {
         try {
           const v = localStorage.getItem(key);
@@ -4294,7 +4301,7 @@
     // (t, kind, opts) functions) or, false, drops them; events land on the echo-free ui bus, which outlives slide
     // changes and follows the skin's `ui` and `volume`.
     const UI =
-      spec.ui === false || (spec.soundtrack && !spec.ui)
+      spec.ui === false || (scoreOnly && !spec.ui)
         ? null
         : {
             press: [{ voice: "click", hz: 2400, vol: 0.03, q: 5 }],
@@ -4466,7 +4473,7 @@
       slide: (dir, music, shift = 0) => {
         if (spec.soundtrack && !spec.whoosh && !spec.music) return;
         play(t => {
-          if (spec.whoosh ?? !spec.soundtrack) whoosh(t, dir);
+          if (spec.whoosh ?? !scoreOnly) whoosh(t, dir);
           if (sk.music === false) return;
           tr = shift + (sk.transpose || 0);
           try {
@@ -4477,7 +4484,7 @@
           }
         });
       },
-      step: (dir = 1) => spec.soundtrack ? undefined :
+      step: (dir = 1) => scoreOnly ? undefined :
         play(t => {
           const m = 72 + SCALE[(Math.random() * 6) | 0];
           tone(dir > 0 ? m : m - 5, t, { type: "square", dur: 0.18, vol: 0.06, cutoff: 4200, detune: 4 });
@@ -4520,7 +4527,7 @@
         sk = o || {};
         mix();
         if (sk.music === false) this.techno(0);
-        else if (spec.soundtrack && !muted && sk.volume !== 0 && !ac) init();
+        else if (spec.soundtrack && !muted && sk.volume !== 0 && !ac && (!musicFallback || navigator.userActivation?.hasBeenActive)) init();
         soundtracks.get(api)?.player?.refresh();
       },
       toggle() {
@@ -4529,7 +4536,7 @@
         if (spec.soundtrack) {
           if (!muted && !blocksScore(sk)) init();
           soundtracks.get(api)?.player?.refresh();
-          return muted;
+          if (scoreOnly) return muted;
         }
         try {
           localStorage.setItem(key, muted ? "1" : "0");
@@ -4557,7 +4564,7 @@
         });
     }
     Object.assign(api, spec.extend?.(kit, api) || {});
-    if (spec.soundtrack) soundtracks.set(api, { spec: spec.soundtrack, kit, hasBandMusic: Object.keys(MUSIC).length > 0 });
+    if (spec.soundtrack) soundtracks.set(api, { spec: spec.soundtrack, kit, hasBandMusic: Object.keys(MUSIC).length > 0, musicFallback });
     return api;
   };
 
@@ -9275,7 +9282,10 @@
       }
       const th = THEME[slides[n].group];
       paintLight(th);
-      if (cur >= 0 && !readingMode) sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
+      // A scored visit (including an explicit rest) replaces the fallback transition.
+      if (cur >= 0 && !readingMode && !(soundtrack?.musicFallback && hasScore(soundtrack.spec, slides[n]))) {
+        sfx.slide(dir, th.music, th.prog[slides[n].step % th.prog.length]);
+      }
       const vert = cur >= 0 && slides[n].group !== slides[cur].group ? (dir > 0 ? "up" : "down") : cur >= 0 && colOf(slides[n]) && colOf(slides[n]) === colOf(slides[cur]) ? (dir > 0 ? "up" : "down") : null;
       const TR = ["up-in", "up-out", "down-in", "down-out"];
       if (cur >= 0 && covered) {
@@ -14095,6 +14105,20 @@
     }
     followHash();
     if (soundtrack && !DIAGNOSE) {
+      if (!sfx.muted) {
+        // A direct link can land on a scored slide without ever playing a transition.
+        const unlockScore = event => {
+          if (!event.isTrusted || navigator.userActivation?.hasBeenActive === false || readingMode || blocksScore(soundtrack.kit.style)) return;
+          if (event.key?.toLowerCase() === "m" || snd.contains(event.target) || scoreButton?.contains(event.target)) return;
+          removeEventListener("keydown", unlockScore, true);
+          removeEventListener("click", unlockScore, true);
+          if (sfx.muted) return;
+          sfx.unlock?.();
+          soundtrack.player?.refresh();
+        };
+        addEventListener("keydown", unlockScore, true);
+        addEventListener("click", unlockScore, true);
+      }
       const read = () => ({
         time: now() / 1000, frame: soundtrack.frame, step: slideSteps()?.[0] ?? 0, duck: voiceBusy(),
         hidden: document.hidden,
@@ -14180,6 +14204,7 @@
           score: JSON.parse(JSON.stringify(soundtrack.spec)),
           scoreBlockedBySkin: blocksScore(soundtrack.kit.style),
           scoreHasBandMusic: soundtrack.hasBandMusic,
+          ...(soundtrack.musicFallback && { scoreMusicFallback: true }),
         }),
       }),
       motion: on => setMotion(on ?? motionOff),

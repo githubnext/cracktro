@@ -1,5 +1,4 @@
 // Single Bay: the two-second handoff becomes a change of register over a fixed F.
-const offer = new URLSearchParams(location.search).get("score") === "1";
 const soundtrack = {
   seed: 18, bpm: 60,
   motifs: { handoff: { degrees: [null, 8, null, 1] } },
@@ -30,7 +29,7 @@ const soundtrack = {
 window.CracktroDeck.create({
   width: 1600, height: 900, scheme: "light",
   scoreButton: true,
-  sound: offer ? window.CracktroDeck.synth({ soundtrack }) : undefined,
+  sound: window.CracktroDeck.synth({ soundtrack }),
   css: `
     .shift {
       --paper: #f8f1e2; --ink: #282621; --stamp: #b4351e;
