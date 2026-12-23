@@ -72,9 +72,9 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await page.waitForFunction(level => level(1047) > -75, meter);
   });
 
-  function demo(name, id, listen, quietIds) {
+  function demo(name, id, listen, quietIds, path = `demos/${name}`) {
     return t.test(name, async t => {
-      const url = `http://127.0.0.1:${server.address().port}/demos/${name}/`;
+      const url = `http://127.0.0.1:${server.address().port}/${path}/`;
       await withDeckPage({ url, browser }, async (page, slides) => {
         await page.keyboard.press("m");
         assert.equal(await page.locator(".cr-score-button").count(), 0);
@@ -105,6 +105,29 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       await listen({ t, page, meter, button, mute, quiet, slides });
     });
   }
+
+  await demo("Spatial studies", "replicas", async ({ page, meter, mute }) => {
+    const advance = () => page.keyboard.press("ArrowRight");
+    const high = () => page.waitForFunction(level => level(370) > -65 && level(185) < -80, meter);
+    const low = () => page.waitForFunction(level => level(185) > -65 && level(370) < -80, meter);
+    await page.waitForFunction(level => level(220) > -65 && level(370) < -80, meter);
+    await advance();
+    await high();
+    await advance();
+    await advance();
+    await page.waitForURL("**#backlog");
+    await page.getByText("13 waiting", { exact: false }).waitFor();
+    await high();
+    await advance();
+    await page.waitForFunction(level => level(185) > -65 && level(370) > -65, meter);
+    await advance();
+    await low();
+    await advance();
+    await page.waitForURL("**#interference");
+    await high();
+    await low();
+    await mute();
+  }, [], "skills/cracktro/cracktro3d/examples");
 
   await demo("cyp2d6", "alignment", async ({ page, meter, mute }) => {
     await page.waitForFunction(level => level(147) > -70 && level(880) < -80, meter);

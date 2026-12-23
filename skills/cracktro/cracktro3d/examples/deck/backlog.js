@@ -50,6 +50,7 @@
       const steps = CracktroDeck.stepper(2, { el, onStep: seek });
       const slide = {
         id: "backlog", group: "dark", el, ...view, ...steps,
+        ambientInputs: () => snapshot ? { "--waiting": snapshot.state.queued } : {},
         notes: "Illustrative M/M/3 queue: Poisson arrivals, independent exponential service, unlimited waiting space. Step between event counts, not equal intervals of time.",
         enter(dir) {
           pending?.resolve();
