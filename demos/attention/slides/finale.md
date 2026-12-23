@@ -2,7 +2,7 @@
 
 #### Summary
 
-One attention layer can connect permitted positions directly, but dense unmasked attention has n² possible scores for n positions.
+Increasing context leaves permitted one-hop paths intact but expands the dense, unmasked score grid. Use the shortest context that meets your quality target within latency and memory limits.
 
 #### Keywords
 
@@ -10,21 +10,21 @@ transfer, attention, direct path, pairwise scores, sequence length
 
 #### Captions
 
-- What happens to the direct path when the sequence gets longer?
-- Permitted positions can still connect in one attention layer, but dense attention must consider more position pairs.
-- How much more for twice as many positions?
-- Dense unmasked attention has n² possible scores for n positions: four positions give sixteen pairs, and eight give sixty-four. That count is not a runtime measurement.
-- How do you decide if longer context is worthwhile?
-- Compare task quality, latency and memory at different context lengths; the pair count alone cannot make that decision.
+- If an answer needs a fact near the start of a long input, does it have to travel through every intervening position?
+- Not if the attention mask permits the connection. That's a short path, not a promise of cheap computation.
+- So does the larger grid tell me what my model will cost?
+- No. It counts possible scores for dense, unmasked attention. A mask can rule out pairs, and other variants need not use the whole grid.
+- How would you set the context budget for a new feature?
+- Try several lengths on representative tasks. Use the shortest one that meets your quality target within your latency and memory limits.
 
 #### Steps
 
-- Compare the possible dense attention scores for four and eight positions.
-- Decide whether longer context earns its cost by comparing task quality, latency and memory.
+- Keep the one-hop path fixed while the larger grid adds forty-eight possible scores around the outlined original sixteen.
+- Choose the shortest context that meets your quality target within latency and memory limits.
 
 #### Reading
 
-[{"type":"text","text":"A direct arrow connects a source position to a distant query position, passing over the intervening positions. One self-attention layer can provide this path when the attention mask permits it. Below, a 4 by 4 grid shows sixteen possible query-key scores for four positions. An arrow leads to an 8 by 8 grid for eight positions: the original sixteen squares occupy one corner, and forty-eight new squares bring the total to sixty-four. For dense, unmasked self-attention, n positions give n squared possible scores, so doubling the length quadruples the pairs. This is a count of scores, not a measurement of runtime or total model cost. To decide whether longer context is worthwhile for your task, compare quality, latency and memory at different context lengths."}]
+[{"type":"text","text":"A fixed arrow connects a source position to a distant query in one self-attention layer when the mask permits it. Below, a four-by-four grid shows sixteen possible query-key scores for four positions. At eight positions, an outline identifies the original sixteen cells in the corner of the larger grid; forty-eight added cells bring the total to sixty-four. Doubling length quadruples the possible scores for dense, unmasked attention. Neither the short path nor the grid measures total compute or runtime. Use the shortest context that meets your quality target within latency and memory limits."}]
 
 #### Visualization
 
