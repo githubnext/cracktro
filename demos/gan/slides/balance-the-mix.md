@@ -48,3 +48,14 @@ devices: direct-labels
   claim: The global optimum is distributional equality; the convergence argument assumes optimal discriminator responses and improving updates in distribution space.
   locator: pages 4–5
   display: footer
+
+#### Rank
+
+total: 79
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 1
+fingerprint: 2cfa71e2e3de
+review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+rubric: 3
+ranked: 2026-12-23
+why: The synthetic reveal explains why 40% and 66.7% converge to 50% under equal priors, but the instruction title omits the finding and the paired meter cards are a familiar dashboard.
+fix: Contrast reveal: ‘Match the mixes and both scores land at 50%.’ Move the two score marks together on one shared scale; leave the input mixes secondary.

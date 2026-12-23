@@ -54,3 +54,14 @@ devices: direct-labels, evidence-drill
   locator: figure 3
   note: Section 5, PDF page 7. These paths do not measure global coverage.
   display: footer
+
+#### Rank
+
+total: 77.3
+scores: thesis 2, arc 2, focus 2, encoding 3, evidence 3, voice 3, memorability 1
+fingerprint: 55ddf4adb8d3
+review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+rubric: 3
+ranked: 2026-12-23
+why: The question title delays the clear, visible bottom-line assertion. Separate panels and sequential reveals keep pairings and ordered paths comprehensible, though they compete at hold. Both moving reveals carry their respective protocols; the finished grid offers no strong silhouette for the unmeasured global coverage.
+fix: Overview-to-detail: ‘Sample checks reveal local behavior, not global coverage.’ Reveal one sample/training pair, then zoom out from two short paths into a mostly untested latent field.

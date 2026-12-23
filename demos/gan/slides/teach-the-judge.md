@@ -43,3 +43,14 @@ devices: direct-labels
   claim: The non-saturating alternative provides stronger early gradients, and generating samples after training requires only a forward pass through G.
   locator: section 3
   display: footer
+
+#### Rank
+
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 5d5e849a83dd
+review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+rubric: 3
+ranked: 2026-12-23
+why: The two moving transitions explain alternate updates and then sampling with G alone. When G updates, the large illuminated fixed D competes with the much smaller dashed return path, so focus is not top-tier. Update counts are an Algorithm 1 procedure, not empirical observations.
+fix: Focus-and-context swimlane: ‘Alternate updates, then sample with G alone.’ Dim the fixed network and make the live gradient the focal mark.

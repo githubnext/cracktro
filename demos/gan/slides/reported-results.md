@@ -46,3 +46,14 @@ devices: direct-labels, evidence-drill
   locator: table 1
   note: arXiv:1406.2661v1, PDF page 6; the estimation method is described in section 5.
   display: footer
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: aee58578f898
+review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+rubric: 3
+ranked: 2026-12-23
+why: Across all six theme/step frames the rank slope is the large, single standout; the dense interval details sit below a separator and stay subordinate. The animated rank line is not a score line. Table 1, axes, SEM bases, method and limits are present; example and fold counts are not.
+fix: Progressive reveal: ‘GAN leads on digits but trails Stacked CAE on faces.’ Keep the rank drop dominant and add only verified counts beside the SEM labels.
