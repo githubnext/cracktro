@@ -55,6 +55,33 @@
     "type": "webpage"
   },
   {
+    "URL": "https://www.ledauphine.com/montagne/2025/09/05/napoleon-bonaparte-et-l-aigle-du-grand-serre-un-lien-qui-n-est-pas-si-evident-que-ca",
+    "container-title": "Le Dauphiné Libéré",
+    "id": "grand-serre-cholonge",
+    "issued": {
+      "date-parts": [
+        [
+          2025,
+          9,
+          5
+        ]
+      ]
+    },
+    "title": "Napoléon Bonaparte et l’aigle du Grand Serre : un lien qui n’est pas si évident que ça",
+    "type": "article-newspaper"
+  },
+  {
+    "URL": "https://patrimoinedudauphine.fr/fiche_visite/aigle-napoleon-grand-serre/",
+    "author": [
+      {
+        "literal": "Patrimoine du Dauphiné"
+      }
+    ],
+    "id": "grand-serre-woods",
+    "title": "L’Aigle napoléonien du Grand Serre",
+    "type": "webpage"
+  },
+  {
     "URL": "https://www.napoleon.org/magazine/lieux/route-napoleon/",
     "author": [
       {
@@ -278,6 +305,46 @@
       ]
     },
     "title": "Waterloo, les hémorroïdes et la vessie de l'empereur",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.napoleon.org/histoire-des-2-empires/articles/les-subistances-militaires-durant-la-campagne-de-1809/",
+    "author": [
+      {
+        "literal": "Fondation Napoléon"
+      }
+    ],
+    "id": "french-supplies-1809",
+    "title": "Les subistances militaires durant la campagne de 1809",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.thedrinksbusiness.com/2015/06/wine-and-waterloo/",
+    "author": [
+      {
+        "literal": "The Drinks Business"
+      }
+    ],
+    "id": "drinks-business-waterloo",
+    "issued": {
+      "date-parts": [
+        [
+          2015
+        ]
+      ]
+    },
+    "title": "Wine and Waterloo",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.deutsche-digitale-bibliothek.de/item/DNSQILINEX2RCNCLM32F3UR5OLNN626U",
+    "author": [
+      {
+        "literal": "Geheimes Staatsarchiv Preußischer Kulturbesitz"
+      }
+    ],
+    "id": "prussian-spirits-1813",
+    "title": "Branntwein supplied to the 3rd Prussian Army Corps in 1813 (I. HA Rep. 151, IC Nr. 4612)",
     "type": "webpage"
   },
   {
@@ -745,6 +812,99 @@
     "type": "webpage"
   },
   {
+    "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-10-24-3",
+    "author": [
+      {
+        "literal": "National Army Museum"
+      }
+    ],
+    "id": "nam-105th-eagle",
+    "title": "French eagle standard captured at Waterloo, 1815",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.historyofwar.org/bookpage/fitchett_captain_mercers_journal.html",
+    "author": [
+      {
+        "literal": "History of War"
+      }
+    ],
+    "id": "mercer-journal-review",
+    "title": "Waterloo 1815 - Captain Mercer's Journal, ed. W.H. Fitchett",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://fr.wikisource.org/wiki/La_Campagne_de_1815/03",
+    "author": [
+      {
+        "family": "Quinet",
+        "given": "Edgar"
+      }
+    ],
+    "container-title": "Revue des Deux Mondes",
+    "id": "quinet-waterloo",
+    "issued": {
+      "date-parts": [
+        [
+          1861
+        ]
+      ]
+    },
+    "title": "La Campagne de 1815. III. La Bataille de Waterloo",
+    "type": "article-journal"
+  },
+  {
+    "URL": "https://catalogue.bnf.fr/ark:/12148/cb44919678j",
+    "author": [
+      {
+        "literal": "Bibliothèque nationale de France"
+      }
+    ],
+    "id": "bnf-tambours",
+    "title": "Instruction des tambours et diverses batteries de l'ordonnance (catalogue, cahiers 1–4)",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://drumminaround.com/wp-content/uploads/2026/01/1754_instruction-des-tambours-et-diverses-batteries-de-lordonnance.pdf",
+    "id": "ordonnance-tambours-1754",
+    "issued": {
+      "date-parts": [
+        [
+          1754
+        ]
+      ]
+    },
+    "title": "Instruction des tambours et diverses batteries de l'ordonnance",
+    "type": "book"
+  },
+  {
+    "URL": "https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html",
+    "id": "grouchy-walhain",
+    "publisher": "The Napoleon Series",
+    "title": "‘My duty is to execute the Emperor’s orders’: Grouchy at Walhain, 18 June 1815",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://reuters.screenocean.com/record/751036",
+    "author": [
+      {
+        "literal": "Reuters Archive"
+      }
+    ],
+    "id": "reuters-napoleon-cipher",
+    "issued": {
+      "date-parts": [
+        [
+          2012,
+          12,
+          2
+        ]
+      ]
+    },
+    "title": "France: Napoleon's coded letter of 20 October 1812 at auction",
+    "type": "webpage"
+  },
+  {
     "URL": "https://timeastra.com/en/battles/waterloo",
     "author": [
       {
@@ -753,13 +913,6 @@
     ],
     "id": "timeastra-waterloo",
     "title": "Battle of Waterloo",
-    "type": "webpage"
-  },
-  {
-    "URL": "https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html",
-    "id": "grouchy-walhain",
-    "publisher": "The Napoleon Series",
-    "title": "‘My duty is to execute the Emperor’s orders’: Grouchy at Walhain, 18 June 1815",
     "type": "webpage"
   },
   {
@@ -841,24 +994,6 @@
     ],
     "id": "nam-hougoumont-gate",
     "title": "The gate at Hougoumont",
-    "type": "webpage"
-  },
-  {
-    "URL": "https://www.thedrinksbusiness.com/2015/06/wine-and-waterloo/",
-    "author": [
-      {
-        "literal": "The Drinks Business"
-      }
-    ],
-    "id": "drinks-business-waterloo",
-    "issued": {
-      "date-parts": [
-        [
-          2015
-        ]
-      ]
-    },
-    "title": "Wine and Waterloo",
     "type": "webpage"
   },
   {
@@ -1342,6 +1477,28 @@
       ]
     },
     "title": "Bataille de Waterloo, 18 juin 1815",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://connaitrelawallonie.wallonie.be/culture-et-patrimoine/patrimoine/butte-du-lion",
+    "author": [
+      {
+        "literal": "Connaître la Wallonie"
+      }
+    ],
+    "id": "wallonie-butte",
+    "title": "Butte du Lion",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://waterloocommittee.be/place.php?pid=3",
+    "author": [
+      {
+        "literal": "Comité Royal de Waterloo"
+      }
+    ],
+    "id": "waterloo-butte",
+    "title": "Butte du Lion",
     "type": "webpage"
   },
   {

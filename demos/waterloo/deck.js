@@ -110,6 +110,6 @@
       battle: { title: "The battle", id: "the-battle", kicker: "The battle", question: "Can you break Wellington before Blücher arrives?" },
       after: { title: "The aftermath", id: "the-aftermath", kicker: "The aftermath", question: "What does one day leave behind?" },
     },
-    sound: window.CracktroDeck.synth({ muted: false, soundtrack: window.WaterlooScore }),
+    sound: window.CracktroDeck.synth({ muted: false, soundtrack: window.WaterlooScore, extend: kit => ({ drumKit: kit }) }),
   });
 })();

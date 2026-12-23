@@ -103,7 +103,7 @@ Elba, Golfe-Juan, Laffrey, Grenoble, Paris, Charleroi, Ligny, Grouchy, Hundred D
 #### Steps
 
 - The ship crosses from Elba and leaves a white trail to Golfe-Juan.
-- The gold trail climbs to Laffrey. He leaves his horse and walks alone to a line of raised muskets, and the muskets come down.
+- The gold trail climbs to Laffrey. He leaves his horse and walks alone to a line of raised muskets, and the muskets come down. An inset shows the eagle-shaped woods above the lake today.
 - The gold trail runs through Grenoble and Lyon to Paris, his group grows, and the crown flees north.
 - The red trail runs from Paris to Charleroi in Belgium.
 - Close view of Belgium: the turn at Ligny, the beaten Prussians going north, Grouchy going east, and Wellington's line on the ridge.
@@ -134,6 +134,12 @@ devices: direct-labels
 - ref: empire-napoleon-laffrey
   role: supporting
   claim: Laffrey, 7 March: he walked up to the royal troops, they did not fire and they joined him.
+- ref: grand-serre-cholonge
+  role: supporting
+  claim: On Grand Serre at Cholonge, the woods above the lakes of Laffrey resemble an eagle facing north.
+- ref: grand-serre-woods
+  role: supporting
+  claim: A local crew trimmed the outline in spring 2012. Its origin is unknown. Patrimoine du Dauphiné reports no mention before the 1930s.
 - ref: napoleon-org-route-fr
   role: supporting
   claim: "Before Grenoble I was an adventurer; at Grenoble I was a prince" is attributed to him.
@@ -231,6 +237,53 @@ devices: annotation
 - ref: waterloo-health
   role: supporting
   claim: Later writers suggested painful haemorrhoids. The diagnosis and any effect on Napoleon's riding remain uncertain.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### What’s in the cask? {#whats-in-the-cask}
+
+#### Summary
+
+Three examples of alcohol in army supplies show what soldiers might have had before battle, not what everyone drank at Waterloo.
+
+#### Keywords
+
+wine, gin, Branntwein, rations, alcohol, Thomas Morris
+
+#### Captions
+
+- What might a soldier drink before a battle? Your Guard reported wine in 1809. British soldiers could get gin. In 1813 the Prussians bought Branntwein, a distilled spirit.
+- Getting a ration and drinking it are two different things. At Waterloo a British soldier remembered a cannonball going straight through the cask.
+
+#### Steps
+
+- Close in on the British ration cask as a hole appears in its side.
+
+#### Reading
+
+[{"type":"table","caption":"What the records tell us","columns":["Army","Drink","Evidence"],"rows":[["French","Wine","An Imperial Guard account from the 1809 campaign"],["Wellington's army","Gin","A British pre-battle ration, not necessarily issued to other Allied troops"],["Prussian","Branntwein (distilled spirits)","A supplier's claim for deliveries to III Corps in 1813"]]},{"type":"text","text":"At Waterloo, Thomas Morris of the British 73rd Foot recalled a cannonball piercing a ration cask. These examples do not establish what every soldier drank on 18 June 1815."}]
+
+#### Visualization
+
+slide-type: diagram
+techniques: 3d:spatial-process, illustration
+composition: juxtaposed
+animation: progressive-reveal
+devices: direct-labels
+
+#### Bibliography
+
+- ref: french-supplies-1809
+  role: supporting
+  claim: French Guard soldiers reported wine among their supplies in 1809.
+- ref: drinks-business-waterloo
+  role: supporting
+  claim: British gin rations before battle and Thomas Morris's account of the cask at Waterloo.
+- ref: prussian-spirits-1813
+  role: supporting
+  claim: An archival record concerns Branntwein supplied to the Prussian Third Corps in 1813.
 
 #### Evidence
 
@@ -605,6 +658,210 @@ devices: reference-line, direct-labels
 - ref: nam-rifle-brigade
   role: supporting
   claim: British riflemen wear green jackets, not red ones.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### Find your flag {#rally-to-the-flag}
+
+#### Summary
+
+A regiment's eagle gives scattered soldiers a place to meet, until cannon smoke hides it.
+
+#### Keywords
+
+flags, eagle, rallying point, 105th Regiment, cannon smoke
+
+#### Captions
+
+- Imagine losing your place in the line. Look above the men's heads. The eagle on your flag tells you where to gather.
+- Now your cannon fires. The men are still there, but can you pick out their flag through the smoke?
+
+#### Steps
+
+- Smoke spreads from the cannon across the line of sight to the eagle.
+
+#### Reading
+
+[{"type":"text","text":"The National Army Museum holds the eagle of the French 105th Infantry Regiment, captured at Waterloo. The eagle identified a unit and gave its men a rallying point. The smoke illustrates a hazard, not an account of how that eagle was captured."}]
+
+#### Visualization
+
+slide-type: diagram
+techniques: 3d:spatial-process, illustration
+composition: single
+animation: progressive-reveal
+
+#### Bibliography
+
+- ref: nam-105th-eagle
+  role: supporting
+  claim: Regimental eagles served as rallying points. The French 105th lost its eagle at Waterloo.
+- ref: mercer-journal-review
+  role: supporting
+  claim: Artillery officer Alexander Mercer's view at Waterloo was often obscured by smoke.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### Beat the charge {#beat-the-charge}
+
+#### Summary
+
+A familiar drum call can reach infantry who cannot see a flag.
+
+#### Keywords
+
+tambours, drums, la charge, Guard, Quinet
+
+#### Captions
+
+- Listen for the drummers, the tambours. The men know the call even when they cannot see who gave the order.
+- They beat the charge. That tells your men to attack. But how do you tell a marshal miles away which road to take?
+
+#### Steps
+
+- The drummer plays, the words "Drums: attack" appear and the infantry advance.
+
+#### Reading
+
+[{"type":"text","text":"In his 1861 account of Waterloo, Edgar Quinet describes the drums beating the charge behind a screen of skirmishers as the Guard advanced. The music on this slide illustrates the signal. It is not a transcription."}]
+
+#### Visualization
+
+slide-type: diagram
+techniques: 3d:spatial-process, illustration
+composition: single
+animation: progressive-reveal
+
+#### Bibliography
+
+- ref: quinet-waterloo
+  role: supporting
+  claim: Quinet describes the drummers beating the charge during the Guard's advance.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### Three orders on one drum {#read-the-drums}
+
+#### Summary
+
+Play three original rhythms and compare the gaps between strokes.
+
+#### Keywords
+
+tambour, L'Assemblée, La Marche, La Charge, drum notation
+
+#### Captions
+
+- Play the march, then the charge. Hear how the gaps disappear?
+- We wrote these rhythms at the same tempo so you can compare them. The names come from a French drum manual.
+
+#### Reading
+
+[{"type":"text","text":"The 1754 Instruction des tambours gives the ordinary pace as 60 steps per minute and the charge as 120. Steps are not individual drum strokes. Our examples use the deck’s tempo of 100 beats per minute throughout. The printed music documents the names of the calls, not these particular rhythms or what was played at Waterloo."}]
+
+#### Visualization
+
+slide-type: diagram
+techniques: illustration
+composition: single
+animation: none
+
+#### Bibliography
+
+- ref: bnf-tambours
+  role: supporting
+  claim: The printed music lists L'Assemblée in cahier 1 and La Marche and La Charge in cahier 2.
+- ref: ordonnance-tambours-1754
+  role: supporting
+  claim: The instructions contrast 60 steps per minute with 120 for the charge.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### An order takes hours {#ride-the-order}
+
+#### Summary
+
+A mounted courier can carry a detailed order, but the recipient is moving too.
+
+#### Keywords
+
+courier, dispatch, Soult, Grouchy, Walhain, delay
+
+#### Captions
+
+- At ten in the morning, your chief of staff, Soult, writes to Marshal Grouchy. You can put a whole plan on paper. Now someone has to find him.
+- The rider sets out with a morning order. By one account it is afternoon when he hands it over.
+
+#### Steps
+
+- The courier rides from headquarters to Grouchy's column. The time changes from 10:00 to about 13:00.
+
+#### Reading
+
+[{"type":"text","text":"George Hooper estimates that Soult's 10:00 dispatch took nearly three hours to reach Grouchy on 18 June 1815. Historians disagree about the timing. The scene shows the delay, not the courier's route or the distance travelled."}]
+
+#### Visualization
+
+slide-type: diagram
+techniques: 3d:spatial-process, illustration
+composition: single
+animation: progressive-reveal
+devices: direct-labels
+
+#### Bibliography
+
+- ref: grouchy-walhain
+  role: supporting
+  claim: Hooper estimates delivery around 13:00 after nearly three hours in transit.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### A letter in numbers {#a-letter-in-numbers}
+
+#### Summary
+
+Napoleon's letter to Maret from the Russian campaign shows what a French cipher looked like. It tells us nothing about whether Soult's order to Grouchy was encrypted.
+
+#### Keywords
+
+French cipher, encryption, Napoleon, Maret, Russia, 1812
+
+#### Captions
+
+- On 20 October 1812, you send a letter in numbers and sign it “Nap”.
+- In Vilnius, your foreign minister gets a transcript of your plan for the Kremlin. Secrecy and delivery are separate problems.
+
+#### Steps
+
+- A second sheet beside the numerical letter gives an English summary of the message for Maret.
+
+#### Reading
+
+[{"type":"text","text":"On 20 October 1812, during the Russian campaign, Napoleon sent a letter in numerical cipher. He signed it “Nap”. A transcript prepared for his foreign minister, Hugues-Bernard Maret, in Vilnius records Napoleon’s plan to destroy the Kremlin in Moscow. The illustration uses invented numbers. This example comes from 1812, not from the Waterloo dispatches."}]
+
+#### Visualization
+
+slide-type: diagram
+techniques: illustration
+composition: single
+animation: progressive-reveal
+devices: direct-labels
+
+#### Bibliography
+
+- ref: reuters-napoleon-cipher
+  role: supporting
+  claim: Date, numerical cipher, signature, plan for the Kremlin and transcript for Maret in Vilnius.
 
 #### Evidence
 
@@ -994,7 +1251,7 @@ Band header (after): follow the ambulances, count the losses and test the storie
 
 #### Keywords
 
-ambulances, losses, exile, theories
+ambulances, losses, exile, Lion’s Mound, theories
 
 #### Captions
 
@@ -1210,6 +1467,52 @@ devices: annotation
 - ref: theatrum-belli
   role: supporting
   claim: The French name Mont-Saint-Jean.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### La Butte du Lion {#la-butte-du-lion}
+
+#### Summary
+
+The Lion’s Mound was not the ridge Napoleon faced. Between 1824 and 1826 workers used earth from the battlefield to build a monument to the Prince of Orange’s wound.
+
+#### Keywords
+
+La Butte du Lion, Lion’s Mound, Prince of Orange, William I, battlefield, 1826
+
+#### Captions
+
+- Look at the skyline you faced in 1815. A low ridge, no lion. The Prince of Orange was wounded in the fighting.
+- His father, King William I of the Netherlands, wanted to mark the spot where he believed it happened. In 1824 workers began moving earth from the battlefield.
+- In 1826 a cast-iron lion stood on a mound 41 metres high. The monument changed the landscape it helps us remember.
+
+#### Steps
+
+- The low ridge of 18 June 1815 has no mound.
+- In 1824 a cone of earth begins to rise to a steady drumbeat.
+- In 1826 the iron lion stands above the grassy mound. The drum slows to a tribute.
+
+#### Reading
+
+[{"type": "text", "text": "The Prince of Orange was wounded at Waterloo. His father, William I of the Netherlands, commissioned a monument at the presumed spot. Workers moved earth from the battlefield to build the 41-metre Lion’s Mound in 1824–1826. The iron lion is enlarged in this illustration."}]
+
+#### Visualization
+
+slide-type: concept
+techniques: illustration, custom:earthworks
+composition: sequential
+animation: progressive-reveal
+
+#### Bibliography
+
+- ref: wallonie-butte
+  role: supporting
+  claim: The Dutch built the mound and lion in 1824–1826 to commemorate the wound of the Prince of Orange.
+- ref: waterloo-butte
+  role: supporting
+  claim: William I commissioned the monument at the presumed site. Workers moved local earth to form the 41-metre cone topped by a cast-iron lion.
 
 #### Evidence
 

@@ -28,8 +28,15 @@ the slide map, **M** mutes the drums, and **Q** stops the motion.
 - `armies.js` adds soldiers, horses and guns. The horses trot in diagonal
   pairs as they travel. `scenes.js` sets up shared formations, and `stage.js`
   handles the march clock, field notes and stepped camera.
+- [`whats-in-the-cask`](deck/whats-in-the-cask.js) compares campaign rations
+  with one soldier's memory of Waterloo.
+- The battlefield signals sequence starts at [`rally-to-the-flag`](deck/rally-to-the-flag.js).
+  Cannon smoke hides a flag, drums signal an attack and a courier carries a written order.
 - [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the
   whole day on one clock.
+- [`La Butte du Lion`](deck/la-butte-du-lion.js) shows the low ridge of 1815
+  before workers raise the mound. A steady drum gives way to a slow tribute
+  when the iron lion appears in 1826.
 - [`theories`](deck/theories.js) asks the audience to judge four claims before
   revealing the evidence, one at a time. Use Left to hide the last verdict.
 - Troop blocks are illustrations. A block stands for a unit, not a head count,
@@ -38,6 +45,12 @@ the slide map, **M** mutes the drums, and **Q** stops the motion.
 
 ## Sound
 
+The recurring theme is the French drum march at 100 bpm. Hear it on its own
+with the play buttons on [`read-the-drums`](deck/read-the-drums.js).
+The march gives way to assembly when troops form up, alarm when the
+Prussians appear, charge on the advance and recall when the Guard retreats.
+The gallop suggests hoofbeats, not an infantry order to cavalry. The solo
+buttons have no backing track, and the casualty lights stay silent.
 French drums sit in the centre, the Allied fife on the left and the Prussian
 drums on the right. `score.js` holds the music. The drum patterns are original,
 written in the style of the time; **they are not transcriptions of period
