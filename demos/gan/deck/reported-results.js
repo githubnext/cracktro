@@ -2,118 +2,116 @@ window.CracktroDeck.slide({
   id: "reported-results",
   scope: true,
   css: `
-    .gan-results-art .rr-panel { fill:#211337; stroke:#594572; stroke-width:2; }
-    .gan-results-art .rr-rule { fill:none; stroke:#65517e; stroke-width:2; }
-    .gan-results-art .rr-guide { fill:none; stroke:#594572; stroke-width:2; stroke-dasharray:3 7; }
-    .gan-results-art .rr-title { fill:#fcf4ff; font-size:54px; font-weight:800; }
-    .gan-results-art .rr-row { font-size:28px; font-weight:750; }
-    .gan-results-art .rr-value { font-size:34px; font-weight:800; }
-    .gan-results-art .rr-label { fill:#d6c6e8; font-size:22px; }
-    .gan-results-art .rr-winner { font-size:23px; font-weight:750; letter-spacing:.06em; }
-    .gan-results-art .rr-note { fill:#2c2041; stroke:#806b58; stroke-width:2; }
-    .gan-results-art .rr-note-head { fill:var(--gan-gold); font-size:25px; font-weight:750; letter-spacing:.012em; }
-    .gan-results-art .rr-note-text { fill:#fbf0ff; font-size:25px; }
-    .gan-results-art .rr-model { color:var(--gan-model); fill:var(--gan-model); }
-    .gan-results-art .rr-baseline { color:var(--gan-data); fill:var(--gan-data); }
-    .gan-results-art .rr-whisker { fill:none; stroke:currentColor; stroke-width:5; stroke-linecap:round; }
-    .gan-results-art .rr-point { fill:currentColor; stroke:#211337; stroke-width:4; }
-    .gan-results-art .rr-reveal { visibility:hidden; }
-    .gan-results-art [data-revealed] .rr-reveal { visibility:visible; }
+    .gan-results-art .rr-rule { fill:none; stroke:var(--gan-rule); stroke-width:2; }
+    .gan-results-art .rr-rank-rule { stroke-dasharray:5 8; }
+    .gan-results-art .rr-label { font-size:24px; }
+    .gan-results-art .rr-data { font-size:28px; font-weight:750; }
+    .gan-results-art .rr-rank { font-size:42px; font-weight:800; }
+    .gan-results-art .rr-axis { font-size:22px; }
+    .gan-results-art .rr-gan { color:var(--gan-model); }
+    .gan-results-art .rr-other { color:var(--gan-data); }
+    .gan-results-art .rr-gan text, .gan-results-art .rr-other text { fill:currentColor; }
+    .gan-results-art .rr-path { fill:none; stroke:currentColor; stroke-width:9; stroke-linecap:round; }
+    .gan-results-art .rr-point { fill:currentColor; stroke:var(--gan-bg); stroke-width:3; }
+    .gan-results-art .rr-whisker { fill:none; stroke:currentColor; stroke-width:4; }
+    .gan-results-art .rr-stage:not([data-revealed]) { visibility:hidden; }
+    .gan-results-art [data-revealed] .rr-path {
+      stroke-dasharray:1; animation:rr-trace 650ms ease-out both;
+    }
     .gan-results-art [data-revealed] .rr-whisker {
       transform-box:fill-box; transform-origin:center;
-      animation:rr-spread 700ms cubic-bezier(.16,.76,.26,1) both;
+      animation:rr-spread 500ms ease-out both;
     }
-    .gan-results-art [data-revealed] .rr-point {
-      transform-box:fill-box; transform-origin:center;
-      animation:rr-register 500ms cubic-bezier(.16,.76,.26,1) both;
+    @keyframes rr-trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+    @keyframes rr-spread { from { transform:scaleX(.05); } to { transform:scaleX(1); } }
+    :is(.cr-still,.still,.motion-off) .gan-results-art [data-cr-chart-mark] { animation:none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      .gan-results-art [data-cr-chart-mark] { animation:none !important; }
     }
-    @keyframes rr-spread { from { transform:scaleX(0); opacity:.2; } to { transform:scaleX(1); opacity:1; } }
-    @keyframes rr-register { from { transform:scale(.35); opacity:.2; } to { transform:scale(1); opacity:1; } }
-    :is(.cr-still,.still,.motion-off) .gan-results-art .rr-mark { animation:none !important; }
-    @media (prefers-reduced-motion: reduce) { .gan-results-art .rr-mark { animation:none !important; } }
     .gan-results-source { display:flex; flex-wrap:wrap; gap:.3em 1em; align-items:baseline; }
-    .gan-results-source a { color:#ffe291; text-underline-offset:.2em; }
-    .gan-results-source a:focus-visible { outline:3px solid #ffe291; outline-offset:5px; }
+    .gan-results-source a { color:var(--gan-gold); text-underline-offset:.2em; }
+    .gan-results-source a:focus-visible { outline:3px solid var(--gan-gold); outline-offset:5px; }
   `,
-  build: ({ h, s, stepper, uid, url, frame }) => {
+  build: ({ h, s, stepper, frame }) => {
     const text = (x, y, label, cls, anchor = "start") =>
       s("text", { x, y, class: cls, "text-anchor": anchor }, label);
-    const plots = [
-      { dataset: "MNIST", detail: "REAL-VALUED HANDWRITTEN DIGITS", domain: [210, 230], tick: 5,
-        comparison: ["Deep GSN", 214, 1.1], gan: [225, 2], sem: "SEM across test examples" },
-      { dataset: "TFD", detail: "TORONTO FACE DATABASE", domain: [1900, 2200], tick: 50,
-        comparison: ["Stacked CAE", 2110, 50], gan: [2057, 26], sem: "SEM across folds" },
-    ];
-    const panel = ({ dataset, detail, domain: [min, max], tick, comparison, gan, sem }, index) => {
-      const position = value => 54 + 658 * (value - min) / (max - min);
-      const ganLeads = gan[0] > comparison[1];
-      const modelColor = "gan-model rr-model";
-      const baselineColor = "gan-data rr-baseline";
-      const row = (name, mean, uncertainty, y, isGan) => {
-        const x = position(mean), lo = position(mean - uncertainty), hi = position(mean + uncertainty);
-        const color = isGan ? modelColor : baselineColor;
-        const markAttrs = { class: "rr-point rr-mark", "data-cr-chart-mark": "" };
-        return s("g", { class: color },
-          text(54, y - 37, name, `rr-row ${color}`),
-          s("g", { class: "rr-reveal" },
-            text(712, y - 37, `${mean} ±${uncertainty}`, `gan-mono rr-value ${color}`, "end"),
-            s("path", { class: "rr-whisker rr-mark", "data-cr-chart-mark": "",
-              d: `M${lo} ${y - 14}v28 M${lo} ${y}H${hi} M${hi} ${y - 14}v28` }),
-            isGan
-              ? s("path", { ...markAttrs, d: `M${x} ${y - 17}l17 17 -17 17 -17 -17z` })
-              : s("circle", { ...markAttrs, cx: x, cy: y, r: 14 })));
-      };
-      return s("g", { transform: `translate(${16 + index * 802} 12)`, "data-cr-chart": "" },
-        s("path", { class: "rr-panel", d: "M0 0H746L766 20V448H0Z" }),
-        s("path", { d: "M618 0H746L766 20V103H670Z", fill: url("registration-dots") }),
-        text(42, 70, dataset, "rr-title"),
-        text(44, 108, detail, "gan-mono rr-label"),
-        text(712, 68, ganLeads ? "GAN MEAN HIGHER" : `${comparison[0].toUpperCase()} MEAN HIGHER`,
-          `gan-mono rr-winner rr-reveal ${ganLeads ? modelColor : baselineColor}`, "end"),
-        s("path", { class: "rr-rule", d: "M42 132H724 M54 373H712" }),
-        ...Array.from({ length: 1 + (max - min) / tick }, (_, i) => {
-          const value = min + i * tick, x = position(value);
-          return s("g", {},
-            s("path", { class: "rr-guide", d: `M${x} 208v48 M${x} 303v48` }),
-            s("path", { class: "rr-rule", d: `M${x} 365v16` }),
-            text(x, 405, String(value), "gan-mono rr-label", "middle"));
+    const rule = (d, cls = "rr-rule") => s("path", { d, class: cls });
+    const mark = (tag, attrs) => s(tag, { ...attrs, "data-cr-chart-mark": "" });
+    const point = (x, y, gan, r) => gan
+      ? mark("path", { class: "rr-point", d: `M${x} ${y-r}l${r} ${r} -${r} ${r} -${r} -${r}z` })
+      : mark("circle", { class: "rr-point", cx: x, cy: y, r });
+    const plot = (left, ticks, rows) => {
+      const position = value => 242 + 462 * (value - ticks[0]) / (ticks.at(-1) - ticks[0]);
+      return s("g", { transform: `translate(${left} 0)`, class: "rr-stage", "data-cr-chart": "" },
+        rule("M242 451H704"),
+        ...ticks.map(value => {
+          const x = position(value);
+          return s("g", {}, rule(`M${x} 445v12`), text(x, 483, String(value), "gan-mono gan-muted rr-axis", "middle"));
         }),
-        row("GAN", ...gan, 233, true),
-        row(...comparison, 328, false),
-        text(54, 435, `${dataset} SCALE →`, "gan-mono rr-label"),
-        text(712, 435, sem, "rr-label", "end"));
+        ...rows.map(([name, mean, sem, gan], i) => {
+          const y = 381 + i * 43, lo = position(mean - sem), hi = position(mean + sem);
+          return s("g", { class: gan ? "rr-gan" : "rr-other" },
+            text(0, y+9, name, "rr-label"),
+            mark("path", { class: "rr-whisker", d: `M${lo} ${y-9}v18 M${lo} ${y}H${hi} M${hi} ${y-9}v18` }),
+            point(position(mean), y, gan, 9),
+            text(764, y+9, `${mean} ±${sem}`, "gan-mono rr-label", "end"));
+        }));
     };
-    const stages = plots.map(panel);
+    const rankLabel = (x, y, name, gan, right = false) =>
+      s("g", { class: gan ? "rr-gan" : "rr-other" },
+        point(x, y, gan, 15),
+        text(x + (right ? 30 : -30), y+10, name, "rr-data", right ? "start" : "end"));
+    const rankLeft = s("g", { class: "rr-stage" },
+      rankLabel(580, 113, "GAN", true),
+      rankLabel(580, 217, "Deep GSN", false));
+    const rankRight = s("g", { class: "rr-stage" },
+      s("g", { class: "rr-gan" },
+        mark("path", { class: "rr-path", pathLength: 1, d: "M580 113L1040 217" })),
+      rankLabel(1040, 113, "Stacked CAE", false, true),
+      rankLabel(1040, 217, "GAN", true, true));
+    const mnist = plot(35, [210, 215, 220, 225, 230],
+      [["GAN", 225, 2, true], ["Deep GSN", 214, 1.1, false]]);
+    const tfd = plot(825, [1950, 2000, 2050, 2100, 2150, 2200],
+      [["Stacked CAE", 2110, 50, false], ["GAN", 2057, 26, true]]);
     const art = s("svg", { class: "gan-art gan-results-art", viewBox: "0 0 1600 580", role: "img" },
-      s("defs", {}, s("pattern", { id: uid("registration-dots"), patternUnits: "userSpaceOnUse", width: 10, height: 10 },
-        s("circle", { cx: 2, cy: 2, r: 1.5, fill: "#715187" }))),
-      ...stages,
-      s("path", { class: "rr-note", d: "M16 482H1564L1584 502V568H16Z" }),
-      s("path", { d: "M17 483V567", stroke: "var(--gan-gold)", "stroke-width": 5 }),
-      text(44, 519, "Reported 2014 · Gaussian Parzen estimate of mean test log-likelihood · not exact likelihood",
-        "gan-mono gan-gold rr-note-head"),
-      text(44, 552, "Whiskers: ±1 standard error of the mean (SEM). Not a significance test or proof of state of the art.",
-        "rr-note-text"));
+      text(35, 41, "RANK BY REPORTED MEAN", "gan-mono gan-muted rr-label"),
+      text(580, 45, "MNIST", "gan-mono gan-ink rr-data", "middle"),
+      text(1040, 45, "TFD", "gan-mono gan-ink rr-data", "middle"),
+      rule("M140 113H1460 M140 217H1460", "rr-rule rr-rank-rule"),
+      text(35, 127, "#1", "gan-mono gan-ink rr-rank"),
+      text(35, 231, "#2", "gan-mono gan-ink rr-rank"),
+      s("g", { "data-cr-chart": "" }, rankRight, rankLeft),
+      rule("M35 272H1565 M800 335V487 M35 514H1565"),
+      text(35, 310, "GAUSSIAN PARZEN ESTIMATES OF MEAN TEST LOG-LIKELIHOOD · SEPARATE SCALES", "gan-mono gan-muted rr-label"),
+      text(35, 348, "MNIST · REAL-VALUED DIGITS", "gan-mono gan-ink rr-label"),
+      text(799, 348, "SEM across test examples", "gan-muted rr-axis", "end"),
+      text(825, 348, "TFD · TORONTO FACE DATABASE", "gan-mono gan-ink rr-label"),
+      text(1589, 348, "SEM across folds", "gan-muted rr-axis", "end"),
+      mnist, tfd,
+      text(35, 545, "Fit a Parzen density to generated samples; score held-out examples. Not exact likelihood.",
+        "gan-ink rr-label"),
+      text(35, 574, "Whiskers: ±1 standard error of the mean (SEM). Not a significance test.", "gan-muted rr-label"));
     const source = h("div", { class: "gan-results-source" },
       h("span", {}, "Goodfellow et al. (2014) · arXiv v1 · Table 1, p. 6"),
       h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=6", target: "_blank", rel: "noopener noreferrer",
         "aria-label": "Show evidence: Goodfellow et al. (2014), Table 1, PDF page 6 (opens in a new tab)" }, "Show evidence"));
-    const el = frame("REPORTED RESULTS / 2014", "The GAN’s lead didn’t carry over",
-      "Compare GAN with the strongest listed alternative on each dataset. The scales are separate.", art, source);
+    const el = frame("REPORTED RESULTS / 2014", "GAN ranks first on digits, second on faces",
+      "The top two in Table 1, ranked separately on each dataset. The line tracks GAN’s rank, not its score.", art, source);
     const describe = [
-      "On MNIST, GAN has the higher reported mean: 225 ±2 versus Deep GSN’s 214 ±1.1. SEM is across test examples.",
-      "On TFD, Stacked CAE has the higher reported mean: 2110 ±50 versus GAN’s 2057 ±26. SEM is across folds.",
+      "On MNIST, GAN ranks first at 225 ±2; Deep GSN is second at 214 ±1.1. SEM is across test examples.",
+      "On TFD, Stacked CAE ranks first at 2110 ±50; GAN is second at 2057 ±26. SEM is across folds.",
     ];
     return {
       el, group: "evidence",
       experience: { soundtrack: false },
-      notes: "What: Compare the two highest reported means per dataset from Table 1, not a rerun.\nWhy: The ordering flips, and the whiskers are standard errors of different kinds, not a test of significance.\nWhen: Reveal MNIST, then TFD; keep the Parzen caveat visible when discussing either result.",
+      notes: "What: The paper fits a Gaussian Parzen density to generated samples, then scores held-out data.\nWhy: GAN drops from first on digits to second on faces in this table. That ordering is not a significance result or a universal winner.\nWhen: After the selected samples, reveal the two ranks in turn. Then ask what tests could separate coverage from discriminability.",
       ...stepper(2, { el, describe, onStep(i) {
-        stages.forEach((plot, index) => plot.toggleAttribute("data-revealed", index < i));
+        for (const stage of [rankLeft, mnist]) stage.toggleAttribute("data-revealed", i >= 1);
+        for (const stage of [rankRight, tfd]) stage.toggleAttribute("data-revealed", i >= 2);
         art.setAttribute("aria-label", [
-          "2014 reported GAN comparisons on independent MNIST and TFD scales.",
+          "Rank by reported mean in Table 1 of the 2014 GAN paper. See separate scales for the estimates.",
           ...describe.slice(0, i),
-          "These are Gaussian Parzen estimates of mean test log-likelihood, not exact likelihood, a significance test or proof of state of the art.",
+          "The whiskers are standard errors, not a significance test. The Gaussian Parzen estimate is not exact likelihood.",
         ].join(" "));
       } }),
     };
