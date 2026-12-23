@@ -13,10 +13,11 @@
       "Stand beside ten small soldiers and the one light that will stand for them.",
       "Look straight down as the French lights fill in, block by block.",
       "Move across to Wellington's lights and then to Blücher's, at the same size.",
-      "Pull back until all 4,900 lights are in one frame and the total appears."
+      "Pull back until all 4,900 lights are in one frame and the total appears.",
+      "After the field notes, move the same lights onto a schematic battlefield."
     ],
     "description": "One light stands for ten men. About 2,500 lights show the French killed and wounded, 1,700 show Wellington's killed, wounded and missing, and 700 show Blücher's losses. Together they stand for about 49,000 men in one day. The counts are estimates, and the sources differ.",
-    "still": "Step 5: all 4,900 lights seen from straight above on a dark ground, in three labelled groups: Yours 2,500, Wellington's 1,700 and Blücher's 700. The panel on the right lists about 25,000, 17,000 and 7,000 men and a total of about 49,000. Below it, the note on Waterloo teeth is open and the note on the bones is closed."
+    "still": "Step 6: all 4,900 lights cluster around Hougoumont, La Haye Sainte and Plancenoit. The tally and a separate estimate for 19 June appear alongside the map."
   },
   "intent": {
     "source": "inferred",
@@ -40,6 +41,12 @@
     ]
   },
   "evidence": [
+    {
+      "id": "okeeffe-aftermath",
+      "level": "context",
+      "claim": "Paul O’Keeffe estimates over 50,000 men dead or wounded on the field after midnight on 19 June.",
+      "source": "https://www.penguin.co.uk/books/412723/waterloo-by-paul-okeeffe/9781446466339"
+    },
     {
       "id": "losses-nam",
       "level": "context",
@@ -127,10 +134,11 @@
           "bones",
           "bones-article"
         ],
-        "visual": "The lights stay unchanged while two notes tell about teeth and bones."
+        "visual": "The lights stay unchanged while two notes tell about teeth and bones, then regroup by the main sites of fighting."
       }
     ],
     "limits": [
+      "The map illustrates concentrations of fighting, not measured losses by location. Only the army totals are sourced.",
       "The counts are estimates and are rounded to whole blocks of 1,000 men.",
       "The armies counted in different ways. Wellington's figure includes the missing, and French prisoners are not counted.",
       "The colours name armies. They do not separate the killed from the wounded.",
@@ -272,7 +280,7 @@
       "honesty": 3,
       "coherence": 3
     },
-    "notes": "Reviewed on captures of every step. The ranges are hidden in the last step, when the notes open.",
+    "notes": "The field notes replace the ranges, then give way to the 19 June estimate.",
     "tests": {
       "removal": "Without the scene, the panel still gives every number. The size of the total next to ten men is lost.",
       "substitution": "The method would work for any large loss. The numbers, the three groups and the notes belong to Waterloo.",

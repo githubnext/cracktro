@@ -511,10 +511,33 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     try {
       await page.goto(`${url}#one-cube-ten-men`);
       await page.locator(".wl-one-cube-ten-men.active .wl-world[data-rendered]").waitFor();
-      for (let i = 1; i <= 5; i++) {
+      for (let i = 1; i <= 6; i++) {
         await page.keyboard.press("ArrowRight");
         await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
       }
+      const map = page.locator(".slide.active .wl-tag.place:visible");
+      await map.first().waitFor();
+      assert.deepEqual(await map.allTextContents(), ["Hougoumont", "La Haye Sainte", "Plancenoit"]);
+      assert.match(await page.locator(".slide.active .tally section").innerText(), /19 juin.*50\s000/s);
+      const lights = await page.locator(".slide.active .wl-view > canvas").evaluate(canvas => {
+        const { data, width } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+        const colors = [0x6db6ff, 0xff926d, 0xffdb49];
+        const counts = [0, 0, 0], southeast = [0, 0, 0];
+        // Sample one pixel per map cell, excluding the road and contour colours.
+        for (let y = 224; y <= 784; y += 7) for (let x = 70; x <= 1330; x += 7) {
+          const i = (y * width + x) * 4;
+          const army = colors.indexOf(data[i] << 16 | data[i + 1] << 8 | data[i + 2]);
+          if (army < 0) continue;
+          counts[army]++;
+          if (x > 900 && y > 500) southeast[army]++;
+        }
+        return { counts, southeast };
+      });
+      assert.deepEqual(lights.counts, [2500, 1700, 700]);
+      assert.ok(lights.southeast[0] > 100 && lights.southeast[2] > 350 && lights.southeast[1] < 50);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-6: 0;"]').waitFor();
+      assert.equal(await map.count(), 0);
       await page.keyboard.press("ArrowLeft");
       await page.locator('.slide.active[style*="--reveal-5: 0;"]').waitFor();
       // Sample only the field between the labels and the narration, at the stage's 4x pixel scale.

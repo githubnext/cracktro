@@ -788,6 +788,14 @@
     "URL": "https://collection.nam.ac.uk/detail.php?acc=1975-05-7-1"
   },
   {
+    "id": "okeeffe-aftermath",
+    "type": "book",
+    "title": "Waterloo: The Aftermath",
+    "author": [{ "family": "O’Keeffe", "given": "Paul" }],
+    "issued": { "date-parts": [[2014]] },
+    "URL": "https://www.penguin.co.uk/books/412723/waterloo-by-paul-okeeffe/9781446466339"
+  },
+  {
     "id": "nam-losses",
     "type": "webpage",
     "title": "Collection item 1971-02-33-469-1",
