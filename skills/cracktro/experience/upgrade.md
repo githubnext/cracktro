@@ -85,6 +85,13 @@ rounded labels. Keep the seed sweep separate from the visible run.
 
 ### Optional scores
 
+Move only entries with an authored owner. Keep generated appendix mutes
+such as `slides: { bibliography: false }` on the deck; check the actual ID
+in `deck.list()`. For static layers or mutes put `experience` beside `id`.
+For shared layers, pass a map or a single layer through `kit`. In `build`,
+reuse the map (`soundtrack: inks`) or combine layers (`soundtrack: { press,
+handoff }`) as in [GAN](../../../demos/gan/deck.js).
+
 If a URL flag gates the synth, use `sound: false` on the silent path.
 Gate the whole score once, never the animation or simulation:
 
@@ -140,6 +147,7 @@ node --test --test-skip-pattern='^(?!gallery |onnx-webgpu$)[a-zA-Z0-9 -]+$' .git
 Require the named subtest and its `Silent traversal` slide/state counts in
 the output. A file-only pass can mean the filter skipped the parent test.
 Compare the counts and `deck.soundState().score` at `?score=1` before and
-after, including explicit `false` entries for silent slides. For interactive
+after, including explicit `false` entries for silent slides. Compare objects
+structurally, not as JSON strings: deck entries now come first. For interactive
 slides, compare the actual `ambientInputs()`, labels and control states at
 each step, not just the number of steps.
