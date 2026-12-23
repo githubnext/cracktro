@@ -33,7 +33,7 @@ the current checkout. It scaffolds the tutorial in `demo/` and the minimal and
 light previews in `out/cracktro-starters/` if missing. It refreshes the standalone
 previews and runs `scaffold.mjs --runtime-only` with the tutorial and gallery
 layout roots to install their combined runtime in `demo/`. It does not edit
-gallery slides, HTML, captions or legacy runtime mirrors.
+gallery slides, HTML or captions. Keep generated engine files out of `demos/`.
 Delete the affected generated preview to regenerate it after a starter source
 change. When adding a captioned starter slide or changing
 its captions, rebuild the affected clip and commit it with the updated voice index
