@@ -10,8 +10,12 @@ import { chmodSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import createDebug from "../debug.mjs";
 
 const sh = promisify(execFile);
+const log = createDebug("cracktro:outcomes");
+// Error name and code only: gh error messages can echo request details.
+const why = e => `${e?.name || "Error"}${e?.code ? ` ${e.code}` : ""}`;
 // Owner-only cache directory, created on first use: a shared temporary directory could be pre-created or planted by
 // another user, so refuse one we do not own or that others can write, and never follow symlinked cache files.
 let cacheDir;
@@ -37,18 +41,31 @@ let lastSearch = 0;
 const graphql = async (key, query, vars, search = false) => {
   const file = join(CACHE(), `${key.replace(/[^\w.-]+/g, "_")}.json`);
   try {
-    return readCache(file);
+    const cached = readCache(file);
+    log("graphql cache hit %s", key);
+    return cached;
   } catch {}
   if (search) {
     const wait = lastSearch + 2200 - Date.now();
-    if (wait > 0) await sleep(wait);
+    if (wait > 0) {
+      log("graphql %s: waiting %dms for the search rate limit", key, wait);
+      await sleep(wait);
+    }
     lastSearch = Date.now();
   }
   const args = ["api", "graphql", "-f", `query=${query}`];
   for (const [k, v] of Object.entries(vars)) args.push(typeof v === "number" ? "-F" : "-f", `${k}=${v}`);
-  const { stdout } = await sh("gh", args, { maxBuffer: 1 << 27 });
+  const t0 = log.enabled ? Date.now() : 0;
+  let stdout;
+  try {
+    ({ stdout } = await sh("gh", args, { maxBuffer: 1 << 27 }));
+  } catch (error) {
+    log("graphql %s: gh api failed (%s, %dms)", key, why(error), log.enabled ? Date.now() - t0 : 0);
+    throw error;
+  }
   const data = JSON.parse(stdout).data;
   writeCache(file, data);
+  log("graphql %s: %d bytes cached (%dms)", key, stdout.length, log.enabled ? Date.now() - t0 : 0);
   return data;
 };
 
@@ -96,25 +113,34 @@ const issueOutcome = it => {
 // creating safe outputs attribute authorship: pushes, updates, statuses and labels touch objects others opened.
 const CREATES = new Set(["create_issue", "create_pull_request_fallback_issue", "create_pull_request", "add_comment", "create_pull_request_review_comment", "create_discussion"]);
 export const delivered = async (repo, id, runs) => {
-  if (!runs) return new Map();
+  if (!runs) {
+    log("%s: no execution evidence requested (runs 0); marker search only", id);
+    return new Map();
+  }
   const file = join(CACHE(), `adoption-${repo}-${id}-${runs}.json`.replace(/[^\w.-]+/g, "_"));
   let data;
   try {
     data = readCache(file);
+    log("%s: adoption cache hit for the last %d runs", id, runs);
   } catch {
     const [bin, ...pre] = process.env.GH_AW ? [process.env.GH_AW] : ["gh", "aw"];
     const args = [...pre, "logs", id, "--adoption", "--json", "--artifacts", "delivery", "-c", String(runs), "--repo", repo, "--output", join(CACHE(), "logs")];
     // A non-zero exit can come from unrelated post-processing (session export) after a complete JSON report.
+    const t0 = log.enabled ? Date.now() : 0;
+    log("%s: running %s logs --adoption over %d runs of %s", id, [bin, ...pre].join(" "), runs, repo);
     try {
       data = JSON.parse(await sh(bin, args, { maxBuffer: 1 << 28 }).then(r => r.stdout, e => e.stdout || Promise.reject(e)));
     } catch (e) {
+      log("%s: gh aw logs --adoption failed (%s, %dms)", id, why(e), log.enabled ? Date.now() - t0 : 0);
       console.error(`${id}: gh aw logs --adoption unavailable (${String(e.message).split("\n")[0]}); marker search only`);
       return new Map();
     }
+    log("%s: gh aw logs --adoption returned %d run(s) (%dms)", id, (data.adoption || []).length, log.enabled ? Date.now() - t0 : 0);
     writeCache(file, { adoption: (data.adoption || []).map(a => ({ run_id: a.run_id, items: a.items })) });
   }
   const out = new Map();
   for (const a of data.adoption || []) for (const i of a.items || []) if (i.object_url && CREATES.has(i.type) && i.adoption_status !== "rejected" && !out.has(i.object_url)) out.set(i.object_url, { run: a.run_id, type: i.type, acceptance: i.adoption?.acceptance_kind });
+  log("%s: %d delivered object(s) from execution evidence", id, out.size);
   return out;
 };
 const ITEM_URL = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/(issues|pull|discussions)\/(\d+)/;
@@ -148,7 +174,10 @@ export const candidates = async (repo, id, kinds, runs = 0) => {
     parents = new Set();
   for (const url of ev.keys()) {
     const m = ITEM_URL.exec(url);
-    if (!m || `${m[1]}/${m[2]}`.toLowerCase() !== repo.toLowerCase() || parents.has(`${m[3]}/${m[4]}`)) continue;
+    if (!m || `${m[1]}/${m[2]}`.toLowerCase() !== repo.toLowerCase() || parents.has(`${m[3]}/${m[4]}`)) {
+      log("%s: delivered object skipped (%s)", id, !m ? "not an issue, pull request or discussion URL" : parents.has(`${m[3]}/${m[4]}`) ? `${m[3]}/${m[4]} already fetched` : "another repository");
+      continue;
+    }
     parents.add(`${m[3]}/${m[4]}`);
     const vars = { o: m[1], r: m[2], n: Number(m[4]) };
     if (m[3] === "discussions") {
@@ -159,7 +188,9 @@ export const candidates = async (repo, id, kinds, runs = 0) => {
     if (k === "issues" && !want.has("issue") && !want.has("comment")) continue;
     if (k === "pulls" && !want.has("pull") && !want.has("comment") && !want.has("review")) continue;
     if (k === "comments" && !want.has("comment")) continue;
-    items.push(...(await graphql(`items-${k}-${repo}-${id}`, ITEMS, { q }, true)).search.nodes);
+    const found = (await graphql(`items-${k}-${repo}-${id}`, ITEMS, { q }, true)).search.nodes;
+    log("%s: %s marker search matched %d item(s)", id, k, found.length);
+    items.push(...found);
   }
   for (const it of items) {
     if (!it) continue;
@@ -190,7 +221,9 @@ export const candidates = async (repo, id, kinds, runs = 0) => {
     }
   }
   const seen = new Set();
-  return out.filter(c => !seen.has(c.href) && seen.add(c.href));
+  const unique = out.filter(c => !seen.has(c.href) && seen.add(c.href));
+  log("%s: %d candidate(s) after dedupe (%d before)", id, unique.length, out.length);
+  return unique;
 };
 
 const reviewThread = (t, pr, add) => {
@@ -214,6 +247,7 @@ const recentReviews = async repo => {
   for (let page = 0; page < 4; page++) {
     const data = await graphql(`reviews-${repo}-${page}`, REVIEWS, { q: `repo:${repo} is:pr is:merged sort:updated-desc`, ...(after && { after }) }, true);
     prs.push(...data.search.nodes.filter(n => n?.number));
+    log("%s: recent merged pull requests page %d, %d so far", repo, page, prs.length);
     if (!data.search.pageInfo.hasNextPage) break;
     after = data.search.pageInfo.endCursor;
   }
@@ -271,10 +305,18 @@ export const peopleLogins = async repo => {
   try {
     logins = readCache(file);
   } catch {
-    const { stdout } = await sh("gh", ["api", `repos/${repo}/contributors?per_page=100`, "--paginate", "--jq", ".[] | select(.type == \"User\") | .login"], { maxBuffer: 1 << 24 });
+    log("%s: fetching contributors with gh api", repo);
+    let stdout;
+    try {
+      ({ stdout } = await sh("gh", ["api", `repos/${repo}/contributors?per_page=100`, "--paginate", "--jq", ".[] | select(.type == \"User\") | .login"], { maxBuffer: 1 << 24 }));
+    } catch (error) {
+      log("%s: contributors lookup failed (%s)", repo, why(error));
+      throw error;
+    }
     logins = stdout.split("\n").filter(l => l.length >= 3 && !/\[bot\]$|^copilot/i.test(l));
     writeCache(file, logins);
   }
+  log("%s: %d login(s) excluded from excerpts", repo, logins.length);
   loginCache.set(repo, logins);
   return logins;
 };
@@ -287,7 +329,10 @@ export const mine = async (repo, id, kinds = Object.keys(NOUN), runs = 0) => {
   const ranked = [];
   for (const c of await candidates(repo, id, kinds, runs)) {
     const ex = excerpt(c.body, logins);
-    if (!ex) continue;
+    if (!ex) {
+      log("%s: no safe excerpt in %s", id, c.href);
+      continue;
+    }
     let title = c.title && safe(c.title, logins) ? c.title.replace(/\s+/g, " ").trim() : "";
     if (title.length > 90) title = `${title.slice(0, 89).replace(/\s+\S*$/, "")}…`;
     const label = c.kind === "comment" ? `Comment on #${c.number}` : c.kind === "review" ? `Review comment on PR #${c.number}` : c.kind === "discussion" ? (/#discussioncomment-/.test(c.href) ? `Discussion comment on #${c.number}` : `Discussion #${c.number}`) : `${c.kind === "pull" ? "PR" : "Issue"} #${c.number}`;
@@ -304,5 +349,6 @@ export const mine = async (repo, id, kinds = Object.keys(NOUN), runs = 0) => {
     });
   }
   const tie = c => c.quality + (c.run ? 1 : 0);
+  log("%s: %d ranked outcome(s)", id, ranked.length);
   return ranked.sort((a, b) => b.score - a.score || tie(b) - tie(a));
 };
