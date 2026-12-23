@@ -10,12 +10,12 @@ CMOS, throughput, parallel lanes, switching energy, Chandrakasan
 
 #### Captions
 
-- Look at the output: one quick lane and two slower lanes send results out on the same beat.
+- After startup, one quick lane and two slower lanes send results out on the same beat. Their first results can arrive at different times.
 - How can the slower gates keep up?
 
 #### Reading
 
-[{"type":"text","text":"This talk revisits Anantha P. Chandrakasan, Samuel Sheng, and Robert W. Brodersen’s 1992 paper on low-power complementary metal-oxide-semiconductor (CMOS) digital design. Compare the output pulse spacing for the two circuits: one quick lane does all the work; two slower lanes take turns. The traces are an original timing sketch, not measured waveforms."}]
+[{"type":"text","text":"This talk revisits Anantha P. Chandrakasan, Samuel Sheng, and Robert W. Brodersen’s 1992 paper on low-power complementary metal-oxide-semiconductor (CMOS) digital design. After startup, equally spaced outputs come from one quick lane or two slower lanes that take turns. Equal spacing does not mean the first results arrive together. The traces are an original timing sketch, not measured waveforms."}]
 
 #### Visualization
 

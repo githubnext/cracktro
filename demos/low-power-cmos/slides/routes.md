@@ -12,7 +12,7 @@ throughput, latency, adder, comparator, parallelism, pipelining, critical path, 
 
 - Start with one path: add A and B, then compare the sum with C. Both operations have to fit in one beat.
 - Send odd and even samples to different lanes. Each lane runs at half speed, but they take turns finishing, so the outputs keep coming at the original rate.
-- Or put a latch between add and compare. Delay C by the same beat. Now the next addition can start while the previous sample is being compared.
+- Or put a latch between add and compare. Delay C by the same beat. The first result takes two beats; after that, additions and comparisons overlap and one result arrives every beat.
 
 #### Reading
 

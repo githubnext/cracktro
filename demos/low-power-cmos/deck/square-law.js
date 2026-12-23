@@ -7,7 +7,6 @@ window.CracktroDeck.slide({
     const energy = volts => (volts / reference) ** 2;
     const x = volts => 120 + 730 * (volts - floor) / (reference - floor);
     const y = fraction => 374 - 292 * fraction;
-    const selected = dot(x(floor), y(0), 9, "sky", plotMark);
     const modeled = dot(x(floor), y(energy(floor)), 12, "mint", plotMark);
     const guides = line("", "rule", { "stroke-dasharray": "6 7" });
     const prediction = text(1000, 172, "", "value sky");
@@ -38,7 +37,6 @@ window.CracktroDeck.slide({
             "pulse draw", { pathLength: 1, ...plotMark }),
           guides, modeled,
         ]),
-        selected,
       ]),
       reveal(0, [
         label(1000, 78, "PREDICT · SAME CAPACITANCE", "sky"),
@@ -66,7 +64,6 @@ window.CracktroDeck.slide({
       const fraction = energy(volts);
       const percent = `${Number((fraction * 100).toFixed(1))}%`;
       const px = x(volts), py = y(fraction);
-      selected.setAttribute("cx", px);
       modeled.setAttribute("cx", px);
       modeled.setAttribute("cy", py);
       guides.setAttribute("d", `M${x(floor)} ${py}H${px}V${y(0)}`);

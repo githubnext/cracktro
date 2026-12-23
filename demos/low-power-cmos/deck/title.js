@@ -7,10 +7,10 @@ window.CracktroDeck.slide({
     const trace = (d, stroke) => line(d, "pulse draw", { pathLength: 1, style: { stroke } });
     const copper = "#dc9a71";
     const mint = "#81e9bc";
-    const visual = art("Timing sketch of two alternative circuits. One quick copper lane and two slower mint lanes that take turns each produce an output pulse at the same four equally spaced beats.", [
+    const visual = art("Timing sketch of two alternative circuits. After startup, one quick copper lane and two alternating mint lanes produce equally spaced outputs. The first result can arrive at different times.", [
       rect(14, 14, 1412, 442, "panel", 22),
       label(68, 75, "TWO ROUTES THROUGH THE CIRCUIT", "muted"),
-      label(900, 75, "SAME OUTPUT BEAT", "mint"),
+      label(900, 75, "SAME BEAT AFTER STARTUP", "mint"),
       ...beats.map(x => line(`M${x} 102V378`, "rule", { "stroke-dasharray": "4 9" })),
       line("M68 226H1368", "rule"),
 
@@ -24,7 +24,7 @@ window.CracktroDeck.slide({
       trace(wave(324), mint),
       ...[68, 226, 582, 900].flatMap(x => [dot(x, 324, 10, "mint"), dot(x, 324, 4, "ink")]),
 
-      label(68, 425, "ALTERNATIVE DESIGNS · TIMING SKETCH", "muted"),
+      label(68, 425, "TIMING SKETCH · FIRST RESULTS CAN ARRIVE AT DIFFERENT TIMES", "muted"),
       label(1368, 425, "TIME →", "muted", "end"),
     ]);
 
@@ -39,7 +39,7 @@ window.CracktroDeck.slide({
     return {
       ...scene,
       group: "The question",
-      notes: "What: Start at the right: both designs deliver results at the same rate.\nWhy: The two slower lanes might take turns to match one quick lane. This is a timing sketch, not a power measurement.\nWhen: Once the beat is clear, ask what lowering the voltage buys.",
+      notes: "What: Start at the right: both designs deliver results at the same rate after startup, not necessarily with the same latency.\nWhy: The two slower lanes might take turns to match one quick lane. This is a timing sketch, not a power measurement.\nWhen: Once the beat is clear, ask what lowering the voltage buys.",
     };
   },
 });

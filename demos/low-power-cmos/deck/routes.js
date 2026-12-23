@@ -10,7 +10,7 @@ window.CracktroDeck.slide({
     const descriptions = [
       "A single path adds A and B and compares the sum with C. Samples 1 through 4 finish on consecutive beats.",
       "Independent samples 1 and 3 use lane one, and samples 2 and 4 use lane two. Each lane runs at half the original clock rate. Their outputs alternate, giving one result per beat in steady state.",
-      "The adder and comparator work on different samples in the same beat. A latch holds the sum for the next beat and a matching delay holds that sample's C. After filling, the pipeline finishes one result per beat.",
+      "The adder and comparator work on different samples in the same beat. A latch holds the sum and a matching delay holds that sample's C. The first result takes two beats; once full, the pipeline finishes one per beat.",
     ];
     const lead = h("span", {}, leads[0]);
     const wire = d => line(d, "rail");
@@ -97,7 +97,7 @@ window.CracktroDeck.slide({
         line("M892 297H1400"),
         reveal(0, row(318, "OUT", samples, "mint")),
       ]),
-      label(892, 405, "STEADY STATE · NUMBERS ARE SAMPLE IDs", "muted"),
+      label(892, 405, "AFTER STARTUP · FIRST RESULT CAN TAKE LONGER", "muted"),
     ], "0 0 1440 470");
 
     const scene = frame({

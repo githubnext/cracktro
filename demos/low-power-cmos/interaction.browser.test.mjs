@@ -19,10 +19,13 @@ test("the voltage lab works with presenter steps, keyboard controls, and Reading
   const slide = page.locator(".slide.active");
   const slider = slide.getByRole("slider", { name: "Supply voltage" });
   const status = slide.locator("output");
+  const points = slide.locator("circle[data-cr-chart-mark]:visible");
   await slider.waitFor();
   assert.equal(await status.innerText(), "2.5 V");
+  assert.equal(await points.count(), 1, "only the reference point is shown during prediction");
   await page.keyboard.press("ArrowRight");
   assert.equal(await status.innerText(), "2.5 V · 25% energy");
+  assert.equal(await points.count(), 2, "the reference and calculated energy are the only points");
 
   await slider.press("End");
   assert.equal(await status.innerText(), "5.0 V · 100% energy");
