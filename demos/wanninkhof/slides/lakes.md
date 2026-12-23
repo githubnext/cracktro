@@ -2,7 +2,7 @@
 
 #### Summary
 
-Figure 3 lake tracer averages span about 2–6 cm/h near 3 m/s. A separate Pyramid Lake comparison shows why the site matters when choosing a wind input: the shore station averaged 3.6 m/s and the raft 1.9 m/s over the same six weeks. That comparison does not explain the scatter.
+Four of the six approximate Figure 3 lake tracer averages span about 2–6 cm/h near 3 m/s. In a separate six-week comparison at Pyramid Lake, the shore station averaged 3.6 m/s and the raft 1.9 m/s. Check where wind was measured before choosing a wind input; the siting comparison did not establish why the tracer points spread.
 
 #### Keywords
 
@@ -10,12 +10,12 @@ Pyramid Lake, anemometer siting, shore versus raft, SF₆ tracer, scatter
 
 #### Captions
 
-- Four lakes had winds near 3 m/s, but transfer ranged from about 2 to 6 cm/h. The scatter doesn't tell us why.
-- In a separate check, Pyramid Lake's shore station averaged 3.6 m/s and its raft 1.9 m/s over the same six weeks. Check the site before using the reading.
+- Near 3 m/s, four lake tracer averages span about 2 to 6 cm/h. What should we check before using a wind reading?
+- Start with where it was measured. In a separate six-week Pyramid Lake comparison, the shore averaged 3.6 m/s and the raft 1.9. That doesn't explain the tracer spread.
 
 #### Reading
 
-[{"type":"text","text":"The lake plot uses approximate positions from six 1–3 month SF₆ tracer averages in Figure 3; positions are not raw observations. The highlighted band marks the four lakes near 3 m/s, whose approximate values span about 2 to 6 cm/h. The opening plot distinguishes the large lakes (Crowley, Mono, Pyramid) from the small lakes (ELA 302N, Rockland, Siblyback) by color. The compact plot keeps the same points and axes for context. In a different pooled series in Figure 4 the fit was k600 = 0.45 times wind speed to the 1.64 power (R² = 0.66) over a limited range. The pooled scatter is not plotted here; check Figure 4 to see which observations support that fit. In a separate comparison at Pyramid Lake, five shore instruments and one raft recorded six-week means. The matching site and bar labels identify the reported endpoints: 3.6 m/s at shore station A and 1.9 m/s at raft B. Both bars start from one shared zero; the other shore values are not shown. These readings are not points in the Figure 3 scatter, do not explain its spread, and are not a controlled estimate of the effect of fetch. The shore and raft positions in the drawing are schematic."}]
+[{"type":"text","text":"The opening scatter uses approximate positions from six 1–3 month SF₆ tracer averages in Figure 3; these are not raw observations. The band and range bracket summarize the four lakes near 3 m/s, whose approximate transfer velocities span about 2 to 6 cm/h at Schmidt number 600. In the different pooled series in Figure 4, the reported fit was k600 = 0.45 times wind speed to the 1.64 power (R² = 0.66) over a limited range. Neither that series nor its fit is plotted here. The next frame is a separate comparison at Pyramid Lake: five shore instruments and one raft recorded six-week means. The schematic ribbons start at the named instruments and share a length scale. They show only the reported endpoints: 3.6 m/s at the shore station and 1.9 m/s at the raft. The shoreline and instrument positions are schematic; ribbon length encodes wind speed, not distance across the lake. These readings are not points in the Figure 3 scatter, did not establish why it spread, and are not a controlled estimate of the effect of fetch."}]
 
 #### Visualization
 
@@ -23,8 +23,8 @@ slide-type: data
 analytical-intent: comparison, correlation
 narrative-pattern: anomaly
 techniques: scatter-plot, bar-chart, custom:site-schematic
-composition: custom:focus-shift
-animation: progressive-reveal
+composition: custom:scatter-to-transect
+animation: progressive-reveal, custom:range-trace, custom:anchored-length-grow
 
 #### Bibliography
 
