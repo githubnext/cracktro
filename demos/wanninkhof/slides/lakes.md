@@ -40,11 +40,10 @@ docs: refresh/wanninkhof-paper.md
 
 #### Rank
 
-total: 81.8
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: 8837f19e7a63
-review: 67766418-113c-494d-833d-6068cd9d7be3
+total: 83.3
+scores: thesis 3, arc 2, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 570dafe1668c
 rubric: 3
-ranked: 2026-12-22
-why: The grouped instruments and common-zero bars distinguish the separate shore/raft reading. The dimmed scatter loses axes; captions correctly keep it from being a causal explanation.
-fix: Overview to detail: collapse the scatter to a labeled context strip and leave the site diagram and bars as the focal comparison.
+ranked: 2026-12-23
+why: The scatter and common-scale shore–raft bars are appropriate and source, time frame, counts and non-causal limit are visible. The switch drops the original anomaly and reuses a highlight across distinct studies; the caption carries the connection and mostly restates the display.
+fix: Use a scatter-to-transect transition titled 'Check where wind was measured before choosing a model input'; retain a small range marker explicitly marked as a separate tracer result and gloss k600.

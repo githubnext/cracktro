@@ -1,4 +1,4 @@
-### At the same wind, the station read higher. {#fetch}
+### Would one probe match the whole tank? {#fetch}
 
 #### Summary
 
@@ -42,11 +42,10 @@ docs: refresh/wanninkhof-paper.md
 
 #### Rank
 
-total: 84.8
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
-fingerprint: f3347c747f91
-review: 67766418-113c-494d-833d-6068cd9d7be3
+total: 75.8
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 9779d43c89c7
 rubric: 3
-ranked: 2026-12-22
-why: The revealed probe leads to a matching zero-based bar, but the held tank competes. The pair is an approximate reading, bounded to this tank, and the last caption recites the pair.
-fix: Predict then reveal: dim the tank when the paired bars grow and retain just the probe as a cue.
+ranked: 2026-12-23
+why: The question-to-gap reveal works and narration adds a tank-only boundary, but 'read higher' implies a direct reading, the early empty ruler splits attention, and the whole-tank leader reads as a sampling point. Approximate values, units and citation are visible; the pair does not isolate a fetch effect.
+fix: Use a paired-dot ruler titled 'At the same wind, estimated transfer was higher at the probe than across the tank'; reveal the ruler with both dots and connect the average to the full tank outline.
