@@ -355,18 +355,34 @@ test("the token factory traces routes and keeps comparisons visible through the 
   assert.ok(await slide.locator('[data-flow="handoff"]').evaluateAll(paths =>
     paths.length > 0 && paths.every(path => Number.parseFloat(getComputedStyle(path).strokeDashoffset) === 0)));
 
-  for (const id of ["draft-topk", "int4-verification"]) {
-    await page.goto(`${url}#${id}`);
-    const before = slide.locator('[data-compare-id="before"]');
-    const after = slide.locator('[data-compare-id="after"]');
-    await slide.locator('[data-compare-id="before"][aria-current="step"]').waitFor();
-    assert.ok(await after.isVisible(), id);
-    await page.keyboard.press("ArrowRight");
-    await slide.locator('[data-compare-id="after"][aria-current="step"]').waitFor();
-    await page.keyboard.press("ArrowRight");
-    await slide.getByRole("heading", { name: "Measured result" }).waitFor();
-    assert.ok(await before.isVisible() && await after.isVisible(), id);
-  }
+  await page.goto(`${url}#draft-topk`);
+  await slide.locator('[aria-hidden="false"] h3', { hasText: "Before" }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await slide.locator('[aria-hidden="false"] h3', { hasText: "What changed" }).waitFor();
+  await page.keyboard.press("ArrowRight");
+  await slide.getByRole("heading", { name: "Measured result" }).waitFor();
+  const proof = slide.locator('.topk-proof[aria-hidden="false"]');
+  await proof.waitFor();
+  const plots = proof.locator("[data-cr-chart]");
+  assert.equal(await plots.count(), 2);
+  assert.match(await plots.nth(0).textContent(), /Before\s*173\s*After\s*2/);
+  assert.match(await plots.nth(1).textContent(), /Before\s*13\.49\s*After\s*13\.65/);
+  const dispatches = plots.nth(0).locator("[data-cr-chart-mark]");
+  assert.deepEqual(await dispatches.evaluateAll(marks => marks.map(mark => mark.children.length)), [173, 2]);
+  await page.keyboard.press("ArrowLeft");
+  await slide.locator('.topk-proof[aria-hidden="true"]').waitFor({ state: "hidden" });
+  await slide.locator('[aria-hidden="false"] h3', { hasText: "What changed" }).waitFor();
+
+  await page.goto(`${url}#int4-verification`);
+  const before = slide.locator('[data-compare-id="before"]');
+  const after = slide.locator('[data-compare-id="after"]');
+  await slide.locator('[data-compare-id="before"][aria-current="step"]').waitFor();
+  assert.ok(await after.isVisible());
+  await page.keyboard.press("ArrowRight");
+  await slide.locator('[data-compare-id="after"][aria-current="step"]').waitFor();
+  await page.keyboard.press("ArrowRight");
+  await slide.getByRole("heading", { name: "Measured result" }).waitFor();
+  assert.ok(await before.isVisible() && await after.isVisible());
   for (const [demo, concept, label] of [["onnx-webgpu", "prefill", "Prefill"], ["tokengeist", "trace", "Recursive tracing"]]) {
     await page.goto(new URL(`../${demo}/#ontology&concept=${concept}`, url).href);
     const explorer = page.getByRole("region", { name: "Ontology explorer" });
