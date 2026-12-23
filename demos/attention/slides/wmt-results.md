@@ -1,35 +1,35 @@
-### Transformer big outscored base on both tests {#wmt-results}
+### Even Transformer base beats the German ensemble {#wmt-results}
 
 #### Summary
 
-Table 2 reports higher BLEU for Transformer big than base on both WMT 2014 translation tests.
+Transformer big beats the prior ConvS2S ensemble on both WMT 2014 tests in Table 2, but the French result in section 6 would put it behind that ensemble.
 
 #### Keywords
 
-WMT 2014, newstest2014, BLEU, Transformer base, Transformer big
+WMT 2014, newstest2014, BLEU, ConvS2S ensemble, Transformer base, Transformer big
 
 #### Captions
 
-- How did the two Transformer sizes compare on the translation tests?
-- Table 2 reports 27.3 BLEU for base and 28.4 for big on English to German: a 1.1-point difference.
-- What about English to French?
-- Table 2 reports 38.1 for base and 41.8 for big, a 3.7-point difference. The abstract also says 41.8; section 6 instead says 41.0 for big.
+- Did dropping recurrence mean giving up translation quality?
+- Not on the German benchmark. Even the smaller Transformer clears the earlier ensemble there.
+- So is the French lead just as clear?
+- No. Which score you read in the paper changes who leads. Treat these as benchmark results, not a verdict on which translation a person would prefer.
 
 #### Steps
 
-- Reveal the English-to-French base and big results.
+- Reveal English-to-French: Table 2 places big ahead of the prior ensemble; section 6's score puts it behind.
 
 #### Reading
 
-[{"type":"text","text":"On WMT 2014 newstest2014, Table 2 of Vaswani et al., arXiv:1706.03762v7, reports English-to-German BLEU of 27.3 for Transformer base and 28.4 for Transformer big, a difference of 1.1 points. For English-to-French it reports 38.1 for base and 41.8 for big, a difference of 3.7 points. BLEU is a translation overlap score; higher is better. The abstract also reports 41.8, while section 6 instead reports 41.0 for the French big model. These are reported results, not an independent replication; the comparison is within each language direction."}]
+[{"type":"text","text":"Each lane centers the prior ConvS2S ensemble for its WMT 2014 newstest2014 language direction and uses the same horizontal distance for a BLEU point. Compare scores within each direction. In Table 2 of Vaswani et al., arXiv:1706.03762v7, the prior ensemble, Transformer base and Transformer big score 26.36, 27.3 and 28.4 for English to German, and 41.29, 38.1 and 41.8 for English to French. The abstract also reports 41.8, while section 6 says 41.0, below the prior ensemble. BLEU measures reference overlap rather than directly judging meaning or fluency. These reported scores are not an independent replication."}]
 
 #### Visualization
 
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast, reveal
-techniques: bar-chart, small-multiples
-composition: sequential
+techniques: custom:benchmark-dot-plot, small-multiples
+composition: juxtaposed
 animation: progressive-reveal
 devices: direct-labels
 
@@ -37,7 +37,7 @@ devices: direct-labels
 
 - ref: transformer-paper
   role: data-source
-  claim: Table 2 and the abstract report 41.8 for English-to-French big; section 6 gives 41.0.
+  claim: Table 2 compares ConvS2S ensemble, Transformer base and Transformer big; section 6 gives a conflicting English-to-French big score.
   locator: table 2
   display: footer
 

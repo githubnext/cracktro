@@ -3,58 +3,86 @@ window.CracktroDeck.slide({
   experience:{ soundtrack:false },
   scope:true,
   css:`
-    .wmt-slide { box-sizing:border-box; padding:70px 100px; }
-    .wmt-slide .kicker { margin-bottom:22px; }
-    .wmt-slide h2 { max-width:none; font-size:62px; }
-    .wmt-stage { box-sizing:border-box; width:100%; height:650px; margin-top:18px; padding:16px 24px; background:#102740; border-radius:20px; }
+    .wmt-slide { box-sizing:border-box; padding:68px 100px; }
+    .wmt-slide .kicker { margin-bottom:18px; color:light-dark(#18314a,#61dafb);
+      background:light-dark(#eaf5ff,#102740); width:max-content; border-radius:4px; padding:5px 8px; }
+    .wmt-slide h2 { max-width:none; font-size:76px; }
+    .wmt-stage { height:740px; margin-top:12px; background:#102740; border-radius:22px; }
     .wmt-stage svg { width:100%; height:100%; }
-    .wmt-stage [data-beat] { visibility:hidden; }
-    .wmt-stage [data-beat].active { visibility:visible; }
-    .wmt-stage [data-beat].active [data-cr-chart-mark] { animation:wmt-grow 700ms ease-out both; transform-box:fill-box; transform-origin:left center; }
-    @keyframes wmt-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
-    .still .wmt-stage [data-cr-chart-mark], .motion-off .wmt-stage [data-cr-chart-mark] { animation:none !important; }
-    @media (prefers-reduced-motion:reduce) { .wmt-stage [data-cr-chart-mark] { animation:none !important; } }
+    .wmt-stage [data-beat]:not(.active) { visibility:hidden; }
+    .wmt-stage .active .wmt-mark { animation:wmt-land 640ms ease-out both; }
+    @keyframes wmt-land { from { transform:translateX(-22px); } to { transform:translateX(0); } }
+    :is(.still,.cr-still,.motion-off) .wmt-stage .active .wmt-mark { animation:none; }
+    @media (prefers-reduced-motion:reduce) { .wmt-stage .active .wmt-mark { animation:none; } }
   `,
   build:({h,s,stepper})=>{
-    const text=(x,y,label,size=27,fill="#edf8ff",weight=600,anchor="start")=>
+    const ink="#edf8ff", muted="#cbe0ea", cyan="#61dafb", gold="#ffd166", grid="#658da1";
+    const text=(x,y,label,size=27,fill=ink,weight=600,anchor="start")=>
       s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
-    const scale=16;
-    const plot=(y,direction,base,big,beat)=>s("g",{"data-beat":beat,"data-cr-chart":""},
-      text(0,y,direction,32,"#edf8ff",750),
-      text(0,y+66,"Base",27,"#9bc1d4"),
-      text(0,y+129,"Big",27,"#61dafb",750),
-      s("line",{x1:210,y1:y+155,x2:1010,y2:y+155,stroke:"#9bc1d4","stroke-width":2}),
-      ...[0,10,20,30,40,50].map(n=>s("g",{},
-        s("line",{x1:210+n*scale,y1:y+150,x2:210+n*scale,y2:y+162,stroke:"#9bc1d4","stroke-width":2}),
-        text(210+n*scale,y+188,String(n),22,"#9bc1d4",500,"middle"))),
-      s("rect",{x:210,y:y+38,width:base*scale,height:36,rx:5,fill:"#658da1","data-cr-chart-mark":""}),
-      s("rect",{x:210,y:y+101,width:big*scale,height:36,rx:5,fill:"#61dafb","data-cr-chart-mark":""}),
-      text(225+base*scale,y+66,base.toFixed(1),28,"#edf8ff",750),
-      text(225+big*scale,y+129,big.toFixed(1),28,"#edf8ff",750),
-      text(1130,y+100,`+${(big-base).toFixed(1)}`,52,"#ffd166",800),
-      text(1130,y+140,"BLEU vs base",24,"#9bc1d4"));
-    const stage=s("svg",{viewBox:"0 0 1450 650",role:"img",
-      "aria-label":"WMT 2014 newstest2014, BLEU, higher is better. Table 2 reports Transformer base and big scores of 27.3 and 28.4 for English to German, and 38.1 and 41.8 for English to French. The abstract also says 41.8, but section 6 says 41.0 for the French big model."},
-      text(0,40,"WMT 2014 · newstest2014 · BLEU: translation overlap score ↑",27,"#9bc1d4",650),
-      plot(100,"English → German",27.3,28.4,0),
-      plot(340,"English → French",38.1,41.8,1),
-      text(0,610,"Vaswani et al. (2017), arXiv v7: Table 2 and abstract say 41.8 · §6 says 41.0",22,"#9bc1d4",500));
+    const line=(x1,y1,x2,y2,stroke=grid,attrs={})=>
+      s("line",{x1,y1,x2,y2,stroke,"stroke-width":2,...attrs});
+    const benchmark=1060, scale=210;
+    const plot=(y,direction,base,prior,big,beat,alternate)=>{
+      const x=score=>benchmark+(score-prior)*scale;
+      const mark=(score,label,kind,shift=0)=> {
+        const px=x(score), isBig=kind==="big", isPrior=kind==="prior";
+        const color=isBig?cyan:isPrior?gold:muted;
+        const point=isPrior
+          ? s("path",{d:`M${px} ${y-12} l12 12 -12 12 -12 -12 Z`,fill:color})
+          : s("circle",{cx:px,cy:y,r:isBig?13:9,fill:kind==="alternate"?"#102740":color,
+            stroke:color,"stroke-width":kind==="alternate"?3:0});
+        return s("g",{class:"wmt-mark","data-cr-chart-mark":""},
+          line(px,y,px,y+(shift>0?49:-35),color),
+          point,text(px,y+shift,`${label} ${score.toFixed(isPrior?2:1)}`,25,color,isBig?800:650,"middle"));
+      };
+      return s("g",{"data-beat":beat,"data-cr-chart":""},
+        text(32,y-8,direction,30,ink,800),
+        text(32,y+30,"WMT 2014 · newstest2014",22,muted),
+        line(360,y,1630,y),
+        line(x(prior),y,x(big),y,cyan,{"stroke-width":5}),
+        mark(prior,"Prior","prior",-46),
+        mark(base,"Base","base",76),
+        mark(big,alternate?"Table 2: Big":"Big","big",76),
+        ...(alternate?[
+          mark(alternate,"§6: Big","alternate",76),
+          s("g",{class:"wmt-mark"},
+            s("path",{d:`M${x(prior)-8} ${y+119} H${x(alternate)} m12 -8 -12 8 12 8`,
+              stroke:muted,"stroke-width":4,fill:"none"}),
+            s("path",{d:`M${x(prior)+8} ${y+119} H${x(big)} m-12 -8 12 8 -12 8`,
+              stroke:cyan,"stroke-width":4,fill:"none"}),
+            text(x(alternate)-15,y+128,"BEHIND",24,muted,800,"end"),
+            text(x(big)+15,y+128,"AHEAD",24,cyan,800)),
+        ]:[]));
+    };
+    const stage=s("svg",{viewBox:"0 0 1700 740",role:"img"},
+      s("rect",{x:benchmark,y:103,width:578,height:537,fill:cyan,"fill-opacity":.08}),
+      line(benchmark,103,benchmark,640,gold,{"stroke-width":4,"stroke-dasharray":"6 10"}),
+      text(32,61,"BLEU ↑  ·  HIGHER IS BETTER WITHIN EACH TEST",25,muted,750),
+      text(benchmark,61,"CONVS2S ENSEMBLE",26,gold,800,"middle"),
+      text(1655,61,"SAME SCALE OF BLEU POINTS",21,muted,650,"end"),
+      plot(220,"English → German",27.3,26.36,28.4,0),
+      line(32,329,1668,329),
+      plot(467,"English → French",38.1,41.29,41.8,1,41),
+      text(32,687,"BLEU measures overlap with reference translations; it does not judge meaning or fluency directly.",25,muted),
+      text(32,724,"Vaswani et al. (2017), WMT 2014 newstest2014 · Table 2 and §6",22,muted,500));
     const el=h("section",{class:"slide attention wmt-slide"},
       h("p",{class:"kicker"},"Reported translation results"),
-      h("h2",{},"Transformer big outscored base on both tests"),
+      h("h2",{},"Even Transformer base beats the German ensemble"),
       h("div",{class:"wmt-stage"},stage));
+    const german="For English to German, the prior ConvS2S ensemble scored 26.36 BLEU, Transformer base 27.3, and Transformer big 28.4.";
+    const french="For English to French, base scored 38.1, the prior ensemble 41.29, and big 41.8 in Table 2. Section 6 gives 41.0, below the prior ensemble.";
     return {
       group:"evidence",stepNav:true,el,
       ...stepper(1,{
-        el,
-        describe:["On English to French, Table 2 reports 38.1 BLEU for base and 41.8 for big, 3.7 points higher."],
+        el,describe:[french],
         onStep(i){
           stage.querySelectorAll("[data-beat]").forEach(node=>{
             node.classList.toggle("active",Number(node.getAttribute("data-beat"))<=i);
           });
-        }
+          stage.setAttribute("aria-label",i ? `${german} ${french}` : german);
+        },
       }),
-      notes:"What: Table 2 reports higher BLEU for Transformer big than base on both translation tests.\nWhy: Compare model sizes within each language direction; the paper reports conflicting French big values.\nWhen: Reveal German first, then French, before discussing architectural tradeoffs.",
+      notes:"What: Table 2 places Transformer big to the right of the earlier ConvS2S ensemble in both directions.\nWhy: German gives a clearer win; the paper's conflicting French result changes who leads. BLEU scores reference overlap, not translation quality in full.\nWhen: Read the German gap first, then reveal why the French lead depends on which part of the paper you read.",
     };
   },
 });

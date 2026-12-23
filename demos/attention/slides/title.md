@@ -1,27 +1,27 @@
-### Attention is all you need {#title}
+### Self-attention skips the relay race {#title}
 
 #### Summary
 
-The Transformer replaces recurrent handoffs between sequence positions with direct attention links, while autoregressive generation remains sequential.
+Vaswani et al.'s Transformer replaces position-by-position recurrent handoffs with direct attention links; the shortcut does not make autoregressive output parallel.
 
 #### Keywords
 
-transformer, self-attention, recurrence, parallelism, vaswani, 2017
+transformer, self-attention, recurrence, relay, path length, vaswani, 2017
 
 #### Captions
 
-- Why did the authors look beyond recurrent networks for sequence transduction?
-- Each recurrent state waits for the previous one; direct attention shortens the path. Autoregressive output generation still proceeds token by token.
+- If a word needs context from far away, why make that context stop at every word in between?
+- That was the recurrent route. The Transformer gives positions a direct link where masking allows it. That's a shortcut inside a layer, not a way to write the whole answer at once.
 
 #### Reading
 
-[{"type":"text","text":"The title slide shows one query in unmasked self-attention connected directly to five input positions, with a smaller recurrent chain for comparison. The direct links begin drawing first, then the recurrent chain begins; with reduced motion both are shown complete. The Transformer replaces recurrent layers with attention, allowing direct communication between positions without recurrent state handoffs. Decoder self-attention masks future positions, and autoregressive output generation remains sequential. This talk follows Vaswani et al.'s 2017 paper, using the arXiv version dated 2 August 2023."}]
+[{"type":"text","text":"A single attention arc jumps from the source position to the destination over the recurrent route's intermediate handoffs. The race is a metaphor for path length, not measured speed. Decoder attention cannot read future positions, and autoregressive output is still generated token by token. The walkthrough follows Vaswani et al., Attention Is All You Need, NeurIPS 2017, arXiv:1706.03762v7."}]
 
 #### Visualization
 
 slide-type: diagram
-techniques: network-graph
-composition: juxtaposed
+techniques: custom:relay-track, network-graph
+composition: custom:shared-endpoints
 animation: custom:draw-links
 devices: direct-labels
 

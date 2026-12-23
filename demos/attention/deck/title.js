@@ -8,68 +8,56 @@ window.CracktroDeck.slide({
   },
   scope: true,
   css: `
-    .att-title.title-remake { display:grid; grid-template-columns: 790px 1fr; align-items:center;
-      gap:64px; padding:100px 110px; box-sizing:border-box; }
-    .title-copy { display:grid; gap:30px; align-content:center; }
-    .title-copy h1 { font-size:112px; line-height:1.04; }
-    .title-copy .title-question { color:#cbe0ea; font-size:38px; line-height:1.25; max-width:760px; }
-    .title-copy .paper { font-size:23px; line-height:1.5; background:#102740;
-      padding:8px 14px; border-radius:8px; }
-    .title-visual { width:100%; background:#102740; border-radius:32px; }
-    .title-visual svg { width:100%; height:auto; display:block; overflow:visible; }
-    .title-visual .title-link { stroke-dasharray:900; animation:title-draw 1.4s ease-out both; }
-    .title-visual .title-chain { animation-delay:1.1s; }
-    @keyframes title-draw { from { stroke-dashoffset:900; } to { stroke-dashoffset:0; } }
-    .still .title-visual .title-link, .cr-still .title-visual .title-link,
-    .motion-off .title-visual .title-link { animation:none; }
-    @media (prefers-reduced-motion:reduce) { .title-visual .title-link { animation:none; } }
+    .att-title.title-race { display:grid; grid-template-columns:1fr; gap:20px;
+      align-content:start; padding:72px 110px; box-sizing:border-box; }
+    .title-race .kicker { color:light-dark(#18314a,#61dafb);
+      background:light-dark(#eaf5ff,#102740); width:max-content; border-radius:4px; padding:5px 8px; }
+    .title-race h1 { font-size:104px; max-width:none; }
+    .title-race .race-stage { width:100%; background:#102740; border-radius:24px; }
+    .title-race svg { display:block; width:100%; height:575px; }
+    .title-race .race-path { stroke-dasharray:1; animation:race-draw 600ms ease-out both; }
+    .title-race .race-arc { animation-duration:1000ms; animation-delay:480ms; }
+    @keyframes race-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+    :is(.still,.cr-still,.motion-off) .title-race .race-path { animation:none; }
+    @media (prefers-reduced-motion:reduce) { .title-race .race-path { animation:none; } }
   `,
-  build: ({ h, s, TITLE }) => {
-    const xs = [100, 260, 420, 580, 740];
-    const text = (x, y, value, size, fill, weight = 600, anchor = "start") =>
-      s("text", { x, y, fill, "font-size":size, "font-weight":weight, "text-anchor":anchor }, value);
-    const chainXs = [420, 500, 580, 660, 740];
-    const chain = chainXs.slice(0, -1).map((x, i) => s("path", {
-      d:`M${x + 15} 600 H${chainXs[i + 1] - 17} m-9 -7 9 7 -9 7`,
-      fill:"none", stroke:"#ffd166", "stroke-width":4, "stroke-linecap":"round",
-      "stroke-linejoin":"round", class:"title-link title-chain", "data-cr-chart-mark":"",
-    }));
-    const direct = xs.map(x => s("path", {
-      d:`M${x} 386 Q${x} 255 420 214`, fill:"none", stroke:"#61dafb",
-      "stroke-width":6, "stroke-linecap":"round", class:"title-link", "data-cr-chart-mark":"",
-    }));
-    const visual = s("svg", {
-      viewBox:"0 0 840 690", role:"img",
-      "aria-label":"In unmasked self-attention, one query connects directly to five input positions. In a recurrent layer, state passes from one position to the next.",
+  build: ({ h, s, uid, url, TITLE }) => {
+    const cyan = "#61dafb", gold = "#ffd166", ink = "#edf8ff";
+    const text = (x, y, label, size, fill, anchor = "start") =>
+      s("text", { x, y, fill, "font-size":size, "font-weight":750, "text-anchor":anchor }, label);
+    const gates = [110, 475, 840, 1205, 1570];
+    const diagram = s("svg", {
+      viewBox:"0 0 1700 575", role:"img",
+      "aria-label":"The same two positions are linked by one attention arc above a relay track. The recurrent route has to pass through each intervening position.",
     },
-      s("rect", { x:0, y:0, width:840, height:690, rx:32, fill:"#102740", "fill-opacity":".65", stroke:"#45657a", "stroke-width":2 }),
-      text(58, 68, "UNMASKED SELF-ATTENTION", 26, "#61dafb", 800),
-      text(58, 108, "One query connects directly", 32, "#edf8ff"),
-      s("circle", { cx:420, cy:214, r:82, fill:"#61dafb", "fill-opacity":".09" }),
-      ...direct,
-      s("circle", { cx:420, cy:214, r:43, fill:"#102740", stroke:"#61dafb", "stroke-width":5 }),
-      text(420, 228, "Q", 40, "#edf8ff", 800, "middle"),
-      ...xs.map((x, i) => s("g", {},
-        s("circle", { cx:x, cy:420, r:32, fill:"#102740", stroke:"#61dafb", "stroke-width":4 }),
-        text(x, 430, String(i + 1), 28, "#edf8ff", 700, "middle"))),
-      text(420, 492, "FIVE INPUT POSITIONS", 23, "#cbe0ea", 700, "middle"),
-      s("path", { d:"M58 530 H782", stroke:"#45657a", "stroke-width":2 }),
-      text(58, 591, "RECURRENT", 24, "#ffd166", 800),
-      text(58, 626, "State passes along a chain", 23, "#cbe0ea"),
-      ...chain,
-      ...chainXs.map(x => s("circle", { cx:x, cy:600, r:12, fill:"#102740", stroke:"#ffd166", "stroke-width":3 })));
+      s("defs", {}, s("marker", { id:uid("race-arrow"), viewBox:"0 0 12 12", markerWidth:22, markerHeight:22,
+        markerUnits:"userSpaceOnUse", refX:10, refY:6, orient:"auto" },
+      s("path", { d:"M1 1 L11 6 L1 11 Z", fill:cyan }))),
+      s("rect", { x:80, y:421, width:1520, height:48, rx:24, fill:"#102740", stroke:"#658da1", "stroke-width":2 }),
+      s("path", { d:"M110 445 C445 -28 1235 -28 1570 445", fill:"none", stroke:cyan,
+        "stroke-width":12, "stroke-linecap":"round", "marker-end":url("race-arrow"), pathLength:1,
+        class:"race-path race-arc", "data-cr-chart-mark":"" }),
+      text(840, 58, "SELF-ATTENTION", 30, cyan, "middle"),
+      text(840, 276, "One hop within a layer", 59, ink, "middle"),
+      text(840, 323, "Where the attention mask allows", 25, ink, "middle"),
+      ...gates.slice(0, -1).map((x, i) => s("path", {
+        d:`M${x} 445 H${gates[i+1]-19} m-16 -9 16 9 -16 9`, fill:"none", stroke:gold,
+        "stroke-width":5, "stroke-linecap":"round", pathLength:1, class:"race-path",
+        style:`animation-delay:${i*250}ms`, "data-cr-chart-mark":"",
+      })),
+      ...gates.map(x => s("path", { d:`M${x-12} 460 l24 -30`, stroke:gold, "stroke-width":7,
+        "stroke-linecap":"round" })),
+      text(110, 521, "SOURCE POSITION", 25, ink),
+      text(840, 521, "RECURRENCE  /  HANDOFF BY HANDOFF", 29, gold, "middle"),
+      text(1570, 521, "DESTINATION", 25, ink, "end"));
     return {
-      group: "intro",
-      notes: "What: The 2017 Transformer replaces recurrent layers with attention.\nWhy: Direct links let positions exchange context without a chain of recurrent state updates; autoregressive output is still sequential.\nWhen: Open on the query and its direct links, then point to the recurrent chain.",
-      el: h("section", { class:"slide attention att-title title-remake" },
-        h("div", { class:"title-copy" },
-          h("p", { class:"kicker" }, "Vaswani, Shazeer, Parmar, Uszkoreit et al."),
-          h("h1", {}, TITLE),
-          h("p", { class:"title-question" }, "Self-attention connects positions without recurrent handoffs."),
-          h("p", { class:"paper" }, "NeurIPS 2017 · arXiv:1706.03762v7", h("br"), " 2 August 2023 version"),
-        ),
-        h("div", { class:"title-visual", "data-cr-chart":"" }, visual),
-      ),
+      group:"intro",
+      notes:"What: Between two positions, self-attention replaces a relay of recurrent updates with one direct link.\nWhy: Crossing fewer intermediate positions does not mean the decoder writes all output tokens at once.\nWhen: Open with the shortcut, then ask what the recurrent model has to wait for.",
+      el:h("section", { class:"slide attention att-title title-race" },
+        h("p", { class:"kicker" }, "A Transformer paper walkthrough"),
+        h("h1", {}, "Self-attention skips the relay race"),
+        h("div", { class:"race-stage", "data-cr-chart":"" }, diagram),
+        h("p", { class:"paper" }, `${TITLE} · Vaswani et al. · NeurIPS 2017 · arXiv:1706.03762v7`)),
     };
   },
 });
