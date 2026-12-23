@@ -33,6 +33,16 @@ animation: progressive-reveal
   locator: abstract
   display: footer
 
+#### Rank
+
+total: 73.7
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence -, voice 2, memorability 2
+fingerprint: 4eb39f6b768d
+rubric: 3
+ranked: 2026-12-23
+why: Heading is an evocative label; the finding (each app decides what to give up) lives only in the subtitle.
+fix: Hero illustration with one moving mark: walk the laptop into the red shadow as its waveform flattens; title "In the radio shadow, each app decides what to give up".
+
 ### Bandwidth dips and then rebounds {#radio-shadow}
 
 #### Summary
@@ -77,14 +87,13 @@ continuity: The opening walk makes the changing link tangible before the next sl
 
 #### Rank
 
-total: 71.2
-scores: thesis 2, arc 2, focus 2, encoding 2, evidence 3, voice 2, memorability 2
-fingerprint: 1edfcf240fb1
-review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+total: 65.2
+scores: thesis 1, arc 2, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: b7f81e74878a
 rubric: 3
 ranked: 2026-12-23
-why: The moving laptop and labeled synthetic 120/40/120 KB/s sequence are clear across steps; the held frame loses the dip as a visual and still puts the recovered laptop under the shadow wedge. 'Cuts' overstates the drop, and the bandwidth gauge is remote from the laptop.
-fix: Progressive reveal: tether the gauge to the laptop, leave a small bandwidth trace behind it, and visibly clear the wedge before recovery. Title: Bandwidth drops behind the block, then rebounds.
+why: Thesis 1: "Bandwidth dips and then rebounds" describes the event; the point that apps make different sacrifices is only in the subtitle and captions and is never drawn.
+fix: data-stories §8 before/after contrast with a small-multiples strip of video/web/speech lanes that each lose something different at the 40 KB/s dip; title "One link drops to a third; three apps make three different cuts".
 
 ### Share the estimate, not the policy {#shared-signal}
 

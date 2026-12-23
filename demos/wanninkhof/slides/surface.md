@@ -36,11 +36,10 @@ animation: staged-transition
 
 #### Rank
 
-total: 86.4
-scores: thesis 3, arc 3, focus 3, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: 596398ceac07
-review: 67766418-113c-494d-833d-6068cd9d7be3
+total: 79
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: 9568b0e31dfc
 rubric: 3
-ranked: 2026-12-22
-why: The net arrow flips, then thickens on the same wave. This is a sketchable schematic, but the fixed pressure gap and thickness cue should be labeled directly.
-fix: Stage a flow diagram: retain the thin reference as wind thickens the crossing arrow.
+ranked: 2026-12-23
+why: Boringness 2: a textbook box with a wavy line and two upward arrows; wind is never drawn, only labelled, and 'Wider arrow = more net release' crowds the arrow labels.
+fix: Slide-patterns mechanism animation: wind streaks whip the surface while a CO2 particle stream speeds up, with pCO2 gauges locking direction; title 'Wind opens the gate wider; pressure picks the way.'

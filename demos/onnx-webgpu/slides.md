@@ -28,13 +28,13 @@ animation: progressive-reveal
 
 #### Rank
 
-total: 89.5
-scores: thesis 2, arc 3, focus 3, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: 17bf95f9d917
+total: 72.7
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 1
+fingerprint: 1e2dc2b10424
 rubric: 3
-ranked: 2026-12-21
-why: The chip cutaway lights intake and prefill before decode and its return path. The author credit remains secondary.
-fix: Use a playhead to follow one workpiece through the cutaway under the title 'Read the prompt once, then loop to generate.'
+ranked: 2026-12-23
+why: Boringness 2: the 'token factory' is a generic chip outline with two boxes and a loop arrow, the heading is a label, and the chip border runs through the PROMPT and TOKENS labels.
+fix: Visual-language concrete metaphor: a factory floor on the die with prompt tokens passing once through a wide PREFILL press and a DECODE stamp ejecting one token per round; title 'Read the prompt once, then stamp tokens in rounds.'
 
 ### Long prompts need wider sums {#prefill-precision}
 

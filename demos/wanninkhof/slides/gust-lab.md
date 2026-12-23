@@ -41,11 +41,10 @@ docs: refresh/wanninkhof-paper.md
 
 #### Rank
 
-total: 89.4
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
-fingerprint: 3fdb8fda8922
-review: 67766418-113c-494d-833d-6068cd9d7be3
+total: 83.3
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: fd68508dc53f
 rubric: 3
-ranked: 2026-12-22
-why: The reviewer could sketch matching cyan arms over unequal cyan/lime arms. The held split strip shows cancellation and averaging but shares attention with the main plot.
-fix: Shared-zero contrast: slide the loss over the gain on one axis, then split the exposed overhang.
+ranked: 2026-12-23
+why: Focus/encoding: the small cryptic 'cancel the lull loss / split what's left' mini-bars compete with the lopsided bars and +4.96 readout; the squared k(u) curve causing the asymmetry is never shown.
+fix: Data-stories §8 convexity reveal: plot k=0.31u², drop 2/6/10 m/s onto it and animate the chord midpoint rising above the curve; title 'Squaring makes the gust outweigh the lull.'

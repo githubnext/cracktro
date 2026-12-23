@@ -41,3 +41,13 @@ animation: custom:mask-scan-and-print
   claim: The Transformer uses six encoder and six decoder layers, masked decoder self-attention, encoder-decoder attention, positional encodings, and residual connections with layer normalization.
   locator: figure 1
   display: footer
+
+#### Rank
+
+total: 89.5
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 001ab4d4a7d4
+rubric: 3
+ranked: 2026-12-23
+why: Encoding 2: cross-attention is only a bracket frame and label; no link carries the decoder query to je/suis/ici.
+fix: Spotlight technique: a beam from the decoder query sweeps je/suis/ici weighted by attention while the shutter stays down, then prints here; title "Behind the shutter, the decoder still reads all of the French".

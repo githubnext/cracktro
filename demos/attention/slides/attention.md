@@ -45,3 +45,13 @@ animation: progressive-reveal, staged-transition
   claim: Scaled dot-product attention is the paper's Attention(Q,K,V) operation.
   locator: section 3.2.1
   display: footer
+
+#### Rank
+
+total: 83.3
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: 4831f25b389c
+rubric: 3
+ranked: 2026-12-23
+why: The arithmetic table competes with the ribbons; the salmon ribbon tapers, weakening ribbon width ∝ contribution; printed narration is repeated by the caption.
+fix: Explorable explanation: rotate the query continuously while constant-width ribbons reflow into SUM and arithmetic columns fade; title "Turn the query and the mix follows".

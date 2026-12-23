@@ -54,10 +54,10 @@ docs: references/tokengeist-v2.json
 
 #### Rank
 
-total: 77.3
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 1, voice 3, memorability 2
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
 fingerprint: 20ea7b465c12
 rubric: 3
 ranked: 2026-12-23
-why: The opening switch isolates the lost 0.81 branch and the captions ask for a prediction; the held JPEG’s controls say depth 1 and α 0.85 while its plot shows depth 4 and α 0.95. Both settled final PNGs agree with the plot.
-fix: Use a staged contrast under ‘A stricter cutoff can erase the user’s budget cap’: keep four hops fixed for the cutoff comparison and bind held selectors and plot to the same state.
+why: Focus: about 160 words of small monospace inequalities and labels compete with the tripped breaker and 1/2 counter; the second caption partly restates the printed prune readout.
+fix: Visual-language focal highlight: enlarge the tripped T4 breaker, fade inequality readouts after the cut lands; title 'At α 0.95 the budget cap falls off the trace.'

@@ -32,3 +32,13 @@ devices: direct-labels
   claim: The Transformer replaces recurrent layers with self-attention while generating output autoregressively.
   locator: section 3
   display: footer
+
+#### Rank
+
+total: 63.2
+scores: thesis 2, arc 2, focus 2, encoding 2, evidence -, voice 2, memorability 1
+fingerprint: 9cce31733801
+rubric: 3
+ranked: 2026-12-23
+why: Boringness 2: the Q fan above a small chain is a neat but predictable diagram card that recurs on bottleneck, tradeoffs and finale; the heading is the paper name.
+fix: Hero contrast metaphor: a strained relay chain against one attention arc snapping across in a stroke; title "One hop replaces a relay race".

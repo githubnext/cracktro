@@ -44,3 +44,13 @@ devices: direct-labels
 #### Evidence
 
 docs: references/transformer-paper.json
+
+#### Rank
+
+total: 71.2
+scores: thesis 2, arc 2, focus 3, encoding 3, evidence 2, voice 1, memorability 1
+fingerprint: 258cb2e1b4c6
+rubric: 3
+ranked: 2026-12-23
+why: Voice 1: captions read the printed BLEU values aloud. Boringness 2: standard paired bars. Evidence 2: no prior-best baseline or BLEU limits.
+fix: Dot-plot/slope recipe on a zoomed BLEU axis with prior published systems as context dots and BLEU limits stated; title "Transformer big beat prior results on both WMT tests".

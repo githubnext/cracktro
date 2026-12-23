@@ -39,3 +39,13 @@ devices: direct-labels
   claim: Table 1 compares per-layer work, sequential operations, and maximum path length for self-attention and recurrent layers.
   locator: table 1
   display: footer
+
+#### Rank
+
+total: 63.6
+scores: thesis 3, arc 2, focus 2, encoding 1, evidence 2, voice 2, memorability 1
+fingerprint: 46e5f68ba894
+rubric: 3
+ranked: 2026-12-23
+why: Encoding 1: the quadratic-work tradeoff is carried by Big-O text, not drawn; chain/fan glyphs repeat earlier slides. Evidence 2: omits the paper n<d regime.
+fix: Crossover line-chart recipe: work vs n at fixed d, linear vs quadratic curves crossing at n=d, with the paper typical n<d regime marked; title "Attention is cheaper until the sequence outgrows the model width".

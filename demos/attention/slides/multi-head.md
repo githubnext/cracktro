@@ -42,3 +42,13 @@ animation: progressive-reveal
   claim: Multi-head attention concatenates independently projected attention outputs.
   locator: section 3.2.2
   display: footer
+
+#### Rank
+
+total: 77.3
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: cd7ec83c0a9f
+rubric: 3
+ranked: 2026-12-23
+why: Boringness 2: a polished boxes-and-arrows pipeline that could be relabelled for any flow; the heading describes the process, not why several heads matter.
+fix: Small multiples of per-head attention over one sentence, each lighting a different word, then the strips snap end to end into Wᴼ; title "Each head reads the sentence for something different".
