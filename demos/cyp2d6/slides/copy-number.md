@@ -1,8 +1,8 @@
-### Same SNV result, three different calls. {#copy-number}
+### One SNV result, three phenotypes {#copy-number}
 
 #### Summary
 
-Three samples share the SNV result *1/*1; only the copy-number test tells a *5 deletion, two copies and a duplication apart, and with them intermediate, normal and ultrarapid.
+Three examples share the SNV result *1/*1. Counting the working *1 copies separates a *5 deletion, two copies and a duplication, yielding intermediate, normal and ultrarapid phenotypes, respectively.
 
 #### Keywords
 
@@ -10,26 +10,26 @@ copy number variation, CNV, structural variants, gene deletion, *5, gene duplica
 
 #### Captions
 
-- The SNV test says star one over star one for all three samples. Done, right?
-- Only if each has two copies. The copy-number test finds one, two or three, so the same SNVs mean intermediate, normal or ultrarapid.
-- And what can the tests still miss?
-- CYP2D7 sits right next door and looks almost the same, so a copy assay can amplify it by mistake. Hybrids mixing the two genes, like star thirteen, can't be written as simple SNVs.
+- The sequence result looks identical across these samples. What is it leaving out?
+- A sequence-only result doesn't count copies. Here each working star one adds one activity-score point, so a missing or extra copy changes the phenotype.
+- Does counting copies tell the whole story?
+- Not always. The nearby look-alike CYP2D7 can be co-amplified, and hybrid alleles such as star thirteen can't be described as simple SNVs.
 
 #### Steps
 
-- Row 2 fills in: the copy-number test counts CYP2D6 genes. In sample A chromosome 2's gene lifts away and a dashed *5 outline reads “deleted” (1 copy); sample B keeps 2 copies; in sample C an outlined “extra copy” slides onto chromosome 1 (3 copies).
-- Row 3 fills in: one +1 activity-score unit grows per working *1 copy (sample A shows an empty dashed slot for the deleted copy), and each column is labelled *1/*5 · AS 1 · Intermediate, *1/*1 · AS 2 · Normal and *1×2/*1 · AS 3 · Ultrarapid.
-- A limits box spanning all three samples appears: SNV test alone can’t see deletions or duplications; CYP2D7 look-alike, similar enough to be co-amplified; hybrids such as *13 can’t be listed as simple SNVs.
+- CYP2D6 copy tiles slide in: A has one solid *1 tile and a dashed deletion slot, B has two solid tiles, and C stacks a third tile on one track.
+- The combined genotypes appear beneath the counts: *1/*5, *1/*1 and *1×2/*1.
+- The phenotype and activity score appear for each sample: intermediate (AS 1), normal (AS 2) and ultrarapid (AS 3).
 
 #### Reading
 
-[{"type": "text", "text": "Three samples sit side by side in columns, and each row shows one test's contribution (schematic, not to scale). Row 1, the SNV test, reads *1/*1 for all three. Row 2, the copy-number test, counts CYP2D6 genes on two chromosome tracks beside the look-alike CYP2D7: sample A has one copy because the second gene is a *5 deletion, sample B has two, sample C has three because of an extra copy. Row 3, the combined call, adds one activity-score unit per working *1 copy, as on the activity-score slide: *1/*5, AS 1, intermediate; *1/*1, AS 2, normal; *1×2/*1, AS 3, ultrarapid. These cases follow Figure 5A. A limits box that applies to every sample, from Figure 1, notes that an SNV test alone can't see deletions or duplications, that CYP2D7 is similar enough to be co-amplified, and that hybrids such as *13 can't be listed as simple SNVs."}]
+[{"type":"text","text":"Three schematic examples start with the same SNV result, *1/*1. Solid tiles represent working *1 copies on two chromosome tracks. A dashed outline marks the *5 deletion in sample A; a stacked tile marks the duplication in C. Each working *1 adds one activity-score point: A is *1/*5, AS 1, intermediate; B is *1/*1, AS 2, normal; C is *1×2/*1, AS 3, ultrarapid. Figures 1 and 5A give the structural context and examples. A sequence-only call cannot tell these copy states apart; CYP2D7 can be co-amplified and hybrids such as *13 are not simple SNVs."}]
 
 #### Visualization
 
 slide-type: diagram
 narrative-pattern: contrast
-techniques: custom:small-multiples, custom:gene-locus-tracks, custom:unit-stack
+techniques: custom:unit-stack, custom:small-multiples, custom:gene-locus-tracks
 composition: juxtaposed
 animation: staged-transition
 devices: direct-labels, annotation

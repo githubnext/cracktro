@@ -2,86 +2,68 @@ window.CracktroDeck.slide({
   id:"core-alleles",
   scope:true,
   css:`
-    .ca-flow { display:grid; place-items:center; min-height:0; }
-    .ca-flow svg { display:block; width:100%; height:100%; overflow:visible; }
-    .ca-kicker { font:700 23px ui-monospace,Menlo,monospace; letter-spacing:2px; fill:var(--muted); }
-    .ca-variant { font:700 50px ui-monospace,Menlo,monospace; fill:var(--blue-ink); }
-    .ca-title { font-size:42px; font-weight:700; fill:var(--ink); }
+    .ca-map { display:grid; place-items:center; min-height:0; }
+    .ca-map svg { display:block; width:100%; height:100%; }
+    .ca-label { font:700 24px ui-monospace,Menlo,monospace; letter-spacing:.05em; fill:var(--muted); }
+    .ca-allele { font:700 52px ui-monospace,Menlo,monospace; fill:var(--ink); }
+    .ca-variant { font:700 32px ui-monospace,Menlo,monospace; fill:var(--ink); }
     .ca-detail { font-size:30px; fill:var(--muted); }
-    .ca-star { font-size:70px; font-style:italic; font-weight:700; fill:var(--ink); }
-    .ca-limit { fill:var(--verm-ink); }
-    .ca-wire { fill:none; stroke:var(--blue); stroke-width:12; stroke-linecap:round; }
-    .ca-stem { opacity:.36; }
-    .ca-history-wire { stroke:var(--rule); stroke-width:4; }
-    .ca-draw { stroke-dasharray:1; stroke-dashoffset:1; transition:stroke-dashoffset 620ms ease; }
-    .ca-flow[data-history] .ca-history .ca-draw,
-    .ca-flow[data-fork] .ca-fork .ca-draw { stroke-dashoffset:0; }
-    .ca-history, .ca-fork { visibility:hidden; }
-    .ca-flow[data-history] .ca-history, .ca-flow[data-fork] .ca-fork { visibility:visible; }
-    .ca-flow[data-history] .ca-history .ca-outcome,
-    .ca-flow[data-fork] .ca-fork .ca-outcome { animation:ca-land 620ms ease both; }
-    @keyframes ca-land {
-      0%, 33% { opacity:0; transform:translateX(-20px); }
-      to { opacity:1; transform:none; }
-    }
-    .ca-flow[data-fork] .ca-single { visibility:hidden; }
-    .ca-flow:not([data-fork]) .ca-single .ca-wire { animation:ca-return 620ms ease both; }
-    @keyframes ca-return { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
-    .ca-single .ca-wire { stroke-dasharray:1; }
-    .ca-node { fill:var(--paper); stroke:var(--blue); stroke-width:8; }
+    .ca-backbone { stroke:var(--rule); stroke-width:7; stroke-dasharray:11 11; }
+    .ca-window { fill:var(--blue); opacity:.12; clip-path:inset(0 100% 0 0); transition:clip-path .72s ease; }
+    .ca-exon { fill:var(--blue); }
+    .ca-guide { stroke:var(--orange-ink); stroke-width:4; stroke-dasharray:7 7; }
+    .ca-mark { fill:var(--orange-ink); }
+    .ca-after { opacity:0; transform:translateY(20px); transition:opacity .36s ease, transform .55s ease; }
+    .ca-map:not([data-step="0"]) .ca-window { clip-path:inset(0); }
+    .ca-map:not([data-step="0"]) .ca-splice,
+    .ca-map[data-step="2"] .ca-compare { opacity:1; transform:none; }
   `,
   build({ h, s, stepper, cypHead, cypFoot }) {
-    const label = (cls, x, y, text) => s("text", { class:cls, x, y }, text);
-    const wire = (cls, d) => s("path", { class:`ca-wire ${cls}`, d, pathLength:1 });
-    const node = (cx, cy) => s("circle", { class:"ca-node", cx, cy, r:14 });
-    const entry = "The splice variant g.2989G>A is shared by *41 and *32. That signal alone cannot tell them apart.";
+    const text = (cls, x, y, value, anchor = "start") =>
+      s("text", { class:cls, x, y, "text-anchor":anchor }, value);
+    const exons = [[272, 94], [464, 90], [652, 124], [991, 113], [1172, 100], [1378, 161]];
+    const site = (x, y) => s("path", { class:"ca-mark", d:`M${x} ${y - 18}l18 18-18 18-18-18z` });
+    const spliceX = 893;
+    const codingX = 1222;
+    const entry = "*32's original definition was based on exons only. Blue blocks show the original scope; the gaps were outside it. E410K is in a coding region.";
     const steps = [
-      "*32's original definition came from exons only. A full-length sequence showed that *32 also carries the splice variant.",
-      "The shared trace forks at E410K: it is absent from the *41 core definition and present in *32. Its additional effect on function is unknown.",
+      "Full-length evidence widened the view beyond the exons. In a gap on the schematic, it revealed that *32 also carries the splice variant g.2989G>A.",
+      "*41 shares the splice variant but does not include E410K in its core definition. The splice variant alone cannot distinguish the pair; the added functional effect of E410K was unknown in the review.",
     ];
-    const svg = s("svg", { viewBox:"0 0 1680 606", role:"img" },
-      label("ca-kicker", 0, 159, "SHARED SPLICE VARIANT"),
-      label("ca-variant", 0, 224, "g.2989G>A"),
-      wire("ca-stem", "M0 278H609"),
-      s("g", { class:"ca-single" },
-        wire("", "M609 278H754"),
-        node(754, 278),
-        label("ca-kicker", 800, 230, "FROM THE SHARED SIGNAL ALONE"),
-        label("ca-title", 800, 292, "Cannot tell *41 from *32")),
-      s("g", { class:"ca-history" },
-        wire("ca-draw ca-history-wire", "M609 278C609 374 558 438 478 438H0"),
-        s("g", { class:"ca-outcome" },
-          label("ca-kicker", 0, 485, "WHY *32’S DEFINITION CHANGED"),
-          label("ca-detail", 0, 530, "The original definition used exons only."),
-          label("ca-detail", 0, 570, "Full-length evidence added the splice variant."))),
-      s("g", { class:"ca-fork" },
-        wire("ca-draw", "M609 278C754 278 775 126 952 126"),
-        wire("ca-draw", "M609 278C754 278 775 430 952 430"),
-        s("g", { class:"ca-outcome" },
-          node(952, 126),
-          node(952, 430),
-          label("ca-kicker", 999, 57, "TWO CORE DEFINITIONS COMPARED"),
-          label("ca-star", 999, 149, "*41"),
-          label("ca-title", 1163, 145, "E410K not in core"),
-          label("ca-detail", 1163, 194, "Decreased function"),
-          label("ca-star", 999, 453, "*32"),
-          label("ca-title", 1163, 449, "E410K in core"),
-          label("ca-detail ca-limit", 1163, 498, "Added effect of E410K: unknown"),
-          label("ca-detail", 0, 350, "On this signal alone, *41 can be a miscall."))),
-      node(609, 278));
-    const flow = h("div", { class:"ca-flow" }, svg);
+    const svg = s("svg", { viewBox:"0 0 1712 640", role:"img", "aria-label":entry },
+      text("ca-label", 272, 91, "ORIGINAL VIEW: EXONS ONLY"),
+      s("g", { class:"ca-after ca-splice" },
+        text("ca-label", 272, 156, "FULL-LENGTH VIEW"),
+        s("path", { d:"M272 182H1539", stroke:"var(--blue-ink)", "stroke-width":3 }),
+        text("ca-variant", spliceX, 233, "Splice variant", "middle")),
+      text("ca-variant", codingX, 233, "E410K", "middle"),
+      s("rect", { class:"ca-window", x:258, y:253, width:1295, height:128, rx:16 }),
+      text("ca-allele", 74, 335, "*32"),
+      s("path", { class:"ca-backbone", d:"M272 316H1539" }),
+      ...exons.map(([x, width]) => s("rect", { class:"ca-exon", x, y:282, width, height:68, rx:6 })),
+      s("circle", { cx:codingX, cy:316, r:16, fill:"white", stroke:"var(--ink)", "stroke-width":4 }),
+      s("g", { class:"ca-after ca-splice" }, site(spliceX, 316),
+        text("ca-detail", spliceX, 424, "g.2989G>A", "middle")),
+      s("g", { class:"ca-after ca-compare" },
+        text("ca-allele", 74, 532, "*41"),
+        s("path", { class:"ca-guide", d:`M${spliceX} 443V494` }),
+        s("path", { d:"M272 514H1539", stroke:"var(--rule)", "stroke-width":4 }),
+        site(spliceX, 514),
+        s("circle", { cx:codingX, cy:514, r:16, fill:"var(--paper)", stroke:"var(--muted)", "stroke-width":4 }),
+        s("path", { d:`M${codingX - 8} 514h16`, stroke:"var(--muted)", "stroke-width":4 }),
+        text("ca-detail", spliceX, 575, "Shared", "middle"),
+        text("ca-detail", codingX, 575, "Not in *41 core", "middle")));
+    const map = h("div", { class:"ca-map", "data-step":"0" }, svg);
     const el = h("section", { class:"slide cyp" },
-      cypHead(h, "Figure 4 · core alleles", "A shared splice variant can hide *32",
-        "A core definition lists variants that can affect function and appear in every suballele."),
-      flow,
-      cypFoot(h, "Figure 4B–C · Core allele definitions"));
+      cypHead(h, "Figure 4 · core alleles", "Full-length evidence revealed what *32 shares with *41"),
+      map,
+      cypFoot(h, "Figure 4B–C · schematic, not to scale"));
     return { group:"calling", el,
       ...stepper(steps.length, { el, onStep(i) {
-        flow.toggleAttribute("data-history", i >= 1);
-        flow.toggleAttribute("data-fork", i >= 2);
+        map.dataset.step = i;
         svg.setAttribute("aria-label", [entry, ...steps.slice(0, i)].join(" "));
       }, describe:steps }),
-      notes:"What: The splice variant g.2989G>A is in both core definitions; E410K (g.3854G>A) distinguishes *32 from *41.\nWhy: A full-length sequence uncovered the shared splice variant on *32. The additional effect of E410K on function remains unknown in the review.\nWhen: Hold on the single trace after the default-call example, then reveal how the definitions diverge before the naming example.",
+      notes:"What: Full-length evidence revealed g.2989G>A on *32, a splice variant it shares with *41.\nWhy: The original *32 definition used only exons. E410K distinguishes the two core definitions, but its added functional effect was unknown in the review.\nWhen: Widen the view first, then align *41 below *32 to show what is shared and what differs.",
     };
   },
 });

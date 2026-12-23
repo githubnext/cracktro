@@ -1,4 +1,4 @@
-### A shared splice variant can hide *32 {#core-alleles}
+### Full-length evidence revealed what *32 shares with *41 {#core-alleles}
 
 #### Summary
 
@@ -10,27 +10,27 @@ core allele definition, suballele, *32, *41, g.2989G>A, rs28371725, splice varia
 
 #### Captions
 
-- In the last example, a single finding could hide a different allele. Can a published allele definition change which calls look alike?
-- Yes. The original account of star thirty-two covered the exons. The splice change was outside that view, not ruled out.
-- What does that mean if the splice result is the only one in front of you?
-- A call of star forty-one could be star thirty-two. The other change settles which definition fits this pair, not what extra effect it has.
+- The earlier example showed what a single finding can miss. What changed when the published definition of star thirty-two was revisited?
+- The original evidence covered only the exons. The splice change wasn't ruled out; it lay outside the original view.
+- So does finding that splice change point to star forty-one?
+- Not by itself. E410K separates these two definitions, but the review did not establish what additional effect it has.
 
 #### Steps
 
-- *32's original definition came from exons only. A full-length sequence showed that *32 also carries the splice variant.
-- The shared trace forks at E410K: it is absent from the *41 core definition and present in *32. Its additional effect on function is unknown.
+- The highlight sweeps across the full *32 gene map, revealing g.2989G>A between the exon blocks.
+- The *41 track aligns underneath: the splice markers match, but *41's core definition lacks E410K. The review did not establish E410K's additional effect on function.
 
 #### Reading
 
-[{"type":"text","text":"A single trace represents g.2989G>A, a splice variant in both the *41 and *32 core definitions. That signal alone cannot tell the alleles apart. The original *32 definition used exons only; full-length evidence revealed the splice variant and added it to the core definition. At the final step the trace forks: *41 has decreased function and no E410K in its core definition; *32 includes E410K (g.3854G>A). The review did not establish the additional effect of E410K on function."}]
+[{"type":"text","text":"A schematic map shows the exons used in the original definition of *32, with E410K (g.3854G>A) marked in a coding region. Widening the highlighted region to the full sequence reveals the splice variant g.2989G>A between exon blocks. The *41 track aligns the matching splice marker but marks E410K as absent from the *41 core definition. The shared splice variant alone cannot distinguish the pair, and the review did not establish E410K's additional effect on function."}]
 
 #### Visualization
 
 slide-type: diagram
 narrative-pattern: reveal
-techniques: custom:branching-trace
-composition: custom:shared-trunk-fork
-animation: progressive-reveal
+techniques: custom:exon-map, custom:aligned-variant-markers
+composition: custom:expanding-coverage-window
+animation: staged-transition
 devices: highlight, annotation
 
 #### Bibliography
