@@ -11,7 +11,7 @@ window.CracktroDeck.slide({
     .wl-mud-and-march .wl-head h2::after { content: "."; }
     .wl-mud-and-march[data-step="0"] :is(.wl-head,.mud-answer), .wl-mud-and-march[data-step="1"] .mud-answer { opacity: 0; }
   `,
-  build({ h, C, diorama, mix, mix3, smooth, hash, shade, terrain: _field, ...V }) {
+  build({ h, C, diorama, mix3, smooth, hash, shade, terrain }) {
     const SINK = .14, COLUMN = 5.1;
     const mud = (x, z) => Math.round((Math.sin(x * 1.1 + z * .23) * .13 + Math.sin(z * .8 + x * .4) * .13) * 8) / 8;
     const at = (x, z) => mud(Math.floor(x) + .5, Math.floor(z) + .5);
@@ -32,7 +32,7 @@ window.CracktroDeck.slide({
       ],
       layers: ["ground", "army"], capacity: { ground: 4400, army: 3600 },
       statics({ ground }) {
-        V.terrainOf(ground, { x0: -26, x1: 26, z0: -34, z1: 13, base: -1.2, heightAt: mud, colorAt: tone, soil: false });
+        terrain(ground, { x0: -26, x1: 26, z0: -34, z1: 13, base: -1.2, heightAt: mud, colorAt: tone, soil: false });
         // Puddles hold the colour of the sky, so the field reads as wet on both sides.
         for (let i = 0; i < 90; i++) {
           const x = (hash(i, 1) - .5) * 30, z = 11 - hash(i, 2) * 40, w = .7 + hash(i, 3) * 1.5;
@@ -41,15 +41,15 @@ window.CracktroDeck.slide({
       },
       paint({ army }, k) {
         army.begin();
-        const gx = -6.9, gz = 4.6;
-        army.cannon(gx, at(gx, gz) + .1, gz, 2.55, { scale: 2.1, sink: .92, tilt: .1 });
+        const gx = -5.5, gz = .8;
+        army.cannon(gx, at(gx, gz) + .1, gz, -1.95, { scale: 2.8, sink: .95, tilt: -.34 });
         for (let i = 0; i < 22; i++) {
           const a = i / 22 * Math.PI * 2, r = 1.15 + hash(i, 5) * .5, x = gx + Math.cos(a) * r, z = gz + Math.sin(a) * r * 1.15;
           army.at(x, at(gx, gz), z, a).box(0, .06, 0, .5 + hash(i) * .3, .3 + hash(i, 2) * .3, .5, i % 2 ? C.mud : C.mudDark);
         }
-        const ex = -3.1, ez = 7.4;
+        const ex = -2.2, ez = 2.4;
         army.shadow(ex + .2, at(ex, ez), ez, 1.2, 1.1, C.mud);
-        army.emperor(ex, at(ex, ez) - .08, ez, Math.PI, 1.85);
+        army.emperor(ex, at(ex, ez) - .08, ez, Math.PI, 1.9);
 
         const come = smooth(k(2, 0, .96));
         if (k.raw[2] > 0) for (const [x, z, r, c] of ranks) {
