@@ -37,31 +37,13 @@
     grid: [174, 184, 207, .024, .08], accent: ["#ffb547", "#63e0d0", "#ff7a5c"], cell: 44, ang: 0, prog: [.03],
   };
   // One Strand: four scattered notes become simultaneous alternatives in the urn.
-  // Cap each voice well before a monopoly; don't turn a lock-in into a crescendo.
-  function oneStrand() {
-    const strand = (practice, note, pan) => ({
-      instrument: "pad", notes: [note], pan, cutoff: 720,
-      bind: { gain: { source: `--share-${practice}`, input: [0, .55], range: [0, .022], smooth: .18 } },
-    });
-    return window.CracktroDeck.synth({ soundtrack: {
-      seed: 2009, bpm: 72, key: "D", scale: "dorian",
-      motifs: { choices: { degrees: [10, 5, 7, null, 1] } },
-      slides: {
-        title: {
-          choices: { instrument: "glass", motif: "choices", beats: .75, everyBars: 12, gain: .028, cutoff: 920 },
-        },
-        "urn-lab": {
-          A: strand("A", 50, -.4), B: strand("B", 57, .2), C: strand("C", 60, .4),
-          D: strand("D", 65, -.2), E: strand("E", 67, 0),
-        },
-        "break-the-path": {
-          opening: { instrument: "glass", notes: [50, 57, 60, 65], gain: .032, cutoff: 920, cue: { step: 5 } },
-        },
-      },
-    } });
-  }
+  const offer = new URLSearchParams(location.search).get("score") === "1";
+  const soundtrack = {
+    seed: 2009, bpm: 72, key: "D", scale: "dorian",
+    motifs: { choices: { degrees: [10, 5, 7, null, 1] } },
+  };
   window.CracktroDeck.create({
-    sound: new URLSearchParams(location.search).get("score") === "1" ? oneStrand() : undefined,
+    sound: offer ? window.CracktroDeck.synth({ soundtrack }) : undefined,
     scoreButton: true,
     scheme: "dark",
     width: 1920,
@@ -81,7 +63,7 @@
     },
     captions: window.CracktroCaptions,
     kit: ({ h }) => ({
-      TITLE,
+      TITLE, offer,
       frame: (tag, title, lead, content, footer) => h("section", { class: "slide pd" },
         h("p", { class: "pd-kicker" }, tag), h("h2", {}, title), h("p", { class: "pd-lead" }, lead),
         h("div", { class: "pd-stage" }, content), h("div", { class: "pd-foot" }, footer)),

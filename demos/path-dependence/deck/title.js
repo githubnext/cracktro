@@ -22,7 +22,7 @@ window.CracktroDeck.slide({
     .pd-title.cr-still *, html.motion-off .pd-title * { animation: none !important; }
     @media (prefers-reduced-motion: reduce) { .pd-title * { animation: none !important; } }
   `,
-  build({ h, s, stepper, TITLE }) {
+  build({ h, s, stepper, TITLE, offer }) {
     let seed = 1995;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const ease = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
@@ -88,6 +88,11 @@ window.CracktroDeck.slide({
         h("p", { class: "tt-src" }, "Organizational Path Dependence · Sydow, Schreyögg & Koch · AMR 2009")));
     return {
       el, group: "intro", ...stepper(0, { el }),
+      experience: {
+        soundtrack: offer ? {
+          choices: { instrument: "glass", motif: "choices", beats: .75, everyBars: 12, gain: .028, cutoff: 920 },
+        } : undefined,
+      },
       notes: "What: The amber path draws left to right, curling into shrinking self-reinforcing loops after the critical juncture, and every teal option it passes after the critical juncture greys out while the options before it stay teal, until it runs alone in a coral lock-in corridor: the silhouette of the paper's Figure 1.\nWhy: Sets the deck's motif: stars are options, amber is the path, coral is lock-in.\nWhen: Open the talk here; name the paper and ask who has watched a team get stuck.",
     };
   },
