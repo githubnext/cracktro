@@ -714,6 +714,7 @@ declare namespace CracktroDeck {
     head: API["head"];
     card: API["card"];
     definition: API["definition"];
+    splitSlide: API["splitSlide"];
     font: API["font"];
     compare: API["compare"];
     sound: Sound;
@@ -1788,6 +1789,8 @@ declare namespace CracktroDeck {
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
     /** A dictionary entry slide (`section.slide.cr-def`) defining one term: headword, pronunciation, part of speech, numbered senses with examples, origin and see-also. Returns a complete slide marked `definition: true`; Story Rank exempts it when slides.md declares `slide-type: definition`. Throws on an invalid config. */
     definition(cfg: Definition): Slide & { definition: true };
+    /** Place an existing template element on the left and a separate HTML or SVG visualization on the right. Moves both elements into a new slide root and removes the template's `slide` class. */
+    splitSlide(content: HTMLElement, visual: Element): HTMLElement;
     /** Frame a local manifest asset with its alt. Generated and AI-edited frames require at least 196 × 56 stage pixels for the automatic “Made by AI” disclosure. */
     image(id: string, options?: ImageOptions): HTMLElement;
     /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class, and toggle cr-reveal-lit on descendants whose data-lit lists the current step ("1 3"). Mirrors the step on `el.dataset.step`, snaps to step `n` with `cr-still` on `still()`, and calls `options.onStep(step, n, meta)` after every change. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts, markers or options. */
