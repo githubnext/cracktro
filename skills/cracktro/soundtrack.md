@@ -60,9 +60,12 @@ const motion = {
   Seeds are fixed by layer name, so a sparse layer may rest for its first
   bars. Before listening, print the visit with `soundtrackPlan(score,
   { id, group }, { seconds: 60, intensity })` from `engine/soundtrack.js`
-  in Node. It lists admitted starts (seconds from entry) and holds. If the
-  first entry lands after the likely dwell, change probability, interval
-  or layer name; never add a catch-up note.
+  in Node. It lists sustained layers at 0 and each repeating layer's
+  admitted note starts (seconds from entry) at that fixed intensity. It
+  omits cues, live gain/pan/cutoff bindings and the voice cap, so it is
+  not a full playback render. If the first entry lands after the likely
+  dwell, change probability, interval or layer name; never add a
+  catch-up note.
 - `gain` 0–.1 (.025, shared across chord notes), `pan` −1–1 (0), `cutoff`
   40–16000 Hz (1800). `bind` maps these and `intensity` (0–1) from a host
   `source` (`"--energy"`, `"t"` or `"ambientTime"`) or `ambient` target ID
