@@ -11,8 +11,8 @@ window.CracktroDeck.slide({
     .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: 6px; list-style: none; }
     .ct-demo-directory a {
       display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 2px 24px 2px 26px; border: 1px solid #536280; border-radius: 22px;
-      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 54px; box-sizing: border-box;
+      padding: 1px 24px 1px 26px; border: 1px solid #536280; border-radius: 22px;
+      background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: 49px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
@@ -37,10 +37,11 @@ window.CracktroDeck.slide({
       viewBox: "0 0 244 654", "aria-hidden": "true", focusable: "false",
       fill: "none", stroke: "currentColor", "stroke-width": 3,
     },
-      s("path", { d: "M47 57V597q0 30 40 30h115M47 537q0 30 40 30h115", opacity: ".55" }),
-      s("path", { d: "M47 57q0-30 40-30h115M47 57q0 30 40 30h115M47 117q0 30 40 30h115M47 177q0 30 40 30h115M47 237q0 30 40 30h115M47 297q0 30 40 30h115M47 357q0 30 40 30h115M47 417q0 30 40 30h115M47 477q0 30 40 30h115", "stroke-dasharray": "9 7" }),
-      s("circle", { cx: 47, cy: 57, r: 12, fill: "currentColor" }),
-      s("text", { x: 66, y: 57, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
+      s("path", { d: "M47 52V602q0 27.5 40 27.5h115M47 547q0 27.5 40 27.5h115", opacity: ".55" }),
+      s("path", { d: "M47 52q0-27.5 40-27.5h115" + Array.from({ length: 9 }, (_, i) =>
+        `M47 ${52 + 55 * i}q0 27.5 40 27.5h115`).join(""), "stroke-dasharray": "9 7" }),
+      s("circle", { cx: 47, cy: 52, r: 12, fill: "currentColor" }),
+      s("text", { x: 66, y: 52, fill: "currentColor", stroke: "none", "dominant-baseline": "middle", style: "font: 600 18px var(--mono);" }, "HERE"));
     const el = h("section", { class: "slide ct features" },
       head("Features · demo directory", ["Pick a demo and ", em("try it")], "Open a full talk or jump into a hands-on example in this deck."),
       h("div", { class: "ct-demo-map" }, routes, h("ul", { class: "ct-demo-directory" },
@@ -77,6 +78,10 @@ window.CracktroDeck.slide({
         stop(`${demoBase}wanninkhof/`, "NEW TAB", "The Weight of a Gust",
           "Vary the gusts without changing the average wind. See what that does to ocean gas exchange.",
           art(path("M19 54h182M19 73h37l28-48 24 48 22-33 20 33h51M19 95c22-9 43 9 65 0s43 9 65 0 33 4 52 0")), true),
+        stop(`${demoBase}ocean-carbon/`, "NEW TAB", "The Hidden Carbon Bill",
+          "Hold bacterial growth fixed and see where the rest of the carbon goes.",
+          art(path("M19 55h72m37-9c19 0 28-23 45-23h28m-73 41c19 0 28 23 45 23h28"),
+            s("circle", { cx: 110, cy: 55, r: 19, fill: "#171d2d" })), true),
         stop(`${demoBase}cyp2d6/`, "NEW TAB", "PharmVar GeneFocus: CYP2D6",
           "Add allele scores, count gene copies and find what a star-allele report leaves out.",
           art(path("M19 70h182M36 58h18v24H36zM72 58h18v24H72zM108 58h18v24h-18zM144 58h18v24h-18zM180 58h12v24h-12zM110 12v30M97 19l26 16M123 19 97 35")), true),
