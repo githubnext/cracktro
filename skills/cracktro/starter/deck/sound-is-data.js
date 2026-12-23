@@ -137,7 +137,7 @@ window.CracktroDeck.slide({
     const el = h(
       "section",
       { class: "slide ct build" },
-      head("Build · sound", ["Sounds are ", em("notes"), ", not audio code"], "Each → adds one entry to the synth's sounds and plays it. Press M to toggle sound."),
+      head("Build · sound", ["Sounds are ", em("notes"), ", not audio code"], "Each → plays an effect over the running tune. Press M to toggle sound."),
       h(
         "div",
         { class: "ct-sd" },
@@ -165,11 +165,11 @@ window.CracktroDeck.slide({
             type: "text",
             text: `A named sound is a list of voice events in the synth's sounds object, not audio code. chime is one bell at note ${chime.note} (${NOTE(chime.note)}, ${Math.round(HZ(chime.note))} Hz); chord is one pad on notes ${[].concat(chord.note).join(", ")} that swells and fades over ${pd} seconds; sweep is one oscillator sliding from ${sweep.hz} to ${sweep.to} Hz in ${sweep.dur} seconds, panned right. A slide plays one with sound.chime(). The runtime supplies the rest: the bell's overtones (up to ${r((HZ(chime.note) * 8.93) / 1000)} kHz), the pad's filter sweep (300 to 1800 to 400 Hz), an echo every 0.27 seconds, mute on M, and a 15-second window after each slide change or step in which named sounds may play.`,
           },
-          { type: "code", text: `CracktroDeck.synth({\n  muted: true,\n  sounds: {\n${["chime", "chord", "sweep"].map(n => lines(n).map(l => `    ${l}`).join("\n")).join("\n")}\n  },\n});` },
+          { type: "code", text: `CracktroDeck.synth({\n  sounds: {\n${["chime", "chord", "sweep"].map(n => lines(n).map(l => `    ${l}`).join("\n")).join("\n")}\n  },\n});` },
         ],
       },
       notes:
-        "What: Sound as a declaration for CracktroDeck.synth: band music and named in-slide sounds are lists of voice events. Each step adds one real entry from this deck's sounds (chime, chord, sweep), draws it on a pitch-over-time score and plays it; the peak greys in what the runtime adds: bell overtones, the pad's filter sweep, echo.\nWhy: Data is easy to prompt, review and restyle; the runtime owns the audio graph, mute, skin styling and the in-slide sound window.\nWhen: Add a named sound for a moment that deserves one; set a slide's techno level (0 to 1) for the built-in techno bed, which rolls across slides until one without it; drop to a function of the voice kit only for loops or sequencers.",
+        "What: The deck's tune keeps playing. Each step adds one named effect (chime, chord, sweep), draws its voice events on a pitch-over-time score and plays it; the peak greys in what the runtime adds: bell overtones, the pad's filter sweep, echo.\nWhy: Actions have a sound of their own without restarting the music. The runtime owns the audio graph, mute, skin styling and the in-slide sound window.\nWhen: Put the repeating tune in soundtrack.layers. Call a named sound once when a player acts.",
       el,
       enter(dir) {
         st.enter(dir);

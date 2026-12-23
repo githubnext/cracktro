@@ -136,8 +136,8 @@ skin, moodboard, favicon.
 
 #### Synth designer
 
-Started after the theme commit is merged → [default-deck-synth.md](default-deck-synth.md): `MUSIC`,
-`THEME.prog`, `sound`.
+Started after the theme commit is merged → [default-deck-synth.md](default-deck-synth.md):
+one continuous `soundtrack` and named action `sounds`.
 
 ### 6. Generate slides
 

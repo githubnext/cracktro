@@ -27,13 +27,13 @@ test("soundtrack manifest lists generated slides with live step counts", async (
   assert.deepEqual(await soundtrackSlides({ url: "https://example.test/", chromium }), [
     { id: "title", group: "intro", steps: 0 },
     { id: "ontology", group: "naming", steps: 3 },
-    { id: "bibliography", group: "sources", steps: 0, quiet: true },
-    { id: "bibliography-2", group: "References", steps: 0, quiet: true },
-    { id: "ontology-2", group: "References", steps: 0, quiet: true },
+    { id: "bibliography", group: "sources", steps: 0 },
+    { id: "bibliography-2", group: "References", steps: 0 },
+    { id: "ontology-2", group: "References", steps: 0 },
   ]);
   const options = { url: "https://example.test/", chromium };
   const marked = await soundtrackSlides({ ...options, quiet: ["ontology", "bibliography"] });
-  assert.deepEqual(marked.filter(s => s.quiet).map(s => s.id), ["ontology", "bibliography", "bibliography-2", "ontology-2"]);
+  assert.deepEqual(marked.filter(s => s.quiet).map(s => s.id), ["ontology", "bibliography"]);
   await assert.rejects(soundtrackSlides({ ...options, quiet: ["typo"] }), /Unknown slide id "typo"/);
 });
 

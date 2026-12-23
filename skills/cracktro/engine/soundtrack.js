@@ -6,7 +6,7 @@ const scales = {
 };
 const keys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const limits = { gain: [0, .1], cutoff: [40, 16000], pan: [-1, 1], intensity: [0, 1] };
-const instruments = ["pad", "air", "drone", "bloom", "pluck", "glass", "bell", "pulse", "texture", "mechanical"];
+const instruments = ["chip", "bass", "kick", "pad", "air", "drone", "bloom", "pluck", "glass", "bell", "pulse", "texture", "mechanical"];
 const poses = ["x", "y", "z", "rx", "ry", "rz", "scale", "opacity", "intensity", "strength", "seed", "phase", "variation"];
 const between = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
 const record = x => !!x && typeof x === "object" && !Array.isArray(x);
@@ -37,7 +37,7 @@ export function compileSoundtrack(score) {
       const id = `${scope}:${name}`;
       check(name && instruments.includes(row?.instrument), id);
       const { instrument, notes, motif, transpose = 0, gain = .025, pan = 0, cutoff = 1800,
-        everyBars = 1, beats = 1, probability = 1, cue, bind = {} } = row;
+        everyBars = 1, beats = 1, probability = 1, cue, sync, bind = {} } = row;
       check(record(bind) && between(gain, 0, .1) && between(pan, -1, 1) && between(cutoff, 40, 16000) &&
         between(transpose, -24, 24) && between(probability, 0, 1) && between(beats, .25, 64) &&
         between(everyBars, .0625, 64), id);
@@ -59,23 +59,24 @@ export function compileSoundtrack(score) {
             between(cue.hysteresis ?? .05, 0, 1e6) && between(cue.cooldown ?? 1, .1, 3600) :
             "step" in cue ? Number.isInteger(cue.step) && cue.step > 0 : between(cue.beat ?? cue.row, 0, 1e9)), `${id}.cue`);
       }
-      const noise = ["air", "texture", "mechanical"].includes(instrument);
+      const unpitched = ["kick", "air", "texture", "mechanical"].includes(instrument);
       const sustained = ["pad", "air", "drone"].includes(instrument);
+      check(sync === undefined || (sync === "deck" && !sustained && !cue), `${id}.sync`);
       check(!sustained || (!cue && motif === undefined && row.everyBars === undefined && probability === 1), id);
       const alternatives = motif === undefined ? [] : [motif].flat();
-      check(motif === undefined || (alternatives.length && !noise && notes === undefined), `${id}.motif`);
+      check(motif === undefined || (alternatives.length && !unpitched && notes === undefined), `${id}.motif`);
       const lines = alternatives.map(key => {
         check(phrases.has(key), `${id}.motif`);
         const line = phrases.get(key);
         check(line.length * beats <= everyBars * 4, `${id}.everyBars`);
         return line;
       });
-      const chord = noise ? [0] : notes;
-      check(noise ? notes === undefined : lines.length || (Array.isArray(chord) && between(chord.length, 1, 8)), `${id}.notes`);
+      const chord = unpitched ? [0] : notes;
+      check(unpitched ? notes === undefined : lines.length || (Array.isArray(chord) && between(chord.length, 1, 8)), `${id}.notes`);
       const pitches = lines.length ? lines.flat().filter(n => n !== null) : chord;
-      check(noise || pitches.every(n => Number.isInteger(n) && between(n + transpose, 0, 127)), `${id}.pitch`);
-      return { id, seed: hash(JSON.stringify([seed, scope, name])), instrument, noise, sustained, chord, lines, bind,
-        transpose, gain, pan, cutoff, bindings, cue, probability, period: everyBars * 240 / bpm, spacing: beats * 60 / bpm };
+      check(unpitched || pitches.every(n => Number.isInteger(n) && between(n + transpose, 0, 127)), `${id}.pitch`);
+      return { id, seed: hash(JSON.stringify([seed, scope, name])), instrument, unpitched, sustained, chord, lines, bind,
+        transpose, gain, pan, cutoff, bindings, cue, sync, probability, period: everyBars * 240 / bpm, spacing: beats * 60 / bpm };
     });
   }
   const deck = layers("deck", score.layers ?? {});
@@ -113,14 +114,14 @@ export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1, fram
       if (spec.cue && !Object.hasOwn(stepTimes, spec.cue.step)) continue;
       const at = spec.sustained ? 0 : stepTimes[spec.cue.step];
       if (at < seconds || spec.sustained)
-        events.push({ layer: spec.id, at, notes: spec.noise ? [] : spec.chord.map(n => n + spec.transpose) });
+        events.push({ layer: spec.id, at, notes: spec.unpitched ? [] : spec.chord.map(n => n + spec.transpose) });
       continue;
     }
     for (let bar = 0; bar * spec.period < seconds; bar++) {
       phraseAt(spec, bar, params?.intensity ?? intensity)?.forEach((note, i) => {
         const at = bar * spec.period + i * spec.spacing;
         if (note !== null && at < seconds)
-          events.push({ layer: spec.id, at, notes: spec.noise ? [] : [note].flat().map(n => n + spec.transpose) });
+          events.push({ layer: spec.id, at, notes: spec.unpitched ? [] : [note].flat().map(n => n + spec.transpose) });
       });
     }
   }
@@ -148,7 +149,7 @@ function layerParams(spec, frame, inputs) {
 // The interval only fills a short audio queue. All positions derive from the presentation clock.
 export function createSoundtrack(score, kit, read) {
   const select = compileSoundtrack(score), live = new Map(), voices = new Set();
-  let slide, timer, buffer, offset;
+  let slide, timer, buffer, offset, downbeat;
   let voiceLimitHit = false;
   const positions = new Map();
   function retire(layer, fade = .06) {
@@ -179,7 +180,7 @@ export function createSoundtrack(score, kit, read) {
     pan?.connect(level);
     level.connect(kit.dry);
     const layer = { spec, level, filter, pan, sources: new Map(), values: {} };
-    if (!positions.has(spec)) positions.set(spec, { origin: time, next: 0, last: -Infinity, armed: true });
+    if (!positions.has(spec)) positions.set(spec, { origin: spec.sync === "deck" ? downbeat : time, next: 0, last: -Infinity, armed: true });
     live.set(spec, layer);
     return layer;
   }
@@ -202,7 +203,11 @@ export function createSoundtrack(score, kit, read) {
       voiceLimitHit = true;
       return;
     }
-    if (s.noise) {
+    if (kind === "kick") {
+      add(kit.osc("sine", 155, t, .22, 1, { f1: 48, dest: filter, a: .002 }));
+      return;
+    }
+    if (s.unpitched) {
       if (!buffer) {
         buffer = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
         const data = buffer.getChannelData(0);
@@ -225,7 +230,22 @@ export function createSoundtrack(score, kit, read) {
     }
     for (const note of notes) {
       const hz = kit.hz(note + s.transpose + (kit.style.transpose ?? 0));
-      if (kind === "bloom") {
+      if (kind === "chip" || kind === "bass") {
+        // Beat-relative gates leave a gap even on a fast sixteenth-note run.
+        const bass = kind === "bass", dur = Math.min(bass ? .42 : .28, s.spacing * .85);
+        const src = ac.createOscillator(), envelope = ac.createGain();
+        src.type = bass ? "triangle" : "square";
+        src.frequency.value = hz;
+        envelope.gain.setValueAtTime(0, t);
+        envelope.gain.linearRampToValueAtTime(bass ? 1.5 : 1.8, t + .005);
+        envelope.gain.linearRampToValueAtTime(bass ? .9 : 1.3, t + dur * .7);
+        envelope.gain.linearRampToValueAtTime(0, t + dur);
+        src.connect(envelope);
+        envelope.connect(filter);
+        src.start(t);
+        src.stop(t + dur);
+        add(src);
+      } else if (kind === "bloom") {
         // Compensate the half-level dry bus so a single soft lead can carry over the sustained voices.
         const src = ac.createOscillator(), envelope = ac.createGain();
         src.type = "sine";
@@ -276,6 +296,7 @@ export function createSoundtrack(score, kit, read) {
     const { paused, time, frame, duck, step } = read();
     const ac = kit.ac;
     if (paused || ac.state !== "running") return clear(0);
+    downbeat ??= time;
     const t = ac.currentTime;
     if (offset === undefined || Math.abs(t - time - offset) > .05) offset = t - time;
     const inputs = slide.ambientInputs?.();
@@ -291,7 +312,8 @@ export function createSoundtrack(score, kit, read) {
       automate("cutoff", layer.filter.frequency, params.cutoff, spec.bind.cutoff?.smooth ?? .08);
       automate("pan", layer.pan?.pan, params.pan, spec.bind.pan?.smooth ?? .08);
       const gain = params.missing ? 0 : params.gain * params.intensity * Math.min(1, kit.style.volume ?? 1) / (spec.chord?.length || 1);
-      automate("gain", layer.level.gain, duck ? gain * .12 : gain, duck ? .015 : spec.bind.gain?.smooth ?? spec.bind.intensity?.smooth ?? .08);
+      const attack = spec.sustained || spec.bind.gain || spec.bind.intensity ? .08 : .01;
+      automate("gain", layer.level.gain, duck ? gain * .12 : gain, duck ? .015 : spec.bind.gain?.smooth ?? spec.bind.intensity?.smooth ?? attack);
       // A worker frame may still be in flight. Don't consume cues or lookahead slots before it arrives.
       if (params.missing) continue;
       if (spec.sustained) {
@@ -335,10 +357,19 @@ export function createSoundtrack(score, kit, read) {
   }
   return {
     get voiceLimitHit() { return voiceLimitHit; },
+    playStep(step) {
+      if (!(step > 0) || kit.muted || kit.style.music === false || !active.some(spec =>
+        spec.cue?.step === step && (positions.get(spec)?.last ?? -Infinity) === -Infinity)) return false;
+      // Observe the accepted step before another input can advance past it.
+      refresh();
+      return true;
+    },
     enter(next, previousTime) {
       slide = next;
       active = select(slide);
       const time = read().time;
+      if (!active.length) downbeat = undefined;
+      else if (downbeat !== undefined) downbeat += time - previousTime;
       for (const [spec, position] of positions) {
         if (spec.id.startsWith("slide:") || !active.includes(spec)) {
           if (live.has(spec)) retire(live.get(spec));

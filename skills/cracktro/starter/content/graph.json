@@ -28,34 +28,10 @@
         "#bfffd1",
         "#08872b"
       ],
-      "music": "intro",
       "prog": [
         0
       ]
     },
-    "music": [
-      {
-        "voice": "bell",
-        "note": [
-          60,
-          64,
-          67,
-          72
-        ],
-        "every": 0.09,
-        "vol": 0.06
-      },
-      {
-        "voice": "pad",
-        "note": [
-          48,
-          55,
-          64
-        ],
-        "dur": 2.4,
-        "vol": 0.03
-      }
-    ],
     "kicker": "FROM REPO TO STAGE",
     "slogan": "Turn your repository into a talk your agent can keep current.",
     "repo": "githubnext/cracktro",

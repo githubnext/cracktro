@@ -99,11 +99,11 @@ exhaustive list or a styling API):
 
 ## Themes, sound and audio isolation
 
-`THEME[group]` controls a band's canvas, header and music:
-`{ base, pal, grid, ang, cell, accent, light?, blend?, red?, music, prog }`.
+`THEME[group]` controls a band's canvas and header:
+`{ base, pal, grid, ang, cell, accent, light?, blend?, red? }`.
 
 - `ang` is in **radians** (the starter converts degrees).
-- `prog[step % prog.length]` transposes music in semitones along the band.
+- Legacy `music` and `prog` select and transpose entrance jingles, not the continuous score.
 - `light` changes text/chrome treatment; `blend: "multiply"` tints a light
   canvas with the glows; `red` enables security-wash staging.
 - Check contrast against the brightest glow overlap, not just `base`.
@@ -125,9 +125,10 @@ exhaustive list or a styling API):
   local static servers use a hash of the page path and title. Slide links,
   query parameters and `/index.html` don't change that identity.
 
-For a continuous [adaptive soundtrack](soundtrack.md) that starts on
-interaction, use `synth({ muted: false, soundtrack })`. For short themes and effects, build `create`'s
-`sound` with `CracktroDeck.synth({ music, sounds, ... })`.
+`create()` includes [game music](soundtrack.md) and action feedback.
+Customize `sound` with `CracktroDeck.synth({ muted: false, soundtrack, sounds })`.
+Put the tune in `soundtrack.layers`, changes in `bands` and `slides`,
+and one-shots in `sounds`. A slide cut leaves the music and UI buses intact.
 Event lists use runtime voices (`tone`, `bell`, `pad`, `osc`, `click`, etc.);
 kit functions schedule through `K.cue`, `K.play` and `K.schedule` (`SynthDef`/
 `SynthKit` in the declaration file). `K` is the kit passed to
@@ -147,5 +148,6 @@ kit functions schedule through `K.cue`, `K.play` and `K.schedule` (`SynthDef`/
   `master`. Timer ticks/rings use the echo-free `dry` bus via `play`, not a
   slide-scoped cue.
 - Audio unlocks on a user gesture and respects persisted mute. M toggles sound.
-  A slide's `techno: 0..1` sets the built-in bed until the next slide without
-  it. Keep custom `Sound` implementations aligned with the declared interface.
+  The legacy `techno` sequencer takes over while active; the score rejoins
+  its grid when it stops. Prefer synced parts for new decks. Keep custom
+  `Sound` implementations aligned with the declared interface.

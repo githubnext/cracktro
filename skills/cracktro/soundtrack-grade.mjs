@@ -22,7 +22,7 @@ Exit 0: no objective failure (silent, or listening review pending); 1: failures;
 
 export const DEFAULTS = { dwell: 60, maxSources: 24, maxGain: .25, warnGain: .12, speechOnsets: 30 };
 const neutral = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, scale: 1 };
-const bright = new Set(["glass", "bell", "pulse", "pluck", "mechanical"]);
+const bright = new Set(["chip", "glass", "bell", "pulse", "pluck", "mechanical"]);
 const entries = o => Object.entries(o ?? {});
 
 function scopes(score) {
@@ -168,17 +168,22 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     }
     const varied = (row.probability ?? 1) < 1 || [row.motif].flat().length > 1 || row.bind?.intensity;
     if (scope !== "deck" && !scope.startsWith("band:")) continue;
-    if (!row.cue && !["pad", "air", "drone"].includes(row.instrument) && (row.everyBars ?? 1) * 240 / (score.bpm ?? 120) <= 8 && !varied)
+    if (!row.cue && !["pad", "air", "drone", "kick", "bass", "mechanical"].includes(row.instrument) && (row.everyBars ?? 1) * 240 / (score.bpm ?? 120) <= 8 && !varied)
       warn("short-loop", at, "An unvaried phrase repeats every 8 s or less across slides; add rests, probability or alternatives.");
   }
   for (const m of Object.keys(score.motifs ?? {})) if (!used.has(m)) warn("unused", `motifs.${m}`, "Motif is never played.");
+  const tune = entries(score.layers).some(([, row]) => row.motif && row.instrument !== "bass" &&
+    (row.gain ?? .025) > 0 && (row.probability ?? 1) === 1 && !row.bind?.gain && !row.bind?.intensity &&
+    [row.motif].flat().every(name => new Set(score.motifs[name].degrees.filter(n => n !== null)).size >= 2));
+  if (!tune) warn("no-tune", "layers", "No reliable deck melody. Give a repeating lead a pitched motif independent of slide state, bindings and probability.");
 
   const review = [
     ["silent-control", "Traverse silently first: controls, captions, narration, reduced motion, reading view, embed, capture and PDF keep every distinction."],
     ["opt-in", "Nothing sounds before interaction or explicit opt-in; mute, music: false and a zero-volume skin stop the score."],
     ["speech", "Words stay intelligible over the ducked bed with recorded voice or speech; a live speaker has a manual mix."],
-    ["transitions", "Fast forward/back, a direct link and interrupted phrases cut cleanly: no click, burst, pumping or stuck note."],
-    ["dwell", "The melody enters promptly and stays varied for a full minute without false emphasis."],
+    ["transitions", "Jump between bands and back mid-phrase. The tune keeps time without restarts, clicks or stuck notes."],
+    ["actions", "Step, reverse and operate controls. Each action gets one distinct response without interrupting the tune."],
+    ["dwell", "Hold through several loop seams. The hook stays recognizable, the answers change and the groove never runs out."],
     ["devices", "Balance holds on headphones, a mono laptop speaker and the room."],
   ];
   const bindings = scopes(score).flatMap(([scope, rows]) => entries(rows).flatMap(([name, row]) =>
@@ -205,7 +210,7 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     const row = { id: slide.id, layers: layers.length, gain, onsets: 0, onsetsPerMinute: 0, peakSources: 0, voiceLimitHit: false };
     report.push(row);
     if (slide.quiet && layers.length)
-      fail("quiet", at, `Marked quiet (code, math, dense reading or testimony) but plays ${layers.map(l => l.id).join(", ")}; use slides["${slide.id}"]: false.`);
+      fail("quiet", at, `Marked for an explicit rest but plays ${layers.map(l => l.id).join(", ")}; use slides["${slide.id}"]: false.`);
     if (!layers.length) continue;
     const dwell = slide.dwell ?? o.dwell;
     Object.assign(row, stress(score, slide, layers, dwell));
@@ -219,7 +224,7 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     else if (row.peakSources > o.maxSources)
       fail("voices", at, `${row.peakSources} simultaneous sources (> ${o.maxSources} of the 32 budget); chords may drop.`);
     if (slide.speech && row.onsetsPerMinute > o.speechOnsets && layers.some(l => bright.has(l.row.instrument)))
-      warn("speech-density", at, `${row.onsetsPerMinute} articulated onsets/min under speech (> ${o.speechOnsets}); subtract rhythm and bright attacks.`);
+      warn("speech-density", at, `${row.onsetsPerMinute} articulated onsets/min under speech (> ${o.speechOnsets}); check the ducked mix for masking.`);
   }
   return result(failures.length ? "fail" : "needs-listening",
     { slides: report, review: review.map(([id, check]) => ({ id, check, status: "pending" })) });

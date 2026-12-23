@@ -8,6 +8,10 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- `create()` and `synth({ sounds })` now supply [continuous game music](soundtrack.md) and action feedback after the first interaction. Refresh the scaffold (including `soundtrack.js` and `operators/`). Use `sound: false` for a silent deck, `synth({ soundtrack: false })` for an existing sequencer, or `synth({ muted: false, soundtrack, sounds })` with a deck-wide `layers` melody to replace the tune. Custom sound services and legacy `music` maps retain ownership of playback. Scored decks now get navigation and button sounds; set `ui: false` to keep only authored effects. The starter no longer needs `?score=1` or `content.music`.
+
+- `verify/soundtrack-slides.mjs` no longer marks references quiet automatically. To require a rest, declare `slides[id]: false` or `experience.soundtrack: false` and pass `--quiet <id>` when exporting the manifest.
+
 - `soundtrack-grade.mjs` now simulates 60 seconds per slide by default and warns about late melodic entries. Use `--dwell 600` (or `{ dwell: 600 }` with `gradeSoundtrack`) to reproduce the previous ten-minute stress window.
 
 - Saved viewer preferences (`aw-*`, `cracktro-*`, RepoTown's `repotown-city-sound`) now use the deck's directory instead of the first path segment. A published deck at `/<repo>/` keeps its keys; nested decks start fresh. Localhost isolates settings and progress by a hash of the deck directory (`serve.mjs`) or path and title (other static servers). Old shared choices are not copied. Rerun scaffold to refresh `runtime.js`; for a hand-maintained `index.html`, refresh the loader scripts from `loaderBody` and `loaderAuto` in `scaffold.mjs` so first paint uses the same keys.

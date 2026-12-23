@@ -21,7 +21,7 @@ export function introDocuments({ content, kicker, reveal }) {
   }
   if (!content.theme || typeof content.theme !== "object" || Array.isArray(content.theme))
     throw new Error("Expected an object in content.theme");
-  if (!Array.isArray(content.music)) throw new Error("Expected an array in content.music");
+  if (content.music !== undefined && !Array.isArray(content.music)) throw new Error("Expected an array in content.music");
   if (content.href !== `https://github.com/${content.repo}`) throw new Error("Expected the repository HTTPS link");
   const { tracks } = cueTracks({ kicker, reveal });
   const graph = {

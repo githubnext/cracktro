@@ -217,6 +217,7 @@
   function synth(def = {}, options = {}) {
     const D = root.CracktroDeck;
     const wrap = d => ({
+      soundtrack: false, // The quiz already owns a continuous sequencer.
       ...d,
       extend(kit, sound) {
         return { ...(d.extend ? d.extend(kit, sound) : {}), quiz: soundtrack(kit, options) };

@@ -26,7 +26,7 @@ A concept slide states one idea as a manifesto: light quiet canvas, a problem li
 
 ```js
 // THEME (band themes): light, gridless, a small angle so the eased background still moves
-"<id>": aw.conceptTheme({ ang: Math.PI / 8, accent: ["#56d364", "#2ea043", "#aff5b4", "#4493f8"], music: "<id>" }),
+"<id>": aw.conceptTheme({ ang: Math.PI / 8, accent: ["#56d364", "#2ea043", "#aff5b4", "#4493f8"] }),
 ```
 
 `concept()` returns the slide object and passes `notes`, `group`, `id`, `enter`, `tick`, `onKey` etc. through; it resets the visual before your `enter(dir)` and ticks it before your `tick(t)`. The first `h2` (the problem line) names the slide and its `#id`.
@@ -34,14 +34,14 @@ A concept slide states one idea as a manifesto: light quiet canvas, a problem li
 ## Ingredients
 
 1. **Own header-less row.** Give the slide its own `group`, add it to `SOLO` (`// ---------- bands ----------`) and to `slides.md` as a normal slide section (no band header section). No `BANDS` entry.
-2. **Light, gridless theme.** `aw.conceptTheme(o)`: `light: true`, `base: [200, 209, 218]` (`#c8d1da`), `pal` all `#000000` (no glows), invisible `grid`, `cell: 32`, `prog: [0]`; override a small `ang` (-π/12, π/8), the `accent` and `music`. `light` sets `body.light`; `go()` stages the light/dark swap for you.
+2. **Light, gridless theme.** `aw.conceptTheme(o)`: `light: true`, `base: [200, 209, 218]` (`#c8d1da`), `pal` all `#000000` (no glows), invisible `grid`, `cell: 32`; override a small `ang` (-π/12, π/8) and the `accent`. `light` sets `body.light`; `go()` stages the light/dark swap for you.
 3. **Copy stack.** A `.kicker` naming the idea, the problem line (`h2.cn-stop`, neutral, 76–80px) and the answer line(s) (`h2.cn-go`, green, 100–112px, the largest text on the slide; short imperatives such as "Improve your process."). Mona Sans `"wght" 520–560`, `letter-spacing: -.02em`: this tight tracking is the established exception for these display statements; do not add more. Never `letters()`, `.l-grad` or `slide-head`.
 4. **One live metaphor.** One animated visual, built from the deck's vocabulary (code glyphs, `aw.icons` Octicons, pills, tiles); a cycling one plays at most `animationLoops` cycles per visit (default 8; see `mechanics-lifecycle.md`), then holds its finished frame:
    - `aw.tiles({ n, glyphs, palette, mix, grey, flips, every, rand })`: an n×n board of green swatches and code glyphs flipping over (The factory mindset). Glyphs that name `aw.icons` render as icons.
    - `aw.race({ slow, fast, max, delay, rest, sep, icon, onSlow, onFast })`: a labelled blue lane and green lane filling side by side, merge marks popping into trays (Trust the process). `onFast(n)`/`onSlow()` sync sound.
    - Your own: an element, or `{ el, reset(), tick(t) }`. Reset all state in `reset`; throttle `tick` (`if (t - last < 110) return;`); use `setTimeout` only for short flip halves. Add a deck class for its look; the split layout sizes and rounds it (`.cn-vis`).
 5. **Horizontal split motion.** The runtime moves elements in from the sides and back out the way they came; the slide itself takes no vertical band push or fade.
-6. **Own music.** One short synth `music` theme keyed by the theme's `music` that sonifies the metaphor (factory: metallic machinery ticks; trust: one heavy review `bell` against quick merge blips, then a resolving `pad`). Sync per-event `sfx` calls with visual events, sparingly (every 3rd blip).
+6. **Play the metaphor.** Add one local part to the [deck tune](soundtrack.md) (factory: a `mechanical` beat with `sync: "deck"`). Give a player action one short sound, not a jingle on entry or a blip for every moving tile.
 7. **Notes.** A short manifesto read aloud. Numbers, durations and counts that only explain the metaphor are not data: no `SYNTHETIC` label or `Notes` marker. A visualization derived from synthetic data is labelled `SYNTHETIC` and its `slides.md` entry gets Notes `illustrative`.
 
 ## Layouts

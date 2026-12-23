@@ -10,6 +10,8 @@ const slide = { group: "first", id: "one" };
 
 test("invalid voices, ranges, phrases, densities and ambiguous triggers fail before audio", () => {
   for (const row of [{ ...pad, instrument: "unknown" }, { ...pad, notes: [NaN] }, { ...pad, everyBars: 1 },
+    { ...pad, sync: "deck" }, { ...pluck, sync: "bar" }, { ...pluck, sync: "deck", cue: { step: 1 } },
+    { ...pluck, instrument: "kick" },
     { ...pluck, probability: 2 }, { ...pluck, everyBars: 0 }, { instrument: "glass", motif: "lost" },
     { ...pluck, cue: { step: 1, row: 5 } }, { ...pluck, cue: { source: "--x", above: .5, cooldown: 0 } },
     { ...pad, bind: { gain: { source: "--x", range: [0, 1] } } },
@@ -133,6 +135,22 @@ test("cue identities survive repeated samples and mute; observation crossings re
   assert.equal(f.events.length, 5);
 });
 
+test("two accepted steps between audio ticks play their own accents once", t => {
+  const f = fixture(t, { slides: { one: {
+    jump: { ...pluck, cue: { step: 1 } },
+    land: { ...pluck, notes: [67], cue: { step: 2 } },
+  } } });
+  const step = n => {
+    f.state.step = n;
+    return f.player.playStep(n);
+  };
+  assert.equal(step(1), true);
+  assert.equal(step(2), true);
+  f.tick(.025);
+  assert.equal(step(1), false);
+  assert.deepEqual(f.events.map(e => e.pitch), [60, 67]);
+});
+
 test("waiting for a graph sample does not consume a due cue or future attacks in the lookahead", t => {
   const bind = { gain: { source: "--energy", range: [.01, .04] } };
   const f = fixture(t, { bpm: 240, slides: { one: {
@@ -169,6 +187,30 @@ test("a band survives slide-local clock changes, retired slides cancel queued no
   f.player.enter({ ...slide, id: "end" }, 6);
   f.tick(6.1);
   assert.equal(f.active.size, 0);
+});
+
+test("the game tune holds its grid across band changes and backtracking; a new part joins mid-phrase", t => {
+  const score = { bpm: 120, motifs: { hook: { degrees: [1, 3, 5, 8] } },
+    layers: { lead: { instrument: "chip", motif: "hook" }, bass: { instrument: "bass", motif: "hook", transpose: -12 },
+      beat: { instrument: "kick", everyBars: .5 } },
+    bands: { second: { answer: { instrument: "pluck", motif: "hook", sync: "deck", transpose: 12 } } },
+  };
+  const f = fixture(t, score);
+  for (let i = 1; i < 40 * 125 - 4; i++) {
+    f.tick(i / 40);
+    if (i === 13) f.player.enter({ id: "two", group: "second" }, f.state.time);
+    if (i === 61) f.player.enter(slide, f.state.time);
+  }
+  const lead = f.events.filter(e => e.type === "square");
+  assert.equal(lead.length, 250);
+  for (const [i, note] of lead.entries()) {
+    assert.ok(Math.abs(note.at - (10.04 + .5 * i)) < 1e-8);
+    assert.equal(note.frequency.value, [48, 52, 55, 60][i % 4]);
+  }
+  assert.deepEqual(f.events.filter(e => e.pitch && e.pitch !== 155).map(e => e.pitch), [64, 67, 72]);
+  assert.equal(f.events.filter(e => e.type === "triangle").length, 250);
+  assert.equal(f.events.filter(e => e.pitch === 155).length, 125);
+  assert.equal(f.player.voiceLimitHit, false);
 });
 
 test("a hidden hold restores only the cancelled, unheard part of a phrase on the resumed grid", t => {

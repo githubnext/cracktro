@@ -147,10 +147,7 @@
       simLab: engineeringLab.kit({ h }, true), shaderPlate };
   };
 
-  // ---------- sound: Shuttle with band transitions elsewhere (M to mute) ----------
-  // Declarative: band music (THEME[*].music) and named in-slide sounds are lists of voice events; the runtime owns
-  // the audio graph, mute, skin styling and the in-slide sound window. Fields: runtime.d.ts SynthDef and SynthEvent.
-  const arp = (note, vol = 0.06) => [{ voice: "bell", note, every: 0.09, vol }];
+  // ---------- sound: Shuttle runs from first input to finale (M to mute) ----------
   // Named in-slide sounds; the sound-is-data slide draws and lists these entries.
   const SOUNDS = {
     chime: [{ voice: "bell", note: 84, vol: 0.09 }],
@@ -159,47 +156,45 @@
   };
   // The #feature-graph tour: a ping as the camera lights each path node, a rising chime when it settles on a stop.
   const TOUR_SOUNDS = {
-    tourNode: { events: [{ voice: "bell", note: 88, dur: 0.5, vol: 0.035 }], gap: 0.08 },
-    tourStop: [{ voice: "bell", note: [79, 86], every: 0.07, vol: 0.055 }],
+    tourNode: { events: [{ voice: "osc", type: "triangle", note: 84, dur: .09, vol: .04, dry: true }], gap: .08, always: true },
+    tourStop: { events: [{ voice: "osc", type: "triangle", note: [79, 86], every: .07, dur: .22, vol: .06, dry: true }], always: true },
   };
-  const music = {
-    intro: "%INTRO_MUSIC%",
-    features: [...arp([60, 67, 72, 76], 0.045), { voice: "pad", note: [48, 55, 60, 67], dur: 2.2, vol: 0.025 }],
-    move: arp([62, 65, 69, 74]),
-    show: arp([57, 60, 64, 69]),
-    build: arp([59, 62, 66, 71]),
-    finale: [...arp([60, 64, 67, 76], 0.07), { voice: "pad", note: [48, 55, 64, 72], dur: 3, vol: 0.035 }],
-  };
-  // Shuttle: the loom's phase marker and outer voices read the same form track.
-  // Sphere (0) and galaxy (2) each leave just the common G at the knot (1).
-  const solo = window.location?.search && new URLSearchParams(window.location.search).get("score") === "1";
   const soundtrack = {
-    seed: 544, key: "C", bpm: 120,
+    seed: 544, key: "C", bpm: 124,
     motifs: {
-      out: { degrees: [8, null, 12, 16, null, 15, 12, 13, null, 10, 9, 8] },
-      back: { degrees: [16, 12, null, 8, 9, null, 10, 12, null, 9, 8] },
+      out: { degrees: [8, null, 12, 15, null, 14, 12, null, 13, null, 10, 9, 8, null, null, 5] },
+      back: { degrees: [15, 12, null, 8, 9, null, 10, 12, null, 9, 8, null, 5, null, 7, null] },
+      spin: { degrees: [8, null, 12, 15, null, 17, 16, null, 15, 12, null, 13, null, 12, 10, 9] },
+      drive: { degrees: [1, null, 5, null, null, 8, 5, null, 6, null, null, 6, 4, null, 5, null] },
+    },
+    layers: {
+      shuttle: { instrument: "chip", motif: ["out", "back", "spin", "back"], beats: .5, everyBars: 2, gain: .055, cutoff: 1650 },
+      drive: { instrument: "bass", motif: "drive", beats: .5, everyBars: 2, transpose: -12, gain: .045, cutoff: 550 },
+      beat: { instrument: "kick", everyBars: .5, gain: .04 },
+    },
+    bands: {
+      build: { ratchet: { instrument: "mechanical", everyBars: .25, sync: "deck", gain: .018, cutoff: 4800 } },
     },
     slides: {
-      title: { thread: { instrument: "bloom", motif: ["out", "back"], beats: 1.5, everyBars: 5, gain: .08, cutoff: 1150 } },
+      title: { ready: { instrument: "pluck", notes: [72, 79], gain: .05, cue: { step: 3 } } },
+      // The loom's phase marker and outer voices read the same form track.
       "feature-orbital-loom": {
         knot: { instrument: "drone", notes: [55], gain: .032 },
         sphere: { instrument: "pad", notes: [48], pan: -.3,
           bind: { gain: { source: "--form", input: [0, 1], range: [.027, 0] } } },
         galaxy: { instrument: "pad", notes: [62], pan: .3,
           bind: { gain: { source: "--form", input: [1, 2], range: [0, .021] } } },
-        shuttle: { instrument: "bloom", motif: ["out", "back"], transpose: 12, beats: 1.5, everyBars: 5, gain: .075, cutoff: 1400 },
       },
-      "make-it-yours": { thread: { instrument: "bloom", motif: ["back", "out"], transpose: -12, beats: 2, everyBars: 6, gain: .075 } },
     },
   };
   const sound = window.CracktroDeck.synth({
+    muted: false,
     soundtrack,
-    ...(!solo && { music, musicFallback: true }),
     sounds: { ...SOUNDS, ...TOUR_SOUNDS },
   });
 
   // ---------- band themes ----------
-  // Fields: runtime.d.ts Theme (base, pal, grid, ang, cell, accent, music, prog, pattern, glow, drift).
+  // Fields: runtime.d.ts Theme (base, pal, grid, ang, cell, accent, pattern, glow, drift).
   // Keep body text #e6edf3 at 7:1 and muted #8b949e at 4:1 against every pal colour.
   const RADIANS_PER_DEGREE = Math.PI / 180;
   const THEME = {
@@ -211,10 +206,8 @@
       ang: 15 * RADIANS_PER_DEGREE,
       cell: 36,
       accent: ["#5fed83", "#0fbf3e", "#bfffd1", "#08872b"],
-      music: "features",
-      prog: [0, 2, 4, 7],
     },
-    move: { base: [9, 13, 24], pal: ["#0c2d6b", "#0a2350", "#102a5c", "#0b1f45"], grid: [121, 192, 255, 0.03, 0.08], ang: 0, cell: 32, accent: ["#79c0ff", "#4493f8", "#cae8ff", "#0d419d"], music: "move", prog: [0, 2, 5, 7] },
+    move: { base: [9, 13, 24], pal: ["#0c2d6b", "#0a2350", "#102a5c", "#0b1f45"], grid: [121, 192, 255, 0.03, 0.08], ang: 0, cell: 32, accent: ["#79c0ff", "#4493f8", "#cae8ff", "#0d419d"] },
     show: {
       base: [17, 14, 8],
       pal: ["#3d2a00", "#33240a", "#2e2006", "#40300a"],
@@ -222,8 +215,6 @@
       ang: -30 * RADIANS_PER_DEGREE,
       cell: 44,
       accent: ["#e3b341", "#d29922", "#f8e3a1", "#7d4e00"],
-      music: "show",
-      prog: [0, 3],
     },
     build: {
       base: [15, 11, 24],
@@ -232,8 +223,6 @@
       ang: 30 * RADIANS_PER_DEGREE,
       cell: 28,
       accent: ["#d2a8ff", "#ab7df8", "#ecdcff", "#5a32a3"],
-      music: "build",
-      prog: [0, 2, 4, 5, 7],
     },
     cite: {
       base: [7, 15, 18],
@@ -242,8 +231,6 @@
       ang: -15 * RADIANS_PER_DEGREE,
       cell: 36,
       accent: ["#56d4dd", "#39c5cf", "#b3f0ff", "#0a6772"],
-      music: "build",
-      prog: [0, 2, 5, 7],
     },
     finale: {
       base: [9, 14, 12],
@@ -252,8 +239,6 @@
       ang: -15 * RADIANS_PER_DEGREE,
       cell: 40,
       accent: ["#5fed83", "#0fbf3e", "#bfffd1", "#08872b"],
-      music: "finale",
-      prog: [0],
     },
   };
 

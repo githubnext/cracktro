@@ -123,11 +123,11 @@ Compose them by appending beats: `const cfg = K.inputToOutput(…); cfg.beats.pu
 Demos in `kinetic/examples/deck/`: progressive YAML, Markdown-to-lock compilation, cross-file walkthrough, agent execution with
 runtime events, safe-output request and execution.
 
-*Write Boundary* starts on the first click or keypress unless muted. Open
+*Write Boundary* starts a continuous Dorian chip tune on the first click or keypress unless muted. Open
 `kinetic/examples/#kinetic-agent-execution` and advance through the prompt:
 the comment request gets a short A–E pluck on the left. On the next slide
-the JSON and scan stay quiet. When the separate job takes over, a lower D–A rings on the right. Both cues play once
-per visit; there is no typing rhythm, reading bed or success sound for `201 Created`.
+the JSON and scan add no accents. When the separate job takes over, a lower D–A rings on the right. Both cues play once
+per visit over the tune; there is no typing rhythm or success sound for `201 Created`.
 
 ## Playback
 

@@ -76,7 +76,7 @@ occupancy, not inferred worker identities.
 
 ## Apply one sample
 
-An optional [soundtrack](soundtrack.md) reads those same pose components.
+The [game soundtrack](soundtrack.md) can read those same pose components.
 See [acoustic interpretations](soundtrack-recipes.md#motion-without-mickey-mousing);
 no recipe plays sound by default. Use a shared target for a crowd.
 

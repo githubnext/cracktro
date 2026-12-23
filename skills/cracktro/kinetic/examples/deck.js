@@ -2,10 +2,15 @@
 (() => {
   // Write Boundary: the request and the writer share A3, but never share a stage.
   const soundtrack = {
+    key: "D", scale: "dorian", bpm: 112,
+    motifs: {
+      read: { degrees: [12, null, 10, 9, 8, null, 10, null] },
+      write: { degrees: [12, 13, null, 12, 10, null, 9, 8] },
+    },
+    layers: {
+      line: { instrument: "chip", motif: ["read", "write"], beats: .5, transpose: 12, cutoff: 1700, gain: .04 },
+    },
     slides: {
-      "kinetic-workflow-yaml": false,
-      "kinetic-markdown-to-lock": false,
-      "kinetic-compiler-walkthrough": false,
       "kinetic-agent-execution": {
         request: { instrument: "pluck", notes: [57, 64], gain: .06, pan: -.6, cutoff: 1100, cue: { step: 4 } },
       },

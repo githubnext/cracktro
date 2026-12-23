@@ -1,45 +1,74 @@
-# Adaptive soundtracks
+# Game music and action sounds
 
-Start with [the brief](soundtrack-composition.md). Silence is a complete
-answer. If music earns a place, choose a [recipe](soundtrack-recipes.md),
-then declare one score in `deck.js`. Keep `runtime.js`, `soundtrack.js`,
-`operators/` and `worker/` together via the scaffold. Serve over HTTP(S).
-No external audio, library, slide script injection or new worker.
+**One deck, one infinite tune.** Start a deck, put the controls down and
+listen. The tune should carry the world for as long as you stay. Jump to
+another band or go backwards: the melody keeps its place. Actions sound
+over it, never instead of it. Mute must leave the whole deck playable.
 
-With [experience](experience.md), keep this deck synth and put a slide's
-layer map in `experience.soundtrack` instead of `slides[id]`. Both feed
-the same player and exported score.
+`CracktroDeck.create()` supplies a playable default: a Dorian chip lead
+with three different replies, a syncopated bass and a kick. For a new
+deck, write a [brief](soundtrack-composition.md), choose a [play style](soundtrack-recipes.md)
+and give it its own hook in `deck.js`. Use three kinds of sound:
+
+| What the player hears | Where to put it | Lifetime |
+| --- | --- | --- |
+| Theme and groove | `soundtrack.layers` | Repeat across the whole deck, independent of slide duration and input |
+| Change of arrangement | `bands[group]`, `slides[id]` or [experience.soundtrack](experience.md) | Join or leave the running tune; `sync: "deck"` aligns repeating parts |
+| Action | `sounds`, `ui` or a local `cue` | Respond once to an accepted action or observed milestone |
+
+For instance, a routing game can start with the same tune on any slide.
+Entering the lab adds a ratchet; the second reveal gets one accent. A
+player can send a parcel at any time, even after a long pause.
 
 ```js
-const sound = CracktroDeck.synth({ muted: false, soundtrack: {
-  seed: 42, bpm: 72, key: "D", scale: "dorian",
+const soundtrack = {
+  seed: 42, bpm: 116, key: "D", scale: "dorian",
   motifs: {
-    discovery: { degrees: [8, 12, null, 9, 8, null, 6, 5] },
-    answer: { degrees: [9, null, 8, 6, 8, 9, null, 12] },
+    call:   { degrees: [8, null, 12, 13, null, 12, 10, 9, 8, null, 5, null, 7, 8, null, 9] },
+    reply:  { degrees: [12, 13, null, 15, 13, null, 12, null, 10, 9, 8, null, 5, null, 7, null] },
+    stride: { degrees: [1, null, 5, null, 8, null, 5, 7] },
+  },
+  layers: {
+    lead: { instrument: "chip", motif: ["call", "reply"], everyBars: 2, beats: .5, gain: .05 },
+    bass: { instrument: "bass", motif: "stride", beats: .5, transpose: -12, gain: .035 },
+    beat: { instrument: "kick", everyBars: .5, gain: .03 },
   },
   bands: { lab: {
-    room: { instrument: "air", gain: .012, cutoff: 700 },
+    ratchet: { instrument: "mechanical", everyBars: .25, sync: "deck", gain: .012 },
   } },
   slides: {
-    reactor: {
-      resonance: { instrument: "pad", notes: [50, 57], bind: {
-        gain: { source: "--energy", range: [.01, .04] },
-        cutoff: { ambient: "core", component: "scale", input: [.99, 1.01],
-          range: [400, 900], smooth: .15 },
-      } },
-      thought: { instrument: "bloom", motif: ["discovery", "answer"], everyBars: 2, gain: .07 },
-      arrival: { instrument: "pluck", notes: [62], cue: { step: 2 } },
-    },
-    derivation: false,
+    sorting: { ready: { instrument: "pluck", notes: [74, 81], cue: { step: 2 } } },
   },
-} });
-// Pass sound to CracktroDeck.create({ sound, ... }). On the reactor slide
-// (group: "lab"), declare two presenter steps and return these fields:
-const motion = {
-  ambient: { targets: { core: { type: "breathe", period: 6, sync: "reactor" } } },
-  loop: { cues: { energy: { duration: 1800 } } },
 };
+const sounds = {
+  send: { always: true, gap: .08, events: [
+    { voice: "osc", type: "triangle", hz: 440, to: 880, dur: .12, vol: .05, dry: true },
+  ] },
+};
+const sound = CracktroDeck.synth({ muted: false, soundtrack, sounds });
+// Pass sound to create({ sound, ... }). Call sound.send() when a send succeeds.
 ```
+
+## Actions
+
+`synth({ sounds })` keeps the default tune. Name effects after actions,
+not instruments. Use `always: true` for player input; otherwise the
+15-second slide/step window protects against repeating animations. `gap`
+limits bursts in seconds. Use the slide's `sound` service, not a new
+AudioContext, and don't trigger audio from a render loop.
+
+On scored decks `ui.step` glides up or down; `ui.slide` plays an ascending
+or descending pair. Buttons, toggles and simulator controls have their
+own voices. Override a kind with an event list or a `(t, kind, opts)`
+function (`opts.dir` for navigation); use `ui: false` for music and
+authored effects only. A synchronous named sound in a step handler or
+an authored step cue takes the place of the stock step sound. A trusted
+button click that already made a sound doesn't get an extra tick.
+
+Keep `runtime.js`, `soundtrack.js`, `operators/` and `worker/` together
+via the scaffold. Serve over HTTP(S). No external audio, library, slide
+script injection or new worker. See the [starter](starter/deck.js) and
+[game audio references](soundtrack-references.md#game-music-and-film-scoring).
 
 ## Score contract
 
@@ -47,7 +76,13 @@ const motion = {
   the same group, `slides[id]` starts fresh each visit. Each is a map of
   stable layer IDs to declarations (up to 12 per scope). They add, not
   override. `slides[id]: false` retires **all** score layers; returning
-  starts them anew. An empty object only omits local parts.
+  starts them anew. Reserve this for an explicit rest. An empty object
+  only omits local parts. Put a slide's layers in `experience.soundtrack`
+  **or** `slides[id]`, not both.
+- `sync: "deck"` on a repeating articulation joins the phase of the
+  running score. Enter halfway through a phrase and hear the remaining
+  notes, not a replay or a burst. Omit it for a local phrase starting at
+  entry. Sustains and one-shot cues have no repeating grid to join.
 - Integer `seed` (0) and stable scope and layer names determine variation.
   `bpm` 30–240 (120), four beats per bar. `key` C through B, sharps not
   flats, rooted at MIDI 48–59. `scale`: major (default), minor, dorian,
@@ -55,7 +90,10 @@ const motion = {
   `motif` naming a phrase of 1–64 one-based degrees (1–24, `null` rests).
   `transpose` shifts a layer up or down at most 24 semitones. Keep final
   pitches within MIDI 0–127. Noise takes no pitches.
-- `pad`, `drone`, `air` sustain. `bloom`, `pluck`, `pulse`, `glass`, `bell`,
+- `chip` plays a clipped square lead; `bass` a gated triangle (transpose
+  down an octave for a bass line). `kick` is an unpitched sine sweep:
+  omit both `notes` and `motif`. `pad`, `drone`, `air` sustain.
+  `bloom`, `pluck`, `pulse`, `glass`, `bell`,
   `texture` and `mechanical` articulate. Air and texture use filtered
   seeded noise; mechanical is a short dry burst. `bloom` is a soft sine
   with a 180 ms attack and a 1.85 s total envelope. Space notes about a
@@ -67,13 +105,14 @@ const motion = {
   `motif: ["question", "answer"]` rotates alternatives from a seeded
   starting point. With `bind.intensity`, list them from quiet to active:
   intensity chooses a phrase at the next boundary and scales gain live.
-  **Score for at most one minute per slide.** Start the lead on the first
+  **There is no time limit.** Start the lead on the first
   beat after activation. Aim for three distinct pitches in four seconds,
   and leave no more than four seconds between lead notes, including across
   repeats. Reserve probability for accents: the seed can skip entire phrases.
   Before listening, print the visit with `soundtrackPlan(score,
   { id, group }, { seconds: 60, intensity })` from `engine/soundtrack.js`
-  in Node. It lists sustained layers at 0 and each repeating layer's
+  in Node. This is a fresh start, not a simulation of the previous slide's
+  phase. It lists sustained layers at 0 and each repeating layer's
   admitted note starts (seconds from entry) at that fixed intensity. It
   ignores bindings by default, so two mutually exclusive voices can both
   appear. If the entry is late, shorten the rests or remove the probability
@@ -86,7 +125,7 @@ const motion = {
   on [Night Shift](images/examples/README.md), compare
   `soundtrackPlan(score, { id: "dispatch" }, { frame: { values:
   { "--bay-busy": 1, "--sort-wait": 5, "--load-wait": 0 } } })`
-  with the waits changed to 0 and 6. Only the bay should appear in both.
+  with the waits changed to 0 and 6. The bay and tune stay; the queue voice changes.
   Check actual level and stereo changes with the live meter below.
 - For **presenter cues**, add `stepTimes` to either plan: map each one-based
   step to the first second you reach it on this visit. For example,
@@ -95,7 +134,7 @@ const motion = {
   at 4.25 s, not on the scan or the API result. Count from slide entry;
   the initial state is step zero, not the first advance. Omitted steps
   and times at or beyond `seconds` produce no cue. Without `stepTimes`,
-  a cue-only score returns an empty plan. Neither mode simulates other
+  the tune plays without step accents. Neither mode simulates other
   triggers, scheduling latency, smoothing, the skin or the voice cap.
 - `gain` 0–.1 (.025, shared across chord notes), `pan` −1–1 (0), `cutoff`
   40–16000 Hz (1800). `bind` maps these and `intensity` (0–1) from a host
@@ -129,42 +168,34 @@ const motion = {
 
 ## Playback
 
-When adding a soundtrack, prefer `synth({ muted: false, soundtrack })` on the
+For a custom tune, use `synth({ muted: false, soundtrack })` on the
 ordinary URL. It starts after the first click or keypress, not on page load,
 and respects the viewer's saved mute choice. **M** and the dock speaker toggle
 the same sound state. If the deck should require an explicit opt-in for each
 load, omit `muted` or set it to `true` on a standalone score.
 
-To add a score to a deck with existing band music, use
-`synth({ music, soundtrack, musicFallback: true })` as in the
-[starter](starter/deck.js). This keeps the band synth's feedback and saved
+An explicit `soundtrack` replaces the built-in tune; include `layers`
+even if most of the action happens on one slide. Existing `music` maps
+and custom sound services don't get a second player. To migrate in
+stages use `synth({ music, soundtrack, musicFallback: true })`.
+This keeps the band synth's feedback and saved
 mute choice. Sound starts on the first interaction unless `muted: true`
 or the viewer muted it. Deck, band or slide layers replace the band
 transition for that visit. A slide entry of `false` suppresses both.
 
-Only if a separate version must have **no sound controls enabled**, gate the synth:
-
-```js
-const offer = new URLSearchParams(location.search).get("score") === "1";
-CracktroDeck.create({
-  sound: offer && CracktroDeck.synth({ soundtrack }),
-  // ...other deck options
-});
-```
-
-That explicit `sound: false` also disables [slide-local scores](experience/upgrade.md#optional-scores).
-Omitting `sound` with local layers still reports a missing synth.
-
-No default step chime, click or whoosh. Existing `music`, `sounds`,
-`extend` and low-level
+Use `create({ sound: false })` for a silent deck with no working speaker,
+including [slide-local scores](experience/upgrade.md#optional-scores).
+For a custom sequencer that already supplies music, `synth({ soundtrack: false })`
+keeps the legacy synth without the automatic tune. Existing `extend` and low-level
 [SynthKit](mechanics-styling.md#themes-sound-and-audio-isolation) remain
 available. Do not double-score a band. `music: false` or zero skin volume
 blocks the score even when the speaker toggle is on. The [live score
 export](soundtrack-grade.md) warns about this. Keep silent skins unchanged;
-offer an explicitly selected alternate mix only on request. For example,
-with the `offer` gate above, use `skins: { academic: offer ?
-{ ...skins.academic, sound: { ui: 0 } } : skins.academic }` where `skins`
-is `CracktroDeck.skins`. Never unlock from `tick`. Embeds, presenter
+offer an explicitly selected alternate mix only on request.
+The legacy `techno` beat temporarily replaces the score rather than
+playing a second rhythm over it. `CracktroQuiz.synth()` supplies its own
+[quiz music](room-activities.md) instead of the default tune.
+Never unlock from `tick`. Embeds, presenter
 views and diagnostics don't run the player. Capture, PDF, reading view,
 hidden pages and evidence holds stop it. Recorded voice and speech
 synthesis duck the bed to 12% while busy; a live speaker needs a manual
@@ -239,8 +270,9 @@ loudness or the listener's playback setup.
    keyboard and touch, captions, narration, reduced motion, reading mode,
    embed, hidden tab, capture and PDF. Every distinction must survive.
 2. Enable at low volume. Try ordinary playback, fast forward/back, a direct
-   link, interrupted phrases, a noisy input near threshold and a full
-   minute on the busiest slide. Compare headphones, mono laptop and room.
+   link, a noisy input near threshold and several full loops on the
+   busiest slide. Listen across the seam and a mid-bar jump. Compare
+   headphones, mono laptop and room.
    Listen for fatigue, pumping, clicks, false emphasis and missed words.
 3. Run `node --test engine/soundtrack*.test.mjs` in the skill. Compare
    scheduled versus intended starts, note density, immediate repeats, peak

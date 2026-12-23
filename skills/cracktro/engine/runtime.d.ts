@@ -246,7 +246,7 @@ declare namespace CracktroDeck {
     sim?: Sim.AttachSpec;
     shader?: string | (Parameters<API["shader"]>[1] & { host?: HTMLElement });
     scene3D?: { host?: HTMLElement; objects: object[]; ambient?: AmbientLayer; [key: string]: unknown };
-    /** Local layers on the deck's opt-in synth soundtrack. */
+    /** Add to the continuous deck music, or explicitly rest the score for this visit. */
     soundtrack?: SoundtrackLayers | false;
   }
   interface Slide {
@@ -378,9 +378,9 @@ declare namespace CracktroDeck {
     bell?: OscillatorType;
     /** Detune multiplier (0 = pure). */
     detune?: number;
-    /** Semitones added to the band music. */
+    /** Semitones added to pitched score parts and legacy band music. */
     transpose?: number;
-    /** A synth `music` key played on every band, or false for the slide whoosh only. */
+    /** A legacy synth `music` key played on every band, or false to suppress music (not UI effects). */
     music?: string | false;
     /** Echo (delay feedback and wet) multiplier. */
     echo?: number;
@@ -572,7 +572,7 @@ declare namespace CracktroDeck {
    * simulator controls' hardware voices (CracktroKnobs): a knob's detent click, a stepped selector's ratchet (`dial`),
    * a fader's sliding rub, a band thumb's slide, a toggle switch's snap, a push button's clack and an end stop's thud.
    */
-  type SynthUiKind = "press" | "on" | "off" | "knob" | "dial" | "fader" | "band" | "switch" | "button" | "stop";
+  type SynthUiKind = "step" | "slide" | "press" | "on" | "off" | "knob" | "dial" | "fader" | "band" | "switch" | "button" | "stop";
   /** What moved: `dir` ±1 (up or down), `f` the new position as a fraction of the range, `on` a switch's new state. */
   interface SynthUiOptions { dir?: number; f?: number; on?: boolean }
 
@@ -589,7 +589,7 @@ declare namespace CracktroDeck {
   type SoundtrackCue = { step: number } | { beat: number } | { row: number } |
     { source: `--${string}`; above: number; hysteresis?: number; cooldown?: number };
   interface SoundtrackLayer {
-    instrument: "pad" | "air" | "drone" | "bloom" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical";
+    instrument: "chip" | "bass" | "kick" | "pad" | "air" | "drone" | "bloom" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical";
     notes?: number[];
     /** A phrase, or alternatives from quiet to busy when bound to intensity. */
     motif?: string | string[];
@@ -599,6 +599,8 @@ declare namespace CracktroDeck {
     pan?: number;
     everyBars?: number;
     beats?: number;
+    /** Join the running deck grid instead of starting a repeating part at local entry. */
+    sync?: "deck";
     probability?: number;
     cue?: SoundtrackCue;
     bind?: Partial<Record<"gain" | "cutoff" | "pan" | "intensity", SoundtrackBinding>>;
@@ -610,6 +612,7 @@ declare namespace CracktroDeck {
     key?: string;
     scale?: "major" | "minor" | "dorian" | "pentatonic";
     motifs?: Record<string, { degrees: (number | null)[] }>;
+    /** The tune: repeating parts keep their phase across slides, bands and backtracking. */
     layers?: SoundtrackLayers;
     bands?: Record<string, SoundtrackLayers>;
     slides?: Record<string, SoundtrackLayers | false>;
@@ -617,8 +620,8 @@ declare namespace CracktroDeck {
 
   /** Declaration for CracktroDeck.synth. */
   interface SynthDef {
-    /** Adaptive music with no implicit UI, step or transition sounds unless using musicFallback. */
-    soundtrack?: Soundtrack;
+    /** Replace the built-in game tune with a full score. False keeps the legacy effects-only synth. */
+    soundtrack?: Soundtrack | false;
     /** Band music by name (Theme.music), played on each slide change after the whoosh. */
     music?: Record<string, SynthBody>;
     /** With music and soundtrack, keep the band synth's mute preference and feedback. Play band transitions only on visits without a score or explicit rest. */
@@ -631,7 +634,7 @@ declare namespace CracktroDeck {
     storage?: string;
     /** Set false to drop the slide-change whoosh. */
     whoosh?: boolean;
-    /** Button-click feedback per kind (event lists or `(t, kind, opts)` functions, played on the ui bus; a missing kind uses `press`), or false for none. Default: a soft tick, toggles blip up or down, and a mechanical voice per simulator control. */
+    /** Action feedback per kind (event lists or `(t, kind, opts)` functions on the UI bus), or false for none. Scored decks use `step` and `slide` with `opts.dir` for navigation. */
     ui?: false | Partial<Record<SynthUiKind, SynthBody>>;
     /** Set false to drop the built-in break-timer sounds (`clock.tick`, a tick-tock every second, and `clock.ring`, a chime at zero); `extend` may replace them. */
     clock?: false;
@@ -900,7 +903,7 @@ declare namespace CracktroDeck {
     /** index.html's first-paint loader: false removes it at once; skin colours are saved in localStorage aw-loader. */
     loader?: false | Loader;
     last?: string | null;
-    /** Explicit false disables audio, including slide-local experience scores. */
+    /** Defaults to synth() with continuous game music and action sounds. Explicit false disables audio, including local scores. */
     sound?: Sound | false;
     /** @deprecated The dock speaker button or M toggles an adaptive soundtrack; this legacy option is ignored. */
     scoreButton?: boolean;
@@ -1074,7 +1077,7 @@ declare namespace CracktroDeck {
     voice(on?: boolean): boolean;
     /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is announced as the window event `cracktro:sound` (`detail.on`). Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
     sound(on?: boolean): boolean;
-    /** Read-only: whether the deck has sound here (`available`: not an embed, the presenter window or a deck without sound) and whether it is `on`. `score` is a plain-data copy of the declared `synth({ soundtrack })`, present only when the deck declares one; `verify/soundtrack-slides.mjs --score` saves it for the grader. */
+    /** Read-only: whether the deck has sound here (`available`: not an embed, the presenter window or a deck without sound) and whether it is `on`. `score` is a plain-data copy of the built-in or authored soundtrack; `verify/soundtrack-slides.mjs --score` saves it for the grader. */
     soundState(): {
       available: boolean;
       on: boolean;
@@ -1944,7 +1947,7 @@ declare namespace CracktroDeck {
     }>;
     /** Reads `config.content`, passes it to `config.parse` (which owns the format) and calls `create` with the result merged over the rest of `config`. Rejects, and dispatches the window event `cracktro:error` (`detail.error`), when reading, parsing or creating fails; a fetch from a `file://` page names HTTP serving as the fix. */
     load(config: LoadConfig): Promise<Controller>;
-    /** A WebAudio synth for `config.sound` from a declaration of band music and in-slide sounds (or a function of the voice kit returning one). */
+    /** WebAudio game music and action sounds for `config.sound`, declared as data or a function of the voice kit. */
     synth(def?: SynthDef | ((kit: SynthKit) => SynthDef)): Sound & Record<string, any>;
     /** Plays a ui sound through the running deck's `config.sound` (silent before `create`, when muted, embedded or in the presenter view); simulator controls use it for their mechanical feedback. */
     uiSound(kind: SynthUiKind, opts?: SynthUiOptions): void;

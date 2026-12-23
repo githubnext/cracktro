@@ -41,9 +41,10 @@ For coordinated motion, simulation, visuals or music, start with the
 Use [ambient motion](ambient.md) on characters, machinery or scenery, never
 on measured positions or prose. Compare with Q off in the browser. Idle motion
 does not satisfy the step, interaction, simulation or liveness requirements.
-At the same pass, decide what the room should sound like, including silence.
-For optional music, write a [soundtrack brief](soundtrack-composition.md)
-before band design and hand the same palette and mute rules to slide authors.
+Give every deck an original [game soundtrack](soundtrack.md). Write the
+[hook, groove and action sounds](soundtrack-composition.md) before band
+design. Keep one tune running through holds and navigation. Slide authors
+add parts and one-shots, never restart the tune. Keep every action clear on mute.
 
 Make story-bearing boxes, cards and comparison choices [presenter steps](mechanics-steps.md#boxes-and-changing-readouts)
 by default. Animate replacement text in place rather than swapping it instantly; keep the same
@@ -239,7 +240,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | [experience.md](experience.md) | Combine motion, simulation, shaders, 3D and sound on one slide · [migrate existing slides](experience/upgrade.md). |
 | `animation-graph.md` | Animate a slide: `loop` or worker `graph`, tracks, beat expressions, synchronized CSS and MSAGL diagrams, still frames and references. |
 | `ambient.md` | Secondary motion during holds: HTML/SVG, Canvas, 3D, simulation weights, shader uniforms and [recipes](ambient/catalog.md). |
-| [soundtrack.md](soundtrack.md) | Adaptive WebAudio: [composition](soundtrack-composition.md), graph and simulation bindings, [recipes](soundtrack-recipes.md), listening checks and [sources](soundtrack-references.md). |
+| [soundtrack.md](soundtrack.md) | Game audio: [composition](soundtrack-composition.md), continuous music, action sounds, [recipes](soundtrack-recipes.md), listening checks and [sources](soundtrack-references.md). |
 | `data-stories.md` | `data-story-*`: **apis** `CracktroMeasurements`, `CracktroPlot` · **recipes**. |
 | `theme.md` | `theme-*`: **skins** built-in, GitHub templates · **design** new skin · **schemes** light, color-vision. |
 | `metaphors.md` | Metaphor pass, living metaphor vs illustration, band liveness; searchable [catalog](metaphors/catalog.md) of runnable recipes (`metaphors/catalog.mjs`, `metaphors/run.mjs`). |

@@ -1,23 +1,22 @@
-# Starting points for original scores
+# Game score starting points
 
-Choose one row, adapt to the audience, and test against silence. These are
-artistic suggestions, not genre requirements. Use the [score contract](soundtrack.md).
+Choose a **play style**, not a genre label for the subject. Adapt the
+[score](soundtrack.md) to the deck. Keep the first column of music running
+even when the player stops moving.
 
-| Room or narrative | Anchor and development | Withdraw |
-| --- | --- | --- |
-| Scientific investigation | Bare fifth; glass 1–5–2 returns in a different register when the question returns | No finding or risk chime |
-| Academic research | Soft air around section boundaries; a single low note frames the question | Reading, methods and citations |
-| Software engineering | Dry pluck at a change of abstraction; move the same interval down for implementation | Code inspection and logs |
-| Industrial simulation | Damped pulse below a quiet motor; aggregate utilization opens the filter | Stop at fault analysis; never imitate an alarm |
-| Data center | Low fan air, two narrow sustained pitches; load adds a distant third | No sound per request |
-| Ambient room | A soft `bloom` line over filtered air; answer the first few notes with a related phrase and short rests | Leave the conversation in front |
-| Natural ecosystem | Air as wind, pentatonic calls separated by rests; vary register by season | Don't simulate every organism |
-| Space exploration | Open drone, widely spaced bell; introduce the second voice on a change of scale | No bombastic launch |
-| Historical documentary | Restrained modal theme; change voicing between viewpoints | Silence for testimony, dates and quotations |
-| Retail environment | Soft evenly spaced pulses under a stable chord; compare two pacing choices | No attempt to manipulate decisions |
-| Retro computing | Sparse triangle pulses and an octave reply; repeat only at mode changes | No typing loop |
-| Interactive challenge | A second rhythmic layer appears when the group starts; short neutral handoff | No countdown pressure or per-vote beeps |
-| Reflective conclusion | Recall the opening contour at half density; leave the last degree open | Drop to silence for the final sentence |
+| Play style | Infinite tune | Change of state | One-shot action |
+| --- | --- | --- | --- |
+| Platform run | 124 BPM, chip octave hop, clipped bass answers off the beat | Add a dry ratchet on the build band | Jump up two notes; reverse their order to return |
+| Detective puzzle | 92 BPM, minor pluck riff over alternating root and fifth | A second voice answers when two traces are compared | Pin a clue with a dry double tap; unpin with one |
+| Factory builder | 112 BPM, Dorian bass ostinato, a three-note hook displaced one eighth on its return | Accepted queue load opens the rhythm filter | A magnet snaps when a part seats |
+| Orbital map | 100 BPM, glass melody over a rolling triangle bass | Zoom adds a high counterline on the same grid | Pan a short probe ping to a selected node |
+| Strategy board | 84 BPM, long modal lead with a syncopated plucked reply | Thin the backing during inspection; bring it back on the next beat | Low knock on commit, rising pair on handoff |
+| Relay challenge | 128 BPM, call and answer with a steady kick | A second rhythm joins while the round is live | One short fill on reveal, never a beep per vote |
+
+Keep an action responsive after a long hold with `sounds` entries using
+`always: true`; bound repeated input with `gap`. Use `cue` for a sampled
+milestone instead. If a control already has an effect, don't also score
+its animation.
 
 ## Motion without Mickey Mousing
 

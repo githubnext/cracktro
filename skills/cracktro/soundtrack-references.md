@@ -14,6 +14,27 @@ credit ideas, not bundled assets, dependencies or permission to reuse music.
 
 ## Game music and film scoring
 
+The engine pattern is a **shared transport, synchronized parts and
+independent one-shots**. The following API precedents complement the
+composition references below; none is a runtime dependency.
+
+- Wwise [playlists](https://www.audiokinetic.com/library/edge/?source=Help&id=music_playlist_editor)
+  can loop indefinitely; [stingers](https://www.audiokinetic.com/library/edge/?source=Help&id=using_stingers)
+  overlay a phrase at a musical boundary (indexed Help excerpts). Keep
+  the shared music running across switches. Cracktro's action sounds
+  respond immediately; graph beat cues are not Wwise-style quantization.
+- Godot 4.5 separates [transition definitions](https://docs.godotengine.org/en/4.5/classes/class_audiostreaminteractive.html)
+  from [playback commands](https://docs.godotengine.org/en/4.5/classes/class_audiostreamplaybackinteractive.html).
+  [Synchronized streams](https://docs.godotengine.org/en/4.5/classes/class_audiostreamsynchronized.html)
+  illustrate how parts can share time. Declare the score once; let a
+  new repeating layer join the deck grid rather than starting a new song.
+- Unity 6 separates [scheduled playback](https://docs.unity.com/en-us/engine/6000.0/ScriptReference/AudioSource.PlayScheduled.html)
+  from [one-shots](https://docs.unity.com/en-us/engine/6000.0/ScriptReference/AudioSource.PlayOneShot.html).
+  Cracktro uses [Web Audio time](https://www.w3.org/TR/webaudio-1.0/#dom-baseaudiocontext-currenttime)
+  and [lookahead scheduling](https://web.dev/articles/audio-scheduling#obtaining_rock-solid_timing_by_looking_ahead)
+  to repeat authored phrases, not a fixed-length recording. A stalled
+  main thread can miss attacks; don't replay a backlog.
+
 | Key | Source | Evidence or precedent | Cracktro decision and limit |
 | --- | --- | --- | --- |
 | `G1` | P. E. Hutchings & J. McCormack, [*Adaptive Music Composition for Games*](https://doi.org/10.1109/TG.2019.2921979), *IEEE Transactions on Games* 12(3), 270–280 (2020). [arXiv:1907.01154](https://arxiv.org/abs/1907.01154) and [IEEE 8735930](https://ieeexplore.ieee.org/document/8735930) (2019 online). | System evaluation. In two games, players reported greater immersion and correspondence to game concepts with context-sensitive composition. The preprint and IEEE record are the same study; IEEE full text not accessed. | Map authored story states to musical changes. Do not infer audience emotions or equate reported immersion with comprehension. |

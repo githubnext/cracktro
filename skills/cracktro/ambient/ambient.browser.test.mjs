@@ -24,10 +24,12 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   const url = `http://127.0.0.1:${server.address().port}/ambient/examples/`;
   await page.addInitScript(() => {
     window.audioStarts = 0;
+    window.roomStarts = 0;
     for (const type of [OscillatorNode, AudioBufferSourceNode]) {
       const start = type.prototype.start;
       type.prototype.start = function (...args) {
         window.audioStarts++;
+        if (this instanceof AudioBufferSourceNode && this.loop) window.roomStarts++;
         return start.apply(this, args);
       };
     }
@@ -76,9 +78,9 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   await page.waitForFunction(() => window.audioStarts >= 7);
   await next();
   await compare(".art[data-rendered] canvas");
-  // Only the pad pair restarts: the air bed crosses the cut and the reveal was a single glass dyad.
-  assert.equal(await page.evaluate(() => window.audioStarts), 9);
+  assert.equal(await page.evaluate(() => window.roomStarts), 1, "the air layer crosses the cut without restarting");
   await page.keyboard.press("m");
+  const mutedStarts = await page.evaluate(() => window.audioStarts);
   assert.equal(await music.getAttribute("aria-pressed"), "false");
   await next();
   await active.getByText("0 busy / 0 waiting").waitFor();
@@ -106,7 +108,7 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 25000 }),
     share.getByRole("button", { name: "Download PDF" }).click()]);
   assert.match((await readFile(await download.path())).toString("latin1"), /\/Type \/Pages \/Kids \[[^\]]+\] \/Count 4\b/);
-  assert.equal(await page.evaluate(() => window.audioStarts), 9);
+  assert.equal(await page.evaluate(() => window.audioStarts), mutedStarts);
   await page.goto(`${url}?bench#gpu-1000`);
   await compare(".art[data-rendered] canvas");
   await checkScore();

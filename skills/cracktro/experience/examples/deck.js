@@ -73,9 +73,9 @@ CracktroDeck.slide({
 });
 
 CracktroDeck.slide({
-  id: "hold", experience: { signals: { rise: 500 }, soundtrack: false },
+  id: "hold", experience: { signals: { rise: 500 } },
   build: ({ h }) => ({ group: "dark", el: h("section", { class: "slide" },
     h("h1", { style: { transform: "translateY(calc(40px - var(--rise, 1) * 40px))" } }, "Capacity sets the pace.")) }),
 });
 
-CracktroDeck.create({ scheme: "dark", sound: CracktroDeck.synth({ muted: false, soundtrack: {} }) });
+CracktroDeck.create({ scheme: "dark" });

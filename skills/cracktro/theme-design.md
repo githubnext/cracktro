@@ -28,7 +28,7 @@ Load when creating or restyling a skin. Router and rules for every skin: [theme.
    | `drift` | glow speed multiplier: 0 holds them still |
    | `wash` | `["#inner", "#mid", "#outer", shade?, edge?]` recolours the red security wash. Use `#rrggbb` for the first three (otherwise the default red wash is kept); `shade` and `edge` take `#rrggbb[aa]` and default to `mid` and `outer` with alpha. |
    | `accent` | 4 band header colours |
-   | `music`, `prog` | the band's music and its per-step shifts |
+   | `music`, `prog` | legacy entrance music and shifts, not the deck soundtrack |
 3. **Chrome.** `tokens` colours nav buttons, dots, minimap and dialogs: `--ui-accent`, `--ui-bg`, `--ui-line`, `--ui-fg`, `--ui-hi`, `--ui-dot`; any other `--*` token is set on `:root` for deck CSS. `--surface` is the opaque text-container background (the runtime supplies light/dark defaults; a skin may match it to its canvas). Keep one accent hue.
 
    - First-paint loader (`#cracktro-loader` in `index.html`, before any script runs): `--ld-bg` = the skin's first-band `base` (light bands also get dark `--ld-fg`, `--ld-muted`, `--ld-track`), `--ld-accent` = `--ui-accent`. Override with `loader: { "--ld-bg": …, "--ld-fg": …, "--ld-muted": …, "--ld-accent": …, "--ld-track": …, "--ld-font": …, "--ld-size": … }`; `create({ loader: { tokens } })` sets them for every skin. Values are saved in localStorage `aw-loader` and apply from the next visit's first paint. Keep `--ld-font` a system font list (a webfont delays first paint).
@@ -51,10 +51,10 @@ Load when creating or restyling a skin. Router and rules for every skin: [theme.
    | `transpose` | shift in semitones |
    | `echo` | delay multiplier; 0 is dry |
    | `volume` | master volume multiplier |
-   | `ui` | button-click feedback multiplier (default 1, already subtle); 0 silences clicks |
-   | `music` | `false` plays only the transition whoosh; a `music` key of the synth declaration (such as `title`, `process`, `finale`) plays that theme for every band |
+   | `ui` | navigation and control feedback multiplier (default 1); 0 silences UI feedback |
+   | `music` | `false` suppresses the score, not effects; a string selects a legacy band theme |
 
-   Grep `CracktroDeck.synth(` and read its `music` keys.
+   Match the [continuous soundtrack](soundtrack.md) to the world and check action feedback separately.
 6. **Brand check** (`brand.md`): neutral canvas, one accent hue, no rainbow; Mona Sans stays the default sans. Body `#e6edf3` needs ≥ 7:1 and muted `#8b949e` ≥ 4:1 against the brightest glow overlap (`base` plus each `pal` colour). Light deck: check `#1f2328` (7:1) and `#59636e` (4.5:1) against the darkest overlap (`base` multiplied by every glow, then a major pattern mark). Never red and green alone for opposing states. Contrast check (pass background colours as arguments):
    ```bash
    node -e 'const L=h=>{const c=h.match(/\w\w/g).map(x=>parseInt(x,16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};const r=(a,b)=>{const[x,y]=[L(a),L(b)].sort((p,q)=>q-p);return((x+.05)/(y+.05)).toFixed(2)};for(const bg of process.argv.slice(1))console.log(bg,"text",r("e6edf3",bg),"muted",r("8b949e",bg))' 030a18 06285e 0b3166
