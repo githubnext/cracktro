@@ -98,9 +98,11 @@ window.CracktroDeck.slide({
         const climb = smooth(k(3)) * 14 + smooth(k(4)) * 4.4;
         if (k(3) > 0 && open > .02) for (const [x, z, r, c] of column) {
           const pz = 9.6 + z - climb, dead = k(5, .5 + hash(c, r) * .12, .92 + hash(r, c) * .06);
-          const lost = r < 4 && hash(c * 3, r) < .72, lostEarly = hash(r * 5, c) < .1 ? k(3, .5 + hash(r) * .2, .9) : 0;
-          if (lost && dead > 0) army.puff(x, ground(x, pz), pz, dead, .9);
-          else if (lostEarly > 0) army.puff(x, ground(x, pz), pz, lostEarly, .8);
+          const early = .5 + hash(r) * .2, lostEarly = hash(r * 5, c) < .1 ? k(3, early, .9) : 0;
+          if (lostEarly > 0) {
+            const at = 9.6 + z - smooth(early) * 14;
+            army.death(x, ground(x, at), at, lostEarly, .8);
+          } else if (r < 4 && hash(c * 3, r) < .72 && dead > 0) army.death(x, ground(x, pz), pz, dead, .9);
           else army.soldier(x, ground(x, pz), pz, Math.PI, { scale: .82, phase: climb, pose: r === 0 && k(5) > .3 ? "aim" : "shoulder" });
         }
         // The attacker's line of sight stops at the bank of the lane.

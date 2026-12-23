@@ -1,5 +1,5 @@
 ---
-keywords: CracktroVoxels, volume, ray traversal, storage, budgets, snapshots
+keywords: CracktroVoxels, volume, ray traversal, storage, budgets, snapshots, bloodSpill, voxel particles
 ---
 
 # CracktroVoxels
@@ -36,6 +36,27 @@ const compiled = CracktroVoxels.compile({
 }, { host });
 return { el, ...CracktroDeck.scene3D(el, compiled.scene, compiled.options) };
 ```
+
+## Voxel particles
+
+For a brief blood spill, draw small box instances in the same depth buffer
+as the volume. `CracktroVoxels.bloodSpill(progress, seed, emit)` samples
+ten drops in local figure units above a ground plane at Y = 0. Pass a
+stable seed in [0, 1) for the burst angle and a normalized
+[graph cue](animation-graph.md#let-the-presenter-set-the-pace) for progress.
+The sampler emits nothing at or outside the endpoints.
+
+```js
+// Inside a reviewed scene update, after resetting the instance layer:
+const progress = sample.values["--reveal-1"] ?? 0;
+CracktroVoxels.bloodSpill(progress, .37, (x, y, z, width, height, landed) => {
+  brush.box(x, y, z, width, height, width, landed ? stain : red);
+});
+```
+
+`brush` is the deck's box writer positioned at the impact, not the moving
+formation. Drops flatten on landing and shrink away without volume edits,
+timers or retained particles. Budget ten instances per simultaneous loss.
 
 ## Sources
 
