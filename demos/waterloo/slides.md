@@ -703,6 +703,50 @@ devices: reference-line, direct-labels
 
 docs: refresh/claims.md
 
+### One shot a minute {#one-french-gun}
+
+#### Summary
+
+The crew of a French 12-pounder shares the work of loading, firing and moving the gun back after recoil.
+
+#### Keywords
+
+French artillery, 12-pounder, gun crew, loading, recoil
+
+#### Captions
+
+- Watch one of your French guns. While some men carry ammunition, others load the cannon.
+- The loaders stand back. Everyone waits for the command.
+- Fire! The ball goes one way and the cannon goes the other. Look at the tracks under the wheels.
+- That kick is recoil. Your men have to move the gun back into place. Now you can see why a shot takes about a minute.
+
+#### Steps
+
+- The loaders move away from the barrel.
+- The cannon rolls backwards as smoke spreads.
+- The crew brings the gun forward again.
+
+#### Reading
+
+[{"type":"text","text":"A French 12-pounder took its name from the weight of its iron ball. Its crew of fifteen shared the work between shots. The scene shows only some of those men and compresses the time. The wheel tracks mark the gun’s movement, not a measured recoil distance."}]
+
+#### Visualization
+
+slide-type: diagram
+techniques: 3d:spatial-process, illustration
+composition: single
+animation: progressive-reveal
+
+#### Bibliography
+
+- ref: wikipedia-canon-de-12
+  role: supporting
+  claim: A French 12-pounder had a crew of fifteen and fired about once a minute.
+
+#### Evidence
+
+docs: refresh/claims.md
+
 ### Find your flag {#rally-to-the-flag}
 
 #### Summary
