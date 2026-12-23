@@ -78,6 +78,13 @@
         bass: low("road", .034, between(4, 0, .034)),
       },
       "night-of-rain": {
+        // StepRise spends 38% on the camera, then battery() staggers the six guns.
+        // Fade to zero so a settled graph sample never stacks six kicks.
+        ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`gun${i + 1}`, {
+          instrument: "kick", gain: .045, pan: (i - 2.5) * .18, cutoff: 600,
+          cue: { source: "--reveal-4", above: .38 + .62 * (.05 + i * .08) },
+          bind: { intensity: { source: "--reveal-4", input: [.75, 1], range: [1, 0] } },
+        }])),
         rain: { instrument: "air", cutoff: 1500, ...between(0, 2, .022) },
         muffled: drum("retreat", .035, { transpose: -5, ...between(0, 2, .035) }),
         dawn: drum("dawn", .045, between(2, 3, .045)),
