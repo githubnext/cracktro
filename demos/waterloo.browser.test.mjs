@@ -265,6 +265,49 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the battlefield clears by late morning, reddens under fire and darkens after dusk", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}#hour-by-hour`);
+      await page.locator(".wl-hour-by-hour.active").waitFor();
+      const [storm, morning, opening, battery, cavalry, guard, night] = await page.evaluate(() =>
+        [2, 8, 11.5, 13, 16, 19.5, 21.5].map(window.WaterlooField.battleLight));
+      assert.ok(storm.low[0] < morning.low[0] && morning.low[0] < opening.low[0]);
+      assert.ok(opening.low[2] > opening.low[0] && opening.dir[0] > 0);
+      assert.ok(opening.haze < battery.haze && battery.haze < cavalry.haze);
+      assert.ok(cavalry.low[0] > cavalry.low[2] && cavalry.fog[0] < opening.fog[0]);
+      assert.ok(cavalry.dir[0] < 0 && cavalry.dir[1] > guard.dir[1]);
+      assert.ok(night.low[0] < guard.low[0] && night.low[2] > night.low[0]);
+    } finally { await page.close(); }
+  });
+
+  await t.test("battle smoke drifts over the 16:00 charge without advancing the sun", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}#horses-and-squares`);
+      await page.locator(".wl-horses-and-squares.active .wl-world[data-rendered]").waitFor();
+      const sky = () => page.screenshot({ clip: { x: 60, y: 2, width: 560, height: 18 } });
+      const before = await sky();
+      await page.waitForTimeout(750);
+      assert.ok(!before.equals(await sky()), "smoke froze during the hold");
+      assert.equal(await page.locator(".active .wl-time").textContent(), "16:00");
+      await page.keyboard.press("q");
+      await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
+      await page.waitForTimeout(500);
+      const still = await sky();
+      await page.waitForTimeout(750);
+      assert.deepEqual(await sky(), still);
+      const red = await page.evaluate(async bytes => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+        ctx.drawImage(bitmap, 0, 0);
+        const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+        return data.every((v, i) => i % 4 !== 0 || v > data[i + 1] && v > data[i + 2]);
+      }, Array.from(still));
+      assert.ok(red, "the held sky should still be smoke-red");
+    } finally { await page.close(); }
+  });
+
   await t.test("rain keeps moving during a held Waterloo night step", async () => {
     const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
     try {

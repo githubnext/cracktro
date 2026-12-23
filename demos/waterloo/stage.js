@@ -105,7 +105,14 @@ window.WaterlooStage = services => {
     } });
 
     const first = cfg.first ?? 1800;
-    let hour = beats[0].light ?? "noon", entered, k;
+    const lighting = beats.map(beat => {
+      // Relative labels ("Later", "+5 h") inherit the last historical light.
+      if (!/^\d\d:\d\d$/.test(beat.time)) return beat.light;
+      const [hours, minutes] = beat.time.split(":").map(Number);
+      return V.battleLight(hours + minutes / 60);
+    });
+    const haze = lighting.some(light => light?.haze);
+    let hour = lighting[0] ?? "noon", entered, k;
     function camera(frame, stage) {
       const raw = beats.map((_, i) => i ? frame.reveal(i) : 0);
       raw[0] = raw[1] > 0 ? 1 : clamp(frame.t * 1000 / first);
@@ -116,14 +123,14 @@ window.WaterlooStage = services => {
       k.shot = shot; k.raw = raw; k.t = frame.t;
       k.ambientTime = frame.ambientTime ?? frame.t;
       const cam = { p: beats[0].cam.p, t: beats[0].cam.t, f: beats[0].cam.f ?? 38 };
-      let from = beats[0].light ?? "noon", to = from, blend = 0;
+      let from = lighting[0] ?? "noon", to = from, blend = 0;
       beats.forEach((next, i) => {
         if (!i) return;
         if (next.cam) {
           const w = shot(i);
           cam.p = mix3(cam.p, next.cam.p, w); cam.t = mix3(cam.t, next.cam.t, w); cam.f = mix(cam.f, next.cam.f ?? 38, w);
         }
-        if (next.light && raw[i] > 0) { from = blend >= 1 || from === to ? to : from; to = next.light; blend = smooth(raw[i]); }
+        if (lighting[i] && raw[i] > 0) { from = blend >= 1 || from === to ? to : from; to = lighting[i]; blend = smooth(raw[i]); }
       });
       hour = blendLight(from, to, blend);
       const { p, t, f } = cfg.camera?.(cam, k, stage) ?? cam;
@@ -173,7 +180,8 @@ window.WaterlooStage = services => {
     };
     return {
       id, group, key, under, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
-      ...((infantry || live) && { ambient: { targets: {
+      ...((infantry || live || haze) && { ambient: { targets: {
+        ...(haze ? { haze: "drift" } : {}),
         ...(infantry ? { troops: "breathe" } : {}),
         ...(live ? { weather: "drift" } : {}),
       } } }),

@@ -18,7 +18,7 @@ window.CracktroDeck.slide({
       alt: "From beside the French command standard, a gold-edged tricolour, you look across a wide valley to a thin line of red coats and a few guns on the far ridge.",
       controls: [controls],
       beats: [
-        { time: "11:30", march: .5, light: "noon", cam: FRONT, say: "You are Napoleon. This is everything you can see." },
+        { time: "11:30", march: .5, cam: FRONT, say: "You are Napoleon. This is everything you can see." },
         { time: "11:30", march: .5, cam: { p: [.9, 5.9, 21], t: [.4, 3.2, -8], f: 24 }, say: "Remember your guess. Napoleon had to decide with no more to go on." },
       ],
       onBeat() { show(); },

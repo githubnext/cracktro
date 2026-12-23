@@ -15,7 +15,7 @@ window.CracktroDeck.slide({
     .wl-side[data-small] li { padding: 3px 14px; grid-template-columns: auto; }
     .wl-side[data-small] li span { display: none; }
   `,
-  build({ h, C, diorama, terrain, landmarks, ground, grid, span, smooth, mix, guess, places, farm, hash }) {
+  build({ h, C, diorama, terrain, landmarks, ground, grid, span, smooth, mix, guess, places, farm, hash, battleLight }) {
     const { FRONT, allies, emperor, visibleLine } = window.WaterlooScenes;
     // The slice of ridge that stays when the rest sinks away.
     const CUT = -2, BACK = 10, SIDE = { p: [-56, 12, 3.7], t: [2, 1.6, 3.7], f: 31 }, CREST = { p: [-32, 8.6, -5.4], t: [4, 2.6, -5.4], f: 28 };
@@ -43,7 +43,7 @@ window.CracktroDeck.slide({
         { at: 1, to: 5, title: "A mixed army", text: "Fewer than half of Wellington's men were British. Others were Dutch, Belgian and German." },
       ],
       beats: [
-        { light: "noon", cam: FRONT, say: "The same hill. The same thin red line. Now cut it open." },
+        { light: battleLight(11.5), cam: FRONT, say: "The same hill. The same thin red line. Now cut it open." },
         { when: "1", cam: SIDE, say: "It hides. About 68,000 men are in Wellington's army, and most of them stand behind the crest.",
           alt: "A slice through the ridge, seen from the side. Your slope is on the right. Behind the crest, on the left, stand blocks of hidden infantry." },
         { when: "2", say: "It shields. Your shot hits the front slope or sails over. Your gunners cannot see what they are aiming at." },

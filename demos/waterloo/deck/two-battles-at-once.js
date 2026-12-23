@@ -63,7 +63,7 @@ window.CracktroDeck.slide({
         { at: 4, to: 4, title: "“Make some!”", text: "In a later account, Napoleon answers by asking if he is supposed to have troops made. The exact words are uncertain." },
       ],
       beats: [
-        { when: "About 16:00", time: "16:00", march: .8, light: "noon", cam: { p: [6.4, 27, 40.6], t: [6.4, .6, 14.6], f: 38 },
+        { when: "About 16:00", time: "16:00", march: .8, cam: { p: [6.4, 27, 40.6], t: [6.4, .6, 14.6], f: 38 },
           drums: "assemble", say: "This tray holds your reserve: the soldiers you keep back for the deciding moment.",
           alt: "A large tray behind the French line holds sixteen blocks of soldiers: Lobau's corps, the Young Guard and the Old Guard." },
         { when: "About 16:30", time: "16:30", march: .86, cam: WIDE,
