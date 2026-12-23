@@ -1,6 +1,7 @@
 (() => {
   const TITLE = "Attention is all you need";
   const css = `
+    .cr-score-button { border-color:#61dafb; background:#07131f; color:#edf8ff; }
     .attention { --ink:#edf8ff; --muted:#9bc1d4; --cyan:#61dafb; --gold:#ffd166; --coral:#ff7a6b; --green:#79e28c;
       color:var(--ink); font:400 36px/1.35 var(--sans); }
     .attention h1,.attention h2 { margin:0; font:750 92px/1.02 var(--display); letter-spacing:-.035em; }
@@ -32,8 +33,50 @@
     ang: 0,
     prog: [0.03],
   };
+  // Brief, "One weighted conversation": a quiet workshop in A pentatonic over a bare A–E
+  // fifth. One glass question (E–A–B, open on the second) asks what to read. Recurrence is
+  // a slow stepwise pluck handed position to position; the direct path is the same pitches
+  // sounding at once, once, when the links appear. Two heads answer the question in related,
+  // panned voices; the projection gathers them into one centered chord. Scaled dot products,
+  // softmax, BLEU and the complexity table stay silent; the finale recalls the question lower
+  // and slower, still open. No cue marks a result or a cost. Silent by default; ?score=1 offers
+  // this mix, then M or the button.
+  const scored = new URLSearchParams(location.search).get("score") === "1";
+  const sound = scored ? window.CracktroDeck.synth({ soundtrack: {
+    seed: 1706, bpm: 66, key: "A", scale: "pentatonic",
+    motifs: {
+      query: { degrees: [9, null, 6, 7] },
+      chain: { degrees: [1, 2, 3, 4] },
+      headA: { degrees: [9, null, null, 7] },
+      headB: { degrees: [null, 6, null, null, 7] },
+      recall: { degrees: [4, null, null, 1, null, null, null, 2] },
+    },
+    layers: { room: { instrument: "air", gain: .005, cutoff: 600 } },
+    bands: { mechanism: { bed: { instrument: "pad", notes: [45, 52], gain: .012, cutoff: 680 } } },
+    slides: {
+      title: {
+        bed: { instrument: "pad", notes: [45, 52], gain: .011, cutoff: 760 },
+        question: { instrument: "glass", motif: "query", everyBars: 4, gain: .009, cutoff: 2200 } },
+      bottleneck: {
+        handoff: { instrument: "pluck", motif: "chain", everyBars: 4, probability: .7, transpose: 12, gain: .008, cutoff: 1400 },
+        direct: { instrument: "glass", notes: [69, 71, 73, 76], gain: .007, cutoff: 2400, cue: { step: 2 } } },
+      attention: false,
+      "multi-head": {
+        headA: { instrument: "glass", motif: "headA", everyBars: 4, probability: .8, pan: -.45, gain: .008, cutoff: 2200 },
+        headB: { instrument: "glass", motif: "headB", everyBars: 4, probability: .8, transpose: -12, pan: .45, gain: .008, cutoff: 2000 },
+        merge: { instrument: "glass", notes: [64, 69, 71], gain: .007, cutoff: 2200, cue: { step: 2 } } },
+      "wmt-results": false,
+      tradeoffs: false,
+      finale: {
+        bed: { instrument: "pad", notes: [45, 52], gain: .01, cutoff: 640 },
+        recall: { instrument: "glass", motif: "recall", everyBars: 6, gain: .008, cutoff: 1700 } },
+      bibliography: false,
+    },
+  } }) : undefined;
   window.CracktroDeck.create({
     scheme: "dark",
+    sound,
+    scoreButton: true,
     width: 1920,
     height: 1080,
     css,

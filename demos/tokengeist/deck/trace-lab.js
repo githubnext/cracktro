@@ -199,9 +199,11 @@ window.CracktroDeck.slide({
       node.classList.add(cls);
     };
     let wasActive = null;
+    let sourceMix;
     const paint = (animate) => {
       const d = Number(depth.value), alpha = Number(threshold.value);
       const { edges, reached, sources } = window.TokengeistTrace.trace(d, alpha);
+      sourceMix = { "--build-id": Number(sources.includes(1)), "--budget-cap": Number(sources.includes(4)) };
       const found = sources.map(id => id === 1 ? "T1 build ID" : "T4 budget cap");
       output.textContent = `User sources: ${found.join(" + ") || "none"}. ${edges.length} ${edges.length === 1 ? "edge" : "edges"} retained.`;
 
@@ -295,6 +297,7 @@ window.CracktroDeck.slide({
     reset.addEventListener("click", () => set(1, 85, true));
     paint(false);
     return { group: "story", el,
+      ambientInputs: () => sourceMix,
       notes: "What: The cutoff ruler shows T5’s two synthetic candidate scores, 0.90 and 0.81, against α × 0.90; these are supplied numbers, not model outputs.\nWhy: Depth decides whether T5 is expanded at all, while the local cutoff decides which of its edges survives; only enough depth reaches T1 through the tool link.\nWhen: After the 0.95 step, try 0.90: 0.81 equals 0.90 × 0.90 and the inclusive rule keeps the cap.",
       ...stepper(2, { el, describe: ["At four hops and 0.85, both user sources are reached.", "At 0.95, the budget source drops out; the tool chain still reaches the build ID."],
         onStep(i, total, { instant }) { set(i === 0 ? 1 : 4, i === 2 ? 95 : 85, !instant); } }),

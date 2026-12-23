@@ -1,7 +1,8 @@
 /* global CracktroDeck, study */
+const phase = "t * 1.570796327";
 CracktroDeck.slide({
   id: "interference",
-  loop: { bindings: { "--phase": "t * 1.570796327" }, cycleMs: 4000, stillMs: 750 },
+  loop: { bindings: { "--phase": phase, "--swell": `cos(${phase})` }, cycleMs: 4000, stillMs: 750 },
   build({ h }) {
     const positions = [], indices = [], size = 224;
     for (let row = 0; row <= size; row++) for (let col = 0; col <= size; col++) {

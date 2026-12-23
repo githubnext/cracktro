@@ -6,7 +6,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { findChrome } from "../perf/perf.mjs";
+import { findChrome, TEST_STORAGE_ARGS } from "../perf/perf.mjs";
 // Sniff a product landing page for its brand: colour tokens, dominant hues and font families, plus a
 // suggested dark skin. Read-only; fetches the page and up to 4 same-origin stylesheets, sends no secrets.
 //   node .github/skills/cracktro/refresh/brand.mjs <landing-url> > brand.json
@@ -231,6 +231,7 @@ function sniffImages(files) {
       <script src="brand-image.js" defer></script><body>${images.join("")}<output></output>`);
     const dom = execFileSync(chrome, [
       "--headless", "--no-first-run", "--disable-background-networking", "--disable-extensions",
+      ...TEST_STORAGE_ARGS,
       `--user-data-dir=${join(dir, "profile")}`, "--dump-dom", pathToFileURL(page).href,
     ], { encoding: "utf8", timeout: 30000, stdio: ["ignore", "pipe", "pipe"] });
     const result = dom.match(/<output>([^<]+)<\/output>/)?.[1];

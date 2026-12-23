@@ -10,10 +10,16 @@ From the Cracktro checkout root:
 node skills/cracktro/serve.mjs --dir demos/gan --serve . --port 0
 ```
 
-In the portable bundle, open `index.html` in a browser. Use **Right** and
-**Left** to move through steps, **G** for the map, **N** for notes, and **Q**
-to toggle motion. On **Balance the mix**, the slider accepts arrow keys when
-focused. The final **Bibliography** links back to the slides and the paper.
+Serve the repository root so the shared engine is available. Add `?score=1`
+to offer **Two inks**, then press **M** or the **Score** button to listen or
+mute. Two notes follow the generator shares, not the judge's scores. One
+disappears at mode collapse; the other fades out for the optimal judge's retest.
+Without the query the deck has no soundtrack.
+
+Use **Right** and **Left** to move through steps, **G** for the map,
+**N** for notes, and **Q** to toggle motion. On **Balance the mix**, the
+slider accepts arrow keys when focused. The final **Bibliography** links
+back to the slides and the paper.
 
 The ticket diagrams, two-category calculator, and telemetry exercise are
 original illustrations, not outputs of a trained model. The paper's images

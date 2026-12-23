@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { captureSlides, screenshotURL } from "../verify/shoot.mjs";
+import { TEST_STORAGE_ARGS } from "../perf/perf.mjs";
 import { focusOrderFindings } from "../a11y/lint-axe.mjs";
 import { starterDeck, starterSlideFiles } from "../scaffold.mjs";
 import { stampRuntime } from "../release.mjs";
@@ -139,7 +140,7 @@ function launch(workspace) {
     "--headless=new", "--remote-debugging-pipe", "--enable-automation", "--no-first-run", "--no-default-browser-check",
     "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
     `--user-data-dir=${join(workspace, "profile")}`, `--crash-dumps-dir=${join(workspace, "crashes")}`,
-    ...(process.env.CRACKTRO_TEST_CHROME_ARGS || "").split(/\s+/).filter(Boolean), "about:blank",
+    ...(process.env.CRACKTRO_TEST_CHROME_ARGS || "").split(/\s+/).filter(Boolean), ...TEST_STORAGE_ARGS, "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"], env: { ...process.env, TMPDIR: workspace } });
   let serial = 0, buffer = "", stderr = "", dead = null;
   const pending = new Map(), listeners = new Set();

@@ -164,6 +164,13 @@ node skills/cracktro/perf/perf.mjs --root skills/cracktro --path /cracktro3d/exa
 [GLSL + native lines](cracktro3d/examples/deck/interference.js) ·
 [Sources and design decisions](cracktro3d/references.md)
 
+To try **Soundings**, append `?score=1#replicas` to the served URL, then
+press **M** or **Score**. Advance twice: a high F# enters on the left and
+crosses right over a held A. The accepted queue depth draws it down an
+octave, then the surface's four-second wave trades the two registers.
+No per-job attacks or result chimes. The plain URL stays silent, and the
+labels, counts and surface tell the same story without audio.
+
 - [Performance](perf.md): 1080p, target 60 FPS, floor 30.
   Run `perf/graph-fps.mjs <url>#interference --phase 4` from the skill directory.
 - [Accessibility](a11y.md): verify both themes, Q, forced colors and WebGL off.

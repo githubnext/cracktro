@@ -41,6 +41,12 @@ benchmark tests, with the latter two run one at a time to avoid resource
 competition. Run skipped tests directly with `node --test <path-to-test>` when
 needed.
 
+Run `node --test .github/scripts/soundtrack-demos.browser.test.mjs` for the
+gallery's silent traversals, live score grades and Playwright audio checks.
+Add each deck's listening probe there so the full suite discovers it and
+shares one browser across decks. These checks do not replace a
+[listening review](skills/cracktro/soundtrack-grade.md#listening-review).
+
 The CI workflow runs the fast suite on pull requests and pushes to `main`.
 The separate Performance workflow runs the performance suite only on pushes to
 `main`. The release workflow runs the fast suite. To run one test file directly:
@@ -175,7 +181,7 @@ node --test skills/cracktro/room/room.test.mjs skills/cracktro/room/room.browser
 | Cracktro3D | [Authoring and design](skills/cracktro/cracktro3d.md), `skills/cracktro/engine/cracktro3d.js`, `skills/cracktro/cracktro3d/examples/` | Lazy slide adapter, graph samples, GPU resources, WebGL2 browser and export tests |
 | Scaffold and starter deck | `skills/cracktro/scaffold.mjs` and `skills/cracktro/starter/` | Generated starter files (`starter/deck.js` shared CSS and kit, `starter/deck/<id>.js` one slide each), slide script tags, layout paths, files preserved on rerun, the deck `README.md` update bootstrap (`starter/README.md`) |
 | Build integration | `skills/cracktro/build/` | Layout parsing, slide metadata, static deck/CSS/test linting (`lint.js`, `cli.mjs --lint`), generated captions and slide index |
-| Verification CLIs | `skills/cracktro/verify/` (`slide.mjs`, `ci.mjs`, `integrated.mjs`, `integrated-runner.js`, `smoke.mjs`, `overflow.mjs`, `diagnose.mjs`, `shoot.mjs`, `walk.mjs`, `arrows.mjs`, `social.mjs`) | Revision-bound integrated Rank evidence (`integrated.mjs` and its browser runner), single-browser per-slide authoring checks (`slide.mjs`), consumer-deck CI gating (`ci.mjs`), stepped smoke/overflow/sub-step diagnostics and captures |
+| Verification CLIs | `skills/cracktro/verify/` (`slide.mjs`, `ci.mjs`, `integrated.mjs`, `integrated-runner.js`, `smoke.mjs`, `overflow.mjs`, `diagnose.mjs`, `shoot.mjs`, `walk.mjs`, `soundtrack-slides.mjs`, `arrows.mjs`, `social.mjs`) | Revision-bound integrated Rank evidence (`integrated.mjs` and its browser runner), single-browser per-slide authoring checks (`slide.mjs`), consumer-deck CI gating (`ci.mjs`), stepped smoke/overflow/sub-step diagnostics and captures |
 | Story and dossier validation | `skills/cracktro/story/` (`check.mjs`, `dossier.mjs`, `rank.mjs`, `handoff.mjs`, `merge-slides.mjs`) | Dossier vocabulary/starter/slide-list generators (`dossier.mjs`), schema/deck validation (`check.mjs`), Story Rank signal extraction and scoring (`rank.mjs`) |
 | Voice generation and checking | `skills/cracktro/tts/` and `skills/cracktro/voice.md` | Shared WebGPU dependencies, generated audio, caption synchronization |
 | Accessibility scan | `skills/cracktro/a11y/` and `skills/cracktro/a11y.md` | Rendered slide and dialog checks, axe and contrast lints, focus order and manual WCAG review |
@@ -196,6 +202,11 @@ confirm whether the failure is in `engine/` or in deck markup/data. The
 repository itself does not contain a configured deck to preview.
 
 ## macOS browser setup
+
+Test browsers use disposable profiles. Direct Chromium launches must also
+pass `TEST_STORAGE_ARGS` from `skills/cracktro/perf/perf.mjs` to match
+Playwright's `--use-mock-keychain --password-store=basic` defaults. A test
+does not need access to your login Keychain; deny any Safe Storage prompt.
 
 Before starting a sandboxed Copilot session, install Playwright CLI and its
 browser from a regular macOS terminal. Do not rely on the sandbox to download

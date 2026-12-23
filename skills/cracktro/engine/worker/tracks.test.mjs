@@ -30,3 +30,12 @@ test("empty tracks sample zero and malformed keys leave the previous score activ
   assert.equal(error.detail.length, 3);
   assert.equal(runtime.evaluate(0).values[0], 7);
 });
+
+test("the loaded tempo and row grid do not follow edits to the source document", () => {
+  const runtime = createRuntime();
+  const doc = score([{ row: 0, value: 1 }, { row: 8, value: 2 }]);
+  assert.equal(runtime.load(graph, doc), null);
+  doc.bpm = 60;
+  doc.rowsPerBeat = 1;
+  assert.deepEqual([...runtime.evaluate(1).values], [2, 2, .5]);
+});

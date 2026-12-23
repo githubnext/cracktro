@@ -6,6 +6,7 @@ import { mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
+import { TEST_STORAGE_ARGS } from "../perf/perf.mjs";
 
 const pdf = readFileSync(new URL("./pdf.js", import.meta.url), "utf8");
 const runtime = readFileSync(new URL("./runtime.js", import.meta.url), "utf8");
@@ -15,6 +16,7 @@ const script = readFileSync(new URL("./pdf.browser.fixture.js", import.meta.url)
 function launch(workspace) {
   const proc = spawn(process.env.CHROME_PATH, [
     "--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
+    ...TEST_STORAGE_ARGS,
     `--user-data-dir=${join(workspace, "profile")}`, `--crash-dumps-dir=${join(workspace, "crashes")}`,
     "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"] });

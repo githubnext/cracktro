@@ -5,6 +5,14 @@ Serve `skills/cracktro/` over HTTP (for example, from the repository root
 Open [the example](http://127.0.0.1:8080/images/examples/). Use Right and
 Left for slides and reveals. The worker needs HTTP, not `file:`.
 
+**Single Bay** is optional. Open [the scored version](http://127.0.0.1:8080/images/examples/?score=1)
+and press **Score** or **M**. The opening plucks fall an octave, two seconds
+apart. On [Dispatch](http://127.0.0.1:8080/images/examples/?score=1#dispatch),
+choose **Add two sorters**: the high C on the left becomes a low C on the
+right as the wait moves from sorting to loading. The busy bay holds the
+same F in the middle. The sound follows the displayed worker results, not
+the button or the number of boxes. All other slides stay silent.
+
 | Hash | What the audience sees | Why this medium |
 |---|---|---|
 | `#night-shift` | `depot`, full bleed | The quiet left third leaves room for the opening question. |

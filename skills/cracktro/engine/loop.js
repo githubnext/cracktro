@@ -1,4 +1,5 @@
 import { createApplier } from "./applier.js";
+import { trackPosition } from "./worker/tracks.js";
 
 /** Explicit application uniforms; u_time remains narrative time. */
 export function ambientUniforms(frame, id) {
@@ -133,6 +134,7 @@ function graphSpec({ root, operators, version = 1, slides, transitions, tracks, 
 export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false, steps,
   ambient = spec.ambient, ambientElements, ambientInputs, starts = [] }) {
   const { graph, tracks, stillMs, endMs: cueEnd } = slideLoopDocuments(spec, "loop", ambient);
+  const position = trackPosition(tracks);
   const continuous = !!ambient || Object.values(graph.operators).some(node => node.op === "Ambient");
   let restoreSteps = starts.length > 0;
   const stepMs = graph.stepMs;
@@ -163,7 +165,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
         }
         for (const node of Object.values(nodes)) Object.freeze(node);
         if (motion) for (const pose of Object.values(motion)) Object.freeze(pose);
-        frame = Object.freeze({ t, values: vars, nodes: Object.freeze(nodes),
+        frame = Object.freeze({ t, ...position(t), values: vars, nodes: Object.freeze(nodes),
           ...(motion && { ambientTime: Math.max(0, appliedMotion), ambient: Object.freeze(motion) }) });
       }
       if (pending && t === pending.t && (!continuous || appliedMotion === -1)) {

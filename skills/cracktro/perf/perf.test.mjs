@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadLayout } from "../build/layout.js";
-import { findChrome, run } from "./perf.mjs";
+import { findChrome, launch, run } from "./perf.mjs";
 
 const skill = fileURLToPath(new URL("..", import.meta.url));
 let noSupplyChain;
@@ -25,6 +25,15 @@ const guard = async bad => {
   rmSync(json, { force: true });
   return { code, report };
 };
+
+test("direct Chromium launches isolate test storage from the system keychain", { skip }, async t => {
+  const browser = launch(findChrome(), []);
+  t.after(() => browser.close());
+  const { arguments: args } = await browser.send("Browser.getBrowserCommandLine");
+  assert.ok(args.includes("--use-mock-keychain"));
+  assert.ok(args.includes("--password-store=basic"));
+  assert.ok(args.some(arg => arg.startsWith("--user-data-dir=")));
+});
 
 test("calm fixture deck passes every budget", { skip }, async () => {
   const { code, report } = await guard("");

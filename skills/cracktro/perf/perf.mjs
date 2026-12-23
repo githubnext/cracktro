@@ -99,6 +99,10 @@ export function findChrome(explicit) {
   return candidates.find(c => c && existsSync(c));
 }
 
+// Match Playwright's defaults for direct launches. A temporary profile alone
+// doesn't prevent Chromium from requesting Safe Storage in the macOS Keychain.
+export const TEST_STORAGE_ARGS = ["--use-mock-keychain", "--password-store=basic"];
+
 // Minimal CDP client over --remote-debugging-pipe (fd 3 in, fd 4 out, NUL-delimited JSON).
 // Every command fails after timeoutMs, so a Chrome that never answers cannot hang the run.
 export function launch(chrome, extra, timeoutMs = 60000) {
@@ -124,6 +128,7 @@ export function launch(chrome, extra, timeoutMs = 60000) {
     "--disable-backgrounding-occluded-windows",
     "--window-size=1920,1080",
     ...extra,
+    ...TEST_STORAGE_ARGS,
     "about:blank",
   ];
   dbg("launch %s (%d extra args, cdp timeout %dms)", chrome, extra.length, timeoutMs);

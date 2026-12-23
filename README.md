@@ -11,8 +11,8 @@ Cracktro is a skill to create interactive data stories about your code.
   and dark themes.
 - **Rich storytelling:** Add diagrams and graphs, animated scenes, data
   visualizations, and worker-backed micro-simulations.
-- **Sound and accessibility:** Use sound effects, captions or recorded voice,
-  plus accessibility scanning and review guidance.
+- **Sound and accessibility:** Use [adaptive soundtracks](skills/cracktro/soundtrack.md),
+  sound effects, captions or recorded voice, plus accessibility scanning and review guidance.
 - **Audience participation and sharing:** Run live quizzes and votes with
   [room mode](skills/cracktro/room.md), export selected slides to PDF, and
   integrate deck assets with host builds.
@@ -111,6 +111,14 @@ a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgp
 ([source and preview](demos/odyssey/README.md)), and
 [The Weight of a Gust](https://githubnext.github.io/cracktro/demos/wanninkhof/), which shows why two winds with the same average can yield different ocean gas transfer estimates
 ([source and preview](demos/wanninkhof/README.md)).
+
+To hear a gallery deck's optional score, insert `?score=1` before the slide
+hash, then click **Score** or press **M**. Try
+[Every Star Has a Footnote](https://githubnext.github.io/cracktro/demos/cyp2d6/?score=1#title):
+listen for the opening question to return lower and slower in the finale.
+In [Waterline](https://githubnext.github.io/cracktro/demos/wanninkhof/?score=1#gust-lab),
+move the gust slider to zero and back. The middle pitch stays fixed.
+Press **M** again to mute. Motion has its own switch, **Q**.
 
 ## Acknowledgements
 

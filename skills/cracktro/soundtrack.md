@@ -1,0 +1,235 @@
+# Adaptive soundtracks
+
+Start with [the brief](soundtrack-composition.md). Silence is a complete
+answer. If music earns a place, choose a [recipe](soundtrack-recipes.md),
+then declare one score in `deck.js`. Keep `runtime.js`, `soundtrack.js`,
+`operators/` and `worker/` together via the scaffold. Serve over HTTP(S).
+No external audio, library, slide script injection or new worker.
+
+```js
+const sound = CracktroDeck.synth({ soundtrack: {
+  seed: 42, bpm: 72, key: "D", scale: "dorian",
+  motifs: { discovery: { degrees: [1, null, 5, 2] } },
+  bands: { lab: {
+    room: { instrument: "air", gain: .012, cutoff: 700 },
+  } },
+  slides: {
+    reactor: {
+      resonance: { instrument: "pad", notes: [50, 57], bind: {
+        gain: { source: "--energy", range: [.01, .04] },
+        cutoff: { ambient: "core", component: "scale", input: [.99, 1.01],
+          range: [400, 900], smooth: .15 },
+      } },
+      thought: { instrument: "glass", motif: "discovery", everyBars: 4, probability: .4 },
+      arrival: { instrument: "pluck", notes: [62], cue: { step: 2 } },
+    },
+    derivation: false,
+  },
+} });
+// Pass sound to CracktroDeck.create({ sound, ... }). On the reactor slide
+// (group: "lab"), declare two presenter steps and return these fields:
+const motion = {
+  ambient: { targets: { core: { type: "breathe", period: 6, sync: "reactor" } } },
+  loop: { cues: { energy: { duration: 1800 } } },
+};
+```
+
+## Score contract
+
+- `layers` spans the deck, `bands[group]` survives consecutive slides of
+  the same group, `slides[id]` starts fresh each visit. Each is a map of
+  stable layer IDs to declarations (up to 12 per scope). They add, not
+  override. `slides[id]: false` retires **all** score layers; returning
+  starts them anew. An empty object only omits local parts.
+- Integer `seed` (0) and stable scope and layer names determine variation.
+  `bpm` 30–240 (120), four beats per bar. `key` C through B, sharps not
+  flats, rooted at MIDI 48–59. `scale`: major (default), minor, dorian,
+  pentatonic. `notes` is a simultaneous chord of 1–8 MIDI integers, or use
+  `motif` naming a phrase of 1–64 one-based degrees (1–24, `null` rests).
+  `transpose` shifts a layer up or down at most 24 semitones. Keep final
+  pitches within MIDI 0–127. Noise takes no pitches.
+- `pad`, `drone`, `air` sustain. `pluck`, `pulse`, `glass`, `bell`,
+  `texture` and `mechanical` articulate. Air and texture use filtered
+  seeded noise; mechanical is a short dry burst. Articulations repeat
+  every `everyBars` (.0625–64, default 1), with `beats` (.25–64, default
+  1) between degrees. Fit the phrase inside the interval. `probability`
+  (0–1, default 1) admits a whole phrase or chord, not each note.
+  `motif: ["question", "answer"]` rotates alternatives from a seeded
+  starting point. With `bind.intensity`, list them from quiet to active:
+  intensity chooses a phrase at the next boundary and scales gain live.
+  Seeds are fixed by layer name, so a sparse layer may rest for its first
+  bars. Before listening, print the visit with `soundtrackPlan(score,
+  { id, group }, { seconds: 60, intensity })` from `engine/soundtrack.js`
+  in Node. It lists sustained layers at 0 and each repeating layer's
+  admitted note starts (seconds from entry) at that fixed intensity. It
+  ignores bindings by default, so two mutually exclusive voices can both
+  appear. If the first entry lands after the likely
+  dwell, change probability, interval or layer name; never add a
+  catch-up note.
+- For a **fixed snapshot**, pass `frame` instead of `intensity` to
+  `soundtrackPlan`. Supply `frame.values` (merge accepted `ambientInputs()`
+  first, then graph slots) and any bound `t`, `ambientTime` or `ambient`
+  poses. The plan uses the player's mappings to select phrases and omit
+  layers with missing scalars or zero target gain or intensity. For example,
+  on [Night Shift](images/examples/README.md), compare
+  `soundtrackPlan(score, { id: "dispatch" }, { frame: { values:
+  { "--bay-busy": 1, "--sort-wait": 5, "--load-wait": 0 } } })`
+  with the waits changed to 0 and 6. Only the bay should appear in both.
+  Check actual level and stereo changes with the live meter below.
+- For **presenter cues**, add `stepTimes` to either plan: map each one-based
+  step to the first second you reach it on this visit. For example,
+  `soundtrackPlan(score, { id: "kinetic-safe-outputs" }, { seconds: 9,
+  stepTimes: { 1: 2, 2: 4.25, 3: 6.75 } })` puts the [writer's fifth](kinetic.md#choreography-presets)
+  at 4.25 s, not on the scan or the API result. Count from slide entry;
+  the initial state is step zero, not the first advance. Omitted steps
+  and times at or beyond `seconds` produce no cue. Without `stepTimes`,
+  a cue-only score returns an empty plan. Neither mode simulates other
+  triggers, scheduling latency, smoothing, the skin or the voice cap.
+- `gain` 0–.1 (.025, shared across chord notes), `pan` −1–1 (0), `cutoff`
+  40–16000 Hz (1800). `bind` maps these and `intensity` (0–1) from a host
+  `source` (`"--energy"`, `"t"` or `"ambientTime"`) or `ambient` target ID
+  plus `component` (e.g. `x`, `rz`, `scale`, `strength`, `intensity`).
+  `input` increases (default `[0,1]`); values clamp, then map linearly to
+  required `range`. Reverse the output pair to invert. `smooth` is an
+  AudioParam time constant (.005–5 seconds, default .08); gain smoothing
+  wins over intensity smoothing. The OS or Q neutralizes motion, **not**
+  music. Center motion mappings on the neutral pose and keep a separate
+  audible bed if mapping strength to zero.
+- Use [graph expressions and tracks](animation-graph.md) to produce host
+  slots; never read back CSS. Slots win over `ambientInputs()` (latest
+  accepted observations, pure read, no simulator calls). Missing scalar
+  bindings silence that layer without consuming upcoming notes. When a
+  sample arrives, the player skips missed notes and can still play a cue
+  whose condition holds. Absent poses leave the layer's base values.
+  Share a named pose with SVG, Canvas, [3D](cracktro3d.md), lights and
+  [shader adapters](ambient.md#apply-one-sample); for a `sync` group use
+  one member's ID, not the group name. Never allocate per particle.
+- For **slide-local** accents, replace repetition with a chord or noise
+  plus exactly one `cue`: `{ row: 240 }`, `{ beat: 2 }`, `{ step: 1 }` or
+  `{ source: "--load", above: .8, hysteresis: .1, cooldown: 3 }`.
+  Rows and beats follow the applied graph's track document, not music BPM;
+  steps are one-based. Each fires once per visit when observed. Thresholds
+  fire on the first high sample, then require a fall below threshold minus
+  hysteresis (.05) and a new rise outside cooldown (1 s, minimum .1).
+  For a completed reveal, use `--reveal-1` and its actual final value.
+  Prefer a single transition to narrating every click. These are sampled
+  events, not a lossless queue: don't use for a sub-frame spike or evidence.
+
+## Playback
+
+M or the dock button opts in for this page only. For a visible, labeled
+toggle, set `scoreButton: true` in `create`, not in the score. The button
+shares the dock's mute state and keyboard shortcut. Override `.cr-score-button`
+in deck CSS for placement and colors. It only appears with an adaptive score,
+not in embeds, presenter, diagnostics or reading view. To keep the ordinary
+URL silent and offer music only at `?score=1`, gate the synth, not playback:
+
+```js
+const offer = new URLSearchParams(location.search).get("score") === "1";
+CracktroDeck.create({
+  sound: offer ? CracktroDeck.synth({ soundtrack }) : undefined,
+  scoreButton: true,
+  // ...other deck options
+});
+```
+
+No default step chime, click or whoosh. Existing `music`, `sounds`,
+`extend` and low-level
+[SynthKit](mechanics-styling.md#themes-sound-and-audio-isolation) remain
+available. Do not double-score a band. `music: false` or zero skin volume
+blocks the score even when the toggle says **Score on**. The [live score
+export](soundtrack-grade.md) warns about this. Keep silent skins unchanged;
+offer an explicitly selected alternate mix only on request. For example,
+with the `offer` gate above, use `skins: { academic: offer ?
+{ ...skins.academic, sound: { ui: 0 } } : skins.academic }` where `skins`
+is `CracktroDeck.skins`. Never unlock from `tick`. Embeds, presenter
+views and diagnostics don't run the player. Capture, PDF, reading view,
+hidden pages and evidence holds stop it. Recorded voice and speech
+synthesis duck the bed to 12% while busy; a live speaker needs a manual
+mix or mute. Captions alone do not imply speech.
+
+The main thread reads the latest applied frame. `frame.t`, `beat`, `row`
+can hold while slide-local `ambientTime` advances. One 25 ms audio pump
+maps presentation time to `AudioContext.currentTime` with 100 ms lookahead
+and 40 ms lead. It skips missed notes instead of bursting. No musical
+completion promise or independent visual clock. A scoped gain fades out
+over 60 ms on departure; future starts are stopped. When a hidden tab
+resumes, the first unheard phrase note returns to its place on the grid.
+Mute does not pause the presentation: elapsed notes are skipped. The dry compressor
+bus survives slide cuts. Budget 32 scheduled or sounding sources including
+tails (glass costs two per note, bell three); a chord that cannot fit is
+dropped. Leave headroom and rehearse rapid changes.
+
+## Share a soundtrack preview
+
+Deliver a **WebM video with the live score**, not a screenshot, a silent
+screen recording or a replacement music track. Show a hold, then a change
+the viewer can hear and see. Give a timestamp and say what to listen for.
+
+In Chromium, open the scored deck and check **Share → Video → Sound**.
+Recording the score is a separate opt-in, even when playback is on. For
+a silent recording leave Sound, Voice and Microphone off. Select
+the slides, then **Record video**. Share **this tab with tab audio**; leave
+the microphone off unless recording a consenting narrator. The recorder
+prefers WebM and requests 192 kb/s for the audio track. For hands-on
+interactions capture a live walkthrough with tab audio instead. Playwright's
+ordinary `recordVideo` alone does **not** capture WebAudio.
+
+Play and seek the saved file in a fresh browser. Check for a decodable
+audio track, audible non-silent passages, unclipped peaks, stereo movement
+where intended, and sync at the cue. If the browser saved another format,
+use a WebM-capable recorder; don't just rename the file. Disclose any
+preview-only gain change and judge the actual deck mix separately.
+
+## Listen and measure
+
+Run the [minimum-quality grader](soundtrack-grade.md) on the plain score
+and slide manifest. Fix objective failures before listening. `needs-listening`
+is not a passing listening review. Use Playwright for browser checks.
+
+To check a live binding, import `soundtrackMeter` from `verify/shoot.mjs`
+in a browser test. On a fresh scored page, before enabling audio, tap the
+synth's compressor output once. Compare the same pitches before and after
+an interaction **on the same step** to distinguish data changes from cues.
+For example, at `urn-lab` step 4 in the Path Dependence demo, changing
+feedback suppresses the late entrant's 392 Hz voice but leaves 147 Hz:
+
+```js
+const meter = await soundtrackMeter(page);
+await page.keyboard.press("m");
+await page.waitForFunction(level => level(392) > -74, meter);
+await page.getByRole("button", { name: "strong", exact: true }).click();
+await page.waitForFunction(level => level(147) > -60 && level(392) < -80, meter);
+await page.keyboard.press("m");
+await page.waitForFunction(level => level() < -100, meter);
+```
+
+Use the deck's actual controls and pitches. `level(hz)` reads the nearest
+FFT bin in dB; `level()` reads the loudest bin. Both default to mono and
+return `undefined` until connected. For a pan, compare the same audible
+pitch on both sides: `level(370, "left") > -65 && level(370, "left") >
+level(370, "right") + 6`, then reverse the channels after the move.
+Equal and opposite pans can look identical in mono. These readings include
+other synth sounds, not narration; they cannot judge clipping, perceived
+loudness or the listener's playback setup.
+
+1. With a fresh profile, traverse **silently** first. Check controls by
+   keyboard and touch, captions, narration, reduced motion, reading mode,
+   embed, hidden tab, capture and PDF. Every distinction must survive.
+2. Enable at low volume. Try ordinary playback, fast forward/back, a direct
+   link, interrupted phrases, a long hold, a noisy input near threshold and
+   at least ten minutes of dwell. Compare headphones, mono laptop and room.
+   Listen for fatigue, pumping, clicks, false emphasis and missed words.
+3. Run `node --test engine/soundtrack*.test.mjs` in the skill. Compare
+   scheduled versus intended starts, note density, immediate repeats, peak
+   active sources, clipping, speech overlap and silence after stop. Compare
+   the same [visual workload](perf.md) on/off. A synthetic clock doesn't
+   measure hardware latency. Offline rendering cannot judge comfort.
+4. Use [playtest](playtest/SKILL.md) and the [experiment host](optimize/SKILL.md#host-adapter)
+   with matched, counterbalanced versions: silence, fixed music, seeded
+   ambience without bindings, adaptive. Hold narration, content, visual
+   seed, dwell and perceived level of audible arms constant. Predeclare
+   comprehension/transfer, missed speech, reading time, fatigue, mute use
+   and accessibility barriers; separate preference. Obtain consent, allow
+   immediate opt-out, and reject regressions even if engagement rises.
+   Report sample limits and uncertainty. [Evidence and limits](soundtrack-references.md).

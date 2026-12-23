@@ -134,7 +134,62 @@ async function settleSlide(page, slide, timeout, phase, index) {
   }
 }
 
-export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 1000, visit }) {
+export async function declaredSoundtrack(page) {
+  const { score, scoreBlockedBySkin, scoreHasBandMusic } = await page.evaluate(() => window.CracktroDeck.deck().soundState());
+  if (scoreBlockedBySkin) {
+    console.warn("cracktro: the active skin blocks this score even after opt-in (music: false or volume: 0). Check the intended mix before listening.");
+  }
+  if (scoreHasBandMusic) {
+    console.warn("cracktro: double-score risk: this synth declares both music and soundtrack. Check for overlapping bands; the exported score omits music.");
+  }
+  return score ?? null;
+}
+
+/** Install once on a fresh Playwright page before opt-in. The JSHandle reads
+ * level(hz?, channel?) in dB: one bin or the loudest, mono by default. */
+export function soundtrackMeter(page) {
+  return page.evaluateHandle(() => {
+    const connect = AudioNode.prototype.connect;
+    const channels = new Map();
+    let bins;
+    AudioNode.prototype.connect = function (dest, ...args) {
+      if (this instanceof DynamicsCompressorNode && dest === this.context.destination) {
+        AudioNode.prototype.connect = connect;
+        const split = this.context.createChannelSplitter(2);
+        connect.call(this, split);
+        const tap = (name, node, output) => {
+          const analyser = this.context.createAnalyser();
+          analyser.fftSize = 8192;
+          analyser.smoothingTimeConstant = 0;
+          bins ??= new Float32Array(analyser.frequencyBinCount);
+          node.connect(analyser, output);
+          channels.set(name, analyser);
+        };
+        tap("mono", this, 0);
+        tap("left", split, 0);
+        tap("right", split, 1);
+      }
+      return connect.call(this, dest, ...args);
+    };
+    return (hz, channel = "mono") => {
+      if (!bins) return; // No connection observed is not evidence of silence.
+      const analyser = channels.get(channel);
+      if (!analyser) throw new RangeError("Expected mono, left or right");
+      analyser.getFloatFrequencyData(bins);
+      if (hz === undefined) return Math.max(...bins);
+      return bins[Math.round(hz * analyser.fftSize / analyser.context.sampleRate)];
+    };
+  });
+}
+
+export function generatedReferenceIds(page) {
+  // Authored slides can claim the base IDs, leaving the appendices with suffixed IDs.
+  return page.evaluate(() => window.CracktroDeck.deck().slides
+    .filter(slide => slide.el.matches(".cr-bib-auto, .cr-ontology"))
+    .map(slide => slide.id));
+}
+
+export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 1000, entryOnly = false, visit }) {
   let count = 0;
   for (const slide of slides) {
     await settleSlide(page, slide, timeout, "on entry", slide.index);
@@ -144,6 +199,7 @@ export async function walkSlides(page, slides, { timeout = 10000, maxSteps = 100
       if (state.index !== slide.index || !state.settled) throw new Error(`Slide "${slide.id}" changed before capture.`);
       await visit({ slide, step, state });
       count++;
+      if (entryOnly) break;
       const consumed = await page.evaluate(() => window.CracktroDeck.deck().step(1));
       if (!consumed) {
         dbg("slide %s settled after %d steps", slide.id, step);

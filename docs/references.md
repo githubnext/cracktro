@@ -157,6 +157,15 @@ choices, not measured human behavior. Undated web guides were consulted in 2026.
 | Heer and Robertson, [*Animated Transitions in Statistical Data Graphics*](https://idl.uw.edu/papers/animated-transitions) (2007); Kim and Heer, [*Gemini²*](https://idl.uw.edu/papers/gemini2) (2021) | Chart experiments found perceptual benefits for some transitions. Gemini² recommends intermediate chart keyframes and evaluated preference rankings, not comprehension. | Reserve meaningful changes for narrative steps. Neither result justifies idle drift of data marks or claims that decoration improves learning. |
 | W3C, WCAG 2.2 (2023), [Understanding SC 2.2.2: Pause, Stop, Hide](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) and [Technique C39](https://www.w3.org/WAI/WCAG22/Techniques/css/C39) | Nonessential moving information that starts automatically, lasts over five seconds and runs alongside other content needs a pause, stop or hide mechanism. C39 illustrates `prefers-reduced-motion` for interaction-triggered CSS motion (SC 2.3.3), not a substitute for that control. | Honor existing motion controls and return neutral offsets for reduced motion. Neutral export is a separate reproducibility choice, not a WCAG requirement or conformance claim. |
 
+## Adaptive soundtracks
+
+The [soundtrack bibliography](../skills/cracktro/soundtrack-references.md)
+separates research on listening and distraction from scoring techniques,
+artistic precedents and browser standards. The [composition brief](../skills/cracktro/soundtrack-composition.md)
+uses those distinctions to decide where to leave silence. Neither the
+research nor the automated grade establishes that music helps a particular
+audience understand a talk.
+
 ## Execution traces and time-travel debugging
 
 See [execution traces](../skills/cracktro/trace-exploration.md#5-evidence) for the evidence table: Whyline, EXTRAVIS,

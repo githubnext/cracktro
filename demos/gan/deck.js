@@ -1,5 +1,6 @@
 (() => {
   const css = `
+    .cr-score-button { border-color: #ffd47b; background: #201b32; color: #fbf6ed; }
     .slide.gan {
       --gan-bg: #100e1d; --gan-panel: #201b32; --gan-ink: #fbf6ed; --gan-muted: #c1b6d5;
       --gan-data: #78ebba; --gan-model: #ff9a9f; --gan-gold: #ffd47b; --gan-rule: #605370;
@@ -43,10 +44,45 @@
     base: [16, 14, 29], pal: ["#181329", "#252039", "#2a2037", "#100e1d"],
     grid: [193, 182, 213, .026, .09], accent: ["#78ebba", "#ff9a9f", "#ffd47b"], cell: 45, ang: 0, prog: [.03],
   };
+  // Two inks: a print room in F Dorian. A dry F–D sixth and its inverted reply
+  // become two sustained inks. Their levels follow the generator, not D's verdict.
+  // Collapse takes one away; the judge's arithmetic and the paper audit get silence.
+  const scored = new URLSearchParams(location.search).get("score") === "1";
+  const inks = {
+    circles: { instrument: "pad", notes: [53], pan: -.32, cutoff: 610,
+      bind: { gain: { source: "--ink-a", range: [0, .016], smooth: .15 } } },
+    diamonds: { instrument: "pad", notes: [62], pan: .32, cutoff: 610,
+      bind: { gain: { source: "--ink-b", range: [0, .016], smooth: .15 } } },
+  };
+  const sound = scored ? window.CracktroDeck.synth({ soundtrack: {
+    seed: 2014, bpm: 60, key: "F", scale: "dorian",
+    motifs: {
+      impression: { degrees: [1, null, 6] },
+      offset: { degrees: [6, null, null, 8] },
+    },
+    slides: {
+      title: {
+        press: { instrument: "air", gain: .006, cutoff: 540 },
+        ink: { instrument: "pluck", motif: ["offset", "impression"], everyBars: 5, probability: .72, gain: .012, cutoff: 1250 },
+      },
+      "teach-the-judge": {
+        press: { instrument: "air", gain: .006, cutoff: 540 },
+        handoff: { instrument: "pluck", notes: [53, 62], gain: .012, cutoff: 1000, cue: { step: 1 } },
+      },
+      "balance-the-mix": inks,
+      "mode-collapse": inks,
+      "look-at-the-samples": false,
+      "reported-results": false,
+      "diagnose-the-generator": false,
+      bibliography: false,
+    },
+  } }) : undefined;
   window.CracktroDeck.create({
     width: 1920,
     height: 1080,
     scheme: "dark",
+    sound,
+    scoreButton: true,
     css,
     autoStep: false,
     themes: { intro: theme, game: theme, limits: theme, evidence: theme },

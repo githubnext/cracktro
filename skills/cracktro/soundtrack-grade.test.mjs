@@ -1,0 +1,140 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { gradeSoundtrack } from "./soundtrack-grade.mjs";
+
+const bed = { instrument: "pad", notes: [50, 57], gain: .02 };
+const rules = r => [...r.failures, ...r.warnings].map(f => `${f.rule} ${f.at}`);
+
+test("intentional silence passes without a listening review", () => {
+  for (const score of [undefined, null, { soundtrack: false }, { soundtrack: undefined, music: false }])
+    assert.deepEqual({ ...gradeSoundtrack(score), slides: undefined }, { verdict: "silent", ok: true, failures: [], warnings: [], slides: undefined, review: [] });
+});
+
+test("the engine's own contract rejects a declaration before any measurement", () => {
+  const r = gradeSoundtrack({ slides: { one: { a: { ...bed, everyBars: 2 } } } });
+  assert.equal(r.verdict, "fail");
+  assert.deepEqual(rules(r), ["contract slide:one:a"]);
+});
+
+test("a manifest exposes dead scopes, unreachable cues and sound on quiet slides", () => {
+  const r = gradeSoundtrack({
+    layers: { bed },
+    bands: { lab: { air: { instrument: "air", gain: .01 } }, gone: { air: { instrument: "air" } } },
+    slides: { typo: { a: bed }, code: false, proof: {}, intro: { hit: { instrument: "pluck", notes: [62], cue: { step: 3 } } } },
+  }, { slides: [{ id: "intro", group: "lab", steps: 2 }, { id: "code", quiet: true }, { id: "proof", quiet: true }], dwell: 30 });
+  assert.equal(r.verdict, "fail");
+  assert.deepEqual(rules(r), ["dead-scope slides.typo", "dead-scope bands.gone", "dead-cue slide:intro:hit.cue", "quiet slide proof"]);
+  assert.deepEqual(r.slides.find(s => s.id === "code"), { id: "code", layers: 0, gain: 0, onsets: 0, onsetsPerMinute: 0, peakSources: 0, voiceLimitHit: false });
+});
+
+test("a rejected chord fails even when the admitted sources stay inside the grading budget", () => {
+  const chord = { instrument: "bell", notes: [45, 50, 57, 62, 67, 69, 74, 78], everyBars: 5 };
+  const grade = layers => gradeSoundtrack({ layers }, { slides: [{ id: "start" }], dwell: 5 });
+  assert.equal(grade({ a: chord }).ok, true);
+  const crowded = grade({ a: chord, b: chord });
+  assert.equal(crowded.slides[0].peakSources, 24);
+  assert.deepEqual(rules(crowded), ["voices slide start"]);
+  assert.match(crowded.failures[0].message, /blocked an attack/);
+});
+
+test("a reversed gain cannot hide a dropped chord or double-count the two stress visits", () => {
+  const bell = { instrument: "bell", notes: [45, 50, 57, 62, 67, 69, 74, 78], everyBars: 5,
+    bind: { gain: { source: "--wait", input: [15, 55], range: [.025, 0] } } };
+  const other = { ...bell, bind: { gain: { source: "--wait", input: [55, 95], range: [0, .025] } } };
+  const grade = b => gradeSoundtrack({ slides: { lab: { a: bell, b } } }, { slides: [{ id: "lab" }], dwell: 5 });
+  const crowded = grade(bell);
+  assert.deepEqual(rules(crowded), ["voices slide lab"]);
+  assert.equal(crowded.slides[0].firstOnsetSeconds, .04);
+  const alternating = grade(other);
+  assert.deepEqual(rules(alternating), []);
+  assert.equal(alternating.slides[0].onsets, 1);
+  assert.equal(alternating.slides[0].peakSources, 24);
+  const crossfade = grade({ ...other, bind: { gain: { source: "--wait", input: [15, 55], range: [0, .025] } } });
+  assert.deepEqual(rules(crossfade), ["voices slide lab"]);
+});
+
+test("scalar gain bindings replace the base gain; missing ambient poses can still play it", () => {
+  const layer = { ...bed, gain: .09, bind: { gain: { source: "--signal", range: [.016, .001] } } };
+  const grade = row => gradeSoundtrack({ layers: { a: row, b: row, c: row } }, { slides: [{ id: "walk" }], dwell: 1 });
+  const scalar = grade(layer);
+  assert.deepEqual(rules(scalar), []);
+  assert.equal(scalar.slides[0].gain, .048);
+  const pose = grade({ ...layer, bind: { gain: { ambient: "beam", component: "x", input: [-1, 1], range: [.016, .001] } } });
+  assert.deepEqual(rules(pose), ["headroom slide walk"]);
+  assert.equal(pose.slides[0].gain, .27);
+});
+
+test("stress simulation fails a crowded, hot mix and warns on busy speech and saturated poses", () => {
+  const busy = { instrument: "bell", notes: [60, 64, 67], everyBars: .25, gain: .1 };
+  const r = gradeSoundtrack({ bpm: 240, slides: { talk: { busy, more: { ...busy, notes: [72] }, bed: { ...bed, bind: {
+    cutoff: { ambient: "core", component: "scale", range: [400, 900] },
+    gain: { source: "--energy", range: [.01, .1] } } } } } }, { slides: [{ id: "talk", speech: true }], dwell: 60 });
+  assert.deepEqual(rules(r), ["headroom slide talk", "voices slide talk", "neutral-pose slide:talk:bed.bind.cutoff", "speech-density slide talk"]);
+  const talk = r.slides[0];
+  assert.equal(talk.gain, .3);
+  assert.ok(talk.peakSources > 24 && talk.peakSources <= 32);
+  assert.ok(talk.onsetsPerMinute > 100);
+  assert.match(r.review.find(c => c.id === "bindings").check, /core\.scale.*--energy|--energy.*core\.scale/);
+});
+
+test("a sparse varied score passes objectively but still needs listening; short identical loops warn", () => {
+  const score = { seed: 7, bpm: 72, motifs: { q: { degrees: [1, null, 5] }, a: { degrees: [5, null, 1] }, spare: { degrees: [1] } },
+    bands: { lab: { room: { instrument: "air", gain: .012 }, tick: { instrument: "pulse", notes: [62], everyBars: 1 } } },
+    slides: { intro: { idea: { instrument: "glass", motif: ["q", "a"], everyBars: 4, probability: .5 } } } };
+  const r = gradeSoundtrack(score, { slides: [{ id: "intro", group: "lab", speech: true }], dwell: 120 });
+  assert.equal(r.ok, true);
+  assert.equal(r.verdict, "needs-listening");
+  assert.deepEqual(rules(r), ["short-loop band:lab:tick", "unused motifs.spare"]);
+  assert.ok(r.review.every(c => c.status === "pending"));
+  assert.ok(r.slides[0].onsets > 0);
+  assert.deepEqual(r, gradeSoundtrack(score, { slides: [{ id: "intro", group: "lab", speech: true }], dwell: 120 }));
+});
+
+test("the first attack excludes sustained beds and lookahead beyond the visit", () => {
+  const score = { seed: 1992, bpm: 60, motifs: { pair: { degrees: [null, 2, 1] } },
+    slides: { title: { bed, air: { instrument: "air" }, wind: { instrument: "glass", motif: "pair", everyBars: 12, probability: .55 } } } };
+  const visit = dwell => gradeSoundtrack(score, { slides: [{ id: "title" }], dwell }).slides[0];
+  assert.equal(visit(.5).onsets, 0);
+  const short = visit(49);
+  assert.equal(short.onsets, 0);
+  assert.equal(short.firstOnsetSeconds, undefined);
+  assert.equal(visit(60).firstOnsetSeconds, 49.04);
+});
+
+test("the earliest scheduled attack wins even if a noise cue is queued after a chord", () => {
+  const layers = { chord: { instrument: "pluck", notes: [50, 57] }, click: { instrument: "mechanical", cue: { row: 0 } } };
+  const r = gradeSoundtrack({ slides: { intro: layers } }, { slides: [{ id: "intro" }], dwell: 1 });
+  assert.equal(r.slides[0].firstOnsetSeconds, .01);
+});
+
+test("bounded grading refuses invalid dwell even in a manifest", () => {
+  assert.throws(() => gradeSoundtrack({}, { dwell: Infinity }), /dwell/);
+  assert.throws(() => gradeSoundtrack({}, { slides: [{ id: "x", dwell: -1 }] }), /dwell/);
+});
+
+test("CLI exit codes separate pass, objective failure and unreadable input", t => {
+  const dir = mkdtempSync(join(tmpdir(), "soundtrack-grade-"));
+  t.after(() => rmSync(dir, { recursive: true }));
+  const cli = fileURLToPath(new URL("./soundtrack-grade.mjs", import.meta.url));
+  const run = (...args) => {
+    try {
+      return [0, execFileSync(process.execPath, [cli, ...args], { encoding: "utf8", stdio: "pipe" })];
+    } catch (e) {
+      return [e.status, e.stdout];
+    }
+  };
+  writeFileSync(join(dir, "ok.json"), JSON.stringify({ soundtrack: { layers: { bed } } }));
+  writeFileSync(join(dir, "bad.json"), JSON.stringify({ slides: { x: { a: bed } } }));
+  writeFileSync(join(dir, "slides.json"), JSON.stringify({ slides: [{ id: "y" }] }));
+  const [code, out] = run(join(dir, "ok.json"), "--dwell", "10");
+  assert.equal(code, 0);
+  assert.match(out, /needs-listening[\s\S]*\[ \] silent-control/);
+  assert.equal(run(join(dir, "bad.json"), "--slides", join(dir, "slides.json"), "--dwell", "10")[0], 1);
+  assert.equal(JSON.parse(run(join(dir, "ok.json"), "--json", "--dwell", "10")[1]).verdict, "needs-listening");
+  assert.equal(run(join(dir, "missing.json"))[0], 2);
+});
