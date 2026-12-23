@@ -1,8 +1,8 @@
-### When the donor runs out {#donor}
+### Without more methanol, PCE loss slowed. {#donor}
 
 #### Summary
 
-Dechlorination slowed when the electron donor ran short. Restoring methanol renewed both methane output and PCE degradation; adding hydrogen in a separate experiment supported more PCE consumption, with vinyl chloride as the main product.
+PCE degradation slowed when no new methanol was added. Restoring methanol renewed both methane output and PCE degradation; adding hydrogen in a separate experiment supported more PCE consumption, with vinyl chloride as the main product.
 
 #### Keywords
 
@@ -13,7 +13,7 @@ electron donor, methanol, hydrogen, methane, PCE, reductive dechlorination, viny
 - An electron donor supplies reducing power. The researchers watched two different signals: cumulative methane and how fast PCE disappeared.
 - With no new methanol, methane output leveled off and PCE loss slowed.
 - Adding methanol again got both moving. Methane output rose and PCE disappeared faster.
-- Hydrogen helped in a separate comparison: 13.7 micromoles of PCE over 216 days versus 3.48 over 198 days without added hydrogen. Those are PCE totals, and with hydrogen the main product was vinyl chloride, not ethylene.
+- The separate hydrogen comparison tracks disappearance, not completion. More PCE was consumed in the bottle that got hydrogen, but most of the product was still on the near side of the lock.
 
 #### Steps
 

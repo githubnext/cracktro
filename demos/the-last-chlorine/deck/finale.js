@@ -41,8 +41,8 @@ window.CracktroDeck.slide({
       ...[-30, 30].map(cx => s("circle", { cx, r: 20, fill: deep, stroke: color, "stroke-width": 5 })),
       tag ? s("g", {},
         path("M-30 -20Q-30 -61 14 -61", { stroke: amber, "stroke-width": 4 }),
-        s("circle", { cx: 30, cy: -61, r: 24, fill: amber }),
-        label(30, -53, "Cl", deep, { "text-anchor": "middle" })) : null);
+        s("circle", { cx: 30, cy: -61, r: 24, fill: deep, stroke: amber, "stroke-width": 4 }),
+        label(30, -53, "Cl", amber, { "text-anchor": "middle" })) : null);
 
     const lock = s("svg", {
       class: "lc-finale-lock", viewBox: "0 0 950 430", role: "img",
@@ -84,8 +84,8 @@ window.CracktroDeck.slide({
       lead: "In both reports, the starting solvent is absent.",
       visual: h("div", { class: "lc-finale-stage" },
         h("div", { class: "lc-finale-reports" },
-          report("A", "Ethylene was present before.", "The report does not trace its source."),
-          report("B", "Traced ethylene formed.", h("strong", {}, "Vinyl chloride remains.")),
+          report("A", "Ethylene was present at baseline.", "No tracer links it to the solvent."),
+          report("B", "The solvent's tag reached ethylene.", h("strong", {}, "Vinyl chloride remains.")),
           toggle),
         h("figure", { class: "lc-finale-viz" }, lock, punch)),
       readout: readout.el,

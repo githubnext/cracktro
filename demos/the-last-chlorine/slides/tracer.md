@@ -1,4 +1,4 @@
-### The label shows where the carbon went. {#tracer}
+### Tagged carbon from PCE reached ethylene. {#tracer}
 
 #### Summary
 

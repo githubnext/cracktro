@@ -83,7 +83,7 @@ window.CracktroDeck.slide({
         more));
     const el = lcFrame({
       kicker: "Tracer / Where did the carbon go?",
-      title: "The label shows where the carbon went.",
+      title: "Tagged carbon from PCE reached ethylene.",
       lead: "The researchers put a radioactive carbon tag on PCE. Then they looked for it in vinyl chloride and ethylene.",
       visual,
       readout: readout.el,

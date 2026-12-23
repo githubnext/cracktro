@@ -71,6 +71,7 @@ window.CracktroDeck.slide({
     .lc-donor-value { font:700 42px/1.1 var(--lc-mono); white-space:nowrap; }
     .lc-donor-value span { font-size:23px; }
     .lc-donor-duration { margin-top:6px; color:var(--lc-muted); font:700 20px/1.2 var(--lc-mono); }
+    .lc-donor-h2:not(.is-shown) { visibility:hidden; }
     .lc-donor-h2.is-shown .lc-donor-ticket { border-style:solid; }
     .lc-donor-h2.is-shown .lc-donor-measure { opacity:1; transform:none; }
     .lc-donor-result { opacity:0; transition:opacity .4s ease; }
@@ -154,7 +155,7 @@ window.CracktroDeck.slide({
     ];
     const el = lcFrame({
       kicker: "Limits / Electron supply",
-      title: "When the donor runs out",
+      title: "Without more methanol, PCE loss slowed.",
       lead: "Electron donors supply reducing power. Follow methane output and solvent loss as separate signals.",
       visual,
       readout: readout.el,
@@ -174,8 +175,10 @@ window.CracktroDeck.slide({
             part.setAttribute("aria-hidden", String(i < 3));
           }
           next.setAttribute("aria-disabled", String(i === total));
-          next.textContent = i === total ? "Comparisons complete" : "Next comparison →";
-          readout.set(i ? descriptions[i - 1] : "Two notebook entries: a methanol pause and restart, then a separate hydrogen comparison.", !instant);
+          next.textContent = ["Show methanol pause →", "Resume methanol →", "Compare added hydrogen →", "Comparisons shown"][i];
+          readout.set(i === total
+            ? "Faster loss of the starting solvent tells you little about how far the reaction went."
+            : i ? descriptions[i - 1] : "What changes if the culture gets no more methanol?", !instant);
         },
       }),
       notes: "What: Follow cumulative methane and PCE loss before and after methanol is added again, then compare separate bottles with and without added hydrogen.\nWhy: Donor supply sustained dechlorination, but greater PCE consumption was not evidence of greater ethylene yield.\nWhen: Ask what each signal measures before advancing to the reported totals. Point out the unequal observation periods and the principal product.",

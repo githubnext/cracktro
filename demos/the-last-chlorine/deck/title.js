@@ -35,8 +35,8 @@ window.CracktroDeck.slide({
       ...[-23, 23].map(cx => s("circle", { cx, r: 15, fill: deep, stroke: color, "stroke-width": 4 })),
       tag ? s("g", {},
         path("M-23 -15Q-23 -47 10 -47", { stroke: amber, "stroke-width": 3 }),
-        s("circle", { cx: 28, cy: -47, r: 18, fill: amber }),
-        s("text", { x: 28, y: -41, fill: deep, "text-anchor": "middle", "font-family": "var(--lc-mono)", "font-weight": 700, "font-size": 18 }, "Cl")) : null);
+        s("circle", { cx: 28, cy: -47, r: 18, fill: deep, stroke: amber, "stroke-width": 3 }),
+        s("text", { x: 28, y: -41, fill: amber, "text-anchor": "middle", "font-family": "var(--lc-mono)", "font-weight": 700, "font-size": 18 }, "Cl")) : null);
 
     const upstream = "M18 224C198 224 196 119 390 120C590 120 639 224 807 224H874V315H807C639 315 582 419 390 401C206 384 172 342 18 356Z";
     const basin = "M890 224H952C1100 224 1123 140 1266 140H1506C1612 140 1680 194 1680 270S1609 398 1506 398H1266C1116 398 1098 315 952 315H890Z";
@@ -53,7 +53,7 @@ window.CracktroDeck.slide({
       path(basin, { fill: cyan, "fill-opacity": .07 }),
       path("M22 289C186 289 244 230 389 237C522 243 626 297 808 270H849", { stroke: muted, "stroke-opacity": .5, "stroke-width": 2, "stroke-dasharray": "4 13" }),
       path("M916 270H1085C1197 270 1193 193 1307 193H1494C1578 193 1628 228 1628 270S1574 345 1494 345H1307C1200 345 1189 287 1102 287", { stroke: cyan, "stroke-opacity": .33, "stroke-width": 2, "stroke-dasharray": "4 13" }),
-      s("g", { opacity: .55 }, hull(246, 275, true, amber, .86), hull(481, 276, true, amber, .86)),
+      s("g", { opacity: .68 }, hull(246, 275, true, amber, .86), hull(481, 276, true, amber, .86)),
       s("g", { class: "lc-cover-arrival" }, hull(795, 270, true, amber, 1.25)),
       s("g", {},
         s("rect", { x: 863, y: 202, width: 38, height: 135, rx: 5, fill: deep, stroke: amber, "stroke-width": 3 }),

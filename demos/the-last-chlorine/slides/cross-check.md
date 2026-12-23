@@ -1,4 +1,4 @@
-### Ethylene rose as vinyl chloride fell. {#cross-check}
+### Ethylene gained some of the label. {#cross-check}
 
 #### Summary
 

@@ -15,7 +15,7 @@
       gap: 15px;
       padding: 66px 100px 75px;
       color: var(--lc-ink);
-      background: radial-gradient(ellipse at 75% 65%, #103943 0, var(--lc-deep) 46%, #07151c 87%);
+      background: var(--lc-deep);
       font: 400 30px/1.26 system-ui, sans-serif;
     }
     .lc :is(h1, h2, h3, p) { margin: 0; color: inherit; }

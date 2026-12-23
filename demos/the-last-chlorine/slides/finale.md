@@ -11,7 +11,7 @@ report interpretation, disappearance, tracer, product origin, residual vinyl chl
 #### Captions
 
 - The starting solvent is absent from both reports. A already had ethylene; B traces newly formed ethylene to the solvent, but vinyl chloride remains. Which report shows complete conversion?
-- Neither. A can’t tell you where the ethylene came from. B proves some solvent made it through, not that it all did. Gone does not mean finished.
+- Neither. A leaves you without a trail to follow. B gives you a trail, but some material is still on the near side of the lock. Detection, origin, and extent answer three different questions.
 
 #### Steps
 
@@ -19,7 +19,7 @@ report interpretation, disappearance, tracer, product origin, residual vinyl chl
 
 #### Reading
 
-[{"type":"text","text":"Two hypothetical laboratory reports say the starting solvent is absent. In report A, ethylene was present before, so the report does not establish where the observed ethylene came from. In report B, traced ethylene formed from the starting solvent, but vinyl chloride remains. The orange lock shows the distinction: cyan ethylene is already beyond it, while a vinyl chloride unit with its chlorine tag is still waiting. Reveal answer (or Next) marks the remaining unit and explains why neither report proves complete conversion. Back or Reset question returns to the prompt. Gone does not mean finished."}]
+[{"type":"text","text":"Two hypothetical laboratory reports say the starting solvent is absent. Report A detects ethylene at baseline, but gives no tracer link to the solvent. Report B follows the solvent's carbon tag to newly formed ethylene, but vinyl chloride remains. The orange lock shows the distinction: cyan ethylene is already beyond it, while a vinyl chloride unit with its chlorine tag is still waiting. Reveal answer (or Next) marks the remaining unit and explains why neither report proves complete conversion. Back or Reset question returns to the prompt. Gone does not mean finished."}]
 
 #### Visualization
 

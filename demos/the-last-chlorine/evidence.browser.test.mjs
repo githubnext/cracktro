@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
 
-test("the tracer comparison and finale distinguish origin from complete conversion", async t => {
+test("the paper evidence retains its context and the finale distinguishes origin from complete conversion", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -18,6 +18,11 @@ test("the tracer comparison and finale distinguish origin from complete conversi
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
 
+  await page.goto(`${url}?motion=0#vinyl-queue`);
+  await page.keyboard.press("ArrowRight");
+  await page.getByText("7.64 µmol VC had accumulated", { exact: true }).waitFor();
+  await page.getByText("PCE additions stopped on day 55", { exact: true }).waitFor();
+
   await page.goto(`${url}?motion=0#tracer`);
   const trace = page.locator(".lc-tracer-chart");
   await page.getByRole("button", { name: /Show methanol/ }).click();
@@ -28,6 +33,12 @@ test("the tracer comparison and finale distinguish origin from complete conversi
   assert.equal(await trace.locator(".lc-tracer-sample.shown").count(), 2);
   assert.match(await trace.getAttribute("aria-label"), /radiocarbon remaining per bottle/);
   await page.getByText("Remaining label per bottle, not starting yield.", { exact: true }).waitFor();
+
+  await page.goto(`${url}?motion=0#methanogens`);
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await page.getByText("No repeat shown for TCE", { exact: true }).waitFor();
+  await page.getByText("PCE stop reported", { exact: true }).waitFor();
 
   await page.goto(`${url}?motion=0#finale`);
   const verdict = page.getByText("Gone does not mean finished.");

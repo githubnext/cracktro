@@ -88,8 +88,8 @@ window.CracktroDeck.slide({
     const pceBefore = cell(signal("Methane on"), signal("PCE degraded"));
     const tceFirst = cell(signal("Methane off", true), signal("TCE stop reported", true));
     const pceFirst = cell(signal("Methane off", true), signal("PCE still declined"));
-    const tceRepeat = cell(h("p", { class: "lc-bes-aside" }, "Both already halted"));
-    const pceRepeat = cell(signal("Methane off", true), signal("PCE loss stopped", true));
+    const tceRepeat = cell(h("p", { class: "lc-bes-aside" }, "No repeat shown for TCE"));
+    const pceRepeat = cell(signal("Methane off", true), signal("PCE stop reported", true));
     tceBefore.show(true);
     pceBefore.show(true);
     const test = h("div", { class: "lc-bes-panel" },
@@ -106,8 +106,8 @@ window.CracktroDeck.slide({
         pceBefore.el, pceFirst.el, pceRepeat.el),
       h("p", { class: "lc-bes-legend" }, "Switches show whether activity continued, not its rate or concentration."));
     const branches = h("div", { class: "lc-bes-branches" },
-      h("div", { class: "lc-bes-branch" }, h("strong", {}, "Direct role"), "Methanogens may take part in dechlorination."),
-      h("div", { class: "lc-bes-branch" }, h("strong", {}, "Indirect support"), "Methanogens may affect other microbes that do the chemistry."));
+      h("div", { class: "lc-bes-branch" }, h("strong", {}, "Direct role"), "Methane-producing microbes may take part in dechlorination."),
+      h("div", { class: "lc-bes-branch" }, h("strong", {}, "Indirect support"), "They may affect other microbes that do the chemistry."));
     const boundary = h("p", { class: "lc-bes-boundary" }, "The test did not identify who converted vinyl chloride to ethylene.");
     const inference = h("div", { class: "lc-bes-panel lc-bes-inference" },
       h("div", { class: "lc-bes-index" }, "Interpretation"),
@@ -121,12 +121,12 @@ window.CracktroDeck.slide({
     const readout = lcReadout();
     const descriptions = [
       "First BES addition: methane stopped immediately in both cultures. The authors reported TCE degradation stopped immediately, but PCE still declined.",
-      "Only after repeated additions of BES did PCE degradation stop.",
+      "The authors reported PCE degradation stopped after repeated BES additions. Fig. 5 shows no repeat for TCE.",
       "The mixed-culture test suggested a role for methanogens, but could not distinguish a direct role from indirect support or assign the last step.",
     ];
     const el = lcFrame({
       kicker: "Limits / Inhibitor test",
-      title: "Methane stopped. Did dechlorination?",
+      title: "Methane stopped before PCE loss did.",
       lead: "BES inhibits methane production. Compare the immediate response in the TCE and PCE cultures.",
       visual: h("div", { class: "lc-bes-board" }, test, inference),
       readout: readout.el,

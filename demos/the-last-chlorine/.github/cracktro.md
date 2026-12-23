@@ -10,9 +10,9 @@ visualization: editorial
 # The Last Chlorine
 
 An interactive reading of the 1989 laboratory study by David L. Freedman and
-James M. Gossett. Original vector diagrams and reported measurements explain how
-the authors traced two groundwater pollutants to ethylene without showing
-complete removal of vinyl chloride in the tested bottles.
+James M. Gossett. Original diagrams and reported measurements show ethylene
+formation from PCE and TCE, with a carbon tracer linking PCE to ethylene.
+None of the tested bottles cleared all its vinyl chloride.
 
 ## Audience
 

@@ -38,9 +38,9 @@ window.CracktroDeck.slide({
       {
         locator: "FIG. 1 · I-1",
         name: "First culture",
-        earlier: [["vc", "VC had accumulated"], ["note", "PCE additions then stopped"]],
+        earlier: [["vc", "7.64 µmol VC had accumulated"], ["note", "PCE additions stopped on day 55"]],
         later: [["vc", "VC fell; some remained"], ["eth", "ETH rose"], ["note", "Leakage may explain part of the decline."]],
-        summary: "Fig. 1: after PCE additions stopped, vinyl chloride fell but did not disappear. Ethylene rose. Leakage may have contributed to the decline.",
+        summary: "Fig. 1: on day 55, PCE additions stopped with 7.64 µmol of vinyl chloride present. Ethylene then rose, but some vinyl chloride remained; leakage may explain part of its decline.",
       },
       {
         locator: "FIG. 2 · UPPER",
@@ -60,10 +60,13 @@ window.CracktroDeck.slide({
     const intro = "The original figures track amounts. These lanes show only the order and direction of changes.";
     const readout = lcReadout();
     const text = (x, y, cls, value) => s("text", { x, y, class: cls }, value);
-    const glyph = (kind, x, y) => s("g", { class: `vq-${kind}`, transform: `translate(${x} ${y})` },
-      kind === "vc"
-        ? s("path", { d: "M-10-12h20l8 12-8 12h-20l-8-12Z", fill: "none", stroke: "currentColor", "stroke-width": 3 })
-        : s("path", { d: "M-17 0h34M-9 0a6 6 0 1 0-12 0 6 6 0 1 0 12 0M21 0a6 6 0 1 0-12 0 6 6 0 1 0 12 0", fill: "currentColor", stroke: "currentColor", "stroke-width": 3 }));
+    const glyph = (kind, x, y) => s("g", {
+      class: `vq-${kind}`, transform: `translate(${x} ${y})`, stroke: "currentColor", "stroke-width": 3,
+    },
+      s("path", { d: "M-9-2H9M-9 2H9", fill: "none" }),
+      s("circle", { cx: -12, r: 5, fill: "var(--lc-deep)" }),
+      s("circle", { cx: 12, r: 5, fill: "var(--lc-deep)" }),
+      kind === "vc" ? s("path", { d: "M12-5v-6h10m-6-4h8v8h-8Z", fill: "currentColor" }) : null);
     const entries = (cls, x, rows) => s("g", { class: cls },
       rows.map(([kind, value], i) => {
         const y = rows.length === 1 ? 76 : 49 + i * 37;
