@@ -34,3 +34,42 @@ test("definition renders a dictionary entry, marks the slide for Story Rank and 
   await page.keyboard.press("ArrowLeft");
   await second.waitFor({ state: "hidden" });
 });
+
+test("acronym opens an inline definition without moving the deck and returns focus on close", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce", hasTouch: true });
+  await page.goto(new URL("./definition.browser.fixture.html#intro", import.meta.url).href);
+  const slide = page.locator(".slide.active").filter({ has: page.getByRole("heading", { name: "Intro" }) });
+  const trigger = slide.getByRole("button", { name: "CI", exact: true });
+  const dialog = page.getByRole("dialog", { name: "CI Continuous integration" });
+  await trigger.waitFor();
+  assert.equal(await trigger.count(), 1);
+  assert.match(await slide.locator("p").first().innerText(), /CI gives fast feedback/);
+  assert.equal(await dialog.count(), 0, "the definition does not open on slide entry");
+  assert.deepEqual(await page.evaluate(() => window.acronymErrors), ["term", "expansion", "text"]
+    .map(key => `CracktroDeck.acronym: ${key} must be a nonempty string`));
+
+  await trigger.focus();
+  for (const open of [() => page.keyboard.press("Enter"), () => page.keyboard.press("Space"), () => trigger.tap()]) {
+    await open();
+    await dialog.waitFor();
+    assert.equal(await dialog.getByRole("heading", { name: "CI", exact: true }).innerText(), "CI");
+    assert.equal(await dialog.getByText("Automated checks run whenever code changes.").count(), 1);
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await slide.count(), 1, "dialog keeps keys out of navigation");
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "hidden" });
+    await slide.locator(".cr-acronym:focus").waitFor();
+  }
+  await trigger.click();
+  await dialog.getByRole("button", { name: /Close/ }).click();
+  await dialog.waitFor({ state: "hidden" });
+  await slide.locator(".cr-acronym:focus").waitFor();
+
+  await slide.getByRole("button", { name: "Show evidence" }).click();
+  await page.getByRole("dialog", { name: "Example issue", exact: true }).waitFor();
+});

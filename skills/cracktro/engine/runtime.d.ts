@@ -692,6 +692,7 @@ declare namespace CracktroDeck {
     head: API["head"];
     card: API["card"];
     definition: API["definition"];
+    acronym: API["acronym"];
     font: API["font"];
     compare: API["compare"];
     sound: Sound;
@@ -1106,6 +1107,14 @@ declare namespace CracktroDeck {
     seeAlso?: string[];
     /** Reveal each sense after the first as one presenter step (default false: all senses at once). */
     reveal?: boolean;
+  }
+
+  /** Plain-text content for the inline `acronym(cfg)` definition. */
+  interface Acronym {
+    /** The letters as they appear on the slide, e.g. `CI`. */
+    term: string;
+    expansion: string;
+    text: string;
   }
 
   /** A phone dialog for `phone(cfg)`: one user message in a full-screen phone (GitHub app chat), e.g. the prompt that started a workflow. */
@@ -1765,6 +1774,8 @@ declare namespace CracktroDeck {
     card(label: Child, title: Child, ...body: Child[]): HTMLElement;
     /** A dictionary entry slide (`section.slide.cr-def`) defining one term: headword, pronunciation, part of speech, numbered senses with examples, origin and see-also. Returns a complete slide marked `definition: true`; Story Rank exempts it when slides.md declares `slide-type: definition`. Throws on an invalid config. */
     definition(cfg: Definition): Slide & { definition: true };
+    /** Returns an inline button opening a compact definition dialog. Insert at the first on-slide use only. */
+    acronym(cfg: Acronym): HTMLButtonElement;
     /** Frame a local manifest asset with its alt. Generated and AI-edited frames require at least 196 × 56 stage pixels for the automatic “Made by AI” disclosure. */
     image(id: string, options?: ImageOptions): HTMLElement;
     /** Manage descendant data-step items (integer 0..n) with cr-reveal-item and exactly one cr-reveal-future/current/previous class, and toggle cr-reveal-lit on descendants whose data-lit lists the current step ("1 3"). Mirrors the step on `el.dataset.step`, snaps to step `n` with `cr-still` on `still()`, and calls `options.onStep(step, n, meta)` after every change. n is the consumable press count; omitted/0 keeps every item current and visible. Items are captured at construction. Throws on invalid counts, markers or options. */
