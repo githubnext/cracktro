@@ -1,16 +1,16 @@
 window.CracktroDeck.slide({
   id: "ride-the-order",
   scope: true,
-  build({ hbib, C, diorama, terrain }) {
+  build({ hbib, C, diorama, terrain, battleLight }) {
     return diorama({
       id: "ride-the-order", group: "trap", kicker: "Battlefield signals / Couriers", title: "An order takes hours",
       foot: ["18 June 1815. ", hbib("grouchy-walhain", "George Hooper"),
         " estimated the delivery time. Accounts differ. The road is illustrative."],
       beats: [
-        { when: "10:00", cam: { p: [0, 4, 11], t: [0, 1.2, 0], f: 34 },
+        { when: "10:00", light: battleLight(10), cam: { p: [0, 4, 11], t: [0, 1.2, 0], f: 34 },
           say: "Your chief of staff, Soult, writes to Marshal Grouchy. A courier must find him while his army is on the move.",
           alt: "A mounted courier waits beside French headquarters. Across the scene, blue ranks mark Grouchy’s force." },
-        { when: "About 13:00", say: "By one account, the ride takes nearly three hours. By the time Grouchy reads your morning order, the battle has begun.",
+        { when: "About 13:00", light: "noon", say: "By one account, the ride takes nearly three hours. By the time Grouchy reads your morning order, the battle has begun.",
           alt: "The courier has crossed the road to Grouchy’s troops. The order dated ten in the morning arrives in the afternoon." },
       ],
       labels: [

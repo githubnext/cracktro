@@ -20,8 +20,7 @@
     scope: true,
     css: `
       .hour-sky { position: absolute; inset: 0; background:
-        linear-gradient(180deg, #12121d 24%, transparent 74%), linear-gradient(90deg, #35508c, #5a5a7a 38%, #a8502e 72%, #2a1f4a);
-        background-size: 100% 100%, 400% 100%; background-position: 0 0, calc(var(--day, 0) * 100%) 0; }
+        linear-gradient(180deg, #12121d 24%, #12121d55 74%), linear-gradient(var(--sky, #35508c), var(--horizon, #35508c)); }
       .wl-hour-by-hour .hs { position: absolute; left: 0; top: 40px; color: var(--text); mask-image: none; }
       .wl-hour-by-hour .hs-date { display: none; }
       .hour-clock { position: absolute; right: 64px; top: 54px; font: 800 92px/1 var(--mono); color: var(--soft); }
@@ -64,14 +63,14 @@
       .hour-note p { font-size: 28px; line-height: 1.3; }
       .hour-note p + p { margin-top: 6px; font: 600 20px/1.3 var(--mono); color: var(--soft); }
     `,
-    build({ h, hbib, scene, Brush, terrain, landmarks, ground, lights, rgb, smooth, mix }) {
+    build({ h, hbib, scene, Brush, terrain, landmarks, ground, battleLight, rgb, smooth, mix }) {
       const sky = h("div", { class: "hour-sky", "aria-hidden": "true" });
       const field = h("div", { class: "hour-field", "aria-hidden": "true" });
       const map = h("div", { class: "hour-map wl-panel" }, field,
         h("div", { class: "hour-key" }, ["French", "Allies", "Prussians"].map(side =>
           h("span", { style: `--c:${SIDES[side]}` }, side))));
       const times = EVENTS.map(([time]) => Date.parse(`1815-06-18T${time}:00Z`));
-      let battleTime = times[0], paintedTime;
+      let battleTime = times[0], paintedTime, lighting;
       // The widget's own clock shows whole hours; this one shows the time under the marker.
       const clock = h("div", { class: "hour-clock", "aria-hidden": "true" });
       const timeline = window.CracktroDeck.aw.history({
@@ -80,9 +79,13 @@
         events: EVENTS.map(([time, title, side, what, big]) => ({ date: `1815-06-18T${time}`, title, sub: `${side}: ${what}`, color: SIDES[side], big })),
         onProgress: (day, ms) => {
           battleTime = ms;
-          sky.style.setProperty("--day", day.toFixed(4));
+          const time = new Date(Math.round(ms / 3e5) * 3e5);
+          lighting = battleLight(time.getUTCHours() + time.getUTCMinutes() / 60);
+          const color = channels => `rgb(${channels.map(c => Math.round(c * 255)).join(" ")})`;
+          sky.style.setProperty("--sky", color(lighting.top));
+          sky.style.setProperty("--horizon", color(lighting.low));
           sky.classList.toggle("full", day === 1);
-          clock.textContent = new Date(Math.round(ms / 3e5) * 3e5).toISOString().slice(11, 16);
+          clock.textContent = time.toISOString().slice(11, 16);
         },
       });
       timeline.el.setAttribute("data-cr-chart", "");
@@ -105,7 +108,7 @@
         host: field, brush: Brush, pixel: 1,
         layers: { ground: { capacity: 4800 }, army: { capacity: 240, glow: true } },
         camera: () => ({ position: [4, 74, 32], target: [4, 0, 3], fov: 34 }),
-        light: () => ({ ...lights.noon, fog: [160, 300], low: ink }),
+        light: () => ({ ...lighting, fog: [160, 300] }),
         statics({ ground: land }) {
           terrain(land, { x0: -36, x1: 44, z0: -30, z1: 30 });
           landmarks(land);
