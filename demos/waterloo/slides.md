@@ -722,7 +722,7 @@ French artillery, 12-pounder, gun crew, loading, recoil
 
 #### Steps
 
-- The loaders move away from the barrel.
+- The loader moves away from the barrel.
 - The cannon rolls backwards as smoke spreads.
 - The crew brings the gun forward again.
 

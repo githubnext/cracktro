@@ -81,11 +81,28 @@ window.WaterlooArmies = (() => {
     }
 
     /** A 12-pounder facing its heading. `sink` buries the wheels, `recoil` rolls it back. */
-    cannon(x, y, z, yaw, { scale = 1, sink = 0, recoil = 0, tilt = 0, wheel = 0, barrel = C.brass } = {}) {
+    cannon(x, y, z, yaw, { scale = 1, sink = 0, recoil = 0, tilt = 0, wheel = 0, barrel = C.brass, detailed = false } = {}) {
       this.at(x - Math.sin(yaw) * recoil, y - sink, z - Math.cos(yaw) * recoil, yaw, scale, tilt);
       for (const side of [-.46, .46]) {
-        for (let i = 0; i < 4; i++) this.box(side, .46, 0, .1, .92, .2, i % 2 ? C.wood : C.woodDark, i * Math.PI / 4 + wheel);
+        if (detailed) {
+          for (let i = 0; i < 6; i++) this.box(side, .46, 0, .06, .84, .045, C.wood, i * Math.PI / 6 + wheel);
+          for (let i = 0; i < 24; i++) {
+            const a = i * Math.PI / 12 + wheel, y = Math.cos(a), z = Math.sin(a);
+            this.box(side, .46 + .42 * y, .42 * z, .09, .06, .12, C.wood, a)
+              .box(side, .46 + .45 * y, .45 * z, .1, .02, .12, C.dark, a);
+          }
+          this.box(side, .46, 0, .18, .15, .15, C.woodDark)
+            .box(side * 1.25, .46, 0, .04, .075, .075, C.brass);
+        } else {
+          for (let i = 0; i < 4; i++) this.box(side, .46, 0, .1, .92, .2, i % 2 ? C.wood : C.woodDark, i * Math.PI / 4 + wheel);
+        }
         this.box(side * 1.12, .46, 0, .06, .18, .18, C.black);
+      }
+      if (detailed) {
+        for (const z of [-.26, .05, .83]) this.box(0, .64 + .06 * z, z, .27, .27, .055, C.gold, -.06);
+        this.box(0, .7, 1.045, .18, .18, .015, C.black, -.06);
+        for (const side of [-.2, .2]) this.box(side, .49, -.2, .12, .23, 1.12, C.wood, -.16)
+          .box(side, .6, 0, .17, .13, .12, C.dark);
       }
       this.box(0, .46, 0, .96, .12, .14, C.woodDark).box(0, .36, -.66, .24, .16, 1.4, C.wood, -.2);
       this.box(0, .66, .3, .24, .24, 1.3, barrel, -.06).box(0, .7, .98, .3, .3, .12, barrel, -.06);
