@@ -111,16 +111,16 @@ export async function stagePagesDemos(site, starterGraph = false, {
       throw new Error(`${demo}: expected the checkout's shared or standalone runtime script`);
     }
     const localSim = 'src="../../skills/cracktro/engine/sim.js"';
-    const localVoxel = 'src="../../skills/cracktro/engine/voxel.js"';
+    const helpers = ["voxel.js", "measurements.js"].filter(file => html.includes(`src="../../skills/cracktro/engine/${file}"`));
     const publishedHtml = html
       .replace(localRuntime, 'src="../../runtime.js"')
       .replace(standaloneRuntime, 'src="../../runtime.js"')
       .replace(localSim, 'src="../../sim.js"')
-      .replace(localVoxel, 'src="../../voxel.js"');
+      .replace(/src="\.\.\/\.\.\/skills\/cracktro\/engine\/(voxel|measurements)\.js"/g, 'src="../../$1.js"');
     // sim.js loads knobs.js from beside itself, so both sit next to the site runtime.
     if (html.includes(localSim)) await Promise.all(["sim.js", "knobs.js"].map(file =>
       cp(new URL(`../../skills/cracktro/engine/${file}`, import.meta.url), join(site, file))));
-    if (html.includes(localVoxel)) await cp(new URL("../../skills/cracktro/engine/voxel.js", import.meta.url), join(site, "voxel.js"));
+    await Promise.all(helpers.map(file => cp(new URL(`../../skills/cracktro/engine/${file}`, import.meta.url), join(site, file))));
     const destination = join(site, "demos", demo);
     await mkdir(destination, { recursive: true });
     // Let in-flight writes finish before callers can clean up a failed staging directory.
