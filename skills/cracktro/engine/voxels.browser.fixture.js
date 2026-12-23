@@ -1,6 +1,6 @@
 import { Renderer, Scene, slide } from "./cracktro3d.js";
 import { count, dimensions, index, packDense } from "./voxel-bricks.js";
-import { compile, createVoxelPass, prepareRaycast } from "./voxels.js";
+import { compile, createVoxelPass, prepareRaycast, register } from "./voxels.js";
 
 const canvas = document.querySelector("canvas");
 const result = document.querySelector("output");
@@ -250,6 +250,85 @@ async function deckChecks(forced) {
   check(mint > 100, `capture did not include the completed deck (${mint})`);
 }
 
+async function writers() {
+  const source = { type: "generator", program: "city", seed: 42, params: { pitch: 8, width: 8, height: 1, risk: 1 },
+    bricks: [[0,0,0],[1,0,0]] };
+  const city = { id: "city", size: [24,1,8], cellSize: .12, palette: {
+    base: { color: "#ff0000" }, roof: { color: "#00ff00" }, high: { color: "#0000ff" },
+  }, source, render: { debug: "material" }, editable: true, maxPatches: 3 };
+  const scene = { camera: { type: "orthographic", position: [0,0,5], height: 3.6 } };
+  const compiled = compile({ scene, volumes: [city] });
+  await compiled.prepare();
+  const handles = [], draws = [], words = [];
+  for (const kind of ["Texture","Program","Buffer","VertexArray","Framebuffer"]) {
+    const create = gl[`create${kind}`].bind(gl);
+    gl[`create${kind}`] = () => {
+      const handle = create();
+      handles.push([kind, handle]);
+      return handle;
+    };
+  }
+  const instanced = gl.drawArraysInstanced.bind(gl), upload = gl.texSubImage3D.bind(gl);
+  let failAt = -1;
+  gl.drawArraysInstanced = (...args) => {
+    draws.push(args[3]);
+    if (draws.length === failAt) gl.useProgram(null);
+    instanced(...args);
+  };
+  gl.texSubImage3D = (...args) => {
+    if (args[9] === gl.UNSIGNED_INT) words.push(args[10][args[11]]);
+    upload(...args);
+  };
+  const make = model => new Renderer(canvas, new Scene(model.scene), model.options);
+  const renderer = make(compiled);
+  const sample = snapshot => {
+    renderer.render({}, snapshot);
+    check(!gl.getError(), "GL error during writer composition");
+    return [pixel(28)[0],pixel(60)[0],pixel(92)[0]].join();
+  };
+  check(sample() === "2,2,0" && draws.join() === "2", `generator job count or pixels ${draws}`);
+  const edit = (x, to) => ({ volume: "city", coord: [x,0,0], edit: { from: 2, to } });
+  const a = { revision: 1, bricks: [edit(0,3)] };
+  const b = { revision: 2, bricks: [edit(0,1),edit(1,3)] };
+  check(sample(a) === "3,2,0" && (words.at(-1) & 0x40000000), "first edit did not publish owner B");
+  check(sample({ ...a }) === "3,2,0" && draws.join() === "2,1" && !compiled.diagnostics[0].uploadedBytes, "duplicate generation");
+  check(sample(b) === "1,3,0" && draws.join() === "2,1,1,1" && !(words.at(-2) & 0x40000000) &&
+    (words.at(-1) & 0x40000000), "simultaneous opposite owners");
+  check(sample(a) === "3,2,0", "writer did not rewind to absolute snapshot");
+  const previous = words.length;
+  failAt = draws.length + 2;
+  let failed;
+  try { sample(b); } catch (error) { failed = error.message; }
+  check(failed?.includes("ownership") && words.length === previous && !gl.getParameter(gl.FRAMEBUFFER_BINDING),
+    "failed writer published pages or leaked framebuffer");
+  check(sample(a) === "3,2,0", "partial update corrupted a live slot");
+  check(sample(b) === "1,3,0", "failed revision could not retry");
+  renderer.dispose();
+  const restored = make(compiled);
+  restored.render({}, b);
+  check(pixel(28)[0] === 1 && pixel(60)[0] === 3, "regeneration did not reproduce the snapshot");
+  restored.dispose();
+  const shared = compile({ scene, volumes: [{ ...city, size: [16,1,8], maxPatches: 1,
+    source: { type: "cells", cells: [[4,0,4,2],[12,0,4,2]] } }] });
+  await shared.prepare();
+  const fork = make(shared);
+  check(shared.diagnostics[0].deduplicated === 1, "editable static checkpoint did not share the tile");
+  fork.render({}, a);
+  check(pixel(46)[0] === 3 && pixel(78)[0] === 2, "editing one page changed a shared tile");
+  fork.dispose();
+  for (const [kind, handle] of handles) check(!gl[`is${kind}`](handle), `writer leaked ${kind}`);
+
+  register("slice", new URL("./voxels.browser.fixture.glsl", import.meta.url), { z: 3 });
+  const custom = compile({ scene, volumes: [{ ...city, editable: false, maxPatches: 0,
+    source: { type: "generator", program: "slice", seed: 137, params: { z: 5 } },
+    channels: ["material","story"], render: { debug: "story" } }] });
+  await custom.prepare();
+  const standalone = make(custom);
+  standalone.render();
+  check(pixel()[0] === 137 && !gl.getError(), "registered RG8UI shader");
+  standalone.dispose();
+}
+
 async function run() {
   if (location.search === "?forced") return deckChecks(true);
   const sources = await prepareRaycast();
@@ -257,6 +336,7 @@ async function run() {
   composition(sources);
   await workerSources();
   await predicatesAndPatches();
+  await writers();
   await deckChecks(false);
 }
 run().then(() => { result.dataset.status = "ok"; }, e => { result.dataset.status = e.stack || String(e); });

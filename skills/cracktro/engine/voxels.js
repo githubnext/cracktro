@@ -3,6 +3,7 @@ import { Scene } from "./cracktro3d.js";
 import { createProgram, finite, prepareShader, record } from "./shader-program.js";
 import { atlasLayout, atlasPixels, count, dimensions, LIMITS } from "./voxel-bricks.js";
 import { BrickPatches, snapshotRouter, uploadPatches } from "./voxel-patches.js";
+import { AtlasWriter, prepareWriter, register, writerSpec } from "./voxel-writer.js";
 
 export const DEBUG_VIEWS = Object.freeze(["off", "material", "story", "macro", "page", "owner", "steps", "lod", "bounds"]);
 const defaults = { reveal: 1, dissolve: 0, clipX: 0, clipY: 0, clipZ: 0,
@@ -20,6 +21,7 @@ function texture(gl, gpu, name, internal, format, size, data) {
   const target = size.length === 3 ? gl.TEXTURE_3D : gl.TEXTURE_2D;
   const handle = gl.createTexture();
   if (!handle) throw new Error(`Cannot allocate voxel ${name}`);
+  gpu.handles[name] = handle;
   gpu.textures.push({ handle, target });
   gl.activeTexture(gl.TEXTURE0 + unit);
   gl.bindTexture(target, handle);
@@ -34,6 +36,10 @@ function texture(gl, gpu, name, internal, format, size, data) {
 
 function determinant(m) {
   return m[0]*(m[5]*m[10]-m[6]*m[9]) - m[4]*(m[1]*m[10]-m[2]*m[9]) + m[8]*(m[1]*m[6]-m[2]*m[5]);
+}
+
+function reservedSlots({ maxPatches = 0, edit }) {
+  return maxPatches * (edit ? 2 : 1);
 }
 
 function draw({ gl, camera, scene, width, height, frame }, gpu) {
@@ -77,7 +83,7 @@ function draw({ gl, camera, scene, width, height, frame }, gpu) {
   }
 }
 
-export function createVoxelPass(volume, packed, sources) {
+export function createVoxelPass(volume, packed, sources, writers) {
   const contexts = new WeakMap();
   const { id, palette, cellSize, render } = volume;
   const { pageSize, macroSize, pages, macros, channels, uniform, mixed, resident } = packed;
@@ -90,18 +96,21 @@ export function createVoxelPass(volume, packed, sources) {
       if (!node || node.geometry) throw new Error(`${id}: expected a voxel transform group`);
       const max3D = gl.getParameter(gl.MAX_3D_TEXTURE_SIZE);
       if (pageSize.some(n => n > max3D)) throw new RangeError(`${id}: page table exceeds MAX_3D_TEXTURE_SIZE`);
-      const atlas = atlasLayout(packed, resident + (volume.maxPatches ?? 0), gl.getParameter(gl.MAX_TEXTURE_SIZE));
+      const atlas = atlasLayout(packed, resident + reservedSlots(volume), gl.getParameter(gl.MAX_TEXTURE_SIZE), volume.edit ? 2 : 1);
       const program = createProgram(gl, sources, `${id} raycast`, "300 es");
-      const gpu = { program, node, textures: [], atlas, controls: { ...defaults, ...render }, slots: volume.slots ?? [] };
+      const gpu = { program, node, textures: [], handles: {}, atlas, controls: { ...defaults, ...render }, slots: volume.slots ?? [] };
       contexts.set(renderer, gpu);
-      if (volume.maxPatches) gpu.patches = new BrickPatches(packed, atlas, volume.maxPatches, volume.maxMaterial);
+      if (volume.maxPatches) gpu.patches = new BrickPatches(packed, atlas, volume.maxPatches, volume.maxMaterial, !!volume.edit);
       gl.useProgram(program.handle);
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       texture(gl, gpu, "pages", gl.R32UI, gl.RED_INTEGER, pageSize, pages);
       texture(gl, gpu, "macros", gl.R8UI, gl.RED_INTEGER, macroSize, macros);
       texture(gl, gpu, "palette", gl.RGBA8, gl.RGBA, [256, 1], palette);
-      texture(gl, gpu, "atlas", channels === 1 ? gl.R8UI : gl.RG8UI, channels === 1 ? gl.RED_INTEGER : gl.RG_INTEGER,
-        [atlas.width, atlas.height], atlasPixels(packed, atlas));
+      const format = channels === 1 ? gl.RED_INTEGER : gl.RG_INTEGER, internal = channels === 1 ? gl.R8UI : gl.RG8UI;
+      const shape = [atlas.width, atlas.height];
+      texture(gl, gpu, "atlas", internal, format, shape, volume.generator ? null : atlasPixels(packed, atlas));
+      if (volume.edit) texture(gl, gpu, "alternate", internal, format, shape, null);
+      else gl.uniform1i(program.uniform("alternate"), gpu.textures.length - 1);
       if (gl.getError() !== gl.NO_ERROR) throw new Error(`${id}: voxel texture allocation failed`);
       const u = program.uniform;
       gl.uniform3fv(u("grid"), packed.size);
@@ -111,18 +120,24 @@ export function createVoxelPass(volume, packed, sources) {
       gl.uniform1i(u("debugView"), DEBUG_VIEWS.indexOf(render.debug ?? "off"));
       gl.uniform1i(u("ao"), !!render.ao);
       gl.uniform1i(u("shadows"), !!render.shadows);
+      if (volume.generator || volume.edit) {
+        gpu.writer = new AtlasWriter(gpu, volume);
+        gpu.writer.setup(renderer, packed, writers);
+      }
       diagnostics = gpu.stats = { atlas, pageSize: Object.freeze([...pageSize]), virtual: pages.length, resident,
         empty: pages.length - uniform - mixed, uniform, mixed, deduplicated: mixed - resident,
-        dirty: 0, initialBytes: atlas.totalBytes, uploadedBytes: 0, generated: 0, limits: LIMITS };
+        dirty: 0, initialBytes: packed.tableBytes + (volume.generator ? resident * 32 : atlas.width * atlas.height * channels),
+        uploadedBytes: 0, generated: volume.generator ? resident : 0, limits: LIMITS };
     },
     before(renderer) {
       const gpu = contexts.get(renderer);
-      if (gpu.patches) uploadPatches(renderer.gl, gpu, volume.batch);
+      if (gpu.patches) uploadPatches(renderer, gpu, volume.batch);
       draw(renderer, gpu);
     },
     dispose(renderer) {
       const gpu = contexts.get(renderer);
       if (!gpu) return;
+      gpu.writer?.dispose(renderer.gl);
       for (const { handle } of gpu.textures) renderer.gl.deleteTexture(handle);
       gpu.program.dispose();
       contexts.delete(renderer);
@@ -187,7 +202,7 @@ function sourceData(source, { size, channels }, roles, id) {
 function volumeSpec(spec) {
   const { id, size, cellSize = 1, channels = ["material"], budget, parent, bind = {}, render = {}, decorative = false, maxPatches = 0 } =
     record(spec, "volume", ["id","size","cellSize","channels","budget","parent","bind","render","palette","source",
-      "position","rotation","scale","visible","ambient","decorative","pivot","space","maxPatches"]);
+      "position","rotation","scale","visible","ambient","decorative","pivot","space","maxPatches","editable","edit"]);
   if (typeof id !== "string" || !/^[A-Za-z][\w-]*$/.test(id) || !finite(cellSize) || Math.fround(cellSize) <= 0)
     throw new TypeError("Expected a volume id and positive cellSize");
   if (!Array.isArray(channels) || channels[0] !== "material" ||
@@ -196,10 +211,18 @@ function volumeSpec(spec) {
   if (typeof decorative !== "boolean" || (spec.ambient && (!decorative || channels.length !== 1)))
     throw new TypeError(`${id}: only decorative non-semantic volumes accept ambient motion`);
   const layout = dimensions(size, channels.length, budget);
-  if (!Number.isInteger(maxPatches) || maxPatches < 0 || maxPatches > count(layout.pageSize) ||
-      maxPatches * 512 * channels.length + layout.tableBytes > layout.budget)
-    throw new RangeError(`${id}: maxPatches exceeds volume or budget`);
+  if (!Number.isInteger(maxPatches) || maxPatches < 0 || maxPatches > count(layout.pageSize))
+    throw new RangeError(`${id}: maxPatches exceeds volume`);
+  if ((spec.editable !== undefined && typeof spec.editable !== "boolean") || (spec.edit && !spec.editable) ||
+      (spec.editable && !maxPatches)) throw new TypeError(`${id}: GPU edits require editable and maxPatches`);
   const { palette, roles, maxMaterial } = materials(spec.palette, id);
+  const generator = spec.source?.type === "generator" ? writerSpec(spec.source, layout, maxMaterial) : undefined;
+  const edit = spec.editable ? writerSpec(spec.edit ?? { program: "replace" }, layout, maxMaterial, true) : undefined;
+  const generated = generator ? generator.candidates?.length ?? count(layout.pageSize) : 0;
+  layout.writerBytes = 32 * Math.max(generated, edit ? maxPatches : 0);
+  const minimum = Math.max(1, generated + reservedSlots({ maxPatches, edit })) * 512 * channels.length * (edit ? 2 : 1);
+  if (minimum + layout.writerBytes + layout.tableBytes > layout.budget)
+    throw new RangeError(`${id}: generated bricks and maxPatches exceed budget`);
   const { style = "illustrative", quality = "auto", ao = false, shadows = false, debug = "off", stepLimit = LIMITS.steps } =
     record(render, `${id}.render`, ["style","quality","ao","shadows","debug","stepLimit", ...Object.keys(defaults)]);
   if (style !== "illustrative" || quality !== "auto" || !DEBUG_VIEWS.includes(debug) ||
@@ -224,8 +247,9 @@ function volumeSpec(spec) {
   }
   for (const key of ["position","rotation","scale","visible","ambient","pivot","space"])
     if (spec[key] !== undefined) node[key] = spec[key];
+  const source = generator ? { type: "generator", data: generator.candidates } : sourceData(spec.source, layout, roles, id);
   return { id, layout, cellSize, palette, maxMaterial, node, parent, decorative, slots, maxPatches,
-    source: sourceData(spec.source, layout, roles, id), render: { ...render } };
+    source, generator, edit, render: { ...render } };
 }
 
 function packWorker({ id, layout, source, maxMaterial }, signal) {
@@ -255,9 +279,13 @@ function deferredPass(volume) {
       // across a rapid leave/re-enter; only network sources need cancellation.
       const packed = await (volume.source.data ? transfer ??= packWorker(volume) : packWorker(volume, signal));
       signal?.throwIfAborted();
-      if ((packed.resident + volume.maxPatches) * 512 * packed.channels + packed.tableBytes > packed.budget)
+      const bytes = (packed.resident + reservedSlots(volume)) * 512 * packed.channels * (volume.edit ? 2 : 1);
+      if (bytes + packed.tableBytes + packed.writerBytes > packed.budget)
         throw new RangeError(`${volume.id}: prepared bricks and patch reserve exceed budget`);
-      pass ??= createVoxelPass(volume, packed, sources);
+      const writers = {};
+      for (const kind of ["generator","edit"]) if (volume[kind]) writers[kind] = await prepareWriter(volume[kind], signal);
+      signal?.throwIfAborted();
+      pass ??= createVoxelPass(volume, packed, sources, writers);
     },
     setup(ctx) {
       if (!pass) throw new Error(`${volume.id}: await prepare() before rendering`);
@@ -321,9 +349,11 @@ export function compile(spec, baseOptions = {}) {
       await pass.prepare(sources, signal);
     }
   }
-  const estimates = inputs.map(({ id, layout, maxPatches }) => Object.freeze({
+  const estimates = inputs.map(({ id, layout, maxPatches, edit }) => Object.freeze({
     id, virtual: count(layout.pageSize), tableBytes: layout.tableBytes, budget: layout.budget, maxPatches,
-    maxMixed: Math.min(count(layout.pageSize), Math.floor((layout.budget - layout.tableBytes) / (512 * layout.channels)) - maxPatches),
+    writerBytes: layout.writerBytes, atlases: edit ? 2 : 1,
+    maxMixed: Math.min(count(layout.pageSize), Math.floor((layout.budget - layout.tableBytes - layout.writerBytes) /
+      (512 * layout.channels * (edit ? 2 : 1))) - reservedSlots({ maxPatches, edit })),
   }));
   return {
     scene, passes, prepare, estimates: Object.freeze(estimates),
@@ -333,5 +363,6 @@ export function compile(spec, baseOptions = {}) {
   };
 }
 
-export const CracktroVoxels = Object.freeze({ compile });
+export { register };
+export const CracktroVoxels = Object.freeze({ compile, register });
 if (typeof window !== "undefined") window.CracktroVoxels = CracktroVoxels;

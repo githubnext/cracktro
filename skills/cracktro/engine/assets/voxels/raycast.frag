@@ -4,7 +4,7 @@ precision highp int;
 precision highp usampler2D;
 precision highp usampler3D;
 uniform usampler3D pages, macros;
-uniform usampler2D atlas;
+uniform usampler2D atlas, alternate;
 uniform sampler2D palette;
 uniform mat4 world, viewProjection;
 uniform vec3 grid, light, clipLow, clipHigh;
@@ -33,7 +33,7 @@ uvec2 sampleCell(ivec3 cell, uint page) {
   ivec3 local = cell & 7;
   ivec2 tile = ivec2(slot % columns, slot / columns) * ivec2(32, 16);
   ivec2 uv = tile + local.xy + 8 * ivec2(local.z & 3, local.z >> 2);
-  return texelFetch(atlas, uv, 0).rg;
+  return (page & OWNER) == 0u ? texelFetch(atlas, uv, 0).rg : texelFetch(alternate, uv, 0).rg;
 }
 float occupied(ivec3 c) {
   if (any(lessThan(c, ivec3(low))) || any(greaterThanEqual(c, ivec3(high)))) return 0.;

@@ -28,8 +28,9 @@ export function dimensions(size, channels = 1, budget = DEFAULT_BUDGET) {
 // Keep even empty atlases complete for the integer sampler. Account for row padding.
 export function atlasLayout(layout, slots, maxTexture, copies = 1) {
   const { channels, tableBytes, budget } = layout;
+  const fixed = tableBytes + (layout.writerBytes ?? 0);
   const cols = Math.floor(maxTexture / 32), rows = Math.floor(maxTexture / 16);
-  const capacity = Math.floor((budget - tableBytes) / (512 * channels * copies));
+  const capacity = Math.floor((budget - fixed) / (512 * channels * copies));
   const needed = Math.max(slots, 1);
   if (!Number.isSafeInteger(slots) || slots < 0 || needed > capacity || needed > cols * rows)
     throw new RangeError("Voxel atlas exceeds memory budget or MAX_TEXTURE_SIZE");
@@ -42,7 +43,7 @@ export function atlasLayout(layout, slots, maxTexture, copies = 1) {
   }
   const width = columns * 32, height = Math.ceil(needed / columns) * 16;
   const bytes = width * height * channels * copies;
-  return Object.freeze({ width, height, columns, bytes, totalBytes: bytes + tableBytes, slots });
+  return Object.freeze({ width, height, columns, bytes, totalBytes: bytes + fixed, slots });
 }
 
 // A uniform descriptor can encode only a material, not a nonzero story byte.
@@ -127,11 +128,29 @@ export function packCells(layout, maxMaterial, cells) {
     raw[offset] = cells[i+3];
     if (channels === 2) raw[offset+1] = cells[i+4];
   }
+
   return packBricks(layout, maxMaterial, (raw, x, y, z, i) => {
     const brick = bricks.get(i);
     if (!brick) return false;
     raw.set(brick);
   });
+}
+
+// Generated candidates remain conservatively mixed. Discovering uniform or
+// empty results would require reading the atlas back from the GPU.
+export function generatedPages(layout, candidates) {
+  const { pageSize, macroSize } = layout;
+  const pages = new Uint32Array(count(pageSize)), macros = new Uint8Array(count(macroSize));
+  const keys = candidates ?? new Uint32Array(pages.length);
+  for (let i = 0; i < keys.length; i++) {
+    const key = candidates ? keys[i] : i;
+    if (key >= pages.length || pages[key]) throw new RangeError("Invalid or duplicate generator brick");
+    keys[i] = key;
+    pages[key] = descriptor(i);
+    const yz = Math.floor(key / pageSize[0]);
+    macros[index((key % pageSize[0]) >> 2, (yz % pageSize[1]) >> 2, Math.floor(yz / pageSize[1]) >> 2, macroSize)] = 1;
+  }
+  return { ...layout, pages, macros, keys, data: new Uint8Array(0), uniform: 0, mixed: keys.length, resident: keys.length };
 }
 
 // Single-model MagicaVoxel. Keep authored material ids; convert Z-up to Y-up.

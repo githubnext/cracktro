@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Scene } from "./cracktro3d.js";
-import { compile } from "./voxels.js";
+import { compile, register } from "./voxels.js";
 import { BrickPatches, snapshotRouter } from "./voxel-patches.js";
-import { atlasLayout, atlasPixels, decodeVox, descriptor, dimensions, index, MIXED, OWNER, packCells, packDense, SLOT, tileCell, tileIndex } from "./voxel-bricks.js";
+import { writerSpec } from "./voxel-writer.js";
+import { atlasLayout, atlasPixels, decodeVox, descriptor, dimensions, generatedPages, index, MIXED, OWNER, packCells, packDense, SLOT, tileCell, tileIndex } from "./voxel-bricks.js";
 
 test("8 cubed maps bijectively to four by two slices, with adjacent channels", () => {
   const raw = new Uint8Array(1024);
@@ -164,4 +165,26 @@ test("invalid snapshot data never publishes partial page state", () => {
   assert.throws(() => route({ revision: 7, bricks: [{ ...brick, volume: "bad" }] }), /Unknown/);
   assert.throws(() => route({ revision: -1, bricks: [] }), /revision/);
   assert.throws(() => compile({ volumes: [{ id: "field", size: [8,8,8], maxPatches: 2 }] }), /maxPatches/);
+});
+
+test("named writer programs validate finite typed parameters and sparse candidates before allocation", () => {
+  const city = { type: "generator", program: "city", seed: 42, params: { pitch: 8, width: 6, height: 7, risk: .5 },
+    bricks: [[0,0,0],[5,0,0]] };
+  const layout = dimensions([48,8,8]);
+  const one = writerSpec(city, layout, 3);
+  assert.deepEqual(one, writerSpec(structuredClone(city), layout, 3));
+  const packed = generatedPages(layout, one.candidates);
+  assert.deepEqual([...packed.pages], [descriptor(0),0,0,0,0,descriptor(1)]);
+  assert.deepEqual([...packed.macros], [1,1]);
+  assert.throws(() => generatedPages(layout, [0,0]), /duplicate/);
+  for (const change of [{ seed: NaN }, { seed: -1 }, { seed: 2**32 }, { seed: .3 }, { params: { width: Infinity } },
+    { params: { width: 18, pitch: 14 } }, { program: "void main() {}" }, { fragment: "bad" }, { params: { source: 0 } },
+    { bricks: [[6,0,0]] }]) assert.throws(() => writerSpec({ ...city, ...change }, layout, 3));
+  assert.throws(() => register("untrusted", "https://example.com/paint.glsl"), /same-origin/);
+  assert.throws(() => writerSpec({ program: "replace", params: { to: 4 } }, layout, 3, true), /replacement/);
+  const spec = { ...volume, size: layout.size, source: city, palette: {
+    wall: { color: "#114466" }, roof: { color: "#114488" }, high: { color: "#1144ff" },
+  }, maxPatches: 1, budget: 3500 };
+  assert.equal(compile({ volumes: [spec] }).estimates[0].atlases, 1);
+  assert.throws(() => compile({ volumes: [{ ...spec, editable: true }] }), /budget/);
 });

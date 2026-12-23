@@ -45,6 +45,29 @@ CracktroDeck.slide({
       still() { steps.still(); return view.still(); } };
   },
 });
+CracktroDeck.slide({
+  id: "clearance",
+  build({ h }) {
+    const host = h("div", { class: "model", role: "img", "aria-label": "Orange towers cross the height limit." },
+      h("p", {}, "The transparent plane marks the limit. Orange towers extend past it."));
+    const el = h("section", { class: "slide study" }, host,
+      h("div", { class: "copy" }, h("small", {}, "ZONING   /   SYNTHETIC HEIGHTS"),
+        h("h1", {}, "The limit is", h("em", {}, "36 cells.")),
+        h("p", {}, "The orange towers cross the plane. Every other roof stays at or below it.")));
+    const { scene, options } = compile({
+      scene: { camera: { type: "orthographic", height: 7.8, position: [5,5,8] },
+        materials: { limit: { program: "unlit", color: "#acdcff", opacity: .18 } },
+        objects: [{ id: "limit", material: "limit", scale: [5.9,.01,5.9], position: [0,.672,0] }] },
+      volumes: [{
+        id: "city", size: [96,48,96], cellSize: .056,
+        palette: { structure: { color: "#609aca" }, roof: { color: "#84ead1" }, over: { color: "#ff985c", emission: .12 } },
+        source: { type: "generator", program: "city", seed: 42, params: { height: 48, risk: .75 } },
+        render: { ao: true },
+      }],
+    }, { host });
+    return { el, group: "dark", ...CracktroDeck.scene3D(el, scene, options) };
+  },
+});
 CracktroDeck.create({ scheme: "dark", css: `
   .study { color:#f1f6ff;background:radial-gradient(ellipse at 75% 50%,#173451,#071624 70%);font:38px/1.42 system-ui }
   .study .model { position:absolute;inset:0 0 0 41% }

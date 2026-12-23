@@ -82,7 +82,7 @@ export function checkVector(value, length, path) {
     if (!finite(value[i])) throw new Error(`${path}[${i}]: expected a finite float`);
 }
 
-async function source(path, signal) {
+export async function shaderSource(path, signal) {
   if (typeof path !== "string" || !path) throw new Error("Expected a reviewed shader file path");
   const url = new URL(path, document.baseURI);
   if (!["http:", "https:"].includes(url.protocol) || url.origin !== location.origin)
@@ -112,7 +112,7 @@ export async function prepareShader(spec, { signal, material = false, debug } = 
   let sources;
   if (native) {
     record(shader, "shader", material ? ["vertex", "fragment"] : ["fragment"]);
-    const [fragment, vertex] = await Promise.all([source(shader.fragment, signal), material && source(shader.vertex, signal)]);
+    const [fragment, vertex] = await Promise.all([shaderSource(shader.fragment, signal), material && shaderSource(shader.vertex, signal)]);
     sources = { fragment, vertex, params };
   } else {
     const { compileGraph } = await import("./shader-graph.js");

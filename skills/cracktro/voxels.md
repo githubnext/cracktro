@@ -44,6 +44,8 @@ zero is empty. Colors are `#rrggbb`, optional emission is 0–1.
   up, file Y becomes negative Z. Declare `[fileX,fileZ,fileY]` and author
   palette roles matching file indices. Scene graphs and embedded colors are
   not imported.
+- `generator`: a [registered GPU program](#gpu-generation-and-edits), a
+  nonnegative 32-bit integer `seed` and optionally `params` and `bricks`.
 
 The second argument carries trusted [native options](cracktro3d.md#custom-glsl-and-native-passes),
 not part of scene JSON. `compile` returns the ordinary scene with geometry-free
@@ -104,3 +106,73 @@ object; use a different revision for different data. Back may decrease the
 revision. Clear the snapshot on leave. For a CracktroSim JSON wire format,
 adapt accepted arrays to typed buffers once, outside `tick`. Read the overlay
 directly or under `snapshot.state.voxels`.
+
+## GPU generation and edits
+
+The built-in `city` is an illustrative, seeded set of lots. Assign the first
+three palette roles to structure, roof and over-limit. Example:
+
+```js
+source: { type: "generator", program: "city", seed: 42,
+  params: { pitch: 16, width: 10, height: 48, risk: .75 } }
+```
+
+`pitch` and `width` are positive cell counts, `width <= pitch`. The maximum
+height defaults to the Y extent. `risk` (default .85) is the fraction of that
+maximum above which a tower uses role 3. The [height study](voxels/examples/deck.js)
+marks the same 36-cell threshold with an ordinary translucent mesh. Optional
+`source.bricks` lists candidate XYZ **brick** coordinates. Omit it to generate
+all pages. Outside the list is empty. Every candidate reserves a mixed tile,
+even when the shader writes zeros: there is no GPU readback to classify it.
+
+For an edit that samples existing cells, set `editable: true` and a positive
+`maxPatches`. Instead of `data`, send `edit` parameters:
+
+```js
+latest = { revision: 18, bricks: [
+  { volume: "city", coord: [4, 2, 9], edit: { from: 1, to: 3 } },
+] };
+```
+
+The default `replace` changes matching material indices and preserves the
+story byte unless `story` is specified. An edit is an **absolute function
+of the checkpoint**, not of the previous render. Submit accepted snapshots,
+not commands to advance one frame. Recompute a simulated state from graph
+time and seed, or replay fixed steps from a checkpoint before accepting it.
+
+Only editable volumes allocate two atlases. Both retain the immutable
+checkpoint. Reserve two ranges of `maxPatches` per atlas so a failed update
+cannot overwrite a live tile, even if overrides change order. One instanced
+quad draw per destination owner reads only the opposite texture. Only after
+both draws succeed do new page descriptors become visible. Budget a 32-byte
+job buffer per candidate or maximum edit batch, whichever is larger.
+
+### Trusted GLSL
+
+In a **reviewed, same-origin deck module**, register a fixed `.glsl` URL
+before compiling. Never build that URL or shader text from JSON, a room, a
+simulator, a client or query parameters. Data can only select registered
+names and finite scalar values. Registration rejects strings, cross-origin
+URLs and duplicate names. No dynamic JavaScript, external modules or redirects.
+
+```js
+CracktroVoxels.register("strata", new URL("./strata.glsl", import.meta.url), { top: 8 });
+```
+
+`strata.glsl` is a function, not a full shader. No version directive.
+`params.xyzw` follows the declaration order of up to four defaults;
+`gridSize` is `ivec3`. Return material in bits 0–7 and optional story in
+8–15. Return zero for empty. Only emit declared indices.
+
+```glsl
+uint voxelAt(ivec3 cell, uint seedValue) {
+  if (cell.y >= int(params.x)) return 0u;
+  return 1u | (uint(cell.y) << 8);
+}
+```
+
+Select it with `source: { type: "generator", program: "strata", seed: 0 }`.
+For a custom edit, set `edit: { program: "myEdit", seed: 42, params: {} }`
+on the editable volume. Its function may read `existing()` for the packed
+checkpoint cell. Snapshot `edit` values override only declared defaults.
+Keep functions pure, finite and bounded.
