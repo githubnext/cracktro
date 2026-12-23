@@ -256,6 +256,49 @@ test("Wanninkhof keeps slide graphics and source notes clear of citation links",
   await page.getByRole("dialog").getByRole("link", { name: "https://doi.org/10.4319/lom.2014.12.351" }).waitFor();
 });
 
+test("Wanninkhof reveals the tank pair and distinguishes lake siting from tracer averages", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const cwd = join(import.meta.dirname, "../../demos/wanninkhof");
+  const { server, url } = await startPreview({ cwd, port: 0, log() {} });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    const page = await browser.newPage({ reducedMotion });
+    page.setDefaultTimeout(5000);
+    const slide = page.locator(".slide.active.gust");
+    const transfer = slide.locator('[data-cr-chart="tank-transfer-pair"]').getByText("≈61", { exact: true });
+    await page.goto(`${url}#fetch`);
+    await slide.getByText("Does the tank average match the probe?", { exact: true }).waitFor();
+    await transfer.waitFor({ state: "hidden" });
+    await page.keyboard.press("ArrowRight");
+    await slide.getByText("SAMPLING STATION", { exact: true }).waitFor();
+    await transfer.waitFor({ state: "hidden" });
+    await page.keyboard.press("ArrowRight");
+    await transfer.waitFor();
+    await slide.getByText("80 m", { exact: true }).waitFor();
+
+    await page.goto(`${url}#lakes`);
+    const raft = slide.getByText("1.9 m/s", { exact: true });
+    await slide.getByText("Similar winds, different lake transfer.", { exact: true }).waitFor();
+    await raft.waitFor({ state: "hidden" });
+    await page.keyboard.press("ArrowRight");
+    await slide.getByText("CONTEXT / FIG. 3 (APPROX.)", { exact: true }).waitFor();
+    await slide.getByText("TRANSFER k₆₀₀ / cm/h", { exact: true }).waitFor();
+    const wind = slide.locator('[data-cr-chart="pyramid-wind"]');
+    await wind.getByText("A / Shore station", { exact: true }).waitFor();
+    await wind.getByText("B / Raft", { exact: true }).waitFor();
+    await wind.getByText("3.6 m/s", { exact: true }).waitFor();
+    await raft.waitFor();
+    await page.keyboard.press("ArrowLeft");
+    await raft.waitFor({ state: "hidden" });
+    await page.close();
+  }
+});
+
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
