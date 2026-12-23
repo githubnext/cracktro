@@ -242,3 +242,24 @@ test("soundtrackPlan previews seeded admissions, phrase choice and holds without
   assert.deepEqual(quiet.filter(e => e.at >= first && e.at < first + 4).map(e => e.notes), [[62], [69]]);
   assert.deepEqual(busy.filter(e => e.at >= first && e.at < first + 4).map(e => [e.at - first, e.notes[0]]), [[0, 62], [1, 69], [2, 64]]);
 });
+
+test("a fixed frame trims silent layers and selects the bound phrase in the visit plan", () => {
+  const score = {
+    motifs: { sparse: { degrees: [1] }, busy: { degrees: [5] } },
+    layers: {
+      upstream: { ...pad, bind: { gain: { source: "--load", range: [.02, 0] } } },
+      downstream: { instrument: "pluck", motif: ["sparse", "busy"], bind: {
+        intensity: { source: "--load", range: [0, 1] },
+      } },
+      motor: { instrument: "air", bind: { pan: { source: "--position", range: [-1, 1] } } },
+    },
+  };
+  const notes = values => soundtrackPlan(score, slide, { seconds: 1, frame: { values } }).map(e => e.notes);
+  assert.deepEqual(notes({}), []);
+  assert.deepEqual(notes({ "--load": 0 }), [[50, 57]]);
+  assert.deepEqual(notes({ "--load": .25 }), [[50, 57], [48]]);
+  assert.deepEqual(notes({ "--load": 6 }), [[55]]);
+  assert.deepEqual(notes({ "--position": 0 }), [[]]);
+  assert.equal(soundtrackPlan(score, slide, { seconds: 1 }).length, 3);
+  assert.throws(() => soundtrackPlan(score, slide, { frame: {} }), /frame.values/);
+});

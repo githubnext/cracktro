@@ -98,17 +98,20 @@ function phraseAt(spec, bar, intensity) {
 
 /**
  * Deterministic preview of a visit, without audio: when each repeating layer's
- * admitted notes would start, in seconds from entry, at a fixed intensity.
- * Sustained layers start at 0; cues and live bindings other than intensity are omitted.
+ * admitted notes would start, in seconds from entry. A fixed frame applies
+ * bindings instead of the intensity preview. Sustains start at 0; cues are omitted.
  */
-export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1 } = {}) {
+export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1, frame } = {}) {
   check(between(seconds, 0, 3600) && between(intensity, 0, 1), "preview duration or intensity");
+  check(frame === undefined || (record(frame) && record(frame.values)), "preview frame.values");
   const events = [];
   for (const spec of compileSoundtrack(score)(slide)) {
+    const params = frame && layerParams(spec, frame);
+    if (params && (params.missing || !params.gain || !params.intensity)) continue;
     if (spec.sustained) events.push({ layer: spec.id, at: 0, notes: spec.noise ? [] : spec.chord.map(n => n + spec.transpose) });
     if (spec.sustained || spec.cue) continue;
     for (let bar = 0; bar * spec.period < seconds; bar++) {
-      phraseAt(spec, bar, intensity)?.forEach((note, i) => {
+      phraseAt(spec, bar, params?.intensity ?? intensity)?.forEach((note, i) => {
         const at = bar * spec.period + i * spec.spacing;
         if (note !== null && at < seconds)
           events.push({ layer: spec.id, at, notes: spec.noise ? [] : [note].flat().map(n => n + spec.transpose) });
@@ -124,6 +127,16 @@ function mapValue(b, frame, inputs) {
   if (!Number.isFinite(value)) return;
   const [lo, hi] = b.input ?? [0, 1], [a, z] = b.range;
   return a + (z - a) * Math.min(1, Math.max(0, (value - lo) / (hi - lo)));
+}
+
+function layerParams(spec, frame, inputs) {
+  const params = { gain: spec.gain, cutoff: spec.cutoff, pan: spec.pan, intensity: 1, missing: false };
+  for (const [key, b] of spec.bindings) {
+    const value = mapValue(b, frame, inputs);
+    if (value !== undefined) params[key] = value;
+    else if (!b.ambient) params.missing = true;
+  }
+  return params;
 }
 
 // The interval only fills a short audio queue. All positions derive from the presentation clock.
@@ -249,13 +262,7 @@ export function createSoundtrack(score, kit, read) {
     for (const spec of active) {
       const layer = live.get(spec) ?? mount(spec, time);
       const position = positions.get(spec);
-      const params = { gain: spec.gain, cutoff: spec.cutoff, pan: spec.pan, intensity: 1 };
-      let missing = false;
-      for (const [key, b] of spec.bindings) {
-        const value = mapValue(b, frame, inputs);
-        if (value !== undefined) params[key] = value;
-        else if (!b.ambient) missing = true;
-      }
+      const params = layerParams(spec, frame, inputs);
       const automate = (name, param, value, smooth) => {
         if (!param || layer.values[name] === value) return;
         layer.values[name] = value;
@@ -263,10 +270,10 @@ export function createSoundtrack(score, kit, read) {
       };
       automate("cutoff", layer.filter.frequency, params.cutoff, spec.bind.cutoff?.smooth ?? .08);
       automate("pan", layer.pan?.pan, params.pan, spec.bind.pan?.smooth ?? .08);
-      const gain = missing ? 0 : params.gain * params.intensity * Math.min(1, kit.style.volume ?? 1) / (spec.chord?.length || 1);
+      const gain = params.missing ? 0 : params.gain * params.intensity * Math.min(1, kit.style.volume ?? 1) / (spec.chord?.length || 1);
       automate("gain", layer.level.gain, duck ? gain * .12 : gain, duck ? .015 : spec.bind.gain?.smooth ?? spec.bind.intensity?.smooth ?? .08);
       // A worker frame may still be in flight. Don't consume cues or lookahead slots before it arrives.
-      if (missing) continue;
+      if (params.missing) continue;
       if (spec.sustained) {
         if (!layer.sources.size) play(layer, spec.chord, t + .01);
       } else if (spec.cue) {

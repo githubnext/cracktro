@@ -132,6 +132,34 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await mute();
   }, [], "skills/cracktro/cracktro3d/examples");
 
+  await demo("Night Shift", "dispatch", async ({ page, meter, button, mute, quiet }) => {
+    const check = async loading => {
+      const counts = page.locator(".dispatch-counts > div");
+      await counts.nth(0).filter({ hasText: `${loading ? 0 : 5} waiting` }).waitFor();
+      await counts.nth(1).filter({ hasText: `${loading ? 6 : 0} waiting` }).waitFor();
+      await counts.nth(2).getByText("2 shipped").waitFor();
+      await page.waitForFunction(({ level, loading }) => {
+        const hz = loading ? 131 : 262;
+        const pan = level(hz, "right") - level(hz, "left");
+        return level(175) > -65 && level(hz) > -65 && level(loading ? 262 : 131) < -80 &&
+          (loading ? pan > 6 : pan < -6);
+      }, { level: meter, loading });
+    };
+    await check(false);
+    await page.getByRole("button", { name: "Add two sorters" }).click();
+    await check(true);
+    await mute();
+    await button.click();
+    await check(true);
+    await page.keyboard.press("ArrowLeft");
+    await check(false);
+    await page.keyboard.press("ArrowRight");
+    await check(true);
+    await page.keyboard.press("ArrowRight");
+    await page.waitForURL("**#takeaway");
+    await quiet();
+  }, ["bottleneck", "parcel-detail", "flow", "takeaway"], "skills/cracktro/images/examples");
+
   await demo("cyp2d6", "alignment", async ({ page, meter, mute }) => {
     await page.waitForFunction(level => level(147) > -70 && level(880) < -80, meter);
     for (let step = 1; step <= 3; step++) await page.keyboard.press("ArrowRight");
