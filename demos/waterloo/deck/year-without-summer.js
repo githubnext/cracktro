@@ -4,7 +4,14 @@ window.CracktroDeck.slide({
   css: `
     .wl-year-without-summer .wl-head { max-width: 1300px; }
     .wl-year-without-summer .wl-head h2 { font-size: 52px; }
-    .wl-year-without-summer .summer { position: absolute; left: 64px; top: 212px; width: 1300px; padding: 18px 30px 16px; }
+    .wl-year-without-summer:has(.summer:not([hidden])) .wl-view { opacity: 0; }
+    .wl-year-without-summer:has(.summer:not([hidden])) :is(.wl-head,.wl-say) { background: transparent; padding: 0; }
+    .wl-year-without-summer:has(.summer:not([hidden])) .wl-head h2 { font-size: 50px; }
+    .wl-year-without-summer .wl-right { top: 156px; }
+    .wl-year-without-summer .wl-note { background: var(--plate); color: var(--soft); }
+    .wl-year-without-summer .wl-note i { border-color: var(--soft); }
+    .wl-year-without-summer .wl-note button:focus-visible { outline-color: var(--gold); }
+    .wl-year-without-summer .summer { position: absolute; left: 64px; top: 156px; width: 1300px; padding: 18px 30px 16px; }
     .wl-year-without-summer .summer h3 { font-size: 30px; line-height: 1.2; font-weight: 800; }
     .wl-year-without-summer .summer > p { font-size: 24px; line-height: 1.3; color: var(--soft); }
     .wl-year-without-summer .summer .cr-evb { position: absolute; top: 8px; right: 30px; display: flex; gap: 8px; width: auto; height: 44px;
@@ -12,6 +19,7 @@ window.CracktroDeck.slide({
     .wl-year-without-summer .summer > svg { display: block; width: 1240px; height: 392px; margin-top: 4px; overflow: visible; }
     .wl-year-without-summer .summer text { font: 600 24px/1 var(--sans); fill: var(--soft); font-variant-numeric: tabular-nums; }
     .wl-year-without-summer .summer .strong { font-weight: 800; font-size: 26px; }
+    .wl-year-without-summer .summer .reading { font-weight: 800; font-size: 46px; }
     .wl-year-without-summer .summer .war { fill: #f2c230; } .wl-year-without-summer .summer .cold { fill: #8fd6ff; } .wl-year-without-summer .summer .ash { fill: #ffab7a; }
     .wl-year-without-summer .dot {
       --drop: calc(var(--reveal-3, 0) * var(--beat-seconds) - var(--wait));
@@ -19,8 +27,8 @@ window.CracktroDeck.slide({
       transform: translateY(calc(-46px * (1 - round(down, clamp(0, var(--drop) / .5, 1) * 6, 1) / 6)));
     }
     .wl-year-without-summer .late { opacity: calc((var(--reveal-4, 0) * var(--beat-seconds) - .5) / .3); }
-    .wl-year-without-summer .summer ol { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 10px; }
-    .wl-year-without-summer .summer li { padding: 8px 16px; border: 3px solid var(--line); font-size: 24px; line-height: 1.2; font-weight: 700; }
+    .wl-year-without-summer .summer ol { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+    .wl-year-without-summer .summer li { padding-top: 8px; border-top: 3px solid var(--line); font-size: 24px; line-height: 1.2; font-weight: 700; }
     .wl-year-without-summer .summer li:nth-child(1) { border-color: #ffab7a; } .wl-year-without-summer .summer li:nth-child(2) { border-color: #f2c230; }
     .wl-year-without-summer .summer li:nth-child(3) { border-color: #8fd6ff; }
   `,
@@ -30,8 +38,9 @@ window.CracktroDeck.slide({
       1814: 14.33, 1815: 14.84, 1816: 13.38, 1817: 14.27, 1818: 16.64, 1819: 15.76, 1820: 14.68, 1821: 14.53, 1822: 15.96 };
     const rows = Object.entries(SUMMERS).map(([year, value]) => [+year, value]);
     const mean = rows.reduce((sum, [, value]) => sum + value, 0) / rows.length;
-    const signed = value => `${value < 0 ? "\u2212" : "+"}${Math.abs(value).toFixed(2)} °C`;
-    const X = year => 104 + (year - 1805) * 64, Y = value => 192 - value * 92;
+    const decimal = value => value.toFixed(2).replace(".", document.documentElement.lang === "fr" ? "," : ".");
+    const signed = value => `${value < 0 ? "\u2212" : "+"}${decimal(Math.abs(value))} °C`;
+    const X = year => 84 + (year - 1805) * 41, Y = value => 192 - value * 92;
     const mark = (year, value, size, fill) => s("rect", { x: X(year) - size / 2, y: Y(value) - size / 2, width: size, height: size, fill, "shape-rendering": "crispEdges" });
     const marks = rows.map(([year, value], i) => {
       const off = value - mean, star = { 1815: "#f2c230", 1816: "#8fd6ff" }[year];
@@ -39,16 +48,20 @@ window.CracktroDeck.slide({
         star ? s("g", { class: year === 1816 ? "late" : "" }, s("rect", { x: X(year) - 2, y: Math.min(Y(0), Y(off)), width: 4, height: Math.abs(Y(off) - Y(0)), fill: star }), mark(year, off, 26, star)) : null);
     });
     const blast = X(1815) - 18;
-    const graph = s("svg", { viewBox: "0 0 1240 392", role: "img", "aria-label": `Dot plot of 18 summers, 1805 to 1822, against their mean of ${mean.toFixed(2)} °C. ${rows.map(([year, value]) => `${year}: ${signed(value - mean)}`).join(", ")}.` },
-      [1, -1].map(v => [s("line", { x1: 74, x2: 1230, y1: Y(v), y2: Y(v), stroke: "#33344b", "stroke-width": 2 }), s("text", { x: 60, y: Y(v) + 8, "text-anchor": "end" }, v > 0 ? "+1" : "\u22121")]),
-      s("line", { x1: 74, x2: 1230, y1: Y(0), y2: Y(0), stroke: "#f6f1e4", "stroke-width": 3 }),
-      s("text", { x: 60, y: Y(0) + 8, "text-anchor": "end", class: "strong" }, "0"), s("text", { x: 1230, y: Y(0) - 12, "text-anchor": "end" }, "average"),
+    const description = () => `Dot plot of 18 summers, 1805 to 1822, against their mean of ${decimal(mean)} °C. ${rows.map(([year, value]) => `${year}: ${signed(value - mean)}`).join(", ")}.`;
+    const legend = () => `Each square is one summer, in °C above or below the 1805 to 1822 average of ${decimal(mean)} °C.`;
+    const reading = year => `${year}: ${signed(SUMMERS[year] - mean)}`;
+    const war = s("text", { x: 824, y: 106, class: "reading war" }, reading(1815));
+    const cold = s("text", { x: 824, y: 292, class: "reading cold" }, reading(1816));
+    const graph = s("svg", { viewBox: "0 0 1240 392", role: "img", "aria-label": description() },
+      [1, -1].map(v => [s("line", { x1: 62, x2: 800, y1: Y(v), y2: Y(v), stroke: "#4b4c66", "stroke-width": 2 }), s("text", { x: 48, y: Y(v) + 8, "text-anchor": "end" }, v > 0 ? "+1" : "\u22121")]),
+      s("line", { x1: 62, x2: 800, y1: Y(0), y2: Y(0), stroke: "#f6f1e4", "stroke-width": 3 }),
+      s("text", { x: 48, y: Y(0) + 8, "text-anchor": "end", class: "strong" }, "0"), s("text", { x: 318, y: Y(0) - 12, "text-anchor": "middle" }, "average"),
       s("line", { x1: blast, x2: blast, y1: 4, y2: 362, stroke: "#ffab7a", "stroke-width": 4, "stroke-dasharray": "10 8" }),
       s("text", { x: blast - 14, y: 24, "text-anchor": "end", class: "strong ash" }, "Main blast"), s("text", { x: blast - 14, y: 54, "text-anchor": "end", class: "ash" }, "10 April 1815"),
       marks,
-      s("text", { x: X(1815) + 18, y: Y(.44), class: "strong war" }, `1815: ${signed(SUMMERS[1815] - mean)}`), s("text", { x: X(1815) + 18, y: Y(.13), class: "war" }, "near average"),
-      s("g", { class: "late" }, s("text", { x: X(1816) + 26, y: Y(-1.5), class: "strong cold" }, `1816: ${signed(SUMMERS[1816] - mean)}`),
-        s("text", { x: X(1816) + 26, y: Y(-1.82), class: "cold" }, "the coldest of these 18 summers")),
+      war, s("text", { x: 824, y: 146, class: "war" }, "near average"),
+      s("g", { class: "late" }, cold, s("text", { x: 824, y: 332, class: "cold" }, "the coldest of these 18 summers")),
       [1805, 1810, 1815, 1820].map(year => s("text", { x: X(year), y: 388, "text-anchor": "middle", class: year === 1815 ? "strong war" : "" }, String(year))));
     const evidence = window.CracktroDeck.evidence({
       kind: "markdown", title: "Central England summers: average temperature and difference from average (°C)",
@@ -64,9 +77,16 @@ window.CracktroDeck.slide({
       href: "https://github.com/githubnext/cracktro/blob/ffc3e9d6998782d49cfa9f8f674e2642f9ea037a/demos/waterloo/refresh/hadcet-summer.md?plain=1#L55-L58",
     });
     evidence.append("Show evidence");
+    const key = h("p", {}, legend());
     const chart = h("figure", { class: "wl-panel summer", "data-cr-chart": "", hidden: true, style: { margin: "0" } }, h("h3", {}, "Central England, June to August mean"), evidence,
-      h("p", {}, `Each square is one summer, in °C above or below the 1805 to 1822 average of ${mean.toFixed(2)} °C.`), graph,
+      key, graph,
       h("ol", { "aria-label": "Order of events" }, h("li", {}, "1. 10 April 1815: main blast"), h("li", {}, "2. 18 June 1815: Waterloo"), h("li", { class: "late" }, "3. 1816: coldest of the 18")));
+    window.addEventListener("cracktro:language", () => {
+      key.textContent = legend();
+      graph.setAttribute("aria-label", description());
+      war.textContent = reading(1815);
+      cold.textContent = reading(1816);
+    });
 
     // Two islands of ground in one dark sea: your muddy field in the west, the volcano in the east.
     const FIELD = -31, OVERCAST = { ...lights.rain, sun: [.4, .42, .5], amb: [.62, .64, .76], top: [.1, .14, .26], low: [.26, .32, .46], fog: [70, 190] };

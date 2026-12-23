@@ -2,7 +2,10 @@ window.CracktroDeck.slide({
   id: "sixty-paces",
   scope: true,
   css: `
-    .wl-sixty-paces .trial { position: absolute; top: 206px; width: 304px; padding: 14px 24px 18px; transform: translateX(-50%); }
+    .wl-sixty-paces .trial { position: absolute; top: 206px; width: 304px; padding: 14px 24px 18px; transform: translateX(-50%); background: #12121de6; }
+    .wl-sixty-paces .trial::after { content: ""; position: absolute; left: 50%; top: 100%; height: 94px; border-left: 4px dashed var(--gold); }
+    .wl-sixty-paces .trial::before { content: ""; position: absolute; left: calc(50% - 10px); top: calc(100% + 94px);
+      width: 24px; height: 16px; background: var(--gold); clip-path: polygon(0 0,100% 0,50% 100%); }
     .wl-sixty-paces .trial h3 { font-size: 32px; line-height: 1.15; font-weight: 800; color: var(--gold); }
     .wl-sixty-paces .trial p { font-size: 24px; line-height: 1.25; font-weight: 600; color: var(--soft); }
     .wl-sixty-paces .trial svg { display: block; width: 256px; height: 256px; margin-top: 10px; }

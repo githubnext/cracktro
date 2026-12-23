@@ -17,6 +17,7 @@ window.CracktroDeck.slide({
     .drum-grid span.on { background: var(--gold); color: var(--ink); box-shadow: inset 0 -9px #a04020; }
     .drum-stories { display: grid; grid-template-columns: 1fr 1fr; gap: 52px; padding: 18px 34px; background: var(--plate); font-size: 28px; }
     .drum-stories b { color: var(--gold); }
+    .drum-sheet summary { cursor: pointer; padding: 8px 34px; color: var(--gold); font-weight: 700; }
     .drum-key { display: flex; justify-content: space-between; padding: 0 34px; font: 700 26px/1.4 var(--mono); color: var(--soft); }
     .drum-sheet .wl-source { padding-left: 34px; }
     .drum-sheet [role=status] { color: var(--gold); min-height: 40px; padding-left: 34px; }
@@ -152,11 +153,11 @@ window.CracktroDeck.slide({
         h("div", { class: "drum-key" }, h("span", {}, `Loop a call · ${bpm} bpm`), h("span", {}, "Two bars · two squares per beat")),
         h("div", { class: "drum-score" }, host, rows.map(item => item.el)),
         h("div", { class: "drum-key" }, names.map((name, i) => h("span", {}, `${signs[i]} `, h("span", {}, name)))),
-        h("div", { class: "drum-stories" },
+        h("details", {}, h("summary", {}, "The drummers behind the calls"), h("div", { class: "drum-stories" },
           h("p", {}, h("b", {}, "How young? "), "At least one British drummer at Waterloo was just 14. Most were adults: the ",
             hbib("age-of-revolution-drum", "304 British drummers"), " averaged 25."),
           h("p", {}, h("b", {}, "Behind the gate. "), "At ", hbib("nam-hougoumont-gate", "Hougoumont"),
-            ", guardsmen shut the gate behind the French attackers. They spared a young French drummer.")),
+            ", guardsmen shut the gate behind the French attackers. They spared a young French drummer."))),
         h("p", { class: "wl-source" }, h("span", { "data-i18n": "read-the-drums.source.article" }, "The "), hbib("bnf-tambours", "1754 Instruction des tambours"),
           " names these calls (BnF, cahiers 1–2). We wrote the rhythms. They are not transcriptions."),
         status));
