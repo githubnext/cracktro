@@ -47,12 +47,13 @@ elements in `build`. No implicit simulation, animation of text or music.
   slide; use distinct `host` elements for both. For a moving field without
   other timing, set `cycleMs: 4000`; otherwise shader time stays at zero.
   Retain labels, controls and fallback art outside the canvases.
-- **[Sound](soundtrack.md):** opt in once in `create` with
-  `sound: CracktroDeck.synth({ soundtrack: {} })`.
+- **[Sound](soundtrack.md):** when music earns its place, enable it in `create`
+  with `sound: CracktroDeck.synth({ muted: false, soundtrack: {} })`.
   Then add `soundtrack: { motor: { instrument: "drone", notes: [45],
   bind: { gain: { source: "--load", range: [0, .025] } } } }` locally.
   Omit for no local layers; `false` silences the whole score on that slide.
-  Keep the synth available on the ordinary URL. Scores start muted by default;
+  Keep the score available on the ordinary URL, starting on the first
+  interaction unless the viewer has muted it.
   `sound: false` disables the speaker. [Migrating band music](experience/upgrade.md#optional-scores)?
   Use `musicFallback: true` to keep its mute preference and unscored transitions.
   Voice, skin, capture and presenter rules still apply.
@@ -67,7 +68,7 @@ elements in `build`. No implicit simulation, animation of text or music.
 
 **Run [One gate](experience/examples/deck.js)** from the repository root:
 `node skills/cracktro/serve.mjs --dir skills/cracktro/experience/examples --serve skills/cracktro`.
-Send six parcels: one packs, five wait. Press M to hear load; revisit to reset.
+Send six parcels: one packs, five wait. The sound follows the load; revisit to reset.
 For existing decks see [migration](experience/upgrade.md).
 
 ## Why this shape

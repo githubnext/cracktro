@@ -55,8 +55,8 @@
   // copies add partials; a default call hangs on a suspended chord; core alleles fall to
   // near silence; the alignment converges with its pin; phasing splits independent voices;
   // the finale recalls the question lower and slower, still open. No cue marks a result,
-  // risk or phenotype. UI sounds stay off; M plays this mix.
-  const sound = window.CracktroDeck.synth({ soundtrack:{
+  // risk or phenotype. UI sounds stay off; M toggles the mix.
+  const sound = window.CracktroDeck.synth({ muted:false, soundtrack:{
     seed:2020, bpm:60, key:"D", scale:"major",
     motifs:{
       footnote:{ degrees:[12, null, 13, 9] },
@@ -65,7 +65,7 @@
       recall:{ degrees:[5, null, null, 6, null, null, null, 2] },
     },
     layers:{ room:{ instrument:"air", gain:.005, cutoff:560 } },
-    bands:{ score:{ bed:{ instrument:"pad", notes:[50, 57], gain:.013, cutoff:640 } } },
+    bands:{ score:{ bed:{ instrument:"pad", notes:[50, 57], gain:.035, cutoff:640 } } },
     slides:{ bibliography:false },
   } });
   const science = { ...skins.science, sound:{ volume:.8, ui:0 } };

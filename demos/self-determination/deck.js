@@ -33,7 +33,7 @@
     accent:["#204b3c","#903d2d","#e1e9d8","#272d29"], ang:0, cell:48, prog:[0],
   };
   function carbonCopy() {
-    return synth({ soundtrack:{
+    return synth({ muted:false, soundtrack:{
       seed:1745, bpm:72, key:"G",
       motifs:{ double:{ degrees:[null,5,1,null,null,5,1] } },
     } });

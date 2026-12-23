@@ -11,7 +11,7 @@ layer map in `experience.soundtrack` instead of `slides[id]`. Both feed
 the same player and exported score.
 
 ```js
-const sound = CracktroDeck.synth({ soundtrack: {
+const sound = CracktroDeck.synth({ muted: false, soundtrack: {
   seed: 42, bpm: 72, key: "D", scale: "dorian",
   motifs: { discovery: { degrees: [1, null, 5, 2] } },
   bands: { lab: {
@@ -121,9 +121,11 @@ const motion = {
 
 ## Playback
 
-By default, M or the dock speaker button opts in for this page only.
-They share the same mute state; there is no separate score button. Keep the synth
-available on the ordinary URL; muting does not require a query flag.
+When adding a soundtrack, prefer `synth({ muted: false, soundtrack })` on the
+ordinary URL. It starts after the first click or keypress, not on page load,
+and respects the viewer's saved mute choice. **M** and the dock speaker toggle
+the same sound state. If the deck should require an explicit opt-in for each
+load, omit `muted` or set it to `true` on a standalone score.
 
 To add a score to a deck with existing band music, use
 `synth({ music, soundtrack, musicFallback: true })` as in the

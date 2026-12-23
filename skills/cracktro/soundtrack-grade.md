@@ -117,7 +117,7 @@ Report each as passed or failed; never infer it from the numbers. Follow
 [listen and measure](soundtrack.md#listen-and-measure).
 
 1. `silent-control`: the silent traversal keeps every distinction.
-2. `opt-in`: nothing sounds before M; mute, `music: false` and zero volume stop it.
+2. `opt-in`: nothing sounds before the first interaction (or before M for an explicit opt-in score); mute, `music: false` and zero volume stop it.
 3. `speech`: words stay intelligible over the ducked bed.
 4. `transitions`: fast navigation, direct links and interruptions cut cleanly.
 5. `dwell`: ten minutes on the busiest slide at low volume is not fatiguing.

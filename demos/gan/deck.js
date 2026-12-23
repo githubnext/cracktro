@@ -65,7 +65,7 @@
     width: 1920,
     height: 1080,
     scheme: "dark",
-    sound: window.CracktroDeck.synth({ soundtrack }),
+    sound: window.CracktroDeck.synth({ muted: false, soundtrack }),
     css,
     autoStep: false,
     themes: { intro: theme, game: theme, limits: theme, evidence: theme },

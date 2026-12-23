@@ -28,7 +28,7 @@ const soundtrack = {
 
 window.CracktroDeck.create({
   width: 1600, height: 900, scheme: "light",
-  sound: window.CracktroDeck.synth({ soundtrack }),
+  sound: window.CracktroDeck.synth({ muted: false, soundtrack }),
   css: `
     .shift {
       --paper: #f8f1e2; --ink: #282621; --stamp: #b4351e;

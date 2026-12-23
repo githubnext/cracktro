@@ -11,7 +11,7 @@ import { gradeSoundtrack } from "../../skills/cracktro/soundtrack-grade.mjs";
 import { soundtrackSlides } from "../../skills/cracktro/verify/soundtrack-slides.mjs";
 import { launchBrowser, loadPlaywright, soundtrackMeter, walkSlides, withDeckPage } from "../../skills/cracktro/verify/shoot.mjs";
 
-test("gallery soundtracks stay opt-in and follow their slides", async t => {
+test("gallery soundtracks start on interaction and follow their slides", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -100,7 +100,8 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       const url = `http://127.0.0.1:${server.address().port}/${path}/`;
       await withDeckPage({ url, browser }, async (page, slides) => {
         assert.equal(await page.locator(".cr-score-button").count(), 0);
-        await speakerButton(page, false);
+        const button = await speakerButton(page, true);
+        await button.click();
         const count = await walkSlides(page, slides, { async visit() {
           assert.deepEqual(await page.evaluate(() => (({ available, on }) => ({ available, on }))(CracktroDeck.deck().soundState())),
             { available: true, on: false });
@@ -114,10 +115,10 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       await page.goto(`${url}#${id}`);
       await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
       assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreBlockedBySkin), false);
-      const button = await speakerButton(page, false);
+      const button = await speakerButton(page, true);
       const meter = await soundtrackMeter(page);
       assert.equal(await meter.evaluate(level => level()), undefined);
-      await button.click();
+      await page.keyboard.press("Tab");
       await speakerButton(page, true);
       const quiet = () => page.waitForFunction(level => level() < -100, meter);
       const mute = async () => {
@@ -208,7 +209,22 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await advance("api");
   }, ["kinetic-workflow-yaml", "kinetic-markdown-to-lock", "kinetic-compiler-walkthrough"], "skills/cracktro/kinetic/examples");
 
-  await demo("cyp2d6", "copy-number", async ({ page, meter, mute }) => {
+  await demo("cyp2d6", "activity-score", async ({ page, meter, mute }) => {
+    const ruler = page.locator(".slide.active .as-ruler");
+    await ruler.getByText("AS 1.5", { exact: true }).waitFor();
+    await page.waitForFunction(level => level(147) > -60 && level(220) > -60, meter);
+    await page.keyboard.press("ArrowRight");
+    await ruler.getByText("AS 1.25", { exact: true }).waitFor();
+    await ruler.getByText("*1/*10 → Normal metabolizer (NM)", { exact: true }).waitFor();
+    await page.waitForFunction(level => level(147) > -60 && level(220) > -60, meter);
+    await page.getByLabel("Allele 1", { exact: true }).selectOption("*1×2");
+    await page.getByLabel("Allele 2", { exact: true }).selectOption("*1×2");
+    await ruler.getByText("AS 4", { exact: true }).waitFor();
+    await ruler.getByText("*1×2/*1×2 → Ultrarapid metabolizer (UM)", { exact: true }).waitFor();
+    const pinX = await ruler.locator("[data-cr-chart-mark]").evaluate(el => new DOMMatrix(el.style.transform).m41);
+    const tickX = await ruler.getByText("4", { exact: true }).getAttribute("x");
+    assert.equal(pinX, Number(tickX));
+    await page.evaluate(() => CracktroDeck.deck().go("copy-number"));
     await page.waitForFunction(level => level(294) > -80 && level(587) < -90, meter);
     await page.keyboard.press("ArrowRight");
     await page.waitForFunction(level => CracktroDeck.deck().state().settled && level(587) < -90, meter);
@@ -219,6 +235,11 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     for (let step = 1; step <= 3; step++) await page.keyboard.press("ArrowRight");
     await page.waitForFunction(level => level(440) > -75 && level(880) > -75, meter);
     await mute();
+    await page.reload();
+    await speakerButton(page, false);
+    const reloadedMeter = await soundtrackMeter(page);
+    await page.keyboard.press("Tab");
+    assert.equal(await reloadedMeter.evaluate(level => level()), undefined);
   });
 
   await demo("attention", "multi-head", async ({ page, meter, quiet }) => {

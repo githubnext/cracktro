@@ -186,7 +186,7 @@ node --test --test-skip-pattern='^(?!gallery |onnx-webgpu$)[a-zA-Z0-9 -]+$' .git
 
 Require the named subtest and its `Silent traversal` slide/state counts in
 the output. A file-only pass can mean the filter skipped the parent test.
-Gallery scores load muted on the ordinary URL. Compare the counts and
+Gallery scores start after the first interaction unless muted. Compare the counts and
 `deck.soundState().score` before and after, including explicit `false`
 entries for silent slides. Compare objects
 structurally, not as JSON strings: deck entries now come first. For interactive
