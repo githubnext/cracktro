@@ -5,6 +5,10 @@ window.CracktroDeck.slide({
     .wl-flight-of-the-eagle .wl-tag.sea { --tag: #ffffff; }
     .wl-flight-of-the-eagle .wl-tag.gold { --tag: #f2c230; }
     .wl-flight-of-the-eagle .wl-tag.red { --tag: #ff4a2a; }
+    .wl-flight-of-the-eagle .wl-tag.local { opacity: clamp(0, (var(--reveal-5, 0) - .46) * 20, 1); }
+    .wl-flight-of-the-eagle .wl-tag.battle { --tag: #f2c230; white-space: pre; text-align: right; }
+    .wl-flight-of-the-eagle .wl-tag.battle::after { content: ""; position: absolute; right: -94px; top: 0;
+      width: 94px; height: 4px; background: var(--tag); transform-origin: left; transform: rotate(-35deg); }
     .wl-flight-of-the-eagle .woods { padding: 14px 18px 18px; }
     .wl-flight-of-the-eagle .woods svg { display: block; width: 100%; margin: 8px 0 12px; }
     .wl-flight-of-the-eagle .woods p { font-size: 24px; line-height: 1.25; }
@@ -29,28 +33,45 @@ window.CracktroDeck.slide({
     // Each range: its ridge line, its height and its width. Rounded off by hand, not surveyed.
     const RANGES = [["7.15,44.5 6.95,45.1 7.05,45.9 8.2,46.5 10,46.6 14,47", 4.8, 1.7], ["2.7,44.3 3,45.6", 1.5, 3.4], ["-1.3,43 2.6,42.5", 2.7, 1.1],
       ["5.9,46.3 6.9,47.3", 1, 1], ["7,47.9 7.2,48.6", 1, .9], ["8.3,44.4 10.8,44.2 13.2,42.5", 1.7, 1.3], ["9,41.8 9.1,42.6", 1.6, .9]].map(([line, top, width]) => [poly(line), top, width]);
-    const ELBA = at(10.3, 42.8), PATCH = { x0: 2.25, x1: 10.5, z0: -27, z1: -20.25 }, COARSE = .75, FINE = .25;
+    const ELBA = at(10.3, 42.8), PATCH = { x0: 3, x1: 9, z0: -27, z1: -21 }, COARSE = .75, REGIONAL = .5, LOCAL = .125;
     const isLand = (x, z) => inside(EUROPE, x, z) || inside(ENGLAND, x, z) || inside(CORSICA, x, z) || Math.hypot(x - ELBA[0], z - ELBA[1]) < 1.15;
     const inPatch = (x, z) => x >= PATCH.x0 && x < PATCH.x1 && z >= PATCH.z0 && z < PATCH.z1;
-    const RIDGE = at(4.41, 50.725);
+    const FIELD = { x0: 4, x1: 8, z0: -26, z1: -23 };
+    const inField = (x, z) => x >= FIELD.x0 && x < FIELD.x1 && z >= FIELD.z0 && z < FIELD.z1;
+    const RIDGE = at(4.41, 50.68), GENAPPE = [4.45, 50.61], [gx, gz] = at(...GENAPPE);
+    const [hx, hz] = at(4.4156, 50.5827);
+    const dyle = x => x < gx ? mix(hz, gz, (x - hx) / (gx - hx))
+      : gz - .25 * (x - gx) + .065 * Math.sin(7 * (x - gx)) - Math.max(0, x - gx - .8) ** 2;
     function heightAt(x, z) {
-      if (inPatch(x, z)) return Math.round((.42 + .3 * Math.exp(-((z - RIDGE[1]) ** 2) / .045 - ((x - RIDGE[0]) ** 2) / .7) + hash(x * 4, z * 4) * .03) * 40) / 40;
+      if (inField(x, z)) {
+        const ridge = Math.exp(-((z - RIDGE[1]) ** 2) / .025 - ((x - RIDGE[0]) ** 2) / .85);
+        const valley = Math.exp(-((z - dyle(x)) ** 2) / .035);
+        const hills = Math.sin(5 * x + z) * Math.cos(6 * z - x);
+        return Math.round(8 + 4 * ridge - 2 * valley + 1.5 * hills) / 16;
+      }
+      if (inPatch(x, z)) return .5;
       if (!isLand(x, z)) return 0;
       const rough = .72 + hash(x * 2, z * 2) * .56, rise = RANGES.reduce((sum, [line, top, width]) => sum + top * Math.exp(-((distance(line, x, z) / width) ** 2) / 2), 0);
       return Math.round((.4 + rise * (rise > .5 ? rough : 1)) * 4) / 4;
     }
     function colorAt(x, z, y) {
+      if (inPatch(x, z)) {
+        const crop = hash(Math.floor(x * 3), Math.floor(z * 4));
+        return shade(crop < .16 ? C.plough : crop < .45 ? C.rye : crop < .8 ? C.grass : C.wheat, .74 + .4 * y);
+      }
       if (!inPatch(x, z) && !isLand(x, z)) return shade(mix3(C.sea, C.seaDark, .3 + hash(x, z) * .6), 1);
       const home = inside(FRANCE, x, z), away = inside(BELGIUM, x, z) ? .3 : .62, field = mix3(C.grass, C.rye, hash(Math.floor(x / 2), Math.floor(z / 2)));
       const base = y > 2.5 ? C.snow : y > 1.3 ? mix3(C.stone, C.stoneDark, hash(x, z)) : home ? field : mix3(field, [.5, .47, .5], away);
       return shade(base, .86 + hash(z, x) * .2);
     }
-    const cell = (x, z) => { const s = inPatch(x, z) ? FINE : COARSE; return [(Math.floor(x / s) + .5) * s, (Math.floor(z / s) + .5) * s]; };
+    const cell = (x, z) => { const s = inField(x, z) ? LOCAL : inPatch(x, z) ? REGIONAL : COARSE; return [(Math.floor(x / s) + .5) * s, (Math.floor(z / s) + .5) * s]; };
     const top = (x, z) => heightAt(...cell(x, z));
 
     const STOPS = { elba: [10.3, 42.8], sea: [9.35, 43.45], golfe: [7.07, 43.56], castellane: [6.51, 43.85], digne: [6.23, 44.09], sisteron: [5.94, 44.2], gap: [6.08, 44.56],
       laffrey: [5.77, 45.02], grenoble: [5.72, 45.19], lyon: [4.84, 45.76], chalon: [4.85, 46.78], autun: [4.3, 46.95], auxerre: [3.57, 47.8], fontainebleau: [2.7, 48.4],
-      paris: [2.35, 48.86], laon: [3.62, 49.56], avesnes: [3.93, 50.12], charleroi: [4.44, 50.41], ligny: [4.58, 50.51], waterloo: [4.41, 50.68] };
+      paris: [2.35, 48.86], laon: [3.62, 49.56], avesnes: [3.93, 50.12], charleroi: [4.44, 50.41], ligny: [4.58, 50.51],
+      quatreBras: [4.4533, 50.5714], genappe: GENAPPE, waterloo: [4.41, 50.66] };
+    const [qx, qz] = at(...STOPS.quatreBras);
     const names = Object.keys(STOPS), points = names.map(name => at(...STOPS[name])), mile = [0];
     for (let i = 1; i < points.length; i++) mile.push(mile[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
     const M = Object.fromEntries(names.map((name, i) => [name, mile[i]]));
@@ -74,7 +95,7 @@ window.CracktroDeck.slide({
       for (let s = from; s <= to; s += size * 1.5) { const [x, z] = road(s); glow.at(x, top(x, z) + size * .35, z).box(0, 0, 0, size, size * .7, size, color); }
     }
     function squad(army, x, z, yaw, count, options) {
-      const s = .085 * zoom, across = Math.min(count, 4), c = Math.cos(yaw), n = Math.sin(yaw);
+      const s = options.scale ?? .085 * zoom, across = Math.min(count, 4), c = Math.cos(yaw), n = Math.sin(yaw);
       for (let i = 0; i < count; i++) {
         const a = (i % across - (across - 1) / 2) * s * .72, b = -Math.floor(i / across) * s * .8, px = x + c * a + n * b, pz = z - n * a + c * b;
         army.soldier(px, top(px, pz), pz, yaw, { scale: s, lod: 1, ...options });
@@ -138,8 +159,8 @@ window.CracktroDeck.slide({
           alt: "The white horse carries your standard along the gold trail through Lyon to Paris. The crown leaves Paris towards the north." },
         { when: "15 June", cam: { p: [1, 24, 0], t: [2, 0, -18], f: 38 }, drums: "form up", say: "Two armies wait in Belgium: Wellington's, and the Prussians under Blücher. You strike before they can join.",
           alt: "The white horse carries your standard along a red trail from Paris over the border to Charleroi." },
-        { when: "18 June", light: blendLight("noon", "rain", .35), cam: { p: [5.6, 3.8, -20.3], t: [5.5, .2, -24.6], f: 33 }, say: "You beat Blücher at Ligny. Grouchy takes about 33,000 men to chase him. You follow Wellington to a wet ridge.",
-          alt: "Close view of Belgium. The white horse carries your standard along the red trail past Ligny and stops before a ridge held by red soldiers. Grouchy's men leave to the east." },
+        { when: "18 June", light: blendLight("noon", "rain", .35), cam: { p: [6.25, 4.35, -21.55], t: [6.25, .5, -23.93], f: 32 }, say: "You beat Blücher at Ligny. Grouchy gives chase with about 33,000 men. You follow Wellington through Genappe.",
+          alt: "The map closes in on stepped fields. From Ligny the red trail passes Les Quatre-Bras de Baisy-Thy, site of the 16 June battle, crosses the Dyle at Genappe and stops below Wellington's ridge. Houtain-le-Val lies northwest of the crossroads. Grouchy's men leave to the east." },
       ],
       labels: [
         { at: [0, 0], text: "You, on Elba", cls: "fr", pos: city("elba", 9.5) }, { at: [0, 0], text: "The king, in Paris", cls: "gold", pos: place(2.35, 47.7, .5) },
@@ -151,9 +172,12 @@ window.CracktroDeck.slide({
         { at: [3, 3], text: "Paris", cls: "gold", pos: labelAt(.4, 48.5, .6) }, { at: [3, 3], text: "The king flees", cls: "plain", pos: [FLIGHT[1][0] + 5.6, 1, FLIGHT[1][1]] },
         { at: [4, 4], text: "Paris", cls: "plain", pos: labelAt(1.5, 48.95, .4) }, { at: [4, 4], text: "Red trail: to Belgium", cls: "red", pos: labelAt(2.55, 49.45, .5) },
         { at: [4, 4], text: "Charleroi", cls: "fr", pos: labelAt(5.35, 50.35, .8) }, { at: [4, 4], text: "Belgium", cls: "plain", pos: labelAt(5.6, 51.1, .5) },
-        { at: [5, 5], text: "Ligny", cls: "red", pos: place(4.51, 50.5, .1) },
-        { at: [5, 5], text: "Grouchy", cls: "fr", pos: [GROUCHY[1][0], .85, GROUCHY[1][1]] }, { at: [5, 5], text: "Beaten Prussians", cls: "pr", pos: [RETREAT[1][0], .85, RETREAT[1][1]] },
-        { at: [5, 5], text: "Wellington's ridge", cls: "al", pos: [RIDGE[0] - .3, 1.02, RIDGE[1]] },
+        { at: [5, 5], text: "Genappe", cls: "local plain", pos: [gx - .43, .55, gz] },
+        { at: [5, 5], text: "Houtain-le-Val", cls: "local plain", pos: [hx - .4, .38, hz + .04] },
+        { at: [5, 5], text: "Les Quatre-Bras de Baisy-Thy\nBattle of 16 June", cls: "local battle", pos: [qx - .64, .32, qz + .24] },
+        { at: [5, 5], text: "Ligny", cls: "local red", pos: city("ligny", .04) },
+        { at: [5, 5], text: "Grouchy", cls: "local fr", pos: [GROUCHY[1][0], .85, GROUCHY[1][1]] }, { at: [5, 5], text: "Beaten Prussians", cls: "local pr", pos: [RETREAT[1][0] + .16, .85, RETREAT[1][1]] },
+        { at: [5, 5], text: "Wellington's ridge", cls: "local al", pos: [RIDGE[0] - 1, .62, RIDGE[1]] },
       ],
       layers: ["ground", "army", "glow"], capacity: { ground: 10400, army: 1500, glow: 2400 },
       camera(cam) {
@@ -170,11 +194,43 @@ window.CracktroDeck.slide({
         };
         ground.at(0, 0, 0);
         lay({ x0: -36, x1: 42, z0: -33, z1: 33 }, COARSE, inPatch);
-        lay(PATCH, FINE);
+        lay(PATCH, REGIONAL, inField);
+        // Sub-quarter cells keep their stepped heights instead of snapping to the overview grid.
+        lay(FIELD, LOCAL);
+        // The Nivelles-Namur road crosses the Brussels-Charleroi road at Quatre-Bras.
+        for (let i = -9; i <= 9; i++) {
+          const d = i * .026;
+          for (const [x, z] of [[qx + d, qz + .3 * d], [qx, qz + d]]) {
+            ground.at(x, top(x, z), z).box(0, -.035, 0, .04, .078, .04, C.cream);
+          }
+        }
+        ground.at(qx, top(qx, qz), qz).box(0, .025, 0, .075, .05, .075, C.gold);
+        const water = mix3(C.sea, C.steel, .3);
+        for (let i = -8; i <= 100; i++) {
+          const x = gx + i * .02, z = dyle(x);
+          ground.at(x, top(x, z), z).box(0, -.03, 0, .025, .075, .065, water);
+        }
+        ground.at(gx, top(gx, gz), gz).box(0, .015, 0, .09, .03, .14, C.wood);
+        const village = (cx, cz, scale, houses) => {
+          for (const [dx, dz] of houses) {
+            const x = cx + dx, z = cz + dz;
+            ground.at(x, top(x, z), z, 0, scale).box(0, .035, 0, .065, .07, .06, C.plaster)
+              .box(0, .08, 0, .075, .025, .07, C.brick).box(0, .1, 0, .075, .015, .035, C.roof);
+          }
+        };
+        village(gx, gz, 1, [[-.18, -.04], [-.1, 0], [.1, -.12], [.19, -.14], [.14, .06], [.23, .04]]);
+        village(hx, hz, .7, [[0, 0], [-.07, .03], [-.05, -.05]]);
+        for (const [cx, cz] of [[4.65, -24.9], [5.1, -23.6], [7.3, -24.8], [7.45, -23.45]]) {
+          for (let i = 0; i < 22; i++) {
+            const x = cx + .5 * (hash(i, cx) - .5), z = cz + .32 * (hash(i, cz) - .5);
+            ground.at(x, top(x, z), z).box(0, .04, 0, .025, .08, .025, C.woodDark)
+              .box(0, .1, 0, .085, .09, .085, i % 3 ? C.leaf : C.leafDark);
+          }
+        }
       },
       paint({ army, glow }, k) {
         army.begin(); glow.begin();
-        const legs = [[1, 0, .92, M.elba, M.golfe], [2, 0, .62, M.golfe, STOP], [3, 0, 1, STOP, M.paris], [4, 0, 1, M.paris, M.charleroi], [5, 0, .3, M.charleroi, M.ligny], [5, .5, 1, M.ligny, M.waterloo - .4]];
+        const legs = [[1, 0, .92, M.elba, M.golfe], [2, 0, .62, M.golfe, STOP], [3, 0, 1, STOP, M.paris], [4, 0, 1, M.paris, M.charleroi], [5, 0, .3, M.charleroi, M.ligny], [5, .5, 1, M.ligny, M.waterloo]];
         const s = legs.reduce((now, [i, a, b, from, to]) => k(i, a, b) > 0 ? mix(from, to, smooth(k(i, a, b))) : now, M.elba);
         trail(glow, 0, Math.min(s, M.golfe), C.white);
         trail(glow, M.golfe, Math.min(s, M.paris), C.gold);
@@ -193,8 +249,9 @@ window.CracktroDeck.slide({
             army.horse(hx + .1 * zoom, top(hx, hz), hz, hyaw, { color: C.snow, mane: C.grey2, scale: big });
           } else army.mountedEmperor(x, top(x, z), z, yaw, { scale: big, phase: step });
           const men = k.raw[4] > 0 ? 16 : k(3) > .55 ? 12 : k(3) > .02 ? 8 : 4;
-          const [fx, fz, fyaw] = road(s - .17 * zoom);
-          squad(army, fx, fz, fyaw, men, { phase: step });
+          const scale = mix(.085 * zoom, .072, k.shot(5));
+          const [fx, fz, fyaw] = road(s - 2 * scale);
+          squad(army, fx, fz, fyaw, men, { phase: step, scale });
         }
         if (k.raw[2] > 0 && k.shot(3) < .5) {
           const [bx, bz, byaw] = road(STOP + .46 * 5.6), c = Math.cos(byaw), n = Math.sin(byaw);
