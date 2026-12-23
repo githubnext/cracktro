@@ -1,7 +1,6 @@
 # Cracktro light decks and color-vision themes
 
-Load when choosing a deck scheme, authoring light-mode colours, or touching color-vision compensation. Router and
-rules for every skin: [theme.md](theme.md).
+Follow [skin rules](theme.md) for all schemes and color-vision compensation.
 
 ### Light decks and colour schemes
 
@@ -18,8 +17,8 @@ Pick the scheme with `create({ scheme })` (or `scaffold.mjs --scheme`):
 - `<html data-scheme>`, `controller.scheme()` and window event `cracktro:scheme` (`detail.scheme`) report the mode
   in effect.
 
-In light mode every band is light. A band authored light (`light: true` from its theme or the light scheme) keeps
-its theme plus the skin's `light` layer. A band authored dark becomes a *derived* light band:
+In light mode, authored light bands (`light: true` from theme or light scheme)
+keep their theme plus the skin's `light` layer. Dark bands derive light colours:
 
 - Theme: the dark theme (with the skin's `band`, `dark`, `bands` layers) mirrored by `autoLight` in `runtime.js`:
   same hues, each colour's contrast against black carried over to white, canvas at least as pale as `#f6f8fa`,
@@ -57,9 +56,8 @@ Rules:
   [Machado, Oliveira and Fernandes (2009)](https://www.inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html),
   redistributes it into the other channels and preserves each colour's relative luminance (within 8-bit rounding).
   It is an enhancement, not a simulation or a guarantee of distinguishability.
-- Selecting a family uses dark mode in an `auto` deck without overwriting the saved scheme. Authored light bands
-  are unchanged; forced-light decks and skins keep their light look and disable the selector. A saved family
-  resumes when a dark skin is selected again.
-- Not recoloured: images, slide-drawn canvases, keyframes, nested CSS rules, `light-dark()` values, styles changed
-  after startup. Keep labels, shapes or patterns alongside colour-coded states, and review rendered slides with
-  people who have color-vision deficiencies.
+- Family selected in `auto` → dark mode; preserve saved scheme and authored light bands.
+  Forced-light deck/skin → stay light, disable selector. Dark skin → resume saved family.
+- Unchanged: images, slide-drawn canvases, keyframes, nested CSS rules, `light-dark()`,
+  post-startup style changes. Pair colours with labels, shapes or patterns.
+  Review renders with people with color-vision deficiencies.

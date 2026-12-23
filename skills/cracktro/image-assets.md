@@ -1,9 +1,8 @@
 # Local image assets
 
 Follow [image direction](images.md) and the [safety checks](content-rules.md#image-safety)
-before sourcing an image. Reuse an approved local file when possible. If the source,
-permission or content is uncertain, use a native alternative. A generated illustration
-cannot replace evidence.
+before sourcing. Prefer approved local files. If source, permission or content
+is uncertain, draw natively. Never substitute generated art for evidence.
 
 ## Record the final file
 
@@ -58,25 +57,24 @@ review, a new hash, actual dimensions and updated transformations.
 
 ## Validate and load
 
-Use deck-relative PNG, JPEG or WebP files, no links, remote paths, query strings
-or traversal. Budget **4 MiB per file, 24 MiB per deck, 4096 px per edge**. Size
-for the largest displayed crop; avoid shipping unused resolution. Record actual
-encoded `width` and `height` separately from the request. From the consuming repo:
+Deck-relative PNG, JPEG or WebP only. No links, remote paths, queries or
+traversal. Limits: **4 MiB per file, 24 MiB per deck, 4096 px per edge**.
+Size for largest displayed crop. Record encoded `width` and `height`
+separately from request. From consuming repo:
 
 ```sh
 node <skill>/build/cli.mjs --images
 ```
 
-This offline step checks the manifest, approval fields, local files, byte limits,
-SHA-256, format and header dimensions. It does not decode the pixels, verify legal
-claims or detect every secret. Review both files and metadata manually. A missing
-manifest is fine for legacy decks; `--images` explicitly requires one.
+Offline checks: manifest, approvals, local files, bytes, SHA-256, format,
+header dimensions. No pixel decoding, legal verification or exhaustive secret
+detection. Review files and metadata manually. Manifest optional for legacy
+decks; mandatory with `--images`.
 
-Load the generated `images.js` as an external script before the slide scripts.
-It assigns `window.CracktroImages` with only `id`, `path`, `source`, `width`,
-`height` and `alt` per asset. Never edit it by hand. In slide source append the
-node returned by `window.CracktroDeck.image("night-depot", { width: 960, height: 540 })`.
-Keep the automatic disclosure visible; do not paint a label into the pixels.
+Load generated external `images.js` before slide scripts. Never hand-edit.
+`window.CracktroImages`: `id`, `path`, `source`, `width`, `height`, `alt` only.
+Append `window.CracktroDeck.image("night-depot", { width: 960, height: 540 })`
+node. Keep automatic disclosure visible; never bake into pixels.
 Regenerate after every manifest change and ship the local assets with the deck.
 
 For one coherent AI scene only, pass static `layers` in paint order. Each has

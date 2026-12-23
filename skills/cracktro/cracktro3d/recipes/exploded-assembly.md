@@ -2,18 +2,17 @@
 
 Choose `3d:exploded-assembly` for a shared connector, stacked chip or
 [layers composing a cube](../../starter/deck/feature-cracktro3d.js).
-Reject for a bill of materials: readers need an exact lookup table.
+Use a table for a bill of materials.
 
-**Map and stage.** Three plates are the parts, one pin the constraint.
-(1) Establish contact. (2) Separate along the pin (`--reveal-1`).
-(3) Highlight the shared corner (`--reveal-2`); Back restores the fit.
-Lock orthographic `[4,3,8]` to the origin from start to finish so the aligned
-holes, not perspective or a spinning assembly, explain the join.
+**Map and stage.** Three plates, one constraining pin.
+(1) Show contact. (2) `--reveal-1` → separate along pin.
+(3) `--reveal-2` → highlight shared corner. Back restores fit.
+Lock orthographic `[4,3,8]` on origin; show hole alignment without spin.
 
 **Still and HTML.** Step 2, two clear gaps between the three plates,
 no ambient movement. “The guide pin passes through the same corner of each
-plate, keeping the holes aligned as the plates separate.” Avoid detaching
-the pin, claiming the gaps are real clearances, or replacing the parts.
+plate, keeping the holes aligned as the plates separate.” Keep pin attached,
+parts unchanged. Gaps ≠ real clearances.
 
 ## Dossier and slide metadata
 

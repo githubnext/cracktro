@@ -1,7 +1,6 @@
 # Cracktro skins: shipped and built-in
 
-Load when choosing, extending or adding a shipped skin. Router and rules for every skin: [theme.md](theme.md);
-designing a new skin: [theme-design.md](theme-design.md).
+Follow [skin rules](theme.md) for all skins and [design steps](theme-design.md) for new ones.
 
 ## Choosing a skin
 
@@ -56,10 +55,10 @@ designing a new skin: [theme-design.md](theme-design.md).
 - `graphite` sits near the text-contrast minimum: its `#2c2c2c` base gives `#8b949e` muted text about 4.54:1 and
   `#e6edf3` body about 11.82:1. Keep its dots dark and glows off; brighter overlays drop below 4.5:1.
 - Pattern `ang` is radians: `0` horizontal lines, `Math.PI / 2` vertical stripes, `-Math.PI / 4` diagonal hatching.
-- `aurora` paints two transform-animated gradient layers (`body::before`, `body::after`) under the band canvas
-  (`canvas.cr-bg`), which stays as a translucent scrim: 55% over jewel tones on dark bands, 82% over bright hues on
-  light ones. Keep each rainbow stop under its scrim at 7:1 body and 4.5:1 muted text; avoid blend modes or
-  brightening filters, which escape that bound. `prefers-reduced-motion` and the Q toggle hold the layers still.
+- `aurora`: two transform-animated gradient layers (`body::before`, `body::after`) beneath
+  `canvas.cr-bg` scrim. Dark → 55% over jewel tones; light → 82% over bright hues.
+  Each stop under scrim: 7:1 body, 4.5:1 muted. Avoid blend modes and brightening filters.
+  `prefers-reduced-motion` or Q → freeze layers.
 - Rerunning the scaffold preserves an existing `deck.js`; add new entries to its `SKINS` to adopt them. The minimal
   starter leaves skins to the author; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `dracula`,
   `science`, `business`, `editorial`, `fieldbook`, `workshop`, `poster`, `gallery`, `circuit`, `folio`, `tempo`,
@@ -68,8 +67,8 @@ designing a new skin: [theme-design.md](theme-design.md).
 
 ### Image direction for community skins
 
-Read `CracktroDeck.skins[name].imageStyle` when planning optional artwork. This is author guidance, not
-an image generator. Keep labels and titles as live text. Switching skins does not replace existing images.
+Plan optional art via `CracktroDeck.skins[name].imageStyle` (guidance only).
+Keep labels/titles live. Skin changes preserve existing images.
 
 | Skin | Direction |
 |---|---|

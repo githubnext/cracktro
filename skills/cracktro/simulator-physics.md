@@ -1,13 +1,10 @@
 # 2D physics simulator
 
-Load to simulate motion, gravity, collisions, joints or pulleys with `physics2d.js`, or to pair
-physics with Lean proofs and MathML.
-
 ## 2D physics
 
-Small illustrative simulations. Reference the model file in a slide and rerun the scaffold, or
-`--with physics2d` (copies it and `sim`). Load `sim.js` on the page; the worker loads the model.
-Also load `physics2d.js` on the page only for its
+For small illustrative simulations, reference `physics2d.js` and rerun scaffold,
+or use `--with physics2d` (includes `sim`). Load `sim.js` on the page; the
+worker loads the model. Add `physics2d.js` to the page only for
 [math and proof references](#pairing-physics-with-lean-and-mathml).
 
 ```js
@@ -42,10 +39,10 @@ function attachMotion(el, drawCircles) {
   `restitution` 0 (no bounce) to 1 (elastic, default).
 - `await motion.commands.SetVelocity({ index: 0, vx: 80, vy: -120 })` replaces both components.
   Backward seek replays commands from the initial scene; `seek({ step: 60 })` = exactly 1 s.
-- Each pair is checked once per tick: keep scenes small, avoid dense stacks, keep per-tick travel
-  small vs radii (fast bodies tunnel). No rotation or continuous collision detection.
-- Direct stepping: require `engine/physics2d.js` in Node, or `window.CracktroPhysics2D` as a classic
-  script; `createWorld(config)` copies the scene, `step(world)` updates `world.bodies` in place.
+- One check/pair/tick. Avoid dense stacks; keep travel/tick small vs radii to prevent tunneling.
+  No rotation or continuous collision detection.
+- Direct: require `engine/physics2d.js` in Node or use classic `window.CracktroPhysics2D`.
+  `createWorld(config)` copies scene; `step(world)` mutates `world.bodies`.
 
 ### Distance joints and pulleys
 
@@ -87,10 +84,9 @@ Start the [three-slide demo](sim/examples/index.html):
 node "$SKILL_DIR/serve.mjs" --dir "$SKILL_DIR/sim/examples" --serve "$SKILL_DIR" --port 0
 ```
 
-**Gravity**: double B's sideways speed and compare paths. **Collisions**: pin B and watch which
-velocity changes sign. **Joints & pulleys**: switch rod → pulley to reverse B while A keeps
-descending. Checkbox reruns; Pause, Resume, Replay; trials stop at tick 120. **Show the math**
-shows the laws, the numerical substitution and companion theorem names.
+**Gravity**: double B's sideways speed; compare paths. **Collisions**: pin B; check velocity sign.
+**Joints & pulleys**: rod → pulley; B reverses, A descends. Checkbox reruns;
+Pause, Resume, Replay; stop at tick 120. **Show the math** → laws, substitution, theorem names.
 
 ### Pairing physics with Lean and MathML
 
@@ -113,9 +109,8 @@ const button = window.CracktroDeck.explain({
   `project` (correction for length or rate; `freeA`/`freeB` are 1 free, 0 prescribed) for links.
   `Physics2D.constrained` proves the isolated scalar correction reaches its target, before guide
   stops or other constraints.
-- A law name is not a proof of a slide's conclusion. Write a companion `<slide-id>.lean` that
-  imports `Physics2D`, states the assumptions and proves the claim with `stepAxis` (independent
-  axes) or `resolve` (contact). Follow [the Lean guide](lean.md) and the
+- Prove slide claim, not just law. In `<slide-id>.lean`, import `Physics2D`, state assumptions,
+  use `stepAxis` (independent axes) or `resolve` (contact). Follow [Lean guide](lean.md) and
   [gravity](sim/examples/deck/gravity.lean), [collision](sim/examples/deck/collision.lean) and
   [link](sim/examples/deck/links.lean) proofs.
 - Proofs use exact rationals; geometry supplies contact distances and normals. They do not verify

@@ -1,18 +1,15 @@
 # Simulator model catalog
 
-Load to choose a built-in simulator model for a slide. Design the slide first with
-[simulation/SKILL.md](simulation/SKILL.md).
+Design the slide first with [simulation/SKILL.md](simulation/SKILL.md).
 
 ## Model catalog
 
-Compare simulation with [other engines and stills](adventure-engines.md) for the band's discovery.
-To choose the miniature world first, search the [metaphor catalog](metaphors.md#find-a-metaphor):
-each entry maps a familiar environment to one of these models with a tested recipe.
+Compare [other engines and stills](adventure-engines.md) for the band's discovery.
+For tested settings and recipes, search the [metaphor catalog](metaphors.md#find-a-metaphor).
 
-- Search for the **cause** and **observable**, not the domain name.
-- Prefer changing a built-in model's parameters or labels over cloning its logic; use a reference
-  worker if it fits better. [Write a model](simulator-authoring.md#authoring-a-model) only when the
-  state, transitions or controls cannot be expressed that way.
+- Search by **cause** and **observable**, not domain.
+- Tune built-in parameters/labels or reuse reference worker. Don't clone logic.
+  Missing state, transitions or controls → [write a model](simulator-authoring.md#authoring-a-model).
 - Example: "adding CI capacity moves the bottleneck to review" → **pipeline** (stage one must feed
   stage two), not the work queue or runner slider. The starter's Preparation stage plays CI; for
   literal CI labels use the [CI configuration](simulator-engineering.md#discrete-event-pipelines).
@@ -86,5 +83,5 @@ Independent workers on one slide are not synchronized;
 | UAS | Discrete trace events; story seeks or reader plays | No mutating command replay / yes, trace checkpoints | No |
 | Capacity and sky | `autostart: false`; initial snapshot then `Input` updates, no evolving state | No / no | Fixed-step compatible (default 1 Hz), but no time-dependent comparison |
 
-Input-only examples stay `READY` (`step()` is empty): the worker computes peaks or star opacity,
-the slide renders snapshots. Never drive a model from `tick()`, a timer or a drawing loop.
+Input-only → `READY`, empty `step()`. Worker computes; slide renders snapshots.
+Never drive models from `tick()`, timers or drawing loops.

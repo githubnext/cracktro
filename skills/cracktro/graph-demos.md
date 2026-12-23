@@ -1,6 +1,6 @@
 # Graph starter demos
 
-Part of [graph.md](graph.md). For maintaining the starter deck's two graph slides.
+Maintain both starter slides using [graph.md](graph.md).
 
 ## `#feature-graph` (massive, real data)
 
@@ -19,7 +19,8 @@ Part of [graph.md](graph.md). For maintaining the starter deck's two graph slide
   5. lock-file write and check (`nodes: LOCK_FILES`)
 - `directed: true`: every hop is a real edge, flown in call direction.
 - `STOPS` keeps the step count right before the tour file loads.
-- `screen: true` fills the window, header floats, an `inset` function keeps fits below the header and above the dock. No graph toolbar (the dock does it). A dark scrim on the window layer dims the backdrop grid.
+- `screen: true` → fill window. Float header; `inset` fits between header and dock.
+  Use dock instead of toolbar; dark scrim over backdrop grid.
 - Sound (M): `sound.tourNode` pings per path node, `sound.tourStop` chimes on arrival (named sounds in `starter/deck.js`).
 
 ```sh
@@ -33,12 +34,16 @@ node <skill-dir>/graph/gh-aw-go.mjs --refresh <gh-aw checkout> --tools <lsp tool
 
 ## Small static demo
 
-`#feature-graph-flow` (`starter/deck/feature-graph-flow.js`): a SYNTHETIC release pipeline, 37 steps, 57 dependencies, four stages (`graph/flow.mjs`). Follow this pattern for small graphs that never change at run time.
+For small static graphs, follow `#feature-graph-flow` (`starter/deck/feature-graph-flow.js`): SYNTHETIC release pipeline, 37 steps, 57 dependencies, four stages (`graph/flow.mjs`).
 
-- Uses no viewer: laid out at design time by `graph/diagram.mjs` ([diagram-layout.md](diagram-layout.md)) with `algorithm: "layered"`, `routing: "auto"` (Sugiyama splines), `direction: "LR"`. `flow.mjs` splices the `toJs` output into a generated block of `CracktroDeck.s(...)` calls. No `graph.js`, worker, MSAGL or layout asset loads.
-- Boxes carry their stage as `data-step`; wires carry the later stage of their ends, so `reveal()` builds stage by stage (4 triggers, then build, test, ship).
-- Three `lit` stops (`data-lit`) follow: test stage; publish gate + neighbours; one push through the gate to production. The rest dims; a caption tracks each step.
-- While active, the SVG moves to a fixed `.ct-gflow-screen` layer just before the stage (window-sized between header and caption) and returns on leave, so overviews and print keep the in-slide copy. The layer mirrors `data-step` and section accent; no scrim.
+- Bake via [`graph/diagram.mjs`](diagram-layout.md): `algorithm: "layered"`, `routing: "auto"`
+  (Sugiyama splines), `direction: "LR"`. `flow.mjs` inserts `toJs` output as `CracktroDeck.s(...)`.
+  No runtime viewer, `graph.js`, worker, MSAGL or layout asset.
+- `data-step` = stage for boxes, later endpoint for wires. `reveal()`: 4 triggers → build → test → ship.
+- `lit` stops (`data-lit`): test → publish gate + neighbours → push through gate to production.
+  Dim rest; caption each step.
+- Active → move SVG into fixed `.ct-gflow-screen` before stage, between header and caption.
+  Mirror `data-step` and section accent; no scrim. Leave → restore for overviews/print.
 - Colors: `.ct-flow-svg` in `starter/deck.js`; highlights `var(--ac)`.
 
 ```sh

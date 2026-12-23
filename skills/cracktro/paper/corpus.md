@@ -15,9 +15,8 @@ the root. See [results and human protocol](https://github.com/githubnext/cracktr
 
 ## Discovery protocol
 
-Run from the repository root. Link discovery alone needs no install, browser
-or deck. For PDF research add [**`--dump <new-directory>`**](dump.md) to the
-discovery command; it also saves the original, page text, renders and visuals.
+Repo root. Links only → no install/browser/deck.
+[**`--dump <new-directory>`**](dump.md) → PDF, text, renders, visuals.
 
 ```sh
 node skills/cracktro/paper/discover.mjs 1706.03762
@@ -27,11 +26,10 @@ node skills/cracktro/paper/discover.mjs ./paper.pdf --resolve
 node --test skills/cracktro/paper/discover.test.mjs
 ```
 
-One input: arXiv ID or abs/pdf/html URL, public HTTPS paper URL, or local PDF
-or UTF-8 text (including HTML, Markdown and TeX). Prefix local ID-like filenames
-with `./`. For unversioned arXiv inputs, discovery reads submission history,
-then requests the versioned abstract and PDF. Other URLs scan **that document
-only**; supply a direct PDF URL to scan the full paper. Public URLs follow
+Pass one arXiv ID or abs/pdf/html URL, public HTTPS paper URL, local PDF or
+UTF-8 text (HTML, Markdown, TeX). Prefix ID-like filenames with `./`.
+Unversioned arXiv resolves via submission history to versioned abstract and PDF.
+Other URLs scan **that document only**; link PDFs directly. Apply
 [bibliography](../bibliography.md) network restrictions (no credentials,
 query, fragment, private hosts or nonstandard ports). Limit: 32 MiB per paper
 document. No downloaded code is run.
@@ -39,21 +37,19 @@ document. No downloaded code is run.
 Save stdout JSON privately: `input`, `source`, optional bibliography `record`,
 `documents` (location, detected format and SHA-256 of original bytes),
 `candidates` (host, repo, link, foundIn, optional revision, pinned source
-and record), `warnings`. A local path or mutable URL is **not** a pin: keep
-the reviewed bytes and compare hashes before reuse. Fatal input or fetch
-errors exit nonzero; partial discovery, including abstract-only results,
-returns warnings. Check them before authoring.
+and record), `warnings`. Pin reviewed bytes by hash, not path or mutable URL.
+Input/fetch failures exit nonzero. Check warnings for partial or abstract-only
+results before authoring.
 
-Public inputs resolve up to five GitHub candidates via the bibliography
-resolver. Local files stay offline unless `--resolve` explicitly permits
-sending extracted GitHub repository identifiers to GitHub. `--no-resolve`
-skips those lookups. A full commit link keeps its revision; otherwise the
-snapshot is HEAD **at discovery**, not evidence of the original training
-code. Retain the returned pin rather than silently refreshing. Up to 32
-repository links are reported; manually review GitLab, Codeberg, Bitbucket
-and legacy Google Code links, subgroups, truncated or wrapped URLs and
-project pages. PDF scanning checks literal URLs and compressed object streams,
-not OCR or arbitrary text encodings. No match does not establish absence.
+- Public → bibliography resolver checks ≤5 GitHub candidates. Local → offline
+  unless `--resolve` explicitly permits sending extracted GitHub repo IDs to
+  GitHub. `--no-resolve` skips lookups.
+- Full commit link → keep revision. Otherwise HEAD **at discovery**, not
+  proof of training code. Keep returned pin; never silently refresh.
+- ≤32 repo links. Manually review GitLab, Codeberg, Bitbucket, legacy Google
+  Code, subgroups, truncated/wrapped URLs, project pages. PDF scan: literal
+  URLs and compressed object streams only, no OCR/arbitrary encodings.
+  No match ≠ absence.
 
 ## Reproducible observations
 

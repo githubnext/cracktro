@@ -2,37 +2,33 @@
 
 ## Spatial check
 
-Ask **before** choosing a layout, on every slide:
+Before layout, check each slide:
 
-1. Would another viewpoint reveal hidden information?
-2. Does the story concern internal structure or assembly?
-3. Must the audience experience scale rather than merely read a number?
-4. Does an actor traverse a meaningful spatial path?
-5. Does the evidence naturally form a spatial population, surface or environment?
-6. Is a camera change itself a narrative beat?
+1. Does another viewpoint reveal hidden information?
+2. Does internal structure or assembly matter?
+3. Must the audience experience scale?
+4. Does an actor's spatial path matter?
+5. Is the evidence a spatial population, surface or environment?
+6. Is a camera move a narrative beat?
 
-Any yes: include one [Cracktro3D recipe](cracktro3d-recipes.md) among the alternatives.
-Try explaining the same finding with a flat section or diagram. What becomes *visible*
-in the spatial version that is hard to infer in that drawing? If nothing, keep it flat.
+Any yes: compare one [Cracktro3D recipe](cracktro3d-recipes.md) with a flat
+section or diagram. Keep it flat unless depth reveals a hard-to-infer relationship.
 Use 2D for precise rankings, lookup, dense comparison, conventional charts, code,
-tables and prose-heavy arguments. No quota. A camera can direct attention; neither
-immersion nor motion guarantees comprehension.
+tables and prose-heavy arguments. No 3D quota.
 
-Choose between two kinds of spatial alternative. **Scene:** the audience needs
-to see a relationship in space. **[Hybrid](cracktro3d-recipes.md#hybrid-transitions):**
-the audience needs to recognize the same mark in two flat views and depth
-explains the correspondence. State what a direct flat animation would lose.
+Choose a **scene** for a spatial relationship or a
+**[hybrid](cracktro3d-recipes.md#hybrid-transitions)** when depth connects
+the same mark across flat views. State what a flat animation would lose.
 
 Use [voxels](voxels.md) for a bounded structure whose *interior* matters,
 ordered construction or a population whose neighbors determine its state.
 Direct one focal region per beat. Keep the structure fixed while slicing,
 name the materials by what they mean and pair the view with an exact HTML
-conclusion. A palette of unrelated colors is not an explanation.
+conclusion.
 
 ## Record the decision
 
-Every authored dossier needs `spatial`. A candidate is an alternative, not a vote.
-Record the reason for the choice. For example (shown as YAML; store as JSON):
+Record `spatial` and your rationale in every authored dossier (YAML shown; store JSON):
 
 ```yaml
 spatial:
@@ -51,13 +47,12 @@ spatial:
   reason: "The audience must compare exact rates; aligned 2D positions are clearer."
 ```
 
-If a candidate loses, keep `candidate: true`, name the tried `recipe` and
-`camera-purpose`, explain the 2D win in `reason`, and select the 2D concept.
-For a winning scene include the three-to-five `beats`, `description` (the actual
-HTML equivalent) and `still` (step and visible state). Match the selected visual
-and `#### Visualization` with `techniques: 3d:cutaway-peel` and
-`animation: staged-transition`, substituting the recipe id. Keep normal slide-type,
-composition and data fields. Check with [story/check.mjs](story-dossier.md).
+- 2D wins → select 2D. Keep `candidate: true`, tried `recipe`, `camera-purpose`;
+  explain choice in `reason`.
+- 3D wins → include 3–5 `beats`, `description` (actual HTML equivalent), `still`
+  (step + visible state). Match selected visual and `#### Visualization`:
+  `techniques: 3d:cutaway-peel` (replace recipe id), `animation: staged-transition`.
+  Retain slide-type, composition and data. Run [story/check.mjs](story-dossier.md).
 For hybrids append the same `hybrid:<transition>` to both technique lists.
 Name the identity keys in the rationale and the precise 2D return in `still`.
 
@@ -66,34 +61,28 @@ Name the identity keys in the rationale and the precise 2D return in `still`.
 The optional [art director](art-direction.md) compiles bounded rigs, not a
 camera planner. State the edge each move reveals; stop on a readable still.
 
-Use only the beats needed. **Establish** the complete scene and orientation.
-**Anchor** it with a meaningful landmark or familiar unit. **Reveal** one relation
-by tilting, orbiting, separating, peeling, tracking or extruding. **Inspect**: stop
-so the audience can find it. **Resolve** to the overview, an orthographic view or
-an exact HTML/SVG summary. For **each** move write:
+Use only necessary beats: **Establish** orientation, **Anchor** with a landmark
+or familiar unit, **Reveal** one relation, **Inspect** on a hold, **Resolve**
+to an overview, orthographic view or exact HTML/SVG summary. For **each** move write:
 
 > Move from &lt;view A&gt; to &lt;view B&gt; so the audience notices &lt;relationship&gt;.
 
-A fixed view is valid: state what holds still and why. Drive absolute poses from
-[presenter steps](mechanics-steps.md) and the [animation graph](animation-graph.md).
-Keep the camera still through holds. No idle orbit, decorative turntable or unexplained
-fly-through. Move the camera **or** the assembly, not everything at once. Reserve
-[ambient](ambient.md) motion for scenery, characters or machinery, not measured marks.
+Fixed view → state what stays still and why. Drive absolute poses from
+[presenter steps](mechanics-steps.md) and [animation graph](animation-graph.md).
+Move camera **or** assembly. Lock camera on holds. No idle orbit, turntable or unexplained
+fly-through. [Ambient](ambient.md) motion: scenery, characters or machinery only, never measured marks.
 
 ## Compose the endpoint first
 
 - Perspective for depth and experience; orthographic for structure and comparison.
   Keep a floor, axis, silhouette, landmark or inset visible throughout a move.
-- One vivid accent for the subject; mute context. Separate silhouettes. Slide one
-  opaque wall aside rather than stacking translucent faces. Transform the same
-  named objects across steps; don't swap identities behind a cut.
-- Use only related anchors (servers per rack, not elephants). Pair approximate
-  scale with exact visible values. Never invite quantitative judgments from
-  foreshortened lengths or apparent volumes.
-- Put essential prose, labels, values and controls in HTML/SVG over or beside
-  the canvas. State the complete conclusion without relying on color or movement.
-  WebGL2 is baseline. No SVG/Canvas replica or absence test; [scene3D](cracktro3d.md)
-  owns lifecycle, cleanup and context recovery.
+- Accent subject; mute context. Separate silhouettes. Slide opaque wall aside;
+  don't stack translucent faces. Preserve named objects across steps.
+- Use relevant anchors (servers per rack, not elephants). Show exact values;
+  never quantify foreshortened lengths or apparent volumes.
+- Overlay or flank canvas with HTML/SVG prose, labels, values and controls.
+  State conclusion without color or motion. WebGL2 baseline; no replica or
+  absence test. [scene3D](cracktro3d.md) owns lifecycle, cleanup and recovery.
 
 ## Verify
 

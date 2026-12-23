@@ -1,15 +1,14 @@
 # Visualization preference, record, field and review
 
-§6–§9 of the [visualization pattern language](visual-language.md) (layers, evidence tags; ids in §1–§5 live in
-the files it routes to). Load when applying the deck's visualization mode, writing a dossier's
-`visualization` record, writing the `#### Visualization` slide field, running the inventory, or reviewing a
-data slide.
+Use [visualization pattern language](visual-language.md) layers, evidence tags
+and §1–§5 ids for the dossier `visualization` record, `#### Visualization`
+slide field, inventory and review.
 
 ## 6. Visualization preference
 
-The layout's optional `visualization` key (`.github/cracktro.md` front matter; `setup-layout.md` §5) sets the appetite
-for novelty. Missing means `editorial`; any other value fails the build (`build/layout.js`). Every mode keeps the
-honesty and accessibility rules of `data-stories.md`: never trade accuracy for novelty.
+Set `visualization` in `.github/cracktro.md` front matter (`setup-layout.md` §5).
+Omission defaults to `editorial`; unlisted values fail the build (`build/layout.js`).
+Enforce `data-stories.md` honesty and accessibility rules in every mode.
 
 | Mode | Emphasis | Concept range at stage 6 | Repetition warning | Dominance warning |
 |---|---|---|---|---|
@@ -119,21 +118,19 @@ Use the overlays to investigate warnings, not to award an aesthetic score.
 
 Encoding:
 
-- The primary comparison uses position or length on a shared scale unless the intent is a rough share or a
-  pattern (§1).
-- No misleading quantities: bars start at zero; areas scale by area, not radius; no dual axes or perspective charts; a mean is
-  shown with its spread; synthetic numbers are labelled (`data-stories.md` §5).
-- Context is present: baseline or target, n, period, source; big numbers have a perspective.
-- Each animation has a role (§4) and lands on a readable end state; nothing moves that does not need to.
-- The `#### Visualization` field matches the captures and the dossier's selected `visual`.
+- Primary comparison → shared-scale position or length except rough shares/patterns (§1).
+- Zero-based bars; scale area, not radius. No dual axes or perspective charts.
+  Show spread with mean. Label synthetic numbers (`data-stories.md` §5).
+- Include baseline/target, n, period, source. Big numbers → add perspective.
+- Require motion role (§4) and readable end state. Cut unnecessary movement.
+- Match `#### Visualization` to captures and dossier's selected `visual`.
 
 Diversity:
 
-- Slide: at least three materially different concepts (§7); the selected one chosen for the takeaway, not habit.
-- Neighbours: primary technique, composition or narrative pattern does not repeat the previous slide without
-  `continuity:`.
-- Tours: a tour does not show one technique over and over.
-- Deck: no technique or pattern dominates the inventory (§6 thresholds); no intent is always shown the same way.
+- Slide: ≥3 materially different concepts (§7). Choose for takeaway.
+- Neighbours: repeated primary technique, composition or narrative pattern → require `continuity:`.
+- Tours: vary techniques.
+- Deck: avoid dominant techniques/patterns (§6 thresholds). Vary encoding per intent.
 
 Repetition is a soft penalty. Keep and record deliberate repetition that supports comparison (a shared scale
 across a band) or continuity (a recurring motif). Never request a less accurate encoding for variety.

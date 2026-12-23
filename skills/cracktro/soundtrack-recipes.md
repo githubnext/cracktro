@@ -1,8 +1,7 @@
 # Game score starting points
 
-Choose a **play style**, not a genre label for the subject. Adapt the
-[score](soundtrack.md) to the deck. Keep the first column of music running
-even when the player stops moving.
+Choose **play style**, not subject genre. Adapt [score](soundtrack.md).
+Keep infinite tune running at idle.
 
 | Play style | Infinite tune | Change of state | One-shot action |
 | --- | --- | --- | --- |
@@ -37,10 +36,8 @@ amplitude, axis, pivot and [catalog](ambient/catalog.md) before mapping.
 | glance | `rz` briefly exposes an otherwise faint detail |
 | shimmer | `intensity` brightens a high harmonic |
 
-For a queue, accept a current-run snapshot before publishing normalized
-`--load`. Multiply a visual recipe's weight by that observation. In the
-score, map the same channel to `intensity` with `input: [.25, .9]` and
-`range: [0, 1]`; give a pluck `motif: ["sparse", "busy"]`. Let the two
-phrases use the same harmony and different numbers of `null` rests.
-Reverse the range for a layer that should recede. If the model goes
-missing, show the error and reset the aggregate, never invent a trend.
+Queue: accept current-run snapshot → publish normalized `--load` →
+multiply visual weight by observation. Map same channel to `intensity`
+with `input: [.25, .9]`, `range: [0, 1]`. Pluck `motif: ["sparse", "busy"]`:
+same harmony, different `null` rest counts. Receding layer → reverse range.
+Missing model → show error, reset aggregate. Never invent trends.

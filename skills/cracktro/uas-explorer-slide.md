@@ -1,11 +1,12 @@
 # UAS explorer: slides, stories, controls and views
 
-Router and shared rules: [uas-explorer.md](uas-explorer.md).
+Rules: [uas-explorer.md](uas-explorer.md).
 
 ## Putting the explorer on a slide
 
-- Load `sim.js`, `uas.js`, `uas-explorer.js`, `uas-modules.js` in that order after `runtime.js` (lazily on first entry, as `starter/deck/feature-uas-explorer.js` does).
-- The scaffold copies them into a deck that references them (or `--with uas`); `assets/uas/synthetic-fan-out.jsonl` is copied only to a deck still loading it by that path.
+- First entry after `runtime.js`: load `sim.js` → `uas.js` → `uas-explorer.js` → `uas-modules.js`
+  (see `starter/deck/feature-uas-explorer.js`).
+- Scaffold detects references or `--with uas`. `assets/uas/synthetic-fan-out.jsonl` requires exact path reference.
 
 ```js
 const X = window.CracktroUASExplorer;
@@ -34,7 +35,7 @@ CracktroDeck.slide(X.slide({
 
 ## Story configuration
 
-A story is an array of partial explorer states applied in order; each step changes only what it names and reuses the same engine.
+Supply ordered partial states. Each step updates only named fields on the same engine.
 
 | Field | Meaning |
 |---|---|
@@ -69,7 +70,7 @@ const STORY = [
 
 ### Hiding built-in controls
 
-Pass `controls` to `X.slide()`/`X.create()`; a step's `controls` applies on top for that step only. Every group is visible unless set to `false`.
+Set `controls` on `X.slide()`/`X.create()`; override per step. Hide groups with `false`.
 
 | Group | Controls |
 |---|---|
@@ -92,7 +93,7 @@ Pass `controls` to `X.slide()`/`X.create()`; a step's `controls` applies on top 
 
 - Aliases: `toolbar` = `modes` through `fullscreen`; `transport` = `playback`, `scrubber`, `speed`, `summary`; `all` = every group.
 - Aliases apply first within one object: `{ toolbar: false, modes: true }` keeps only view tabs.
-- Separators collapse with their groups; empty rows disappear. The side panel opens only with a selection to inspect (and `inspector` shown) or the Tracks panel open.
+- Empty rows/separators collapse. Side panel requires selection + visible `inspector`, or open Tracks.
 
 ```js
 X.slide({ id: "uas-clean", sources, story: STORY, controls: { toolbar: false, modes: true, speed: false } });
@@ -100,9 +101,10 @@ X.slide({ id: "uas-clean", sources, story: STORY, controls: { toolbar: false, mo
 { mode: "economics", caption: "Where the money went.", controls: { all: false, caption: true } }
 ```
 
-- Hiding is presentational: not in navigation state or deep links; shortcuts, story steps, `f` and `r` still work.
-- Change at run time with `slide.ui.controls({ … })`. Unknown group names warn once.
-- **Return to story:** any audience mouse/keyboard change marks the explorer dirty and shows "Return to story" (`r`), which restores the current step exactly. `explorer.set(patch, { source: "story" })` does not mark it dirty.
+- Presentation only; no navigation/deep-link changes. Shortcuts, story steps, `f` and `r` still work.
+- Runtime: `slide.ui.controls({ … })`. Unknown group → one warning.
+- **Return to story:** audience mouse/key edits → dirty. Click "Return to story" (`r`)
+  to restore current step. `explorer.set(patch, { source: "story" })` avoids dirty flag.
 
 ## Views and tracks
 

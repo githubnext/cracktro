@@ -1,6 +1,6 @@
 # Diagram spec
 
-Part of [diagram-layout.md](diagram-layout.md). Rules live there.
+Rules: [diagram-layout.md](diagram-layout.md).
 
 ```json
 {
@@ -45,11 +45,12 @@ Part of [diagram-layout.md](diagram-layout.md). Rules live there.
 
 ## Label sizes
 
-- Node has no fonts or canvas, so labels use an estimate; 0.6 em/char is roomy for the deck's sans and about right for its mono.
-- To hug a label, measure once in the browser (canvas `measureText` in the deck font) and pass `w` / `h`, or call `layoutDiagram(spec, { measure })` with `measure(text, px) -> { w, h }`.
+- Estimate 0.6 em/char in Node (roomy for deck sans, close for mono).
+- Tight fit → canvas `measureText` once in deck font; pass `w` / `h`.
+  Or `layoutDiagram(spec, { measure })` with `measure(text, px) -> { w, h }`.
 
 ## Fitting the 16:9 slide
 
-- Set `frame` to the box the SVG fills inside the slide body, not the 1920 × 1080 stage.
-- The result is centred and scaled down uniformly to fit, never enlarged (`maxScale`). Output `scale` and `fontSize` give the final label size.
-- Below `minFont` the tool reports it: switch direction, shorten labels, or split — text under ~18 px is unreadable from the back of the room.
+- Set `frame` to SVG body box, not 1920 × 1080 stage.
+- Centred uniform shrink only (`maxScale`). Check final `scale` and `fontSize`.
+- `minFont` warning → switch direction, shorten labels or split. Keep text ≥ ~18 px.

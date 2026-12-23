@@ -1,9 +1,9 @@
 # Population surveys
 
-Will more responses fix a biased survey? The RepoTown lab's **Advance 20 surveys** compares three
-designs; **Rewind to start** repeats the same draws.
+Test response bias in RepoTown: **Advance 20 surveys** compares three designs;
+**Rewind to start** repeats the draws.
 
-Config for `CracktroSim.population(config)`; spread into
+Spread `spec = CracktroSim.population(config)` into
 `CracktroSim.create({ ...spec, seed: 42 })`, await `sim.ready`, then `sim.step()`.
 
 ```json
@@ -66,14 +66,14 @@ survey. `count` counts rows, except for cluster sampling.
 
 - `state.size`, `populationMean`, `populationVariance` (denominator N) describe the realized frame,
   not the generating law.
-- At `draws: 0` the sample is empty. After a step `sample.indices` are zero-based frame positions
-  and `sample.data` is a reusable `Dataset` in draw order.
-- `sampleMean`, `sampleVariance` (n − 1; absent for one row) are unweighted descriptions, not
-  complex-survey uncertainty. `error` = sample − population mean; `bias.estimate` averages signed
-  error over surveys, not rows. One survey's error does not establish bias.
-- With `cohort`, `cohorts` lists population and sample counts; `distance` = total variation (half
-  the sum of absolute share differences, 0–1). Matching shares need not balance other
-  characteristics or fix within-group selection. Teaching model, not a weighting correction.
+- `draws: 0` → empty sample. Step → zero-based `sample.indices`, reusable `sample.data`
+  (`Dataset` in draw order).
+- `sampleMean`, `sampleVariance` (n − 1; absent for one row): unweighted, not survey uncertainty.
+  `error` = sample − population mean. `bias.estimate` averages signed error across surveys,
+  not rows. Never infer bias from one survey.
+- `cohort` → `cohorts` population/sample counts. `distance` = total variation
+  (half sum of absolute share differences, 0–1). Matching shares ≠ balanced covariates
+  or corrected within-group selection. No weighting correction.
 
 ## Limits and replay
 

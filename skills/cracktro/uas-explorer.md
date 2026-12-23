@@ -1,8 +1,7 @@
 # UAS explorer: story-driven replays of recorded agent sessions
 
-Turns a [Unified Agent Session](https://github.com/github/gh-aw) (UAS) recording into an interactive slide:
-sessions and subagents, model routing, context pressure, MCP payloads, cost and security interventions.
-General trace navigation and run comparison: [execution traces](trace-exploration.md).
+Replay a [Unified Agent Session](https://github.com/github/gh-aw) (UAS) recording on a slide.
+For trace navigation and run comparison, see [execution traces](trace-exploration.md).
 
 | Load | When you need |
 |---|---|
@@ -12,9 +11,9 @@ General trace navigation and run comparison: [execution traces](trace-exploratio
 
 ## Shared rules
 
-- **Replay only.** Never re-run an agent or invent telemetry; absent data shows a reason, never zero.
-- Give each story **one** question (e.g. "where did the cost come from?"); never open on an all-metrics dashboard.
-- Label synthetic recordings as synthetic on the slide.
+- **Replay only.** Never rerun agents or invent telemetry. Missing data → reason, never zero.
+- **One** question/story (e.g. "where did the cost come from?"). Never open on all metrics.
+- Mark synthetic recordings on-slide.
 
 | File | Role |
 |---|---|

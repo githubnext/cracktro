@@ -1,19 +1,16 @@
 # Where is the important part?
 
-Choose `3d:guided-spatial-tour` to locate a relay within a board. Reject
-for finding a part number: index it in a searchable list.
+Use `3d:guided-spatial-tour` to locate a relay on a board; index part numbers separately.
 
 **Map and stage.** Board = system, notch = orientation, front center component
-= relay. (1) Establish perspective `[3,6,8]` targeting the origin.
-(2) Move from overview to `[1,3,5]` targeting `[0,0,1.25]` on `--reveal-1`
-so the audience notices the row behind the notch. (3) Highlight and inspect
-on `--reveal-2`. (4) Move from close-up to the starting view on `--reveal-3`
-so the audience notices the relay's place relative to the other nine parts.
+= relay. (1) Perspective `[3,6,8]`, target origin.
+(2) `--reveal-1` → `[1,3,5]`, target `[0,0,1.25]` for row behind notch.
+(3) `--reveal-2` → highlight and inspect. (4) `--reveal-3` → restore overview
+to locate relay among nine other parts.
 
 **Still and HTML.** Step 3, overview with relay highlighted. “Find the notch on
 the board’s front edge. The relay is the first component behind it, not in the
-back row.” No ambient drift. Avoid losing the notch, reversing left and right
-or clearing the emphasis on the return.
+back row.” No ambient drift. Preserve the notch, orientation and highlight on return.
 
 ## Dossier and slide metadata
 

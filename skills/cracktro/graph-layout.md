@@ -1,18 +1,18 @@
 # Graph layout: choosing, precomputing, upgrading MSAGL
 
-Part of [graph.md](graph.md). Shared rules live there.
+Shared rules: [graph.md](graph.md).
 
 ## Choosing layout and routing
 
-Pick the best-looking combination, not the cheapest; precompute so cost never forces an uglier choice. Applies to every MSAGL entry point (`graph/layout.mjs`, `graph/diagram.mjs`, `CracktroGraph.layout()`):
+Precompute for visual quality across `graph/layout.mjs`, `graph/diagram.mjs` and `CracktroGraph.layout()`:
 
-1. **Layout: `layered` (Sugiyama)** for anything with direction or hierarchy (dependencies, call graphs, pipelines, request paths, ownership/org trees, state machines). `force` only for genuinely undirected networks; `mds` only when layered cannot finish.
-2. **Routing: always pass `routing: "bundled"` explicitly**, any layout, any size. Precompute with `simplify: 2` for thousands of edges. If the bundler reports unrouted edges, fix spacing (`nodeSep` / `layerSep`, `edgePadding` / `edgeSeparation`); do not turn bundling off.
-3. **`rectilinear` only for orthogonal scenarios**: circuit, wiring, rack or hardware schematics; swimlane, BPMN or flowchart process diagrams; UML class/component boxes; grid-aligned panels. Check the preview for jogs beside nodes.
-4. **Unbundled curves (`sugiyama`, `spline`)** only as a fallback when bundling fails after spacing fixes.
-5. **`straight` last**: only when nothing else finishes and precomputing is impossible (graph built live), or for debugging. Never ship straight when a precomputed bundled layout is possible.
-
-`auto` does not always bundle (layered → `sugiyama`, large → `straight`), hence rule 2.
+1. Directed/hierarchical → `layered` (Sugiyama). `force` only undirected; `mds` only if layered stalls.
+2. **Always pass `routing: "bundled"` explicitly**, any size/layout. `auto` can select `straight`.
+   Unrouted edges → fix `nodeSep` / `layerSep`, `edgePadding` / `edgeSeparation` first.
+3. `rectilinear` only for orthogonal schematics, swimlanes, BPMN, flowcharts, UML boxes or grids.
+   Preview for jogs beside nodes.
+4. Bundling still fails → `sugiyama` or `spline`.
+5. `straight` only for debugging or live graphs where precomputation impossible and all else fails.
 
 ## Layout options
 
@@ -27,21 +27,23 @@ Pick the best-looking combination, not the cheapest; precompute so cost never fo
 | `simplify` | layout units | `0.5`: drop polyline points closer than this to the line; `0` keeps all |
 | `signal` | `AbortSignal` | Cancels the worker |
 
-- Other case-insensitive MSAGL `EdgeRoutingMode` names (e.g. `sleeve`) pass through if present in the MSAGL namespace; an enum entry does not guarantee the build implements it — inspect output and diagnostics.
-- `sugiyama` = MSAGL layered splines following the layers. `spline` = general obstacle-avoiding router; on a layered layout it draws mostly straight shortest paths.
-- Bundling costs ~3× splines (2 s for 800 nodes + edges; 30 s for 1,000 nodes / 1,600 edges) — affordable offline.
+- Other MSAGL `EdgeRoutingMode` names (e.g. `sleeve`) pass through case-insensitively if present.
+  Enum ≠ implementation; inspect output and diagnostics.
+- `sugiyama` follows layers. `spline` avoids obstacles, often straight on layered graphs.
+- Bundling costs ~3× splines (2 s for 800 nodes + edges; 30 s for 1,000 nodes / 1,600 edges).
 
 ## Massive graphs
 
-1. Precompute. Offline bundling is affordable: gh-aw's 11,120 edges bundle in about 8 minutes. Pass `simplify: 2` (`--simplify 2`); dense bundles otherwise carry thousands of points per edge.
-2. Only for live layout too large for bundling/splines: `routing: "straight"` with short or no labels (WebGL culls labels anyway).
-3. Tell the story with `focus` steps or a tour: overview shows shape, each step zooms to a neighborhood.
+1. Precompute with `simplify: 2` (`--simplify 2`) to prune dense paths. gh-aw: 11,120 edges ≈ 8 min.
+2. Live graph too large for bundling/splines → `routing: "straight"`, short/no labels.
+3. `focus` steps or tour: overview → neighborhoods.
 4. Color by `group`, ≤ 8 groups.
-5. Add traits beyond color: an Octicon `icon` per node role assigned by rules (for code, by file path; [lsp.md](lsp.md#build-a-code-graph)), leaving about half the nodes plain. Choose colors and icons before precomputing — both are in the layout key.
+5. Assign role Octicons (`icon`) by rule ([file path](lsp.md#build-a-code-graph) for code).
+   Leave ~half plain. Pick colors/icons before precomputing; both affect key.
 
 ## Precomputed layouts
 
-Precompute by default: the slide fetches one file and draws it — no worker, no `msagl.js`, no wait, identical between rehearsal and stage. Required for `file://` decks (no worker).
+Precompute by default; mandatory on `file://`. One file, no worker or `msagl.js`.
 
 ```sh
 node <skill-dir>/graph/layout.mjs graphs/deps.json --out <deck>/assets/graphs/deps.layout.cgl --direction LR
@@ -51,14 +53,18 @@ node <skill-dir>/graph/layout.mjs old.layout.json --out <deck>/assets/graphs/dep
 
 - Format follows `--out` extension (`.cgl` packed, else JSON) or `--format packed|json`. Packed ≈ ¼ of JSON and the WebGL viewer builds geometry from it directly.
 - `--precision <units>`: default `0.01` (lossless); `0.1` is ~13% smaller, still sub-pixel at normal zoom.
-- **Size budget:** start at ≤ 1 MB uncompressed per `.cgl` (a budget, not a format limit); also budget total deck assets and measure transfer and first-frame time on the target device/network. Dense routes can dominate at modest node counts. Over budget: sample story-relevant nodes/edges or show representative subgraphs, simplify routes, or coarsen precision; verify the result stays faithful and legible. `graph/bench.mjs` measures fetch, decode, viewer build and first frame in Chrome.
+- **Size budget:** target ≤ 1 MB uncompressed per `.cgl`; budget total assets too.
+  Dense routes dominate. Over budget → sample relevant subgraphs, simplify routes or lower precision.
+  Check fidelity and legibility. Measure fetch, decode, viewer build and first frame with
+  `graph/bench.mjs` in Chrome on target device/network.
 
 ### Staleness
 
-- Every layout records `key` (hash of format version, MSAGL version, graph and options) and its `options`.
-- `precomputed` alone: used as is. `precomputed` **and** `graph`: used while `isStale(layout, graph)` is false; otherwise the slide warns (`onStale`), shows "precomputed layout is stale" and re-lays out in the worker with the precomputed options.
-- `--check` recomputes only the key, exits 1 when missing or stale, reuses stored options unless overridden. Run it in CI.
-- The key is computed before label sizing, so a Node layout matches the browser (which measures text with a canvas).
+- Store `options` and `key` (format version, MSAGL version, graph, options; hash before
+  label sizing for Node/browser parity).
+- `precomputed` alone → unchecked. Add `graph` → check `isStale(layout, graph)`.
+  Stale → `onStale`, "precomputed layout is stale", worker rebuild with stored options.
+- CI: `--check` recomputes key only. Missing/stale → exit 1. Stored options unless overridden.
 - API: `graphKey(graph, opts)`, `isStale(layout, graph, opts?)`, `resolve({ graph, layout, precomputed, src }, opts)`, `load(url, opts)` (packed/JSON layout used as is; anything else laid out in the worker), `fetchLayout(url)`, `decodeLayout(bytes | text)` (detects packed by magic), `encodeLayout(layout, { precision })`.
 
 ### Using Cracktro's MSAGL build
@@ -71,8 +77,14 @@ node <skill-dir>/graph/layout.mjs old.layout.json --out <deck>/assets/graphs/dep
 
 Cracktro maintainers only:
 
-1. Change `MSAGL_VERSION` (and when needed `ESBUILD_VERSION` or `PINNED` transitive versions) in `graph/vendor.mjs`, and `MSAGL_VERSION` in `engine/graph.js` to match.
-2. `node graph/vendor.mjs` rebuilds `engine/msagl.js` and `engine/msagl-LICENSE.txt` in a temp dir; it never touches repository dependencies.
-3. `node graph/vendor.mjs --check` confirms a byte-identical rebuild. Update `ontologyPin` in `build/ontology.js` with the reviewed version and SHA-256 of the complete LF-normalized `engine/msagl.js`. Ontology publication checks this pin offline.
-4. A new MSAGL version changes every layout and tour key. Run `node graph/gh-aw-go.mjs` to refresh both starter assets. Run `node graph/flow.mjs` and replace `L` in `starter/deck/feature-diagram.js` with the output of `node graph/diagram.mjs graph/feature-diagram.json --emit layout` if the geometry changed.
-5. `node --test graph/*.test.mjs` checks pins, licenses, layouts, tours and viewers. For existing decks, regenerate precomputed layouts and then their tours; `--check` only reports staleness.
+1. Match `MSAGL_VERSION` in `graph/vendor.mjs` and `engine/graph.js`.
+   Update vendor `ESBUILD_VERSION` or `PINNED` transitives if needed.
+2. `node graph/vendor.mjs` → isolated rebuild of `engine/msagl.js` and `engine/msagl-LICENSE.txt`.
+3. Verify byte equality: `node graph/vendor.mjs --check`. Update `build/ontology.js`
+   `ontologyPin` with reviewed version and SHA-256 of complete LF-normalized `engine/msagl.js`
+   (checked offline at publication).
+4. All keys change. Refresh starter layout/tour: `node graph/gh-aw-go.mjs`.
+   Run `node graph/flow.mjs`. Geometry changed → replace `L` in `starter/deck/feature-diagram.js`
+   with `node graph/diagram.mjs graph/feature-diagram.json --emit layout` output.
+5. Run `node --test graph/*.test.mjs`. Existing decks: regenerate layouts, then tours.
+   `--check` only reports staleness.

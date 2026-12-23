@@ -1,15 +1,15 @@
 # Data story APIs
 
-Optional engine modules for numbers on data slides. Rules for using them: [data-stories.md](data-stories.md).
+Optional modules. Follow [data-stories.md](data-stories.md).
 
 ## Share measurements between stage and reading view
 
-`CracktroMeasurements` builds the stage label, rows and reading table from one metrics config.
+One `CracktroMeasurements` config → stage label, rows, reading table.
 
-- The scaffold copies and loads `measurements.js` when it sees the script or `CracktroMeasurements`, or with `--with measurements`. On an existing index it adds the script tag after `runtime.js` and before slide scripts.
-- Set `#### Reading` to `deck` in the slide list.
+- Scaffold detects `measurements.js` or `CracktroMeasurements`; force with `--with measurements`. Load order: `runtime.js`, module, slides.
+- Slide list: `#### Reading` → `deck`.
 
-Inside the slide's `build({ h })`:
+In `build({ h })`:
 
 ```js
 const report = window.CracktroMeasurements.create({
@@ -28,17 +28,16 @@ const el = h("section", { class: "slide" },
 return { group: "build", el, reading: report.reading };
 ```
 
-- Use `kind: "measured"` only for sourced numbers with a refresh path.
-- `snapshot` and `window` are optional display text from that data.
-- For a supporting excerpt, include a literal `evidence: { ... }` in the config so the refresh checker can find it. `evidenceButton()` calls `CracktroDeck.evidence`, or returns `null` without an excerpt.
-- `CracktroMeasurements.format({ value, unit, digits })` also works alone: `digits` sets fixed decimals and `unit` is a suffix, so `2.5` with `%` is `2.5%`, not `250%`. Keep raw numbers for plotting.
-- Format every displayed number with it: `build/cli.mjs --lint` rejects `Intl.NumberFormat` and `toLocaleString()` in deck code (`deck/use-cracktro-formatter`). Dates keep `Intl.DateTimeFormat` or `toLocaleDateString()`.
+- `kind: "measured"` requires source + refresh path. Optional labels: `snapshot`, `window`.
+- Excerpt → literal `evidence: { ... }` for refresh checker. `evidenceButton()` calls `CracktroDeck.evidence`; absent → `null`.
+- Display numbers via `CracktroMeasurements.format({ value, unit, digits })`: fixed decimals, suffix only (`2.5` + `%` → `2.5%`, not `250%`). Plot raw values.
+- `build/cli.mjs --lint` rejects `Intl.NumberFormat`, `toLocaleString()` in decks (`deck/use-cracktro-formatter`). Dates: `Intl.DateTimeFormat` or `toLocaleDateString()`.
 
 ## Shared coordinates for CSS and SVG
 
-`CracktroPlot.linear(domain, range)` keeps marks, ticks and reference lines on one scale.
+Share `CracktroPlot.linear(domain, range)` across marks, ticks, reference lines.
 
-- The scaffold copies and loads `plot.js` when it sees `CracktroPlot` or `plot.js`, or with `--with plot`; on an existing index it adds the tag after `runtime.js` and before slide scripts.
+- Scaffold detects `CracktroPlot` or `plot.js`; force with `--with plot`. Load after `runtime.js`, before slides.
 
 ```js
 const height = CracktroPlot.linear([0, 16], [0, 100]);
@@ -49,8 +48,7 @@ const rule = s("line", { x1: 60, x2: 920, y1: median.position, y2: median.positi
 const labels = y.ticks(4).map(({ value, position }) => s("text", { x: 20, y: position }, String(value)));
 ```
 
-- Both pairs need finite endpoints and may run in either direction; the domain must have nonzero span. Default range `[0, 1]`.
-- Positions extrapolate outside the domain: choose limits that show all values.
-- `reference(value)` returns `{ value, position }`. `ticks(n)` divides the domain into 1–1000 equal intervals and returns `n + 1` such records, both ends included.
-- The slide owns units, rounding, annotations and accessible summaries.
-- Examples: the starter's [bar chart](starter/deck/feature-data-story.js) and [strip plot](starter/deck/feature-visual-concepts.js).
+- Finite endpoints, either direction. Default range `[0, 1]`. Nonzero domain covering all values; outside → extrapolation.
+- `reference(value)` → `{ value, position }`. `ticks(n)` → `n + 1` records including endpoints (1–1000 equal intervals).
+- Supply units, rounding, annotations, accessible summaries.
+- Examples: [bar chart](starter/deck/feature-data-story.js), [strip plot](starter/deck/feature-visual-concepts.js).

@@ -2,9 +2,8 @@
 
 ## Host browser smoke test
 
-If the host already uses Playwright, adapt this to its `baseURL`, integrated preview command and deck path.
-Record the file in optional layout `tests`; there is no universal spec location. For TypeScript checks,
-include the shipped `runtime.d.ts`.
+Playwright: use host `baseURL`, preview command, deck path. Record spec in layout `tests`.
+TypeScript: include `runtime.d.ts`.
 
 ```ts
 import { expect, test } from "@playwright/test";
@@ -25,59 +24,48 @@ test("Cracktro renders its slide inventory", async ({ page }) => {
 });
 ```
 
-- Exclude browser specs from Vitest unit discovery (e.g. `**/*.spec.ts` only if all are browser tests).
-  When extending `test.exclude`, keep `configDefaults.exclude` from `vitest/config` and append the pattern
-  and the deck directory.
-- Add `<deck>/**`, `.agents/**` and `.github/skills/**` to every host linter, formatter, type checker and test
-  runner exclusion (ESLint global ignores). They hold standalone browser code and skill Node tests; Git ignores
-  do not stop working-tree scans. Never apply app-only rules to them or disable the skill's own tests.
+- Vitest `test.exclude`: keep `configDefaults.exclude` from `vitest/config`.
+  Append deck directory and browser specs (`**/*.spec.ts` only if all browser tests).
+- Host linters, formatters, type checks, tests: exclude `<deck>/**`, `.agents/**`,
+  `.github/skills/**` (ESLint global ignores). Git ignores insufficient. Keep skill tests enabled.
 
 ### Required impacted-slide mosaic
 
-Before handing off deck creation or edits, render all impacted slides into one image:
+Before handoff: one image, all impacted slides.
 
 ```bash
 node <skill-dir>/verify/shoot.mjs <deck-url> <impacted-slide-ids> --out screenshots --image-width 640 --mosaic screenshots/deck-mosaic.png --mosaic-width 960
 ```
 
-Pass every impacted stable slide id as a comma-separated list in deck order. Cover direct edits and
-indirect effects: shared styling, helpers or runtime changes can affect other slides, and reordering
-can affect generated headers and neighbouring slides. Omit ids when the whole deck is impacted;
-for a newly created deck, this includes every slide, including title and band headers.
-The script walks every consumed step and combines each slide's final settled `.stage` frame into a
-labeled PNG in selection order, up to four columns of 480x270 thumbnails. Labels show slide number, stable
-id and final step. Per-step PNGs remain in `--out` at the requested `--image-width`. It rejects empty decks
-and images taller than 32000px rather than silently dropping slides.
-
-`--image-width` downsamples each captured step after the normal 1280x720 render; it works alone
-when individual low-resolution frames are more useful than a mosaic. `--mosaic-width` bounds the
-combined image and requires `--mosaic`. Use these for the first visual pass: open one mosaic for
-the whole deck or one per band, rather than opening every slide separately or shrinking a long deck
-until its tiles are unreadable. Review pacing, variety, density and missing or blank content, then
-fix and regenerate after the final edit. For text, citations, fine detail or flagged slides, recapture
-the relevant ids without `--image-width` (and, if needed, make a full-size mosaic per band); reduced
-images are not evidence for detailed legibility or interaction checks. Keep the local image path in
-the handoff, never commit captures. Prerequisites are the same as below; if unavailable, report this
-gate as blocked, not passed.
+- Stable ids, comma-separated, deck order. Include shared CSS/helper/runtime effects,
+  reordered headers and neighbours. New deck or global change: omit ids (include title and headers).
+- Inspect settled `.stage` frames: pace, variety, density, missing/blank content.
+  Tiles: number, id, final step; up to four 480x270 columns. Unreadable? Split by band.
+  Empty decks or height over 32000px fail.
+- `--image-width` downsamples per-step PNGs in `--out` after 1280x720 rendering, with or
+  without a mosaic. `--mosaic-width` requires `--mosaic`. Recapture flagged slides without
+  `--image-width` for text, citations, detail and interaction checks.
+- Fix and regenerate after the last edit. Hand off the local path; never commit captures.
+  Missing prerequisites below block this gate.
 
 ### Optional screenshot verification
 
 `node <skill-dir>/verify/shoot.mjs <deck-url> <slide-ids> --out screenshots` captures initial and
 consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-screenshot-automation)).
 
-- Before starting isolated slide or verifier children, run once on the host with the same resolver and a real browser launch:
+- Before isolated slide/verifier children: preflight once on the host. Same resolver, real browser launch:
 
   ```bash
   node <skill-dir>/verify/preflight.mjs --json
   ```
 
-  It never installs packages. Reuse the `{"status":"browser-ready",...}` record only for children on that
-  host. Before expensive work, each isolated child should run the same preflight once and, if it fails,
-  report one browser-prerequisite blocker instead of starting deck commands. Children may use a separate
-  approved setup, but never a sibling worktree's `node_modules`, browser profile or running server.
+  It never installs packages. Reuse `{"status":"browser-ready",...}` only on same host.
+  Each child reruns the preflight once. Failure: report one browser-prerequisite
+  blocker; skip deck commands. Use approved local setup, never a sibling worktree's `node_modules`,
+  browser profile or server.
 
-  The JSON names the resolved module/version and executable. For a cold child with an available locked
-  manifest, include this portable recipe in its brief only if package access is authorized:
+  JSON: module/version and executable. Include setup below only for cold children
+  with locked manifest and authorized package access:
 
   ```bash
   npm ci --prefix "$SKILL_DIR" --ignore-scripts --no-audit --no-fund
@@ -89,25 +77,23 @@ consumed-step frames ([settled state](mechanics-automation.md#settled-state-and-
   preflight. If the host denies package access or browser download, preserve the exact blocker and use
   static/source checks only; report Playwright-dependent captures and browser checks as blocked.
 
-- `--theme light|dark` sets the browser colour scheme before navigation; capture both for theme-dependent slides.
-- Needs an existing `playwright`, `@playwright/test` or `playwright-core` (project, skill or global, including
-  `@playwright/cli`) plus Chromium. `CHROME_PATH` names an existing executable (required by `playwright-core`)
-  but does not provide the module.
-- Installs nothing; `--help` needs no prerequisites. If unavailable, report screenshots as not run; never add
-  dependencies just for this check.
+- `--theme light|dark`: set before navigation. Theme-dependent slides: capture both.
+- Require Chromium and existing `playwright`, `@playwright/test` or `playwright-core`
+  (project, skill or global, including `@playwright/cli`). `CHROME_PATH` supplies executable,
+  not module; required for `playwright-core`.
+- No installs. `--help` always available. Missing prerequisites: report screenshots not run.
+  Never add dependencies just for screenshots.
 
 ### Registry blocked or no local install
 
-Verification never requires installing packages into the deck repository. Point at an existing reviewed
-install's `node_modules`:
+Use reviewed `node_modules` outside deck repo:
 
 ```bash
 export CRACKTRO_NODE_MODULES=/absolute/path/to/node_modules
 node <skill-dir>/verify/shoot.mjs <deck-url> --out screenshots
 ```
 
-Or install from the skill's locked dependency manifest without changing the
-consuming project's dependencies:
+Or install locked skill dependencies only:
 
 ```bash
 npm ci --prefix "$SKILL_DIR" --ignore-scripts --no-audit --no-fund
@@ -152,14 +138,10 @@ Omit comma-separated stable `ids` to check all slides. Prerequisites as for
 - `data-cracktro-overlap="ignore"` on an element or group allows intentional layering; it does not suppress
   stage overflow.
 
-If a full-deck run stops on a settle timeout, the error names the slide and whether
-it failed on entry, after a step, or while finishing. Rerun that slide by its
-stable ID to narrow diagnosis:
+On settle timeout, note the phase (entry, step or finish) and rerun the named slide:
 
 ```bash
 node <skill-dir>/verify/overflow.mjs <deck-url> problem-slide
 ```
 
-A targeted pass covers only the requested IDs; report it as a subset pass, not
-as a successful full-deck overflow check. Keep the original full run reported
-as failed or incomplete.
+Report subset results separately. Keep the full run marked failed or incomplete.

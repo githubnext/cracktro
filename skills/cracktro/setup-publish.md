@@ -1,22 +1,18 @@
 # Setup: wire GitHub Pages publishing
 
-After the layout is confirmed, publish by refreshing the installed engine and captions/metadata from
-committed talk sources. CI runs no AI, live data, voice generation or commits.
+Confirm layout. Refresh engine, captions, metadata from committed sources.
+CI: no AI, live data, voice generation or commits.
 
 ## 6. Wire Pages publishing
 
 - Pin the layout `release` (replacing example `vX.Y.Z`) with
-  [`gh skill install`](https://cli.github.com/manual/gh_skill_install). Releases are immutable, so tags are
-  safe pins; for Cracktro, do not use `--pin`, branches or commit SHAs.
-- The release must support `--validate-sources`; `v0.1.0` does not, so upgrade the skill and layout
-  `release` first.
-- Never silently replace local skill changes. If the deck needs them, ship them in a reviewed Cracktro
-  release and pin that.
-- Runners need GitHub CLI with preview `gh skill install` and public skill-repository access. `GH_TOKEN`
-  supplies the job's read-only `GITHUB_TOKEN`; `--force` replaces the runner's local install.
-- Examples use GitHub.com artifact actions; check compatibility on GitHub Enterprise Server.
-- After adding or changing a Cracktro workflow, run from the consuming repository root, fix findings, and
-  report unavailable tools as not run:
+  [`gh skill install`](https://cli.github.com/manual/gh_skill_install). Use immutable release tags,
+  not `--pin`, branches or commit SHAs.
+- Require `--validate-sources`. On `v0.1.0`, upgrade skill and layout `release` first.
+- Never silently replace local changes. Required changes: ship reviewed release, pin it.
+- Runner: `gh skill install`, public repo access, read-only `GITHUB_TOKEN` via `GH_TOKEN`.
+  `--force` replaces local install. Check artifact action compatibility on GitHub Enterprise Server.
+- Workflow edits: run at host root. Fix findings. Report missing tools as not run:
 
   ```bash
   actionlint
@@ -26,12 +22,10 @@ committed talk sources. CI runs no AI, live data, voice generation or commits.
 
 ### Optional PDF for viewers without JavaScript
 
-The landing page works without a PDF. To include a static copy, [generate
-`slides.pdf`](pdf.md#viewing-without-javascript) **before** `scaffold.mjs --stage`
-or the host build. Make the file available in the deck directory on the build
-runner. Staging copies the PDF and adds the link; it does not run a browser or
-generate the PDF. After deployment, open the deck with JavaScript disabled and
-check that **View slides (PDF)** opens the current presentation.
+For a static copy, [generate `slides.pdf`](pdf.md#viewing-without-javascript) in the
+runner's deck directory **before** `scaffold.mjs --stage` or the host build.
+Staging only copies and links it. After deployment, disable JavaScript and verify
+**View slides (PDF)** opens the current deck.
 
 ### Existing publisher: extend it
 
@@ -185,8 +179,7 @@ jobs:
 
 ### Deck at the site root
 
-When there is no other Pages site and the deck should be the whole site, set `serve` equal to `deck` (layout
-`page` is then empty) and `url` to the site root:
+Deck-only site: `serve` = `deck`, empty `page`, `url` = site root:
 
 ```markdown
 ---
@@ -197,11 +190,10 @@ url: https://OWNER.github.io/REPO/
 ---
 ```
 
-- Keep the deck in its own folder (`cracktro/`, `docs/`), never the repository root: everything under
-  `serve` is uploaded.
-- A root deck replaces any existing Pages site: use it only with the no-publisher workflow, or with approval
-  to migrate a branch-published site. `node <skill-dir>/serve.mjs` opens it at `/`.
-- In the workflow, point push `paths` at the deck folder and replace **Prepare cracktro** with:
+- Upload includes all `serve`. Use `cracktro/` or `docs/`, never repo root.
+- Root deck replaces Pages site. Only for no-publisher workflow or approved branch-site migration.
+  Preview `/`: `node <skill-dir>/serve.mjs`.
+- Set push `paths` to deck folder. Replace **Prepare cracktro**:
 
 ```yaml
       - name: Prepare cracktro

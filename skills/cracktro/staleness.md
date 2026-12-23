@@ -1,12 +1,8 @@
 # Slide staleness
 
-A deterministic score from `0.0` (just verified, evidence unchanged) to `1.0` (maximally stale) estimating how far a
-slide's factual claims may have drifted from their evidence. Computed in JavaScript from Git history and the calendar:
-no LLM calls, no runtime dependencies.
-
-Staleness is **independent of Story Rank** (`story-rank.md`): it lives in its own agent-only `#### Evidence` field,
-never reads or writes `#### Rank`, and the Rank fingerprint ignores Evidence. Rank = "is it good?"; staleness = "is
-it still true?".
+Prioritize factual review by Git and calendar drift: `0.0` just verified and unchanged, `1.0` maximally stale.
+Deterministic JS; no LLM or runtime dependencies. **Independent of Story Rank** (`story-rank.md`):
+staleness never reads or writes `#### Rank`; the Rank fingerprint ignores `#### Evidence`.
 
 | Path | Role |
 |---|---|
@@ -28,9 +24,8 @@ docs: README.md
 data: data/benchmarks.csv
 ```
 
-- `verified: <full commit sha> <YYYY-MM-DD>` (optional): revision and date the claims were last checked. Absent =
-  never verified. Never hand-edit it; `staleness.mjs verify` writes it and normalizes the manifest (sorted by kind, then
-  path).
+- `verified: <full commit sha> <YYYY-MM-DD>`: last check; absent = never verified.
+  Never hand-edit. `staleness.mjs verify` writes it and sorts by kind, then path.
 - `bibliography: <12 hex characters>`: `verify` records this fingerprint for slides citing
   [public references](bibliography.md). Review changed sources and their claims before re-verifying.
 - Other lines: `<kind>: <repository-relative path> [weight=N]`, kind ∈ `code`, `docs`, `config`, `data`. Files or
@@ -72,9 +67,8 @@ and deck files are also excluded from inferred manifests.
 
 ## Configuration
 
-Every weight is an **initial heuristic**, not a calibrated constant. Override any subset in a JSON file referenced by
-the layout front matter `staleness: <path>` (repository-relative) or `--config FILE`; nested objects merge with the
-defaults.
+Override heuristic weights via layout `staleness: <path>` (repo-relative JSON) or `--config FILE`.
+Nested objects merge with defaults.
 
 ```json
 {
@@ -99,8 +93,8 @@ defaults.
 
 Invalid values fail with `staleness config: …`.
 
-**Calibration.** Treat each freshness run as labelled samples: record each reviewed slide's score, drift, decay and
-outcome (valid, corrected, unverifiable), e.g. in the PR table. Change one parameter at a time and note it in the PR.
+**Calibration.** Record score, drift, decay and outcome (valid, corrected, unverifiable) per reviewed slide.
+Document one parameter change at a time in the PR.
 
 - Valid slides keep being selected → raise `saturation` or lower `weights.decay`.
 - Corrections found in low-scoring slides → lower `saturation` or raise that kind or `weight=N`.
@@ -126,14 +120,12 @@ Defaults come from `.github/cracktro.md` (slides, deck, `staleness` config). Exi
 - **`select`**: up to `budget` unfrozen slides scoring ≥ `threshold`, stalest first, each with a `review` command
   (`git diff -M <verified> <head> -- <paths>`). JSON: `{ head, budget, threshold, selected, frozen }`. Frozen slides
   (`#### Frozen`) are listed, never selected.
-- **`manifest`**: deterministically infers dependencies from tracked paths named in the slide's heading, summary,
-  keywords, captions, reading text and deck source; kind from extension and directory. Only adds, keeps `verified`,
-  skips frozen slides unless named in `--ids`. Review the result: it finds mentioned paths, not every source a claim
-  relies on.
-- **`verify`**: records the baseline (default `HEAD` and today, UTC) after the named slides' claims are confirmed.
-  Follows renames; refuses deleted or missing dependencies without `--prune` and frozen slides without
-  `--allow-frozen`; re-validates the slides file before writing. Run only after a successful check; it resets drift
-  and decay to 0.
+- **`manifest`**: adds tracked paths mentioned in heading, summary, keywords, captions, reading text and deck
+  source; infers kind from extension/directory. Keeps `verified`; skips frozen unless in `--ids`.
+  Review for unmentioned dependencies.
+- **`verify`**: only after confirming claims, reset drift and decay to 0 (default `HEAD`, today UTC).
+  Follows renames and revalidates slides before writing. Missing/deleted dependencies require `--prune`;
+  frozen slides require `--allow-frozen`.
 
 Also shown by `node <skill-dir>/story/check.mjs --inventory` (table after the visualization inventory) and
 `node <skill-dir>/build/cli.mjs --check` (git-free summary: verified slides, manifests, oldest verification).

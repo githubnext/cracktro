@@ -1,8 +1,8 @@
 # Experience engine
 
-Use `experience` when two things should respond to the same change. For one
-entrance, `loop: 600` is still shorter. Start with a readable still, name the
-change once, and bind only the parts that explain it. No extra script or clock.
+Use `experience` for shared changes; use `loop: 600` for one entrance.
+Start with a readable still. Name each change once and bind only explanatory
+parts. Don't add a script or clock.
 
 ```js
 // In build(), with a positioned belt inside el and a visible HTML fallback:
@@ -29,17 +29,17 @@ Don't poll CSS, run another timer or feed presentation values back to a model.
 | `sim: { sims: { q: CracktroSim.pipeline(config) } }, signals: { load: { from: "q.stages.0.queued", input: [0, 5] } }` | A finite field of `q`'s accepted `snapshot.state`, clamped and normalized to 0–1. Omit `input` for the raw scalar. Channels use graph float precision; keep exact data in the model. |
 | `graph` or `loop` | Native tracks, StepRise, operators or timing instead of shorthand cues, expressions and timing fields. Can still add `from` signals with distinct names. |
 
-Names start with a letter or `_`, then letters, digits, `_` or `-`. Use one
-`experience` beside `id` **or** on the built slide. Put `loop`, `graph` and
-`ambient` inside it, not alongside it. Keep step, input, `tick` and `still`
-hooks on the slide. Reuse a plain object across slides; supply actual host
-elements in `build`. No implicit simulation, animation of text or extra music layers.
+Names: letter or `_`, then letters, digits, `_` or `-`. One `experience`
+beside `id` **or** on built slide. Nest `loop`, `graph`, `ambient`.
+Keep step, input, `tick`, `still` hooks on slide. Share plain declarations;
+provide host elements in `build`. No implicit simulation, text animation
+or extra music layers.
 
 ## Choose the outputs
 
-[Art direction](art-direction.md) can supply the graph and adapter options.
-Use `directed.bind` **instead of** another experience or loop; it composes the
-same graph sample with the slide's native marks and spatial view.
+[Art direction](art-direction.md) supplies graph and adapter options →
+use `directed.bind` **instead of** another experience or loop. Share one
+sample across native marks and spatial view.
 
 - **[Ambient](ambient.md):** `ambient: "hover"` sets the default for 3D
   objects and `h`/`s` elements marked `{ id: uid("bot"), ambient: true }`.

@@ -1,34 +1,30 @@
 # Image quality: review the rendered slide
 
-**A beautiful asset is not a passing slide.** Review every registered image in
-each slide that uses it, including titles, dividers and simulation backgrounds.
-Keep Story Rank separate: a high image grade cannot rescue a weak story, and
-an excellent story cannot offset an image blocker. No image earns no bonus or
-penalty. Legacy decks without registered imagery need no image review record.
+Review each registered image on every slide using it, including titles,
+dividers and simulation backgrounds. Grade independently of Story Rank;
+neither grade offsets the other. Don't score absent images or require an
+image review record for legacy decks without registered imagery.
 
 ## Check the integrated revision
 
-1. Check [provenance and rights](image-assets.md) against the actual files.
-   Run `node <skill-dir>/verify/ci.mjs --serve`. Build validation checks the
-   manifest, asset hashes, metadata and browser projection. A successful
-   provider response or `quality: approved` alone is not slide acceptance.
+1. Verify files against [provenance and rights](image-assets.md).
+   Run `node <skill-dir>/verify/ci.mjs --serve` for manifest, hashes,
+   metadata and browser projection. Provider success or `quality: approved`
+   ≠ slide acceptance.
 2. Run `node <skill-dir>/verify/slide.mjs <slide-id> --out .cracktro-work/shots --diagnose`.
-   The overflow walk checks each settled position. In an image deck it reports
-   remote and unregistered sources, raw image and background bypasses, wrong
-   IDs or decoded dimensions, missing alt and missing, clipped, undersized or
-   covered **Made by AI** labels. Check `overflow.<theme>.images` in the
-   slide JSON. Overflow opt-outs do not waive disclosure.
-3. Give a reviewer independent of the producer the exact light and dark
-   renders, full-motion reveals, reduced-motion and held states, band sequence,
-   audience, intent, art direction and provenance. Inspect at thumbnail and
-   projection size, then at full resolution. Exercise controls and compare the
-   export. Reload offline; inspect the reading view, print/PDF and any shipped
-   thumbnails or videos for lost art, captions or disclosures. Check re-entry
-   and backward steps. Hit testing samples text, not pixels: check masks, filters, canvas
-   composites, letterforms, visual artifacts and transient collisions by eye.
-   Confirm alt conveys the slide-specific meaning and the argument still works
-   without the picture. No access to the renders or no independent reviewer
-   means **blocked**, not a guessed score.
+   Check slide JSON `overflow.<theme>.images` per settled position:
+   remote/unregistered sources, raw image/background bypasses, wrong IDs or
+   decoded dimensions, missing alt, missing/clipped/undersized/covered
+   **Made by AI** labels. Overflow opt-outs never waive disclosure.
+3. Missing renders or independent reviewer → **blocked**. Supply reviewer
+   exact light/dark renders, full-motion reveals, reduced/held states,
+   band sequence, audience, intent, art direction and provenance.
+   Inspect thumbnail → projection → full resolution. Exercise controls,
+   re-entry and Back. Compare export. Reload offline. Verify art, captions
+   and disclosures in reading view, print/PDF, shipped thumbnails and videos.
+   Hit testing samples text, not pixels. Manually inspect masks, filters,
+   canvas composites, letterforms, artifacts and transient collisions.
+   Require slide-specific alt and intact argument without image.
 
 ## Calibrate before grading
 

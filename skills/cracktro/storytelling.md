@@ -1,12 +1,15 @@
 # Storytelling: intent-driven, evidence-backed workflow stories
 
-Load when generating a workflow slide or band (`default-deck.md` phases 1 to 6), reworking a weak workflow slide, or refreshing a slide whose `refresh/<slug>.md` has a `## Story` block. Load each stage guide only when you reach it.
+Workflow slides/bands (`default-deck.md` phases 1–6), remakes, refreshes with `## Story` in `refresh/<slug>.md` → load by stage.
 
-Discover the [band adventure](adventure.md) before assigning scenes. Across the workflow story answer what the workflow does, why it was created, how it performed, what explains the outcome and why it matters. Each slide need only do its assigned job.
+Plan the [band adventure](adventure.md) before assigning scenes. Cover purpose, mechanism, performance, explanation and significance across the story, not per slide.
 
-- Discover the narrative before choosing the metaphor. The metaphor explains; it never decorates. Evidence is explorable, not merely visible. Never trade empirical accuracy for drama or novelty.
-- Read the layout's `audience` and Audience section before stage 1 (`SKILL.md` "Audience (authoring context)"). Goal selects questions and evidence; prior knowledge orders the band and prerequisites; tone and complexity choose metaphors, visualizations, code detail and pacing. Dossier `visualization.audience` specializes that profile for the slide's task, never replaces it. Review against it in stage 8. Audience fit never lowers the evidence standard.
-- Data slides follow the layout's `visualization` preference (`analytical`, `editorial` default, `experimental`; `visual-language.md` §6). It tunes concept reach and repetition penalties; it never relaxes honesty, grounding or accessibility.
+- Choose explanatory metaphors after narrative. Make evidence explorable. Preserve empirical accuracy.
+- Before stage 1 read layout `audience` and Audience section (`SKILL.md` "Audience (authoring context)").
+  Goals → questions/evidence. Familiarity → prerequisites/order. Tone/depth → metaphor, visuals,
+  code, pacing. Specialize in `visualization.audience`; review in stage 8.
+- Data → layout `visualization` (`analytical`, `editorial` default, `experimental`;
+  `visual-language.md` §6). Tune reach and repetition penalties, never honesty, grounding or accessibility.
 
 ## Stages
 
@@ -21,15 +24,16 @@ Discover the [band adventure](adventure.md) before assigning scenes. Across the 
 | 7 | Produce slides; then compose their bands and deck | `remake-card.md`, `slide-patterns.md`, `data-stories.md`, `mechanics.md`, `story-craft.md` §6 | `layout`, `interaction`, `deck.js`, `slides.md` Visualization; `band.role`, band arcs and transitions, deck metadata; live binding and registered miner if selected |
 | 8 | Editorial review | `story-review.md` | `review` |
 
-- Stage order is a dependency order: no metaphor (6) before the thesis (3), no thesis before evidence (2) is in the ledger. Loop back when a later stage disproves an earlier one.
-- Stage 5 is deck-wide: choose a skin that reinforces the discovered story and suits its topic, audience and presentation setting, including a named conference when provided. Use the [skin catalog](theme-skins.md); create a skin only when none fits (`theme-design.md`). A skin changes visual treatment, never evidence or slide meaning. For an existing deck, inherit its skin unless the user asks for a deck-wide change; never choose a different skin per slide. In a new default deck, pass the chosen direction to the branded theme designer, who implements it within the repository's identity and guidelines.
-- For a new default deck, run the [independent story pitch pass](story-pitches.md)
-  after deck-wide research and before the Story architect drafts the thesis and arc. Do not repeat it for each slide.
-- After the draft arc, run the dedicated [metaphor scout](metaphors.md#scout-metaphors-for-the-story)
-  before the phase 4 gate. It tests band-level simulations; slide producers still explore slide-level concepts.
-- When a [project ontology](repo-analysis.md#map-the-project-before-outlining) helps, trace one path from the audience's question to an evidenced outcome. Introduce prerequisites before the concepts that use them, make each transition explain a relationship, and leave side branches for exploration. The graph suggests a story; it is not evidence or a slide order.
-- Stage 7's band and deck composition is a cross-slide pass after the slide stories exist; stage 8's Deck pass checks it.
-- `story-rank.md` is a separate scoring and remake workflow, not a storytelling stage, and never replaces stage 8 review.
+- Ledger → thesis → metaphor. Contradiction → revisit earlier stage.
+- Stage 5: choose a [skin](theme-skins.md) that reinforces the story and suits its topic, audience and presentation setting, including a named conference. Create only if none fits (`theme-design.md`). Preserve evidence and meaning. For an existing deck, inherit its skin unless the user asks for a deck-wide change; never choose a different skin per slide. For new default decks hand direction to the theme designer for repository branding.
+- New default: deck research → [independent pitches](story-pitches.md) once → architect drafts thesis/arc →
+  [metaphor scout](metaphors.md#scout-metaphors-for-the-story) tests band simulations → phase 4 gate.
+  Producers still explore per-slide concepts.
+- Optional [ontology](repo-analysis.md#map-the-project-before-outlining): trace audience question
+  to evidenced outcome. Prerequisites first; explain links at transitions. Side branches optional.
+  Graph ≠ evidence or slide order.
+- Stage 7: compose bands/deck after slides. Stage 8: check composition.
+  `story-rank.md` scoring/remakes never replace review.
 
 Special cases:
 
@@ -43,7 +47,7 @@ Special cases:
 
 ## Roles (child agent sessions)
 
-Each stage runs in a child session; `child-sessions.md` is the one role table (preloads, inputs, outputs, brief template).
+Delegate each stage per `child-sessions.md` (preloads, inputs, outputs, brief).
 
 | Stage | Role |
 |---|---|
@@ -56,8 +60,9 @@ Each stage runs in a child session; `child-sessions.md` is the one role table (p
 | 6–7 | Slide producer (explores `concepts[]` and `metaphor` before building) |
 | 8 | Editor (fresh context), Rank runner, Rank reviewers |
 
-- Separate research from creation so interpretation never leaks into evidence.
-- Cache raw API output in `.cracktro-work/raw/` and reuse it; deliver relevant entries to isolated children with `child-sessions.md`'s input/output handoff, not coordinator-local paths. If unavailable, record exact queries in evidence `source`.
+- Separate research from creation.
+- Reuse API cache `.cracktro-work/raw/`. Transfer relevant entries per `child-sessions.md`,
+  never coordinator paths. Unavailable → exact queries in evidence `source`.
 
 ## Dossier (one per workflow slide)
 
@@ -78,25 +83,29 @@ JSON. Storage, `story/check.mjs` CLI, `--print-schema` and inventory checks: [st
 | `review` | `{ stage, reviewer, scores, notes, tests }` (`tests.diversity`, `tests.encoding` with `visualization`) | `story-review.md` |
 | `reconsider[]` | conditions that reopen the narrative on refresh | Refresh policy |
 
-Dossiers are agent-facing: PR, issue and task numbers may appear in `source`, `provenance` and `attribution`; slide text still follows `content-rules.md`. Never name people anywhere.
+Agent-only: PR/issue/task numbers allowed in `source`, `provenance`, `attribution`.
+Slides → `content-rules.md`. Never name people anywhere.
 
 ## Deck inventory
 
-**Bands are separate stories.** Continuity (neighbours, transitions, callbacks, repetition, distinctness) is designed and judged only among slides of the same band, in band order. A band header resets it: a band's first slide opens fresh and its last closes the band arc. Never borrow context from, write a transition into or out of, or penalise a repeat against a slide in another band; deck-level checks (metaphor worlds, dominance, the deck arc) are the only cross-band comparisons. Checker rules: [story-dossier.md](story-dossier.md#inventory-checks).
+**Bands are separate stories.** Reset continuity at each header. Open fresh, close the arc and judge neighbours, transitions, callbacks and repetition only within that band in order. Compare across bands only for metaphor worlds, dominance and deck arc ([checks](story-dossier.md#inventory-checks)).
 
 ## Three levels
 
-- Workflow: one distinctive narrative identity from its own intent and history.
-- Band: an arc over related workflows (`deck.json` `bands[].arc`): one theme and motivating question (`story-craft.md` §6), with progression, contrast and a transition from each slide to the next. Never concatenate independent stories.
-- Deck: the repository's adoption of agentic engineering (`deck.json` `thesis`; Actions-only: how the repo verifies and ships, `github-actions.md` §5): pacing, escalating complexity, recurring `motifs`, callbacks, surprise and alternating intensity (`story-craft.md` §6).
+- Workflow → distinct story from intent and history.
+- Band → `deck.json` `bands[].arc`: one theme/question, progression, contrast, linked transitions
+  (`story-craft.md` §6). No unrelated stories.
+- Deck → `deck.json` `thesis`: agentic engineering adoption (Actions-only: verification and
+  shipping, `github-actions.md` §5). Pace complexity, alternate intensity, reuse `motifs`,
+  callbacks and surprise (`story-craft.md` §6).
 
 ## Refresh policy
 
-On a data refresh (`data-refresh.md`) of a slide with a `## Story` block:
+`## Story` present (`data-refresh.md`):
 
-1. Re-run the refresh queries; update `evidence[]` values, windows and snapshot.
-2. Test each `reconsider[]` condition and the thesis against the new values. Still true: keep narrative, metaphor and layout; update numbers and captions only (preferred).
-3. A condition fires, a beat's assertion becomes false, or new evidence contradicts the thesis: rerun stages 3–7 for that slide (stage 1 too if intent changed), keep what still holds, and say in the PR which conclusion changed and why.
-4. Never keep a thesis the data no longer supports; never invent a new drama to replace it.
+1. Rerun queries; update `evidence[]` values, windows, snapshot.
+2. Test `reconsider[]`, beats and thesis. Still valid → numbers and captions only.
+3. Condition fires or assertion/thesis fails → rerun 3–7 (also 1 if intent changed).
+   Keep supported material only; explain changed conclusion in PR. Never invent drama.
 
-Slides without a `## Story` block: refresh numbers as before; when you rework one, run the stages and add the block in the same change.
+No `## Story` → refresh numbers. Rework → run stages and add block together.

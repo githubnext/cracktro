@@ -1,18 +1,15 @@
 # What is happening inside?
 
-Choose `3d:cutaway-peel` for a stuck internal stage behind a shell. Reject
-for throughput by stage; a flat comparison isolates the slowest rate.
+Use `3d:cutaway-peel` for a hidden blockage; compare stage throughput in 2D.
 
 **Map and stage.** Belt = flow direction, vertical gate = block, three
-parcels = pending work. (1) Establish the closed housing. (2) Raise the
-front and lid as one on `--reveal-1`. (3) Inspect the parcels on `--reveal-2`.
-Hold orthographic `[2,2,9]` on `[0,.6,0]` throughout: the stationary bed
-shows the queue was already there.
+parcels = pending work. (1) Show closed housing. (2) `--reveal-1` → raise
+front and lid together. (3) `--reveal-2` → inspect parcels.
+Lock orthographic `[2,2,9]` on `[0,.6,0]`; fixed bed shows preexisting queue.
 
 **Still and HTML.** Step 2, housing parked overhead; no ambient belt motion.
 “Three parcels are stuck to the left of the gate. The outgoing belt on the
-right is empty.” Avoid transparent clutter, a lid still covering the gate
-or animating parcels through the supposed blockage.
+right is empty.” Keep the gate unobscured, shell opaque and parcels blocked.
 
 ## Dossier and slide metadata
 

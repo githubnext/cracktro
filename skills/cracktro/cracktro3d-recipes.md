@@ -1,10 +1,10 @@
 # Choose by story question
 
-Start with the [semantic study cards](art-direction/studies.md) for a queue,
-risk front, crowd or incident. Treat mesh choices below as implementation details.
+For a queue, risk front, crowd or incident, start with
+[semantic study cards](art-direction/studies.md).
 
-[Check spatial fit](cracktro3d-storytelling.md) first. Read **one** card. Each
-`3d:` technique links to a runnable study; reuse the graph and change the mapping.
+[Check spatial fit](cracktro3d-storytelling.md). Pick **one** `3d:` study;
+reuse its graph and change the mapping.
 
 | Audience question | Recipe | Sequence | Related example |
 |---|---|---|---|
@@ -20,10 +20,9 @@ risk front, crowd or incident. Treat mesh choices below as implementation detail
 | Do the hidden paths connect? | [section-reveal](cracktro3d/recipes/section-reveal.md) | shell → half section → trace | [Directed block](cracktro3d/recipes/deck/section-reveal.js) |
 | How far does one alert travel? | [semantic-propagation](cracktro3d/recipes/semantic-propagation.md) | origin → neighbors → second ring | [Accepted states](cracktro3d/recipes/deck/semantic-propagation.js) |
 
-The last three studies use [CracktroVoxels](voxels.md). Rerun scaffold with
-`--with voxels`; the section study also uses `art-direction`. These examples
-choose a coarse fixed viewport for broad shapes. Verify the smallest channel
-or gap at the intended presentation size before using the same tier.
+For the last three [CracktroVoxels](voxels.md) studies, rerun scaffold with
+`--with voxels`; add `art-direction` for the section study. Check the smallest
+gap or channel at presentation size before reusing their coarse fixed viewport.
 
 Serve from the repository root:
 
@@ -38,11 +37,10 @@ Run the performance commands separately on an idle host with the
 [browser prerequisites](perf.md). The first enforces 30 FPS per live step
 (target 60) at 1080p. The second checks holds and revisits.
 
-Append `#<recipe>` to the served URL. Press Right through the beats and Left
-back. The complete scenes use the [example kit's `plate`](cracktro3d/recipes/deck.js):
-copy that helper and CSS into your deck kit or use your own host, `stepper` and
-`StepRise` graph. `mount` chains the scene and step hooks. Copy the slide into
-`deck/`, [refresh the optional module](cracktro3d.md), and record the matching
+Open `#<recipe>`. Right → advance; Left → rewind.
+Copy [kit `plate`](cracktro3d/recipes/deck.js) and CSS or supply host, `stepper`
+and `StepRise` graph. `mount` chains scene/step hooks.
+Copy slide into `deck/`, [refresh module](cracktro3d.md), record
 [decision and metadata](cracktro3d-storytelling.md#record-the-decision).
 
 In the source repository, follow [a laptop into a radio shadow](https://github.com/githubnext/cracktro/blob/main/demos/odyssey/deck/radio-shadow.js)
@@ -61,11 +59,10 @@ Compare the same-renderer ridge with [Risk front](art-direction/studies.md):
 its plan and measured profile are native SVG. Check stable keys and a locked
 encoding interval with three overlapping advances as well as Back.
 
-Choose a transition **in addition to** the scene only if a flat source
-must be understood through depth before returning to a precise 2D answer.
-Pair `3d:<recipe>, hybrid:<transition>` in both technique lists. These
+Add a transition only when depth connects a flat source to a precise 2D answer.
+Pair `3d:<recipe>, hybrid:<transition>` in both technique lists. Choose
 [transition cards](https://github.com/githubnext/cracktro/blob/main/docs/storytelling/hybrid-2d-3d.md)
-are indexed by what happens to the evidence, not the camera.
+by changes to evidence, not camera moves.
 
 | Transition | Verb and correspondence |
 |---|---|
@@ -78,8 +75,7 @@ are indexed by what happens to the evidence, not the camera.
 | [crowd-to-distribution](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/crowd-to-distribution.md) | Partition a frozen population; compress each group into an exact unit strip. |
 | [space-time-accordion](https://github.com/githubnext/cracktro/blob/main/recipes/hybrid/space-time-accordion.md) | Stack plans, expand by elapsed time, compress to place × time. |
 
-Write the question, source, spatial state, identity keys, intermediate phases,
-new information, 2D conclusion, Next/Back, reduced and export poses, and why
-a flat animation loses the relationship. Use one [StepRise graph](animation-graph.md#let-the-presenter-set-the-pace);
-never move the camera while changing the encoding. Check rapid presses, too.
-If a flat animation works, use it. Count `hybrid:` separately from 3D-only slides.
+Record question, source, spatial state, identity keys, phases, finding, 2D conclusion,
+Next/Back, reduced/export poses and why flat animation fails. Flat works → use it.
+Use one [StepRise graph](animation-graph.md#let-the-presenter-set-the-pace).
+Lock camera during encoding changes. Test rapid presses. Count `hybrid:` separately from 3D-only.

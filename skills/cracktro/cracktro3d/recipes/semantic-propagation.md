@@ -1,19 +1,15 @@
 # How far does one alert travel?
 
-Choose `3d:semantic-propagation` when adjacency explains *which* sites
-change. If only the total matters, use an HTML count or a flat series.
+Use `3d:semantic-propagation` for adjacency-driven changes; HTML counts or a flat series for totals.
 
-**Map and stage.** This is a bounded illustrative model, not live data.
-Each site has four possible neighbors; diagonal hops are forbidden.
-Compute all three accepted states once. (1) Start at the center. (2) Reach
-the four neighbors. (3) Reach eight more sites. The StepRise sample selects
-an absolute revision in either direction. Height and the alert material
-encode the same state. The origin stays highlighted; no decorative motion
-moves the sites or advances the model.
+**Map and stage.** Precompute three accepted illustrative states, not live data:
+(1) center, (2) four neighbors, (3) eight more sites. No diagonal hops.
+Use StepRise to select absolute revisions in either direction. Encode state
+with height and alert material. Keep the origin highlighted; never let
+decorative motion move sites or advance the model.
 
-**Still and HTML.** Step 2, one raised diamond surrounded by quiet sites.
-Keep the rule and the exact 13 of 25 in HTML. Never count rendered frames
-or turn independent random colors into a claim about propagation.
+**Still and HTML.** Step 2, raised diamond amid quiet sites.
+Show rule and 13 of 25 in HTML. Never infer spread from frame counts or random colors.
 
 ## Dossier and slide metadata
 

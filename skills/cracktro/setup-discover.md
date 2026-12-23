@@ -1,11 +1,11 @@
 # Setup: discover docs system, deployment, paths and integrations
 
-Read-only discovery for a new `.github/cracktro.md`. Cite `path:line` evidence; never invent values.
-Then mine the audience and write the layout ([setup-layout.md](setup-layout.md)).
+New `.github/cracktro.md`: discover read-only. Cite `path:line`. Never guess.
+Then [mine audience and write layout](setup-layout.md).
 
 ## 1. Find the docs system
 
-Inspect the root and `docs/`, `website/`, `site/`, `www/`; read only needed config.
+Check root, `docs/`, `website/`, `site/`, `www/`.
 
 | Evidence | System | Static files (copied as is) | Published base |
 |---|---|---|---|
@@ -19,35 +19,31 @@ Inspect the root and `docs/`, `website/`, `site/`, `www/`; read only needed conf
 | `vite.config.*` | Vite | `publicDir` relative to Vite `root` (default `<root>/public`) | `base` |
 | none | no docs site | a new top-level folder | Pages or none |
 
-- Multiple sites or monorepo: ask which hosts the deck.
-- No docs site: propose standalone `cracktro/` on GitHub Pages, under `/cracktro/` or as the whole site
-  ([Deck at the site root](setup-publish.md#deck-at-the-site-root)). Respect a choice not to publish.
+- Multiple sites/monorepo: ask which host.
+- No site: propose standalone `cracktro/` on Pages at `/cracktro/` or
+  [site root](setup-publish.md#deck-at-the-site-root). Respect opt-out.
 
 ## 2. Find the deployment
 
 - Search `.github/workflows/*.{yml,yaml}` for `actions/deploy-pages`, `actions/upload-pages-artifact`,
   `peaceiris/actions-gh-pages`, `JamesIves/github-pages-deploy-action`, `publish-pages`, `gh-pages` and
-  shell pushes to a Pages source branch. Follow local reusable workflows and composite actions; names or
-  comments prove nothing.
-- Record build and upload/publish jobs, `needs`, output directory, destination branch/folder, permissions,
-  event conditions and trigger paths. Distinguish Pages from other deployments.
+  shell pushes to Pages branches. Trace reusable workflows and composite actions.
+- Record build/publish jobs, `needs`, output, destination branch/folder, permissions,
+  conditions and trigger paths. Separate Pages from other deploys.
 - Pages settings: `. <skill-dir>/refresh/repo.sh && gh api "repos/$REPO/pages" --jq '{source, build_type, html_url, cname}'`.
-  404 means unavailable or unconfigured: report it, not a confirmed deployment. Direct branch publishing
-  counts as an existing site even without a workflow.
+  404: report unavailable/unconfigured, not deployed. Direct branch publishing counts even without workflow.
 - Custom domain: `CNAME` in the static folder or Pages settings.
 - Deck URL = published base + deck path under the static folder + `/`.
 - Default branch: `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name`; never assume `main`.
-- After layout confirmation, [wire Pages](setup-publish.md#6-wire-pages-publishing); do not merely record it.
+- Layout confirmed? [Wire Pages](setup-publish.md#6-wire-pages-publishing).
 
 ## 3. Choose the paths
 
-- `deck`: `<static folder>/cracktro` (index.html, runtime.js, deck.js, deck/<id>.js, fonts/). Avoid folders
-  the generator renders or rewrites (Markdown pipelines, `_`-prefixed Jekyll folders).
-- `slides`: `<deck>/slides.md`, unless the generator publishes or renders it (MkDocs, Jekyll, Hugo content);
-  then place it outside the published tree, e.g. `.github/cracktro/slides.md`.
-- `serve`: static preview root; deck URL is `/<deck relative to serve>/`. `serve` equal to `deck` publishes
-  the deck at the site root (`/`).
-- Also record the docs dev command (`package.json` or generator) for integrated preview.
+- `deck`: `<static folder>/cracktro`. Avoid generator rewrites and Jekyll `_` folders.
+- `slides`: `<deck>/slides.md`. Generator renders/publishes Markdown? Move outside public
+  tree, e.g. `.github/cracktro/slides.md`.
+- `serve`: static root. URL: `/<deck relative to serve>/`. `serve` = `deck` means `/`.
+- Integrated preview: record docs dev command (`package.json` or generator).
 
 ### Preview with serve.mjs
 
@@ -78,18 +74,11 @@ integrated, not from a child worktree or a staged snapshot:
 node <skill-dir>/serve.mjs --watch --port 0
 ```
 
-Use a persistent background process or a user-owned terminal that stays open after handoff.
-Verify that the printed deck URL responds, then give that exact URL to the user immediately and
-leave it running until they ask to stop it or close its terminal. On a remote host, use a
-user-accessible private port forward; do not share an unreachable loopback URL or start a public
-tunnel. If a persistent or reachable preview is unavailable, state the limitation and provide the
-command for the user's own terminal.
-
-The same tab reloads after saved changes in the deck folder, including integrated changes from
-children, while keeping its slide fragment. Refresh manually for changes to shared files outside
-that folder. Leave this URL and tab to the user: start separate previews without `--watch` on
-their own `--port 0` for browser checks, screenshots and editing. Stop only those agent previews
-after verification.
+- Verify and share URL immediately. Remote: private port forward only, never unreachable
+  loopback or public tunnel. Can't persist or reach preview? Report blocker, share command.
+- Reserve user tab. Keep server running until user stops it or requests shutdown.
+  Deck saves reload same slide. External files: refresh manually.
+- Agent checks, captures, edits: separate `--port 0`, no `--watch`. Stop only agent previews.
 
 ### Vite and monorepos
 
@@ -97,12 +86,11 @@ after verification.
   absolute; `publicDir: false` disables the public tree. Layout paths are repository-relative.
   - `root: "website"`, `publicDir: "static"` → `serve: website/static`, `deck: website/static/cracktro`.
   - `root: "src", publicDir: false` → enable `publicDir: "../public"`; `serve: public`, `deck: public/cracktro`.
-- Vite copies public files unchanged, so `/cracktro/runtime.js` ignores `base: "/project/"`: use
-  deck-relative script, font, image and voice URLs. Check both integrated `/project/cracktro/` and static
-  preview (which adds no base, metadata or build output).
-- Exclude `<deck>/**` and installed skills from every host lint, format, type-check and test-discovery
-  config (not only ESLint; Git ignores do not stop scans). ESLint: flat-config global ignores. Vitest:
-  keep defaults when extending `test.exclude`. Never suppress the skill's own tests.
+- Public files bypass `base`. Use deck-relative script, font, image and voice URLs.
+  Check integrated `/project/cracktro/` and static preview (no base or injected metadata).
+- Exclude `<deck>/**` and installed skills from host lint, formatting, type checks and test discovery.
+  Git ignores insufficient. ESLint: global ignores. Vitest: extend `test.exclude`, keep defaults.
+  Never suppress skill tests.
 - Add to the root `.gitattributes` (replace `<deck>`, e.g. `public/cracktro`), preserving existing rules
   and more-specific binary `-text` overrides:
 

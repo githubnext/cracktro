@@ -1,14 +1,9 @@
 # Cracktro deck mechanics
 
-Runtime contracts for authoring and driving decks. Load only the file for the
-task at hand.
-
-- Talk content lives in `<deck>/deck.js` and slide files `<deck>/deck/<id>.js`;
-  the engine is `<skill-dir>/engine/runtime.js`, copied in by the scaffold.
-  `<skill-dir>`, `<deck>` and `<slides>` come from `SKILL.md` and the host
-  layout.
-- The authoritative API is `engine/runtime.d.ts`; these files explain contracts
-  and gotchas it cannot express.
+`SKILL.md` + host layout → `<skill-dir>`, `<deck>`, `<slides>`.
+Edit `<deck>/deck.js` and `<deck>/deck/<id>.js`, never scaffolded
+`<skill-dir>/engine/runtime.js` copy. API authority: `engine/runtime.d.ts`.
+Load matching contract only:
 
 | When you need | Load |
 |---|---|

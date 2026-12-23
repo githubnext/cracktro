@@ -1,14 +1,13 @@
 # Story craft: narrative discovery, literary techniques and presentation research
 
-Stages 3–4 and band/deck composition. A repertoire, not a template: select techniques the evidence supports and the audience needs; never force a hero's journey or name a device on the slide.
+Stages 3–4 and composition: fit techniques to evidence and audience. Never force or name devices on slides.
 
-Consider `strategies` [addons](addons.md) supplied in the brief (sniff once for standalone
-story work). Test their prerequisites against the ledger before choosing beats. Map the result
-to the existing dossier fields, not a new schema or an unsupported pattern name.
+Check supplied `strategies` [addons](addons.md) against ledger prerequisites before choosing beats.
+Sniff once for standalone work. Use only existing dossier fields and supported patterns.
 
 ## 1. Discover the story (stage 3)
 
-Read `intent` and the `evidence[]` ledger side by side; list matching patterns in `narrative.patterns`, strongest first:
+Match `intent` to `evidence[]` → `narrative.patterns`, strongest first:
 
 | Pattern | Evidence that supports it | Do not claim it when |
 |---|---|---|
@@ -23,10 +22,10 @@ Read `intent` and the `evidence[]` ledger side by side; list matching patterns i
 | `trade-off` | an improvement with a measured cost (AIC, noise, review load) | the cost is assumed |
 | `unfinished` | the intent is not yet met and the data shows the gap | you need a happy ending |
 
-- These are story patterns (what the evidence shows). How a data slide's visual states unfold is the visual narrative pattern, chosen at stage 6 (`visual-language.md` §2).
-- Never manufacture tension, success or causality. Correlation in time is "after", never "because", unless the ledger has an `impact` entry with `attribution`.
-- **Thesis** (`narrative.thesis`): one sentence, at most 220 characters, with a point of view, stating the most interesting evidence-supported observation. It must teach a maintainer of this workflow something and survive the editor reading the ledger. Bad: "Delight improves UX." Good: "Once Delight shrank each task to one file, every closed fix in its newest generation merged; its broader plans before that shipped no PR."
-- **Limits** (`narrative.limits[]`): the failures, uncertainty and contradicting evidence the slide must show. Never empty.
+- Story patterns now; visual sequence at stage 6 (`visual-language.md` §2).
+- Never invent tension, success or causality. Time correlation → "after". "Because" requires `impact` with `attribution`.
+- **Thesis** (`narrative.thesis`): one sentence ≤220 characters. State the strongest ledger-backed insight a maintainer could learn.
+- **Limits** (`narrative.limits[]`): show failures, uncertainty, counterevidence. Never empty.
 
 ## 2. Narrative structure (stage 4, `narrative.structure`)
 
@@ -43,21 +42,16 @@ Read `intent` and the `evidence[]` ledger side by side; list matching patterns i
 
 ### Comparing results
 
-Before making a comparison the point of the story, state the question it answers and check that
-the cases are comparable: align the measure, units, population or cohort, denominator, time window
-and baseline where possible. Label any material difference that remains, show sample sizes and
-uncertainty when available, and distinguish an absolute change from a relative one. Do not rank
-or imply a winner when the evidence is not like-for-like; explain the limitation or narrow the claim.
+State the question. Align measure, units, cohort, denominator, window and baseline. Label remaining
+differences, sample sizes and available uncertainty; distinguish absolute from relative change.
+For unlike cases explain limits or narrow the claim, never rank. Before/after needs attribution
+to support causality.
 
-Choose the visual form for the reader's task: keep both states visible on a shared scale when they
-must inspect a difference; use a stable, staged transition when following one object changing over
-time. Preserve the baseline and labels throughout. A measured before/after change establishes
-sequence, not cause; claim causality only when the evidence supports attribution.
+Keep labels and baseline stable:
 
-In runtime decks, `CracktroDeck.compare(el, { sides, extra })` keeps two to four labeled states
-visible while the presenter steps the focus; `extra` leaves trailing beats, such as benchmark
-evidence, to the deck. Use `reveal` or a staged `layer`/`data-phase` change instead when the reader
-should follow one object through sequential states.
+- Inspect differences: share a scale. `CracktroDeck.compare(el, { sides, extra })` steps focus
+  across 2–4 visible states; `extra` reserves trailing beats for the deck.
+- Follow one changing object: stage `reveal` or `layer`/`data-phase` transitions.
 
 ## 3. Devices (`narrative.techniques`)
 
@@ -76,26 +70,37 @@ should follow one object through sequential states.
 
 ## 4. Presentation and visual storytelling research
 
-- **Assertion-evidence** (Alley): each beat (`narrative.beats[]`) is a full-sentence assertion plus visual evidence that proves it, citing ledger ids. No topic headings ("Results"), text walls or purposeless metric collections. The headline is the thesis or the first beat; the kicker names the feature in its searchable form (`data-stories.md` "Kicker names the feature").
-- **What is / what could be** (Duarte, Resonate): alternate the repository's reality and the desired state (problem → ambition → outcome achieved), only where evidence supports each point. End on a new bliss only the data earns.
-- **Narrative visualization** (Segel and Heer): pick a genre (annotated chart, timeline, small multiples, before/after, drill-down). Martini glass: presenter steps tell the story without interaction; the last step opens optional exploration (Show evidence, hover detail, explorer, timeline scrubbing), named in `interaction`.
-- **History and team:** when warranted, `aw.history` (milestones), `aw.activity` (synchronized daily series), `aw.crew` (role/engine clusters); wiring and evidence rules in `slide-patterns.md` "Stepped timeline and crew clusters". Compressed timeline gaps are not a linear scale; a concurrent trend does not prove a milestone caused it; crew grouping and bubble weights must not imply unmeasured ownership, contributions or team size.
-- `layout` is `"<archetype>: detail"`: a `slide-patterns.md` Archetypes heading, `Concept manifesto`, `Guide board` or `custom: <structure name>` (a bare `custom` fails). The checker flags repeated structure + layout pairs and same-band layout repeats, custom names included.
+- **Assertion-evidence** (Alley): `narrative.beats[]` → full-sentence claim, visual proof, ledger ids.
+  Headline = thesis or first beat. Kicker = searchable feature (`data-stories.md` "Kicker names the feature").
+  No topic labels ("Results"), text walls or metric dumps.
+- **What is / what could be** (Duarte, Resonate): alternate reality and goal.
+  Problem → ambition → achieved outcome. Ground every point and ending.
+- **Narrative visualization** (Segel and Heer): choose genre (annotated chart, timeline, small
+  multiples, before/after, drill-down). Martini glass: presenter steps alone tell story; final step →
+  optional `interaction` (Show evidence, hover, explorer, timeline scrubbing).
+- **History and team:** `aw.history` milestones, `aw.activity` synced daily series, `aw.crew`
+  role/engine clusters per `slide-patterns.md` "Stepped timeline and crew clusters".
+  Compressed gaps ≠ linear scale. Concurrent trend ≠ cause. Never imply unmeasured ownership,
+  contributions or headcount via groups or weights.
+- `layout`: `"<archetype>: detail"` from `slide-patterns.md` Archetypes, `Concept manifesto`,
+  `Guide board` or `custom: <structure name>`. Bare `custom` fails. Check repeated structure/layout
+  pairs and in-band layouts including custom names.
 - Chart recipes, encoding and uncertainty: `data-stories.md`. Archetypes and step engines: `slide-patterns.md`.
 
 ## 5. Beats
 
-- `narrative.beats[]`: 2 to 5 entries `{ assertion, evidence: [ids], visual }` in stepping order; each assertion true at the step the audience sees it.
-- The final beat answers "why it matters" and reconnects to intent (Labov's coda).
-- Captions (`slides.md`) speak the beats, not the metaphor's vocabulary alone.
-- If a beat turns on an evolving mechanism or a what-if, note in `visual` what the audience could change or advance and what they should predict; leave metaphor and model choice to stage 6 ([Simulation fit](story-delight.md#simulation-fit)).
+- `narrative.beats[]`: 2–5 `{ assertion, evidence: [ids], visual }` in step order. True at reveal.
+- Final beat → significance and intent (Labov's coda). `slides.md` Captions narrate beats, not just metaphor.
+- Evolving mechanism/what-if → `visual`: audience lever and prediction. Defer metaphor/model
+  to stage 6 ([Simulation fit](story-delight.md#simulation-fit)).
 
 ## 6. Band and deck composition
 
-Plan the [adventure](adventure.md) before assigning scenes; repeat after integration. Stage 7 checks how the band answers its question and advances the deck. Escalation is one option, not the definition of progress.
+Plan [adventure](adventure.md) before scenes; repeat after integration.
+Stage 7: check band answer and deck progress. Escalation optional.
 
-- **Band theme** (`deck.json` `bands[].arc`): one band, one theme. The header names it in two or three words; the arc states the dramatic question and how the last slide answers it ("Review: can a bot's review be trusted? Only the findings that survive a second check reach the PR."). Slides sharing a cluster but no question are a list: find the question or regroup.
-- **Band size**: use the scenes the argument needs. Split at a change of question; merge redundant detours. Memory studies do not prescribe slide counts.
+- **Band theme** (`deck.json` `bands[].arc`): name one theme in a two- or three-word header. Record the shared dramatic question and the last slide's answer.
+- **Band size**: split when the question changes; merge redundant detours. No fixed count.
   - Header-less solo slides (title, hook, inspiration interlude, standalone finale) are punctuation, not bands: mark them `solo: true` in `deck.json`.
   - List every main-line slide in `bands[].slides`, dossier or not.
 - **Band shape**: choose from the intended discovery and record each slide's role in `band.role`. Optional dramatic examples, not size or peak requirements:
@@ -107,28 +112,30 @@ Plan the [adventure](adventure.md) before assigning scenes; repeat after integra
   | 5 | Freytag: exposition, rising action, climax, falling action, resolution | Establisher, build, Peak, build, Release |
   | 6–7 | Escalation: each build adds one new idea; a midpoint reversal raises the stakes before the Peak | Establisher, builds, reversal, Peak, Release |
 
-- **Band arc** (`deck.json` `bands[].arc`): relate workflows as a pipeline, contrast, pair or escalation. Record `bands[].transitions`; a held comparison can bridge as well as a spoken question. Open fresh after the header while recalling the relevant earlier insight.
+- **Band arc** (`deck.json` `bands[].arc`): pipeline, contrast, pair or escalation.
+  Record `bands[].transitions` (held comparison or spoken question). Open fresh; recall relevant insight.
 - **Deck arc** (`deck.json` `thesis`): the repository's adoption of agentic engineering (Actions-only: how the repo verifies and ships, `github-actions.md` §5).
-  - Open in medias res: the title, then a [hook slide](#the-hook-slide) in its own solo band, then always the product's own band: what the repository builds, for whom, and its headline features in action (`default-deck-arc.md` deck skeleton step 3).
+  - Title → solo [hook](#the-hook-slide) → mandatory product band: product, users, headline
+    features in action (`default-deck-arc.md` deck skeleton step 3).
   - Vary demand; distinguish measured "what is" from hypothetical "what could be".
   - Close with an honest `unfinished` coda and a callback to the opening.
 - **Motifs** (`deck.json` `motifs`): two or three recurring elements showing progress or a new view.
 
 ### The hook slide
 
-The slide right after the title gives the presenter about seven seconds to win the room. Craft it last, after the thesis and arc exist, as deliberately as the Peak: it decides whether the audience leans in for everything that follows.
+Draft last, after thesis and arc. Place immediately after the title, before the product band.
 
-- **Own band:** a solo, header-less group (e.g. `group: "hook"`, `solo: true` in `deck.json`) between the title and the product band. Never a band header, kicker stack or agenda in front of it; a header spends the seven seconds on a label.
-- **One idea, read at a glance:** a single headline of about ten words or fewer and one dominant visual. Fully legible on arrival with no click, step or scroll; motion may draw the eye but never gates the message.
-- **Open a gap:** pick the strongest true tension in the evidence, such as a surprising measured number, a before/after contrast, a pointed question the deck answers, or one live moment of the product doing the unexpected. Withhold the explanation; the bands that follow close the gap and the finale calls back to it.
-- **Earned, not invented:** cite measured claims from the ledger like any other slide. A hook that overstates, teases a result the deck never delivers, or relies on shock unrelated to the thesis fails review. No workflow names, jargon or acronyms the audience has not met.
-- **Tested:** draft at least three hooks (number, question, contrast or moment), and keep the one a newcomer could repeat after a seven-second glance. Its caption in `slides.md` is the line the presenter says, not a description of the slide.
+- Solo, header-less group (`group: "hook"`, `solo: true` in `deck.json`). No preceding agenda or kicker stack.
+- One headline (about ten words or fewer) and dominant visual. Legible on arrival without motion, click, step or scroll.
+- Open with genuine tension. Defer the explanation to later bands; call back in the finale.
+- Cite measured claims from the ledger. Reject overclaims, undelivered promises, unrelated shock and unfamiliar workflow names, jargon or acronyms.
+- Draft ≥3 hooks (number, question, contrast or live moment). Choose one a newcomer can repeat after seven seconds. Caption in `slides.md` with the presenter's line.
 
 ### Band entry and exit surveys
 
-When evidence could change a decision, invite a silent prediction after the header and revisit
-it before the band closes. Follow [Survey design](survey-design.md) for timing, question wording,
-room-free delivery, a worked pair and [research references](survey-design.md#references).
+Evidence could change decision → silent prediction after header; revisit before close.
+Follow [Survey design](survey-design.md) for timing, wording, room-free delivery,
+worked pair and [references](survey-design.md#references).
 
 <!-- instruction-prefix-end -->
 

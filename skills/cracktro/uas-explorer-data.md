@@ -1,21 +1,22 @@
 # UAS explorer: recordings, zoom and telemetry provenance
 
-Router and shared rules: [uas-explorer.md](uas-explorer.md).
+Rules: [uas-explorer.md](uas-explorer.md).
 
 ## Recordings
 
-Acquire real runs with [`refresh/uas-recordings.md`](refresh/uas-recordings.md). It runs exactly
-`printf '%s\n' <ids> | gh aw logs --stdin --format jsonl -r <repo> --artifacts usage -o <dir>`, reads
-`run-<id>/usage/aw_session.jsonl`, sanitizes each trace, refuses to write one still containing a token-like
-string, and merges provenance into `manifest.json`.
+Follow [`refresh/uas-recordings.md`](refresh/uas-recordings.md):
+`printf '%s\n' <ids> | gh aw logs --stdin --format jsonl -r <repo> --artifacts usage -o <dir>`.
+The refresh sanitizes `run-<id>/usage/aw_session.jsonl`, refuses writes with remaining
+token-like strings and merges provenance into `manifest.json`.
 
 **Sanitization guarantees** (`uas/sanitize.mjs`):
 
-- Free text (prompts, messages, tool arguments/results, reasoning, commit messages) is measured, then removed; `chars`, UTF-8 `bytes` and `lines` stay in `data._redacted`.
-- Long opaque identifiers become stable hashes.
-- `actor`, `login`, `email`, `cwd`, `gitRoot` are dropped.
-- The signed checkpoint is dropped; its digest stays in the manifest.
-- `findSecrets()` must return nothing before a file is written; tests rescan every published file.
+- Measure then strip prompts, messages, tool arguments/results, reasoning and commit messages.
+  Keep `chars`, UTF-8 `bytes`, `lines` in `data._redacted`.
+- Long opaque ids → stable hashes.
+- Drop `actor`, `login`, `email`, `cwd`, `gitRoot`.
+- Remove signed checkpoint; retain manifest digest.
+- Write only if `findSecrets()` returns nothing. Rescan every published file in tests.
 
 **Manifest fields** per recording: `id`, `file`, `title`, `synthetic`; `source` (`tool`, `command`, `repository`, `runId`, `url`, `acquiredAt`); `run` (allow-listed summary); `episode` (relation to other runs: kind, confidence, roots, coverage); `schema` (UAS spec version, format version, unknown and native event types); `sanitizer` (version, redaction and thinning stats); `sha256`; `stats` (event, session, call, tool, intervention counts); `capabilities`; `gaps`. Top-level `groups` lists related recordings (e.g. a passing and failing run of one workflow).
 
@@ -57,6 +58,9 @@ Every number shows a provenance badge:
 | **estimated** | Modelled, e.g. context composition split by recorded proportions when only the total is measured |
 | **unavailable** | Not recorded; hollow dotted mark, never zero |
 
-- Bytes, characters and tokens are separate units. MCP payloads report pre-redaction `chars` and `bytes`; tool definitions report bytes; token footprints only where measured.
-- Each session has **exclusive** (own calls) and **inclusive** (own + descendants, each once) figures. Totals add exclusive figures; never add a parent's cost to its children's.
-- Draw a fork edge only when the recording links the child to its spawning tool call, and a join only when result integration is recorded; otherwise the subagent floats without an edge and a note says why.
+- Separate units: MCP → pre-redaction `chars` and `bytes`; tool definitions → bytes;
+  tokens only when measured.
+- Sum **exclusive** costs (own calls). Never sum **inclusive** costs (own + descendants once)
+  across parent and child.
+- Fork requires recorded spawn-call link. Join requires recorded result integration.
+  Missing evidence → omit edge, explain why.

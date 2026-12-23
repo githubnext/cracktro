@@ -1,16 +1,14 @@
 # Kinetic code storytelling
 
-`engine/kinetic.js` (`window.CracktroKinetic`) animates a declarative scene of **panels** (code, text, trace, diagram) and
-**beats**; each press advances one beat. Write data, not animation code: the engine handles timing, line identity, layout moves,
-connectors, transfers, notes, cleanup, reduced motion and slide hooks. Design rationale: [kinetic/research.md](kinetic/research.md).
-
-Use it when code is the subject and the explanation unfolds (building a file up, source to output, a call across files, code synced
-with runtime events). One static listing → plain code slide; data → a chart.
+Use `engine/kinetic.js` (`window.CracktroKinetic`) for evolving code, cross-file calls,
+source-to-output links or synchronized traces. Declare **panels** (code, text, trace,
+diagram) and **beats** (one per press); leave animation and lifecycle to the engine.
+For a static listing use a plain code slide. [Design rationale](kinetic/research.md).
 
 ## Load and author
 
-The scaffold copies `kinetic.js` beside `runtime.js` once the deck references `CracktroKinetic` or `kinetic.js`, or with
-`--with kinetic`. It is opt-in: add it to `index.html` after `runtime.js` and before the slide scripts:
+Reference `CracktroKinetic` or `kinetic.js`, or scaffold with `--with kinetic`.
+Load `kinetic.js` in `index.html` after `runtime.js` and before slide scripts:
 
 ```html
 <script defer src="./runtime.js"></script>
@@ -94,7 +92,7 @@ Line ranges are 1-based: `"3"`, `"2-5"`, `"1-3,7"`, `[2, 4]`, `"all"` and `"none
 
 ### Layouts
 
-`layout` animates panels between arrangements (FLIP): panels resize and move, and panels that are dropped fade out.
+`layout` moves and resizes panels (FLIP); dropped panels fade out.
 
 | Layout | Value |
 |---|---|
@@ -104,7 +102,7 @@ Line ranges are 1-based: `"3"`, `"2-5"`, `"1-3,7"`, `[2, 4]`, `"all"` and `"none
 | Stack in a column | `["code", ["run", "log"]]` or `{ cols: ["code", { stack: ["run", "log"], sizes: [2, 1] }] }` |
 | Split, merge, swap | Change the layout between beats: `"a"`, then `["a", "b"]`, then `["b", "a"]`, then `"b"` |
 
-Portrait stages (height over 1.05 × width) turn columns into rows, so the same scene reads on a phone.
+Columns become rows when height exceeds 1.05 × width.
 
 ## Choreography presets
 
@@ -123,11 +121,10 @@ Compose them by appending beats: `const cfg = K.inputToOutput(…); cfg.beats.pu
 Demos in `kinetic/examples/deck/`: progressive YAML, Markdown-to-lock compilation, cross-file walkthrough, agent execution with
 runtime events, safe-output request and execution.
 
-*Write Boundary* starts a continuous Dorian chip tune on the first click or keypress unless muted. Open
-`kinetic/examples/#kinetic-agent-execution` and advance through the prompt:
-the comment request gets a short A–E pluck on the left. On the next slide
-the JSON and scan add no accents. When the separate job takes over, a lower D–A rings on the right. Both cues play once
-per visit over the tune; there is no typing rhythm or success sound for `201 Created`.
+Check *Write Boundary* at `kinetic/examples/#kinetic-agent-execution`.
+First click or keypress starts continuous Dorian chip music unless muted.
+Expect two cues per visit: comment request (short A–E, left), then separate job
+(lower D–A, right) on the next slide. No JSON, scan, typing or `201 Created` accents.
 
 ## Playback
 
@@ -151,19 +148,18 @@ per visit over the tune; there is no typing rhythm or success sound for `201 Cre
 | Transfer | 680 ms | 500–900 ms; one or two per beat |
 | Whole beat | — | 0.6–1.8 s; longer beats belong in two beats |
 
-Stepping back (`←`, `prev()`) plays at 0.45× these durations. Easing names are `standard`, `enter`, `exit`, `emphasis` and `linear`,
-or pass any `cubic-bezier()`.
+Use `standard`, `enter`, `exit`, `emphasis`, `linear` or `cubic-bezier()` easing.
 
 ## Anti-patterns
 
-- **Motion without meaning.** Every movement should answer "what changed?" Do not animate idle panels, loop decorations or bounce for effect.
-- **Too much per beat.** Stick to one idea per press. At most one layout change, two links and one transfer per beat.
-- **Typing long code.** Typing is for a few short lines being written. Reveal blocks with `show` instead.
-- **Moving the reader's eyes without reason.** Keep a panel in place across beats; swap or move panels only when their relationship changes.
-- **Duplicate panels.** To show a file changing, change `src` on the same panel; its kept lines keep their identity and move instead of re-entering.
-- **Unreadable code.** Show at most about 18 lines per panel on stage. Use focus, scroll or zoom rather than shrinking the font.
-- **Captions that repeat the code.** `say` should state the idea, not read the code aloud.
-- **Custom animation code.** If a preset or primitive is missing, add it to `kinetic.js` with a test rather than writing per-slide animation.
+- Animate changes only. No idle loops or decorative bounce.
+- One idea/press. Max one layout change, two links, one transfer.
+- Type short lines only. Blocks → `show`.
+- Move panels only when relationships change.
+- File edit → update same panel's `src`; preserve line identity.
+- Max ~18 lines/panel. Focus, scroll or zoom; don't shrink fonts.
+- `say` → idea, not code recital.
+- Missing primitive/preset → add to `kinetic.js` with test. No per-slide animation code.
 
 ## Tests
 

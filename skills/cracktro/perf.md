@@ -1,6 +1,8 @@
 # Cracktro slide performance guard
 
-Load when a change touches `runtime.js` (frame loop, background, transitions), adds slide animations, timers, `tick`, `requestAnimationFrame` loops or runtime-built DOM, or when the deck feels slow. Goal: no slide leaves work running off screen, grows without bound, or saturates the main thread.
+Run for slow decks or changes to runtime rendering, transitions, animations, timers,
+`tick`, `requestAnimationFrame` or dynamic DOM. Check off-screen work, unbounded growth
+and main-thread saturation.
 
 ## Run
 
@@ -116,10 +118,17 @@ Per slide: navigate with the deck's `go()`, wait `--settle` (1300 ms), then samp
 
 ## Fix patterns
 
-- The runtime pauses every CSS animation (and `::before`/`::after`) outside `.active`/`.leaving` and caps infinite CSS/Web Animations in the current slide at `config.animationLoops` iterations per visit (default 8; `Infinity` uncaps). Infinite CSS loops need no cleanup; scope entry effects to `.active` (mechanics-lifecycle.md).
-- Web Animations (`el.animate`), `setInterval`, `setTimeout` chains and rAF loops are not paused: drive them from `tick` (current slide only), or stop them when `enter` runs again, and keep them bounded.
-- Keep any new full-screen drawing cached or low-resolution (the background canvas draws fill and glows at quarter resolution and repaints its grid only on size, angle or colour change).
-- Canvas `shadowBlur` re-blurs the shape's whole bounding box on every draw, on the main thread. Bake static glows once into an offscreen sprite and `drawImage` it; for moving outlines draw faint wider strokes instead.
-- Never loop a CSS animation of `box-shadow`, `text-shadow` or a `blur()`/`drop-shadow()` filter (re-rasterized every frame). Draw the glow once in its own layer (pseudo-element, or SVG behind/masked over the diagram) and pulse only `opacity`; cross-fade two layers when the glow changes size.
-- Graphs with hundreds or thousands of nodes: never one SVG element per node/edge or main-thread layout. Use `graph.js` ([graph.md](graph.md)): worker or precomputed layout, WebGL above its `threshold`, loaded lazily ([graph-slide.md](graph-slide.md#loading)).
-- After a fix: rerun the guard on affected slides, then the whole deck, and capture `.stage` screenshots of changed slides (SKILL.md Preview loop).
+- CSS (including `::before`/`::after`) pauses outside `.active`/`.leaving`. Scope entry effects
+  to `.active` (mechanics-lifecycle.md). Infinite CSS/Web Animations cap: `config.animationLoops`
+  per visit (8 default, `Infinity` uncaps). No CSS loop cleanup needed.
+- No auto-pause for `el.animate`, `setInterval`, `setTimeout` chains or rAF loops.
+  Bound work. Drive from current slide `tick` or stop on re-entry (`enter`).
+- Full-screen drawing: cache or downsample. Background: quarter-resolution fill/glows;
+  redraw grid only on size, angle or colour change.
+- Avoid per-frame canvas `shadowBlur`. Static glow: offscreen sprite + `drawImage`.
+  Moving outline: faint wider stroke.
+- Never loop CSS `box-shadow`, `text-shadow`, `blur()` or `drop-shadow()`.
+  Separate glow layer, pulse `opacity` only. Size changes: cross-fade layers.
+- Hundreds of nodes: no per-node/edge SVG or main-thread layout. Use [graph.js](graph.md),
+  worker/precomputed layout, [lazy WebGL](graph-slide.md#loading) above `threshold`.
+- Rerun guard: affected slides, then full deck. Capture changed `.stage` frames (SKILL.md Preview loop).

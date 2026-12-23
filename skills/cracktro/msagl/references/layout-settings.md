@@ -1,10 +1,10 @@
 # Layout settings
 
-Upstream `@msagl/core` 1.1.28 API; not a deck entry point ([SKILL.md](../SKILL.md)). Source paths are relative to [microsoft/msagljs](https://github.com/microsoft/msagljs) `modules/core/src/` at `ac3b12ee`.
+Upstream `@msagl/core` 1.1.28, [microsoft/msagljs](https://github.com/microsoft/msagljs) `modules/core/src/` at `ac3b12ee`. Not deck API ([SKILL.md](../SKILL.md)).
 
 ## Building the geometry graph
 
-Logical (`Graph`, `Node`, `Edge`, `Label`) and geometry (`GeomGraph`, `GeomNode`, `GeomEdge`, `GeomLabel`) objects are separate; a geometry constructor attaches itself to its logical object.
+Construct logical `Graph`, `Node`, `Edge`, `Label` first. Geometry constructors attach matching `GeomGraph`, `GeomNode`, `GeomEdge`, `GeomLabel`.
 
 ```js
 import {Graph, Node, Edge, Label, GeomGraph, GeomNode, GeomEdge, GeomLabel,
@@ -24,9 +24,9 @@ new GeomLabel(edge.label, Rectangle.mkPP(new Point(0, 0), new Point(50, 14)))  /
 ```
 
 - Node size = boundary curve, built at measured text size, centred anywhere: `CurveFactory.mkRectangleWithRoundedCorners(w, h, rx, ry, center)`, `mkEllipse(rx, ry, center)`, `mkCircle(r, center)`, `mkDiamond(w, h, center)`, or any closed `Curve`/`Polyline`.
-- Edge label box = the `Rectangle` passed to `GeomLabel`; positioned only when the edge has a curve ([gotchas](gotchas.md#labels-need-curves)).
-- Subgraphs: nest a `Graph` as a node with its own `GeomGraph`; laid out recursively, `layoutSettings` inherited (`layout/driver.ts` `getSettingsFromAncestor`).
-- Disconnected components are laid out separately, then packed by `commonSettings.PackingAspectRatio` (1.5).
+- Pass label `Rectangle` to `GeomLabel`; placement requires curve ([gotchas](gotchas.md#labels-need-curves)).
+- Subgraph → nest `Graph` node + `GeomGraph`. Recursive layout inherits `layoutSettings` (`layout/driver.ts` `getSettingsFromAncestor`).
+- Disconnected components → separate layout, pack via `commonSettings.PackingAspectRatio` (1.5).
 - Self-loops and isolated nodes work in layered, force and MDS.
 - Deterministic: `layoutGeomGraphDetailed` seeds its RNG with 1.
 
@@ -34,36 +34,36 @@ new GeomLabel(edge.label, Rectangle.mkPP(new Point(0, 0), new Point(50, 14)))  /
 
 | Function | Use |
 |---|---|
-| `layoutGeomGraph(gg, cancelToken?)` | The main entry point. It picks the engine from `gg.layoutSettings`, lays out each component, packs them, routes unrouted edges, places labels, adds `gg.margins` (10 on each side), then shifts the bounding box so its bottom-left corner is at (0,0). |
-| `routeEdges(gg, edges, cancelToken)` | Routes only the given edges, using the mode from `gg.layoutSettings.commonSettings.edgeRoutingSettings`, then places their labels. Call `e.requireRouting()` first to clear existing curves. |
-| `layoutGraphWithSugiayma(gg, cancelToken, transformToScreen)` (sic, `layout/layered/layeredLayout.ts:52`) | Forces layered layout. With `transformToScreen = true` it flips the result into y-down screen space. |
+| `layoutGeomGraph(gg, cancelToken?)` | Layout via `gg.layoutSettings`, pack components, route missing curves, place labels, add `gg.margins` (10 per side), shift bottom-left to (0,0). |
+| `routeEdges(gg, edges, cancelToken)` | Route and label given edges via `gg.layoutSettings.commonSettings.edgeRoutingSettings`. Clear curves first with `e.requireRouting()`. |
+| `layoutGraphWithSugiayma(gg, cancelToken, transformToScreen)` (sic, `layout/layered/layeredLayout.ts:52`) | Force layered; `transformToScreen = true` flips to y-down. |
 | `layoutGraphWithMds(gg, cancelToken?)` (`layout/mds/pivotMDS.ts:11`) | Forces MDS layout. |
 | `routeRectilinearEdges(gg, edges, cancelToken, nodePadding=1, cornerFitRadius=3, edgeSeparation=3)` | Orthogonal routing with explicit parameters. |
 | `routeSleeveEdges(...)` (`routing/sleeveRouter.ts:900`) | Sleeve routing. `routeEdges` calls it for `EdgeRoutingMode.Sleeve`. |
-| `geometryIsCreated(graph)`, `layoutIsCalculated(graph)` | Checks that every node has geometry, and that every node has geometry and every edge a curve. |
+| `geometryIsCreated(graph)`, `layoutIsCalculated(graph)` | Check all node geometries; latter also requires all edge curves. |
 
-Unset `gg.layoutSettings` → `figureOutSettings`: FastIncremental above 2000 nodes or 4000 edges, else Sugiyama if any edge has an arrowhead, else FastIncremental. Always set settings explicitly; those thresholds are far too high for layered non-DAGs ([performance](performance-and-workers.md)).
+Set `gg.layoutSettings` explicitly for [performance](performance-and-workers.md). Otherwise `figureOutSettings` picks Sugiyama for ≤2000 nodes, ≤4000 edges and any arrowhead (too permissive for non-DAGs); FastIncremental otherwise.
 
 ## Common settings (`layout/commonLayoutSettings.ts`)
 
 | Field | Default | Notes |
 |---|---|---|
-| `NodeSeparation` | 10 (20 for FastIncremental) | The minimum gap between nodes. The layered setter forwards to `commonSettings.NodeSeparation`. |
-| `PackingAspectRatio` | 1.5 | The target shape when packing disconnected components. |
+| `NodeSeparation` | 10 (20 for FastIncremental) | Minimum node gap. Layered setter forwards to `commonSettings.NodeSeparation`. |
+| `PackingAspectRatio` | 1.5 | Target shape for disconnected components. |
 | `edgeRoutingSettings` | `new EdgeRoutingSettings()` | See [edge-routing.md](edge-routing.md). |
 
 ## Layered: `SugiyamaLayoutSettings` (`layout/layered/sugiyamaLayoutSettings.ts`)
 
-For DAGs and flow charts. The default `SugiyamaSplines` routes edges and labels inside the algorithm through virtual nodes: best curves, dedicated label slots.
+DAGs/flowcharts → keep `SugiyamaSplines`: virtual nodes, dedicated label slots.
 
 | Field | Default | Recommended | Notes |
 |---|---|---|---|
-| `commonSettings.NodeSeparation` | 10 | ≈ 0.75 × node height (20 for 28 px nodes) | The horizontal gap between nodes in the same layer. |
-| `LayerSeparation` | 30 | ≈ 1.5 × node height (40) | The setter clamps values below 30 up to 30 (L134). |
+| `commonSettings.NodeSeparation` | 10 | ≈ 0.75 × node height (20 for 28 px nodes) | Same-layer horizontal gap. |
+| `LayerSeparation` | 30 | ≈ 1.5 × node height (40) | Clamped minimum 30 (L134). |
 | `layerDirection` | `LayerDirectionEnum.TB` | TB, or LR for wide graphs | Also `BT` and `RL`. |
 | `commonSettings.edgeRoutingSettings.EdgeRoutingMode` | `SugiyamaSplines` | keep | Other modes route after layout and look worse; `Rectilinear` is acceptable for flowcharts. |
 | `MaxNumberOfPassesInOrdering` | 24 | lower (e.g. 8) for > 500 nodes | Crossing-reduction passes. |
-| `BrandesThreshold` | 600 | keep | Above this node count the faster Brandes–Köpf x-coordinate assignment is used. |
+| `BrandesThreshold` | 600 | keep | More nodes → faster Brandes–Köpf x assignment. |
 | `NoGainAdjacentSwapStepsBound` / `NoGainStepsForOrderingMultiplier` | 5 / 1 | keep | Ordering heuristics. |
 | `MinNodeWidth` / `MinNodeHeight` | 13.5 / 9 | keep | Applied to virtual nodes. |
 | `LabelCornersPreserveCoefficient` | 0.1 | keep | |
@@ -80,11 +80,11 @@ Exported as `FastIncrementalLayoutSettings` and `IPsepColaSetting` (`index.ts:86
 
 | Field | Default | Notes |
 |---|---|---|
-| `commonSettings.NodeSeparation` | 20 | Good as is. |
-| `AvoidOverlaps` | true | Keep it on for readable nodes and Sleeve routing. |
-| `maxIterations` / `minorIterations` | 100 / 3 | Lower these for speed on large graphs. |
-| `projectionIterations` | 5 | Iterations of the overlap-constraint projection. |
-| `repulsiveForceConstant` / `attractiveForceConstant` | 1 / 1 | Raise repulsion to spread the graph out. |
+| `commonSettings.NodeSeparation` | 20 | Keep. |
+| `AvoidOverlaps` | true | Keep for readability and Sleeve. |
+| `maxIterations` / `minorIterations` | 100 / 3 | Large graphs → lower for speed. |
+| `projectionIterations` | 5 | Overlap-constraint projections. |
+| `repulsiveForceConstant` / `attractiveForceConstant` | 1 / 1 | Raise repulsion for spread. |
 | `gravity` | 1 | Pull towards the centre. |
 | `interComponentForces` | true | |
 | `approximateRepulsion` | true | Barnes–Hut style approximation. Keep it on. |
@@ -102,10 +102,10 @@ Pivot MDS with overlap removal; fastest for very large graphs (10k nodes ≈ 2 s
 
 | Field | Default | Notes |
 |---|---|---|
-| `PivotNumber` | 50 | The number of pivots. More pivots are slower and more accurate. |
-| `IterationsWithMajorization` | 30 | Stress-majorisation refinement. It runs only below `CallIterationsWithMajorizationThreshold` (2000 nodes). |
-| `ScaleX`, `ScaleY` | 200 | PivotMDS respects both settings. |
-| `Exponent` | -2 | The distance weighting exponent. |
+| `PivotNumber` | 50 | More pivots → slower, more accurate. |
+| `IterationsWithMajorization` | 30 | Stress refinement only below `CallIterationsWithMajorizationThreshold` (2000 nodes). |
+| `ScaleX`, `ScaleY` | 200 | Both honored. |
+| `Exponent` | -2 | Distance weighting. |
 | `RotationAngle` | 0 | Degrees. |
 | `removeOverlaps` | true | Keep it on. |
 | `AdjustScale` | false | |
@@ -119,4 +119,4 @@ s.ScaleX = s.ScaleY = Math.max(40, 3 * nodeHeight)
 ```
 
 - Scale 80 with 26 px nodes: 1823 × 1363, well spaced.
-- `layoutGeomGraph` passes `edgeLength = () => 1` and normalises to the average edge length, so per-edge lengths have no effect through this entry point.
+- `layoutGeomGraph` uses `edgeLength = () => 1`, normalizes to mean length. Per-edge lengths ignored.

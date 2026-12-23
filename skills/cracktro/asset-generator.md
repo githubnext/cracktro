@@ -1,25 +1,33 @@
 # Asset generator (GitHub brand assets)
 
-The `asset-generator` MCP server (`asset-generator-mcp`) renders GitHub brand assets from official templates. It is an optional authoring tool, never a build or playback dependency.
+Use `asset-generator` MCP (`asset-generator-mcp`) for official GitHub templates only at authoring time.
 
-**Before any discovery, including deferred search, catalog calls, companion media
-and edits:** check `.github/cracktro.md` and the current request. Use `imageGeneration`
-for slides and companion assets, `thumbnailGeneration` for social thumbnails.
-`off` for that purpose or a user opt-out stops here, even for templates. Reuse permitted existing local
-assets or compose a native slide. Otherwise follow the [image generation
-preflight](image-generation.md) first. Official templates are distinct from
-general image synthesis; never use a general model to imitate GitHub artwork.
+**Before discovery, deferred search, catalog calls or edits**, check the request and
+`.github/cracktro.md`: `imageGeneration` for slides and companion assets,
+`thumbnailGeneration` for social thumbnails. If `off` or declined, skip even templates;
+reuse permitted local assets or native slides. Otherwise run [preflight](image-generation.md).
+Never imitate GitHub artwork with a general model.
 
 ## GitHub skin slide playbook
 
-**Generate once per visual, not per slide or colour scheme.** The theme designer checks the catalog once and records approved assets, deck-relative paths, template and theme IDs, formats and usage limits in the theme brief. Pass only relevant entries to each slide author, and make sure the files exist in the child's checkout, not just the coordinator's worktree.
+**Generate once per visual.** Check the catalog once. Record approved assets, deck-relative paths, template and theme IDs, formats and limits in the theme brief. Send each author only relevant entries; verify files in the child's checkout.
 
-1. **Check the deck.** Only for slides targeting the `github` skin ([built-in skins](theme-skins.md#built-in-skins)). Read `.github/cracktro.md` and [content rules](content-rules.md). If the host disallows new images, keep the native slide. Never change the deck's skin or relax its asset policy. If approved local art fits, skip to step 5.
-2. **Check the MCP.** Search session tools (including deferred) for `asset-generator`. If the brief lacks a verified template, call `list_templates` and confirm it returns templates; if the catalog is saved to a file, search it rather than loading it whole. Load the creator's schema before calling it. If tools are missing, access fails or the catalog is empty, report the blocker, link [Setup](#setup) and continue with the skin's native typography and tokens. Never auto-install or imitate brand art.
+1. **Deck:** [`github` skin](theme-skins.md#built-in-skins) only. Check `.github/cracktro.md` and [content rules](content-rules.md). Host forbids new images? Stay native. Never change skin or loosen policy. Approved local art fits? Skip to step 5.
+2. **MCP:** Search `asset-generator`, including deferred tools. No verified template in brief? Call `list_templates`. Search saved catalogs selectively. Load creator schema before use. Missing tools, denied access or empty catalog: report, link [Setup](#setup), use native typography and tokens. Never auto-install or imitate brand art.
 3. **Choose one visual job.** `list_themes` gives categories; match the subject: `general`, `copilot` (AI), `security`. Public, approved inputs only.
-   - **Title or section opener:** try `create_wallpaper` with `{"pillar":"general","format":"desktop"}`. Omitting `theme` picks a random design (may include a mascot); check it against host policy. `images[0]` gives `url`, `dimensions` and `theme`; pass that `theme` to repeat the design. Keep live copy beside the artwork, not over it.
-   - **Product demo:** check the screenshot at 100% for legibility and private data. Call `create_dither_patterns`, then immediately `create_full_screen_product_shot` with the absolute screenshot path as `image`. For General use `general-dither-patterns-1` (white); reserve `general-dither-patterns-2` (green) for enterprise topics. Choose a frame matching the UI (e.g. `general-product-landscape-5-dark-1` for dark UI). Download each `images[0].url` separately and inspect the PNGs (results can omit `dimensions`; a 1920×1080 capture produced a 2400×1363 frame and a 2400×1260 pattern). Never stretch the frame to the pattern or use the pattern alone.
-4. **Bundle locally.** Save only selected images under the host's permitted asset directory (e.g. `<deck>/assets/brand/intro.png`) with stable deck-relative URLs, never MCP result links or machine paths. Record theme ID and format for regeneration. Content must stay accessible without the decoration; describe product screenshots in slide text.
+   - **Opener:** `create_wallpaper` with `{"pillar":"general","format":"desktop"}`.
+     No `theme`: random, possibly mascot. Check host policy. `images[0]`: `url`, `dimensions`,
+     `theme`. Reuse returned `theme` for repeats. Text beside art, never over it.
+   - **Demo:** inspect screenshot at 100% for privacy and legibility. `create_dither_patterns`,
+     immediately `create_full_screen_product_shot` (`image`: absolute screenshot path).
+     General: `general-dither-patterns-1` (white). Enterprise only: `general-dither-patterns-2`
+     (green). Match UI frame, e.g. `general-product-landscape-5-dark-1`. Download each
+     `images[0].url` separately. Inspect PNGs: `dimensions` may be missing; frame and pattern
+     may differ. Never stretch frame or use pattern alone.
+4. **Bundle locally:** approved directory only, stable deck-relative URLs
+   (e.g. `<deck>/assets/brand/intro.png`). No MCP links or machine paths.
+   Record theme ID and format. Keep content accessible without decoration.
+   Describe product screenshots in slide text.
 5. **Scope the artwork to the skin.** In a [managed image deck](image-assets.md)
    register the local file and use `CracktroDeck.image` inside `.intro-art`
    instead of a CSS background. Official deterministic template composition
@@ -59,11 +67,12 @@ general image synthesis; never use a general model to imitate GitHub artwork.
    html[data-skin="github"] .demo-shot .framed { display: block; }
    ```
 
-6. **Preview.** Open `?skin=github` in light and dark; for captures run `verify/shoot.mjs` with `--theme light` and `--theme dark` in separate `--out` directories and check the effective `data-skin`/`data-scheme` on `<html>`. Press `T` to switch skins. Verify contrast, cropping, readable UI, no missing files, no leftover branding or empty panel in the fallback. Try CSS before regenerating. Child sessions hand preview paths to the coordinator; the coordinator or solo author shows the rendered slide to the user before committing artwork.
+6. **Preview:** `?skin=github`, both themes. Run `verify/shoot.mjs` with `--theme light` and `--theme dark`, separate `--out` directories. Check `<html>` `data-skin`/`data-scheme`, contrast, crop, legibility, assets. Switch skins (`T`): no leftover branding or empty panel. Try CSS before regeneration. Children return preview paths. Coordinator/solo author: show rendered slide before committing artwork.
 
 ## Setup
 
-Internal to GitHub (`github/asset-generator`, needs repo access). Configure per user, never in this repo's `.github/mcp.json` or `.vscode/mcp.json` (contributors without access would get a broken server).
+GitHub internal: requires `github/asset-generator` access. Configure per user only.
+Never use repo `.github/mcp.json` or `.vscode/mcp.json`.
 
 1. Install (Node.js 24+, `gh auth login` first):
 

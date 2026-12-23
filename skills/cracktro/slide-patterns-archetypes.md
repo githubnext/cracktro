@@ -1,19 +1,17 @@
 # Slide archetypes
 
-Load when choosing a slide's skeleton and step engine, or building one. Router, shared rules and the gh-aw
-reference deck (`#id` and prefix sources): [slide-patterns.md](slide-patterns.md). `story/check.mjs` reads the
-`### ` headings under `## Archetypes` as the dossier `layout` vocabulary: keep them exact and add no other `### `
-headings there.
+See [slide-patterns.md](slide-patterns.md) for shared rules and gh-aw references (`#id` and prefix).
+Preserve exactly the `### ` headings under `## Archetypes`; `story/check.mjs` uses them as the
+dossier `layout` vocabulary. Add no others there.
 
 ## Pick an archetype
 
-An archetype is the slide's skeleton and step engine (dossier `layout`). Inside a data archetype choose
-technique, composition and animation with `visual-language.md`; one archetype hosts many visualizations.
+Choose the slide skeleton and step engine (`layout`). For data slides, select
+technique, composition and animation separately with `visual-language.md`.
 
-Before locking the skeleton: would a viewpoint reveal an occluded fact? Is this about
-the inside or the assembly? Must scale be experienced? Does an actor follow a meaningful
-path? Do the data form a spatial population, surface or environment? Is the camera change
-a beat? Any yes: include one [Cracktro3D concept](cracktro3d-recipes.md) and record the
+For occluded facts, interiors, assemblies, experiential scale, meaningful paths,
+spatial populations, surfaces, environments or camera beats, include one
+[Cracktro3D concept](cracktro3d-recipes.md) before choosing. Record the
 [spatial decision](cracktro3d-storytelling.md#record-the-decision). Pick the clearest
 explanation, not the newest effect. Keep precise ranks, lookup, dense comparisons,
 conventional charts, code, tables and prose-heavy arguments flat.
@@ -169,9 +167,9 @@ onNext() { if (!t0 || done) return false; t0 = Math.min(t0, now - (START + DUR) 
 
 ### Story-driven graph explorer
 
-- **Layout:** one embedded graph viewer (`CracktroGraph.slide({ embed: true, precomputed, story })`) filling the board, a one-sentence caption per step, toolbar quiet in a corner. Use for dependency, call, service, org or ownership graphs over ~40 nodes or that the audience explores (smaller static ones: `diagram-layout.md`); smooth at thousands of nodes and edges.
-- **Mechanics:** layout is precomputed (`graph/layout.mjs`) or runs in a worker, never on the page; WebGL for large graphs, edges bundled into trunks. Each → applies the next `focus` step (overview → hub and neighbors → a cluster or bridge); full screen, search and click-to-select stay available (`graph.md`).
-- **Why:** the overview shows scale and shape; the steps turn a would-be hairball into two or three claims about specific nodes.
+- **Layout:** dependency, call, service, org or ownership graphs over ~40 nodes through thousands, or interactive exploration → full-board `CracktroGraph.slide({ embed: true, precomputed, story })`. Small static → `diagram-layout.md`. One sentence per step; quiet corner toolbar.
+- **Mechanics:** precompute (`graph/layout.mjs`) or use worker, never page layout. Large graphs → WebGL, bundled trunks. → advances `focus` (overview → hub and neighbors → cluster or bridge). Keep full screen, search, click-to-select (`graph.md`).
+- **Why:** show scale and shape, then 2–3 node-specific claims.
 
 ### Static figure + fact list series
 

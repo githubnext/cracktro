@@ -1,12 +1,9 @@
 # 1D PDE and traffic simulators
 
-Load to simulate fields along a line (heat, diffusion, advection, reaction) or road traffic with
-`CracktroSim.pde1d`.
-
 ## Declarative 1D PDEs
 
-`CracktroSim.pde1d(config)` returns options for `create` or one `attach` `sims` entry, not a
-running handle. The scaffold detects `CracktroSim.pde1d` or `pde1d.js`; `--with pde1d` copies
+Pass `CracktroSim.pde1d(config)` options to `create` or one `attach` `sims` entry.
+Scaffold detects `CracktroSim.pde1d` or `pde1d.js`; `--with pde1d` copies
 `sim` and the worker model. Load **only** `sim.js` after the runtime. No model file, expression
 strings, config callbacks or main-thread solver work.
 
@@ -58,9 +55,8 @@ const transfer = CracktroSim.pde1d({ cells: 32, boundary: "closed", fields: [
 ### Traffic comparison
 
 Illustrative law from the [steady-throughput worker](https://github.com/githubnext/the-factory-mindset/blob/faf8bd4f0087ea8faa9b2e85ceb96537efd108d3/cracktro/deck/workers/steady-throughput.js#L4-L74).
-Attach both with `sync: true` and the **same seed** (arrivals are sampled on the fixed logical
-clock, not from rendering or adaptive substeps). Expect the same regimes, not identical
-trajectories to the old deck.
+Attach both with `sync: true`, **same seed**. Sample arrivals on fixed logical clock,
+never render frames or adaptive substeps. Match old regimes, not trajectories.
 
 ```js
 const traffic = { ramps: [0.22, 0.5, 0.78] };
@@ -91,12 +87,11 @@ momentum before the density floor (0.001) and nonnegative momentum clamp (not co
 | Release | `metered: false` uses `freeRate: 0.12`; otherwise the integral controller starts at 0.008 (capped), `target: 0.19`, `gain: 2`, `maxRate: 0.045` |
 
 - Leave five cells after each ramp for the downstream sensor.
-- Switch with `await handle.commands.SetMetering({ enabled: true })`; command, queues and seeded
-  forcing follow normal checkpoint/seek/replay.
+- Switch: `await handle.commands.SetMetering({ enabled: true })`.
+  Checkpoint/seek/replay includes command, queues and seeded forcing.
 - `state.traffic`: `speed` (integrated momentum ÷ integrated density), `throughput` (outlet flux
   over a ~6-time-unit rolling window, 0 through 0.2), `backlog`, `metered`, `ramps[]` (`arrived`,
-  `merged`, `queue`, `meter`). Model quantities, not car counts; render lanes, particles and unit
-  conversions separately.
+  `merged`, `queue`, `meter`). Model units ≠ cars. Render lanes, particles and conversions separately.
 
 **Checks** (skill directory): `lean -DwarningAsError=true engine/pde1d.lean` and
 `node --test engine/pde1d.test.mjs`. Lean proves exact rational transport balance, linear mixing

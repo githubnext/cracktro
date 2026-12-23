@@ -1,7 +1,6 @@
 # Bayesian updating · `CracktroSim.bayes`
 
-Can a CI check that catches 90% of regressions be wrong most of the time when it fails?
-Pass this to `CracktroSim.bayes(config)`:
+Test whether most CI failures are false alarms despite 90% sensitivity with `CracktroSim.bayes(config)`:
 
 ```json
 {
@@ -31,12 +30,11 @@ Illustrative assumptions, not GitHub measurements.
 
 ## Observation sources and state
 
-- Source: a numeric `column` of a shared `data` Dataset (1–10,000 rows), **or** `truth` + `count`
-  (1–10,000) for seeded independent draws. `truth` is fixed (not drawn from the prior) and only
-  drives generation.
-- Step 0 shows the prior; each step consumes one row; a step past the last row completes the run.
-  Seek backward or reset with another seed. Eight checkpoints with constant-size statistics; no
-  observation history is published.
+- Supply numeric `column` from `data` Dataset (1–10,000 rows) **or** `truth` + `count`
+  (1–10,000) for seeded independent draws. Fixed `truth`: generation only, not prior draw.
+- Step 0: prior. Advance one row per step; step past the last to complete.
+  Seek backward or reset with another seed. Eight constant-size checkpoints;
+  no published observation history.
 - `BayesState`: `family`, `observations`, `last` (absent initially), `likelihood`, `prior`,
   `posterior`, `predictive`, `level` (default 0.95, range 0.5–0.999).
 - Distributions extend `StatisticalResult`: `name` (law), `estimate` (mean), `sd`, equal-tailed
@@ -62,8 +60,8 @@ Illustrative assumptions, not GitHub measurements.
   truth ≤ 1,000,000. Likelihood kernel after n: normal with sample `mean`, `sd` = noise/√n (flat
   initially). Add precisions; take the precision-weighted mean. Prediction adds noise variance back.
 
-All models assume conditional independence and stable parameters. Evidence can **increase**
-uncertainty (a surprise moving a binary posterior toward 50%); compare posterior SD across a step.
+Assume conditional independence and stable parameters. Compare posterior SD before/after:
+surprises toward 50% can **increase** binary uncertainty.
 
 ## References
 

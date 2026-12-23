@@ -6,7 +6,7 @@ Part of [room.md](room.md).
 
 | Member | Description |
 |---|---|
-| `status()` | `off` (no room), `locked` (room runs, this window has no token; only the count is known), `connecting`, `live`, `offline` (reconnecting) or `denied` (server rejected the token, which is then discarded) |
+| `status()` | `off` (no room), `locked` (no token; count only), `connecting`, `live`, `offline` (reconnecting), `denied` (token rejected and discarded) |
 | `state()` | The latest presenter view, or `null` |
 | `on(fn)` | Calls `fn(state, status)` now and on every update; returns an unsubscribe function |
 | `command(body)` | Sends a presenter command; resolves to the new state |
@@ -28,11 +28,11 @@ Presenter view:
 
 ## Commands
 
-Commands are idempotent, so both windows can send the same one.
+Idempotent; safe from both windows.
 
 | `op` | Fields | Effect |
 |---|---|---|
-| `activity` | `activity`, `id`, `action`, `round` | Register `activity` (a config with `type` and `id`) and make it current; then run `action` on activity `id` if it is current and `round` (when given) matches. Either part may come alone; `activity: null` clears the current activity |
+| `activity` | `activity`, `id`, `action`, `round` | Register and activate `activity` (`type`, `id`); run `action` only for current `id` and matching `round` if given. Either operation alone allowed. `activity: null` clears current activity |
 | `slide` | `index`, `total`, `id`, `title` | The slide the audience window shows; `engine/room.js` sends it and phones follow it |
 | `dots` | `action: "clear"`, `round` | Reset the current slide's dots using `dots.round`, keeping everyone in place |
 | `rotate` | | Issue a new join key and code; resume typed codes if paused |
@@ -43,5 +43,4 @@ Commands are idempotent, so both windows can send the same one.
 - `dots.slots` holds `"high"`, `"low"`, `"none"` (undecided) or `null` (vacant) in grid order.
 - Phones get only `dots: { round }`, their zero-based `you.slot` and their own `you.dot`.
 - Vote with `POST /api/input { dot: "high" | "low" | "none", round }` (`"none"` undoes).
-- Use the dot round, not the activity round. Clearing or navigating increments it, so late inputs can't restore an
-  old vote.
+- Use dot round, never activity round. Clear/navigation increments it; stale votes ignored.

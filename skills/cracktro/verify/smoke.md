@@ -15,13 +15,7 @@ even if startup times out. Check that line first when a runtime helper throws.
 
 ## Standalone archive handoff
 
-A source preview checks the working deck, not the files the recipient will get.
-After creating a standalone ZIP, extract that exact archive into a fresh
-directory and run a browser check against the extracted copy in the launch mode
-you will tell the recipient to use. Check ZIP integrity separately; a valid ZIP
-can still be missing files required at runtime.
-
-For example, on macOS or Linux:
+Test exact ZIP. Browser-check fresh extraction in recipient launch mode. macOS/Linux:
 
 ```bash
 CHECK_DIR="$(mktemp -d)"
@@ -29,15 +23,13 @@ unzip -t /path/to/deck.zip
 unzip -q /path/to/deck.zip -d "$CHECK_DIR"
 ```
 
-- If the recipient will open the deck locally, pass the extracted entry page's
-  `file:` URL to the browser walk. Use an absolute URL and percent-encode spaces:
+- Local: walk extracted entry page. Absolute `file:` URL, percent-encode spaces:
 
   ```bash
   node <skill-dir>/verify/walk.mjs file:///absolute/path/to/extracted/index.html
   ```
 
-- If the recipient will use HTTP, serve the extracted deck directory and run the
-  static-host smoke check against the exact URL printed by the server:
+- HTTP: serve extracted deck. Smoke-test exact printed URL:
 
   ```bash
   node <skill-dir>/serve.mjs --dir "$CHECK_DIR/<deck-root>" --port 0
@@ -45,8 +37,7 @@ unzip -q /path/to/deck.zip -d "$CHECK_DIR"
   node <skill-dir>/verify/smoke.mjs "$DECK_URL"
   ```
 
-Report archive integrity and browser outcome separately. Do not treat a check
-against the source directory as verification of the extracted handoff.
+Report integrity and browser results separately. Source preview doesn't verify ZIP.
 
 Related one-launch commands:
 
@@ -59,23 +50,18 @@ node <skill-dir>/verify/slide.mjs --watch <slide-id>
 node <skill-dir>/verify/ci.mjs --serve --tests
 ```
 
-- `--watch` takes one id and no URL. It keeps the layout's preview server and Chromium
-  running, loads a fresh page per check, and implies `--brief`. Save `deck/<id>.js`,
-  `deck/<id>.css`, shared `deck.js` or a deck-root CSS file, or edit that slide's
-  Markdown section (including split `slides/<id>.md`). Rapid saves coalesce; checks
-  never overlap. Errors go to stderr and the next edit retries. Stop with Ctrl+C.
-  Use `--json report.json` rather than bare `--json` to refresh a full report on each
-  completed check. Use the one-shot command for an exit code.
-- `--brief` prints one line per slide and checked theme. `overflow` includes overlaps and
-  bleeds; `diagnose` counts errors/warnings. `skip` means not checked. Flags are advisory;
-  lint and diagnose warnings fail only with `--strict`. Diagnose scans both themes even
-  if `--themes` limits screenshots and overflow.
-- `--json report.json` saves the full report alongside text output. Use `--json=FILE` for
-  an ambiguous filename. Bare `--json` still prints only JSON; don't combine it with `--brief`.
-- `--sheet` requires `--out`. Review `<dir>/<id>.sheet.png` first: columns start at step 0,
-  rows follow `--themes`, and a red border and `!` mark overflow, overlap, bleed or diagnose
-  findings (including warnings and the span from first to last sighting). Inspect marked
-  or unclear cells at full size in the individual PNGs.
+- `--watch`: one id, no URL, implies `--brief`. Persistent preview and Chromium,
+  fresh page per check. Triggers: `deck/<id>.js`, `deck/<id>.css`, shared `deck.js`,
+  root CSS, slide Markdown (including `slides/<id>.md`). Saves coalesce; checks serialize.
+  Errors: stderr, retry next edit. Ctrl+C stops. Need exit code? Use one-shot.
+- `--brief`: one line per slide/theme. `overflow` includes overlaps/bleeds.
+  `diagnose`: errors/warnings, both themes regardless of `--themes`. `skip`: unchecked.
+  Flags advisory. Lint/diagnose warnings fail only with `--strict`.
+- `--json report.json`: full report plus text; refreshes each watched check.
+  Ambiguous filename: `--json=FILE`. Bare `--json`: JSON only, incompatible with `--brief`.
+- `--sheet` requires `--out`. Inspect `<dir>/<id>.sheet.png` first. Columns: steps from 0;
+  rows: `--themes`. Red border and `!`: overflow, overlap, bleed or diagnose findings,
+  including warnings, first through last sighting. Inspect flagged/unclear PNGs full size.
 - Use the printed URL and port, never a guessed `docs/` path.
 - Browser harness = `verify/shoot.mjs`: an existing `playwright`,
   `@playwright/test` or `playwright-core` (project, skill or global npm,

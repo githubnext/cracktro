@@ -1,9 +1,7 @@
 # PDF exports and LinkedIn carousels
 
-Use for a PDF of a Cracktro deck or a LinkedIn document carousel. Resolve the
-layout and preview the deck as in `SKILL.md`; establish audience, slides,
-destination and required format/accessibility. Reuse an existing deck when
-suitable; new slide content follows normal authoring and content rules.
+Resolve layout and preview per `SKILL.md`. Confirm audience, slide selection,
+destination, format and accessibility requirements. Reuse suitable decks.
 
 ## What the exporter produces
 
@@ -50,10 +48,7 @@ suitable; new slide content follows normal authoring and content rules.
 
 ## Viewing without JavaScript
 
-With JavaScript disabled, the deck shows the talk title and instructions
-to enable JavaScript and reload instead of a loading animation. Without a
-PDF, this landing page is the only content available. With a PDF, viewers
-can open the static slides without enabling JavaScript.
+No JS: title and reload instructions replace loader. Static slides require PDF.
 
 ### Optional PDF pre-generation
 
@@ -67,35 +62,23 @@ node .agents/skills/cracktro/pdf.mjs
 node .agents/skills/cracktro/pdf.mjs --dir path/to/deck
 ```
 
-Adjust `.agents/skills/cracktro` if you installed the skill elsewhere.
-If a standalone deck uses shared assets above
-its parent directory, add `--serve path/to/site-root`. The CLI starts a
-temporary local preview and uses the same **All slides** exporter as Share.
-It needs Playwright and Chromium (or `CHROME_PATH` pointing to Chrome).
-It writes `slides.pdf` beside the deck's `index.html`, replacing any previous
-PDF only after a successful export. It leaves the HTML untouched. You can
-also save a full-deck export there manually.
-
-The preview and build show **View slides (PDF)** on the no-JavaScript
-landing page only when that file is present. For a directly hosted source
-deck, rerun `scaffold.mjs` after adding or removing the PDF. This also
-upgrades the original scaffold notice, leaving custom notices alone.
-Refresh the export when the slides change; the build does not generate it.
+- Use actual skill path. Shared assets above parent? Add `--serve path/to/site-root`.
+- CLI: temporary preview, Share **All slides** exporter. Requires Playwright and Chromium
+  or `CHROME_PATH` pointing to Chrome. Replaces `slides.pdf` beside `index.html` only
+  on success. HTML untouched. Manual full-deck export also works.
+- **View slides (PDF)** appears only with file present. Direct source hosting:
+  rerun `scaffold.mjs` after adding/removing PDF. Updates original notice, preserves custom notices.
+- Slide edits: re-export. Build never generates PDF.
 
 ## Export
 
-1. Open the local or published deck in a browser UI or automation that can
-   receive downloads (WebMCP has no PDF export). Pick the theme (light for
-   carousels, below) and check slides and assets load.
-2. Press **S** (Share) → **PDF**. Upper **Slides** selector: **All slides**, a
-   **Tour**, or **This view** when a custom view is active.
-3. Lower **Slides** picker narrows the selection. Clear any filter before
-   **None**/**All** (they affect only matching slides otherwise); tick slides
-   or use **Current**. Confirm the count. Changing the upper selector or
-   reopening resets the selection.
-4. **Download PDF**; wait for the completion message and the actual download
-   (closing the dialog cancels). Save at the requested destination; don't
-   commit it unless asked.
+1. Use download-capable browser/automation, not WebMCP. Pick theme (light for carousels).
+   Verify slides and assets.
+2. **S** (Share) → **PDF**. Upper **Slides**: **All slides**, **Tour** or active **This view**.
+3. Lower picker: clear filters before **None**/**All** (matches only). Select slides
+   or **Current**. Check count. Upper selector changes or reopening reset selection.
+4. **Download PDF**. Wait for confirmation and file. Closing cancels.
+   Save at requested destination. Commit only if asked.
 
 - The picker never reorders. For a reusable subset: **G** → **Design a view**
   → select slides/bands → **Apply view** → export **This view**. An example in
@@ -129,23 +112,17 @@ Refresh the export when the slides change; the build does not generate it.
 
 ## Verify and deliver
 
-- Open the PDF: check page count, order and file size against the request;
-  inspect every page for complete final frames, legibility, missing assets,
-  clipping, contrast and attribution. Carousel: also at phone size. Print:
-  orientation and fit in print preview.
-- Filename, PDF title and bookmarks must not leak unintended information.
-- `pdfinfo` (if installed) reports pages and size but never replaces visual
-  inspection. File size without packages:
+- Check count, order, size. Inspect every page: final frame, legibility, assets,
+  clipping, contrast, attribution. Carousel: phone size too. Print preview: orientation, fit.
+- Check filename, PDF title and bookmarks for leaks.
+- `pdfinfo`: pages and size only. Still inspect visually. Dependency-free size:
 
   ```bash
   node -p 'require("node:fs").statSync(process.argv[1]).size' "<file.pdf>"
   ```
 
-- Incomplete frame: fix the slide's final state (deterministic `still()`,
-  `mechanics-lifecycle.md`), re-export, re-inspect.
-- If export reports **the slide picture did not load**, retry **Download PDF**
-  without reloading the deck. If it repeats, use **Current** on the named slide
-  to isolate the failure.
-- On browser, download, asset or canvas failure, report the error and slide;
-  never present a partial or unverified file as complete. Give the actual file
-  location and any accessibility or format limitation.
+- Incomplete frame: fix deterministic `still()` (`mechanics-lifecycle.md`), re-export, inspect.
+- **The slide picture did not load**: retry **Download PDF** without reload.
+  Repeated failure: isolate named slide via **Current**.
+- Failure: report slide and error. Partial/unverified means incomplete.
+  Give actual path, accessibility and format limits.

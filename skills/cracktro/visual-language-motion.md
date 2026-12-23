@@ -3,9 +3,8 @@
 In a [directed scene](art-direction.md), protect the focal silhouette and copy
 before placing context. Never move the camera during encoding or a hold.
 
-§4 and §5 of the [visualization pattern language](visual-language.md) (layers, evidence tags). Load when
-arranging views, choosing how states change, or adding reading guides. Animation rules live in
-`data-stories.md` §4.
+Follow `data-stories.md` §4 for animation. See [visualization pattern language](visual-language.md)
+for layers and evidence tags.
 
 ## 4. Composition and animation
 
@@ -41,14 +40,13 @@ uncertainty (Hullman et al. 2015).
 | `outcome-loop` | encode uncertainty | a loop of discrete draws (HOPs) | medium |
 | `ambient` | support the visual metaphor | [secondary motion](ambient.md) on an active, held step; carries no data | must stay subtle (`perf.md`) |
 
-- [A] Every animated step lands on a readable static state, moves one thing at a time, and respects
-  `CracktroDeck.reducedMotion()`.
-- Every chart has at least one purposeful inner reveal or transition of at least 200 ms in full motion.
-  Keep the scales fixed during a build, and mark the chart container and its animated data marks for the
-  [liveness checker](story-rank.md#deck-liveness). `none` is for non-chart visuals, not static chart marks.
-- `temporal` intent: `playhead` when the viewer follows an observation through time, `staged-transition` when
-  only the arrangement changes, and use a short mark reveal when the settled comparison answers the question. For non-adjacent times,
-  keep a trace or shared-scale panels visible instead of relying on replay. See the
+- [A] Move one thing at a time. End each step on readable still. Respect `CracktroDeck.reducedMotion()`.
+- Every chart: ≥1 purposeful inner reveal or transition ≥200 ms in full motion.
+  Lock scales. Flag chart container and animated data marks for
+  [liveness checker](story-rank.md#deck-liveness). `none` only for non-charts.
+- `temporal`: follow observation → `playhead`; rearrange only → `staged-transition`;
+  settled comparison → short mark reveal. Non-adjacent times → keep trace
+  or shared-scale panels visible; don't rely on replay. See
   [temporal chart comparison and demo](temporal-charts/research.md).
 
 ## 5. Presentation devices

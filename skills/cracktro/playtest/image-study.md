@@ -1,11 +1,9 @@
 # Does the picture help?
 
-Run the [Night shift server](../images/examples/README.md) and use
-`/playtest/study.html?v=<code>`. This is one matched scene, not evidence
-about an entire deck. The question, prose, numbers, typography and reserved
-art frame stay fixed. A–D show both results; E requires a decision to
-reveal the alternative. E versus C tests the whole interaction, including
-discovery and sequential presentation, not worker code in isolation.
+Run [Night shift server](../images/examples/README.md) → `/playtest/study.html?v=<code>`.
+One scene only. Fix question, prose, numbers, typography, art frame.
+A–D → both results. E → decide before alternative reveal.
+E vs C includes discovery/sequencing, not just worker code.
 
 | Code | Treatment |
 |---|---|
@@ -15,23 +13,21 @@ discovery and sequential presentation, not worker code in isolation.
 | `d` | Existing illustration, not a documentary photo: [Twemoji Package](https://github.com/twitter/twemoji/blob/bad3bceeafc901ace42a3dfe0421db6388daafb9/assets/72x72/1f4e6.png) by Twitter and other contributors, unchanged, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Record the small original resolution as a confound. |
 | `e` | Same directed image as C, plus an executable simulation |
 
-Never pass off a crop of C as B. Here B and C differ in background and
-subject treatment, so compare the whole illustration, not a single prompt
-term. For a replication, register a separate, reviewed `generic-parcel` in
+Never substitute cropped C for B. Compare whole illustrations (background
+and subject differ). Replication → register separate reviewed `generic-parcel` in
 `playtest/images.json` with slide `parcel-detail` and rebuild `controls.js`
 via `renderImages(checkImages(dir)).replace("CracktroImages", "CracktroControls")`
-from [build/images.js](../build/images.js). Verify rights and safety before
-exposure. Don't use unsafe negatives as stimuli. The planner omits missing
-controls; report omissions, never fill cells or claim a five-arm comparison.
+from [build/images.js](../build/images.js). Verify rights/safety before exposure.
+No unsafe negatives. Missing controls → report omissions; never fill cells
+or claim five arms.
 
 ## Before exposure
 
-Follow [playtest safeguards](SKILL.md), including opt-in for human research.
-Freeze revision, captures, browser, viewport, motion, language, time limit,
-audience, instructions, independent answer key, transfer margin, uncertainty
-method, stopping rule and number of blocks under a single `pin`. Verify
-the live result in both directions, all badges and the absence of broken
-loads. Failed safety, fidelity or accessibility checks stop exposure.
+Follow [playtest safeguards](SKILL.md). Humans → opt-in. One `pin`: freeze
+revision, captures, browser, viewport, motion, language, time limit, audience,
+instructions, independent key, transfer margin, uncertainty method, stopping
+rule, block count. Verify both live directions, badges, loads.
+Safety/fidelity/accessibility failure → stop exposure.
 
 ```sh
 # From the repository root. Store outputs privately outside served paths.
@@ -39,50 +35,41 @@ node skills/cracktro/playtest/image-study.mjs 4
 node skills/cracktro/optimize/image-study.mjs "$PRIVATE/results.json"
 ```
 
-The first command creates a randomized schedule with four complete blocks.
-Save it once, before any visits. Use one profile or matched cohort per block,
-**one fresh reader per slot**, no crossover. Keep assignment and mapping
-private. Send each reader only the neutral link and the same task: “Find
+Before visits → save first command's four randomized complete blocks once.
+One profile/matched cohort per block, **fresh reader per slot**, no crossover.
+Keep assignment/mapping private. Send only neutral link and: “Find
 the main point. Say when you know it. Explore the available evidence.”
-Do not reveal the comparison, author, expected result or other versions.
-Keep graders blind to assignment until scores are locked. Source badges
-and the interactive control are visible by design; this is not double-blind.
+Hide comparison, author, expected result, other versions.
+Blind graders until score lock. Visible badges/control → not double-blind.
 
 ## Record and compare
 
-Extend the schedule JSON with `channel` (`proxy` or `human`), `pin`,
-`margin` (minimum absolute transfer gain, 0–1), `minCell` (at least 1 for
-diagnostics, at least 5 for humans), `consent:true` for humans and a map
-`verified` of code to audit pass boolean. Record per-arm `production` entries
-`{generationUSD,generationSeconds}` from actual generation logs including
-retries, not reader time. Charge the same asset to C and E as standalone
-alternatives; don't double count shared production spend. Use null for
-unknowns. Never infer fees from file size or elapsed session time.
+Schedule JSON: `channel` (`proxy`/`human`), `pin`, `margin` (minimum absolute
+transfer gain, 0–1), `minCell` (diagnostics ≥1, humans ≥5), human `consent:true`,
+`verified` (code → audit pass boolean). Per-arm `production`:
+`{generationUSD,generationSeconds}` from generation logs including retries.
+Charge C/E separately as alternatives; count shared spend once overall.
+Unknown → null. Never infer fees from size/session time or count reader time.
 
-Add an `outcome` per slot or leave it null for a missed visit. Repeat `pin`
-and `channel` on each outcome. Use only approved, anonymized scores:
+Per slot → `outcome` with `pin`, `channel`; missed visit → null.
+Approved anonymized scores only:
 
-- `messageSeconds`: elapsed seconds from first settled render to first
-  correct unprompted main point (approved bin midpoint for humans). Missing
-  if not identified; separately note timeouts and assistance.
-- `comprehension`, `unaidedRecall`, `transfer`: fractions earned under the
-  locked rubric. Close the page first; elicit free recall before asking for
-  explanations, then use an unseen application. Keep keys and raw answers
-  private. Do not grade interaction counts as learning.
+- `messageSeconds`: first settled render → first correct unprompted main point
+  (human: approved bin midpoint). Unidentified → missing. Log timeouts/help separately.
+- `comprehension`, `unaidedRecall`, `transfer`: locked rubric fractions.
+  Close page → free recall → explanation → unseen application. Keep keys/raw
+  answers private. Interaction counts ≠ learning.
 - `originality`, `professionalism`, `genericAI`, `corporateSuitability`,
-  `continuity`: integer ratings from 1 (absent) to 5 (strong). Ask after
-  the knowledge tasks. Rate continuity from setup to result only. Strong
-  generic AI appearance is worse. Proxy judgments are not audience ratings.
+  `continuity`: after knowledge tasks, rate integers 1 (absent) to 5 (strong).
+  Continuity: setup → result only. Higher `genericAI` worse. Proxy ≠ audience.
 
-The second command reports means and denominators separately, suppressed
-cells as null and raw differences (first arm minus reference). `blocked`
-means missing/failed verification; `incomplete` includes missing scores.
-`confirm` is a candidate for fresh confirmation only: improved transfer
-at the declared margin and no measured regression. Costs and latency
-remain separate budget checks. Use the [optimization protocol](../optimize/SKILL.md)
-for uncertainty, multiplicity and independent confirmation. Never pool
-proxies with humans or infer effectiveness from a replay. No study data
-is collected by the page.
+Second command → separate means/denominators, suppressed cells null, raw
+differences (first arm minus reference). `blocked` → missing/failed verification;
+`incomplete` includes missing scores. `confirm` → candidate only: transfer gain
+meets margin, no measured regression. Check cost/latency separately. Follow
+[optimization protocol](../optimize/SKILL.md) for uncertainty, multiplicity,
+independent confirmation. Never pool proxies/humans or infer efficacy from
+replay. Page collects no study data.
 
 ## Exploratory proxy run: Night shift
 

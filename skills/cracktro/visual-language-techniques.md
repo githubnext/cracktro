@@ -1,19 +1,17 @@
 # Visualization techniques
 
-§3 of the [visualization pattern language](visual-language.md) (layers, evidence tags). Load when picking or
-reviewing the marks a data slide draws.
+See [visualization pattern language](visual-language.md) for layers and evidence tags.
 
 ## 3. Techniques
 
-`techniques` names the marks, primary first. A technique is a family of encodings; changing its colour, skin or
-ornament keeps the same technique. Bespoke encodings use `custom:<kebab-name>` (e.g. `custom:sequencer-grid`)
-and must still name a §1 intent.
+List encoding families in `techniques`, primary first. Ignore colour, skin
+and ornament changes. For bespoke marks use `custom:<kebab-name>`
+(e.g. `custom:sequencer-grid`) and name a §1 intent.
 
 ### Spatial techniques
 
-Before picking marks ask: what would a different view uncover? Is there an interior or
-assembly? Must scale be felt? Does an actor travel a meaningful path? Is this a spatial
-population, surface or environment? Is the viewpoint change a beat? Any yes: compare a
+For hidden facts, interiors, assemblies, experiential scale, meaningful paths,
+spatial populations, surfaces, environments or viewpoint beats, compare a
 [Cracktro3D recipe and example](cracktro3d-recipes.md) with the flat alternatives.
 Try [a moving record](cracktro3d/examples/deck/replicas.js) for a route or
 [a growing queue](cracktro3d/examples/deck/backlog.js) for occupancy. Choose by what
@@ -21,15 +19,14 @@ the audience can explain, not novelty. Record [spatial](cracktro3d-storytelling.
 even for a rejection. Keep exact ranks, lookup, dense comparisons, ordinary charts,
 code, tables and long prose in 2D. Never encode a rate as a perspective volume.
 
-For a [voxel volume](voxels.md), choose `3d:progressive-construction` for
-ordered layers, `3d:section-reveal` for an internal cut or
-`3d:semantic-propagation` for a bounded population changing by adjacency.
-The technique describes the relationship, not the number of cubes.
+[Voxel volume](voxels.md): classify relationship, not cube count.
+Ordered layers → `3d:progressive-construction`; internal cut → `3d:section-reveal`;
+bounded population changing by adjacency → `3d:semantic-propagation`.
 
 ### Hybrid transitions
 
-For a native endpoint use the [identity bridge](art-direction.md): bind each
-source and target to one spatial ID, or carry explicit aggregation members.
+Native endpoint → [identity bridge](art-direction.md). Bind source and target
+to one spatial ID or list aggregate members explicitly.
 
 If the audience must follow the **same mark** from a flat view through a
 spatial explanation to a new flat reading, [pick a verb](cracktro3d-recipes.md#hybrid-transitions).

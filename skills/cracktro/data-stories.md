@@ -1,6 +1,6 @@
 # Data stories: telling a story with measured data
 
-Rules for any slide that carries numbers (distributions, time series, heat maps, funnels, dashboards, fleet grids, cost meters) on author-driven, presenter-stepped, animated 1920×1080 slides. Each rule cites its source (author year; see [data-story-sources.md](https://github.com/githubnext/cracktro/blob/main/docs/data-story-sources.md)).
+Apply to presenter-stepped 1920×1080 slides with numbers: distributions, time series, heat maps, funnels, dashboards, fleet grids, cost meters.
 
 | When you need | Load |
 |---|---|
@@ -8,21 +8,20 @@ Rules for any slide that carries numbers (distributions, time series, heat maps,
 | A step-by-step data story recipe (§8), incl. "Predict, then reveal" and Git history | [data-story-recipes.md](data-story-recipes.md) |
 | Full citations | [data-story-sources.md](https://github.com/githubnext/cracktro/blob/main/docs/data-story-sources.md) |
 
-- Load with `slide-patterns.md` (archetypes, step engines). Examples (`#id`) are gh-aw reference deck slides (`slide-patterns.md` "Reference deck: gh-aw"): reuse the technique, never the data.
-- Thesis and beats come from `storytelling.md`; this file shapes how the numbers are drawn.
-- `visual-language.md` names intents, patterns, techniques and animation (the `#### Visualization` ids) and compares alternatives; every option must pass the rules here.
-- Data rules still apply: `content-rules.md` (public data, Exceptions) and `data-refresh.md` (a refresh path for every measured number).
+- Load `slide-patterns.md` for archetypes, steppers and gh-aw `#id` examples ("Reference deck: gh-aw"). Reuse technique, never data.
+- Take thesis and beats from `storytelling.md`; compare `#### Visualization` ids in `visual-language.md` against these rules.
+- Follow `content-rules.md` (public data, Exceptions) and `data-refresh.md` (refresh every measurement).
 
 ## 1. Find the story before drawing
 
-- **Explore, make, tell** are separate stages (Lee et al. 2015). Present the finding and only the steps that support it.
-- **Big Idea:** one sentence with a point of view and a stake (Knaflic 2015) becomes the heading: an action title stating the finding, ideally with the number ("90% of PRs merge within 6 hours", not "Time to merge"). Readers recall titles and trust the chart even when the title is slanted (Borkin et al. 2016; Kong et al. 2018, 2019), so the title must be true at the step it appears.
-- **Kicker names the feature.** The title tells the story; the kicker (`.kicker`, the line above it) carries search keywords. For a feature, workflow, command or API, the kicker states its exact name as users search for it (`Safe outputs · create-pull-request`, `/agentic-workflows · authoring loop`), not a mood ("Trust, but verify"). Keep the name out of the title only when it would crowd the finding; never drop it from both.
-- **What · why · how:** before drawing, write one line each (Munzner 2014): data (n, units, period, source), audience task (compare, rank, trend, outlier, threshold) and idiom. If the task is "notice X", X must be the most salient pattern.
-- **Optional arc:** Establisher (context, baseline, how to read) → build → Peak → Release (Amini et al. 2015, from Cohn 2013). Or contrast "what is" with "what could be" (Duarte 2010). Choose at [band scale](adventure.md).
+- **Explore → make → tell** (Lee et al. 2015). Show finding + supporting steps only.
+- **Big Idea:** one-sentence action title with stakes (Knaflic 2015). Prefer "90% of PRs merge within 6 hours" over "Time to merge". Verify at reveal (Borkin et al. 2016; Kong et al. 2018, 2019).
+- **Kicker names the feature.** `.kicker` above title: exact searchable feature, workflow, command or API (`Safe outputs · create-pull-request`, `/agentic-workflows · authoring loop`), not mood ("Trust, but verify"). Repeat in title if room.
+- **What · why · how:** draft one line each (Munzner 2014): data (n, units, period, source), task (compare, rank, trend, outlier, threshold), idiom. "Notice X" → emphasize X most.
+- **Optional arc:** choose at [band scale](adventure.md). Establisher (context, baseline, reading key) → build → Peak → Release (Amini et al. 2015, from Cohn 2013) or "what is" vs "what could be" (Duarte 2010).
 - **Repeat the key number** in title, annotation and voice caption (Borkin et al. 2016; Amini et al. 2015).
-- **Expressive and effective:** show all the data that matters and nothing it does not imply, e.g. no line between unordered categories (Mackinlay 1986).
-- Use [`CracktroMeasurements`](data-story-apis.md#share-measurements-between-stage-and-reading-view) so stage and reading view show the same numbers; format every displayed number with `CracktroMeasurements.format` (lint `deck/use-cracktro-formatter`).
+- Show all relevant data; imply nothing extra. No lines between unordered categories (Mackinlay 1986).
+- Share [`CracktroMeasurements`](data-story-apis.md#share-measurements-between-stage-and-reading-view) across stage/reading. Display every number via `CracktroMeasurements.format` (lint `deck/use-cracktro-formatter`).
 
 ## 2. Encode for the task
 
@@ -45,46 +44,45 @@ Default idiom per audience task (alternatives per intent: `visual-language.md` �
 | Who depends on, calls or owns what | Network graph with `focus` steps (`graph.md`); static diagram (`diagram-layout.md`) below about 40 nodes | Position carries no value; put the measure on group, size or caption |
 | Trend shape in a sentence | Sparkline | Has a minimum useful height (Heer et al. 2009) |
 
-- **Bars start at zero.** Truncated line or dot axes must say so; the cue does not remove the exaggeration (Correll et al. 2020). No dual y-axes: two panels on a shared x-axis (Isenberg et al. 2011).
-- **Circles scale by area, not radius**; label key values, as area is underestimated (Stevens 1957; Teghtsoonian 1965). Pie angles read worst (Skau & Kosara 2016).
+- **Bars start at zero.** Label truncated line/dot axes; exaggeration persists (Correll et al. 2020). Replace dual y-axes with shared-x panels (Isenberg et al. 2011).
+- **Scale circles by area, not radius**; label key values (Stevens 1957; Teghtsoonian 1965). Avoid pie angles (Skau & Kosara 2016).
 - **Choose by task, not taste** (Saket et al. 2019).
-- **Embellish only with meaning:** data-tied imagery aids recall (Bateman et al. 2010; Borkin et al. 2013) but slows search (Borgo et al. 2012); use it on the slide meant to be remembered, not dense ones.
+- Data-tied imagery → recall (Bateman et al. 2010; Borkin et al. 2013), slower search (Borgo et al. 2012). Skip on dense slides.
 
 ## 3. Direct attention
 
-- **Mute the context, accent the story:** context grey, story subset in one accent hue, action title, annotation tied to the subset (Ajani et al. 2022; Knaflic 2015). Move the spotlight with the story; never change the palette.
-- **Pop out on one feature** (colour, size or motion); combinations need serial search (Treisman & Gelade 1980; Healey & Enns 2012). Few visual categories per slide. Stop ambient motion during a reveal (Haroz & Whitney 2012).
-- **At most about four new things per step** (Cowan 2001). Segment the build; keep earlier elements still (Mayer & Moreno 2003).
-- **Global pattern first:** shapes are read fast, subset comparisons slowly; make each subset comparison explicit with a highlight or annotation (Franconeri et al. 2021).
-- **Build in layers, one per step:** data → reference structure (axis, baseline, target) → summary statistic (median, p90, mean) → highlight → annotation (Kong & Agrawala 2012). Reuse a small annotation set (Ren et al. 2017): labelled threshold line, milestone flag, median tick, callout bracket, "n = …" and source.
-- **Label directly, remove non-data ink:** labels beside marks, not legends; sort by value unless order means something; no gridlines, borders or gradients (Tufte 1983).
-- **Group by Gestalt, not boxes** (Palmer & Rock 1994). Things that move together read as one group: never move unrelated elements in the same step.
+- Grey context, one accent subset, matching action title + annotation (Ajani et al. 2022; Knaflic 2015). Move spotlight, keep palette.
+- Emphasize one feature (colour, size or motion); limit categories (Treisman & Gelade 1980; Healey & Enns 2012). Stop ambient motion during reveals (Haroz & Whitney 2012).
+- At most about four additions per step (Cowan 2001). Hold earlier elements still (Mayer & Moreno 2003).
+- Global pattern first → highlight or annotate subset comparisons (Franconeri et al. 2021).
+- One layer per step: data → reference (axis, baseline, target) → statistic (median, p90, mean) → highlight → annotation (Kong & Agrawala 2012). Reuse labelled threshold line, milestone flag, median tick, callout bracket, "n = …", source (Ren et al. 2017).
+- Label marks directly. Sort by value unless order matters. Remove gridlines, borders, gradients (Tufte 1983).
+- Group by Gestalt, not boxes (Palmer & Rock 1994). Never move unrelated elements together.
 
 ## 4. Step and animate
 
 Temporal charts: [research summary and offline demo](temporal-charts/research.md) (when playback helps, when static history is faster, showing both without inventing data).
 
-- **One persistent chart, named states:** an ordered list of scenes over one chart spec, annotations attached to scenes (Satyanarayan & Heer 2014; Wilkinson 2005; Wickham 2010). Each step is a small spec change (add a layer, change a filter, scale or highlight). Fitting engines (`slide-patterns.md`): the `data-lit` focus stepper (`reveal`), a phase table driven from `tick`, one progress variable driving every mark.
-- **Keep consecutive states close:** same axes and chart type, one variable changed at a time (Hullman et al. 2013).
-- **Animate inside every chart.** In full motion, give at least one data mark a purposeful, finite build of at least 200 ms. For a static comparison, hold the axes and baseline while revealing the marks, the gap or its uncertainty. For a chart about time or transformation, motion may encode actual time, sequence or cause (Tversky et al. 2002). Name its job (keep context, direct attention or encode data; Chevalier et al. 2016); don't count the slide entrance, heading or a decorative loop. Preserve the final readings and render the same complete state without animation in reduced motion.
-- **View transition ≠ data change:** a short transition may follow reordered marks; between discrete observations show the recorded states and label the change. Never tween across missing samples or imply an unmeasured path.
+- **One persistent chart, named states:** attach annotations to ordered scenes (Satyanarayan & Heer 2014; Wilkinson 2005; Wickham 2010). Change one layer, filter, scale or highlight per step via `data-lit` (`reveal`), a `tick` phase table or shared mark progress (`slide-patterns.md`).
+- Keep axes and chart type. Change one variable per step (Hullman et al. 2013).
+- **Animate inside every chart.** Full motion: ≥1 data mark, finite build ≥200 ms. Entrances, headings, decorative loops don't count. Name purpose: context, attention or data (Chevalier et al. 2016). Comparisons → hold axes/baseline, reveal marks, gaps or uncertainty. Transformations → actual time, sequence or cause (Tversky et al. 2002). Reduced motion → identical complete readings immediately.
+- Reordering → brief transition. Discrete observations → recorded states + labelled change. Never tween missing samples or imply unmeasured paths.
 - **Object constancy:** key marks by stable id; fade on enter/exit, tween updates (Bostock).
 - **Stage compound changes:** scale, then position, then colour; every intermediate frame a valid chart; short simple tweens (Heer & Robertson 2007).
-- **Choose motion by the question:** "which way did it move?" may use playback on a fixed map (Griffin et al. 2006); "which peaked twice?" needs visible history (trace, heat map, aligned panels). Playback starts on request, labels the time, and can pause or step. In reduced motion and reading view the static chart still answers the question.
-- Discrete click-to-step navigation with animated transitions is fine (McKenna et al. 2017).
-- **Reveal when you say it:** time each reveal to the spoken line; never print the narration on the slide (Mayer & Moreno 2003); pair the visual with a short verbal anchor (Paivio 1986); voice captions (`slides.md`) name the key observation when visible.
-- **Predict, then reveal:** once or twice per talk, ask for a guess before the Peak (Hullman et al. 2011). Use sparingly.
+- "Which way did it move?" → fixed-map playback (Griffin et al. 2006). "Which peaked twice?" → visible history (trace, heat map, aligned panels). Start on request; label time; support pause/step. Reduced motion and reading → static answer.
+- Click-to-step transitions allowed (McKenna et al. 2017).
+- Sync reveals to speech. Never print narration (Mayer & Moreno 2003). Add short verbal anchor (Paivio 1986); voice captions (`slides.md`) name visible observation.
+- **Predict, then reveal:** invite guesses before Peak once or twice per talk (Hullman et al. 2011).
 
 ## 5. Honesty and uncertainty
 
-- **Every data value says what it is** (house policy):
-  - Measured: n, period and source on the slide, a Show evidence excerpt (`refresh/evidence.md`) and a registered refresh (`data-refresh.md`).
-  - Derived from synthetic inputs: a `SYNTHETIC` label visible at every step, and a distinct mark style (outlined or dashed) when sharing a frame with measured data.
-  - Conceptual numbers that only explain a mechanism are not data and need no label.
-- **Show a baseline or target:** a labelled reference line (budget, limit, previous period, human time) with its origin (Cleveland & McGill 1984; Correll et al. 2020).
-- **Show variance, not a bare mean:** a strip of runs, quantile dotplot or hypothetical outcome loop (HOPs beat error bars; Hullman et al. 2015; Kay et al. 2016; Padilla et al. 2021). A claimed difference states its test and result in a mono footnote ("Mann–Whitney, p = 0.22: no shift").
-- **Framing is a claim** (Hullman & Diakopoulos 2011): keep the whole dataset visible in grey; never cherry-pick a window without saying so (Pandey et al. 2015; Cairo 2019).
-- **Give big numbers a perspective:** a ratio, rank or unit change ("≈ 3× last quarter", "one run every 4 minutes"; Barrio et al. 2016).
+- Measured → show n, period, source; attach Show evidence excerpt (`refresh/evidence.md`); register refresh (`data-refresh.md`).
+- Synthetic inputs → `SYNTHETIC` every step. Beside measurements → distinct outlined/dashed marks.
+- Conceptual mechanism numbers → no label.
+- Label reference line + origin (budget, limit, previous period, human time; Cleveland & McGill 1984; Correll et al. 2020).
+- Show variance: run strip, quantile dotplot or hypothetical outcome loop over bare mean/error bars (Hullman et al. 2015; Kay et al. 2016; Padilla et al. 2021). Claimed difference → mono test/result footnote ("Mann–Whitney, p = 0.22: no shift").
+- Framing = claim (Hullman & Diakopoulos 2011). Keep full dataset grey; disclose selected windows (Pandey et al. 2015; Cairo 2019).
+- Contextualize large numbers via ratio, rank or units ("≈ 3× last quarter", "one run every 4 minutes"; Barrio et al. 2016).
 
 ## 6. Colour for data
 
@@ -97,26 +95,26 @@ Temporal charts: [research summary and offline demo](temporal-charts/research.md
 
 ## 7. Accessibility
 
-- **Describe each state:** `role="img"` and an `aria-label` updated per state, covering construction (type, axes, encodings), statistics (extremes, median, n), perceptual pattern, and the domain takeaway matching the title (Lundgard & Satyanarayan 2022).
-- **Motion and colour** (Chartability; Elavsky et al. 2022): no colour-only encoding, no flashing; reduced motion (`CracktroDeck.reducedMotion()`) renders each step's final state without transition and still starts at the first step.
-- **Sound is only redundant:** a tick per step or threshold cue is fine; never a fact only in sound (Flowers et al. 2005).
+- Set `role="img"`; update `aria-label` per state: type/axes/encodings, extremes/median/n, pattern, title-matched takeaway (Lundgard & Satyanarayan 2022).
+- No colour-only encoding or flashing. `CracktroDeck.reducedMotion()` → start step one, show each step's final state immediately (Chartability; Elavsky et al. 2022).
+- Sound redundant only: step ticks, threshold cues (Flowers et al. 2005).
 
 ## 8. Data story recipes
 
-Step-by-step recipes (distribution + median, threshold, heat map with playhead, unit chart, Predict-then-reveal, network overview and more) with gh-aw references, and the Git history recipe: [data-story-recipes.md](data-story-recipes.md).
+See [data-story-recipes.md](data-story-recipes.md) for distribution + median, threshold, heat map with playhead, unit chart, Predict-then-reveal, network overview, gh-aw references and Git history.
 
 ## Review checklist
 
-1. The action title states the finding, true at the step where it appears, and the chart agrees.
-2. Compared quantities share a baseline; bars start at zero; truncation is labelled; no dual axes.
-3. It shows the data, not only the summary; medians and percentiles are marked; variance is visible.
-4. One accent, grey context, highlights pop out on one feature, at most about four new things per step.
-5. Layers appear in order: data → reference → statistic → highlight → annotation.
-6. Animation has a named role; marks keep identity across steps; compound changes are staged; every step ends on a readable static frame.
-7. Each data value is labelled measured (n, period, source, evidence, refresh) or `SYNTHETIC` (persistent); big numbers have a perspective; conceptual numbers need no label. Unknown is not zero: a count no query measured shows as a bound (`≤ 2`) or `?`, with the reason in the notes, never as 0.
-8. Scale kind matches the data (sequential, diverging, categorical), is uniform and colour-blind safe; status is never colour-only.
-9. Each chart state has a four-level `aria-label`; reduced motion shows each step's final state from the first step; nothing flashes; sound is redundant.
-10. Voice captions name the key number when visible, if applicable.
+1. Chart supports the action title on reveal.
+2. Shared baseline; zero-based bars; labelled truncation; no dual axes.
+3. Visible data and variance; marked medians and percentiles.
+4. One accent and pop-out feature, grey context, at most about four additions per step.
+5. Data → reference → statistic → highlight → annotation.
+6. Named motion role, stable marks, staged changes, readable static end frames.
+7. Check §5 labels and perspective. Unknown is not zero: show a bound (`≤ 2`) or `?` for unmeasured counts; explain in notes.
+8. Uniform, colour-blind-safe scale suited to data; redundant status cues.
+9. Four-level `aria-label` per state; reduced motion from step one; no flashing or sound-only facts.
+10. Voice captions name the visible key number.
 
 ## Sources
 

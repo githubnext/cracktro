@@ -1,14 +1,10 @@
 # Simulator knob control kit
 
-Load to build hardware-style controls (knobs, dials, faders, bands, switches, buttons) for
-simulator inputs or standalone use.
-
 ## Knob control kit
 
-`engine/knobs.js` (`window.CracktroKnobs`): githubnext.com-style control panel (dark enclosure,
-speaker grille, dividers, spaced uppercase mono labels, lit accents). Themed by the deck (slide
-group accent `--ac`/`--ac2`, `--mono` labels, light variant under `data-scheme="light"`); respects
-`prefers-reduced-motion`; builds DOM without markup strings.
+Use `engine/knobs.js` (`window.CracktroKnobs`) for standalone or simulator controls.
+Theme the hardware panel via `--ac`/`--ac2`, `--mono` labels and `data-scheme="light"`.
+It respects `prefers-reduced-motion` and builds DOM without markup strings.
 
 | Control | Fits | Mechanics |
 |---|---|---|
@@ -23,10 +19,9 @@ group accent `--ac`/`--ac2`, `--mono` labels, light variant under `data-scheme="
 - **Input**: focusable and keyboard operable (arrows, PageUp/PageDown, Home/End; Space/Enter on
   switches), `role="slider"` or `role="radiogroup"` with value text, keeps its keys from deck
   navigation, pointer operable.
-- **Drag**: a knob points at the mouse (crossing the bottom dead zone pins the nearer end;
-  `drag: "linear"` turns by drag distance); clicking left/right of centre steps one tick
-  (`clickStep: false` disables). Faders and bands drag sideways. Double-click a knob, fader or band
-  to restore its default.
+- **Drag**: knob follows pointer; bottom dead zone pins nearer end.
+  `drag: "linear"` → turn by distance. Click left/right → one tick unless `clickStep: false`.
+  Faders/bands drag sideways. Double-click knob/fader/band → default.
 - Each returns `{ el, value, default, set(v, {silent}), on(fn), editing(), disable(), close() }`.
 - **Sound** through the deck's sound (silent when muted, embedded or in presenter view): detent
   clicks, stepped ratchet, fader rub pitched by position, band slide, switch snap, button clack, a
@@ -51,8 +46,7 @@ stage.append(panel.el);
 // on exit: panel.close() (the simulator's close also stops delivery)
 ```
 
-- `sim.knob(name, opts)` and `sim.band([low, high], opts)` build single wired controls. Wired
-  controls send edits through `input()` (latest wins), reflect `snapshot.inputs` when the reader is
-  not mid-edit; RESET sends every declared default.
+- Wire `sim.knob(name, opts)` or `sim.band([low, high], opts)`.
+  Edits → `input()` (latest wins). Idle → reflect `snapshot.inputs`. RESET → send all defaults.
 - Standalone: `CracktroKnobs.knob({ label, min, max, value }).on(v => …)`.
 - The `sim-sky` slide in `sim/example.js` uses every control.

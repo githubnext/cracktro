@@ -5,24 +5,19 @@ description: Acquire Unified Agent Session (UAS) recordings with `gh aw logs --f
 
 # Refresh UAS recordings
 
-**gh-aw-specific data source.** Read [Refresh paths and preview](README.md) for skill and host paths and
-[`../uas-explorer.md`](../uas-explorer.md) for how the explorer uses recordings.
-
-The explorer replays **recorded** sessions; it never re-runs an agent. This guide takes `aw_session.jsonl` from the
-`usage` artifact of chosen GitHub Agentic Workflows runs and writes a sanitized copy plus `manifest.json` provenance.
-Playback fetches only the published JSONL (no auth, no backend).
+Read [Refresh paths and preview](README.md) and [`../uas-explorer.md`](../uas-explorer.md).
+Sanitize gh-aw `usage/aw_session.jsonl` and record provenance in `manifest.json`.
+Playback reads only published JSONL: no agent rerun, auth or backend.
 
 ## 1. Pick runs
 
-Choose runs that show the story's behaviour (delegation, routing fallback, a large MCP response, firewall denials, a
-failure):
+Choose representative runs (delegation, routing fallback, large MCP response, firewall denials, failure):
 
 ```bash
 gh aw logs smoke-copilot -c 5 --format jsonl -r github/gh-aw | jq -c 'select(.type=="run") | .run | {run_id, conclusion, aic, turns, duration}'
 ```
 
-Prefer real runs. When no real run shows a capability, use a labelled synthetic fixture (section 4); never edit a real
-recording.
+For missing capabilities use labelled synthetic fixtures (§4); never edit a real recording.
 
 ## 2. Acquire and sanitize
 
@@ -69,8 +64,7 @@ node --test "$SKILL_DIR/uas/uas.test.mjs"      # includes the published-asset sa
 grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}' <deck-dir>/uas/*.jsonl   # expect nothing
 ```
 
-Open the explorer slide and read the capability panel (each view lists what the recording supports). Put the run ids
-and acquisition date from the manifest in the speaker notes.
+Check each view's capability panel. Add manifest run ids and acquisition date to speaker notes.
 
 ## 4. Synthetic fixtures
 

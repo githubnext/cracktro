@@ -1,8 +1,7 @@
 # Causal modeling: does extra review slow down pull requests?
 
-Config for `CracktroSim.causal(config)`. Fictional repository: half the PRs are hard; hard PRs are
-more likely to get extra review and less likely to merge the same day. How would the **same PRs**
-fare under each policy?
+Compare policies on the **same PRs** with `CracktroSim.causal(config)`.
+Half these fictional PRs are hard: more likely to get extra review, less likely to merge that day.
 
 ```json
 {
@@ -86,10 +85,9 @@ of A) and binary `selection` (keeps ones).
   equations (supply numeric indicators). Keep treatment and outcome in the graph, not the input.
 - `batch` defaults to the input row count; set it explicitly above 1,024 rows. Rows cycle in order:
   extra passes give fresh noise for the same individuals, not new individuals.
-- Each unit reuses its entire noise vector in the factual and alternate worlds. This coupling is a
-  **model assumption** (shared thresholds imply monotone responses where probabilities increase).
-  Marginal rates alone do not identify individual effects; these are simulated counterfactuals,
-  not inference of unobserved noise for a real PR.
+- Reuse each unit's full noise vector across worlds. **Model assumption**: shared thresholds
+  imply monotone responses where probabilities increase. Marginals don't identify individual
+  effects. Simulate counterfactuals; never infer unseen noise for real PRs.
 
 **State**: `CausalState.groups` = population, then optional strata 0 and 1, then optional selected
 cohort. Each has factual `counts` by arm, `observed` conditional means `A=0`/`A=1` (empty arms
@@ -100,10 +98,9 @@ when both arms occur) and `effect` (mean paired difference).
 - Means and paired effects carry Monte Carlo `stderr` from two units on, not assumption
   uncertainty. `standardized` appears only when both arms occur in both strata; sparse cells can
   still mislead.
-- `samples` and summaries accumulate over every trial; `data` keeps only the first 128 aligned rows
-  of factual nodes plus `Y(0)` and `Y(1)`. Wait for a nonempty snapshot before composing; exclude
-  potential outcomes from observational analyses.
-- ≤ 8 checkpoints are kept (long rewinds may replay from zero); `sim.cancel()` interrupts long runs.
+- `samples` and summaries: all trials. `data`: first 128 aligned factual rows plus `Y(0)` and `Y(1)`.
+  Compose only after nonempty snapshot. Exclude potential outcomes from observational analyses.
+- ≤ 8 checkpoints; long rewinds may replay from zero. Interrupt with `sim.cancel()`.
 
 ## References
 

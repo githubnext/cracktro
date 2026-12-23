@@ -1,17 +1,14 @@
 # Do the hidden paths connect?
 
-Choose `3d:section-reveal` to relate a visible shell to a hidden cross
-section. Prefer a flat plan if the outer shape adds no information.
+Use `3d:section-reveal` to connect shell and cross section; otherwise prefer a flat plan.
 
-**Map and stage.** Treat the block as one evidence object, not thousands
-of marks. (1) Establish the sealed exterior. (2) Hold the view fixed and
-lower `sliceY` from 1 to .5. The surface now shows layer 8 of 16, with
-lining between the channels. (3) Emphasize the channel material, not the
-walls. The palette and spacing are authored; the cut changes no data.
+**Map and stage.** Use one evidence object. (1) Show the sealed exterior.
+(2) Lock the view and lower `sliceY` from 1 to .5 to expose layer 8 of 16
+and the channel separators. (3) Emphasize channels, not walls. Preserve
+the authored palette, spacing and data.
 
-**Still and HTML.** Step 2, halfway through the block. Count all three
-bands and follow the unbroken separators. State the count and what stays
-separate in HTML. Don't use transparency, a moving camera or color alone.
+**Still and HTML.** Step 2, halfway cut. Trace unbroken separators.
+Name three separate bands in HTML. No transparency, camera motion or color-only cues.
 
 ## Dossier and slide metadata
 

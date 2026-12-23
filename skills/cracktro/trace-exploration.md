@@ -1,8 +1,7 @@
 # Execution traces and time-travel visualizations
 
-Load for slides navigating execution history: recorded traces, replay/reversible debugging, simulator history,
-run-to-run comparison. Pair with [interaction design](interaction-design.md) and [a11y](a11y.md). Tags: **[E]**
-measured, **[H]** heuristic or precedent ([visual language](visual-language.md)).
+Pair with [interaction design](interaction-design.md) and [a11y](a11y.md).
+**[E]** measured; **[H]** heuristic or precedent ([visual language](visual-language.md)).
 
 ## 1. Classify the history first
 
@@ -18,21 +17,17 @@ boundary. [`diagnose.md`](diagnose.md) seeks slide states, not program execution
 
 ## 2. Rules
 
-1. **Start at the outcome.** Open on the failure, surprising value or missing event the slide explains.
-   Let the reader select it and ask why it happened or why something expected did not. [E: Whyline]
-2. **Navigate by relationship, not only by time.** From a selection, offer jumps to the value's source,
-   the triggering input, the caller, or the preceding event, and label the link type: `temporal`,
-   `dataflow`, `call`, `happens-before`. Adjacency is not causation. [E: ShiViz; H: Pernosco]
-3. **Link overview and detail.** One selection drives every view: the timeline marks its position while
-   detail shows its source, values and output. [E: EXTRAVIS]
-4. **Aggregate, then expand.** Start at phases, lanes or density; expand to calls, events, then values.
-   Label each aggregate with its item count and keep its items one click away. [E: CrossCode]
+1. **Start at the outcome.** Open on a selectable failure, surprising value or missing event.
+   Support why/why-not questions. [E: Whyline]
+2. **Navigate relationships.** Jump to source, trigger, caller or prior event. Label links `temporal`,
+   `dataflow`, `call`, `happens-before`; adjacency isn't causation. [E: ShiViz; H: Pernosco]
+3. **Link overview and detail.** Share selection across timeline position, source, values and output. [E: EXTRAVIS]
+4. **Aggregate, then expand.** Phases, lanes or density → calls → events → values.
+   Show counts and one-click access to items. [E: CrossCode]
 5. **Make rewind cheap.** Provide pause, seek, previous/next *meaningful* event and search. [E: back-stepping]
-6. **Compare fairly.** Align runs on shared semantic events, not elapsed time. State matched inputs, seed,
-   environment and capture boundary. Mark the first observed divergence and the eventual outcome; call
-   the divergence a lead, not the cause. Keep the baseline visible. [E: TraceDiff; H: SpaceTime]
-7. **Show absence explicitly.** Unrecorded, redacted and filtered data render as unavailable, never as
-   zero or as proof that nothing happened.
+6. **Compare fairly.** Align semantic events, not elapsed time. State matched inputs, seed, environment and
+   capture boundary. Keep baseline visible. Mark first observed divergence (lead, not cause) and outcome. [E: TraceDiff; H: SpaceTime]
+7. **Show absence.** Label unrecorded, redacted or filtered data unavailable, never zero or proof of inactivity.
 
 ## 3. Anti-patterns
 

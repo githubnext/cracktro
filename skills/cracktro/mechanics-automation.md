@@ -4,11 +4,11 @@ Part of [Cracktro deck mechanics](mechanics.md).
 
 ## Drive a deck with WebMCP
 
-Normal deck pages register these tools through the browser's
-[WebMCP API](https://developer.chrome.com/docs/ai/webmcp/); no MCP server,
-package or deck configuration is needed. Requirements: HTTPS or localhost and a
-WebMCP-enabled browser. Only `document.modelContext.registerTool` is required;
-the deck passes the registration promise to `waitForToolsUntil` when available.
+Open a normal deck page over HTTPS or localhost in a browser supporting the
+[WebMCP API](https://developer.chrome.com/docs/ai/webmcp/). No MCP server,
+package or deck setup needed. Registration requires only
+`document.modelContext.registerTool`; the deck passes its promise to
+`waitForToolsUntil` when available.
 In Chrome, enable
 `chrome://flags/#enable-webmcp-testing` and inspect tools in
 [DevTools → Application → WebMCP](https://developer.chrome.com/docs/devtools/application/webmcp/);
@@ -65,18 +65,17 @@ node <skill-dir>/verify/shoot.mjs \
   title,review-loop --out screenshots --timeout 10000 --max-steps 1000
 ```
 
-- Omit ids for all slides. It captures the initial frame and every step
-  actually consumed by `onNext`, at 1280×720 with reduced motion and forward
-  restart per slide.
-- It strips kiosk/embed/presenter launch flags, keeps skin/viewport options and
-  turns tours off. `--max-steps` is a safety bound, not a press count.
-- Output is a viewport PNG including visible chrome; capture the `.stage`
-  element for chrome-free PR images. Keep captures uncommitted.
-- Add `--mosaic screenshots/deck-mosaic.png` for one labeled image of every selected slide's final
-  settled build, in selection order (deck order when ids are omitted). In this mode per-step captures
-  are stage-only. Creation and edits require a mosaic of all directly or indirectly impacted slides
-  and image inspection; omit ids for a new deck
-  ([scope](setup-verify.md#required-impacted-slide-mosaic)).
+- Omit ids → all slides. Capture initial frame + each step consumed by
+  `onNext`. 1280×720, reduced motion, forward restart per slide.
+- Kiosk/embed/presenter flags stripped; skin/viewport retained; tours off.
+  `--max-steps` = safety bound, not press count.
+- Default PNG includes chrome. Chrome-free PR images → capture `.stage`.
+  Never commit captures.
+- Creation/edit → run `--mosaic screenshots/deck-mosaic.png` and inspect
+  image. Include all directly/indirectly impacted slides. New deck → omit ids
+  ([scope](setup-verify.md#required-impacted-slide-mosaic)). One labeled mosaic
+  of final settled builds in selection order (no ids → deck order).
+  Per-step captures stage-only in this mode.
 - It uses an existing `playwright`, `@playwright/test` or `playwright-core`
   (project, skill location or global npm root, including `@playwright/cli`) and
   installs nothing. Set `CHROME_PATH` for an existing browser (`playwright-core`

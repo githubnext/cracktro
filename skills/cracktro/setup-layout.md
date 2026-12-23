@@ -7,45 +7,37 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
 - If `audience` is missing, blank or still an example, mine it from the consuming repository before
   planning slides, even when `.github/cracktro.md` already exists. Do this without waiting for a user
   answer.
-- Sources: README, docs landing page, tutorials, examples and CONTRIBUTING (intended readers, common tasks,
-  what docs explain versus assume). A talk or event brief beats general product docs: product users are not
-  always the deck's readers. Use issue/discussion questions to find concepts needing explanation.
-- Never infer expertise from contributor job titles, language choices or repository popularity.
-- Record a one-line `audience` front-matter summary plus an `## Audience` section (template below): reader
-  groups, their goal or decision, domain/product/tool familiarity, prerequisites to explain, tone, depth.
-- Mixed audiences: name the primary group; keep the main story clear to it; make specialist detail optional.
+- Prefer talk/event brief. Check README, docs landing page, tutorials, examples and CONTRIBUTING
+  for readers, tasks, assumed knowledge. Issues/discussions reveal gaps.
+- Never infer expertise from titles, language or popularity.
+- Record `audience` summary (one line) and `## Audience`: groups, goals, familiarity with
+  domain/product/tools, prerequisites, tone, depth. Primary readers first; specialist detail optional.
 - Cite `path:line` or public URLs. Separate evidence from assumptions. The user's
   explicit audience takes precedence over inferred signals.
-- Sparse evidence: record a provisional audience from the strongest signals and state unknowns. No
-  established prerequisites: assume no project-specific knowledge, labelled as an editorial assumption.
-- Show the mined audience with a new layout proposal, but do not block on confirmation. Backfill the existing layout before
-  authoring or remaking slides; leave other layout settings alone. If `audience` is set but its section is
-  missing, mine the context without replacing the audience.
+- Sparse evidence: mark provisional, list unknowns. No known prerequisites?
+  Label “no project-specific knowledge” as assumption.
+- Backfill the existing layout before authoring or remaking slides; leave other layout settings alone.
+  Preserve a valid `audience` when adding its missing section.
 
 ## 5. Write `.github/cracktro.md`
 
-- Show `deck`, `url`, deployment and audience. Confirm a new layout's paths and deployment before writing;
-  an audience-only backfill needs no confirmation.
-- Never commit or vendor the skill; gitignore `<skill-dir>` inside the repository.
-- `release`: the tag from `<skill-dir>/SKILL.md` `metadata.github-ref` without `refs/tags/`. Not installed
-  from a release? Reinstall one first.
-- Commit the scaffolded deck, including `runtime.js`, `pdf.js`, `debug.js`, `fonts/` and `README.md` (the page
-  loads the engine files; the README, written only when missing, bootstraps an update without the skill).
-  For a shared runtime, publish the common directory alongside the decks instead of vendoring every script per deck.
-- Front matter: one `key: value` per line, paths relative to the repository root; read by `scaffold.mjs` and
-  `build/layout.js`.
+- Show `deck`, `url`, deployment, audience. New layout: confirm paths and deployment before writing.
+  Audience-only backfill: no confirmation.
+- Gitignore `<skill-dir>`. Never commit or vendor skill.
+- `release`: `<skill-dir>/SKILL.md` `metadata.github-ref` minus `refs/tags/`.
+  No release installed? Reinstall first.
+- Commit deck including `runtime.js`, `pdf.js`, `debug.js`, `fonts/`, `README.md`
+  (update bootstrap, seeded once). Shared runtime: publish once alongside decks.
+- Front matter: one `key: value` per line. Repo-relative paths (`scaffold.mjs`, `build/layout.js`).
 - `runtime` (optional): directory containing `runtime.js`, relative to the layout root and inside `serve`.
   Omit it for a self-contained deck. For example, if the root layout has `deck: demo` and `serve: .`,
   a layout in `demos/example/` can use `deck: .`, `serve: ../..` and `runtime: ../../demo`.
   Run `node <skill-dir>/scaffold.mjs --root . --root demos/example` from the checkout root.
-  Repeat `--root` for every layout, including the deck that owns the runtime. Scaffold checks the
-  layouts and destination paths before writing any deck, then installs the combined dependencies
-  once for the owner and links only each page's own engine scripts.
-  Without the owner, `runtime` is a read-only reference: scaffold does not create or update that directory.
-  Once the page links to the shared engine, scaffold and `--runtime-only` remove redundant local
-  copies matching the installed engine and prune empty directories. Modified or older files that
-  cannot be verified are left for review. Run normal scaffold first to migrate local script links.
-  Unchanged engine files are not rewritten. Prefer runtime-relative URLs to avoid extra copies.
+  Repeat `--root` per layout, including runtime owner. Scaffold validates layouts and paths first,
+  installs combined dependencies once, links per-page scripts. Owner omitted: runtime read-only.
+  Migrate links with normal scaffold first. Then scaffold and `--runtime-only` prune matching local
+  copies and empty directories. Review unverifiable files manually. Unchanged files stay untouched.
+  Prefer runtime-relative URLs.
   Literal imports and worker model URLs that resolve beside the deck (for example,
   `import("./loop.js")` in `deck.js` or `new URL("../physics2d.js", document.currentScript.src)`
   in a slide) still need local files. Scaffold maintains those dependencies without rewriting slide code.
@@ -152,8 +144,7 @@ Replace example paths and audience with findings, set the actual `release`, and 
 
 ### Scaffold
 
-From the repository root run `node <skill-dir>/scaffold.mjs`: it creates a tutorial at `deck` without
-replacing talk content.
+Repo root: `node <skill-dir>/scaffold.mjs`. Seeds tutorial at `deck`; preserves talk content.
 
 | Flag | Effect |
 |---|---|
@@ -199,10 +190,9 @@ replacing talk content.
   Match `og.html` to the final title, palette and a distinctive visual from the talk. Keep the
   subject centered and recognizable in a small center crop. Use public copy and approved artwork;
   follow [image direction](images.md). For older decks, author the missing template or supply a cover.
-- Set `url` to the deployed deck address (include the project path) and `social-image-alt` to a
-  description of the actual image. Normally omit `social-image`: the card uses `<deck>/og.png`.
-  For an existing custom cover, record its absolute public URL in `social-image` **before** syncing.
-  Preserve approved covers; never point at a preview server, private attachment or temporary URL.
+- `url`: deployed address including project path. `social-image-alt`: describe actual image.
+  Default `<deck>/og.png`: omit `social-image`. Custom cover: set absolute public `social-image`
+  **before** sync. Preserve approved covers. No previews, private attachments or temporary URLs.
 - From the host root, **before staging or building**:
 
   ```bash
@@ -210,21 +200,18 @@ replacing talk content.
   node <skill-dir>/verify/social-card.mjs
   ```
 
-  `--write` renders a missing `og.png` from local `og.html` at **1200 × 630** with
-  [Playwright/Chromium](setup-verify.md#optional-screenshot-verification), then syncs `og:image`,
-  `twitter:image`, both alt tags and `twitter:card=summary_large_image` in `index.html`. It adds
-  type and dimensions from local files. The scaffold's loading screen reuses the local image
-  without delaying startup; the check reports when a custom loader has no supported thumbnail
-  slot and leaves that markup for you to update by hand. External URLs stay in metadata
-  only, so opening a deck does not contact a third-party image host.
-  It never overwrites images or edits the layout. Without
-  flags the check is read-only. Images under the deck URL must exist in the corresponding deck
-  path. For external images the local check covers metadata only: confirm anonymous access separately.
-- Open the image at thumbnail size. Reject blank, clipped, generic or stale art. **Commit the cover**
-  with the template and page, unlike review screenshots. Confirm the build includes the file.
-  After deployment run `node <skill-dir>/verify/social-card.mjs --live` to check the raw page and
-  image anonymously (PNG/JPEG, landscape, at least 600 × 315, at most 5 MiB). Report unavailable
-  checks separately; a local pass does not prove the live preview. Teams can cache old previews.
+  `--write`: render missing `og.png` from `og.html` at **1200 × 630**
+  ([Playwright/Chromium](setup-verify.md#optional-screenshot-verification)).
+  Sync `og:image`, `twitter:image`, both alt tags and `twitter:card=summary_large_image`
+  in `index.html`. Never overwrite images or edit layout. No flags: read-only.
+  Local images: match deck URL paths; include type, dimensions and loader thumbnail.
+  Unsupported custom loader? Update manually. External URLs: metadata only, no startup fetch.
+  Verify anonymous access separately.
+- Inspect thumbnail. Reject blank, clipped, generic or stale art. **Commit cover** with
+  template and page, never review screenshots. Check build output.
+  Deployed: `node <skill-dir>/verify/social-card.mjs --live` checks anonymous raw page
+  and image (landscape PNG/JPEG, minimum 600 × 315, maximum 5 MiB).
+  Report unavailable checks separately. Local pass doesn't verify live. Teams caches previews.
 - Without `url`, `--write` prepares `og.png` and the loader only; defer public tags and live
   verification. To refresh an existing cover, use the render-only command with the
   actual preview path and a **new** output; review before replacing a generated cover:

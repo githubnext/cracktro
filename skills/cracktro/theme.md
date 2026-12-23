@@ -1,11 +1,11 @@
 # Cracktro theme (skin) design
 
-Router for skins, colour schemes and color-vision themes. Load `SKILL.md` and `brand.md` first; `mechanics-styling.md`
-("Themes, sound and audio isolation") describes the band `THEME`s that skins overlay. Everything is public (`content-rules.md`).
+Read `SKILL.md` and `brand.md` first. Overlay band `THEME`s (`mechanics-styling.md`,
+"Themes, sound and audio isolation"). Treat everything as public (`content-rules.md`).
 
-Before choosing a look, compare relevant `skins` [addons](addons.md) from the brief with shipped
-skins. For standalone theme work, sniff them yourself. Apply a selected recipe through
-`theme-design.md`, including its verification steps; never replace an existing skin implicitly.
+Compare the brief's `skins` [addons](addons.md) with shipped skins; discover
+them yourself for standalone work. Apply and verify the chosen recipe via
+`theme-design.md`. Never replace a skin implicitly.
 
 | You need | Load |
 |---|---|
@@ -16,9 +16,9 @@ skins. For standalone theme work, sniff them yourself. Apply a selected recipe t
 
 Rules for every skin:
 
-- Skin styling is **data only**: one entry in `SKINS` in the deck's `deck.js` (gh-aw: `docs/public/cracktro/deck.js`,
-  grep `const SKINS = `), passed to `CracktroDeck.create({ skins, skin, type, tokens })`.
-- Never add skin-specific styling logic to `runtime.js` or slide code. A look that needs a new knob gets it in the
-  runtime as data, with a default that keeps today's look, typed in `runtime.d.ts` and documented in these files.
-- Paths in these files are gh-aw's deck layout; in another repository read `.github/cracktro.md` (first run:
-  `setup.md`) and substitute its `deck` and `slides`.
+- **Data only:** one `SKINS` entry in `deck.js` (gh-aw: `docs/public/cracktro/deck.js`,
+  grep `const SKINS = `) → `CracktroDeck.create({ skins, skin, type, tokens })`.
+- No skin-specific logic in `runtime.js` or slides. New control → runtime data,
+  preserve existing look by default, type in `runtime.d.ts`, document here.
+- Outside gh-aw → substitute `deck` and `slides` from `.github/cracktro.md`
+  (first run: `setup.md`).

@@ -1,6 +1,6 @@
 # Diagram output and baking it into a slide
 
-Part of [diagram-layout.md](diagram-layout.md). Rules live there.
+Rules: [diagram-layout.md](diagram-layout.md).
 
 ## Output (`--emit json`, `layoutDiagram()`)
 
@@ -26,7 +26,7 @@ Part of [diagram-layout.md](diagram-layout.md). Rules live there.
 | `length` | Arc length in px, for `stroke-dasharray` / `stroke-dashoffset` and `pathLength`. |
 | `segments` | `d` as arrays `["M", x, y]`, `["L", x, y]`, `["C", x1, y1, x2, y2, x, y]`; joining them gives `d`. |
 
-- Draw-on: set `stroke-dasharray` and `stroke-dashoffset` to `length`, transition offset to 0 when the edge's step becomes current, show the head when the stroke reaches it. With `reveal`, key CSS on the container's `data-step` ([mechanics-steps.md](mechanics-steps.md)) so every frame stays a static state.
+- Draw-on: set `stroke-dasharray` and `stroke-dashoffset` to `length`. On the edge's step, transition offset to 0, then show the head. For `reveal`, key CSS on container [`data-step`](mechanics-steps.md) for static frames.
 - Measure your own paths with exported `edgeRoute(d)`, `pathSegments(d)`, `pathLength(segments)`, `pointAlong(segments, frac)`.
 
 ### Bundled routing
@@ -70,11 +70,12 @@ window.CracktroDeck.slide({
 });
 ```
 
-- Copy output `fontSize` / `edgeFontSize` into the CSS (already scaled when `scale` < 1).
-- Size the SVG to `frame.w` × `frame.h` so one SVG unit = one slide pixel.
-- Use deck colours and tokens ([brand.md](brand.md), [theme.md](theme.md)), one accent hue; check light mode if the deck follows the viewer's scheme.
-- `step` → `data-step`, so `reveal(el, n)` builds one stage per press. Give an edge the later step of its ends. Add `lit` steps after the build to light a path or neighbourhood. Complete example: starter `#feature-graph-flow` ([graph-demos.md](graph-demos.md#small-static-demo)).
-- `aria-label` names the diagram; also put its point in notes or reading text (screen readers do not walk the boxes).
+- Copy pre-scaled `fontSize` / `edgeFontSize` into CSS.
+- Size SVG to `frame.w` × `frame.h` (1 unit = 1 slide pixel).
+- Use deck tokens, one accent ([brand.md](brand.md), [theme.md](theme.md)). Adaptive scheme → check light mode.
+- `step` → `data-step`; `reveal(el, n)` builds one stage/press. Edges take later endpoint step.
+  After build, highlight paths/neighbourhoods with `lit`. See [starter `#feature-graph-flow`](graph-demos.md#small-static-demo).
+- Name via `aria-label`. State takeaway in notes/reading text; screen readers skip boxes.
 
 ## Layout only (`--emit layout`)
 
@@ -104,4 +105,6 @@ Paste as `const L = <output>;` in `build()`, then:
 - Motion with `offset-path: path("<d>")`, timed from `length` for constant speed.
 - `step` / `class` from the spec for reveals and colour.
 
-Worked example: starter `#feature-diagram` (`starter/deck/feature-diagram.js`, spec `graph/feature-diagram.json`) — bundled routing, HTML cards, draw-on connectors, chips, pulses. A test fails when its `L` is stale or the script no longer parses. Regenerate with the Node version in the Cracktro repository's `.node-version` (matches CI); bundled coordinates differ across Node versions.
+Starter `#feature-diagram`: `starter/deck/feature-diagram.js` + `graph/feature-diagram.json`
+(bundles, HTML cards, draw-on connectors, chips, pulses). Tests reject stale `L` or parse errors.
+Regenerate with Cracktro `.node-version` (CI); bundled coordinates vary by Node version.
