@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { atlasLayout, atlasPixels, descriptor, dimensions, index, MIXED, OWNER, packDense, SLOT, tileCell, tileIndex } from "./voxel-bricks.js";
+import { Scene } from "./cracktro3d.js";
+import { compile } from "./voxels.js";
+import { atlasLayout, atlasPixels, decodeVox, descriptor, dimensions, index, MIXED, OWNER, packCells, packDense, SLOT, tileCell, tileIndex } from "./voxel-bricks.js";
 
 test("8 cubed maps bijectively to four by two slices, with adjacent channels", () => {
   const raw = new Uint8Array(1024);
@@ -55,4 +57,58 @@ test("atlas respects integer formats, padded rows, dimensions and byte budgets",
   assert.throws(() => packDense(small, 8, data), /budget/);
   assert.throws(() => atlasLayout(small, 7, 64), /budget/);
   assert.equal(atlasLayout(small, 7, 256).bytes, 7 * 512);
+});
+
+const volume = { id: "route", size: [8,8,8], palette: { path: { color: "#72ffe2" } },
+  source: { type: "cells", cells: [[2,3,4,"path"]] } };
+
+test("compile adds a geometry-free child and composes native options without changing the source scene", () => {
+  const base = { objects: [{ id: "model", position: [2,1,0], children: [] }] };
+  const native = { draw() {} }, update = () => {};
+  const result = compile({ scene: base, volumes: [{ ...volume, parent: "model", bind: { "position.z": "--rise" } }] },
+    { pass: native, update });
+  const scene = new Scene(result.scene);
+  scene.sample(1, { values: { "--rise": 3 } });
+  const node = scene.nodes.get("route");
+  assert.equal(node.geometry, undefined);
+  assert.deepEqual([...node.world.slice(12,15)], [2,1,3]);
+  assert.deepEqual(base.objects[0].children, []);
+  assert.deepEqual(result.options.passes, [result.passes[0], native]);
+  assert.equal(result.options.update, update);
+  assert.equal(result.estimates[0].maxMixed, 1);
+  assert.deepEqual(result.bindings.route, { "position.z": "--rise" });
+});
+
+test("reject impossible declarations, untrusted programs and invalid channel data before starting a worker", () => {
+  for (const [change, error] of [
+    [{ size: [2,0,3] }, /size/], [{ size: [8,8,1025] }, /size/],
+    [{ scale: [1,0,1] }, /transform/], [{ cellSize: Infinity }, /cellSize/],
+    [{ budget: 1024 }, /budget/], [{ channels: ["story","material"] }, /channels/],
+    [{ bind: { "position.y": "t" } }, /--graph/], [{ bind: { boom: "--a" } }, /binding/],
+    [{ palette: {} }, /palette/], [{ palette: { path: { color: "#foo" } } }, /palette/],
+    [{ source: { type: "cells", cells: [[8,0,0,1]] } }, /coordinates/],
+    [{ source: { type: "cells", cells: [[1,0,0,2]] } }, /material/],
+    [{ source: { type: "dense", size: [8,8,8], format: "RG8UI", data: new Uint8Array(512) } }, /dense/],
+    [{ source: { type: "cells", cells: [], fragment: "void main(){}" } }, /fragment/],
+    [{ render: { program: "bad" } }, /program/], [{ source: { type: "script" } }, /type/],
+    [{ ambient: "sway" }, /decorative/], [{ parent: "absent" }, /parent/],
+  ]) assert.throws(() => compile({ volumes: [{ ...volume, ...change }] }), error);
+  assert.throws(() => packCells(dimensions([8,8,8]), 1, [1,0,0,1,0, 1,0,0,1,0]), /Duplicate/);
+});
+
+test("decode one bounded .vox model, rotating Z up into Y and rejecting malformed chunks", () => {
+  const file = new ArrayBuffer(64), view = new DataView(file);
+  const tag = (i, s) => new Uint8Array(file, i, 4).set(new TextEncoder().encode(s));
+  const int = (i, n) => view.setUint32(i, n, true);
+  tag(0,"VOX "); int(4,150); tag(8,"MAIN"); int(16,44);
+  tag(20,"SIZE"); int(24,12); int(32,5); int(36,6); int(40,7);
+  tag(44,"XYZI"); int(48,8); int(56,1);
+  new Uint8Array(file, 60).set([2,1,3,4]);
+  const layout = dimensions([5,7,6]);
+  assert.equal(decodeVox(file,layout,4).data[tileIndex(2,3,4)], 4);
+  assert.throws(() => decodeVox(file,layout,3), /material/);
+  assert.throws(() => decodeVox(file,dimensions([5,6,7]),4), /SIZE/);
+  assert.throws(() => decodeVox(file.slice(0,-1),layout,4), /length/);
+  int(56,2);
+  assert.throws(() => decodeVox(file,layout,4), /XYZI/);
 });

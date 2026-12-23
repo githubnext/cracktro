@@ -127,7 +127,10 @@ from JSON, clients or participants. Scene data selects names only.
 
 For [presets, typed graphs, displacement and paired shader files](shaders.md#cracktro3d-materials),
 pass `options.shaders` to `scene3D` or `slide`. With direct `slide`, await
-`enter()` before drawing. Hand-loaded `cracktro3d.js` is an ES module.
+`enter()` before drawing. An optional `options.prepare({ signal })` hook is
+awaited before shader preparation and canvas creation. Leave aborts the signal;
+context recovery reuses the prepared data rather than refetching it.
+Hand-loaded `cracktro3d.js` is an ES module.
 
 Set `options.programs = new Map([["water", { vertex, fragment }]])`.
 Material: `program: "water"`. GLSL ES 3.00:
