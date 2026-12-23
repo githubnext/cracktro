@@ -6,6 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve, TEST_STORAGE_ARGS } from "../../skills/cracktro/perf/perf.mjs";
+import { soundtrackPlan } from "../../skills/cracktro/engine/soundtrack.js";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
 import { gradeSoundtrack } from "../../skills/cracktro/soundtrack-grade.mjs";
 import { soundtrackSlides } from "../../skills/cracktro/verify/soundtrack-slides.mjs";
@@ -36,6 +37,30 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     assert.equal(await speaker.isEnabled(), true);
     assert.equal(await speaker.getAttribute("aria-pressed"), String(on));
     return speaker;
+  }
+
+  async function melody(t, page, slide, meter) {
+    const score = await page.evaluate(() => CracktroDeck.deck().soundState().score);
+    const notes = soundtrackPlan(score, slide, { seconds: 6 }).filter(event => event.at > 0);
+    const pitches = [...new Set(notes.flatMap(event => event.notes))];
+    assert.ok(pitches.length >= 3, `#${slide.id} needs a melodic phrase, not just a sustained chord`);
+    const floor = -42;
+    const levels = await meter.evaluate(async (level, { pitches, floor }) => {
+      const peaks = pitches.map(() => -Infinity);
+      const start = performance.now();
+      while (performance.now() - start < 6000) {
+        for (const [i, pitch] of pitches.entries()) {
+          const db = level(440 * 2 ** ((pitch - 69) / 12));
+          if (db !== undefined) peaks[i] = Math.max(peaks[i], db);
+        }
+        if (peaks.filter(db => db > floor).length >= 3) break;
+        await new Promise(resolve => setTimeout(resolve, 40));
+      }
+      return peaks;
+    }, { pitches, floor });
+    const audible = pitches.filter((_, i) => levels[i] > floor);
+    t.diagnostic(`#${slide.id} melody: ${pitches.map((n, i) => `${n}: ${levels[i].toFixed(1)} dB`).join(", ")}`);
+    assert.ok(audible.length >= 3, "three melodic pitches must reach the output within six seconds");
   }
 
   await t.test("starter", async t => {
@@ -120,6 +145,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       assert.equal(await meter.evaluate(level => level()), undefined);
       await page.keyboard.press("Tab");
       await speakerButton(page, true);
+      if (path.startsWith("demos/")) await melody(t, page, slides.find(slide => slide.id === id), meter);
       const quiet = () => page.waitForFunction(level => level() < -100, meter);
       const mute = async () => {
         await page.keyboard.press("m");

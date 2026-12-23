@@ -38,8 +38,7 @@
   // sounding at once, once, when the links appear. Two heads answer the question in related,
   // panned voices; the projection gathers them into one centered chord. Scaled dot products,
   // softmax, BLEU and the complexity table stay silent; the finale recalls the question lower
-  // and slower, still open. No cue marks a result or a cost. Silent until M or the speaker
-  // button turns this mix on.
+  // and slower, still open. No cue marks a result or a cost.
   const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
     seed: 1706, bpm: 66, key: "A", scale: "pentatonic",
     motifs: {
@@ -48,9 +47,14 @@
       headA: { degrees: [9, null, null, 7] },
       headB: { degrees: [null, 6, null, null, 7] },
       recall: { degrees: [4, null, null, 1, null, null, null, 2] },
+      attend: { degrees: [6, 7, 9, null, 8, 7, null, 6, 4, null, 7] },
+      connect: { degrees: [9, null, 7, 6, 7, null, 10, 9, 8, null, 6] },
     },
-    layers: { room: { instrument: "air", gain: .005, cutoff: 600 } },
-    bands: { mechanism: { bed: { instrument: "pad", notes: [45, 52], gain: .012, cutoff: 680 } } },
+    layers: {
+      room: { instrument: "air", gain: .009, cutoff: 600 },
+      thread: { instrument: "bloom", motif: ["attend", "connect"], everyBars: 3, gain: .072, cutoff: 1150 },
+    },
+    bands: { mechanism: { bed: { instrument: "pad", notes: [45, 52], gain: .036, cutoff: 680 } } },
     slides: { bibliography: false },
   } });
   window.CracktroDeck.create({

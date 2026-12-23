@@ -166,11 +166,14 @@
     motifs: {
       route: { degrees: [8, 12, null, 9] },
       echo: { degrees: [9, null, 8] },
+      clear: { degrees: [8, 9, 10, null, 13, 12, 10, null, 9, 8, null, 6] },
+      shadow: { degrees: [9, null, 8, 6, null, 8, 10, 9, null, 6, 5] },
     },
     bands: {
       "The walk": {
-        carrier: { instrument: "drone", notes: [48], gain: .011 },
+        carrier: { instrument: "drone", notes: [48], gain: .032 },
         receiver: { instrument: "air", gain: .009, cutoff: 850 },
+        walk: { instrument: "bloom", motif: ["clear", "shadow"], everyBars: 3, gain: .075, cutoff: 1100 },
       },
     },
     slides: { bibliography: false },

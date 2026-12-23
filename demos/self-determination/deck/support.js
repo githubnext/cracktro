@@ -184,14 +184,15 @@ window.CracktroDeck.slide({
     }));
     const margin = (source, note, pan) => ({
       instrument:"pad", notes:[note], pan, cutoff:740,
-      bind:{ gain:{ source, range:[.0015,.016], smooth:.2 } },
+      bind:{ gain:{ source, range:[.002,.031], smooth:.2 } },
     });
     const margins = supports.map((_, i) => ({
       "--formats":Number(i === 0), "--checks":Number(i === 1), "--voices":Number(i === 2),
     }));
     return { group:"context", el, ...nav, stepNav:true,
       experience:{ soundtrack:{
-        pin:{ instrument:"drone", notes:[55], gain:.014 },
+        pin:{ instrument:"drone", notes:[55], gain:.03 },
+        paper:{ instrument:"bloom", motif:["fold","unfold"], everyBars:3, gain:.07, cutoff:1050 },
         fork:margin("--formats", 62, .32),
         marks:margin("--checks", 59, .32),
         exchange:margin("--voices", 64, -.32),

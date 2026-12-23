@@ -7,10 +7,20 @@
   const RUNTIME_SRC = /** @type {HTMLScriptElement | null} */ (document.currentScript)?.src || "";
   // Release identity: the release bundle and the scaffold (from installer metadata) stamp this line; null is unversioned.
   const RELEASE = /** @type {CracktroDeck.Release | null} */ (null); // cracktro-release
-  // GitHub Pages serves every project site of an owner from one origin (owner.github.io/<repo>/), so saved viewer
-  // preferences are keyed with the first path segment ("aw-skin@/repo/"); a deck at the site root keeps the bare name.
-  // index.html's inline loader scripts (scaffold.mjs loaderBody, loaderAuto) apply the same rule.
-  const STORE_SCOPE = /^\/([^/]+)\//.exec(globalThis.location?.pathname ?? "")?.[1];
+  // Previews and gallery decks supply a deck scope; other Pages decks use the project path.
+  // The scaffold's early loader scripts use the same scope before runtime.js loads.
+  function deckStoreScope() {
+    const data = document.documentElement?.dataset;
+    if (data?.cracktroStorageScope) return data.cracktroStorageScope;
+    if (!/^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(globalThis.location?.hostname)) return "";
+    // A plain static server has no checkout path. Keep query strings and slide hashes out of its identity.
+    const identity = location.pathname.replace(/\/index\.html$/, "/") + "\n" + document.title;
+    let hash = 2166136261;
+    for (const c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+    return data.cracktroStorageScope = `local/${(hash >>> 0).toString(16)}`;
+  }
+  const DECK_STORE_SCOPE = deckStoreScope();
+  const STORE_SCOPE = DECK_STORE_SCOPE || /^\/([^/]+)\//.exec(globalThis.location?.pathname ?? "")?.[1];
   const storeKey = (/** @type {string} */ name) => (STORE_SCOPE ? `${name}@/${STORE_SCOPE}/` : name);
   // Learner evidence is deliberately independent of presentation locks and tour progress.
   function createLearning(/** @type {{ id: string, learning?: CracktroDeck.Learning }[]} */ slides, /** @type {Storage | null} */ storage, /** @type {string} */ key) {
@@ -7222,7 +7232,8 @@
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
       attachLoop(slide, loop, layer, soundtrack, observations);
     }
-    const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;
+    const progressScope = DECK_STORE_SCOPE ? `@/${DECK_STORE_SCOPE}/` : location.pathname;
+    const lockStorageKey = (kind, name) => `cracktro-${kind}:${progressScope}:${name}`;
     const requiredTours = new Set();
     const requiredSlides = new Set();
     const visitedTours = new Map();
@@ -7777,7 +7788,7 @@
         leave: hooks.leave, describe: hooks.describe,
       });
     }
-    const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: publishedReading?.[slide.id]?.learning })), learningStorage, `cracktro-learning:${location.pathname}`);
+    const learner = createLearning(slides.map(slide => ({ id: slide.id, learning: publishedReading?.[slide.id]?.learning })), learningStorage, `cracktro-learning:${progressScope}`);
     // Deprecated: a slide-level `evidence` field still renders its top-right button, but evidence belongs on the flow
     // node that represents its source, so the proof opens in context.
     {

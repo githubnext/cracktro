@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { serve } from "../perf/perf.mjs";
 import { declaredSoundtrack, launchBrowser, loadPlaywright, soundtrackMeter } from "../verify/shoot.mjs";
 
-test("a single experience shares accepted state across the graph, DOM, GPUs, and opt-in score", { timeout: 45000 }, async t => {
+test("a single experience shares accepted state across the graph, DOM, GPUs, and first-interaction score", { timeout: 45000 }, async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
   catch (error) { return t.skip(error.message); }
@@ -28,17 +28,18 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
   await waiting(0);
   await page.locator('.active[style*="--lift: 1;"] .gantry[data-rendered]').waitFor();
   await gate.locator(".belt[data-rendered]").waitFor();
-  assert.equal(await score.getAttribute("aria-pressed"), "false");
+  assert.equal(await score.getAttribute("aria-pressed"), "true");
+  assert.equal(await meter.evaluate(level => level()), undefined);
   const declared = await declaredSoundtrack(page);
   assert.equal(declared.slides.gate.motor.bind.gain.source, "--load");
   assert.equal(declared.slides.hold, false);
   await send.click();
   await waiting(5);
   assert.equal(await gate.locator("canvas").count(), 2);
-  await score.click();
   assert.equal(await score.getAttribute("aria-pressed"), "true");
   await page.waitForFunction(level => level(110) > -80, meter);
   await score.click();
+  await page.waitForFunction(level => level() < -100, meter);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await gate.locator('.lamp[style*="--ambient-opacity: 1;"]').waitFor();
   await page.keyboard.press("Alt+ArrowRight");
@@ -93,6 +94,7 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
     const warn = t.mock.method(console, "warn", () => {});
     await declaredSoundtrack(page);
     assert.match(warn.mock.calls[0].arguments[0], /omits fallback band music/);
+    await page.keyboard.press("Tab");
     for (const id of ["motor", "rest", "exit"]) {
       await page.evaluate(id => CracktroDeck.deck().go(id), id);
       await page.waitForFunction(id => location.hash === `#${id}` && CracktroDeck.deck().state().settled, id);

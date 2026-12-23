@@ -19,9 +19,9 @@ window.CracktroDeck.slide({
     const experience = {
       graph: factoryGraph,
       soundtrack: {
-        motor: { instrument: "drone", notes: [52], gain: .013,
+        motor: { instrument: "drone", notes: [52], gain: .032,
           bind: { pan: { source: "--factory-output", range: [-.25, .25] } } },
-        feed: { instrument: "pluck", motif: "feed", everyBars: 8, probability: .6, gain: .029 },
+        feed: { instrument: "bloom", motif: ["feed", "turn"], everyBars: 3, gain: .08, cutoff: 1100 },
       },
     };
     return { group: "intro", experience, el: h("section", { class: "slide factory factory-cover" },

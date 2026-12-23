@@ -1,20 +1,25 @@
-// Return Path: the prompt's two stacked fifths become the motor and its
-// handoff. Both wind down as the benchmark replaces the mechanism.
+// Return Path: the line turns back above the motor, a fifth higher on the recurrent route.
 function factorySound() {
   const station = (motor, handoff) => ({
     motor: { instrument: "drone", notes: [motor], bind: {
-      gain: { source: "--reveal-2", range: [.013, 0] },
+      gain: { source: "--reveal-2", range: [.032, 0] },
     } },
     handoff: { instrument: "pad", notes: [handoff], cutoff: 740, bind: {
-      gain: { source: "--reveal-1", input: [.5, 1], range: [0, .012] },
+      gain: { source: "--reveal-1", input: [.5, 1], range: [0, .028] },
       intensity: { source: "--reveal-2", range: [1, 0] },
     } },
+    ribbon: { instrument: "bloom", motif: ["feed", "turn", "return"], transpose: motor - 52,
+      everyBars: 3, cutoff: 1150, bind: {
+        gain: { source: "--reveal-2", range: [.075, 0] },
+        pan: { source: "--reveal-1", range: [-.18, .18] },
+      } },
   });
   return window.CracktroDeck.synth({ muted: false, soundtrack: {
     seed: 64, bpm: 90, key: "E", scale: "dorian",
     motifs: {
-      feed: { degrees: [5, 9, null, 8] },
-      return: { degrees: [null, 8, null, 5] },
+      feed: { degrees: [8, 12, null, 11, 9, 8, null, 6, 5, null, 9] },
+      turn: { degrees: [9, 10, 12, null, 13, 12, null, 9, 8, null, 5] },
+      return: { degrees: [12, null, 9, 8, null, 5, 6, 8, null, 9] },
     },
     bands: {
       attention: station(52, 59),

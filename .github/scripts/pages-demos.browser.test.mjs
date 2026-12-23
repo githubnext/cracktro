@@ -4,9 +4,10 @@ import { cp, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { serve } from "../../skills/cracktro/perf/perf.mjs";
 import { CORE_ENGINE, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 import { startPreview } from "../../skills/cracktro/serve.mjs";
-import { launchBrowser, loadPlaywright } from "../../skills/cracktro/verify/shoot.mjs";
+import { launchBrowser, loadPlaywright, soundtrackMeter } from "../../skills/cracktro/verify/shoot.mjs";
 import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
 
 test("the starter and published demos load a local card and favicon before the runtime arrives", async t => {
@@ -63,13 +64,35 @@ test("the starter directory opens staged demos in new tabs with working presente
   const root = join(import.meta.dirname, "../..");
   execFileSync(process.execPath, ["skills/cracktro/scaffold.mjs", "--dir", site, "--title", "Cracktro"], { cwd: root });
   await stagePages(site);
-  const { server, url } = await startPreview({ dir: site, serve: temp, port: 0 });
+  const server = await serve(temp);
+  const url = `http://127.0.0.1:${server.address().port}/cracktro/`;
   t.after(() => server.close());
   const browser = await launchBrowser(chromium);
   t.after(() => browser.close());
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
   page.setDefaultTimeout(7500);
   await page.goto(`${url}#feature-demos`);
+  const speaker = page => page.getByRole("button", { name: "Toggle sound (M)", exact: true });
+  await speaker(page).click();
+  assert.equal(await speaker(page).getAttribute("aria-pressed"), "false");
+
+  const onnx = await context.newPage();
+  onnx.setDefaultTimeout(7500);
+  await onnx.goto(new URL("demos/onnx-webgpu/#chunked-default", url).href);
+  await onnx.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
+  assert.equal(await speaker(onnx).getAttribute("aria-pressed"), "true");
+  const meter = await soundtrackMeter(onnx);
+  assert.equal(await meter.evaluate(level => level()), undefined);
+  await onnx.locator(".slide.active").click();
+  await onnx.waitForFunction(level => level(247) > -65, meter);
+  await speaker(onnx).click();
+  await onnx.waitForFunction(level => level() < -100, meter);
+  await onnx.reload();
+  await speaker(onnx).waitFor();
+  assert.equal(await speaker(onnx).getAttribute("aria-pressed"), "false");
+  await onnx.close();
+
   const card = page.locator(".slide.active").getByRole("link", { name: /Generative Adversarial Nets/ });
   assert.equal(await card.getAttribute("href"), "./demos/gan/");
   const [demo] = await Promise.all([page.waitForEvent("popup"), card.click()]);
@@ -79,11 +102,9 @@ test("the starter directory opens staged demos in new tabs with working presente
   await demo.goto(new URL("#balance-the-mix", gan).href);
   const mix = demo.locator(".slide.active").getByRole("slider", { name: /Generator mix/ });
   assert.equal(await mix.inputValue(), "75");
-  assert.deepEqual(await demo.evaluate(() => (({ available, on }) => ({ available, on }))(CracktroDeck.deck().soundState())), { available: true, on: false });
+  assert.deepEqual(await demo.evaluate(() => (({ available, on }) => ({ available, on }))(CracktroDeck.deck().soundState())), { available: true, on: true });
   await demo.waitForFunction(() => !!window.CracktroSoundtrack, null, { timeout: 7500 });
-  const score = demo.getByRole("button", { name: "Toggle sound (M)", exact: true });
-  assert.equal(await score.getAttribute("aria-pressed"), "false");
-  await score.click();
+  await mix.press("Tab");
   await demo.evaluate(() => {
     window.levels = [];
     const automate = AudioParam.prototype.setTargetAtTime;

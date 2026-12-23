@@ -106,6 +106,14 @@ test("the first attack excludes sustained beds and lookahead beyond the visit", 
   assert.equal(visit(60).firstOnsetSeconds, 49.04);
 });
 
+test("overlapping bloom notes count as melodic onsets, not a continuous bed", () => {
+  const score = { bpm: 60, motifs: { turn: { degrees: [1, 3, null, 2] } },
+    layers: { bed, line: { instrument: "bloom", motif: "turn" } } };
+  const [visit] = gradeSoundtrack(score, { slides: [{ id: "intro" }], dwell: 4 }).slides;
+  assert.equal(visit.onsets, 3);
+  assert.equal(visit.peakSources, bed.notes.length + 2);
+});
+
 test("the earliest scheduled attack wins even if a noise cue is queued after a chord", () => {
   const layers = { chord: { instrument: "pluck", notes: [50, 57] }, click: { instrument: "mechanical", cue: { row: 0 } } };
   const r = gradeSoundtrack({ slides: { intro: layers } }, { slides: [{ id: "intro" }], dwell: 1 });

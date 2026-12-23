@@ -104,7 +104,7 @@
           var v = new URLSearchParams(location.hash.slice(1)).get(k);
           return v != null ? v : new URLSearchParams(location.search).get(k);
         };
-        var r = /^\/([^/]+)\//.exec(location.pathname), q = function (n) { return r ? n + "@/" + r[1] + "/" : n; };
+        var r = document.documentElement.dataset.cracktroStorageScope, q = function (n) { return r ? n + "@/" + r + "/" : n; };
         try {
           var m = JSON.parse(localStorage.getItem(q("aw-loader")) || "null"), s = m && m.skins;
           var t = (s && (s[p("skin")] || s[localStorage.getItem(q("aw-skin"))] || s[m.default])) || {};

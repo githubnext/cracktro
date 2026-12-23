@@ -15,7 +15,7 @@ import { ghLookup } from "./room/github.mjs";
 import { ANONYMOUS, PRESENTER_PREFIX, startRoom } from "./room/server.mjs";
 import { participantAssets } from "./repotown/participant.mjs";
 import { organizeDeck, writePlacement } from "./edit/reorder.mjs";
-import { loadedSlideIds, slideFiles, syncSlideScripts } from "./scaffold.mjs";
+import { loadedSlideIds, slideFiles, syncSlideScripts, syncStorageScope } from "./scaffold.mjs";
 import createDebug from "./debug.mjs";
 import { createLiveData, LIVE_PREFIX, liveRepoQueries } from "./live-data.mjs";
 
@@ -178,6 +178,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
   if (!inside(root, deckRoot)) throw new Error(`deck symlink escapes preview root: ${deck}`);
   const index = await realpath(join(deck, "index.html"));
   if (!inside(root, index) || !(await stat(index)).isFile()) throw new Error(`deck index must be a regular file inside preview root: ${index}`);
+  const storageScope = `preview/${createHash("sha256").update(deckRoot).digest("hex")}`;
   log("validated root %s index %s page /%s", root, index, page);
   if (edit) log("edit mode: slides %s", slidesFile);
 
@@ -350,7 +351,7 @@ export async function startPreview({ cwd = process.cwd(), dir, serve: serveDir, 
         body = Buffer.from(at < 0 ? `${html}\n${tag}` : `${html.slice(0, at)}${tag}${html.slice(at)}`);
       }
       if (path === index) {
-        const html = syncNoScript(body.toString("utf8"), dirname(index));
+        const html = syncStorageScope(syncNoScript(body.toString("utf8"), dirname(index)), storageScope);
         body = Buffer.from(snapshot ? syncOntology(html, loadOntology(snapshot, loadSlides(slidesFile))) : html);
         if (watchDeck) {
           const html = body.toString("utf8");

@@ -89,7 +89,7 @@ window.CracktroDeck.slide({
       experience: {
         soundtrack: {
           press,
-          ink: { instrument: "pluck", motif: ["offset", "impression"], everyBars: 5, probability: .72, gain: .012, cutoff: 1250 },
+          ink: { instrument: "bloom", motif: ["offset", "impression"], everyBars: 3, gain: .08, cutoff: 1250 },
         },
       },
       notes:"What: Two streams feed one learned judge: real data and samples made by the generator.\nWhy: The judge supplies the training signal that the generator uses; the judge itself changes as training goes on.\nWhen: Ask the hook before naming the two networks.",

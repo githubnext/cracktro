@@ -3,7 +3,7 @@ window.CracktroDeck.slide({
   experience: {
     soundtrack: {
       sideband: { instrument: "pad", notes: [67], cutoff: 1400, bind: {
-        gain: { source: "--bandwidth", input: [40, 120], range: [.001, .016], smooth: .18 },
+        gain: { source: "--bandwidth", input: [40, 120], range: [0, .032], smooth: .18 },
       } },
     },
   },

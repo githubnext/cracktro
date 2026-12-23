@@ -52,9 +52,12 @@ const motion = {
   `motif` naming a phrase of 1–64 one-based degrees (1–24, `null` rests).
   `transpose` shifts a layer up or down at most 24 semitones. Keep final
   pitches within MIDI 0–127. Noise takes no pitches.
-- `pad`, `drone`, `air` sustain. `pluck`, `pulse`, `glass`, `bell`,
+- `pad`, `drone`, `air` sustain. `bloom`, `pluck`, `pulse`, `glass`, `bell`,
   `texture` and `mechanical` articulate. Air and texture use filtered
-  seeded noise; mechanical is a short dry burst. Articulations repeat
+  seeded noise; mechanical is a short dry burst. `bloom` is a soft sine
+  with a 180 ms attack and a 1.85 s total envelope. Space notes about a
+  second apart for overlapping melodic lines; leave rests between phrases.
+  Articulations repeat
   every `everyBars` (.0625–64, default 1), with `beats` (.25–64, default
   1) between degrees. Fit the phrase inside the interval. `probability`
   (0–1, default 1) admits a whole phrase or chord, not each note.

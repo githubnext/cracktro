@@ -98,19 +98,18 @@ function simulate(score, slide, dwell, sample, cues) {
     start(at) { this.at = at; active.add(this); },
     stop(at) {
       this.end = at;
-      // Articulated noise schedules a stop; sustained air stops only at teardown.
-      if (this.noise && !kit.muted) onset(this.at);
+      // Articulated voices schedule a stop; sustains stop only at teardown.
+      if (!kit.muted) onset(this.at);
     },
   });
   const ac = { state: "running", currentTime: 0, sampleRate: 64, createGain: node, createOscillator: node,
     createStereoPanner: node, createBiquadFilter: node,
     createBuffer: (_, n) => ({ getChannelData: () => new Float32Array(n) }),
-    createBufferSource: () => Object.assign(node(), { noise: true }) };
+    createBufferSource: node };
   const kit = { ac, style: {}, dry: node(), hz: n => n, env() {}, osc(type, pitch, at, dur) {
     const src = node();
     src.start(at);
     src.stop(at + dur);
-    onset(at);
     return src;
   } };
   const player = createSoundtrack(score, kit, () => state);

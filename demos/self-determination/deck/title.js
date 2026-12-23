@@ -3,6 +3,7 @@ window.CracktroDeck.slide({
   scope:true,
   experience:{ soundtrack:{
     tickets:{ instrument:"pluck", motif:"double", beats:.5, everyBars:16, gain:.035, cutoff:900 },
+    paper:{ instrument:"bloom", motif:["fold","unfold"], everyBars:3, gain:.08, cutoff:1050 },
   } },
   build({ h, s, sdtFoot }) {
     const face = "M12 0H390Q402 0 402 12V247a14 14 0 0 0 0 28v14l-73 64H12Q0 353 0 341v-66a14 14 0 0 0 0-28V12Q0 0 12 0Z";

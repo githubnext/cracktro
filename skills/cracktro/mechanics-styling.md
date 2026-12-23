@@ -118,7 +118,11 @@ exhaustive list or a styling API):
   Skin typography/tokens/sound are overlays too (`theme.md`).
 - Saved viewer preferences (`aw-*`, `cracktro-*` in localStorage) are keyed by
   the first path segment, e.g. `aw-skin@/repo/` (GitHub Pages shares one origin
-  per owner); a site-root deck keeps bare names.
+  per owner); a site-root deck keeps bare names. The gallery scopes each demo
+  separately. On localhost, `serve.mjs` supplies a hash of the resolved deck
+  directory, so a different project on the same port starts fresh. Other
+  local static servers use a hash of the page path and title. Slide links,
+  query parameters and `/index.html` don't change that identity.
 
 For a continuous [adaptive soundtrack](soundtrack.md) that starts on
 interaction, use `synth({ muted: false, soundtrack })`. For short themes and effects, build `create`'s

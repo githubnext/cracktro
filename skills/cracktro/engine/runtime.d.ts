@@ -589,7 +589,7 @@ declare namespace CracktroDeck {
   type SoundtrackCue = { step: number } | { beat: number } | { row: number } |
     { source: `--${string}`; above: number; hysteresis?: number; cooldown?: number };
   interface SoundtrackLayer {
-    instrument: "pad" | "air" | "drone" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical";
+    instrument: "pad" | "air" | "drone" | "bloom" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical";
     notes?: number[];
     /** A phrase, or alternatives from quiet to busy when bound to intensity. */
     motif?: string | string[];
@@ -627,7 +627,7 @@ declare namespace CracktroDeck {
     sounds?: Record<string, SynthSound>;
     /** Set false on a standalone soundtrack to play on the first interaction and remember the viewer's mute choice. Omit or set true for page-only opt-in. For band music, defaults to false and is overridden by a saved choice. */
     muted?: boolean;
-    /** localStorage key for the mute choice, keyed with the repo path like every saved preference ("aw-mute@/repo/"); default "aw-mute". */
+    /** localStorage key for the mute choice, scoped to the deck or repo like other preferences; default "aw-mute". */
     storage?: string;
     /** Set false to drop the slide-change whoosh. */
     whoosh?: boolean;

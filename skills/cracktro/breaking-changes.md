@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Localhost now isolates settings and progress by deck directory (`serve.mjs`) or path and title (other static servers). Old shared preferences are not copied; set them again per deck. Refresh existing loader scripts from `loaderBody` and `loaderAuto` in `scaffold.mjs` so first paint uses the new scope.
+
 - Standalone adaptive scores now honor an explicit `synth({ muted: false, soundtrack })`: playback starts on the first interaction unless the viewer has muted it, and the mute choice is saved. To keep the previous per-load opt-in, omit `muted` or set it to `true`.
 
 - The separate adaptive-score button has been removed. The dock speaker button and `M` still toggle soundtracks; remove `scoreButton` and any `.cr-score-button` styling from existing decks.

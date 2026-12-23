@@ -126,12 +126,16 @@
     return { h, s, text, label, rect, line, dot, trace, art, frameArt, plot, reveal, graph, slide, plotMark, sea };
   };
   const sea = {
-    mean: { instrument: "drone", notes: [57], gain: .017 },
+    mean: { instrument: "drone", notes: [57], gain: .032 },
     breeze: { instrument: "air", cutoff: 640, gain: .012 },
   };
   const sound = window.CracktroDeck.synth({ muted: false, soundtrack: {
     seed: 1992, bpm: 60, key: "D", scale: "dorian",
-    motifs: { spells: { degrees: [null, 9, 1, 9, 1] } },
+    motifs: {
+      spells: { degrees: [null, 9, 1, 9, 1] },
+      swell: { degrees: [8, 10, 12, null, 14, 12, null, 10, 8] },
+      ebb: { degrees: [12, null, 10, 8, 7, null, 5, 7, 8, null, 10] },
+    },
   } });
   window.CracktroDeck.create({
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
