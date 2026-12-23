@@ -94,7 +94,7 @@ rubric: 3
 ranked: 2026-12-23
 why: Thesis 1: "Bandwidth dips and then rebounds" describes the event; the point that apps make different sacrifices is only in the subtitle and captions and is never drawn.
 fix: data-stories §8 before/after contrast with a small-multiples strip of video/web/speech lanes that each lose something different at the 40 KB/s dip; title "One link drops to a third; three apps make three different cuts".
-### Odyssey signals the change; the app chooses the response {#shared-signal}
+### Share the estimate, not the policy {#shared-signal}
 
 #### Summary
 
@@ -106,13 +106,8 @@ viceroy, warden, upcall, architecture
 
 #### Captions
 
-- Why not let each program measure for itself? A transfer reflects more than its own demand: competing apps are using the same link.
-- And why not let the monitor choose the fix? It can see competition, but it doesn't know whether a program would rather wait or accept a lower-quality result.
-
-#### Steps
-
-- The estimate moves outside the app's registered range; Odyssey sends an upcall.
-- The app chooses a response and issues a separate service request to its type-specific warden.
+- Applications register a range they can tolerate. The viceroy estimates which resources are available and notifies interested applications when the estimate exits that range.
+- The application decides its response. A type-specific warden helps it request the data at the chosen fidelity.
 
 #### Reading
 
@@ -195,11 +190,11 @@ ranked: 2026-12-23
 why: The action title describes the adapted state, but the opening still shows three oversized baseline payloads. The shared gate, reversed speech direction, and three moving steps explain the split well. The final row highlight dims the other cases, the not-to-scale prototype claim lacks test conditions, and the opening caption overstates the evidence by declaring one knob would fail all three apps.
 fix: Use a staged flow diagram: establish the oversized baseline, then land 'Video and Web send less; speech moves extraction to the laptop.' Restore contrast to all three payloads in the final hold.
 
-### A bandwidth drop takes longer to detect than a rise {#agility}
+### A falling link is slower to detect {#agility}
 
 #### Summary
 
-In Odyssey's step trials, the passive estimator noticed a rise almost immediately but took longer to respond to a drop.
+Agility is how quickly and accurately estimates respond to changes in bandwidth supply or demand.
 
 #### Keywords
 
@@ -207,13 +202,8 @@ agility, passive estimation, trace modulation, settling time
 
 #### Captions
 
-- The team programmed changes with trace modulation. The estimator didn't get a copy of that schedule; it had to infer the change from ordinary transfers.
-- A late packet is part of the evidence, but only once it arrives. In a separate pulse trial, the brief dip ended before the estimate had settled.
-
-#### Steps
-
-- The delayed final packet arrives, completing the transfer window and yielding a new throughput sample.
-- Figure 8 compares the almost-immediate rise detection with the 2.0-second drop settling time on a separate timeline.
+- The team replayed steps and short pulses using trace modulation. Odyssey does not receive the programmed capacity: it estimates capacity from traffic it can observe.
+- When capacity falls during a transfer window, Odyssey has to wait longer for the sample that tells it about the drop. Another stream joining can also change the share a connection can expect.
 
 #### Reading
 

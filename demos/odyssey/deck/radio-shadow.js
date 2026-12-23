@@ -66,7 +66,7 @@ window.CracktroDeck.slide({
         i === 1 ? see(i, rect(x - 40, top(120), 80, top(40) - top(120), "", 0,
           { fill: "none", stroke: "var(--orange)", "stroke-width": 3, "stroke-dasharray": "8 8" })) : null,
         see(i, [
-          rect(x - 40, top(rates[i]), 80, rates[i] * unit, `${i === 1 ? "orange" : "teal"} shadow-bar`, 3),
+          rect(x - 40, top(rates[i]), 80, rates[i] * unit, `${i === 1 ? "orange" : "teal"} shadow-bar`, 3, { "data-cr-chart-mark": "" }),
           text(x + 52, Math.min(top(rates[i]) + 22, base - 12), String(rates[i]), `shadow-value ${i === 1 ? "warm-text" : "teal-text"}`),
         ]),
         see(i, g({ class: "arrival" }, [
@@ -90,7 +90,7 @@ window.CracktroDeck.slide({
         disc(0, 0, 34, "ink"),
         laptop(-22, -19, .31),
       )),
-    ], {}, "0 0 1440 606");
+    ], { "data-cr-chart": "radio-shadow-bandwidth" }, "0 0 1440 606");
     const slide = frame("The walk", "01 / Setting out", "Each app pays for the shadow differently",
       "Both apps share the laptop's one link. Each chooses what to give up.", visual,
       "Synthetic walk · Odyssey's high and low experiment settings, not measured street data", rates.length - 1);
