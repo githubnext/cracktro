@@ -165,6 +165,7 @@ const repotownFiles = Object.keys(repotown.files).filter(name => !name.startsWit
 // Optional engine modules and demo assets, copied only when the deck's index.html, deck.js or deck/<id>.js mention
 // one of `uses` (a global or file name) or `--with <name>` asks for them; `needs` names modules they depend on.
 // The demo assets are Cracktro's own #feature-* data: only a deck that still loads them by path receives them.
+const shaderFiles = ["shader-program.js", "shader-graph.js", "shader-presets.js"];
 export const OPTIONAL_ENGINE = {
   // Mascot avatars (mona, ducky and the RepoTown residents) drawn for people: aw person nodes, aw.who, aw.crew and aw.history faces, graph `mascot`
   // nodes and anonymous room members.
@@ -190,10 +191,10 @@ export const OPTIONAL_ENGINE = {
   physics2d: { files: ["physics2d.js"], uses: ["CracktroPhysics2D", "physics2d.js"], needs: ["sim"] },
   // Kinetic code storytelling (window.CracktroKinetic, kinetic.md): idle until a slide calls CracktroKinetic.slide().
   kinetic: { files: ["kinetic.js"], uses: ["CracktroKinetic", "kinetic.js"] },
-  "3d": { files: ["cracktro3d.js"], uses: ["Cracktro3D", "cracktro3d.js", "scene3D"] },
+  "3d": { files: ["cracktro3d.js", ...shaderFiles], uses: ["Cracktro3D", "cracktro3d.js", "scene3D"] },
   plot: { files: ["plot.js"], uses: ["CracktroPlot", "plot.js"] },
   scenes: { files: ["scenes.js"], uses: ["CracktroScenes", "scenes.js"] },
-  shaders: { files: ["shaders.js"], uses: ["shaders.js"] },
+  shaders: { files: ["shaders.js", ...shaderFiles], uses: ["shaders.js", "CracktroDeck.shader"] },
   // Hierarchical treemaps (window.CracktroTreemap, treemap.md): loaded only by an exploring slide.
   treemap: { files: ["treemap.js"], uses: ["CracktroTreemap", "treemap.js"] },
   measurements: { files: ["measurements.js"], uses: ["CracktroMeasurements", "measurements.js"] },
@@ -224,7 +225,7 @@ export const OPTIONAL_ENGINE = {
 };
 
 // Every engine file the skill ships (core and optional), at the same path under engine/.
-export const ENGINE = [...CORE_ENGINE, ...Object.values(OPTIONAL_ENGINE).flatMap(module => module.files)];
+export const ENGINE = [...new Set([...CORE_ENGINE, ...Object.values(OPTIONAL_ENGINE).flatMap(module => module.files)])];
 
 const mentions = (text, use) => {
   const escaped = use.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -244,13 +245,13 @@ export function optionalModules(sources = "", selected = []) {
   for (const [name, { uses }] of Object.entries(OPTIONAL_ENGINE)) if (uses.some(use => mentions(sources, use))) add(name);
   // RepoTown is also a common slide title. Match the game global, not prose.
   if (/\b(?:window|globalThis|self)\s*\??\.\s*RepoTown\b|\bRepoTown\s*(?:\??\.[\w$]|\[|\?\.\[)/.test(sources)) add("repotown");
-  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(3d|graph|ontology|kinetic|repotown|uas)\1/g)) add(match[2]);
+  for (const match of sources.matchAll(/\blazyEngine\s*\(\s*(["'`])(3d|graph|ontology|kinetic|repotown|uas|shader)\1/g)) add(match[2] === "shader" ? "shaders" : match[2]);
   for (const name of selected) add(name);
   return Object.keys(OPTIONAL_ENGINE).filter(name => names.has(name));
 }
 
 // Engine files a deck receives: the core files plus its optional modules' files.
-export const engineFiles = (sources = "", selected = []) => [...CORE_ENGINE, ...optionalModules(sources, selected).flatMap(name => OPTIONAL_ENGINE[name].files)];
+export const engineFiles = (sources = "", selected = []) => [...new Set([...CORE_ENGINE, ...optionalModules(sources, selected).flatMap(name => OPTIONAL_ENGINE[name].files)])];
 
 export function copyOntologyAssets(dir) {
   checkOntologyAssets(ENGINE_DIR);

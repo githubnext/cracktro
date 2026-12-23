@@ -1253,6 +1253,13 @@ test("optionalModules detects globals and file names and adds dependencies", () 
   assert.deepEqual(optionalModules('CracktroDeck.lazyEngine("3d", options)'), ["3d"]);
   assert.deepEqual(optionalModules("CracktroDeck.scene3D(el, scene)"), ["3d"]);
   assert.ok(!engineFiles("").includes("cracktro3d.js"));
+  assert.ok(!engineFiles("").includes("shader-program.js"));
+  const layers = engineFiles("CracktroDeck.shader(el, effect)");
+  assert.ok(!layers.includes("cracktro3d.js"));
+  for (const file of ["shaders.js", "shader-program.js", "shader-graph.js", "shader-presets.js"]) {
+    assert.ok(layers.includes(file));
+    assert.equal(engineFiles("CracktroDeck.shader(el, effect); CracktroDeck.scene3D(el, scene)").filter(x => x === file).length, 1);
+  }
   assert.deepEqual(optionalModules("CracktroPlot.linear([0, 16])"), ["plot"]);
   assert.deepEqual(optionalModules("CracktroScenes.create([])"), ["scenes"]);
   assert.deepEqual(engineFiles('<script defer src="./scenes.js"></script>'), [...CORE_ENGINE, "scenes.js"]);

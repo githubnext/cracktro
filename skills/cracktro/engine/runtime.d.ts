@@ -167,7 +167,7 @@ declare namespace CracktroDeck {
     nodes: Concept[];
     edges: { source: string; target: string; label: string }[];
   }
-  type LazyEngineId = "graph" | "ontology" | "kinetic" | "repotown" | "uas" | "3d";
+  type LazyEngineId = "graph" | "ontology" | "kinetic" | "repotown" | "uas" | "3d" | "shader";
   type EngineHooks = Pick<Slide, "enter" | "leave" | "steps" | "onNext" | "onPrev" | "describe" | "remaining" | "still">;
   interface LazyEngineOptions {
     el: HTMLElement;
@@ -1789,6 +1789,8 @@ declare namespace CracktroDeck {
     lazyEngine(id: LazyEngineId, options: LazyEngineOptions): Required<EngineHooks>;
     /** Lazy WebGL2 scene behind the full slide, or inside a positioned host. See cracktro3d.md. */
     scene3D(el: HTMLElement, scene: object, options?: { host?: HTMLElement; [key: string]: unknown }): Required<Pick<Slide, "enter" | "leave" | "tick" | "remaining" | "still">>;
+    /** Optional graph-sampled WebGL1 visual. Keep the explanation in HTML or SVG. */
+    shader(el: HTMLElement, effect: { shader: string | object; params?: object; bind?: Record<string, string> }, options?: { host?: HTMLElement; [key: string]: unknown }): ReturnType<API["scene3D"]>;
     /** Registers a slide module (deck/<id>.js) for the next `create` without `slides`; load order is deck order. Throws on a missing id or build, or a duplicate id. */
     slide(module: SlideModule): void;
     /** Add a top-level dock button before or after create/load. Returns a function that removes this registration. */

@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Hand-loaded `cracktro3d.js` is now an ES module. Use `import { Scene, Renderer, slide } from "./cracktro3d.js"` in a reviewed module, or load it and dependent scripts with `type="module"` in order. Rerun scaffold to copy the shared shader modules alongside it. `CracktroDeck.scene3D` handles loading automatically; existing `loadShaderLayer` calls need no edits.
+
 - `story/generation-log.mjs` now rejects Rank round starts without per-slide approaches and reviewed round verdicts without current scores and criteria for each attempted slide. Update journal producers to log those fields and retain the baseline `slot` when a slide moves. On a stall, log `concept-reset` before dispatch; a stalled reset cannot be retried in that run. Existing journal rows stay unchanged.
 
 - Pages gallery staging warns rather than failing on missing, incomplete, invalid or stale paper finish evidence. Remove any `paperFinishOverride` from gallery registrations. Integrations that require verified completion must run `paper/finish.mjs` directly rather than relying on a successful Pages build.
