@@ -349,6 +349,7 @@
         experience: {
           sim,
           soundtrack: {
+            path: { instrument: "bloom", motif: ["branching", "narrowing"], everyBars: 3, gain: .07, cutoff: 1050 },
             A: strand("A", 50, -.4), B: strand("B", 57, .2), C: strand("C", 60, .4),
             D: strand("D", 65, -.2), E: strand("E", 67, 0),
           },

@@ -24,11 +24,10 @@ reported measurement. The diagrams are illustrations, not GPU simulations.
 Reduced-motion viewers see the complete diagram at each step.
 
 **Return Path** starts on the first click or keypress unless muted.
-A short plucked phrase follows the factory output and
-returns as two glass notes at the exit. On the attention and GatedDeltaNet
-slides, a second pitch joins the motor as the new route hands off its work.
-Both fade out for the benchmark. The two side-by-side comparisons and the
-ontology stay silent.
+A soft melody turns back over a steady motor. On the attention and GatedDeltaNet
+slides it moves across the stereo field as a second pitch joins the motor.
+The music fades out for the benchmark and returns more slowly at the exit.
+The two side-by-side comparisons and the ontology stay silent.
 
 The slide experiences own the factory and reveal graphs and the local score
 layers. The synth and shared band music stay in `deck.js`.

@@ -1,8 +1,8 @@
 window.CracktroDeck.slide({
   id:"multi-head",
   experience:{ soundtrack:{
-    headA:{ instrument:"glass", motif:"headA", everyBars:4, probability:.8, pan:-.45, gain:.008, cutoff:2200 },
-    headB:{ instrument:"glass", motif:"headB", everyBars:4, probability:.8, transpose:-12, pan:.45, gain:.008, cutoff:2000 },
+    headA:{ instrument:"glass", motif:"headA", everyBars:2, pan:-.45, gain:.008, cutoff:2200 },
+    headB:{ instrument:"glass", motif:"headB", everyBars:2, transpose:-12, pan:.45, gain:.008, cutoff:2000 },
     merge:{ instrument:"glass", notes:[64, 69, 71], gain:.007, cutoff:2200, cue:{ step:2 } },
   } },
   scope:true,

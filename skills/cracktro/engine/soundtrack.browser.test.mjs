@@ -170,10 +170,11 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
     for (const name of ["createGain", "createStereoPanner", "createOscillator", "createBiquadFilter", "createBuffer", "createBufferSource"])
       ac[name] = offline[name].bind(offline);
     const k = { ...kit, ac, muted: false };
-    const score = CracktroSoundtrack({ seed: 42, layers: {
+    const score = CracktroSoundtrack({ seed: 42, bpm: 60, motifs: { pair: { degrees: [8, 12] } }, layers: {
       pad: { instrument: "pad", notes: [50, 57], gain: .04 },
       room: { instrument: "air", gain: .02 },
       glass: { instrument: "glass", notes: [62, 69], gain: .03 },
+      line: { instrument: "bloom", motif: "pair", gain: .08 },
     } }, k, () => ({ time: ac.currentTime, duck: ac.currentTime >= 1 }));
     score.enter({ id: "mix" }, 0);
     for (let i = 1; i <= 80; i++) {
@@ -197,7 +198,7 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
     return { ...stats, ratio: Math.sqrt(stats.ducked / stats.normal) };
   });
   t.diagnostic(JSON.stringify(stats));
-  assert.ok(stats.peak > .001 && stats.peak < 1);
+  assert.ok(stats.peak > .05 && stats.peak < 1);
   assert.equal(stats.clips, 0);
   assert.ok(stats.ratio > 0 && stats.ratio < .2);
   assert.equal(stats.tail, 0);

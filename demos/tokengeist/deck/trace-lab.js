@@ -2,11 +2,12 @@ window.CracktroDeck.slide({
   id: "trace-lab", scope: true,
   experience: {
     soundtrack: {
-      restatement: { instrument: "drone", notes: [64], gain: .009 },
+      restatement: { instrument: "drone", notes: [64], gain: .026 },
+      afterimage: { instrument: "bloom", motif: ["trace", "imprint"], everyBars: 3, gain: .07, cutoff: 1250 },
       build: { instrument: "pad", notes: [57], pan: -.28, cutoff: 650,
-        bind: { gain: { source: "--build-id", range: [0, .018], smooth: .2 } } },
+        bind: { gain: { source: "--build-id", range: [0, .032], smooth: .2 } } },
       cap: { instrument: "pad", notes: [71], pan: .28, cutoff: 850,
-        bind: { gain: { source: "--budget-cap", range: [0, .013], smooth: .2 } } },
+        bind: { gain: { source: "--budget-cap", range: [0, .028], smooth: .2 } } },
     },
   },
   css: `

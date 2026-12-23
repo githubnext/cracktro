@@ -31,7 +31,8 @@ the diagram and the sculpture share the slide's animation clock.
 
 **Shuttle** plays here without a special URL. The `--form` track fades the sphere's low C
 out at the trefoil, leaving G, then brings in a higher D for the galaxy.
-The title and **Make it yours** play the same intervals in opposite directions.
+Above those notes, a soft melody alternates two phrases. Listen for the
+opening leap on the title and its lower, slower reply on **Make it yours**.
 Other slides keep their usual band transitions. For **Shuttle** alone,
 open `?score=1#feature-orbital-loom` over HTTP(S) and press **M** or click the speaker.
 That mix starts muted and omits band transitions. Named sounds still work

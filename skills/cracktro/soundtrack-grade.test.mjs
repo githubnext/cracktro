@@ -89,7 +89,7 @@ test("a sparse varied score passes objectively but still needs listening; short 
   const r = gradeSoundtrack(score, { slides: [{ id: "intro", group: "lab", speech: true }], dwell: 120 });
   assert.equal(r.ok, true);
   assert.equal(r.verdict, "needs-listening");
-  assert.deepEqual(rules(r), ["short-loop band:lab:tick", "unused motifs.spare"]);
+  assert.deepEqual(rules(r), ["short-loop band:lab:tick", "unused motifs.spare", "late-melody slide intro"]);
   assert.ok(r.review.every(c => c.status === "pending"));
   assert.ok(r.slides[0].onsets > 0);
   assert.deepEqual(r, gradeSoundtrack(score, { slides: [{ id: "intro", group: "lab", speech: true }], dwell: 120 }));
@@ -104,6 +104,17 @@ test("the first attack excludes sustained beds and lookahead beyond the visit", 
   assert.equal(short.onsets, 0);
   assert.equal(short.firstOnsetSeconds, undefined);
   assert.equal(visit(60).firstOnsetSeconds, 49.04);
+  const delayed = gradeSoundtrack(score, { slides: [{ id: "title" }] });
+  assert.deepEqual(rules(delayed), ["late-melody slide title"]);
+  assert.equal(delayed.slides[0].onsets, 2, "the default visit covers one minute");
+});
+
+test("overlapping bloom notes count as melodic onsets, not a continuous bed", () => {
+  const score = { bpm: 60, motifs: { turn: { degrees: [1, 3, null, 2] } },
+    layers: { bed, line: { instrument: "bloom", motif: "turn" } } };
+  const [visit] = gradeSoundtrack(score, { slides: [{ id: "intro" }], dwell: 4 }).slides;
+  assert.equal(visit.onsets, 3);
+  assert.equal(visit.peakSources, bed.notes.length + 2);
 });
 
 test("the earliest scheduled attack wins even if a noise cue is queued after a chord", () => {

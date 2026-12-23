@@ -176,20 +176,20 @@
   const soundtrack = {
     seed: 544, key: "C", bpm: 120,
     motifs: {
-      out: { degrees: [8, null, 12, 16] },
-      back: { degrees: [16, 12, null, 8] },
+      out: { degrees: [8, null, 12, 16, null, 15, 12, 13, null, 10, 9, 8] },
+      back: { degrees: [16, 12, null, 8, 9, null, 10, 12, null, 9, 8] },
     },
     slides: {
-      title: { thread: { instrument: "glass", motif: "out", everyBars: 16, gain: .028 } },
+      title: { thread: { instrument: "bloom", motif: ["out", "back"], beats: 1.5, everyBars: 5, gain: .08, cutoff: 1150 } },
       "feature-orbital-loom": {
-        knot: { instrument: "drone", notes: [55], gain: .015 },
+        knot: { instrument: "drone", notes: [55], gain: .032 },
         sphere: { instrument: "pad", notes: [48], pan: -.3,
           bind: { gain: { source: "--form", input: [0, 1], range: [.027, 0] } } },
         galaxy: { instrument: "pad", notes: [62], pan: .3,
           bind: { gain: { source: "--form", input: [1, 2], range: [0, .021] } } },
-        shuttle: { instrument: "pluck", motif: ["out", "back"], everyBars: 4, gain: .024 },
+        shuttle: { instrument: "bloom", motif: ["out", "back"], transpose: 12, beats: 1.5, everyBars: 5, gain: .075, cutoff: 1400 },
       },
-      "make-it-yours": { thread: { instrument: "glass", motif: "back", transpose: -12, beats: 2, everyBars: 24, gain: .028 } },
+      "make-it-yours": { thread: { instrument: "bloom", motif: ["back", "out"], transpose: -12, beats: 2, everyBars: 6, gain: .075 } },
     },
   };
   const sound = window.CracktroDeck.synth({

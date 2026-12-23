@@ -4,14 +4,15 @@ Write this brief beside the story plan, not in slide code. Use one line per
 band and share it with slide authors. **Example:** “Quiet workshop; invite
 inspection, not urgency. Filtered air and D–A; a glass D–A–E question on
 discovery, a lower echo at the exit. No third until comparison. Occupancy
-opens the filter, never changes tempo. Leave most phrases out. Duck speech;
+opens the filter, never changes tempo. Vary the answering phrase. Duck speech;
 cut to silence before code. No result is a victory sound.”
 
 Specify the environment and listener's job, palette, harmonic vocabulary,
 motif and transformation, intensity arc, bounded variation, inputs,
-transition out, speech protection and silence. Ask what would still be
-audible after an unscripted five-minute pause. If the answer is an
-unavoidable four-note jingle, revise the plan.
+transition out, speech protection and silence. Plan for **at most one minute**
+on a slide. Can you hear the melody in the first few seconds, not just a pad?
+Start on the first beat, then vary the contour and leave brief rests so the
+full minute doesn't sound like a repeating jingle.
 
 ## Work from the audience's task
 

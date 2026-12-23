@@ -81,7 +81,7 @@ function addResidents(files, source) {
   // Cracktro decks share a Pages origin: key the mute choice with the deck's directory, like runtime.js storeKey.
   patch("sound", [
     'const STORAGE_KEY = "repotown-city-sound";',
-    'const STORAGE_KEY = ((dir = (globalThis.location?.pathname ?? "").replace(/[^/]*$/, "")) => dir && dir !== "/" ? `repotown-city-sound@${dir}` : "repotown-city-sound")();',
+    'const preview = globalThis.document?.documentElement?.dataset?.cracktroStorageScope;\nconst dir = preview ? `/${preview}/` : (globalThis.location?.pathname ?? "").replace(/[^/]*$/, "");\nconst STORAGE_KEY = dir && dir !== "/" ? `repotown-city-sound@${dir}` : "repotown-city-sound";',
   ]);
   patch("issue-form",
     ['import { ENGINE_NAMES } from "./catalog.js";', 'import { AVATAR_NAMES, ENGINE_NAMES } from "./catalog.js";'],

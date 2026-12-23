@@ -51,7 +51,7 @@
   };
   // Brief, "Every Star Has a Footnote": a quiet reading room. Transparent D–A partials
   // and soft glass; one open A–B–E question that never lands on D. Title states it; two
-  // labs answer in two related voices; the score band holds harmony with no melody; extra
+  // labs answer in two related voices; a slower line floats above the score band's fifth; extra
   // copies add partials; a default call hangs on a suspended chord; core alleles fall to
   // near silence; the alignment converges with its pin; phasing splits independent voices;
   // the finale recalls the question lower and slower, still open. No cue marks a result,
@@ -63,9 +63,12 @@
       echo:{ degrees:[null, null, 12, null, 13, null, 9] },
       cis:{ degrees:[9, null, null, 13] },
       recall:{ degrees:[5, null, null, 6, null, null, null, 2] },
+      margin:{ degrees:[12, 13, null, 9, 8, 9, null, 12, null, 10, 9] },
+      aside:{ degrees:[9, null, 12, 13, 12, null, 10, 8, null, 9] },
     },
-    layers:{ room:{ instrument:"air", gain:.005, cutoff:560 } },
-    bands:{ score:{ bed:{ instrument:"pad", notes:[50, 57], gain:.035, cutoff:640 } } },
+    layers:{ room:{ instrument:"air", gain:.008, cutoff:560 },
+      line:{ instrument:"bloom", motif:["margin","aside"], everyBars:3, gain:.08, cutoff:1050 } },
+    bands:{ score:{ bed:{ instrument:"pad", notes:[50, 57], gain:.05, cutoff:640 } } },
     slides:{ bibliography:false },
   } });
   const science = { ...skins.science, sound:{ volume:.8, ui:0 } };

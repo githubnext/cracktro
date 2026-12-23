@@ -39,7 +39,11 @@
   // One Strand: four scattered notes become simultaneous alternatives in the urn.
   const soundtrack = {
     seed: 2009, bpm: 72, key: "D", scale: "dorian",
-    motifs: { choices: { degrees: [10, 5, 7, null, 1] } },
+    motifs: {
+      choices: { degrees: [10, 5, 7, null, 1] },
+      branching: { degrees: [10, 12, null, 14, 12, 10, null, 8, 9, null, 10] },
+      narrowing: { degrees: [14, 12, 10, null, 9, 8, null, 9, 10, 9, 8] },
+    },
   };
   window.CracktroDeck.create({
     sound: window.CracktroDeck.synth({ muted: false, soundtrack }),

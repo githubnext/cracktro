@@ -6,8 +6,8 @@ Open [the example](http://127.0.0.1:8080/images/examples/). Use Right and
 Left for slides and reveals. The worker needs HTTP, not `file:`.
 
 **Single Bay** starts on the first click or keypress unless muted.
-The opening plucks fall an octave, two seconds
-apart. On [Dispatch](http://127.0.0.1:8080/images/examples/#dispatch),
+The opening plucks fall an octave, two seconds apart, under a rising and
+falling melody. On [Dispatch](http://127.0.0.1:8080/images/examples/#dispatch),
 choose **Add two sorters**: the high C on the left becomes a low C on the
 right as the wait moves from sorting to loading. The busy bay holds the
 same F in the middle. The sound follows the displayed worker results, not

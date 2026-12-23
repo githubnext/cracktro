@@ -113,13 +113,13 @@ a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgp
 ([source and preview](demos/wanninkhof/README.md)).
 
 The starter plays **Shuttle** on the title, [Orbital Loom](https://githubnext.github.io/cracktro/#feature-orbital-loom)
-and finale, with band music elsewhere. The starter and gallery soundtracks
-start on the first click or keypress unless you muted them. Click the dock
-speaker or press **M** to toggle sound. Decks without sound show a disabled
+and finale, with band music elsewhere. Sound is on by default and starts
+on the first click or keypress. Each deck remembers its own mute setting.
+Click the dock speaker or press **M** to toggle sound. Decks without sound show a disabled
 speaker titled **scoring not available**. Try
 [Every Star Has a Footnote](https://githubnext.github.io/cracktro/demos/cyp2d6/#title):
 listen for the opening question to return lower and slower in the finale,
-or try the sustained D–A bed on the [activity-score slide](https://githubnext.github.io/cracktro/demos/cyp2d6/#activity-score).
+or follow the melody over a sustained D–A fifth on the [activity-score slide](https://githubnext.github.io/cracktro/demos/cyp2d6/#activity-score).
 In [Waterline](https://githubnext.github.io/cracktro/demos/wanninkhof/#gust-lab),
 move the gust slider to zero and back. The middle pitch stays fixed.
 Press **M** again to mute. Motion has its own switch, **Q**.

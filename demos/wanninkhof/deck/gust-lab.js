@@ -88,7 +88,7 @@ window.CracktroDeck.slide({
       lowWind.textContent = d ? `−${d} → ${low} m/s` : `${low} m/s`;
       highWind.textContent = d ? `+${d} → ${high} m/s` : `${high} m/s`;
       const departure = d / maxDeparture;
-      wind = { "--departure": departure, "--prediction": step ? 0 : 1 };
+      wind = { "--departure": departure, "--prediction": step ? 0 : 1, "--swell": step ? 0 : departure };
       windLoss.style.transform = windGain.style.transform = `scaleX(${departure})`;
       loss.textContent = d ? `LULL −${lost.toFixed(2)}` : "LULL 0.00";
       gain.textContent = d ? `GUST +${gained.toFixed(2)}` : "GUST 0.00";
@@ -127,10 +127,12 @@ window.CracktroDeck.slide({
     const prediction = { source: "--prediction", range: [0, 1] };
     const departureVoice = {
       instrument: "pad", cutoff: 720,
-      bind: { intensity: prediction, gain: { source: "--departure", range: [0, .014], smooth: .14 } },
+      bind: { intensity: prediction, gain: { source: "--departure", range: [0, .028], smooth: .14 } },
     };
     const soundtrack = {
       mean: { ...sea.mean, bind: { intensity: prediction } },
+      tide: { instrument: "bloom", motif: ["swell", "ebb"], everyBars: 3, cutoff: 950,
+        bind: { gain: { source: "--swell", range: [0, .09] } } },
       lull: { ...departureVoice, notes: [50], pan: -.32 },
       gust: { ...departureVoice, notes: [64], pan: .32 },
     };

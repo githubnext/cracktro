@@ -318,6 +318,15 @@ export const loaderHead = String.raw`    <!-- Loader: painted from this inline H
       @keyframes ld-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
     </style>
     <noscript><style>#cracktro-loader { display: none; }</style></noscript>`;
+const loaderStorageKey = String.raw`var data = document.documentElement?.dataset;
+        if (!data?.cracktroStorageScope && /^(?:localhost|127(?:\.\d+){3}|\[::1\])$/i.test(location.hostname)) {
+          var identity = location.pathname.replace(/\/index\.html$/, "/") + "\n" + document.title, hash = 2166136261;
+          for (var c of identity) hash = Math.imul(hash ^ c.codePointAt(0), 16777619);
+          data.cracktroStorageScope = "local/" + (hash >>> 0).toString(16);
+        }
+        var r = data?.cracktroStorageScope ? "/" + data.cracktroStorageScope + "/" : location.pathname.replace(/[^/]*$/, "");
+        var q = function (n) { return r && r !== "/" ? n + "@" + r : n; };`;
+
 export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro-loader" role="status" aria-live="polite">
       <p class="ld-kicker">An interactive talk</p>
       <p class="ld-title">${esc(title)}</p>
@@ -332,7 +341,7 @@ export const loaderBody = (title, home = "") => String.raw`    <div id="cracktro
           var v = new URLSearchParams(location.hash.slice(1)).get(k);
           return v != null ? v : new URLSearchParams(location.search).get(k);
         };
-        var r = location.pathname.replace(/[^/]*$/, ""), q = function (n) { return r && r !== "/" ? n + "@" + r : n; };
+        ${loaderStorageKey}
         try {
           var m = JSON.parse(localStorage.getItem(q("aw-loader")) || "null"), s = m && m.skins;
           var t = (s && (s[p("skin")] || s[localStorage.getItem(q("aw-skin"))] || s[m.default])) || {};
@@ -367,6 +376,12 @@ export function syncLoaderThumbnail(html, src) {
     });
 }
 
+export function syncStorageScope(html, scope) {
+  return html.replace(/<html\b[^>]*>/i, tag =>
+    tag.replace(/\s+data-cracktro-storage-scope(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=\s|>)/gi, "")
+      .replace(/>$/, ` data-cracktro-storage-scope="${esc(scope)}">`));
+}
+
 // One deferred tag per slide file (deck/<id>.js), in slide order; they register before deck.js calls create().
 export const slideScripts = ids => ids.map(id => `    <script defer src="./deck/${esc(id)}.js"></script>\n`).join("");
 
@@ -381,8 +396,7 @@ export const loaderLight = String.raw`    <style>
 
 // Auto decks: the light first paint while the viewer picks light (aw-scheme, from the slide map's switch) or, without a
 // pick, prefers it; then the viewer's saved loader map (aw-loader-<scheme>, written by the runtime) copied into
-// aw-loader before the loader script reads it. Keys carry the deck directory (aw-scheme@/repo/), as runtime.js saves them:
-// GitHub Pages serves every project site of an owner from one origin.
+// aw-loader before the loader script reads it. Keys use the same deck directory or preview scope as runtime.js.
 export const loaderAuto = String.raw`    <style>
       html[data-scheme="light"] { background: #f6f8fa; color-scheme: light; }
       html[data-scheme="dark"] { color-scheme: dark; }
@@ -391,7 +405,7 @@ export const loaderAuto = String.raw`    <style>
     <script>
       (function () {
         var s = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-        var r = location.pathname.replace(/[^/]*$/, ""), q = function (n) { return r && r !== "/" ? n + "@" + r : n; };
+        ${loaderStorageKey}
         try {
           var p = localStorage.getItem(q("aw-scheme"));
           if (p === "light" || p === "dark") s = p;

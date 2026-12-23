@@ -104,6 +104,30 @@ test("four concurrent slide previews use distinct ports and serve only their own
   }));
 });
 
+test("preview settings identify the local deck, not its URL or current content", async t => {
+  const first = fixture(t);
+  const second = fixture(t);
+  const html = '<!doctype html><html data-cracktro-storage-scope="gallery/old"><body>Preview</body></html>';
+  for (const cwd of [first, second]) writeFileSync(join(cwd, "public/talk/index.html"), html);
+  const [a, b, root] = await Promise.all([
+    preview(t, { cwd: first }),
+    preview(t, { cwd: second }),
+    preview(t, { cwd: first, dir: "public/talk", serve: "public/talk" }),
+  ]);
+  async function scope({ url }) {
+    const { body } = await get(url, new URL(url).pathname);
+    const scopes = [...body.matchAll(/data-cracktro-storage-scope="([^"]+)"/g)].map(match => match[1]);
+    assert.equal(scopes.length, 1);
+    assert.match(scopes[0], /^preview\/[0-9a-f]{64}$/);
+    return scopes[0];
+  }
+  const original = await scope(a);
+  assert.notEqual(await scope(b), original, "identical deck files from different checkouts stay isolated");
+  assert.equal(await scope(root), original, "the same deck keeps its identity under a different URL");
+  writeFileSync(join(first, "public/talk/index.html"), html.replace("Preview", "Edited"));
+  assert.equal(await scope(a), original, "editing a deck preserves its settings");
+});
+
 test("the dedicated viewer tracks integrated file changes without affecting the agent preview", async t => {
   const cwd = fixture(t);
   const dir = join(cwd, "public/talk");

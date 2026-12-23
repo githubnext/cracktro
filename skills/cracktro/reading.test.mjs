@@ -111,6 +111,9 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
   };
   await send("Emulation.setDeviceMetricsOverride", { width: 646, height: 640, deviceScaleFactor: 1, mobile: false });
   await navigate("#feature-data-story");
+  const scope = await js("document.documentElement.dataset.cracktroStorageScope");
+  assert.match(scope, /^local\/[a-f0-9]+$/);
+  const preference = name => js(`localStorage.getItem('${name}@/${scope}/')`);
   const readMode = "CracktroDeck.deck().setView()";
   assert.equal(await js(readMode), "stage");
   const dockGap = (left, right) => js(`document.querySelector('${right}').getBoundingClientRect().left -
@@ -151,7 +154,7 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
   assert.equal(await js("document.activeElement.firstChild.textContent"), "Disable animations");
   assert.equal(await js("document.activeElement.getAttribute('aria-pressed')"), "false");
   await key(" ", "Space", 32);
-  assert.equal(await js("localStorage.getItem('aw-motion@/deck/')"), "off");
+  assert.equal(await preference("aw-motion"), "off");
   assert.equal(await js("document.activeElement.getAttribute('aria-pressed')"), "true");
   await key("q", "KeyQ", 81);
   assert.equal(await js("document.activeElement.getAttribute('aria-pressed')"), "false");
@@ -261,14 +264,14 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
     const [sizedWidth, sizedScroll, , sizedFont] = await dimensions();
     assert.equal(sizedFont, size * scale);
     assert.equal(sizedScroll, sizedWidth, `text size ${value}% must reflow at 320 CSS px`);
-    assert.equal(await js("localStorage.getItem('cracktro-reading-size@/deck/')"), value);
+    assert.equal(await preference("cracktro-reading-size"), value);
   }
   await navigate("?view=reading&check=size-restored#feature-data-story");
   assert.equal(await js(`${sizeSelect}.value`), "300");
   assert.equal((await dimensions())[3], size * 3);
   await js(`(() => { const select = ${sizeSelect}; select.value = '100'; select.dispatchEvent(new Event('change')); })()`);
   assert.equal((await dimensions())[3], size);
-  assert.equal(await js("localStorage.getItem('cracktro-reading-size@/deck/')"), "100");
+  assert.equal(await preference("cracktro-reading-size"), "100");
   await navigate("?view=reading&check=size-reset#feature-data-story");
   assert.equal(await js(`${sizeSelect}.value`), "100");
   assert.equal((await dimensions())[3], size);
@@ -283,7 +286,7 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
   assert.equal(await js("document.activeElement.classList.contains('cr-ct-a11y-launch')"), true);
   await navigate("?view=reading#feature-data-story");
   assert.equal(await js(readMode), "reading");
-  assert.equal(await js("localStorage.getItem('cracktro-display-mode@/deck/')"), "stage");
+  assert.equal(await preference("cracktro-display-mode"), "stage");
   await navigate("?view=reading&slide=feature-interaction&kiosk=1");
   assert.equal(await js("location.search + location.hash"), "?view=reading#feature-interaction");
   assert.equal(await js("document.body.classList.contains('lobby')"), false);
@@ -323,12 +326,12 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
   assert.equal(await js("!!document.querySelector('.cr-ct-a11y-launch')"), false);
   await navigate("?view=stage#feature-data-story");
   assert.equal(await js("CracktroDeck.deck().setView('reading')"), "reading");
-  assert.equal(await js("localStorage.getItem('cracktro-display-mode@/deck/')"), "reading");
+  assert.equal(await preference("cracktro-display-mode"), "reading");
   await navigate("?check=remembered#feature-data-story");
   assert.equal(await js(readMode), "reading");
   await navigate("?view=stage&check=forced-colors#feature-data-story");
   assert.equal(await js(readMode), "stage");
-  assert.equal(await js("localStorage.getItem('cracktro-display-mode@/deck/')"), "reading");
+  assert.equal(await preference("cracktro-display-mode"), "reading");
   await send("Page.addScriptToEvaluateOnNewDocument", { source: `
     if (location.search.includes('check=demo-voice')) {
       const voice = { name: 'Fixture', lang: 'en-US', localService: true };
