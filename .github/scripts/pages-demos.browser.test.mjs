@@ -78,6 +78,25 @@ test("the starter directory opens staged demos in new tabs with working presente
   await demo.goto(new URL("#balance-the-mix", gan).href);
   const mix = demo.locator(".slide.active").getByRole("slider", { name: /Generator mix/ });
   assert.equal(await mix.inputValue(), "75");
+  assert.equal(await demo.evaluate(() => CracktroDeck.deck().soundState().available), false);
+  await demo.goto(new URL("?score=1#balance-the-mix", gan).href);
+  await demo.waitForFunction(() => !!window.CracktroSoundtrack, null, { timeout: 7500 });
+  const score = demo.getByRole("button", { name: /Score off/ });
+  assert.equal(await score.getAttribute("aria-pressed"), "false");
+  await score.click();
+  await demo.evaluate(() => {
+    window.levels = [];
+    const automate = AudioParam.prototype.setTargetAtTime;
+    AudioParam.prototype.setTargetAtTime = function (value, time, smooth) {
+      levels.push(value);
+      return automate.call(this, value, time, smooth);
+    };
+  });
+  await mix.press("Home");
+  await demo.waitForFunction(() => levels.at(-2) === 0 && levels.at(-1) > 0, null, { timeout: 7500 });
+  await mix.press("End");
+  await demo.waitForFunction(() => levels.at(-2) > 0 && levels.at(-1) === 0, null, { timeout: 7500 });
+  await demo.close();
 
   const gustCard = page.locator(".slide.active").getByRole("link", { name: /The Weight of a Gust/ });
   assert.equal(await gustCard.getAttribute("href"), "./demos/wanninkhof/");

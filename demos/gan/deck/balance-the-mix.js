@@ -95,8 +95,10 @@ window.CracktroDeck.slide({
     );
 
     const percent = fraction => `${Number((100 * fraction).toFixed(1))}%`;
+    let mix;
     const paint = (a, state) => {
       const shares = [a, 100 - a];
+      mix = { "--ink-a": shares[0] / 100, "--ink-b": shares[1] / 100 };
       const scores = shares.map(share => 50 / (50 + share));
       cards.forEach((card, i) => {
         const share = shares[i] / 100;
@@ -127,6 +129,7 @@ window.CracktroDeck.slide({
     });
     return {
       el, group:"game", stepNav:true,
+      ambientInputs: () => mix,
       ...stepper(1, {
         el,
         describe:["Match the generator to the 50/50 data mix. Both optimal real scores become 50 percent."],
