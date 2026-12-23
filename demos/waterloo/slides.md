@@ -1066,6 +1066,46 @@ devices: direct-labels, annotation
 
 docs: refresh/claims.md
 
+### Charge! {#up-the-ridge}
+
+#### Summary
+
+Ride up Mont-Saint-Jean with the French cavalry. The camera drops from above the ranks to the height of a rider as the guns open fire.
+
+#### Keywords
+
+French cavalry, Mont-Saint-Jean, gallop, powder smoke
+
+#### Captions
+
+- First you hear the hooves. Then the guns drown them out.
+- Nearly ten thousand is an estimate for all the waves together.
+
+#### Steps
+
+- The camera races up the slope between the riders as the guns fire from the crest.
+
+#### Reading
+
+[{"type":"text","text":"The view sweeps down among French cavalry galloping uphill. Tricolours bob above the ranks. Hooves thunder on both sides."},{"type":"text","text":"Cannon flash along the crest. Mud flies up beside the horses. The riders plunge into rolling powder smoke."}]
+
+#### Visualization
+
+slide-type: concept
+techniques: 3d:hidden-depth-reveal
+composition: sequential
+animation: staged-transition
+
+#### Bibliography
+
+- ref: wikipedia-waterloo
+  role: counterpoint
+  claim: About 9,000 horsemen, a disputed total.
+
+#### Evidence
+
+docs: refresh/claims.md
+
 ### Nine thousand horsemen meet a wall {#horses-and-squares}
 
 #### Summary
