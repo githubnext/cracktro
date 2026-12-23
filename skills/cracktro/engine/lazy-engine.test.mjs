@@ -29,6 +29,28 @@ test("only built-in engine IDs can request scripts", () => {
   assert.equal(scripts.length, 0);
 });
 
+test("a cold 3D export waits for entry and forwards only the current visit's graph sample", async () => {
+  const calls = [];
+  const el = { append() {} };
+  const hooks = window.CracktroDeck.scene3D(el, {});
+  hooks.enter(1);
+  hooks.tick(0, { t: 1 });
+  const cancelled = hooks.still();
+  hooks.leave(1);
+  hooks.enter(1);
+  assert.ok(hooks.remaining());
+  hooks.tick(0, { t: 2 });
+  const capture = hooks.still();
+  register("cracktro3d.js", "Cracktro3D");
+  window.Cracktro3D.slide = host => {
+    assert.equal(host, el);
+    return { tick: (_, frame) => calls.push(frame.t), still: () => calls.push("still") };
+  };
+  await Promise.all([cancelled, capture]);
+  assert.deepEqual(calls, [2, "still"]);
+  assert.equal(hooks.remaining(), 0);
+});
+
 test("concurrent visits share one script, skip departed visits, and forward only the latest direction", async () => {
   const calls = [];
   const config = options(base => {

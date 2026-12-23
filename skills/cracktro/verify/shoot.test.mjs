@@ -6,7 +6,7 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { captureSlides, launchBrowser, loadPlaywright, parseCLI, selectSlides, screenshotURL, shoot, walkSlides, withBrowserPage, withDeckPage, writeMosaic } from "./shoot.mjs";
+import { captureSlides, launchBrowser, loadPlaywright, parseCLI, resizeFrames, selectSlides, screenshotURL, shoot, walkSlides, withBrowserPage, withDeckPage, writeMosaic } from "./shoot.mjs";
 import { preflightBrowser } from "./preflight.mjs";
 import { serve } from "../perf/perf.mjs";
 
@@ -163,7 +163,15 @@ test("CLI validates URLs, ids and safety options", () => {
   assert.equal(options.maxSteps, 17);
   assert.equal(parseCLI(["http://localhost:4321/talk/", "--theme", "dark"]).theme, "dark");
   assert.match(parseCLI(["http://localhost:4321/talk/", "--mosaic", "overview.png"]).mosaic, /overview\.png$/);
+  assert.equal(parseCLI(["http://localhost:4321/talk/", "--image-width", "640"]).imageWidth, 640);
+  assert.deepEqual(
+    (({ imageWidth, mosaicWidth }) => ({ imageWidth, mosaicWidth }))(parseCLI(["http://localhost:4321/talk/", "--image-width", "640", "--mosaic", "overview.png", "--mosaic-width", "960"])),
+    { imageWidth: 640, mosaicWidth: 960 },
+  );
   assert.throws(() => parseCLI(["http://localhost:4321/talk/", "--mosaic", "overview.jpg"]), /\.png file/);
+  assert.throws(() => parseCLI(["http://localhost:4321/talk/", "--image-width", "1281"]), /no greater than 1280/);
+  assert.throws(() => parseCLI(["http://localhost:4321/talk/", "--mosaic-width", "960"]), /requires --mosaic/);
+  assert.throws(() => parseCLI(["http://localhost:4321/talk/", "--mosaic", "overview.png", "--mosaic-width", "0"]), /positive integer/);
   assert.throws(() => parseCLI([]), /URL is required/);
   assert.throws(() => parseCLI(["javascript:alert(1)"]), /must use/);
   assert.throws(() => parseCLI(["https://example.test/", "--theme", "sepia"]), /--theme must be light or dark/);
@@ -280,6 +288,43 @@ test("walking fails on unbounded onNext instead of looping forever", async () =>
   assert.equal(page.shots.length, 3);
 });
 
+test("frame downsampling preserves the rendered layout and writes the requested pixel width", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "cracktro-resize-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const path = join(dir, "frame.png");
+  await writeFile(path, "source");
+  const originalImage = globalThis.Image, originalDocument = globalThis.document;
+  const draws = [];
+  globalThis.Image = class {
+    naturalWidth = 1280;
+    naturalHeight = 720;
+    async decode() {}
+  };
+  globalThis.document = {
+    createElement() {
+      return {
+        getContext: () => ({ drawImage: (...args) => draws.push(args) }),
+        toDataURL: () => `data:image/png;base64,${Buffer.from("downsampled").toString("base64")}`,
+      };
+    },
+  };
+  let closed = false;
+  const browser = { async newPage() {
+    return { async evaluate(fn, args) { return fn(args); }, async close() { closed = true; } };
+  } };
+  try {
+    await resizeFrames(browser, [{ path }], 640);
+  } finally {
+    if (originalImage === undefined) delete globalThis.Image;
+    else globalThis.Image = originalImage;
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+  }
+  assert.deepEqual(draws[0].slice(1), [0, 0, 640, 360]);
+  assert.equal(await readFile(path, "utf8"), "downsampled");
+  assert.equal(closed, true);
+});
+
 test("mosaic captures stage-only final builds for every slide, including headers, in deck order", async t => {
   const dir = await mkdtemp(join(tmpdir(), "cracktro-mosaic-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -299,11 +344,16 @@ test("mosaic captures stage-only final builds for every slide, including headers
     async screenshot({ path, type }) { assert.equal(type, "png"); assert.equal(path, join(dir, "all.png")); },
     async close() { closed++; },
   };
-  let launches = 0;
-  const browser = { async newPage() { return launches++ ? compositor : page; }, async close() { closed++; } };
+  let launches = 0, mosaicViewport;
+  const browser = { async newPage(options) {
+    if (!launches++) return page;
+    mosaicViewport = options.viewport;
+    return compositor;
+  }, async close() { closed++; } };
   page.context = () => ({ browser: () => browser });
-  const result = await shoot({ url: "https://example.test/", chromium: { launch: async () => browser }, outDir: dir, mosaic: join(dir, "all.png"), log() {} });
+  const result = await shoot({ url: "https://example.test/", chromium: { launch: async () => browser }, outDir: dir, mosaic: join(dir, "all.png"), mosaicWidth: 960, log() {} });
   assert.deepEqual(result, { slides: 3, frames: 6 });
+  assert.equal(mosaicViewport.width, 960);
   assert.deepEqual(tiles.map(tile => tile.label), ["1. title (step 0)", "2. header (step 2)", "3. last (step 1)"]);
   assert.ok(page.shots.every(shot => shot.state.settled));
   assert.equal(closed, 2);
@@ -317,6 +367,12 @@ test("mosaic rejects empty or oversized inventories and closes its page on image
   const broken = { async newPage() { return { async evaluate() {}, async close() { closed = true; } }; } };
   await assert.rejects(writeMosaic(broken, [{ path: new URL("./missing-mosaic-frame.png", import.meta.url) }], join(tmpdir(), "missing-mosaic.png")), /ENOENT/);
   assert.equal(closed, true);
+});
+
+test("shoot rejects invalid dimensions before opening a browser", async () => {
+  const chromium = { async launch() { assert.fail("must reject before launching"); } };
+  await assert.rejects(shoot({ url: "https://example.test/", chromium, imageWidth: 0 }), /--image-width must be a positive integer/);
+  await assert.rejects(shoot({ url: "https://example.test/", chromium, mosaicWidth: 960 }), /--mosaic-width requires --mosaic/);
 });
 
 test("the shared harness catches console and page errors from initial navigation through the visit", async () => {
