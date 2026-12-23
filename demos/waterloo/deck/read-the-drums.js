@@ -5,6 +5,7 @@ window.CracktroDeck.slide({
     .drum-sheet { position: absolute; inset: 214px 64px auto; display: grid; gap: 14px; }
     .drum-score { display: grid; grid-template-columns: 376px 1fr; gap: 14px 24px; }
     .drum-player { grid-row: span 3; position: relative; overflow: hidden; }
+    .drum-player [role=img] { position: absolute; inset: 0; }
     .drum-sheet .wl-controls { display: grid; grid-template-columns: 260px 130px 1fr; gap: 20px; padding: 18px 22px; border-left: 8px solid var(--line); }
     .drum-sheet .wl-controls:has([aria-pressed=true]) { border-color: var(--gold); }
     .drum-sheet strong { display: block; font-size: 40px; }
@@ -28,7 +29,8 @@ window.CracktroDeck.slide({
     const signs = ["–", "•", "●", "F", "r", "R", "="];
     const names = ["rest", "tap", "accent", "flam", "short roll", "held roll", "hold"];
     const status = h("p", { role: "status" });
-    const host = h("div", { class: "drum-player", role: "img", "aria-label": "A French drummer plays the highlighted strokes." });
+    const host = h("div", { role: "img", "aria-label": "A French drummer plays the highlighted strokes." });
+    const button = h("button", { type: "button", hidden: true, id: "drummer-portrait", "aria-label": "View the drummer’s uniform" });
     const graph = {
       operators: {
         drum: { op: "Loop", params: { host: true }, context: { "--drum-slot": "expr:beat * 2" } },
@@ -151,7 +153,7 @@ window.CracktroDeck.slide({
       h("header", { class: "wl-head" }, h("p", { class: "wl-kicker" }, "Battlefield signals / Tambours"), h("h2", {}, "Three orders on one drum")),
       h("div", { class: "drum-sheet" },
         h("div", { class: "drum-key" }, h("span", {}, `Loop a call · ${bpm} bpm`), h("span", {}, "Two bars · two squares per beat")),
-        h("div", { class: "drum-score" }, host, rows.map(item => item.el)),
+        h("div", { class: "drum-score" }, h("div", { class: "drum-player" }, host, button), rows.map(item => item.el)),
         h("div", { class: "drum-key" }, names.map((name, i) => h("span", {}, `${signs[i]} `, h("span", {}, name)))),
         h("details", {}, h("summary", {}, "The drummers behind the calls"), h("div", { class: "drum-stories" },
           h("p", {}, h("b", {}, "How young? "), "At least one British drummer at Waterloo was just 14. Most were adults: the ",
@@ -163,6 +165,7 @@ window.CracktroDeck.slide({
         status));
     const view = scene(el, {
       host, brush: Brush, layers: { figure: { capacity: 64 } },
+      subject: { button, centre: [0, .68, .15], size: [.7, 1.36, .7] },
       camera: () => ({ position: [.66, 1.52, 2.65], target: [0, .73, .13], fov: 33 }),
       light: () => "noon",
       paint({ figure }) {

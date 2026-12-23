@@ -260,11 +260,20 @@ export function inspectImageBundle(deck, ids, source = deck) {
     throw new Error("missing-provenance: missing or stale images.js; run build/cli.mjs --images");
   if (!/<script\b[^>]*\bsrc=["'](?:\.\/)?images\.js["']/i.test(readFileSync(join(deck, "index.html"), "utf8")))
     throw new Error("missing-provenance: load images.js before slide scripts");
+  return manifest;
 }
 
 export function inspectDeck(deck, slides, slidesFile = "slides.md") {
   const { source, metadata, ids, groups, headers, order, warnings, titleErrors } = inspectBands(deck, slides);
-  if (deck) inspectImageBundle(deck, ids);
+  if (deck) {
+    const manifest = inspectImageBundle(deck, ids);
+    for (const slide of slides) for (const citation of slide.bibliography ?? []) {
+      if (citation.display !== "historical") continue;
+      const asset = manifest?.assets.find(item => item.id === citation.ref);
+      if (asset?.source !== "authentic" || !asset.slides.includes(slide.id))
+        throw new Error(`#${slide.id}: historical image ${citation.ref} needs a matching authentic images.json asset for this slide`);
+    }
+  }
   warnings.push(...titleErrors);
   const bandIds = new Set(groups.values());
   if (record(metadata.bands) && bandIds.size) for (const band of Object.keys(metadata.bands)) {

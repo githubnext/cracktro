@@ -77,6 +77,8 @@ window.WaterlooStage = services => {
     const count = beats.length - 1;
     const description = h("p", { class: "wl-description", id: `description-${id}` });
     const host = h("div", { class: "wl-view", role: "img", "aria-labelledby": `description-${id}` }, description, cfg.overlay?.el ?? null);
+    const subject = cfg.subject && h("button", { type: "button", hidden: true,
+      id: `${id}-subject`, "aria-label": cfg.subject.label });
     const tags = labels.map(label => h("span", { class: `wl-tag ${label.cls ?? ""}`, hidden: true }, label.text));
     const clock = beats.some(beat => beat.time) ? marchClock(beats[0]) : null;
     const field = notes.length ? fieldNotes(notes) : null;
@@ -84,7 +86,7 @@ window.WaterlooStage = services => {
     const right = side || field ? h("div", { class: "wl-right" }, side ?? null, field?.el ?? null) : null;
     const beatTag = h("b", { class: "wl-when" }), line = h("p", { class: "wl-line" }), order = h("p", { class: "wl-drums" });
     const el = h("section", { class: `slide wl wl-${id}`, "data-battle": battle ? "" : null }, host,
-      h("div", { class: "wl-tags" }, tags),
+      subject, h("div", { class: "wl-tags" }, tags),
       h("header", { class: "wl-head" }, kicker ? h("p", { class: "wl-kicker" }, kicker) : null, h("h2", {}, title)),
       clock?.el ?? null, right,
       h("div", { class: "wl-foot" }, trap?.el ?? null, controls, h("div", { class: "wl-say" }, beatTag, h("div", {}, line, order)), foot ? h("p", { class: "wl-source" }, foot) : null));
@@ -138,6 +140,8 @@ window.WaterlooStage = services => {
     }
     const view = V.scene(el, {
       host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
+      subject: subject && { button: subject, centre: cfg.subject.centre, size: cfg.subject.size,
+        visible: () => !cfg.subject.visible || cfg.subject.visible(k) },
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
       paintAmbient(brushes, sample) {
@@ -192,16 +196,19 @@ window.WaterlooStage = services => {
   }
 
   function bust(id, description, paint, { position, target, pixel, capacity }) {
-    const host = h("div", { class: "bust", role: "img", "aria-labelledby": `${id}-description` },
+    const host = h("div", { class: "bust-image", role: "img", "aria-labelledby": `${id}-description` },
       h("p", { class: "wl-description", id: `${id}-description` }, description));
+    const button = h("button", { type: "button", hidden: true, id: `${id}-portrait`,
+      "aria-label": id === "napoleon" ? "View Napoleon’s portrait" : "View the grenadier’s uniform" });
     const mount = el => V.scene(el, {
       host, brush: V.Brush, layers: { figure: { capacity } }, pixel,
+      subject: { button, centre: target, size: id === "napoleon" ? [47, 45, 16] : [36, 58, 20] },
       paint({ figure }) { paint(figure.begin()); figure.end(); },
       camera: () => ({ position, target, fov: 24 }),
       light: () => ({ ...V.lights.noon, dir: [-.6, .7, .85], fog: [250, 500], top: V.lights.dusk.top, low: V.lights.dusk.low }),
       disc: { at: target.map((v, i) => v - position[i]), size: .18 },
     });
-    return { host, mount };
+    return { host: h("div", { class: "bust" }, host, button), mount };
   }
 
   const guess = { value: 0 };

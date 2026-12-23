@@ -42,6 +42,17 @@
       background: var(--ink); color: var(--text); font: 500 30px/1.3 var(--sans); overflow: hidden; }
     .slide.wl :where(h1,h2,h3,p,ul,ol) { margin: 0; padding: 0; color: inherit; text-transform: none; letter-spacing: 0; }
     .wl [hidden] { display: none !important; }
+    .slide .cr-historical { color: #f2c230; }
+    .slide :is(.cr-historical,.cr-historical button,.cr-historical svg) { background: #181827; }
+    .slide.bh .cr-historical { bottom: 37%; right: 5%; width: 300px; }
+    .wl-title .cr-historical { bottom: 22%; }
+    :is(.wl-reach-and-rate,.wl-read-the-drums,.wl-theories) .cr-historical { top: 36px; bottom: auto; }
+    .wl-reach-and-rate .cr-historical { right: 550px; }
+    :is(.wl-the-hill-is-a-trap,.wl-one-cube-ten-men) .cr-historical { top: 16px; bottom: auto; }
+    .wl-before-elba .cr-historical { left: 600px; top: 202px; bottom: auto; }
+    .wl-grognards .cr-historical { right: 646px; bottom: 454px; }
+    .wl .bust { z-index: 1; }
+    .wl .bust-image { position: absolute; inset: 0; }
     .wl .wl-view { position: absolute; inset: 0; }
     .wl .wl-description { position: absolute; left: 6%; top: 34%; width: 60%; font-size: 42px; }
     .wl .wl-world[data-rendered] + .wl-description { display: none; }

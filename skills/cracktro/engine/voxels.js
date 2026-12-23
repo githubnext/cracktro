@@ -1,6 +1,6 @@
 // One opaque, depth-writing proxy per geometry-free Cracktro3D node.
 import { Scene } from "./cracktro3d.js";
-import { createProgram, finite, prepareShader, record } from "./shader-program.js";
+import { checkVector, createProgram, finite, prepareShader, record } from "./shader-program.js";
 import { atlasLayout, atlasPixels, count, dimensions, LIMITS } from "./voxel-bricks.js";
 import { BrickPatches, snapshotRouter, uploadPatches } from "./voxel-patches.js";
 import { AtlasWriter, prepareWriter, register, writerSpec } from "./voxel-writer.js";
@@ -407,6 +407,87 @@ export function compile(spec, baseOptions = {}) {
   };
 }
 
+const subjectCSS = `
+  button.cr-voxel-subject {
+    position: absolute; margin: 0; padding: 0; border: 0; border-radius: 45% / 28%;
+    background: transparent; cursor: zoom-in; pointer-events: auto;
+  }
+  button.cr-voxel-subject:is(:hover, :focus-visible) {
+    box-shadow: inset 0 0 32px #ffda7599, 0 0 24px 6px #ffc247aa;
+  }
+  button.cr-voxel-subject:focus-visible { outline: 4px solid white; outline-offset: -4px; }
+  @media (forced-colors: active) { button.cr-voxel-subject { display: none; } }
+`;
+
+/**
+ * @typedef {[number, number, number] | Float32Array} VoxelPoint
+ * @typedef {{button: HTMLButtonElement, centre: VoxelPoint | (() => VoxelPoint),
+ *   size: VoxelPoint, visible?: () => boolean}} VoxelSubject
+ * @typedef {{canvas: HTMLCanvasElement, project(point: VoxelPoint): [number, number] | null}} SubjectContext
+ */
+
+/** @param {SubjectContext} ctx @param {VoxelSubject} subject */
+function subjectBounds(ctx, { centre, size, visible }) {
+  if (visible && !visible()) return null;
+  const point = typeof centre === "function" ? centre() : centre;
+  checkVector(point, 3, "voxel subject centre");
+  const [x,y,z] = point, [w,h,d] = size;
+  const { clientWidth: width, clientHeight: height } = ctx.canvas;
+  let left = width, top = height, right = 0, bottom = 0;
+  for (const dx of [-w/2,w/2]) for (const dy of [-h/2,h/2]) for (const dz of [-d/2,d/2]) {
+    const p = ctx.project([x+dx, y+dy, z+dz]);
+    if (!p) continue;
+    left = Math.min(left, p[0]); right = Math.max(right, p[0]);
+    top = Math.min(top, p[1]); bottom = Math.max(bottom, p[1]);
+  }
+  left = Math.max(0, left); right = Math.min(width, right);
+  top = Math.max(0, top); bottom = Math.min(height, bottom);
+  if (right <= left || bottom <= top) return null;
+  // The displayed scene may be a CSS-scaled, lower-resolution canvas.
+  return { left: `${100*left/width}%`, top: `${100*top/height}%`,
+    width: `${100*(right-left)/width}%`, height: `${100*(bottom-top)/height}%` };
+}
+
+/**
+ * Bind named buttons to world-space boxes in a native Cracktro3D pass.
+ * @param {readonly VoxelSubject[]} targets
+ */
+export function subjects(targets) {
+  if (!Array.isArray(targets)) throw new TypeError("Expected voxel subjects");
+  const ids = new Set();
+  for (const target of targets) {
+    const { button, centre, size, visible } = record(target, "voxel subject", ["button","centre","size","visible"]);
+    if (typeof HTMLButtonElement === "undefined" || !(button instanceof HTMLButtonElement) ||
+        !button.id || ids.has(button.id) || button.type !== "button")
+      throw new TypeError("Expected a unique voxel subject button with an id and type=button");
+    ids.add(button.id);
+    if (typeof centre !== "function") checkVector(centre, 3, "voxel subject centre");
+    checkVector(size, 3, "voxel subject size");
+    if (size.some(v => v <= 0)) throw new RangeError("Expected positive voxel subject size");
+    if (visible !== undefined && typeof visible !== "function") throw new TypeError("Expected voxel subject visibility function");
+  }
+  function hide() {
+    for (const { button } of targets) button.hidden = true;
+  }
+  hide();
+  return {
+    setup() {
+      if (!document.getElementById("cr-voxel-subject-css"))
+        document.head.append(Object.assign(document.createElement("style"), { id: "cr-voxel-subject-css", textContent: subjectCSS }));
+      for (const { button } of targets) button.classList.add("cr-voxel-subject");
+    },
+    /** @param {SubjectContext} ctx */
+    draw(ctx) {
+      const bounds = targets.map(target => subjectBounds(ctx, target));
+      targets.forEach(({ button }, i) => {
+        if (bounds[i]) Object.assign(button.style, bounds[i]);
+        button.toggleAttribute("hidden", !bounds[i]);
+      });
+    },
+    dispose: hide,
+  };
+}
+
 // Sample in local figure units, not elapsed frames: seeks and repeated graph samples agree.
 export function bloodSpill(progress, seed, emit) {
   if (!finite(progress) || !finite(seed) || typeof emit !== "function")
@@ -428,5 +509,5 @@ export function bloodSpill(progress, seed, emit) {
 }
 
 export { register };
-export const CracktroVoxels = Object.freeze({ compile, register, bloodSpill });
+export const CracktroVoxels = Object.freeze({ compile, register, subjects, bloodSpill });
 if (typeof window !== "undefined") window.CracktroVoxels = CracktroVoxels;
