@@ -559,6 +559,35 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("voxel figures glow and open the same plate as the slide thumbnail", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}?lang=en#before-elba`);
+      const active = page.locator(".slide.active");
+      const subject = active.locator(".cr-voxel-subject");
+      const dialog = page.getByRole("dialog");
+      for (const id of ["before-elba", "grognards", "beat-the-charge", "read-the-drums", "the-last-island"]) {
+        await page.evaluate(id => window.CracktroDeck.deck().go(id), id);
+        await page.locator(`.wl-${id}.active .wl-world[data-rendered]`).waitFor();
+        if (id === "the-last-island") {
+          assert.equal(await subject.isVisible(), false);
+          for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowRight");
+        }
+        await subject.hover();
+        assert.notEqual(await subject.evaluate(el => getComputedStyle(el).boxShadow), "none", id);
+        await subject.click();
+        await dialog.waitFor();
+        assert.equal(await dialog.locator("img").getAttribute("src"),
+          await active.locator(".cr-historical img").evaluate(img => img.src), id);
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        await page.waitForFunction(() => document.activeElement.matches(".cr-voxel-subject"));
+      }
+      await page.keyboard.press("ArrowRight");
+      await subject.waitFor({ state: "hidden" });
+    } finally { await page.close(); }
+  });
+
   await t.test("French resources cover every slide and step, including dynamic accessible text", async () => {
     const readJSON = async path => JSON.parse(await readFile(new URL(`waterloo/${path}`, import.meta.url), "utf8"));
     const [manifest, en, fr] = await Promise.all(["localization.json", "locales/en.json", "locales/fr.json"].map(readJSON));
@@ -578,6 +607,16 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       const fallbacks = [];
       await walkSlides(page, slides, { timeout: 20000, async visit({ slide, step }) {
         await page.evaluate(async () => (await window.CracktroDeck.deck().localization).relayout());
+        if (!step && slide.id !== "bibliography") {
+          const plate = page.locator(".slide.active .cr-historical");
+          const { ref, alt, credit } = await plate.evaluate(async el => {
+            const img = el.querySelector("img");
+            await img.decode();
+            return { ref: img.dataset.ctImage, alt: img.alt, credit: el.querySelector("a").hash };
+          });
+          assert.equal(alt, fr[`historical.${ref}`], slide.id);
+          assert.equal(credit, `#bibliography&ref=${ref}`, slide.id);
+        }
         const remaining = await page.evaluate(source => {
           const english = new Set(source), root = document.querySelector(".slide.active");
           const values = [];

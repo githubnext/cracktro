@@ -21,6 +21,22 @@ Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
 the slide map, **M** mutes the soundtrack and sound effects, and **Q** stops
 the motion. At 11:30 in `night-of-rain`, each gun gives a soft boom as it recoils.
 
+## Historical images
+
+Every story slide, including the four chapter headings, has a framed thumbnail.
+Click it or press **Enter** or **Space** when focused to enlarge the plate.
+The two busts, both drummers and the seated Napoleon on St Helena also glow
+on hover or keyboard focus and open the same image. **Escape** returns you to
+the slide. **Source** goes straight to the work in the bibliography.
+
+The 31 [plate records](references/plates.json) identify the artist or credit
+line, print edition and specific scan. Dates refer to the cited editions, not
+necessarily the events or original artwork. The [manifest](images.json) records
+file hashes, transformations, source links and the **US** public-domain basis
+for each reproduction. Check local rights before republication elsewhere.
+Later views and comparative objects are identified in the slide attributions;
+the flintlock photograph, for example, shows a pistol, not a Waterloo musket.
+
 ## Battlefield light
 
 Set a diorama beat's `time` to the local `HH:MM` shown on its march clock.

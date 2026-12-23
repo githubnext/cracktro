@@ -1,0 +1,691 @@
+{
+  "assets": [
+    {
+      "id": "plate-napoleon-1815",
+      "path": "assets/art/napoleon-1815.jpg",
+      "sha256": "851d0bc7553acde6f1b2bdb24c4cb33b27d6e48845bf500f45c375f7962e8ed0",
+      "source": "authentic",
+      "origin": "Étienne Achille Réveil after Horace Vernet. Napoleon in 1815. Étienne Achille Réveil, The Napoleon Gallery (Boston: Estes & Lauriat), 1888. Project Gutenberg eBook 57483 · Plate LXXVII. https://raw.githubusercontent.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/7429b50fe87056e8560344a7fd6ad7c68140ad2f/57483-h/images/ill_077_lg.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1888 print published before 1931). https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/metadata.yaml",
+      "references": [
+        "plate-napoleon-1815",
+        "wikipedia-waterloo",
+        "jardin-waterloo"
+      ],
+      "width": 866,
+      "height": 1000,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "title",
+        "theories"
+      ],
+      "alt": "Napoleon in a bicorne sits astride a pale horse beneath a tree, with a line of troops in the distance."
+    },
+    {
+      "id": "plate-wellington-medallion",
+      "path": "assets/objects/wellington-medallion.jpg",
+      "sha256": "46baa70e46f83c727ea8bf5fddd1e002ac9d722a47f44820e00396852759f806",
+      "source": "authentic",
+      "origin": "Photographer uncredited; reproduced in Stanley C. Johnson's Chats on Military Curios. Bronze medallion of the Duke of Wellington. Stanley C. Johnson, Chats on Military Curios (New York: Frederick A. Stokes Company, [1915]), frontispiece, “Bronze Medallion of the Duke of Wellington.” Internet Archive; Project Gutenberg #48366. https://raw.githubusercontent.com/GITenberg/Chats-on-Military-Curios_48366/c0a818d21379b49b0ba4182fa7e26ceecb687bbe/48366-h/images/i_006.jpg",
+      "rights": "Public domain in the USA: photograph published circa 1915; Project Gutenberg #48366, Public Domain Mark. https://github.com/GITenberg/Chats-on-Military-Curios_48366/blob/c0a818d21379b49b0ba4182fa7e26ceecb687bbe/metadata.yaml",
+      "references": [
+        "plate-wellington-medallion",
+        "nam-waterloo",
+        "roberts-extract",
+        "https://www.gutenberg.org/files/48366/48366-h/48366-h.htm#i_006",
+        "https://archive.org/details/chatsonmilitaryc00johnrich"
+      ],
+      "width": 279,
+      "height": 280,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "count-the-enemy"
+      ],
+      "alt": "A dark bronze medallion shows the Duke of Wellington's profile facing right, with his name curving around the rim."
+    },
+    {
+      "id": "plate-farewell-guard",
+      "path": "assets/art/farewell-guard.jpg",
+      "sha256": "6b0203adc4758784ac86bd6934da26ca8b0701107a581e8432324838e47bd8e5",
+      "source": "authentic",
+      "origin": "After Horace Vernet; print lent by T. & H. Parker. Napoleon’s Farewell to the Old Guard at Fontainebleau. Edward Fraser, The War Drama of the Eagles (London: John Murray), 1912. Project Gutenberg eBook 75293 · Plate i_312. https://raw.githubusercontent.com/GITenberg/The-war-drama-of-the-Eagles-b-Napoleon-s-standard-bearers-on-the-battlefield-in-victory-and-d__75293/4c127488839bd74d01ee37c33a2701a707cadc8c/75293-h/images/i_312.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1912 print published before 1931). https://github.com/GITenberg/The-war-drama-of-the-Eagles-b-Napoleon-s-standard-bearers-on-the-battlefield-in-victory-and-d__75293/blob/4c127488839bd74d01ee37c33a2701a707cadc8c/metadata.yaml",
+      "references": [
+        "plate-farewell-guard",
+        "whe-napoleon",
+        "napoleon-org-grognard"
+      ],
+      "width": 1600,
+      "height": 1206,
+      "transformations": [
+        "Resized from 2388 × 1800 to 1600 × 1206 and re-encoded as JPEG; no crop."
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-road"
+      ],
+      "alt": "Napoleon stands among officers in the palace courtyard as a standard leans towards him."
+    },
+    {
+      "id": "plate-emperor-napoleon",
+      "path": "assets/art/emperor-napoleon.jpg",
+      "sha256": "ecdd240546f69ca358827384a267a4308da0b7ee1f56b77cc630cec77c57b00a",
+      "source": "authentic",
+      "origin": "After François Gérard. Emperor Napoleon. Ida M. Tarbell, The Mentor: Napoleon Bonaparte, serial no. 38 (The Mentor Association), 1913. Project Gutenberg eBook 49810 · Gravure ip_16. https://raw.githubusercontent.com/GITenberg/The-Mentor-Napoleon-Bonaparte-Serial-No-38_49810/beea5c6be76d2ca76706f98cbf99f2fa6e212c44/49810-h/images/i_015.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1913 print published before 1931). https://github.com/GITenberg/The-Mentor-Napoleon-Bonaparte-Serial-No-38_49810/blob/beea5c6be76d2ca76706f98cbf99f2fa6e212c44/metadata.yaml",
+      "references": [
+        "plate-emperor-napoleon",
+        "museums-victoria-napoleon",
+        "whe-napoleon"
+      ],
+      "width": 431,
+      "height": 600,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "before-elba"
+      ],
+      "alt": "Napoleon in coronation robes and a laurel crown holds a sceptre beside the throne."
+    },
+    {
+      "id": "plate-return-elba",
+      "path": "assets/art/return-elba.jpg",
+      "sha256": "6f865b42596c0f06e278ca43f07c399c7b2ea6d35daffe272a37438c75fb08b2",
+      "source": "authentic",
+      "origin": "Étienne Achille Réveil. The Return from Elba. Étienne Achille Réveil, The Napoleon Gallery (Boston: Estes & Lauriat), 1888. Project Gutenberg eBook 57483 · Plate LXXIII. https://raw.githubusercontent.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/7429b50fe87056e8560344a7fd6ad7c68140ad2f/57483-h/images/ill_073_lg.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1888 print published before 1931). https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/metadata.yaml",
+      "references": [
+        "plate-return-elba",
+        "napoleon-org-route",
+        "empire-napoleon-laffrey"
+      ],
+      "width": 1000,
+      "height": 768,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "flight-of-the-eagle"
+      ],
+      "alt": "Soldiers wave their hats and kneel beside a drum as Napoleon raises the flag on the road from Elba."
+    },
+    {
+      "id": "plate-guard-uniform",
+      "path": "assets/art/guard-uniform.jpg",
+      "sha256": "0874cdcaa419e31b6044bded6a05257a74a407792d971607ecf8898e2472abe5",
+      "source": "authentic",
+      "origin": "Lacoste aîné after Hippolyte Bellangé, from Émile Marco de Saint-Hilaire’s Histoire de la Garde impériale. Porte-aigle, Imperial Guard, and Grenadier Sergeant in Parade Uniform. Edward Fraser, The War Drama of the Eagles (London: John Murray), 1912. Project Gutenberg eBook 75293 · Frontispiece, plate i_1. https://raw.githubusercontent.com/GITenberg/The-war-drama-of-the-Eagles-b-Napoleon-s-standard-bearers-on-the-battlefield-in-victory-and-d__75293/4c127488839bd74d01ee37c33a2701a707cadc8c/75293-h/images/i_001.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1912 print published before 1931). https://github.com/GITenberg/The-war-drama-of-the-Eagles-b-Napoleon-s-standard-bearers-on-the-battlefield-in-victory-and-d__75293/blob/4c127488839bd74d01ee37c33a2701a707cadc8c/metadata.yaml",
+      "references": [
+        "plate-guard-uniform",
+        "napoleon-org-grognard",
+        "larousse-grognard"
+      ],
+      "width": 1091,
+      "height": 1600,
+      "transformations": [
+        "Resized from 1884 × 2762 to 1091 × 1600 and re-encoded as JPEG; no crop."
+      ],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "grognards",
+        "rally-to-the-flag"
+      ],
+      "alt": "An eagle bearer carries the flag beside a saluting grenadier sergeant. Both wear tall plumed bearskins."
+    },
+    {
+      "id": "plate-before-waterloo",
+      "path": "assets/art/before-waterloo.jpg",
+      "sha256": "8c3afa31c630218b3e7d1421d7f6badff554f91504c3a222f44716d874af6a3f",
+      "source": "authentic",
+      "origin": "After a lithograph by Nicolas-Toussaint Charlet. Before Waterloo. Ida M. Tarbell, A Life of Napoleon Bonaparte (New York: McClure, Phillips & Co.), 1905. Project Gutenberg eBook 59322 · p. 270. https://raw.githubusercontent.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/124bbaef248d83ba673fc79b51ee856bf3276eb3/59322-h/images/i_270.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1905 print published before 1931). https://github.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/blob/124bbaef248d83ba673fc79b51ee856bf3276eb3/metadata.yaml",
+      "references": [
+        "plate-before-waterloo",
+        "wikipedia-waterloo",
+        "wheeler-demaree-weather"
+      ],
+      "width": 476,
+      "height": 671,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "night-of-rain"
+      ],
+      "alt": "Napoleon stands under trees in a sweeping coat, with a campfire glowing in the distance."
+    },
+    {
+      "id": "plate-cuirassiers",
+      "path": "assets/plates/cuirassiers.png",
+      "sha256": "4e1bf28bcca699fd03355f00c2fba511a3ebc4ea9e3a5d79608eeb2a4a9a23f3",
+      "source": "authentic",
+      "origin": "P. Sellier after Benjamin Zix. Cuirassiers. Jacques Fricasse, Journal de marche du sergent Fricasse, 1792–1802, ed. Lorédan Larchey (Paris). BnF/Gallica; Project Gutenberg #31988 · Plate XVIII. https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/31988-h/images/018.png",
+      "rights": "Public domain in the USA. Published in 1882, before 1931; Project Gutenberg rights record. https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/metadata.yaml",
+      "references": [
+        "plate-cuirassiers",
+        "french-supplies-1809"
+      ],
+      "width": 366,
+      "height": 400,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "whats-in-the-cask"
+      ],
+      "alt": "Two French cavalrymen sit at a table in Alsace. One sits on a barrel."
+    },
+    {
+      "id": "plate-projectiles",
+      "path": "assets/plates/projectiles.jpg",
+      "sha256": "7b14f7218abf27e388b5d493649a599bf79f7df505a5ca0168e06702f618669c",
+      "source": "authentic",
+      "origin": "Albert Manucy, National Park Service. Eighteenth century projectiles. Artillery Through the Ages, National Park Service Interpretive Series, History No. 3 (U.S. Government Printing Office, 1956 reprint). Project Gutenberg #20483 · Figure 41. https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/20483-h/images/img041.jpg",
+      "rights": "Public domain in the USA. U.S. National Park Service drawing by a federal employee; Project Gutenberg #20483. https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/metadata.yaml",
+      "references": [
+        "plate-projectiles",
+        "age-of-revolution-round-shot"
+      ],
+      "width": 500,
+      "height": 592,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "cannon-versus-mud"
+      ],
+      "alt": "The solid round shot at upper left is shown alongside shells, grape shot and canister."
+    },
+    {
+      "id": "plate-volcanoes",
+      "path": "assets/plates/volcanoes.jpg",
+      "sha256": "3afa15fcd055ef28f50dbace374ec74e0818703ba291c3c62a54f98e3d75df39",
+      "source": "authentic",
+      "origin": "Edwin J. Houston (author; map engraver’s imprint indistinct). Map of the World, Showing Location of Active and Recently Extinct Volcanoes. Edwin J. Houston, The Wonder Book of Volcanoes and Earthquakes (Frederick A. Stokes). Project Gutenberg #43320 · Figure 24, p. 150. https://github.com/GITenberg/The-Wonder-Book-of-Volcanoes-and-Earthquakes_43320/blob/2ed9f099b6509e8b63fb9a6d0f33af8b89ccf8d8/43320-h/images/i_170g.jpg",
+      "rights": "Public domain in the USA. Published in 1907, before 1931; Project Gutenberg rights record. https://github.com/GITenberg/The-Wonder-Book-of-Volcanoes-and-Earthquakes_43320/blob/2ed9f099b6509e8b63fb9a6d0f33af8b89ccf8d8/metadata.yaml",
+      "references": [
+        "plate-volcanoes",
+        "noaa-tambora"
+      ],
+      "width": 1410,
+      "height": 800,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "year-without-summer"
+      ],
+      "alt": "A chain of dots marking volcanoes curves through the Indonesian islands."
+    },
+    {
+      "id": "plate-commanders",
+      "path": "assets/art/commanders.jpg",
+      "sha256": "f81dfcaeb1bb6c18d48aeac73378c7bf1177b871e7dea10701d6a98943f7f8b7",
+      "source": "authentic",
+      "origin": "Uncredited engraver in Edward Cotton’s A Voice from Waterloo. Napoleon and Wellington. Edward Cotton, A Voice from Waterloo, 6th ed. (London: B. Green; title page dated 1862, catalogue lists 1877), 1862. Project Gutenberg eBook 69670 · Frontispiece. https://raw.githubusercontent.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/69670-h/images/frontispiece.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1862 print published before 1931). https://github.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/blob/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/metadata.yaml",
+      "references": [
+        "plate-commanders",
+        "wikipedia-waterloo",
+        "roberts-extract"
+      ],
+      "width": 650,
+      "height": 388,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-trap"
+      ],
+      "alt": "Paired oval portraits show Napoleon in his bicorne and Wellington in a high-collared uniform."
+    },
+    {
+      "id": "plate-field",
+      "path": "assets/plates/field.jpg",
+      "sha256": "1f0f75e12c72431ae21b553610a2a11d3ef77820209b64c03863536009051e30",
+      "source": "authentic",
+      "origin": "Geo. H. Walker & Co., Boston (lithography). Plan of the Field of Waterloo, 1815. John Codman Ropes, The Campaign of Waterloo, 3rd ed. (Charles Scribner’s Sons). Project Gutenberg #56995 · Map 13, 11:15 a.m. · after Craän (1817), the Belgian survey (1882) and Siborne’s Waterloo Letters. https://github.com/GITenberg/The-Campaign-of-Waterloo-A-Military-History-Third-Edition_56995/blob/1047d065497c2cab1d2a59d920b5614d6f47f728/56995-h/images/i_c_map_2.jpg",
+      "rights": "Public domain in the USA. Published in 1893, before 1931; Project Gutenberg rights record. https://github.com/GITenberg/The-Campaign-of-Waterloo-A-Military-History-Third-Edition_56995/blob/1047d065497c2cab1d2a59d920b5614d6f47f728/metadata.yaml",
+      "references": [
+        "plate-field",
+        "britannica-terrain"
+      ],
+      "width": 1200,
+      "height": 1012,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-hill-is-a-trap"
+      ],
+      "alt": "Red and dark lines of troops face each other across a valley marked by closely spaced contours."
+    },
+    {
+      "id": "plate-flintlock-action",
+      "path": "assets/objects/flintlock-action.jpg",
+      "sha256": "afaa1a576e2911cbace2fced6e47dea70868ae8524724c077d8232149bec71a4",
+      "source": "authentic",
+      "origin": "Photographer uncredited; reproduced in Stanley C. Johnson's Chats on Military Curios. The lock of a flintlock pistol. Stanley C. Johnson, Chats on Military Curios (New York: Frederick A. Stokes Company, [1915]), p. 77, lower photograph, “The Action Part of the Above,” below “A Flint-Lock Pistol.” Internet Archive; Project Gutenberg #48366. https://raw.githubusercontent.com/GITenberg/Chats-on-Military-Curios_48366/c0a818d21379b49b0ba4182fa7e26ceecb687bbe/48366-h/images/i_077b.jpg",
+      "rights": "Public domain in the USA: photograph published circa 1915; Project Gutenberg #48366, Public Domain Mark. https://github.com/GITenberg/Chats-on-Military-Curios_48366/blob/c0a818d21379b49b0ba4182fa7e26ceecb687bbe/metadata.yaml",
+      "references": [
+        "plate-flintlock-action",
+        "mhn-brown-bess",
+        "nps-brown-bess",
+        "https://www.gutenberg.org/files/48366/48366-h/48366-h.htm#i_077b",
+        "https://archive.org/details/chatsonmilitaryc00johnrich"
+      ],
+      "width": 350,
+      "height": 233,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "sixty-paces"
+      ],
+      "alt": "Close-up of a pistol's flintlock, with the raised cock and hinged steel above the trigger."
+    },
+    {
+      "id": "plate-trajectories",
+      "path": "assets/plates/trajectories.jpg",
+      "sha256": "eccf3063341137ea4a26bfcc19da616aab0b119c558e464cbc06b65239de4ab5",
+      "source": "authentic",
+      "origin": "Albert Manucy, National Park Service. Trajectories. Artillery Through the Ages, National Park Service Interpretive Series, History No. 3 (U.S. Government Printing Office, 1956 reprint). Project Gutenberg #20483 · Figure 22. https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/20483-h/images/img022.jpg",
+      "rights": "Public domain in the USA. U.S. National Park Service drawing by a federal employee; Project Gutenberg #20483. https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/metadata.yaml",
+      "references": [
+        "plate-trajectories",
+        "johnson-ricochet"
+      ],
+      "width": 400,
+      "height": 124,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "reach-and-rate"
+      ],
+      "alt": "The gun follows a flatter arc than the howitzer and mortar."
+    },
+    {
+      "id": "plate-french-gun",
+      "path": "assets/plates/french-gun.jpg",
+      "sha256": "d1a3d906315dae06293da6f6bfd56f453a4c6c0efe9e3bca7f81e5063970b5bf",
+      "source": "authentic",
+      "origin": "Albert Manucy, National Park Service. French 12-pounder field gun (c. 1780). Artillery Through the Ages, National Park Service Interpretive Series, History No. 3 (U.S. Government Printing Office, 1956 reprint). Project Gutenberg #20483 · Figure 9. https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/20483-h/images/img009.jpg",
+      "rights": "Public domain in the USA. U.S. National Park Service drawing by a federal employee; Project Gutenberg #20483. https://github.com/GITenberg/Artillery-Through-the-AgesA-Short-Illustrated-History-of-Cannon-Emphasizing-Types-Used-in-Ame__20483/blob/f6681aecafc0134fae58b1f34dc74bd731e79276/metadata.yaml",
+      "references": [
+        "plate-french-gun",
+        "wikipedia-canon-de-12"
+      ],
+      "width": 400,
+      "height": 158,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "one-french-gun"
+      ],
+      "alt": "A long barrel rests between spoked wheels, with the trail of the carriage reaching the ground behind."
+    },
+    {
+      "id": "plate-tambour",
+      "path": "assets/plates/tambour.png",
+      "sha256": "2deb247d7fadb2e4e1f075b4598577d4b09b307b7c51c253e436b2e896eb4424",
+      "source": "authentic",
+      "origin": "P. Sellier after an Augsburg engraving of 1802. Tambour. Jacques Fricasse, Journal de marche du sergent Fricasse, 1792–1802, ed. Lorédan Larchey (Paris). BnF/Gallica; Project Gutenberg #31988 · Plate XIII · BnF, Estampes OB 32 A. https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/31988-h/images/013.png",
+      "rights": "Public domain in the USA. Published in 1882, before 1931; Project Gutenberg rights record. https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/metadata.yaml",
+      "references": [
+        "plate-tambour",
+        "bnf-tambours"
+      ],
+      "width": 314,
+      "height": 500,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "beat-the-charge",
+        "read-the-drums"
+      ],
+      "alt": "A young French drummer carries a large rope-tension drum over his shoulder."
+    },
+    {
+      "id": "plate-belgium",
+      "path": "assets/plates/belgium.jpg",
+      "sha256": "0ff9a7f83183c7933747d8366c3b5a0c860259ac0362721e0bb886bd5ace6e4d",
+      "source": "authentic",
+      "origin": "Wm. H. Munroe after Edward A. Reeves and Ferraris; Geo. H. Walker & Co. (lithography). Part of Belgium. John Codman Ropes, The Campaign of Waterloo, 3rd ed. (Charles Scribner’s Sons). Project Gutenberg #56995 · First end map, retraced 1892 from Ferraris, sheet XIII. https://github.com/GITenberg/The-Campaign-of-Waterloo-A-Military-History-Third-Edition_56995/blob/1047d065497c2cab1d2a59d920b5614d6f47f728/56995-h/images/i_c_map_1.jpg",
+      "rights": "Public domain in the USA. Published in 1893, before 1931; Project Gutenberg rights record. https://github.com/GITenberg/The-Campaign-of-Waterloo-A-Military-History-Third-Edition_56995/blob/1047d065497c2cab1d2a59d920b5614d6f47f728/metadata.yaml",
+      "references": [
+        "plate-belgium",
+        "grouchy-walhain"
+      ],
+      "width": 1200,
+      "height": 1182,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "ride-the-order"
+      ],
+      "alt": "A network of roads links Mont-Saint-Jean in the northwest, Wavre to the east and Charleroi to the south."
+    },
+    {
+      "id": "plate-moscow",
+      "path": "assets/plates/moscow.jpg",
+      "sha256": "30608a01c30e8ecaf870e5f012280f8d9290727ecaf743ad8c4e318392ea7826",
+      "source": "authentic",
+      "origin": "Vasily Vereshchagin. Looking towards Moscow. “1812” Napoleon I in Russia (London: William Heinemann). Project Gutenberg #51418 · Plate facing p. 108. https://github.com/GITenberg/1812-Napoleon-I-in-Russia_51418/blob/1479214cbb5f376064fd198fb1b2134fe2ace93e/51418-h/images/i_108.jpg",
+      "rights": "Public domain in the USA. Published in 1899, before 1931; Project Gutenberg rights record. https://github.com/GITenberg/1812-Napoleon-I-in-Russia_51418/blob/1479214cbb5f376064fd198fb1b2134fe2ace93e/metadata.yaml",
+      "references": [
+        "plate-moscow",
+        "reuters-napoleon-cipher"
+      ],
+      "width": 600,
+      "height": 583,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "a-letter-in-numbers"
+      ],
+      "alt": "Napoleon stands with his back to the viewer while soldiers lift their hats behind him."
+    },
+    {
+      "id": "plate-scotland-forever",
+      "path": "assets/art/scotland-forever.jpg",
+      "sha256": "6955adc56492e3b58e387c2c037b7501ef18cf042d94ba8f5a4d5619c9c91c46",
+      "source": "authentic",
+      "origin": "Elizabeth Thompson, Lady Butler (1881 painting, Leeds Art Gallery). Scotland for Ever!. Edward Almack, The History of the Second Dragoons, Royal Scots Greys (London), 1908. Project Gutenberg eBook 49488 · Frontispiece, p. ii. https://raw.githubusercontent.com/GITenberg/The-History-of-the-2nd-Dragoons-Royal-Scots-Greys-_49488/e17a4ce6c48b1772d935091108da1dadd4c25122/49488-h/images/i004.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1908 print published before 1931). https://github.com/GITenberg/The-History-of-the-2nd-Dragoons-Royal-Scots-Greys-_49488/blob/e17a4ce6c48b1772d935091108da1dadd4c25122/metadata.yaml",
+      "references": [
+        "plate-scotland-forever",
+        "wikipedia-waterloo",
+        "brown-waterloo"
+      ],
+      "width": 700,
+      "height": 395,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-battle"
+      ],
+      "alt": "The Royal Scots Greys charge towards the viewer with raised swords and a cloud of smoke behind them."
+    },
+    {
+      "id": "plate-waterloo-farms",
+      "path": "assets/objects/waterloo-farms.jpg",
+      "sha256": "c1801d66bdf28ba32f87adfecac1c8818a1c4ff024b5d5529c9044eebc339a0c",
+      "source": "authentic",
+      "origin": "C. A. Hamilton, Hornsey (photographs). Mont St Jean, Hougoumont, La Belle Alliance and La Haye Sainte. Harold F. B. Wheeler, The Story of Wellington (London: George G. Harrap & Company, 1912), four photographs facing p. 222; credit in list of illustrations, p. 15. Internet Archive; Project Gutenberg #50434. https://raw.githubusercontent.com/GITenberg/The-Story-of-Wellington_50434/7de03934abdce5dfc906d650b7629aa53c5a2082/50434-h/images/i_249.jpg",
+      "rights": "Public domain in the USA: photographs published in 1912; Project Gutenberg #50434, Public Domain Mark. https://github.com/GITenberg/The-Story-of-Wellington_50434/blob/7de03934abdce5dfc906d650b7629aa53c5a2082/metadata.yaml",
+      "references": [
+        "plate-waterloo-farms",
+        "nam-hougoumont-gate",
+        "nam-waterloo",
+        "wikipedia-waterloo",
+        "https://www.gutenberg.org/files/50434/50434-h/50434-h.htm#ip_222"
+      ],
+      "width": 392,
+      "height": 600,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "first-assaults"
+      ],
+      "alt": "Four photographs: Mont St Jean beside a tree-lined road at top, the brick gateway at Hougoumont in the centre, La Belle Alliance inn below left and La Haye Sainte farm below right."
+    },
+    {
+      "id": "plate-cavaliers",
+      "path": "assets/plates/cavaliers.png",
+      "sha256": "6b5311a69572be4c76f9ed312b0f8c55e135f21db6c0ac1fd574d496b06aa45c",
+      "source": "authentic",
+      "origin": "P. Sellier after an Augsburg engraving of 1802. Cavaliers. Jacques Fricasse, Journal de marche du sergent Fricasse, 1792–1802, ed. Lorédan Larchey (Paris). BnF/Gallica; Project Gutenberg #31988 · Plate VI · BnF, Estampes O 34 B. A. https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/31988-h/images/006.png",
+      "rights": "Public domain in the USA. Published in 1882, before 1931; Project Gutenberg rights record. https://github.com/GITenberg/Journal-de-marche-du-sergent-Fricasse-de-la-127e-demi-brigade---1792-1802--13-avec-les-unifor__31988/blob/c17e1bbc33ffca225942bccc23bb35f429dc800f/metadata.yaml",
+      "references": [
+        "plate-cavaliers",
+        "warfare-history-ney"
+      ],
+      "width": 339,
+      "height": 500,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "up-the-ridge"
+      ],
+      "alt": "Two French cavalrymen in plumed hats, one mounted and the other gesturing on foot."
+    },
+    {
+      "id": "plate-marshal-ney",
+      "path": "assets/art/marshal-ney.jpg",
+      "sha256": "340aa5f57ba304568d6f725bc00c1ed22e43618b9040893b73eaf898d4d8015d",
+      "source": "authentic",
+      "origin": "Tardieu after François Gérard. Marshal Ney. Ida M. Tarbell, A Life of Napoleon Bonaparte (New York: McClure, Phillips & Co.), 1905. Project Gutenberg eBook 59322 · p. 242. https://raw.githubusercontent.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/124bbaef248d83ba673fc79b51ee856bf3276eb3/59322-h/images/i_242.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1905 print published before 1931). https://github.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/blob/124bbaef248d83ba673fc79b51ee856bf3276eb3/metadata.yaml",
+      "references": [
+        "plate-marshal-ney",
+        "warfare-history-ney",
+        "wikipedia-waterloo"
+      ],
+      "width": 489,
+      "height": 653,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "horses-and-squares"
+      ],
+      "alt": "Marshal Michel Ney wears fringed epaulettes, a broad sash and a star on his embroidered uniform."
+    },
+    {
+      "id": "plate-blucher",
+      "path": "assets/art/blucher.jpg",
+      "sha256": "da783c2bfc4613e6b1438c657be4d8f98998f06df7d755810a5d8191d5a685b4",
+      "source": "authentic",
+      "origin": "Uncredited engraver in Edward Cotton’s A Voice from Waterloo. Field-Marshal Blücher. Edward Cotton, A Voice from Waterloo, 6th ed. (London: B. Green; title page dated 1862, catalogue lists 1877), 1862. Project Gutenberg eBook 69670 · p. 86. https://raw.githubusercontent.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/69670-h/images/i_b_086.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1862 print published before 1931). https://github.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/blob/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/metadata.yaml",
+      "references": [
+        "plate-blucher",
+        "wikipedia-waterloo-campaign",
+        "brown-waterloo"
+      ],
+      "width": 650,
+      "height": 757,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "two-battles-at-once"
+      ],
+      "alt": "A profile of the Prussian commander with a moustache, an embroidered collar and a cross at his neck."
+    },
+    {
+      "id": "plate-guard-review",
+      "path": "assets/art/guard-review.jpg",
+      "sha256": "92ceb9582a8afbce5c15cf517377e48cd4686ab0658c654d8df18f738bb36995",
+      "source": "authentic",
+      "origin": "Denis Auguste Marie Raffet, lithograph. Napoleon Reviewing His Guards. Ida M. Tarbell, A Life of Napoleon Bonaparte (New York: McClure, Phillips & Co.), 1905. Project Gutenberg eBook 59322 · p. 162. https://raw.githubusercontent.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/124bbaef248d83ba673fc79b51ee856bf3276eb3/59322-h/images/i_162.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1905 print published before 1931). https://github.com/GITenberg/A-Life-of-Napoleon-Bonaparte-With-a-Sketch-of-Josephine-Empress-of-the-French-Illustrated-fro__59322/blob/124bbaef248d83ba673fc79b51ee856bf3276eb3/metadata.yaml",
+      "references": [
+        "plate-guard-review",
+        "napoleon-org-grognard",
+        "history-today-guard"
+      ],
+      "width": 682,
+      "height": 468,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-guard-recoils"
+      ],
+      "alt": "Napoleon faces a long rank of guards who hold their muskets upright and fade into the mist."
+    },
+    {
+      "id": "plate-belle-alliance",
+      "path": "assets/art/belle-alliance.jpg",
+      "sha256": "e96ba1f787d7d3e7de9fa1eb1b340455cc014b17ff8b596d4f46c55662ab8ad2",
+      "source": "authentic",
+      "origin": "Uncredited engraver in Edward Cotton’s A Voice from Waterloo. La Belle-Alliance. Edward Cotton, A Voice from Waterloo, 6th ed. (London: B. Green; title page dated 1862, catalogue lists 1877), 1862. Project Gutenberg eBook 69670 · Plate facing p. 99. https://raw.githubusercontent.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/69670-h/images/i_b_099fp.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1862 print published before 1931). https://github.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/blob/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/metadata.yaml",
+      "references": [
+        "plate-belle-alliance",
+        "wikipedia-waterloo",
+        "buttery-chronology"
+      ],
+      "width": 650,
+      "height": 403,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "hour-by-hour"
+      ],
+      "alt": "A winding track runs past the low buildings of La Belle Alliance, with two figures in the foreground."
+    },
+    {
+      "id": "plate-waterloo-medal",
+      "path": "assets/objects/waterloo-medal.jpg",
+      "sha256": "7961c3cce02843aefb794e86fbecf02e822e52af1585e4cccd56e1807ff33cfc",
+      "source": "authentic",
+      "origin": "Photographer uncredited; medal designed by Thomas Wyon Jr. British Waterloo Medal, reverse. W. Augustus Steward, War Medals and Their History (London: Stanley Paul & Co., 1915), plate facing p. 56, “(Reverse.) Waterloo Medal.” Internet Archive / American Libraries; Project Gutenberg #49986. https://raw.githubusercontent.com/GITenberg/War-Medals-and-Their-History_49986/006ef5857bde238af1a8ecc8027d0e51d66001ce/49986-h/images/i_b_056fp_c.jpg",
+      "rights": "Public domain in the USA: photograph published in 1915; Project Gutenberg #49986, Public Domain Mark. https://github.com/GITenberg/War-Medals-and-Their-History_49986/blob/006ef5857bde238af1a8ecc8027d0e51d66001ce/metadata.yaml",
+      "references": [
+        "plate-waterloo-medal",
+        "ulric-james-watt",
+        "wikipedia-waterloo",
+        "https://www.gutenberg.org/files/49986/49986-h/49986-h.htm#Page_56",
+        "https://collections.museumsvictoria.com.au/items/1202649"
+      ],
+      "width": 381,
+      "height": 700,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-aftermath"
+      ],
+      "alt": "A ribbon and large ring suspend a silver medal. Winged Victory sits above the words WATERLOO and JUNE 18 1815."
+    },
+    {
+      "id": "plate-uxbridge",
+      "path": "assets/art/uxbridge.jpg",
+      "sha256": "f8fda38b7455eec09fe0a4e9e0ed5df0be01edb277efd1e52d069d2622ae1bd4",
+      "source": "authentic",
+      "origin": "Uncredited engraver in Edward Cotton’s A Voice from Waterloo. Lord Uxbridge. Edward Cotton, A Voice from Waterloo, 6th ed. (London: B. Green; title page dated 1862, catalogue lists 1877), 1862. Project Gutenberg eBook 69670 · p. 70. https://raw.githubusercontent.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/69670-h/images/i_b_070.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1862 print published before 1931). https://github.com/GITenberg/A-voice-from-Waterloo-A-history-of-the-battle-fought-on-the-18th-June-1815_69670/blob/2d03975ee908a2933eebc65cff5d68a3e1cbbea8/metadata.yaml",
+      "references": [
+        "plate-uxbridge",
+        "nam-uxbridge-saw",
+        "wikipedia-uxbridge-leg"
+      ],
+      "width": 650,
+      "height": 753,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "flying-ambulances"
+      ],
+      "alt": "Lord Uxbridge is shown in profile with long sideburns and a decorated military collar."
+    },
+    {
+      "id": "plate-waterloo-muster",
+      "path": "assets/art/waterloo-muster.jpg",
+      "sha256": "1a5d4546beeb7dbd71f3948cfc50a21ab3652a66d9be6b08530ad51c8a25c7cc",
+      "source": "authentic",
+      "origin": "2nd Dragoons (Royal Scots Greys), Rouen, 11 September 1815. Muster Role of the Waterloo Men, 2nd (or R.N.B.) Regiment of Dragoons. Edward Almack, The History of the Second Dragoons, Royal Scots Greys (London), 1908. Project Gutenberg eBook 49488 · Illustration 64, first sheet. https://raw.githubusercontent.com/GITenberg/The-History-of-the-2nd-Dragoons-Royal-Scots-Greys-_49488/e17a4ce6c48b1772d935091108da1dadd4c25122/49488-h/images/i118.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1908 print published before 1931). https://github.com/GITenberg/The-History-of-the-2nd-Dragoons-Royal-Scots-Greys-_49488/blob/e17a4ce6c48b1772d935091108da1dadd4c25122/metadata.yaml",
+      "references": [
+        "plate-waterloo-muster",
+        "nam-losses",
+        "wikipedia-waterloo"
+      ],
+      "width": 446,
+      "height": 700,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "one-cube-ten-men"
+      ],
+      "alt": "Handwritten columns list the names of Scots Greys who served at Waterloo, with marks beside individual entries."
+    },
+    {
+      "id": "plate-st-helena",
+      "path": "assets/art/st-helena.jpg",
+      "sha256": "36170865cd3ceb25fd139e77350797c77fb50d08f76691f4dee74adb9ee59fe6",
+      "source": "authentic",
+      "origin": "After Paul Delaroche. Napoleon at St. Helena. Ida M. Tarbell, The Mentor: Napoleon Bonaparte, serial no. 38 (The Mentor Association), 1913. Project Gutenberg eBook 49810 · Gravure ip_24. https://raw.githubusercontent.com/GITenberg/The-Mentor-Napoleon-Bonaparte-Serial-No-38_49810/beea5c6be76d2ca76706f98cbf99f2fa6e212c44/49810-h/images/i_023.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; 1913 print published before 1931). https://github.com/GITenberg/The-Mentor-Napoleon-Bonaparte-Serial-No-38_49810/blob/beea5c6be76d2ca76706f98cbf99f2fa6e212c44/metadata.yaml",
+      "references": [
+        "plate-st-helena",
+        "britannica-longwood",
+        "wikipedia-napoleon-death"
+      ],
+      "width": 432,
+      "height": 600,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-last-island"
+      ],
+      "alt": "Napoleon sits in a deep armchair with his head resting against one hand and a blanket over one knee."
+    },
+    {
+      "id": "plate-lion",
+      "path": "assets/plates/lion.jpg",
+      "sha256": "fceed45f7fa65a97715ef266e9d2b0abe58587f0b82b7b6b4491407ffcdd81c5",
+      "source": "authentic",
+      "origin": "Amédée Forestier. The Farm of La Belle Alliance, and the Mound surmounted by the Belgian Lion, Waterloo. G. W. T. Omond, Belgium (London: A. & C. Black). Project Gutenberg #46248 · Plate 49, facing p. 232. https://github.com/GITenberg/Belgium_46248/blob/6abbeb0cac5a1a460079bbb7fb73444a33318456/46248-h/images/i_232fp.jpg",
+      "rights": "Public domain in the USA. Published in 1908, before 1931; Project Gutenberg rights record. https://github.com/GITenberg/Belgium_46248/blob/6abbeb0cac5a1a460079bbb7fb73444a33318456/metadata.yaml",
+      "references": [
+        "plate-lion",
+        "wallonie-butte"
+      ],
+      "width": 600,
+      "height": 364,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "la-butte-du-lion"
+      ],
+      "alt": "The mound rises on the left horizon beyond open fields, with red farm roofs to the right."
+    },
+    {
+      "id": "plate-prussian-medals",
+      "path": "assets/objects/prussian-medals.jpg",
+      "sha256": "893ec9424984bff97d94ebdd466d7fde59cceb79aa5958c54e234b8a6e38afaf",
+      "source": "authentic",
+      "origin": "Photographer uncredited; reproduced by W. Augustus Steward. Prussian medals for the Napoleonic Wars. W. Augustus Steward, War Medals and Their History (London: Stanley Paul & Co., 1915), plate facing p. 52, “Prussian Medals for Napoleonic Wars,” discussed on pp. 357–358. Internet Archive / American Libraries; Project Gutenberg #49986. https://raw.githubusercontent.com/GITenberg/War-Medals-and-Their-History_49986/006ef5857bde238af1a8ecc8027d0e51d66001ce/49986-h/images/i_b_052fp_a.jpg",
+      "rights": "Public domain in the USA: photograph published in 1915; Project Gutenberg #49986, Public Domain Mark. https://github.com/GITenberg/War-Medals-and-Their-History_49986/blob/006ef5857bde238af1a8ecc8027d0e51d66001ce/metadata.yaml",
+      "references": [
+        "plate-prussian-medals",
+        "wikipedia-waterloo-campaign",
+        "metablox-ligny",
+        "https://www.gutenberg.org/files/49986/49986-h/49986-h.htm#Page_52"
+      ],
+      "width": 700,
+      "height": 472,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "mud-and-march"
+      ],
+      "alt": "Two Prussian campaign medals hang from striped ribbons. The round medal shows 1815 within a wreath; the oval one bears a crown and royal initials."
+    }
+  ]
+}

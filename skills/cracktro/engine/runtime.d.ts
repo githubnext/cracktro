@@ -113,7 +113,8 @@ declare namespace CracktroDeck {
     element?: string;
     evidence?: string;
     measurement?: string;
-    display?: "inline" | "footer";
+    /** Historical: ref names an authentic image asset; element can name a second trigger button. */
+    display?: "inline" | "footer" | "historical";
     record: {
       title: string;
       author?: { literal?: string; given?: string; family?: string }[];
