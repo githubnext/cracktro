@@ -52,10 +52,10 @@ docs: references/nofziger-2020.json
 
 #### Rank
 
-total: 80.3
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 871d24b62d90
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 087957ddac0a
 rubric: 3
 ranked: 2026-12-23
-why: The provisional-to-revised report works, but shared hit assumes jargon and the closing gate shows loss of function rather than why one variant fits several candidates. The fictional case is explicitly bounded and cited.
-fix: Predict-reveal funnel: branch from the first detected variant, then narrow the options when the second arrives. Title: One detected variant can fit more than one star allele.
+why: The headline states a finding without claiming that the opening panel has tested or shown all candidates: *10 is visibly provisional. The first hit fans out, then both findings visibly converge on *4. The full-width result banner competes with the junction. The fictional-panel label, reference and full-genotype caveat bound the example, and the caption explains assumption versus exclusion.
+fix: Direct annotation: move the result banner into the convergence node and name the first and second findings on their paths. Action title: One finding leaves several matches; a second can change the call.

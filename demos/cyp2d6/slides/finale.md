@@ -18,20 +18,20 @@ takeaway, report interpretation, test limitations, copy number, activity score, 
 
 #### Steps
 
-- First, check what the panel tested. g.100C>T alone does not distinguish *10 from alternatives such as *4, *36 and *49.
-- Second, check what the panel counted. If it did not measure copy number, a missing or extra copy could go undetected.
-- Third, check what the report assumed. The revised *10 activity value changes the unitless total from 1.5 to 1.25, exactly the lower limit of normal. The label stayed the same; the evidence behind it matters.
+- Footnote 1 draws the first stroke of a giant asterisk, and a leader runs from its numbered tip to the first footnote: if only g.100C>T was tested, *4, *36 and *49 were never ruled out. The verdict badge loses its solid fill.
+- Footnote 2 draws the second stroke: without a copy-number test, a *5 deletion or an extra copy stays hidden. The badge outline turns dashed.
+- Footnote 3 completes the asterisk: with *10 revised from 0.5 to 0.25, the unitless activity score goes from 1.5 to 1.25, the lower end of normal. Check what was tested, measured and assumed before trusting the label.
 
 #### Reading
 
-[{"type":"text","text":"A fictional CYP2D6 report reads *1/*10, normal metabolizer. Its oversized asterisk leads to a three-part audit alongside the unchanged report. Tested: g.100C>T alone cannot distinguish *10 from *4, *36, *49 or other alleles carrying it. Counted: without a copy-number test, a missing or extra copy could go undetected. Assumed: the revised *10 value of 0.25 instead of 0.5 takes the unitless activity score from 1.5 to 1.25, the lower limit of normal. The label stayed the same. The evidence behind it matters."}]
+[{"type": "text", "text": "A report headed Fictional report reads CYP2D6 *1/*10, normal metabolizer. Each footnote draws a numbered stroke of a giant asterisk and changes the label from a solid badge to a dashed outline. Footnote 1 asks which variants were tested: if only g.100C>T was tested, it would not distinguish *10 from *4, *36, *49 or other alleles carrying it. Footnote 2 asks whether copy number was measured: without that test, a *5 deletion or an extra copy could be missed. Footnote 3 labels the older and revised unitless activity scores: 1.5 with *10 valued at 0.5, and 1.25 with *10 valued at 0.25 under consensus. The revised score is at the lower end of normal. Every asterisk has a footnote: check what was tested, measured and assumed before trusting the label."}]
 
 #### Visualization
 
 slide-type: concept
 narrative-pattern: accumulation
-techniques: custom:report-audit-strip
-composition: custom:report-to-footnotes
+techniques: custom:asterisk-of-footnotes
+composition: juxtaposed
 animation: progressive-reveal
 devices: annotation
 
