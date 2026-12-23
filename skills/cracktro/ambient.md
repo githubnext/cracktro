@@ -1,5 +1,8 @@
 # Ambient motion
 
+[Directed scenes](art-direction.md) reject ambient motion on evidence, labels,
+axes and measured marks. Keep atmosphere removable and export neutral.
+
 When a presenter holds a step, what would still be moving? A mascot can
 breathe, a cloud drift or a motor shake. Keep the main action unmistakable
 with **Q** pressed. Leave text, code, tables, data marks, axes, measurements,

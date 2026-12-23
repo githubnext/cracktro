@@ -29,6 +29,10 @@ reading task, **not** a WebGL fallback.
 
 ## One presenter graph
 
+The [semantic bridge](../../skills/cracktro/art-direction.md) binds SVG IDs to
+spatial cast IDs and compiles phases to StepRise. Try [Risk front](../../skills/cracktro/art-direction/studies.md)
+for an actual SVG → WebGL2 → SVG handoff rather than a simulated flat camera.
+
 Record the usual [spatial decision, camera sentence and still](../../skills/cracktro/cracktro3d-storytelling.md).
 In the selected visual and slide, pair the scene technique with one transition:
 
