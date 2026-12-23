@@ -24,7 +24,7 @@ const demos = {
   "self-determination": { assets: ["references", "slides", "bibliography.bib"], paper: true },
   tokengeist: { assets: ["figures", "references", "slides"], paper: true },
   wanninkhof: { assets: ["references", "refresh", "slides"], paper: true },
-  waterloo: { assets: ["armies.js", "chapters.svg", "field.js", "references", "refresh", "scenes.js", "score.js", "stage.js"], paper: false },
+  waterloo: { assets: ["armies.js", "assets", "chapters.svg", "field.js", "images.js", "images.json", "references", "refresh", "scenes.js", "score.js", "stage.js"], paper: false },
 };
 
 async function paperFinishIssue(root) {

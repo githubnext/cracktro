@@ -24,6 +24,10 @@ slide-type: title
 - ref: wikipedia-waterloo
   role: supporting
   claim: Date and place of the battle.
+- ref: plate-napoleon-1815
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -60,6 +64,13 @@ composition: single
 animation: progressive-reveal
 devices: predict-reveal
 
+#### Bibliography
+
+- ref: plate-wellington-medallion
+  role: attribution
+  display: historical
+  note: A portrait medallion, not the Waterloo campaign award. Public domain in the USA.
+
 #### Evidence
 
 docs: refresh/claims.md
@@ -82,6 +93,13 @@ Elba, Belgium, weather
 #### Visualization
 
 slide-type: header
+
+#### Bibliography
+
+- ref: plate-farewell-guard
+  role: attribution
+  display: historical
+  note: Public domain in the USA. Resized without cropping.
 
 ### From Corsica to the throne to Elba {#before-elba}
 
@@ -118,6 +136,11 @@ techniques: timeline
 - ref: napoleon-org-institutions
   role: supporting
   claim: The Banque de France (1800), state lycées for boys (1802) and national Civil Code (1804).
+- ref: plate-emperor-napoleon
+  role: attribution
+  display: historical
+  element: napoleon-portrait
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -201,6 +224,10 @@ devices: direct-labels
 - ref: britannica-grouchy
   role: supporting
   claim: Grouchy sent after the Prussians on 17 June with about 33,000 men.
+- ref: plate-return-elba
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -240,6 +267,11 @@ slide-type: concept
 - ref: napoleon-org-grognard
   role: supporting
   claim: Complaints about campaign conditions and irregular pay behind the nickname.
+- ref: plate-guard-uniform
+  role: attribution
+  display: historical
+  element: grenadier-portrait
+  note: The sergeant on the right wears parade dress. Public domain in the USA. Resized without cropping.
 
 #### Evidence
 
@@ -316,6 +348,10 @@ devices: annotation
 - ref: waterloo-health
   role: supporting
   claim: Later writers suggested painful haemorrhoids. The diagnosis and any effect on Napoleon's riding remain uncertain.
+- ref: plate-before-waterloo
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -363,6 +399,10 @@ devices: direct-labels
 - ref: prussian-spirits-1813
   role: supporting
   claim: An archival record concerns Branntwein supplied to the Prussian Third Corps in 1813.
+- ref: plate-cuirassiers
+  role: attribution
+  display: historical
+  note: An earlier camp scene, not Thomas Morris’s account of the cask. Public domain in the USA.
 
 #### Evidence
 
@@ -440,6 +480,10 @@ devices: direct-labels, annotation
 - ref: holt-near-run-thing
   role: counterpoint
   claim: The view that the delay was about drying ground is "not soundly based".
+- ref: plate-projectiles
+  role: attribution
+  display: historical
+  note: Compare the round shot marked 1 with the ball in the mud. Public domain in the USA · U.S. National Park Service.
 
 #### Evidence
 
@@ -512,6 +556,10 @@ devices: reference-line, highlight, direct-labels
 - ref: nlm-frankenstein
   role: supporting
   claim: Ghost-story contest near Lake Geneva, summer 1816.
+- ref: plate-volcanoes
+  role: attribution
+  display: historical
+  note: A historical distribution map, not a reconstruction of the 1815 ash cloud. Public domain in the USA.
 
 #### Evidence
 
@@ -536,6 +584,13 @@ ridge, range, line of sight
 #### Visualization
 
 slide-type: header
+
+#### Bibliography
+
+- ref: plate-commanders
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
 
 ### The hill hides an army {#the-hill-is-a-trap}
 
@@ -597,6 +652,10 @@ devices: direct-labels, perspective
 - ref: clan-maitland
   role: supporting
   claim: Ground seen in 1814.
+- ref: plate-field
+  role: attribution
+  display: historical
+  note: Later reconstruction of the ridge and the two armies. Public domain in the USA.
 
 #### Evidence
 
@@ -663,6 +722,10 @@ devices: direct-labels, annotation
 - ref: hanger-letter
   role: supporting
   claim: Hanger's opinion about 200 yards.
+- ref: plate-flintlock-action
+  role: attribution
+  display: historical
+  note: Ignition comparison only: a pistol, not a Brown Bess musket or a Waterloo find. Public domain in the USA.
 
 #### Evidence
 
@@ -737,6 +800,10 @@ devices: reference-line, direct-labels
 - ref: nam-rifle-brigade
   role: supporting
   claim: British riflemen wear green jackets, not red ones.
+- ref: plate-trajectories
+  role: attribution
+  display: historical
+  note: Schematic comparison, not measured ranges at Waterloo. Public domain in the USA · U.S. National Park Service.
 
 #### Evidence
 
@@ -781,6 +848,10 @@ animation: progressive-reveal
 - ref: wikipedia-canon-de-12
   role: supporting
   claim: A French 12-pounder had a crew of fifteen and fired about once a minute.
+- ref: plate-french-gun
+  role: attribution
+  display: historical
+  note: A type drawing, not an identified Waterloo gun. Public domain in the USA · U.S. National Park Service.
 
 #### Evidence
 
@@ -824,6 +895,10 @@ animation: progressive-reveal
 - ref: mercer-journal-review
   role: supporting
   claim: Artillery officer Alexander Mercer's view at Waterloo was often obscured by smoke.
+- ref: plate-guard-uniform
+  role: attribution
+  display: historical
+  note: The eagle bearer at left carries the standard. Public domain in the USA. Resized without cropping.
 
 #### Evidence
 
@@ -864,6 +939,11 @@ animation: progressive-reveal
 - ref: quinet-waterloo
   role: supporting
   claim: Quinet describes the drummers beating the charge during the Guard's advance.
+- ref: plate-tambour
+  role: attribution
+  display: historical
+  element: beat-the-charge-subject
+  note: Earlier French uniform, not a record of the calls played at Waterloo. Public domain in the USA.
 
 #### Evidence
 
@@ -912,6 +992,11 @@ animation: playhead
 - ref: ordonnance-tambours-1754
   role: supporting
   claim: The instructions contrast 60 steps per minute with 120 for the charge.
+- ref: plate-tambour
+  role: attribution
+  display: historical
+  element: drummer-portrait
+  note: Earlier French uniform, not a record of the calls played at Waterloo. Public domain in the USA.
 
 #### Evidence
 
@@ -953,6 +1038,10 @@ devices: direct-labels
 - ref: grouchy-walhain
   role: supporting
   claim: Hooper estimates delivery around 13:00 after nearly three hours in transit.
+- ref: plate-belgium
+  role: attribution
+  display: historical
+  note: Regional context, not the courier’s recorded route. Public domain in the USA.
 
 #### Evidence
 
@@ -994,6 +1083,10 @@ devices: direct-labels
 - ref: reuters-napoleon-cipher
   role: supporting
   claim: Date, numerical cipher, signature, plan for the Kremlin and transcript for Maret in Vilnius.
+- ref: plate-moscow
+  role: attribution
+  display: historical
+  note: A scene from the Russian campaign, not the letter itself. Public domain in the USA.
 
 #### Evidence
 
@@ -1017,6 +1110,13 @@ attacks, Wellington, Blücher
 #### Visualization
 
 slide-type: header
+
+#### Bibliography
+
+- ref: plate-scotland-forever
+  role: attribution
+  display: historical
+  note: The British Scots Greys, not Ney’s French cavalry. Public domain in the USA.
 
 ### Two attacks break on farm and ridge {#first-assaults}
 
@@ -1100,6 +1200,10 @@ devices: direct-labels, annotation
 - ref: wikipedia-decoster
   role: supporting
   claim: Decoster, a farmer and an unwilling guide.
+- ref: plate-waterloo-farms
+  role: attribution
+  display: historical
+  note: Later photographs of the battlefield sites, not views from 1815. Public domain in the USA.
 
 #### Evidence
 
@@ -1140,6 +1244,10 @@ animation: staged-transition
 - ref: wikipedia-waterloo
   role: counterpoint
   claim: About 9,000 horsemen, a disputed total.
+- ref: plate-cavaliers
+  role: attribution
+  display: historical
+  note: Earlier cavalry dress, not a depiction of the charge. Public domain in the USA.
 
 #### Evidence
 
@@ -1203,6 +1311,10 @@ devices: predict-reveal, direct-labels
 - ref: napoleonic-archive-waterloo
   role: supporting
   claim: Horses shot under Ney, four.
+- ref: plate-marshal-ney
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -1266,6 +1378,10 @@ devices: direct-labels
 - ref: metablox-ligny
   role: supporting
   claim: Blücher, 72, was pinned under his shot horse at Ligny.
+- ref: plate-blucher
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -1327,6 +1443,10 @@ devices: annotation
 - ref: oxford-cambronne
   role: supporting
   claim: Cambronne's words, credited and denied.
+- ref: plate-guard-review
+  role: attribution
+  display: historical
+  note: A review, not a depiction of the final assault. Public domain in the USA.
 
 #### Evidence
 
@@ -1409,6 +1529,10 @@ devices: direct-labels, annotation
 - ref: buttery-chronology
   role: supporting
   claim: The other says about 22:00.
+- ref: plate-belle-alliance
+  role: attribution
+  display: historical
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -1433,6 +1557,13 @@ ambulances, losses, exile, Lion’s Mound, theories
 #### Visualization
 
 slide-type: header
+
+#### Bibliography
+
+- ref: plate-waterloo-medal
+  role: attribution
+  display: historical
+  note: The British campaign award, not attributed to a particular soldier. Public domain in the USA.
 
 ### Surgeons race the clock too {#flying-ambulances}
 
@@ -1506,6 +1637,10 @@ devices: predict-reveal, direct-labels
 - ref: nam-uxbridge-saw
   role: supporting
   claim: Museum-held surgical saw used in Uxbridge's amputation.
+- ref: plate-uxbridge
+  role: attribution
+  display: historical
+  note: Portrait of the cavalry commander treated after the battle. Public domain in the USA.
 
 #### Evidence
 
@@ -1578,6 +1713,10 @@ devices: direct-labels, annotation
 - ref: wilkin-bones
   role: supporting
   claim: Bones probably dug up for fertiliser or the sugar industry.
+- ref: plate-waterloo-muster
+  role: attribution
+  display: historical
+  note: A roll of participants, not a list of casualties. Public domain in the USA.
 
 #### Evidence
 
@@ -1650,6 +1789,11 @@ devices: annotation
 - ref: theatrum-belli
   role: supporting
   claim: The French name Mont-Saint-Jean.
+- ref: plate-st-helena
+  role: attribution
+  display: historical
+  element: the-last-island-subject
+  note: Public domain in the USA.
 
 #### Evidence
 
@@ -1701,6 +1845,10 @@ animation: progressive-reveal
 - ref: waterloo-steps
   role: supporting
   claim: Visitors climb 226 steps to the summit today.
+- ref: plate-lion
+  role: attribution
+  display: historical
+  note: The later landscape, after construction of the mound. Public domain in the USA.
 
 #### Evidence
 
@@ -1770,6 +1918,10 @@ devices: predict-reveal, direct-labels
 - ref: age-of-revolution-round-shot
   role: supporting
   claim: Some cannonballs lodged in mud at Waterloo instead of bouncing.
+- ref: plate-napoleon-1815
+  role: attribution
+  display: historical
+  note: A later artist’s interpretation, not evidence of Napoleon’s health. Public domain in the USA.
 
 #### Evidence
 
@@ -1821,6 +1973,10 @@ devices: highlight
 - ref: nam-waterloo
   role: supporting
   claim: Blücher's force numbered about 48,000.
+- ref: plate-prussian-medals
+  role: attribution
+  display: historical
+  note: Prussian campaign awards, not identified with individual soldiers. Public domain in the USA.
 
 #### Evidence
 

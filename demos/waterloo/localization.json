@@ -4,7 +4,7 @@
   "sourceLocale": "en",
   "detectBrowserLanguage": false,
   "sourceMatching": true,
-  "sources": ["stage.js", "slides.md"],
+  "sources": ["stage.js", "slides.md", "images.json"],
   "locales": {
     "en": { "label": "English", "file": "locales/en.json" },
     "fr": { "label": "Français (1815)", "file": "locales/fr.json" }

@@ -17,6 +17,11 @@ const many = Array.from({ length: 20 }, (_, i) => ({
 const first = h("section", { class: "slide" }, h("h1", {}, "First claim"), h("p", { id: "chart", "data-step": 1 }, "Chart"));
 const exported = { paper: '@article{paper,\n  title = {{An example <paper>}}\n}\n', data: '@misc{data,\n  title = {{Observations}}\n}\n' };
 const params = new URLSearchParams(location.search);
+if (params.has("historical")) {
+  window.CracktroImages = { assets: [{ id: "paper", path: "assets/avatars/beacon.jpg",
+    width: 160, height: 160, source: "authentic", alt: "Example portrait" }] };
+  first.append(h("button", { type: "button", id: "sitter" }, "View sitter"));
+}
 if (params.has("credit")) first.append(h("footer", {}, CracktroDeck.hbib("paper", "Chen (2026)"), " · schematic"));
 if (params.has("sourceLine")) first.append(h("footer", { "data-bibliography-refs": "paper  work-1" },
   "Chen (2026) · Sections 3 and 4 · schematic, not data"));
@@ -55,7 +60,9 @@ window.deck = create({
       { id: "works", group: "Discussion", el: works, enter: mountIndex },
   ],
   captions: { reading: params.has("uncited") ? {} : {
-    first: { heading: "First claim", bibliography: params.has("sourceLine") ? [
+    first: { heading: "First claim", bibliography: params.has("historical") ? [
+      { ...paper, role: "attribution", note: "Example rights notice", display: "historical", element: "sitter" }, data,
+    ] : params.has("sourceLine") ? [
       { ...paper, display: "footer" },
       { ...paper, display: "inline", element: "chart", step: 1, locator: "Section 4" },
       { ...many[0], display: "footer" },

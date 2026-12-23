@@ -535,8 +535,7 @@
     return frame;
   }
 
-  /** @param {string} id @param {CracktroDeck.ImageOptions} options @param {boolean} shared */
-  function imageLayer(id, options, shared) {
+  function imageAsset(id) {
     const fail = detail => { throw new Error(`CracktroDeck.image("${id}"): ${detail}`); };
     const matches = window.CracktroImages?.assets?.filter(asset => asset.id === id);
     if (!matches?.length) fail("unknown asset; load images.js before slides");
@@ -547,6 +546,13 @@
     if (!["generated", "ai-edited", "authentic"].includes(source) || typeof alt !== "string" || !alt.trim())
       fail("invalid source or alt");
     if (![iw, ih].every(n => Number.isSafeInteger(n) && n > 0)) fail("invalid source dimensions");
+    return matches[0];
+  }
+
+  /** @param {string} id @param {CracktroDeck.ImageOptions} options @param {boolean} shared */
+  function imageLayer(id, options, shared) {
+    const fail = detail => { throw new Error(`CracktroDeck.image("${id}"): ${detail}`); };
+    const { path, width: iw, height: ih, alt, source } = imageAsset(id);
     const { fit = "cover", crop = [0, 0, 1, 1], focal, safe } = options;
     if (fit !== "cover" && fit !== "contain") fail("expected cover or contain");
     const normalized = (v, length) => Array.isArray(v) && v.length === length && Array.from(v).every(n => Number.isFinite(n) && n >= 0 && n <= 1);
@@ -5720,6 +5726,18 @@
     font: 500 ${W * .011}px/1.2 var(--sans); white-space: nowrap; }
   .cr-bib-footer .cr-cite { font-size: ${W * .0115}px; }
   .slide a.cr-bib-credit { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+  .cr-historical { position: absolute; z-index: 5; right: 3.33%; bottom: 10%; width: ${W * .096}px; margin: 0;
+    background: #101621; color: #fff4d6; box-shadow: 0 4px 14px #0008; }
+  .cr-historical button { position: relative; display: block; padding: 0; width: 100%; aspect-ratio: 3/2; border: 3px solid currentColor;
+    background: #101621; color: inherit; cursor: zoom-in; }
+  .cr-historical img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .cr-historical button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cr-historical svg { position: absolute; bottom: 0; right: 0; width: 22%; padding: 4%; background: #101621; }
+  .cr-historical a { display: block; padding: .35em .1em; text-align: center; font: 650 ${W * .0115}px/1.2 var(--mono); }
+  .cr-historical:is(:hover, :focus-within), .cr-historical-target:is(:hover, :focus-visible) {
+    box-shadow: 0 0 0 4px #ffda75, 0 0 32px 8px #ffc247aa; }
+  .cr-historical :is(a, button):focus-visible, .cr-historical-target:focus-visible { outline: 5px solid white; outline-offset: 4px; }
+  .cr-historical-target { cursor: zoom-in; }
   :not(.cr-bib-footer) > .cr-cite { margin-left: .35em; vertical-align: baseline; padding: .1em .3em; }
   .cr-cite:hover, .cr-cite:focus-visible { text-decoration: underline; outline: 3px solid currentColor; outline-offset: -4px; }
   .cr-bib-item { overflow-wrap: anywhere; white-space: normal; line-height: 1.45; text-align: start; }
@@ -5828,6 +5846,17 @@
   @media (prefers-reduced-motion: reduce) { .evd, .evd::backdrop { animation: none !important; } }
   /* a flow node's tooltip: a narrower panel with the title and its explanation */
   .evd.evd-tip { width: min(720px, calc(100% - 32px)); }
+  .evd.cr-historical-dialog { width: 100%; height: 100%; max-width: none; max-height: none; border: 0; border-radius: 0;
+    background: #090c12; color: #fff4d6; }
+  .cr-historical-dialog .evd-b { box-sizing: border-box; height: 100%; display: grid;
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(35vh, 1fr) auto; overflow-wrap: anywhere; }
+  .cr-historical-dialog .evd-t { font-size: clamp(18px, 2vw, 32px); }
+  .cr-historical-dialog img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .cr-historical-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: .6em 2em;
+    flex-wrap: wrap; font: 500 clamp(16px, 1.2vw, 21px)/1.4 var(--sans); }
+  .cr-historical-dialog footer > div { flex: 1 1 32em; }
+  .cr-historical-dialog a { color: #ffda75; text-decoration: underline; text-underline-offset: .18em; }
+  .cr-historical-dialog a:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
   .evd.evd-tip[open] { display: flex; flex-direction: column; overflow: hidden; }
   .evd-tip .evd-b { min-height: 0; }
   .evd-tip .evd-bar { flex: none; }
@@ -11052,7 +11081,7 @@
       });
     }
     /** @param {CracktroDeck.Citation} cite */
-    function sourceInfo({ record: r, ref }) {
+    function sourceInfo({ record: r, ref, display }) {
       const names = r.author || r.editor || [];
       const formatName = a => a.literal || [a.given, a["dropping-particle"], a["non-dropping-particle"], a.family, a.suffix].filter(Boolean).join(" ");
       const authors = names.map(formatName);
@@ -11066,7 +11095,7 @@
         formatDate(r.issued) || year, r["container-title"], r["collection-title"], r.publisher, r["publisher-place"],
         r.volume && `Vol. ${r.volume}`, r.issue && `Issue ${r.issue}`, r.number && `No. ${r.number}`, r.edition && `Edition ${r.edition}`,
         r.page && `pp. ${r.page}`, r.version && `Version ${r.version}`, r.archive_location && `${r.archive || "Archive"}: ${r.archive_location}`,
-        r.type, r.genre, r.language, ...["ISBN", "ISSN", "PMID", "PMCID"].map(key => r[key] && `${key} ${r[key]}`), accessed && `Accessed ${accessed}`,
+        display !== "historical" && r.type, r.genre, r.language, ...["ISBN", "ISSN", "PMID", "PMCID"].map(key => r[key] && `${key} ${r[key]}`), accessed && `Accessed ${accessed}`,
       ].filter(Boolean).join(" · ");
       const links = [];
       if (r.DOI) links.push(`https://doi.org/${r.DOI.replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, "")}`);
@@ -11215,10 +11244,41 @@
     function bibliographyHref(refs) {
       return `#${slides[bibliographySlide].id}&ref=${encodeURIComponent(refs.join(","))}`;
     }
+    /** @param {HTMLElement} root @param {CracktroDeck.Citation} cite */
+    function historicalImage(root, cite) {
+      const { ref, record, element } = cite;
+      const asset = imageAsset(ref);
+      const { links, detail } = sourceInfo(cite);
+      if (asset.source !== "authentic" || cite.role !== "attribution" || !cite.note || !record.author?.length || !links.includes(record.URL))
+        throw new Error(`Historical image ${ref} requires an authentic asset, attribution, creator, rights note and source URL`);
+      const thumb = h("img", { src: asset.path, alt: asset.alt, "data-ct-image": ref });
+      const button = h("button", { type: "button" }, h("span", {}, "Enlarge historical image"), thumb,
+        strokeIcon({ "aria-hidden": "true" }, path("M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6")));
+      const number = `[${sourceNumbers.get(ref)}]`;
+      const credit = hbib(ref, [h("span", {}, "Source"), ` ${number}`]);
+      credit.title = record.title;
+      const cfg = { historical: { thumb, cite, detail, number } };
+      const bind = trigger => {
+        trigger.classList.add("cr-historical-trigger");
+        trigger.setAttribute("aria-haspopup", "dialog");
+        evidenceCfg.set(trigger, cfg);
+        trigger.addEventListener("click", e => { e.stopPropagation(); evidenceShow(cfg, trigger); });
+      };
+      bind(button);
+      if (element) {
+        const target = root.querySelector(`#${CSS.escape(element)}`);
+        if (!(target instanceof HTMLButtonElement)) throw new Error(`Historical image ${ref}: expected a button #${element}`);
+        target.classList.add("cr-historical-target");
+        bind(target);
+      }
+      root.append(h("figure", { class: "cr-historical" }, button, h("figcaption", {}, credit)));
+    }
     function paintCitations(n, step) {
       const uses = citations(n);
       if (!uses.length) return;
       const root = slides[n].el;
+      const historical = uses.find(c => c.display === "historical");
+      if (historical && !root.querySelector(".cr-historical")) historicalImage(root, historical);
       let footer = root.querySelector(".cr-bib-footer");
       if (!footer) {
         const credited = new Set();
@@ -11277,6 +11337,7 @@
     // explanation (.evd-tip);
     // either kind is headed by a copy of the node (evdNode).
     // It slides up over a fading backdrop and, closed by Esc, Close, the backdrop or a peer, slides back down (evdHide).
+    let translateSource = text => text;
     const evd = h("dialog", { class: "evd", "aria-labelledby": "evd-t" });
     const EVD_OUT = chromeClass("evd-out"),
       EVD_TIP = chromeClass("evd-tip"),
@@ -11302,7 +11363,7 @@
       evdOutT = setTimeout(() => evdHide(true), 300);
     }
     // A slide's panel triggers in document order for the linked presenter.
-    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite, .cr-acronym")];
+    const evbs = n => [...slides[n].el.querySelectorAll(".cr-evb, [data-aw-tooltip], .cr-cite, .cr-acronym, .cr-historical-trigger")];
     const evbCfg = b => {
       const tip = AW_TOOLTIP.get(b.getAttribute("data-aw-tooltip") || "");
       return evidenceCfg.get(b) || tip?.ev || tip;
@@ -11318,8 +11379,22 @@
       const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null || !!cfg.citation;
       evd.classList.toggle(EVD_TIP, tip);
       evd.classList.toggle("cr-acronym-dialog", isAcronym);
+      evd.classList.toggle("cr-historical-dialog", !!cfg.historical);
       evd.setAttribute("aria-labelledby", isAcronym ? "evd-t evd-expansion" : "evd-t");
-      if (tip) {
+      if (cfg.historical) {
+        const { thumb, cite, detail, number } = cfg.historical;
+        close.textContent = translateSource("Close · Esc");
+        close.title = close.textContent;
+        evd.setAttribute("aria-describedby", "evd-d");
+        evd.replaceChildren(h("div", { class: "evd-b" },
+          h("div", { class: "evd-bar" }, h("h2", { class: "evd-t", id: "evd-t" }, cite.record.title), close),
+          h("img", { src: thumb.src, alt: thumb.alt }),
+          h("footer", {},
+            h("div", { id: "evd-d" }, detail, h("div", {}, [cite.locator, translateSource(cite.note)].filter(Boolean).join(" · "))),
+            h("a", { href: cite.record.URL, target: "_blank", rel: "noopener noreferrer" }, translateSource("Original source ↗")),
+            !EMBED && bibliographySlide >= 0 ? h("a", { href: bibliographyHref([cite.ref]), onclick: () => evdHide(true) }, `${translateSource("Bibliography")} ${number}`) : null)
+        ));
+      } else if (tip) {
         // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens
         let eqs = null;
         if (cfg.steps != null) {
@@ -14365,6 +14440,7 @@
         root: stage, storageKey: storeKey("aw-language"), picker: !EMBED && !PRESENTER && localizationOptions.picker !== false,
         renderLetters: text => { resetIndex(); return letters(text); },
         onLanguage: (locale, translate) => {
+          translateSource = translate;
           if (CAP.scripts) for (const [id, lines] of Object.entries(sourceCaptions)) CAP.scripts[id] = lines.map(translate);
           capPlans.clear();
           if (capOn) capEnter();

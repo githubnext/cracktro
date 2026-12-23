@@ -52,6 +52,14 @@ for (const forced of [false,true]) test(forced ? "voxel fallback survives forced
       const { root } = await send("DOM.getDocument", { depth: 3 });
       const body = root.children.find(n => n.nodeName === "HTML")?.children.find(n => n.nodeName === "BODY");
       const attributes = body?.children.find(n => n.nodeName === "OUTPUT")?.attributes;
+      if (attributes?.includes("data-input")) {
+        await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 60, y: 120 });
+        for (const type of ["mousePressed", "mouseReleased"])
+          await send("Input.dispatchMouseEvent", { type, x: 60, y: 120, button: "left", clickCount: 1 });
+        await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 200, y: 120 });
+        await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" });
+        await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 });
+      }
       if (!attributes?.includes("data-status")) continue;
       assert.equal(attributes[attributes.indexOf("data-status")+1], "ok");
       return;

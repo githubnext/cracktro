@@ -52,6 +52,8 @@ window.CracktroDeck.slide({
 
     return diorama({
       id: "the-last-island", group: "after", title: "You spend six years explaining Waterloo", ms: 3000,
+      subject: { label: "View Napoleon on St Helena", centre: [-.16, TOP + .67, -.16], size: [.9, 1.34, .8],
+        visible: k => k.shot(6) >= 1 && !k.raw[7] },
       alt: "Napoleon's command flag, a gold-edged French tricolour, stands on a tiny rock in a huge ocean",
       foot: "The pose is imagined. The figures in the water illustrate his later accounts.",
       // The sun sets for the night of accounts and comes back for the last evening.
