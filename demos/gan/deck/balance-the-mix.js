@@ -49,7 +49,7 @@ window.CracktroDeck.slide({
         s("path", { d:"M-124 191 V202 M124 191 V202 M-207 202 H207 V260 H-207 Z",
           fill:panel, stroke:rule, "stroke-width":3 }),
         text(-186, 226, `TICKET ${category}`, ink, 21),
-        text(-186, 248, "OPTIMAL REAL SCORE", muted, 17), score,
+        text(-186, 248, "CHANCE IT'S REAL", muted, 17), score,
         s("circle", { r:11, fill:gold }));
       return { generated, stack, moving, score,
         suspended:s("g", { transform:`translate(${offset} 0)` }, moving) };
@@ -65,8 +65,7 @@ window.CracktroDeck.slide({
         s("path", { d:"M0 10 H70", stroke:bg, opacity:.55 }))),
       s("rect", { x:18, y:8, width:175, height:39, rx:4, fill:bg, stroke:gold, "stroke-width":2 }),
       text(32, 36, "SYNTHETIC", gold, 24),
-      text(214, 36, "EQUALLY LIKELY SOURCES", muted, 23),
-      text(1582, 36, "EXACT CALCULATION · NO TRAINING", muted, 23, { "text-anchor":"end" }),
+      text(1582, 36, "EQUAL PRIORS · EXACT, NO TRAINING", muted, 23, { "text-anchor":"end" }),
       s("path", { d:"M800 120 L713 381 H887 Z", fill:panel, stroke:rule, "stroke-width":4 }),
       s("path", { d:"M665 384 H935", stroke:gold, "stroke-width":5, "stroke-linecap":"round" }),
       s("g", { transform:"translate(800 120)" }, beam, s("circle", { r:17, fill:bg, stroke:gold, "stroke-width":5 })),
@@ -93,7 +92,8 @@ window.CracktroDeck.slide({
       "Goodfellow et al. · Fig. 1(b,d) · Eq. 2 (Prop. 1) & Thm. 1, pp. 3–5",
     );
     el.classList.add("mix-slide");
-    const title = el.querySelector("h2");
+    const title = el.querySelector("h2"), lead = el.querySelector(".gan-lead");
+    const leads = ["An overprinted ticket is more likely to be fake.", "Neither ticket shape gives the fake away any more."];
 
     const percent = fraction => `${Number((100 * fraction).toFixed(1))}%`;
     let mix;
@@ -104,6 +104,7 @@ window.CracktroDeck.slide({
       mix = { "--ink-a": shares[0] / 100, "--ink-b": shares[1] / 100 };
       el.dataset.match = String(a === 50);
       if (title.textContent !== (a === 50 ? answer : question)) title.textContent = a === 50 ? answer : question;
+      lead.textContent = leads[a === 50 ? 1 : 0];
       beam.style.transform = `rotate(${tilt}deg)`;
       pans.forEach(({ generated, score, moving, stack }, i) => {
         generated.textContent = `FAKE ${shares[i]}%`;
@@ -118,7 +119,7 @@ window.CracktroDeck.slide({
       mode.textContent = state === "initial" ? "PREDICT" : a === 50 ? "MATCHED MIX" : "EXPLORE";
       prompt.textContent = state === "initial"
         ? "What happens to the scores when we level the scale?"
-        : a === 50 ? "On the matched support, optimal D scores ½ for both."
+        : a === 50 ? "Each ticket is now a coin flip: ½ real, ½ fake."
         : `Ticket ${a > 50 ? "B" : "A"} is rarer in the fake batch, so it gets the higher real score.`;
     };
     slider.addEventListener("input", () => paint(slider.valueAsNumber, "explore"));
