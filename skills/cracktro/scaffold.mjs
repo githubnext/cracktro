@@ -220,6 +220,7 @@ export const OPTIONAL_ENGINE = {
   "uas-demo": { files: ["assets/uas/synthetic-fan-out.jsonl"], uses: ["assets/uas/synthetic-fan-out.jsonl"], needs: ["uas"] },
   // Factory burst fragment shader drawn by #feature-shaders.
   "shader-demo": { files: ["assets/shaders/factory-burst.frag"], uses: ["assets/shaders/factory-burst.frag"], needs: ["shaders"] },
+  "relief-demo": { files: ["assets/shaders/land.vert", "assets/shaders/land.frag"], uses: ["assets/shaders/land."], needs: ["3d"] },
   // Preserve the explicit demo selector; the starter now uses the pipeline.
   "sim-demo": { files: [], uses: [], needs: ["pipeline"] },
 };
@@ -550,8 +551,9 @@ const fillDeck = (title, minimal, scheme) => {
 export const starterDeck = (title, minimal = false, scheme = "auto") => {
   const deck = fillDeck(title, minimal, scheme);
   if (variant(minimal, scheme)) return deck;
-  // Keep the tutorial self-contained while sharing the lab controls with sim/lab/index.html.
-  return readFileSync(join(STARTER, "sim-lab.js"), "utf8") + "\n" + deck;
+  // Keep the tutorial self-contained while sharing layouts with the standalone examples.
+  const helpers = ["sim-lab.js", "shader-plates.js"].map(file => readFileSync(join(STARTER, file), "utf8"));
+  return [...helpers, deck].join("\n");
 };
 
 export const modularStarterDeck = (title, minimal = true, scheme = "auto") => starterDeck(title, minimal, scheme);

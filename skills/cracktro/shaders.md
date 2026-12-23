@@ -41,7 +41,7 @@ colors. A host should own one layer. Use separate hosts for multiple layers.
 (deck milliseconds), wall time or a delta. The [animation graph](animation-graph.md)
 owns pause, steps, seeking, replay, loop limits and `stillMs` for reduced
 motion and exports. Without a graph, time is zero. Bind only channels
-present at every sample. [Flow and HTML meter](shaders/examples/deck/flow.js).
+present at every sample. [Flow and HTML meter](starter/deck/flow.js).
 
 ## Recipes
 
@@ -80,7 +80,7 @@ Use `uv` for coordinates. `add`, `multiply`, `sin` (radians), `abs`,
 high. `gradient(x, lowRGB, highRGB)` clamps x; `opacity(rgb, alpha)` clamps
 alpha. `contours(field, count)` marks integer multiples of 1/count.
 `stripes(uv, direction, density, phase, fill)` uses phase in repeats. Output
-RGB or RGBA. Example: [two hills and an isoline](shaders/examples/deck/field.js).
+RGB or RGBA. Example: [two hills and an isoline](starter/deck/field.js).
 
 Use identifiers up to 48 characters; start with a letter or underscore.
 Use every node and parameter. Limit 64 nodes, depth 16, 64 parameters;
@@ -163,8 +163,8 @@ depth and lifecycle; 3D shader slides cap the long edge at 1920px. Generated
 color comes from the graph, not lighting or tint. Use a native pair for
 other attributes, lighting or projection. Replace the map value with
 `{ shader: { vertex: "./land.vert", fragment: "./land.frag" }, bind: { gain: "--gain" } }`.
-Use `#version 300 es` first in both files. See [relief](shaders/examples/deck/relief.js),
-[vertex](shaders/examples/land.vert), [fragment](shaders/examples/land.frag)
+Use `#version 300 es` first in both files. See [relief](starter/deck/relief.js),
+[vertex](engine/assets/shaders/land.vert), [fragment](engine/assets/shaders/land.frag)
 and the [renderer ABI and reserved names](cracktro3d.md#custom-glsl-and-native-passes).
 
 ## Adapt data, not code
@@ -209,7 +209,8 @@ types and precision; check version and uniform budgets. For inactive
 uniforms check spelling and optimizer removal. For missing channels check
 the slide host's applied values, not a child node or a requested time.
 
-From `skills/cracktro`:
+The starter's Features band follows `#feature-shaders` with `#flow`, `#field`
+and `#relief`. To run just those three slides from `skills/cracktro`:
 
 ```sh
 node serve.mjs --dir shaders/examples --serve . --port 0

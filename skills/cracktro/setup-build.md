@@ -194,7 +194,7 @@ No top-level folder; unpack directly into layout `deck` (paths match a scaffolde
 | `uas.js`, `uas-explorer.js`, `uas-modules.js` | UAS parser and replay model, explorer and built-in views; loaded by `#feature-uas-explorer` on entry; see `uas-explorer.md` |
 | `graph.js`, `msagl.js`, `msagl-LICENSE.txt` | Graph viewer (`window.CracktroGraph`) and the vendored MSAGL layout engine its dedicated worker imports; loaded only by a slide that shows a graph; see `graph.md` |
 | `assets/uas/` | The synthetic recording that slide replays |
-| `assets/shaders/` | The factory burst fragment shader drawn by `#feature-shaders` |
+| `assets/shaders/` | The `#feature-shaders` factory burst fragment and the `#relief` vertex/fragment pair, selected independently |
 | `fonts/` | Mona Sans and Monaspace Neon with their licences |
 | `assets/avatars/` | Mona and Ducky mascots and the RepoTown resident portraits |
 | `assets/github-skin/` | Artwork and attribution for the [GitHub slide templates](theme-skins.md#github-slide-templates) |

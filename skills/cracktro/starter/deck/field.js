@@ -1,12 +1,15 @@
-/* global CracktroDeck, plate */
-CracktroDeck.slide({
+window.CracktroDeck.slide({
   id: "field",
-  loop: { bindings: { "--level": ".62 + .26 * sin(t * .785398163)" }, cycleMs: 8000, stillMs: 2000 },
-  build({ h }) {
-    const { el, host, reading } = plate(h, 2, "Composition  /  Contours", "Two peaks.", "One saddle.",
+  build({ h, shaderPlate }) {
+    const { el, host, reading } = shaderPlate(h, 2, "Composition  /  Contours", "Two peaks.", "One saddle.",
       "Each line joins points of equal height. Above the saddle, the highlighted line splits into two loops.",
       "Two equal hills share a low saddle. The high contour circles each summit separately; lower contours surround both.",
       "Analytic field   /   Interval 0.1");
+    const slide = {
+      el, group: "features",
+      notes: "What: Trace the highlighted contour around these two illustrative hills.\nWhy: The saddle connects the hills below a certain height. Above it the line splits, even though the terrain never changes. Distance, gradients and contours build this map without handwritten shader code.\nWhen: Compose operations when you need a specific shape. Ask where the loops will meet as the level drops.",
+    };
+    if (window.location?.protocol === "file:") return slide;
     const shader = {
       nodes: {
         uv: { op: "uv" },
@@ -30,10 +33,14 @@ CracktroDeck.slide({
       },
       output: "land",
     };
-    const view = CracktroDeck.shader(el, { shader, params: { level: .88 }, bind: { level: "--level" } }, { host });
-    return { el, group: "dark", ...view, tick(t, frame) {
-      reading.textContent = `Highlight   ${frame.values["--level"].toFixed(2)} / 1.00`;
-      view.tick(t, frame);
-    } };
+    const view = window.CracktroDeck.shader(el, { shader, params: { level: .88 }, bind: { level: "--level" } }, { host });
+    return {
+      ...slide, ...view,
+      loop: { bindings: { "--level": ".62 + .26 * sin(t * .785398163)" }, cycleMs: 8000, stillMs: 2000 },
+      tick(t, frame) {
+        reading.textContent = `Highlight   ${frame.values["--level"].toFixed(2)} / 1.00`;
+        view.tick(t, frame);
+      },
+    };
   },
 });
