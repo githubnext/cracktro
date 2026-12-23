@@ -169,3 +169,14 @@ test("a snapshot writes instance TRS, tint and dynamic particles into stable typ
   assert.throws(() => row.instance(0, [9,Infinity,0]), /row.*instance/);
   assert.deepEqual(storage, before);
 });
+
+test("instance counts are checked after updates, including hidden nodes", () => {
+  const scene = new Scene({ objects: [{ id: "marks", instances: 2, visible: false }] });
+  const marks = scene.nodes.get("marks");
+  assert.throws(() => scene.sample(1, undefined, {}, () => {
+    marks.count = 3;
+  }), /marks: count 3 outside instance capacity 2/);
+  assert.throws(() => scene.sample(1, undefined, {}, () => {
+    marks.count = -1;
+  }), /marks: count -1 outside instance capacity 2/);
+});

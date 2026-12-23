@@ -4840,6 +4840,17 @@
   }
   .ct-a11y-launch:not(:focus) { clip-path: inset(50%); pointer-events: none; }
   body:is(.kiosk, .lobby, .rec) .ct-a11y-launch { display: none; }
+  .cr-pages-repo {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: calc(24px + var(--sr)); z-index: 5;
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
+    background: #151b23e6; color: #9198a1;
+  }
+  .cr-pages-repo svg { width: 18px; height: 18px; }
+  .cr-pages-repo:is(:hover, :focus-visible) { color: #f0f6fc; }
+  .cr-pages-repo:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  body.light .cr-pages-repo { background: #f6f8fae6; color: #57606a; }
+  body.light .cr-pages-repo:is(:hover, :focus-visible) { color: #1f2328; }
+  body:is(.kiosk, .lobby, .rec) .cr-pages-repo { display: none; }
   .ct-a11y {
     inline-size: min(24rem, calc(100% - 24px - var(--sl) - var(--sr))); max-block-size: calc(100% - 24px);
     padding: 1rem; background: #0d1117; color: #f0f6fc; border: 2px solid currentColor; border-radius: 8px;
@@ -5677,6 +5688,7 @@
   .dots .drow.out, .dots button.out { display: none; }
   .bh-row li.out { opacity: .3; }
   .tourp { position: fixed; top: 12px; right: calc(24px + var(--sr)); display: none; z-index: 5; font: 600 13px/1 var(--mono); }
+  body:not(.kiosk, .lobby, .rec) > .cr-pages-repo ~ .tourp { right: calc(64px + var(--sr)); }
   body.touring .tourp { display: flex; }
   /* after a jump out of a tour the pill stays as a way back (B), dashed so it reads as a return point, not the tour */
   body.tour-ret .tourp { display: flex; }
@@ -7311,6 +7323,26 @@
     }
     return { start, stop };
   }
+  function pagesRepository() {
+    const { protocol, hostname, port, pathname, origin } = location;
+    if (!/^https?:$/.test(protocol)) return null;
+
+    // Custom domains and nested account sites need an explicit slug. Match the deployed origin, not a local preview.
+    const slug = document.head.querySelector('meta[name="cracktro-pages-repo"]')?.getAttribute("content")?.trim();
+    if (slug !== undefined) {
+      const canonical = document.head.querySelector('link[rel="canonical"]')?.getAttribute("href");
+      if (canonical && URL.canParse(canonical) && new URL(canonical).origin === origin) {
+        if (/^[a-z0-9-]+\/[a-z0-9_.-]+$/i.test(slug) && !/\/\.{1,2}$/.test(slug)) return `https://github.com/${slug}`;
+        console.warn("Cracktro: cracktro-pages-repo must be a GitHub owner/repository slug");
+      }
+    }
+
+    const owner = !port && /^([a-z0-9-]+)\.github\.io$/i.exec(hostname)?.[1];
+    if (!owner) return null;
+    const segment = pathname.split("/")[1];
+    const repo = !segment || pathname === "/index.html" ? hostname : segment;
+    return /^[a-z0-9_.-]+$/i.test(repo) ? `https://github.com/${owner}/${repo}` : null;
+  }
   function create(config = {}) {
     if (config.sound === undefined && !EMBED && !PRESENTER) config = { ...config, sound: synth() };
     const h = chromeElement;
@@ -8699,12 +8731,23 @@
     // voice is opt-in; once turned on it holds for later kiosk runs until it is turned off
     let voiceOn = false,
       voicePref = false;
+    const repoURL = EMBED || PRESENTER ? null : pagesRepository();
+    let repoLink = null;
+    if (repoURL) {
+      const mark = awIconSvg("github", "currentColor");
+      mark.setAttribute("aria-hidden", "true");
+      repoLink = h("a", {
+        class: "cr-pages-repo", href: repoURL, target: "_blank", rel: "noopener noreferrer",
+        title: "View hosting repository on GitHub", "aria-label": "View hosting repository on GitHub (opens in a new tab)",
+      }, mark);
+    }
     const stageOnly = [
       ...(accessibilityLauncher ? [accessibilityLauncher] : []),
       canvas,
       wash,
       gridc,
       stage,
+      ...(repoLink ? [repoLink] : []),
       inkPad,
       ccEl,
       progress,
@@ -9889,7 +9932,7 @@
       ty = null,
       pinch0 = null,
       ownsPinch = false;
-    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".cr-notes, .cr-bib-index, .cr-cite, dialog, input, textarea, select, [contenteditable]");
+    const touchIgnored = t => EMBED || readingMode || fz.open || smp.open || accessibility.open || shr.open || lobby || wizOpen() || !!t.closest?.(".cr-notes, .cr-bib-index, .cr-cite, .cr-pages-repo, dialog, input, textarea, select, [contenteditable]");
     const pageZoomed = () => (window.visualViewport?.scale ?? 1) > 1.01;
     const spread = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
     const webkitGestures = "GestureEvent" in window;
@@ -11606,6 +11649,12 @@
       evdHide(true);
     }
     evd.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        evdHide(evd.classList.contains(EVD_OUT));
+        return;
+      }
       if (e.key !== "Tab") return;
       const f = [...evd.querySelectorAll("button, a[href], textarea:not([hidden]), [tabindex='0']")];
       const i = f.indexOf(/** @type {any} */ document.activeElement),
