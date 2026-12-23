@@ -1,5 +1,5 @@
 ---
-keywords: image assets, local files, validation, loading, provenance, historical images, thumbnails, image licensing, fullscreen dialog
+keywords: image assets, local files, validation, provenance, historical images, thumbnails, image licensing, fullscreen dialog, image carousel
 ---
 
 # Local image assets
@@ -71,7 +71,9 @@ later reconstructions and comparisons from eyewitness evidence.
 
 The thumbnail button opens an uncropped, full-screen dialog with the image's
 alt text, credit, rights note, source and bibliography links. Tab stays in the
-dialog; Escape or Close returns focus to the opener. Keep the separate source
+dialog; Escape or Close returns focus to the opener. Multiple historical
+attributions on a slide add previous/next controls; each image retains its
+own credit, note and links. Keep the separate source
 link visible. Reposition `.cr-historical` in slide CSS to clear controls and
 text at every reveal, and translate the alt text and notes in localized decks.
 

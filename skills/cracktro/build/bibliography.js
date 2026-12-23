@@ -186,7 +186,12 @@ export function parseBibliography(field, slide, fail) {
     }
   }
   if (!entries.length) fail(field.index, "empty Bibliography");
-  if (entries.filter(entry => entry.display === "historical").length > 1) fail(field.index, "expected one historical image per slide");
+  const historical = entries.filter(entry => entry.display === "historical");
+  if (new Set(historical.map(entry => entry.ref)).size !== historical.length)
+    fail(field.index, "historical images must have distinct references");
+  const targets = historical.map(entry => entry.element).filter(Boolean);
+  if (new Set(targets).size !== targets.length)
+    fail(field.index, "historical images must have distinct elements");
   for (const entry of entries) {
     if (!ROLES.has(entry.role)) fail(field.index, `${entry.ref}: missing or invalid bibliography role`);
     if (entry.display === "inline" && !entry.element) fail(field.index, "inline citation needs an element id");

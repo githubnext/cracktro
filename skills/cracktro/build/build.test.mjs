@@ -227,13 +227,15 @@ test("parallel split-slide edits resolve one record offline; moving and removing
   assert.throws(() => checkBibliography(remaining, result.captions), /opening/);
 });
 
-test("a historical plate needs a single slide-wide attribution with creator, source and rights", t => {
+test("historical plates need distinct slide-wide attributions with creator, source and rights", t => {
   const f = fixture(t);
   const plate = "- ref: engraving\n  role: attribution\n  display: historical\n  note: Public domain in the USA.\n";
   const source = `${SLIDES}\n#### Bibliography\n\n${plate}`;
   for (const invalid of [source.replace("attribution", "supporting"), source.split("  note:")[0], source + "  step: 1\n"])
     assert.throws(() => parseSlides(invalid), /slide-wide attribution/);
-  assert.throws(() => parseSlides(source + plate), /one historical image/);
+  assert.throws(() => parseSlides(source + plate), /distinct references/);
+  assert.equal(parseSlides(source + plate.replace("engraving", "map"))[1].bibliography.length, 2);
+  assert.throws(() => parseSlides(source + "  element: portrait\n" + plate.replace("engraving", "map") + "  element: portrait\n"), /distinct elements/);
   writeFileSync(f.slides, source + "  element: portrait\n");
   const record = { id: "engraving", type: "graphic", title: "The sitter", issued: { "date-parts": [[1870]] } };
   const author = [{ literal: "A. Artist" }], URL = "https://example.org/plate/1";

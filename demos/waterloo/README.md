@@ -25,11 +25,13 @@ the motion. At 11:30 in `night-of-rain`, each gun gives a soft boom as it recoil
 
 Every story slide, including the four chapter headings, has a framed thumbnail.
 Click it or press **Enter** or **Space** when focused to enlarge the plate.
+Where a thumbnail shows a count, use **Previous image** and **Next image** in
+the dialog to explore the other credited plates.
 The two busts, both drummers and the seated Napoleon on St Helena also glow
 on hover or keyboard focus and open the same image. **Escape** returns you to
 the slide. **Source** goes straight to the work in the bibliography.
 
-The 31 [plate records](references/plates.json) identify the artist or credit
+The 35 [plate records](references/plates.json) identify the artist or credit
 line, print edition and specific scan. Dates refer to the cited editions, not
 necessarily the events or original artwork. The [manifest](images.json) records
 file hashes, transformations, source links and the **US** public-domain basis

@@ -136,7 +136,8 @@
       "quality": "approved",
       "slides": [
         "grognards",
-        "rally-to-the-flag"
+        "rally-to-the-flag",
+        "flight-of-the-eagle"
       ],
       "alt": "An eagle bearer carries the flag beside a saluting grenadier sergeant. Both wear tall plumed bearskins."
     },
@@ -330,7 +331,8 @@
       "safety": "approved",
       "quality": "approved",
       "slides": [
-        "one-french-gun"
+        "one-french-gun",
+        "cannon-versus-mud"
       ],
       "alt": "A long barrel rests between spoked wheels, with the trail of the carriage reaching the ground behind."
     },
@@ -416,7 +418,8 @@
       "safety": "approved",
       "quality": "approved",
       "slides": [
-        "the-battle"
+        "the-battle",
+        "up-the-ridge"
       ],
       "alt": "The Royal Scots Greys charge towards the viewer with raised swords and a cloud of smoke behind them."
     },
@@ -440,7 +443,8 @@
       "safety": "approved",
       "quality": "approved",
       "slides": [
-        "first-assaults"
+        "first-assaults",
+        "hour-by-hour"
       ],
       "alt": "Four photographs: Mont St Jean beside a tree-lined road at top, the brick gateway at Hougoumont in the centre, La Belle Alliance inn below left and La Haye Sainte farm below right."
     },
@@ -573,7 +577,8 @@
       "safety": "approved",
       "quality": "approved",
       "slides": [
-        "the-aftermath"
+        "the-aftermath",
+        "one-cube-ten-men"
       ],
       "alt": "A ribbon and large ring suspend a silver medal. Winged Victory sits above the words WATERLOO and JUNE 18 1815."
     },
@@ -683,9 +688,95 @@
       "safety": "approved",
       "quality": "approved",
       "slides": [
-        "mud-and-march"
+        "mud-and-march",
+        "two-battles-at-once"
       ],
       "alt": "Two Prussian campaign medals hang from striped ribbons. The round medal shows 1815 within a wreath; the oval one bears a crown and royal initials."
+    },
+    {
+      "id": "plate-belloc-ridge",
+      "path": "assets/plates/belloc-ridge.jpg",
+      "sha256": "f4610ea1830ad540f352813400111dd084ce5d75fc53a3605d27e3df5efba334",
+      "source": "authentic",
+      "origin": "Illustrator uncredited; reproduced in Hilaire Belloc. The Waterloo ridges in section. Waterloo (London: Stephen Swift, 1912), p. 155. https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i155.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; pre-1931 publication). https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/metadata.yaml",
+      "references": [
+        "plate-belloc-ridge"
+      ],
+      "width": 500,
+      "height": 231,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-hill-is-a-trap",
+        "la-butte-du-lion"
+      ],
+      "alt": "A block diagram shows the opposing ridges with the road and two farm enclosures between them."
+    },
+    {
+      "id": "plate-belloc-waterloo",
+      "path": "assets/plates/belloc-waterloo.jpg",
+      "sha256": "11156f19f676385ca84cca80eba32260c4d4b99b7b74d7a199ad9fd820245256",
+      "source": "authentic",
+      "origin": "Illustrator uncredited; reproduced in Hilaire Belloc. Elements of Waterloo. Waterloo (London: Stephen Swift, 1912), p. 162. https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i162.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; pre-1931 publication). https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/metadata.yaml",
+      "references": [
+        "plate-belloc-waterloo"
+      ],
+      "width": 966,
+      "height": 1000,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "the-trap",
+        "first-assaults",
+        "two-battles-at-once",
+        "hour-by-hour"
+      ],
+      "alt": "A schematic places the French and Allied lines opposite each other and arrows the Prussian advance on the French flank."
+    },
+    {
+      "id": "plate-belloc-ligny",
+      "path": "assets/plates/belloc-ligny.jpg",
+      "sha256": "10a82c49c4e47a6a0dc4e1b1a81eb4d350155e91753bd11c0d33ac97cc9f62bf",
+      "source": "authentic",
+      "origin": "Illustrator uncredited; reproduced in Hilaire Belloc. The Prussian concentration before Ligny. Waterloo (London: Stephen Swift, 1912), p. 67. https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/32332-h/images/i067.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; pre-1931 publication). https://github.com/GITenberg/Waterloo_32332/blob/28f1529be0e572bddb27b624db918e99bc9edfc5/metadata.yaml",
+      "references": [
+        "plate-belloc-ligny"
+      ],
+      "width": 1000,
+      "height": 475,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "ride-the-order"
+      ],
+      "alt": "A map traces Prussian corps converging near Ligny, with French formations and the River Meuse."
+    },
+    {
+      "id": "plate-charleroi",
+      "path": "assets/plates/napoleon-charleroi.jpg",
+      "sha256": "b3c0560e1251e357d9b1b076399e63d4f6f0524a945e5ed4d2222e32a5dce399",
+      "source": "authentic",
+      "origin": "Étienne Achille Réveil after Horace Vernet. Napoleon at Charleroi. The Napoleon Gallery (Boston: Estes & Lauriat, 1888), plate LXXIV. https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/57483-h/images/ill_074_lg.jpg",
+      "rights": "Public domain in the USA (Project Gutenberg rights record; pre-1931 publication). https://github.com/GITenberg/The-Napoleon-Gallery-or-Illustrations-of-the-life-and-times-of-the-emperor-of-France_57483/blob/7429b50fe87056e8560344a7fd6ad7c68140ad2f/metadata.yaml",
+      "references": [
+        "plate-charleroi"
+      ],
+      "width": 1000,
+      "height": 823,
+      "transformations": [],
+      "safety": "approved",
+      "quality": "approved",
+      "slides": [
+        "title",
+        "night-of-rain"
+      ],
+      "alt": "Napoleon stands beside a low wall under a tree while mounted officers wait behind him."
     }
   ]
 }

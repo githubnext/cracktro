@@ -19,8 +19,10 @@ const exported = { paper: '@article{paper,\n  title = {{An example <paper>}}\n}\
 const params = new URLSearchParams(location.search);
 if (params.has("historical")) {
   window.CracktroImages = { assets: [{ id: "paper", path: "assets/avatars/beacon.jpg",
-    width: 160, height: 160, source: "authentic", alt: "Example portrait" }] };
+    width: 160, height: 160, source: "authentic", alt: "Example portrait" },
+  { id: "map", path: "assets/avatars/beacon.jpg", width: 160, height: 160, source: "authentic", alt: "Example map" }] };
   first.append(h("button", { type: "button", id: "sitter" }, "View sitter"));
+  if (params.has("gallery")) first.append(h("button", { type: "button", id: "map-target" }, "View map"));
 }
 if (params.has("credit")) first.append(h("footer", {}, CracktroDeck.hbib("paper", "Chen (2026)"), " · schematic"));
 if (params.has("sourceLine")) first.append(h("footer", { "data-bibliography-refs": "paper  work-1" },
@@ -62,6 +64,8 @@ window.deck = create({
   captions: { reading: params.has("uncited") ? {} : {
     first: { heading: "First claim", bibliography: params.has("historical") ? [
       { ...paper, role: "attribution", note: "Example rights notice", display: "historical", element: "sitter" }, data,
+      ...(params.has("gallery") ? [{ ...paper, ref: "map", role: "attribution", display: "historical", element: "map-target",
+        note: "Map rights notice", record: { ...paper.record, title: "A map", URL: "https://example.org/map" } }] : []),
     ] : params.has("sourceLine") ? [
       { ...paper, display: "footer" },
       { ...paper, display: "inline", element: "chart", step: 1, locator: "Section 4" },
