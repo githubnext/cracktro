@@ -126,7 +126,7 @@ window.WaterlooStage = services => {
       return { position: p, target: t, fov: f };
     }
     const view = V.scene(el, {
-      host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes,
+      host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics, volumes: cfg.volumes, pixel: cfg.pixel,
       layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
       paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
       draw: labels.length ? project => labels.forEach((label, i) => {
