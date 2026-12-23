@@ -1461,6 +1461,25 @@
       "type": "webpage"
     },
     {
+      "URL": "https://www.penguin.co.uk/books/412723/waterloo-by-paul-okeeffe/9781446466339",
+      "author": [
+        {
+          "family": "O’Keeffe",
+          "given": "Paul"
+        }
+      ],
+      "id": "okeeffe-aftermath",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "title": "Waterloo: The Aftermath",
+      "type": "book"
+    },
+    {
       "URL": "https://bunkeratlas.com/history/battles/battle-of-waterloo",
       "author": [
         {
@@ -1785,6 +1804,7 @@
       "wikipedia-uxbridge-leg",
       "nam-uxbridge-saw",
       "nam-losses",
+      "okeeffe-aftermath",
       "napoleonic-archive-waterloo",
       "bunkeratlas-waterloo",
       "britannica-collapse",
@@ -2195,6 +2215,9 @@
       "flying-ambulances"
     ],
     "nam-losses": [
+      "one-cube-ten-men"
+    ],
+    "okeeffe-aftermath": [
       "one-cube-ten-men"
     ],
     "bunkeratlas-waterloo": [

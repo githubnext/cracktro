@@ -1535,6 +1535,8 @@ casualties, killed, wounded, missing, losses, Waterloo teeth, unit chart
 - Blücher's losses: 7 blocks, about 7,000.
 - The view pulls back until all 4,900 lights fit, and the total appears.
 - The lights stay. Two field notes tell what happened to teeth and bones.
+- The same 4,900 lights spread across a sketch of the battlefield. Clusters suggest heavier losses around Hougoumont, La Haye Sainte and Plancenoit. Their relative densities illustrate the fighting, not recorded casualty locations.
+  Paul O’Keeffe estimates over 50,000 dead and wounded on the field after midnight on 19 June. This separate estimate is not added to the lights.
 
 #### Reading
 
@@ -1555,6 +1557,9 @@ devices: direct-labels, annotation
 - ref: nam-losses
   role: supporting
   claim: French, around 25,000 killed or wounded, prisoners not included; Wellington over 15,000; Prussians 7,000.
+- ref: okeeffe-aftermath
+  role: supporting
+  claim: After midnight on 19 June, over 50,000 men lay dead or wounded on the battlefield, by Paul O’Keeffe’s estimate.
 - ref: napoleonic-archive-waterloo
   role: supporting
   claim: Wellington about 17,000 and a total of about 49,000.
