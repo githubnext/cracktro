@@ -44,3 +44,13 @@ devices: reference-line, predict-reveal
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 78.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 2, memorability 2
+fingerprint: 13f3955ff787
+rubric: 3
+ranked: 2026-12-23
+why: Weakest: the encoding is two report cards plus a scale that arrives late, and captions mostly restate the stamps.
+fix: slide-patterns.md predict-reveal: drop both stamps onto the AS scale so the NM stamp slides past 1.25 and is struck. Title: 'One score of 1, two labels, until the consensus drew the line.'

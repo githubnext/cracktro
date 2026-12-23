@@ -50,3 +50,13 @@ devices: annotation
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 3f600856aa1b
+rubric: 3
+ranked: 2026-12-23
+why: Weakest: focus, because the two scenarios get equal weight and the reader compares four bars of ticks.
+fix: data-stories.md §8 fork recipe: animate one long read sweeping each copy and catching or missing the pink SNV. Title: 'One long read decides: *4 suballele or a brand-new allele.'

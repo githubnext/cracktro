@@ -50,3 +50,13 @@ devices: highlight, predict-reveal
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 78.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 2, memorability 2
+fingerprint: c8e5afbff9ed
+rubric: 3
+ranked: 2026-12-23
+why: Weakest: encoding, because the radial fan places alleles arbitrarily and the probe panel, fan and report card split attention.
+fix: slide-patterns.md predict-reveal: hold the *10 card as the probe lights up, then flip it over to show *4. Title: 'One probe says *10; a second probe finds a no-function *4.'

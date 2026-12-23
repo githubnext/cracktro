@@ -52,10 +52,9 @@ devices: direct-labels
 #### Rank
 
 total: 79
-scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 1
-fingerprint: 2cfa71e2e3de
-review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 1
+fingerprint: 553d4e24cff3
 rubric: 3
 ranked: 2026-12-23
-why: The synthetic reveal explains why 40% and 66.7% converge to 50% under equal priors, but the instruction title omits the finding and the paired meter cards are a familiar dashboard.
-fix: Contrast reveal: ‘Match the mixes and both scores land at 50%.’ Move the two score marks together on one shared scale; leave the input mixes secondary.
+why: Memorability: two dots sliding onto a dashed line in a ruler chart is polished but predictable; swap labels and it fits any comparison slide.
+fix: visual-language 'balance scale' technique: two pans of A/B tickets tilt as the generator overprints A, then level as the mix matches and the judge's needle freezes at ½; title 'When the fake mix matches the real one, the judge can only guess.'

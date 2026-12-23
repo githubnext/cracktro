@@ -42,3 +42,13 @@ devices: reference-line, direct-labels
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: ec410819c2ad
+rubric: 3
+ranked: 2026-12-23
+why: Weakest: focus, because two full-width dropdowns and a dense zone footnote compete with the shrinking bar.
+fix: data-stories.md §8 before/after recipe: hide the selectors until after the reveal and enlarge the ghost 'was 0.5'. Title: 'Halving *10 slid *1/*10 to the brink of intermediate.'

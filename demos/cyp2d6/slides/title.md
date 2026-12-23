@@ -36,3 +36,13 @@ animation: ambient
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 72.7
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence 2, voice 2, memorability 2
+fingerprint: c29053eb49c4
+rubric: 3
+ranked: 2026-12-23
+why: Weakest: thesis is a tagline, and the lanes are only ambient; nothing moves the pill into its group.
+fix: visual-language.md flow technique: release one pill per lane and show it racing, coasting, slowing or jamming at the PM dam. Title: 'Your CYP2D6 copies decide which lane this pill takes.'

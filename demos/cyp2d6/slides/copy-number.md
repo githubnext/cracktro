@@ -52,3 +52,13 @@ devices: direct-labels, annotation
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 68.2
+scores: thesis 3, arc 2, focus 1, encoding 2, evidence 2, voice 2, memorability 2
+fingerprint: 743e3f179710
+rubric: 3
+ranked: 2026-12-23
+why: Focus: 187 words, three-row grid plus a limits box make a wall of labels around the copy-count reveal.
+fix: Small-multiples with unit-stack: show only chromosome tracks and copy units, move limits to the caption; title 'One SNV result, three phenotypes: copy number decides.'

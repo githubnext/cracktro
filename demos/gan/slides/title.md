@@ -39,11 +39,10 @@ devices: direct-labels
 
 #### Rank
 
-total: 66.7
-scores: thesis 1, arc 3, focus 2, encoding 2, evidence -, voice 2, memorability 2
-fingerprint: f4a8f70afb6b
-review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+total: 73.7
+scores: thesis 2, arc 3, focus 2, encoding 2, evidence -, voice 2, memorability 2
+fingerprint: 09ea3cf72e4e
 rubric: 3
 ranked: 2026-12-23
-why: The question and twin feeds orient the opener, but the heading is a topic label and the contrasting ticket shapes make the job look trivial. No empirical claim or quantity is presented; the date and citation identify the paper rather than constituting a finding.
-fix: Flow diagram: ‘The judge learns to spot generated samples.’ Show near-identical tickets and visibly adjust the scanner from feedback.
+why: Thesis: heading is the paper name; the finding lives only in the subtitle, and the judge machine's many mono labels dilute focus.
+fix: Title-scene archetype with an extreme-contrast hero: one conveyor floods the judge with identical diamonds while empty triangle/circle slots glow; title 'A convincing fake can still miss whole categories.'

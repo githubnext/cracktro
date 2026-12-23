@@ -56,11 +56,10 @@ devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 77.3
-scores: thesis 2, arc 2, focus 2, encoding 3, evidence 3, voice 3, memorability 1
-fingerprint: 55ddf4adb8d3
-review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+total: 69.7
+scores: thesis 3, arc 2, focus 1, encoding 2, evidence 3, voice 2, memorability 1
+fingerprint: 7951b5e40e69
 rubric: 3
 ranked: 2026-12-23
-why: The question title delays the clear, visible bottom-line assertion. Separate panels and sequential reveals keep pairings and ordered paths comprehensible, though they compete at hold. Both moving reveals carry their respective protocols; the finished grid offers no strong silhouette for the unmeasured global coverage.
-fix: Overview-to-detail: ‘Sample checks reveal local behavior, not global coverage.’ Reveal one sample/training pair, then zoom out from two short paths into a mostly untested latent field.
+why: Weakest: focus/memorability — two juxtaposed panels (memorization pair vs latent paths) compete, and the pull-back lands on two tiny lines in an empty dotted grid that shows no missing outputs.
+fix: slide-patterns.md zoom-out reveal on one canvas: pull back from the two interpolation strips to a latent map with shaded unvisited regions labelled as unknown outputs, move the nearest-neighbor pair to its own beat; title 'Two walks through latent space leave most of the map unseen.'

@@ -57,3 +57,13 @@ devices: highlight, annotation
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 63.6
+scores: thesis 2, arc 2, focus 2, encoding 2, evidence 2, voice 2, memorability 1
+fingerprint: a0758af4be72
+rubric: 3
+ranked: 2026-12-23
+why: Weakest: memorability (boringness 2). It is a sparse two-way fork with prose, and the title says *32 is hidden while the body says *41 is miscalled.
+fix: visual-language.md exon-map technique: light the exon-only window first, then widen it to reveal the splice variant that makes *32 match *41. Title: 'Widening *32 to the full gene made it look like *41.'
