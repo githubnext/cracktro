@@ -27,9 +27,17 @@ ordinary muted start, even before you enable sound.
 slide with its group and step count. It marks generated reference slides
 (bibliography and ontology) quiet even when their IDs have suffixes such as
 `ontology-2`. An authored `bibliography` also stays quiet. This catches
-deck-wide layers on slides a hand-written list might miss. Then mark
-`speech` where narration or a speaker talks, and
-`quiet` for code, math, dense reading or testimony.
+deck-wide layers on slides a hand-written list might miss.
+
+Repeat `--quiet <id>` for code, math, dense reading or testimony so each
+export preserves the same listening brief. Unknown IDs fail the export.
+These flags mark the manifest, **not** the score: a layer leaking onto a
+quiet slide will fail grading. Add `speech` by hand where someone talks.
+
+```sh
+node <skill-dir>/verify/soundtrack-slides.mjs '<deck-url>?score=1' \
+  --score score.json --quiet reported-results --quiet atlas-cost > slides.json
+```
 
 Grade the URL you intend to share. The preview server and Pages build can
 add an ontology that a plain static server omits. If both forms must work,

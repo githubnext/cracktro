@@ -31,6 +31,10 @@ test("soundtrack manifest lists generated slides with live step counts", async (
     { id: "bibliography-2", group: "References", steps: 0, quiet: true },
     { id: "ontology-2", group: "References", steps: 0, quiet: true },
   ]);
+  const options = { url: "https://example.test/", chromium };
+  const marked = await soundtrackSlides({ ...options, quiet: ["ontology", "bibliography"] });
+  assert.deepEqual(marked.filter(s => s.quiet).map(s => s.id), ["ontology", "bibliography", "bibliography-2", "ontology-2"]);
+  await assert.rejects(soundtrackSlides({ ...options, quiet: ["typo"] }), /Unknown slide id "typo"/);
 });
 
 test("soundtrack manifest can also return the score the live deck declared", async () => {
@@ -49,8 +53,8 @@ test("soundtrack manifest can also return the score the live deck declared", asy
     },
   };
   const chromium = { async launch() { return { async newPage() { return page; }, async close() {} }; } };
-  assert.deepEqual(await soundtrackSlides({ url: "https://example.test/?score=1", chromium, score: true }), {
-    slides: [{ id: "title", group: "intro", steps: 0 }],
+  assert.deepEqual(await soundtrackSlides({ url: "https://example.test/?score=1", chromium, score: true, quiet: ["title"] }), {
+    slides: [{ id: "title", group: "intro", steps: 0, quiet: true }],
     score: { bpm: 60, slides: { title: false } },
   });
 });
