@@ -225,7 +225,7 @@ fix: Reveal the late packet first, then compare measured rise and fall on a sepa
 
 #### Summary
 
-On the brief downward bandwidth pulse, adaptive video mostly held full quality and did not drop fewer frames than fixed JPEG(99). The trial-to-trial spread was larger than the difference between the means.
+On the brief downward bandwidth pulse, adaptive video and fixed JPEG(99) dropped about as many frames: 14 versus 12 per trial on average. The trial-to-trial spread was larger than the difference between the means.
 
 #### Keywords
 
@@ -234,7 +234,7 @@ solo video, downward pulse, frame deadline, fixed JPEG(99), trial variation, sho
 #### Captions
 
 - The last slide showed why a falling link takes time to notice. Why test a short interruption as well as a sustained drop?
-- A player can request a coarser frame, but that option only helps if it can act in time. A policy that helps on sustained drops may buy little on a short one.
+- Odyssey could request coarser JPEG(50) frames instead of holding JPEG(99). It mostly stayed put in the short dip: a fallback only helps if there's time to use it.
 
 #### Reading
 

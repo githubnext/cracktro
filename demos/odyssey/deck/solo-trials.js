@@ -11,12 +11,26 @@ window.CracktroDeck.slide({
     .solo-spread {
       transform-box: fill-box;
       transform-origin: center;
-      animation: solo-expand .68s ease-out both;
+      animation: solo-expand .54s .50s ease-out both;
+    }
+    .solo-mean { animation: solo-transfer .54s .50s ease-out both; }
+    .solo-mean-label { animation: solo-land .20s 1.04s ease-out both; }
+    .solo-overlap {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: solo-expand .36s .84s ease-out both;
     }
     @keyframes solo-expand { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    .ody-show[aria-hidden="true"] .solo-spread, .cr-still .solo-spread,
-    html.motion-off .solo-spread { animation: none; }
+    @keyframes solo-transfer {
+      from { transform: translate(var(--from-x), var(--from-y)) rotate(10deg); }
+      to { transform: translate(0, 0) rotate(0); }
+    }
+    @keyframes solo-land { from { opacity: 0; } to { opacity: 1; } }
+    .ody-show[aria-hidden="true"] :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap),
+    .cr-still :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap),
+    html.motion-off :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap) { animation: none; }
     .cr-still .solo-frame, html.motion-off .solo-frame { transition: none; }
+    .ody svg .solo-conclusion { font: 700 31px Georgia, serif; }
     .solo-evidence .cr-evb {
       width: 28px;
       height: 28px;
@@ -27,22 +41,27 @@ window.CracktroDeck.slide({
     }
     @media (prefers-reduced-motion: reduce) {
       .solo-frame { transition: none; }
-      .solo-spread { animation: none; }
+      :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap) { animation: none; }
     }
   `,
-  build({ art, text, mono, rect, path, g, see, film, frame }) {
+  build({ art, text, mono, rect, path, disc, g, see, film, frame }) {
     const policies = [
       { name: "Adaptive video", mean: 14, sd: 6.5, row: 171, tone: "teal" },
       { name: "Fixed JPEG(99)", mean: 12, sd: 5.7, row: 283, tone: "ink" },
     ];
     const x = drops => 827 + drops * 22;
+    const sharedLo = x(Math.max(...policies.map(({ mean, sd }) => mean - sd)));
+    const sharedHi = x(Math.min(...policies.map(({ mean, sd }) => mean + sd)));
     const marks = policies.map(({ mean, sd, row, tone }) => {
       const lo = x(mean - sd), hi = x(mean + sd);
       return [
         path(`M${lo} ${row}H${hi}M${lo} ${row - 9}v18M${hi} ${row - 9}v18`,
           `${tone === "teal" ? "teal-line" : "line"} solo-spread`, { "data-cr-chart-mark": "" }),
-        g({ transform: `translate(${x(mean)}, ${row}) scale(.29)` }, film(-48, -32, 96, 64, tone)),
-        text(x(mean), row - 23, String(mean), "number", "middle"),
+        g({ transform: `translate(${x(mean)}, ${row})` },
+          g({ class: "solo-mean", style: { "--from-x": `${417 - x(mean)}px`, "--from-y": `${226 - row}px` } },
+            g({ transform: "scale(.52)" }, film(-48, -32, 96, 64, tone)),
+            disc(0, 0, 5, tone))),
+        text(x(mean), row - 30, String(mean), "number solo-mean-label", "middle"),
       ];
     });
     const setup = "A schematic film frame approaches its playback deadline during a brief bandwidth dip. The same test trace was replayed with adaptive video and fixed JPEG(99).";
@@ -71,9 +90,11 @@ window.CracktroDeck.slide({
         path(`M${x(0)} ${row}H${x(24)}`, "thin"),
       ]),
       see(1, [
+        rect(sharedLo, 171, sharedHi - sharedLo, 112, "mint solo-overlap"),
+        mono((sharedLo + sharedHi) / 2, 209, "WHISKER OVERLAP", "middle", "teal-text solo-mean-label"),
         marks,
-        mono(592, 407, "FILM MARK = MEAN · WHISKERS = ±1 STANDARD DEVIATION"),
-        text(592, 442, "The gap is smaller than either standard deviation."),
+        text(592, 413, "The gap is smaller than either standard deviation.", "solo-conclusion"),
+        mono(592, 444, "DOT = MEAN · WHISKERS = ±1 STANDARD DEVIATION"),
       ]),
     ], { "data-cr-chart": "solo-video-drops", "data-ody-summary": result }, "0 0 1440 460");
     const slide = frame("The experiments", "05 / One app at a time",
