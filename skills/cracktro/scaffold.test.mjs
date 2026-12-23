@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
@@ -19,6 +20,7 @@ import { createSlidesFile, injectSlideMetadata, loadSlides, missingReading, pars
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const SCAFFOLD = fileURLToPath(new URL("./scaffold.mjs", import.meta.url));
+const { Scene } = createRequire(import.meta.url)("./engine/cracktro3d.js");
 const statistics = ["population", "inference", "bayes", "regression", "causal"];
 
 test("CLI help works without a repository or deck and writes nothing", t => {
@@ -225,7 +227,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(51 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(52 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
   assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
@@ -279,6 +281,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-data-story",
     "feature-animation-graph",
     "feature-orbital-loom",
+    "feature-cracktro3d",
     "feature-graph",
     "feature-graph-flow",
     "feature-shaders",
@@ -303,7 +306,8 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 51);
+  assert.equal(ids.length, 52);
+  assert.ok(existsSync(join(dir, "deck/cracktro3d.js")));
   const manifest = checkImages(join(dir, "deck"));
   assert.equal(readFileSync(join(dir, "deck/images.js"), "utf8"), renderImages(manifest));
   const images = loadStarter().find(slide => slide.id === "feature-images").el.descendants().filter(node => node.tag === "img");
@@ -321,7 +325,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   rmSync(join(dir, "deck/deck/extra.js"));
   assert.match(readFileSync(join(dir, "deck/index.html"), "utf8"), /<title>My &lt;talk&gt;<\/title>/);
   // The starter uses the pipeline worker, not the legacy review-queue demo asset.
-  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["avatars", "sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo"]);
+  assert.deepEqual(optionalModules(deckSources(join(dir, "deck"))), ["avatars", "sim", "pipeline", "agents", "dynamics", "monte-carlo", ...statistics, "pde1d", "kinetic", "3d", "plot", "shaders", "measurements", "repotown", "graph", "room", "uas", "graph-demo", "uas-demo", "shader-demo"]);
   for (const file of engineFiles(deckSources(join(dir, "deck")))) assert.deepEqual(readFileSync(join(dir, "deck", file)), readFileSync(join(ENGINE_DIR, file)), file);
   assert.equal(existsSync(join(dir, "deck/treemap.js")), false);
   writeFileSync(join(dir, "deck/deck.js"), "// my talk\n");
@@ -1329,9 +1333,10 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
   const modules = [];
+  api.scene3D = (_el, spec) => ({ scene: new Scene(spec), enter() {}, still() {} });
   api.image = id => new TestElement("img", { id });
   api.slide = mod => modules.push(mod);
-  const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: { createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" },
+  const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: { documentElement: new TestElement("html"), createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" },
     AbortController, console: { warn: (...args) => starterWarnings.push(args) } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);
@@ -1570,6 +1575,33 @@ test("orbital loom routes match the live graph and its diagram and sculpture sha
   assert.equal(knot.host["--form"], 1);
   assert.equal(galaxy.host["--form"], 2);
   assert.notDeepEqual(knot.points, galaxy.points);
+});
+
+test("Cracktro3D separates 27 cubes in lockstep with the accessible starter fallback", () => {
+  const slide = loadStarter(true).find(item => item.id === "feature-cracktro3d");
+  const { graph, tracks } = slideLoopDocuments(slide.graph);
+  const { scene, el } = slide;
+  const figure = el.descendants().find(node => node.attrs.role === "img");
+  const sample = () => {
+    const { slots, values } = evaluateAt(graph, tracks, 1, { steps: Array(slide.steps()[0]).fill(0) });
+    scene.sample(16 / 9, { values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) });
+    return [0, 1, 2].map(i => scene.nodes.get(`cube${i}-4`).world[13]);
+  };
+  assert.equal([...scene.nodes.values()].filter(node => node.geometry).length, 27);
+  assert.equal(figure.querySelectorAll("rect").length, 27);
+  assert.equal(new Set(sample()).size, 1);
+  slide.onNext();
+  const tilted = sample();
+  assert.ok(tilted[0] > tilted[1] && tilted[1] > tilted[2]);
+  slide.onNext();
+  const separated = sample();
+  assert.ok(separated[0] > tilted[0] && separated[2] < tilted[2]);
+  assert.match(figure.attrs["aria-label"], /27 cubes/);
+  slide.onPrev();
+  assert.deepEqual(sample(), tilted);
+  assert.match(figure.attrs["aria-label"], /Tilt/);
+  slide.still();
+  assert.deepEqual(sample(), separated);
 });
 
 test("chart bars share a staggered entrance with the heading without advancing the story", () => {
