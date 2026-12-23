@@ -298,11 +298,11 @@ ranked: 2026-12-21
 why: One load moves before the lines branch to the eight rows. The stencil analogy makes it clear what is reused.
 fix: Add a predict-reveal asking which rows can reuse the stencil in 'Eight rows can share one weight read.'
 
-### Measure the wait you want to fix {#finale}
+### Time the prompt and the stream as two different waits {#finale}
 
 #### Summary
 
-Measure time to first token for the wait on the prompt, or decode tokens per second for the pace of the answer. Diagnose accuracy and kernel work separately, then remeasure the wait on the same workload.
+The prompt crosses prefill once to the first token; decode repeats for every later token. Time each wait separately, diagnose accuracy and kernel work at their own stations, then remeasure the chosen wait on the same workload.
 
 #### Keywords
 
@@ -311,16 +311,16 @@ prefill, first token, decode cadence, throughput, diagnosis, baselines
 #### Captions
 
 - Where would you start if an answer takes too long to appear?
-- Time the prompt to the first token. Check attention accuracy separately; wider sums fix error, while chunking and fixed vectors change how the prompt runs.
-- What if the first token arrives, but the rest trickle out?
-- Measure decode tokens per second. Check repeated cache reads and small-batch kernels. TopK showed why you remeasure the answer rather than assume a faster kernel means faster output.
-- Pick the wait you want to fix and measure it again on the same workload. The PRs use separate baselines; their gains don't add up.
+- Split it into two waits. The prompt passes the prefill stations once; wider sums there fix accuracy, not necessarily latency, while chunking and fixed vectors change how the prompt runs.
+- And if the first token arrives, but the rest trickle out?
+- That's the loop: every later token passes the decode stations again. TopK showed a faster kernel can leave tokens per second nearly unchanged, so remeasure the stream itself.
+- Pick the wait you want to fix and run the same workload again. Each PR has its own baseline; their gains don't add up.
 
 #### Steps
 
-- At the prefill station, separate numerical accuracy from prompt-kernel work.
-- Follow the repeating decode line and check cache reuse, draft selection, or the verification kernel for the shape.
-- Compare the two user-facing metrics, without inferring either from kernel time.
+- The prompt rides once through the prefill stations to the first token. The accuracy station fixes error, not necessarily latency.
+- Later tokens roll through the decode stations on the repeating loop. Each pull request has its own baseline.
+- The same prompt runs the line again: pick one wait and remeasure it on the same workload.
 
 #### Reading
 
@@ -331,8 +331,9 @@ deck
 slide-type: diagram
 techniques: custom:token-conveyor
 composition: single
-animation: progressive-reveal
+animation: custom:workpiece-travel
 devices: direct-labels
+continuity: Echoes the title's prefill-then-repeat factory; each pull request is a station on the belt segment it changes.
 
 #### Rank
 
