@@ -1,5 +1,8 @@
 # Visualization composition, animation and devices
 
+In a [directed scene](art-direction.md), protect the focal silhouette and copy
+before placing context. Never move the camera during encoding or a hold.
+
 §4 and §5 of the [visualization pattern language](visual-language.md) (layers, evidence tags). Load when
 arranging views, choosing how states change, or adding reading guides. Animation rules live in
 `data-stories.md` §4.

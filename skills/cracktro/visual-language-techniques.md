@@ -23,6 +23,9 @@ code, tables and long prose in 2D. Never encode a rate as a perspective volume.
 
 ### Hybrid transitions
 
+For a native endpoint use the [identity bridge](art-direction.md): bind each
+source and target to one spatial ID, or carry explicit aggregation members.
+
 If the audience must follow the **same mark** from a flat view through a
 spatial explanation to a new flat reading, [pick a verb](cracktro3d-recipes.md#hybrid-transitions).
 For example, extrude a footprint, then project its profile. Record the `hybrid:`

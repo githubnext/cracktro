@@ -270,6 +270,7 @@ For a router row, load the router only when the task spans several parts; otherw
 | `arrows.md` · [shaders.md](shaders.md) | SVG arrows, wires · [shader presets and operations](shaders/catalog.md), graph bindings, simulation, GLSL and 3D materials. |
 | [cracktro3d-storytelling.md](cracktro3d-storytelling.md) | Concept selection before layout · spatial check, staging, camera beats and stills. |
 | [cracktro3d-recipes.md](cracktro3d-recipes.md) | Match a story question to one [recipe and running example](cracktro3d/recipes/). |
+| [Art direction](art-direction.md) | Claim → flat alternative → roles → relationships → composition → staging → style → capability → motion → reduced/export state → quality report. Optional for native 2D, spatial and hybrid scenes. |
 | [Hybrid 2D/3D](cracktro3d-recipes.md#hybrid-transitions) | Choose a verb and preserve identity from plan through depth to a precise flat answer. |
 | [cracktro3d.md](cracktro3d.md) | WebGL2 API · lifecycle, graph, simulation, materials, native passes and performance. |
 | `kinetic.md` · `treemap.md` | Animated code · weighted trees. |

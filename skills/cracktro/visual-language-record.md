@@ -110,6 +110,10 @@ node .github/skills/cracktro/story/check.mjs --inventory "$TMPDIR/stories"   # d
 
 ## 9. Review tests
 
+Compare [scene fingerprints](art-direction.md) across adjacent substantive slides
+and within each band. Record a named continuity reason for deliberate callbacks.
+Use the overlays to investigate warnings, not to award an aesthetic score.
+
 `story-review.md` runs these on data slides and records them in `review.tests.encoding` and
 `review.tests.diversity`.
 

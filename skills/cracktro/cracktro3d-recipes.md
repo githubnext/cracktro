@@ -1,5 +1,8 @@
 # Choose by story question
 
+Start with the [semantic study cards](art-direction/studies.md) for a queue,
+risk front, crowd or incident. Treat mesh choices below as implementation details.
+
 [Check spatial fit](cracktro3d-storytelling.md) first. Read **one** card. Each
 `3d:` technique links to a runnable study; reuse the graph and change the mapping.
 
@@ -45,6 +48,10 @@ for relationships the basic solids cannot express.
 including a spatial candidate where the flat view won.
 
 ## Hybrid transitions
+
+Compare the same-renderer ridge with [Risk front](art-direction/studies.md):
+its plan and measured profile are native SVG. Check stable keys and a locked
+encoding interval with three overlapping advances as well as Back.
 
 Choose a transition **in addition to** the scene only if a flat source
 must be understood through depth before returning to a precise 2D answer.

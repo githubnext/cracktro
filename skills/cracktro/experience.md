@@ -37,6 +37,10 @@ elements in `build`. No implicit simulation, animation of text or extra music la
 
 ## Choose the outputs
 
+[Art direction](art-direction.md) can supply the graph and adapter options.
+Use `directed.bind` **instead of** another experience or loop; it composes the
+same graph sample with the slide's native marks and spatial view.
+
 - **[Ambient](ambient.md):** `ambient: "hover"` sets the default for 3D
   objects and `h`/`s` elements marked `{ id: uid("bot"), ambient: true }`.
   Or use the full layer. Override a part with

@@ -1,5 +1,8 @@
 # Visualization: analytical intents and narrative patterns
 
+Before implementation, name the subject, evidence and the directed relationship
+that answers the question. Try the [flat alternative](art-direction.md) first.
+
 §1 and §2 of the [visualization pattern language](visual-language.md) (layers, evidence tags). Load when naming
 what a data slide must show and how its states unfold.
 
