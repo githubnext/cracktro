@@ -1,5 +1,10 @@
 window.CracktroDeck.slide({
   id: "title", scope: true,
+  experience: {
+    soundtrack: {
+      ghost: { instrument: "glass", motif: "backward", beats: .5, everyBars: 16, gain: .032, cutoff: 1050 },
+    },
+  },
   css: `
     .tg-title h1 { font-size:98px; }
     .tg-ghost-stage { display:block; width:100%; height:500px; margin:26px 0 6px; overflow:visible; }

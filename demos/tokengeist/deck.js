@@ -117,22 +117,10 @@
   };
   const scored = new URLSearchParams(location.search).get("score") === "1";
   const { academic } = window.CracktroDeck.skins;
-  const sound = scored ? window.CracktroDeck.synth({ soundtrack: {
+  const sound = scored && window.CracktroDeck.synth({ soundtrack: {
     key: "A", bpm: 75,
     motifs: { backward: { degrees: [null, 9, null, 5, null, null, 1] } },
-    slides: {
-      title: {
-        ghost: { instrument: "glass", motif: "backward", beats: .5, everyBars: 16, gain: .032, cutoff: 1050 },
-      },
-      "trace-lab": {
-        restatement: { instrument: "drone", notes: [64], gain: .009 },
-        build: { instrument: "pad", notes: [57], pan: -.28, cutoff: 650,
-          bind: { gain: { source: "--build-id", range: [0, .018], smooth: .2 } } },
-        cap: { instrument: "pad", notes: [71], pan: .28, cutoff: 850,
-          bind: { gain: { source: "--budget-cap", range: [0, .013], smooth: .2 } } },
-      },
-    },
-  } }) : undefined;
+  } });
   window.CracktroDeck.create({
     width: 1920, height: 1080, css, scheme: "light",
     sound, scoreButton: true,

@@ -1,5 +1,14 @@
 window.CracktroDeck.slide({
   id: "trace-lab", scope: true,
+  experience: {
+    soundtrack: {
+      restatement: { instrument: "drone", notes: [64], gain: .009 },
+      build: { instrument: "pad", notes: [57], pan: -.28, cutoff: 650,
+        bind: { gain: { source: "--build-id", range: [0, .018], smooth: .2 } } },
+      cap: { instrument: "pad", notes: [71], pan: .28, cutoff: 850,
+        bind: { gain: { source: "--budget-cap", range: [0, .013], smooth: .2 } } },
+    },
+  },
   css: `
     .tl-rig { display:block; width:100%; height:400px; margin:12px 0 0; overflow:visible; font-family:system-ui,sans-serif; }
     .tl-rig text { fill:#15283c; }
