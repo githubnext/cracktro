@@ -1,4 +1,4 @@
-### Match the mixes and both scores land at 50%. {#balance-the-mix}
+### When the mixes match, the judge can only guess. {#balance-the-mix}
 
 #### Notes
 
@@ -14,24 +14,23 @@ GAN, Bayes best response, equal priors, discriminator, distribution, equilibrium
 
 #### Captions
 
-- Draw equally often from real and generated tickets. In the real data, A and B occur equally often, but the generator overprints A.
-- An A ticket is then more likely to have come from the generator. For B it’s the other way around. Watch the two scores when we remove that imbalance.
-- The marks line up. On the shared support, the category no longer tells the optimal judge which stream a ticket came from.
+- Draw equally often from real and generated tickets. There’s extra fake ink in the A pan. Would you trust an A ticket more or less?
+- Less: fake A tickets outnumber real ones. Take that surplus away and the two ticket types stop giving the judge any clue about their source.
 
 #### Steps
 
-- Move the generator from 75/25 to 50/50; the square and diamond slide toward the same 50% line on a shared optimal-real-score ruler.
+- Answer the opening question by moving the generator from 75/25 to 50/50. The pans level, both optimal real scores become 50%, and the headline reveals the result.
 
 #### Reading
 
-[{"type":"text","text":"This synthetic example uses exact Bayes arithmetic, not neural-network training. The chance of drawing from each source is one half. For a category x, the equal priors cancel in Bayes' rule: the optimal real score D*(x) is the data share at x divided by the sum of the data share and the generator share at x (Equation 2, also the pointwise best response in Figure 1(b)). Data stays at A = 50% and B = 50%. The 75/25 generator gives A a real score of 50/(50+75) = 40% and B a real score of 50/(50+25) ≈ 66.7%. Changing the generator to 50/50 gives 50% for both. The keyboard-accessible range varies generated A from 0% to 100%; generated B is the remainder. Theorem 1 identifies equality of the distributions as the global optimum of the minimax criterion with an optimal D, and at equality D* is one half on the shared support (Figure 1(d)). Where both distributions assign no mass, the objective does not constrain D. Proposition 2 analyzes updates in distribution space with sufficient capacity, optimal discriminator responses, and improvement of the stated objective. It does not guarantee that finite neural networks or alternating parameter updates converge."}]
+[{"type":"text","text":"This synthetic example uses exact Bayes arithmetic, not neural-network training. Each pan holds a fixed real stack and a variable fake stack for its ticket type. The beam tips toward the larger combined stack; the exact optimal real scores are separate readouts, not encoded by the angle. The chance of drawing from each source is one half. For a category x, the equal priors cancel in Bayes' rule: the optimal real score D*(x) is the data share at x divided by the sum of the data share and the generator share at x (Equation 2, also the pointwise best response in Figure 1(b)). Data stays at A = 50% and B = 50%. The 75/25 generator gives A a real score of 50/(50+75) = 40% and B a real score of 50/(50+25) ≈ 66.7%. Changing the generator to 50/50 gives 50% for both. The keyboard-accessible range varies generated A from 0% to 100%; generated B is the remainder. Theorem 1 identifies equality of the distributions as the global optimum of the minimax criterion with an optimal D, and at equality D* is one half on the shared support (Figure 1(d)). Where both distributions assign no mass, the objective does not constrain D. Proposition 2 analyzes updates in distribution space with sufficient capacity, optimal discriminator responses, and improvement of the stated objective. It does not guarantee that finite neural networks or alternating parameter updates converge."}]
 
 #### Visualization
 
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast, reveal
-techniques: custom:aligned-score-ruler
+techniques: custom:ticket-balance-scale, custom:proportional-stacks
 composition: single
 animation: staged-transition
 devices: direct-labels

@@ -1,8 +1,8 @@
-### Generative Adversarial Nets {#title}
+### A convincing fake can still miss whole categories. {#title}
 
 #### Summary
 
-Convincing prints can miss whole categories. A discriminator learns to tell real data from generated samples and supplies the generator’s training signal, but a realistic sample does not guarantee coverage.
+The paper *Generative Adversarial Nets* (Goodfellow et al., 2014) trains a generator against a learned discriminator. A generated diamond can pass as real while the generator misses the triangle and circle entirely.
 
 #### Keywords
 
@@ -10,8 +10,8 @@ GAN, generator, discriminator, adversarial learning, Goodfellow, 2014
 
 #### Captions
 
-- Imagine inspecting two batches of prints. One has variety; the other keeps producing a convincing copy of one kind.
-- A classifier learns what to look for and gives the generator a training signal. The question is whether the generator learns the whole mix, not just how to make a convincing print.
+- If I hand you a convincing diamond, what does it tell you about the rest of the batch?
+- Almost nothing. The judge learns to classify individual prints and supplies a training signal; checking that the batch covers the real variety is a separate job.
 
 #### Steps
 
@@ -19,14 +19,14 @@ none
 
 #### Reading
 
-[{"type":"text","text":"Two labeled feeds bring tickets into a single inspection press. The real tickets carry three different stamps; the generator repeats just the diamond. Each generated print looks like one kind of real print, but the batch is missing the other kinds. This is a conceptual illustration, not a measured result. The reticle lining up with a stamp stands for a discriminator learning what to look for. The return arrow shows its score giving the generator a training signal. The talk follows the 2014 arXiv version of Generative Adversarial Nets."}]
+[{"type":"text","text":"The real batch contains triangle, diamond, and circle tickets. A run of generated diamonds can contain a convincing individual print (the judge's stamp) while the slots for the triangle and circle stay empty. The batches are conceptual, not a measured result. In Generative Adversarial Nets, the discriminator learns to distinguish real and generated samples, and its score supplies a training signal to the generator."}]
 
 #### Visualization
 
 slide-type: title
-techniques: flow-diagram
-composition: sequential
-animation: custom:reticle-calibration
+techniques: custom:negative-space-slots
+composition: single
+animation: custom:judge-impression
 devices: direct-labels
 
 #### Bibliography
