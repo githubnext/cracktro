@@ -60,6 +60,43 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the timeline minimap follows the battle clock in both directions", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      await page.goto(`${url}#hour-by-hour`);
+      const field = page.locator(".slide.active .hour-field .wl-world[data-rendered]");
+      await field.waitFor();
+      const at = async time => {
+        await page.waitForFunction(t => document.querySelector(".slide.active .hour-clock")?.textContent === t, time);
+        return field.screenshot();
+      };
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight");
+      const battery = await at("13:00");
+      const horizon = () => page.locator(".slide.active .hour-sky").evaluate(el => el.style.getPropertyValue("--horizon"));
+      const before = await horizon();
+      await page.keyboard.press("ArrowRight");
+      const arrival = await at("13:15");
+      assert.notEqual(await horizon(), before);
+      // Changing sunlight alone also changes the screenshot. Count the gold formation on the right.
+      const gold = png => page.evaluate(async bytes => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+        ctx.drawImage(bitmap, 0, 0);
+        const strip = Math.floor(bitmap.width / 5);
+        const { data } = ctx.getImageData(bitmap.width - strip, 0, strip, bitmap.height);
+        let count = 0;
+        for (let i = 0; i < data.length; i += 4)
+          if (data[i] === 242 && data[i + 1] === 194 && data[i + 2] === 48) count++;
+        return count;
+      }, Array.from(png));
+      assert.ok(await gold(arrival) > await gold(battery), "the Prussians did not appear");
+      await page.keyboard.press("ArrowLeft");
+      assert.ok(battery.equals(await at("13:00")), "rewinding did not restore the earlier formations");
+      assert.equal(await horizon(), before);
+    } finally { await page.close(); }
+  });
+
   await t.test("landing language choices select a language, advance, and remember the selection", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
@@ -611,9 +648,10 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       } });
       assert.deepEqual(fallbacks, []);
       await page.evaluate(() => window.CracktroDeck.deck().go("read-the-drums"));
-      await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("en");
+      const cycle = page.locator('.cr-toolbar [data-toolbar-id="cracktro-locale"]');
+      await cycle.click();
       assert.equal(await page.locator(".slide.active h2").textContent(), "Three orders on one drum");
-      await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("fr");
+      await cycle.click();
       assert.equal(await page.locator(".slide.active h2").textContent(), "Trois ordres sur un tambour");
       const citation = page.locator(".slide.active [data-bibliography-refs=bnf-tambours]");
       assert.equal(await citation.textContent(), "Instruction des tambours de 1754");
