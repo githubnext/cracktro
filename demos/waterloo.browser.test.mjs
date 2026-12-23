@@ -205,6 +205,23 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("rain keeps moving during a held Waterloo night step", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}#night-of-rain`);
+      await page.locator(".wl-night-of-rain.active .wl-world[data-rendered]").waitFor();
+      const rain = { x: 180, y: 80, width: 300, height: 240 };
+      const before = await page.screenshot({ clip: rain });
+      await page.waitForTimeout(750);
+      assert.ok(!before.equals(await page.screenshot({ clip: rain })), "rain froze while the first camp beat was held");
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+      const held = await page.screenshot({ clip: rain });
+      await page.waitForTimeout(750);
+      assert.ok(!held.equals(await page.screenshot({ clip: rain })), "rain froze after advancing a step");
+    } finally { await page.close(); }
+  });
+
   await t.test("only the sky keeps moving above the completed Lion’s Mound", async () => {
     const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
     try {
@@ -376,7 +393,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
         }
         if (slide.id === "la-butte-du-lion" && step === 3) {
-          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 degrés.*41 mètres/);
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 marches.*41 mètres/);
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*machines volantes à ailes fixes/);
         }
         if (slide.id === "flying-ambulances" && step === 4) {
@@ -439,6 +456,37 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.getByRole("button", { name: "Jouer La Charge", exact: true }).click();
       await page.waitForFunction(() => /On bat|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
       assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  });
+
+  await t.test("the 11:30 battery sounds once per gun and stays quiet on muted replay", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    try {
+      await page.goto(`${url}#night-of-rain`);
+      await page.locator(".wl-night-of-rain.active .wl-world[data-rendered]").waitFor();
+      await page.evaluate(() => {
+        window.CracktroDeck.deck().sound(true);
+        const scene = document.querySelector(".wl-night-of-rain");
+        window.booms = [];
+        const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+        AudioParam.prototype.exponentialRampToValueAtTime = function (value, end) {
+          // The kick's pitch sweep ends at 48 Hz.
+          if (value === 48) window.booms.push(Number(scene.style.getPropertyValue("--reveal-4")));
+          return ramp.call(this, value, end);
+        };
+      });
+      for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+      const settled = page.locator('.slide.active[style*="--reveal-4: 1;"]');
+      await settled.waitFor();
+      const shots = await page.evaluate(() => window.booms);
+      assert.equal(shots.length, 6);
+      assert.ok(shots.every(v => v > .38 && v < 1), `unexpected volley timing: ${shots}`);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-4: 0;"]').waitFor();
+      await page.evaluate(() => window.CracktroDeck.deck().sound(false));
+      await page.keyboard.press("ArrowRight");
+      await settled.waitFor();
+      assert.deepEqual(await page.evaluate(() => window.booms), shots);
     } finally { await page.close(); }
   });
 

@@ -1,3 +1,7 @@
+---
+keywords: image study, Night shift, exposure, picture comparison, playtest
+---
+
 # Does the picture help?
 
 Run [Night shift server](../images/examples/README.md) → `/playtest/study.html?v=<code>`.

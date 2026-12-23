@@ -1,3 +1,7 @@
+---
+keywords: graphs, MSAGL, network visualization, graph.js, viewer, layout
+---
+
 # Graphs (MSAGL layout, Cracktro viewer)
 
 Use `engine/graph.js` (`window.CracktroGraph`) for interactive networks up to tens of thousands of nodes. Below ~40 nodes prefer a [static diagram](diagram-layout.md).

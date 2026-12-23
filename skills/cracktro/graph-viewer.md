@@ -1,3 +1,7 @@
+---
+keywords: graph viewer, toolbar, skins, full screen, SVG, WebGL, interaction
+---
+
 # Graph viewer, skins and tests
 
 Shared rules: [graph.md](graph.md).

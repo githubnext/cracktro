@@ -1,3 +1,7 @@
+---
+keywords: diagnostics, diagnose.mjs, scan, explain, rendering defects, animation, accessibility
+---
+
 # Structured diagnostics
 
 Use `verify/diagnose.mjs` (`engine/diagnose.js`) for slide, step and animation

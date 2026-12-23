@@ -1,3 +1,7 @@
+---
+keywords: fixed placement, SVG elements, edge routing, bounds, connectors
+---
+
 # Route between existing SVG elements (fixed placement)
 
 Use [MSAGL](diagram-layout.md) to route around fixed artwork.

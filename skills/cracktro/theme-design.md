@@ -1,3 +1,7 @@
+---
+keywords: theme design, custom skin, styling, example, verification
+---
+
 # Design a Cracktro skin
 
 Follow [skin rules](theme.md). Check [shipped skins](theme-skins.md) and

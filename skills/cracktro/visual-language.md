@@ -1,3 +1,7 @@
+---
+keywords: visual language, visualization patterns, taxonomy, layers, evidence tags
+---
+
 # Visualization pattern language
 
 Apply [semantic art direction](art-direction.md): assign roles and relationships,

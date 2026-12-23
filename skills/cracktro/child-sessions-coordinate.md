@@ -1,3 +1,7 @@
+---
+keywords: coordinator, child sessions, preview ports, model routing, reasoning
+---
+
 # Child sessions: coordinator rules and preview ports
 
 Delegate each research, story, production and review task separately. Require role-only preloads

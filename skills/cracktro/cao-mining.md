@@ -1,3 +1,7 @@
+---
+keywords: CAO, Central Agentic Ops, metrics, mining, evidence queries
+---
+
 # Mine Central Agentic Ops (CAO)
 
 - One decision: *Which campaign needs investigation, and what explains its non-successes?*

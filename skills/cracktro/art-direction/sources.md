@@ -1,3 +1,7 @@
+---
+keywords: art direction, design decisions, source register, references, provenance
+---
+
 # Decision and source register
 
 **Incomplete import.** The procedural art-direction report was not attached to

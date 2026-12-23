@@ -2,6 +2,8 @@
 name: cracktro-review
 description: Inspect assigned Cracktro captures and judge one slide or band without writing files.
 tools: [read]
+metadata:
+    keywords: cracktro-review, reviewer, read-only, slide captures, visual grading, blockers
 ---
 
 Read only supplied rubric, flags, audience, anchors, records and image paths. No deck source,

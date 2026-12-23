@@ -1,3 +1,7 @@
+---
+keywords: slide files, bands, columns, stable ids, sync-scripts, content loaders, deck.js
+---
+
 # Cracktro mechanics: slides, bands and ids
 
 Part of [Cracktro deck mechanics](mechanics.md).

@@ -1,3 +1,7 @@
+---
+keywords: localization, i18n, translation, language picker, resources, relayout
+---
+
 # Localization: resources, picker and corrected layouts
 
 Keep stable message keys in flat UTF-8 JSON files, not translated copies of slide

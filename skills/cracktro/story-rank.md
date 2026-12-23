@@ -1,3 +1,7 @@
+---
+keywords: story rank, scoring rubric, signals, flags, step motion
+---
+
 # Story rank
 
 Rank audience-visible storytelling without dossiers; remake the N worst.

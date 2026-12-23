@@ -1,3 +1,7 @@
+---
+keywords: concrete-scale, 3D, rack space, servers, footprint, capacity
+---
+
 # How much space does this take?
 
 Use `3d:concrete-scale` for occupied rack space; aligned lengths for server counts.

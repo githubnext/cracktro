@@ -1,3 +1,7 @@
+---
+keywords: PDF export, LinkedIn carousel, print, static document, JavaScript disabled
+---
+
 # PDF exports and LinkedIn carousels
 
 Resolve layout and preview per `SKILL.md`. Confirm audience, slide selection,

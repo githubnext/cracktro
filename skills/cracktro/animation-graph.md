@@ -1,3 +1,7 @@
+---
+keywords: animation graph, loop, cues, operators, clock, choreography
+---
+
 # Build a slide animation graph
 
 Draw and label the relationship as a **still** in HTML or SVG. Choose

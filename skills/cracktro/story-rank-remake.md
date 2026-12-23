@@ -1,3 +1,7 @@
+---
+keywords: story rank remake, band arc, slide selection, revision, regeneration
+---
+
 # Story rank: arc pass and remakes
 
 Apply [shared Rank rules](story-rank.md#shared-rules) throughout.

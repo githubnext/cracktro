@@ -1,3 +1,7 @@
+---
+keywords: setup verification, host browser, smoke test, preview, browser checks
+---
+
 # Setup: host browser verification
 
 ## Host browser smoke test

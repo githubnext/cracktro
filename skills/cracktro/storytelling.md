@@ -1,3 +1,7 @@
+---
+keywords: storytelling, workflow stories, intent, evidence, stages, dossier, roles
+---
+
 # Storytelling: intent-driven, evidence-backed workflow stories
 
 Workflow slides/bands (`default-deck.md` phases 1–6), remakes, refreshes with `## Story` in `refresh/<slug>.md` → load by stage.

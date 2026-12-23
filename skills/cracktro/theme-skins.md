@@ -1,3 +1,7 @@
+---
+keywords: theme skins, built-in themes, skin selection, shipped skins, palette
+---
+
 # Cracktro skins: shipped and built-in
 
 Follow [skin rules](theme.md) for all skins and [design steps](theme-design.md) for new ones.

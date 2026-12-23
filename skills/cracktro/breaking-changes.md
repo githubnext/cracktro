@@ -1,3 +1,7 @@
+---
+keywords: breaking changes, migration, compatibility, release notes, upgrade
+---
+
 # Cracktro breaking changes
 
 When upgrading, apply entries after your current pin through your target tag,

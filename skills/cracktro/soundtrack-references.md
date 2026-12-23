@@ -1,3 +1,7 @@
+---
+keywords: soundtrack research, film scoring, soundscape, perception, references
+---
+
 # Soundtrack references
 
 Require silent parity. Last column: **Cracktro design decision**, not study

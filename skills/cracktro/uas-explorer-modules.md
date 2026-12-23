@@ -1,3 +1,7 @@
+---
+keywords: UAS explorer, module development, architecture, deep links, accessibility, testing
+---
+
 # UAS explorer: architecture, modules, navigation and testing
 
 Rules: [uas-explorer.md](uas-explorer.md).

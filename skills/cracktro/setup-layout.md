@@ -1,3 +1,7 @@
+---
+keywords: setup layout, cracktro.md, audience, preview paths, deployment
+---
+
 # Setup: mine the audience and write the layout
 
 Writes `.github/cracktro.md` after [discovery](setup-discover.md).

@@ -1,3 +1,7 @@
+---
+keywords: shaders, GLSL, uniforms, presets, field composition, native files
+---
+
 # Author a slide shader
 
 For decorative shimmer or vertex displacement during holds, use the

@@ -1,6 +1,8 @@
 ---
 name: cracktro-simulation
 description: Design a Cracktro simulation slide that teaches one causal mental model; pick pattern, parameters, defaults, steps and cues, then self-review. Worker mechanics live in simulator.md.
+metadata:
+    keywords: simulation design, causal model, teaching, ideation, interactive systems
 ---
 
 # Simulation slides

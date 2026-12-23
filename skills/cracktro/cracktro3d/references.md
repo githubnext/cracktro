@@ -1,3 +1,7 @@
+---
+keywords: Cracktro3D, references, research, rendering, WebGL, architecture
+---
+
 # Cracktro3D source register
 
 Reviewed 2026-12-22–23 UTC. The five pinned READMEs below informed the

@@ -1,3 +1,7 @@
+---
+keywords: GitHub Pages, publishing, deployment, workflow, hosting
+---
+
 # Setup: wire GitHub Pages publishing
 
 Confirm layout. Refresh engine, captions, metadata from committed sources.

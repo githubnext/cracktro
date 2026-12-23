@@ -1,3 +1,7 @@
+---
+keywords: image quality, rendered review, calibration, grading, integrated revision
+---
+
 # Image quality: review the rendered slide
 
 Review each registered image on every slide using it, including titles,

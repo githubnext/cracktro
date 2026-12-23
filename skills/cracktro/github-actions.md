@@ -1,3 +1,7 @@
+---
+keywords: GitHub Actions, CI/CD, pipeline, workflow YAML, jobs, triggers
+---
+
 # GitHub Actions CI/CD: understand and explain
 
 Actions-only decks (`default-deck.md` "Repository modes"), AW overviews, CI/deploy/release slides →

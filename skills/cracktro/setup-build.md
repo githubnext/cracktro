@@ -1,3 +1,7 @@
+---
+keywords: build integration, runtime bundle, release archive, CI, installation
+---
+
 # Setup: build integration and runtime bundle
 
 ## Build integration

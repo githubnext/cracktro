@@ -1,3 +1,7 @@
+---
+keywords: navigation, keyboard, touch, steps, reveal, stepper, data-step, timed steps
+---
+
 # Cracktro mechanics: navigation and steps
 
 Part of [Cracktro deck mechanics](mechanics.md).

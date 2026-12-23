@@ -1,3 +1,7 @@
+---
+keywords: branding, typography, palette, titles, color, colour, semantic hues
+---
+
 # Brand: colour, titles and type
 
 Load before changing any colour, gradient, glow, title or font. Sources: [GitHub color](https://brand.github.com/foundations/color), [typography](https://brand.github.com/foundations/typography), [Primer Brand primitives](https://primer.style/brand/primitives/color), [Primer product tokens](https://primer.style/foundations/color).

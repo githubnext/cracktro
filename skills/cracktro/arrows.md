@@ -1,3 +1,7 @@
+---
+keywords: arrows, SVG markers, arrowheads, connectors, lint
+---
+
 # Arrows
 
 Align SVG arrow, wire, jump arc and callout heads with the shaft endpoint and tangent.

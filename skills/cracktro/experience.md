@@ -1,3 +1,7 @@
+---
+keywords: experience engine, signals, bindings, shaders, scene3D, synchronized motion
+---
+
 # Experience engine
 
 Use `experience` for shared changes; use `loop: 600` for one entrance.

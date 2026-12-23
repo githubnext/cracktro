@@ -1,3 +1,7 @@
+---
+keywords: debugging, logging, DEBUG, namespaces, CracktroDebug, diagnostics
+---
+
 # Debug logging
 
 Use the built-in [`debug`](https://www.npmjs.com/package/debug)-style logger:

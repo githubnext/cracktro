@@ -13,8 +13,8 @@ const RUNTIME = readFileSync(new URL("./engine/runtime.js", import.meta.url), "u
 
 // SKILL.md front matter as `gh skill install` rewrites it (sorted, four-space metadata keys).
 const installed = (ref, repo = "https://github.com/githubnext/cracktro") => readFileSync(join(SKILL, "SKILL.md"), "utf8").replace(
-  /^---\n/,
-  `---\nmetadata:\n    github-path: skills/cracktro\n    github-ref: ${ref}\n    github-repo: ${repo}\n    github-tree-sha: c8245aec2e9ec456a5ca6648af7335463389537e\n`
+  /^metadata:\n/m,
+  `metadata:\n    github-path: skills/cracktro\n    github-ref: ${ref}\n    github-repo: ${repo}\n    github-tree-sha: c8245aec2e9ec456a5ca6648af7335463389537e\n`
 );
 
 test("an installed release tag from the canonical repository is the skill version", () => {

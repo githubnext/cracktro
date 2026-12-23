@@ -1,3 +1,7 @@
+---
+keywords: README gallery, PR screenshots, captures, snap slides, thumbnails
+---
+
 # PR screenshots and optional README slide gallery
 
 ## Prerequisites

@@ -1,3 +1,7 @@
+---
+keywords: kinetic, code storytelling, choreography, FLIP, line diff, seek, playback
+---
+
 # Kinetic code storytelling
 
 Use `engine/kinetic.js` (`window.CracktroKinetic`) for evolving code, cross-file calls,

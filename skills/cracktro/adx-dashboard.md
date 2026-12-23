@@ -1,3 +1,7 @@
+---
+keywords: ADX, Azure Data Explorer, Kusto, KQL, dashboard.json, query parameters
+---
+
 # Azure Data Explorer dashboards and Kusto evidence
 
 ADX URL, JSON or Kusto (KQL) results → answer one question; don't copy grid.

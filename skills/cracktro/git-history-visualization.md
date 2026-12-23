@@ -1,3 +1,7 @@
+---
+keywords: git history, commits, temporal visualization, repository evolution, extraction
+---
+
 # Git history visualization
 
 Default: **module × milestone heatmap + one linked code diff**. No playback required.

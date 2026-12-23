@@ -1,3 +1,7 @@
+---
+keywords: slide list, slides.md, split-slides, captions, stable ids, reading order
+---
+
 # Cracktro slide list
 
 Edit [layout `slides`](setup.md), not this guide. Reading order.

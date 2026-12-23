@@ -1,3 +1,7 @@
+---
+keywords: setup discovery, docs system, deployment, paths, integrations
+---
+
 # Setup: discover docs system, deployment, paths and integrations
 
 New `.github/cracktro.md`: discover read-only. Cite `path:line`. Never guess.

@@ -1,3 +1,7 @@
+---
+keywords: storyboard, pilot, counterbalanced, art direction, study results
+---
+
 # Counterbalanced storyboard pilot — partial, not accepted
 
 Two independent agent authors received the [same briefs](briefs.json). One

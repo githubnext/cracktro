@@ -1,3 +1,7 @@
+---
+keywords: default deck, phase 3, intent, evidence mining, workflow sources
+---
+
 # Default deck phase 3: recover intent and mine evidence
 
 Intent and Evidence researchers ([phase 3](default-deck.md) §Rules): batch active AWs for

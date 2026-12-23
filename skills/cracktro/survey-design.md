@@ -1,3 +1,7 @@
+---
+keywords: survey design, audience questions, reveal, polling, responses
+---
+
 # Survey design for presentations
 
 Complete “After choosing, the audience will notice ___.” If nothing changes, skip the

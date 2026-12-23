@@ -1,3 +1,7 @@
+---
+keywords: story rank procedure, rank.mjs, stored ranks, generation report, journal
+---
+
 # Story rank: procedure
 
 Apply [Rank rubric, flags and shared rules](story-rank.md#rubric-03-each).

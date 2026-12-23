@@ -1,3 +1,7 @@
+---
+keywords: visualization preference, creative direction, slide field, record, review
+---
+
 # Visualization preference, record, field and review
 
 Use [visualization pattern language](visual-language.md) layers, evidence tags

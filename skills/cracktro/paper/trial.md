@@ -1,3 +1,7 @@
+---
+keywords: paper trial, reader study, intervention, next operation, replay, ledger
+---
+
 # One intervention: can readers name the next operation?
 
 This is a **one-slide diagnostic**, not a learning study or ten full talks.
