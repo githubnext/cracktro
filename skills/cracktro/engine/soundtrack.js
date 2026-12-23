@@ -6,8 +6,11 @@ const scales = {
 };
 const keys = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const limits = { gain: [0, .1], cutoff: [40, 16000], pan: [-1, 1], intensity: [0, 1] };
-const instruments = ["chip", "bass", "kick", "pad", "air", "drone", "bloom", "pluck", "glass", "bell", "pulse", "texture", "mechanical"];
+const instruments = ["chip", "bass", "kick", "pad", "air", "drone", "bloom", "pluck", "glass", "bell", "pulse", "texture", "mechanical", "tambour"];
 const poses = ["x", "y", "z", "rx", "ry", "rz", "scale", "opacity", "intensity", "strength", "seed", "phase", "variation"];
+// Field-drum strokes, written as motif degrees 1-5.
+const tap = 1, coup = 2, fla = 3, ra = 4, roulement = 5;
+const flam = .025;
 const between = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi;
 const record = x => !!x && typeof x === "object" && !Array.isArray(x);
 const check = (ok, path) => {
@@ -22,9 +25,10 @@ export function compileSoundtrack(score) {
   check(Number.isSafeInteger(seed) && between(bpm, 30, 240) && keys.includes(key) &&
     Object.hasOwn(scales, scale) && record(motifs) && record(bands) && record(slides), "settings");
   const steps = scales[scale], root = 48 + keys.indexOf(key);
-  const phrases = new Map();
+  const phrases = new Map(), strokes = new Map();
   for (const [id, m] of Object.entries(motifs)) {
     check(Array.isArray(m?.degrees) && between(m.degrees.length, 1, 64), `motifs.${id}`);
+    strokes.set(id, m.degrees);
     phrases.set(id, m.degrees.map(d => {
       if (d === null) return null;
       check(Number.isInteger(d) && between(d, 1, 24), `motifs.${id}.degrees`);
@@ -37,10 +41,10 @@ export function compileSoundtrack(score) {
       const id = `${scope}:${name}`;
       check(name && instruments.includes(row?.instrument), id);
       const { instrument, notes, motif, transpose = 0, gain = .025, pan = 0, cutoff = 1800,
-        everyBars = 1, beats = 1, probability = 1, cue, sync, bind = {} } = row;
+        everyBars = 1, beats = 1, probability = 1, delay = 0, cue, sync, bind = {} } = row;
       check(record(bind) && between(gain, 0, .1) && between(pan, -1, 1) && between(cutoff, 40, 16000) &&
         between(transpose, -24, 24) && between(probability, 0, 1) && between(beats, .25, 64) &&
-        between(everyBars, .0625, 64), id);
+        between(everyBars, .0625, 64) && between(delay, 0, .05), id);
       const bindings = Object.entries(bind);
       for (const [param, b] of bindings) {
         const path = `${id}.bind.${param}`;
@@ -59,24 +63,27 @@ export function compileSoundtrack(score) {
             between(cue.hysteresis ?? .05, 0, 1e6) && between(cue.cooldown ?? 1, .1, 3600) :
             "step" in cue ? Number.isInteger(cue.step) && cue.step > 0 : between(cue.beat ?? cue.row, 0, 1e9)), `${id}.cue`);
       }
-      const unpitched = ["kick", "air", "texture", "mechanical"].includes(instrument);
+      const unpitched = ["kick", "air", "texture", "mechanical", "tambour"].includes(instrument);
+      const drum = instrument === "tambour";
       const sustained = ["pad", "air", "drone"].includes(instrument);
       check(sync === undefined || (sync === "deck" && !sustained && !cue), `${id}.sync`);
+      check(!delay || (!sustained && !cue), `${id}.delay`);
       check(!sustained || (!cue && motif === undefined && row.everyBars === undefined && probability === 1), id);
       const alternatives = motif === undefined ? [] : [motif].flat();
-      check(motif === undefined || (alternatives.length && !unpitched && notes === undefined), `${id}.motif`);
+      check(motif === undefined || (alternatives.length && (!unpitched || drum) && notes === undefined), `${id}.motif`);
       const lines = alternatives.map(key => {
         check(phrases.has(key), `${id}.motif`);
-        const line = phrases.get(key);
+        const line = (drum ? strokes : phrases).get(key);
+        check(!drum || line.every(d => d === null || d <= roulement), `${id}.motif: tambour strokes are 1-5`);
         check(line.length * beats <= everyBars * 4, `${id}.everyBars`);
         return line;
       });
-      const chord = unpitched ? [0] : notes;
+      const chord = drum ? [coup] : unpitched ? [0] : notes;
       check(unpitched ? notes === undefined : lines.length || (Array.isArray(chord) && between(chord.length, 1, 8)), `${id}.notes`);
       const pitches = lines.length ? lines.flat().filter(n => n !== null) : chord;
       check(unpitched || pitches.every(n => Number.isInteger(n) && between(n + transpose, 0, 127)), `${id}.pitch`);
       return { id, seed: hash(JSON.stringify([seed, scope, name])), instrument, unpitched, sustained, chord, lines, bind,
-        transpose, gain, pan, cutoff, bindings, cue, sync, probability, period: everyBars * 240 / bpm, spacing: beats * 60 / bpm };
+        transpose, gain, pan, cutoff, bindings, cue, sync, probability, delay, period: everyBars * 240 / bpm, spacing: beats * 60 / bpm };
     });
   }
   const deck = layers("deck", score.layers ?? {});
@@ -119,7 +126,7 @@ export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1, fram
     }
     for (let bar = 0; bar * spec.period < seconds; bar++) {
       phraseAt(spec, bar, params?.intensity ?? intensity)?.forEach((note, i) => {
-        const at = bar * spec.period + i * spec.spacing;
+        const at = bar * spec.period + i * spec.spacing + spec.delay;
         if (note !== null && at < seconds)
           events.push({ layer: spec.id, at, notes: spec.unpitched ? [] : [note].flat().map(n => n + spec.transpose) });
       });
@@ -146,10 +153,43 @@ function layerParams(spec, frame, inputs) {
   return params;
 }
 
+/** A rope-tensioned field drum: a falling body tone under band-passed snare noise. */
+function drumHit(out, rate, at, level, snare, seed) {
+  const w = 2 * Math.PI * 1900 / rate, alpha = Math.sin(w) / 1.4, a0 = 1 + alpha;
+  const b = alpha / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - alpha) / a0;
+  let phase = 0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  const start = Math.round(at * rate), length = Math.round(.32 * rate);
+  for (let i = 0; i < length; i++) {
+    const t = i / rate;
+    phase += 2 * Math.PI * (150 + 70 * Math.exp(-t / .018)) / rate;
+    const x = random(seed, i) * 2 - 1, y = b * (x - x2) - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x; y2 = y1; y1 = y;
+    const attack = Math.min(1, t / .0015), release = Math.min(1, (length - i) / (.02 * rate));
+    // Wrapping keeps the tail of a looped roll continuous.
+    out[(start + i) % out.length] += level * attack * release *
+      (.75 * Math.sin(phase) * Math.exp(-t / .075) + snare * 1.6 * y * Math.exp(-t / .055));
+  }
+}
+
+// `lead` is the flam gap in buffer time, so retuning the drum keeps it at 25 ms.
+function drumBuffer(ac, stroke, lead) {
+  const seed = hash(`tambour:${stroke}`), roll = stroke >= ra, hits = 18, gap = 1 / 21;
+  const buffer = ac.createBuffer(1, Math.ceil(ac.sampleRate * (roll ? hits * gap : .34 + lead)), ac.sampleRate);
+  const out = buffer.getChannelData(0), rate = ac.sampleRate;
+  if (roll) for (let i = 0; i < hits; i++)
+    drumHit(out, rate, i * gap + .004 * random(seed, i), i % 2 ? .3 : .38, .9, hash(`${seed}:${i}`));
+  else {
+    if (stroke === fla) drumHit(out, rate, 0, .3, .7, hash(`${seed}:grace`));
+    drumHit(out, rate, lead, stroke === tap ? .38 : 1, stroke === tap ? .5 : .8, seed);
+  }
+  return buffer;
+}
+
 // The interval only fills a short audio queue. All positions derive from the presentation clock.
 export function createSoundtrack(score, kit, read) {
   const select = compileSoundtrack(score), live = new Map(), voices = new Set();
   let slide, timer, buffer, offset, downbeat;
+  const drums = new Map();
   let voiceLimitHit = false;
   const positions = new Map();
   function retire(layer, fade = .06) {
@@ -205,6 +245,34 @@ export function createSoundtrack(score, kit, read) {
     }
     if (kind === "kick") {
       add(kit.osc("sine", 155, t, .22, 1, { f1: 48, dest: filter, a: .002 }));
+      return;
+    }
+    if (kind === "tambour") {
+      const stroke = notes[0], roll = stroke >= ra;
+      const speed = 2 ** (s.transpose / 12), lead = stroke === fla ? flam * speed : 0;
+      const key = `${Math.min(stroke, ra)}:${lead}`;
+      if (!drums.has(key)) drums.set(key, drumBuffer(ac, Math.min(stroke, ra), lead));
+      const src = ac.createBufferSource(), g = ac.createGain();
+      src.buffer = drums.get(key);
+      src.playbackRate.value = speed;
+      src.loop = roll;
+      // A roulement fills the rests up to the next stroke, or the end of the phrase.
+      let slots = 1;
+      if (stroke === roulement && cursor?.line)
+        while (cursor.index + slots < cursor.line.length && cursor.line[cursor.index + slots] === null) slots++;
+      const dur = !roll ? src.buffer.duration / speed : stroke === ra ? Math.min(.2, s.spacing * .9) : slots * s.spacing;
+      const start = stroke === fla ? Math.max(ac.currentTime, t - flam) : t;
+      attack.start = start;
+      g.gain.setValueAtTime(1.8, start);
+      if (roll) {
+        g.gain.setValueAtTime(1.8, start + dur * .8);
+        g.gain.linearRampToValueAtTime(0, start + dur);
+      }
+      src.connect(g);
+      g.connect(filter);
+      src.start(start);
+      src.stop(start + dur);
+      add(src);
       return;
     }
     if (s.unpitched) {
@@ -336,8 +404,8 @@ export function createSoundtrack(score, kit, read) {
           if (at > elapsed + .1) break;
           const { line, index, start, next } = position;
           const note = line[index];
-          if (note !== null && at >= elapsed - .04 && gain > 0)
-            play(layer, Array.isArray(note) ? note : [note], Math.max(t + .005, position.origin + at + offset + .04),
+          if (note !== null && at + spec.delay >= elapsed - .04 && gain > 0)
+            play(layer, Array.isArray(note) ? note : [note], Math.max(t + .005, position.origin + at + offset + .04) + spec.delay,
               { line, index, start, next });
           if (++position.index === line.length) position.line = undefined;
         }
