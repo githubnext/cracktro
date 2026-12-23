@@ -167,7 +167,7 @@
       drive: { degrees: [1, null, 5, null, null, 8, 5, null, 6, null, null, 6, 4, null, 5, null] },
     },
     layers: {
-      shuttle: { instrument: "bloom", motif: ["out", "back"], beats: 1.5, everyBars: 5, transpose: 12, gain: .075, cutoff: 1400 },
+      shuttle: { instrument: "bloom", motif: ["out", "back"], beats: 1.5, everyBars: 5, transpose: 12, gain: .072, cutoff: 740 },
       drive: { instrument: "bass", motif: "drive", beats: .5, everyBars: 2, transpose: -12, gain: .025, cutoff: 500 },
       beat: { instrument: "kick", everyBars: .5, gain: .02 },
     },
