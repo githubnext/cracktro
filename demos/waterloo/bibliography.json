@@ -1710,8 +1710,8 @@
       "nam-hougoumont-gate",
       "drinks-business-waterloo",
       "wikipedia-decoster",
-      "annalium-waterloo",
       "wikipedia-waterloo",
+      "annalium-waterloo",
       "wikipedia-square",
       "iron-regiment-square",
       "waterloo-uncovered-horses",
@@ -1776,6 +1776,7 @@
   "usages": {
     "wikipedia-waterloo": [
       "title",
+      "up-the-ridge",
       "horses-and-squares",
       "the-guard-recoils",
       "the-last-island"

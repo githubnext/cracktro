@@ -18,7 +18,8 @@ npx --yes --package=typescript@5.9.3 node skills/cracktro/scaffold.mjs --root de
 ```
 
 Open the printed URL. **Right** or **Space** plays the next beat, **G** opens
-the slide map, **M** mutes the drums, and **Q** stops the motion.
+the slide map, **M** mutes the soundtrack and sound effects, and **Q** stops
+the motion. At 11:30 in `night-of-rain`, each gun gives a soft boom as it recoils.
 
 ## Languages
 

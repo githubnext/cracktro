@@ -165,6 +165,23 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the uphill charge reaches the guns and rewinds in reduced motion", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}?lang=fr#up-the-ridge`);
+      const scene = page.locator(".wl-up-the-ridge.active");
+      await scene.locator(".wl-world[data-rendered]").waitFor();
+      const field = () => page.screenshot({ clip: { x: 120, y: 150, width: 720, height: 270 } });
+      const approach = await field();
+      await page.keyboard.press("ArrowRight");
+      await scene.locator(".wl-line").filter({ hasText: "Le canon tonne" }).waitFor();
+      assert.ok(!approach.equals(await field()));
+      await page.keyboard.press("ArrowLeft");
+      await scene.locator(".wl-line").filter({ hasText: "dix mille" }).waitFor();
+      assert.deepEqual(await field(), approach);
+    } finally { await page.close(); }
+  });
+
   await t.test("the detailed horses fit both cavalry waves", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
@@ -394,7 +411,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
         }
         if (slide.id === "la-butte-du-lion" && step === 3) {
-          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 degrés.*41 mètres/);
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 marches.*41 mètres/);
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*machines volantes à ailes fixes/);
         }
         if (slide.id === "flying-ambulances" && step === 4) {
@@ -460,6 +477,37 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the 11:30 battery sounds once per gun and stays quiet on muted replay", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    try {
+      await page.goto(`${url}#night-of-rain`);
+      await page.locator(".wl-night-of-rain.active .wl-world[data-rendered]").waitFor();
+      await page.evaluate(() => {
+        window.CracktroDeck.deck().sound(true);
+        const scene = document.querySelector(".wl-night-of-rain");
+        window.booms = [];
+        const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+        AudioParam.prototype.exponentialRampToValueAtTime = function (value, end) {
+          // The kick's pitch sweep ends at 48 Hz.
+          if (value === 48) window.booms.push(Number(scene.style.getPropertyValue("--reveal-4")));
+          return ramp.call(this, value, end);
+        };
+      });
+      for (let i = 0; i < 4; i++) await page.keyboard.press("ArrowRight");
+      const settled = page.locator('.slide.active[style*="--reveal-4: 1;"]');
+      await settled.waitFor();
+      const shots = await page.evaluate(() => window.booms);
+      assert.equal(shots.length, 6);
+      assert.ok(shots.every(v => v > .38 && v < 1), `unexpected volley timing: ${shots}`);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-4: 0;"]').waitFor();
+      await page.evaluate(() => window.CracktroDeck.deck().sound(false));
+      await page.keyboard.press("ArrowRight");
+      await settled.waitFor();
+      assert.deepEqual(await page.evaluate(() => window.booms), shots);
+    } finally { await page.close(); }
+  });
+
   await t.test("the French gun crew renders at full resolution and replays in reduced motion", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     try {
@@ -496,6 +544,8 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     assert.deepEqual(drums("first-assaults", 0), ["assembly"]);
     assert.deepEqual(drums("first-assaults", 1), ["march"]);
     assert.ok(drums("first-assaults", 3).includes("charge"));
+    assert.deepEqual(drums("up-the-ridge", 0), ["gallop"]);
+    assert.deepEqual(drums("up-the-ridge", 1), ["gallop"]);
     assert.deepEqual(drums("the-guard-recoils", 3), []);
     assert.deepEqual(drums("the-guard-recoils", 4), ["recall"]);
     assert.deepEqual(drums("la-butte-du-lion", 0), []);
