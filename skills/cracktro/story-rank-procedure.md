@@ -60,12 +60,15 @@ The Rank runner does browser work and keeps full records and captures on disk. F
 
 Never invent scores, reuse another slide's scores or tune scores to meet a target, or replace independent rendered review with source-only judgment. If the required browser, captures, extract or independent reviewer is unavailable, report the rank gate blocked and name the missing evidence; do not store or report unverified scores as passing. If earlier scores lack that evidence, re-extract and independently rejudge with `signals --fresh` before relying on them.
 
-An explicitly requested minimum above 85 is an acceptance threshold for the requested slides, not an instruction to assign that score. After the full-deck gate, inspect those ranked rows against the requested threshold. Revise failures and repeat extraction and independent review until they meet it; otherwise report the work incomplete.
+An explicitly requested minimum above 85 is an acceptance threshold for the requested slides, not an instruction to assign that score. After the full-deck gate, inspect those ranked rows against the requested threshold. Give each failing slide at most three remake rounds; each round includes a revision, a fresh integrated extraction and independent review. If a slide still misses its threshold after three rounds, keep its latest version unchanged and report the miss. Do not lower or waive the threshold, mark the slide as passing, or continue remaking it unless the user asks.
 
-**Story Rank target: 85/100. Hard floor: 80/100.** Aim for 85 on every ranked slide, including titles and band headers. Current scores from 80 to below 85 pass the floor but must be reported as target misses. [Boringness](story-rank.md#rubric-03-each) above 1/3 still caps the total at 79.
+**Story Rank target: 85/100; distribution: at least 80% of ranked slides. Hard floor: 70/100.**
+Include titles and band headers in the distribution. Any slide below 85 is a target miss; no more
+than 20% may be below target, and none may be below 70. [Boringness](story-rank.md#rubric-03-each)
+above 1/3 remains a separate failure even when the score distribution passes.
 
 - Judge any new title or header explicitly in step 3 (the `judge:` list omits them), and use `rank --all` in step 4.
-- Review the rendered slide, revise anything below 80, and re-extract and re-rank before storing the passing score.
+- Review the rendered slide, revise any slide below 70 and enough slides below 85 to meet the 80% target share; re-extract and re-rank before storing the passing scores.
 - The final slide must also pass the [finale gate](#finale-gate).
 - Missing or stale scores do not pass. Step 6 worst-slide selection is for remake passes, not new slides.
 
@@ -141,7 +144,7 @@ rank.mjs rank --records records.json --scores scores.json --summary --require-ra
 - Omit `--scores` if all are cached. Validates scores, merges current cached scores and saves all scored rows worst first, including title and headers.
 - `signals` records are a snapshot of the extract. After storing reviews in separate batches, `rank --records records.json --summary` rechecks each stored Rank against that record's fingerprint and the current rubric, so the final summary does not need another browser extraction. Unresolved records, missing fingerprints, rubric mismatches and scores that violate the still-switch cap are not reused; incomplete extracts remain visible in `missing` and liveness.
 - `signals --fresh` ignores any Rank already stored when the extract was processed and gives the records a fresh review-set ID. `store` and `score --store --records` persist that ID with the new Rank, allowing the final summary to use reviews stored in separate batches without re-extracting. A later fresh extraction has a different ID, so old scores remain excluded. Conflicting scores for the same slide and review-set ID are rejected. When fresh reviews replace prior Ranks, passing the new reviews to `rank` with `--scores` still takes precedence.
-- Stdout is only `{ranked,min,median,below,belowTarget,missing,liveness,path}` for valid input. Statistics exclude frozen slides. `below` lists ids below 80; `belowTarget` lists all ids below 85, including those in `below`. `missing` lists unscored non-frozen slide-list ids, including missing extracts. `--require-ranks` preserves the report and exits nonzero for `below` or `missing`, not for `belowTarget` alone. A plain `--summary` is diagnostic, not a completion check.
+- Stdout includes `ranked,min,median,below,belowTarget,targetCount,targetRequired,targetShare,distributionPass,boringnessFailures,missing,liveness,path` for valid input. Statistics exclude frozen slides. `below` lists ids below 70; `belowTarget` lists all ids below 85, including those in `below`. `targetCount` counts scores at or above 85, `targetRequired` is 80% rounded up, `targetShare` is the actual share as a 0–1 fraction, and `distributionPass` reports whether the target share is met. `boringnessFailures` lists scores with boringness above 1. `missing` lists unscored non-frozen slide-list ids, including missing extracts. `--require-ranks` preserves the report and exits nonzero for any below-floor, distribution, boringness or missing-rank failure. A plain `--summary` is diagnostic, not a completion check.
 - Report [deck liveness](story-rank.md#deck-liveness) from a full, current extract, even with cached scores. If `liveness.pass` is false, revise quiet stretches and re-extract before declaring the deck complete. For a blocking liveness-only check, use `rank.mjs liveness --extract extract.json --slides slides.md`; unlike `rank --summary`, it does not need scores and exits nonzero when liveness fails. Pass `--metaphors .cracktro-work/metaphors.json` so justified still bands are exempt from the band gate; revise every other entry in `inertBands`.
 - Unscored content records still fail validation. Omit `--summary` for a table; use `--worst N` separately for eligible remake candidates.
 
@@ -182,8 +185,10 @@ memorable visual.
 
 Require a current Story Rank of **90/100 or higher** on that slide. A missing,
 stale or lower rank blocks deck completion even if `--require-ranks` passes.
-Revise as needed, re-extract and independently re-rank until the finale passes;
-respect frozen slide locks. Report the finale's ID and score with the deck results.
+Revise as needed, re-extract and independently re-rank, up to three remake
+rounds for the finale; respect frozen slide locks. If it still misses 90 after
+three rounds, keep its latest version unchanged and report the miss. The finale
+gate remains unmet. Report the finale's ID and score with the deck results.
 
 ### 6. Select
 

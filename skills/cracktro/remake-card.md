@@ -125,14 +125,15 @@ For snapshot + live, also [verify both modes](data-refresh-live.md#verify-both-d
 
 ## Rank and return
 
-Target **85/100**; require **80/100** and boringness **≤1/3**.
+Target **85/100**; the individual slide floor is **70/100**, with boringness **≤1/3**.
+The coordinator checks the full-deck 85+ distribution before accepting the deck.
 Send the audience and context to a fresh read-only reviewer (small/high). Route them to
 `story-rank.md` §Rubric and §Flags for scoring and image review;
 inspect both final themes and flagged steps together.
 Return coverage and `clean` or findings apart from scores; recheck fixes.
 No images or delegation? Ask the coordinator for a reviewer or report blocked.
 Save `{id,scores,why,fix}` and rerun finish
-with `--scores "$SCORES_FILE"` (below 80 fails). No staging. Only the coordinator
+with `--scores "$SCORES_FILE"` (below 70 or boringness above 1 fails). No staging. Only the coordinator
 stores scores. Return ignored files separately; never commit scratch. Report `rank-total`,
 `node-check`, `story-check` (explicitly **no rank gate**), `evidence` (zero panels = skip), `voice`,
 `walk`, `smoke`, `overflow`, `diagnose`, `shoot-light`, `shoot-dark` and host checks separately

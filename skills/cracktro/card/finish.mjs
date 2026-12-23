@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { findLayoutRoot, loadLayout } from "../build/layout.js";
-import { RANK_FLOOR } from "../build/rank.js";
+import { RANK_FLOOR, boringness } from "../build/rank.js";
 import { loadSlides } from "../build/slides.js";
 import { chartFailure } from "../story/rank.mjs";
 import { defaultPaths, load } from "../story/check.mjs";
@@ -123,6 +123,10 @@ Check one local slide and save both themes, diagnostics and signals under the te
   let total;
   if (values.scores) {
     total = Number(run([tool("story/rank.mjs"), "total", id, "--scores", resolve(values.scores)]).stdout);
+    const source = JSON.parse(readFileSync(resolve(values.scores), "utf8"));
+    const entries = Array.isArray(source) ? source : [source];
+    const entry = entries.find(candidate => candidate?.id === id);
+    if (boringness(entry.scores) >= 2) throw new Error(`boringness ${boringness(entry.scores)}/3 exceeds 1`);
     if (total < RANK_FLOOR) throw new Error(`${total}/100 is below the required ${RANK_FLOOR}`);
     console.log(`PASS rank-total: ${total}/100`);
   } else console.log("SKIP rank-total: no --scores");
