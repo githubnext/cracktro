@@ -126,7 +126,7 @@ function factory() {
 function population(gpu = false, count = 2400) {
   const { slide, art, status } = study(gpu ? `gpu-${count}` : "population", 4, "A living", "population.",
     "One orbit drives the whole field. Each dot turns that shared motion in its own direction.",
-    "A decorative spiral of violet, mint and amber particles.");
+    gpu ? "A decorative spiral of mint particles." : "A decorative spiral of violet, mint and amber particles.");
   status.textContent = `${count.toLocaleString("en-US")} particles  /  ${gpu ? "WebGL2" : "Canvas"}`;
   slide.ambient.targets = { field: { type: "orbit", amplitude: .04, bind: { intensity: "--gain" } } };
   let points;
@@ -139,28 +139,17 @@ function population(gpu = false, count = 2400) {
     });
   }
   if (gpu) {
-    const vertex = `#version 300 es
-      layout(location=2) in mat4 instance;
-      uniform mat4 viewProjection;
-      uniform float dx, dy;
-      out vec3 tint;
-      void main() {
-        vec2 offset = mat2(instance)*vec2(dx,dy);
-        gl_Position = viewProjection*(instance[3]+vec4(offset,0.,0.));
-        gl_PointSize = 5.;
-        tint = vec3(.5,.9,.8);
-      }`;
-    const fragment = `#version 300 es
-      precision highp float;
-      in vec3 tint;
-      out vec4 pixel;
-      void main() { pixel=vec4(tint,1.); }`;
+    const shaders = new Map([["swarm", {
+      shader: { vertex: "./swarm.vert", fragment: "./swarm.frag" },
+      params: { u_offset: [0,0,0] },
+    }]]);
     art.append(h("p", {}, "Instancing requires WebGL2."));
     return { ...slide, ...scene3D(slide.el, {
       camera: { type: "orthographic", position: [0,0,3], height: 2.2 },
-      materials: { dots: { program: "swarm", uniforms: { dx: 0, dy: 0 } } },
+      materials: { dots: { program: "swarm" } },
       objects: [{ id: "dots", geometry: "points", instances: count, material: "dots" }],
-    }, { host: art, programs: new Map([["swarm", { vertex, fragment }]]),
+    }, { host: art, shaders,
+      adapt: (_, node, frame) => ({ u_offset: ambientUniforms(frame, "field").u_offset }),
       update({ nodes }, frame) {
         const dots = nodes.get("dots");
         if (!dots.count) {
@@ -168,7 +157,6 @@ function population(gpu = false, count = 2400) {
             dots.instance(i, [x*1.4,y,0], undefined, [gain,gain,1], [0,0,phase]));
           dots.count = count;
         }
-        [dots.uniforms.dx, dots.uniforms.dy] = ambientUniforms(frame, "field").u_offset;
       } }) };
   }
   const canvas = h("canvas", { width: 1080, height: 720 });

@@ -98,15 +98,27 @@ ctx.save();
 applyAmbient2D(ctx, frame.ambient.field, 80, cx, cy); // size, pivot in user units
 drawDecoration(ctx);
 ctx.restore();
-layer.draw(frame.t, ambientUniforms(frame, "field"));
 ```
 
-  Shader parameters are `u_ambientTime`, `u_strength`, `u_seed`, `u_phase`,
+  For a [managed shader](shaders.md#adapt-data-not-code), keep targets on the
+  slide, not inside the effect. Declare just the parameters the shader uses:
+
+```js
+const view = CracktroDeck.shader(el, {
+  shader: { fragment: "./field.frag" }, params: { u_ambientTime: 0, u_strength: 0 },
+}, { host, adapt: (_, frame) => ({
+  u_ambientTime: frame.ambientTime, u_strength: frame.ambient.field.strength,
+}) });
+return { el, group: "dark", ambient: { targets: { field: "drift" } }, ...view };
+```
+
+  A legacy `layer.draw(frame.t, ambientUniforms(frame, "field"))` accepts
+  the full map: `u_ambientTime`, `u_strength`, `u_seed`, `u_phase`,
   `u_variation`, `u_intensity`, `u_offset` and `u_rotation` (vec3), `u_scale`
   and `u_opacity`. Keep `u_time` narrative and `u_resolution` renderer-owned.
-  For a declarative shader adapter, declare only needed params, e.g.
-  `adapt: (_, frame) => ({ u_strength: frame.ambient.field.strength })`;
-  use `(_, node, frame)` for materials. Multiply any procedural displacement
+  Managed adapters reject undeclared overrides. For [3D materials](ambient/examples/deck.js)
+  use `adapt: (_, node, frame) => ({ u_offset: ambientUniforms(frame, "field").u_offset })`.
+  Multiply any independently calculated procedural displacement
   by strength, not time alone: a stopped wave must also be neutral.
 - For thousands of particles use **one** target. Cache `ambientInstance(pose,
   stableId)` from `operators/Ambient.js` once per instance. Rotate and scale

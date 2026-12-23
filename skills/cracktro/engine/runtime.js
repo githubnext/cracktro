@@ -6438,6 +6438,7 @@
 
   /** @type {CracktroDeck.API["scene3D"]} */
   function scene3D(el, scene, options = {}) {
+    ambientScenes.set(el, scene);
     return sampledEngine("3d", el, scene, options);
   }
 
@@ -6454,7 +6455,6 @@
   function sampledEngine(id, el, scene, options = {}) {
     const wait = h("span", { role: "status", hidden: true });
     el.append(wait);
-    if (scene && "objects" in scene) ambientScenes.set(el, scene);
     /** @type {CracktroDeck.Slide["tick"]} */
     let draw;
     const name = engineScripts[id][0][1];

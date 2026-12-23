@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { renderCatalog } from "../../ambient/catalog.mjs";
+import { Scene } from "../cracktro3d.js";
 import { ambientUniforms, applyAmbient2D, slideLoopDocuments } from "../loop.js";
 import { createRuntime, evaluateAt } from "../worker/runtime.js";
 import { enginePort } from "../worker/index.js";
 import { ambientInstance, recipes, smoothNoise } from "./Ambient.js";
 
-const { Scene } = createRequire(import.meta.url)("../cracktro3d.js");
 const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-5, `${a} != ${b}`);
 
 test("published recipes match the operator registry; regenerate with node ambient/catalog.mjs", () => {

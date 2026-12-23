@@ -3,6 +3,7 @@ import { loadShaderLayer } from "./shaders.js";
 import { createProgram, prepareShader } from "./shader-program.js";
 import { Renderer, Scene } from "./cracktro3d.js";
 import { presets } from "./shader-presets.js";
+import { slideLoop } from "./loop.js";
 
 function pixels(gl) {
   const data = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
@@ -46,15 +47,38 @@ export async function effects(host, check, event) {
       snapshot: () => snapshot,
       adapt: ({ state }, frame) => ({ stats: [state.queued, frame.ambient.marker.strength], recent: state.queueHistory.slice(-3) }),
     });
-    const sample = { t: .5, ambient: { marker: { strength: .25 } } };
-    view.tick(0, sample);
-    check(!host.hasAttribute("data-rendered"), "missing observation displayed as data");
-    snapshot = accepted;
-    view.tick(0, sample);
-    const rgba = pixels(host.querySelector("canvas").getContext("webgl"));
-    check(Math.abs(rgba[0]-255*state.queued/32) <= 1 && Math.abs(rgba[1]-64) <= 1 &&
-      Math.abs(rgba[2]-255*state.queueHistory.at(-3)/32) <= 1 && worker.position.step === 40, "snapshot or adapter mismatch");
-    view.dispose();
+    let weight = .25, failure;
+    const loop = slideLoop(host, {
+      cues: { enter: { duration: 500 } },
+      ambient: { intensity: "normal", targets: { marker: { type: "pulse", bind: { weight: "--idle" } } } },
+    }, { captureFrame: true, reducedMotion: () => false, onError: error => { failure = error; },
+      ambientInputs: () => ({ "--idle": weight }) });
+    async function applied(ms) {
+      for (let i = 0; i < 120; i++) {
+        const sample = loop.tick(ms);
+        if (failure) throw failure;
+        if (sample?.ambientTime === ms / 1000) return sample;
+        await new Promise(resolve => requestAnimationFrame(resolve));
+      }
+      throw new Error(`Missing applied ambient frame at ${ms} ms`);
+    }
+    try {
+      const sample = await applied(1000);
+      view.tick(0, sample);
+      check(!host.hasAttribute("data-rendered"), "missing observation displayed as data");
+      snapshot = accepted;
+      const context = host.querySelector("canvas").getContext("webgl");
+      function verify(frame, green) {
+        view.tick(0, frame);
+        const rgba = pixels(context);
+        check(frame.t === .5 && Math.abs(rgba[0]-255*state.queued/32) <= 1 && Math.abs(rgba[1]-green) <= 1 &&
+          Math.abs(rgba[2]-255*state.queueHistory.at(-3)/32) <= 1 && worker.position.step === 40, "snapshot or adapter mismatch");
+      }
+      verify(sample, 64);
+      weight = .75;
+      verify(await applied(2000), 191);
+      verify(await loop.still(), 0);
+    } finally { loop.destroy(); view.dispose(); }
   } finally { await worker.close(); }
 
   const target = document.createElement("canvas");
