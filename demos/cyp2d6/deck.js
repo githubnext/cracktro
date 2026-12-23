@@ -58,7 +58,7 @@
   // the finale recalls the question lower and slower, still open. No cue marks a result,
   // risk or phenotype. The science skin stays silent; ?score=1 offers this mix, then M.
   const scored = new URLSearchParams(location.search).get("score") === "1";
-  const sound = scored ? window.CracktroDeck.synth({ soundtrack:{
+  const sound = scored && window.CracktroDeck.synth({ soundtrack:{
     seed:2020, bpm:60, key:"D", scale:"major",
     motifs:{
       footnote:{ degrees:[12, null, 13, 9] },
@@ -68,33 +68,8 @@
     },
     layers:{ room:{ instrument:"air", gain:.005, cutoff:560 } },
     bands:{ score:{ bed:{ instrument:"pad", notes:[50, 57], gain:.013, cutoff:640 } } },
-    slides:{
-      title:{
-        bed:{ instrument:"pad", notes:[50, 57], gain:.011, cutoff:760 },
-        question:{ instrument:"glass", motif:"footnote", everyBars:4, gain:.009, cutoff:2200 } },
-      hook:{
-        bed:{ instrument:"pad", notes:[50, 57], gain:.012, cutoff:760 },
-        labA:{ instrument:"glass", motif:"footnote", everyBars:4, pan:-.45, gain:.009, cutoff:2200 },
-        labB:{ instrument:"glass", motif:"echo", everyBars:4, transpose:-12, pan:.45, gain:.008, cutoff:2200 } },
-      "copy-number":{
-        partials:{ instrument:"pad", notes:[62, 69], gain:.006, cutoff:1400 },
-        copies:{ instrument:"glass", notes:[74, 81], gain:.007, cutoff:2400, cue:{ step:2 } } },
-      "default-call":{
-        bed:{ instrument:"pad", notes:[50, 55, 57], gain:.011, cutoff:620 },
-        maybe:{ instrument:"glass", motif:"footnote", everyBars:4, probability:.4, transpose:-5, gain:.009, cutoff:1500 } },
-      alignment:{
-        bed:{ instrument:"pad", notes:[50, 57], gain:.011, cutoff:760 },
-        pinned:{ instrument:"glass", notes:[69, 81], gain:.009, cutoff:2400, cue:{ step:3 } } },
-      phasing:{
-        bed:{ instrument:"pad", notes:[50, 57], gain:.01, cutoff:760 },
-        copyA:{ instrument:"glass", motif:"footnote", everyBars:3, probability:.7, pan:-.5, gain:.009, cutoff:2200 },
-        copyB:{ instrument:"glass", motif:"cis", everyBars:5, probability:.7, transpose:-12, pan:.5, gain:.009, cutoff:2200 } },
-      finale:{
-        bed:{ instrument:"pad", notes:[50, 57], gain:.01, cutoff:640 },
-        recall:{ instrument:"glass", motif:"recall", everyBars:6, gain:.008, cutoff:1700 } },
-      bibliography:false,
-    },
-  } }) : undefined;
+    slides:{ bibliography:false },
+  } });
   const science = scored ? { ...skins.science, sound:{ volume:.8, ui:0 } } : skins.science;
   create({
     width:1920, height:1080, scheme:"light", css, autoStep:false, sound, scoreButton:true,

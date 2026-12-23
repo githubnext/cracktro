@@ -1,5 +1,10 @@
 window.CracktroDeck.slide({
   id:"hook",
+  experience:{ soundtrack:{
+    bed:{ instrument:"pad", notes:[50, 57], gain:.012, cutoff:760 },
+    labA:{ instrument:"glass", motif:"footnote", everyBars:4, pan:-.45, gain:.009, cutoff:2200 },
+    labB:{ instrument:"glass", motif:"echo", everyBars:4, transpose:-12, pan:.45, gain:.008, cutoff:2200 },
+  } },
   scope:true,
   css:`
     .hook-stage { align-self:center; display:grid; grid-template-columns:1fr 1fr; gap:70px; position:relative; }

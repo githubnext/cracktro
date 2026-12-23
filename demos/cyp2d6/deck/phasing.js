@@ -1,5 +1,10 @@
 window.CracktroDeck.slide({
   id:"phasing",
+  experience:{ soundtrack:{
+    bed:{ instrument:"pad", notes:[50, 57], gain:.01, cutoff:760 },
+    copyA:{ instrument:"glass", motif:"footnote", everyBars:3, probability:.7, pan:-.5, gain:.009, cutoff:2200 },
+    copyB:{ instrument:"glass", motif:"cis", everyBars:5, probability:.7, transpose:-12, pan:.5, gain:.009, cutoff:2200 },
+  } },
   scope:true,
   css:`
     .ph-body { align-self:center; }

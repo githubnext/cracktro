@@ -1,5 +1,9 @@
 window.CracktroDeck.slide({
   id:"title",
+  experience:{ soundtrack:{
+    bed:{ instrument:"pad", notes:[50, 57], gain:.011, cutoff:760 },
+    question:{ instrument:"glass", motif:"footnote", everyBars:4, gain:.009, cutoff:2200 },
+  } },
   scope:true,
   css:`
     .cyp-cover { grid-row:1/3; display:grid; grid-template-columns:720px 1fr; gap:40px; align-items:center; }
