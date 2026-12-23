@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "routes",
   scope: true,
-  build({ h, frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
+  build({ hbib, h, frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
     const leads = [
       "One adder and one comparator must finish a whole sample before the next beat.",
       "Give each lane two beats. Stagger the lanes so one still finishes on every beat.",
@@ -104,7 +104,7 @@ window.CracktroDeck.slide({
       kicker: "ARCHITECTURE / 01",
       title: "Keep one result per beat",
       lead, visual,
-      source: "CHANDRAKASAN, SHENG & BRODERSEN (1992) · FIGS. 7–9, PP. 480–481 · SCHEMATIC TIMING",
+      source: [hbib("chandrakasan-1992", "CHANDRAKASAN, SHENG & BRODERSEN (1992)"), " · FIGS. 7–9, PP. 480–481 · SCHEMATIC TIMING"],
       steps: descriptions.slice(1),
       onStep(n) {
         lead.textContent = leads[n];

@@ -21,7 +21,7 @@ window.CracktroDeck.slide({
     :is(.still,.cr-still,.motion-off) .title-race .race-path { animation:none; }
     @media (prefers-reduced-motion:reduce) { .title-race .race-path { animation:none; } }
   `,
-  build: ({ h, s, uid, url, TITLE }) => {
+  build: ({ h, hbib, s, uid, url, TITLE }) => {
     const cyan = "#61dafb", gold = "#ffd166", ink = "#edf8ff";
     const text = (x, y, label, size, fill, anchor = "start") =>
       s("text", { x, y, fill, "font-size":size, "font-weight":750, "text-anchor":anchor }, label);
@@ -57,7 +57,7 @@ window.CracktroDeck.slide({
         h("p", { class:"kicker" }, "A Transformer paper walkthrough"),
         h("h1", {}, "Self-attention skips the relay race"),
         h("div", { class:"race-stage", "data-cr-chart":"" }, diagram),
-        h("p", { class:"paper" }, `${TITLE} · Vaswani et al. · NeurIPS 2017 · arXiv:1706.03762v7`)),
+        h("p", { class:"paper" }, hbib("transformer-paper", TITLE), " · Vaswani et al. · NeurIPS 2017 · arXiv:1706.03762v7")),
     };
   },
 });

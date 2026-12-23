@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
     .surface-wind span { display: inline-block; width: 40%; }
     .surface-wind span + span { color: var(--lime); }
   `,
-  build({ h, slide, sea }) {
+  build({ hbib, h, slide, sea }) {
     const descriptions = [
       "Air has higher CO₂ partial pressure than water. Where does the net CO₂ go?",
       "The cutaway shows net uptake by the ocean, from higher to lower partial pressure.",
@@ -31,7 +31,7 @@ window.CracktroDeck.slide({
     const controls = slide({
       tag: "01 / Across the surface", title: "Wind sets speed, not direction.",
       lead: "The CO₂ partial-pressure gap sets direction. Wind changes how much crosses the surface.", visual,
-      source: "WANNINKHOF 1992 · APPENDIX EQS. A1–A2 · SCHEMATIC",
+      source: [hbib("wanninkhof-1992", "WANNINKHOF 1992"), " · APPENDIX EQS. A1–A2 · SCHEMATIC"],
       steps: descriptions.slice(1),
       onStep(n) {
         air.textContent = n < 2 ? "Higher pCO₂" : "Lower pCO₂";

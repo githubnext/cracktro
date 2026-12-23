@@ -26,7 +26,7 @@ window.CracktroDeck.slide({
     @media (prefers-reduced-motion:reduce) { .tg-signal,.tg-ghost { animation:none; } }
     .motion-off .tg-signal,.motion-off .tg-ghost,.still .tg-signal,.still .tg-ghost { animation:none; }
   `,
-  build: ({ h, uid, url }) => {
+  build: ({ h, hbib, uid, url }) => {
     const NS = "http://www.w3.org/2000/svg";
     const s = (tag, attrs = {}, ...kids) => {
       const node = document.createElementNS(NS, tag);
@@ -85,7 +85,7 @@ window.CracktroDeck.slide({
         h("p", { class: "tg-kicker" }, "Tokengeist / multi-turn attribution / arXiv 2607.22610v2"),
         h("h1", {}, "A close match can hide the source"),
         h("p", { class: "tg-lead" }, "An agent answers after many turns. Which earlier turns actually supplied the claim?")),
-      stage, h("p", { class: "tg-hint" }, "Jessica Tang · Shraddha Barke · Sharad Agarwal / 19 Nov 2026 · synthetic transcript shown")),
+      stage, h("p", { class: "tg-hint" }, hbib("tokengeist-v2", "Jessica Tang · Shraddha Barke · Sharad Agarwal"), " / 19 Nov 2026 · synthetic transcript shown")),
     };
   },
 });

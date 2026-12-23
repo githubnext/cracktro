@@ -13,7 +13,7 @@ window.CracktroDeck.slide({
     html.motion-off .cc-cell { animation: none; }
     @media (prefers-reduced-motion: reduce) { .cc-cell { animation: none; } }
   `,
-  build({ h, art, slide, label, text, line, rect, reveal, plot, plotMark, s }) {
+  build({ hbib, h, art, slide, label, text, line, rect, reveal, plot, plotMark, s }) {
     const temperature = 25;
     const offset = 2.5 * (.5246 + .016256 * temperature + .00049946 * temperature ** 2);
     const physical = u => .31 * u ** 2;
@@ -60,7 +60,7 @@ window.CracktroDeck.slide({
     const built = slide({
       tag: "07 / At the calm end", title,
       lead: "Compare how much of each modeled total the physical model can supply on its own.", visual,
-      source: "WANNINKHOF 1992, P. 7378 · SYNTHETIC FIXED-WIND CASES · EQ. 3 / EQ. 8 SHARES",
+      source: [hbib("wanninkhof-1992", "WANNINKHOF 1992"), ", P. 7378 · SYNTHETIC FIXED-WIND CASES · EQ. 3 / EQ. 8 SHARES"],
       steps: ["Lime cells fill the rest of each chamber: chemical enhancement is 71% of the modeled total at 2 m/s and 11% at 8 m/s."],
       onStep(n) {
         title.textContent = n ? "Chemistry accounts for a larger share in a lull." : "Which case leaves more room for chemistry?";

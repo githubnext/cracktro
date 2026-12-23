@@ -4,7 +4,7 @@ Inline citation buttons and footer links have opaque, theme-aware surfaces so sl
 graphics cannot show through their text.
 
 Use this for “cite this paper”, “where did this number come from?”, research
-decks and source audits. Existing decks need no registry or migration. The
+decks and source audits. Decks without citations need no registry. The
 **record** identifies the work once; each **use** explains what it does here.
 The same paper can support one slide and be a counterpoint on another.
 
@@ -137,15 +137,29 @@ Cracktro resolves the index slide ID, including custom or suffixed IDs.
 Clear the bibliography search to see all references. In single-slide embeds
 credits remain text.
 
-If the slide already has a visible source line, put `data-bibliography-refs`
-on that element in the slide module (for example,
-`{ "data-bibliography-refs": "alce alce-code" }` in `h(...)`). List the
-bibliography IDs credited by that line, separated by spaces. The authored
-line links to those works together (unless already interactive), and Cracktro omits
-the automatic footer chips for those works. Other footer chips and inline
-markers still render, and all registered citations remain in the bibliography
-and reading view. Use this on source lines that are visible throughout the
-slide, not on content that appears only on a later step.
+Keep authored credits visible throughout the slide. Each `hbib` replaces the
+automatic footer chip for that work, not the Markdown citation or its inline
+marker. Don't wrap a credit in another link or button. Leave license links,
+image downloads and evidence controls separate. Use the automatic footer
+when there's no authored credit.
+
+### Migrate existing credits
+
+Preview one or more deck directories, then apply and review the diff:
+
+```sh
+node skills/cracktro/bibliography/migrate.mjs skills/cracktro/starter demos/*/
+node skills/cracktro/bibliography/migrate.mjs --write skills/cracktro/starter demos/*/
+```
+
+Each directory needs `slides.md` and `deck/<id>.js`. The offline script reads
+the slide's cited records and converts simple `h(...)` credits with a literal
+label and one `data-bibliography-refs` ID, or anchors matching a unique cited
+URL, DOI link, versioned arXiv PDF or `#bibliography&ref=...`. It skips Frozen
+slides. Rerunning leaves converted links alone. Review shared `deck.js` helpers,
+plain text, custom attributes, dynamic links and multi-work lines by hand.
+Split out caveats and retain page or figure locators; the link now opens the
+work in the index, not a PDF page. Refresh older runtimes before using `hbib`.
 
 Cracktro automatically adds **Bibliography** after the last authored slide
 when at least one unlocked slide cites a work. If the [Ontology explorer](#ontology-explorer)

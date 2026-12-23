@@ -257,7 +257,9 @@ Every paper deck must generate a [bibliography](../bibliography.md): register
 the exact edition of the paper and any other works actually used, link each
 attribution or evidence claim to a slide-level citation with a locator, and
 let the runtime append its built-in Bibliography after the last authored slide.
-Do not author a separate index. Regenerate the browser citation metadata and
+Link each visible source name with `hbib(ref, label)` using the slide's cited
+ID. Keep locators, limitations and license links separate. Do not author a
+separate index. Regenerate the browser citation metadata and
 standalone CSL-JSON and BibTeX exports from the same registry. A source link
 in the README alone does not meet this gate.
 Give each [slide producer](../remake-card.md) one ID, audience, band question,

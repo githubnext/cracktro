@@ -7,7 +7,8 @@ window.CracktroDeck.slide({
     .trade-slide .kicker { margin-bottom:18px; color:light-dark(#18314a,#61dafb);
       background:light-dark(#eaf5ff,#102740); width:max-content; border-radius:4px; padding:5px 8px; }
     .trade-slide h2 { max-width:none; font-size:74px; }
-    .trade-stage { height:730px; margin-top:15px; background:#102740; border-radius:22px; }
+    .trade-stage { position:relative; height:730px; margin-top:15px; background:#102740; border-radius:22px; }
+    .trade-stage footer { position:absolute; left:18px; bottom:16px; color:#cbe0ea; font-size:24px; }
     .trade-stage svg { width:100%; height:100%; }
     .trade-stage [data-beat]:not(.active) { visibility:hidden; }
     .trade-stage .active .trade-curve { stroke-dasharray:1; animation:trade-trace 900ms ease-out both; }
@@ -17,7 +18,7 @@ window.CracktroDeck.slide({
     :is(.still,.cr-still,.motion-off) .trade-stage .active :is(.trade-curve,.trade-reveal) { animation:none; }
     @media (prefers-reduced-motion:reduce) { .trade-stage .active :is(.trade-curve,.trade-reveal) { animation:none; } }
   `,
-  build:({h,s,stepper})=>{
+  build:({h,hbib,s,stepper})=>{
     const ink="#edf8ff", muted="#cbe0ea", blue="#61dafb", gold="#ffd166", grid="#658da1";
     const text=(x,y,label,size=27,fill=ink,weight=600,anchor="start")=>
       s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
@@ -61,12 +62,13 @@ window.CracktroDeck.slide({
         text(1270,416,"O(1) attention",31,blue,800),
         text(1270,461,"O(n) recurrence",31,gold,800),
         text(1270,509,"Sequential operations",23,muted),
-        text(1270,541,"and maximum path length",23,muted))),
-      text(18,708,"Vaswani et al. (2017), Table 1 and §4 · Scaling terms only; the crossover is not a measured runtime threshold.",24,muted));
+        text(1270,541,"and maximum path length",23,muted))));
     const el=h("section",{class:"slide attention trade-slide"},
       h("p",{class:"kicker"},"The cost of direct paths"),
       h("h2",{},"Long sequences cost attention more work"),
-      h("div",{class:"trade-stage"},stage));
+      h("div",{class:"trade-stage"},stage,
+        h("footer",{},hbib("transformer-paper","Vaswani et al. (2017)"),
+          ", Table 1 and §4 · Scaling terms only; the crossover is not a measured runtime threshold.")));
     return {
       group:"evidence",stepNav:true,el,
       ...stepper(2,{

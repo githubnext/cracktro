@@ -99,7 +99,7 @@ window.CracktroDeck.slide({
         h("div", { class:"fn-report" }, h("p", { class:"lab" }, "Fictional report", h("span", {}, "CYP2D6")), geno, pheno),
         h("div", { class:"fn-mid" }, star),
         h("div", { class:"fn-end" }, prompt, punch)),
-      cypFoot(h, "Nofziger et al. (2020) · Figures 2, 1 and 5A · CPIC–DPWG genotype-to-phenotype consensus"));
+      cypFoot(h, "Figures 2, 1 and 5A · CPIC–DPWG genotype-to-phenotype consensus", "Nofziger et al. (2020)"));
     let shown = 0;
     return { group:"finale", el,
       ...stepper(3, { el,

@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "deadline",
   scope: true,
-  build({ frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
+  build({ hbib, frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
     const launch = 270, due = 754, late = 1238, end = 1376;
     const ready = (at, row) => `M${launch} ${row}H${at}v-36H${end}`;
     const descriptions = [
@@ -60,7 +60,7 @@ window.CracktroDeck.slide({
       title: "Will lower voltage meet the deadline?",
       lead: "An 8-bit path has 25 ns to add, compare, and latch. Lower the supply without changing the path.",
       visual,
-      source: "CHANDRAKASAN ET AL. (1992) · FIG. 3 & P. 480 · APPROXIMATE 2 µm EXAMPLE",
+      source: [hbib("chandrakasan-1992", "CHANDRAKASAN ET AL. (1992)"), " · FIG. 3 & P. 480 · APPROXIMATE 2 µm EXAMPLE"],
       steps: descriptions.slice(1),
       onStep(n) { visual.setAttribute("aria-label", descriptions[n]); },
     });

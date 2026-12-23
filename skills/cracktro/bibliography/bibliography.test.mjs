@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { provenanceDirectory, run } from "../bibliography.mjs";
 import { loadSlides, renderCaptions } from "../build/slides.js";
 import { aggregateBibliography, checkBibliography, loadRegistry, normalizeRecord, parseBibliography, writeBibliography } from "../build/bibliography.js";
 import { acquire } from "./acquire.mjs";
+import { migrateLinks } from "./migrate.mjs";
 import { publicURL } from "./public.mjs";
 import { bibtex, parseBibtex } from "../build/bibtex.js";
 
@@ -27,6 +30,52 @@ function fixture(t) {
 
 const book = { id: "one", type: "book", title: "A & B {C}", author: [{ literal: "A and B" }], ISBN: "978-0-306-40615-7" };
 const site = { id: "two", type: "webpage", title: "Guide", URL: "https://example.org/" };
+
+test("bulk migration previews before writing and respects slide-local references", t => {
+  const decks = [fixture(t), fixture(t)].map(({ dir }) => join(dir, "deck"));
+  const source = `h("a", { href: "https://example.org/" }, "Guide")`;
+  for (const deck of decks) {
+    mkdirSync(join(deck, "references"));
+    writeFileSync(join(deck, "references", "works.json"), JSON.stringify([book, site]));
+    mkdirSync(join(deck, "deck"));
+    for (const id of ["one", "two"]) writeFileSync(join(deck, "deck", `${id}.js`), source);
+  }
+  const script = fileURLToPath(new URL("./migrate.mjs", import.meta.url));
+  const migrate = (...args) => execFileSync(process.execPath, [script, ...args, ...decks], { encoding: "utf8" });
+  assert.equal(migrate().trim().split("\n").length, 2);
+  for (const deck of decks) assert.equal(readFileSync(join(deck, "deck/two.js"), "utf8"), source);
+  migrate("--write");
+  for (const deck of decks) {
+    assert.equal(readFileSync(join(deck, "deck/one.js"), "utf8"), source);
+    assert.equal(readFileSync(join(deck, "deck/two.js"), "utf8"), `CracktroDeck.hbib("two", "Guide")`);
+  }
+  assert.equal(migrate(), "");
+});
+
+test("migration resolves static credits by slide, preserves labels and is idempotent", () => {
+  const paper = { ref: "paper", record: { id: "paper", archive: "arXiv", archive_location: "1406.2661v1" } };
+  const uses = [paper, paper, { ref: "two", record: site }];
+  const before = `h("footer", { class: "source", "data-bibliography-refs": "two" }, "Guide"),
+    h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=7", target: "_blank" }, 'Table 2'),
+    h("a", { href: "#bibliography&ref=two" }, "More"), " · synthetic"`;
+  const after = `h("footer", { class: "source" }, CracktroDeck.hbib("two", "Guide")),
+    CracktroDeck.hbib("paper", 'Table 2'),
+    CracktroDeck.hbib("two", "More"), " · synthetic"`;
+  assert.equal(migrateLinks(before, uses), after);
+  assert.equal(migrateLinks(after, uses), after);
+});
+
+test("migration leaves ambiguous, unrelated, dynamic and interactive links alone", () => {
+  const uses = [site, { ...site, id: "other" }].map(record => ({ ref: record.id, record }));
+  const source = `// h("a", { "data-bibliography-refs": "two" }, "Example")
+    h("a", { href: "https://example.org/" }, "Ambiguous"),
+    h("a", { href: "https://example.org/license" }, "License"),
+    h("a", { href: url }, "Dynamic"),
+    h("a", { href: "#bibliography&ref=two", onclick: show }, "Action"),
+    h("p", { "data-bibliography-refs": "other two" }, "Both"),
+    h("p", { "data-bibliography-refs": "missing" }, "Not cited")`;
+  assert.equal(migrateLinks(source, uses), source);
+});
 
 test("bibliography validation handles long inputs and keeps metadata boundaries", () => {
   const long = "+".repeat(30000);

@@ -7,7 +7,7 @@ window.CracktroDeck.slide({
     .cr-still .field-context { transition: none; }
     @media (prefers-reduced-motion: reduce) { .field-context { transition: none; } }
   `,
-  build({ h, s, art, slide, label, text, line, rect, dot, reveal, plot, graph, trace }) {
+  build({ hbib, h, s, art, slide, label, text, line, rect, dot, reveal, plot, graph, trace }) {
     const inventoryX = value => 721 + value * 22;
     const cases = [
       { name: "Global bomb ¹⁴C", k: 21.9, spread: 3.3, precision: 1, y: 171 },
@@ -115,7 +115,7 @@ window.CracktroDeck.slide({
       ...slide({
         tag: "03 / The evidence", title,
         lead: "The global inventories and the field measurements test different parts of the model.", visual,
-        source: "WANNINKHOF (1992) · INVENTORIES: P. 7376, Sc 660 · FIELD: FIG. 1 AND EQ. 3, SCALED TO Sc 600",
+        source: [hbib("wanninkhof-1992", "WANNINKHOF (1992)"), " · INVENTORIES: P. 7376, Sc 660 · FIELD: FIG. 1 AND EQ. 3, SCALED TO Sc 600"],
         steps,
         onStep(n) {
           title.textContent = ["Carbon-14 anchors the long-term fit.", "How well does the fit travel to strong winds?",

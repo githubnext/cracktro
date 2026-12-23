@@ -10,7 +10,7 @@ window.CracktroDeck.slide({
     .cr-still .gan-samples *, html.motion-off .gan-samples * { transition:none !important; }
     @media (prefers-reduced-motion:reduce) { .gan-samples * { transition:none !important; } }
   `,
-  build({ h, s, stepper, uid, url, frame }) {
+  build({ h, hbib, s, stepper, uid, url, frame }) {
     const gold = "var(--gan-gold)", data = "var(--gan-data)", model = "var(--gan-model)";
     const rule = "var(--gan-rule)", ink = "var(--gan-ink)", muted = "var(--gan-muted)", bg = "var(--gan-bg)";
     const mono = (x, y, label, size, fill, extra = {}) => s("text", {
@@ -90,9 +90,8 @@ window.CracktroDeck.slide({
     const el = frame("PAPER AUDIT / QUALITATIVE EVIDENCE",
       "Two paths leave the rest of the map unseen.",
       "Smooth digit changes along a path tell us nothing about inputs off it.",
-      stage, h("span", {}, "Goodfellow et al. (2014) · ",
-        h("a", { href:"https://arxiv.org/pdf/1406.2661v1#page=7" }, "Interpolation figure"), " · ",
-        h("a", { href:"https://arxiv.org/pdf/1406.2661v1#page=6" }, "Nearest-neighbor figure")));
+      stage, h("span", {}, hbib("goodfellow-2014", "Goodfellow et al. (2014)"),
+        " · Interpolation figure, p. 7 · Nearest-neighbor figure, p. 6"));
     const descriptions = [
       "Two straight paths through generator input space. Each lit stop is a fresh generated output, not a blend of output pixels. Drawn symbols illustrate the method; they are not paper images.",
       "Pull back to the same two lit paths on a larger map. Inputs outside the paths remain unprobed by this test, so their outputs are unknown. The map is schematic and not to scale.",

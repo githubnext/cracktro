@@ -14,6 +14,11 @@ On **Features · demo directory**, browse the gallery and scroll
 within it to reach additional talks. Tab through the links to open a demo or
 jump to an example in this deck.
 
+In **Cite sources**, follow the Gao et al. credit to the bibliography. To
+link your own source, cite its record in the slide's `#### Bibliography`
+field, then use `hbib(ref, label)` in the slide builder. Keep caveats outside
+the link. See `deck/citation-research.js` and `deck/citation-software.js`.
+
 Sound is on by default after your first interaction. Click the dock speaker
 or press **M** to mute; the deck remembers your choice.
 Use the right arrow to reveal each example.

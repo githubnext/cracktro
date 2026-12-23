@@ -54,7 +54,7 @@
       .cr-still .ul-art *, html.motion-off .ul-art * { transition: none !important; animation: none !important; }
       @media (prefers-reduced-motion: reduce) { .ul-art * { transition: none !important; animation: none !important; } }
     `,
-    build({ h, s, stepper, frame }) {
+    build({ h, hbib, s, stepper, frame }) {
       const LETTERS = ["A", "B", "C", "D", "E"];
       const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
       const pct = v => `${Math.round(v * 100)}%`;
@@ -314,7 +314,8 @@
       const el = frame("Synthetic experiment · urn lab", "Strong feedback: history, not quality, picks the winner",
         LEAD,
         h("div", { class: "ul-wrap" }, art, controls),
-        h("span", {}, "SYNTHETIC. Urns build feedback in from the start (fn. 3)."));
+        h("span", {}, "SYNTHETIC. ", hbib("arthur-1989", "Urns"), " build feedback in from the start (",
+          hbib("sydow-2009", "Sydow et al., fn. 3"), ")."));
 
       const lead = el.querySelector(".pd-lead");
       const st = stepper(4, {

@@ -1393,6 +1393,28 @@
     "URL": "https://en.wikipedia.org/wiki/Lord_Uxbridge%27s_leg"
   },
   {
+    "id": "ageofrevolution-uxbridge-prosthetic",
+    "type": "webpage",
+    "title": "Prosthetic leg of Earl of Uxbridge",
+    "author": [
+      {
+        "literal": "Age of Revolution, Waterloo Association"
+      }
+    ],
+    "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/artificial-leg-of-earl-of-uxbridge/"
+  },
+  {
+    "id": "nam-uxbridge-saw",
+    "type": "webpage",
+    "title": "Saw used to amputate the Earl of Uxbridge's leg at Waterloo, 1815",
+    "author": [
+      {
+        "literal": "National Army Museum"
+      }
+    ],
+    "URL": "https://collection.nam.ac.uk/detail.php?acc=1960-02-3--1"
+  },
+  {
     "id": "whe-napoleon",
     "type": "entry-encyclopedia",
     "title": "Napoleon Bonaparte",

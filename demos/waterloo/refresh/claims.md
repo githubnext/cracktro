@@ -203,7 +203,8 @@ the battle disagree, most of all about times.
 - French wounded stayed on the field after the retreat: https://warontherocks.com/why-napoleons-makeshift-army-ultimately-lost-the-most-famous-battle-in-european-history/
 - Larrey's capture, and Blücher's son: https://cutover.rcseng.ac.uk/library-and-publications/library/blog/dominique-jean-larrey-surgeon-in-chief-of-napoleons-armies/
 - Taken for Napoleon, one later account: https://www.labrujulaverde.com/en/2024/02/larrey-the-french-surgeon-who-created-the-first-ambulance-service-treating-allies-and-foes-at-waterloo/
-- Uxbridge and the blunt knives, an anecdote: https://en.wikipedia.org/wiki/Lord_Uxbridge%27s_leg
+- Uxbridge's amputation and the celebrated leg-loss exchange, marked as anecdotal: https://ageofrevolution.waterlooassociation.org.uk/200-object/artificial-leg-of-earl-of-uxbridge/
+- Museum-held surgical saw used in Uxbridge's amputation: https://collection.nam.ac.uk/detail.php?acc=1960-02-3--1
 - The cart, the barn and the instruments are an illustration, not a copy of a known object or place.
 
 ## One day costs nearly fifty thousand men (`#one-cube-ten-men`)

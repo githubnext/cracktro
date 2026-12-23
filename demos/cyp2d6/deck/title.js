@@ -55,7 +55,7 @@ window.CracktroDeck.slide({
         h("h1", {}, h("i", {}, "CYP2D6"), " can change how fast you metabolize the same drug.")),
       graphic);
     const el = h("section", { class:"slide cyp" }, cover,
-      cypFoot(h, "An interactive reading of Nofziger, Turner et al. · Clin Pharmacol Ther 107(1) · 2020"));
+      cypFoot(h, "Clin Pharmacol Ther 107(1) · 2020", "Nofziger, Turner et al.", "An interactive reading of "));
     return {
       group:"intro", el,
       ...stepper(1, { el,
