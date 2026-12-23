@@ -46,3 +46,13 @@ devices: direct-labels
 #### Evidence
 
 docs: references/nofziger-2020.json
+
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 72e520f0d330
+rubric: 3
+ranked: 2026-12-23
+why: Focus: the naming box and side panel add parallel text beside the moving G tile.
+fix: Visual-language morph on sequence tiles: slide the +G across the GGG run with the name rewriting live, then snap right; title 'One extra G, two names until PharmVar shifts every indel 3'.'

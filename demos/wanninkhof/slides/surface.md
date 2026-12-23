@@ -2,17 +2,18 @@
 
 #### Summary
 
-The pressure difference gives net CO₂ flux its sign; transfer velocity and solubility determine how much flux that difference drives.
+Net CO₂ exchange goes from higher to lower partial pressure. With the pressure gap and solubility held fixed, stronger wind raises transfer velocity and increases net flux without reversing it.
 
 #### Keywords
 
-carbon dioxide, interface, flux, transfer velocity
+carbon dioxide, air–sea exchange, partial pressure, net flux, transfer velocity
 
 #### Captions
 
-- Tiny exchanges go both ways; the arrow shows only the net result.
-- Flip which side has the higher CO₂ partial pressure. The arrow turns over without a change in wind speed.
-- Now speed the wind up. The same pressure difference moves more gas across the surface without changing the direction.
+- Can a stronger wind make the ocean switch from absorbing CO₂ to releasing it?
+- Not by itself. Switch which side has higher CO₂ partial pressure and the net arrow reverses, even if the wind stays put.
+- Leave that pressure gap alone. What changes if the wind picks up?
+- Compare the two arrows. More CO₂ goes into the air on balance, not because the pressure gap grew, but because transfer is faster.
 
 #### Reading
 
@@ -22,7 +23,7 @@ carbon dioxide, interface, flux, transfer velocity
 
 slide-type: diagram
 techniques: flow-diagram
-composition: single
+composition: juxtaposed
 animation: staged-transition
 
 #### Bibliography
@@ -35,11 +36,10 @@ animation: staged-transition
 
 #### Rank
 
-total: 86.4
-scores: thesis 3, arc 3, focus 3, encoding 2, evidence 2, voice 3, memorability 2
-fingerprint: 596398ceac07
-review: 67766418-113c-494d-833d-6068cd9d7be3
+total: 79
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
+fingerprint: 9568b0e31dfc
 rubric: 3
-ranked: 2026-12-22
-why: The net arrow flips, then thickens on the same wave. This is a sketchable schematic, but the fixed pressure gap and thickness cue should be labeled directly.
-fix: Stage a flow diagram: retain the thin reference as wind thickens the crossing arrow.
+ranked: 2026-12-23
+why: Boringness 2: a textbook box with a wavy line and two upward arrows; wind is never drawn, only labelled, and 'Wider arrow = more net release' crowds the arrow labels.
+fix: Slide-patterns mechanism animation: wind streaks whip the surface while a CO2 particle stream speeds up, with pCO2 gauges locking direction; title 'Wind opens the gate wider; pressure picks the way.'

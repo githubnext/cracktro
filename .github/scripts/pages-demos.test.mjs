@@ -9,6 +9,28 @@ import { imageInfo } from "../../skills/cracktro/build/images.js";
 import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
 import { readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
+import { startPreview } from "../../skills/cracktro/serve.mjs";
+
+test("gallery authoring previews serve the shared runtime at the deck's script URL", async () => {
+  const root = new URL("../../demos/", import.meta.url);
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const { name } = entry;
+    const cwd = fileURLToPath(new URL(`${name}/`, root));
+    const { server, url } = await startPreview({ cwd, port: 0, log() {} });
+    try {
+      const page = await fetch(url);
+      assert.equal(page.status, 200, name);
+      const runtime = (await page.text()).match(/<script defer src="([^"]*\/runtime\.js)"/)?.[1];
+      assert.ok(runtime, `${name}: missing shared runtime script`);
+      const script = await fetch(new URL(runtime, url));
+      await script.arrayBuffer();
+      assert.equal(script.status, 200, `${name}: ${runtime}`);
+    } finally {
+      await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+    }
+  }
+});
 
 test("Pages serves a distinct 1200x630 card at each published deck's advertised URL", async t => {
   const site = await mkdtemp(join(tmpdir(), "cracktro-pages-cards-"));

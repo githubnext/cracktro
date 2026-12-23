@@ -1,0 +1,4 @@
+{"version":1,"run":"b5b30ae9-b990-4054-8782-99733406fdcf","revision":"eb678be3079bd899ef347deae6a1c4d85b5c3473","phase":"discovery","status":"passed"}
+{"version":1,"run":"b5b30ae9-b990-4054-8782-99733406fdcf","revision":"eb678be3079bd899ef347deae6a1c4d85b5c3473","phase":"rank","round":0,"status":"incomplete","reason":"gate-miss","rank":{"liveness":true,"slides":[{"position":4,"score":79,"criteria":["target","boringness"]}]}}
+{"version":1,"run":"b5b30ae9-b990-4054-8782-99733406fdcf","revision":"eb678be3079bd899ef347deae6a1c4d85b5c3473","phase":"rank","round":1,"status":"started","rank":{"slides":[{"position":4,"approach":"remake"}]}}
+{"version":1,"run":"b5b30ae9-b990-4054-8782-99733406fdcf","revision":"dcaf042d36d33a17655bb731151d498942855552","phase":"rank","round":1,"status":"incomplete","reason":"gate-miss","rank":{"liveness":false,"slides":[{"position":4,"score":91.2,"criteria":["liveness"]}]}}

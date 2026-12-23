@@ -30,11 +30,10 @@ slide-type: title
 
 #### Rank
 
-total: 91.2
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: e42f00377640
-review: 67766418-113c-494d-833d-6068cd9d7be3
+total: 89.5
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 0d062ebe8831
 rubric: 3
-ranked: 2026-12-22
-why: The larger square wave shows balanced departures and poses the puzzle without answering it. The labels compete a little; a schematic makes no numeric data claim.
-fix: Direct labeling: replace the two baseline labels with one line reading Steady wind = shared mean.
+ranked: 2026-12-23
+why: Encoding: the symmetric square wave over the shared mean shows only that departures balance; nothing seeds the unequal gas-transfer payoff.
+fix: Visual-language ghosted consequence: a faint lopsided transfer trace under the symmetric wind wave; title 'The same mean wind can hide faster gas transfer.'

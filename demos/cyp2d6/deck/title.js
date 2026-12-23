@@ -6,67 +6,66 @@ window.CracktroDeck.slide({
   } },
   scope:true,
   css:`
-    .cyp-cover { grid-row:1/3; display:grid; grid-template-columns:720px 1fr; gap:40px; align-items:center; }
-    .cyp-cover h1 { font:700 150px/.92 Helvetica,Arial,sans-serif; letter-spacing:-.045em; color:var(--ink); }
-    .cyp-cover h1 i { color:var(--blue); }
-    .cyp-cover .cyp-tag { margin-top:26px; font:400 46px/1.12 Helvetica,Arial,sans-serif; color:var(--ink); max-width:640px; }
-    .cyp-cover .cyp-tag b { color:var(--verm-ink); }
-    .cyp-cover svg { width:100%; height:100%; max-height:760px; overflow:visible; }
-    .cyp-dot { offset-rotate:0deg; animation:cyp-flow var(--dur) linear infinite; animation-delay:var(--delay); }
-    .cyp-pile { animation:cyp-pile 2.4s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:center bottom; }
-    .cyp.cr-still .cyp-dot, .motion-off .cyp-dot { offset-distance:var(--pos); }
-    @media (prefers-reduced-motion:reduce) { .cyp-dot { animation:none; offset-distance:var(--pos); } .cyp-pile { animation:none; } }
-    @keyframes cyp-flow { from { offset-distance:0%; opacity:0; } 8% { opacity:1; } 92% { opacity:1; } to { offset-distance:100%; opacity:0; } }
-    @keyframes cyp-pile { from { transform:scaleY(.7); } to { transform:scaleY(1.06); } }
+    .cyp-cover { grid-row:1/3; display:grid; grid-template-rows:auto minmax(0,1fr); gap:28px; }
+    .cyp-cover h1 { font:700 86px/.98 Helvetica,Arial,sans-serif; letter-spacing:-.045em; text-wrap:balance; }
+    .cyp-cover h1 i { color:var(--blue-ink); font-style:normal; }
+    .cyp-cover svg { width:100%; height:100%; }
+    .cyp-cover .race-pill { transform:translateX(0); }
+    .cyp-cover.arrived .race-pill { transform:translateX(var(--travel)); }
+    .cyp-cover.released .race-pill { animation:race-run var(--run) linear both; }
+    .cyp-cover .race-trail { transform:scaleX(0); transform-box:fill-box; transform-origin:left; }
+    .cyp-cover.arrived .race-trail { transform:none; }
+    .cyp-cover.released .race-trail { animation:race-trace var(--run) linear both; }
+    @keyframes race-run { from { transform:translateX(0); } to { transform:translateX(var(--travel)); } }
+    @keyframes race-trace { from { transform:scaleX(0); } to { transform:none; } }
   `,
-  build({ h, s, cypFoot }) {
+  build({ h, s, stepper, cypFoot }) {
     const lanes = [
-      { y:110, label:"Ultrarapid", code:"UM", color:"var(--purple)", ink:"var(--purple-ink)", dur:"1.1s", n:7, end:840 },
-      { y:250, label:"Normal", code:"NM", color:"var(--blue)", ink:"var(--blue-ink)", dur:"2.2s", n:5, end:840 },
-      { y:390, label:"Intermediate", code:"IM", color:"var(--orange)", ink:"var(--orange-ink)", dur:"4.4s", n:4, end:840 },
-      { y:530, label:"Poor", code:"PM", color:"var(--verm)", ink:"var(--verm-ink)", dur:"0s", n:0, end:500 },
+      ["Ultrarapid", "Fastest", 875, 520],
+      ["Normal", "Reference", 620, 880],
+      ["Intermediate", "Slower", 350, 1400],
+      ["Poor", "Little or no activity", 105, 520],
     ];
-    const fork = 250;
-    const lane = l => {
-      const d = `M190 ${fork} C 330 ${fork}, 360 ${l.y}, 470 ${l.y} L ${l.end} ${l.y}`;
-      const dots = Array.from({ length:l.n }, (_, i) => s("circle", {
-        class:"cyp-dot", r:13, fill:l.color,
-        style:`offset-path:path('${d}'); --dur:${l.dur}; --delay:${(-i * parseFloat(l.dur) / l.n).toFixed(2)}s; --pos:${Math.round(100 * (i + .5) / l.n)}%`,
+    const text = (x, y, value, attrs) => s("text", { x, y, fill:"var(--ink)", ...attrs }, value);
+    const graphic = s("svg", { viewBox:"0 0 1700 590", role:"img",
+      "aria-label":"Four copies of the same pill start together. The ultrarapid pill covers the most ground, normal is the reference, intermediate travels less, and the poor-metabolizer pill hits a barrier representing little or no CYP2D6 activity. The illustration does not represent every route of metabolism." },
+      text(420, 42, "SAME START", { "font-size":25, "font-weight":700, fill:"var(--blue-ink)" }),
+      text(1580, 42, "CYP2D6 ACTIVITY ONLY · QUALITATIVE", { "text-anchor":"end", "font-size":25, fill:"var(--muted)" }),
+      s("path", { d:"M448 66V559", stroke:"var(--blue)", "stroke-width":4, "stroke-dasharray":"6 10" }),
+      ...lanes.map(([label, outcome, travel, duration], i) => {
+        const y = 130 + i * 133;
+        const blocked = label === "Poor";
+        return s("g", {},
+          text(0, y - 4, `${label} metabolizer`, { "font-size":34, "font-weight":700 }),
+          text(2, y + 34, outcome, { "font-size":26, fill:"var(--muted)" }),
+          s("rect", { x:406, y:y - 33, width:1174, height:66, rx:33, fill:"var(--gene)" }),
+          s("path", { d:`M470 ${y}H1540`, stroke:"var(--muted)", "stroke-width":3, "stroke-dasharray":"3 13" }),
+          s("rect", { class:"race-trail", x:448, y:y - 7, width:travel, height:14, rx:7,
+            fill:blocked ? "var(--verm-ink)" : "var(--blue-ink)", style:`--run:${duration}ms` }),
+          blocked ? s("path", { d:`M597 ${y - 40}V${y + 40}m0 -72 22 -20m-22 42 22 -20m-22 42 22 -20m-22 42 22 -20`,
+            stroke:"var(--verm-ink)", "stroke-width":7, fill:"none" }) : null,
+          s("g", { transform:`translate(448 ${y})` },
+            s("g", { class:"race-pill", style:`--travel:${travel}px; --run:${duration}ms` },
+              s("rect", { x:-40, y:-22, width:80, height:44, rx:22, fill:"var(--paper)", stroke:"var(--ink)", "stroke-width":4 }),
+              s("path", { d:"M0 -20H18a20 20 0 0 1 0 40H0Z", fill:"var(--blue-ink)" }))));
       }));
-      return s("g", {},
-        s("path", { d, fill:"none", stroke:"var(--gene)", "stroke-width":44, "stroke-linecap":"round" }),
-        s("path", { d, fill:"none", stroke:l.color, "stroke-width":3, "stroke-dasharray":"2 12", opacity:".7" }),
-        ...dots,
-        l.code === "PM"
-          ? s("g", {},
-              s("rect", { x:520, y:l.y - 44, width:22, height:88, rx:6, fill:l.ink }),
-              s("g", { class:"cyp-pile" }, ...[0, 1, 2, 3, 4, 5].map(i =>
-                s("circle", { cx:494 - (i % 3) * 26, cy:l.y + 14 - Math.floor(i / 3) * 24, r:13, fill:l.color })))) : null,
-        s("text", { x:880, y:l.y - 6, fill:l.ink, "font-size":40, "font-weight":700, "font-family":"Helvetica,Arial,sans-serif" }, l.label),
-        s("text", { x:880, y:l.y + 34, fill:"var(--muted)", "font-size":24, "font-family":"ui-monospace,Menlo,monospace" }, `${l.code} · metabolizer`));
-    };
-    const exons = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => s("rect", { x:40 + i * 42, y:672, width:26, height:44, rx:3, fill:"var(--blue)" }));
+    const cover = h("div", { class:"cyp-cover" },
+      h("header", {},
+        h("p", { class:"cyp-kicker" }, "PharmVar GeneFocus"),
+        h("h1", {}, h("i", {}, "CYP2D6"), " can change how fast you metabolize the same drug.")),
+      graphic);
+    const el = h("section", { class:"slide cyp" }, cover,
+      cypFoot(h, "An interactive reading of Nofziger, Turner et al. · Clin Pharmacol Ther 107(1) · 2020"));
     return {
-      group:"intro",
-      el:h("section", { class:"slide cyp" },
-        h("div", { class:"cyp-cover" },
-          h("header", {},
-            h("p", { class:"cyp-kicker" }, "PharmVar GeneFocus"),
-            h("h1", {}, h("i", {}, "CYP2D6")),
-            h("p", { class:"cyp-tag" }, "One gene. ", h("b", {}, "Four"), " ways to handle the same pill.")),
-          s("svg", { viewBox:"0 0 1160 760", role:"img",
-            "aria-label":"A single pill feeds four lanes. In the ultrarapid lane drug dots stream quickly; normal moves steadily; intermediate moves slowly; in the poor metabolizer lane a barrier stops the dots and they pile up. Below, the CYP2D6 gene is drawn as nine exons." },
-            s("g", { transform:"translate(70 250) rotate(-28)" },
-              s("rect", { x:-80, y:-36, width:160, height:72, rx:36, fill:"#fff", stroke:"var(--ink)", "stroke-width":4 }),
-              s("path", { d:"M0 -36 A36 36 0 0 1 0 36 L 44 36 A36 36 0 0 0 44 -36 Z", fill:"var(--blue)" }),
-              s("rect", { x:0, y:-36, width:44, height:72, fill:"var(--blue)" }),
-              s("path", { d:"M44 -36 A36 36 0 0 1 44 36", fill:"var(--blue)" })),
-            ...lanes.map(lane),
-            s("path", { d:"M40 694H440", stroke:"var(--ink)", "stroke-width":3 }),
-            ...exons,
-            s("text", { x:470, y:704, fill:"var(--muted)", "font-size":24, "font-family":"ui-monospace,Menlo,monospace" }, "9 exons · ~4.4 kb · chromosome 22q13"))),
-        cypFoot(h, "An interactive reading of Nofziger, Turner … Gaedigk · Clin Pharmacol Ther 107(1) · 2020")),
-      notes:"What: One pill splits into four lanes, one per CYP2D6 metabolizer group. Drug moves fast in the ultrarapid lane and stops in the poor lane.\nWhy: The review explains how PharmVar names CYP2D6 variation so labs, CPIC and PharmGKB can turn a genotype into one of these four groups consistently.\nWhen: Ask the room which lane they think they are in, and how a lab would know.",
+      group:"intro", el,
+      ...stepper(1, { el,
+        onStep(i, total, { instant }) {
+          cover.classList.toggle("released", i === total && !instant);
+          cover.classList.toggle("arrived", i === total);
+        },
+        describe:["Four identical pills launch together. The ultrarapid pill leads, the normal pill is the reference, and the intermediate pill trails. A barrier represents little or no CYP2D6 activity in the poor lane."],
+      }),
+      notes:"What: Identical pills start together on four qualitative CYP2D6 tracks; the poor-metabolizer pill stops at a barrier.\nWhy: The review describes activity ranging from absent to increased. PharmVar names the inherited variants behind those differences; the race does not measure clearance.\nWhen: Release the pills together to separate differences in the enzyme from differences in the drug.",
     };
   },
 });

@@ -1,36 +1,38 @@
-### The decoder looks back—and attends to the source {#architecture}
+### The decoder sees the source, not the future {#architecture}
 
 #### Summary
 
-The Transformer encodes source tokens, then decodes shifted output tokens using masked self-attention and attention over the encoder output.
+The Transformer can look back at the entire encoded source, but it cannot peek ahead in the output. Masked self-attention reads the generated prefix; cross-attention uses it to pull context from the source before the next-token prediction.
 
 #### Keywords
 
-encoder, decoder, masking, cross-attention, positional encoding, residual
+encoder, decoder, generated prefix, shift right, masking, cross-attention, next-token prediction
 
 #### Captions
 
-- How does a decoder use both the source and what it has already generated?
-- The encoder builds source representations. The decoder sees shifted output tokens, and its self-attention mask blocks future positions.
-- Where does the source enter the decoder?
-- Cross-attention uses decoder queries with keys and values from the encoder output. Feed-forward sublayers, residual connections and layer normalization complete the stacks.
+- We’re translating “je suis ici” and have “I am.” What can the decoder look at without cheating?
+- It feeds back earlier outputs after the start token. That's shift right. The shutter marks the target positions that masking keeps out of view.
+- The shutter is down. Can the decoder still look back at the whole French sentence?
+- Yes. Its query matches keys from the encoder, then blends their values. The mask on future output positions doesn’t hide any of the source.
+- Does that make “here” the answer?
+- It's one candidate. The output layer assigns probabilities across the vocabulary; we haven’t run the model or measured those probabilities.
 
 #### Steps
 
-- Shifted output tokens enter masked self-attention, which cannot see future output positions.
-- Decoder queries attend to keys and values from the encoder output.
-- Position-wise feed-forward sublayers and the output projection complete the path; each sublayer uses a residual connection and layer normalization.
+- Masked self-attention reads the start token and “I am,” without looking at future output positions.
+- Cross-attention matches the decoder query to encoder keys and blends the source values.
+- The output projection and softmax give next-token probabilities; “here” is one possible next token.
 
 #### Reading
 
-[{"type":"text","text":"Source tokens become embeddings with positional encodings and enter six encoder layers. Each encoder layer contains self-attention and a position-wise feed-forward network. Shifted output tokens become embeddings with positional encodings and enter six decoder layers. Each decoder layer contains masked self-attention, which prevents access to future output positions, followed by cross-attention: decoder states supply queries and the encoder output supplies keys and values. A position-wise feed-forward network follows. Each sublayer has a residual connection followed by layer normalization. A linear projection and softmax produce next-token probabilities."}]
+[{"type":"text","text":"The translation is illustrative, not a model run. In Figure 1, source embeddings with positional encodings pass through six encoder layers, each with self-attention and a position-wise feed-forward network. The target embeddings are shifted right: each position receives the preceding output token (or a start token at the first position) and has a positional encoding. In each of six decoder layers, masked self-attention blocks future output positions. Cross-attention then takes queries from the decoder and keys and values from the encoder output. As in the preceding slide, scaled dot products between queries and keys become weights over the values, and the heads' outputs are combined and projected. A position-wise feed-forward network follows. Each sublayer has a residual connection followed by layer normalization. A final linear projection and softmax produce next-token probabilities."}]
 
 #### Visualization
 
 slide-type: diagram
-techniques: flow-diagram, swimlane
-composition: juxtaposed
-animation: progressive-reveal
+techniques: custom:translation-strip, custom:causal-shutter, custom:query-frame
+composition: custom:subtitle-cutaway
+animation: custom:mask-scan-and-print
 
 #### Bibliography
 
@@ -39,3 +41,13 @@ animation: progressive-reveal
   claim: The Transformer uses six encoder and six decoder layers, masked decoder self-attention, encoder-decoder attention, positional encodings, and residual connections with layer normalization.
   locator: figure 1
   display: footer
+
+#### Rank
+
+total: 89.5
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 001ab4d4a7d4
+rubric: 3
+ranked: 2026-12-23
+why: Encoding 2: cross-attention is only a bracket frame and label; no link carries the decoder query to je/suis/ici.
+fix: Spotlight technique: a beam from the decoder query sweeps je/suis/ici weighted by attention while the shutter stays down, then prints here; title "Behind the shutter, the decoder still reads all of the French".

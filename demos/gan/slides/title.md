@@ -1,8 +1,8 @@
-### Generative Adversarial Nets {#title}
+### A convincing fake can still miss whole categories. {#title}
 
 #### Summary
 
-What if the judge is also learning? A generator produces samples, and a discriminator learns to tell those samples from real data.
+The paper *Generative Adversarial Nets* (Goodfellow et al., 2014) trains a generator against a learned discriminator. A generated diamond can pass as real while the generator misses the triangle and circle entirely.
 
 #### Keywords
 
@@ -10,8 +10,8 @@ GAN, generator, discriminator, adversarial learning, Goodfellow, 2014
 
 #### Captions
 
-- What if the judge is also learning?
-- One stream comes from real data and the other comes from a generator. A single classifier learns to tell them apart.
+- If I hand you a convincing diamond, what does it tell you about the rest of the batch?
+- Almost nothing. The judge learns to classify individual prints and supplies a training signal; checking that the batch covers the real variety is a separate job.
 
 #### Steps
 
@@ -19,14 +19,14 @@ none
 
 #### Reading
 
-[{"type":"text","text":"Mint tickets with circular marks represent real data. Coral tickets with diamond marks represent samples from the generator. Both feed a single gold inspection press: the discriminator, a learned binary classifier. Its score gives the generator a training signal. The ticket colors and marks identify the streams for this diagram; the real discriminator receives the samples themselves, not these origin marks. The talk follows the 2014 arXiv version of Generative Adversarial Nets."}]
+[{"type":"text","text":"The real batch contains triangle, diamond, and circle tickets. A run of generated diamonds can contain a convincing individual print (the judge's stamp) while the slots for the triangle and circle stay empty. The batches are conceptual, not a measured result. In Generative Adversarial Nets, the discriminator learns to distinguish real and generated samples, and its score supplies a training signal to the generator."}]
 
 #### Visualization
 
 slide-type: title
-techniques: flow-diagram
-composition: sequential
-animation: custom:ticket-feed
+techniques: custom:negative-space-slots
+composition: single
+animation: custom:judge-impression
 devices: direct-labels
 
 #### Bibliography
@@ -36,3 +36,13 @@ devices: direct-labels
   claim: Adversarial training couples a generator with a learned classifier that distinguishes real samples from generated samples.
   locator: abstract
   display: footer
+
+#### Rank
+
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 669124faebe9
+rubric: 3
+ranked: 2026-12-23
+why: Aligned real and generated slots and repeated stamped diamonds distinguish a convincing example from batch coverage. The dashed outlines and MISSING labels correctly distinguish absent shapes, although their glow competes with the stamped ticket.
+fix: Negative space: leave the absent slots as plain cutouts and spotlight the stamped diamond. Title: One convincing fake tells you little about the batch.

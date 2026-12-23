@@ -10,13 +10,13 @@ depth limit, relative cutoff, alpha, backward traversal, recursion, pruning
 
 #### Captions
 
-- If the scoring model never changes, what actually decides whether a trace reaches the turn a fact came from?
-- Two rules. A depth limit closes the line after a set number of hops, and a relative cutoff drops branches weaker than a share of each turn's strongest.
+- If an earlier user message is missing from the trace, does that mean the scorer found nothing there?
+- Not necessarily. The trace might have discarded the route to that message, or exhausted its hop budget before the scorer even had a chance to look.
 
 #### Steps
 
-- The relative cutoff trims weak branches.
-- The hop limit closes the line.
+- Keep branches at or above alpha times the local strongest score.
+- At the hop limit the train stops; earlier turns are not visited.
 
 #### Reading
 
@@ -55,9 +55,10 @@ docs: references/tokengeist-v2.json
 
 #### Rank
 
-total: 81.8
-scores: thesis 3, arc 2, focus 2, encoding 3, evidence 2, voice 2, memorability 3
-fingerprint: 230012234a1b
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 7a4e92dab417
 rubric: 3
-ranked: 2026-12-21
-why: The staged switch and train at the hop-limit barrier embody the rules. Some labels are crowded and the second caption repeats the callouts.
+ranked: 2026-12-23
+why: Step 1 splits attention between branch endpoints and threshold labels; the stopped locomotive is distinctive but small relative to competing marks in the final frame.
+fix: Progressive reveal: spotlight the pruned spur, then enlarge the locomotive and barrier for the payoff. Action title: “Cut weak routes before the hop limit stops the trace.”

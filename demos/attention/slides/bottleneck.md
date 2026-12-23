@@ -39,3 +39,13 @@ devices: direct-labels
   claim: The Transformer replaces recurrence with attention, reducing the maximum path length between positions.
   locator: section 4
   display: footer
+
+#### Rank
+
+total: 83.3
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: 3725d31d2b69
+rubric: 3
+ranked: 2026-12-23
+why: Encoding/focus 2: six dashed arrows converge into one bundle at the last-query pill and the not-runtime caveat is printed twice.
+fix: Animated path-trace race: a pulse crawls h1→h6 while another jumps straight to the last query, and the 4/6 toggle stretches only the chain; title "Recurrence makes the last word wait in line".

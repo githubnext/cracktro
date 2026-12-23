@@ -1,7 +1,7 @@
 ---
 deck: .
 slides: slides.md
-serve: .
+serve: ../..
 url: https://githubnext.github.io/cracktro/demos/path-dependence/
 social-image: https://githubnext.github.io/cracktro/demos/path-dependence/og.png
 audience: Engineering leaders and software engineers who have watched a team stay stuck on a tool, process or architecture, but have no background in organization theory.

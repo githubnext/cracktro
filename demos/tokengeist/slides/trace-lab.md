@@ -54,9 +54,10 @@ docs: references/tokengeist-v2.json
 
 #### Rank
 
-total: 92.4
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 693f21613b31
+total: 89.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 2, memorability 2
+fingerprint: 20ea7b465c12
 rubric: 3
-ranked: 2026-12-21
-why: The synthetic cutoff physically crosses the budget score, opens the switch, and changes the source count. The still retains some dense instrument labels.
+ranked: 2026-12-23
+why: Focus: about 160 words of small monospace inequalities and labels compete with the tripped breaker and 1/2 counter; the second caption partly restates the printed prune readout.
+fix: Visual-language focal highlight: enlarge the tripped T4 breaker, fade inequality readouts after the cut lands; title 'At α 0.95 the budget cap falls off the trace.'

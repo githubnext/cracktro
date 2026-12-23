@@ -55,3 +55,14 @@ devices: direct-labels
   locator: section 4.1
   note: Proposition 1, equation 2, PDF page 4.
   display: footer
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: be925620ca76
+review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+rubric: 3
+ranked: 2026-12-23
+why: The meaningful moving event is the routes converging and leaving a hollow diamond; the static judge comparison is supporting evidence, not the encoding of collapse itself. Narration distinguishes why a blind judge can stay at chance. The large 75% competes with the empty diamond.
+fix: Contrast reveal: ‘Plausible circles can hide half the target.’ Keep the hollow diamond dominant and make the judge’s improvement a smaller follow-up readout.

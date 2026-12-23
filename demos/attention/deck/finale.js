@@ -12,28 +12,28 @@ window.CracktroDeck.slide({
     .finale-stage { box-sizing:border-box; width:100%; height:700px; margin-top:18px; padding:18px 24px; background:#102740; border-radius:20px; }
     .finale-stage svg { width:100%; height:100%; }
     .finale-stage [data-beat] { visibility:hidden; }
-    .finale-stage [data-beat].active { visibility:visible; animation:finale-appear 600ms ease-out both; }
-    .finale-stage [data-beat].active .finale-growth { stroke-dasharray:500; animation:finale-trace 900ms ease-out both; }
+    .finale-stage [data-beat].active { visibility:visible; }
+    .finale-stage [data-beat="2"].active { animation:finale-appear 600ms ease-out both; }
+    .finale-stage [data-beat].active [data-cr-chart-mark] { animation:finale-add 450ms ease-out both; }
+    .finale-stage [data-beat].active .finale-extra-rows { animation-delay:220ms; }
     @keyframes finale-appear { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
-    @keyframes finale-trace { from { stroke-dashoffset:500; } to { stroke-dashoffset:0; } }
-    .still .finale-stage [data-beat], .cr-still .finale-stage [data-beat], .motion-off .finale-stage [data-beat] { animation:none; }
-    .still .finale-stage .finale-growth, .cr-still .finale-stage .finale-growth, .motion-off .finale-stage .finale-growth { animation:none; }
-    @media (prefers-reduced-motion:reduce) { .finale-stage [data-beat], .finale-stage .finale-growth { animation:none; } }
+    @keyframes finale-add { from { opacity:0; } to { opacity:1; } }
+    :is(.still, .cr-still, .motion-off) .finale-stage :is([data-beat].active, [data-beat].active [data-cr-chart-mark]) { animation:none; }
+    @media (prefers-reduced-motion:reduce) {
+      .finale-stage :is([data-beat].active, [data-beat].active [data-cr-chart-mark]) { animation:none; }
+    }
   `,
   build:({h,s,stepper,uid,url})=>{
     const blue="#61dafb", gold="#ffd166", white="#edf8ff", muted="#cbe0ea";
     const text=(x,y,label,size=27,fill=white,weight=600,anchor="start")=>
       s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
-    const matrix=(x,y,n)=>s("g",{},
-      ...Array.from({length:n*n},(_,i)=>s("rect",{
-        x:x+(i%n)*40,y:y+Math.floor(i/n)*40,width:34,height:34,rx:3,
-        fill:i%n<4 && Math.floor(i/n)<4 ? gold : blue
+    const cells=(x,y,columns,rows,fill,attrs={})=>s("g",attrs,
+      ...Array.from({length:columns*rows},(_,i)=>s("rect",{
+        x:x+(i%columns)*40,y:y+Math.floor(i/columns)*40,width:34,height:34,rx:3,fill
       })));
     const stage=s("svg",{viewBox:"0 0 1600 660",role:"img"},
       s("defs",{},s("marker",{id:uid("path-arrow"),markerWidth:8,markerHeight:8,refX:7,refY:4,orient:"auto"},
-        s("path",{d:"M0 0 L8 4 L0 8 Z",fill:blue})),
-        s("marker",{id:uid("growth-arrow"),markerWidth:8,markerHeight:8,refX:7,refY:4,orient:"auto"},
-          s("path",{d:"M0 0 L8 4 L0 8 Z",fill:gold}))),
+        s("path",{d:"M0 0 L8 4 L0 8 Z",fill:blue}))),
       text(20,38,"DIRECT PATH",25,blue,800),
       text(20,78,"One layer can connect distant positions",31,white,700),
       text(20,112,"when the attention mask permits it.",24,muted,500),
@@ -45,28 +45,31 @@ window.CracktroDeck.slide({
       text(20,225,"PAIRWISE SCORES",25,gold,800),
       text(20,258,"One square = one possible query–key score  ·  n positions → n² scores (dense, unmasked)",23,muted,500),
       text(150,300,"4 positions",28,white,700),
-      matrix(150,320,4),
+      cells(150,320,4,4,gold),
       text(150,520,"16 scores",32,gold,800),
-      s("g",{"data-beat":1},
-        s("path",{d:"M325 400 C390 400 410 400 500 400",fill:"none",stroke:gold,"stroke-width":4,
-          "marker-end":url("growth-arrow"),class:"finale-growth"}),
+      s("g",{"data-beat":1,"data-cr-chart":""},
         text(520,300,"8 positions",28,white,700),
-        matrix(520,320,8),
-        text(880,410,"16 + 48 = 64 scores",34,white,800),
-        text(880,452,"2× length → 4× pairs",28,white,700),
-        text(880,490,"for dense, unmasked attention",23,muted,500),
-        text(880,525,"Score count ≠ runtime or total model cost",21,muted,500)),
+        cells(520,320,4,4,gold),
+        cells(680,320,4,4,blue,{"data-cr-chart-mark":""}),
+        cells(520,480,8,4,blue,{"data-cr-chart-mark":"",class:"finale-extra-rows"}),
+        s("rect",{x:515,y:315,width:163,height:163,rx:7,fill:"none",stroke:white,"stroke-width":3}),
+        s("path",{d:"M493 377 H515 M837 513 H866",fill:"none",stroke:white,"stroke-width":2}),
+        text(484,385,"16 original",25,white,800,"end"),
+        text(880,365,"64 possible scores",38,white,800),
+        text(880,406,"2× length → 4× pairs",28,white,700),
+        text(880,456,"This counts pairs, not runtime or total compute.",24,muted,500),
+        text(880,521,"48 added",25,white,800)),
       s("g",{"data-beat":2},
-        text(880,555,"YOUR DECISION",25,blue,800),
-        text(880,592,"Does longer context earn its cost?",27,white,700),
-        text(880,627,"Compare quality, latency and memory.",27,white,700)));
+        text(880,581,"CONTEXT BUDGET",25,blue,800),
+        text(880,615,"Use the shortest context that meets",28,white,700),
+        text(880,647,"your quality target within latency and memory limits.",25,white,700)));
     const el=h("section",{class:"slide attention finale-slide"},
       h("p",{class:"kicker"},"Transfer"),
       h("h2",{},"Direct paths stay short; the pairwise grid grows"),
       h("div",{class:"finale-stage"},stage));
     const descriptions=[
-      "Doubling from four to eight positions expands the dense unmasked score matrix from sixteen to sixty-four possible query-key pairs.",
-      "Decide whether longer context earns its cost by comparing task quality, latency, and memory."
+      "The one-hop path stays fixed as the dense unmasked score grid adds forty-eight cells around the outlined original sixteen, for sixty-four possible pairs.",
+      "Use the shortest context that meets your quality target within latency and memory limits."
     ];
     return {
       group:"finale",stepNav:true,el,
@@ -83,7 +86,7 @@ window.CracktroDeck.slide({
           ].join(" "));
         }
       }),
-      notes:"What: One layer provides direct permitted paths, while dense unmasked attention has n squared possible position pairs.\nWhy: Doubling sequence length quadruples the possible scores, not necessarily runtime or total model cost.\nWhen: Reveal the larger grid, then compare task quality, latency and memory at different context lengths.",
+      notes:"What: One layer provides direct permitted paths, while dense unmasked attention has n squared possible query-key scores.\nWhy: Masking can rule out pairs; other variants need not use the full grid. Path length is not total compute, and score count is not measured runtime.\nWhen: Reveal the extra cells without changing the path, then choose the shortest context that meets quality, latency and memory targets.",
     };
   },
 });

@@ -3,85 +3,72 @@ window.CracktroDeck.slide({
   scope: true,
   css: `
     .slide.gan.gan-cover {
-      display:grid; grid-template:1fr / minmax(0,.92fr) minmax(0,1.08fr); gap:54px;
-      align-items:center; box-sizing:border-box; padding:84px 104px;
+      display:grid; grid-template:1fr / minmax(0,.88fr) minmax(0,1.12fr);
+      gap:48px; align-items:center; box-sizing:border-box; padding:84px 104px;
     }
-    .gan-cover .cover-copy { display:grid; gap:40px; }
-    .gan-cover .cover-copy p { margin:0; }
-    .gan-cover .cover-edition { color:var(--gan-gold); font:700 24px/1.2 var(--mono); letter-spacing:.13em; }
-    .gan-cover .cover-copy h1 { margin:0; color:var(--gan-ink); font:850 120px/.89 var(--display);
-      letter-spacing:-.065em; }
-    .gan-cover h1 span { display:block; }
-    .gan-cover .cover-hook { color:var(--gan-ink); font:600 46px/1.13 var(--sans); max-width:650px; }
-    .gan-cover .cover-source { color:var(--gan-muted); font:500 24px/1.35 var(--mono); }
+    .gan-cover .cover-copy { display:grid; gap:30px; }
+    .gan-cover .cover-edition { color:var(--gan-gold); font:700 23px/1.2 var(--mono); letter-spacing:.13em; }
+    .slide.gan-cover .cover-hook { font:850 106px/.94 var(--display); letter-spacing:-.064em; }
+    .slide.gan-cover .cover-paper { color:var(--gan-ink); font:740 36px/1.12 var(--sans); letter-spacing:-.025em; }
+    .gan-cover .cover-source { color:var(--gan-muted); font:500 23px/1.35 var(--mono); }
     .gan-cover .cover-art { display:block; width:100%; height:auto; }
-    .gan-cover.active .cover-feed { animation:cover-feed 820ms cubic-bezier(.16,.76,.32,1) both; }
-    .gan-cover.active .cover-feed-model { animation-delay:150ms; }
-    @keyframes cover-feed { from { transform:translateX(-44px); } to { transform:translateX(0); } }
-    .gan-cover.cr-still .cover-feed, html.motion-off .gan-cover .cover-feed { animation:none; }
-    @media (prefers-reduced-motion:reduce) { .gan-cover.active .cover-feed { animation:none; } }
+    .gan-cover.active .cover-stamp { animation:cover-impression 640ms .2s cubic-bezier(.24,.7,.25,1) both; }
+    @keyframes cover-impression { from { transform:translate(24px,-38px) rotate(13deg); opacity:.2; } }
+    .cr-still .cover-stamp, html.motion-off .cover-stamp { animation:none !important; }
+    @media (prefers-reduced-motion:reduce) { .gan-cover.active .cover-stamp { animation:none; } }
   `,
-  build: ({ h, s, stepper, uid, press }) => {
-    const stock = "var(--gan-panel)", dark = "var(--gan-bg)", outline = "var(--gan-rule)";
-    const mint = "var(--gan-data)", coral = "var(--gan-model)", gold = "var(--gan-gold)";
-    const vent = uid("vent");
-    const text = (x, y, value, fill, size) => s("text", {
-      x, y, fill, "font-size":size, "font-weight":750, "letter-spacing":2,
+  build({ h, s, stepper, uid, url, press }) {
+    const panel = "var(--gan-panel)", bg = "var(--gan-bg)", rule = "var(--gan-rule)";
+    const data = "var(--gan-data)", model = "var(--gan-model)", gold = "var(--gan-gold)";
+    const text = (x, y, value, fill, size, extra = {}) => s("text", {
+      x, y, fill, "font-size":size, "font-weight":760, "letter-spacing":2, ...extra,
     }, value);
-    const ticket = (x, y, color, generated) => s("g", { transform:`translate(${x} ${y})` },
+    const stamps = [
+      "M0 -46 L49 38 H-49 Z",
+      "M0 -49 L49 0 0 49 -49 0 Z",
+      "M0 -45 A45 45 0 1 1 0 45 A45 45 0 1 1 0 -45 Z",
+    ];
+    const ticket = (x, y, kind, color, missing = false) => s("g", { transform:`translate(${x} ${y})` },
       s("path", {
-        d:"M0 0 H98 V29 Q81 29 81 46 T98 63 V92 H0 V63 Q17 63 17 46 T0 29 Z",
-        fill:stock, stroke:color, "stroke-width":3,
+        d:"M-111 -88 H111 V-20 A20 20 0 0 0 111 20 V88 H-111 V20 A20 20 0 0 0 -111 -20 Z",
+        fill:missing ? bg : panel, stroke:missing ? gold : rule, "stroke-width":missing ? 3 : 2,
+        "stroke-dasharray":missing ? "7 9" : null,
       }),
-      s("path", { d:"M70 12 V80", stroke:color, "stroke-width":2, "stroke-dasharray":"3 6" }),
-      generated
-        ? s("path", { d:"M42 25 L62 46 L42 67 L22 46 Z", fill:color })
-        : s("circle", { cx:42, cy:46, r:19, fill:color }));
+      s("path", { d:stamps[kind], fill:missing ? "none" : color, stroke:missing ? gold : "none",
+        "stroke-width":5, "stroke-linejoin":"round", filter:missing ? url("empty-glow") : null }));
+    const mini = (x, y) => s("g", { transform:`translate(${x} ${y})` },
+      s("rect", { x:-55, y:-36, width:110, height:72, rx:6, fill:panel, stroke:model, "stroke-width":2 }),
+      s("path", { d:stamps[1], transform:"scale(.46)", fill:model }));
     const art = s("svg", {
-      class:"cover-art gan-mono", viewBox:"0 0 940 810", role:"img",
-      "aria-label":"Tickets from real data, marked with mint circles, and from the generator, marked with coral diamonds, feed into one giant gold inspection press that asks: real?",
+      class:"cover-art gan-mono", viewBox:"0 0 880 790", role:"img",
+      "aria-label":"The real batch contains a triangle, diamond, and circle. A learned judge can accept an individual fake diamond, yet the generated batch repeats only that shape. The triangle and circle slots are empty.",
     },
-      s("defs", {}, s("pattern", { id:vent, width:12, height:12, patternUnits:"userSpaceOnUse" },
-        s("path", { d:"M-3 3 L3 -3 M0 12 L12 0 M9 15 L15 9", stroke:"#7d633d", "stroke-width":2 }))),
-      s("path", { d:"M22 124 H182 M22 124 V155 M22 646 V678 H182 M758 749 H907 V623 M758 59 H907 V185",
-        fill:"none", stroke:outline, "stroke-width":2 }),
-      s("path", { d:"M24 233 H401 M24 496 H401", fill:"none", stroke:outline, "stroke-width":104 }),
-      s("path", { d:"M24 233 H401 M24 496 H401", fill:"none", stroke:dark, "stroke-width":97 }),
-      text(35, 162, "REAL DATA", mint, 25),
-      text(35, 425, "GENERATOR", coral, 25),
-      s("g", { class:"cover-feed" }, ...[35, 144, 253].map(x => ticket(x, 187, mint, false))),
-      s("g", { class:"cover-feed cover-feed-model" }, ...[35, 144, 253].map(x => ticket(x, 450, coral, true))),
-      s("path", { d:"M422 104 H746 L832 176 V666 L760 725 H422 L354 653 V172 Z",
-        fill:"#362333", stroke:"#8a6855", "stroke-width":3 }),
-      s("path", { d:"M401 89 H728 L807 157 V641 L734 707 H401 L329 638 V156 Z",
-        fill:stock, stroke:gold, "stroke-width":5, "stroke-linejoin":"round" }),
-      s("path", { d:"M402 112 H717 L779 164 V213 H354 V161 Z",
-        fill:gold }),
-      text(403, 181, "INSPECTION", dark, 41),
-      s("rect", { x:352, y:238, width:42, height:265, rx:20, fill:dark, stroke:outline, "stroke-width":3 }),
-      s("path", { d:"M350 248 H397 M350 491 H397", stroke:gold, "stroke-width":7 }),
-      s("path", { d:"M394 246 L447 303 M394 491 L447 435", stroke:gold, "stroke-width":3, fill:"none" }),
-      s("circle", { cx:560, cy:370, r:143, fill:"#2b1d34", stroke:"#8a6855", "stroke-width":2 }),
-      s("circle", { cx:560, cy:370, r:127, fill:dark, stroke:gold, "stroke-width":9 }),
-      s("circle", { cx:560, cy:370, r:101, fill:"#281a32", stroke:"#997b56", "stroke-width":2 }),
-      s("circle", { cx:560, cy:370, r:82, fill:"none", stroke:gold, "stroke-width":2, "stroke-dasharray":"2 8" }),
-      s("path", { d:"M439 370 H681 M560 249 V491", stroke:"#a28765", "stroke-width":2 }),
-      s("circle", { cx:560, cy:370, r:41, fill:gold }),
-      s("circle", { cx:560, cy:370, r:19, fill:dark }),
-      s("path", { d:"M701 370 H755", stroke:gold, "stroke-width":3, "stroke-dasharray":"5 7" }),
-      s("path", { d:"M753 321 H928 L917 340 L928 359 L917 378 L928 397 L917 419 H753 Z",
-        fill:gold, stroke:dark, "stroke-width":3 }),
-      text(773, 381, "REAL?", dark, 38),
-      s("path", { d:"M410 553 H724 L767 597 V628 L725 666 H413 L368 625 V597 Z",
-        fill:`url(#${vent})`, stroke:"#8a6855", "stroke-width":2 }),
-      s("rect", { x:479, y:582, width:162, height:57, rx:5, fill:dark, stroke:gold, "stroke-width":2 }),
-      text(499, 620, "JUDGE D", gold, 26));
+      s("defs", {}, s("filter", { id:uid("empty-glow"), x:"-50%", y:"-50%", width:"200%", height:"200%" },
+        s("feGaussianBlur", { stdDeviation:6, result:"halo" }),
+        s("feMerge", {}, s("feMergeNode", { in:"halo" }), s("feMergeNode", { in:"SourceGraphic" })))),
+      s("path", { d:"M39 87 H839 V526 H39 Z", fill:panel, opacity:.5 }),
+      s("path", { d:"M39 87 H142 M736 87 H839 V177 M39 445 V526 H142 M736 526 H839 V445",
+        fill:"none", stroke:rule, "stroke-width":3 }),
+      text(57, 57, "REAL BATCH", data, 29),
+      ...[168, 439, 710].map((x, i) => ticket(x, 183, i, data)),
+      text(57, 344, "GENERATED BATCH", model, 29),
+      ...[168, 439, 710].map((x, i) => ticket(x, 437, i, model, i !== 1)),
+      text(168, 565, "MISSING", gold, 22, { "text-anchor":"middle" }),
+      text(710, 565, "MISSING", gold, 22, { "text-anchor":"middle" }),
+      s("path", { d:"M439 527 V610 M207 648 H700", stroke:model, opacity:.55, "stroke-width":3,
+        "stroke-dasharray":"6 8", fill:"none" }),
+      ...[207, 362, 517, 672].map(x => mini(x, 648)),
+      s("g", { transform:"translate(715 659) rotate(-12)" },
+        s("g", { class:"cover-stamp" },
+          s("rect", { x:-108, y:-23, width:216, height:46, rx:7, fill:bg, stroke:gold, "stroke-width":4 }),
+          text(0, 6, "JUDGE: LOOKS REAL", gold, 17, { "text-anchor":"middle" }))),
+      text(440, 743, "SAME DIAMOND, OVER AND OVER", model, 24, { "text-anchor":"middle" }));
 
     const el = h("section", { class:"slide gan gan-cover" },
       h("div", { class:"cover-copy" },
         h("p", { class:"cover-edition" }, "THE PRINT LAB / PAPER STUDY"),
-        h("h1", {}, h("span", {}, "Generative"), " ", h("span", {}, "Adversarial"), " ", h("span", {}, "Nets")),
-        h("p", { class:"cover-hook" }, "What if the judge is also learning?"),
+        h("h1", { class:"cover-hook" }, "A convincing fake can still miss whole categories."),
+        h("h2", { class:"cover-paper" }, "Generative Adversarial Nets"),
         h("p", { class:"cover-source" }, "Goodfellow et al. · arXiv:1406.2661v1 · 2014")),
       art);
     return {
@@ -92,7 +79,7 @@ window.CracktroDeck.slide({
           ink: { instrument: "bloom", motif: ["offset", "impression"], everyBars: 3, gain: .08, cutoff: 1250 },
         },
       },
-      notes:"What: Two streams feed one learned judge: real data and samples made by the generator.\nWhy: The judge supplies the training signal that the generator uses; the judge itself changes as training goes on.\nWhen: Ask the hook before naming the two networks.",
+      notes:"What: A printed diamond can look real even when the generator never prints the triangle or circle.\nWhy: Judging individual samples and checking what categories the batch covers are different jobs.\nWhen: Ask what the judge can see in one ticket before moving to how it learns.",
     };
   },
 });

@@ -1,10 +1,10 @@
 # Into the Radio Shadow
 
-### Into the Radio Shadow {#title}
+### In the radio shadow, each app decides what to give up {#title}
 
 #### Summary
 
-A 1997 mobile system explored how applications can stay useful when their shared link gets worse.
+Odyssey, a 1997 mobile system, lets each app decide what to sacrifice when its shared link weakens.
 
 #### Keywords
 
@@ -12,8 +12,8 @@ Odyssey, mobile computing, SOSP 1997
 
 #### Captions
 
-- Imagine watching a video, fetching a web image, and issuing a voice command on the same portable computer. Then you turn a corner and lose most of the link.
-- Odyssey asks which layer should notice the problem, and which layer should decide what to give up.
+- You turn a corner with a video running, a picture loading, and a voice command to send. They all have to get through the same weakening link.
+- What counts as a good compromise depends on the job: a blurrier image can still be useful, but a voice command has to keep its meaning.
 
 #### Reading
 
@@ -24,7 +24,7 @@ Odyssey, mobile computing, SOSP 1997
 slide-type: title
 techniques: illustration
 composition: single
-animation: progressive-reveal
+animation: custom:route-crossing
 
 #### Bibliography
 
@@ -33,20 +33,35 @@ animation: progressive-reveal
   locator: abstract
   display: footer
 
-### A city block cuts the link {#radio-shadow}
+#### Rank
+
+total: 80.7
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 2, memorability 2
+fingerprint: cc1d266e1041
+rubric: 3
+ranked: 2026-12-23
+why: Encoding 2: the shadow and route map the fading link, but no app is shown giving anything up, and the laptop sits at a mismatched scale over the tower block.
+fix: Metaphor that maps truthfully: as the route enters the rust shadow, three app icons on the laptop each degrade differently; title "Walk into the shadow and three apps each drop something different".
+
+### Each app pays for the shadow differently {#radio-shadow}
 
 #### Summary
 
-Fidelity is how closely delivered data matches the reference; applications can trade particular dimensions of fidelity for usable service.
+An imagined walk uses Odyssey's high and low experiment settings to show one link weakening and recovering. All apps face the same bandwidth constraint, but each can trade a different dimension of fidelity (how closely delivered data matches the original) to keep its service useful.
 
 #### Keywords
 
-radio shadow, fidelity, bandwidth
+radio shadow, available bandwidth, recovery, application fidelity
 
 #### Captions
 
-- A building can block the link, but it doesn't tell the laptop which action to take.
-- A video player might prefer softer frames to missed deadlines. A browser can request a smaller image instead. They face the same constraint but value different outcomes.
+- Nothing in the radio says what to drop. A player racing frame deadlines and a page waiting on a picture value different things.
+- When the link recovers, a question remains: who should notice the drop, and who should decide what to give up?
+
+#### Steps
+
+- The city block cuts the laptop's line of sight to the base station. Under this stop the zero-based bar drops from 120 to 40 KB/s beside a dashed outline of the missing bandwidth, and the same drop costs each app something different: the video frames turn blocky, while the web page shows a smaller image inside the outline of the full one.
+- The laptop clears the shadow and regains line of sight. The third column returns to 120 KB/s with full frames and a full image, so the three columns hold the whole walk and the shadow column keeps both sacrifices.
 
 #### Reading
 
@@ -55,9 +70,11 @@ radio shadow, fidelity, bandwidth
 #### Visualization
 
 slide-type: concept
-techniques: illustration
+techniques: illustration, bar-chart, small-multiples
 composition: single
 animation: staged-transition
+devices: direct-labels
+continuity: The opening walk makes the changing link tangible before the next slide separates the OS estimate from app policy.
 
 #### Bibliography
 
@@ -67,6 +84,16 @@ animation: staged-transition
   locator: sections 2.1–2.2
   note: Bandwidth settings appear in section 6.1.3, PDF page 6.
   display: footer
+
+#### Rank
+
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 6d4b0f773ccf
+rubric: 3
+ranked: 2026-12-23
+why: Focus/encoding 2: map, bar strip and two icon rows compete, and the different losses rest on small, similar icon swaps (softer frames vs smaller image) rather than a dominant visual.
+fix: Split-fate small multiples inside the shadow: video visibly drops detail while the page keeps fidelity but arrives late on a clock; title "In the shadow, video gives up detail while the page gives up time".
 
 ### Share the estimate, not the policy {#shared-signal}
 
@@ -102,29 +129,47 @@ animation: progressive-reveal
   locator: figures 1–3
   display: footer
 
-### Each app sheds a different cost {#three-choices}
+#### Rank
+
+total: 83.3
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: 8df4a9cd72ca
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: The needle and notification animate the range crossing and finish the handoff. The dark app box competes with the gauge, shared pipe styling suggests a split allocation despite the caveat, and captions mostly repeat range-crossing and warden labels.
+fix: Use a flow diagram with different marks: a dashed notification on crossing the threshold and a separate solid service request. Title: Odyssey signals the change; the app chooses the response.
+
+### Video and Web cut bytes; speech moves work {#three-choices}
 
 #### Summary
 
-Video changes tracks, web images change compression, and speech recognition changes where it does the work.
+On one weak link, Xanim switches to a lower-detail track, Netscape requests a more compressed image, and Janus moves feature extraction to the laptop so features cross instead of the raw utterance.
 
 #### Keywords
 
-Xanim, Netscape, image distillation, speech recognition
+Xanim, Netscape, image distillation, Janus, feature extraction
 
 #### Captions
 
-- The video player aims to keep its frame schedule; the browser aims to fetch an image within its time budget.
-- Speech recognition has another lever: move part of the processing onto the client instead of doing it all remotely. Recognition quality is constant in the reported comparison.
+- These apps don't face the same trade-off. The video player has to keep its frame schedule, so it asks the server for a cheaper track.
+- Netscape's source code was not publicly available, so a client-side proxy asks the distiller for a more compressed copy of the same picture.
+- Speech does not have to give up accuracy. It spends laptop CPU on the first recognition phase, so the smaller result crosses the link instead of the raw utterance; the reported comparison held recognition quality constant.
+
+#### Steps
+
+- Xanim moves from the high-detail track to the lower-detail track, and its frames fit through the link.
+- Netscape requests a more compressed image. The image keeps its size while its encoded payload shrinks schematically to fit.
+- Janus moves feature extraction from the server to the laptop. Features cross the link instead of the raw utterance, and the server still handles matching.
 
 #### Reading
 
-[{"type":"text","text":"Xanim selects from differently encoded video tracks. The adapted Netscape setup uses a client component called the cellophane and a distillation server to request a more compressed image. The speech system switches between remote recognition and a hybrid mode that separates feature extraction from matching. These are decisions about three different workloads, not a universal quality slider."}]
+[{"type":"text","text":"Xanim selects from differently encoded video tracks. The adapted Netscape setup uses a client component called the cellophane and a distillation server to request a more compressed image. The speech warden decides whether to run the first recognition phase on the laptop or ship the larger raw utterance to the server; in hybrid mode the server receives the processed utterance and still does matching. These are decisions about three different workloads, not a universal quality slider."}]
 
 #### Visualization
 
 slide-type: diagram
-techniques: illustration
+techniques: flow-diagram, illustration
 composition: sequential
 animation: staged-transition
 
@@ -135,6 +180,16 @@ animation: staged-transition
   claim: The three Odyssey applications use distinct adaptation knobs.
   locator: figures 4–6
   display: footer
+
+#### Rank
+
+total: 78.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 1
+fingerprint: 637fee6fe97d
+rubric: 3
+ranked: 2026-12-23
+why: Boringness 2: three bordered swimlanes of small icons read as a polished table; final payload pills are identical widths, so labels, not shape, carry cut-bytes vs move-work.
+fix: Pipe-width metaphor: a narrow link pipe where video and web payloads shrink to fit and speech splits so only a thin features strip crosses; title "Two apps shrink the payload; speech moves the work so only features cross".
 
 ### A falling link is slower to detect {#agility}
 
@@ -170,32 +225,44 @@ animation: staged-transition
   locator: figures 7–9
   display: footer
 
-### A brief dip leaves little time to adapt {#solo-trials}
+#### Rank
+
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 9aec04456076
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: The LAST packet makes detection delay tangible. Four small traces compete with it, and the measured 2.0 s looks like the duration of a schematic window. A source and not-a-bound caveat are present; trial count and settling criterion are not shown.
+fix: Reveal the late packet first, then compare measured rise and fall on a separate aligned timeline. Title: A bandwidth drop takes longer to detect than a rise.
+
+### Adapting did not cut video drops in the brief dip {#solo-trials}
 
 #### Summary
 
-Adaptive video and web usually improved the quality–performance tradeoff under the tested conditions; speech selected the best fixed option in this range.
+On the brief downward bandwidth pulse, adaptive video and fixed JPEG(99) dropped about as many frames: 14 versus 12 per trial on average. The trial-to-trial spread was larger than the difference between the means.
 
 #### Keywords
 
-static baseline, frame drops, latency, fidelity
+solo video, downward pulse, frame deadline, fixed JPEG(99), trial variation, show evidence
 
 #### Captions
 
-- The video result isn't uniformly better: a short bandwidth drop can leave the adaptive player looking much like fixed high-quality video.
-- The adaptive browser stays near its 0.4-second goal. A brief rise tricks it into requesting a heavier image; the mean reaches 0.42 seconds on that trace.
-- Adaptive speech matches the hybrid strategy. The ability to switch is not what makes it faster on these solo traces.
+- The last slide showed why a falling link takes time to notice. Why test a short interruption as well as a sustained drop?
+- Odyssey could request coarser JPEG(50) frames instead of holding JPEG(99). It mostly stayed put in the short dip: a fallback only helps if there's time to use it.
 
 #### Reading
 
-[{"type":"text","text":"At lower bandwidth the player could choose JPEG(50) to reduce late frames. On a short downward impulse, adaptive video dropped 14 frames on average versus 12 for fixed JPEG(99), within the reported trial variation. The adaptive browser stayed near its 0.4-second goal. The brief upward pulse was the only trace with a mean above that goal: 0.42 s (standard deviation 0.06 s). It retained more fidelity than the fastest fixed policies. Hybrid speech was the right choice across all four solo cases at 40 and 120 KB/s."}]
+[{"type":"text","text":"At lower bandwidth the player could choose JPEG(50) to reduce late frames. On the downward impulse in Figure 10, adaptive video dropped 14 frames on average (standard deviation 6.5) versus 12 (standard deviation 5.7) for fixed JPEG(99). The whiskers show variation across trials, not confidence intervals. The motion at the playback deadline is schematic, not reconstructed timing. Other solo results: in Figure 11 the brief upward pulse was the only trace with a web mean above the 0.4-second goal: 0.42 s (standard deviation 0.06 s). The adaptive browser retained more fidelity than the fastest fixed policies. In Figure 12, adaptive speech matched always-hybrid across all four solo traces at 40 and 120 KB/s."}]
 
 #### Visualization
 
-slide-type: concept
-techniques: illustration
-composition: sequential
+slide-type: data
+techniques: interval-plot, dot-plot, illustration
+composition: juxtaposed
 animation: staged-transition
+analytical-intent: comparison, uncertainty
+narrative-pattern: contrast, reveal
 
 #### Bibliography
 
@@ -209,20 +276,35 @@ animation: staged-transition
 
 docs: refresh/odyssey-paper.md
 
-### Coordination keeps more frames on time {#contention}
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 788458df4cbe
+rubric: 3
+ranked: 2026-12-23
+why: The headline states the observed outcome for the brief dip. A film frame crosses into the drop zone as the 14-vs-12 means and overlapping SD whiskers appear. The drop zone competes with the plot; the citation, fixed baseline and SD legend are visible, but trial count and dip duration are not.
+fix: Use a contrast-and-reveal interval plot titled 'Adaptive video averaged 14 drops versus 12 for fixed quality.' As the plot lands, mute the deadline schematic and show trial count if reported.
+
+### Odyssey cut detail and dropped fewer frames {#contention}
 
 #### Summary
 
-In the paper's concurrent workload, Odyssey traded lower video and web fidelity for fewer dropped frames and lower web and speech latency.
+On the same 15-minute synthetic link trace with three apps, Odyssey estimated each app's share and traded lower video fidelity for fewer dropped frames than either baseline. Its mean web image fetch-and-display time was fastest but still missed the 0.4-second solo target.
 
 #### Keywords
 
-contention, shared estimation, laissez-faire, blind optimism
+contention, shared estimation, video fidelity, dropped frames, web latency, laissez-faire, blind optimism
 
 #### Captions
 
-- First imagine the three apps sharing the same 15-minute synthetic network trace. Blind optimism hears link capacity right away, but that capacity is not what each app can use.
-- Odyssey dropped 1,018 video frames; the uncoordinated baselines dropped 2,249 and 5,320. Image quality fell, and the browser was still above its solo target at 0.54 seconds. This is a tradeoff, not a general fivefold speedup.
+- Why not tell every app the full link rate and let it work from there?
+- That rate doesn't account for what its neighbors are sending. Lower detail helped keep frames arriving, but even the smaller web image missed its display target.
+
+#### Steps
+
+- The film strips illustrate detail while a common-scale bar chart shows frame drops. Odyssey pairs the lowest fidelity with the shortest drop bar.
+- The web ruler shows a separate trade-off: Odyssey's 0.54-second mean was fastest at the lowest web fidelity, but it missed the 0.4-second solo target.
 
 #### Reading
 
@@ -233,10 +315,10 @@ contention, shared estimation, laissez-faire, blind optimism
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast
-techniques: bar-chart
-composition: sequential
+techniques: bar-chart, illustration, dot-plot
+composition: custom:film-comparison
 animation: staged-transition
-devices: direct-labels
+devices: direct-labels, reference-line
 
 #### Bibliography
 
@@ -250,31 +332,45 @@ devices: direct-labels
 
 docs: refresh/odyssey-paper.md
 
-### Let each app choose what to trim {#takeaway}
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: ab5d66d4807e
+rubric: 3
+ranked: 2026-12-23
+why: The coarsest film frame aligns with the shortest drop bar; the next reveal shows the web speed/detail trade-off and the missed solo target. The input is visibly synthetic and the results name the source, five trials and prototype, but there is no dedicated Show evidence control. The trace and web strip compete with the main comparison in the final hold.
+fix: Use a focus-and-context reveal titled 'Odyssey traded video detail for fewer drops.' Subdue the setup trace as the bars arrive, then spotlight the web target miss and expose the underlying measurements.
+
+### The OS estimates; apps decide {#takeaway}
 
 #### Summary
 
-Coordinate the shared constraint; leave the degradation decision with the application that knows what matters.
+When the OS shares a lower bandwidth estimate, the call can lower its bitrate to stay live, while the map can keep its overview and defer the detailed tiles. The estimate informs both decisions without making either one.
 
 #### Keywords
 
-adaptation policy, transfer exercise, call, map
+bandwidth estimation, adaptation policy, shared link, audio bitrate, map tiles
 
 #### Captions
 
-- Suppose a call and a map compete for a suddenly weaker link. What should the runtime tell them both, and what should it never decide for both?
-- Share an estimate that accounts for competing demand. Then let the call protect audibility and the map cut expendable detail. That is a design principle, not a measured result for these apps.
+- If you maintain the OS but not the apps, what can't you tell from the link alone?
+- You can't tell which sacrifice a user will notice first. A gap in conversation matters immediately; street detail can arrive when the person zooms in.
+
+#### Steps
+
+- The call sheds audio bytes in the same time window without breaking its waveform. The map slides its detailed tiles into a later queue while the route stays put.
 
 #### Reading
 
-[{"type":"text","text":"Transfer exercise: the coordinator estimates how much bandwidth is available to each workload and signals material changes. The call might preserve speech intelligibility at the expense of video clarity, while the map might defer high-resolution tiles. These are hypothetical choices. Odyssey's experiments support the design split under their workload, not a guarantee of modern app behavior."}]
+[{"type":"text","text":"Hypothetical design exercise: the OS shares a bandwidth estimate, not a reservation or an adaptation policy. The live call can choose a lower audio bitrate to stay live. The map can choose to defer detailed tiles and preserve the overview. These are design choices, not measured outcomes for these apps."}]
 
 #### Visualization
 
 slide-type: guide
 techniques: illustration
-composition: sequential
-animation: progressive-reveal
+composition: custom:cut-line
+animation: staged-transition
 
 #### Bibliography
 
@@ -283,3 +379,13 @@ animation: progressive-reveal
   claim: The exercise applies Odyssey's distinction between resource management and adaptation policy to a new case.
   locator: sections 3–4
   display: footer
+
+#### Rank
+
+total: 89.5
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 1cf6c3706b63
+rubric: 3
+ranked: 2026-12-23
+why: One shared cut line connects the room prompt to two app-specific decisions; the map clearly keeps the route and defers the detail tiles. Nine equal-size audio blocks become five in the same time window, which can read as fewer or lost updates rather than a lower bitrate at unchanged cadence. The example is explicitly hypothetical.
+fix: Use a before/after cut-line comparison with equally spaced audio blocks that shrink in place while map tiles move to the deferred tray. Action title: 'The OS shares the estimate; each app chooses what to cut.'

@@ -1,33 +1,64 @@
 window.CracktroDeck.slide({
   id: "surface",
   scope: true,
-  build({ s, art, slide, label, text, line, dot, rect, reveal, sea }) {
-    const higher = (x, y) => [[0, 0], [30, 12], [8, 29], [43, 38], [55, 1]].map(([dx, dy]) => dot(x + dx, y + dy, 7, "foam"));
-    const visual = art("The arrow points from higher CO2 partial pressure to lower. Reversing the gradient reverses the arrow; increasing wind widens it without turning it.", [
-      rect(0, 31, 1440, 460, "deep", 17),
-      line("M0 246 C155 214 215 273 362 242 S573 221 720 246 931 260 1078 239 1220 223 1440 246 V491 H0Z", "shelf"),
-      line("M0 246 C155 214 215 273 362 242 S573 221 720 246 931 260 1078 239 1220 223 1440 246", "steady"),
-      label(52, 94, "ATMOSPHERE", "mist"), label(52, 448, "OCEAN", "mist"),
-      s("g", { class: "rotate-flow" }, line("M717 144V352m-21-26 21 26 21-26", "wind")),
-      reveal(0, [text(205, 143, "Higher pCO₂ in air"), ...higher(243, 165), dot(265, 348, 7, "foam"),
-        text(995, 384, "Ocean takes up CO₂")], 0),
-      reveal(1, [text(205, 377, "Higher pCO₂ in water"), ...higher(243, 302), dot(265, 189, 7, "foam"),
-        text(995, 195, "Ocean releases CO₂")]),
-      line("M1000 91h350m-21-13 21 13-21 13", "steady"),
-      reveal(0, label(1000, 65, "WIND HELD STEADY", "foam"), 1),
-      reveal(2, [line("M1090 113h260m-21-13 21 13-21 13", "steady"),
-        label(1000, 65, "STRONGER WIND", "foam")]),
-      label(927, 293, "TRANSFER VELOCITY  k", "foam"),
-      text(927, 327, "Scales the flux; does not set its sign.", "axis-label"),
+  css: `
+    .surface-high, .surface-low, .surface-reference, .surface-turn, .surface-wide {
+      transition: transform .55s cubic-bezier(.25,.65,.25,1);
+    }
+    [data-step="0"] .surface-turn { transform: rotate(180deg); }
+    [data-step="1"] .surface-high, [data-step="2"] .surface-high { transform: translateY(145px); }
+    [data-step="1"] .surface-low, [data-step="2"] .surface-low { transform: translateY(-145px); }
+    [data-step="2"] .surface-reference { transform: translateX(-188px); }
+    .surface-wide { transform: scaleX(.28); opacity: 0; }
+    [data-step="2"] .surface-wide { transform: scaleX(1); opacity: 1; }
+    :is(.cr-still,.motion-off) :is(.surface-high,.surface-low,.surface-reference,.surface-turn,.surface-wide) {
+      transition: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :is(.surface-high,.surface-low,.surface-reference,.surface-turn,.surface-wide) { transition: none; }
+    }
+  `,
+  build({ s, art, slide, label, text, line, rect, reveal, sea }) {
+    const seaLine = "M0 264C164 235 270 291 427 264S681 237 824 264 1046 287 1193 264 1350 242 1440 264";
+    const upward = "M0-120 78-48H41V118H-41V-48H-78Z";
+    const visual = art("An air–sea cross section. The net CO₂ arrow points from higher to lower partial pressure. At the same pressure gap, the wider arrow compares stronger wind against the original wind.", [
+      rect(0, 28, 1440, 464, "deep", 0),
+      line(`${seaLine}V492H0Z`, "shelf"),
+      line(seaLine, "steady"),
+      label(58, 88, "CO₂ PARTIAL PRESSURE", "mist"),
+      label(58, 180, "AIR", "foam"),
+      label(58, 325, "WATER", "foam"),
+      s("g", { class: "surface-high" }, text(235, 180, "Higher pCO₂")),
+      s("g", { class: "surface-low" }, text(235, 325, "Lower pCO₂")),
+      line("M505 73V446"),
+      label(905, 81, "NET CO₂ FLUX", "mist", "middle"),
+      s("g", { transform: "translate(905 266)" },
+        s("g", { class: "surface-reference" },
+          s("g", { class: "surface-turn" }, line(upward, "foam", { transform: "scale(.28 1)" })),
+          label(0, 176, "REFERENCE WIND", "mist", "middle"))),
+      s("g", { transform: "translate(1093 266)" },
+        s("g", { class: "surface-wide", "aria-hidden": "true" }, line(upward, "lime"))),
+      reveal(2, [
+        line("M717 138v-15h376v15"),
+        label(905, 113, "SAME CO₂ PRESSURE GAP", "mist", "middle"),
+        label(1093, 442, "STRONGER WIND", "lime", "middle"),
+      ]),
+      reveal(0, text(905, 470, "Net uptake by the ocean", "", "middle"), 0),
+      reveal(1, text(905, 470, "Net release to the air", "", "middle"), 1),
+      reveal(2, text(905, 470, "Wider arrow = more net release", "", "middle")),
     ]);
     return { ...slide({
       tag: "01 / Across the surface", title: "Wind sets speed, not direction.",
-      lead: "The air–sea difference in CO₂ partial pressure sets the direction of net exchange.", visual,
+      lead: "The CO₂ partial-pressure gap sets direction. Wind changes how much crosses the surface.", visual,
       source: "WANNINKHOF 1992 · APPENDIX EQS. A1–A2 · SCHEMATIC",
       steps: [
-        "Reverse the CO₂ partial-pressure difference; net flow reverses at the same wind.",
-        "Increase transfer velocity with stronger wind; net flow increases without reversing.",
+        "Water now has higher CO₂ partial pressure. Net exchange reverses toward the air at the same wind.",
+        "Hold the CO₂ pressure gap and solubility fixed. Stronger wind raises transfer velocity: the wider arrow shows more release in the same direction.",
       ],
-    }), experience: { soundtrack: sea }, group: "The wind at the surface" };
+    }), notes: [
+      "What: The net arrow follows the sign of water-minus-air CO₂ partial pressure, not the wind.",
+      "Why: Wind-driven transfer velocity scales net flux alongside solubility. At equal partial pressures, the bulk model gives zero net flux.",
+      "When: Hold solubility and the pressure gap fixed in the final comparison; the arrow widths are schematic, not a measured ratio.",
+    ].join("\n"), experience: { soundtrack: sea }, group: "The wind at the surface" };
   },
 });

@@ -28,13 +28,13 @@ animation: progressive-reveal
 
 #### Rank
 
-total: 89.5
-scores: thesis 2, arc 3, focus 3, encoding 3, evidence -, voice 3, memorability 2
-fingerprint: 17bf95f9d917
+total: 80.3
+scores: thesis 2, arc 3, focus 3, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 5461f50d40f8
 rubric: 3
-ranked: 2026-12-21
-why: The chip cutaway lights intake and prefill before decode and its return path. The author credit remains secondary.
-fix: Use a playhead to follow one workpiece through the cutaway under the title 'Read the prompt once, then loop to generate.'
+ranked: 2026-12-23
+why: The title names a topic; the subtitle carries the finding. The return arrow stops short of decode and draft/verify reads as universal. The accuracy and efficiency promise lacks visible scope or a baseline. The chip is recognizable, but its interior reads like a standard flowchart.
+fix: Progressive path reveal: trace prefill once, visibly close the decode loop, and put draft/verify on an optional branch. Action title: “Read the prompt once, then generate tokens in rounds.”
 
 ### Long prompts need wider sums {#prefill-precision}
 
@@ -210,25 +210,27 @@ ranked: 2026-12-21
 why: The indexed row and the fixed racks read clearly; the two separate timing scales still require attention.
 fix: Stage the two timings as small multiples with one takeaway each in 'Fixed vectors cut the time spent scanning.'
 
-### TopK does far less work; decode barely moves {#draft-topk}
+### TopK dispatches fell. Decode barely moved. {#draft-topk}
 
 #### Summary
 
-Chunk-local TopK avoids the full global sort, reducing dispatches for a representative drafter vocabulary workload while only modestly improving end-to-end throughput.
+Workgroups shortlist candidates locally and merge them instead of sorting the full vocabulary. On Apple M5 Max, the PR reports 173 → 2 dispatches and 5,194 → 79 μs for FP32 TopK on 7 × 248,320 logits (K = 16), but decode throughput only rose from 13.49 to 13.65 tok/s at 32,768 prompt tokens (five runs, unchanged draft acceptance). These are separate measurements, not user latency.
 
 #### Keywords
 
-speculative decoding, DFlash2, TopK, workgroup memory, dispatches, show evidence
+speculative decoding, DFlash2, TopK, workgroup memory, dispatches, decode throughput, show evidence
 
 #### Captions
 
-- A small draft model can suggest several possible next tokens. Its scoring step only needs a short list to hand back.
-- This is a useful reality check: eliminating most launches in one operator barely moves generation speed when that operator isn't the main cost.
+- We just looked at time spent inside a scan. If the draft model only needs its best candidates, why sort the whole vocabulary?
+- It doesn't have to. Workgroups pick local winners and merge only those shortlists. In this benchmark, TopK went from 173 GPU dispatches to two.
+- Is the output any faster after cutting that many dispatches?
+- Only slightly in this run: decode went from 13.49 to 13.65 tokens per second on M5 Max at a 32K prompt, with the same draft acceptance.
 
 #### Steps
 
-- Let each workgroup nominate its own winners, then compare only those nominees.
-- Compare the isolated node and full decode side by side. They move by very different amounts.
+- The full sort's 173 dispatch marks collapse in place to two while four example workgroups send their shortlists to one merge.
+- A separate zero-based decode panel appears below the two remaining marks: 13.49 and 13.65 tokens per second end almost together. Its scale and run are separate from the dispatch count and the node time.
 
 #### Reading
 
@@ -239,26 +241,26 @@ deck
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast
-techniques: unit-chart, tree-diagram
-composition: juxtaposed
-animation: progressive-reveal, staged-transition
+techniques: unit-chart, bar-chart, tree-diagram
+composition: custom:collapse-then-separate-baseline
+animation: staged-transition, progressive-reveal
 devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 87.9
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: 433cb611d22a
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: dc17b679d93c
 rubric: 3
-ranked: 2026-12-21
-why: The shortlist routes converge before the dispatch proof. The tile wall shows why the operator matters; the small model effect is still text.
-fix: Apply juxtaposition to the operator and model gains, with distinct scales, in 'TopK does far less work; decode barely moves.'
+ranked: 2026-12-23
+why: The wall of 173 marks collapses to two, then zero-based decode bars expose a modest change and the slide separates the benchmarks. The held frame retains ghost marks under ‘one mark = one GPU dispatch’, and the kernel-time number competes with the decode result.
+fix: Use a contrast reveal under ‘TopK fell from 173 dispatches to two, but decode barely sped up’: label the ghosts ‘before’ and give the decode bars priority at the last click.
 
-### Eight rows can share one weight read {#int4-verification}
+### One INT4 weight read feeds eight verification rows {#int4-verification}
 
 #### Summary
 
-The target model verifies several positions per round. A small-row INT4 kernel shares each weight block across the batch and nearly doubles the reported decode throughput at 32K.
+The target model verifies several positions per round. A small-row INT4 program reads each weight block once for all eight rows instead of once per row: the INT4 matmuls of one eight-row step fall from 159.6 to 53.9 ms, and end-to-end decode nearly doubles at 32K against this PR’s baseline.
 
 #### Keywords
 
@@ -266,13 +268,16 @@ speculative decoding, verification, MatMulNBits, INT4, DFlash2, show evidence
 
 #### Captions
 
-- The draft was only a proposal. The bigger target model still has to verify several positions, creating a shape between one row and a large batch.
-- This time the gain survives outside the kernel. A shorter trip through verification shows up in the rate the answer appears.
+- The draft was only a proposal. Why does the target model need another kernel just to check it?
+- Because verification lands between one row and a big batch. The old path fetched the same block once for every candidate, and that cost shows up as kernel time.
+- Watch the copies: the rows don't move, only the fetching does.
+- Does a shorter kernel change the rate the answer appears?
+- Here it does. Kernel time and decode rate are separate measurements from the same PR, so compare each with its own before.
 
 #### Steps
 
-- Fit the tile to the tiny batch and share its weights, rather than doing the equivalent of buying each row its own copy.
-- The before and after numbers are paired inside this PR, not with the decode numbers from the earlier attention change.
+- Eight copies of the same weight block slide together into one read that fans out to the same eight rows.
+- The INT4 matmuls drop to 53.9 ms per step, and end-to-end decode rises from 20.6 to 41.1 tokens per second at 32K against this PR’s own baseline.
 
 #### Reading
 
@@ -281,35 +286,44 @@ deck
 #### Visualization
 
 slide-type: diagram
-techniques: custom:weight-broadcast
-composition: juxtaposed
-animation: progressive-reveal, staged-transition
+techniques: custom:fixed-endpoint-fanout, bar-chart
+composition: custom:workbench-and-kernel-bars
+animation: custom:copies-collapse, custom:route-consolidation, progressive-reveal
 devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 97
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: d6c4bf106cca
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 6c218b30f47c
 rubric: 3
-ranked: 2026-12-21
-why: One load moves before the lines branch to the eight rows. The stencil analogy makes it clear what is reused.
-fix: Add a predict-reveal asking which rows can reuse the stencil in 'Eight rows can share one weight read.'
+ranked: 2026-12-23
+why: The closing throughput callout competes with the workbench and kernel bars. Settled steps show the one-to-eight fan-out, but the held final omits connector paths, weakening the distinctive workbench image and obscuring the reuse mechanism.
+fix: Progressive reveal: preserve the eight routes in the held frame and spotlight the benchmark bars and throughput in turn. Action title: “Read each INT4 block once to verify all eight rows.”
 
-### Fix the cost the user actually waits on {#finale}
+### Time the blank before token 1, then the gaps between tokens {#finale}
 
 #### Summary
 
-Choose precision for the numerical failure, choose the kernel for the actual shape, and distinguish faster kernel work from faster answers.
+Read the user's screen to choose the metric: a blank reply points to time to first token; tokens that trickle in point to tokens per second. After changing a kernel, rerun the same prompt. Gains reported against separate PR baselines don’t add up.
 
 #### Keywords
 
-wrap-up, benchmarks, pull requests, baselines, next steps
+prefill, first token, decode cadence, throughput, diagnosis, baselines
 
 #### Captions
 
-- If you take one technique away, work backwards from the user-visible wait. Ask whether the limiting factor is numerical error, wasted motion, or the wrong kernel for the shape.
-- Open the source of the change you would try first. Don't add the benchmark gains together: every comparison has its own starting point.
+- Someone says the answer feels slow. Before you open a profiler, look at what they're looking at.
+- Still blank? Then the number to watch is time to first token; a profile tells you how much of it is the prompt pass. The wider sums change is a reminder that getting the right answer and getting it sooner are different goals.
+- And if the first token shows up quickly but the rest dribble in?
+- Then it's the spacing that hurts. A cheaper operation can vanish into the rest of decode, as draft TopK did in its own benchmark.
+- Whichever gap you chose, change one thing and replay the exact prompt. These PRs are leads to investigate, not gains you can stack.
+
+#### Steps
+
+- If nothing has appeared, measure time to first token. Wider sums fix accuracy, not necessarily latency.
+- If the answer has started but trickles out, measure tokens per second. Fewer TopK dispatches barely moved that metric.
+- Rerun the same prompt and measure the wait you meant to fix. Each pull request uses its own baseline; do not add the gains.
 
 #### Reading
 
@@ -317,17 +331,19 @@ deck
 
 #### Visualization
 
-slide-type: guide
-techniques: custom:source-field-notes
+slide-type: diagram
+techniques: custom:annotated-reply-gauges
 composition: single
-animation: progressive-reveal
+animation: custom:caret-advance, custom:gauge-draw, progressive-reveal
+devices: direct-labels
+continuity: Changes perspective from the factory’s internals to the reply on the user's screen; the six PRs are leads for diagnosis, not comparable measurements.
 
 #### Rank
 
-total: 84.2
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: d0886ee21d92
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: e684e3dcf0a4
 rubric: 3
-ranked: 2026-12-21
-why: The intake-to-loop trace returns as a review cue; the nearby source lists still rely on phase headings rather than direct leaders.
-fix: Draw leaders from the route to the two groups under 'Fix the stage the user actually waits on.'
+ranked: 2026-12-23
+why: Six PR links and two caveats compete with the timeline on step 02. The held and last settled frames show an unlabeled terminal tick styled like an arrival but aligned to the last token's trailing edge. The TopK claim names its PR but leaves benchmark magnitude and conditions off-slide. The chat ruler is recognizable but not a showstopper.
+fix: Direct annotation: align arrival ticks to token onsets, visually distinguish the terminal marker, and move PR details with benchmark context into an evidence drill. Action title: “Measure the wait your user sees, then replay the same prompt.”

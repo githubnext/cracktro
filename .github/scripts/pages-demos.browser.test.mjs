@@ -303,6 +303,115 @@ test("Wanninkhof keeps slide graphics and source notes clear of citation links",
   await page.getByRole("dialog").getByRole("link", { name: "https://doi.org/10.4319/lom.2014.12.351" }).waitFor();
 });
 
+test("Wanninkhof reveals the tank pair and distinguishes lake siting from tracer averages", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const cwd = join(import.meta.dirname, "../../demos/wanninkhof");
+  const { server, url } = await startPreview({ cwd, port: 0, log() {} });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    const page = await browser.newPage({ reducedMotion });
+    page.setDefaultTimeout(5000);
+    const slide = page.locator(".slide.active.gust");
+    const transfer = slide.locator('[data-cr-chart="tank-transfer-pair"]').getByText("≈61", { exact: true });
+    await page.goto(`${url}#fetch`);
+    await slide.getByText("Would one probe match the whole tank?", { exact: true }).waitFor();
+    await transfer.waitFor({ state: "hidden" });
+    await page.keyboard.press("ArrowRight");
+    await slide.getByText("SAMPLING STATION", { exact: true }).waitFor();
+    await slide.getByText("GAS TRANSFER (cm/h, Sc 600)", { exact: true }).waitFor();
+    await transfer.waitFor({ state: "hidden" });
+    await page.keyboard.press("ArrowRight");
+    await transfer.waitFor();
+    await slide.getByText("80 m", { exact: true }).waitFor();
+    await slide.getByText("At the same wind, the station read higher.", { exact: true }).waitFor();
+
+    await page.goto(`${url}#lakes`);
+    const raft = slide.getByText("1.9 m/s", { exact: true });
+    const scatter = slide.locator('[data-cr-chart="lake-averages"] > g');
+    await slide.getByText("Similar winds, different lake transfer.", { exact: true }).waitFor();
+    await scatter.waitFor();
+    assert.equal(await scatter.locator("circle").count(), 6);
+    await raft.waitFor({ state: "hidden" });
+    await page.keyboard.press("ArrowRight");
+    await scatter.waitFor({ state: "hidden" });
+    const wind = slide.locator('[data-cr-chart="pyramid-wind"]');
+    await wind.getByText("Shore station", { exact: true }).waitFor();
+    await wind.getByText("Raft", { exact: true }).waitFor();
+    await wind.getByText("3.6 m/s", { exact: true }).waitFor();
+    await wind.getByText("This comparison did not explain the tracer spread.", { exact: true }).waitFor();
+    await raft.waitFor();
+    const width = site => wind.locator(`[data-wind-site="${site}"]`).getAttribute("width").then(Number);
+    assert.ok(Math.abs(await width("shore") / await width("raft") - 3.6 / 1.9) < .001);
+    await page.keyboard.press("ArrowLeft");
+    await raft.waitFor({ state: "hidden" });
+    await scatter.waitFor();
+    await page.close();
+  }
+});
+
+test("the CYP2D6 finale keeps the takeaway out of the slide heading", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const cwd = join(import.meta.dirname, "../../demos/cyp2d6");
+  const { server, url } = await startPreview({ cwd, port: 0, log() {} });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(5000);
+  await page.goto(`${url}#finale`);
+  const slide = page.locator(".slide.active.cyp");
+  const heading = "Every * has a footnote.";
+  await slide.getByText("What would you need to know before trusting this?", { exact: true }).waitFor();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await slide.getByRole("heading", { name: heading, exact: true }).waitFor();
+  await slide.getByText("Check what was tested, measured and assumed before trusting the label.", { exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => CracktroDeck.deck().list().find(slide => slide.id === "finale")?.heading), heading);
+});
+
+test("Odyssey fits each app through one weak link without label overlap", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+
+  const cwd = join(import.meta.dirname, "../../demos/odyssey");
+  const { server, url } = await startPreview({ cwd, port: 0, log() {} });
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  for (const reducedMotion of ["no-preference", "reduce"]) {
+    const page = await browser.newPage({ reducedMotion, viewport: { width: 1280, height: 720 } });
+    page.setDefaultTimeout(5000);
+    await page.goto(`${url}#three-choices`);
+    const slide = page.locator(".slide.active");
+    await slide.getByText("Video and Web cut bytes; speech moves work", { exact: true }).waitFor();
+    await slide.getByText("TOO WIDE FOR THE LINK", { exact: true }).waitFor();
+    for (const label of ["LOWER-DETAIL FRAMES", "COMPRESSED IMAGE", "FEATURES"]) {
+      await page.keyboard.press("ArrowRight");
+      await slide.getByText(label, { exact: true }).waitFor();
+    }
+    await slide.getByText("Hybrid: send features; matching stays.", { exact: true }).waitFor();
+    await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+    const boxes = await slide.locator("svg text").evaluateAll(nodes => nodes
+      .filter(node => getComputedStyle(node).opacity !== "0" && node.closest("[aria-hidden=true]") === null)
+      .map(node => { const r = node.getBoundingClientRect(); return { text: node.textContent, x: r.x, y: r.y, r: r.right, b: r.bottom }; })
+      .filter(box => box.r > box.x));
+    assert.ok(boxes.length > 20, `expected visible labels, found ${boxes.length}`);
+    const overlaps = boxes.flatMap((a, i) => boxes.slice(i + 1).filter(b =>
+      Math.min(a.r, b.r) - Math.max(a.x, b.x) > 2 && Math.min(a.b, b.b) - Math.max(a.y, b.y) > 2).map(b => `${a.text} / ${b.text}`));
+    assert.deepEqual(overlaps, []);
+    assert.equal(await slide.getByText("1ST", { exact: true }).count(), 0);
+    await page.close();
+  }
+});
+
 test("the token factory traces routes and keeps comparisons visible through the benchmark beat", async t => {
   let chromium;
   try { chromium = await loadPlaywright(); }
@@ -359,18 +468,34 @@ test("the token factory traces routes and keeps comparisons visible through the 
   assert.ok(await slide.locator('[data-flow="handoff"]').evaluateAll(paths =>
     paths.length > 0 && paths.every(path => Number.parseFloat(getComputedStyle(path).strokeDashoffset) === 0)));
 
-  for (const id of ["draft-topk", "int4-verification"]) {
-    await page.goto(`${url}#${id}`);
-    const before = slide.locator('[data-compare-id="before"]');
-    const after = slide.locator('[data-compare-id="after"]');
-    await slide.locator('[data-compare-id="before"][aria-current="step"]').waitFor();
-    assert.ok(await after.isVisible(), id);
-    await page.keyboard.press("ArrowRight");
-    await slide.locator('[data-compare-id="after"][aria-current="step"]').waitFor();
-    await page.keyboard.press("ArrowRight");
-    await slide.getByRole("heading", { name: "Measured result" }).waitFor();
-    assert.ok(await before.isVisible() && await after.isVisible(), id);
-  }
+  await page.goto(`${url}#draft-topk`);
+  const topk = page.locator('.slide.active[data-beat="0"]');
+  await topk.waitFor();
+  assert.equal(await slide.locator(".topk-mark").count(), 173);
+  assert.equal(await slide.locator(".topk-mark.keep").count(), 2);
+  const decode = slide.locator(".topk-decode");
+  assert.equal(Number(await decode.evaluate(panel => getComputedStyle(panel).opacity)), 0);
+  await page.keyboard.press("ArrowRight");
+  await page.locator('.slide.active[data-beat="1"]').waitFor();
+  await page.keyboard.press("ArrowRight");
+  await page.locator('.slide.active[data-beat="2"]').waitFor();
+  await slide.getByRole("heading", { name: "Measured result" }).waitFor();
+  await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+  assert.match(await decode.textContent(), /SEPARATE BENCHMARK · DECODE[\s\S]*13\.49[\s\S]*13\.65/);
+  assert.equal(Number(await decode.evaluate(panel => getComputedStyle(panel).opacity)), 1);
+  await page.keyboard.press("ArrowLeft");
+  await page.locator('.slide.active[data-beat="1"]').waitFor();
+
+  await page.goto(`${url}#int4-verification`);
+  const before = slide.locator('[data-compare-id="before"]');
+  const after = slide.locator('[data-compare-id="after"]');
+  await slide.locator('[data-compare-id="before"][aria-current="step"]').waitFor();
+  assert.ok(await after.isVisible());
+  await page.keyboard.press("ArrowRight");
+  await slide.locator('[data-compare-id="after"][aria-current="step"]').waitFor();
+  await page.keyboard.press("ArrowRight");
+  await slide.getByRole("heading", { name: "Measured result" }).waitFor();
+  assert.ok(await before.isVisible() && await after.isVisible());
   for (const [demo, concept, label] of [["onnx-webgpu", "prefill", "Prefill"], ["tokengeist", "trace", "Recursive tracing"]]) {
     await page.goto(new URL(`../${demo}/#ontology&concept=${concept}`, url).href);
     const explorer = page.getByRole("region", { name: "Ontology explorer" });

@@ -1,34 +1,34 @@
-### Direct paths trade sequential steps for pairwise work {#tradeoffs}
+### Long sequences cost attention more work {#tradeoffs}
 
 #### Summary
 
-Self-attention connects positions in constant sequential depth and path length, but its pairwise work grows quadratically with sequence length.
+At fixed representation width, the self-attention work term is smaller below the model width and grows past the recurrent term above it, even though its sequential depth and path length stay constant.
 
 #### Keywords
 
-complexity, sequential operations, path length, quadratic, long sequence
+complexity, crossover, representation width, sequential operations, path length, quadratic
 
 #### Captions
 
-- What changes when a position can read the entire sequence directly?
-- Self-attention has constant sequential depth and maximum path length; recurrence passes through a chain that grows with sequence length.
-- Is the direct path free?
-- No. Table 1 gives self-attention work as O(n²·d), versus O(n·d²) for recurrence. At fixed d, longer sequences make the pairwise term grow quadratically.
+- Where does the opening shortcut start to cost more?
+- Once the sequence is longer than the model's representation width, the attention work term overtakes the recurrent one. More positions means more readers and more partners for each reader.
+- Does that crossover mean recurrence will actually run faster?
+- Not from this table alone. It leaves out constants and hardware, and attention still avoids waiting for state to pass through the sequence.
 
 #### Steps
 
-- Compare sequential operations and maximum path length for both layer types.
-- Reveal per-layer work and the cost of doubling sequence length at fixed representation dimension.
+- Mark the crossover and compare the effect of doubling sequence length on the two work terms.
+- Separate total work from sequential operations and maximum path length.
 
 #### Reading
 
-[{"type":"text","text":"The diagram compares a recurrent chain, where state passes from one position to the next, with one self-attention position connected directly to all positions. Table 1 of Vaswani et al. (2017) gives recurrent layers order n sequential operations and maximum path length, versus order one for both in self-attention. Here n is the sequence length and d is the representation dimension. The table gives per-layer work as order n times d squared for recurrence and order n squared times d for self-attention. At fixed d, doubling n doubles the recurrent expression and quadruples the pairwise attention expression. These are asymptotic comparisons, not exact run times."}]
+[{"type":"text","text":"The chart plots the leading work terms from Table 1 of Vaswani et al. (2017) at fixed representation width d. The recurrent term n times d squared grows linearly with sequence length n, while the self-attention term n squared times d grows quadratically. The terms cross at n equal to d. Section 4 highlights the regime n less than d, where the attention term is smaller. Doubling n doubles the recurrent term and quadruples the attention term. These are scaling terms, not a measured runtime threshold. The table separately gives sequential operations and maximum path length of order n for recurrence and order one for self-attention."}]
 
 #### Visualization
 
 slide-type: diagram
-techniques: network-graph, table
-composition: juxtaposed
+techniques: line-chart
+composition: custom:annotated-crossover
 animation: progressive-reveal
 devices: direct-labels
 
@@ -36,6 +36,16 @@ devices: direct-labels
 
 - ref: transformer-paper
   role: supporting
-  claim: Table 1 compares per-layer work, sequential operations, and maximum path length for self-attention and recurrent layers.
+  claim: Table 1 compares per-layer work, sequential operations, and maximum path length; section 4 highlights the regime where sequence length is below width.
   locator: table 1
   display: footer
+
+#### Rank
+
+total: 79
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 1
+fingerprint: 3d8a00a86ec3
+rubric: 3
+ranked: 2026-12-23
+why: Boringness 2: a textbook crossing-curves chart with a competing text column; the title omits the n = d condition.
+fix: Growing-grid archetype: an n×n attention square balloons against an n×d recurrence strip as a length slider passes n = d; title "Past n = d, attention pairwise work outgrows recurrence".

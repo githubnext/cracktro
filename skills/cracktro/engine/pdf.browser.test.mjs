@@ -154,6 +154,7 @@ test("PDF pictures preserve styles and assets and a failed export retries with s
     assert.equal(result.compatMode, "CSS1Compat");
     assert.match(result.stageStyle, /border-top-left-radius:3px/);
     assert.equal(result.literal, result.url);
+    assert.deepEqual(result.selected, ["4"], "pictures keep the live select choice");
     assert.match(result.imageSrc, /^data:image\/svg\+xml/);
     assert.match(result.backgroundImage, /background-image:url\("data:image\/svg\+xml/);
     assert.deepEqual(result.backgroundPixel, [226, 74, 54, 255]);

@@ -63,3 +63,14 @@ devices: direct-labels, predict-reveal
   locator: section 4.2
   note: Proposition 2 and its practical qualification, PDF page 5.
   display: footer
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: a3ef04843a4d
+review: fbb03ef0-d066-4721-8474-1cda6bf432cc
+rubric: 3
+ranked: 2026-12-23
+why: The visible ‘check this gap’ and ‘train a fresh D’ are two separate actions, and the final strip explicitly separates sampling, coverage and likelihood. Equal-scale traces and a hatched absence carry the main finding through moving reveals; the oversize 50% still competes with the gap.
+fix: Aligned small multiples: ‘Check coverage before trusting a chance score.’ Make the missing steady channel the hero and shrink the old discriminator score.

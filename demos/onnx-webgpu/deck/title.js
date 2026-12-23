@@ -14,6 +14,9 @@ window.CracktroDeck.slide({
     }
     .factory-author strong { display: block; font-size: 30px; }
     .factory-author .factory-key { display: block; color: var(--dim); font-size: 18px; text-transform: uppercase; }
+    .factory-cover > div { background: var(--paper); padding: 24px 28px; margin: -24px -28px; }
+    .factory-cover svg { background: var(--paper); }
+    .factory-cover svg text { paint-order: stroke; stroke: var(--paper); stroke-width: 6px; stroke-linejoin: round; }
   `,
   build({ h, factory, factoryGraph }) {
     const experience = {
@@ -27,7 +30,7 @@ window.CracktroDeck.slide({
     return { group: "intro", experience, el: h("section", { class: "slide factory factory-cover" },
       h("div", {},
         h("p", { class: "factory-eyebrow" }, "ONNX Runtime  /  WebGPU  /  December 2026"),
-        h("h1", {}, "Inside the", h("br"), "token factory"),
+        h("h1", {}, "Inside the ", h("br"), "token factory"),
         h("p", { class: "factory-lede" }, "Read the prompt once. Generate in rounds. Six WebGPU changes protect accuracy and cut repeated work."),
         h("a", { class: "factory-author", href: "https://github.com/SharmaRithik", target: "_blank", rel: "noopener noreferrer" },
           h("img", { src: "https://avatars.githubusercontent.com/u/40556303?v=4&s=152", alt: "", width: 76, height: 76, referrerpolicy: "no-referrer" }),

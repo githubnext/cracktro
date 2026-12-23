@@ -109,9 +109,14 @@ export async function stagePagesDemos(site, starterGraph = false, {
     if (!html.includes(localRuntime) && !html.includes(standaloneRuntime)) {
       throw new Error(`${demo}: expected the checkout's shared or standalone runtime script`);
     }
+    const localSim = 'src="../../skills/cracktro/engine/sim.js"';
     const publishedHtml = html
       .replace(localRuntime, 'src="../../runtime.js"')
-      .replace(standaloneRuntime, 'src="../../runtime.js"');
+      .replace(standaloneRuntime, 'src="../../runtime.js"')
+      .replace(localSim, 'src="../../sim.js"');
+    // sim.js loads knobs.js from beside itself, so both sit next to the site runtime.
+    if (html.includes(localSim)) await Promise.all(["sim.js", "knobs.js"].map(file =>
+      cp(new URL(`../../skills/cracktro/engine/${file}`, import.meta.url), join(site, file))));
     const destination = join(site, "demos", demo);
     await mkdir(destination, { recursive: true });
     // Let in-flight writes finish before callers can clean up a failed staging directory.

@@ -53,6 +53,9 @@ Add each deck's listening probe there so the full suite discovers it and
 shares one browser across decks. These checks do not replace a
 [listening review](skills/cracktro/soundtrack-grade.md#listening-review).
 
+Gallery layouts use `serve: ../..` so a preview started from `demos/<name>/`
+can load the shared engine at `../../skills/cracktro/engine/runtime.js`.
+
 The CI workflow runs the fast suite on pull requests and pushes to `main`.
 The separate Performance workflow runs the performance suite only on pushes to
 `main`. The release workflow runs the fast suite. To run one test file directly:

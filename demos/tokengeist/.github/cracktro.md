@@ -1,7 +1,7 @@
 ---
 deck: .
 slides: slides.md
-serve: .
+serve: ../..
 url: https://githubnext.github.io/cracktro/demos/tokengeist/
 social-image: https://githubnext.github.io/cracktro/demos/tokengeist/og.png
 social-image-alt: Tokengeist. A ghost traces an answer back through earlier messages in a conversation.

@@ -145,7 +145,12 @@ async function run() {
   literal.id = "pdf-literal";
   literal.textContent = url;
   literal.style.cssText = "position:absolute;left:0;top:80px;color:#fff";
-  stage.append(background, image, literal);
+  const select = document.createElement("select");
+  select.id = "pdf-select";
+  select.style.cssText = "position:absolute;left:0;top:96px";
+  for (const value of ["1", "4"]) select.append(new Option(value, value));
+  select.value = "4";
+  stage.append(background, image, literal, select);
   document.body.append(stage);
 
   let compatMode;
@@ -172,6 +177,7 @@ async function run() {
     compatMode,
     stageStyle: output.querySelector("#pdf-stage").getAttribute("style"),
     literal: output.querySelector("#pdf-literal").textContent,
+    selected: [...output.querySelectorAll("#pdf-select option[selected]")].map(option => option.getAttribute("value")),
     imageSrc: output.querySelector("#pdf-image").getAttribute("src"),
     backgroundImage: output.querySelector("#pdf-background").getAttribute("style"),
     backgroundPixel: pixel(8, 8),

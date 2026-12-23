@@ -1,12 +1,8 @@
-### What do the samples actually show? {#look-at-the-samples}
-
-#### Notes
-
-illustrative
+### Two paths leave the rest of the map unseen. {#look-at-the-samples}
 
 #### Summary
 
-The paper compares generated images to nearby training examples and shows two walks between MNIST latent inputs. These are local qualitative checks, not guarantees against memorization or missing modes.
+Figure 3 draws new MNIST outputs along two straight paths between generator inputs. Smooth changes along those paths cannot establish coverage elsewhere. Figure 2’s nearest-neighbor comparison is a separate local check, not a guarantee against memorization.
 
 #### Keywords
 
@@ -14,30 +10,29 @@ GAN, qualitative evaluation, nearest training neighbor, MNIST, Toronto Face Data
 
 #### Captions
 
-- Figure 2 shows generated digits, faces, and two versions of CIFAR-10: fully connected, then a convolutional judge with an upsampling generator. The tiles here show the protocol, not the paper’s images.
-- In each panel, look at the rightmost column. That’s the nearest training example to the generated sample immediately to its left. Those comparisons alone don’t rule out memorization.
-- For Figure 3, mix two noise inputs, not two pictures. Run the generator at each point between the inputs. The authors show two digit strips; two paths don’t tell us which parts of the whole distribution the generator covers.
+- Follow a lit path: if two inputs make recognizable digits, what happens at the stops in between?
+- Each stop mixes inputs and runs the generator again. That makes a smooth change interesting, but only for the inputs you tried.
+- Pull back and ask what a third path would show. Neither strip tells you what you’d find away from its route.
 
 #### Steps
 
-- Highlight the same nearest-neighbor comparison in all four Figure 2 panels, from the last generated sample to the training example at the far right.
-- Move along a straight line between two latent inputs in each Figure 3 strip and reveal freshly generated intermediate outputs, not blends of the endpoint pixels.
+- Pull back from the two lit input paths. Their sample stops stay in place on the schematic map; the surrounding inputs were not probed by the paths.
 
 #### Reading
 
 [
-  {"type":"text","text":"Figure 2 (Goodfellow et al., 2014, arXiv:1406.2661v1, PDF page 6) has four panels: (a) MNIST handwritten digits, (b) Toronto Face Database faces, (c) CIFAR-10 from a fully connected model, and (d) CIFAR-10 from a convolutional discriminator and an upsampling generator. The authors describe the generated images as random draws. For each row, the far-right cell is the training example nearest to the generated image immediately to its left. The deck illustrates that protocol with original symbols, not reproduced images or measured distances. Comparisons for the displayed examples cannot establish that the model never memorizes."},
-  {"type":"text","text":"Figure 3 (PDF page 7) shows two strips of MNIST outputs from linear interpolation in z, the generator input rather than image space. For inputs z₀ and z₁, at any t between 0 and 1 form z(t) = (1 − t)z₀ + tz₁, then compute G(z(t)). This is not a weighted blend of two output images. The original schematic marks show how to read the two strips; they are not generated digits or a rerun of an experiment. A smooth local path is not a measurement of global coverage."}
+  {"type":"text","text":"Figure 3 (Goodfellow et al., 2014, arXiv:1406.2661v1, PDF page 7) shows two strips of MNIST outputs from linear interpolation in z, the generator input rather than image space. For inputs z₀ and z₁, at any t between 0 and 1 form z(t) = (1 − t)z₀ + tz₁, then compute G(z(t)). The lit stops illustrate that computation; the drawn digits are not paper images. The path lengths, positions, surrounding contours, and number of drawn stops are illustrative, not measurements. Unprobed does not mean the generator fails there; it means these paths cannot tell us."},
+  {"type":"text","text":"In the separate Figure 2 check (PDF page 6), the rightmost tile in each row is the training example nearest to the generated image just to its left. The four settings are MNIST, Toronto Face Database, and two versions of CIFAR-10. This comparison checks the displayed examples for resemblance, not whether the model ever memorizes."}
 ]
 
 #### Visualization
 
 slide-type: diagram
 analytical-intent: comparison, flow
-narrative-pattern: overview-to-detail
-techniques: small-multiples, custom:latent-contact-sheet
-composition: juxtaposed
-animation: progressive-reveal, playhead
+narrative-pattern: reveal
+techniques: custom:flashlight-transects, custom:latent-field-pullback
+composition: single
+animation: staged-transition
 devices: direct-labels, evidence-drill
 
 #### Bibliography
@@ -54,3 +49,13 @@ devices: direct-labels, evidence-drill
   locator: figure 3
   note: Section 5, PDF page 7. These paths do not measure global coverage.
   display: footer
+
+#### Rank
+
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 69abed9d00a5
+rubric: 3
+ranked: 2026-12-23
+why: The pulled-back paths against a broad unprobed field carry the coverage limit. The reduced path marks and small digit examples compete with the callout; sourced schematic stops explain the method but do not visibly demonstrate the paper’s smooth outputs.
+fix: Focus-and-context zoom: keep one labeled, credited interpolation strip legible while the untested field expands. Title: Smooth digit changes along two paths do not establish coverage.

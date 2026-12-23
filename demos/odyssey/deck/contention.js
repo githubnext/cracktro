@@ -1,66 +1,135 @@
 window.CracktroDeck.slide({
   id: "contention",
+  scope: true,
   experience: { soundtrack: false },
-  build({ h, art, text, mono, rect, path, at, draw, see, range, frame }) {
-    const strategies = ["Odyssey", "Laissez-faire", "Blind optimism"];
-    const drops = [1018, 2249, 5320];
-    const fidelity = ["0.25", "0.39", "0.80"];
-    const colors = ["teal", "orange", "ink"];
-    const count = new Intl.NumberFormat("en-US");
-    const segments = [3, 1, 1, 1, 1, 1, 1, 4, 2];
-    const unit = 57;
-    let trace = "M459 20";
-    segments.forEach((minutes, i) => {
-      if (i) trace += `V${i % 2 ? 52 : 20}`;
-      trace += `h${minutes * unit}`;
-    });
-    const route = art("The exact synthetic schedule was 120 and 40 kilobytes per second, alternating for 3, 1, 1, 1, 1, 1, 1, 4, and 2 minutes.", [
-      rect(0, 4, 1440, 68, "mint", 9),
-      mono(18, 30, "15-MINUTE SYNTHETIC URBAN TRACE"), mono(18, 55, "3 APPS ON ONE EMULATED LINK"),
-      mono(439, 25, "120", "end"), mono(439, 58, "40", "end"),
-      mono(1333, 39, "KB/s"), path(trace, "teal-line", { style: { strokeWidth: 6 } }),
-    ], {}, "0 0 1440 76");
-    const plot = art("Video frame drops compare three strategies; bar widths start at zero and use the same scale.", [
-      mono(9, 34, "VIDEO FRAMES DROPPED"), mono(1020, 34, "VIDEO FIDELITY", "end"),
-      path("M245 51v311h546", "thin"),
-      [0, 2000, 4000, 6000].map((tick, i) => at(245 + i * 182, 0,
-        path("M0 51v311", "thin dash"), mono(0, 390, count.format(tick), "middle"))),
-      strategies.map((strategy, i) => {
-        const y = 97 + i * 105;
-        const width = 546 * drops[i] / 6000;
+  css: `
+    svg .contention-bar {
+      transform-box: fill-box;
+      transform-origin: left center;
+      animation: contention-grow .64s cubic-bezier(.22,.7,.25,1) both;
+    }
+    svg .contention-web {
+      stroke-dasharray: 1;
+      animation: contention-draw .55s ease-out both;
+    }
+    svg .contention-tile { fill: var(--teal); fill-opacity: .64; }
+    svg .contention-tile-deep { fill: var(--teal); }
+    svg .contention-sd { font-size: 15px; }
+    svg .contention-axis { font-size: 16px; }
+    svg .contention-estimator { font-size: 22px; }
+    .contention-visual { position: relative; min-height: 0; }
+    .contention-description {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+    .ody-show[aria-hidden="true"] :is(.contention-bar,.contention-web),
+    .cr-still :is(.contention-bar,.contention-web),
+    html.motion-off :is(.contention-bar,.contention-web) { animation: none; }
+    @media (prefers-reduced-motion: reduce) {
+      svg :is(.contention-bar,.contention-web) { animation: none; }
+    }
+    @keyframes contention-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes contention-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  `,
+  build({ h, art, text, mono, rect, path, disc, at, see, range, frame }) {
+    const policies = [
+      { name: "Odyssey", estimate: "OS estimates each app’s share", fidelity: "0.25", drops: 1018, sd: "48.6", web: "0.54", webDetail: "0.47", grid: 3 },
+      { name: "Laissez-faire", estimate: "Apps estimate independently", fidelity: "0.39", drops: 2249, sd: "80.2", web: "0.95", webDetail: "0.93", grid: 6 },
+      { name: "Blind optimism", estimate: "Apps hear the nominal link rate", fidelity: "0.80", drops: 5320, sd: "23.3", web: "1.20", webDetail: "1.00", grid: 15 },
+    ];
+    const count = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    const trace = [3, 1, 1, 1, 1, 1, 1, 4, 2].map((minutes, i) =>
+      `${i ? `V${i % 2 ? 72 : 40}` : "M1050 40"}h${minutes * 21}`).join("");
+    const film = (y, cols) => {
+      const rows = cols === 15 ? 8 : cols === 6 ? 4 : 3;
+      const w = 128 / cols, h = 56 / rows;
+      return at(424, y - 41,
+        rect(0, 0, 144, 82, "ink", 5),
+        rect(8, 13, 128, 56, "mint"),
+        Array.from({ length: 10 }, (_, i) => [
+          rect(7 + i * 13, 4, 10, 5, "cream", 1),
+          rect(7 + i * 13, 73, 10, 5, "cream", 1),
+        ]),
+        Array.from({ length: rows }, (_, row) => Array.from({ length: cols }, (_, col) => {
+          const x = (col + .5) / cols, z = (row + .5) / rows;
+          const ridge = Math.min(.09 + 1.21 * Math.abs(x - .32), .38 + .93 * Math.abs(x - .78));
+          if (gridSun(x, z)) return rect(8 + col * w, 13 + row * h, w, h, "orange");
+          if (z < ridge) return null;
+          return rect(8 + col * w, 13 + row * h, w, h,
+            z > .87 - .32 * x ? "contention-tile-deep" : "contention-tile");
+        })));
+    };
+    const gridSun = (x, y) => Math.hypot((x - .82) * 1.7, y - .20) < .14;
+    const dropStart = 785;
+    const dropX = value => dropStart + value * 505 / 6000;
+    const webX = value => 545 + value * 610;
+    const setup = "Three apps shared one emulated link. The programmed synthetic input alternated between 120 and 40 kilobytes per second over 15 minutes.";
+    const video = policies.map(({ name, estimate, fidelity, drops, sd }) =>
+      `${name}: ${estimate}. Video fidelity ${fidelity}, ${count(drops)} frames dropped, standard deviation ${sd}.`).join(" ");
+    const web = `Web image fetch and display means: ${policies.map(({ name, web, webDetail }) =>
+      `${name}: ${web} seconds at web fidelity ${webDetail}`).join("; ")}. Even the fastest missed the 0.4-second solo target.`;
+    const plot = art(setup, [
+      rect(0, 0, 1440, 91, "mint", 6),
+      mono(22, 23, "VIDEO"), mono(22, 51, "WEB"), mono(22, 79, "SPEECH"),
+      path("M117 17h106q40 0 59 20l8 8h74M117 45h247M117 73h106q40 0 59-20l8-8", "pipe-wall", { "stroke-width": 9 }),
+      path("M117 17h106q40 0 59 20l8 8h74M117 45h247M117 73h106q40 0 59-20l8-8", "pipe-bore", { "stroke-width": 3 }),
+      path("M337 24V38M337 52V66", "warm-line"),
+      text(390, 52, "One emulated link", "label"),
+      mono(825, 23, "15-MINUTE SYNTHETIC INPUT TRACE"),
+      mono(1034, 46, "120", "end"), mono(1034, 78, "40", "end"),
+      path(trace, "teal-line"), mono(1380, 59, "KB/s"),
+
+      mono(20, 118, "POLICY / WHO ESTIMATES?"),
+      mono(424, 118, "VIDEO FIDELITY"),
+      mono(424, 141, "DETAIL ILLUSTRATED", "start", "contention-axis"),
+      mono(dropStart, 118, "VIDEO FRAMES DROPPED"),
+      mono(1420, 118, "MEAN (SD)", "end", "contention-axis"),
+      [0, 2000, 4000, 6000].map(value => [
+        path(`M${dropX(value)} 151V425`, "thin"),
+        mono(dropX(value), 143, count(value), "middle", "contention-axis"),
+      ]),
+      policies.map(({ name, estimate, fidelity, drops, sd, grid }, i) => {
+        const y = 198 + i * 96;
+        const odyssey = i === 0;
         return [
-          text(9, y + 13, strategy), rect(245, y - 28, 546, 52, "cream", 5),
+          path(`M20 ${y + 48}H1420`, "thin"),
+          text(20, y - 5, name, odyssey ? "label teal-text" : ""),
+          text(20, y + 25, estimate, "contention-estimator"),
           see(1, [
-            rect(245, y - 28, width, 52, `${colors[i]} drop-bar`, 3, { "data-cr-chart-mark": "" }),
-            text(260 + width, y + 12, count.format(drops[i]), "number"),
-            text(1019, y + 12, fidelity[i], "number", "end"),
+            film(y, grid),
+            text(588, y + 12, fidelity, "number"),
+            rect(dropStart, y - 11, dropX(drops) - dropStart, 22,
+              `${odyssey ? "teal" : "ink"} contention-bar`, 3, { "data-cr-chart-mark": "" }),
+            mono(1420, y - 2, count(drops), "end", odyssey ? "teal-text" : ""),
+            mono(1420, y + 19, `(${sd})`, "end", "contention-sd"),
           ]),
         ];
       }),
-    ], { "data-cr-chart": "video-drops", "data-ody-summary": "Video frame drops: Odyssey 1,018; laissez-faire 2,249; blind optimism 5,320. Video fidelity in that order was 0.25, 0.39 and 0.80. Trial means." }, "0 0 1030 406");
-    const other = [
-      ["Web · seconds", "0.54", "0.95", "1.20"],
-      ["Web · fidelity", "0.47", "0.93", "1.00"],
-      ["Speech · seconds", "1.00", "1.21", "1.26"],
-    ];
-    const visual = h("div", { class: "ody-contest" }, route, plot,
-      h("aside", { class: "ody-ledger", "aria-label": "Concurrent workload tradeoffs" },
-        h("div", range(0, 0),
-          h("h3", {}, "Capacity isn’t a share"),
-          h("p", {}, "Laissez-faire: apps adapt independently. Blind optimism: apps hear the nominal link rate.")),
-        h("div", range(1, 1),
-          h("h3", {}, "Fewer misses, softer pictures"),
-          h("p", {}, "Odyssey used lower video and Web fidelity. Its Web mean was 0.54 s, above the 0.4 s goal.")),
-        h("div", range(2, Infinity),
-          h("h3", {}, "Web and speech"),
-          h("table", { "aria-label": "Measured means: Odyssey, laissez-faire, blind optimism" },
-            h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Mean"),
-              ["Ody.", "L-F", "Blind"].map((label, i) => h("th", { scope: "col", title: strategies[i] }, label)))),
-            h("tbody", {}, other.map(([name, ...values]) =>
-              h("tr", {}, h("th", { scope: "row" }, name), values.map(value => h("td", {}, value)))))),
-          h("p", { class: "ody-ledger-warning" }, "Web still missed 0.4 s."))));
-    return frame("The shared link", "06 / Three apps at once", "Coordination keeps more frames on time",
-      "With three apps competing, shared estimates reduced video drops by choosing lower fidelity.", visual,
-      "Authors’ measured means · five trials per condition · fidelity scales are application-specific", 2);
+      see(2, [
+        mono(20, 467, "WEB IMAGE FETCH + DISPLAY"),
+        text(20, 502, "Faster, with less detail", "label"),
+        mono(20, 528, "WEB FIDELITY HAS ITS OWN SCALE", "start", "contention-axis"),
+        path(`M${webX(0)} 490H${webX(1.35)}`, "thin"),
+        path(`M${webX(.4)} 490H${webX(.54)}`, "warm-line contention-web",
+          { pathLength: 1, "data-cr-chart-mark": "" }),
+        path(`M${webX(.4)} 467V507`, "warm-line"),
+        mono(webX(.4) - 12, 469, "0.40 s SOLO TARGET", "end", "warm-text"),
+        policies.map(({ name, web, webDetail }, i) => [
+          disc(webX(web), 490, i ? 5 : 8, i ? "ink" : "teal"),
+          mono(i === 2 ? 1420 : webX(web), i === 1 ? 473 : 518, `${name} ${web} s`, i === 2 ? "end" : "middle",
+            `contention-axis${i ? "" : " teal-text"}`),
+          mono(i === 2 ? 1420 : webX(web), i === 1 ? 451 : 541, `fidelity ${webDetail}`, i === 2 ? "end" : "middle", "contention-axis"),
+        ]),
+      ]),
+    ], { "data-cr-chart": "contention-tradeoff", "data-ody-summary": `${setup} ${video}` }, "0 0 1440 550");
+    const webStep = range(2, Infinity);
+    const visual = h("div", { class: "contention-visual" }, plot,
+      h("span", { ...webStep, class: `${webStep.class} contention-description`, role: "img", "aria-label": web }));
+    const slide = frame("The shared link", "06 / Three apps at once", "Odyssey cut detail and dropped fewer frames",
+      "The same test link, three ways to estimate what each app can use.",
+      visual, "Noble et al. · Figures 13–14 · Five trials per policy · 1997 NetBSD prototype", 2);
+    return {
+      ...slide,
+      notes: "What: Compare each policy’s video fidelity and dropped frames on the same programmed link trace.\nWhy: The policy that estimated each app’s share had the lowest video fidelity and fewest drops; the Web still missed its solo target.\nWhen: Name the estimators, reveal the video comparison, then follow the Web’s remaining gap.",
+    };
   },
 });

@@ -50,9 +50,10 @@ docs: references/tokengeist-v2.json
 
 #### Rank
 
-total: 84.8
-scores: thesis 3, arc 2, focus 3, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: d15d8dfba122
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 9e3f8af2278a
 rubric: 3
-ranked: 2026-12-21
-why: The synthetic ghost answer and fading turns make the action title specific, with clear source and scope. The scene establishes a question rather than resolving it.
+ranked: 2026-12-23
+why: The synthetic transcript label and paper citation establish the opening illustration’s status. The ghost and fading trail are recognizable, but repeated questions compete and the blank cards do not distinguish echo from source.
+fix: Use direct annotation under ‘Trace past the echo to find the source’: mark the latest restatement and carry a matching phrase back to the turn that supplied it.

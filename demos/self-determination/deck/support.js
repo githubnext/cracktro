@@ -3,7 +3,7 @@ window.CracktroDeck.slide({
   scope:true,
   css:`
     .handover-comparison { align-self:center; display:grid; gap:17px; }
-    .handover-board {
+    .handover-desk {
       position:relative; isolation:isolate; height:530px; overflow:hidden; border-radius:12px;
       background:
         repeating-linear-gradient(0deg,#fff8df10 0 1px,transparent 1px 32px),
@@ -11,83 +11,68 @@ window.CracktroDeck.slide({
         radial-gradient(ellipse at 50% 40%,#385b4c,#1c382f 80%);
       color:#fffbef;
     }
-    .handover-board::before {
-      content:""; position:absolute; inset:19px; border:1px solid #fff8df50; border-radius:4px;
+    .handover-desk::before {
+      content:""; position:absolute; inset:20px; border:1px solid #fff8df50; border-radius:4px;
       pointer-events:none;
     }
-    .handover-tag {
-      text-align:center; padding-top:29px; color:#f1ddae;
-      font:700 20px/1.2 ui-monospace,monospace; letter-spacing:.14em; text-transform:uppercase;
+    .handover-roles {
+      position:absolute; inset:36px 68px auto; display:flex; justify-content:space-between; gap:24px;
+      padding-bottom:16px; border-bottom:1px solid #fffbef72;
     }
+    .handover-roles span, .handover-label {
+      color:#f1ddae; font:700 20px/1.25 ui-monospace,monospace; letter-spacing:.07em; text-transform:uppercase;
+    }
+    .handover-roles span { display:block; }
+    .handover-person:last-child { text-align:right; }
+    .handover-roles strong { font:700 37px/1.1 Georgia,serif; }
     .handover-sheet {
-      position:absolute; z-index:2; left:560px; top:82px; width:580px; box-sizing:border-box;
-      padding:32px 38px 28px; color:var(--ink); background:var(--card);
-      border:1px solid #d6c6a9; box-shadow:0 12px 24px #0f241d75,7px 7px 0 #cbbd9e;
+      position:absolute; z-index:2; left:140px; top:153px; width:610px; box-sizing:border-box;
+      padding:24px 34px 15px; color:var(--ink); background:var(--card); border-radius:5px;
+      border:1px solid #d6c6a9; box-shadow:0 12px 24px #0f241d75,6px 6px 0 #cbbd9e;
+      transition:translate .62s cubic-bezier(.2,.85,.28,1);
     }
-    .handover-sheet::before {
-      content:""; position:absolute; top:-11px; left:calc(50% - 13px); width:26px; height:26px;
-      border-radius:50%; background:#d9aa62; border:2px solid #8c4c28;
-      box-shadow:2px 4px 4px #272d295e;
+    .handover-desk[data-support="relatedness"] .handover-sheet { translate:810px 0; }
+    .handover-clip {
+      position:absolute; top:-16px; left:calc(50% - 60px); width:120px; height:28px;
+      border-radius:7px 7px 12px 12px; background:#edc888; box-shadow:0 4px 0 #543b27;
     }
-    .handover-sheet h3 { margin-top:12px; font-size:54px; line-height:1.1; }
-    .handover-sheet dl { margin:21px 0 0; }
+    .handover-sheet h3 { margin-top:5px; font-size:50px; line-height:1.1; }
+    .handover-sheet dl { margin:12px 0 0; }
     .handover-sheet dl > div {
-      min-height:62px; display:grid; grid-template-columns:154px 1fr; gap:10px; align-items:center;
+      position:relative; min-height:52px; display:grid; grid-template-columns:153px 1fr; gap:10px; align-items:center;
       border-top:1px solid #b6b9a7; box-sizing:border-box;
     }
     .handover-sheet dt {
       color:var(--green); font:700 18px/1.25 ui-monospace,monospace; letter-spacing:.05em; text-transform:uppercase;
     }
-    .handover-sheet dd { margin:0; font-size:25px; line-height:1.18; }
+    .handover-sheet dd { margin:0; font-size:24px; line-height:1.18; }
+    .handover-check {
+      position:absolute; right:-23px; top:9px; display:none; width:31px; height:31px;
+      color:var(--green);
+    }
+    .handover-desk[data-support="competence"] .handover-check { display:block; }
+    .handover-ownership {
+      min-height:43px; display:flex; align-items:center; padding:5px 9px;
+      border-top:2px solid var(--green); box-sizing:border-box;
+      color:var(--green); font-size:23px; font-weight:750; line-height:1.12;
+    }
     .handover-layer { position:absolute; inset:0; }
     .handover-traces { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-    .handover-layer:not([hidden]) .handover-ink { animation:handover-draw .55s ease-out both; }
-    .handover-ink { stroke-dasharray:1; }
-    .handover-note, .handover-format, .handover-review, .handover-voice { position:absolute; box-sizing:border-box; }
-    .handover-label { font:700 20px/1.25 ui-monospace,monospace; letter-spacing:.07em; text-transform:uppercase; }
-    .handover-note { left:97px; top:174px; width:385px; }
-    .handover-note .handover-label { color:#f1ddae; }
-    .handover-note strong { display:block; margin:9px 0 17px; font:700 51px/1.03 Georgia,serif; }
-    .handover-note p:last-child { max-width:342px; font-size:27px; line-height:1.25; }
-    .handover-format {
-      left:1260px; width:343px; padding:22px 24px; color:var(--ink);
-      box-shadow:5px 8px 0 #10282075;
+    .handover-option { position:absolute; left:1090px; display:flex; align-items:center; gap:21px; }
+    .handover-written { top:194px; }
+    .handover-spoken { top:339px; }
+    .handover-option svg { width:76px; height:76px; color:#edc888; }
+    .handover-option strong, .handover-example strong {
+      display:block; font:700 41px/1.08 Georgia,serif;
     }
-    .handover-format strong { display:block; font:700 36px/1.08 Georgia,serif; }
-    .handover-format p { margin-top:6px; font-size:25px; }
-    .handover-written {
-      top:111px; background:var(--card); border-left:7px solid #d1a462; rotate:-2deg; --enter-y:41px;
-    }
-    .handover-spoken {
-      top:296px; background:#f0d7b6; border-radius:21px 21px 21px 3px; rotate:2deg; --enter-y:-41px;
-    }
-    .handover-layer:not([hidden]) .handover-format { animation:handover-open .44s .14s cubic-bezier(.16,1,.3,1) both; }
-    .handover-scratch {
-      top:185px; left:110px; width:347px; padding:21px 26px 26px;
-      background:#efdcb2; color:#543b27; rotate:-4deg; box-shadow:5px 8px 0 #10282075;
-    }
-    .handover-scratch .handover-label { color:#684829; }
-    .handover-scratch s { display:block; margin-top:13px; font:700 38px/1.05 Georgia,serif; text-decoration-color:var(--rust); }
-    .handover-review { top:196px; left:1205px; color:#edf4dc; }
-    .handover-checks { margin:15px 0 0; padding:0; list-style:none; }
-    .handover-checks li {
-      min-height:62px; display:flex; align-items:center; gap:13px; font-size:26px; font-weight:650;
-    }
-    .handover-checks svg { flex:none; width:37px; height:37px; }
-    .handover-layer:not([hidden]) .handover-checks li { animation:handover-mark .32s ease-out both; }
-    .handover-layer:not([hidden]) .handover-checks li:nth-child(2) { animation-delay:.1s; }
-    .handover-layer:not([hidden]) .handover-checks li:nth-child(3) { animation-delay:.2s; }
-    .handover-voice { top:166px; width:390px; padding:22px 26px 28px; box-shadow:5px 8px 0 #10282075; }
-    .handover-voice blockquote { margin:12px 0 0; font:700 34px/1.08 Georgia,serif; }
-    .handover-outgoing { left:97px; color:#4f2e23; background:#f0d7b6; border-radius:18px 18px 3px 18px; }
-    .handover-incoming { left:1213px; color:var(--green); background:#e2ebcd; border-radius:18px 18px 18px 3px; }
-    .handover-voice::after {
-      content:""; position:absolute; top:86px; width:17px; height:22px; background:inherit;
-    }
-    .handover-outgoing::after { left:100%; clip-path:polygon(0 0,100% 50%,0 100%); }
-    .handover-incoming::after { right:100%; clip-path:polygon(100% 0,0 50%,100% 100%); }
-    .handover-layer:not([hidden]) .handover-slip { animation:handover-send .52s ease-out both; }
-    .handover-layer:not([hidden]) .handover-incoming { animation:handover-mark .35s .35s ease-out both; }
+    .handover-option p, .handover-example p:not(.handover-label) { margin-top:5px; font-size:26px; }
+    .handover-example, .handover-request { position:absolute; }
+    .handover-example { left:870px; top:253px; max-width:650px; }
+    .handover-example .handover-label, .handover-request .handover-label { margin-bottom:12px; }
+    .handover-request { left:140px; top:273px; }
+    .handover-request blockquote { margin:0; font:700 42px/1.12 Georgia,serif; }
+    .still .handover-sheet, .motion-off .handover-sheet { transition:none; }
+    @media (prefers-reduced-motion: reduce) { .handover-sheet { transition:none; } }
     .handover-controls { display:flex; align-items:center; justify-content:space-between; gap:20px; }
     .handover-controls p { font:700 31px/1.15 Georgia,serif; }
     .handover-buttons { display:flex; gap:10px; }
@@ -97,72 +82,67 @@ window.CracktroDeck.slide({
     }
     .handover-buttons button[aria-pressed="true"] { color:var(--card); background:var(--green); }
     .handover-buttons button:focus-visible { outline:4px solid var(--rust); outline-offset:4px; }
-    @keyframes handover-draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
-    @keyframes handover-open { from { opacity:0; translate:-28px var(--enter-y); } to { opacity:1; translate:0 0; } }
-    @keyframes handover-mark { from { opacity:0; translate:-13px 0; } to { opacity:1; translate:0 0; } }
-    @keyframes handover-send { from { opacity:0; translate:-55px 0; } to { opacity:1; translate:0 0; } }
   `,
   build({ h, s, stepper, sdtHead, sdtFoot }) {
     const supports = [
-      ["Autonomy", "Choose how to give the handover", "Give the same details in a written note or a spoken update."],
-      ["Competence", "Make a good handover visible", "The checked example says what was tried, where to find the spare and what to do next."],
-      ["Relatedness", "Make the next shift a partner", "Mina asks Sam to take over. Sam thanks her and says what he’ll try next."],
+      ["Autonomy", "Choose how to give the handover", "Give the same details in a written note or a spoken update.", "Mina chooses how to pass it on."],
+      ["Competence", "Make a good handover visible", "Use the checked clipboard as a worked example: what was tried, where to find the spare and what to do next.", "Mina can follow this checked example."],
+      ["Relatedness", "Make the next shift a partner", "Mina asks Sam to take over. Sam thanks her and says what he’ll try next.", "Sam: “Thanks, Mina. I’ll try the spare before six.”"],
     ];
     const buttons = supports.map(([need]) => h("button", { type:"button", "aria-pressed":"false" }, need));
     const out = h("p", { role:"status" });
     const label = text => h("p", { class:"handover-label" }, text);
-    const trace = (d, stroke) => s("path", { class:"handover-ink", d, pathLength:1, stroke });
     const lines = (...paths) => s("svg", { class:"handover-traces", viewBox:"0 0 1700 530",
-      "aria-hidden":"true", fill:"none", "stroke-width":4, "stroke-linecap":"round", "stroke-linejoin":"round",
+      "aria-hidden":"true", fill:"none", stroke:"#edc888", "stroke-width":5, "stroke-linecap":"round", "stroke-linejoin":"round",
     }, ...paths);
-    const layer = (name, ...children) => h("div", { class:"handover-layer", "data-support":name, hidden:true }, ...children);
-    const format = (kind, title, action) => h("div", { class:`handover-format handover-${kind}` },
-      h("strong", {}, title), h("p", {}, action));
-    const check = () => s("svg", { viewBox:"0 0 40 40", "aria-hidden":"true", fill:"none", stroke:"#d9edab", "stroke-width":2.5 },
-      s("circle", { cx:20, cy:20, r:17 }),
-      s("path", { d:"m11 20 6 6 12-14", "stroke-width":3, "stroke-linecap":"round", "stroke-linejoin":"round" }));
-    const voice = (side, name, quote) => h("div", { class:`handover-voice handover-${side}` },
-      label(name), h("blockquote", {}, `“${quote}”`));
-    const sheet = h("article", { class:"handover-sheet", "aria-label":"Fixed shift handover" },
+    const layer = (...children) => h("div", { class:"handover-layer", hidden:true }, ...children);
+    const option = (kind, title, action, d) => h("div", { class:`handover-option handover-${kind}` },
+      s("svg", { viewBox:"0 0 64 64", "aria-hidden":"true", fill:"none", stroke:"currentColor",
+        "stroke-width":3, "stroke-linecap":"round", "stroke-linejoin":"round",
+      }, s("path", { d })),
+      h("div", {}, h("strong", {}, title), h("p", {}, action)));
+    const check = () => s("svg", { class:"handover-check", viewBox:"0 0 40 40", "aria-hidden":"true",
+      fill:"none", stroke:"currentColor", "stroke-width":4, "stroke-linecap":"round", "stroke-linejoin":"round",
+    }, s("path", { d:"m7 20 9 9 17-19" }));
+    const ownership = h("p", { class:"handover-ownership" });
+    const sheet = h("article", { class:"handover-sheet", "aria-label":"Shift handover clipboard" },
+      h("div", { class:"handover-clip", "aria-hidden":"true" }),
       h("p", { class:"sdt-label" }, "Shift handover · Room B · 17:45"),
       h("h3", {}, "Projector flickers"),
       h("dl", {}, [
         ["Already tried", "Reseated the cable; still flickers."],
         ["Spare cable", "Top drawer of the desk."],
         ["Next shift", "Swap it before the 18:00 session."],
-      ].map(([field, detail]) => h("div", {}, h("dt", {}, field), h("dd", {}, detail)))));
+      ].map(([field, detail]) => h("div", {}, h("dt", {}, field), h("dd", {}, detail, check())))),
+      ownership);
     const layers = [
-      layer("autonomy",
-        h("div", { class:"handover-note" }, label("A real choice"),
-          h("strong", {}, "Same details.", h("br"), "Your call."),
-          h("p", {}, "So the next shift knows what to try.")),
+      layer(
         lines(
-          trace("M1137 265h49V188q0-16 16-16h57", "#edc888"),
-          trace("M1186 265v75q0 17 16 17h57", "#edc888"),
-          s("circle", { cx:1186, cy:265, r:7, fill:"#edc888" })),
-        format("written", "Written note", "Leave it in the shift log."),
-        format("spoken", "Spoken update", "Say it at shift change.")),
-      layer("competence",
-        h("div", { class:"handover-note handover-scratch" }, label("Too vague"), h("s", {}, "Projector broken.")),
-        lines(...[267, 329, 391].map(y => trace(`M1137 ${y}H1194`, "#d9edab"))),
-        h("div", { class:"handover-review" }, label("Worked example"),
-          h("ul", { class:"handover-checks", "aria-label":"Checked worked example" },
-            ["Says what was tried", "Names where to look", "Gives a next step"].map(text => h("li", {}, check(), text))))),
-      layer("relatedness",
+          s("path", { d:"M750 305H920Q962 305 962 263V256Q962 232 986 232H1055m-13-13 13 13-13 13" }),
+          s("path", { d:"M920 305Q962 305 962 347V353Q962 377 986 377H1055m-13-13 13 13-13 13" })),
+        option("written", "Written note", "Leave it in the shift log.", "M15 8H40L50 18V55H15ZM39 8V20H50M22 29H43M22 37H43M22 45H36"),
+        option("spoken", "Spoken update", "Say it at shift change.", "M10 21Q10 14 17 14H47Q54 14 54 21V39Q54 46 47 46H28L17 54V46Q10 46 10 39ZM19 30H45M19 37H37")),
+      layer(
+        h("div", { class:"handover-example" }, label("Instead of “Projector broken”"),
+          h("strong", {}, "Show exactly what belongs."),
+          h("p", {}, "What you tried. Where to look. What to do next."))),
+      layer(
         lines(
-          trace("M487 263h73m580 0h73", "#edc888"),
-          s("g", { class:"handover-slip" },
-            s("path", { d:"M1170 249h22l7 7v21h-29Z", fill:"#fffbef", stroke:"#d1a462", "stroke-width":2 }),
-            s("path", { d:"M1176 260h16m-16 7h12", stroke:"#6b573c", "stroke-width":2 }))),
-        voice("outgoing", "Mina · outgoing shift", "Sam, can you check this before the session?"),
-        voice("incoming", "Sam · incoming shift", "Thanks, Mina. I’ll try the spare before six.")),
+          s("path", { d:"M145 422H906", "stroke-dasharray":"9 15" }),
+          s("path", { d:"m883 402 24 20-24 20" })),
+        h("div", { class:"handover-request" }, label("Mina asks, Sam answers"),
+          h("blockquote", {}, "“Sam, can you take it from here?”"))),
     ];
+    const person = (shift, name) => h("div", { class:"handover-person" },
+      h("span", {}, shift), h("strong", {}, name));
+    const desk = h("div", { class:"handover-desk" },
+      h("div", { class:"handover-roles" }, person("Outgoing shift", "Mina"), person("Incoming shift", "Sam")),
+      sheet, ...layers);
     const el = h("section", { class:"slide sdt" },
-      sdtHead(h, "The handover desk / Fictional", "Keep the handover. Change the support.",
-        "Leave a usable handover. What would help someone do it?"),
+      sdtHead(h, "The handover desk / Fictional", "Keep the task fixed. Change what helps.",
+        "Room B still needs a usable handover. What can the team change?"),
       h("div", { class:"handover-comparison" },
-        h("div", { class:"handover-board" },
-          h("p", { class:"handover-tag" }, "Pinned · Same requirement"), sheet, ...layers),
+        desk,
         h("div", { class:"handover-controls" }, out,
           h("div", { class:"handover-buttons", role:"group", "aria-label":"Support to compare" }, ...buttons))),
       sdtFoot(h, "Choose a support or press ← / → · Fictional example, not a measured result"));
@@ -170,9 +150,12 @@ window.CracktroDeck.slide({
     const nav = stepper(supports.length-1, { el,
       describe:supports.slice(1).map(read),
       onStep(i) {
+        const [need, heading, , owner] = supports[i];
         buttons.forEach((button, j) => button.setAttribute("aria-pressed", String(j === i)));
         layers.forEach((panel, j) => { panel.hidden = j !== i; });
-        out.textContent = supports[i][1];
+        desk.dataset.support = need.toLowerCase();
+        ownership.textContent = owner;
+        out.textContent = heading;
       },
     });
     buttons.forEach((button, target) => button.addEventListener("click", () => {
@@ -198,7 +181,7 @@ window.CracktroDeck.slide({
         exchange:margin("--voices", 64, -.32),
       } },
       ambientInputs:() => margins[nav.current()],
-      notes:"What: In this illustrative example, the Room B handover stays pinned. Trace the choice of format, check the worked example, then let Mina hand it to Sam and hear his reply.\nWhy: A real choice can support autonomy (a sense of choice, not working alone). A concrete example can support competence (feeling capable). Being heard and answered can support relatedness (feeling connected).\nWhen: Pause at each complete frame. These are possible supports, not claims about how anyone will respond.",
+      notes:"What: Follow the same Room B checklist. Mina can choose how to pass it on or use the checked example; Sam takes it and names his next action.\nWhy: Choice can support autonomy, a clear example can support competence, and a two-way handoff can support relatedness. The task itself does not change.\nWhen: Link back to reasons for acting, then use the next slide to distinguish this fictional example from measured associations.",
     };
   },
 });

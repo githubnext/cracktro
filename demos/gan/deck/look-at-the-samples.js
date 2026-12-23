@@ -2,146 +2,111 @@ window.CracktroDeck.slide({
   id: "look-at-the-samples",
   scope: true,
   css: `
-    .gan-samples .samples-pair { opacity: 0; stroke-dasharray: 1; }
-    .gan-samples[data-beat="1"] .samples-pair { opacity: 1; animation: samples-compare .5s ease-out both; }
-    .gan-samples[data-beat="2"] .samples-pair { opacity: .7; }
-    .gan-samples .samples-mix { visibility: hidden; }
-    .gan-samples[data-beat="2"] .samples-mix { visibility: visible; }
-    .gan-samples[data-beat="2"] .samples-prompt { visibility: hidden; }
-    .gan-samples .samples-midmark { opacity: 0; transition: opacity .32s ease; }
-    .gan-samples[data-beat="2"] .samples-midmark { opacity: 1; }
-    .gan-samples[data-beat="2"] .samples-head { transform: translateX(266px); }
-    @keyframes samples-compare { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-    html.motion-off .gan-samples :is(.samples-pair,.samples-midmark,.samples-head),
-    .cr-still .gan-samples :is(.samples-pair,.samples-midmark,.samples-head) { animation: none !important; transition: none !important; }
-    @media (prefers-reduced-motion: reduce) {
-      .gan-samples :is(.samples-pair,.samples-midmark,.samples-head) { animation: none !important; transition: none !important; }
-    }
+    .gan-samples .samples-map { transform-origin:640px 300px; transform:scale(1.8);
+      transition:transform 840ms cubic-bezier(.2,.76,.26,1); }
+    .gan-samples[data-beat="1"] .samples-map { transform:scale(1); }
+    .gan-samples .samples-wide { opacity:0; transition:opacity 460ms ease; }
+    .gan-samples[data-beat="1"] .samples-wide { opacity:1; }
+    .cr-still .gan-samples *, html.motion-off .gan-samples * { transition:none !important; }
+    @media (prefers-reduced-motion:reduce) { .gan-samples * { transition:none !important; } }
   `,
   build({ h, s, stepper, uid, url, frame }) {
-    const text = (x, y, label, size, className = "", extra = {}) => s("text", {
-      x, y, class: className, style: `font-size:${size}px`, ...extra,
+    const gold = "var(--gan-gold)", data = "var(--gan-data)", model = "var(--gan-model)";
+    const rule = "var(--gan-rule)", ink = "var(--gan-ink)", muted = "var(--gan-muted)", bg = "var(--gan-bg)";
+    const mono = (x, y, label, size, fill, extra = {}) => s("text", {
+      x, y, fill, class:"gan-mono", style:`font-size:${size}px`, ...extra,
     }, label);
-    const mono = (x, y, label, size = 22, color = "", extra = {}) =>
-      text(x, y, label, size, `gan-mono ${color}`, extra);
-    const center = { "text-anchor": "middle" };
-    const model = "var(--gan-model)", data = "var(--gan-data)", rule = "var(--gan-rule)";
-    const stroke = (d, color, width = 4) => s("path", {
-      d, stroke: color, fill: "none", "stroke-width": width, "stroke-linejoin": "round", "stroke-linecap": "round",
+    const line = (d, stroke, width, extra = {}) => s("path", {
+      d, fill:"none", stroke, "stroke-width":width, "stroke-linecap":"round", ...extra,
     });
-    const swatch = (panel, variant, ink) => {
-      const v = variant;
-      if (panel === 0) return s("g", {},
-        stroke(`M-22 16 Q${-24+v*5} ${-20-v} ${-4+v*4} -16 Q${7-v*2} ${-12+v} 19 -19 M-13 12 Q5 ${4-v*5} 21 14`, ink, 5),
-        s("circle", { cx: 5+v*4, cy: 20-v*2, r: 3, fill: ink }));
-      if (panel === 1) return s("g", {},
-        stroke(`M-18 -9 Q${-12+v*2} -24 9 -20 Q24 -13 20 3 Q${16-v*2} 21 3 21 Q-16 21 -18 -9Z`, ink, 3),
-        s("circle", { cx: -6, cy: -4+v, r: 2.8, fill: ink }),
-        s("circle", { cx: 9, cy: -5+v, r: 2.8, fill: ink }),
-        stroke(`M-6 10 Q${2+v} ${17-v*3} 10 8`, ink, 3));
-      if (panel === 2) return s("g", {},
-        s("path", { d: `M-25 16L${-14-v*4} ${-2-v*6} 0 7 ${10+v*2} ${-7-v*2} 25 16Z`, fill: ink }),
-        s("circle", { cx: 14+v*3, cy: -15+v*2, r: 5, fill: ink }),
-        stroke("M-25 22H25", ink, 2));
-      return s("g", {},
-        s("path", { d: `M-23 19V${-5+v*3}H-10V-19H7V${-5-v*4}H22V19Z`, fill: ink }),
-        s("path", { d: "M-3 -10H3V-4H-3Z M-15 5H-9V11H-15Z M12 4H18V10H12Z", fill: "var(--gan-panel)" }));
-    };
-    const tile = (panel, x, y, variant, neighbor = false) => {
-      const ink = neighbor ? data : model;
-      return s("g", { transform: `translate(${x} ${y})` },
-        s("rect", { x: -40, y: -34, width: 80, height: 68, rx: 5, fill: "var(--gan-panel)", stroke: ink, "stroke-opacity": neighbor ? 1 : .55, "stroke-width": 2 }),
-        swatch(panel, variant, ink));
-    };
-    const panels = [
-      ["MNIST", "Handwritten digits"],
-      ["TFD", "Toronto Face Database"],
-      ["CIFAR-10", "Fully connected"],
-      ["CIFAR-10", "Conv D · upsampling G"],
+    const shapes = [
+      ["M-9 -6 Q-5 -14 5 -10 Q14 -6 4 2 L-9 12 H12",
+        "M-9 -9 Q0 -13 9 -10 L2 2 L-5 12 H3",
+        "M-9 -11 H10 L-2 12"],
+      ["M-9 -11 H8 L-2 -2 Q13 -4 9 5 Q6 14 -8 10",
+        "M-4 -11 H9 Q-1 -6 -5 -2 Q12 -4 9 5 Q5 14 -9 10",
+        "M9 -11 H-7 L-8 -1 Q8 -5 10 4 Q8 13 -8 10"],
     ];
-    const panelRow = ([name, detail], i) => {
-      const y = 154+i*96;
-      return s("g", {},
-        mono(24, y-2, String.fromCharCode(65+i), 25, "gan-muted"),
-        text(69, y-4, name, 29, "", { "font-weight": 780 }),
-        text(69, y+25, detail, 23, "gan-muted"),
-        ...[365, 461, 557].map((x, j) => tile(i, x, y, j)),
-        tile(i, 755, y, 2.4, true),
-        s("path", { d: `M606 ${y}H704`, fill: "none", stroke: data, "stroke-width": 3,
-          class: "samples-pair", pathLength: 1, "marker-end": url("neighbor-tip"), "data-cr-chart-mark": "" }));
-    };
-    const positions = [972, 1105, 1238, 1371, 1504];
-    const fractions = ["0", "¼", "½", "¾", "1"];
-    const drawnOutput = (strip, t) => {
-      const bend = t * t;
-      return strip === 0
-        ? stroke(`M-22 12 Q${-14+30*bend} ${-29+12*t} ${7+11*t} -14 Q${24-8*t} ${-9+29*bend} 21 12`, model, 5)
-        : stroke(`M-21 ${-8+14*t} Q${-12+20*bend} 21 6 13 Q24 7 ${23-11*t} ${-17+6*t} L${3+15*bend} ${-13+27*bend}`, model, 5);
-    };
-    const strip = (i, y) => s("g", {},
-      mono(930, y+7, i === 0 ? "A" : "B", 23, "gan-muted", center),
-      s("path", { d: `M${positions[0]} ${y}H${positions.at(-1)}`, stroke: rule, "stroke-width": 3 }),
-      s("path", { d: `M${positions[0]} ${y}H${positions.at(-1)}`, stroke: model, "stroke-width": 3,
-        class: "samples-midmark", "data-cr-chart-mark": "" }),
-      ...positions.map((x, j) => {
-        const mid = j > 0 && j < positions.length-1;
-        const hot = j === 2;
-        return s("g", { transform: `translate(${x} ${y})` },
-          s("path", { d: "M0 5V24", stroke: mid ? rule : model, "stroke-width": 2 }),
-          s("circle", { cy: 0, r: 5, fill: mid ? rule : model }),
-          s("rect", { x: -51, y: 27, width: 102, height: 57, rx: 5, fill: "var(--gan-panel)", stroke: rule, "stroke-width": 2 }),
-          s("g", { class: mid ? "samples-midmark" : "", ...(mid ? { "data-cr-chart-mark": "" } : {}) },
-            hot ? s("rect", { x: -51, y: 27, width: 102, height: 57, rx: 5, fill: "none", stroke: model, "stroke-width": 3 }) : null,
-            s("g", { transform: "translate(0 56)" }, drawnOutput(i, j / (positions.length-1)))));
-      }),
-      s("circle", { cx: positions[0], cy: y, r: 10, class: "gan-move samples-head",
-        fill: model, stroke: "var(--gan-bg)", "stroke-width": 3, "data-cr-chart-mark": "" }));
-    const stage = s("svg", {
-      class: "gan-art gan-samples", viewBox: "0 0 1600 580", role: "img", "data-cr-chart": "",
-    },
-      s("defs", {}, s("marker", { id: uid("neighbor-tip"), refX: 9, refY: 6, viewBox: "0 0 12 12", markerWidth: 5, markerHeight: 5, orient: "auto" },
-        s("path", { d: "M0 0 L12 6 0 12Z", fill: data }))),
-      mono(20, 35, "FIG. 2 / CHECK THE SAMPLE AGAINST TRAINING", 23, "gan-data"),
-      mono(911, 35, "FIG. 3 / WALK BETWEEN NOISE INPUTS", 23, "gan-model"),
-      s("path", { d: "M20 58H1580 M871 77V500 M20 518H1580", fill: "none", stroke: rule, "stroke-width": 2 }),
-      mono(23, 99, "DATASET / MODEL", 19, "gan-muted"),
-      mono(461, 99, "GENERATED", 20, "gan-model", center),
-      mono(755, 99, "NEAREST IN TRAINING", 18, "gan-data", center),
-      ...panels.map(panelRow),
-      text(24, 497, "One schematic row per panel; compare the two rightmost tiles.", 23, "gan-muted"),
-      s("g", { class: "samples-prompt" },
-        text(911, 115, "What happens between two inputs?", 33, "", { "font-weight": 760 }),
-        text(911, 151, "Only the endpoint outputs are shown at first.", 24, "gan-muted")),
-      s("g", { class: "samples-mix" },
-        mono(911, 115, "z(t) = (1 − t) z₀ + t z₁", 32, "gan-model"),
-        text(911, 151, "Run G at each mixed input. No pixel blending.", 25, "", { "font-weight": 650 })),
-      ...positions.map((x, i) => mono(x, 191, i === 0 ? "t = 0" : fractions[i], 20, "gan-muted", center)),
-      strip(0, 234),
-      strip(1, 368),
-      text(911, 497, "Two MNIST digit strips, shown as abstract marks.", 23, "gan-muted"),
-      mono(20, 557, "LIMIT", 23, "gan-gold"),
-      text(127, 557, "Examples alone don’t rule out memorization or establish global coverage.", 30, "", { "font-weight": 680 }));
-    const el = frame("Figure protocols / schematics, not paper images", "What do the samples actually show?",
-      "Compare a sample to training data, then change the noise input and run G again.", stage,
-      h("span", {}, "Illustrative protocol · Goodfellow et al. (2014) · ",
-        h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=6" }, "Fig. 2, p. 6"), " · ",
-        h("a", { href: "https://arxiv.org/pdf/1406.2661v1#page=7" }, "Fig. 3, p. 7")));
+    const route = (x, y, rise, color, gradient, i) => s("g", { transform:`translate(${x} ${y})` },
+      s("path", { d:cone(rise), fill:url(gradient) }),
+      line(`M0 0 L180 ${rise}`, color, 1.2),
+      ...[0, .5, 1].map((t, j) => s("g", { transform:`translate(${t*180} ${t*rise})` },
+        s("circle", { r:3, fill:color, stroke:bg, "stroke-width":1 }),
+        line("M0 3.5 V8", color, .8),
+        s("rect", { x:-10, y:8, width:20, height:19, rx:2.5, fill:bg, stroke:color, "stroke-width":.8 }),
+        s("g", { transform:"translate(0 17.5) scale(.52)" }, line(shapes[i][j], color, 2.8)))),
+      mono(6, -5, `PATH ${i === 0 ? "A" : "B"}`, 9, color));
+    const cone = rise => `M-6 -3 L190 ${rise - 6} V${rise + 30} L-6 3 Z`;
+    const lit = "translate(640 300) scale(1.75) translate(-640 -300)";
+    const paths = [[522, 262, -15, gold, "beam-a", 0], [562, 330, 18, data, "beam-b", 1]];
+    const glow = (id, color) => s("linearGradient", { id:uid(id) },
+      s("stop", { offset:0, "stop-color":color, "stop-opacity":.3 }),
+      s("stop", { offset:1, "stop-color":color, "stop-opacity":.04 }));
+    const ghosts = [];
+    for (let row = 0; row < 5; row++) for (let col = 0; col < 14; col++) {
+      const x = 70 + col*108 + (row % 2)*54 + ((col*37 + row*53) % 23) - 11;
+      const y = 110 + row*92 + ((col*29 + row*41) % 19) - 9;
+      const noise = (col*7 + row*11 + col*row*3) % 10;
+      if (x > 370 && x < 920 && y > 120 && y < 480) continue;
+      if (x < 560 && y < 90 || x < 840 && y > 500 || x > 960 && x < 1340 && y < 250) continue;
+      if (noise < 3) continue;
+      ghosts.push(s("g", { transform:`translate(${x} ${y})`, opacity:noise > 7 ? 1 : noise > 4 ? .65 : .35 },
+        s("rect", { x:-13, y:-12, width:26, height:24, rx:3, fill:"none", stroke:muted,
+          "stroke-width":1.2, "stroke-dasharray":"3 3" }),
+        s("text", { y:6, fill:muted, class:"gan-mono", "text-anchor":"middle", style:"font-size:15px" }, "?")));
+    }
+    const stage = s("svg", { class:"gan-art gan-samples", viewBox:"0 0 1600 588", role:"img", "data-cr-chart":"" },
+      s("defs", {}, glow("beam-a", gold), glow("beam-b", data),
+        s("pattern", { id:uid("unprobed"), width:32, height:32, patternUnits:"userSpaceOnUse" },
+          s("path", { d:"M0 32 L32 0 M-4 4 L4 -4 M28 36 L36 28", stroke:rule, "stroke-width":1 })),
+        s("mask", { id:uid("lit"), maskUnits:"userSpaceOnUse", x:0, y:0, width:1600, height:588 },
+          s("rect", { x:0, y:0, width:1600, height:588, fill:"#fff" }),
+          s("g", { transform:lit }, ...paths.map(([x, y, rise]) => s("path", { d:cone(rise), fill:"#000", transform:`translate(${x} ${y})` }))))),
+      s("g", { class:"samples-map", "data-cr-chart-mark":"" },
+        s("rect", { x:8, y:8, width:1584, height:572, fill:bg, stroke:rule, "stroke-width":2 }),
+        s("rect", { x:8, y:8, width:1584, height:572, fill:url("unprobed"), opacity:.3 }),
+        ...[
+          "M27 504 Q195 379 263 190 T569 49 Q721 77 785 29",
+          "M124 557 Q284 453 333 236 T699 75 Q813 92 923 30",
+          "M1531 44 Q1465 178 1484 255 T1374 438 Q1262 489 1244 552",
+          "M1451 35 Q1382 118 1400 240 T1294 414 Q1180 472 1145 554",
+          "M484 544 Q535 468 660 462 T850 483 Q932 505 1040 476",
+        ].map(d => line(d, rule, 1.5, { opacity:.5 })),
+        s("rect", { x:8, y:8, width:1584, height:572, fill:"#000", opacity:.55, mask:url("lit") }),
+        s("g", { class:"samples-wide", "aria-hidden":"true" }, ...ghosts,
+          line("M1010 205 L1290 150", muted, 2, { "stroke-dasharray":"6 7" }),
+          mono(1010, 238, "A THIRD PATH?", 17, muted),
+          ...[0, .5, 1].map(t => s("g", { transform:`translate(${1010 + t*280} ${205 - t*55})` },
+            s("circle", { r:4, fill:"none", stroke:muted, "stroke-width":1.5 }),
+            s("text", { y:-10, fill:muted, class:"gan-mono", "text-anchor":"middle", style:"font-size:17px" }, "?")))),
+        s("g", { transform:lit }, ...paths.map(args => route(...args)))),
+      s("g", { "aria-hidden":"true" },
+        s("rect", { x:27, y:25, width:516, height:46, rx:4, fill:bg, stroke:rule }),
+        mono(44, 56, "LATENT INPUT MAP · SCHEMATIC", 23, muted),
+        s("rect", { x:27, y:511, width:797, height:52, rx:4, fill:bg, stroke:rule }),
+        mono(45, 545, "EACH LIT STOP RUNS THE GENERATOR, NOT A PIXEL BLEND", 21, ink)),
+      s("g", { class:"samples-wide", "aria-hidden":"true" },
+        mono(1572, 556, "? = INPUT NOT PROBED · OUTPUT UNKNOWN", 22, model, { "text-anchor":"end" })));
+    const el = frame("PAPER AUDIT / QUALITATIVE EVIDENCE",
+      "Two paths leave the rest of the map unseen.",
+      "Smooth digit changes along a path tell us nothing about inputs off it.",
+      stage, h("span", {}, "Goodfellow et al. (2014) · ",
+        h("a", { href:"https://arxiv.org/pdf/1406.2661v1#page=7" }, "Interpolation figure"), " · ",
+        h("a", { href:"https://arxiv.org/pdf/1406.2661v1#page=6" }, "Nearest-neighbor figure")));
     const descriptions = [
-      "Original schematic, with no paper images. Figure 2 contains MNIST digits, Toronto Face Database faces, fully connected CIFAR-10, and CIFAR-10 with a convolutional discriminator and upsampling generator. Figure 3 contains two MNIST digit strips.",
-      "In each Figure 2 panel, the far-right training tile is the nearest neighbor of the generated sample immediately to its left. The examples do not establish nonmemorization.",
-      "In Figure 3, each strip mixes two latent endpoint inputs linearly, z of t equals one minus t times z zero plus t times z one. The generator is run at each input rather than blending endpoint pixels. Two paths do not establish global coverage, and examples alone cannot rule out memorization.",
+      "Two straight paths through generator input space. Each lit stop is a fresh generated output, not a blend of output pixels. Drawn symbols illustrate the method; they are not paper images.",
+      "Pull back to the same two lit paths on a larger map. Inputs outside the paths remain unprobed by this test, so their outputs are unknown. The map is schematic and not to scale.",
     ];
     return {
-      el, group: "limits", stepNav: true,
-      experience: { soundtrack: false },
-      ...stepper(2, {
-        el,
-        describe: descriptions.slice(1),
+      el, group:"limits", stepNav:true, experience:{ soundtrack:false },
+      ...stepper(1, {
+        el, describe:descriptions.slice(1),
         onStep(i) {
-          stage.dataset.beat = i;
+          stage.dataset.beat = String(i);
           stage.setAttribute("aria-label", descriptions.slice(0, i+1).join(" "));
         },
       }),
+      notes:"What: Figure 3 runs the generator along two straight paths between pairs of MNIST generator inputs.\nWhy: Smooth changes along those paths don't tell us what the generator does elsewhere. Figure 2's training-neighbor comparison is another local check, not a global test for memorization.\nWhen: Follow the lit stops, then pull back to see what the paths leave untested.",
     };
   },
 });
