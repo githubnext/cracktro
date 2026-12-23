@@ -17,9 +17,9 @@ window.CracktroDeck.slide({
     .vq-content { visibility:hidden; }
     .vq-lane.vq-shown .vq-content { visibility:visible; }
     .vq-sequence { fill:none; stroke:var(--lc-muted); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
-    .vq-reveal .vq-earlier { animation:vq-arrive .68s ease-out both; }
-    .vq-reveal .vq-later { animation:vq-land .68s ease-out both; }
-    .vq-reveal .vq-sequence { animation:vq-trace .68s linear both; }
+    .vq-reveal .vq-earlier { animation: vq-arrive .68s ease-out both paused; }
+    .vq-reveal .vq-later { animation: vq-land .68s ease-out both paused; }
+    .vq-reveal .vq-sequence { animation: vq-trace .68s linear both paused; }
     @keyframes vq-arrive {
       from { opacity:0; transform:translateX(-22px); }
       47%, to { opacity:1; transform:none; }

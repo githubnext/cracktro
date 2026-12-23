@@ -6,7 +6,7 @@ window.CracktroDeck.slide({
     .result-map .result-wire { fill:none; stroke:#155276; stroke-width:12; stroke-linecap:round; }
     .result-map .result-unknown { fill:none; stroke:#7b8fa1; stroke-width:7; stroke-dasharray:22 14; }
     .result-map .result-root { fill:#fff0dc; stroke:#9d4418; stroke-width:6; }
-    .result-map .result-ink { stroke-dasharray:1; animation:result-ink 640ms ease-out both; }
+    .result-map .result-ink { stroke-dasharray:1; animation: result-ink 640ms ease-out both paused; }
     @keyframes result-ink { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
     .motion-off .result-map .result-ink { animation:none; }
     @media (prefers-reduced-motion:reduce) { .result-map .result-ink { animation:none; } }

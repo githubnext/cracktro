@@ -342,14 +342,14 @@
     .${P}-t { fill: #e6edf3; font-size: ${FONT}px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
     .${P}-e, .${P}-h { fill: none; stroke: #3fb95099; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     /* reveal() states, re-styled for SVG groups: a stage not yet built is absent, the newest one is not lifted. */
-    .${P} .cr-reveal-item { transform: none; outline: none; transition: opacity .45s ease; }
+    .${P} .cr-reveal-item { transform: none; outline: none; --cr-tween: opacity .45s ease; }
     .${P} .cr-reveal-item.cr-reveal-future { opacity: 0; transform: none; }
     .${P} .cr-reveal-item.cr-reveal-current { transform: none; outline: none; }
     /* Highlight stops (steps after the build): lit boxes and wires in the accent, the rest dimmed. */
     :is(.ct-gflow, .ct-gflow-screen):is([data-step="4"], [data-step="5"], [data-step="6"]) .${P} .cr-reveal-item:not(.cr-reveal-lit) { opacity: .16; }
     .${P} .cr-reveal-lit :is(.${P}-s, .${P}-e, .${P}-h) { stroke: var(--ac); }
     .${P} .cr-reveal-lit .${P}-s { stroke-width: 3; }
-    @media (prefers-reduced-motion: reduce) { .${P} .cr-reveal-item { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .${P} .cr-reveal-item { --cr-tween: none; } }
   `,
     build: ({ h, s, head, em, reveal }) => {
       const figure = drawing(s);
@@ -375,8 +375,6 @@
         // Explicit size: an absolutely positioned SVG keeps its aspect ratio (not the insets) when its size is auto.
         Object.assign(figure.style, { left: `${40 * k}px`, top: `${top}px`, width: `${Math.max(0, innerWidth - 80 * k)}px`, height: `${Math.max(0, innerHeight - top - bottom)}px` });
       };
-      let frame = 0;
-      const onResize = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit); };
       const toScreen = () => {
         const stage = el.closest(".stage");
         if (layer || !stage) return;
@@ -385,12 +383,11 @@
         layer.style.setProperty("--ac", getComputedStyle(el).getPropertyValue("--ac"));
         stage.before(layer);
         fit();
-        addEventListener("resize", onResize);
+        addEventListener("resize", fit);
       };
       const fromScreen = () => {
         if (!layer) return;
-        removeEventListener("resize", onResize);
-        cancelAnimationFrame(frame);
+        removeEventListener("resize", fit);
         figure.removeAttribute("style");
         cap.before(figure);
         layer.remove();

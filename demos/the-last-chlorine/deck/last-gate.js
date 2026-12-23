@@ -10,10 +10,10 @@ window.CracktroDeck.slide({
     .lg-rail { fill:none; stroke:var(--lc-line); stroke-width:2; }
     .lg-jaw { fill:var(--lc-deep); stroke:var(--lc-muted); stroke-width:2; }
     .lg-last .lg-jaw { stroke:var(--lc-amber); }
-    .lg-pass .lg-jaw { animation:lg-open .68s ease-in-out; }
+    .lg-pass .lg-jaw { animation: lg-open .68s ease-in-out paused; }
     @keyframes lg-open { 30%, 64% { transform:translateY(var(--lg-open)); } }
     .lg-parcel { transform:translateX(var(--lg-x)); }
-    .lg-animate .lg-parcel { transition:transform .68s cubic-bezier(.39,.05,.38,1); }
+    .lg-animate .lg-parcel { --cr-tween:transform .68s cubic-bezier(.39,.05,.38,1); }
     .lg-carbon { fill:var(--lc-deep); stroke:var(--lc-ink); stroke-width:3; }
     .lg-element { fill:var(--lc-ink); font:750 24px var(--lc-mono); }
     .lg-parcel.lg-ethylene .lg-carbon { stroke:var(--lc-cyan); }
@@ -21,8 +21,8 @@ window.CracktroDeck.slide({
     .lg-chlorine { color:var(--lc-amber); }
     .lg-chlorine .lg-element { fill:currentColor; font-size:22px; }
     .lg-chlorine.lg-removed { opacity:0; }
-    .lg-animate .lg-chlorine { transition:opacity .28s ease; }
-    .lg-animate .lg-chlorine.lg-release { animation:lg-release .65s ease-out both; }
+    .lg-animate .lg-chlorine { --cr-tween:opacity .28s ease; }
+    .lg-animate .lg-chlorine.lg-release { animation: lg-release .65s ease-out both paused; }
     @keyframes lg-release {
       from, 29% { opacity:1; transform:translateY(0); }
       to { opacity:0; transform:translateY(var(--lg-drift)); }

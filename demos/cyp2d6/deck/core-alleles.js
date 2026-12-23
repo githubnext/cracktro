@@ -9,11 +9,11 @@ window.CracktroDeck.slide({
     .ca-variant { font:700 32px ui-monospace,Menlo,monospace; fill:var(--ink); }
     .ca-detail { font-size:30px; fill:var(--muted); }
     .ca-backbone { stroke:var(--rule); stroke-width:7; stroke-dasharray:11 11; }
-    .ca-window { fill:var(--blue); opacity:.12; clip-path:inset(0 100% 0 0); transition:clip-path .72s ease; }
+    .ca-window { fill:var(--blue); opacity:.12; clip-path:inset(0 100% 0 0); --cr-tween:clip-path .72s ease; }
     .ca-exon { fill:var(--blue); }
     .ca-guide { stroke:var(--orange-ink); stroke-width:4; stroke-dasharray:7 7; }
     .ca-mark { fill:var(--orange-ink); }
-    .ca-after { opacity:0; transform:translateY(20px); transition:opacity .36s ease, transform .55s ease; }
+    .ca-after { opacity:0; transform:translateY(20px); --cr-tween:opacity .36s ease, transform .55s ease; }
     .ca-map:not([data-step="0"]) .ca-window { clip-path:inset(0); }
     .ca-map:not([data-step="0"]) .ca-splice,
     .ca-map[data-step="2"] .ca-compare { opacity:1; transform:none; }

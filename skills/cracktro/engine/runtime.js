@@ -6327,12 +6327,76 @@
     const { default: inherited, ...defaults } = config ?? {};
     return { ambient: { ...defaults, targets }, ambientElements: elements };
   }
+  /** @param {CracktroDeck.Slide} slide */
+  function frameEffects(slide) {
+    let origins = new WeakMap();
+    /** @type {Set<Animation>} */
+    const tweens = new Set();
+    let settling = 0;
+    function clearTweens() {
+      for (const tween of tweens) tween.cancel();
+      tweens.clear();
+    }
+    // Let the cascade resolve both ends of a step synchronously. Only the
+    // paused copies survive the event; the browser never plays the transitions.
+    for (const key of /** @type {const} */ (["onNext", "onPrev"])) {
+      const change = slide[key];
+      if (!change) continue;
+      slide[key] = function () {
+        clearTweens();
+        if (reducedMotion()) return change.call(this);
+        const el = slide.el;
+        el.classList.add("cr-sample-step");
+        try {
+          const before = new Set(el.getAnimations({ subtree: true }));
+          const result = change.call(this);
+          for (const a of el.getAnimations({ subtree: true })) {
+            if (!(a instanceof CSSTransition) || before.has(a) || !(a.effect instanceof KeyframeEffect)) continue;
+            const tween = new Animation(new KeyframeEffect(a.effect));
+            a.cancel();
+            tween.pause();
+            tweens.add(tween);
+          }
+          return result;
+        } finally {
+          el.classList.remove("cr-sample-step");
+        }
+      };
+    }
+    function sample(seconds, finish = false) {
+      const ms = seconds * 1000;
+      settling = 0;
+      const effects = slide.el.getAnimations({ subtree: true });
+      if (slide.el.classList.contains("active")) effects.push(...document.body.getAnimations());
+      for (const animation of effects) {
+        if (animation.playState !== "paused" || !animation.effect) continue;
+        if (!origins.has(animation)) origins.set(animation, ms);
+        const end = Number(animation.effect.getComputedTiming().endTime);
+        const elapsed = Math.max(0, ms - origins.get(animation));
+        const time = finish || reducedMotion() ? (Number.isFinite(end) ? end : 0) : Math.min(elapsed, end);
+        if (animation.currentTime !== time) animation.currentTime = time;
+        if (Number.isFinite(end) && !loopCapped.has(animation)) settling = Math.max(settling, end - time);
+      }
+    }
+    return {
+      sample,
+      remaining: () => settling,
+      reset() {
+        clearTweens();
+        origins = new WeakMap();
+        settling = 0;
+      },
+    };
+  }
+  /** @type {WeakSet<Animation>} */
+  const loopCapped = new WeakSet();
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoopSpec | CracktroDeck.SlideGraph} spec */
-  function attachLoop(slide, spec, layer, soundtrack, observations) {
+  function attachLoop(slide, spec, layer, soundtrack, observations, frameAnimations = false) {
     const { enter, leave, remaining, still, tick } = slide;
+    const effects = frameAnimations ? frameEffects(slide) : undefined;
     const starts = [];
     let start = 0, visit = 0;
-    /** @type {{tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number, still():Promise<CracktroDeck.SlideFrame | undefined>, destroy():void} | undefined} */
+    /** @type {{readonly held:boolean, tick(ms:number):CracktroDeck.SlideFrame | undefined, remaining(ms:number):number, still():Promise<CracktroDeck.SlideFrame | undefined>, destroy():void} | undefined} */
     let loop;
     /** @type {Promise<void> | undefined} */
     let loading;
@@ -6344,6 +6408,7 @@
     };
     function stop() {
       visit++;
+      effects?.reset();
       loop?.destroy();
       loop = loading = failure = undefined;
     }
@@ -6362,7 +6427,7 @@
         const scoreFrame = score && local !== false && [score.layers, score.bands?.[slide.group], local]
           .some(rows => rows && Object.values(rows).some(row => row?.bind || row?.cue));
         loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
-          reducedMotion, animationLoops, onError: report, captureFrame: !!tick || scoreFrame, steps: slide.steps?.bind(slide),
+          reducedMotion, animationLoops, onError: report, frameAnimations, captureFrame: frameAnimations || !!tick || scoreFrame, steps: slide.steps?.bind(slide),
           ...layer, ambientInputs: slide.ambientInputs, observations, starts,
         });
         loop.tick(now() - start);
@@ -6392,9 +6457,10 @@
       const frame = loop?.tick(t - start);
       if (soundtrack) soundtrack.frame = frame;
       if (frame) tick?.call(this, t, frame);
+      if (frame && effects) effects.sample(frame.t, loop?.held);
     };
     slide.remaining = function () {
-      return Math.max(remaining?.call(this) ?? 0, failure ? 0 : loop?.remaining(now() - start) ?? 1);
+      return Math.max(remaining?.call(this) ?? 0, failure ? 0 : Math.max(effects?.remaining() ?? 0, loop?.remaining(now() - start) ?? 1));
     };
     slide.still = async function () {
       const current = visit;
@@ -6406,6 +6472,7 @@
       if (current !== visit) throw new DOMException("Slide loop stopped", "AbortError");
       if (frame) tick?.call(this, now(), frame);
       await still?.call(this);
+      if (frame) effects?.sample(frame.t, true);
     };
   }
 
@@ -7291,17 +7358,18 @@
       if (slide.graph !== undefined) {
         if (slide.loop !== undefined) throw new Error(`CracktroDeck: choose graph or loop for #${slide.id}`);
         if (!slide.graph?.operators) throw new TypeError(`CracktroDeck: #${slide.id} graph needs operators`);
-        attachLoop(slide, slide.graph, layer, soundtrack, observations);
+        attachLoop(slide, slide.graph, layer, soundtrack, observations, config.frameAnimations);
         continue;
       }
-      const loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
+      let loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
+      if (loop === undefined && config.frameAnimations && location.protocol !== "file:") loop = { bindings: {} };
       if (loop === undefined || loop === "legacy") {
         if (layer) attachLoop(slide, { cues: {} }, layer, soundtrack);
         continue;
       }
       if (typeof loop === "number" ? !Number.isFinite(loop) || loop < 0 : !loop || typeof loop !== "object" || Array.isArray(loop))
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
-      attachLoop(slide, loop, layer, soundtrack, observations);
+      attachLoop(slide, loop, layer, soundtrack, observations, config.frameAnimations);
     }
     const progressScope = DECK_STORE_SCOPE ? `@${STORE_SCOPE}` : location.pathname;
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${progressScope}:${name}`;
@@ -7439,7 +7507,12 @@
     const rowName = g => BANDS[g]?.title || SOLO[g] || g;
     const runtimeStyle = Object.assign(document.createElement("style"), { textContent: runtimeCss(W, H) });
     document.head.append(runtimeStyle);
-    const allCss = [css, ...modules.map(moduleCss)].filter(Boolean).join("\n");
+    const stepCss = config.frameAnimations ? `
+      :where(.slide *) { --cr-tween: none; transition-property: none; }
+      :where(.slide.cr-sample-step *) { transition: var(--cr-tween); }
+      ${location.protocol === "file:" ? ".slide * { animation: none !important; }" : ""}
+    ` : "";
+    const allCss = [stepCss, css, ...modules.map(moduleCss)].filter(Boolean).join("\n");
     const deckCssEl = allCss ? Object.assign(document.createElement("style"), { textContent: allCss }) : null;
     if (deckCssEl) document.head.append(deckCssEl);
     // Keep source colours as var() fallbacks before deriveLight rewrites them. Scoped variables switch palettes
@@ -9261,8 +9334,6 @@
     // Infinite CSS and Web Animations in the current slide play MAX_LOOPS iterations per visit, then hold their last
     // frame. loopCaps remembers the capped ones per slide so entering it again restarts their count; settling and
     // exports ignore them like the infinite loops they replace.
-    /** @type {WeakSet<Animation>} */
-    const loopCapped = new WeakSet();
     /** @type {WeakMap<Element, Set<Animation>>} */
     const loopCaps = new WeakMap();
     let loopSweep = -Infinity;

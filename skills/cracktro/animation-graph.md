@@ -1,5 +1,5 @@
 ---
-keywords: animation graph, loop, cues, operators, clock, choreography, StepRise, particle effects
+keywords: animation graph, loop, cues, operators, clock, StepRise, particle effects, frameAnimations, --lint-animations
 ---
 
 # Build a slide animation graph
@@ -19,6 +19,17 @@ animation and timer calls, direct clock reads and `tick` hooks that don't
 draw from the applied frame. It checks for a second clock even on slides
 with a graph. Use `--strict` to fail on warnings. This is a static heuristic:
 review non-animation timers separately and check indirect helper calls by hand.
+
+For a deck with existing keyframes, set `frameAnimations: true` in
+`CracktroDeck.create`. End each animation shorthand with `paused` (for example,
+`animation: draw 600ms ease-out both paused`). The engine seeks paused
+effects to the applied frame, including effects first shown on a later step.
+For changes made synchronously by `onNext` or `onPrev`, write
+`--cr-tween: transform .5s ease, opacity .3s` on the changing element
+instead of `transition`. The engine captures the before and after styles
+and samples the resulting effects without letting transitions play freely.
+Use ordinary styles for the final state and keep reduced-motion resets.
+Slides without their own timing get a continuous worker loop; serve over HTTP.
 
 For several outputs, [experience](experience.md) compiles named signals to
 this same loop or accepts the native `graph` below. Use one declaration.

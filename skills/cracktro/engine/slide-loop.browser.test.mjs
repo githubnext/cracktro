@@ -49,6 +49,12 @@ for (const transport of ["transfer", "sab"]) test(`slide-local graphs isolate na
   assert.match(await page.locator("#badge").getAttribute("style"), /transform: rotate\(13deg\)/);
   await page.keyboard.press("ArrowRight");
   assert.equal(await page.locator(".first").getAttribute("data-clicked"), "yes");
+  const heading = page.locator(".first h1");
+  await page.waitForFunction(() => document.querySelector(".first h1").getAnimations()
+    .some(a => a.constructor === Animation && a.playState === "paused" && a.currentTime > 0 && a.currentTime < 500));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector(".first h1")).transform === "matrix(1, 0, 0, 1, 100, 0)");
+  assert.equal(await heading.evaluate(el => getComputedStyle(el).opacity), "1");
+  assert.equal(await heading.evaluate(el => el.getAnimations().find(a => a.animationName === "sample-in").playState), "paused");
   await page.locator("#snapshot").dispatchEvent("click");
   await page.locator("#snapshot").filter({ hasText: "0.5" }).waitFor({ state: "attached" });
   assert.equal(await page.locator(".first").getAttribute("data-exported"), "0.5");

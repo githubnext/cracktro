@@ -1,0 +1,12 @@
+{
+  "thesis": "Terrain, timing and communication constrained the choices available to Napoleon at Waterloo.",
+  "bands": [
+    {"id":"intro","solo":true,"arc":"Put the audience in Napoleon's place at Waterloo.","slides":["title"]},
+    {"id":"hook","solo":true,"arc":"Estimate an enemy force that the hill conceals.","slides":["count-the-enemy"]},
+    {"id":"the-road","arc":"Follow the return from Elba through the army's wet night and test what mud does to artillery.","slides":["the-road","before-elba","flight-of-the-eagle","grognards","night-of-rain","whats-in-the-cask","cannon-versus-mud","year-without-summer"]},
+    {"id":"the-trap","arc":"Survey the ridge, compare weapon ranges and follow orders from flags and drums to distant riders to explain why the hidden force is hard to counter.","slides":["the-trap","the-hill-is-a-trap","sixty-paces","reach-and-rate","one-french-gun","rally-to-the-flag","beat-the-charge","read-the-drums","ride-the-order","a-letter-in-numbers"]},
+    {"id":"the-battle","arc":"Replay the assaults and the arrival of the Prussians on one timeline.","slides":["the-battle","first-assaults","up-the-ridge","horses-and-squares","two-battles-at-once","the-guard-recoils","hour-by-hour"]},
+    {"id":"the-aftermath","arc":"Count the human cost, then compare the explanations and memorials left behind.","slides":["the-aftermath","flying-ambulances","one-cube-ten-men","the-last-island","la-butte-du-lion","theories"]},
+    {"id":"finale","solo":true,"arc":"Revisit the choice to wait for the mud to dry.","slides":["mud-and-march"]}
+  ]
+}

@@ -9,15 +9,15 @@ window.CracktroDeck.slide({
     .gan-mc[data-judge-beat="1"] [data-judge="1"],
     .gan-mc[data-judge-beat="2"] [data-judge="2"] { display: inline; }
     .gan-mc .mc-route { fill: none; stroke-dasharray: 1; }
-    .gan-mc .mc-ink { transition: transform .56s cubic-bezier(.15,.55,.3,1); }
+    .gan-mc .mc-ink { --cr-tween: transform .56s cubic-bezier(.15,.55,.3,1); }
     .gan-mc[data-collapsed="yes"] .mc-ink { transform: translateY(-179px); }
-    .gan.active .gan-mc .mc-route { animation: mc-trace .56s cubic-bezier(.15,.55,.3,1) both; }
+    .gan.active .gan-mc .mc-route { animation: mc-trace .56s cubic-bezier(.15,.55,.3,1) both paused; }
     @keyframes mc-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
     html.motion-off .gan-mc .mc-route, .cr-still .gan-mc .mc-route { animation: none !important; }
-    html.motion-off .gan-mc .mc-ink, .cr-still .gan-mc .mc-ink { transition: none; }
+    html.motion-off .gan-mc .mc-ink, .cr-still .gan-mc .mc-ink { --cr-tween: none; }
     @media (prefers-reduced-motion: reduce) {
       .gan-mc .mc-route { animation: none !important; }
-      .gan-mc .mc-ink { transition: none; }
+      .gan-mc .mc-ink { --cr-tween: none; }
     }
   `,
   build({ h, hbib, s, stepper, uid, url, frame, inks }) {

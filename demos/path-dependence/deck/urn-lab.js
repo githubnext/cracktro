@@ -23,7 +23,7 @@
       .ul-tick { fill: var(--pd-option); opacity: .55; }
       .ul-tick.lead { fill: var(--pd-path); opacity: 1; }
       .ul-tick.ent { fill: var(--pd-blue); opacity: 1; }
-      .ul-tick.on { animation: ul-pop .3s ease-out; }
+      .ul-tick.on { animation: ul-pop .3s ease-out paused; }
       .ul-tick.off { opacity: 0; }
       @keyframes ul-pop { from { opacity: .1; } }
       .ul-line { fill: none; stroke-linejoin: round; stroke-linecap: round; }
@@ -31,7 +31,7 @@
       .ul-line.lead { stroke: var(--pd-path); stroke-width: 7; }
       .ul-line.ent { stroke: var(--pd-blue); stroke-width: 6; stroke-dasharray: 14 8; }
       .ul-line.ghost { stroke: var(--pd-muted); stroke-width: 4; opacity: .5; stroke-dasharray: 3 7; }
-      .ul-entry, .ul-strip, .ul-prompt, .ul-ghost, .ul-ent-seed { transition: opacity .4s; }
+      .ul-entry, .ul-strip, .ul-prompt, .ul-ghost, .ul-ent-seed { --cr-tween: opacity .4s; }
       .ul-art:not([data-entrant="on"]) :is(.ul-entry, .ul-ent-seed) { opacity: 0; }
       .ul-art:not([data-strip="on"]) .ul-strip { opacity: 0; }
       .ul-art:not([data-prompt="on"]) .ul-prompt { opacity: 0; }
@@ -47,12 +47,12 @@
       .ul-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; opacity: .85; }
       .ul-group { display: flex; align-items: center; gap: 6px; }
       .ul-group > span { font: 650 19px/1 var(--mono); color: var(--pd-muted); text-transform: uppercase; letter-spacing: .05em; margin-right: 4px; }
-      .ul-controls { transition: opacity .5s, visibility 0s; }
-      .ul-controls.ul-off { opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+      .ul-controls { --cr-tween: opacity .5s, visibility 0s; }
+      .ul-controls.ul-off { opacity: 0; visibility: hidden; --cr-tween: opacity .3s, visibility 0s .3s; }
       .ul-controls button { padding: 8px 13px; font-size: 19px; }
       .ul-controls .pd-synthetic { margin-left: auto; }
-      .cr-still .ul-art *, html.motion-off .ul-art * { transition: none !important; animation: none !important; }
-      @media (prefers-reduced-motion: reduce) { .ul-art * { transition: none !important; animation: none !important; } }
+      .cr-still .ul-art *, html.motion-off .ul-art * { --cr-tween: none !important; animation: none !important; }
+      @media (prefers-reduced-motion: reduce) { .ul-art * { --cr-tween: none !important; animation: none !important; } }
     `,
     build({ h, hbib, s, stepper, frame }) {
       const LETTERS = ["A", "B", "C", "D", "E"];
@@ -152,7 +152,7 @@
         h("span", { class: "pd-synthetic" }, "SYNTHETIC"));
 
       let state = { mode: "strong", seed: 1, entrant: false }, view = { prompt: true, strip: false };
-      let slide = null, startedAt = 0, token = 0, pending = false, lastPicks = null, deferred = null;
+      let slide = null, token = 0, pending = false, lastPicks = null, deferred = null;
       const shares = {};
       const cache = new Map();
       let queue = Promise.resolve();
@@ -290,7 +290,6 @@
         entBtns.forEach((b, i) => b.setAttribute("aria-pressed", String(!!i === state.entrant)));
         art.setAttribute("aria-label", `Synthetic urn simulation: ${state.mode} feedback, seed ${state.seed}, entrant ${state.entrant ? "on" : "off"}. ${opts.text || ""}`);
         pending = !view.prompt;
-        startedAt = window.CracktroDeck.now();
         msg.textContent = "";
         if (lead) lead.textContent = opts.lead || LEAD;
         return play(opts.instant || window.CracktroDeck.reducedMotion());
@@ -359,7 +358,7 @@
         notes: "What: A live synthetic urn simulation: four equal practices, strong or weak feedback, an optional 3x better latecomer. Illustrative, not the paper's model.\nWhy: Nonergodicity and inefficiency, seen directly: history picks the winner and the better entrant is shut out.\nWhen: Get a prediction first; end on weak feedback before the four loops.",
         ...st,
         remaining() {
-          return pending ? Math.max(0, RUN_MS - (window.CracktroDeck.now() - startedAt)) : 0;
+          return pending ? RUN_MS * (1 - (lastPicks?.length ?? 0) / N) : 0;
         },
         async still() {
           st.still();

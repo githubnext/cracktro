@@ -2,10 +2,10 @@ window.CracktroDeck.slide({
   id: "radiocarbon",
   scope: true,
   css: `
-    .field-context { transition: opacity .55s ease; }
+    .field-context { --cr-tween: opacity .55s ease; }
     .gust[data-step="2"] .field-context { opacity: .55; }
-    .cr-still .field-context { transition: none; }
-    @media (prefers-reduced-motion: reduce) { .field-context { transition: none; } }
+    .cr-still .field-context { --cr-tween: none; }
+    @media (prefers-reduced-motion: reduce) { .field-context { --cr-tween: none; } }
   `,
   build({ hbib, h, s, art, slide, label, text, line, rect, dot, reveal, plot, graph, trace }) {
     const inventoryX = value => 721 + value * 22;

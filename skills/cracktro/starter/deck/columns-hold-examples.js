@@ -7,10 +7,10 @@ window.CracktroDeck.slide({
     .ct-chx-board { position: relative; width: 1640px; height: 440px; }
     .ct-chx-row { position: absolute; left: 0; font: 500 20px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #8b949e; }
     .ct-chx-row.r1 { top: 0; } .ct-chx-row.r2 { top: 330px; width: 380px; }
-    .ct-chx-track { position: absolute; left: 190px; top: 113px; width: 1260px; height: 4px; background: #3d444d; transition: width .6s cubic-bezier(.2,.9,.2,1), background .45s; }
-    .ct-chx-slot { position: absolute; left: 840px; top: 40px; width: 380px; height: 150px; border: 2px dashed #3d444d; border-radius: 16px; opacity: 0; transition: opacity .45s; }
+    .ct-chx-track { position: absolute; left: 190px; top: 113px; width: 1260px; height: 4px; background: #3d444d; --cr-tween: width .6s cubic-bezier(.2,.9,.2,1), background .45s; }
+    .ct-chx-slot { position: absolute; left: 840px; top: 40px; width: 380px; height: 150px; border: 2px dashed #3d444d; border-radius: 16px; opacity: 0; --cr-tween: opacity .45s; }
     .ct-chx-tile { position: absolute; top: 40px; width: 380px; height: 150px; display: grid; grid-template-rows: auto 1fr; gap: 8px; padding: 16px 22px; border: 2px solid #30363d; border-radius: 16px; background: #151b23;
-      transition: transform .6s cubic-bezier(.2,.9,.2,1), border-color .45s; }
+      --cr-tween: transform .6s cubic-bezier(.2,.9,.2,1), border-color .45s; }
     .ct-chx-tile.prev { left: 0; } .ct-chx-tile.pat { left: 420px; border-color: var(--ac); background: #0c2d6b; } .ct-chx-tile.ex { left: 840px; } .ct-chx-tile.next { left: 1260px; }
     .ct-chx-tile .ct-lbl { font: 500 18px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: #8b949e; }
     .ct-chx-tile.pat .ct-lbl { color: var(--ac); }
@@ -30,7 +30,7 @@ window.CracktroDeck.slide({
     .ct-chx:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-chx-tile.ex { transform: translate(-420px, 240px); border-color: var(--ac); }
     .ct-chx:is([data-step="3"], [data-step="4"]) .ct-chx-tile.next { transform: translateX(-420px); }
     .ct-chx:is([data-step="3"], [data-step="4"]) .ct-chx-track { width: 840px; background: var(--ac); }
-    @media (prefers-reduced-motion: reduce) { .ct-chx :is(.ct-chx-track, .ct-chx-tile, .ct-chx-slot) { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-chx :is(.ct-chx-track, .ct-chx-tile, .ct-chx-slot) { --cr-tween: none; } }
   `,
   build: ({ h, kbd, head, em, at, steps }) => {
     const ID = "columns-hold-examples";
@@ -92,10 +92,8 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         if (!built) build();
+        if (!built) Promise.resolve().then(build);
         st.enter(dir);
-      },
-      tick() {
-        if (!built) build();
       },
       steps: st.steps,
       onNext: st.onNext,

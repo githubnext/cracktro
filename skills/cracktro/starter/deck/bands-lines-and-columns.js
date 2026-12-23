@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
     .ct-blc-row.cur > span { color: #f0f6fc; }
     .ct-blc-line { display: flex; gap: 14px; align-items: flex-start; }
     .ct-blc-col { display: grid; gap: 6px; justify-items: center; }
-    .ct-blc-c { display: block; width: 52px; height: 52px; border-radius: 10px; background: #30363d; transition: background .4s, box-shadow .4s, opacity .4s; }
+    .ct-blc-c { display: block; width: 52px; height: 52px; border-radius: 10px; background: #30363d; --cr-tween: background .4s, box-shadow .4s, opacity .4s; }
     .ct-blc-c.hd { background: #0d1117; box-shadow: inset 0 0 0 3px #3d444d; }
     .ct-blc-c.kid { width: 34px; height: 34px; border-radius: 7px; }
     .ct-blc-c.me { background: #cae8ff; box-shadow: 0 0 0 5px #79c0ff55; }
@@ -21,8 +21,8 @@ window.CracktroDeck.slide({
     .ct-blc-svg { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; pointer-events: none; }
     .ct-blc-svg path { fill: none; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
     .ct-blc-svg > g { opacity: var(--ct-blc-tip, 0); }
-    .ct-blc-svg .ln { stroke-dasharray: 1; stroke-dashoffset: var(--ct-blc-dash, 1); transition: stroke-dashoffset .9s cubic-bezier(.4,0,.2,1), opacity .4s; }
-    .ct-blc-svg .tip { opacity: var(--ct-blc-tip, 0); transition: opacity .25s .7s; }
+    .ct-blc-svg .ln { stroke-dasharray: 1; stroke-dashoffset: var(--ct-blc-dash, 1); --cr-tween: stroke-dashoffset .9s cubic-bezier(.4,0,.2,1), opacity .4s; }
+    .ct-blc-svg .tip { opacity: var(--ct-blc-tip, 0); --cr-tween: opacity .25s .7s; }
     .ct-blc:not([data-step="0"]) .ct-blc-svg .r,
     .ct-blc:is([data-step="2"], [data-step="3"], [data-step="4"]) .ct-blc-svg .d,
     .ct-blc:is([data-step="3"], [data-step="4"]) .ct-blc-svg .u,
@@ -50,7 +50,7 @@ window.CracktroDeck.slide({
     .ct-blc-peak b { font: 700 54px/1 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: var(--ac); white-space: nowrap; }
     .ct-blc-peak b.r { color: #8b949e; }
     .ct-blc-peak span { font-size: 26px; color: #c9d1d9; }
-    @media (prefers-reduced-motion: reduce) { .ct-blc-svg :is(.ln, .tip), .ct-blc-c { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-blc-svg :is(.ln, .tip), .ct-blc-c { --cr-tween: none; } }
   `,
   build: ({ h, s, kbd, head, em, at, steps }) => {
     const ID = "bands-lines-and-columns";
@@ -242,10 +242,8 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         if (!built) build();
+        if (!built) Promise.resolve().then(build);
         st.enter(dir);
-      },
-      tick() {
-        if (!built) build();
       },
       steps: st.steps,
       onNext: st.onNext,

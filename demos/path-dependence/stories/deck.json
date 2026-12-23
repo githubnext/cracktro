@@ -1,0 +1,11 @@
+{
+  "thesis": "A self-reinforcing loop narrows an organization's choices until history locks in a practice.",
+  "bands": [
+    {"id":"intro","solo":true,"arc":"Ask why a team keeps a tool it wants to replace.","slides":["title"]},
+    {"id":"hook","solo":true,"arc":"Trace how repeated decisions turn a choice into a constraint.","slides":["hook"]},
+    {"id":"path","arc":"Name the three phases and test how feedback amplifies early draws in the urn.","slides":["three-phases","urn-lab"]},
+    {"id":"loops","arc":"Distinguish four reinforcing mechanisms from other reasons teams get stuck.","slides":["four-loops","lookalikes"]},
+    {"id":"escape","solo":true,"arc":"Make early movers visible and test when a fourth pilot triggers a cascade.","slides":["break-the-path"]},
+    {"id":"finale","solo":true,"arc":"Return to the original choice and ask which loop sustains it.","slides":["no-loop-no-path"]}
+  ]
+}

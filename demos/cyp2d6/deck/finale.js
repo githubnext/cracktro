@@ -12,7 +12,7 @@ window.CracktroDeck.slide({
     .fn-report .lab span { display:block; margin-top:5px; font-size:22px; color:var(--muted); }
     .fn-geno { font:700 78px/1 ui-monospace,Menlo,monospace; letter-spacing:-.04em; }
     .fn-geno .ast { color:var(--verm); }
-    .cyp .fn-pheno { font-size:30px; padding:8px 18px; border:4px solid var(--blue-ink); transition:border-color .7s; }
+    .cyp .fn-pheno { font-size:30px; padding:8px 18px; border:4px solid var(--blue-ink); --cr-tween:border-color .7s; }
     .cyp .fn-pheno[data-n="1"], .cyp .fn-pheno[data-n="2"], .cyp .fn-pheno[data-n="3"] { background:#fff; color:var(--blue-ink); }
     .cyp .fn-pheno[data-n="2"] { border-style:dashed; }
     .cyp .fn-pheno[data-n="3"] { border-style:dashed; border-color:var(--verm); color:var(--verm-ink); }
@@ -20,13 +20,13 @@ window.CracktroDeck.slide({
     .fn-mid { display:grid; align-items:center; min-height:0; }
     .fn-mid > svg { width:100%; height:auto; max-height:520px; overflow:visible; }
     .fn-note { visibility:hidden; }
-    .fn-note.on { visibility:visible; animation:fn-rise .6s .5s cubic-bezier(.3,1.3,.5,1) backwards; }
+    .fn-note.on { visibility:visible; animation: fn-rise .6s .5s cubic-bezier(.3,1.3,.5,1) backwards paused; }
     .fn-tip { opacity:0; }
-    .fn-tip.on { opacity:1; animation:fn-pop .5s .6s cubic-bezier(.3,1.6,.5,1) backwards; transform-box:fill-box; transform-origin:center; }
+    .fn-tip.on { opacity:1; animation: fn-pop .5s .6s cubic-bezier(.3,1.6,.5,1) backwards paused; transform-box:fill-box; transform-origin:center; }
     .fn-end { display:grid; min-height:110px; align-items:end; }
     .fn-end > * { grid-area:1/1; }
     .cyp .fn-punch { visibility:hidden; transform-origin:left bottom; }
-    .cyp .fn-punch.on { visibility:visible; animation:fn-land .7s cubic-bezier(.3,1.5,.5,1); }
+    .cyp .fn-punch.on { visibility:visible; animation: fn-land .7s cubic-bezier(.3,1.5,.5,1) paused; }
     .cyp .fn-punch h2 { font:700 76px/1 Helvetica,Arial,sans-serif; letter-spacing:-.035em; }
     .cyp .fn-punch span { color:var(--verm); }
     .fn-punch p { margin-top:8px; font:500 42px/1.15 Helvetica,Arial,sans-serif; letter-spacing:0; }
@@ -36,13 +36,13 @@ window.CracktroDeck.slide({
     @keyframes fn-rise { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:none; } }
     @keyframes fn-land { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:none; } }
     :is(.cr-still, .motion-off) :is(.fn-note, .fn-tip, .fn-punch).on { animation:none; }
-    :is(.cr-still, .motion-off) .fn-pheno { transition:none; }
+    :is(.cr-still, .motion-off) .fn-pheno { --cr-tween:none; }
     @media (prefers-reduced-motion: reduce) {
       :is(.fn-note, .fn-tip, .fn-punch).on { animation:none; }
-      .cyp .fn-pheno { transition:none; }
+      .cyp .fn-pheno { --cr-tween:none; }
     }
   `,
-  build({ h, s, stepper, cypFoot }) {
+  build({ h, s, stepper, cypFoot, sample }) {
     const ast = () => h("span", { class:"ast", "aria-hidden":"true" }, "*");
     const geno = h("p", { class:"fn-geno", "aria-label":"CYP2D6 star 1 slash star 10" }, ast(), "1/", ast(), "10");
     const stars = h("b", { class:"fn-stars", "aria-label":"footnote marks" });
@@ -109,7 +109,7 @@ window.CracktroDeck.slide({
           tips.forEach((t, k) => t.classList.toggle("on", k < i));
           [strokes, leaders].forEach((set, j) => set.forEach((p, k) => {
             p.setAttribute("stroke-dashoffset", k < i ? 0 : 1);
-            if (k < i && k >= shown && !still) p.animate([{ strokeDashoffset:1 }, { strokeDashoffset:0 }], { duration:700, delay:j * 450, easing:"cubic-bezier(.5,0,.3,1)", fill:"backwards" });
+            if (k < i && k >= shown && !still) sample(p, [{ strokeDashoffset:1 }, { strokeDashoffset:0 }], { duration:700, delay:j * 450, easing:"cubic-bezier(.5,0,.3,1)", fill:"backwards" });
           }));
           shown = i;
           stars.textContent = "*".repeat(i);

@@ -78,7 +78,7 @@
       .cost-gridline { stroke:#8297a9; opacity:.4; }
       .cost-tread { fill:#155276; opacity:.22; }
       .cost-edge { stroke:#155276; stroke-width:7; }
-      .cost-gate { color:#9d4418; transition:transform 440ms ease-in-out; }
+      .cost-gate { color:#9d4418; --cr-tween:transform 440ms ease-in-out; }
       .cost-gate path { fill:none; stroke:currentColor; stroke-width:4; }
       .cost-chart .cost-tag { fill:currentColor; font-weight:800; }
       .cost-stop .cost-gate path { stroke-width:7; }
@@ -88,8 +88,8 @@
       .cost-readout { margin:12px 0 0; padding:12px 0 0; border-top:2px solid #8297a9;
         color:#102d48; font-size:29px; }
       .cost-readout span { display:block; font-size:24px; }
-      .still .cost-gate,.cost-still .cost-gate,.motion-off .cost-gate { transition:none; }
-      @media (prefers-reduced-motion:reduce) { .cost-gate { transition:none; } }
+      .still .cost-gate,.cost-still .cost-gate,.motion-off .cost-gate { --cr-tween:none; }
+      @media (prefers-reduced-motion:reduce) { .cost-gate { --cr-tween:none; } }
     `,
     build({ h, frame, stepper }) {
       const { chart, paint } = staircase();

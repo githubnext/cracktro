@@ -31,19 +31,23 @@
     .cyp .pheno { display:inline-block; padding:4px 14px; border-radius:6px; color:#fff; font:700 24px/1.2 Helvetica,Arial,sans-serif; letter-spacing:.02em; }
     .cyp .pheno-pm { background:var(--verm-ink); } .cyp .pheno-im { background:var(--orange-ink); }
     .cyp .pheno-nm { background:var(--blue-ink); } .cyp .pheno-um { background:var(--purple-ink); }
-    .cyp.cr-still *, .motion-off .cyp * { animation:none !important; transition:none !important; }
-    @media (prefers-reduced-motion:reduce) { .cyp * { animation:none !important; transition:none !important; } }
+    .cyp.cr-still *, .motion-off .cyp * { animation:none !important; --cr-tween:none !important; }
+    @media (prefers-reduced-motion:reduce) { .cyp * { animation:none !important; --cr-tween:none !important; } }
   `;
   const head = (h, kicker, heading, lead) => h("header", {},
     h("p", { class:"cyp-kicker" }, kicker), h("h2", {}, heading), lead ? h("p", { class:"cyp-lead" }, lead) : null);
   const foot = (h, text, credit = "Nofziger et al., 2020", prefix = "") =>
     h("p", { class:"cyp-foot" }, prefix, CracktroDeck.hbib("nofziger-2020", credit), " · ", text);
   const star = (h, text) => h("span", { class:"star" }, text);
+  const sample = (el, frames, options) => {
+    const effect = new Animation(new KeyframeEffect(el, frames, options));
+    effect.pause();
+  };
   const glide = (el, transform, ms = 800, easing = "cubic-bezier(.3,1.2,.5,1)") => {
     const from = el.style.transform;
     el.style.transform = transform;
     if (!from || from === transform || el.closest(".cr-still, .motion-off") || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.animate([{ transform:from }, { transform }], { duration:ms, easing });
+    sample(el, [{ transform:from }, { transform }], { duration:ms, easing });
   };
   const theme = {
     base:[255,255,255], pal:["#ffffff"], grid:[0,0,0,0,0],
@@ -73,11 +77,12 @@
   } });
   const science = { ...skins.science, sound:{ volume:.8, ui:0 } };
   create({
+    frameAnimations: true,
     width:1920, height:1080, scheme:"light", css, autoStep:false, sound,
     skins:{ science }, skin:"science",
     themes:{ intro:theme, hook:theme, score:theme, calling:theme, naming:theme, finale:theme },
     solo:{ intro:"Opening", hook:"Hook", score:"Score", calling:"Calling", naming:"Naming", finale:"Takeaway" },
     last:"finale", captions:window.CracktroCaptions,
-    kit:() => ({ cypHead:head, cypFoot:foot, cypStar:star, cypGlide:glide }),
+    kit:() => ({ cypHead:head, cypFoot:foot, cypStar:star, cypGlide:glide, sample }),
   });
 })();

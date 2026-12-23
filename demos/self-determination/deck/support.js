@@ -29,7 +29,7 @@ window.CracktroDeck.slide({
       position:absolute; z-index:2; left:140px; top:153px; width:610px; box-sizing:border-box;
       padding:24px 34px 15px; color:var(--ink); background:var(--card); border-radius:5px;
       border:1px solid #d6c6a9; box-shadow:0 12px 24px #0f241d75,6px 6px 0 #cbbd9e;
-      transition:translate .62s cubic-bezier(.2,.85,.28,1);
+      --cr-tween:translate .62s cubic-bezier(.2,.85,.28,1);
     }
     .handover-desk[data-support="relatedness"] .handover-sheet { translate:810px 0; }
     .handover-clip {
@@ -71,8 +71,8 @@ window.CracktroDeck.slide({
     .handover-example .handover-label, .handover-request .handover-label { margin-bottom:12px; }
     .handover-request { left:140px; top:273px; }
     .handover-request blockquote { margin:0; font:700 42px/1.12 Georgia,serif; }
-    .still .handover-sheet, .motion-off .handover-sheet { transition:none; }
-    @media (prefers-reduced-motion: reduce) { .handover-sheet { transition:none; } }
+    .still .handover-sheet, .motion-off .handover-sheet { --cr-tween:none; }
+    @media (prefers-reduced-motion: reduce) { .handover-sheet { --cr-tween:none; } }
     .handover-controls { display:flex; align-items:center; justify-content:space-between; gap:20px; }
     .handover-controls p { font:700 31px/1.15 Georgia,serif; }
     .handover-buttons { display:flex; gap:10px; }

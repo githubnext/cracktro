@@ -5,27 +5,27 @@ window.CracktroDeck.slide({
     .slide.factory { background-color: var(--paper); }
     .topk-mark {
       transform-box: fill-box; transform-origin: center;
-      transition: opacity .45s ease, transform .45s ease, fill .3s ease;
+      --cr-tween: opacity .45s ease, transform .45s ease, fill .3s ease;
       transition-delay: calc(var(--i) * 2ms);
     }
     .factory:not([data-beat="0"]) .topk-mark.gone { opacity: .2; transform: scale(.42); }
     .factory:not([data-beat="0"]) .topk-mark.keep { fill: var(--active); transform: scale(1.3); }
-    .topk-count { font: 800 112px system-ui, sans-serif; letter-spacing: -.06em; transition: opacity .3s ease; }
+    .topk-count { font: 800 112px system-ui, sans-serif; letter-spacing: -.06em; --cr-tween: opacity .3s ease; }
     .topk-count.was { fill: var(--old); }
     .topk-count.now { fill: var(--active); }
     .factory[data-beat="0"] .topk-count.now, .factory:not([data-beat="0"]) .topk-count.was { opacity: 0; }
-    .topk-decode { transition: opacity .4s ease; }
+    .topk-decode { --cr-tween: opacity .4s ease; }
     .factory:not([data-beat="2"]) .topk-decode {
-      opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility 0s linear .4s;
+      opacity: 0; visibility: hidden; --cr-tween: opacity .4s ease, visibility 0s linear .4s;
     }
     .topk-decode .rule { stroke: var(--rule); stroke-width: 2; }
     .topk-decode .factory-bar { transform-box: fill-box; transform-origin: left center; }
     .topk-decode .before { fill: var(--dim); opacity: .55; }
     .still .topk-mark, .still .topk-count, .still .topk-decode,
-    .motion-off .topk-mark, .motion-off .topk-count, .motion-off .topk-decode { transition: none !important; }
+    .motion-off .topk-mark, .motion-off .topk-count, .motion-off .topk-decode { --cr-tween: none !important; }
     .still .topk-decode .factory-bar, .motion-off .topk-decode .factory-bar { animation: none; }
     @media (prefers-reduced-motion: reduce) {
-      .topk-mark, .topk-count, .topk-decode { transition: none !important; }
+      .topk-mark, .topk-count, .topk-decode { --cr-tween: none !important; }
       .factory[data-beat="2"] .topk-decode .factory-bar { animation: none; }
     }
   `,

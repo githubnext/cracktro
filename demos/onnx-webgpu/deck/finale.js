@@ -9,7 +9,7 @@ window.CracktroDeck.slide({
     .finale-chat .finale-hatch { stroke: var(--rule); stroke-width: 3; opacity: .55; }
     .finale-chat .finale-blank { font: 650 21px ui-monospace, monospace; letter-spacing: .06em; fill: var(--dim); }
     .finale-chat .finale-prompt-line { fill: var(--rule); }
-    .finale-chat .finale-sent { font-size: 17px; opacity: 0; transition: opacity .3s ease .4s; }
+    .finale-chat .finale-sent { font-size: 17px; opacity: 0; --cr-tween: opacity .3s ease .4s; }
     .finale:not([data-step="0"]) .finale-sent { opacity: 1; }
     .finale[data-step="1"] .finale-sent.finale-later { opacity: 0; }
     .finale-chat .finale-gauge.finale-interval { stroke-width: 14; stroke-linecap: butt; }
@@ -17,13 +17,13 @@ window.CracktroDeck.slide({
     .finale:not([data-step="0"]) .finale-blank-after { visibility: visible; }
     .finale-chat .finale-caret {
       fill: var(--ink); transform: translateX(0);
-      transition: transform .6s cubic-bezier(.45,0,.2,1);
+      --cr-tween: transform .6s cubic-bezier(.45,0,.2,1);
     }
     .finale[data-step="1"] .finale-caret { transform: translateX(var(--first)); }
     .finale:is([data-step="2"], [data-step="3"]) .finale-caret { transform: translateX(var(--last)); }
     .finale-chat .finale-word {
       opacity: 0; transform: translateY(-34px);
-      transition: opacity .3s ease var(--delay, 0s), transform .45s cubic-bezier(.2,.7,.2,1) var(--delay, 0s);
+      --cr-tween: opacity .3s ease var(--delay, 0s), transform .45s cubic-bezier(.2,.7,.2,1) var(--delay, 0s);
     }
     .finale-chat .finale-word[data-from="1"] { fill: var(--old); }
     .finale-chat .finale-word[data-from="2"] { fill: var(--active); }
@@ -31,13 +31,13 @@ window.CracktroDeck.slide({
     .finale:is([data-step="2"], [data-step="3"]) .finale-word[data-from="2"] { opacity: 1; transform: translateY(0); }
     .finale-chat .finale-gauge {
       fill: none; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round;
-      stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .75s ease;
+      stroke-dasharray: 1; stroke-dashoffset: 1; --cr-tween: stroke-dashoffset .75s ease;
     }
     .finale-chat .finale-gauge[data-from="1"] { stroke: var(--old); }
-    .finale-chat .finale-gauge[data-from="2"] { stroke: var(--active); transition-duration: 1.1s; }
-    .finale-chat .finale-replay { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .8s ease; }
-    .finale-chat .finale-replay-head { fill: var(--ink); opacity: 0; transition: opacity .2s ease .7s; }
-    .finale-chat .finale-replay-label { font: 650 20px ui-monospace, monospace; letter-spacing: .05em; fill: var(--ink); opacity: 0; transition: opacity .3s ease .5s; }
+    .finale-chat .finale-gauge[data-from="2"] { stroke: var(--active); --cr-tween: stroke-dashoffset 1.1s ease; }
+    .finale-chat .finale-replay { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; --cr-tween: stroke-dashoffset .8s ease; }
+    .finale-chat .finale-replay-head { fill: var(--ink); opacity: 0; --cr-tween: opacity .2s ease .7s; }
+    .finale-chat .finale-replay-label { font: 650 20px ui-monospace, monospace; letter-spacing: .05em; fill: var(--ink); opacity: 0; --cr-tween: opacity .3s ease .5s; }
     .finale:not([data-step="0"]) .finale-gauge[data-from="1"],
     .finale:is([data-step="2"], [data-step="3"]) .finale-gauge[data-from="2"],
     .finale[data-step="3"] .finale-replay { stroke-dashoffset: 0; }
@@ -48,7 +48,7 @@ window.CracktroDeck.slide({
     }
     .finale-metric {
       display: grid; gap: 6px; align-content: start; visibility: visible;
-      transition: opacity .35s ease, transform .45s ease, visibility .45s;
+      --cr-tween: opacity .35s ease, transform .45s ease, visibility .45s;
     }
     .finale[data-step="0"] .finale-metric,
     .finale[data-step="1"] .finale-metric[data-from="2"] { opacity: 0; transform: translateY(16px); visibility: hidden; }
@@ -62,7 +62,7 @@ window.CracktroDeck.slide({
     .finale-leads[data-from="2"] { grid-column: 2; }
     .finale-leads {
       display: grid; gap: 10px; align-content: start; visibility: visible;
-      transition: opacity .4s ease, transform .45s ease, visibility .45s;
+      --cr-tween: opacity .4s ease, transform .45s ease, visibility .45s;
     }
     .finale[data-step="0"] .finale-leads,
     .finale[data-step="1"] .finale-leads[data-from="2"],
@@ -74,21 +74,21 @@ window.CracktroDeck.slide({
     .finale .finale-claim { font: 25px/1.3 system-ui, sans-serif; color: var(--dim); letter-spacing: 0; }
     .finale .finale-open {
       grid-column: 1 / -1; align-self: start; font-size: 34px; color: var(--dim);
-      transition: opacity .3s ease;
+      --cr-tween: opacity .3s ease;
     }
     .finale:not([data-step="0"]) .finale-open { opacity: 0; visibility: hidden; }
     .finale-rerun {
       grid-column: 1 / -1; align-self: start; display: grid; grid-template-columns: auto 1fr; gap: 6px 40px; align-items: baseline;
       padding: 20px 30px 22px; border: 2px solid var(--rule); border-radius: 16px; background: var(--panel);
-      visibility: visible; transition: opacity .4s ease .35s, transform .55s cubic-bezier(.2,.7,.2,1) .35s, visibility .55s;
+      visibility: visible; --cr-tween: opacity .4s ease .35s, transform .55s cubic-bezier(.2,.7,.2,1) .35s, visibility .55s;
     }
     .finale:not([data-step="3"]) .finale-rerun { opacity: 0; transform: translateY(30px); visibility: hidden; }
     .finale .finale-action { margin: 0; font-size: 40px; font-weight: 720; letter-spacing: -.03em; color: var(--ink); }
     .finale .finale-baseline { margin: 0; font-size: 30px; color: var(--ink); }
     .finale .finale-baseline strong { color: var(--old); }
     .finale .finale-note { justify-self: end; color: var(--dim); font: 20px/1.3 ui-monospace, monospace; }
-    .finale.still *, .finale.cr-still *, .still .finale *, .motion-off .finale * { transition: none !important; }
-    @media (prefers-reduced-motion: reduce) { .finale * { transition: none !important; } }
+    .finale.still *, .finale.cr-still *, .still .finale *, .motion-off .finale * { --cr-tween: none !important; }
+    @media (prefers-reduced-motion: reduce) { .finale * { --cr-tween: none !important; } }
   `,
   build({ h, s, stepper }) {
     const prRoot = "https://github.com/microsoft/onnxruntime/pull/";

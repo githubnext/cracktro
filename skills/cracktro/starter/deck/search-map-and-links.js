@@ -8,7 +8,7 @@ window.CracktroDeck.slide({
     .ct-sml-body { display: grid; gap: 26px; align-content: start; min-height: 0; }
     .ct-sml-strip { display: flex; gap: 16px; min-height: 150px; }
     .ct-sml-tile { flex: 1 1 0; min-width: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 16px 20px; border: 1px solid #30363d; border-radius: 16px; background: #151b23e0;
-      transition: flex-grow .6s cubic-bezier(.65,0,.35,1), opacity .5s, padding .6s, margin .6s, border-color .4s, background .4s; }
+      --cr-tween: flex-grow .6s cubic-bezier(.65,0,.35,1), opacity .5s, padding .6s, margin .6s, border-color .4s, background .4s; }
     .ct-sml-tile.new { flex-grow: 0; padding-inline: 0; margin-right: -16px; border-width: 0; opacity: 0; overflow: hidden; border-style: dashed; }
     .ct-sml-n { font: 600 26px/1 var(--mono); color: #8b949e; white-space: nowrap; }
     .ct-sml-n s { text-decoration: none; }
@@ -40,7 +40,7 @@ window.CracktroDeck.slide({
     .ct-sml-link b { color: #e6edf3; }
     .ct-sml-out { margin: 0; font-size: 28px; color: #9198a1; }
     .ct-sml-out em { font-style: normal; font-weight: 700; color: var(--ac); }
-    @media (prefers-reduced-motion: reduce) { .ct-sml-tile { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-sml-tile { --cr-tween: none; } }
   `,
   build: ({ h, kbd, head, em, card, at, steps }) => {
     const ID = "search-map-and-links";
@@ -124,10 +124,8 @@ window.CracktroDeck.slide({
       el,
       enter(dir) {
         if (!built) build();
+        if (!built) Promise.resolve().then(build);
         st.enter(dir);
-      },
-      tick() {
-        if (!built) build();
       },
       steps: st.steps,
       onNext: st.onNext,

@@ -39,8 +39,8 @@
     .ocean svg .trajectory.fog { stroke: var(--fog); fill: none; }
     .ocean svg .show[aria-hidden="true"] { visibility: hidden; }
     .ocean svg .show[aria-hidden="true"], .ocean svg .show[aria-hidden="true"] :is(.trajectory,.scene-reveal) { animation: none; }
-    .ocean svg .trajectory { stroke-dasharray: 1; animation: current-trace .65s ease-out both; }
-    .ocean svg .scene-reveal { animation: ledger-reveal .38s ease-out both; }
+    .ocean svg .trajectory { stroke-dasharray: 1; animation: current-trace .65s ease-out both paused; }
+    .ocean svg .scene-reveal { animation: ledger-reveal .38s ease-out both paused; }
     @keyframes current-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
     @keyframes ledger-reveal { from { opacity: 0; } to { opacity: 1; } }
     .ocean.cr-still :is(.trajectory,.scene-reveal), html.motion-off .ocean :is(.trajectory,.scene-reveal) { animation: none; }
@@ -111,6 +111,7 @@
   ] } };
   const sound = window.CracktroDeck.synth({ muted: false, soundtrack, sounds });
   window.CracktroDeck.create({
+    frameAnimations: true,
     width: 1600, height: 900, scheme: "dark", animationLoops: 1,
     captions: window.CracktroCaptions, css, kit, sound,
   });

@@ -883,6 +883,8 @@ declare namespace CracktroDeck {
     slides?: Slide[] | ((services: Services & Record<string, any>) => Slide[]);
     /** Supply per-slide shorthand only where the author didn't choose a loop or graph. */
     loopFor?(slide: Slide): SlideLoopSpec | undefined;
+    /** Seek paused slide animations from applied graph frames, supplying a continuous loop by default. */
+    frameAnimations?: boolean;
     /** Deck-wide helpers and data merged into the services passed to slide builders. */
     kit?: (services: Services) => Record<string, any>;
     /**

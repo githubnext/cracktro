@@ -2,7 +2,7 @@ window.CracktroDeck.slide({
   id: "calm-chemistry",
   scope: true,
   css: `
-    .cc-cell { transform-box: fill-box; transform-origin: center bottom; animation: cc-fill .32s cubic-bezier(.2,.65,.25,1) both; }
+    .cc-cell { transform-box: fill-box; transform-origin: center bottom; animation: cc-fill .32s cubic-bezier(.2,.65,.25,1) both paused; }
     .cc-slot { fill: var(--deep); stroke: var(--rule); stroke-width: 1.5; }
     .cc-wall { fill: none; stroke: var(--mist); stroke-width: 4; stroke-linejoin: round; }
     .cc-rim { fill: none; stroke: var(--paper); stroke-width: 2.5; stroke-dasharray: 8 8; }

@@ -35,11 +35,11 @@ window.CracktroDeck.slide({
     .lc-bes-channel { fill:none; stroke:var(--lc-line); stroke-width:2; }
     .lc-bes-token { fill:currentColor; }
     .lc-bes-gate { stroke:var(--lc-amber); stroke-width:4; stroke-linecap:round; }
-    .lc-bes-record { opacity:0; transition:opacity .3s ease; }
+    .lc-bes-record { opacity:0; --cr-tween:opacity .3s ease; }
     .lc-bes-record .lc-bes-token {
-      transform:translateX(-8px); transition:transform .42s cubic-bezier(.15,.65,.25,1);
+      transform:translateX(-8px); --cr-tween:transform .42s cubic-bezier(.15,.65,.25,1);
     }
-    .lc-bes-record .lc-bes-gate { transform:translateY(-13px); transition:transform .36s ease; }
+    .lc-bes-record .lc-bes-gate { transform:translateY(-13px); --cr-tween:transform .36s ease; }
     .lc-bes-cell.is-shown .lc-bes-record { opacity:1; }
     .lc-bes-cell.is-shown .lc-bes-token, .lc-bes-cell.is-shown .lc-bes-gate { transform:none; }
     .lc-bes-record .lc-bes-signal + .lc-bes-signal { margin-top:10px; }
@@ -52,7 +52,7 @@ window.CracktroDeck.slide({
     .lc-bes-fork path {
       fill:none; stroke:currentColor; stroke-width:2.5; stroke-linecap:round;
       stroke-dasharray:1; stroke-dashoffset:1;
-      transition:stroke-dashoffset .60s cubic-bezier(.3,.55,.3,1);
+      --cr-tween:stroke-dashoffset .60s cubic-bezier(.3,.55,.3,1);
     }
     .lc-bes-inference.is-shown .lc-bes-fork path { stroke-dashoffset:0; }
     .lc-bes-fork rect { fill:var(--lc-deep); stroke:currentColor; stroke-width:2; }
@@ -62,7 +62,7 @@ window.CracktroDeck.slide({
       font-size:19px; line-height:1.2; color:var(--lc-muted);
     }
     .lc-bes-branch strong { display:block; margin-bottom:5px; color:var(--lc-ink); font-size:22px; }
-    .lc-bes-branches, .lc-bes-boundary { opacity:0; transform:translateY(10px); transition:opacity .36s ease, transform .36s ease; }
+    .lc-bes-branches, .lc-bes-boundary { opacity:0; transform:translateY(10px); --cr-tween:opacity .36s ease, transform .36s ease; }
     .lc-bes-inference.is-shown .lc-bes-branches, .lc-bes-inference.is-shown .lc-bes-boundary { opacity:1; transform:none; }
     .lc-bes-inference .lc-bes-boundary {
       margin:16px 0 0; padding-top:12px; border-top:1px solid var(--lc-line);

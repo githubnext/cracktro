@@ -15,13 +15,13 @@
     .att-callout { display:grid; gap:14px; }
     .att-callout strong { color:var(--gold); font:700 29px/1.2 var(--mono); }
     .att-callout span { color:var(--muted); font-size:30px; }
-    .attention :is([data-reveal],[data-att],[data-head],[data-arch],[data-result],[data-trade]) { transition:opacity 240ms ease, transform 240ms ease; }
+    .attention :is([data-reveal],[data-att],[data-head],[data-arch],[data-result],[data-trade]) { --cr-tween:opacity 240ms ease, transform 240ms ease; }
     .attention .off { opacity:.12; transform:translateY(8px); }
     .att-title { display:grid; align-content:center; justify-items:start; gap:28px; padding:100px 140px; }
     .att-title h1 { max-width:1500px; }
     .att-title .paper { color:var(--gold); font:650 28px/1.2 var(--mono); }
-    @media (prefers-reduced-motion:reduce) { .attention :is([data-reveal],[data-att],[data-head],[data-arch],[data-result],[data-trade]) { transition:none; } }
-    .motion-off .attention .off,.still .attention .off { transition:none; }
+    @media (prefers-reduced-motion:reduce) { .attention :is([data-reveal],[data-att],[data-head],[data-arch],[data-result],[data-trade]) { --cr-tween:none; } }
+    .motion-off .attention .off,.still .attention .off { --cr-tween:none; }
   `;
   const theme = {
     base: [8, 18, 28],
@@ -58,6 +58,7 @@
     slides: { bibliography: false },
   } });
   window.CracktroDeck.create({
+    frameAnimations: true,
     scheme: "dark",
     sound,
     width: 1920,

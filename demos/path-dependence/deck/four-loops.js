@@ -4,11 +4,11 @@ window.CracktroDeck.slide({
   css: `
     .fl-root .pd-stage > svg { display: block; width: 100%; height: 100%; }
     .fl-surface { fill: var(--pd-panel-2); }
-    .fl-groove { fill: #02040a; transform-box: view-box; transform-origin: 0 360px; transition: transform 1.4s cubic-bezier(.4, 0, .3, 1), fill-opacity 1.4s ease; }
-    .fl-floor { transition: transform 1.4s cubic-bezier(.4, 0, .3, 1); }
+    .fl-groove { fill: #02040a; transform-box: view-box; transform-origin: 0 360px; --cr-tween: transform 1.4s cubic-bezier(.4, 0, .3, 1), fill-opacity 1.4s ease; }
+    .fl-floor { --cr-tween: transform 1.4s cubic-bezier(.4, 0, .3, 1); }
     .fl-rut { fill: none; stroke: var(--pd-path); stroke-width: 6; stroke-linecap: round; }
-    .fl-newp { transform-box: view-box; transform-origin: 0 360px; transition: transform 1.4s cubic-bezier(.4, 0, .3, 1); }
-    .fl-newf { transition: transform 1.4s cubic-bezier(.4, 0, .3, 1); }
+    .fl-newp { transform-box: view-box; transform-origin: 0 360px; --cr-tween: transform 1.4s cubic-bezier(.4, 0, .3, 1); }
+    .fl-newf { --cr-tween: transform 1.4s cubic-bezier(.4, 0, .3, 1); }
     .fl-new { fill: none; stroke: var(--pd-option); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 12; vector-effect: non-scaling-stroke; }
     .fl-flag { fill: var(--pd-option); }
     .fl-pole { stroke: var(--pd-option); stroke-width: 3; }
@@ -35,7 +35,7 @@ window.CracktroDeck.slide({
     .fl-dot { fill: none; stroke: var(--pd-ink); stroke-width: 12; stroke-linecap: round; stroke-dasharray: .001 .999; }
     .fl-fog ellipse { fill: var(--pd-imprint); opacity: .82; }
     .fl-fogk { fill: var(--pd-imprint); font: 800 22px/1 var(--display); }
-    .fl-ret { fill: none; stroke: var(--pd-path); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 14 10; transition: stroke-width 1.4s ease; }
+    .fl-ret { fill: none; stroke: var(--pd-path); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 14 10; --cr-tween: stroke-width 1.4s ease; }
     .fl-reth { fill: var(--pd-path); }
     .fl-retl { fill: var(--pd-path); font: 800 18px/1 var(--sans); }
     .fl-root[data-step="0"] .fl-groove { transform: scaleY(0.1); fill-opacity: 0.3; } .fl-root[data-step="0"] .fl-floor { transform: translateY(10px); }
@@ -56,22 +56,22 @@ window.CracktroDeck.slide({
     .fl-root[data-step="3"] .fl-ret { stroke-width: 9; }
     .fl-root[data-step="4"] .fl-ret { stroke-width: 11; }
     .fl-root[data-step="5"] .fl-ret { stroke-width: 11; }
-    .fl-root.active .fl-ret { animation: fl-flow 1.2s linear infinite; }
+    .fl-root.active .fl-ret { animation: fl-flow 1.2s linear infinite paused; }
     @keyframes fl-flow { to { stroke-dashoffset: -24; } }
     .fl-pay:not([data-on]), .fl-fogg:not([data-on]) { visibility: hidden; }
     .fl-pay[data-on]:not([data-now]) { opacity: .62; }
-    .fl-root.active .fl-cartm { animation: fl-roll 4s linear infinite; }
-    .fl-root.active .fl-dot { animation: fl-lap 4s linear infinite; }
-    .fl-root.active .fl-p1[data-now] .fl-pipe { stroke-dasharray: 1; animation: fl-draw 1.4s ease-out both; }
-    .fl-root.active .fl-p1[data-now] .fl-bolt { animation: fl-pop .4s ease-out both; animation-delay: 1.2s; }
-    .fl-root.active .fl-p2[data-now] .fl-plug { animation: fl-drop .6s cubic-bezier(.3, 1.4, .5, 1) both; }
+    .fl-root.active .fl-cartm { animation: fl-roll 4s linear infinite paused; }
+    .fl-root.active .fl-dot { animation: fl-lap 4s linear infinite paused; }
+    .fl-root.active .fl-p1[data-now] .fl-pipe { stroke-dasharray: 1; animation: fl-draw 1.4s ease-out both paused; }
+    .fl-root.active .fl-p1[data-now] .fl-bolt { animation: fl-pop .4s ease-out both paused; animation-delay: 1.2s; }
+    .fl-root.active .fl-p2[data-now] .fl-plug { animation: fl-drop .6s cubic-bezier(.3, 1.4, .5, 1) both paused; }
     .fl-root:is([data-step="0"], [data-step="1"], [data-step="2"]) .fl-polishg { visibility: hidden; }
     .fl-root:is([data-step="4"], [data-step="5"]) .fl-polishg { opacity: .62; }
-    .fl-root.active[data-step="3"] .fl-polish { stroke-dasharray: 1; animation: fl-draw 1.4s ease-out both; }
-    .fl-root.active .fl-shine { animation: fl-lap 1.6s linear infinite; }
-    .fl-root.active .fl-p4[data-now] .fl-sign { animation: fl-pop .6s ease-out both; }
-    .fl-root.active .fl-p4[data-on] .fl-walker { animation: fl-march 2.4s linear infinite; }
-    .fl-root.active .fl-fogg[data-on] .fl-fog { animation: fl-drift 5s ease-in-out infinite alternate; }
+    .fl-root.active[data-step="3"] .fl-polish { stroke-dasharray: 1; animation: fl-draw 1.4s ease-out both paused; }
+    .fl-root.active .fl-shine { animation: fl-lap 1.6s linear infinite paused; }
+    .fl-root.active .fl-p4[data-now] .fl-sign { animation: fl-pop .6s ease-out both paused; }
+    .fl-root.active .fl-p4[data-on] .fl-walker { animation: fl-march 2.4s linear infinite paused; }
+    .fl-root.active .fl-fogg[data-on] .fl-fog { animation: fl-drift 5s ease-in-out infinite alternate paused; }
     @keyframes fl-roll { from { transform: translateX(0); } to { transform: translateX(760px); } }
     @keyframes fl-lap { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -1; } }
     @keyframes fl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -80,7 +80,7 @@ window.CracktroDeck.slide({
     @keyframes fl-march { from { transform: translateX(0); } to { transform: translateX(40px); } }
     @keyframes fl-drift { from { transform: translateX(0); } to { transform: translateX(-40px); } }
     html.motion-off .fl-root *, .fl-root.cr-still * { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
-    @media (prefers-reduced-motion: reduce) { .fl-root * { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; } }
+    @media (prefers-reduced-motion: reduce) { .fl-root * { animation: none !important; } }
   `,
   build({ hbib, h, s, stepper, frame }) {
     const ret = "M1090 360 H1092 Q1110 360 1110 378 V452 Q1110 470 1092 470 H48 Q30 470 30 452 V372";

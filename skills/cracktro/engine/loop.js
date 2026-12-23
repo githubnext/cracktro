@@ -131,7 +131,7 @@ function graphSpec({ root, operators, version = 1, slides, transitions, tracks, 
 }
 
 /** Drive a paused graph from the slide clock; never start an independent playback clock. */
-export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false, steps,
+export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false, frameAnimations = false, steps,
   ambient = spec.ambient, ambientElements, ambientInputs, observations, starts = [] }) {
   const { graph, tracks, stillMs, endMs: cueEnd } = slideLoopDocuments(spec, "loop", ambient);
   const position = trackPosition(tracks);
@@ -207,6 +207,9 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
     }
   }
   return {
+    get held() {
+      return applied !== undefined && (stepMs ? applied === endMs / 1000 : applied === limit / 1000);
+    },
     tick(elapsedMs) {
       if (!pending) {
         if (flushOnTick) player.flush();
@@ -221,7 +224,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
           endMs = Math.max(stillMs, starts.length ? starts.at(-1) * 1000 + stepMs : 0);
           sample(reduced ? endMs : Math.min(endMs, ms), changed || (observations && requested === undefined) ? starts : undefined, motion);
           restoreSteps = false;
-        } else sample(reduced ? stillMs : Math.min(endMs ?? limit, ms), undefined, motion);
+        } else sample(reduced ? stillMs : Math.min(frameAnimations ? limit : endMs ?? limit, ms), undefined, motion);
       }
       return failure ? undefined : frame;
     },
@@ -231,7 +234,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
       const left = reduced ? 0 : (endMs ?? 0) - elapsedMs;
       if (left > 0) return left;
       const finalMs = reduced && !stepMs ? stillMs : endMs;
-      return applied === undefined || (finalMs !== undefined && applied !== finalMs / 1000) ||
+      return applied === undefined || (finalMs !== undefined && (frameAnimations && !reduced ? applied < finalMs / 1000 : applied !== finalMs / 1000)) ||
         (continuous && reduced && appliedMotion !== -1) ? 1 : 0;
     },
     still() {

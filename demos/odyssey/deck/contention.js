@@ -6,11 +6,11 @@ window.CracktroDeck.slide({
     svg .contention-bar {
       transform-box: fill-box;
       transform-origin: left center;
-      animation: contention-grow .64s cubic-bezier(.22,.7,.25,1) both;
+      animation: contention-grow .64s cubic-bezier(.22,.7,.25,1) both paused;
     }
     svg .contention-web {
       stroke-dasharray: 1;
-      animation: contention-draw .55s ease-out both;
+      animation: contention-draw .55s ease-out both paused;
     }
     svg .contention-tile { fill: var(--teal); fill-opacity: .64; }
     svg .contention-tile-deep { fill: var(--teal); }
@@ -124,11 +124,11 @@ window.CracktroDeck.slide({
     const webStep = range(2, Infinity);
     const visual = h("div", { class: "contention-visual" }, plot,
       h("span", { ...webStep, class: `${webStep.class} contention-description`, role: "img", "aria-label": web }));
-    const slide = frame("The shared link", "06 / Three apps at once", "Odyssey cut detail and dropped fewer frames",
+    const slide = frame("06 / Three apps at once", "Odyssey cut detail and dropped fewer frames",
       "The same test link, three ways to estimate what each app can use.",
       visual, [hbib("odyssey", "Noble et al."), " · Figures 13–14 · Five trials per policy · 1997 NetBSD prototype"], 2);
     return {
-      ...slide,
+      group: "The shared link", ...slide,
       notes: "What: Compare each policy’s video fidelity and dropped frames on the same programmed link trace.\nWhy: The policy that estimated each app’s share had the lowest video fidelity and fewest drops; the Web still missed its solo target.\nWhen: Name the estimators, reveal the video comparison, then follow the Web’s remaining gap.",
     };
   },

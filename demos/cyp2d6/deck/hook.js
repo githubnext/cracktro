@@ -8,25 +8,25 @@ window.CracktroDeck.slide({
   scope:true,
   css:`
     .hook-stage { width:100%; height:100%; min-height:0; }
-    .hook-nm, .hook-im { opacity:0; transition:transform .42s ease-out, opacity .28s; }
+    .hook-nm, .hook-im { opacity:0; --cr-tween:transform .42s ease-out, opacity .28s; }
     .hook-nm { transform:translateX(70px); }
     .hook-im { transform:translateX(-70px); }
     .hook-stage:is([data-step="1"], [data-step="2"]) :is(.hook-nm, .hook-im) { opacity:1; transform:none; }
     .hook-stage[data-step="2"] .hook-im { transform:translate(-52px, 110px); transition-delay:.3s; }
     .hook-stage[data-step="2"] .hook-nm { transform:translateX(-148px); transition-delay:.3s; }
-    .hook-pin { transition:transform .52s cubic-bezier(.5,0,.75,.45); }
+    .hook-pin { --cr-tween:transform .52s cubic-bezier(.5,0,.75,.45); }
     .hook-stage[data-step="2"] .hook-pin { transform:translateY(302px); transition-delay:.2s; }
-    .hook-ruler { opacity:0; transform:translateY(44px); transition:transform .42s ease-out, opacity .28s; }
+    .hook-ruler { opacity:0; transform:translateY(44px); --cr-tween:transform .42s ease-out, opacity .28s; }
     .hook-stage[data-step="2"] .hook-ruler { opacity:1; transform:none; }
-    .hook-bit { transition:transform .38s ease, opacity .38s; transform-box:fill-box; transform-origin:center; }
+    .hook-bit { --cr-tween:transform .38s ease, opacity .38s; transform-box:fill-box; transform-origin:center; }
     .hook-stage[data-step="2"] .hook-bit { transition-delay:.74s; opacity:.78; }
     .hook-stage[data-step="2"] .hook-left { transform:translate(-2px, 112px) rotate(-9deg); }
     .hook-stage[data-step="2"] .hook-right { transform:translate(22px, 132px) rotate(13deg); }
-    .hook-ghost, .hook-fork { transition:opacity .28s; }
+    .hook-ghost, .hook-fork { --cr-tween:opacity .28s; }
     .hook-fork { opacity:0; }
     .hook-stage[data-step="1"] .hook-fork { opacity:1; transition-delay:.3s; }
     .hook-stage[data-step="2"] .hook-ghost { opacity:0; }
-    .hook-result { opacity:0; transform:translateY(28px); transition:transform .34s ease-out, opacity .3s; }
+    .hook-result { opacity:0; transform:translateY(28px); --cr-tween:transform .34s ease-out, opacity .3s; }
     .hook-stage[data-step="2"] .hook-result { opacity:1; transform:none; transition-delay:.9s; }
   `,
   build({ h, s, uid, url, stepper, cypHead, cypFoot }) {

@@ -81,7 +81,7 @@
     .tg-node-label { font:700 24px system-ui,sans-serif; }
     .tg-wire { fill:none; stroke:#155276; stroke-width:5; }
     .tg-struct { stroke:#9d4418; stroke-dasharray:.13 .09; }
-    .tg-draw { animation:tg-ink 410ms ease-out both; }
+    .tg-draw { animation: tg-ink 410ms ease-out both paused; }
     .tg-edge-label { fill:#163f58; font:700 17px ui-monospace,monospace; }
     @keyframes tg-ink { from { opacity:.15; stroke-dasharray:1; stroke-dashoffset:1; } to { opacity:1; stroke-dashoffset:0; } }
     .tg-status { min-height:80px; color:#102d48; font-size:32px; font-weight:690; }
@@ -100,7 +100,7 @@
     .tg-dot.rec { background:#155276; }
     .tg-dot-label { position:absolute; top:-54px; transform:translateX(-50%); white-space:nowrap; font-size:25px; font-weight:700; }
     .tg-mark { position:absolute; top:-3px; height:12px; background:#155276; transform-origin:left;
-      animation:tg-grow 540ms ease-out both; }
+      animation: tg-grow 540ms ease-out both paused; }
     .tg-axis { display:flex; justify-content:space-between; margin:-7px 40px 0 310px; font-size:23px; color:#435b70; }
     @keyframes tg-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .tg-map { margin:95px 0 60px; display:grid; grid-template-columns:1fr 300px 1.15fr; align-items:center; gap:28px; }
@@ -125,6 +125,7 @@
     },
   } });
   window.CracktroDeck.create({
+    frameAnimations: true,
     width: 1920, height: 1080, css, scheme: "light",
     sound,
     skins: { academic: { ...academic, sound: { ui: 0 } } }, skin: "academic",

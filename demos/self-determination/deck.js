@@ -20,8 +20,8 @@
     .sdt .sdt-foot { padding-top:12px; border-top:2px solid var(--rule); color:var(--muted); }
     .sdt .sdt-cover { display:grid; grid-template-columns:.94fr 1.06fr; align-items:center; gap:65px; grid-row:1/3; }
     .sdt .sdt-cover-art { width:100%; height:100%; min-height:0; }
-    .sdt.cr-still *, .motion-off .sdt * { animation:none !important; transition:none !important; }
-    @media (prefers-reduced-motion:reduce) { .sdt * { animation:none !important; transition:none !important; } }
+    .sdt.cr-still *, .motion-off .sdt * { animation:none !important; --cr-tween:none !important; }
+    @media (prefers-reduced-motion:reduce) { .sdt * { animation:none !important; --cr-tween:none !important; } }
   `;
 
   const head = (h, kicker, heading, lead) => h("header", {},
@@ -43,6 +43,7 @@
     } });
   }
   create({
+    frameAnimations: true,
     width:1920, height:1080, scheme:"light", css, autoStep:false,
     sound:carbonCopy(),
     skins:{ academic:{ ...skins.academic, sound:{ ui:0 } } }, skin:"academic",

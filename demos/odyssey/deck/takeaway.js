@@ -9,23 +9,23 @@ window.CracktroDeck.slide({
     },
   },
   css: `
-    svg .takeaway-motion { transition: transform .68s cubic-bezier(.22,.7,.25,1), opacity .68s ease; }
+    svg .takeaway-motion { --cr-tween: transform .68s cubic-bezier(.22,.7,.25,1), opacity .68s ease; }
     [data-step="1"] svg .takeaway-trim { transform: translateY(36px); opacity: 0; }
     [data-step="1"] svg .takeaway-tile { transform: translate(var(--tile-x), var(--tile-y)); }
-    svg .takeaway-pop { animation: takeaway-arrive .48s ease-out both; }
+    svg .takeaway-pop { animation: takeaway-arrive .48s ease-out both paused; }
     svg .takeaway-heavy { stroke-width: 6px; }
     svg .takeaway-tag { font-size: 20px; }
     .takeaway-footer { display: grid; align-items: center; }
     .takeaway-footer > span { grid-area: 1 / 1; }
     .takeaway-close { color: var(--ink); font: 700 31px/1.1 Georgia, serif; text-transform: none; letter-spacing: normal; }
-    .takeaway-close[aria-hidden="false"] { animation: takeaway-arrive .48s ease-out both; }
+    .takeaway-close[aria-hidden="false"] { animation: takeaway-arrive .48s ease-out both paused; }
     .ody-show[aria-hidden="true"] .takeaway-pop,
     .cr-still :is(.takeaway-pop,.takeaway-close[aria-hidden="false"]),
     html.motion-off :is(.takeaway-pop,.takeaway-close[aria-hidden="false"]) { animation: none; }
-    .cr-still svg .takeaway-motion, html.motion-off svg .takeaway-motion { transition: none; }
+    .cr-still svg .takeaway-motion, html.motion-off svg .takeaway-motion { --cr-tween: none; }
     @media (prefers-reduced-motion: reduce) {
       svg .takeaway-pop, .takeaway-close[aria-hidden="false"] { animation: none; }
-      svg .takeaway-motion { transition: none; }
+      svg .takeaway-motion { --cr-tween: none; }
     }
     @keyframes takeaway-arrive { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
   `,
@@ -79,7 +79,7 @@ window.CracktroDeck.slide({
     const footer = h("span", { class: "takeaway-footer" },
       h("span", range(0, 0), "Room prompt: The link tightens. What should each app keep?"),
       h("span", { ...range(1, 1), class: "ody-show takeaway-close" }, "Share the estimate. Leave the cuts to the apps."));
-    return frame("The shared link", "Hypothetical design exercise", "The OS estimates; apps decide",
-      "A live call protects time. A map protects the overview.", visual, footer, 1);
+    return { group: "The shared link", ...frame("Hypothetical design exercise", "The OS estimates; apps decide",
+      "A live call protects time. A map protects the overview.", visual, footer, 1) };
   },
 });

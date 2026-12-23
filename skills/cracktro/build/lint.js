@@ -855,6 +855,9 @@ function lintCssBlock(cssText, {
     if (animations) for (const prop of ["animation", "animation-name", "animation-duration", "transition", "transition-duration"]) {
       const value = decls.get(prop)?.replace(/\s*!important\s*$/i, "");
       if (!value || /^(none|initial|unset|revert|inherit)$/i.test(value)) continue;
+      // A paused keyframe effect has no advancing clock. Check every item in a list.
+      if (prop === "animation" && !decls.has("animation-play-state") &&
+          splitSelectors(value).every(item => /(?:^|\s)paused$/i.test(item))) continue;
       const times = value.match(/(?:\d*\.)?\d+m?s\b/gi);
       if (times?.every(time => parseFloat(time) === 0) || value === "0") continue;
       addFinding(findings, {
@@ -1619,7 +1622,9 @@ export function lintDeck(deck, slides, options = {}) {
         const solo = spec?.solo === true
           || configuredSolo
           || ["title", "finale"].includes(band.band);
-        if (!solo && !plannedBands.has(band.band) && (band.slides.length < 3 || band.slides.length > 7)) {
+        const header = Array.isArray(spec) ? spec[2] : spec?.id;
+        const planned = plannedBands.has(band.band) || (typeof header === "string" && plannedBands.has(header));
+        if (!solo && !planned && (band.slides.length < 3 || band.slides.length > 7)) {
           addFinding(findings, {
             rule: "deck/band-size",
             severity: "warning",

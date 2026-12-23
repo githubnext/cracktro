@@ -28,8 +28,8 @@ window.CracktroDeck.slide({
         disc(1184, 375, 22, "orange"), text(1001, 436, "Warden serves that request"),
         mono(1001, 475, "TYPE-SPECIFIC ACCESS")]),
     ], { "data-ody-summary": "The RPC log records passive traffic observations. The viceroy estimates total bandwidth and available shares. A crossing triggers an upcall; the application picks fidelity and the warden implements type-specific access. This estimate is not a reservation." });
-    return frame("The design", "02 / The division of labor", "Share the estimate, not the policy",
+    return { group: "The design", ...frame("02 / The division of labor", "Share the estimate, not the policy",
       "One monitor sees the shared link. Each app registers the range it can tolerate.", visual,
-      "Mechanism schematic · pipe widths are not allocations · notification is not a guarantee", 2);
+      "Mechanism schematic · pipe widths are not allocations · notification is not a guarantee", 2) };
   },
 });

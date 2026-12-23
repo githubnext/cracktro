@@ -7,22 +7,22 @@ window.CracktroDeck.slide({
     .int4-workbench .cr-compare-art svg { width: 100%; height: 420px; }
     .int4-workbench .cr-compare-side > .cr-live { display: none; }
     .int4-workbench [data-compare-id="after"] { order: -1; }
-    .factory svg .int4-cell { transition: fill .6s ease .3s; }
+    .factory svg .int4-cell { --cr-tween: fill .6s ease .3s; }
     .factory svg .int4-copy {
       transform: translate(0, 0); opacity: 1;
-      transition: transform .8s cubic-bezier(.5,0,.2,1), opacity .3s ease .7s;
+      --cr-tween: transform .8s cubic-bezier(.5,0,.2,1), opacity .3s ease .7s;
     }
     .factory svg .int4-read {
       d: var(--separate); fill: none; stroke: var(--old); stroke-width: 5; stroke-linecap: round;
-      transition: d .8s cubic-bezier(.5,0,.2,1), stroke .6s ease;
+      --cr-tween: d .8s cubic-bezier(.5,0,.2,1), stroke .6s ease;
     }
     .factory svg .int4-beam {
       d: var(--separate); fill: none; stroke: var(--old); stroke-width: 4; stroke-dasharray: 10 9;
-      transition: d .8s cubic-bezier(.5,0,.2,1) .25s, stroke .6s ease .25s, stroke-dasharray .6s ease .25s, stroke-width .6s ease .25s;
+      --cr-tween: d .8s cubic-bezier(.5,0,.2,1) .25s, stroke .6s ease .25s, stroke-dasharray .6s ease .25s, stroke-width .6s ease .25s;
     }
-    .factory svg .int4-stamp { opacity: .35; transition: opacity .4s ease .8s; }
+    .factory svg .int4-stamp { opacity: .35; --cr-tween: opacity .4s ease .8s; }
     .factory svg .int4-count-after { opacity: 0; }
-    .factory svg .int4-count-after, .factory svg .int4-count-before { transition: opacity .35s ease .45s; }
+    .factory svg .int4-count-after, .factory svg .int4-count-before { --cr-tween: opacity .35s ease .45s; }
     .factory svg .int4-copy[data-kept] { transform-box: fill-box; transform-origin: center; }
     .int4-workbench [data-compare-step]:not([data-compare-step="0"]) .int4-copy { transform: translate(0, var(--merge)); }
     .int4-workbench [data-compare-step]:not([data-compare-step="0"]) .int4-copy[data-kept] { transform: translate(0, var(--merge)) scale(1.3); }
@@ -36,8 +36,8 @@ window.CracktroDeck.slide({
     .int4-workbench [data-compare-step]:not([data-compare-step="0"]) .int4-count-before { opacity: 0; }
     .int4-workbench [data-compare-step]:not([data-compare-step="0"]) .int4-count-after { opacity: 1; }
     .factory svg .int4-bar { transform-box: fill-box; transform-origin: center bottom; }
-    .factory svg .int4-bar-after { transform: scaleY(0); transition: transform .8s cubic-bezier(.15,.55,.18,1); }
-    .factory svg .int4-bar-after-label { opacity: 0; transition: opacity .3s ease .6s; }
+    .factory svg .int4-bar-after { transform: scaleY(0); --cr-tween: transform .8s cubic-bezier(.15,.55,.18,1); }
+    .factory svg .int4-bar-after-label { opacity: 0; --cr-tween: opacity .3s ease .6s; }
     .int4-workbench [data-compare-step="2"] .int4-bar-after { transform: scaleY(1); }
     .int4-workbench [data-compare-step="2"] .int4-bar-after-label { opacity: 1; }
     .factory svg .int4-big { font: 700 34px system-ui, sans-serif; fill: var(--ink); }
@@ -45,9 +45,9 @@ window.CracktroDeck.slide({
     .factory svg .int4-tag.old { fill: var(--old); }
     .factory svg .int4-tag.new { fill: var(--active); }
     .factory.still *, .still .int4-workbench *, .motion-off .int4-workbench *, .int4-workbench .cr-still * {
-      transition: none !important;
+      --cr-tween: none !important;
     }
-    @media (prefers-reduced-motion: reduce) { .int4-workbench * { transition: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .int4-workbench * { --cr-tween: none !important; } }
   `,
   build({ h, s, compare, scene, node, label }) {
     const rows = Array.from({ length: 8 }, (_, i) => 74 + i * 48);

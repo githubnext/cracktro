@@ -29,6 +29,7 @@ function factorySound() {
 }
 
 window.CracktroDeck.create({
+  frameAnimations: true,
   sound: factorySound(),
   animationLoops: 1,
   solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },
@@ -85,7 +86,7 @@ window.CracktroDeck.create({
     .factory-proof > * { grid-area: 1 / 1; }
     .factory-proof > [aria-hidden="true"] { visibility: hidden; }
     .factory-proof .factory-bar { transform-box: fill-box; transform-origin: left center; }
-    .factory[data-beat="2"] .factory-bar { animation: factory-bar-in .6s cubic-bezier(.15,.55,.18,1) both; }
+    .factory[data-beat="2"] .factory-bar { animation: factory-bar-in .6s cubic-bezier(.15,.55,.18,1) both paused; }
     .factory-result { position: relative; min-width: 0; align-self: stretch; padding: 24px 0 0 32px; border-left: 1px solid var(--rule); }
     .factory[data-beat="2"] .factory-result::before {
       content: ""; position: absolute; inset: 0 auto 0 -1px; width: 3px; background: var(--active);
@@ -93,7 +94,7 @@ window.CracktroDeck.create({
     }
     .factory-result h3 { margin: 0 0 18px; font-size: 38px; line-height: 1.08; letter-spacing: -.035em; }
     .factory-beat-copy { display: grid; min-height: 256px; }
-    .factory-beat-copy > * { grid-area: 1 / 1; align-self: start; transition: opacity .22s ease, transform .28s ease; }
+    .factory-beat-copy > * { grid-area: 1 / 1; align-self: start; --cr-tween: opacity .22s ease, transform .28s ease; }
     .factory-beat-copy > [aria-hidden="true"] { opacity: 0; transform: translateY(14px); visibility: hidden; }
     .factory-result strong { display: block; color: var(--active); font-size: 62px; line-height: 1.06; letter-spacing: -.06em; margin: 0 0 18px; }
     .factory-result .factory-metaphor { margin-top: 21px; color: var(--dim); font-size: 24px; }
@@ -117,7 +118,7 @@ window.CracktroDeck.create({
     .factory svg .shell { fill: var(--panel); stroke: var(--active); stroke-width: 4; }
     @keyframes factory-bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
     @media (prefers-reduced-motion: reduce) {
-      .factory-beat-copy > * { transition: none; }
+      .factory-beat-copy > * { --cr-tween: none; }
       .factory[data-beat="2"] .factory-bar { animation: none; }
     }
   `,

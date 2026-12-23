@@ -4,20 +4,20 @@ window.CracktroDeck.slide({
   css: `
     /* Release workflow: YAML excerpt on the left lights the lines each stage of the job graph on the right uses */
     .ct-rw { display: grid; grid-template-columns: 600px minmax(0, 1fr); gap: 0 56px; align-items: start; }
-    .ct-rw [data-step] { transition: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.2,1), visibility 0s linear 0s; }
-    .ct-rw .cr-reveal-item.cr-reveal-future { opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .3s ease, transform .3s ease, visibility 0s linear .3s; }
+    .ct-rw [data-step] { --cr-tween: opacity .45s ease, transform .45s cubic-bezier(.2,.9,.2,1), visibility 0s linear 0s; }
+    .ct-rw .cr-reveal-item.cr-reveal-future { opacity: 0; visibility: hidden; transform: translateY(12px); --cr-tween: opacity .3s ease, transform .3s ease, visibility 0s linear .3s; }
     .ct-rw-yml { padding: 20px 22px 22px; border: 1px solid #3d444d; border-radius: 18px; background: #0d1117e8; display: grid; gap: 2px; }
     .ct-rw-name { display: flex; gap: 18px; align-items: baseline; margin: 0 0 10px 12px; }
     .ct-rw-name code { font: 500 22px/1.2 var(--mono); color: #f0f6fc; }
     .ct-rw-name span { font: 500 15px/1.2 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #9198a1; }
-    .ct-rw-ln { padding: 1px 12px; border-radius: 8px; font: 400 20px/1.5 var(--mono); color: #9198a1; white-space: pre; transition: background .4s, color .4s; }
-    .ct-rw-ln b { font-weight: 600; color: #c9d1d9; transition: color .4s; }
+    .ct-rw-ln { padding: 1px 12px; border-radius: 8px; font: 400 20px/1.5 var(--mono); color: #9198a1; white-space: pre; --cr-tween: background .4s, color .4s; }
+    .ct-rw-ln b { font-weight: 600; color: #c9d1d9; --cr-tween: color .4s; }
     :is([data-step="1"] [data-k~="1"], [data-step="2"] [data-k~="2"], [data-step="3"] [data-k~="3"], [data-step="4"] [data-k~="4"]) {
       background: color-mix(in srgb, var(--ac) 20%, transparent); color: #f0f6fc; }
     :is([data-step="1"] [data-k~="1"], [data-step="2"] [data-k~="2"], [data-step="3"] [data-k~="3"], [data-step="4"] [data-k~="4"]) b { color: var(--ac); }
     .ct-rw-flow { display: grid; gap: 18px; }
     .ct-rw-stage { position: relative; display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: center;
-      padding: 16px 22px; border: 1px solid #3d444d; border-radius: 16px; background: #151b23e0; transition: border-color .4s, box-shadow .4s; }
+      padding: 16px 22px; border: 1px solid #3d444d; border-radius: 16px; background: #151b23e0; --cr-tween: border-color .4s, box-shadow .4s; }
     .ct-rw-stage + .ct-rw-stage::before { content: "↓"; position: absolute; left: 86px; top: -22px; font: 700 22px/1 var(--mono); color: #9198a1; }
     :is([data-step="1"] [data-s="1"], [data-step="2"] [data-s="2"], [data-step="3"] [data-s="3"], [data-step="4"] [data-s="4"]) {
       border-color: var(--ac); box-shadow: 0 0 0 2px var(--ac), 0 14px 40px #000a; }
@@ -32,7 +32,7 @@ window.CracktroDeck.slide({
     .ct-rw-stop { margin-top: 6px; font: 500 17px/1.3 var(--mono); color: #ff7b72; }
     .ct-rw-note { margin: 0 0 0 12px; font: 400 16px/1.4 var(--mono); letter-spacing: .04em; color: #9198a1; }
     @media (prefers-reduced-motion: reduce) {
-      .ct-rw [data-step], .ct-rw .cr-reveal-item.cr-reveal-future, .ct-rw-ln, .ct-rw-stage { transition: none; transform: none; }
+      .ct-rw [data-step], .ct-rw .cr-reveal-item.cr-reveal-future, .ct-rw-ln, .ct-rw-stage { --cr-tween: none; transform: none; }
     }
   `,
   build: ({ h, head, em, at, steps }) => {

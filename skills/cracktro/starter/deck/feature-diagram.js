@@ -17,9 +17,9 @@ window.CracktroDeck.slide({
     .ct-fd-wire.loop { --c: #f0883e; }
     .ct-fd-wire.done { --c: #3fb950; }
     .ct-fd-wire path { fill: none; stroke: var(--c); stroke-width: var(--w); stroke-linecap: round; stroke-linejoin: round; }
-    .ct-fd-wire .ln { stroke-dasharray: var(--len); stroke-dashoffset: 0; transition: stroke-dashoffset .8s cubic-bezier(.4, 0, .2, 1); }
-    .ct-fd-wire .hd { transition: opacity .25s .6s; }
-    .ct-fd-card { --c: #8b949e; position: absolute; box-sizing: border-box; display: grid; align-content: center; gap: 6px; padding: 14px 18px; border: 2px solid color-mix(in srgb, var(--c) 45%, #30363d); border-radius: 18px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, #0d1117), #0d1117 75%); transition: opacity .5s, transform .5s cubic-bezier(.2, .8, .2, 1), border-color .5s, box-shadow .5s; }
+    .ct-fd-wire .ln { stroke-dasharray: var(--len); stroke-dashoffset: 0; --cr-tween: stroke-dashoffset .8s cubic-bezier(.4, 0, .2, 1); }
+    .ct-fd-wire .hd { --cr-tween: opacity .25s .6s; }
+    .ct-fd-card { --c: #8b949e; position: absolute; box-sizing: border-box; display: grid; align-content: center; gap: 6px; padding: 14px 18px; border: 2px solid color-mix(in srgb, var(--c) 45%, #30363d); border-radius: 18px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, #0d1117), #0d1117 75%); --cr-tween: opacity .5s, transform .5s cubic-bezier(.2, .8, .2, 1), border-color .5s, box-shadow .5s; }
     .ct-fd-card.agent { --c: var(--ac); } .ct-fd-card.ci { --c: #d2a8ff; } .ct-fd-card.person { --c: #e3b341; } .ct-fd-card.done { --c: #3fb950; } .ct-fd-card.loop { --c: #f0883e; }
     .ct-fd-card.repo { padding: 0 16px; border-radius: 12px; border-width: 1px; }
     .ct-fd-card.repo .ct-fd-title { font: 500 20px/1 var(--mono); color: #c9d1d9; }
@@ -27,9 +27,9 @@ window.CracktroDeck.slide({
     .ct-fd-role::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c); }
     .ct-fd-title { font: 600 30px/1.1 var(--sans); color: #e6edf3; }
     .ct-fd-detail { font: 400 18px/1.2 var(--sans); color: #8b949e; }
-    .ct-fd-lbl { --c: #8b949e; position: absolute; translate: -50% -50%; padding: 4px 10px; border: 1px solid var(--c); border-radius: 999px; background: #0d1117; font: 500 14px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: var(--c); transition: opacity .4s .5s; }
+    .ct-fd-lbl { --c: #8b949e; position: absolute; translate: -50% -50%; padding: 4px 10px; border: 1px solid var(--c); border-radius: 999px; background: #0d1117; font: 500 14px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; color: var(--c); --cr-tween: opacity .4s .5s; }
     .ct-fd-lbl.loop { --c: #f0883e; } .ct-fd-lbl.done { --c: #3fb950; }
-    .ct-fd-pulse { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px 3px var(--c); offset-anchor: 50% 50%; offset-rotate: 0deg; animation: ct-fd-run var(--t) linear infinite; animation-delay: var(--d, 0s); transition: opacity .4s .8s; }
+    .ct-fd-pulse { position: absolute; left: 0; top: 0; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 14px 3px var(--c); offset-anchor: 50% 50%; offset-rotate: 0deg; animation: ct-fd-run var(--t) linear infinite paused; animation-delay: var(--d, 0s); --cr-tween: opacity .4s .8s; }
     .ct-fd-pulse.loop { --c: #f0883e; } .ct-fd-pulse.done { --c: #3fb950; } .ct-fd-pulse.human { --c: #e6edf3; } .ct-fd-pulse.agent, .ct-fd-pulse:not(.loop, .done, .human) { --c: #79c0ff; }
     @keyframes ct-fd-run { from { offset-distance: 0%; } to { offset-distance: 100%; } }
     .ct-fd .cr-reveal-item:is(.cr-reveal-future, .cr-reveal-current, .cr-reveal-previous) { outline: none; transform: none; }
@@ -39,7 +39,7 @@ window.CracktroDeck.slide({
     .ct-fd .ct-fd-wire.cr-reveal-future .hd { opacity: 0; }
     .ct-fd .ct-fd-card.cr-reveal-current { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 18px 60px -16px var(--c); }
     @media (prefers-reduced-motion: reduce) {
-      .ct-fd :is(.ct-fd-card, .ct-fd-lbl, .ct-fd-wire .ln, .ct-fd-wire .hd) { transition: none; }
+      .ct-fd :is(.ct-fd-card, .ct-fd-lbl, .ct-fd-wire .ln, .ct-fd-wire .hd) { --cr-tween: none; }
       .ct-fd-pulse { display: none; }
     }
   `,

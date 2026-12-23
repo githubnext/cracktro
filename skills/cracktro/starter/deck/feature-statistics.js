@@ -27,7 +27,7 @@ window.CracktroDeck.slide({
     .ct-stat-track::after { content: ""; position: absolute; left: 50%; top: -5px; height: 32px; border-left: 2px solid white; }
     .ct-stat-track i { position: absolute; height: 100%; border-radius: inherit; background: var(--ink); }
     @media (prefers-reduced-motion: no-preference) {
-      .ct-stat-track i { transition: left .45s, width .45s, background .45s; }
+      .ct-stat-track i { --cr-tween: left .45s, width .45s, background .45s; }
     }
     .ct-statistics footer { display: flex; align-items: center; gap: 24px; font-size: 26px; }
     .ct-statistics button { cursor: pointer; background: var(--ac); color: #0d1117; font: 600 26px var(--sans);
@@ -117,7 +117,7 @@ window.CracktroDeck.slide({
         h("footer", {}, playback, advance, rewind, status)));
     const lesson = "Hard pull requests get extra review more often. The observed same-day merge rate looks worse with extra review, yet assigning each PR both ways in the model shows a benefit. Differences are in percentage points (pp).";
     const { CracktroSim } = window;
-    let current, round, timer, playing, reduced, paired = false;
+    let current, round, playing, paired = false, elapsed = 0, nextRound;
     /** @type {CracktroDeck.Slide} */
     const slide = {
       id: "feature-statistics", group: "features", el, steps: () => [0, 0],
@@ -131,8 +131,8 @@ When: The six rounds loop at half a second per round unless reduced motion is en
       enter() {
         if (!CracktroSim) return;
         current = null;
-        reduced = window.CracktroDeck.reducedMotion();
-        setPlaying(!reduced);
+        elapsed = 0;
+        setPlaying(!window.CracktroDeck.reducedMotion());
         lock(true);
         paired = false;
         round = 0;
@@ -143,6 +143,13 @@ When: The six rounds loop at half a second per round unless reduced motion is en
         readings.forEach((cell, i) => { cell.textContent = questions[i][2]; });
       },
       leave() { current = null; setPlaying(false); lock(true); },
+      loop: { bindings: { "--round-ms": "t * 1000" } },
+      tick(_, frame) {
+        elapsed = frame.values["--round-ms"];
+        if (!playing) return;
+        if (window.CracktroDeck.reducedMotion()) return setPlaying(false);
+        if (elapsed >= nextRound) void show(round % checks.length + 1);
+      },
     };
     if (!CracktroSim) {
       advance.hidden = rewind.hidden = flip.hidden = playback.hidden = true;
@@ -150,14 +157,7 @@ When: The six rounds loop at half a second per round unless reduced motion is en
       return slide;
     }
     function schedule() {
-      window.clearTimeout(timer);
-      if (!playing || !current || !round) return;
-      timer = window.setTimeout(() => {
-        const previous = reduced;
-        reduced = window.CracktroDeck.reducedMotion();
-        if (reduced && !previous) return setPlaying(false);
-        return show(round % checks.length + 1);
-      }, 500);
+      nextRound = playing && current && round ? elapsed + 500 : Infinity;
     }
     function setPlaying(active) {
       playing = active;
@@ -213,7 +213,7 @@ When: The six rounds loop at half a second per round unless reduced motion is en
     async function show(step) {
       const sims = current;
       if (!sims) return;
-      window.clearTimeout(timer);
+      nextRound = Infinity;
       lock(true);
       round = 0;
       try {

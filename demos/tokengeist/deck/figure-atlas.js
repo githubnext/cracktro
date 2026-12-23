@@ -19,7 +19,7 @@
     .atlas-print { flex:none; position:relative; line-height:0; border:1px solid #9db0bf; background:#fff; }
     .atlas-print img { width:100%; height:100%; display:block; object-fit:contain; }
     .atlas-focus { position:absolute; box-sizing:border-box; pointer-events:none;
-      animation:atlas-focus-in 420ms ease-out both; }
+      animation: atlas-focus-in 420ms ease-out both paused; }
     .atlas-focus i { position:absolute; width:15px; height:15px; border:0 solid #983c13; }
     .atlas-focus i:nth-child(1) { top:0; left:0; border-top-width:4px; border-left-width:4px; }
     .atlas-focus i:nth-child(2) { top:0; right:0; border-top-width:4px; border-right-width:4px; }
@@ -46,19 +46,19 @@
     .atlas-gain p > b { text-align:right; }
     .atlas-gain i { display:block; background:#edf2f7; }
     .atlas-gain span { display:block; height:18px; background:#155276;
-      animation:atlas-bar-in 480ms ease-out both; transform-origin:left; }
+      animation: atlas-bar-in 480ms ease-out both paused; transform-origin:left; }
     .atlas-gain p:last-of-type span { background:#9d4418; }
     .atlas-gain small { font-size:20px; color:#435b70; }
     @keyframes atlas-bar-in { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .atlas-graphic { width:100%; max-height:218px; display:block; }
     .atlas-graphic text { fill:#102d48; font:700 21px system-ui,sans-serif; }
     .atlas-graphic .atlas-path { fill:none; stroke:#155276; stroke-width:5; stroke-linecap:round;
-      stroke-dasharray:1; animation:atlas-path-in 500ms ease-out both; }
+      stroke-dasharray:1; animation: atlas-path-in 500ms ease-out both paused; }
     .atlas-graphic .atlas-path-muted { fill:none; stroke:#849aab; stroke-width:4; stroke-dasharray:8 8; }
     .atlas-graphic .atlas-counter { stroke:#9d4418; }
     .atlas-graphic .atlas-counter-text { fill:#9d4418; }
     .atlas-graphic .atlas-axis { fill:none; stroke:#8297a9; stroke-width:2; }
-    .atlas-bar-mark { transform-box:fill-box; transform-origin:bottom; animation:atlas-bar-up 480ms ease-out both; }
+    .atlas-bar-mark { transform-box:fill-box; transform-origin:bottom; animation: atlas-bar-up 480ms ease-out both paused; }
     .atlas-graphic.atlas-panel { max-height:310px; }
     .atlas-panel .atlas-panel-label { font-size:22px; }
     .atlas-panel .atlas-panel-scale { font-size:17px; }

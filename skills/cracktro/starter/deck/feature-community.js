@@ -118,8 +118,9 @@ window.CracktroDeck.slide({
       enter() {
         wall.reset?.();
       },
-      tick(t) {
-        wall.tick?.(t);
+      loop: { bindings: { "--wall-ms": "t * 1000" } },
+      tick(_, frame) {
+        wall.tick?.(frame.values["--wall-ms"]);
       },
     };
   },

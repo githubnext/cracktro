@@ -20,7 +20,7 @@ window.CracktroDeck.slide({
     .bottleneck-slide .comparison-stage { width:100%; height:620px; margin-top:10px; }
     .bottleneck-slide .comparison-stage svg { width:100%; height:100%; }
     .bottleneck-slide .comparison-stage text { paint-order:stroke; stroke:#102740; stroke-width:6px; stroke-linejoin:round; }
-    .bottleneck-slide .dependency { stroke-dasharray:12 8; animation:dependency-flow 1.4s linear 2; }
+    .bottleneck-slide .dependency { stroke-dasharray:12 8; animation: dependency-flow 1.4s linear 2 paused; }
     @keyframes dependency-flow { from { stroke-dashoffset:40; } to { stroke-dashoffset:0; } }
     .still .bottleneck-slide .dependency, .motion-off .bottleneck-slide .dependency { animation:none; }
     @media (prefers-reduced-motion:reduce) { .bottleneck-slide .dependency { animation:none; } }

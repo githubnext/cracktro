@@ -13,18 +13,18 @@ window.CracktroDeck.slide({
     .attention-example button:focus-visible { outline:4px solid #ffd166; outline-offset:4px; }
     .attention-example .att-stage { height:610px; }
     .attention-example .att-stage text { paint-order:stroke; stroke:#102740; stroke-width:6px; stroke-linejoin:round; }
-    .attention-example .att-stream { transition:stroke-width 600ms ease; }
-    .attention-example .att-query { transition:x2 600ms ease, y2 600ms ease; }
-    .attention-example .att-bar { transition:width 600ms ease; transform-box:fill-box; transform-origin:left center; }
+    .attention-example .att-stream { --cr-tween:stroke-width 600ms ease; }
+    .attention-example .att-query { --cr-tween:x2 600ms ease, y2 600ms ease; }
+    .attention-example .att-bar { --cr-tween:width 600ms ease; transform-box:fill-box; transform-origin:left center; }
     .attention-example [data-beat] { visibility:hidden; }
-    .attention-example [data-beat].active { visibility:visible; animation:att-appear 600ms ease-out both; }
-    .attention-example [data-beat].active .att-bar { animation:att-grow 600ms ease-out both; }
+    .attention-example [data-beat].active { visibility:visible; animation: att-appear 600ms ease-out both paused; }
+    .attention-example [data-beat].active .att-bar { animation: att-grow 600ms ease-out both paused; }
     @keyframes att-appear { from { opacity:0; transform:translateX(-24px); } to { opacity:1; transform:translateX(0); } }
     @keyframes att-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
     .still .attention-example [data-beat], .motion-off .attention-example [data-beat] { animation:none; }
     .still .attention-example .att-bar, .motion-off .attention-example .att-bar { animation:none !important; }
-    .still .attention-example :is(.att-stream,.att-query,.att-bar), .motion-off .attention-example :is(.att-stream,.att-query,.att-bar) { transition:none; }
-    @media (prefers-reduced-motion:reduce) { .attention-example [data-beat], .attention-example .att-bar { animation:none !important; } .attention-example :is(.att-stream,.att-query,.att-bar) { transition:none; } }
+    .still .attention-example :is(.att-stream,.att-query,.att-bar), .motion-off .attention-example :is(.att-stream,.att-query,.att-bar) { --cr-tween:none; }
+    @media (prefers-reduced-motion:reduce) { .attention-example [data-beat], .attention-example .att-bar { animation:none !important; } .attention-example :is(.att-stream,.att-query,.att-bar) { --cr-tween:none; } }
   `,
   build:({h,s,stepper,uid,url})=>{
     const blue="#61dafb", gold="#ffd166", coral="#ff9a8f", white="#edf8ff", muted="#cbe0ea";

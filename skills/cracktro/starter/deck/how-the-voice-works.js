@@ -19,13 +19,13 @@ window.CracktroDeck.slide({
     .ct-vo.edit .ct-vo-lines ins { display: inline; color: var(--ac); font-weight: 700; border-bottom: 2px solid var(--ac); }
     .ct-vo-hash { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px; border-radius: 12px; background: #0d1117; border: 1px solid #3d444d; }
     .ct-vo-hash small, .ct-vo-gate small { font: 500 15px/1 var(--mono); color: #9198a1; text-transform: uppercase; letter-spacing: .08em; }
-    .ct-vo-hash b, .ct-vo-gate b, .ct-vo-rec b { font: 600 26px/1.2 var(--mono); color: #f0f6fc; transition: color .3s; }
+    .ct-vo-hash b, .ct-vo-gate b, .ct-vo-rec b { font: 600 26px/1.2 var(--mono); color: #f0f6fc; --cr-tween: color .3s; }
     .ct-vo-tag { display: none; margin-left: auto; padding: 2px 10px; border-radius: 999px; font: 600 15px/1.4 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: #0d1117; background: var(--ac); }
     .ct-vo.edit .ct-vo-hash .ct-vo-tag, .ct-vo.stale .ct-vo-file .ct-vo-tag:not(.ok), .ct-vo.fresh .ct-vo-file .ct-vo-tag.ok { display: inline-block; }
     .ct-vo.edit .ct-vo-hash { border-color: var(--ac); }
     .ct-vo.edit :is(.ct-vo-hash b, .ct-vo-gate span:first-child b), .ct-vo.fresh :is(.ct-vo-rec b, .ct-vo-gate span:last-child b) { color: var(--ac); }
     .ct-vo-rec { padding: 18px 20px; font-size: 22px; }
-    .ct-vo-file { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid #3d444d; background: #0d1117; font: 500 15px/1.3 var(--mono); color: #c9d1d9; white-space: nowrap; overflow: hidden; transition: opacity .4s; }
+    .ct-vo-file { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid #3d444d; background: #0d1117; font: 500 15px/1.3 var(--mono); color: #c9d1d9; white-space: nowrap; overflow: hidden; --cr-tween: opacity .4s; }
     .ct-vo-file > span:first-child { color: var(--ac); }
     .ct-vo.stale .ct-vo-file { opacity: .55; text-decoration: line-through; }
     .ct-vo.stale .ct-vo-file .ct-vo-tag { text-decoration: none; }
@@ -34,13 +34,13 @@ window.CracktroDeck.slide({
     .ct-vo-gate > span:not(.ct-vo-sign) { display: grid; gap: 6px; }
     .ct-vo-sign { font: 700 40px/1 var(--mono); color: #8b949e; }
     .ct-vo.stale .ct-vo-sign { color: var(--ac); }
-    .ct-vo-out { display: grid; gap: 4px; padding: 12px 16px; border-radius: 12px; border: 1px solid #30363d; opacity: .4; transition: opacity .4s, border-color .4s; }
+    .ct-vo-out { display: grid; gap: 4px; padding: 12px 16px; border-radius: 12px; border: 1px solid #30363d; opacity: .4; --cr-tween: opacity .4s, border-color .4s; }
     .ct-vo-out b { font: 700 24px/1.25 var(--display); font-variation-settings: "wght" 700, "wdth" var(--wdth); color: #f0f6fc; }
     .ct-vo-out span { font-size: 19px; line-height: 1.3; color: #9198a1; }
     .ct-vo:not(.stale) .ct-vo-out.rec, .ct-vo.stale .ct-vo-out.tts { opacity: 1; border-color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, transparent); }
     .ct-vo.stale .ct-vo-out.rec b { text-decoration: line-through; }
     .ct-vo-term { padding: 16px 24px; font-size: 21px; }
-    @media (prefers-reduced-motion: reduce) { .ct-vo :is(b, .ct-vo-file, .ct-vo-out) { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .ct-vo :is(b, .ct-vo-file, .ct-vo-out) { --cr-tween: none; } }
   `,
   build: ({ h, head, em, at, steps }) => {
     const ID = "how-the-voice-works";
