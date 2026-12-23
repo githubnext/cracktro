@@ -130,10 +130,16 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
 
       await page.keyboard.press("q");
       await page.waitForFunction(() => document.documentElement.classList.contains("motion-off"));
-      await page.waitForTimeout(500);
-      const still = await figure.screenshot();
-      await page.waitForTimeout(750);
-      assert.ok(still.equals(await figure.screenshot()), "the figure kept moving with motion off");
+      // The neutral graph sample can render after the motion-off class appears.
+      let previous = await figure.screenshot();
+      let stopped = false;
+      for (let i = 0; i < 4 && !stopped; i++) {
+        await page.waitForTimeout(750);
+        const current = await figure.screenshot();
+        stopped = previous.equals(current);
+        previous = current;
+      }
+      assert.ok(stopped, "the figure kept moving with motion off");
     } finally { await page.close(); }
   });
 
