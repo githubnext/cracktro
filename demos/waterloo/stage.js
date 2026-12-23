@@ -197,5 +197,7 @@ window.WaterlooStage = services => {
   }
 
   const guess = { value: 0 };
-  return { ...V, h, s, C, guess, diorama, bust, marchClock, fieldNotes, trapBadges, bicorne, column, pixels, VERBS };
+  // A narrow space groups thousands unambiguously in both editions.
+  const count = value => window.CracktroMeasurements.format({ value }).replaceAll(",", "\u202f");
+  return { ...V, h, s, C, guess, count, diorama, bust, marchClock, fieldNotes, trapBadges, bicorne, column, pixels, VERBS };
 };

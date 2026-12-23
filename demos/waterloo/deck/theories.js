@@ -12,6 +12,13 @@ window.CracktroDeck.slide({
     .wl-theories .theory-verdict { display: inline-block; margin: 20px 0 14px; background: var(--parchment); color: var(--brown);
       padding: 6px 12px; font: 800 26px/1.1 var(--mono); }
     .wl-theories .theory-result p { font-size: 26px; line-height: 1.22; text-wrap: pretty; }
+    .wl-theories .theory-verdict { background: var(--allied); color: var(--ink); }
+    .wl-theories li:nth-child(3) .theory-verdict { background: var(--gold); }
+    .wl-theories li:last-child .theory-verdict { background: #8ee0b6; }
+    .wl-theories .theory-verdict::before { content: "× "; }
+    .wl-theories li:nth-child(3) .theory-verdict::before { content: "? "; }
+    .wl-theories li:last-child .theory-verdict::before { content: "✓ "; }
+    .wl-theories .theory-shelf li[data-current] { box-shadow: inset 0 8px var(--gold); }
   `,
   build({ h, C, diorama, lights }) {
     const theories = [
@@ -105,7 +112,10 @@ window.CracktroDeck.slide({
           alt, say: "Pick one you can prove and one you can rule out." },
         ...theories.map(({ prompt }) => ({ alt, say: prompt })),
       ],
-      onBeat(n) { results.forEach((result, i) => { result.hidden = i >= n; }); },
+      onBeat(n) { results.forEach((result, i) => {
+        result.hidden = i >= n;
+        result.parentElement.toggleAttribute("data-current", i === n - 1);
+      }); },
       layers: ["ground"],
       statics({ ground }) {
         // Half-unit tiles on quarter-unit relief. The wax seal stands proud of the paper.

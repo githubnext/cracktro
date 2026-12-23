@@ -41,6 +41,18 @@
       .wl-hour-by-hour .hs-txt b, .wl-hour-by-hour .hs-card.big b { font: 800 34px/1.1 var(--sans); color: var(--text); white-space: normal; }
       .wl-hour-by-hour .hs-card.big b { font-size: 38px; }
       .wl-hour-by-hour .hs-txt span { font: 600 25px/1.2 var(--sans); color: var(--text); white-space: normal; }
+      .hour-sky.full ~ .hs .hs-track { transform: none !important; }
+      .hour-sky.full ~ .hs :is(.hs-head,.hs-tick,.hs-fill) { display: none; }
+      .hour-sky.full ~ .hs .hs-axis { left: 150px !important; width: 1620px !important; top: 491px; background: var(--text); }
+      .hour-sky.full ~ .hs .hs-ev { left: calc(150px + var(--event) * 180px) !important; top: 495px; }
+      .hour-sky.full ~ .hs .hs-stem { height: 36px !important; }
+      .hour-sky.full ~ .hs .hs-card { width: 340px; height: 250px; padding: 14px 16px; border: 0; }
+      .hour-sky.full ~ .hs .hs-card.up { left: -86px; bottom: 42px !important; border-bottom: 8px solid var(--c); }
+      .hour-sky.full ~ .hs .hs-card.down { left: -254px; top: 42px !important; border-top: 8px solid var(--c); }
+      .hour-sky.full ~ .hs .hs-txt { gap: 9px; }
+      .hour-sky.full ~ .hs .hs-txt time { font-size: 36px; }
+      .hour-sky.full ~ .hs .hs-card .hs-txt b { font-size: 30px; }
+      .hour-sky.full ~ .hs .hs-txt span { font-size: 23px; }
       .hour-note { position: absolute; left: 64px; bottom: 96px; }
       .hour-note p { font-size: 28px; line-height: 1.3; }
       .hour-note p + p { margin-top: 6px; font: 600 20px/1.3 var(--mono); color: var(--soft); }
@@ -55,10 +67,15 @@
         events: EVENTS.map(([time, title, side, what, big]) => ({ date: `1815-06-18T${time}`, title, sub: `${side}: ${what}`, color: SIDES[side], big })),
         onProgress: (day, ms) => {
           sky.style.setProperty("--day", day.toFixed(4));
+          sky.classList.toggle("full", day === 1);
           clock.textContent = new Date(Math.round(ms / 3e5) * 3e5).toISOString().slice(11, 16);
         },
       });
       timeline.el.setAttribute("data-cr-chart", "");
+      // The final stop folds the same translated cards into ten evenly spaced beats.
+      timeline.el.querySelectorAll(".hs-ev").forEach((event, i) => {
+        if (event instanceof HTMLElement) event.style.setProperty("--event", String(i));
+      });
       timeline.el.querySelectorAll(".hs-stem").forEach(stem => stem.setAttribute("data-cr-chart-mark", ""));
       const el = h("section", { class: "slide wl wl-hour-by-hour" }, sky,
         h("header", { class: "wl-head" }, h("h2", {}, "Ten hours from first gun to handshake")),

@@ -159,7 +159,7 @@ window.CracktroDeck.slide({
           alt: "The white horse carries your standard along the gold trail through Lyon to Paris. The crown leaves Paris towards the north." },
         { when: "15 June", cam: { p: [1, 24, 0], t: [2, 0, -18], f: 38 }, drums: "form up", say: "Two armies wait in Belgium: Wellington's, and the Prussians under Blücher. You strike before they can join.",
           alt: "The white horse carries your standard along a red trail from Paris over the border to Charleroi." },
-        { when: "18 June", light: blendLight("noon", "rain", .35), cam: { p: [6.25, 4.35, -21.55], t: [6.25, .5, -23.93], f: 32 }, say: "You beat Blücher at Ligny. Grouchy gives chase with about 33,000 men. You follow Wellington through Genappe.",
+        { when: "16–18 June", light: blendLight("noon", "rain", .35), cam: { p: [6.25, 4.35, -21.55], t: [6.25, .5, -23.93], f: 32 }, say: "You beat Blücher at Ligny. Grouchy gives chase with about 33,000 men. You follow Wellington through Genappe.",
           alt: "The map closes in on stepped fields. From Ligny the red trail passes Les Quatre-Bras de Baisy-Thy, site of the 16 June battle, crosses the Dyle at Genappe and stops below Wellington's ridge. Houtain-le-Val lies northwest of the crossroads. Grouchy's men leave to the east." },
       ],
       labels: [
