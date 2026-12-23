@@ -41,8 +41,7 @@ function layersFor(score, slide) {
 
 const peakGain = row => Math.max(row.gain ?? .025, ...(row.bind?.gain?.range ?? []));
 
-// Drive the real player with a mock AudioContext and a worst-case frame: every
-// bound input at the top of its declared span, so the busiest phrase is chosen.
+// A stress sample, not a proof of the worst case (ranges can be inverted).
 function simulate(score, slide, dwell) {
   const highs = {}, cues = new Map();
   for (const [, rows] of scopes(score)) for (const [, row] of entries(rows)) {
@@ -107,6 +106,9 @@ function simulate(score, slide, dwell) {
 /** Grade plain soundtrack data. Returns { verdict, failures, warnings, slides, review }. */
 export function gradeSoundtrack(input, { slides, ...options } = {}) {
   const o = { ...DEFAULTS, ...options };
+  const duration = d => Number.isFinite(d) && d > 0 && d <= 3600;
+  if (!duration(o.dwell) || slides?.some(s => s.dwell !== undefined && !duration(s.dwell)))
+    throw new RangeError("Expected dwell in (0, 3600] seconds");
   const failures = [], warnings = [];
   const fail = (rule, at, message) => failures.push({ rule, at, message });
   const warn = (rule, at, message) => warnings.push({ rule, at, message });
@@ -177,7 +179,7 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     if (gain > o.maxGain) fail("headroom", at, `Peak layer gains sum to ${gain} (> ${o.maxGain}); lower gains or drop layers.`);
     else if (gain > o.warnGain) warn("headroom", at, `Peak layer gains sum to ${gain} (> ${o.warnGain}); audition for masking.`);
     if (row.peakSources > o.maxSources)
-      fail("voices", at, `${row.peakSources} simultaneous sources (> ${o.maxSources} of the 32 budget); chords will drop.`);
+      fail("voices", at, `${row.peakSources} simultaneous sources (> ${o.maxSources} of the 32 budget); chords may drop.`);
     if (slide.speech && row.onsetsPerMinute > o.speechOnsets && layers.some(l => bright.has(l.row.instrument)))
       warn("speech-density", at, `${row.onsetsPerMinute} articulated onsets/min under speech (> ${o.speechOnsets}); subtract rhythm and bright attacks.`);
   }

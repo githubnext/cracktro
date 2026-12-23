@@ -122,6 +122,10 @@ dropped. Leave headroom and rehearse rapid changes.
 
 ## Listen and measure
 
+Run the [minimum-quality grader](soundtrack-grade.md) on the plain score
+and slide manifest. Fix objective failures before listening. `needs-listening`
+is not a passing listening review. Use Playwright for browser checks.
+
 1. With a fresh profile, traverse **silently** first. Check controls by
    keyboard and touch, captions, narration, reduced motion, reading mode,
    embed, hidden tab, capture and PDF. Every distinction must survive.

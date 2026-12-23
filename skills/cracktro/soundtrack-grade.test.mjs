@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -58,8 +58,14 @@ test("a sparse varied score passes objectively but still needs listening; short 
   assert.deepEqual(r, gradeSoundtrack(score, { slides: [{ id: "intro", group: "lab", speech: true }], dwell: 120 }));
 });
 
-test("CLI exit codes separate pass, objective failure and unreadable input", () => {
+test("bounded grading refuses invalid dwell even in a manifest", () => {
+  assert.throws(() => gradeSoundtrack({}, { dwell: Infinity }), /dwell/);
+  assert.throws(() => gradeSoundtrack({}, { slides: [{ id: "x", dwell: -1 }] }), /dwell/);
+});
+
+test("CLI exit codes separate pass, objective failure and unreadable input", t => {
   const dir = mkdtempSync(join(tmpdir(), "soundtrack-grade-"));
+  t.after(() => rmSync(dir, { recursive: true }));
   const cli = fileURLToPath(new URL("./soundtrack-grade.mjs", import.meta.url));
   const run = (...args) => {
     try {

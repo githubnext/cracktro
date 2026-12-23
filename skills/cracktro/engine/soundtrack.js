@@ -102,6 +102,7 @@ function phraseAt(spec, bar, intensity) {
  * Sustained layers start at 0; cues and live bindings other than intensity are omitted.
  */
 export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1 } = {}) {
+  check(between(seconds, 0, 3600) && between(intensity, 0, 1), "preview duration or intensity");
   const events = [];
   for (const spec of compileSoundtrack(score)(slide)) {
     if (spec.sustained) events.push({ layer: spec.id, at: 0, notes: spec.noise ? [] : spec.chord.map(n => n + spec.transpose) });

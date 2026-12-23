@@ -15,7 +15,7 @@ never runs deck code. `slides.json` lists every slide in order:
 `[{ "id": "reactor", "group": "lab", "steps": 2, "speech": true },
 { "id": "derivation", "quiet": true }]`. Mark `speech` where narration or a
 speaker talks, and `quiet` for code, math, dense reading or testimony.
-Optional `dwell` overrides the simulated hold (600 s). `--json` prints the
+Optional `dwell` overrides the simulated hold (600 s, maximum 3600 s). `--json` prints the
 report. Exit 0: silent or no failure, 1: failures, 2: tool error.
 
 ## Verdicts
@@ -36,11 +36,12 @@ report. Exit 0: silent or no failure, 1: failures, 2: tool error.
 | `dead-cue` | A `{ step }` cue exceeds the slide's `steps`. |
 | `quiet` | A `quiet` slide inherits or declares any layer. Use `slides[id]: false`. |
 | `headroom` | Peak layer gains on one slide sum above .25. |
-| `voices` | The real player, driven by a worst-case frame, exceeds 24 of its 32 sources. |
+| `voices` | The real player, driven by a stress sample, exceeds 24 of its 32 sources. |
 
 The simulation runs the engine's own player against a mock audio clock,
 every binding at the top of its `input` span and threshold cues toggling
-each sample. It counts onset events and simultaneous sources. It cannot
+each sample. Inverted mappings or a different phrase can be busier. It
+counts onset events and simultaneous sources. It cannot
 hear timbre, masking, latency or fatigue.
 
 ## Warnings to audition
