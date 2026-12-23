@@ -147,7 +147,7 @@
       simLab: engineeringLab.kit({ h }, true), shaderPlate };
   };
 
-  // ---------- sound: the runtime synth (M to mute; starts muted) ----------
+  // ---------- sound: the runtime synth (M to mute; Shuttle score is opt-in) ----------
   // Declarative: band music (THEME[*].music) and named in-slide sounds are lists of voice events; the runtime owns
   // the audio graph, mute, skin styling and the in-slide sound window. Fields: runtime.d.ts SynthDef and SynthEvent.
   const arp = (note, vol = 0.06) => [{ voice: "bell", note, every: 0.09, vol }];
@@ -193,7 +193,7 @@
     },
   };
   const sound = window.CracktroDeck.synth({
-    muted: true,
+    muted: Boolean(scored),
     ...(scored ? { soundtrack } : { music }),
     sounds: { ...SOUNDS, ...TOUR_SOUNDS },
   });

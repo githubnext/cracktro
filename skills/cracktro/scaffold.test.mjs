@@ -301,7 +301,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
       slides.some(s => s.id === id),
       id
     );
-  assert.match(deck, /CracktroDeck\.synth\(\{\s*muted: true/);
+  assert.match(shared, /CracktroDeck\.synth\(\{\s*muted: Boolean\(scored\)/);
   execFileSync("node", ["--check", join(dir, "deck/deck.js")]);
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
