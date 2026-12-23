@@ -79,7 +79,9 @@ const motion = {
 - Use [graph expressions and tracks](animation-graph.md) to produce host
   slots; never read back CSS. Slots win over `ambientInputs()` (latest
   accepted observations, pure read, no simulator calls). Missing scalar
-  bindings silence that layer; absent poses leave its base values.
+  bindings silence that layer without consuming upcoming notes. When a
+  sample arrives, the player skips missed notes and can still play a cue
+  whose condition holds. Absent poses leave the layer's base values.
   Share a named pose with SVG, Canvas, [3D](cracktro3d.md), lights and
   [shader adapters](ambient.md#apply-one-sample); for a `sync` group use
   one member's ID, not the group name. Never allocate per particle.

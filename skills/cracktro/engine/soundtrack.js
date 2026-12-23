@@ -258,6 +258,8 @@ export function createSoundtrack(score, kit, read) {
       automate("pan", layer.pan?.pan, params.pan, spec.bind.pan?.smooth ?? .08);
       const gain = missing ? 0 : params.gain * params.intensity * Math.min(1, kit.style.volume ?? 1) / (spec.chord?.length || 1);
       automate("gain", layer.level.gain, duck ? gain * .12 : gain, duck ? .015 : spec.bind.gain?.smooth ?? spec.bind.intensity?.smooth ?? .08);
+      // A worker frame may still be in flight. Don't consume cues or lookahead slots before it arrives.
+      if (missing) continue;
       if (spec.sustained) {
         if (!layer.sources.size) play(layer, spec.chord, t + .01);
       } else if (spec.cue) {

@@ -133,6 +133,26 @@ test("cue identities survive repeated samples and mute; observation crossings re
   assert.equal(f.events.length, 5);
 });
 
+test("waiting for a graph sample does not consume a due cue or future attacks in the lookahead", t => {
+  const bind = { gain: { source: "--energy", range: [.01, .04] } };
+  const f = fixture(t, { bpm: 240, slides: { one: {
+    pulse: { ...pluck, everyBars: .0625, bind },
+    arrival: { ...pluck, notes: [67], cue: { step: 1 }, bind },
+  } } }, { step: 1 });
+  assert.equal(f.events.length, 0);
+  f.state.frame = { values: { "--energy": .5 } };
+  f.tick(.025);
+  f.tick(.025);
+  assert.deepEqual(f.events.map(e => e.pitch), [60, 60, 60, 67]);
+  assert.ok(Math.abs(f.events[0].at - 10.04) < 1e-8);
+  f.state.frame = undefined;
+  f.tick(2);
+  f.state.frame = { values: { "--energy": .5 } };
+  f.tick(2.05);
+  assert.equal(f.events.length, 6);
+  assert.ok(f.events.slice(4).every(e => e.at > f.kit.ac.currentTime));
+});
+
 test("a band survives slide-local clock changes, retired slides cancel queued notes, silence releases every source", t => {
   const f = fixture(t, { bands: { first: { bed: pad, rhythm: pluck } }, slides: { one: { local: pluck }, end: false } });
   f.tick(1.95);
