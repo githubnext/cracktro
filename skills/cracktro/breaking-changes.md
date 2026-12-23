@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Pages gallery staging warns rather than failing on missing, incomplete, invalid or stale paper finish evidence. Remove any `paperFinishOverride` from gallery registrations. Integrations that require verified completion must run `paper/finish.mjs` directly rather than relying on a successful Pages build.
+
 - Story Rank now requires at least 80% of current, non-frozen slides (including the title and band headers) to score 85/100 or higher; every remaining slide must score at least 70/100. The 90/100 finale gate and boringness ≤1/3 requirement remain. `below` now lists scores under 70, while `belowTarget` lists all scores under 85; summary JSON also reports `targetCount`, `targetRequired`, `targetShare` (0–1 fraction), `distributionPass` and `boringnessFailures`. Update integrations to require `distributionPass`, an empty `boringnessFailures`, and an empty `below`/`missing` list. Re-rank or improve slides as needed to meet the distribution; existing scores do not need rejudging solely because the acceptance policy changed.
 
 - In `people: mascots` mode, people without a `mascot` now rotate through all eight mascots by index (Mona, Ducky, then the RepoTown residents Waypoint, Professor Tusk, Pip, Patch, Beacon and Howl) instead of alternating Mona and Ducky. Indexes 0 and 1 are unchanged. Set `mascot: "mona"` or `"ducky"` on people that must keep the old look, and update screenshots or tests that expect only two mascots. The `Mascot` type and `aw.avatars` include the new names.
