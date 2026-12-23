@@ -56,6 +56,23 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
 
   await page.route(`${root}/study`, route => route.fulfill({ contentType: "text/html",
     body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script><script src="/engine/sim.js"></script>' }));
+  await t.test("a single deck gate disables local layers and mutes without disabling the graph", async () => {
+    await page.goto(`${root}/study`);
+    const state = await page.evaluate(() => {
+      const { create, h } = window.CracktroDeck;
+      const slide = (id, soundtrack) => ({
+        id, group: "dark", el: h("section", { class: "slide" }, h("h1", {}, id)),
+        experience: { signals: { lift: 100 }, soundtrack },
+      });
+      return create({ sound: false, scoreButton: true, slides: [
+        slide("entry", { motor: { instrument: "drone", notes: [45] } }), slide("quiet", false),
+      ] }).soundState();
+    });
+    assert.deepEqual(state, { available: false, on: false });
+    await page.locator('.active[style*="--lift: 1;"]').waitFor();
+    assert.equal(await page.locator(".cr-score-button").count(), 0);
+    assert.deepEqual(errors, []);
+  });
   await t.test("ambiguous declarations fail at creation with the slide ID", async () => {
     await page.goto(`${root}/study`);
     for (const [experience, reason] of [
@@ -64,6 +81,7 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
       [{ shader: "flow", scene3D: { objects: [] } }, /distinct host/],
       [{ signals: { "--load": 200 } }, /omit the -- prefix/],
       [{ singals: {} }, /unknown field singals/],
+      [{ soundtrack: false }, /needs synth/],
     ]) {
       await assert.rejects(page.evaluate(experience => {
         const el = document.createElement("section");

@@ -54,7 +54,7 @@
       .cr-still .ul-art *, html.motion-off .ul-art * { transition: none !important; animation: none !important; }
       @media (prefers-reduced-motion: reduce) { .ul-art * { transition: none !important; animation: none !important; } }
     `,
-    build({ h, s, stepper, frame, offer }) {
+    build({ h, s, stepper, frame }) {
       const LETTERS = ["A", "B", "C", "D", "E"];
       const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
       const pct = v => `${Math.round(v * 100)}%`;
@@ -348,10 +348,10 @@
         el, group: "path", stepNav: true,
         experience: {
           sim,
-          soundtrack: offer ? {
+          soundtrack: {
             A: strand("A", 50, -.4), B: strand("B", 57, .2), C: strand("C", 60, .4),
             D: strand("D", 65, -.2), E: strand("E", 67, 0),
-          } : undefined,
+          },
         },
         ambientInputs: () => shares,
         notes: "What: A live synthetic urn simulation: four equal practices, strong or weak feedback, an optional 3x better latecomer. Illustrative, not the paper's model.\nWhy: Nonergodicity and inefficiency, seen directly: history picks the winner and the better entrant is shut out.\nWhen: Get a prediction first; end on weak feedback before the four loops.",

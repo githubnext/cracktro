@@ -43,7 +43,7 @@
     motifs: { choices: { degrees: [10, 5, 7, null, 1] } },
   };
   window.CracktroDeck.create({
-    sound: offer ? window.CracktroDeck.synth({ soundtrack }) : undefined,
+    sound: offer && window.CracktroDeck.synth({ soundtrack }),
     scoreButton: true,
     scheme: "dark",
     width: 1920,
@@ -63,7 +63,7 @@
     },
     captions: window.CracktroCaptions,
     kit: ({ h }) => ({
-      TITLE, offer,
+      TITLE,
       frame: (tag, title, lead, content, footer) => h("section", { class: "slide pd" },
         h("p", { class: "pd-kicker" }, tag), h("h2", {}, title), h("p", { class: "pd-lead" }, lead),
         h("div", { class: "pd-stage" }, content), h("div", { class: "pd-foot" }, footer)),

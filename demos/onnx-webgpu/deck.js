@@ -26,7 +26,7 @@ function factorySound() {
 }
 
 window.CracktroDeck.create({
-  sound: scoreEnabled ? factorySound() : undefined,
+  sound: scoreEnabled && factorySound(),
   scoreButton: true,
   animationLoops: 1,
   solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },
@@ -215,10 +215,7 @@ window.CracktroDeck.create({
       return {
         el,
         describe: comparison?.describe,
-        experience: {
-          graph: comparison ? undefined : revealGraph,
-          soundtrack: comparison && scoreEnabled ? false : undefined,
-        },
+        experience: comparison ? { soundtrack: false } : { graph: revealGraph },
         enter(dir) { controller.enter(dir); show(controller.current()); },
         onNext() { if (!controller.onNext()) return false; show(controller.current()); return true; },
         onPrev() { if (!controller.onPrev()) return false; show(controller.current()); return true; },
@@ -227,6 +224,6 @@ window.CracktroDeck.create({
         still() { controller.still(); show(controller.current()); },
       };
     };
-    return { node, wire, flow, label, layer, diagram, sideDiagram, factory, factoryGraph, scene, scoreEnabled };
+    return { node, wire, flow, label, layer, diagram, sideDiagram, factory, factoryGraph, scene };
   },
 });

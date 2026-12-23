@@ -131,14 +131,14 @@ URL silent and offer music only at `?score=1`, gate the synth, not playback:
 ```js
 const offer = new URLSearchParams(location.search).get("score") === "1";
 CracktroDeck.create({
-  sound: offer ? CracktroDeck.synth({ soundtrack }) : undefined,
+  sound: offer && CracktroDeck.synth({ soundtrack }),
   scoreButton: true,
   // ...other deck options
 });
 ```
 
-For [slide-local experiences](experience/upgrade.md#optional-scores), gate
-their layers and explicit mutes with the same `offer` flag.
+That explicit `sound: false` also disables [slide-local scores](experience/upgrade.md#optional-scores).
+Omitting `sound` with local layers still reports a missing synth.
 
 No default step chime, click or whoosh. Existing `music`, `sounds`,
 `extend` and low-level

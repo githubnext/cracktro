@@ -34,7 +34,7 @@ window.CracktroDeck.slide({
     .cr-still .bp-art *, html.motion-off .bp-art * { transition: none !important; }
     @media (prefers-reduced-motion: reduce) { .bp-art * { transition: none !important; } }
   `,
-  build({ h, s, stepper, uid, url, frame, offer }) {
+  build({ h, s, stepper, uid, url, frame }) {
     const t = (x, y, label, size, cls = "", extra = {}) => s("text", { x, y, class: cls, style: `font-size:${size}px`, ...extra }, label);
     const mono = (x, y, label, size, cls = "", extra = {}) => t(x, y, label, size, `bp-mono ${cls}`, extra);
     const star = (cx, cy, r, attrs) => s("path", {
@@ -207,9 +207,9 @@ window.CracktroDeck.slide({
     return {
       el, group: "escape", stepNav: true,
       experience: {
-        soundtrack: offer ? {
+        soundtrack: {
           opening: { instrument: "glass", notes: [50, 57, 60, 65], gain: .032, cutoff: 920, cue: { step: 5 } },
-        } : undefined,
+        },
       },
       notes: "What: The paper's paradox and its answer: step outside, restore a superior choice, then aim each lever at its loop.\nWhy: Engineers default to mandates or waiting for a crisis; the paper proposes acting on the self-reinforcing mechanism instead.\nWhen: The old-practice loop stays visible throughout. Reveal observation, a superior alternative and the learning subsidy, then run the synthetic coordination cascade: 3 pilots plus 3 followers stall at 6; the fourth pilot breaks the loop and leaves 7 of 20 on the route; step again to show the other 13 follow. These thresholds are illustrative, not empirical evidence, and the paper's proposals are untested.",
       ...st,

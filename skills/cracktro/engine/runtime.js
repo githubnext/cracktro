@@ -7692,7 +7692,7 @@
         s.id = id;
       }
     }
-    if (!EMBED && !PRESENTER) {
+    if (!EMBED && !PRESENTER && config.sound !== false) {
       let local;
       for (const slide of slides) {
         const layers = slide.experience?.soundtrack;

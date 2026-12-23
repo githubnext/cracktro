@@ -63,25 +63,42 @@ specific export instant, finish the intervention and wait for its matching
 model frame via `remaining()` **before** the final graph sample. A still
 does not seek or advance a simulation for you.
 
+### Derived simulation data
+
+Keep computed aggregates on the slide when the model does not publish a
+single scalar. Only `from` signals conflict with `ambientInputs`, not `sim`:
+
+```js
+return { el, group: "dark", experience: { sim, soundtrack: layers },
+  ambientInputs: () => shares };
+```
+
+For example, [the urn lab](../../../demos/path-dependence/deck/urn-lab.js)
+derives five shares from the same accepted pick history that it draws.
+Compare the exact fractions after the same seed and interventions, not just
+rounded labels. Keep the seed sweep separate from the visible run.
+
 ### Optional scores
 
-If a URL flag gates the synth, pass the same flag through `kit` to `build`.
-Gate **only** the local score, never the animation or simulation:
+If a URL flag gates the synth, use `sound: false` on the silent path.
+Gate the whole score once, never the animation or simulation:
 
 ```js
 // deck.js: keep the existing score settings, without the moved slide entries.
 const offer = new URLSearchParams(location.search).get("score") === "1";
 CracktroDeck.create({
-  sound: offer ? CracktroDeck.synth({ soundtrack }) : undefined,
-  scoreButton: true, kit: () => ({ offer }),
+  sound: offer && CracktroDeck.synth({ soundtrack }),
+  scoreButton: true,
 });
-// In build({ offer, ... }) in a slide module:
-const experience = { graph, soundtrack: offer ? layers : undefined };
+// In a slide module, no flag needed:
+const experience = { graph, soundtrack: layers };
 ```
 
-For an explicit mute use `offer ? false : undefined`. `false` suppresses
-even shared music and requires a score; `undefined` declares nothing.
-`offer && layers` gets this wrong. Keep the second, separate opt-in (M).
+`sound: false` disables audio for the deck; `experience.soundtrack: false`
+silences just one slide, including shared music. Keep M as the separate
+playback opt-in. If the deck instead passes `sound: undefined`, pass `offer`
+through `kit` and omit local declarations when off: `offer ? layers :
+undefined` or `offer ? false : undefined`. `offer && layers` gets this wrong.
 
 ## 3. Refresh and compare
 

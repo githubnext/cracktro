@@ -898,7 +898,8 @@ declare namespace CracktroDeck {
     /** index.html's first-paint loader: false removes it at once; skin colours are saved in localStorage aw-loader. */
     loader?: false | Loader;
     last?: string | null;
-    sound?: Sound;
+    /** Explicit false disables audio, including slide-local experience scores. */
+    sound?: Sound | false;
     /** Show a labelled `.cr-score-button` alongside the dock toggle for an adaptive soundtrack. Does not enable playback. */
     scoreButton?: boolean;
     /** Milliseconds each slide stays up in kiosk mode (K) after its in-slide steps, which kiosk plays one every quarter interval; default 15000, minimum 1000. */

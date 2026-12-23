@@ -1,16 +1,16 @@
 window.CracktroDeck.slide({
   id: "finale",
   scope: true,
-  build({ h, factory, factoryGraph, scoreEnabled }) {
+  build({ h, factory, factoryGraph }) {
     const path = "https://github.com/microsoft/onnxruntime/pull/";
     const source = (n, name) => h("a", { href: path + n }, `${name} · #${n}`);
     const station = (label, links) => h("div", { class: "factory-station" }, h("p", { class: "factory-eyebrow" }, label), links);
     const experience = {
       graph: factoryGraph,
-      soundtrack: scoreEnabled ? {
+      soundtrack: {
         echo: { instrument: "glass", motif: "return", beats: 1.5, everyBars: 10,
           probability: .6, gain: .021, cutoff: 850 },
-      } : undefined,
+      },
     };
     return { group: "finale", experience, el: h("section", { class: "slide factory" },
       h("p", { class: "factory-eyebrow" }, "Exit the factory  /  Field notes"),
