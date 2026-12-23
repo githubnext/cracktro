@@ -46,24 +46,44 @@ function peakGain(row) {
   return Math.max(...binding.range, binding.ambient ? base : 0);
 }
 
-// A stress sample, not a proof of the worst case (ranges can be inverted).
-function simulate(score, slide, dwell) {
-  const highs = {}, cues = new Map();
-  for (const [, rows] of scopes(score)) for (const [, row] of entries(rows)) {
-    for (const b of Object.values(row.bind ?? {})) {
+function stress(score, slide, layers, dwell) {
+  const spans = new Map(), cues = new Map();
+  let sweep = false;
+  for (const { row } of layers) {
+    for (const [param, b] of entries(row.bind)) {
+      if (param === "gain" || param === "intensity") sweep = true;
       const key = b.ambient ? `${b.ambient}.${b.component}` : b.source;
-      highs[key] = Math.max(highs[key] ?? -Infinity, (b.input ?? [0, 1])[1]);
+      const [lo, hi] = b.input ?? [0, 1];
+      const prev = spans.get(key);
+      spans.set(key, prev ? [Math.min(prev[0], lo), Math.max(prev[1], hi)] : [lo, hi]);
     }
     if (row.cue?.source) cues.set(row.cue.source, row.cue);
   }
+  // Share each input across layers. Opposite fades may overlap only in the middle.
+  const visits = (sweep ? [0, .5, 1] : [1]).map(fraction => {
+    const sample = new Map();
+    for (const [key, [lo, hi]] of spans) sample.set(key, lo * (1 - fraction) + hi * fraction);
+    return simulate(score, slide, dwell, sample, cues);
+  });
+  const first = Math.min(...visits.map(v => v.firstOnsetSeconds ?? Infinity));
+  return {
+    onsets: Math.max(...visits.map(v => v.onsets)),
+    onsetsPerMinute: Math.max(...visits.map(v => v.onsetsPerMinute)),
+    peakSources: Math.max(...visits.map(v => v.peakSources)),
+    voiceLimitHit: visits.some(v => v.voiceLimitHit),
+    ...(first < Infinity && { firstOnsetSeconds: first }),
+  };
+}
+
+function simulate(score, slide, dwell, sample, cues) {
   let tick = 0;
   const value = key => {
     const cue = cues.get(key);
     if (cue) return tick % 2 ? cue.above + 1 : cue.above - (cue.hysteresis ?? .05) - 1;
-    return highs[key];
+    return sample.get(key);
   };
   const values = new Proxy({}, { get: (_, key) => value(key) });
-  const ambient = new Proxy({}, { get: (_, id) => new Proxy({}, { get: (_, c) => highs[`${id}.${c}`] }) });
+  const ambient = new Proxy({}, { get: (_, id) => new Proxy({}, { get: (_, c) => sample.get(`${id}.${c}`) }) });
   const state = { time: 0, step: 0, frame: undefined };
   const active = new Set(), onsets = new Set();
   let peak = 0, first = Infinity;
@@ -188,7 +208,7 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     if (slide.quiet && layers.length)
       fail("quiet", at, `Marked quiet (code, math, dense reading or testimony) but plays ${layers.map(l => l.id).join(", ")}; use slides["${slide.id}"]: false.`);
     if (!layers.length) continue;
-    Object.assign(row, simulate(score, slide, slide.dwell ?? o.dwell));
+    Object.assign(row, stress(score, slide, layers, slide.dwell ?? o.dwell));
     if (gain > o.maxGain) fail("headroom", at, `Peak layer gains sum to ${gain} (> ${o.maxGain}); lower gains or drop layers.`);
     else if (gain > o.warnGain) warn("headroom", at, `Peak layer gains sum to ${gain} (> ${o.warnGain}); audition for masking.`);
     if (row.voiceLimitHit)

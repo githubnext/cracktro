@@ -42,6 +42,22 @@ test("a rejected chord fails even when the admitted sources stay inside the grad
   assert.match(crowded.failures[0].message, /blocked an attack/);
 });
 
+test("a reversed gain cannot hide a dropped chord or double-count the two stress visits", () => {
+  const bell = { instrument: "bell", notes: [45, 50, 57, 62, 67, 69, 74, 78], everyBars: 5,
+    bind: { gain: { source: "--wait", input: [15, 55], range: [.025, 0] } } };
+  const other = { ...bell, bind: { gain: { source: "--wait", input: [55, 95], range: [0, .025] } } };
+  const grade = b => gradeSoundtrack({ slides: { lab: { a: bell, b } } }, { slides: [{ id: "lab" }], dwell: 5 });
+  const crowded = grade(bell);
+  assert.deepEqual(rules(crowded), ["voices slide lab"]);
+  assert.equal(crowded.slides[0].firstOnsetSeconds, .04);
+  const alternating = grade(other);
+  assert.deepEqual(rules(alternating), []);
+  assert.equal(alternating.slides[0].onsets, 1);
+  assert.equal(alternating.slides[0].peakSources, 24);
+  const crossfade = grade({ ...other, bind: { gain: { source: "--wait", input: [15, 55], range: [0, .025] } } });
+  assert.deepEqual(rules(crossfade), ["voices slide lab"]);
+});
+
 test("scalar gain bindings replace the base gain; missing ambient poses can still play it", () => {
   const layer = { ...bed, gain: .09, bind: { gain: { source: "--signal", range: [.016, .001] } } };
   const grade = row => gradeSoundtrack({ layers: { a: row, b: row, c: row } }, { slides: [{ id: "walk" }], dwell: 1 });

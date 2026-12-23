@@ -78,10 +78,14 @@ reversed mapping. A missing scalar silences the layer, so its base gain
 doesn't count. A missing ambient pose keeps the base gain, so the grader
 uses it if higher.
 
-The simulation runs the engine's own player against a mock audio clock,
-every binding at the top of its `input` span and threshold cues toggling
-each sample. Inverted mappings or a different phrase can be busier. It
-counts onset events and simultaneous sources. **First attack** (`firstOnsetSeconds`
+The simulation runs the engine's player against a mock audio clock.
+For slides with bound gain or intensity, it tries the low, middle and high
+points of each shared input's combined span in three separate visits. This
+catches inverted mappings and overlapping crossfades. Time advances normally;
+threshold inputs toggle each sample. The report takes the highest count
+for each metric and earliest attack across visits, not their sum. Other
+combinations of inputs or phrases can still be busier.
+**First attack** (`firstOnsetSeconds`
 in JSON) is the earliest scheduled articulation on that slide, including the
 player's lead time. It excludes sustained beds and starts queued at or beyond
 the end of the hold, and is omitted when none occur. Compare it with the time
