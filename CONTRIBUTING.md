@@ -170,6 +170,10 @@ The [actionlint config](.github/actionlint.yaml) filters only known schema gaps
 in generated locks. The [zizmor config](.github/zizmor.yml) records individual
 version-pinned installs; if recompilation moves an exception, verify the command
 and its safeguards are unchanged before updating its location.
+After a gh-aw upgrade, run `node --test .github/scripts/factory-finisher.test.mjs`
+to verify that the generated locks still enforce repository scope, memory
+branches, and publication guards. Assert values and behavior rather than
+the compiler's YAML quoting.
 
 ## Repotown integration
 
