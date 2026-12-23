@@ -30,12 +30,23 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
         starts.push(this.frequency.value);
         return start.call(this, at);
       };
+      window.Audio = class {
+        canPlayType() { return "probably"; }
+        play() { window.clip = this; }
+        pause() {}
+      };
+      window.targets = [];
+      const automate = AudioParam.prototype.setTargetAtTime;
+      AudioParam.prototype.setTargetAtTime = function (value, at, smooth) {
+        targets.push(value);
+        return automate.call(this, value, at, smooth);
+      };
       const sound = synth(k => {
         window.kit = k;
         return { soundtrack: { bands: { dark: { bed: { instrument: "pad", notes: [50] } } },
           slides: { one: { rise: { instrument: "pluck", notes: [60], cue: { row: 60 } } } } } };
       });
-      window.controller = create({ sound, slides: [
+      window.controller = create({ sound, voice: { slides: { one: ["", 1] } }, slides: [
         { id: "one", group: "dark", el, loop: 100, ambient: { targets: { core: "breathe" } } },
         { id: "two", group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Next")) },
       ] });
@@ -53,6 +64,11 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   assert.equal(await page.evaluate(() => kit.ac), null);
   await page.keyboard.press("m");
   await page.waitForFunction(() => starts.length >= 2);
+  await page.keyboard.press("v");
+  await page.waitForFunction(() => window.clip && targets.includes(.025 * .12));
+  await page.evaluate(() => { targets.length = 0; clip.onended(); });
+  await page.waitForFunction(() => targets.includes(.025));
+  await page.keyboard.press("v");
   await page.keyboard.press("q");
   await page.evaluate(() => controller.go("two"));
   await page.waitForFunction(() => controller.current() === 1);
