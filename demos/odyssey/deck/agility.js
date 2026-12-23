@@ -1,40 +1,45 @@
 window.CracktroDeck.slide({
   id: "agility",
+  scope: true,
+  css: `
+    .slide.ody h2 { font-size: 55px; text-wrap: balance; }
+    html.motion-off .ody svg .agility-mark { animation: none; transition: none; }
+  `,
   experience: { soundtrack: false },
+  notes: "What: A rise was detected almost immediately; the drop took longer, settling in 2.0 seconds.\nWhy: The passive estimator waits for the last packet of a transfer window.\nWhen: Compare the Figure 8 step trials, not every possible link or workload.",
   build({ art, text, mono, rect, path, disc, g, at, draw, see, frame }) {
-    const stimulus = [
-      ["STEP-UP", "M0 36H105V0H211"],
-      ["STEP-DOWN", "M0 0H105V36H211"],
-      ["IMPULSE-UP", "M0 36H102V0H109V36H211"],
-      ["IMPULSE-DOWN", "M0 0H102V36H109V0H211"],
-    ];
-    const visual = art("Four 60-second programmed inputs. For the falling step, an outstanding window cannot yield a throughput sample until the last packet arrives.", [
-      mono(28, 32, "STEP-DOWN / ONE TRANSFER WINDOW"), mono(1410, 32, "PASSIVE ESTIMATOR · NO PROBES", "end"),
-      path("M100 183H1323", "thin dash"), path("M1100 82v171", "warm-line dash"),
-      mono(1100, 71, "NEW SAMPLE AT WINDOW END", "middle", "warm-text"),
-      path("M90 148v-21h590v21", "line"), mono(90, 109, "WINDOW IN FLIGHT"),
-      [122, 219, 316, 413, 510, 607].map((x, i) => at(x, 183,
-        rect(-31, -24, 62, 48, "teal", 5), mono(0, 6, String(i + 1), "middle", "reverse"))),
-      path("M732 212v-63", "warm-line"), mono(732, 248, "LINK FALLS", "middle", "warm-text"),
-      g({ class: "packet tail-packet" }, at(867, 183,
-        rect(-42, -32, 84, 64, "orange", 7), mono(0, 7, "LAST", "middle", "reverse"))),
+    const visual = art("A bandwidth drop interrupts a transfer window. The last packet is still in flight, so the passive estimator has no fresh sample yet.", [
+      mono(28, 34, "MECHANISM / ONE TRANSFER WINDOW"),
+      path("M100 169H1270", "thin dash"),
+      path("M90 126v-19h590v19", "line"), mono(90, 90, "WINDOW IN FLIGHT"),
+      [122, 219, 316, 413, 510, 607].map(x => rect(x - 31, 145, 62, 48, "teal", 5)),
+      path("M727 137v64", "warm-line"), mono(727, 232, "BANDWIDTH DROPS", "middle", "warm-text"),
+      g({ class: "packet tail-packet agility-mark" }, at(867, 169,
+        rect(-42, -31, 84, 62, "orange", 7), mono(0, -43, "LAST PACKET", "middle", "warm-text"))),
       see(1, [
-        path("M739 271h361", "warm-line gate", { style: { strokeWidth: 8 } }),
-        path("M739 260v22m361-22v22", "warm-line"),
-        text(935, 326, "2.0 s to settle", "number warm-text", "middle"),
-        text(1231, 155, "Estimate", "label", "middle"),
-        text(1231, 199, "updates", "label", "middle"),
+        mono(1100, 72, "WINDOW COMPLETE", "middle", "warm-text"),
+        text(1100, 229, "New throughput sample", "label", "middle"),
       ]),
-      mono(28, 317, "ACTUAL TEST INPUTS"), mono(28, 344, "60 s EACH"),
-      stimulus.map(([name, d], i) => at(29 + i * 356, 393,
-        g({ "data-cr-chart": name }, mono(7, -13, name),
-          at(10, 0, path("M0 45h211", "thin"),
-            draw(d, i === 1 ? "warm-line" : "teal-line", { "data-cr-chart-mark": "" }))))),
-      mono(39, 488, "STEP-UP: NEAR-INSTANT"), mono(395, 488, "SWITCH AT MIDPOINT"),
-      mono(751, 488, "2 s PULSE"), mono(1107, 488, "DIP ENDS BEFORE SETTLING"),
-    ], { "data-ody-summary": "In the loaded experiment Step-Up was detected almost instantly, Step-Down settled in 2.0 seconds because the estimator waits for the last packet in a transfer window, and the two-second downward pulse ended before settling. At full attempted utilization, a second stream disturbed demand estimates for almost five seconds. Neither time is a universal bound." });
-    return frame("The experiments", "04 / Agility experiment", "A falling link is slower to detect",
+      see(2, g({ "data-cr-chart": "Figure 8 step trials" },
+        path("M28 263H1412", "thin"),
+        mono(28, 303, "MEASURED / FIGURE 8 STEP TRIALS"),
+        mono(480, 347, "PROGRAMMED STEP", "middle"),
+        path("M480 359v141", "thin dash"),
+        text(28, 401, "Bandwidth rises", "label"),
+        text(28, 478, "Bandwidth drops", "label"),
+        path("M480 394H1120M480 471H1120", "thin"),
+        mono(480, 521, "0 s", "middle"), mono(1120, 521, "2.0 s", "middle"),
+        disc(480, 394, 7, "teal"),
+        text(524, 401, "Detected almost immediately"),
+        draw("M480 471H1120", "warm-line agility-mark", {
+          "data-cr-chart-mark": "", style: { strokeWidth: 9 },
+        }),
+        path("M1120 460v22", "warm-line"),
+        text(1142, 478, "Estimate settles"),
+      )),
+    ], { "data-ody-summary": "The last packet completes the transfer window and makes a throughput sample available. In Figure 8 Odyssey detected the bandwidth rise almost immediately; the drop took 2.0 seconds to settle. These are different reported milestones, not universal bounds." }, "0 0 1440 536");
+    return frame("The experiments", "Agility experiment", "A bandwidth drop takes longer to detect than a rise",
       "Odyssey waits for the last packet before it can estimate throughput for that window.", visual,
-      "Window drawing is schematic · with two streams at full offered load, settling took almost 5 s in a separate test · neither time is a bound", 1);
+      "Window above is schematic · Figure 8 reports rise detection and drop settling, not a notification bound", 2);
   },
 });

@@ -12,8 +12,7 @@ window.CracktroDeck.slide({
     .tc-side :is(rect,path,circle) { transition: opacity .3s ease; }
     .ody[data-step="0"] .tc-side :is(rect,path,circle),
     .ody[data-step="1"] :is(.tc-row-web,.tc-row-speech) .tc-side :is(rect,path,circle),
-    .ody[data-step="2"] :is(.tc-row-video,.tc-row-speech) .tc-side :is(rect,path,circle),
-    .ody[data-step="3"] :is(.tc-row-video,.tc-row-web) .tc-side :is(rect,path,circle) { opacity: .4; }
+    .ody[data-step="2"] :is(.tc-row-video,.tc-row-speech) .tc-side :is(rect,path,circle) { opacity: .4; }
     .tc-focus { fill: none; stroke: var(--teal); stroke-width: 4; opacity: 0; transition: opacity .3s ease; }
     .ody:not([data-step="0"]) .tc-cap-video,
     .ody:is([data-step="2"],[data-step="3"]) .tc-cap-web,
@@ -22,10 +21,10 @@ window.CracktroDeck.slide({
     .ody[data-step="3"] .tc-extract { transform: translateX(-480px); }
     .ody[data-step="1"] .tc-row-video .tc-focus,
     .ody[data-step="2"] .tc-row-web .tc-focus,
-    .ody[data-step="3"] .tc-row-speech .tc-focus { opacity: 1; }
+    .ody[data-step="3"] .tc-focus { opacity: 1; }
     .ody[data-step="1"] .tc-row-video .label,
     .ody[data-step="2"] .tc-row-web .label,
-    .ody[data-step="3"] .tc-row-speech .label { fill: var(--teal); }
+    .ody[data-step="3"] .label { fill: var(--teal); }
     .ody.cr-still :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *),
     html.motion-off :is(.tc-cap,.tc-pick,.tc-extract,.tc-focus,.tc-side *) { transition: none; }
     @media (prefers-reduced-motion: reduce) {
@@ -72,12 +71,13 @@ window.CracktroDeck.slide({
           mono(85, 38, "MATCHING", "middle"))],
         capsule(418, "speech", "RAW UTTERANCE", "FEATURES", 3, false)),
       see(0, mono(740, 512, "TOO WIDE FOR THE LINK", "middle", "warm-text"), 0),
+      see(3, mono(740, 512, "ALL THREE FIT", "middle", "teal-text")),
 
       see(0, text(900, 512, "Remote: ship the raw utterance.", "", "start"), 2),
       see(3, text(900, 512, "Hybrid: send features; matching stays.", "", "start")),
     ]);
     return frame("The design", "Three ways to adapt", "Video and Web cut bytes; speech moves work",
-      "On one weak link, each app decides what to change.", visual,
-      "Schematic, not to scale \u00b7 speech recognition quality was unchanged in the prototype comparison", 3);
+      "Start with three payloads that no longer fit. Each app has a different lever.", visual,
+      "Schematic, not to scale · Janus remote vs. hybrid held recognition quality constant (Odyssey paper)", 3);
   },
 });
