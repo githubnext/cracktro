@@ -57,12 +57,16 @@ export function writerSpec(spec, layout, maxMaterial, edit = false) {
   if (bricks !== undefined) {
     if (!Array.isArray(bricks) || bricks.length > count(layout.pageSize)) throw new TypeError("Expected generator brick coordinates");
     program.candidates = new Uint32Array(bricks.length);
+    const seen = new Set();
     for (let i = 0; i < bricks.length; i++) {
       const coord = bricks[i];
       if (!Array.isArray(coord) || coord.length !== 3 ||
           layout.pageSize.some((n,k) => !Number.isInteger(coord[k]) || coord[k] < 0 || coord[k] >= n))
         throw new RangeError("Invalid generator brick coordinate");
-      program.candidates[i] = index(...coord, layout.pageSize);
+      const key = index(...coord, layout.pageSize);
+      if (seen.has(key)) throw new RangeError("Duplicate generator brick coordinate");
+      seen.add(key);
+      program.candidates[i] = key;
     }
   }
   return program;

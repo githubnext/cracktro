@@ -216,6 +216,8 @@ test("named writer programs validate finite typed parameters and sparse candidat
   const spec = { ...volume, size: layout.size, source: city, palette: {
     wall: { color: "#114466" }, roof: { color: "#114488" }, high: { color: "#1144ff" },
   }, maxPatches: 1, budget: 3500 };
+  assert.throws(() => compile({ volumes: [{ ...spec, source: { ...city, bricks: [[0,0,0],[0,0,0]] } }] }),
+    /Duplicate generator brick/);
   assert.equal(compile({ volumes: [spec] }).estimates[0].atlases, 1);
   assert.throws(() => compile({ volumes: [{ ...spec, editable: true }] }), /budget/);
 });
