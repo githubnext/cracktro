@@ -253,9 +253,25 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
         }
         if (slide.id === "one-cube-ten-men" && step === 4) {
           const labels = await page.locator(".slide.active .wl-tag:visible").allTextContents();
-          for (const prefix of ["Les vôtres :", "Ceux de Wellington :", "Ceux de Blücher :"]) {
+          for (const prefix of ["Les vôtres :", "Wellington :", "Blücher :"]) {
             assert.ok(labels.some(label => label.startsWith(prefix)), prefix);
           }
+        }
+        if ((slide.id === "flight-of-the-eagle" && step === 5) || (slide.id === "one-cube-ten-men" && step === 4)) {
+          const overlaps = await page.evaluate(() => {
+            const root = document.querySelector(".slide.active");
+            const visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden";
+            const furniture = [...root.querySelectorAll(".wl-head,.wl-right,.wl-foot")].filter(visible);
+            return [...root.querySelectorAll(".wl-tag")].filter(visible).flatMap(tag => {
+              const a = tag.getBoundingClientRect();
+              return furniture.filter(el => {
+                const b = el.getBoundingClientRect();
+                return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 &&
+                  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+              }).map(el => `${tag.textContent} overlaps ${el.className}`);
+            });
+          });
+          assert.deepEqual(overlaps, []);
         }
       } });
       assert.deepEqual(fallbacks, []);
@@ -264,6 +280,9 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       assert.equal(await page.locator(".slide.active h2").textContent(), "Three orders on one drum");
       await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("fr");
       assert.equal(await page.locator(".slide.active h2").textContent(), "Trois ordres sur un tambour");
+      const citation = page.locator(".slide.active [data-bibliography-refs=bnf-tambours]");
+      assert.equal(await citation.textContent(), "Instruction des tambours de 1754");
+      assert.match(await citation.getAttribute("href"), /./);
       await page.getByRole("button", { name: "Jouer La Marche", exact: true }).click();
       await page.waitForFunction(() => /On bat|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
       assert.deepEqual(errors, []);

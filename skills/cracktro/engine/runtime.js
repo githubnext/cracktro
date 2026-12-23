@@ -241,6 +241,13 @@
     return tag === "svg" ? svgElement(tag, attrs, ...kids) : h(tag, attrs, ...kids);
   }
 
+  /** @param {string} ref @param {CracktroDeck.Child} label */
+  function hbib(ref, label = ref) {
+    if (typeof ref !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(ref))
+      throw new Error("CracktroDeck.hbib: expected a bibliography ID");
+    return deckElement("a", { "data-bibliography-refs": ref }, label);
+  }
+
   /** @param {HTMLElement} content @param {Element} visual */
   function splitSlide(content, visual) {
     if (!(content instanceof HTMLElement) || !(visual instanceof Element) ||
@@ -5712,6 +5719,7 @@
     padding: .18em .4em; border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: .35em;
     font: 500 ${W * .011}px/1.2 var(--sans); white-space: nowrap; }
   .cr-bib-footer .cr-cite { font-size: ${W * .0115}px; }
+  .slide a.cr-bib-credit { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
   :not(.cr-bib-footer) > .cr-cite { margin-left: .35em; vertical-align: baseline; padding: .1em .3em; }
   .cr-cite:hover, .cr-cite:focus-visible { text-decoration: underline; outline: 3px solid currentColor; outline-offset: -4px; }
   .cr-bib-item { overflow-wrap: anywhere; white-space: normal; line-height: 1.45; text-align: start; }
@@ -7253,7 +7261,7 @@
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     const soundtrack = soundtracks.get(sfx);
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, hbib, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -7806,7 +7814,7 @@
       referenceRow.items.push(appendix);
       return slides.push(appendix) - 1;
     }
-    let autoBibliography = -1;
+    let autoBibliography = -1, selectedRef = "";
     if (needsBibliography) {
       autoBibliography = appendReference("Bibliography", h("section", { class: "slide cr-bib-auto" },
         h("header", {}, h("h2", {}, "Bibliography"),
@@ -9179,7 +9187,7 @@
       return -1;
     };
     // an embed keeps its skin in the hash so a reload shows the same look without touching the viewer's saved pick
-    const hashFor = (n, selection = n === autoOntology ? concept : "") => `#${slides[n].id}${selection ? `&concept=${encodeURIComponent(selection)}` : ""}${view ? "&" + view.key : ""}${EMBED ? `${skin ? `&skin=${encodeURIComponent(skin)}` : ""}&embed=1` : ""}${PRESENTER ? `&presenter=${encodeURIComponent(PRESENTER_SID)}` : ""}`;
+    const hashFor = (n, selection = n === autoOntology ? concept : "") => `#${slides[n].id}${selection ? `&concept=${encodeURIComponent(selection)}` : ""}${selectedRef && isBibliography(n) ? `&ref=${encodeURIComponent(selectedRef)}` : ""}${view ? "&" + view.key : ""}${EMBED ? `${skin ? `&skin=${encodeURIComponent(skin)}` : ""}&embed=1` : ""}${PRESENTER ? `&presenter=${encodeURIComponent(PRESENTER_SID)}` : ""}`;
 
     // ---------- flow-node panels ----------
     // A flow node drawn with `tooltip` or `evidence` (aw.agent/person/box) is a button: a click, Enter or Space opens the
@@ -9392,6 +9400,7 @@
       el.classList.remove("leaving");
       void el.offsetWidth; // restart CSS animations on re-entry
       el.classList.add("active");
+      if (!isBibliography(n)) selectedRef = "";
       cur = n;
       if (n !== goalKeep) goal = Math.max(0, posOf(n));
       goalKeep = -1;
@@ -9480,7 +9489,7 @@
       const rule = locks.get(slides[n]);
       if (rule) paintLock(slides[n].el, rule);
       renderNotes(slides[n].notes || "", notes, n);
-      if (citations(n).some(c => c.display)) paintCitations(n, slideSteps()?.[0] || 0);
+      if (citations(n).length) paintCitations(n, slideSteps()?.[0] || 0);
       if (isBibliography(n)) {
         const host = slides[n].el.querySelector("[data-bibliography-index]");
         if (host) host.replaceChildren(bibliographyIndex({ copy: false }));
@@ -10308,11 +10317,12 @@
       for (const p of head.includes("=") ? [head, ...rest] : rest) {
         const k = p.indexOf("="),
           key = p.slice(0, k);
-        if (k < 0 || (key !== "tour" && key !== "view" && key !== "skin" && key !== "concept" && !LAUNCH.includes(key))) continue;
+        if (k < 0 || (key !== "tour" && key !== "view" && key !== "skin" && key !== "concept" && key !== "ref" && !LAUNCH.includes(key))) continue;
         try {
           const value = decodeURIComponent(p.slice(k + 1));
           if (key === "tour") q.tour = value;
           else if (key === "concept") q.concept = value;
+          else if (key === "ref") q.ref = value;
           else if (key === "skin") q.skin = value;
           else if (key === "view") q.view = value;
           else {
@@ -10370,6 +10380,13 @@
       if (q.skin) setSkin(q.skin, !EMBED);
       let n = /^\d+$/.test(id) ? Math.max(0, Math.min(slides.length - 1, +id - 1)) : slides.findIndex(s => s.id === id);
       if (n < 0 || !vis(n)) n = firstVis();
+      if (isBibliography(n)) {
+        selectedRef = (q.ref || "").split(",").filter(ref => sourceNumbers.has(ref)).join(",");
+        if (n === cur) {
+          readCurrent = -1;
+          chrome(n);
+        }
+      }
       if (n === autoOntology && ontology) {
         concept = ontology.nodes.find(node => node.id === q.concept)?.id || "";
         if (n === cur) {
@@ -10927,6 +10944,7 @@
       return s && !locks.has(s) ? publishedReading?.[s.id]?.bibliography || [] : [];
     }
     const isBibliography = n => n === autoBibliography || (!locks.has(slides[n]) && publishedReading?.[slides[n].id]?.bibliographyIndex);
+    const bibliographySlide = slides.findIndex((_, n) => isBibliography(n));
     const sourceNumbers = new Map();
     slides.forEach((_, n) => citations(n).forEach(({ ref }) => {
       if (!sourceNumbers.has(ref)) sourceNumbers.set(ref, sourceNumbers.size + 1);
@@ -11082,6 +11100,8 @@
         h("div", { class: "cr-bib-results" }, entries.length ? entries : "No references found"));
       const count = h("span", { role: "status" });
       const search = h("input", { type: "search", placeholder: "Search references", "aria-label": "Search references" });
+      const linkedRefs = !dialog && !pdfBusy && selectedRef ? selectedRef.split(",") : [];
+      search.value = linkedRefs.join(", ");
       const scope = h("select", { "aria-label": "Bibliography scope" },
         h("option", { value: "" }, "All slides"),
         citations(cur).length ? h("option", { value: "current" }, "This slide") : null,
@@ -11102,27 +11122,52 @@
             if (terms.length && !child.hidden) text += ` ${child.textContent.toLowerCase()}`;
           }
           text = text.toLowerCase();
-          item.hidden = !inScope || !terms.every(term => text.includes(term));
+          item.hidden = !inScope || (linkedRefs.length
+            ? !linkedRefs.includes(item.dataset.ref) : !terms.every(term => text.includes(term)));
           if (!item.hidden) total++;
         }
         count.textContent = total ? `${total} reference${total === 1 ? "" : "s"}` : "No references found";
         list.scrollTop = 0;
       };
-      search.addEventListener("input", filter);
+      search.addEventListener("input", () => {
+        if (linkedRefs.length) {
+          linkedRefs.length = 0;
+          selectedRef = "";
+          history.replaceState(null, "", hashFor(cur));
+        }
+        filter();
+      });
       scope.addEventListener("change", filter);
       filter();
       return h("div", { class: "cr-bib-index" }, (dialog || !EMBED) && !pdfBusy ? h("div", { class: "cr-bib-controls" }, search, dialog && !EMBED ? scope : null, count) : null, list);
     }
+    function bibliographyHref(refs) {
+      return `#${slides[bibliographySlide].id}&ref=${encodeURIComponent(refs.join(","))}`;
+    }
     function paintCitations(n, step) {
-      const refs = citations(n).filter(c => c.display === "inline" || c.display === "footer");
-      if (!refs.length) return;
+      const uses = citations(n);
+      if (!uses.length) return;
       const root = slides[n].el;
       let footer = root.querySelector(".cr-bib-footer");
       if (!footer) {
+        const credited = new Set();
+        for (const el of root.querySelectorAll("[data-bibliography-refs]")) {
+          const ids = el.getAttribute("data-bibliography-refs").trim().split(/\s+/)
+            .filter(ref => uses.some(c => c.ref === ref));
+          ids.forEach(ref => credited.add(ref));
+          if (!ids.length || EMBED || bibliographySlide < 0 || el.closest("a[href], button") || el.querySelector("a, button, input, select, textarea")) continue;
+          const link = el.matches("a") ? el : h("a");
+          link.href = bibliographyHref(ids);
+          link.classList.add("cr-bib-credit");
+          if (link !== el) {
+            link.append(...el.childNodes);
+            el.append(link);
+          }
+        }
+        const refs = uses.filter(c => c.display === "inline" || c.display === "footer");
+        if (!refs.length) return;
         footer = h("div", { class: "cr-bib-footer" });
         root.append(footer);
-        const credited = new Set([...root.querySelectorAll("[data-bibliography-refs]")]
-          .flatMap(el => el.getAttribute("data-bibliography-refs").trim().split(/\s+/)));
         const works = new Map();
         refs.forEach(c => {
           if (!works.has(c.ref)) works.set(c.ref, []);
@@ -11138,12 +11183,14 @@
           const { short } = sourceInfo(c);
           const number = `[${sourceNumbers.get(c.ref)}]`;
           const text = inline ? number : `${number} ${short}`;
-          const trigger = h(EMBED ? "span" : "button", {
+          const linked = !EMBED && !inline && bibliographySlide >= 0;
+          const trigger = h(EMBED ? "span" : linked ? "a" : "button", {
             class: "cr-cite", "data-step-citation": Math.min(...uses.map(use => use.step || 0)), title: c.record.title,
-            ...(!EMBED && { type: "button", "aria-haspopup": "dialog", "aria-label": `Show reference ${number}: ${c.record.title}`,
+            ...(!EMBED && { "aria-label": `Show reference ${number}: ${c.record.title}` }),
+            ...(linked ? { href: bibliographyHref([c.ref]) } : !EMBED && { type: "button", "aria-haspopup": "dialog",
               onclick: e => { e.stopPropagation(); evidenceShow?.(evidenceCfg.get(trigger), trigger); } }),
           }, text);
-          evidenceCfg.set(trigger, { citation: c, citationUses: uses });
+          if (!linked && !EMBED) evidenceCfg.set(trigger, { citation: c, citationUses: uses });
           (inline ? target : footer).append(trigger);
         });
       }
@@ -14560,5 +14607,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, hbib, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, acronym, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

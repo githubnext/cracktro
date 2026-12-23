@@ -1,10 +1,11 @@
 window.CracktroDeck.slide({
   id: "rally-to-the-flag",
   scope: true,
-  build({ C, diorama, terrain, hash }) {
+  build({ h, hbib, C, diorama, terrain, hash }) {
     return diorama({
       id: "rally-to-the-flag", group: "trap", kicker: "Battlefield signals / Flags", title: "Find your flag",
-      foot: "The National Army Museum holds the eagle of the French 105th Regiment, captured at Waterloo.",
+      foot: [h("span", { "data-i18n": "rally-to-the-flag.source.article" }, "The "), hbib("nam-105th-eagle", "National Army Museum"),
+        " holds the eagle of the French 105th Regiment, captured at Waterloo."],
       beats: [
         { cam: { p: [0, 2.3, 12], t: [0, 1.2, 0], f: 35 },
           drums: "form up", say: "A soldier loses sight of his friends. Where can he find them? He looks for the eagle above his regiment’s flag.",

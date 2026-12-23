@@ -133,15 +133,19 @@ window.WaterlooStage = services => {
       draw: labels.length || cfg.overlay ? project => {
         cfg.overlay?.draw(project, k);
         const boxes = [];
+        const head = el.querySelector(".wl-head"), foot = el.querySelector(".wl-foot");
+        const top = head.offsetTop + head.offsetHeight + 16, bottom = foot.offsetTop - 16;
+        const width = right?.offsetHeight ? right.offsetLeft - 16 : 1920;
         labels.forEach((label, i) => {
           const [a, b = count] = label.at ?? [0];
           const point = beat >= a && beat <= b ? project(typeof label.pos === "function" ? label.pos(beat) : label.pos) : null;
           const inside = point && point[0] > 60 && point[0] < 1860 && point[1] > 60 && point[1] < 1070;
           tags[i].hidden = !inside;
           if (inside) boxes.push({ id: String(i), x: Math.round(point[0] - tags[i].offsetWidth / 2),
-            y: Math.round(point[1] - tags[i].offsetHeight), width: tags[i].offsetWidth, height: tags[i].offsetHeight });
+            y: Math.max(top, Math.min(Math.round(point[1] - tags[i].offsetHeight), bottom - tags[i].offsetHeight)),
+            width: tags[i].offsetWidth, height: tags[i].offsetHeight });
         });
-        const plan = window.CracktroLocalization?.correctPositions(boxes, 1920, 1000, 8);
+        const plan = window.CracktroLocalization?.correctPositions(boxes, width, bottom, 8);
         for (const box of plan?.boxes ?? boxes) tags[Number(box.id)].style.transform = `translate(${box.x}px, ${box.y}px)`;
         el.toggleAttribute("data-label-overflow", !!plan?.overflow.length);
       } : undefined,

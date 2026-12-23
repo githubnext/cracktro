@@ -47,6 +47,8 @@ from the repository root, then `--validate-sources`. The review includes
 The browser refines title geometry with actual fonts and corrects projected
 label positions to reduce collisions as text lengths change. Engine menus and
 the source notes in `slides.md` remain English.
+Projected labels reserve space for the heading, captions and visible side
+panels; an empty notes container does not displace them.
 
 ## What is in it
 
