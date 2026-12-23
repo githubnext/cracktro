@@ -75,7 +75,15 @@ uses it if higher.
 The simulation runs the engine's own player against a mock audio clock,
 every binding at the top of its `input` span and threshold cues toggling
 each sample. Inverted mappings or a different phrase can be busier. It
-counts onset events and simultaneous sources. `peakSources` counts admitted
+counts onset events and simultaneous sources. **First attack** (`firstOnsetSeconds`
+in JSON) is the earliest scheduled articulation on that slide, including the
+player's lead time. It excludes sustained beds and starts queued at or beyond
+the end of the hold, and is omitted when none occur. Compare it with the time
+you expect to spend on the slide: a sparse figure can miss the entire visit
+even when its ten-minute average looks fine. For individual layers, use
+[`soundtrackPlan`](soundtrack.md#score-contract).
+
+`peakSources` counts admitted
 sources only: two simultaneous eight-note bells need 48 partials, so the
 player starts 24 and rejects the second chord (`voiceLimitHit`). It cannot
 hear timbre, masking, latency or fatigue.

@@ -66,14 +66,20 @@ function simulate(score, slide, dwell) {
   const ambient = new Proxy({}, { get: (_, id) => new Proxy({}, { get: (_, c) => highs[`${id}.${c}`] }) });
   const state = { time: 0, step: 0, frame: undefined };
   const active = new Set(), onsets = new Set();
-  let peak = 0;
+  let peak = 0, first = Infinity;
+  function onset(at) {
+    if (at >= dwell) return; // Lookahead can queue an attack beyond the visit.
+    first = Math.min(first, at);
+    onsets.add(at.toFixed(3));
+  }
   const param = () => ({ setTargetAtTime() {}, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} });
   const node = () => ({
     frequency: param(), gain: param(), pan: param(), connect() {}, disconnect() {},
     start(at) { this.at = at; active.add(this); },
     stop(at) {
       this.end = at;
-      if (this.noise && at - this.at < 1) onsets.add(this.at.toFixed(3));
+      // Articulated noise schedules a stop; sustained air stops only at teardown.
+      if (this.noise && !kit.muted) onset(this.at);
     },
   });
   const ac = { state: "running", currentTime: 0, sampleRate: 64, createGain: node, createOscillator: node,
@@ -84,7 +90,7 @@ function simulate(score, slide, dwell) {
     const src = node();
     src.start(at);
     src.stop(at + dur);
-    onsets.add(at.toFixed(3));
+    onset(at);
     return src;
   } };
   const player = createSoundtrack(score, kit, () => state);
@@ -105,7 +111,8 @@ function simulate(score, slide, dwell) {
   }
   kit.muted = true;
   player.refresh();
-  return { onsets: onsets.size, onsetsPerMinute: +(onsets.size * 60 / dwell).toFixed(1), peakSources: peak,
+  return { onsets: onsets.size, ...(onsets.size && { firstOnsetSeconds: +first.toFixed(3) }),
+    onsetsPerMinute: +(onsets.size * 60 / dwell).toFixed(1), peakSources: peak,
     voiceLimitHit: player.voiceLimitHit };
 }
 
@@ -199,7 +206,10 @@ function print(r, log = console.log) {
   log(`Soundtrack grade: ${r.verdict}`);
   for (const f of r.failures) log(`FAIL ${f.rule} ${f.at}: ${f.message}`);
   for (const w of r.warnings) log(`warn ${w.rule} ${w.at}: ${w.message}`);
-  for (const s of r.slides) log(`  ${s.id}: ${s.layers} layers, gain ${s.gain}, ${s.onsetsPerMinute} onsets/min, peak ${s.peakSources} sources`);
+  for (const s of r.slides) {
+    const attack = s.onsets ? `, first attack at ${s.firstOnsetSeconds} s` : "";
+    log(`  ${s.id}: ${s.layers} layers, gain ${s.gain}, ${s.onsetsPerMinute} onsets/min${attack}, peak ${s.peakSources} sources`);
+  }
   if (r.verdict === "silent") log("Intentional silence: no listening review required beyond the silent traversal.");
   else if (r.review.length) {
     log("Listening review (a person must confirm; automation cannot):");
