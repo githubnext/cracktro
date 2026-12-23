@@ -100,11 +100,29 @@ function resources() {
 }
 
 async function lifecycle() {
-  let draws = 0;
+  let draws = 0, starts = 0, ends = 0;
   const hooks = Cracktro3D.slide(host, {
     camera: { position: [0,0,3] },
     objects: [{ id: "face", geometry: "plane", color: "#ff0000", material: "unlit", ambient: "pulse", bind: { "color.g": "--green" } }],
-  }, { pass: { draw(ctx, frame) { check(frame?.values["--green"] === 1, "missing first frame"); draws++; } } });
+  }, { passes: [{
+    setup() { starts++; },
+    before({ gl }) {
+      check(pixel(gl,50,50) === "0,0,0,0", "before did not follow the clear");
+      gl.clearColor(0, 0, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.colorMask(false, false, false, false); gl.activeTexture(gl.TEXTURE3);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    },
+    dispose() { ends++; },
+  }, {
+    before({ gl }) {
+      check(gl.getParameter(gl.ACTIVE_TEXTURE) === gl.TEXTURE0 && gl.getParameter(gl.UNPACK_ALIGNMENT) === 4, "pass state");
+    },
+    after({ gl }, frame) {
+      check(frame?.values["--green"] === 1 && pixel(gl,50,50) === "191,191,0,255" && pixel(gl,0,0) === "0,0,255,255",
+        "before/mesh/after ordering");
+      draws++;
+    },
+  }] });
   hooks.enter(); hooks.enter();
   const canvas = host.querySelector("canvas"), gl = canvas.getContext("webgl2");
   check(host.querySelectorAll("canvas").length === 1 && canvas.getAttribute("aria-hidden") === "true", "repeated entry");
@@ -120,13 +138,13 @@ async function lifecycle() {
   const lost = event(canvas, "webglcontextlost");
   loss.loseContext();
   await lost;
-  check(!host.hasAttribute("data-rendered"), "context loss hid fallback");
+  check(!host.hasAttribute("data-rendered") && ends === starts, "context loss did not release passes");
   const restored = event(canvas, "webglcontextrestored");
   // Chrome permits restoration only after the loss event finishes dispatching.
   await new Promise(resolve => setTimeout(resolve, 0));
   loss.restoreContext();
   await restored;
-  check(pixel(gl,50,50) === "191,191,0,255", "restore lost ambient sample");
+  check(pixel(gl,50,50) === "191,191,0,255" && starts === ends + 1 && draws === before + 1, "restore lost passes or ambient sample");
   host.style.width = "160px";
   window.dispatchEvent(new Event("cracktro:scheme"));
   hooks.tick(3, sample);
@@ -134,7 +152,7 @@ async function lifecycle() {
   hooks.leave();
   const end = draws;
   hooks.tick(4, sample); hooks.still();
-  check(draws === end && !host.querySelector("canvas") && host.textContent === "Fallback diagram", "work after leave");
+  check(draws === end && starts === ends && !host.querySelector("canvas") && host.textContent === "Fallback diagram", "work after leave");
 }
 
 async function deckChecks(fallback) {
