@@ -88,9 +88,10 @@ window.CracktroDeck.slide({
       first: 600, ms: 3600, controls: [dial],
       foot: "A sketch of the idea. The hops are drawn short and high; it is not a measurement.",
       notes: [
-        { at: 1, to: 2, title: "Beautiful daughters", text: "Napoleon trained as a gunner. He called his 12-pounders, guns that fire a 12-pound ball, his belles filles: his beautiful daughters." },
+        { at: 1, to: 1, title: "Beautiful daughters", text: "Napoleon trained as a gunner. He called his 12-pounders, guns that fire a 12-pound ball, his belles filles: his beautiful daughters." },
+        { at: 2, to: 2, title: "How wet was the ground?", text: "Major Tyrwhitt Drake described thick, clayey mud after overnight rain. We think the topsoil was very soft, perhaps near saturation in patches. Soft soil can give way and trap a ball instead of sending it back up. Not every shot stuck." },
         { at: 3, to: 4, title: "Fifteen men, six horses", text: "That is the crew and the team for one 12-pounder." },
-        { at: 5, title: "Was it really the mud?", text: "Historians disagree about how much mud mattered. One argument: a few hours could not dry the field, and Wellington's ridge protected his men more." },
+        { at: 5, title: "Was it really the mud?", text: "Historians disagree about how much mud mattered. One argument: a few hours could not dry the field, and Wellington's ridge protected his men more. The slider compares sketches. It shows neither a measured saturation percentage nor a cutoff where balls stop bouncing." },
       ],
       beats: [
         { light: "noon", cam: { p: [-29.5, 8.6, 0], t: [-3, -2, 0], f: 38 }, say: "Same gun, same powder, same solid iron ball. Only the ground is different." },

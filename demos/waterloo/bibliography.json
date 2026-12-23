@@ -305,6 +305,28 @@
       "type": "webpage"
     },
     {
+      "URL": "https://library.brown.edu/cds/askb/waterloo/battle.html",
+      "author": [
+        {
+          "literal": "Brown University Library"
+        }
+      ],
+      "id": "brown-waterloo",
+      "title": "The Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/cannon-ball-fired-at-waterloo/",
+      "author": [
+        {
+          "literal": "Age of Revolution, Waterloo Association"
+        }
+      ],
+      "id": "age-of-revolution-round-shot",
+      "title": "Cannon Ball Fired at Waterloo",
+      "type": "webpage"
+    },
+    {
       "URL": "https://en.wikipedia.org/wiki/Canon_de_12_Gribeauval",
       "author": [
         {
@@ -724,17 +746,6 @@
       "type": "webpage"
     },
     {
-      "URL": "https://library.brown.edu/cds/askb/waterloo/battle.html",
-      "author": [
-        {
-          "literal": "Brown University Library"
-        }
-      ],
-      "id": "brown-waterloo",
-      "title": "The Battle of Waterloo",
-      "type": "webpage"
-    },
-    {
       "URL": "https://timeastra.com/en/battles/waterloo",
       "author": [
         {
@@ -743,6 +754,24 @@
       ],
       "id": "timeastra-waterloo",
       "title": "Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html",
+      "id": "grouchy-walhain",
+      "publisher": "The Napoleon Series",
+      "title": "‘My duty is to execute the Emperor’s orders’: Grouchy at Walhain, 18 June 1815",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://sandhursttrust.org/news/heritage-fund/228/228-General-Sir-George-Scovell-The-Code-Breaker-who-helped-Defeat-Napoleon",
+      "author": [
+        {
+          "literal": "Sandhurst Trust"
+        }
+      ],
+      "id": "scovell-sandhurst",
+      "title": "General Sir George Scovell: The Code Breaker who helped Defeat Napoleon",
       "type": "webpage"
     },
     {
@@ -1356,6 +1385,8 @@
       "waterloo-health",
       "civil-war-artillery-round-shot",
       "johnson-ricochet",
+      "brown-waterloo",
+      "age-of-revolution-round-shot",
       "wikipedia-canon-de-12",
       "napoleon-series-plancenoit",
       "napoleon-org-ecole-militaire",
@@ -1397,6 +1428,8 @@
       "brown-waterloo",
       "moving-polygons-waterloo",
       "timeastra-waterloo",
+      "grouchy-walhain",
+      "scovell-sandhurst",
       "buttery-chronology",
       "brewminate-horse",
       "battlefield-atlas",
@@ -1444,7 +1477,16 @@
       "napoleon-org-death",
       "wikipedia-napoleon-death",
       "nam-carriage",
-      "theatrum-belli"
+      "theatrum-belli",
+      "britannica-tambora",
+      "gvp-tambora",
+      "imperial-ash",
+      "jardin-waterloo",
+      "waterloo-health",
+      "scovell-sandhurst",
+      "grouchy-walhain",
+      "age-of-revolution-blanket",
+      "age-of-revolution-round-shot"
     ],
     "finale": [
       "britannica-rain",
@@ -1496,14 +1538,16 @@
       "the-last-island"
     ],
     "wheeler-demaree-weather": [
-      "night-of-rain"
+      "night-of-rain",
+      "cannon-versus-mud"
     ],
     "belgorage-1815": [
       "night-of-rain"
     ],
     "age-of-revolution-blanket": [
       "night-of-rain",
-      "cannon-versus-mud"
+      "cannon-versus-mud",
+      "theories"
     ],
     "roberts-extract": [
       "night-of-rain",
@@ -1528,16 +1572,28 @@
       "cannon-versus-mud"
     ],
     "jardin-waterloo": [
-      "night-of-rain"
+      "night-of-rain",
+      "theories"
     ],
     "waterloo-health": [
-      "night-of-rain"
+      "night-of-rain",
+      "theories"
     ],
     "civil-war-artillery-round-shot": [
       "cannon-versus-mud"
     ],
     "johnson-ricochet": [
       "cannon-versus-mud"
+    ],
+    "brown-waterloo": [
+      "cannon-versus-mud",
+      "first-assaults",
+      "two-battles-at-once",
+      "hour-by-hour"
+    ],
+    "age-of-revolution-round-shot": [
+      "cannon-versus-mud",
+      "theories"
     ],
     "wikipedia-canon-de-12": [
       "cannon-versus-mud",
@@ -1553,16 +1609,19 @@
       "cannon-versus-mud"
     ],
     "britannica-tambora": [
-      "year-without-summer"
+      "year-without-summer",
+      "theories"
     ],
     "noaa-tambora": [
       "year-without-summer"
     ],
     "gvp-tambora": [
-      "year-without-summer"
+      "year-without-summer",
+      "theories"
     ],
     "imperial-ash": [
-      "year-without-summer"
+      "year-without-summer",
+      "theories"
     ],
     "hadcet-seasonal": [
       "year-without-summer"
@@ -1640,14 +1699,17 @@
     "nam-rifle-brigade": [
       "reach-and-rate"
     ],
-    "brown-waterloo": [
-      "first-assaults",
-      "two-battles-at-once",
-      "hour-by-hour"
-    ],
     "timeastra-waterloo": [
       "first-assaults",
       "hour-by-hour"
+    ],
+    "grouchy-walhain": [
+      "first-assaults",
+      "theories"
+    ],
+    "scovell-sandhurst": [
+      "first-assaults",
+      "theories"
     ],
     "buttery-chronology": [
       "first-assaults",

@@ -27,6 +27,8 @@ the slide map, **M** mutes the drums, and **Q** stops the motion.
   formations, and `stage.js` the march clock, field notes and stepped camera.
 - [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the
   whole day on one clock.
+- [`theories`](deck/theories.js) asks the audience to judge four claims before
+  revealing the evidence, one at a time. Use Left to hide the last verdict.
 - Troop blocks are illustrations. A block stands for a unit, not a head count,
   unless the slide says otherwise.
 - Soldiers who fall leave as a puff of smoke. There is no casualty imagery.

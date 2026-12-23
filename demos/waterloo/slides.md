@@ -250,20 +250,20 @@ roundshot, ricochet, 12-pounder, mud, artillery, limber
 
 - Think of a flat stone on a lake. A cannonball does the same on hard ground. It does not explode. It is a heavy lump of iron that keeps going.
 - Count the bounces on the pale lane, then look for one on the dark lane. That missing red line is why your gunners want to wait.
-- Now drag the ground in the near lane from wet to dry. This is a sketch, so it shows the idea and not a number.
+- Now drag the ground in the near lane from wet to dry. The slider compares sketches. It doesn't tell us how wet the soil was or exactly when a ball would stop bouncing.
 - Be fair to the other side of the argument. A few hours of June sun do not dry a soaked field, and some historians think the hill saved more men than the mud did.
 
 #### Steps
 
 - Dry lane: the ball skips along the ground and leaves a gap in every rank. A red trail keeps each bounce visible.
-- Wet lane: the same shot ends in one fountain of mud, and every rank still stands.
+- Wet lane: the same shot ends in one fountain of mud, and every rank still stands. A field note explains why soft soil could trap a ball and why we think some patches were nearly saturated.
 - The wheels of the wet gun sink to the hubs and the crew pushes.
 - Six horses and six men drag a second gun through the mud.
 - Both lanes in one frame, with a slider that changes the near lane from wet to dry.
 
 #### Reading
 
-[{"type":"text","text":"Roundshot is a solid iron ball. Fired low over hard ground it bounces, and each bounce is shorter than the last. The whole path stays at about the height of a man, so one shot threatens every rank it crosses. Soft ground takes that away. The ball digs in where it first lands. How much this mattered at Waterloo is disputed."}]
+[{"type":"text","text":"Roundshot is a solid iron ball. Fired low over hard ground it can bounce through rank after rank, each bounce shorter than the last. Soft soil can give way and trap the ball instead of sending it back up. Some shots stuck at Waterloo, but not all."},{"type":"text","text":"Major Tyrwhitt Drake described thick, clayey mud after overnight rain. Accounts differ on when the rain stopped, from 6 to 9 am. The guns opened around 11:30 am. We think that left little time to dry: the topsoil was probably very soft, perhaps near saturation in patches. That's our interpretation, not a measured percentage or a claim about every field."},{"type":"text","text":"The slider compares sketches. It shows no measured cutoff where a ball stops bouncing. Historians disagree about how much the mud mattered at Waterloo."}]
 
 #### Visualization
 
@@ -283,7 +283,16 @@ devices: direct-labels, annotation
   claim: Bouncing balls ran through ranks of soldiers.
 - ref: age-of-revolution-blanket
   role: supporting
-  claim: At Waterloo, cannonballs stuck in the wet earth.
+  claim: Major Tyrwhitt Drake described thick, clayey mud after overnight rain.
+- ref: wheeler-demaree-weather
+  role: supporting
+  claim: Accounts put the end of the rain between 6 and 9 am.
+- ref: brown-waterloo
+  role: supporting
+  claim: The battle began around 11:30 am.
+- ref: age-of-revolution-round-shot
+  role: supporting
+  claim: Solid shot could bounce on hard ground, but some balls lodged in the mud at Waterloo.
 - ref: wikipedia-canon-de-12
   role: supporting
   claim: French 12-pounder: barrel 985 kg, carriage with limber 994 kg, crew of 15, six horses, nickname "belles filles".
@@ -628,25 +637,27 @@ Napoleon attacks the farm of Hougoumont, then sends four deep columns at the rid
 
 #### Keywords
 
-Hougoumont, La Haye Sainte, d'Erlon, Grand Battery, British cavalry, Scots Greys, Decoster, Grouchy
+Hougoumont, La Haye Sainte, d'Erlon, Grand Battery, British cavalry, Scots Greys, Decoster, Grouchy, Soult, courier, George Scovell, Great Paris Code
 
 #### Captions
 
 - Watch the left side of the field. A small job at a farm keeps asking for more men.
+- You hope to see Grouchy in the east. In Hooper's account, a courier reached him only that afternoon with Soult's 10 am order.
+- In Spain in 1812, Britain's George Scovell could read some French messages written in the Great Paris Code. These sources don't show that the Waterloo order was coded or that Wellington or Blücher read it.
 - The columns meet the parts of the hill you saw in the cut-open view: first the climb, then the blind crest, then the hidden line.
 - Both sides make the same mistake here. A successful charge that does not stop becomes a target.
 
 #### Steps
 
 - Five French blocks leave the ridge one by one and end up around Hougoumont.
-- The view turns east. A dark mass with yellow flags stands at the edge of the field.
+- The view turns east. A dark mass with yellow flags stands at the edge of the field. A field note opens on the order for Grouchy.
 - D'Erlon's four columns cross the valley and climb. Two badges light: exhausts and blinds.
 - The hidden line fires, British cavalry charges through, and the columns break. The badge "springs" lights.
 - The cavalry rides on to the French guns, and French lancers close in from both sides. The ridge has not moved.
 
 #### Reading
 
-[{"type": "table", "caption": "Two attacks", "columns": ["About", "Where", "What happens"], "rows": [["11:30", "Hougoumont farm", "A distraction that swallows more and more French men"], ["13:15", "The eastern horizon", "Prussian troops come into view"], ["13:30", "The ridge", "D'Erlon's columns climb it"], ["Soon after", "The ridge", "Hidden infantry fires and British cavalry charges. The columns break"], ["Mid-afternoon", "The valley", "The cavalry rides too far and French horsemen cut it up"]]}]
+[{"type": "table", "caption": "Two attacks", "columns": ["About", "Where", "What happens"], "rows": [["11:30", "Hougoumont farm", "A distraction that swallows more and more French men"], ["13:15", "The eastern horizon", "Prussian troops come into view"], ["13:30", "The ridge", "D'Erlon's columns climb it"], ["Soon after", "The ridge", "Hidden infantry fires and British cavalry charges. The columns break"], ["Mid-afternoon", "The valley", "The cavalry rides too far and French horsemen cut it up"]]}, {"type": "text", "text": "Napoleon hoped to see Grouchy's men in the east. In Hooper's account, a courier carried Soult's 10 am order to Grouchy and reached him only that afternoon. Could the other side read French orders? In Spain in 1812, Britain's George Scovell could read some French messages written in the Great Paris Code. Neither account shows that Soult's order at Waterloo was coded or that Wellington or Blücher read it."}]
 
 #### Visualization
 
@@ -667,6 +678,12 @@ devices: direct-labels, annotation
 - ref: timeastra-waterloo
   role: supporting
   claim: Prussians seen at about 13:00 to 13:15.
+- ref: grouchy-walhain
+  role: supporting
+  claim: Hooper's account puts the courier's delivery of Soult's 10 am order to Grouchy in the afternoon. It does not say the order was coded.
+- ref: scovell-sandhurst
+  role: supporting
+  claim: In Spain in 1812, Britain's George Scovell could read some French messages written in the Great Paris Code. Neither source shows that Wellington or Blücher read the order to Grouchy at Waterloo.
 - ref: moving-polygons-waterloo
   role: supporting
   claim: D'Erlon's attack at about 13:30, or 14:00 in some accounts.
@@ -973,16 +990,17 @@ docs: refresh/claims.md
 
 #### Summary
 
-Band header (after): follow the ambulances, count the losses and examine the explanations from exile.
+Band header (after): follow the ambulances, count the losses and test the stories told after the battle.
 
 #### Keywords
 
-ambulances, losses, exile
+ambulances, losses, exile, theories
 
 #### Captions
 
 - What does one day leave behind?
 - Follow the wagons off the field, then count the lights.
+- Napoleon told his story from exile. Which claims can you check?
 
 #### Visualization
 
@@ -1192,6 +1210,75 @@ devices: annotation
 - ref: theatrum-belli
   role: supporting
   claim: The French name Mont-Saint-Jean.
+
+#### Evidence
+
+docs: refresh/claims.md
+
+### Which theories hold up? {#theories}
+
+#### Summary
+
+A volcano, a horseshoe, a sealed letter and an iron ball in mud mark four claims about Waterloo. Guess first, then check each claim against the evidence.
+
+#### Keywords
+
+theories, Tambora, horseback, Jardin Aîné, Scovell, Grouchy, mud, cannonball
+
+#### Captions
+
+- Which of these four stories about your defeat would you believe?
+- You know you rode that morning. Who else saw you?
+- Think back to your guns. What happened when the iron hit the mud?
+
+#### Steps
+
+- False. Tambora’s main blast came before Waterloo. The Year Without a Summer came after.
+- False. Jardin Aîné places Napoleon on horseback that morning.
+- Not established. Scovell read some French messages in Spain. That tells us nothing about this order at Waterloo.
+- Supported. Some cannonballs stuck in the mud instead of bouncing.
+
+#### Reading
+
+[{"type": "table", "caption": "Four theories about Waterloo", "columns": ["Claim", "Verdict", "Evidence"], "rows": [["Tambora erupted after Waterloo", "False", "The main blast on 10 April came before Waterloo on 18 June 1815. The Year Without a Summer was 1816. A link to the rain at Waterloo is unproven."], ["Napoleon could not ride", "False", "Jardin Aîné, his horse attendant, places him on horseback around 09:30 on 18 June. Painful haemorrhoids are possible but unconfirmed."], ["The Allies read Grouchy’s orders", "Not established", "British officer George Scovell read some coded French messages in Spain in 1812. No evidence here shows the Allies read the order to Grouchy at Waterloo."], ["Mud could stop a cannonball", "Supported", "Some iron balls lodged in mud instead of bouncing. That does not mean every shot stopped."]]}]
+
+#### Visualization
+
+slide-type: concept
+techniques: illustration
+composition: panels
+animation: progressive-reveal
+devices: predict-reveal, direct-labels
+
+#### Bibliography
+
+- ref: britannica-tambora
+  role: supporting
+  claim: The main blast on 10 April 1815 preceded the battle on 18 June. The Year Without a Summer was 1816.
+- ref: gvp-tambora
+  role: supporting
+  claim: Tambora’s April 1815 eruption.
+- ref: imperial-ash
+  role: supporting
+  claim: A link to the rain at Waterloo is a hypothesis, not a demonstrated cause.
+- ref: jardin-waterloo
+  role: supporting
+  claim: Jardin Aîné places Napoleon on horseback around 09:30 on 18 June.
+- ref: waterloo-health
+  role: supporting
+  claim: Painful haemorrhoids remain an unconfirmed diagnosis.
+- ref: scovell-sandhurst
+  role: supporting
+  claim: British officer George Scovell read some coded French messages in Spain in 1812.
+- ref: grouchy-walhain
+  role: supporting
+  claim: The account of the order reaching Grouchy does not show that the Allies read it.
+- ref: age-of-revolution-blanket
+  role: supporting
+  claim: An eyewitness described thick clayey mud after the rain.
+- ref: age-of-revolution-round-shot
+  role: supporting
+  claim: Some cannonballs lodged in mud at Waterloo instead of bouncing.
 
 #### Evidence
 

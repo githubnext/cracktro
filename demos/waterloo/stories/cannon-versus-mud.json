@@ -14,7 +14,7 @@
       "Come down to the sunk wheels, then along to the horses dragging a second gun.",
       "Rise until both lanes and both red trails are in one frame."
     ],
-    "description": "The bounce is the weapon. On dry ground the ball skips and threatens every rank. On wet ground it stays buried where it lands and every rank still stands. The heavy gun also sinks, so the crew has to heave. Historians disagree about how much mud mattered at Waterloo.",
+    "description": "The bounce is the weapon. On dry ground the ball skips and threatens every rank. In the wet lane the soil gives way and traps the ball instead of sending it back up. Every rank still stands. The heavy gun also sinks, so the crew has to heave. Historians disagree about how much mud mattered at Waterloo.",
     "still": "Step 5: both lanes in one high view. The far, dry trail bounces through all eight ranks and is labelled 'Dry: skips on'. The near, wet trail stops before the first rank and is labelled 'Wet: buried'. The slider below is at the wet end and reads 'buried where it lands'."
   },
   "intent": {
@@ -31,7 +31,10 @@
   "evidence": [
     {"id": "bounce", "level": "mechanism", "claim": "Solid shot bounces, and each bounce is shorter than the last.", "source": "https://civilwarartillery.com/encyclopedia/round-shot"},
     {"id": "ranks", "level": "mechanism", "claim": "Bouncing balls ran through ranks of soldiers.", "source": "https://www3.eng.cam.ac.uk/~hemh1/dambusters/ricochet_johnson1.pdf"},
-    {"id": "wet-earth", "level": "context", "claim": "At Waterloo, cannonballs stuck in the wet earth.", "source": "https://ageofrevolution.waterlooassociation.org.uk/200-object/blanket-of-major-tyrwhitt-drake/"},
+    {"id": "wet-earth", "level": "context", "claim": "Major Tyrwhitt Drake described thick, clayey mud after overnight rain.", "source": "https://ageofrevolution.waterlooassociation.org.uk/200-object/blanket-of-major-tyrwhitt-drake/"},
+    {"id": "rain", "level": "context", "claim": "Accounts put the end of the rain between 6 and 9 am.", "source": "https://rmets.onlinelibrary.wiley.com/doi/10.1256/wea.246.04"},
+    {"id": "opening", "level": "context", "claim": "The battle began around 11:30 am.", "source": "https://library.brown.edu/cds/askb/waterloo/battle.html"},
+    {"id": "round-shot", "level": "mechanism", "claim": "Solid shot could bounce on hard ground, but some balls lodged in the mud at Waterloo.", "source": "https://ageofrevolution.waterlooassociation.org.uk/200-object/cannon-ball-fired-at-waterloo/"},
     {"id": "gun", "level": "context", "claim": "The French 12-pounder had a barrel of 985 kg, a carriage with limber of 994 kg, a crew of 15 and six horses.", "source": "https://en.wikipedia.org/wiki/Canon_de_12_Gribeauval"},
     {"id": "mire", "level": "context", "claim": "On the day of the battle, guns sank in the mire while men urged them on. The passage describes Prussian guns on the march, not a French battery.", "source": "https://www.napoleon-series.org/military-info/battles/1815/waterloo/Plancenoit/Plancenoit.pdf"},
     {"id": "field-and-ridge", "level": "context", "claim": "One view holds that the field needed days to dry and that the ridge protected the troops most.", "source": "https://warhistory.org/article/did-the-appalling-weather-on-the-eve-of-waterloo-change-the-course-of-history"},
@@ -39,17 +42,19 @@
   ],
   "narrative": {
     "patterns": ["discovery", "unfinished"],
-    "thesis": "The bounce is what makes a solid cannonball dangerous to many ranks, and wet ground takes the bounce away.",
+    "thesis": "The bounce is what makes a solid cannonball dangerous to many ranks, and soft ground can take the bounce away.",
     "structure": "parallel",
     "techniques": ["juxtaposition", "defamiliarization"],
     "beats": [
       {"assertion": "On hard ground the ball bounces low and runs on through the ranks.", "evidence": ["bounce", "ranks"], "visual": "A red trail skips along the pale lane and leaves a gap in every rank."},
-      {"assertion": "On wet ground the ball stays where it lands.", "evidence": ["wet-earth"], "visual": "The red trail ends in one fountain of mud, and every rank still stands."},
+      {"assertion": "Soft soil can give way and trap a ball instead of sending it back up. We infer from the mud and the short drying time that some patches of topsoil may have been nearly saturated.", "evidence": ["wet-earth", "rain", "opening", "round-shot"], "visual": "The red trail ends in one fountain of mud, and every rank still stands. A field note opens on step 2."},
       {"assertion": "A gun of about two tonnes sinks in mud, and moving it is hard work.", "evidence": ["gun", "mire"], "visual": "The wheels are in mud to the hubs. Farther back, six horses drag a second gun."},
       {"assertion": "Historians disagree about how much this mattered at Waterloo.", "evidence": ["field-and-ridge", "delay-doubt"], "visual": "Both lanes share one frame beside a note that asks whether it was really the mud."}
     ],
     "limits": [
       "The ball paths, the size of the hops and the spacing of the ranks are drawn for the idea. They are not calculated.",
+      "Very soft topsoil, perhaps near saturation in patches, is our interpretation, not a measurement or a claim about every field. Not every shot stuck.",
+      "The slider compares sketches, not measured saturation percentages or a cutoff for bouncing.",
       "The source for sinking guns describes Prussian guns on the march.",
       "The slide does not say how many soldiers either shot would hit.",
       "Sources were read as search excerpts, not as full pages."

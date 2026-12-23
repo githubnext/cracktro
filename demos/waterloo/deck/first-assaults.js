@@ -30,7 +30,8 @@ window.CracktroDeck.slide({
       foot: "Height exaggerated. One figure stands for many men. Times are estimates.",
       notes: [
         { at: 1, to: 1, title: "The gate", text: "A few French soldiers broke through a gate at Hougoumont. Guardsmen forced it shut behind them. A young French drummer was spared." },
-        { at: 2, to: 3, title: "A farmer as a map", text: "Decoster, a local farmer, was made to stay near the emperor and point out the land. He was an unwilling guide." },
+        { at: 2, to: 2, title: "The order for Grouchy", text: "In one account, a courier delivered Soult's 10 am order that afternoon. Britain's George Scovell could read some coded French messages in Spain in 1812. We don't know if this order was coded or if Wellington or Blücher read it." },
+        { at: 3, to: 3, title: "A farmer as a map", text: "Decoster, a local farmer, was made to stay near the emperor and point out the land. He was an unwilling guide." },
         { at: 4, title: "The cask", text: "A soldier remembered a cannon shot going right through a ration cask, the barrel that held supplies for the men." },
       ],
       beats: [

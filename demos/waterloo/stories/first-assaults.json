@@ -60,6 +60,18 @@
       "source": "https://timeastra.com/en/battles/waterloo"
     },
     {
+      "id": "grouchy-walhain",
+      "level": "context",
+      "claim": "In Hooper's account, a courier delivered Soult's 10 am order to Grouchy that afternoon.",
+      "source": "https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html"
+    },
+    {
+      "id": "scovell-sandhurst",
+      "level": "context",
+      "claim": "In Spain in 1812, Britain's George Scovell could read some French messages written in the Great Paris Code.",
+      "source": "https://sandhursttrust.org/news/heritage-fund/228/228-General-Sir-George-Scovell-The-Code-Breaker-who-helped-Defeat-Napoleon"
+    },
+    {
       "id": "derlon",
       "level": "context",
       "claim": "D'Erlon attacked at about 13:30, or at 14:00 in some accounts.",
@@ -118,11 +130,13 @@
         "visual": "French blocks leave the ridge one by one and stay around Hougoumont."
       },
       {
-        "assertion": "Prussians come into view in the east.",
+        "assertion": "Prussians come into view in the east, not Grouchy's men. In one account the courier reached Grouchy that afternoon.",
         "evidence": [
-          "prussians"
+          "prussians",
+          "grouchy-walhain",
+          "scovell-sandhurst"
         ],
-        "visual": "The view turns to a dark mass with yellow flags at the edge of the field."
+        "visual": "The view turns to a dark mass with yellow flags at the edge of the field. A field note contrasts the order to Grouchy with coded French messages in Spain."
       },
       {
         "assertion": "D'Erlon's columns climb the ridge in the early afternoon.",
@@ -142,6 +156,7 @@
     ],
     "limits": [
       "Times are estimates and the accounts disagree.",
+      "Neither source shows that Soult's order at Waterloo was coded or that Wellington or Blücher read it.",
       "Block sizes, paths and the slope are drawn for the idea. Heights are exaggerated.",
       "How the hill wore out and blinded the columns is an explanation from the deck, not a claim from the sources listed here.",
       "Sources were read as search excerpts, not as full pages."
@@ -246,7 +261,7 @@
     "world": "none"
   },
   "layout": "custom: battlefield in five phases",
-  "interaction": "Step back and forward to replay each attack, and open the field notes on the gate, the guide and the cask.",
+  "interaction": "Step back and forward to replay each attack. The note on Grouchy's order opens by default at step 2 only. The other notes cover the gate, the guide and the cask.",
   "band": {
     "id": "the-battle",
     "role": "Open the battle band: show the first two attacks fail and bring the Prussians into view."

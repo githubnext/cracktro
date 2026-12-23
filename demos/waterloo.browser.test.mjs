@@ -74,6 +74,28 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("theories reveal one verdict at a time and Back restores the question", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}#theories`);
+      const slide = page.locator(".wl-theories.active");
+      await slide.locator(".wl-world[data-rendered]").waitFor();
+      assert.equal(await slide.locator(".theory-claim:visible").count(), 4);
+      const results = slide.locator(".theory-result:visible");
+      assert.equal(await results.count(), 0);
+      for (const n of [1, 2, 3, 4]) {
+        await page.keyboard.press("ArrowRight");
+        await results.nth(n - 1).waitFor();
+        assert.equal(await results.count(), n);
+      }
+      assert.deepEqual(await results.locator(".theory-verdict").allTextContents(),
+        ["FALSE", "FALSE", "NOT ESTABLISHED", "SUPPORTED"]);
+      await page.keyboard.press("ArrowLeft");
+      await results.nth(3).waitFor({ state: "hidden" });
+      assert.equal(await results.count(), 3);
+    } finally { await page.close(); }
+  });
+
   await t.test("soundtrack", async () => {
     const { score, slides } = await soundtrackSlides({ browser, url, score: true, quiet: ["one-cube-ten-men"] });
     assert.deepEqual(gradeSoundtrack(score, { slides }).failures, []);

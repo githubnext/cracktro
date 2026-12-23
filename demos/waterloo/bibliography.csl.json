@@ -304,6 +304,28 @@
     "type": "webpage"
   },
   {
+    "URL": "https://library.brown.edu/cds/askb/waterloo/battle.html",
+    "author": [
+      {
+        "literal": "Brown University Library"
+      }
+    ],
+    "id": "brown-waterloo",
+    "title": "The Battle of Waterloo",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/cannon-ball-fired-at-waterloo/",
+    "author": [
+      {
+        "literal": "Age of Revolution, Waterloo Association"
+      }
+    ],
+    "id": "age-of-revolution-round-shot",
+    "title": "Cannon Ball Fired at Waterloo",
+    "type": "webpage"
+  },
+  {
     "URL": "https://en.wikipedia.org/wiki/Canon_de_12_Gribeauval",
     "author": [
       {
@@ -723,17 +745,6 @@
     "type": "webpage"
   },
   {
-    "URL": "https://library.brown.edu/cds/askb/waterloo/battle.html",
-    "author": [
-      {
-        "literal": "Brown University Library"
-      }
-    ],
-    "id": "brown-waterloo",
-    "title": "The Battle of Waterloo",
-    "type": "webpage"
-  },
-  {
     "URL": "https://timeastra.com/en/battles/waterloo",
     "author": [
       {
@@ -742,6 +753,24 @@
     ],
     "id": "timeastra-waterloo",
     "title": "Battle of Waterloo",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html",
+    "id": "grouchy-walhain",
+    "publisher": "The Napoleon Series",
+    "title": "‘My duty is to execute the Emperor’s orders’: Grouchy at Walhain, 18 June 1815",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://sandhursttrust.org/news/heritage-fund/228/228-General-Sir-George-Scovell-The-Code-Breaker-who-helped-Defeat-Napoleon",
+    "author": [
+      {
+        "literal": "Sandhurst Trust"
+      }
+    ],
+    "id": "scovell-sandhurst",
+    "title": "General Sir George Scovell: The Code Breaker who helped Defeat Napoleon",
     "type": "webpage"
   },
   {

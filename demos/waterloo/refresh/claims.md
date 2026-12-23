@@ -94,6 +94,8 @@ the battle disagree, most of all about times.
 
 ## Two attacks break on farm and ridge (`#first-assaults`)
 
+- [The Sandhurst Trust](https://sandhursttrust.org/news/heritage-fund/228/228-General-Sir-George-Scovell-The-Code-Breaker-who-helped-Defeat-Napoleon) documents Britain's George Scovell reading French correspondence protected with the Great Paris Code in the Peninsular War by December 1812.
+- [Hooper's account of the dispatch to Grouchy](https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html) places a messenger's arrival around 13:00 with Soult's 10:00 order. Timing is disputed. Neither a published transcription nor the earlier intelligence success in Spain establishes whether this order was encrypted or whether the British or Prussians read it during the battle.
 - First shots between about 10:00 and 12:00, 11:20 in one account: https://library.brown.edu/cds/askb/waterloo/battle.html and https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815
 - Prussians seen at about 13:00 to 13:15: https://timeastra.com/en/battles/waterloo
 - D'Erlon's attack at about 13:30, or 14:00 in some accounts: https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815
@@ -180,6 +182,15 @@ the battle disagree, most of all about times.
 - His carriage, shown in London and burned in 1925: https://collection.nam.ac.uk/detail.php?acc=2002-07-279-1
 - The French name Mont-Saint-Jean: https://theatrum-belli.com/bataille-de-waterloo-18-juin-1815-napoleon-wellington-blucher/
 - The figures in the water are a picture of his later accounts. The slide says so.
+
+## Which theories hold up? (`#theories`)
+
+The four prompts are questions for the audience, not quotations. Recheck each verdict against its source above:
+
+- **False** (`#year-without-summer`): the April 1815 blast preceded the June battle. The exceptionally cold summer of 1816 followed it.
+- **False** (`#night-of-rain`): Jardin saw Napoleon ride. That does not tell us whether riding hurt.
+- **Not established** (`#first-assaults`): the British success in Spain is not evidence that the Allies read Soult's order to Grouchy at Waterloo.
+- **Supported** (`#cannon-versus-mud`): the Waterloo Association reports balls lodging in wet earth. This is not a claim about every impact.
 
 ## You waited for the mud to dry (`#mud-and-march`)
 

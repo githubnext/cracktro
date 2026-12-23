@@ -153,6 +153,9 @@
         parley: drum("parley", .02, { transpose: -5, ...between(0, 1, .02) }),
         lead: { instrument: "glass", motif: "island", beats: .5, everyBars: 4, sync: "deck", gain: .028 },
       },
+      theories: {
+        lead: { instrument: "pluck", motif: "watch", beats: .5, everyBars: 2, sync: "deck", gain: .03 },
+      },
       "mud-and-march": {
         prussian: prussian("steady", .062, between(2, 0, .062)),
         corps: prussian("steady", .032, { pan: .4, transpose: -7, delay: .014, ...between(2, 0, .032) }),

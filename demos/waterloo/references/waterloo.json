@@ -717,15 +717,25 @@
     "URL": "https://www.napoleon.org/histoire-des-2-empires/chronologies/vie-et-regne-de-napoleon/"
   },
   {
-    "id": "napoleon-org-day",
+    "id": "age-of-revolution-round-shot",
     "type": "webpage",
-    "title": "A day in the life of Napoleon I",
-    "author": [
-      {
-        "literal": "Fondation Napoléon"
-      }
-    ],
-    "URL": "https://www.napoleon.org/en/young-historians/napodoc/a-day-in-the-life-of-napoleon-i-1/"
+    "title": "Cannon Ball Fired at Waterloo",
+    "author": [{ "literal": "Age of Revolution, Waterloo Association" }],
+    "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/cannon-ball-fired-at-waterloo/"
+  },
+  {
+    "id": "scovell-sandhurst",
+    "type": "webpage",
+    "title": "General Sir George Scovell: The Code Breaker who helped Defeat Napoleon",
+    "author": [{ "literal": "Sandhurst Trust" }],
+    "URL": "https://sandhursttrust.org/news/heritage-fund/228/228-General-Sir-George-Scovell-The-Code-Breaker-who-helped-Defeat-Napoleon"
+  },
+  {
+    "id": "grouchy-walhain",
+    "type": "webpage",
+    "title": "‘My duty is to execute the Emperor’s orders’: Grouchy at Walhain, 18 June 1815",
+    "publisher": "The Napoleon Series",
+    "URL": "https://www.napoleon-series.org/images/military/battles/1815/c_grouchyorders.html"
   },
   {
     "id": "napoleon-org-death",
