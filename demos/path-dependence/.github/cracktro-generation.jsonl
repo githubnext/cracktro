@@ -2,3 +2,7 @@
 {"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"discovery","status":"passed"}
 {"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"integration","status":"passed","revision":"b20c95df23e302ae95dfdebcf3c18a795cbceced"}
 {"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"verification","status":"started"}
+{"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"verification","status":"passed","revision":"2ca14b1322f078f60e216139438b4b0a5e41029f"}
+{"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"rank","status":"passed","revision":"2ca14b1322f078f60e216139438b4b0a5e41029f","round":0,"rank":{"min":86.4,"median":91.8,"ranked":8,"targetCount":8,"targetRequired":7,"liveness":true,"slides":[{"position":1,"score":92.4,"criteria":[]},{"position":2,"score":86.4,"criteria":[]},{"position":3,"score":87.9,"criteria":[]},{"position":4,"score":92.4,"criteria":[]},{"position":5,"score":86.4,"criteria":[]},{"position":6,"score":97,"criteria":[]},{"position":7,"score":97,"criteria":[]},{"position":8,"score":91.2,"criteria":[]}]}}
+{"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"pages-staging","status":"passed","revision":"2ca14b1322f078f60e216139438b4b0a5e41029f"}
+{"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"completion","status":"passed","revision":"2ca14b1322f078f60e216139438b4b0a5e41029f"}
