@@ -1,5 +1,6 @@
 window.CracktroDeck.slide({
   id: "contention",
+  experience: { soundtrack: false },
   build({ h, art, text, mono, rect, path, at, draw, see, range, frame }) {
     const strategies = ["Odyssey", "Laissez-faire", "Blind optimism"];
     const drops = [1018, 2249, 5320];

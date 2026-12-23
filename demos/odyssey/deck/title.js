@@ -1,5 +1,10 @@
 window.CracktroDeck.slide({
   id: "title",
+  experience: {
+    soundtrack: {
+      signal: { instrument: "glass", motif: ["route", "echo"], everyBars: 6, probability: .67, gain: .023, cutoff: 1250 },
+    },
+  },
   build({ h, art, mono, path, rect, disc, building, laptop, tower }) {
     return { group: "The walk", el: h("section", { class: "slide ody ody-cover" },
       h("div", {},

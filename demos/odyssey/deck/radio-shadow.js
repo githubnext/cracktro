@@ -1,5 +1,12 @@
 window.CracktroDeck.slide({
   id: "radio-shadow",
+  experience: {
+    soundtrack: {
+      sideband: { instrument: "pad", notes: [67], cutoff: 1400, bind: {
+        gain: { source: "--bandwidth", input: [40, 120], range: [.001, .016], smooth: .18 },
+      } },
+    },
+  },
   build({ art, text, mono, rect, path, disc, g, at, building, laptop, tower, see, frame }) {
     const rates = [120, 40, 120];
     const visual = art("Hypothetical cutaway: the laptop enters and leaves the shadow of a building. The configured rate falls from 120 to 40 kilobytes per second, then recovers to 120.", [
