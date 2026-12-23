@@ -76,6 +76,19 @@ test("the starter directory opens staged demos in new tabs with working presente
   const speaker = page => page.getByRole("button", { name: "Toggle sound (M)", exact: true });
   await speaker(page).click();
   assert.equal(await speaker(page).getAttribute("aria-pressed"), "false");
+  if (process.env.CRACKTRO_STARTER_SCREENSHOT) {
+    await page.locator(".slide.active .ct-demo-directory").waitFor();
+    await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+    await page.screenshot({ path: process.env.CRACKTRO_STARTER_SCREENSHOT });
+  }
+
+  const chlorineCard = page.locator(".slide.active").getByRole("link", { name: /The Last Chlorine/ });
+  assert.equal(await chlorineCard.getAttribute("href"), "./demos/the-last-chlorine/");
+  const [chlorine] = await Promise.all([page.waitForEvent("popup"), chlorineCard.click()]);
+  const chlorineUrl = new URL("demos/the-last-chlorine/", url);
+  await chlorine.locator(".slide.active").getByRole("heading", { name: "The Last Chlorine" }).waitFor({ timeout: 7500 });
+  assert.equal(new URL(chlorine.url()).pathname, chlorineUrl.pathname);
+  await chlorine.close();
 
   const onnx = await context.newPage();
   onnx.setDefaultTimeout(7500);
@@ -157,6 +170,25 @@ test("the starter directory opens staged demos in new tabs with working presente
   await gustSquare.waitFor();
   await variance.getByText("52 m²/s²", { exact: true }).waitFor({ state: "hidden" });
 
+  const carbonCard = page.locator(".slide.active").getByRole("link", { name: /The Hidden Carbon Bill/ });
+  assert.equal(await carbonCard.getAttribute("href"), "./demos/ocean-carbon/");
+  const [carbon] = await Promise.all([page.waitForEvent("popup"), carbonCard.click()]);
+  const carbonUrl = new URL("demos/ocean-carbon/", url);
+  await carbon.locator(".slide.active").getByRole("heading", { name: "The Hidden Carbon Bill", exact: true }).waitFor();
+  assert.equal(new URL(carbon.url()).pathname, carbonUrl.pathname);
+  await carbon.goto(new URL("#carbon-lab", carbonUrl).href);
+  const carbonLab = carbon.locator(".slide.active");
+  const values = carbonLab.getByRole("status");
+  await values.waitFor();
+  assert.match(await values.innerText(), /20 demand.*10 biomass.*10 respiration/);
+  const low = carbonLab.getByRole("button", { name: "10%", exact: true });
+  await low.press("Space");
+  assert.equal(await low.getAttribute("aria-pressed"), "true");
+  assert.match(await values.innerText(), /100 demand.*10 biomass.*90 respiration/);
+  await carbon.goto(new URL("#bibliography", carbonUrl).href);
+  await carbon.getByText("[1] Heterotrophic activity in the sea revisited", { exact: true }).waitFor();
+  await carbon.close();
+
   const pathCard = page.locator(".slide.active").getByRole("link", { name: /Organizational Path Dependence/ });
   assert.equal(await pathCard.getAttribute("href"), "./demos/path-dependence/");
   const [pathDeck] = await Promise.all([page.waitForEvent("popup"), pathCard.click()]);
@@ -193,6 +225,21 @@ test("the starter directory opens staged demos in new tabs with working presente
   await finale.getByText("Where would you put the new can now?", { exact: true }).waitFor();
   await sdt.goto(new URL("#bibliography", sdtUrl).href);
   await sdt.locator(".slide.active").getByRole("link", { name: "https://doi.org/10.1037/0003-066X.55.1.68" }).waitFor();
+
+  const cmosCard = page.locator(".slide.active").getByRole("link", { name: /Same Beat, Less Power/ });
+  const directory = page.locator(".slide.active .ct-demo-directory");
+  assert.equal(await cmosCard.getAttribute("href"), "./demos/low-power-cmos/");
+  const [lastCard, map] = await Promise.all([
+    directory.locator("li").last().boundingBox(),
+    page.locator(".slide.active .ct-demo-map").boundingBox(),
+  ]);
+  assert.ok(lastCard.y + lastCard.height <= map.y + map.height, "the last demo row must fit inside the directory");
+  const [cmos] = await Promise.all([page.waitForEvent("popup"), cmosCard.click()]);
+  const cmosUrl = new URL("demos/low-power-cmos/", url);
+  await cmos.locator(".slide.active").getByRole("heading", { name: "Same Beat, Less Power" }).waitFor();
+  assert.equal(new URL(cmos.url()).pathname, cmosUrl.pathname);
+  await cmos.goto(new URL("#square-law", cmosUrl).href);
+  await cmos.locator(".slide.active").getByRole("slider", { name: "Supply voltage" }).waitFor();
 });
 
 test("Wanninkhof keeps slide graphics and source notes clear of citation links", async t => {

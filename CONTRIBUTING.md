@@ -71,6 +71,10 @@ Pages publishes the tutorial and the registered demos with their cards and favic
 Gallery decks and their social previews link to their own `favicon.svg`; examples
 inside the skill can reuse `starter/favicon.svg`. Check those links with
 `node --test .github/scripts/demo-favicons.test.mjs`.
+When registering a Pages demo, keep its `.github/cracktro.md` URL and social-image
+metadata aligned with the source `index.html` canonical link, JSON-LD URL and card
+tags. The Pages metadata test checks this source contract before validating staged
+output.
 If a demo asset fails to stage, Pages waits for that demo's in-flight writes
 before reporting the error. The staging directory can then be safely cleaned up,
 but its partial contents should not be published.
@@ -173,6 +177,10 @@ The [actionlint config](.github/actionlint.yaml) filters only known schema gaps
 in generated locks. The [zizmor config](.github/zizmor.yml) records individual
 version-pinned installs; if recompilation moves an exception, verify the command
 and its safeguards are unchanged before updating its location.
+After a gh-aw upgrade, run `node --test .github/scripts/factory-finisher.test.mjs`
+to verify that the generated locks still enforce repository scope, memory
+branches, and publication guards. Assert values and behavior rather than
+the compiler's YAML quoting.
 
 ## Repotown integration
 

@@ -1,0 +1,25 @@
+[
+  {
+    "URL": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2010/documents/Heterotrophic_activity_revisited.pdf",
+    "author": [
+      {
+        "family": "Duarte",
+        "given": "Carlos M."
+      }
+    ],
+    "container-title": "C-MORE Summer Course in Microbial Oceanography",
+    "id": "duarte-2010",
+    "issued": {
+      "date-parts": [
+        [
+          2010,
+          6,
+          15
+        ]
+      ]
+    },
+    "publisher": "University of Hawaiʻi",
+    "title": "Heterotrophic activity in the sea revisited",
+    "type": "speech"
+  }
+]
