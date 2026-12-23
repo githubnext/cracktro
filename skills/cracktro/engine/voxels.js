@@ -407,6 +407,26 @@ export function compile(spec, baseOptions = {}) {
   };
 }
 
+// Sample in local figure units, not elapsed frames: seeks and repeated graph samples agree.
+export function bloodSpill(progress, seed, emit) {
+  if (!finite(progress) || !finite(seed) || typeof emit !== "function")
+    throw new TypeError("bloodSpill expects finite progress and seed and an emitter");
+  if (progress <= 0 || progress >= 1) return;
+  const fade = Math.min(1, (1 - progress) * 5);
+  for (let i = 0; i < 10; i++) {
+    const angle = seed * 2 * Math.PI + i * 2.4;
+    const flight = .42 + (i * 7 % 10) * .038;
+    const t = Math.min(1, progress / flight);
+    const radius = (.18 + (i * 3 % 10) * .075) * t;
+    const size = (.09 + i % 3 * .026) * fade;
+    const landed = t === 1;
+    const height = landed ? size * .28 : size;
+    const width = landed ? size * 1.65 : size;
+    const y = (1 - t) * (.6 + 8 * flight * flight * t) + height / 2;
+    emit(Math.cos(angle) * radius, y, Math.sin(angle) * radius, width, height, landed);
+  }
+}
+
 export { register };
-export const CracktroVoxels = Object.freeze({ compile, register });
+export const CracktroVoxels = Object.freeze({ compile, register, bloodSpill });
 if (typeof window !== "undefined") window.CracktroVoxels = CracktroVoxels;

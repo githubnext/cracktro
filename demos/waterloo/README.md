@@ -94,7 +94,10 @@ panels; an empty notes container does not displace them.
   revealing the evidence, one at a time. Use Left to hide the last verdict.
 - Troop blocks are illustrations. A block stands for a unit, not a head count,
   unless the slide says otherwise.
-- Soldiers who fall leave as a puff of smoke. There is no casualty imagery.
+- Fallen soldiers leave a brief spray of red cubes that flatten and disappear.
+  Call `army.death(x, ground(x, z), z, k(beat, impact, end), scale)` at the
+  impact position instead of drawing the soldier. The `StepRise` graph drives
+  the spill; reduced motion skips it. Keep `army.puff` for powder and dirt.
 
 ## Sound
 

@@ -79,13 +79,19 @@ window.CracktroDeck.slide({
 
         // The left wing, pulled in block after block.
         for (const s of siege) {
-          const t = smooth(k(1, s.b * .13, .48 + s.b * .13)), x = mix(s.x, s.tx, t), z = mix(s.z, s.tz, t), yaw = NORTH + (s.yaw - NORTH - (s.yaw > 0 ? 0 : -Math.PI * 2)) * smooth(t * 2 - 1);
-          const c = Math.cos(yaw - NORTH), n = Math.sin(yaw - NORTH);
+          const formation = time => {
+            const t = smooth((time - s.b * .13) / .48);
+            const yaw = NORTH + (s.yaw - NORTH - (s.yaw > 0 ? 0 : -Math.PI * 2)) * smooth(t * 2 - 1);
+            return { t, x: mix(s.x, s.tx, t), z: mix(s.z, s.tz, t), yaw, c: Math.cos(yaw - NORTH), n: Math.sin(yaw - NORTH) };
+          };
+          const rank = formation(k(1)), { x, z, yaw, t } = rank;
           for (const m of s.men) {
-            const px = x + m.dx * c + m.dz * n, pz = z - m.dx * n + m.dz * c;
-            const hit = hash(m.i + s.b * 9, m.r) < .16 ? k(1, .7 + hash(m.i, s.b) * .15, .95) : 0;
+            const impact = .7 + hash(m.i, s.b) * .15;
+            const hit = hash(m.i + s.b * 9, m.r) < .16 ? k(1, impact, .95) : 0;
             if (hit >= 1) continue;
-            if (hit > 0) { army.puff(px, ground(px, pz), pz, hit, 1); continue; }
+            const pos = hit > 0 ? formation(impact) : rank;
+            const px = pos.x + m.dx * pos.c + m.dz * pos.n, pz = pos.z - m.dx * pos.n + m.dz * pos.c;
+            if (hit > 0) { army.death(px, ground(px, pz), pz, hit); continue; }
             army.soldier(px, ground(px, pz), pz, yaw, { army: "french", scale: 1, lod: near ? 2 : 1, phase: t * 9 + m.i * .05, pose: t >= 1 && m.r === 0 ? "aim" : "shoulder" });
             if (t >= 1 && m.r === 0 && k(1) > .75) {
               if (hash(m.i, s.b + 2) < .5) flash(glow, px + Math.sin(yaw) * 1.15, ground(px, pz) + .75, pz + Math.cos(yaw) * 1.15, yaw);
@@ -132,23 +138,25 @@ window.CracktroDeck.slide({
         const march = smooth(k(3)), rout = k(4, .4, 1), rally = smooth(k(5));
         for (const m of columns) {
           const seed = hash(m.i * 5 + m.c, m.r), falls = seed < .4 - m.r * .02;
-          const hit = falls ? k(4, .24 + seed * .7, .5 + seed * .9) : 0;
+          const impact = .24 + seed * .7, hit = falls ? k(4, impact, .5 + seed * .9) : 0;
           if (hit >= 1) continue;
-          const flee = smooth(rout) * (4.4 + hash(m.r, m.i + m.c) * 4) * (1 - m.r * .03), wide = smooth(rout) * (hash(m.i, m.r + m.c) - .5) * 3.4;
+          const retreat = hit > 0 ? smooth((impact - .4) / .6) : smooth(rout);
+          const flee = retreat * (4.4 + hash(m.r, m.i + m.c) * 4) * (1 - m.r * .03), wide = retreat * (hash(m.i, m.r + m.c) - .5) * 3.4;
           const z = mix(mix(START, TOP, march) + m.dz + flee, 13.2 + m.dz * .8, rally), x = m.x + wide * (1 - rally * .7);
-          if (hit > 0) { army.puff(x, ground(x, z), z, hit, 1); continue; }
+          if (hit > 0) { army.death(x, ground(x, z), z, hit); continue; }
           army.soldier(x, ground(x, z), z, rout > .02 && rally < .9 ? (hash(m.i, m.r) - .5) * .8 : NORTH, { army: "french", scale: 1, lod: 1, phase: z + m.i * .05 });
         }
         if (rout < .1) for (const c of [0, 1, 2, 3]) { const x = 5.4 + c * 3.7 - 1.9, z = mix(START, TOP, march) + 1.4; army.flag(x, ground(x, z), z, 0, "french", 1.15); }
 
         // British cavalry: through the line, down the slope, and one ridge too far.
-        const ride = smooth(k(4, .34, 1)), far = smooth(k(5, 0, .55));
+        const ride = smooth(k(4, .34, 1));
         if (ride > 0) for (const m of charge) {
-          const lost = m.a < .56 ? k(5, .5 + m.a * .4, .72 + m.a * .4) : 0;
+          const impact = .5 + m.a * .4, lost = m.a < .56 ? k(5, impact, .72 + m.a * .4) : 0;
           if (lost >= 1) continue;
+          const far = lost > 0 ? smooth(impact / .55) : smooth(k(5, 0, .55));
           const loop = m.a >= .56 ? smooth(k(5, .55, 1)) : 0;
           const z = mix(-15.5 - m.back, .2 - m.back * 1.2, ride) + far * (7.6 + m.back * .4) - loop * (3 + m.a * 5), x = m.x + (hash(m.i, 9) - .5) * 5 * far;
-          if (lost > 0) { army.puff(x, ground(x, z), z, lost, 1.4); continue; }
+          if (lost > 0) { army.death(x, ground(x, z), z, lost, 1.4); continue; }
           army.rider(x, ground(x, z), z, loop > .05 ? NORTH + (m.a - .8) : (m.a - .5) * .5, { army: "allied", kind: "dragoon", scale: 1.1, phase: z + m.i, ...(m.grey ? { color: C.snow, mane: C.grey2 } : {}) });
         }
         const close = smooth(k(5, .3, .95));

@@ -86,6 +86,36 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the cannon reveal spills blood only along the dry lane and clears it on back", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    try {
+      await page.goto(`${url}#cannon-versus-mud`);
+      await page.locator(".wl-cannon-versus-mud.active .wl-world[data-rendered]").waitFor();
+      await page.evaluate(() => {
+        const { Brush } = window.WaterlooArmies;
+        const death = Brush.prototype.death;
+        window.spills = [];
+        Brush.prototype.death = function (x, y, z, progress, scale) {
+          const before = this.n;
+          const result = death.call(this, x, y, z, progress, scale);
+          if (this.n > before) window.spills.push({ z, progress });
+          return result;
+        };
+      });
+      await page.keyboard.press("ArrowRight");
+      await page.waitForFunction(() => window.spills.length > 0);
+      await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-2: 1;"]').waitFor();
+      const spills = await page.evaluate(() => window.spills);
+      assert.ok(spills.every(({ z, progress }) => z < 0 && progress > 0 && progress < 1));
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowLeft");
+      await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 20000 }));
+      assert.equal(await page.evaluate(() => window.spills.length), spills.length);
+    } finally { await page.close(); }
+  });
+
   await t.test("powder smoke hides the flag but only partly veils the flanks", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 960, height: 540 } });
     try {
@@ -425,7 +455,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       assert.equal(await citation.textContent(), "Instruction des tambours de 1754");
       assert.match(await citation.getAttribute("href"), /./);
       await page.getByRole("button", { name: "Jouer La Charge", exact: true }).click();
-      await page.waitForFunction(() => /On bat|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
+      await page.waitForFunction(() => /On répète|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   });

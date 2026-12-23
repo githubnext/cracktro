@@ -1,5 +1,5 @@
 ---
-keywords: animation graph, loop, cues, operators, clock, choreography
+keywords: animation graph, loop, cues, operators, clock, choreography, StepRise, particle effects
 ---
 
 # Build a slide animation graph
@@ -131,6 +131,12 @@ starts its own `reveal` sample; back removes that start. Match `count` to
 the step total, set `stepMs` to the entire reveal including delay, and
 `stillMs` to the initial entrance end. Omit `cycleMs`. Keep any semantic
 visibility changes in the [step hooks](mechanics-steps.md), not opacity alone.
+
+For a one-shot effect such as a [voxel blood spill](voxels.md#voxel-particles),
+sample the reveal in the scene update. Map the interval between impact and
+cleanup to 0–1. Use the same onset to hide the figure, but keep it hidden
+after the particles clear. A settled step then skips the burst, and stepping
+back restores the figure without a separate particle clock.
 
 For [hybrid 2D/3D](cracktro3d-recipes.md#hybrid-transitions), give each
 semantic phase one reveal. Rapid advances can start several ramps together:

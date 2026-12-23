@@ -19,7 +19,7 @@ window.CracktroDeck.slide({
       controls: [controls],
       beats: [
         { time: "11:30", march: .5, light: "noon", cam: FRONT, say: "You are Napoleon. This is everything you can see." },
-        { time: "11:30", march: .5, cam: { p: [.9, 5.9, 21], t: [.4, 3.2, -8], f: 24 }, say: "Hold that guess. So did you." },
+        { time: "11:30", march: .5, cam: { p: [.9, 5.9, 21], t: [.4, 3.2, -8], f: 24 }, say: "Remember your guess. Napoleon had to decide with no more to go on." },
       ],
       onBeat() { show(); },
       statics({ ground }) { terrain(ground, { wet: .35 }); landmarks(ground, { alliance: false }); },
