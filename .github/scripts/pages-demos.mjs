@@ -17,7 +17,7 @@ const demos = {
   gan: { assets: ["assets", "fonts", "references", "refresh", "slides"], paper: true },
   "onnx-webgpu": { assets: [], paper: false },
   odyssey: { assets: ["references", "refresh"], paper: true },
-  "path-dependence": { assets: ["assets", "data", "fonts", "references", "refresh", "slides"], paper: true },
+  "path-dependence": { assets: ["assets", "fonts", "references", "refresh", "sim", "sim.js", "slides"], paper: true },
   "self-determination": { assets: ["references", "slides", "bibliography.bib"], paper: true },
   tokengeist: { assets: ["figures", "references", "slides"], paper: true },
   wanninkhof: { assets: ["references", "refresh", "slides"], paper: true },
