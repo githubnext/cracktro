@@ -116,7 +116,7 @@ window.CracktroDeck.slide({
       paint({ army, glow, rain: drops }, k) {
         const wet = mix(mix(.55, 1, k.shot(1)), 0, smooth(clamp(k.raw[2] / .45)));
         drops.begin();
-        if (wet > 0) rain(drops, k.t, { cx: -9, cz: 21, amount: wet, count: 1100, size: 30, top: 14, color: DROP });
+        if (wet > 0) rain(drops, k.ambientTime, { cx: -9, cz: 21, amount: wet, count: 1100, size: 30, top: 14, color: DROP });
         drops.end();
         // Only the rain moves on its own. Everything else waits for a step.
         const state = k.raw.join();

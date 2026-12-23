@@ -112,6 +112,7 @@ window.WaterlooStage = services => {
       k = (i, a = 0, b = 1) => span(i ? clamp((raw[i] - .38) / .62) : raw[0], a, b);
       const shot = i => i ? smooth(raw[i] / .5) : 1;
       k.shot = shot; k.raw = raw; k.t = frame.t;
+      k.ambientTime = frame.ambientTime ?? frame.t;
       const cam = { p: beats[0].cam.p, t: beats[0].cam.t, f: beats[0].cam.f ?? 38 };
       let from = beats[0].light ?? "noon", to = from, blend = 0;
       beats.forEach((next, i) => {
@@ -167,7 +168,10 @@ window.WaterlooStage = services => {
     };
     return {
       id, group, key, under, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
-      ...(infantry && { ambient: { targets: { troops: "breathe" } } }),
+      ...((infantry || live) && { ambient: { targets: {
+        ...(infantry ? { troops: "breathe" } : {}),
+        ...(live ? { weather: "drift" } : {}),
+      } } }),
       stepNav: controls.length > 0 || notes.length > 0, notes: cfg.speaker,
       enter(dir) { steps.enter(dir); return view.enter(dir); },
       still() { steps.still(); return view.still(); },
