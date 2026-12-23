@@ -90,7 +90,9 @@ in JSON) is the earliest scheduled articulation on that slide, including the
 player's lead time. It excludes sustained beds and starts queued at or beyond
 the end of the hold, and is omitted when none occur. Compare it with the time
 you expect to spend on the slide: a sparse figure can miss the entire visit
-even when its ten-minute average looks fine. For individual layers, use
+even when its ten-minute average looks fine. The grader advances one step
+every two seconds; that is not a prediction of presenter timing. For
+individual layers and rehearsed step times, use
 [`soundtrackPlan`](soundtrack.md#score-contract).
 
 `peakSources` counts admitted

@@ -97,19 +97,25 @@ function phraseAt(spec, bar, intensity) {
 }
 
 /**
- * Deterministic preview of a visit, without audio: when each repeating layer's
- * admitted notes would start, in seconds from entry. A fixed frame applies
- * bindings instead of the intensity preview. Sustains start at 0; cues are omitted.
+ * Deterministic preview in seconds from entry. Sustains start at 0; step cues
+ * need rehearsed stepTimes. A fixed frame applies bindings instead of intensity.
  */
-export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1, frame } = {}) {
+export function soundtrackPlan(score, slide, { seconds = 60, intensity = 1, frame, stepTimes = {} } = {}) {
   check(between(seconds, 0, 3600) && between(intensity, 0, 1), "preview duration or intensity");
   check(frame === undefined || (record(frame) && record(frame.values)), "preview frame.values");
+  check(record(stepTimes) && Object.entries(stepTimes).every(([step, at]) =>
+    /^[1-9]\d*$/.test(step) && Number.isSafeInteger(Number(step)) && Number.isFinite(at) && at >= 0), "preview stepTimes");
   const events = [];
   for (const spec of compileSoundtrack(score)(slide)) {
     const params = frame && layerParams(spec, frame);
     if (params && (params.missing || !params.gain || !params.intensity)) continue;
-    if (spec.sustained) events.push({ layer: spec.id, at: 0, notes: spec.noise ? [] : spec.chord.map(n => n + spec.transpose) });
-    if (spec.sustained || spec.cue) continue;
+    if (spec.sustained || spec.cue) {
+      if (spec.cue && !Object.hasOwn(stepTimes, spec.cue.step)) continue;
+      const at = spec.sustained ? 0 : stepTimes[spec.cue.step];
+      if (at < seconds || spec.sustained)
+        events.push({ layer: spec.id, at, notes: spec.noise ? [] : spec.chord.map(n => n + spec.transpose) });
+      continue;
+    }
     for (let bar = 0; bar * spec.period < seconds; bar++) {
       phraseAt(spec, bar, params?.intensity ?? intensity)?.forEach((note, i) => {
         const at = bar * spec.period + i * spec.spacing;
