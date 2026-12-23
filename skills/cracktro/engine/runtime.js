@@ -4863,7 +4863,7 @@
   body.light .dots button.hd { background: transparent; box-shadow: inset 0 0 0 2px #1f232859; }
   body.light .dots button.on { background: #1f2328; box-shadow: none; }
   body.light .snd, body.light .fzb, body.light .smb, body.light .ntb, body.light .ksb, body.light .ccb, body.light .vcb, body.light .wzb, body.light .shb, body.light .cr-dock-action, body.light .arrows button { border-color: #9ea7b3; background: #e6eaefcc; color: #424a53; }
-  body.light .snd:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .cr-dock-action:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
+  body.light .snd:enabled:hover, body.light .fzb:hover, body.light .smb:hover, body.light .ntb:hover, body.light .ksb:hover, body.light .ccb:hover, body.light .vcb:hover, body.light .wzb:hover, body.light .shb:hover, body.light .cr-dock-action:hover, body.light .arrows button:hover { color: #1f2328; border-color: #818b98; }
   /* research prototype badge on every gh cao slide (top right, clear of the chrome) */
   .proto { position: absolute; right: 110px; top: 76px; display: flex; align-items: center; gap: 14px; padding: 12px 22px; border: 2px dashed #e3b341; border-radius: 999px; background: #0d1117cc; font: 600 20px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #e3b341; z-index: 5; }
   .proto i { width: 12px; height: 12px; border-radius: 50%; background: #e3b341; box-shadow: 0 0 12px #e3b341; animation: proto-blink 1.6s ease-in-out infinite; }
@@ -5021,7 +5021,8 @@
   @media (prefers-reduced-motion: reduce) { body.compact-nav :is(.arrows, .stp, .vnb, .snd, .fzb, .smb, .ntb, .ksb, .wzb, .shb, .cr-dock-action, .drb, .tourp) { transition: none; } }
   .snd, .fzb, .smb, .ntb, .ksb, .ccb, .vcb, .wzb, .shb, .cr-dock-action { position: fixed; right: calc(24px + var(--sr)); bottom: calc(10px + var(--sb)); width: 34px; height: 34px; padding: 6px; border: 1px solid var(--ui-line); border-radius: 8px;
     background: var(--ui-bg); color: var(--ui-fg); cursor: pointer; z-index: 5; transition: color .2s, border-color .2s, background .2s; }
-  .snd:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .cr-dock-action:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
+  .snd:enabled:hover, .fzb:hover, .smb:hover, .ntb:hover, .ksb:hover, .ccb:hover, .vcb:hover, .wzb:hover, .shb:hover, .cr-dock-action:hover { color: var(--ui-hi); border-color: var(--ui-fg); }
+  .snd:disabled { opacity: .6; cursor: default; }
   .snd svg, .fzb svg, .smb svg, .ntb svg, .ksb svg, .ccb svg, .vcb svg, .wzb svg, .shb svg, .cr-dock-action svg { width: 100%; height: 100%; display: block; }
   .fzb { right: calc(64px + var(--sr)); }
   .smb { right: calc(104px + var(--sr)); }
@@ -5069,12 +5070,11 @@
   .stage.zt { transition: transform .3s cubic-bezier(.2, .7, .2, 1); }
   .ntb[aria-pressed="true"] { color: #f0f6fc; border-color: currentColor; box-shadow: inset 0 -3px currentColor; }
   body.light .ntb[aria-pressed="true"] { color: #1f2328; }
-  /* kiosk mode: slides rotate on their own; the chrome hides except the stop button and the sound toggle beside it,
-     which fade when idle */
+  /* kiosk mode: slides rotate on their own; keep the sound toggle visible while the stop button fades when idle */
   body.kiosk :is(.dots, .arrows, .stp, .vnb, .fzb, .smb, .ntb, .wzb, .shb, .drb, .ink-pad, .tourp, .notes, .progress) { display: none !important; }
   body.kiosk :is(.ksb, .snd) { opacity: 1; color: #f0f6fc; border-color: #f0f6fc; transition: opacity .4s, color .2s, border-color .2s; }
   body.kiosk .snd { right: calc(144px + var(--sr)); }
-  body.kiosk.nav-idle :is(.ksb, .snd):not(:focus-visible) { opacity: 0; }
+  body.kiosk.nav-idle .ksb:not(:focus-visible) { opacity: 0; }
   body.light.kiosk :is(.ksb, .snd) { color: #1f2328; border-color: #1f2328; }
   /* closed captioning (CC): kiosk mode with the muted-TV captions of a bar or an airport gate. Two speakers talk each
      slide through as roll-up speech-to-text, uppercase in black boxes over the bottom of the ${W}x${H} frame, or below it in a tall window's letterbox (fit). */
@@ -7931,12 +7931,15 @@
     const scoreButton = config.scoreButton && soundtrack && !DIAGNOSE ? h("button", {
       type: "button", class: "cr-score-button", "aria-label": "Score", "aria-keyshortcuts": "M", onclick: onSoundClick,
     }) : null;
+    const soundAvailable = sfx !== SILENT;
     const snd = h("button", {
+      type: "button",
       class: "snd",
-      "aria-label": "Toggle sound (M)",
-      "aria-keyshortcuts": "M",
+      disabled: !soundAvailable,
+      "aria-label": soundAvailable ? "Toggle sound (M)" : "Sound",
+      ...(soundAvailable ? { "aria-keyshortcuts": "M" } : {}),
       "aria-pressed": "false",
-      title: "Sound on/off (M)",
+      title: soundAvailable ? "Sound on/off (M)" : "scoring not available",
       onclick: onSoundClick,
     });
     snd.append(strokeIcon({}, path("M4 9h4l5-4v14l-5-4H4z", { fill: "currentColor" }),
@@ -8531,7 +8534,7 @@
       notesBtn,
       smBtn,
       fzBtn,
-      ...(config.sound ? [snd] : []),
+      snd,
       ...(scoreButton ? [scoreButton] : []),
       notes,
       tourP
