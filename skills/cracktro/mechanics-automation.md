@@ -1,3 +1,7 @@
+---
+keywords: automation, WebMCP, settled state, screenshot, capture
+---
+
 # Cracktro mechanics: automation and capture
 
 Part of [Cracktro deck mechanics](mechanics.md).

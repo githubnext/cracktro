@@ -1,3 +1,7 @@
+---
+keywords: light mode, color vision, colour blindness, theme schemes, compensation
+---
+
 # Cracktro light decks and color-vision themes
 
 Follow [skin rules](theme.md) for all schemes and color-vision compensation.

@@ -1,3 +1,7 @@
+---
+keywords: LinkedIn, editorial, post selection, ledger, deduplication, deep link, carousel
+---
+
 # LinkedIn editorial helper
 
 `.github/workflows/linkedin-editorial-agent.md` + `editorial.mjs`: at most one deck-based

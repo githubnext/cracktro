@@ -1,3 +1,7 @@
+---
+keywords: story craft, narrative structure, literary techniques, storytelling, discovery
+---
+
 # Story craft: narrative discovery, literary techniques and presentation research
 
 Stages 3–4 and composition: fit techniques to evidence and audience. Never force or name devices on slides.

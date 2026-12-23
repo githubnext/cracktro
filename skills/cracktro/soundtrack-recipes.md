@@ -1,3 +1,7 @@
+---
+keywords: game score, soundtrack recipes, motion mapping, musical cues, ambient
+---
+
 # Game score starting points
 
 Choose **play style**, not subject genre. Adapt [score](soundtrack.md).

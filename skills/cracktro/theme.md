@@ -1,3 +1,7 @@
+---
+keywords: theme, skin design, band overrides, palette, styling
+---
+
 # Cracktro theme (skin) design
 
 Read `SKILL.md` and `brand.md` first. Overlay band `THEME`s (`mechanics-styling.md`,

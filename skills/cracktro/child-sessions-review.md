@@ -1,3 +1,7 @@
+---
+keywords: visual review, child sessions, screenshots, integrated verification, revision
+---
+
 # Child sessions: visual review and integrated verification
 
 ## Visual handoff

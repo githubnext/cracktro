@@ -1,3 +1,7 @@
+---
+keywords: setup, install, layout, publishing, verification, first deck
+---
+
 # Setup: install, layout, publishing and verification
 
 Read `.github/cracktro.md`. Missing? Discover read-only, then write.

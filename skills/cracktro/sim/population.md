@@ -1,3 +1,7 @@
+---
+keywords: population surveys, sampling frame, survey design, sampling, estimates
+---
+
 # Population surveys
 
 Test response bias in RepoTown: **Advance 20 surveys** compares three designs;

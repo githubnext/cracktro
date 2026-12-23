@@ -1,3 +1,7 @@
+---
+keywords: shader research, references, design notes, rendering, sources
+---
+
 # Shader design notes
 
 Reviewed against `githubnext/cracktro` main `2158b36b` (including

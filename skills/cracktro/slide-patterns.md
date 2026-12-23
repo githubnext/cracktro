@@ -1,3 +1,7 @@
+---
+keywords: slide patterns, layout, archetypes, anti-patterns, composition
+---
+
 # Slide patterns: layouts that work
 
 For workflow slides run `storytelling.md` first. Match the archetype to the

@@ -1,3 +1,7 @@
+---
+keywords: kinetic research, code animation, references, infrastructure, motion
+---
+
 # Kinetic research reference
 
 Research behind `engine/kinetic.js` and [kinetic.md](../kinetic.md). Before inspecting each project, we confirmed its licence through

@@ -1,3 +1,7 @@
+---
+keywords: viewer UI, toolbar, accessibility settings, reading view, tours, overlays
+---
+
 # Cracktro mechanics: viewer UI, tours and overlays
 
 Part of [Cracktro deck mechanics](mechanics.md).

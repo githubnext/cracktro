@@ -1,3 +1,7 @@
+---
+keywords: trace exploration, execution history, time travel, playback, visualization
+---
+
 # Execution traces and time-travel visualizations
 
 Pair with [interaction design](interaction-design.md) and [a11y](a11y.md).

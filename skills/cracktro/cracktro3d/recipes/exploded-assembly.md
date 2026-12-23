@@ -1,3 +1,7 @@
+---
+keywords: exploded-assembly, 3D, components, layers, connector, chip
+---
+
 # How do the parts form the whole?
 
 Choose `3d:exploded-assembly` for a shared connector, stacked chip or

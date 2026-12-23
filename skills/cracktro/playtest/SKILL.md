@@ -1,6 +1,8 @@
 ---
 name: cracktro-playtest
 description: Diagnose any rendered Cracktro deck with independent browser playtesters, held-out assessment and optional consent-based human trials.
+metadata:
+    keywords: playtest, blind brief, browser automation, independent reviewers, human study
 ---
 
 # Playtest a deck

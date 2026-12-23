@@ -1,3 +1,7 @@
+---
+keywords: adventure, engine selection, scientific evidence, learner actions, simulation
+---
+
 # Choosing an engine for a scientific adventure
 
 Name the learner's **decision**, lever, distinguishing observation and

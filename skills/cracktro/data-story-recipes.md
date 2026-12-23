@@ -1,3 +1,7 @@
+---
+keywords: data story recipes, presenter steps, chart examples, comparisons, reveal
+---
+
 # Data story recipes
 
 One state per presenter step. Follow [data-stories.md](data-stories.md).

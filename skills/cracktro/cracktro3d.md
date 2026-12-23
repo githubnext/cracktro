@@ -1,3 +1,7 @@
+---
+keywords: Cracktro3D, WebGL2, scene, meshes, camera, motion binding, simulation
+---
+
 # Cracktro3D
 
 Choose and stage WebGL2 scenes with [storytelling](cracktro3d-storytelling.md)

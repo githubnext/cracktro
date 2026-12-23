@@ -1,3 +1,7 @@
+---
+keywords: coordinator card, text only, delegation, verification, playtest
+---
+
 # Deck coordinator: text only
 
 After verification: `playtest/SKILL.md`, then `optimize/SKILL.md`.

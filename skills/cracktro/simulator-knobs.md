@@ -1,3 +1,7 @@
+---
+keywords: simulator controls, knobs, parameters, control kit, inputs
+---
+
 # Simulator knob control kit
 
 ## Knob control kit

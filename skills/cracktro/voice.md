@@ -1,3 +1,7 @@
+---
+keywords: voice track, TTS, narration, captions, synchronization, WebGPU
+---
+
 # Cracktro voice track
 
 - Kiosk (V): matching Captions hash → `<deck>/voice/<slide id>.webm`; otherwise

@@ -1,3 +1,7 @@
+---
+keywords: spatial routing, pilot, evaluation, 3D studies, hybrid audit
+---
+
 # Spatial routing pilot · 2026-12-23
 
 **Question:** does the producer consider a spatial explanation before picking

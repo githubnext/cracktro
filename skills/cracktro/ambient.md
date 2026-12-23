@@ -1,3 +1,7 @@
+---
+keywords: ambient motion, idle animation, gesture, binding, timing, reduced motion
+---
+
 # Ambient motion
 
 [Directed scenes](art-direction.md) reject ambient motion on evidence, labels,

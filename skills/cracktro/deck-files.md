@@ -1,3 +1,7 @@
+---
+keywords: deck files, ownership, slide object, deck.js, file structure
+---
+
 # Deck files, ownership and the slide object
 
 Resolve `<deck>`, `<slides>` and `<skill-dir>` from `SKILL.md` §Deck layout.

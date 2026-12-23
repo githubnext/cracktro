@@ -1,3 +1,7 @@
+---
+keywords: gh-aw, execution data, episodes, routing, graders, audit, logs
+---
+
 # Playbook: gh-aw execution data
 
 | Need | Read-only route |

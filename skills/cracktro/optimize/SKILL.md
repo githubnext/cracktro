@@ -1,6 +1,8 @@
 ---
 name: cracktro-optimize
 description: Iteratively improve any Cracktro slide, band or deck using bounded narrative experiments, independent verification and comparable browser playtests.
+metadata:
+    keywords: optimization, narrative improvement, verified discovery, iteration, outcome contract
 ---
 
 # Improve a verified narrative

@@ -1,3 +1,7 @@
+---
+keywords: MSAGL, gotchas, version changes, cancellation, routing failures, troubleshooting
+---
+
 # Gotchas
 
 Upstream `@msagl/core` 1.1.28 (`modules/core/src/`, `ac3b12ee`). Not deck API ([SKILL.md](../SKILL.md)).

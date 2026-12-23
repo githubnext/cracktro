@@ -1,3 +1,7 @@
+---
+keywords: diagram layout, MSAGL, static diagrams, authoring, diagram.mjs
+---
+
 # Static diagram layout (MSAGL at authoring time)
 
 Run `graph/diagram.mjs` offline. Bake slide-pixel geometry into `CracktroDeck.s(...)` SVG.

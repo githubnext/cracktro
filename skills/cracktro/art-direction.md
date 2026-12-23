@@ -1,3 +1,7 @@
+---
+keywords: art direction, scene composition, visual hierarchy, voxel marks, hybrid scenes
+---
+
 # Direct a scene, not a collection of meshes
 
 **Claim → flat alternative → roles → relationships → composition → staging →

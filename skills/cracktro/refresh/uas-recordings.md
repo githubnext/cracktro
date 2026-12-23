@@ -1,6 +1,7 @@
 ---
 name: cracktro-refresh-uas-recordings
 description: Acquire Unified Agent Session (UAS) recordings with `gh aw logs --format jsonl`, sanitize them and update the UAS explorer recording manifest.
+keywords: UAS recordings, gh aw logs, JSONL, sanitization, manifest, provenance
 ---
 
 # Refresh UAS recordings

@@ -1,3 +1,7 @@
+---
+keywords: room pipe, transport, participant messages, relay, frames
+---
+
 # Live room: Pipe
 
 Part of [room.md](room.md).
