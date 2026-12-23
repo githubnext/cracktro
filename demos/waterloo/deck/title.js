@@ -15,9 +15,9 @@
       .wl-title .title-line { display: grid; place-items: center; color: var(--gold); font-size: 42px; line-height: 1.2; font-weight: 700; white-space: nowrap; clip-path: inset(50%); }
       :scope.cr-still .title-line, html.motion-off .wl-title .title-line { clip-path: none; }
       :scope.cr-still .title-sine, html.motion-off .wl-title .title-sine { display: none; }
-      @media (prefers-reduced-motion: reduce) { .title-line { clip-path: none; } .title-sine { display: none; } }
+      @media (prefers-reduced-motion: reduce) { .wl-title .title-line { clip-path: none; } .title-sine { display: none; } }
       @media (forced-colors: active) {
-        .title-line { clip-path: none; } .title-sine { display: none; }
+        .wl-title .title-line { clip-path: none; } .title-sine { display: none; }
         .wl-title .wl-head { width: auto; height: auto; clip-path: none; overflow: visible; }
       }
     `,

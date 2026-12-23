@@ -36,6 +36,7 @@
     .wl .wl-foot { position: absolute; left: 64px; bottom: 100px; width: 1240px; display: grid; gap: 14px; justify-items: start; }
     .wl .wl-say { background: var(--plate); padding: 20px 34px 22px; max-width: 1240px; display: flex; gap: 28px; align-items: baseline; }
     .wl .wl-line { font-size: 38px; line-height: 1.24; font-weight: 600; text-wrap: pretty; }
+    .wl .wl-drums { margin-top: 6px; font: 700 24px/1.2 var(--mono); color: var(--gold); }
     .wl .wl-when { flex: none; font: 800 30px/1.2 var(--mono); color: var(--gold); }
     .wl .wl-source { font: 600 20px/1.3 var(--mono); color: var(--text); background: var(--ink); padding: 5px 14px; }
     .wl .wl-badges { display: flex; align-items: center; gap: 20px; background: var(--plate); padding: 12px 26px; font: 700 26px/1.2 var(--mono); }

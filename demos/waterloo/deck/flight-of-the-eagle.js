@@ -104,7 +104,7 @@ window.CracktroDeck.slide({
           alt: "A gold trail climbs into the Alps. Napoleon stands alone in front of a line of soldiers." },
         { when: "20 March", cam: { p: [-7.8, 42, 26], t: [-6.8, 0, -7], f: 40 }, say: "Soldiers sent to stop you join you. Lyon opens its gates. The king flees, and on the twentieth day you enter Paris.",
           alt: "The gold trail runs through Lyon to Paris. The crown leaves Paris towards the north." },
-        { when: "15 June", cam: { p: [1, 24, 0], t: [2, 0, -18], f: 38 }, say: "Two armies wait in Belgium: Wellington's, and the Prussians under Blücher. You strike before they can join.",
+        { when: "15 June", cam: { p: [1, 24, 0], t: [2, 0, -18], f: 38 }, drums: "form up", say: "Two armies wait in Belgium: Wellington's, and the Prussians under Blücher. You strike before they can join.",
           alt: "A red trail runs from Paris over the border to Charleroi." },
         { when: "18 June", light: blendLight("noon", "rain", .35), cam: { p: [5.6, 3.8, -20.3], t: [5.5, .2, -24.6], f: 33 }, say: "You beat Blücher at Ligny. Grouchy takes about 33,000 men to chase him. You follow Wellington to a wet ridge.",
           alt: "Close view of Belgium. The red trail passes Ligny and stops in front of a ridge held by red soldiers. Grouchy's men leave to the east." },

@@ -37,9 +37,10 @@ window.CracktroDeck.slide({
       }
     }
     const lantern = (brush, x, y, z, s = 1) => brush.at(x, y, z, 0, s).box(0, .22, 0, .26, .3, .26, C.lantern).box(0, .42, 0, .34, .1, .34, C.woodDark).box(0, .03, 0, .34, .08, .34, C.woodDark);
-    /** A man at rest under a grey blanket, his hat beside him. */
+    /** A man sitting up and waiting, a grey blanket round his shoulders and over his legs. */
     function resting(brush, x, z, yaw, coat) {
-      brush.at(x, 0, z, yaw, 1.25).box(0, .17, -.1, .72, .34, 1.7, C.coat).box(0, .2, .86, .74, .36, .34, coat).box(0, .24, 1.22, .32, .3, .34, C.skin).box(.62, .16, 1.1, .34, .32, .34, C.dark);
+      brush.at(x, 0, z, (yaw - 1.35) * .8, 1.45).box(0, .2, .5, .66, .34, 1.05, C.coat).box(0, .62, -.1, .6, .86, .4, coat).box(0, .6, -.3, .82, .84, .2, C.coat);
+      brush.box(.36, .62, -.08, .14, .78, .44, C.coat).box(-.36, .62, -.08, .14, .78, .44, C.coat).box(0, 1.24, -.1, .36, .4, .36, C.skin).box(0, 1.5, -.1, .42, .2, .42, C.dark);
     }
     const person = (brush, x, z, yaw, army, options) => brush.soldier(x, 0, z, yaw, { army, pose: "none", scale: SIZE, lod: 1, ...options });
     /** Two wheels, one low covered body, two shafts: light enough for one horse. */
@@ -115,8 +116,8 @@ window.CracktroDeck.slide({
         { at: 5, title: "Mistaken identity", text: "One account says the Prussians first took Larrey for Napoleon." },
       ],
       beats: [
-        { light: NIGHT, cam: FIELD, say: "Night falls. Many wounded men lie on the field for days before anyone treats them.",
-          alt: "Night. Men lie under grey blankets across a dark field. A comrade sits by one of them with a single lantern." },
+        { light: NIGHT, cam: FIELD, drums: "end of the day", say: "Night falls. Many wounded men wait on the field for days before anyone treats them.",
+          alt: "Night. Men sit under grey blankets across a dark field. A comrade sits by one of them with a single lantern." },
         { cam: ROAD, say: "Your chief surgeon, Dominique Larrey, has an answer: the flying ambulance. This light cart brings help fast.",
           alt: "A light two-wheeled covered cart, pulled by one horse, brings a wounded man across the field to a lit barn." },
         { cam: WARD, say: "The barn is a hospital now. Three patients, one surgeon. Who goes first?",
@@ -126,7 +127,7 @@ window.CracktroDeck.slide({
         { cam: TRAY, say: "Speed is the only mercy, because nothing here can put a patient to sleep. Ether, a drug that can, is about thirty years away.",
           alt: "A clean tray of instruments on a table: a saw, two knives, a tourniquet and rolls of linen." },
         { when: "Next morning", light: "dawn", cam: FIELD, say: "Your army has run. Many of its wounded are still on the field.",
-          alt: "The same field in grey morning light. The cart and the lantern have gone. The men under the blankets are still there." },
+          alt: "The same field in grey morning light. The cart and the lantern have gone. The men under the blankets are still waiting." },
       ],
       onBeat(n) {
         controls.hidden = n !== 2;

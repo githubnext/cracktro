@@ -67,7 +67,7 @@ window.CracktroDeck.slide({
           say: "This tray holds your reserve: the soldiers you keep back for the deciding moment.",
           alt: "A large tray behind the French line holds sixteen blocks of soldiers: Lobau's corps, the Young Guard and the Old Guard." },
         { when: "About 16:30", time: "16:30", march: .86, cam: WIDE,
-          say: "Bülow's Prussians attack from the woods. Lobau's corps, meant for Wellington, must face them.",
+          drums: "alarm", say: "Bülow's Prussians attack from the woods. Lobau's corps, meant for Wellington, must face them.",
           alt: "Seen from above. Prussian blocks with yellow flags come out of the woods on the right. Four French blocks leave the tray to stop them." },
         { when: "Later", time: "Later", march: .9, cam: VILLAGE,
           say: "The whole Young Guard, eight large units called battalions, takes Plancenoit, then loses it.",

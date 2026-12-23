@@ -80,18 +80,19 @@ window.WaterlooStage = services => {
     const field = notes.length ? fieldNotes(notes) : null;
     const trap = badges ? trapBadges() : null;
     const right = side || field ? h("div", { class: "wl-right" }, side ?? null, field?.el ?? null) : null;
-    const beatTag = h("b", { class: "wl-when" }), line = h("p", { class: "wl-line" });
+    const beatTag = h("b", { class: "wl-when" }), line = h("p", { class: "wl-line" }), order = h("p", { class: "wl-drums" });
     const el = h("section", { class: `slide wl wl-${id}`, "data-battle": battle ? "" : null }, host,
       h("div", { class: "wl-tags" }, tags),
       h("header", { class: "wl-head" }, kicker ? h("p", { class: "wl-kicker" }, kicker) : null, h("h2", {}, title)),
       clock?.el ?? null, right,
-      h("div", { class: "wl-foot" }, trap?.el ?? null, controls, h("div", { class: "wl-say" }, beatTag, line), foot ? h("p", { class: "wl-source" }, foot) : null));
+      h("div", { class: "wl-foot" }, trap?.el ?? null, controls, h("div", { class: "wl-say" }, beatTag, h("div", {}, line, order)), foot ? h("p", { class: "wl-source" }, foot) : null));
     let beat = 0;
-    const steps = stepper(count, { el, describe: beats.slice(1).map(b => [b.when, b.say].filter(Boolean).join(": ")), onStep(n) {
+    const steps = stepper(count, { el, describe: beats.slice(1).map(b => [[b.when, b.say].filter(Boolean).join(": "), b.drums && `Drums: ${b.drums}.`].filter(Boolean).join(" ")), onStep(n) {
       beat = n;
       const now = beats[n];
       beatTag.textContent = now.when ?? ""; beatTag.hidden = !now.when;
-      line.textContent = [now.say, cfg.onBeat?.(n)].filter(x => typeof x === "string" && x).join(" "); line.parentElement.hidden = !line.textContent;
+      line.textContent = [now.say, cfg.onBeat?.(n)].filter(x => typeof x === "string" && x).join(" "); line.closest(".wl-say").hidden = !line.textContent;
+      order.textContent = now.drums ? `Drums: ${now.drums}` : ""; order.hidden = !now.drums;
       host.setAttribute("aria-label", now.alt ?? `${alt}. ${now.say}`);
       if (clock) clock.set(now);
       if (field) field.step(n);

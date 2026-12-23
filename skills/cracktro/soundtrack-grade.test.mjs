@@ -24,6 +24,13 @@ test("a groove needs a deck melody, not just percussion, a gated hook or a local
   assert.deepEqual(rules(grade(call)).filter(r => !r.startsWith("unused")), ["no-tune layers"]);
 });
 
+test("drum strokes finish, so a long march never fills the source budget", () => {
+  const march = { instrument: "tambour", motif: "march", beats: .5, gain: .04 };
+  const r = gradeSoundtrack({ bpm: 100, motifs: { march: { degrees: [3, 1, 2, 1, 5, null, 4, 1] } }, layers: { march } }, { slides: [{ id: "one" }], dwell: 40 });
+  assert.deepEqual(r.failures, []);
+  assert.ok(r.slides[0].peakSources <= 4, `peak ${r.slides[0].peakSources}`);
+});
+
 test("intentional silence passes without a listening review", () => {
   for (const score of [undefined, null, { soundtrack: false }, { soundtrack: undefined, music: false }])
     assert.deepEqual({ ...gradeSoundtrack(score), slides: undefined }, { verdict: "silent", ok: true, failures: [], warnings: [], slides: undefined, review: [] });

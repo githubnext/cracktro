@@ -19,6 +19,12 @@
   const prussian = (motif, gain, extra = {}) => drum(motif, gain, { pan: .65, transpose: -5, ...extra });
   const low = (motif, gain, extra = {}) => ({ instrument: "bass", motif, beats: 1, everyBars: 4, sync: "deck", transpose: -12, gain, ...extra });
 
+  // Gains below set the balance between slides. One factor brings the loudest, the Guard's attack, under the mix limit.
+  const LEVEL = .54;
+  const level = rows => rows && Object.fromEntries(Object.entries(rows).map(([name, { bind, ...row }]) => [name, { ...row, gain: row.gain * LEVEL,
+    ...(bind ? { bind: { ...bind, ...(bind.gain ? { gain: { ...bind.gain, range: bind.gain.range.map(g => g * LEVEL) } } : {}) } } : {}) }]));
+  const scopes = all => Object.fromEntries(Object.entries(all).map(([id, rows]) => [id, level(rows)]));
+
   window.WaterlooScore = {
     key: "D", scale: "major", bpm: 100, seed: 1815,
     motifs: {
@@ -48,12 +54,12 @@
       island: { degrees: [12, null, 13, 12, 10, null, 8, null, 9, null, 10, 9, 6, null, 8, null, 12, null, 13, 15, 13, null, 12, 10, 9, null, 7, null, 8, null, null, null] },
       night: { degrees: [6, null, null, 5, null, 3, null, null, 4, null, null, 3, null, 1, null, null] },
     },
-    bands: {
+    bands: scopes({
       road: { ground: { instrument: "drone", notes: [38, 45], gain: .014, cutoff: 420 } },
       // No drone under the battle: when the Guard stops, everything has to stop.
       after: { ground: { instrument: "pad", notes: [50, 57], gain: .01, cutoff: 700 } },
-    },
-    slides: {
+    }),
+    slides: scopes({
       title: {
         drum: drum("march", .05), corps: corps("march", .024, { pan: .25 }),
         lead: tune(["eagle", "answer"], .03), bass: low("road", .03),
@@ -77,7 +83,9 @@
       },
       "cannon-versus-mud": {
         crisp: drum("steady", .045, { pan: -.4 }),
-        dull: drum("dawn", .04, { pan: .4, transpose: -12, cutoff: 420, ...between(1, 0, .04) }),
+        dull: drum("dawn", .04, { pan: .4, transpose: -12, cutoff: 420, ...between(2, 0, .04) }),
+        skip: { instrument: "pluck", notes: [62], gain: .05, transpose: 12, cue: { step: 1 } },
+        thud: { instrument: "kick", gain: .08, transpose: -5, cue: { step: 2 } },
         lead: { instrument: "pluck", motif: ["eagle", "answer"], beats: .5, everyBars: 4, sync: "deck", gain: .03 },
       },
       "year-without-summer": {
@@ -107,7 +115,8 @@
         lead: tune(["eagle", "answer"], .03, between(0, 2, .03)), bass: low("road", .032),
         alarm: drum("alarm", .05, { pan: .2, ...between(2, 3, .05) }),
         charge: drum("charge", .06, between(3, 0, .06)),
-        fife: fife("grenadiers", .02, between(2, 0, .02)),
+        fife: fife("grenadiers", .02, between(4, 0, .02)),
+        volley: { instrument: "texture", gain: .08, cutoff: 2400, cue: { step: 4 } },
         prussian: prussian("steady", .012, between(2, 0, .012)),
       },
       "horses-and-squares": {
@@ -141,7 +150,7 @@
       "one-cube-ten-men": false,
       "the-last-island": {
         sea: { instrument: "air", gain: .014, cutoff: 700 },
-        parley: drum("parley", .02, { transpose: -5, ...between(1, 2, .02) }),
+        parley: drum("parley", .02, { transpose: -5, ...between(0, 1, .02) }),
         lead: { instrument: "glass", motif: "island", beats: .5, everyBars: 4, sync: "deck", gain: .028 },
       },
       "mud-and-march": {
@@ -149,6 +158,6 @@
         corps: prussian("steady", .032, { pan: .4, transpose: -7, delay: .014, ...between(2, 0, .032) }),
         lead: tune("king", .026, { pan: .5, everyBars: 2, transpose: 12, ...between(2, 0, .026) }),
       },
-    },
+    }),
   };
 })();

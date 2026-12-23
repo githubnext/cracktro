@@ -26,7 +26,7 @@ window.CracktroDeck.slide({
         { at: 0, to: 1, title: "Not at Waterloo", text: "The fighting was south of the village of Waterloo. The French called the battle Mont-Saint-Jean." },
       ],
       beats: [
-        { when: "15 July 1815", light: "evening", cam: NEAR, say: "You surrender to a British warship. The British send you to St Helena, a small island in the Atlantic.",
+        { when: "15 July 1815", light: "evening", cam: NEAR, drums: "ask to talk", say: "You surrender to a British warship. The British send you to St Helena, a small island in the Atlantic.",
           alt: "Napoleon stands on a small rock, seen from behind. A warship lies on the calm sea, in front of a low sun." },
         { light: "dusk", cam: FAR, say: "Here you explain the battle. In your story, other men lose it.",
           alt: "The view pulls far back. The rock is tiny, the ocean is huge and the ship has gone." },

@@ -913,7 +913,7 @@ Larrey, flying ambulance, triage, field hospital, surgery, ether, Uxbridge
 #### Steps
 
 - A light cart with a lantern picks up a wounded man and brings him to a barn.
-- Three patients lie under grey blankets. You choose who goes first.
+- Three patients wait under grey blankets. You choose who goes first.
 - The blankets come down. The British private with the weak pulse goes first, and the French officer waits.
 - A tray of instruments: a saw, knives, a tourniquet and linen.
 - Morning. The cart has gone and the men on the field are still there.

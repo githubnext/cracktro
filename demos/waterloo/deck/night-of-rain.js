@@ -88,7 +88,7 @@ window.CracktroDeck.slide({
         { time: "22:00", march: 0, words: "Prussians: near Wavre", light: "rain", cam: { p: [-17, 9.5, 31], t: [-4, 1, 13], f: 36 }, say: "A storm breaks over your camp. Wellington's army waits on the next ridge." },
         { time: "02:00", march: 0, words: "Prussians: near Wavre", cam: { p: [-15, 5, 19.6], t: [-7.6, 2.5, 15.1], f: 40 }, say: "It rains all night. Your men sleep in flattened rye, a tall grain. The ground under your heavy guns turns to mud.",
           alt: "Crews push at guns with sunken wheels. Behind them, men sleep under blankets in the rain." },
-        { time: "08:00", march: 0, words: "Prussians: you see none", light: "dawn", cam: { p: [12.6, 7, 38.5], t: [10, 2.75, 29.4], f: 34 }, say: "Breakfast at a farm called Le Caillou. Soult, your chief of staff, wants Grouchy's 33,000 men called back. You wave it off.",
+        { time: "08:00", march: 0, words: "Prussians: you see none", light: "dawn", cam: { p: [12.6, 7, 38.5], t: [10, 2.75, 29.4], f: 34 }, drums: "wake up", say: "Breakfast at a farm called Le Caillou. Soult, your chief of staff, wants Grouchy's 33,000 men called back. You wave it off.",
           alt: "A farm room, cut open. You stand at a table with a map. Soult reaches for the block that stands for Grouchy's men." },
         { time: "09:00", march: .1, words: "Prussians: on the road", cam: { p: [6.4, 6.6, 25], t: [3.6, 3.1, 13], f: 34 }, say: "The rain has stopped. Your gunners ask for time, so the ground can dry. You say yes.",
           alt: "Two gunners face you beside the guns. The rain has stopped and the ground is still full of puddles." },

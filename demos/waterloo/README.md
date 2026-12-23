@@ -33,6 +33,9 @@ written in the style of the time; **they are not transcriptions of period
 calls**. Two tunes are written from memory: the opening of *La Marseillaise*
 and a fife line after *The British Grenadiers*.
 
+Where a drum pattern gives an order, the slide names it in words, such as
+"Drums: attack", so the deck also reads on mute.
+
 ## Sources
 
 [Slide notes and captions](slides.md) give the source for each claim. Where
