@@ -1,0 +1,312 @@
+{
+  "id": "two-battles-at-once",
+  "workflows": [
+    "waterloo-battle"
+  ],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The place each unit goes to, and the empty place it leaves behind, have to stay in view together over several steps.",
+    "recipe": "data-diorama",
+    "camera-purpose": "Start close to the full tray, rise to a tilted plan that holds the tray, the village and the woods, move closer to the village, then return to the plan.",
+    "beats": [
+      "Show the full tray of reserve blocks close up, with each group labelled.",
+      "Rise to a tilted plan as Prussians come out of the woods and Lobau's blocks leave the tray.",
+      "Move closer to the village as the Young Guard goes in and is pushed out, and two Old Guard blocks win it back.",
+      "Return to the plan: a French flag is over La Haye Sainte, and only two blocks are left on the tray.",
+      "Put the reserve back on the tray, five hours after the start, and let the viewer move the start two hours earlier."
+    ],
+    "description": "Sixteen blocks on a tray stand for the French reserve. Lobau's corps, the Young Guard and two Old Guard battalions leave to face the Prussians on the right. When Ney asks for fresh troops, the tray is almost empty. A 'what if' button starts the battle two hours earlier and changes only when the Prussians arrive.",
+    "still": "Step 5: the tray is full again and the Prussians stand at the edge of the woods. The panel on the right shows five hour boxes before the Prussian attack, and an empty row for a start at about 09:30. The button 'What if you start two hours earlier?' is not pressed."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": [
+      "Waterloo slide plan (plan.md), slide 12",
+      "slides.md, #two-battles-at-once"
+    ],
+    "beneficiaries": "General public with no military or history background.",
+    "evolution": [],
+    "problem": "Viewers may know that the Prussians came, but not what their arrival cost Napoleon before the end of the day.",
+    "outcome": "Viewers can say why almost no fresh troops were left when Ney asked for them.",
+    "mechanism": "Keep the reserve on one tray, take blocks away with each Prussian push, and leave the empty places visible.",
+    "success": [
+      "Say what a reserve is.",
+      "Name one group that went to the right instead of against Wellington."
+    ],
+    "questions": [
+      "Who had to face the Prussians?",
+      "What was left when Ney asked for help?",
+      "What changes if the battle starts earlier?"
+    ]
+  },
+  "evidence": [
+    {
+      "id": "bulow",
+      "level": "context",
+      "claim": "Bülow's Prussians attacked at about 16:30.",
+      "source": "https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815"
+    },
+    {
+      "id": "farm",
+      "level": "context",
+      "claim": "La Haye Sainte fell at about 18:00. Baring, who commanded the farm, points to 19:00 to 20:00.",
+      "source": "https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815"
+    },
+    {
+      "id": "times",
+      "level": "context",
+      "claim": "All times are estimates.",
+      "source": "https://erenow.org/ww/waterloo-battlefield-guide/15.php"
+    },
+    {
+      "id": "start",
+      "level": "context",
+      "claim": "The battle started at about 11:30. One account says 11:20.",
+      "source": "https://library.brown.edu/cds/askb/waterloo/battle.html"
+    },
+    {
+      "id": "guard",
+      "level": "context",
+      "claim": "Two Old Guard battalions succeeded at Plancenoit where eight Young Guard battalions had failed.",
+      "source": "https://www.historytoday.com/archive/imperial-guard-waterloo"
+    },
+    {
+      "id": "lobau",
+      "level": "context",
+      "claim": "Lobau's corps was sent against the Prussians.",
+      "source": "https://warontherocks.com/why-napoleons-makeshift-army-ultimately-lost-the-most-famous-battle-in-european-history/"
+    },
+    {
+      "id": "make-some",
+      "level": "context",
+      "claim": "A later account by Adolphe Thiers has Napoleon ask whether he should have troops made. The exact words are not verified.",
+      "source": "https://books.google.com/books/about/Thiers_La_campagne_de_Waterloo.html?id=40RLAAAAMAAJ"
+    },
+    {
+      "id": "blucher",
+      "level": "context",
+      "claim": "Blücher, 72, had been pinned under his shot horse at Ligny.",
+      "source": "https://metablox.co/memory/military-historyligny-1815-museum-the-last-battle-napoleon-won-and-the-army-that-walked-away-from-it-13429"
+    }
+  ],
+  "narrative": {
+    "patterns": [
+      "transformation",
+      "trade-off"
+    ],
+    "thesis": "Each Prussian push uses up troops that Napoleon was keeping for Wellington.",
+    "structure": "parallel",
+    "techniques": [
+      "extended-metaphor",
+      "callback"
+    ],
+    "beats": [
+      {
+        "assertion": "The Prussians attack, and Lobau's corps has to face them.",
+        "evidence": [
+          "bulow",
+          "lobau"
+        ],
+        "visual": "Four blocks leave the tray and leave four empty places."
+      },
+      {
+        "assertion": "The Young Guard goes to Plancenoit and fails to hold it. Two Old Guard battalions succeed.",
+        "evidence": [
+          "guard"
+        ],
+        "visual": "Eight blocks go to the village and are pushed out. Two blocks in tall hats go in."
+      },
+      {
+        "assertion": "La Haye Sainte falls, but Ney's request finds almost no fresh troops.",
+        "evidence": [
+          "farm",
+          "make-some"
+        ],
+        "visual": "A French flag is on the farm, and two of sixteen blocks are left on the tray."
+      },
+      {
+        "assertion": "With the same Prussian march, an earlier start gives more hours before they attack.",
+        "evidence": [
+          "bulow",
+          "start",
+          "times"
+        ],
+        "visual": "The button fills a row of seven hour boxes, and the Prussians are still behind the woods."
+      }
+    ],
+    "limits": [
+      "The tray and its sixteen blocks are a drawing choice. Only the eight Young Guard blocks and the two Old Guard blocks that leave match a sourced count of battalions.",
+      "Some of these events overlapped. The slide shows them one after the other.",
+      "The 'what if' is a simple subtraction of times. It assumes the same Prussian march and does not name a winner.",
+      "Sources were read as search excerpts, not as full pages."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5,
+      "name": "Timeline of departures",
+      "metaphor": "none",
+      "mechanics": "Mark on a time axis when each reserve group leaves and when Ney asks for troops.",
+      "scores": {
+        "intent": 2,
+        "mapping": 3,
+        "evidence": 3,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "timeline"
+        ],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 3,
+          "accuracy": 3,
+          "memorability": 1,
+          "accessibility": 3,
+          "originality": 1,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 7,
+      "name": "Flow from reserve to fronts",
+      "metaphor": "none",
+      "mechanics": "Draw one band from the reserve to each front, with a small remainder at the end.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 2,
+        "surprise": 1,
+        "comprehension": 3,
+        "originality": 1,
+        "feasibility": 3
+      },
+      "visual": {
+        "techniques": [
+          "sankey"
+        ],
+        "composition": "single",
+        "animation": "progressive-reveal",
+        "scores": {
+          "perception": 3,
+          "accuracy": 2,
+          "memorability": 2,
+          "accessibility": 3,
+          "originality": 2,
+          "performance": 3
+        }
+      }
+    },
+    {
+      "stars": 9,
+      "name": "The emptying tray",
+      "metaphor": "tray of reserves",
+      "mechanics": "Set the reserve on a tray in a model of the field, and move blocks to the right with each Prussian push.",
+      "scores": {
+        "intent": 3,
+        "mapping": 3,
+        "evidence": 2,
+        "surprise": 2,
+        "comprehension": 2,
+        "originality": 2,
+        "feasibility": 2
+      },
+      "visual": {
+        "techniques": [
+          "3d:data-diorama",
+          "flow-diagram"
+        ],
+        "composition": "sequential",
+        "animation": "staged-transition",
+        "scores": {
+          "perception": 2,
+          "accuracy": 2,
+          "memorability": 3,
+          "accessibility": 2,
+          "originality": 2,
+          "performance": 2
+        }
+      },
+      "selected": true,
+      "rationale": "A timeline shows the order more exactly, and a flow drawing shows the split at a glance. The tray was chosen because the empty places stay beside the map, so the viewer sees both where the troops went and what is missing. The band widths of a flow drawing would also suggest troop numbers that we do not have."
+    }
+  ],
+  "metaphor": {
+    "world": "Tray of reserves",
+    "mapping": [
+      {
+        "source": "reserve unit",
+        "target": "block of figures on the tray"
+      },
+      {
+        "source": "unit sent to face the Prussians",
+        "target": "empty place on the tray"
+      },
+      {
+        "source": "troops left for Ney",
+        "target": "last two blocks on the tray"
+      }
+    ],
+    "mechanics": [
+      "animation: blocks leave the tray with each Prussian push",
+      "visualization: empty places stay visible beside the map",
+      "revelation: the request for troops comes when the tray is almost empty"
+    ]
+  },
+  "layout": "Router / hub fan-out: one tray of reserves feeds the second front",
+  "interaction": "Press the 'what if' button to start the battle two hours earlier, and compare when the Prussians attack.",
+  "band": {
+    "id": "the-battle",
+    "role": "Show the second front use up the reserve before the last attack."
+  },
+  "visualization": {
+    "takeaway": "The troops kept for the end of the day were already fighting the Prussians.",
+    "audience": "General public, new to the battle and to the word reserve.",
+    "data": "Three groups that leave a reserve in order, two sourced battalion counts and four estimated times. The number of blocks for the other groups is a drawing choice.",
+    "intent": [
+      "flow",
+      "temporal",
+      "spatial"
+    ],
+    "patterns": [
+      "transformation",
+      "contrast"
+    ],
+    "inventory": "In slides.md, this is the only slide with a data diorama and the only one with a flow diagram."
+  },
+  "review": {
+    "stage": "slide",
+    "reviewer": "self",
+    "scores": {
+      "intent": 3,
+      "mechanism": 3,
+      "grounding": 2,
+      "significance": 2,
+      "metaphor": 2,
+      "delight": 2,
+      "visual": 2,
+      "originality": 2,
+      "honesty": 3,
+      "coherence": 3
+    },
+    "notes": "Reviewed on captures of every step and with the button on and off. Around the village the figures are small and crowded, so the labels carry who is who.",
+    "tests": {
+      "removal": "Without the scene, the captions still name who left. The empty tray beside the map is lost.",
+      "substitution": "A tray fits any reserve that is used up. The places, units and order make this one Waterloo.",
+      "causality": "The slide says that the Prussian attack drew troops away. It does not say that an earlier start would have won the battle.",
+      "diversity": "A timeline, a flow drawing and a tray in a field model differ in technique and composition.",
+      "encoding": "Blocks do not measure troop numbers. Armies have flags and labels as well as colours, and the hours are numbered boxes in HTML."
+    }
+  },
+  "reconsider": [
+    "A source gives strengths for each reserve group.",
+    "Viewers read the 'what if' as a claim that Napoleon would have won.",
+    "A source gives times for the fighting in Plancenoit."
+  ]
+}

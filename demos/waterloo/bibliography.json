@@ -1,0 +1,1650 @@
+{
+  "records": [
+    {
+      "URL": "https://en.wikipedia.org/wiki/Battle_of_Waterloo",
+      "author": [
+        {
+          "literal": "Wikipedia"
+        }
+      ],
+      "id": "wikipedia-waterloo",
+      "title": "Battle of Waterloo",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://www.napoleon-empire.org/en/chronology/chronology-1815.php",
+      "author": [
+        {
+          "literal": "napoleon-empire.org"
+        }
+      ],
+      "id": "napoleon-empire-1815",
+      "title": "Chronology of the year 1815",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleon.org/en/magazine/places/the-route-napoleon/",
+      "author": [
+        {
+          "literal": "Fondation Napoléon"
+        }
+      ],
+      "id": "napoleon-org-route",
+      "title": "The Route Napoléon",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://ryo.co/en/articles/france/grenoble/route-napoleon/",
+      "author": [
+        {
+          "literal": "Ryo"
+        }
+      ],
+      "id": "ryo-route-napoleon",
+      "title": "Route Napoléon, Grenoble",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://empirenapoleon.com/en/lieux/laffrey",
+      "author": [
+        {
+          "literal": "empirenapoleon.com"
+        }
+      ],
+      "id": "empire-napoleon-laffrey",
+      "title": "Laffrey",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleon.org/magazine/lieux/route-napoleon/",
+      "author": [
+        {
+          "literal": "Fondation Napoléon"
+        }
+      ],
+      "id": "napoleon-org-route-fr",
+      "title": "Route Napoléon (French page)",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://dumas.ccsd.cnrs.fr/dumas-04335017",
+      "author": [
+        {
+          "literal": "DUMAS, CNRS"
+        }
+      ],
+      "id": "dumas-ney",
+      "title": "Dissertation dumas-04335017",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://chronicle.bigworldlist.com/articles/napoleon-hundred-days-1815/",
+      "author": [
+        {
+          "literal": "Chronicle"
+        }
+      ],
+      "id": "chronicle-hundred-days",
+      "title": "Napoleon's Hundred Days, 1815",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://worldhistorycommons.org/index.php/battle-waterloo-recounted-one-napoleons-personal-aides-june-1815",
+      "author": [
+        {
+          "literal": "World History Commons"
+        }
+      ],
+      "id": "whc-aide-account",
+      "title": "The Battle of Waterloo recounted by one of Napoleon's personal aides, June 1815",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://en.wikipedia.org/wiki/Waterloo_campaign",
+      "author": [
+        {
+          "literal": "Wikipedia"
+        }
+      ],
+      "id": "wikipedia-waterloo-campaign",
+      "title": "Waterloo campaign",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://www.napoleon.org/histoire-des-2-empires/chronologies/vie-et-regne-de-napoleon/",
+      "author": [
+        {
+          "literal": "Fondation Napoléon"
+        }
+      ],
+      "id": "napoleon-org-chronology",
+      "title": "Vie et règne de Napoléon",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.britannica.com/event/Why-did-Napoleon-send-Marshal-Emmanuel-de-Grouchy-after-the-Prussian-army",
+      "author": [
+        {
+          "literal": "Encyclopaedia Britannica"
+        }
+      ],
+      "id": "britannica-grouchy",
+      "title": "Why did Napoleon send Marshal Emmanuel de Grouchy after the Prussian army?",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/blanket-of-major-tyrwhitt-drake/",
+      "author": [
+        {
+          "literal": "Age of Revolution, Waterloo Association"
+        }
+      ],
+      "id": "age-of-revolution-blanket",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "title": "Blanket of Major Tyrwhitt Drake",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.andrew-roberts.net/books/napoleon-wellington/extract/",
+      "author": [
+        {
+          "family": "Roberts",
+          "given": "Andrew"
+        }
+      ],
+      "id": "roberts-extract",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "title": "Napoleon and Wellington (extract)",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.frenchempire.net/battles/waterloo/",
+      "author": [
+        {
+          "literal": "FrenchEmpire.net"
+        }
+      ],
+      "id": "french-empire-waterloo",
+      "title": "Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.britannica.com/event/Battle-of-Waterloo/The-first-hours-of-battle",
+      "author": [
+        {
+          "literal": "Encyclopaedia Britannica"
+        }
+      ],
+      "id": "britannica-first-hours",
+      "title": "Battle of Waterloo: the first hours of battle",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://www.movingpolygons.com/blog/battle-of-waterloo-map-1815",
+      "author": [
+        {
+          "literal": "Moving Polygons"
+        }
+      ],
+      "id": "moving-polygons-waterloo",
+      "title": "Battle of Waterloo map, 1815",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://dougholt.com/spotlight/waterloo-near-run-thing.html",
+      "author": [
+        {
+          "family": "Holt",
+          "given": "Doug"
+        }
+      ],
+      "id": "holt-near-run-thing",
+      "title": "Waterloo: a near-run thing?",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleon.org/en/young-historians/napodoc/a-day-in-the-life-of-napoleon-i-1/",
+      "author": [
+        {
+          "literal": "Fondation Napoléon"
+        }
+      ],
+      "id": "napoleon-org-day",
+      "title": "A day in the life of Napoleon I",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://civilwarartillery.com/encyclopedia/round-shot",
+      "author": [
+        {
+          "literal": "Civil War Artillery"
+        }
+      ],
+      "id": "civil-war-artillery-round-shot",
+      "title": "Round shot",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www3.eng.cam.ac.uk/~hemh1/dambusters/ricochet_johnson1.pdf",
+      "author": [
+        {
+          "family": "Johnson",
+          "given": "W."
+        }
+      ],
+      "id": "johnson-ricochet",
+      "title": "Ricochet (paper by W. Johnson, hosted by Cambridge University Engineering)",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://en.wikipedia.org/wiki/Canon_de_12_Gribeauval",
+      "author": [
+        {
+          "literal": "Wikipedia"
+        }
+      ],
+      "id": "wikipedia-canon-de-12",
+      "title": "Canon de 12 Gribeauval",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://www.napoleon-series.org/military-info/battles/1815/waterloo/Plancenoit/Plancenoit.pdf",
+      "author": [
+        {
+          "literal": "The Napoleon Series"
+        }
+      ],
+      "id": "napoleon-series-plancenoit",
+      "title": "Plancenoit",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleon.org/en/magazine/places/ecole-militaire-champs-de-mars-military-school/",
+      "author": [
+        {
+          "literal": "Fondation Napoléon"
+        }
+      ],
+      "id": "napoleon-org-ecole-militaire",
+      "title": "École militaire and Champs de Mars",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://warhistory.org/article/did-the-appalling-weather-on-the-eve-of-waterloo-change-the-course-of-history",
+      "author": [
+        {
+          "literal": "WarHistory.org"
+        }
+      ],
+      "id": "warhistory-weather",
+      "issued": {
+        "date-parts": [
+          [
+            2024
+          ]
+        ]
+      },
+      "title": "Did the appalling weather on the eve of Waterloo change the course of history?",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.nesdis.noaa.gov/news/day-history-mount-tambora-explosively-erupts-1815",
+      "author": [
+        {
+          "literal": "NOAA NESDIS"
+        }
+      ],
+      "id": "noaa-tambora",
+      "title": "Day in history: Mount Tambora explosively erupts in 1815",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.imperial.ac.uk/news/187828/napoleons-defeat-waterloo-caused-part-indonesian/",
+      "author": [
+        {
+          "literal": "Imperial College London"
+        }
+      ],
+      "id": "imperial-ash",
+      "issued": {
+        "date-parts": [
+          [
+            2018
+          ]
+        ]
+      },
+      "title": "Napoleon's defeat at Waterloo caused in part by Indonesian volcanic eruption",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://hadleyserver.metoffice.gov.uk/hadobs/hadcet/data/meantemp_seasonal_totals.txt",
+      "author": [
+        {
+          "literal": "Met Office Hadley Centre"
+        }
+      ],
+      "id": "hadcet-seasonal",
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "title": "Central England Temperature, seasonal means",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://scispace.com/pdf/the-1816-year-without-a-summer-in-an-atmospheric-reanalysis-2ubxagahoi.pdf",
+      "id": "reanalysis-1816",
+      "title": "The 1816 'year without a summer' in an atmospheric reanalysis",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.sciencenews.org/article/major-eruption-cooled-climate-went-unnoticed",
+      "author": [
+        {
+          "literal": "Science News"
+        }
+      ],
+      "id": "sciencenews-1809",
+      "issued": {
+        "date-parts": [
+          [
+            2009
+          ]
+        ]
+      },
+      "title": "Major eruption that cooled climate went unnoticed",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.sciencenews.org/article/19th-century-chronicles-offer-clues-mystery-volcano",
+      "author": [
+        {
+          "literal": "Science News"
+        }
+      ],
+      "id": "sciencenews-mystery",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "title": "19th century chronicles offer clues to mystery volcano",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.nlm.nih.gov/exhibition/frankenstein/exhibition1.html",
+      "author": [
+        {
+          "literal": "National Library of Medicine"
+        }
+      ],
+      "id": "nlm-frankenstein",
+      "title": "Frankenstein: Penetrating the Secrets of Nature",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.nam.ac.uk/explore/battle-waterloo",
+      "author": [
+        {
+          "literal": "National Army Museum"
+        }
+      ],
+      "id": "nam-waterloo",
+      "title": "Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.britannica.com/event/How-did-the-terrain-at-Waterloo-protect-Wellingtons-troops-from-French-artillery",
+      "author": [
+        {
+          "literal": "Encyclopaedia Britannica"
+        }
+      ],
+      "id": "britannica-terrain",
+      "title": "How did the terrain at Waterloo protect Wellington's troops from French artillery?",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://www.battlefieldstrust.com/cms/viewdoc.asp?a=263&b=676&c=773&d=61331122",
+      "author": [
+        {
+          "literal": "Battlefields Trust"
+        }
+      ],
+      "id": "battlefields-trust",
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "title": "Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleon-series.org/military-info/battles/1815/hundred/c_chapter5.html",
+      "author": [
+        {
+          "literal": "The Napoleon Series"
+        }
+      ],
+      "id": "napoleon-series-waterloo",
+      "title": "The Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://empirenapoleon.com/en/batailles/waterloo",
+      "author": [
+        {
+          "literal": "Empire Napoléon"
+        }
+      ],
+      "id": "empire-napoleon-waterloo",
+      "title": "Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://clanmaitland.scot/history/century-19th/77-sir-peregrine-maitland-1777-1854",
+      "author": [
+        {
+          "literal": "Clan Maitland"
+        }
+      ],
+      "id": "clan-maitland",
+      "title": "Sir Peregrine Maitland (1777-1854)",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.bernardcornwell.net/questions/5974/",
+      "author": [
+        {
+          "family": "Cornwell",
+          "given": "Bernard"
+        }
+      ],
+      "id": "cornwell-trial",
+      "title": "Reader question 5974, on musket accuracy",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.isegoria.net/2014/12/riflemen-wont-shoot/",
+      "author": [
+        {
+          "literal": "Isegoria"
+        }
+      ],
+      "id": "isegoria-trial",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "title": "Riflemen won't shoot",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://the-armchair-general.blogspot.com/2022/04/modeling-accuracy-of-napoleonic-musketry.html",
+      "author": [
+        {
+          "literal": "The Armchair General"
+        }
+      ],
+      "id": "armchair-trial",
+      "issued": {
+        "date-parts": [
+          [
+            2022
+          ]
+        ]
+      },
+      "title": "Modeling accuracy of Napoleonic musketry",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://npshistory.com/series/archeology/scrc/52/chap4.htm",
+      "author": [
+        {
+          "literal": "National Park Service"
+        }
+      ],
+      "id": "nps-palo-alto",
+      "title": "Palo Alto archaeology report, chapter 4",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://militaryhistorynow.com/2019/03/17/brown-bess-the-story-of-historys-most-famous-musket/",
+      "author": [
+        {
+          "literal": "Military History Now"
+        }
+      ],
+      "id": "mhn-brown-bess",
+      "issued": {
+        "date-parts": [
+          [
+            2019
+          ]
+        ]
+      },
+      "title": "Brown Bess: the story of history's most famous musket",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.historyofwar.org/articles/weapons_brown_bess.html",
+      "author": [
+        {
+          "literal": "History of War"
+        }
+      ],
+      "id": "historyofwar-brown-bess",
+      "title": "Brown Bess",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://books.google.com/books/about/A_letter_to_lord_Castlereagh_proving_how.html?id=fycAAAAAQAAJ",
+      "author": [
+        {
+          "family": "Hanger",
+          "given": "George"
+        }
+      ],
+      "id": "hanger-letter",
+      "title": "A letter to Lord Castlereagh",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://home.nps.gov/articles/brown-bess.htm",
+      "author": [
+        {
+          "literal": "National Park Service"
+        }
+      ],
+      "id": "nps-brown-bess",
+      "title": "Brown Bess",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.americanrifleman.org/content/the-baker-rifle-at-waterloo/",
+      "author": [
+        {
+          "literal": "American Rifleman"
+        }
+      ],
+      "id": "american-rifleman-baker",
+      "issued": {
+        "date-parts": [
+          [
+            2020
+          ]
+        ]
+      },
+      "title": "The Baker Rifle at Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleonicarchive.com/regiments/baker-rifle",
+      "author": [
+        {
+          "literal": "Napoleonic Archive"
+        }
+      ],
+      "id": "napoleonic-archive-baker",
+      "title": "Baker rifle",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://artsandculture.google.com/asset/cuirasse-du-carabinier-fauveau/6AHb_3URrTlB4w?hl=fr",
+      "author": [
+        {
+          "literal": "Musée de l'Armée, Google Arts & Culture"
+        }
+      ],
+      "id": "fauveau-cuirass",
+      "title": "Cuirasse du carabinier Fauveau",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.nam.ac.uk/explore/rifle-brigade-prince-consorts-own",
+      "author": [
+        {
+          "literal": "National Army Museum"
+        }
+      ],
+      "id": "nam-rifle-brigade",
+      "title": "The Rifle Brigade (Prince Consort's Own)",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://library.brown.edu/cds/askb/waterloo/battle.html",
+      "author": [
+        {
+          "literal": "Brown University Library"
+        }
+      ],
+      "id": "brown-waterloo",
+      "title": "The Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://timeastra.com/en/battles/waterloo",
+      "author": [
+        {
+          "literal": "Timeastra"
+        }
+      ],
+      "id": "timeastra-waterloo",
+      "title": "Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://erenow.org/ww/waterloo-battlefield-guide/15.php",
+      "author": [
+        {
+          "family": "Buttery",
+          "given": "David"
+        }
+      ],
+      "id": "buttery-chronology",
+      "title": "Waterloo Battlefield Guide: chronology",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://brewminate.com/clearing-the-name-of-a-horse-blamed-for-near-defeat-at-waterloo/",
+      "author": [
+        {
+          "literal": "Brewminate"
+        }
+      ],
+      "id": "brewminate-horse",
+      "issued": {
+        "date-parts": [
+          [
+            2022
+          ]
+        ]
+      },
+      "title": "Clearing the Name of a Horse Blamed for Near-Defeat at Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://battlefieldatlas.app/battles/waterloo/",
+      "author": [
+        {
+          "literal": "Battlefield Atlas"
+        }
+      ],
+      "id": "battlefield-atlas",
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "title": "Battle of Waterloo (1815) interactive map",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleonicarchive.com/battles/waterloo",
+      "author": [
+        {
+          "literal": "The Napoleonic Archive"
+        }
+      ],
+      "id": "napoleonic-archive-waterloo",
+      "title": "Battle of Waterloo 1815",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://collection.nam.ac.uk/detail.php?acc=1975-05-7-1",
+      "author": [
+        {
+          "literal": "National Army Museum"
+        }
+      ],
+      "id": "nam-hougoumont-gate",
+      "title": "The gate at Hougoumont",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.thedrinksbusiness.com/2015/06/wine-and-waterloo/",
+      "author": [
+        {
+          "literal": "The Drinks Business"
+        }
+      ],
+      "id": "drinks-business-waterloo",
+      "issued": {
+        "date-parts": [
+          [
+            2015
+          ]
+        ]
+      },
+      "title": "Wine and Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://en.wikipedia.org/wiki/Jean-Baptiste_Decoster_(guide)",
+      "author": [
+        {
+          "literal": "Wikipedia"
+        }
+      ],
+      "id": "wikipedia-decoster",
+      "title": "Jean-Baptiste Decoster (guide)",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://annalium.com/battle/waterloo",
+      "author": [
+        {
+          "literal": "Annalium"
+        }
+      ],
+      "id": "annalium-waterloo",
+      "title": "Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://en.wikipedia.org/wiki/Infantry_square",
+      "author": [
+        {
+          "literal": "Wikipedia"
+        }
+      ],
+      "id": "wikipedia-square",
+      "title": "Infantry square",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://ironregiment.co.uk/blogs/regimental-record/british-infantry-square-napoleonic-wars",
+      "author": [
+        {
+          "literal": "Iron Regiment"
+        }
+      ],
+      "id": "iron-regiment-square",
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "title": "The British infantry square in the Napoleonic Wars",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.waterloouncovered.com/dig_diaries/wu22-day-eight/",
+      "author": [
+        {
+          "literal": "Waterloo Uncovered"
+        }
+      ],
+      "id": "waterloo-uncovered-horses",
+      "issued": {
+        "date-parts": [
+          [
+            2022
+          ]
+        ]
+      },
+      "title": "WU22, day eight",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://warfarehistorynetwork.com/marshal-ney-and-his-biggest-mistake-at-the-battle-of-waterloo/",
+      "author": [
+        {
+          "literal": "Warfare History Network"
+        }
+      ],
+      "id": "warfare-history-ney",
+      "issued": {
+        "date-parts": [
+          [
+            2015
+          ]
+        ]
+      },
+      "title": "Marshal Ney and His Biggest Mistake at the Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.historytoday.com/archive/imperial-guard-waterloo",
+      "author": [
+        {
+          "literal": "History Today"
+        }
+      ],
+      "id": "history-today-guard",
+      "issued": {
+        "date-parts": [
+          [
+            2014
+          ]
+        ]
+      },
+      "title": "The Imperial Guard at Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://warontherocks.com/why-napoleons-makeshift-army-ultimately-lost-the-most-famous-battle-in-european-history/",
+      "author": [
+        {
+          "literal": "War on the Rocks"
+        }
+      ],
+      "id": "war-on-the-rocks",
+      "issued": {
+        "date-parts": [
+          [
+            2024
+          ]
+        ]
+      },
+      "title": "Why Napoleon's Makeshift Army Ultimately Lost the Most Famous Battle in European History",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://books.google.com/books/about/Thiers_La_campagne_de_Waterloo.html?id=40RLAAAAMAAJ",
+      "author": [
+        {
+          "literal": "Adolphe Thiers"
+        }
+      ],
+      "id": "thiers-waterloo",
+      "title": "La campagne de Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://metablox.co/memory/military-historyligny-1815-museum-the-last-battle-napoleon-won-and-the-army-that-walked-away-from-it-13429",
+      "author": [
+        {
+          "literal": "Metablox"
+        }
+      ],
+      "id": "metablox-ligny",
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "title": "Ligny 1815 Museum",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://researchcentre.army.gov.au/library/australian-army-journal-aaj/volume-2-number-2/finding-hinge-western-way-war-and-elusive-search-victory",
+      "author": [
+        {
+          "literal": "Australian Army Research Centre"
+        }
+      ],
+      "id": "australian-army-hinge",
+      "title": "Finding the Hinge: the Western Way of War and the Elusive Search for Victory",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleon.org/magazine/dico-d-epoque/grognard/",
+      "author": [
+        {
+          "literal": "Fondation Napoléon"
+        }
+      ],
+      "id": "napoleon-org-grognard",
+      "issued": {
+        "date-parts": [
+          [
+            2016
+          ]
+        ]
+      },
+      "title": "Grognard",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.oxfordreference.com/view/10.1093/acref/9780191843730.001.0001/q-oro-ed5-00011315",
+      "author": [
+        {
+          "literal": "Oxford Reference"
+        }
+      ],
+      "id": "oxford-cambronne",
+      "title": "Pierre, Baron de Cambronne",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://the-epoch-institute.org/battle/battle-of-waterloo",
+      "author": [
+        {
+          "literal": "The Epoch Institute"
+        }
+      ],
+      "id": "epoch-waterloo",
+      "title": "Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://storage.imrpress.com/IMR/hmed/application/10.12968/hmed.2015.76.6.363.pdf",
+      "author": [
+        {
+          "literal": "British Journal of Hospital Medicine"
+        }
+      ],
+      "id": "hmed-surgery-waterloo",
+      "issued": {
+        "date-parts": [
+          [
+            2015
+          ]
+        ]
+      },
+      "title": "Surgery at the Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://litfl.com/dominique-jean-larrey/",
+      "author": [
+        {
+          "literal": "LITFL"
+        }
+      ],
+      "id": "litfl-larrey",
+      "issued": {
+        "date-parts": [
+          [
+            2025
+          ]
+        ]
+      },
+      "title": "Dominique-Jean Larrey",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11246613/",
+      "author": [
+        {
+          "literal": "PubMed Central"
+        }
+      ],
+      "id": "pmc-triage",
+      "issued": {
+        "date-parts": [
+          [
+            2024
+          ]
+        ]
+      },
+      "title": "The Founder of the Modern Triage System",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://storage.imrpress.com/IMR/hmed/application/10.12968/hmed.2013.74.1.41.pdf",
+      "author": [
+        {
+          "literal": "British Journal of Hospital Medicine"
+        }
+      ],
+      "id": "hmed-snow",
+      "issued": {
+        "date-parts": [
+          [
+            2013
+          ]
+        ]
+      },
+      "title": "John Snow: pioneer of anaesthesia",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://cutover.rcseng.ac.uk/library-and-publications/library/blog/dominique-jean-larrey-surgeon-in-chief-of-napoleons-armies/",
+      "author": [
+        {
+          "literal": "Royal College of Surgeons of England"
+        }
+      ],
+      "id": "rcs-larrey",
+      "title": "Dominique Jean Larrey, surgeon-in-chief of Napoleon's armies",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.labrujulaverde.com/en/2024/02/larrey-the-french-surgeon-who-created-the-first-ambulance-service-treating-allies-and-foes-at-waterloo/",
+      "author": [
+        {
+          "literal": "La Brújula Verde"
+        }
+      ],
+      "id": "brujula-larrey",
+      "issued": {
+        "date-parts": [
+          [
+            2024
+          ]
+        ]
+      },
+      "title": "Larrey, the French surgeon who created the first ambulance service",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://en.wikipedia.org/wiki/Lord_Uxbridge%27s_leg",
+      "author": [
+        {
+          "literal": "Wikipedia"
+        }
+      ],
+      "id": "wikipedia-uxbridge-leg",
+      "title": "Lord Uxbridge's leg",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-02-33-469-1",
+      "author": [
+        {
+          "literal": "National Army Museum"
+        }
+      ],
+      "id": "nam-losses",
+      "title": "Collection item 1971-02-33-469-1",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://bunkeratlas.com/history/battles/battle-of-waterloo",
+      "author": [
+        {
+          "literal": "BunkerAtlas"
+        }
+      ],
+      "id": "bunkeratlas-waterloo",
+      "title": "Battle of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.britannica.com/event/Battle-of-Waterloo/Crisis-and-the-French-collapse",
+      "author": [
+        {
+          "literal": "Encyclopaedia Britannica"
+        }
+      ],
+      "id": "britannica-collapse",
+      "title": "Battle of Waterloo: Crisis and the French collapse",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/waterloo-teeth-1815-2/",
+      "author": [
+        {
+          "literal": "Age of Revolution, Waterloo Association"
+        }
+      ],
+      "id": "waterloo-teeth",
+      "title": "Waterloo teeth",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.gla.ac.uk/news/archiveofnews/2022/june/headline_854908_en.html",
+      "author": [
+        {
+          "literal": "University of Glasgow"
+        }
+      ],
+      "id": "glasgow-bones",
+      "issued": {
+        "date-parts": [
+          [
+            2022
+          ]
+        ]
+      },
+      "title": "News release on the Waterloo dead",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.journalbelgianhistory.be/nl/system/files/article_pdf/02%20Wilkin%20v2.pdf",
+      "author": [
+        {
+          "literal": "Journal of Belgian History"
+        }
+      ],
+      "id": "wilkin-bones",
+      "title": "Article on the bones of Waterloo",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.rmg.co.uk/collections/objects/rmgc-object-140695",
+      "author": [
+        {
+          "literal": "Royal Museums Greenwich"
+        }
+      ],
+      "id": "rmg-bellerophon",
+      "title": "Napoleon's surrender on HMS Bellerophon (collection object)",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://euroclio.eu/wp-content/uploads/2019/07/Teaching-1815-EN.-Chapter-2.pdf",
+      "author": [
+        {
+          "literal": "EuroClio"
+        }
+      ],
+      "id": "euroclio-1815",
+      "issued": {
+        "date-parts": [
+          [
+            2017
+          ]
+        ]
+      },
+      "title": "Remembering Waterloo and the Napoleonic Wars",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.napoleon.org/en/history-of-the-two-empires/close-up/a-close-up-on-napoleons-death/",
+      "author": [
+        {
+          "literal": "Fondation Napoléon"
+        }
+      ],
+      "id": "napoleon-org-death",
+      "title": "A close-up on Napoleon's death",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://en.wikipedia.org/wiki/Death_of_Napoleon",
+      "author": [
+        {
+          "literal": "Wikipedia"
+        }
+      ],
+      "id": "wikipedia-napoleon-death",
+      "title": "Death of Napoleon",
+      "type": "entry-encyclopedia"
+    },
+    {
+      "URL": "https://collection.nam.ac.uk/detail.php?acc=2002-07-279-1",
+      "author": [
+        {
+          "literal": "National Army Museum"
+        }
+      ],
+      "id": "nam-carriage",
+      "title": "Napoleon's carriage (collection object)",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://theatrum-belli.com/bataille-de-waterloo-18-juin-1815-napoleon-wellington-blucher/",
+      "author": [
+        {
+          "literal": "Theatrum Belli"
+        }
+      ],
+      "id": "theatrum-belli",
+      "issued": {
+        "date-parts": [
+          [
+            2026
+          ]
+        ]
+      },
+      "title": "Bataille de Waterloo, 18 juin 1815",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.britannica.com/event/Why-did-rain-delay-the-start-of-the-Battle-of-Waterloo",
+      "author": [
+        {
+          "literal": "Encyclopaedia Britannica"
+        }
+      ],
+      "id": "britannica-rain",
+      "title": "Why did rain delay the start of the Battle of Waterloo?",
+      "type": "entry-encyclopedia"
+    }
+  ],
+  "bands": {
+    "intro": [
+      "wikipedia-waterloo"
+    ],
+    "road": [
+      "napoleon-empire-1815",
+      "napoleon-org-route",
+      "ryo-route-napoleon",
+      "empire-napoleon-laffrey",
+      "napoleon-org-route-fr",
+      "dumas-ney",
+      "chronicle-hundred-days",
+      "whc-aide-account",
+      "wikipedia-waterloo-campaign",
+      "napoleon-org-chronology",
+      "britannica-grouchy",
+      "age-of-revolution-blanket",
+      "roberts-extract",
+      "french-empire-waterloo",
+      "britannica-first-hours",
+      "moving-polygons-waterloo",
+      "holt-near-run-thing",
+      "napoleon-org-day",
+      "civil-war-artillery-round-shot",
+      "johnson-ricochet",
+      "wikipedia-canon-de-12",
+      "napoleon-series-plancenoit",
+      "napoleon-org-ecole-militaire",
+      "warhistory-weather",
+      "noaa-tambora",
+      "imperial-ash",
+      "hadcet-seasonal",
+      "reanalysis-1816",
+      "sciencenews-1809",
+      "sciencenews-mystery",
+      "nlm-frankenstein"
+    ],
+    "trap": [
+      "nam-waterloo",
+      "britannica-terrain",
+      "battlefields-trust",
+      "napoleon-series-waterloo",
+      "roberts-extract",
+      "empire-napoleon-waterloo",
+      "clan-maitland",
+      "cornwell-trial",
+      "isegoria-trial",
+      "armchair-trial",
+      "nps-palo-alto",
+      "mhn-brown-bess",
+      "historyofwar-brown-bess",
+      "hanger-letter",
+      "nps-brown-bess",
+      "american-rifleman-baker",
+      "napoleonic-archive-baker",
+      "wikipedia-canon-de-12",
+      "fauveau-cuirass",
+      "nam-rifle-brigade"
+    ],
+    "battle": [
+      "brown-waterloo",
+      "moving-polygons-waterloo",
+      "timeastra-waterloo",
+      "buttery-chronology",
+      "brewminate-horse",
+      "battlefield-atlas",
+      "napoleonic-archive-waterloo",
+      "nam-hougoumont-gate",
+      "drinks-business-waterloo",
+      "wikipedia-decoster",
+      "annalium-waterloo",
+      "wikipedia-waterloo",
+      "wikipedia-square",
+      "iron-regiment-square",
+      "waterloo-uncovered-horses",
+      "warfare-history-ney",
+      "history-today-guard",
+      "war-on-the-rocks",
+      "thiers-waterloo",
+      "metablox-ligny",
+      "australian-army-hinge",
+      "napoleon-org-grognard",
+      "oxford-cambronne",
+      "epoch-waterloo"
+    ],
+    "after": [
+      "hmed-surgery-waterloo",
+      "litfl-larrey",
+      "pmc-triage",
+      "hmed-snow",
+      "war-on-the-rocks",
+      "rcs-larrey",
+      "brujula-larrey",
+      "wikipedia-uxbridge-leg",
+      "nam-losses",
+      "napoleonic-archive-waterloo",
+      "bunkeratlas-waterloo",
+      "britannica-collapse",
+      "waterloo-teeth",
+      "glasgow-bones",
+      "wilkin-bones",
+      "rmg-bellerophon",
+      "euroclio-1815",
+      "britannica-grouchy",
+      "wikipedia-waterloo",
+      "napoleon-org-death",
+      "wikipedia-napoleon-death",
+      "nam-carriage",
+      "theatrum-belli"
+    ],
+    "finale": [
+      "britannica-rain",
+      "war-on-the-rocks",
+      "moving-polygons-waterloo",
+      "nam-waterloo"
+    ]
+  },
+  "usages": {
+    "wikipedia-waterloo": [
+      "title",
+      "horses-and-squares",
+      "the-guard-recoils",
+      "the-last-island"
+    ],
+    "napoleon-empire-1815": [
+      "flight-of-the-eagle"
+    ],
+    "napoleon-org-route": [
+      "flight-of-the-eagle"
+    ],
+    "ryo-route-napoleon": [
+      "flight-of-the-eagle"
+    ],
+    "empire-napoleon-laffrey": [
+      "flight-of-the-eagle"
+    ],
+    "napoleon-org-route-fr": [
+      "flight-of-the-eagle"
+    ],
+    "dumas-ney": [
+      "flight-of-the-eagle"
+    ],
+    "chronicle-hundred-days": [
+      "flight-of-the-eagle"
+    ],
+    "whc-aide-account": [
+      "flight-of-the-eagle"
+    ],
+    "wikipedia-waterloo-campaign": [
+      "flight-of-the-eagle"
+    ],
+    "napoleon-org-chronology": [
+      "flight-of-the-eagle"
+    ],
+    "britannica-grouchy": [
+      "flight-of-the-eagle",
+      "night-of-rain",
+      "the-last-island"
+    ],
+    "age-of-revolution-blanket": [
+      "night-of-rain",
+      "cannon-versus-mud"
+    ],
+    "roberts-extract": [
+      "night-of-rain",
+      "the-hill-is-a-trap"
+    ],
+    "french-empire-waterloo": [
+      "night-of-rain"
+    ],
+    "britannica-first-hours": [
+      "night-of-rain"
+    ],
+    "moving-polygons-waterloo": [
+      "night-of-rain",
+      "first-assaults",
+      "two-battles-at-once",
+      "the-guard-recoils",
+      "hour-by-hour",
+      "mud-and-march"
+    ],
+    "holt-near-run-thing": [
+      "night-of-rain",
+      "cannon-versus-mud"
+    ],
+    "napoleon-org-day": [
+      "night-of-rain"
+    ],
+    "civil-war-artillery-round-shot": [
+      "cannon-versus-mud"
+    ],
+    "johnson-ricochet": [
+      "cannon-versus-mud"
+    ],
+    "wikipedia-canon-de-12": [
+      "cannon-versus-mud",
+      "reach-and-rate"
+    ],
+    "napoleon-series-plancenoit": [
+      "cannon-versus-mud"
+    ],
+    "napoleon-org-ecole-militaire": [
+      "cannon-versus-mud"
+    ],
+    "warhistory-weather": [
+      "cannon-versus-mud"
+    ],
+    "noaa-tambora": [
+      "year-without-summer"
+    ],
+    "imperial-ash": [
+      "year-without-summer"
+    ],
+    "hadcet-seasonal": [
+      "year-without-summer"
+    ],
+    "reanalysis-1816": [
+      "year-without-summer"
+    ],
+    "sciencenews-1809": [
+      "year-without-summer"
+    ],
+    "sciencenews-mystery": [
+      "year-without-summer"
+    ],
+    "nlm-frankenstein": [
+      "year-without-summer"
+    ],
+    "nam-waterloo": [
+      "the-hill-is-a-trap",
+      "mud-and-march"
+    ],
+    "britannica-terrain": [
+      "the-hill-is-a-trap",
+      "reach-and-rate"
+    ],
+    "battlefields-trust": [
+      "the-hill-is-a-trap"
+    ],
+    "napoleon-series-waterloo": [
+      "the-hill-is-a-trap"
+    ],
+    "empire-napoleon-waterloo": [
+      "the-hill-is-a-trap"
+    ],
+    "clan-maitland": [
+      "the-hill-is-a-trap"
+    ],
+    "cornwell-trial": [
+      "sixty-paces"
+    ],
+    "isegoria-trial": [
+      "sixty-paces"
+    ],
+    "armchair-trial": [
+      "sixty-paces"
+    ],
+    "nps-palo-alto": [
+      "sixty-paces",
+      "reach-and-rate"
+    ],
+    "mhn-brown-bess": [
+      "sixty-paces"
+    ],
+    "historyofwar-brown-bess": [
+      "sixty-paces"
+    ],
+    "hanger-letter": [
+      "sixty-paces"
+    ],
+    "nps-brown-bess": [
+      "reach-and-rate"
+    ],
+    "american-rifleman-baker": [
+      "reach-and-rate"
+    ],
+    "napoleonic-archive-baker": [
+      "reach-and-rate"
+    ],
+    "fauveau-cuirass": [
+      "reach-and-rate"
+    ],
+    "nam-rifle-brigade": [
+      "reach-and-rate"
+    ],
+    "brown-waterloo": [
+      "first-assaults",
+      "two-battles-at-once",
+      "hour-by-hour"
+    ],
+    "timeastra-waterloo": [
+      "first-assaults",
+      "hour-by-hour"
+    ],
+    "buttery-chronology": [
+      "first-assaults",
+      "two-battles-at-once",
+      "the-guard-recoils",
+      "hour-by-hour"
+    ],
+    "brewminate-horse": [
+      "first-assaults"
+    ],
+    "battlefield-atlas": [
+      "first-assaults"
+    ],
+    "napoleonic-archive-waterloo": [
+      "first-assaults",
+      "horses-and-squares",
+      "one-cube-ten-men"
+    ],
+    "nam-hougoumont-gate": [
+      "first-assaults"
+    ],
+    "drinks-business-waterloo": [
+      "first-assaults"
+    ],
+    "wikipedia-decoster": [
+      "first-assaults"
+    ],
+    "annalium-waterloo": [
+      "horses-and-squares",
+      "hour-by-hour"
+    ],
+    "wikipedia-square": [
+      "horses-and-squares"
+    ],
+    "iron-regiment-square": [
+      "horses-and-squares"
+    ],
+    "waterloo-uncovered-horses": [
+      "horses-and-squares"
+    ],
+    "warfare-history-ney": [
+      "horses-and-squares"
+    ],
+    "history-today-guard": [
+      "two-battles-at-once"
+    ],
+    "war-on-the-rocks": [
+      "two-battles-at-once",
+      "flying-ambulances",
+      "mud-and-march"
+    ],
+    "thiers-waterloo": [
+      "two-battles-at-once"
+    ],
+    "metablox-ligny": [
+      "two-battles-at-once"
+    ],
+    "australian-army-hinge": [
+      "the-guard-recoils"
+    ],
+    "napoleon-org-grognard": [
+      "the-guard-recoils"
+    ],
+    "oxford-cambronne": [
+      "the-guard-recoils"
+    ],
+    "epoch-waterloo": [
+      "hour-by-hour"
+    ],
+    "hmed-surgery-waterloo": [
+      "flying-ambulances"
+    ],
+    "litfl-larrey": [
+      "flying-ambulances"
+    ],
+    "pmc-triage": [
+      "flying-ambulances"
+    ],
+    "hmed-snow": [
+      "flying-ambulances"
+    ],
+    "rcs-larrey": [
+      "flying-ambulances"
+    ],
+    "brujula-larrey": [
+      "flying-ambulances"
+    ],
+    "wikipedia-uxbridge-leg": [
+      "flying-ambulances"
+    ],
+    "nam-losses": [
+      "one-cube-ten-men"
+    ],
+    "bunkeratlas-waterloo": [
+      "one-cube-ten-men"
+    ],
+    "britannica-collapse": [
+      "one-cube-ten-men"
+    ],
+    "waterloo-teeth": [
+      "one-cube-ten-men"
+    ],
+    "glasgow-bones": [
+      "one-cube-ten-men"
+    ],
+    "wilkin-bones": [
+      "one-cube-ten-men"
+    ],
+    "rmg-bellerophon": [
+      "the-last-island"
+    ],
+    "euroclio-1815": [
+      "the-last-island"
+    ],
+    "napoleon-org-death": [
+      "the-last-island"
+    ],
+    "wikipedia-napoleon-death": [
+      "the-last-island"
+    ],
+    "nam-carriage": [
+      "the-last-island"
+    ],
+    "theatrum-belli": [
+      "the-last-island"
+    ],
+    "britannica-rain": [
+      "mud-and-march"
+    ]
+  }
+}

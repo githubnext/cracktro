@@ -5,7 +5,7 @@ window.WaterlooArmies = (() => {
   const { mix3, hash, shade } = V;
 
   const C = V.palette({
-    french: "#2f56d6", allied: "#d2281e", prussian: "#59687c", guard: "#1c3696", yellow: "#f2c230",
+    french: "#2f56d6", allied: "#d2281e", prussian: "#59687c", guard: "#1c3696", rifles: "#2f6b3c", yellow: "#f2c230",
     white: "#f1ece0", cream: "#e4d9bd", grey: "#8f929c", dark: "#1a1a26", black: "#101018", skin: "#e3ab7d",
     steel: "#c3cbd6", brass: "#dca638", wood: "#7a4b26", woodDark: "#4e2f1b", red: "#d2281e", blue: "#2546b8",
     coat: "#8d9099", coatDark: "#6c707b", bay: "#6d3f22", bayDark: "#3a2114", grey2: "#b9bcc4",
@@ -133,6 +133,7 @@ window.WaterlooArmies = (() => {
   const armies = {
     french: { coat: C.french, legs: C.white, hat: C.dark, pack: C.wood, cuff: C.red, plume: C.red },
     allied: { coat: C.allied, legs: C.grey, hat: C.dark, pack: C.black, cuff: C.white, plume: C.white },
+    rifles: { coat: C.rifles, legs: C.rifles, hat: C.black, pack: C.black, cuff: C.black, plume: C.rifles },
     prussian: { coat: C.prussian, legs: C.grey, hat: C.black, pack: C.wood, cuff: C.yellow, plume: C.yellow },
     guard: { coat: C.guard, legs: C.white, hat: C.black, pack: C.bay, cuff: C.red, plume: C.red, tall: true },
     footguard: { coat: C.allied, legs: C.grey, hat: C.dark, pack: C.black, cuff: C.blue, plume: C.white },

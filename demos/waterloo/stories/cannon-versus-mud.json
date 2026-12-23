@@ -1,0 +1,103 @@
+{
+  "id": "cannon-versus-mud",
+  "workflows": ["waterloo-artillery"],
+  "status": "illustrative",
+  "spatial": {
+    "candidate": true,
+    "reason": "The ball moves forward, up and down, and through ranks that stand one behind the other. The scene has to show its height and the depth of the ranks together.",
+    "recipe": "spatial-process",
+    "camera-purpose": "Look down both lanes to show they match, move to the side to follow each ball, come down to the wheels, then rise until both results share one frame.",
+    "beats": [
+      "Look down the two lanes: same gun and same ranks, pale dry ground on one side and dark wet ground on the other.",
+      "Follow the dry shot from the side as it bounces through the ranks.",
+      "Move to the wet lane, where the same shot ends in mud before the first rank.",
+      "Come down to the sunk wheels, then along to the horses dragging a second gun.",
+      "Rise until both lanes and both red trails are in one frame."
+    ],
+    "description": "The bounce is the weapon. On dry ground the ball skips and threatens every rank. On wet ground it stays buried where it lands and every rank still stands. The heavy gun also sinks, so the crew has to heave. Historians disagree about how much mud mattered at Waterloo.",
+    "still": "Step 5: both lanes in one high view. The far, dry trail bounces through all eight ranks and is labelled 'Dry: skips on'. The near, wet trail stops before the first rank and is labelled 'Wet: buried'. The slider below is at the wet end and reads 'buried where it lands'."
+  },
+  "intent": {
+    "source": "inferred",
+    "provenance": ["Waterloo slide plan (plan.md), slide 5", "slides.md, #cannon-versus-mud"],
+    "problem": "Many viewers expect a cannonball to explode, so they cannot see why soft ground would matter to a gunner.",
+    "outcome": "Viewers can say why a ball that does not bounce is a weaker weapon.",
+    "mechanism": "Fire the same shot over dry and wet ground, keep both paths visible and let the viewer change the ground.",
+    "beneficiaries": "General public with no military or history background.",
+    "success": ["Explain in one sentence why the bounce matters.", "Say that historians disagree about how much the mud mattered."],
+    "questions": ["What does a solid ball do on hard ground?", "What changes on wet ground?", "Was mud really the reason for the delay?"],
+    "evolution": []
+  },
+  "evidence": [
+    {"id": "bounce", "level": "mechanism", "claim": "Solid shot bounces, and each bounce is shorter than the last.", "source": "https://civilwarartillery.com/encyclopedia/round-shot"},
+    {"id": "ranks", "level": "mechanism", "claim": "Bouncing balls ran through ranks of soldiers.", "source": "https://www3.eng.cam.ac.uk/~hemh1/dambusters/ricochet_johnson1.pdf"},
+    {"id": "wet-earth", "level": "context", "claim": "At Waterloo, cannonballs stuck in the wet earth.", "source": "https://ageofrevolution.waterlooassociation.org.uk/200-object/blanket-of-major-tyrwhitt-drake/"},
+    {"id": "gun", "level": "context", "claim": "The French 12-pounder had a barrel of 985 kg, a carriage with limber of 994 kg, a crew of 15 and six horses.", "source": "https://en.wikipedia.org/wiki/Canon_de_12_Gribeauval"},
+    {"id": "mire", "level": "context", "claim": "On the day of the battle, guns sank in the mire while men urged them on. The passage describes Prussian guns on the march, not a French battery.", "source": "https://www.napoleon-series.org/military-info/battles/1815/waterloo/Plancenoit/Plancenoit.pdf"},
+    {"id": "field-and-ridge", "level": "context", "claim": "One view holds that the field needed days to dry and that the ridge protected the troops most.", "source": "https://warhistory.org/article/did-the-appalling-weather-on-the-eve-of-waterloo-change-the-course-of-history"},
+    {"id": "delay-doubt", "level": "context", "claim": "One author calls the view that the delay was about drying ground 'not soundly based'.", "source": "https://dougholt.com/spotlight/waterloo-near-run-thing.html"}
+  ],
+  "narrative": {
+    "patterns": ["discovery", "unfinished"],
+    "thesis": "The bounce is what makes a solid cannonball dangerous to many ranks, and wet ground takes the bounce away.",
+    "structure": "parallel",
+    "techniques": ["juxtaposition", "defamiliarization"],
+    "beats": [
+      {"assertion": "On hard ground the ball bounces low and runs on through the ranks.", "evidence": ["bounce", "ranks"], "visual": "A red trail skips along the pale lane and leaves a gap in every rank."},
+      {"assertion": "On wet ground the ball stays where it lands.", "evidence": ["wet-earth"], "visual": "The red trail ends in one fountain of mud, and every rank still stands."},
+      {"assertion": "A gun of about two tonnes sinks in mud, and moving it is hard work.", "evidence": ["gun", "mire"], "visual": "The wheels are in mud to the hubs. Farther back, six horses drag a second gun."},
+      {"assertion": "Historians disagree about how much this mattered at Waterloo.", "evidence": ["field-and-ridge", "delay-doubt"], "visual": "Both lanes share one frame beside a note that asks whether it was really the mud."}
+    ],
+    "limits": [
+      "The ball paths, the size of the hops and the spacing of the ranks are drawn for the idea. They are not calculated.",
+      "The source for sinking guns describes Prussian guns on the march.",
+      "The slide does not say how many soldiers either shot would hit.",
+      "Sources were read as search excerpts, not as full pages."
+    ]
+  },
+  "concepts": [
+    {
+      "stars": 5, "name": "Two-column list", "metaphor": "none", "mechanics": "List what dry and wet ground do to the ball, the gun and the crew.",
+      "scores": {"intent": 2, "mapping": 2, "evidence": 3, "surprise": 1, "comprehension": 2, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["table"], "composition": "single", "animation": "none", "scores": {"perception": 2, "accuracy": 3, "memorability": 1, "accessibility": 3, "originality": 1, "performance": 3}}
+    },
+    {
+      "stars": 7, "name": "Two side-view drawings", "metaphor": "none", "mechanics": "Draw the dry path above the wet path from the side, with the ranks as rows of simple figures.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 3, "surprise": 1, "comprehension": 3, "originality": 1, "feasibility": 3},
+      "visual": {"techniques": ["illustration", "small-multiples"], "composition": "panels", "animation": "progressive-reveal", "scores": {"perception": 3, "accuracy": 3, "memorability": 2, "accessibility": 3, "originality": 1, "performance": 3}}
+    },
+    {
+      "stars": 9, "name": "Two firing lanes", "metaphor": "none", "mechanics": "Fire the same gun over a dry lane and a wet lane, leave both trails in place and let the viewer change the near lane.",
+      "scores": {"intent": 3, "mapping": 3, "evidence": 2, "surprise": 2, "comprehension": 3, "originality": 2, "feasibility": 2},
+      "visual": {"techniques": ["3d:spatial-process"], "composition": "juxtaposed", "animation": "staged-transition", "scores": {"perception": 2, "accuracy": 2, "memorability": 3, "accessibility": 2, "originality": 2, "performance": 2}},
+      "selected": true,
+      "rationale": "The side-view drawings show the bounce just as clearly and are easier to compare. The lanes were chosen because they also show whole ranks standing one behind the other, and because the same scene can move down to the sunk wheels. Labels, slider and limits stay in HTML."
+    }
+  ],
+  "metaphor": {"world": "none"},
+  "layout": "Side-by-side race / strike-out: two firing lanes with the same gun",
+  "interaction": "Drag the ground in the near lane from wet to dry and watch the sketched path of the ball change.",
+  "band": {"id": "the-road", "role": "Explain what the wet ground does to the guns, after the night of rain and the decision to wait."},
+  "visualization": {
+    "takeaway": "A ball that bounces threatens every rank. A ball that sticks threatens one spot.",
+    "audience": "General public, new to artillery.",
+    "data": "Two sketched paths over two kinds of ground, with no measured distances. Gun weight, crew and horses appear as text.",
+    "intent": ["comparison", "spatial"],
+    "patterns": ["contrast", "reveal"],
+    "inventory": "In the plan, first-assaults also uses a spatial process, and sixty-paces and mud-and-march are also juxtaposed. This is the only planned slide that combines the two."
+  },
+  "review": {
+    "stage": "slide",
+    "reviewer": "self",
+    "scores": {"intent": 3, "mechanism": 3, "grounding": 2, "significance": 2, "metaphor": 1, "delight": 2, "visual": 3, "originality": 2, "honesty": 3, "coherence": 3},
+    "notes": "Reviewed on captures of every step and with the slider at both ends and in the middle. The hops are drawn short and high so they can be seen, and the slide says so.",
+    "tests": {
+      "removal": "Without the scene, the last caption still states the point. The matched comparison and the path of each bounce are lost.",
+      "substitution": "The lanes depend on solid shot and soft ground. An exploding shell would not fit this scene.",
+      "causality": "The slide explains what wet ground does to a ball. It does not say that mud decided the battle, and it states the disagreement.",
+      "diversity": "A table, two side-view panels and two lanes in one scene differ in technique and composition.",
+      "encoding": "The trails show an idea, not distances. Dry and wet are named in labels as well as shown by ground colour."
+    }
+  },
+  "reconsider": ["A source gives measured ranges for this gun on dry and wet ground.", "A source describes French guns sinking at Waterloo.", "Viewers read the sketched hops as measurements."]
+}
