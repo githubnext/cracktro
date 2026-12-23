@@ -153,6 +153,7 @@
 
       let state = { mode: "strong", seed: 1, entrant: false }, view = { prompt: true, strip: false };
       let slide = null, startedAt = 0, token = 0, pending = false, lastPicks = null, deferred = null;
+      const shares = {};
       const cache = new Map();
       let queue = Promise.resolve();
 
@@ -163,6 +164,7 @@
         const lead = n ? leaderOf(last, true) : "";
         const cls = k => (k === "E" ? "ent" : k === lead ? "lead" : "opt");
         LETTERS.forEach((k, j) => {
+          shares[`--share-${k}`] = last[j] / tot;
           let d = "";
           if (k !== "E" || state.entrant) for (let i = 0; i <= n; i++) {
             if (k === "E" && i < ENTRY) continue;
@@ -327,6 +329,7 @@
 
       slide = {
         el, group: "path", stepNav: true,
+        ambientInputs: () => shares,
         notes: "What: A live synthetic urn simulation: four equal practices, strong or weak feedback, an optional 3x better latecomer. Illustrative, not the paper's model.\nWhy: Nonergodicity and inefficiency, seen directly: history picks the winner and the better entrant is shut out.\nWhen: Get a prediction first; end on weak feedback before the four loops.",
         ...st,
         remaining() {

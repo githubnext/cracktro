@@ -138,6 +138,32 @@ export function declaredSoundtrack(page) {
   return page.evaluate(() => window.CracktroDeck.deck().soundState().score ?? null);
 }
 
+/** Install once on a fresh Playwright page before opt-in. The JSHandle reads
+ * the synth output in dB at a frequency (Hz), or the loudest bin without one. */
+export function soundtrackMeter(page) {
+  return page.evaluateHandle(() => {
+    const connect = AudioNode.prototype.connect;
+    let analyser, bins;
+    AudioNode.prototype.connect = function (dest, ...args) {
+      if (this instanceof DynamicsCompressorNode && dest === this.context.destination) {
+        AudioNode.prototype.connect = connect;
+        analyser = this.context.createAnalyser();
+        analyser.fftSize = 8192;
+        analyser.smoothingTimeConstant = 0;
+        bins = new Float32Array(analyser.frequencyBinCount);
+        connect.call(this, analyser);
+      }
+      return connect.call(this, dest, ...args);
+    };
+    return hz => {
+      if (!analyser) return; // No connection observed is not evidence of silence.
+      analyser.getFloatFrequencyData(bins);
+      if (hz === undefined) return Math.max(...bins);
+      return bins[Math.round(hz * analyser.fftSize / analyser.context.sampleRate)];
+    };
+  });
+}
+
 export function generatedReferenceIds(page) {
   // Authored slides can claim the base IDs, leaving the appendices with suffixed IDs.
   return page.evaluate(() => window.CracktroDeck.deck().slides
