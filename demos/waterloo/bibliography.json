@@ -901,6 +901,39 @@
       "type": "article-journal"
     },
     {
+      "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/drum-of-the-1st-foot-guards/",
+      "author": [
+        {
+          "literal": "Age of Revolution, Waterloo Association"
+        }
+      ],
+      "id": "age-of-revolution-drum",
+      "title": "Drum of the 1st Foot Guards",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://collection.nam.ac.uk/detail.php?acc=1975-05-7-1",
+      "author": [
+        {
+          "literal": "National Army Museum"
+        }
+      ],
+      "id": "nam-hougoumont-gate",
+      "title": "The gate at Hougoumont",
+      "type": "webpage"
+    },
+    {
+      "URL": "https://www.ulricofengland.com/prodshow/Waterloo_Medal__42nd_Regtimrnt_of_Foot__Drummer__Engraved_Style_/b001280.html",
+      "author": [
+        {
+          "literal": "Ulric of England"
+        }
+      ],
+      "id": "ulric-james-watt",
+      "title": "Waterloo Medal, 42nd Regiment of Foot, Drummer, Engraved Style",
+      "type": "webpage"
+    },
+    {
       "URL": "https://catalogue.bnf.fr/ark:/12148/cb44919678j",
       "author": [
         {
@@ -1030,17 +1063,6 @@
       ],
       "id": "napoleonic-archive-waterloo",
       "title": "Battle of Waterloo 1815",
-      "type": "webpage"
-    },
-    {
-      "URL": "https://collection.nam.ac.uk/detail.php?acc=1975-05-7-1",
-      "author": [
-        {
-          "literal": "National Army Museum"
-        }
-      ],
-      "id": "nam-hougoumont-gate",
-      "title": "The gate at Hougoumont",
       "type": "webpage"
     },
     {
@@ -1374,6 +1396,17 @@
       "type": "entry-encyclopedia"
     },
     {
+      "URL": "https://collection.nam.ac.uk/detail.php?acc=1960-02-3--1",
+      "author": [
+        {
+          "literal": "National Army Museum"
+        }
+      ],
+      "id": "nam-uxbridge-saw",
+      "title": "Saw used to amputate the Earl of Uxbridge's leg at Waterloo, 1815",
+      "type": "webpage"
+    },
+    {
       "URL": "https://collection.nam.ac.uk/detail.php?acc=1971-02-33-469-1",
       "author": [
         {
@@ -1656,6 +1689,9 @@
       "nam-105th-eagle",
       "mercer-journal-review",
       "quinet-waterloo",
+      "age-of-revolution-drum",
+      "nam-hougoumont-gate",
+      "ulric-james-watt",
       "bnf-tambours",
       "ordonnance-tambours-1754",
       "grouchy-walhain",
@@ -1700,6 +1736,7 @@
       "rcs-larrey",
       "brujula-larrey",
       "wikipedia-uxbridge-leg",
+      "nam-uxbridge-saw",
       "nam-losses",
       "napoleonic-archive-waterloo",
       "bunkeratlas-waterloo",
@@ -1977,6 +2014,16 @@
     "quinet-waterloo": [
       "beat-the-charge"
     ],
+    "age-of-revolution-drum": [
+      "read-the-drums"
+    ],
+    "nam-hougoumont-gate": [
+      "read-the-drums",
+      "first-assaults"
+    ],
+    "ulric-james-watt": [
+      "read-the-drums"
+    ],
     "bnf-tambours": [
       "read-the-drums"
     ],
@@ -2015,9 +2062,6 @@
       "first-assaults",
       "horses-and-squares",
       "one-cube-ten-men"
-    ],
-    "nam-hougoumont-gate": [
-      "first-assaults"
     ],
     "wikipedia-decoster": [
       "first-assaults"
@@ -2086,6 +2130,9 @@
       "flying-ambulances"
     ],
     "wikipedia-uxbridge-leg": [
+      "flying-ambulances"
+    ],
+    "nam-uxbridge-saw": [
       "flying-ambulances"
     ],
     "nam-losses": [
