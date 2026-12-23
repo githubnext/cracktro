@@ -63,7 +63,7 @@ Pages staging is separate from Rank completion.
 - `node <skill-dir>/verify/arrows.mjs <deck>` exits 0; fix each skewed or detached arrowhead per
   [arrows](arrows.md), then check the rendered arrows.
 - With browser prerequisites, `node <skill-dir>/verify/overflow.mjs <deck-url>` across all initial and
-  consumed steps exits 0. Exit 1: fix overflow, obvious text overlap or text bleeding out of its card. Exit 2:
+  consumed steps exits 0. Exit 1: fix overflow, obvious text overlap, text crossed by a graphic or text bleeding out of its card. Exit 2:
   investigate the tool or runtime failure. Missing prerequisites: report as not run. Opt out only intentional
   decoration, never text ([options and limits](setup-verify.md#optional-overflow-verification)); it does not
   replace the preview loop.

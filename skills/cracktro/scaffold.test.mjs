@@ -227,7 +227,7 @@ test("scaffold leaves a deck README that bootstraps a Cracktro update and keeps 
 test("scaffold writes a valid starter deck and keeps existing talk files", t => {
   const dir = fixture(t);
   const run = () => execFileSync("node", [SCAFFOLD, "--dir", "deck", "--title", "My <talk>"], { cwd: dir, encoding: "utf8" });
-  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(55 slides\), deck\/slides\.md/);
+  assert.match(run(), /new: deck\/index\.html, deck\/deck\.js, deck\/deck\/ \(56 slides\), deck\/slides\.md/);
   const slides = loadSlides(join(dir, "deck/slides.md"));
   assert.deepEqual(missingReading(slides), []);
   assert.deepEqual(slides.filter(s => s.visualization?.status !== "classified").map(s => s.id), []);
@@ -284,6 +284,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     "feature-cracktro3d",
     "feature-graph",
     "feature-graph-flow",
+    "feature-split-slide",
     "feature-shaders",
     "prompt-the-skill",
     "prompt-a-data-story",
@@ -306,7 +307,7 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
   // index.html loads every slide file, in slide-list order, between captions.js and deck.js
   const tags = [...readFileSync(join(dir, "deck/index.html"), "utf8").matchAll(/<script defer src="\.\/([^"]+)"><\/script>/g)].map(m => m[1]);
   assert.deepEqual(tags, ["runtime.js", "sim.js", "plot.js", "measurements.js", "captions.js", "images.js", ...slides.filter(s => ids.includes(s.id)).map(s => `deck/${s.id}.js`), "deck.js"]);
-  assert.equal(ids.length, 55);
+  assert.equal(ids.length, 56);
   const shaders = slides.findIndex(s => s.id === "feature-shaders");
   assert.deepEqual(slides.slice(shaders + 1, shaders + 5).map(s => s.id), ["flow", "field", "relief", "build-with-the-skill"]);
   for (const stage of ["land.vert", "land.frag"]) assert.ok(existsSync(join(dir, "deck/assets/shaders", stage)));
@@ -1354,7 +1355,8 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   runInNewContext(starterDeck("Test"), context);
   const h = (tag, attrs, ...children) => new TestElement(tag, attrs, children);
   const compare = (el, { sides, extra = [], onStep }) => reveal(el, sides.length + extra.length - 1, { onStep });
-  const services = { h, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, ...slideParts(h) };
+  const splitSlide = (content, visual) => h("section", { class: "slide" }, content, visual);
+  const services = { h, s: h, letters: text => text, resetIndex: () => {}, reveal, compare, splitSlide, ...slideParts(h) };
   const kit = { ...services, ...config.kit(services) };
   return modules.map(mod => mod.build(kit));
 }

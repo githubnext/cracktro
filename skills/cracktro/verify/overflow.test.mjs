@@ -99,6 +99,16 @@ const fixture = `<!doctype html><meta charset="utf-8"><body>
   <div style="position:absolute;left:0;top:0;width:10px;height:10px;overflow:hidden"><div style="position:absolute;left:650px;top:100px;white-space:nowrap">Clipped label</div></div>
   <div id="touch" style="position:absolute;z-index:1;left:100px;top:176px;width:300px;height:1px;background:red"></div>
   <div style="position:absolute;left:1100px;top:100px;background:#eee"><span>Unobscured card content</span></div>
+  <svg id="slips" style="position:absolute;left:100px;top:500px;width:300px;height:140px">${Array.from({length:11},(_,i)=>`<rect x="0" y="${i*12}" width="300" height="8" fill="#e8664f"/>`).join("")}</svg>
+  <div id="source" style="position:absolute;left:60px;top:610px;white-space:nowrap;font:24px monospace">Sydow, Schreyögg &amp; Koch (2009) · PDF p. 1</div>
+  <hr id="rule" style="position:absolute;left:600px;top:520px;width:500px;margin:0;border:0;border-top:3px solid #333">
+  <div id="struck" style="position:absolute;left:650px;top:500px;font:32px/40px sans-serif">Struck through by a rule</div>
+  <svg style="position:absolute;left:1200px;top:500px;width:400px;height:80px"><rect width="400" height="80" fill="#333"/></svg>
+  <div style="position:absolute;left:1220px;top:520px;color:white">Label on its bar</div>
+  <div style="position:absolute;left:700px;top:620px;width:400px;height:2px;background:rgba(128,128,128,.08)"></div>
+  <div style="position:absolute;left:750px;top:600px;font:32px/40px sans-serif">Faint grid line</div>
+  <div style="position:absolute;left:1200px;top:640px;width:500px;height:3px;background:#333"></div>
+  <span style="position:absolute;left:1250px;top:622px;padding:4px 12px;background:#eee;font:24px/30px sans-serif">[1] Sydow et al., 2009</span>
 </section>
 <section class="slide">
   <div style="position:absolute;left:100px;top:100px;width:300px;height:80px;box-sizing:border-box;padding:10px;display:grid;align-content:start;background:#eee;font:30px/36px monospace">
@@ -190,15 +200,20 @@ test("@browser rendered scaled stages detect overflow and text collisions on act
   const overlapMessages = [];
   const overlap = await checkOverflow(page, [slides[3]], { log: line => overlapMessages.push(line) });
   assert.deepEqual(overlap.findings, [], "overlapping content still fits inside the stage");
-  assert.deepEqual(overlap.overlaps.map(({ step, kind, selector, otherSelector }) => [step, kind, selector, otherSelector]), [
+  assert.deepEqual(overlap.overlaps.map(({ step, kind, selector, otherSelector }) => [step, kind, selector, otherSelector.replace(/ > rect.*/, "")]), [
     [0, "text", "#label", "#other-label"],
+    [0, "graphic", "#source", "#slips"],
+    [0, "graphic", "#struck", "#rule"],
     [1, "cover", "#subtitle", "#card"],
     [1, "text", "#label", "#other-label"],
+    [1, "graphic", "#source", "#slips"],
+    [1, "graphic", "#struck", "#rule"],
   ], JSON.stringify(overlap.overlaps));
   assert.ok(overlap.overlaps.every(f => !f.selector.includes("#inline-heading") && !f.otherSelector.includes("#inline-heading")),
     "inline child text is not mistaken for overlapping independent text");
   assert.ok(overlap.overlaps.find(f => f.kind === "cover").height >= 10);
   assert.ok(overlapMessages.some(line => /OVERLAP overlap step 1: #subtitle.*covered by #card/.test(line)));
+  assert.ok(overlapMessages.some(line => /OVERLAP overlap step 0: #struck "Struck through by a rule" crossed by graphic #rule/.test(line)));
   assert.match(overlapMessages.at(-1), /^FAIL:/);
   for (const report of [fits, builds, overlap]) assert.deepEqual(report.bleeds, []);
   assert.deepEqual(dense.bleeds.map(f => f.selector), ["#negative"], "wrapped text taller than its fixed black box");

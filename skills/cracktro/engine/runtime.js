@@ -219,6 +219,18 @@
     return tag === "svg" ? svgElement(tag, attrs, ...kids) : h(tag, attrs, ...kids);
   }
 
+  /** @param {HTMLElement} content @param {Element} visual */
+  function splitSlide(content, visual) {
+    if (!(content instanceof HTMLElement) || !(visual instanceof Element) ||
+        content.contains(visual) || visual.contains(content) || visual.classList.contains("slide")) {
+      throw new TypeError("CracktroDeck.splitSlide: expected a template element and a separate, non-slide visualization element");
+    }
+    content.classList.remove("slide");
+    return h("section", { class: "slide cr-split-slide" },
+      h("div", { class: "cr-split-content" }, content),
+      h("div", { class: "cr-split-visual" }, visual));
+  }
+
   // A desktop mobile layout viewport, not a change to the deck's authoring coordinates.
   const desktopViewport = (config, search) => {
     const raw = new URLSearchParams(search).get("viewport");
@@ -4726,6 +4738,10 @@
   canvas.bg { position: fixed; inset: 0; width: 100vw; height: 100vh; }
   .stage { position: absolute; left: 50%; top: 50%; width: ${W}px; height: ${H}px; transform-origin: 0 0; }
   .slide { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+  .cr-split-slide { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 3fr) minmax(0, 2fr); }
+  :where(.cr-split-content, .cr-split-visual) { position: relative; display: grid; min-width: 0; min-height: 0; }
+  :where(.cr-split-visual) { place-items: center; }
+  :where(.cr-split-visual > img, .cr-split-visual > svg) { max-width: 100%; max-height: 100%; object-fit: contain; }
   .cr-locked-slide { display: grid; place-items: center; padding: 9%; text-align: center; }
   .cr-lock-card { box-sizing: border-box; width: min(100%, ${W * 0.68}px); padding: ${W * 0.026}px; border: 2px solid currentColor;
     border-radius: 18px; color: light-dark(#1f2328, #f0f6fc); background: light-dark(#fff, #161b22); font-size: ${W * 0.023}px; }
@@ -6869,7 +6885,7 @@
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
     activeSound = sfx;
-    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
+    const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
     // set before the kit and slides build since they draw their engines once.
     /** @param {string | undefined} name @returns {CracktroDeck.Engine | ""} */
@@ -13996,5 +14012,5 @@
     }
   }
 
-  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
+  window.CracktroDeck = { h: deckElement, s: svgElement, skins: BUILTIN_SKINS, letters, resetIndex, kbd, keys, head, card, definition, splitSlide, image, ansi, reveal, stepper, compare, evidence, explain, math, phone, slide, lazyEngine, scene3D, shader, registerWorker, registerToolbarButton, create, synth, uiSound, interactiveFrame, load, deck: () => DECK, font, reducedMotion, now, animationLoops, embed: EMBED, presenter: PRESENTER, aw, fuzzy: Object.freeze({ bounds: fuzzyBounds, score: fuzzyScore }), release: RELEASE && Object.freeze({ ...RELEASE }) };
 })();

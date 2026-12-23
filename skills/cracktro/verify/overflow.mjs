@@ -10,9 +10,9 @@ import { inspectImages } from "./images.mjs";
 export const HELP = `Usage: node <skill-dir>/verify/overflow.mjs <url> [ids] [options]
 
 Check the initial frame and every consumed step for content outside the scaled
-slide stage (normally 1920x1080), obvious text overlap, and text bleeding out of
-the card, pill or panel that frames it, using shoot.mjs's browser and settled
-traversal. Also check registered images and visible Made by AI disclosures.
+slide stage (normally 1920x1080), obvious text overlap, text crossed by a
+graphic, and text bleeding out of the card, pill or panel that frames it, using
+shoot.mjs's browser and settled traversal. Also check registered images and visible Made by AI disclosures.
 ids is an optional comma-separated list of stable slide ids (or more arguments).
 
   --json <file>     Save the complete report as JSON
@@ -27,6 +27,10 @@ or a containing group. Hidden content and content clipped by inner containers
 are ignored; the slide/stage/viewport edge itself does not excuse lost content.
 Checks DOM text ranges (including SVG text), painted boxes and SVG geometry, not
 canvas pixels, filter/shadow effects, pseudo-elements or arbitrary clip shapes.
+A graphic crossing is a visible SVG mark, image, canvas, tinted box or frame
+border painted through the middle of a text line, either in front of the text or
+behind it when the text runs off the graphic's edge; labels sitting wholly on a
+plate, faint marks, and marks hidden behind the text's own panel are allowed.
 Mark intentional overlaps with data-cracktro-overlap="ignore"; this does not
 disable overflow findings. A bleed is visible text extending past the nearest
 ancestor with a background, border or box-shadow (stopping at unframed absolute or
@@ -66,7 +70,7 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
   const scaleX = stageRect.width / width, scaleY = stageRect.height / height;
   if (!(scaleX > 0 && scaleY > 0)) throw new Error("The slide stage has no rendered size.");
   const styles = new Map(), hidden = new Map(), findings = new Map(), bleeds = new Map(), boxes = new Map();
-  const textRects = [], covers = [];
+  const textRects = [], covers = [], graphics = [];
   const style = el => {
     if (!styles.has(el)) styles.set(el, getComputedStyle(el));
     return styles.get(el);
@@ -121,7 +125,7 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
     }
     return false;
   };
-  const check = (el, raw, kind, { ownClip = false, cover = false, text = "" } = {}) => {
+  const check = (el, raw, kind, { ownClip = false, cover = false, graphic = "", text = "" } = {}) => {
     if (!(raw.width > 0 && raw.height > 0)) return;
     const rect = { left: raw.left, top: raw.top, right: raw.right, bottom: raw.bottom };
     // Ignore clipping at the slide or viewport boundary: that is the fit failure.
@@ -139,7 +143,7 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
       }
     }
     if (rect.left >= rect.right || rect.top >= rect.bottom) return;
-    if (text || cover) {
+    if (text || cover || graphic) {
       const visible = {
         left: Math.max(rect.left, stageRect.left, 0),
         top: Math.max(rect.top, stageRect.top, 0),
@@ -147,7 +151,8 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
         bottom: Math.min(rect.bottom, stageRect.bottom, window.innerHeight),
       };
       if (visible.left < visible.right && visible.top < visible.bottom && !el.closest('[data-cracktro-overlap="ignore"]')) {
-        (text ? textRects : covers).push({ el, rect: visible, text });
+        if (text || cover) (text ? textRects : covers).push({ el, rect: visible, text });
+        if (graphic) graphics.push({ el, rect: visible, mode: graphic, cover });
       }
     }
     if (text) bleed(el, rect, text);
@@ -165,6 +170,11 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
     if (!finding.kinds.includes(kind)) finding.kinds.push(kind);
     for (const [edge, n] of Object.entries(bounds)) finding.bounds[edge] = round(finding.bounds[edge] == null ? n : (edge === "left" || edge === "top" ? Math.min : Math.max)(finding.bounds[edge], n));
     for (const [edge, n] of Object.entries(overflow)) finding.overflow[edge] = round(Math.max(finding.overflow[edge] || 0, n));
+  };
+  const alpha = color => {
+    if (transparent(color)) return 0;
+    const slash = color.match(/\/\s*([\d.]+)(%?)\s*\)$/), legacy = color.match(/^rgba\((?:[^,]*,){3}\s*([\d.]+)(%?)\s*\)$/), m = slash || legacy;
+    return m ? Number(m[1]) / (m[2] ? 100 : 1) : 1;
   };
   const transparent = color => color === "transparent" || /^rgba\([^)]*,\s*0(?:\.0+)?\s*\)$/.test(color) || /\/\s*0(?:\.0+)?\s*\)$/.test(color);
   const paintedBox = s => !transparent(s.backgroundColor) || s.backgroundImage !== "none" || s.boxShadow !== "none" ||
@@ -219,13 +229,15 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
       (s.stroke !== "none" && !transparent(s.stroke) && Number(s.strokeOpacity) !== 0);
     if (svg) {
       if (!/^(svg|g|a|switch|text|tspan|textPath|foreignObject)$/i.test(el.localName) &&
-          svgPainted) check(el, svgRect(el, el.getBoundingClientRect()), "svg");
+          svgPainted) check(el, svgRect(el, el.getBoundingClientRect()), "svg", { graphic: "svg" });
     } else {
       const background = !transparent(s.backgroundColor) || s.backgroundImage !== "none";
       const painted = background ||
         ["Top", "Right", "Bottom", "Left"].some(edge => parseFloat(s[`border${edge}Width`]) > 0 && s[`border${edge}Style`] !== "none" && !transparent(s[`border${edge}Color`])) ||
         /^(IMG|VIDEO|CANVAS|IFRAME|INPUT|SELECT|TEXTAREA|BUTTON|OBJECT|EMBED)$/.test(el.tagName);
-      if (painted) for (const rect of el.getClientRects()) check(el, rect, "box", { cover: background });
+      // Graphics: replaced content and visibly tinted boxes paint their whole box; frames paint only their borders.
+      const graphic = /^(IMG|VIDEO|CANVAS|OBJECT|EMBED)$/.test(el.tagName) || alpha(s.backgroundColor) >= .1 ? "rect" : painted && !background ? "border" : "";
+      if (painted) for (const rect of el.getClientRects()) check(el, rect, "box", { cover: background, graphic });
     }
     if (svg ? !svgPainted : transparent(s.color)) continue;
     for (const node of el.childNodes) {
@@ -268,6 +280,120 @@ export function inspectOverflow({ tolerance = 1 } = {}) {
     for (let i = index + 1; i < textRects.length; i++) compare(text, textRects[i], "text");
     for (const cover of covers) compare(text, cover, "cover");
   }
+  // Text crossed by a graphic: SVG marks, images, canvases, tinted boxes or frame borders that
+  // paint through the middle band of a text line, which no underline or tight line box reaches.
+  const svgRoot = el => {
+    let root = el.closest?.("svg");
+    while (root?.ownerSVGElement) root = root.ownerSVGElement;
+    return root;
+  };
+  // A panel this solid hides the marks behind it, even if a little of them shows through.
+  const opaque = el => el instanceof Element && alpha(style(el).backgroundColor) >= .85;
+  const paints = (graphic, x, y) => {
+    const r = graphic.rect;
+    if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+    const el = graphic.el;
+    if (graphic.mode === "border") {
+      const s = style(el), b = el.getBoundingClientRect();
+      const side = edge => parseFloat(s[`border${edge}Width`]) > 0 && s[`border${edge}Style`] !== "none" && !transparent(s[`border${edge}Color`]) ? parseFloat(s[`border${edge}Width`]) : 0;
+      return x < b.left + side("Left") * scaleX || x > b.right - side("Right") * scaleX ||
+        y < b.top + side("Top") * scaleY || y > b.bottom - side("Bottom") * scaleY;
+    }
+    if (graphic.mode !== "svg" || !(el instanceof SVGGeometryElement)) return true;
+    const matrix = el.getScreenCTM?.();
+    if (!matrix) return true;
+    const point = new DOMPoint(x, y).matrixTransform(matrix.inverse()), s = style(el);
+    return (s.fill !== "none" && !transparent(s.fill) && Number(s.fillOpacity) !== 0 && el.isPointInFill(point)) ||
+      (s.stroke !== "none" && !transparent(s.stroke) && Number(s.strokeOpacity) !== 0 && el.isPointInStroke(point));
+  };
+  // Faint marks (panel washes, grid lines) rarely read as collisions: require visible contrast with
+  // the backdrop the graphic is painted on, after its own and inherited opacity.
+  const rgbaCache = new Map(), probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const rgba = color => {
+    if (!rgbaCache.has(color)) {
+      probe.clearRect(0, 0, 1, 1);
+      probe.fillStyle = "#000";
+      probe.fillStyle = color;
+      probe.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+      rgbaCache.set(color, [r, g, b, a / 255]);
+    }
+    return rgbaCache.get(color);
+  };
+  const luminance = rgb => {
+    const [r, g, b] = rgb.map(c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const contrast = (a, b) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + .05) / (y + .05);
+  };
+  const backdrop = el => {
+    for (let node = el.parentElement; node; node = node.parentElement) if (opaque(node)) return rgba(style(node).backgroundColor);
+    return [255, 255, 255, 1];
+  };
+  const visibleContrast = graphic => {
+    const el = graphic.el, s = style(el);
+    if (graphic.mode === "rect" && /^(IMG|VIDEO|CANVAS|OBJECT|EMBED)$/.test(el.tagName)) return Infinity;
+    let opacity = 1;
+    for (let node = el; node && node !== stage; node = node.parentElement) opacity *= Number(style(node).opacity);
+    const paints = graphic.mode === "svg" ? [[s.fill, s.fillOpacity], [s.stroke, s.strokeOpacity]].filter(([c]) => c !== "none")
+      : graphic.mode === "rect" ? [[s.backgroundColor, 1]]
+      : ["Top", "Right", "Bottom", "Left"].map(edge => [s[`border${edge}Color`], 1]);
+    // Gradients and patterns (url(...)) cannot be resolved to one colour; treat them as visible.
+    if (graphic.mode === "svg" && paints.some(([c]) => c.startsWith("url("))) return Infinity;
+    if (graphic.mode === "rect" && s.backgroundImage !== "none") return Infinity;
+    const base = backdrop(el);
+    return Math.max(1, ...paints.map(([color, extra]) => {
+      const [r, g, b, a] = rgba(color), k = a * Number(extra) * opacity;
+      return contrast(base, [r, g, b].map((c, i) => c * k + base[i] * (1 - k)));
+    }));
+  };
+  const crossings = new Map();
+  const cross = (text, graphic) => {
+    if (graphic.el.contains(text.el) || text.el.contains(graphic.el) || graphic.el.closest('[data-cracktro-overlap="ignore"]')) return;
+    const root = svgRoot(text.el);
+    if (root && root === svgRoot(graphic.el)) return;
+    const t = text.rect, g = graphic.rect, h = t.bottom - t.top;
+    const top = t.top + h * .3, bottom = t.bottom - h * .3;
+    if (g.right <= t.left || g.left >= t.right || g.bottom <= top || g.top >= bottom) return;
+    const dx = Math.max(2 * scaleX, (t.right - t.left) / 160), dy = Math.max(scaleY, (bottom - top) / 12);
+    const hits = [];
+    let total = 0;
+    for (let y = top; y <= bottom + .01; y += dy) {
+      for (let x = t.left + dx / 2; x < t.right; x += dx, total++) if (paints(graphic, x, y)) hits.push([x, y]);
+    }
+    if (hits.length < 8 || visibleContrast(graphic) < 1.5) return;
+    // The text's own panel hides the graphic unless hit testing shows the graphic above it; panels
+    // and graphics that ignore pointer events are judged by the panel alone.
+    let panel = null;
+    for (let node = text.el; node && node !== slide && !panel; node = node.parentElement) if (opaque(node) && !node.contains(graphic.el)) panel = node;
+    let visible = false, front = false, tested = false;
+    for (let i = 0; i < 5; i++) {
+      const [x, y] = hits[Math.floor((hits.length - 1) * i / 4)];
+      const stack = document.elementsFromPoint(x, y), gi = stack.indexOf(graphic.el);
+      if (gi === -1) continue;
+      tested = true;
+      if (stack.slice(0, gi).some(opaque)) continue;
+      if (panel && !(stack.indexOf(panel) > gi)) continue;
+      visible = true;
+      const ti = stack.indexOf(text.el);
+      if (ti > gi) front = true;
+    }
+    if (!tested) visible = !panel;
+    if (!visible) return;
+    // A label sitting wholly on a shape, photo or plate is deliberate; text crossing its edge is not.
+    if (hits.length >= total * .98 && (!front || graphic.cover)) return;
+    if (graphic.cover && overlaps.has(JSON.stringify(["cover", ...[selector(text.el), selector(graphic.el)].sort()]))) return;
+    const xs = hits.map(p => p[0]), ys = hits.map(p => p[1]);
+    const finding = { kind: "graphic", selector: selector(text.el), text: text.text, otherSelector: selector(graphic.el),
+      width: round((Math.max(...xs) - Math.min(...xs) + dx) / scaleX), height: round((Math.max(...ys) - Math.min(...ys) + dy) / scaleY) };
+    const key = JSON.stringify([finding.selector, selector(svgRoot(graphic.el) || graphic.el)]);
+    const previous = crossings.get(key);
+    if (!previous || finding.width * finding.height > previous.width * previous.height) crossings.set(key, finding);
+  };
+  for (const text of textRects) for (const graphic of graphics) cross(text, graphic);
+  for (const finding of crossings.values()) overlaps.set(JSON.stringify(["graphic", finding.selector, finding.otherSelector]), finding);
   return { stage: { width, height }, findings: [...findings.values()], overlaps: [...overlaps.values()], bleeds: [...bleeds.values()] };
 }
 
@@ -300,7 +426,7 @@ export async function checkOverflow(page, slides, { timeout = 10000, maxSteps = 
     }
     for (const overlap of result.overlaps) {
       report.overlaps.push({ slide: slide.id, index: slide.index, step, stage: result.stage, ...overlap });
-      log(`OVERLAP ${slide.id} step ${step}: ${overlap.selector} ${JSON.stringify(overlap.text)} ${overlap.kind === "cover" ? "covered by" : "overlaps"} ${overlap.otherSelector}${overlap.otherText ? ` ${JSON.stringify(overlap.otherText)}` : ""} (${overlap.width}x${overlap.height} stage px)`);
+      log(`OVERLAP ${slide.id} step ${step}: ${overlap.selector} ${JSON.stringify(overlap.text)} ${{ cover: "covered by", graphic: "crossed by graphic" }[overlap.kind] || "overlaps"} ${overlap.otherSelector}${overlap.otherText ? ` ${JSON.stringify(overlap.otherText)}` : ""} (${overlap.width}x${overlap.height} stage px)`);
     }
     for (const bleed of result.bleeds || []) {
       report.bleeds.push({ slide: slide.id, index: slide.index, step, stage: result.stage, ...bleed });
