@@ -177,7 +177,7 @@ window.CracktroDeck.slide({
           next.setAttribute("aria-disabled", String(i === total));
           next.textContent = ["Show methanol pause →", "Resume methanol →", "Compare added hydrogen →", "Comparisons shown"][i];
           readout.set(i === total
-            ? "Faster loss of the starting solvent tells you little about how far the reaction went."
+            ? "More of the starting solvent was consumed. That doesn't tell you how much ethylene formed."
             : i ? descriptions[i - 1] : "What changes if the culture gets no more methanol?", !instant);
         },
       }),

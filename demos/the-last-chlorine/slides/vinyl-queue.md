@@ -10,7 +10,7 @@ vinyl chloride accumulation, ethylene, PCE, qualitative timeline, I-1, VI-M5, VI
 
 #### Captions
 
-- The paper follows vinyl chloride and ethylene over time. Here are three cases without axes or amounts.
+- The paper follows vinyl chloride and ethylene over time. These lanes show the order of changes, with one reported amount at the point when the first bottle stopped getting PCE.
 - Stopping the input gives us a point of comparison. The falling vinyl chloride trace could mean reaction, leakage, or both.
 - In the methanol bottle, the crossover came late. An early snapshot would have missed it.
 - The glucose bottle reminds us that not every culture ends the same way. To show where the ethylene came from, we need a tracer.

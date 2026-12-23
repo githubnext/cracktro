@@ -57,7 +57,7 @@ window.CracktroDeck.slide({
         summary: "Fig. 2 lower: in the glucose case, vinyl chloride stayed dominant and little ethylene formed.",
       },
     ];
-    const intro = "The original figures track amounts. These lanes show only the order and direction of changes.";
+    const intro = "The lanes show the order of changes. One reported measurement anchors the first case.";
     const readout = lcReadout();
     const text = (x, y, cls, value) => s("text", { x, y, class: cls }, value);
     const glyph = (kind, x, y) => s("g", {

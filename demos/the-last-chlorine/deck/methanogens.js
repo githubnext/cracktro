@@ -126,7 +126,7 @@ window.CracktroDeck.slide({
     ];
     const el = lcFrame({
       kicker: "Limits / Inhibitor test",
-      title: "Methane stopped before PCE loss did.",
+      title: "Methane production stopped. PCE still fell.",
       lead: "BES inhibits methane production. Compare the immediate response in the TCE and PCE cultures.",
       visual: h("div", { class: "lc-bes-board" }, test, inference),
       readout: readout.el,

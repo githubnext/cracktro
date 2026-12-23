@@ -13,7 +13,7 @@ electron donor, methanol, hydrogen, methane, PCE, reductive dechlorination, viny
 - An electron donor supplies reducing power. The researchers watched two different signals: cumulative methane and how fast PCE disappeared.
 - With no new methanol, methane output leveled off and PCE loss slowed.
 - Adding methanol again got both moving. Methane output rose and PCE disappeared faster.
-- The separate hydrogen comparison tracks disappearance, not completion. More PCE was consumed in the bottle that got hydrogen, but most of the product was still on the near side of the lock.
+- The separate hydrogen comparison tracks disappearance, not completion. More PCE was consumed in the bottle that got hydrogen, but the main product was still on the near side of the lock.
 
 #### Steps
 

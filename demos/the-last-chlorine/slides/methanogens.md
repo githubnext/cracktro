@@ -1,4 +1,4 @@
-### Methane stopped before PCE loss did. {#methanogens}
+### Methane production stopped. PCE still fell. {#methanogens}
 
 #### Summary
 
