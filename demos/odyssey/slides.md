@@ -68,6 +68,17 @@ animation: staged-transition
   note: Bandwidth settings appear in section 6.1.3, PDF page 6.
   display: footer
 
+#### Rank
+
+total: 71.2
+scores: thesis 2, arc 2, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: 1edfcf240fb1
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: The moving laptop and labeled synthetic 120/40/120 KB/s sequence are clear across steps; the held frame loses the dip as a visual and still puts the recovered laptop under the shadow wedge. 'Cuts' overstates the drop, and the bandwidth gauge is remote from the laptop.
+fix: Progressive reveal: tether the gauge to the laptop, leave a small bandwidth trace behind it, and visibly clear the wedge before recovery. Title: Bandwidth drops behind the block, then rebounds.
+
 ### Share the estimate, not the policy {#shared-signal}
 
 #### Summary
@@ -101,6 +112,17 @@ animation: progressive-reveal
   claim: Odyssey couples shared estimation and notification with per-application decisions and per-type wardens.
   locator: figures 1–3
   display: footer
+
+#### Rank
+
+total: 83.3
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 2, memorability 2
+fingerprint: 8df4a9cd72ca
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: The needle and notification animate the range crossing and finish the handoff. The dark app box competes with the gauge, shared pipe styling suggests a split allocation despite the caveat, and captions mostly repeat range-crossing and warden labels.
+fix: Use a flow diagram with different marks: a dashed notification on crossing the threshold and a separate solid service request. Title: Odyssey signals the change; the app chooses the response.
 
 ### Each app sheds a different cost {#three-choices}
 
@@ -136,6 +158,17 @@ animation: staged-transition
   locator: figures 4–6
   display: footer
 
+#### Rank
+
+total: 69.7
+scores: thesis 2, arc 2, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 4adb73a680d1
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: One lane per reveal is a readable progression, but the held comparison fades two lanes and the moving 1ST token obscures LAPTOP at reveal and hold. The smaller web outline can read as dimensions rather than compression. The cited prototype quality claim gives no visible metric.
+fix: Before/after contrast: preserve the web image dimensions and shrink a byte bar; move the speech token on a separate track and restore all lanes at the hold. Title: Video and web send less; speech moves work to the laptop.
+
 ### A falling link is slower to detect {#agility}
 
 #### Summary
@@ -169,6 +202,17 @@ animation: staged-transition
   claim: Trace modulation supplies repeatable bandwidth changes; passive observations create asymmetric response.
   locator: figures 7–9
   display: footer
+
+#### Rank
+
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 9aec04456076
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: The LAST packet makes detection delay tangible. Four small traces compete with it, and the measured 2.0 s looks like the duration of a schematic window. A source and not-a-bound caveat are present; trial count and settling criterion are not shown.
+fix: Reveal the late packet first, then compare measured rise and fall on a separate aligned timeline. Title: A bandwidth drop takes longer to detect than a rise.
 
 ### A brief dip leaves little time to adapt {#solo-trials}
 
@@ -208,6 +252,17 @@ animation: staged-transition
 #### Evidence
 
 docs: refresh/odyssey-paper.md
+
+#### Rank
+
+total: 66.7
+scores: thesis 2, arc 2, focus 2, encoding 2, evidence 2, voice 2, memorability 2
+fingerprint: d3236b40f7b2
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: The falling film frame keeps the video dip story legible through the hold, but step 1 adds a web result from a rise and step 2 replaces it with steady-rate speech without synthesis. The animation explains lateness, not the 14 versus 12 comparison. Trial means and baselines are shown without counts or spread.
+fix: Annotated comparison: keep the deadline-crossing strip and align the two video-drop counts; move web and speech to a separate comparison. Title: In the brief video dip, adapting did not cut frame drops.
 
 ### Odyssey traded video detail for fewer drops {#contention}
 
@@ -255,6 +310,17 @@ devices: direct-labels, reference-line
 
 docs: refresh/odyssey-paper.md
 
+#### Rank
+
+total: 75.8
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: 705bd24a365f
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: The true action title is borne out when the points arrive. The labeled down-left arrow is sketchable and specific to the trade-off, but suggests a trajectory between separate policy means. The estimator key disappears and the web panel competes at the hold. Five trials per policy and the source are shown without spread; captions add the difference between total capacity and an app's share.
+fix: Direct-labeled contrast: attach estimator roles to the policy points, show visibly coarser video marks with drops attached, and subordinate the web target comparison. Title: Estimating each app's share cut video drops at the cost of detail.
+
 ### One tight link, two choices {#takeaway}
 
 #### Summary
@@ -288,3 +354,14 @@ animation: progressive-reveal
   claim: The exercise applies Odyssey's distinction between resource management and adaptation policy to a new case.
   locator: sections 3–4
   display: footer
+
+#### Rank
+
+total: 89.5
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: 77b36b26841e
+review: c4711b80-30d2-49fc-86f8-c4df1e61ec30
+rubric: 3
+ranked: 2026-12-23
+why: The prompt resolves into one connected fork, not two unrelated cards; the constricted link and stripped-back map are sketchable. The same waveform preserves call continuity, but bitrate reduction depends mainly on the text and removed hatch. Captions add the distinction between an estimate and a reservation.
+fix: Progressive reveal: thin a visible audio packet stream without breaking the waveform and move deferred detail tiles into a queue. Title: The OS shares an estimate; each app decides what to trim.
