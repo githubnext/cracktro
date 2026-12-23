@@ -1,5 +1,6 @@
 window.CracktroDeck.slide({
   id:"attention",
+  experience:{ soundtrack:false },
   scope:true,
   css:`
     .attention-example { padding:70px 120px; }
