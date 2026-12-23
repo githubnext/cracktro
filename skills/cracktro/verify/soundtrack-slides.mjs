@@ -2,14 +2,15 @@
 import { isMain } from "../is-main.mjs";
 import { writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { declaredSoundtrack, walkSlides, withDeckPage } from "./shoot.mjs";
+import { declaredSoundtrack, generatedReferenceIds, walkSlides, withDeckPage } from "./shoot.mjs";
 
 export const HELP = `Usage: node <skill-dir>/verify/soundtrack-slides.mjs <url> [--score <file>] [--timeout <ms>]
 
 Print the soundtrack grader's --slides manifest from the live deck: every slide
-in navigation order (generated bibliography and band headers included) with its
-id, group and step count. The bibliography is marked quiet. Add "speech" and
-"quiet" for your own slides by hand, then run soundtrack-grade.mjs.
+in navigation order (generated references and band headers included) with its
+id, group and step count. The bibliography and generated ontology are marked
+quiet. Add "speech" and "quiet" for your own slides by hand, then run
+soundtrack-grade.mjs.
 --score <file> also saves the score the live deck declared (soundState().score)
 as the grader's score.json; load the URL with the deck's opt-in query (?score=1).
 Uses shoot.mjs's existing Playwright and browser lookup; no packages are installed.
@@ -19,9 +20,10 @@ Uses shoot.mjs's existing Playwright and browser lookup; no packages are install
 export function soundtrackSlides({ url, timeout = 10000, score = false, ...options }) {
   return withDeckPage({ ...options, url, timeout }, async (page, slides) => {
     const declared = score ? await declaredSoundtrack(page) : undefined;
+    const quiet = new Set(["bibliography", ...await generatedReferenceIds(page)]);
     const manifest = [];
     await walkSlides(page, slides, { timeout, entryOnly: true, visit({ slide: { id, group }, state }) {
-      manifest.push({ id, group, steps: state.steps?.[1] ?? 0, ...(id === "bibliography" && { quiet: true }) });
+      manifest.push({ id, group, steps: state.steps?.[1] ?? 0, ...(quiet.has(id) && { quiet: true }) });
     } });
     return score ? { slides: manifest, score: declared } : manifest;
   });
