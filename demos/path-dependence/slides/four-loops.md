@@ -60,12 +60,11 @@ devices: direct-labels
 
 #### Rank
 
-total: 81.8
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
 fingerprint: 718b1c479161
-review: 7094479a-983d-4a3a-90ab-e2aff1dd103d
 rubric: 3
-ranked: 2026-12-22
-why: The rut deepening with each payoff is a truthful metaphor. The fog step uses flat purple ellipses that cover the 'new CI' label, and with four dimmed labels the final frame is busy.
-fix: Visual-language 'staged transition': make the fog a soft drifting gradient that hides the new road while the rut stays the same depth, and keep the 'new CI' flag legible. Title: 'Four payoffs each wear the old CI's rut deeper; fog digs none.'
+ranked: 2026-12-23
+why: The return loop clearly feeds back to the old CI, but four payoff labels, mini-illustrations and route marks compete in the held frame.
+fix: Use a visual-language feedback-loop diagram with distinct labeled payoff arrows into the old CI; title: 'Four payoffs pull more builds back to the old CI.'
 

@@ -40,11 +40,11 @@ devices: direct-labels
 
 #### Rank
 
-total: 89.4
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 3
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
 fingerprint: 402005a79ab2
 rubric: 3
 ranked: 2026-12-23
-why: The critical-juncture corridor makes lock-in legible, but the self-reinforcing mechanism is not shown.
-fix: Use visual-language.md's 'metaphor maps truthfully' to show each repeated choice reinforcing the corridor; title: 'Repeated choices can reinforce one path until alternatives disappear.'
+why: The narrowing-path image makes the critical juncture legible, but the headline and diagram compete for focus.
+fix: Use visual-language.md's narrowing-path technique with the route drawing into the corridor; title: 'Repeated choices make escape harder.'
 

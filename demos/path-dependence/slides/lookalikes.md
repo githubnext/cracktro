@@ -53,11 +53,11 @@ devices: direct-labels
 
 #### Rank
 
-total: 93.9
-scores: thesis 3, arc 3, focus 3, encoding 2, evidence 3, voice 3, memorability 3
+total: 97
+scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
 fingerprint: a06c9af88c15
 rubric: 3
 ranked: 2026-12-23
-why: The EXIT $→$$$$ ladder conveys rising conceptual exit cost, but no adjacent qualifier separates it from measured prices.
-fix: Use visual-language.md's 'metaphor maps truthfully' to label the EXIT ladder as conceptual; title: 'A paid-once toll clears; a loop keeps raising exit costs.'
+why: The rising EXIT marks make escalation visible, but the familiar gate-versus-loop split is less distinctive.
+fix: Use visual-language.md's progressive spatial contrast to recede the new-CI exit each lap; title: 'Every lap makes the new CI harder to reach.'
 
