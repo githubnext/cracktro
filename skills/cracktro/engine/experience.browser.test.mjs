@@ -89,6 +89,17 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
       }, experience), error => error.message.includes("#invalid") && reason.test(error.message));
     }
   });
+  await t.test("a deck mute cannot silently override a migrated slide score", async () => {
+    await page.goto(`${root}/study`);
+    await assert.rejects(page.evaluate(() => {
+      const { create, h, slide, synth } = window.CracktroDeck;
+      slide({
+        id: "walk", experience: { soundtrack: { carrier: { instrument: "drone", notes: [48] } } },
+        build: () => ({ group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Walk")) }),
+      });
+      create({ sound: synth({ soundtrack: { slides: { walk: false } } }) });
+    }), /duplicate soundtrack for #walk/);
+  });
   await t.test("a native graph shares reduced model frames, including after a tour detour", async () => {
     await page.goto(`${root}/study`);
     await page.evaluate(() => {

@@ -68,7 +68,12 @@ does not seek or advance a simulation for you.
 For a slider or step, keep the same value that paints the chart. Expose it
 through a pure `ambientInputs()` on the slide. Sound can read these `--keys`
 directly; it needs neither a simulation nor a dummy graph. A graph slot with
-the same name takes precedence. Check both endpoints and a middle value.
+the same name takes precedence.
+
+A binding can live beside `id` even when `build()` supplies the value.
+[Odyssey](../../../demos/odyssey/deck/radio-shadow.js) reads `--bandwidth`
+from `rates[slide.steps()[0]]`. Check all three steps (120, 40, 120):
+only the local voice dips; the band continues. Endpoints alone miss it.
 
 Keep computed aggregates on the slide when the model does not publish a
 single scalar. Only `from` signals conflict with `ambientInputs`, not `sim`:
