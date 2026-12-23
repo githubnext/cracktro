@@ -5700,12 +5700,18 @@
   .evd-tip .evd-note { white-space: pre-line; overflow-wrap: anywhere; }
   /* An inline definition shares the panel's lifecycle but uses a compact dictionary head. */
   :where(.cr-acronym) { font: inherit; color: inherit; padding: 0 .15em; border: 0; border-radius: .15em;
-    background: color-mix(in srgb, currentColor 14%, transparent); text-decoration: underline; text-underline-offset: .12em;
+    background: color-mix(in srgb, var(--cr-acronym-accent, var(--ui-accent)) 20%, transparent);
+    text-decoration: underline; text-underline-offset: .12em;
     touch-action: manipulation; }
   :where(.cr-acronym):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-  .evd .cr-def-head { flex: 1; min-width: 0; gap: .35em; padding: 0; border: 0; overflow-wrap: anywhere; }
-  .evd .cr-def-term { font: 750 clamp(24px, 4vw, 44px)/1 var(--display); }
-  .evd .cr-acronym-expansion { margin: 0; font-size: var(--evd-text-size); font-weight: 650; }
+  .evd:where(.cr-acronym-dialog) { background: var(--cr-acronym-bg, var(--surface)); color: var(--cr-acronym-fg, CanvasText);
+    border-color: var(--cr-acronym-accent, var(--ui-accent)); }
+  :where(.cr-acronym-dialog) .cr-def-head { flex: 1; min-width: 0; gap: .35em; padding: 0; border: 0; overflow-wrap: anywhere; }
+  :where(.cr-acronym-dialog) .cr-def-term { font: 750 clamp(24px, 4vw, 44px)/1 var(--display); }
+  :where(.cr-acronym-dialog) .cr-acronym-expansion { margin: 0; font-size: var(--evd-text-size); font-weight: 650; }
+  .cr-acronym-dialog .evd-note { color: inherit; }
+  .evd.cr-acronym-dialog .fz-x { background: transparent; border-color: currentColor; color: inherit; }
+  .evd.cr-acronym-dialog :is(.fz-x, .evd-d):focus-visible { outline-color: currentColor; }
   .evd-d { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .evd-d:focus-visible { outline: 3px solid #ab7df8; outline-offset: 2px; }
   .evd-d, .evd-steps { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 18px); }
@@ -10766,6 +10772,7 @@
       const close = h("button", { class: "fz-x", type: "button", "aria-keyshortcuts": "Escape", title: "Close (Esc)", onclick: () => evdHide() }, "Close · Esc");
       const tip = typeof cfg.text === "string" || cfg.math != null || cfg.steps != null || !!cfg.citation;
       evd.classList.toggle(EVD_TIP, tip);
+      evd.classList.toggle("cr-acronym-dialog", isAcronym);
       evd.setAttribute("aria-labelledby", isAcronym ? "evd-t evd-expansion" : "evd-t");
       if (tip) {
         // formulas are evaluated now, so a function of live state shows the values at the moment the panel opens

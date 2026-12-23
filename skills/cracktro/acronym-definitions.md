@@ -16,5 +16,18 @@ h("p", {}, acronym({
 }), " catches integration problems early.");
 ```
 
-Pass plain text. Keep the explanation to one sentence in context. Restyling `.cr-acronym`?
-Keep the underline and visible focus in both color schemes.
+Pass plain text. Keep the explanation to one sentence in context.
+
+## Skin it
+
+Defaults: `--ui-accent` tints the highlight and colors the dialog border; `--surface` fills
+the dialog. Override just this feature in a skin's `tokens` and `lightTokens`:
+
+| Token | Sets |
+|---|---|
+| `--cr-acronym-accent` | Highlight tint and dialog border |
+| `--cr-acronym-bg` | Dialog background |
+| `--cr-acronym-fg` | Dialog text and controls (default: scheme text color) |
+
+For shape or layout, use skin `css` with `.cr-acronym` or `.cr-acronym-dialog`. Keep the
+underline, readable contrast and visible focus in both schemes.

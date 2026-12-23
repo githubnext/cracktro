@@ -73,3 +73,43 @@ test("acronym opens an inline definition without moving the deck and returns foc
   await slide.getByRole("button", { name: "Show evidence" }).click();
   await page.getByRole("dialog", { name: "Example issue", exact: true }).waitFor();
 });
+
+test("acronym highlight and dialog follow skin tokens and leave evidence unchanged", async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.goto(new URL("./definition.browser.fixture.html#intro", import.meta.url).href);
+  const trigger = page.getByRole("button", { name: "CI", exact: true });
+  const dialog = page.getByRole("dialog", { name: "CI Continuous integration" });
+  const palette = locator => locator.evaluate(el => {
+    const { backgroundColor, borderTopColor, color, borderRadius } = getComputedStyle(el);
+    return { backgroundColor, borderTopColor, color, borderRadius };
+  });
+  async function check(expectedTint, expectedDialog) {
+    assert.equal((await palette(trigger)).backgroundColor, expectedTint);
+    await trigger.click();
+    await dialog.waitFor();
+    assert.deepEqual(await palette(dialog), expectedDialog);
+    await dialog.getByRole("button", { name: /Close/ }).click();
+    await dialog.waitFor({ state: "hidden" });
+  }
+  await check("color(srgb 0 1 0 / 0.2)", {
+    backgroundColor: "rgb(20, 38, 28)", borderTopColor: "rgb(0, 255, 0)", color: "rgb(255, 255, 255)", borderRadius: "16px",
+  });
+  await page.evaluate(() => CracktroDeck.deck().skin("custom"));
+  await check("color(srgb 0 0 1 / 0.2)", {
+    backgroundColor: "rgb(33, 24, 52)", borderTopColor: "rgb(0, 0, 255)", color: "rgb(243, 230, 255)", borderRadius: "4px",
+  });
+  await page.evaluate(() => CracktroDeck.deck().scheme("light"));
+  await check("color(srgb 1 0 0 / 0.2)", {
+    backgroundColor: "rgb(255, 243, 242)", borderTopColor: "rgb(255, 0, 0)", color: "rgb(60, 21, 22)", borderRadius: "4px",
+  });
+  await page.getByRole("button", { name: "Show evidence" }).click();
+  const evidence = page.getByRole("dialog", { name: "Example issue", exact: true });
+  await evidence.waitFor();
+  assert.equal((await palette(evidence)).backgroundColor, "rgb(13, 17, 23)");
+  assert.equal((await palette(evidence)).borderRadius, "16px");
+});
