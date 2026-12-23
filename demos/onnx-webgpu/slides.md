@@ -248,13 +248,13 @@ devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 87.9
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: 433cb611d22a
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: dc17b679d93c
 rubric: 3
-ranked: 2026-12-21
-why: The shortlist routes converge before the dispatch proof. The tile wall shows why the operator matters; the small model effect is still text.
-fix: Apply juxtaposition to the operator and model gains, with distinct scales, in 'TopK does far less work; decode barely moves.'
+ranked: 2026-12-23
+why: The wall of 173 marks collapses to two, then zero-based decode bars expose a modest change and the slide separates the benchmarks. The held frame retains ghost marks under ‘one mark = one GPU dispatch’, and the kernel-time number competes with the decode result.
+fix: Use a contrast reveal under ‘TopK fell from 173 dispatches to two, but decode barely sped up’: label the ghosts ‘before’ and give the decode bars priority at the last click.
 
 ### Eight rows can share one weight read {#int4-verification}
 
@@ -290,13 +290,13 @@ devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 97
-scores: thesis 3, arc 3, focus 3, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: d6c4bf106cca
+total: 80.3
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 43458fd82eb0
 rubric: 3
-ranked: 2026-12-21
-why: One load moves before the lines branch to the eight rows. The stencil analogy makes it clear what is reused.
-fix: Add a predict-reveal asking which rows can reuse the stencil in 'Eight rows can share one weight read.'
+ranked: 2026-12-23
+why: Eight dashed reads versus one solid fan-out makes reuse concrete, with workload and run counts present. Both routes are already present at step zero; the kernel reveal moves the emphasis outline more than it changes the routing story.
+fix: Use object constancy under ‘One INT4 weight read feeds eight verification rows’: keep the eight endpoints fixed while separate reads consolidate into one shared feed, then reveal throughput.
 
 ### Time the prompt and the stream as two different waits {#finale}
 
@@ -337,10 +337,10 @@ continuity: Echoes the title's prefill-then-repeat factory; each pull request is
 
 #### Rank
 
-total: 84.2
-scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 3, memorability 2
-fingerprint: d0886ee21d92
+total: 87.9
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
+fingerprint: 37064da300e0
 rubric: 3
-ranked: 2026-12-21
-why: The intake-to-loop trace returns as a review cue; the nearby source lists still rely on phase headings rather than direct leaders.
-fix: Draw leaders from the route to the two groups under 'Fix the stage the user actually waits on.'
+ranked: 2026-12-23
+why: The first-token gate divides one bracketed prefill pass from a returning decode belt; three moving steps layer metrics and same-workload advice. Token labels are not measurements, but the frame makes factual PR-to-station mappings: IDs identify the changes, and only the narration explains why their baselines and gains cannot be combined. Six placards compete with the final advice.
+fix: Use progressive disclosure under ‘Measure first-token delay and decode throughput on the same workload’: fade PR placards after the recap and keep the baseline caveat with the two metrics.

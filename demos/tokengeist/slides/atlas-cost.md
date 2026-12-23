@@ -50,10 +50,10 @@ devices: annotation
 
 #### Rank
 
-total: 84.8
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
-fingerprint: 43733aa4674e
+total: 79
+scores: thesis 2, arc 3, focus 3, encoding 3, evidence 2, voice 3, memorability 1
+fingerprint: 298fa2c205b8
 rubric: 3
-ranked: 2026-12-21
-why: Four distinct tuning decisions use accurately scaled approximate plots, direct shelf annotations and recurring default signposts. Strong contrasts; not every source figure reports a sample size.
-fix: Shorten the standing subtitle if additional projection space is needed.
+ranked: 2026-12-23
+why: Shared zero-based Edge F1 scales and the 4→8→4/8 stop markers make the comparison and retuning decision clear, but the headline omits the corpus contrast. Fig. 5 and the edge-not-correctness caveat are visible, not sample sizes or uncertainty; the held frame is two familiar bar charts with small brackets.
+fix: Use two aligned checkpoint trails on one shared scale under ‘ConFETTI levels off by four hops; TauBench gains to eight’: make each stopping gate the memorable endpoint and keep the untested ConFETTI depth empty.

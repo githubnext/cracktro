@@ -54,9 +54,10 @@ docs: references/tokengeist-v2.json
 
 #### Rank
 
-total: 92.4
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
-fingerprint: 693f21613b31
+total: 77.3
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 1, voice 3, memorability 2
+fingerprint: 20ea7b465c12
 rubric: 3
-ranked: 2026-12-21
-why: The synthetic cutoff physically crosses the budget score, opens the switch, and changes the source count. The still retains some dense instrument labels.
+ranked: 2026-12-23
+why: The opening switch isolates the lost 0.81 branch and the captions ask for a prediction; the held JPEG’s controls say depth 1 and α 0.85 while its plot shows depth 4 and α 0.95. Both settled final PNGs agree with the plot.
+fix: Use a staged contrast under ‘A stricter cutoff can erase the user’s budget cap’: keep four hops fixed for the cutoff comparison and bind held selectors and plot to the same state.
