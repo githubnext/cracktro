@@ -80,7 +80,7 @@ normal CSS flow. Use normal flex/grid layout for naturally flowing prose.
 ### Migrating an existing deck
 
 Prefer explicit keys for new slides. For an existing deck, `"sourceMatching": true`
-in the manifest additionally matches default-language resource values against
+in the manifest additionally matches source-language resource values against
 slide text nodes and `aria-label`, `title`, `alt`, `placeholder` and
 `aria-valuetext`. Matching is exact and case-sensitive, ignoring outer whitespace.
 Mixed content retains its child elements; animated `.line`/`.ch` headings are
@@ -111,7 +111,7 @@ checks that localized decks have complete resources and a current
 `localization.lock.json`. Nonlocalized decks need no lock. Source and translation
 changes fail explicitly before scaffolding; resources are never silently rewritten.
 
-The review fingerprint covers default messages, `deck.js` and every file in
+The review fingerprint covers source-language messages, `deck.js` and every file in
 `deck/` (including newly added or removed slides). Add other authored sources in
 the manifest, for example `"sources": ["stage.js", "slides.md"]`. Paths are
 deck-relative files or directories, without traversal. Do not list generated

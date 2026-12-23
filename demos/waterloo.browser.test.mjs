@@ -68,7 +68,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   await t.test("the Belgium close-up keeps the crossroads and villages clear of the captions", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
-      await page.goto(`${url}#flight-of-the-eagle`);
+      await page.goto(`${url}?lang=en#flight-of-the-eagle`);
       const slide = page.locator(".wl-flight-of-the-eagle.active");
       await slide.locator(".wl-world[data-rendered]").waitFor();
       for (let i = 1; i <= 5; i++) {
@@ -216,6 +216,10 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
         fallbacks.push(...remaining.map(text => `${slide.id}/${step}: ${text}`));
         if (slide.id === "theories" && step === 4) assert.deepEqual(
           await page.locator(".slide.active .theory-verdict").allTextContents(), ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);
+        if (slide.id === "flight-of-the-eagle" && step === 5) {
+          assert.equal(await page.locator(".slide.active .wl-tag.battle").textContent(), "Les Quatre-Bras de Baisy-Thy\nBataille du 16 juin");
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /vous suivez Wellington par Genappe/);
+        }
         if (slide.id === "the-last-island" && step === 6) {
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /À Longwood, vous dictez vos mémoires/);
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
