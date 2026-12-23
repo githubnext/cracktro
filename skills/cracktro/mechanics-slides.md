@@ -117,6 +117,8 @@ to the source step, not the deck page.
 
 ## Definition slides
 
+Just expanding an acronym? Use an [inline definition](acronym-definitions.md).
+
 A definition slide defines one term as a dictionary entry: headword, pronunciation, part of speech, numbered
 senses with optional labels and usage examples, origin and see-also. `definition(cfg)` (on `CracktroDeck` and in
 `build` services) returns the complete slide:

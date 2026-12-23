@@ -33,6 +33,7 @@ Load when creating or restyling a skin. Router and rules for every skin: [theme.
 
    - First-paint loader (`#cracktro-loader` in `index.html`, before any script runs): `--ld-bg` = the skin's first-band `base` (light bands also get dark `--ld-fg`, `--ld-muted`, `--ld-track`), `--ld-accent` = `--ui-accent`. Override with `loader: { "--ld-bg": …, "--ld-fg": …, "--ld-muted": …, "--ld-accent": …, "--ld-track": …, "--ld-font": …, "--ld-size": … }`; `create({ loader: { tokens } })` sets them for every skin. Values are saved in localStorage `aw-loader` and apply from the next visit's first paint. Keep `--ld-font` a system font list (a webfont delays first paint).
    - Skin `css`: a stylesheet applied only while the skin is active, after deck CSS and derived light rules, for restyling runtime parts (band headers, kickers, letter titles). It is not mirrored for light mode or color vision, so write it for the skin's own scheme (usually with `scheme` set); prefer `tokens` when only a colour changes.
+   - [Acronym definitions](acronym-definitions.md#skin-it) follow the skin's surface and accent, with optional feature-specific tokens.
 4. **Typography.** `type` overlays the deck's `TYPE`:
    - Families, as CSS family lists that may use `var(--mono)`: `sans`, `display` (titles and `letters()` headings) and `mono` (code and labels).
    - `width` sets the `"wdth"` axis.
