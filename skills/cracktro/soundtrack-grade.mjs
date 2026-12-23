@@ -39,7 +39,12 @@ function layersFor(score, slide) {
     entries(rows).map(([name, row]) => ({ id: `${scope}:${name}`, scope, row })));
 }
 
-const peakGain = row => Math.max(row.gain ?? .025, ...(row.bind?.gain?.range ?? []));
+function peakGain(row) {
+  const binding = row.bind?.gain;
+  const base = row.gain ?? .025;
+  if (!binding) return base;
+  return Math.max(...binding.range, binding.ambient ? base : 0);
+}
 
 // A stress sample, not a proof of the worst case (ranges can be inverted).
 function simulate(score, slide, dwell) {
