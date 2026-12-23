@@ -162,16 +162,39 @@
     tourNode: { events: [{ voice: "bell", note: 88, dur: 0.5, vol: 0.035 }], gap: 0.08 },
     tourStop: [{ voice: "bell", note: [79, 86], every: 0.07, vol: 0.055 }],
   };
+  const music = {
+    intro: "%INTRO_MUSIC%",
+    features: [...arp([60, 67, 72, 76], 0.045), { voice: "pad", note: [48, 55, 60, 67], dur: 2.2, vol: 0.025 }],
+    move: arp([62, 65, 69, 74]),
+    show: arp([57, 60, 64, 69]),
+    build: arp([59, 62, 66, 71]),
+    finale: [...arp([60, 64, 67, 76], 0.07), { voice: "pad", note: [48, 55, 64, 72], dur: 3, vol: 0.035 }],
+  };
+  // Shuttle: the loom's phase marker and outer voices read the same form track.
+  // Sphere (0) and galaxy (2) each leave just the common G at the knot (1).
+  const scored = window.location?.search && new URLSearchParams(window.location.search).get("score") === "1";
+  const soundtrack = {
+    seed: 544, key: "C", bpm: 120,
+    motifs: {
+      out: { degrees: [8, null, 12, 16] },
+      back: { degrees: [16, 12, null, 8] },
+    },
+    slides: {
+      title: { thread: { instrument: "glass", motif: "out", everyBars: 16, gain: .028 } },
+      "feature-orbital-loom": {
+        knot: { instrument: "drone", notes: [55], gain: .015 },
+        sphere: { instrument: "pad", notes: [48], pan: -.3,
+          bind: { gain: { source: "--form", input: [0, 1], range: [.027, 0] } } },
+        galaxy: { instrument: "pad", notes: [62], pan: .3,
+          bind: { gain: { source: "--form", input: [1, 2], range: [0, .021] } } },
+        shuttle: { instrument: "pluck", motif: ["out", "back"], everyBars: 4, gain: .024 },
+      },
+      "make-it-yours": { thread: { instrument: "glass", motif: "back", transpose: -12, beats: 2, everyBars: 24, gain: .028 } },
+    },
+  };
   const sound = window.CracktroDeck.synth({
     muted: true,
-    music: {
-      intro: "%INTRO_MUSIC%",
-      features: [...arp([60, 67, 72, 76], 0.045), { voice: "pad", note: [48, 55, 60, 67], dur: 2.2, vol: 0.025 }],
-      move: arp([62, 65, 69, 74]),
-      show: arp([57, 60, 64, 69]),
-      build: arp([59, 62, 66, 71]),
-      finale: [...arp([60, 64, 67, 76], 0.07), { voice: "pad", note: [48, 55, 64, 72], dur: 3, vol: 0.035 }],
-    },
+    ...(scored ? { soundtrack } : { music }),
     sounds: { ...SOUNDS, ...TOUR_SOUNDS },
   });
 
@@ -459,6 +482,7 @@
     tours: TOURS,
     last: "finale",
     sound,
+    scoreButton: true,
     type: TYPE,
     skins: SKINS,
     // The scaffold seeds captions.js; a docs build refreshes it. Recorded voice is optional (voice/index.js).

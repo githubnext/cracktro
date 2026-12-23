@@ -26,6 +26,13 @@ Next, open `#feature-orbital-loom`. Follow the pulses through the MSAGL
 diagram as the point clouds change shape. The routes are laid out once;
 the diagram and the sculpture share the slide's animation clock.
 
+To hear **Shuttle**, open `?score=1#feature-orbital-loom` over HTTP(S)
+and press **M** or **Score**. The `--form` track fades the sphere's low C
+out at the trefoil, leaving G, then brings in a higher D for the galaxy.
+The title and **Make it yours** play the same intervals in opposite directions.
+Elsewhere the score rests. This replaces the usual band music on that URL
+only; named sounds still work and silent skins still suppress the music.
+
 `#feature-cracktro3d`: press right once to orbit the stack through a light
 sweep, then again to pull back as its three layers fan out. The scene holds between steps
 so you can count the cubes. See `deck/feature-cracktro3d.js` for `scene3D`,
