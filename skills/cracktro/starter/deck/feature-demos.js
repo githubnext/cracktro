@@ -1,5 +1,5 @@
-const DIRECTORY_ROW_HEIGHT = 50;
-const DIRECTORY_ROW_GAP = 4;
+const DIRECTORY_ROW_HEIGHT = 45;
+const DIRECTORY_ROW_GAP = 3;
 
 window.CracktroDeck.slide({
   id: "feature-demos",
@@ -13,16 +13,16 @@ window.CracktroDeck.slide({
     }
     .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: ${DIRECTORY_ROW_GAP}px; list-style: none; }
     .ct-demo-directory a {
-      display: grid; grid-template-columns: 220px 1fr auto; align-items: center; gap: 24px;
-      padding: 2px 24px 2px 26px; border: 1px solid #536280; border-radius: 22px;
+      display: grid; grid-template-columns: 200px 1fr auto; align-items: center; gap: 18px;
+      padding: 1px 18px 1px 22px; border: 1px solid #536280; border-radius: 22px;
       background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: ${DIRECTORY_ROW_HEIGHT}px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 220px; height: 44px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 25px; line-height: 1.05; }
-    .ct-demo-directory p { margin: 1px 0 0; color: #c9d1d9; font-size: 18px; line-height: 1.05; }
-    .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 19px/1.3 var(--mono); white-space: nowrap; }
+    .ct-demo-directory svg { width: 200px; height: 40px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 23px; line-height: 1.05; }
+    .ct-demo-directory p { margin: 1px 0 0; color: #c9d1d9; font-size: 16px; line-height: 1.05; }
+    .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 17px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
   build({ h, s, head, em }) {
@@ -37,6 +37,12 @@ window.CracktroDeck.slide({
         illustration, h("div", {}, h("strong", {}, title), h("p", {}, text)),
         h("span", { class: "ct-demo-kind" }, kind, h("b", { "aria-hidden": "true" }, external ? "↗" : "→"))));
     const directory = h("ul", { class: "ct-demo-directory" },
+      stop(`${demoBase}the-last-chlorine/`, "NEW TAB", "The Last Chlorine",
+        "Follow PCE's carbon tag through the last lock, then ask what the tracer proves.",
+        art(path("M18 55h54m20 0h32m20 0h58M81 30v50M88 30v50"),
+          s("circle", { cx: 65, cy: 55, r: 9, fill: "#171d2d" }),
+          s("circle", { cx: 145, cy: 55, r: 8, fill: "#171d2d" }),
+          s("circle", { cx: 168, cy: 55, r: 8, fill: "#171d2d" })), true),
       stop(`${demoBase}attention/`, "NEW TAB", "Attention is all you need",
         "Follow the Transformer from recurrence and self-attention to multi-head attention.",
         art(path("M26 76 59 43m135-19-33 33M59 43l102 14m-102-14-20 48m122-34 20 38M59 43l33-18m69 32 33-18M92 25l69 50m-69-50L59 43m102-18-69 50"),

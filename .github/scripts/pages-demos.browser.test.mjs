@@ -76,6 +76,19 @@ test("the starter directory opens staged demos in new tabs with working presente
   const speaker = page => page.getByRole("button", { name: "Toggle sound (M)", exact: true });
   await speaker(page).click();
   assert.equal(await speaker(page).getAttribute("aria-pressed"), "false");
+  if (process.env.CRACKTRO_STARTER_SCREENSHOT) {
+    await page.locator(".slide.active .ct-demo-directory").waitFor();
+    await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 5000 }));
+    await page.screenshot({ path: process.env.CRACKTRO_STARTER_SCREENSHOT });
+  }
+
+  const chlorineCard = page.locator(".slide.active").getByRole("link", { name: /The Last Chlorine/ });
+  assert.equal(await chlorineCard.getAttribute("href"), "./demos/the-last-chlorine/");
+  const [chlorine] = await Promise.all([page.waitForEvent("popup"), chlorineCard.click()]);
+  const chlorineUrl = new URL("demos/the-last-chlorine/", url);
+  await chlorine.locator(".slide.active").getByRole("heading", { name: "The Last Chlorine" }).waitFor({ timeout: 7500 });
+  assert.equal(new URL(chlorine.url()).pathname, chlorineUrl.pathname);
+  await chlorine.close();
 
   const onnx = await context.newPage();
   onnx.setDefaultTimeout(7500);
