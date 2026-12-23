@@ -3,7 +3,7 @@
 declare namespace CracktroArt {
   type Role = "subject" | "context" | "path" | "boundary" | "evidence" | "hazard" | "atmosphere" | "reference";
   type Relation = "contains" | "connects" | "flows-to" | "blocks" | "supports" | "compares-with" | "transforms-to" | "threatens" | "annotates";
-  type Visual = "landmark" | "population" | "route" | "ribbon" | "barrier" | "enclosure" | "field" | "surface" | "trail" | "callout" | "atmosphere";
+  type Visual = "landmark" | "population" | "route" | "ribbon" | "barrier" | "enclosure" | "field" | "surface" | "trail" | "callout" | "atmosphere" | "voxels";
   type Pattern = "corridor-and-gate" | "inside-outside" | "layered-cutaway" | "guided-route" | "population-and-threshold" | "paired-worlds" | "plan-depth-plan";
   type Family = "technical-ink" | "editorial-toon" | "data-topographic" | "atmospheric-depth";
   type View = "overview" | "structure" | "cutaway" | "track" | "profile" | "orthographic-summary";
@@ -22,17 +22,41 @@ declare namespace CracktroArt {
     gl: WebGL2RenderingContext; canvas: HTMLCanvasElement; width: number; height: number;
     project(position: XYZ): [number, number] | null;
   }
+  interface Pass {
+    setup?(ctx: Context): void; dispose?(ctx: Context): void;
+    before?(ctx: Context, frame?: CracktroDeck.SlideFrame): void;
+    after?(ctx: Context, frame?: CracktroDeck.SlideFrame): void;
+    draw?(ctx: Context, frame?: CracktroDeck.SlideFrame): void;
+  }
   interface Native {
     geometry?: string | Geometry; material?: string | Material;
     programs?: Map<string, { vertex: string; fragment: string }>;
-    pass?: { setup?(ctx: Context): void; draw?(ctx: Context, frame: CracktroDeck.SlideFrame): void; dispose?(ctx: Context): void };
+    pass?: Pass;
+  }
+  type Predicate = "reveal" | "dissolve" | "highlight" | "emphasis" | "fog" | `${"clip" | "slice"}${"X" | "Y" | "Z"}`;
+  type Transform = "visible" | "opacity" | `${"position" | "rotation" | "scale"}.${"x" | "y" | "z"}`;
+  interface Volume {
+    size: XYZ; cellSize?: number; scale?: XYZ; rotation?: XYZ; visible?: boolean; budget?: number;
+    palette: Record<string, { color: string; emission?: number }>;
+    channels?: ["material"] | ["material", "story"];
+    source: { type: "cells"; cells: [number, number, number, string | number, number?][] }
+      | { type: "dense"; data: Uint8Array; size: XYZ; format: "R8UI" | "RG8UI" }
+      | { type: "asset"; url: string }
+      | { type: "generator"; program: string; seed: number; params?: Record<string, number>; bricks?: XYZ[] };
+    bind?: Partial<Record<Transform, `--${string}`> &
+      Record<Predicate, `--${string}` | { channel: `--${string}`; from: number; to: number }>>;
+    render?: Partial<Record<Predicate, number>> & {
+      style?: "illustrative"; quality?: "auto" | "low" | "medium" | "high"; ao?: boolean; shadows?: boolean;
+      debug?: "off" | "material" | "story" | "macro" | "page" | "owner" | "steps" | "lod" | "bounds"; stepLimit?: number;
+    };
+    maxPatches?: number; editable?: boolean; edit?: { program: string; seed?: number; params?: Record<string, number> };
   }
   interface Mark {
     id: string; role: Role; visual?: Visual; band?: string; detail?: 1 | 2 | 3;
     position?: XYZ; size?: XYZ; rect?: Rect; count?: number; members?: string[]; source?: string;
     foreground?: boolean; maxOcclusion?: number; contrast?: number; critical?: boolean;
     ambient?: string; axis?: boolean; label?: boolean; measured?: boolean; dressing?: boolean; motif?: string;
-    native?: Native; budget?: Budget;
+    native?: Native; budget?: Budget; volume?: Volume;
   }
   interface Stage {
     id: string; view?: View; reveals?: Relation; hold?: boolean; focus?: Focus; caption?: string;
@@ -78,10 +102,12 @@ declare namespace CracktroArt {
   interface Directed {
     scene: { camera: { type: "orthographic"; position: XYZ; height: number }; light: XYZ;
       materials: Record<string, Material>; geometries: Record<string, Geometry>;
-      objects: { id: string; geometry: string; material: string; position: XYZ; scale: XYZ; color: string; instances: number }[] };
-    options: { programs: Native["programs"]; pass: Native["pass"]; antialias: boolean;
+      objects: ({ id: string; geometry: string; material: string; position: XYZ; scale: XYZ; color: string; instances: number }
+        | { id: string; children: []; position: XYZ; rotation?: XYZ; scale?: XYZ })[] };
+    options: { programs: Native["programs"]; pass?: Pass; passes?: Pass[]; antialias: boolean; maxRenderSize?: number;
+      prepare?(options?: { signal?: AbortSignal }): Promise<void>;
       update(scene: { nodes: Map<string, unknown>; camera: { position: Float32Array; height: number } },
-        frame?: CracktroDeck.SlideFrame, snapshot?: { state: Record<string, number> }): void };
+        frame?: CracktroDeck.SlideFrame, snapshot?: { state: Record<string, unknown> }): void };
     tokens: Tokens; report: Report; graph?: CracktroDeck.SlideGraph;
     poses: { eye: XYZ; focus: Focus; reveals?: Relationship }[];
     sample(frame?: Pick<CracktroDeck.SlideFrame, "values">): Sample;

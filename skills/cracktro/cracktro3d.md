@@ -7,6 +7,12 @@ Prefer [role-first composition](art-direction.md) for a new explanation.
 `CracktroArt.compile` returns an ordinary scene plus adapter options; the
 low-level contract below is unchanged.
 
+For bounded grids use [CracktroVoxels](voxels.md), not a box for every
+cell. Its `compile` returns the same `scene` and `options` pair. Each
+volume is a transform group and a `before` pass that writes the depth of
+the first occupied cell. Keep meshes, volumes and native passes on the
+same canvas so transparent meshes can use that depth.
+
 ## Full screen in one call
 
 **Full slide:** spread `...CracktroDeck.scene3D(el, scene)` into the slide.
@@ -119,6 +125,10 @@ try {
 
 `Scene` validates and copies data into `nodes`, `geometries`, `materials` Maps.
 Late `add` requires `renderer.prepare()`. Manual owners handle resize and context loss.
+The slide adapter accepts `options.maxRenderSize` (positive integer pixels)
+to cap the long side of the **shared** color and depth buffers. It preserves
+the host aspect ratio and does not shrink HTML labels. Shader slides also
+retain their 1920px cap. Manual `renderer.resize` takes actual buffer dimensions.
 
 ## Custom GLSL and native passes
 

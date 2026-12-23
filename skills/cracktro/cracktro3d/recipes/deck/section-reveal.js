@@ -1,0 +1,28 @@
+CracktroDeck.slide({
+  id: "section-reveal",
+  build({ h, plate }) {
+    const conclusion = "Three separate channels run through the block. None connects to its neighbor.";
+    const { el, host, mount } = plate(h, "Half section", "Three paths stay separate.", conclusion,
+      ["Inspect the sealed block", "Cut down to layer 8 of 16", "Trace the three channels"]);
+    const size = [44,16,28], data = new Uint8Array(44*16*28);
+    for (let z = 0; z < 28; z++) for (let y = 0; y < 16; y++) for (let x = 0; x < 44; x++) {
+      const distance = Math.hypot(y - 7.5, (z + 1) % 10 - 4.5);
+      const inside = x >= 2 && x < 42;
+      data[x + 44*(y + 16*z)] = !inside || distance > 3.5 ? 2 : distance > 2.5 ? 3 : 1;
+    }
+    const { scene, options } = CracktroArt.compile({
+      id: "section", seed: 4, intent: { claim: conclusion, question: "Do the paths meet?", model: "explanatory" },
+      cast: [{ id: "block", role: "evidence", visual: "voxels", position: [0,0,0], volume: {
+        size, cellSize: .15, source: { type: "dense", size, format: "R8UI", data }, render: { quality: "low" },
+        palette: { channel: { color: "#ffbd63", emission: .15 }, block: { color: "#7196ad" }, lining: { color: "#bee5ef" } },
+        bind: { sliceY: { channel: "--reveal-1", from: 1, to: .5 }, emphasis: "--reveal-2" },
+      } }],
+      composition: { pattern: "layered-cutaway", focus: "block", depth: ["lining","channel"], height: 6.5 },
+      relationships: [], style: { family: "technical-ink", motif: "parallel-lines" },
+      staging: [{ id: "sealed", view: "structure" }, { id: "cut", kind: "encoding", cameraLocked: true },
+        { id: "trace", hold: true }],
+      accessibility: { conclusion, redundantCues: ["count","shape"] }, export: { stage: "trace", ambient: "neutral" },
+    });
+    return mount(CracktroDeck.scene3D(el, scene, { ...options, host }));
+  },
+});

@@ -117,6 +117,6 @@ test("spatial recipes replay their poses, hold, reverse, revisit and export", { 
   const download = page.waitForEvent("download", { timeout: 60000 });
   await page.getByRole("button", { name: "Download PDF" }).click();
   const pdf = await readFile(await (await download).path(), "latin1");
-  assert.match(pdf, /\/Type \/Pages \/Kids \[[^\]]+\] \/Count 8\b/);
+  assert.equal(Number(/\/Type \/Pages \/Kids \[[^\]]+\] \/Count (\d+)\b/.exec(pdf)?.[1]), SPATIAL_RECIPES.length);
   assert.deepEqual(errors, []);
 });

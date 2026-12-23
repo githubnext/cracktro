@@ -11,6 +11,9 @@ Cracktro is a skill to create interactive data stories about your code.
   and dark themes.
 - **Rich storytelling:** Add diagrams and graphs, animated scenes, data
   visualizations, and worker-backed micro-simulations.
+- **Spatial explanations:** Build up a structure, slice through a model or
+  follow a signal through a population with [CracktroVoxels](skills/cracktro/voxels.md)
+  and ordinary [Cracktro3D meshes](skills/cracktro/cracktro3d.md).
 - **Sound and accessibility:** Give each deck a [continuous game tune](skills/cracktro/soundtrack.md)
   and action sounds. Add captions or recorded voice and check accessibility with sound off.
 - **Audience participation and sharing:** Run live quizzes and votes with

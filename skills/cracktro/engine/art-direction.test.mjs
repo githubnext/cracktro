@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import art from "./art-direction.js";
 import { Scene } from "./cracktro3d.js";
+import { CracktroVoxels } from "./voxels.js";
 import { engineFiles, syncOptionalScripts } from "../scaffold.mjs";
 import studies from "../art-direction/studies.js";
 import { catalog } from "../art-direction/catalog.mjs";
@@ -103,6 +104,41 @@ test("role defaults, reviewed geometry, reduced LOD and instanced accepted count
   assert.equal(family.count, 0);
   assert.equal(family.version, version);
   assert.throws(() => scene.sample(1, frame(), { state: { waiting: 17 } }, d.options.update), /population/);
+});
+
+test("a voxel mark has one silhouette and preserves native passes, graph transforms and snapshot routing", t => {
+  const spec = structuredClone(queue);
+  const volume = { size: [256,96,256], cellSize: .02, palette: { shell: { color: "#72a2ce" } },
+    source: { type: "cells", cells: [[3,4,5,"shell"]] }, maxPatches: 1,
+    bind: { "position.y": "--reveal-1", visible: "--reveal-2", sliceZ: { channel: "--reveal-1", from: 1, to: .5 } } };
+  const mark = { id: "jobs", visual: "voxels", role: "evidence", volume, rect: [.1,.2,.3,.4] };
+  const pass = { before() {}, draw() {} };
+  spec.cast = [mark, { id: "base", role: "reference", native: { pass },
+    budget: { drawCalls: 2, triangles: 128, instances: 0, dynamicBytes: 0 } }];
+  spec.relationships = [{ from: "base", type: "supports", to: "jobs" }];
+  spec.staging = [{ id: "whole" }, { id: "section", kind: "encoding", target: "jobs", cameraLocked: true },
+    { id: "inspect", hold: true }];
+  assert.throws(() => art.compile(spec), /CracktroVoxels/);
+  globalThis.CracktroVoxels = CracktroVoxels;
+  t.after(() => { delete globalThis.CracktroVoxels; });
+  const d = art.compile(spec);
+  assert.equal(d.report.metrics.length, 1);
+  assert.deepEqual(d.report.totals, { drawCalls: 3, triangles: 140, instances: 0, dynamicBytes: 521 });
+  assert.equal(d.options.passes[0], d.passes[0]);
+  assert.equal(d.options.passes[1], pass);
+  assert.equal(d.options.prepare, d.prepare);
+  const scene = new Scene(d.scene);
+  const node = scene.nodes.get("jobs");
+  assert.equal(node.geometry, undefined);
+  for (const v of [0, 1, .5, 0]) {
+    scene.sample(1, frame(v, v), { state: { voxels: { revision: 1, bricks: [] } } }, d.options.update);
+    assert.deepEqual([node.position[1], node.scale[1], node.shown], [v, 1, v > 0]);
+  }
+  assert.throws(() => scene.sample(1, frame(), { revision: 2, bricks: [{ volume: "unknown" }] }, d.options.update), /Unknown/);
+  for (const invalid of [{ count: 50 }, { ambient: "sway" }, { native: {} }, { size: [1,1,1] }, { volume: undefined }])
+    assert.throws(() => art.compile({ ...spec, cast: [{ ...mark, ...invalid }, spec.cast[1]] }), /volume/);
+  assert.throws(() => art.compile({ ...spec, composition: { ...spec.composition, pattern: "paired-worlds",
+    focus: ["jobs", "base"] } }), /focus/);
 });
 
 test("dressing placement ignores traversal order, reserves critical regions and is optional", () => {

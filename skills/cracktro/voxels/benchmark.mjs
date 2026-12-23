@@ -5,6 +5,7 @@ import { findChrome, launch, serve } from "../perf/perf.mjs";
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
   software: { type: "boolean" }, inside: { type: "boolean" }, ortho: { type: "boolean" }, runs: { type: "string", default: "5" },
+  quality: { type: "string", default: "high" },
 } });
 const chrome = findChrome();
 if (!chrome) throw Error("Chrome required; set CHROME_PATH");
@@ -13,7 +14,7 @@ const browser = launch(chrome, values.software ? ["--use-angle=swiftshader", "--
 try {
   const works = positionals.length ? positionals : ["discrete","dense","heightfield","city","checker","dirty"];
   for (const work of works) for (const backend of ["bricks","instances"]) {
-    const params = new URLSearchParams({ work, backend, runs: values.runs, measure: "" });
+    const params = new URLSearchParams({ work, backend, quality: values.quality, runs: values.runs, measure: "" });
     for (const flag of ["inside","ortho"]) if (values[flag]) params.set(flag, "");
     const { targetId } = await browser.send("Target.createTarget", { url: "about:blank" });
     const { sessionId } = await browser.send("Target.attachToTarget", { targetId, flatten: true });

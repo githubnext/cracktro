@@ -29,14 +29,17 @@ function parameters(program, overrides, out, offset) {
   }
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
-    out[offset+i] = overrides && Object.hasOwn(overrides,key) ? overrides[key] : values[i];
+    const value = overrides && Object.hasOwn(overrides,key) ? overrides[key] : values[i];
+    if ((name === "city" || name === "replace") &&
+        (key === "risk" ? value < 0 || value > 1 : !Number.isInteger(value)))
+      throw new RangeError(`${name}: invalid parameter ${key}`);
+    out[offset+i] = value;
   }
-  const x = out[offset], y = out[offset+1], z = out[offset+2], w = out[offset+3];
-  if (name === "city" && (maxMaterial < 3 || !Number.isInteger(x) || x < 1 || x > 1024 ||
-      !Number.isInteger(y) || y < 1 || y > x || !Number.isInteger(z) || z < 1 || z > layout.size[1] || w < 0 || w > 1))
+  const x = out[offset], y = out[offset+1], z = out[offset+2];
+  if (name === "city" && (maxMaterial < 3 || x < 1 || x > 1024 || y < 1 || y > x || z < 1 || z > layout.size[1]))
     throw new RangeError("city requires three palette roles and valid pitch, width, height and risk");
-  if (name === "replace" && (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || x > maxMaterial || y < 0 || y > maxMaterial ||
-      !Number.isInteger(z) || z < -1 || z > 255 || (z >= 0 && layout.channels !== 2)))
+  if (name === "replace" && (x < 0 || x > maxMaterial || y < 0 || y > maxMaterial ||
+      z < -1 || z > 255 || (z >= 0 && layout.channels !== 2)))
     throw new RangeError("Invalid replacement material or story");
 }
 

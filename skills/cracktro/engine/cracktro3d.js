@@ -28,7 +28,10 @@ const Cracktro3D = (() => {
   }
 
   // Column-major, column vectors. Local transform is T Rz Ry Rx S.
-  function compose(out, [x, y, z], [a, b, c], [sx, sy, sz], i = 0) {
+  function compose(out, position, rotation, scale, i = 0) {
+    composeTRS(out, position[0], position[1], position[2], rotation[0], rotation[1], rotation[2], scale[0], scale[1], scale[2], i);
+  }
+  function composeTRS(out, x, y, z, a, b, c, sx, sy, sz, i) {
     const u = Math.cos(a), v = Math.sin(a), p = Math.cos(b), q = Math.sin(b), r = Math.cos(c), s = Math.sin(c);
     out[i] = r*p*sx; out[i+1] = s*p*sx; out[i+2] = -q*sx; out[i+3] = 0;
     out[i+4] = (r*q*v-s*u)*sy; out[i+5] = (s*q*v+r*u)*sy; out[i+6] = p*v*sy; out[i+7] = 0;
@@ -45,12 +48,12 @@ const Cracktro3D = (() => {
   // of the offset, not the point it rotates about.
   function applyPose(n, pose, delta, base) {
     const { x, y, z, rx, ry, rz, scale } = pose;
-    const [px, py, pz] = n.pivot ?? zero;
+    const p = n.pivot ?? zero;
     base.set(n.world);
-    compose(delta, [x,y,z], [rx,ry,rz], [scale,scale,scale]);
+    composeTRS(delta, x, y, z, rx, ry, rz, scale, scale, scale, 0);
     for (let i = 0; i < 3; i++) {
       const pivot = n.space === "world"
-        ? base[i]*px + base[4+i]*py + base[8+i]*pz + base[12+i] : (n.pivot ?? zero)[i];
+        ? base[i]*p[0] + base[4+i]*p[1] + base[8+i]*p[2] + base[12+i] : p[i];
       delta[12+i] += pivot;
       for (let j = 0; j < 3; j++) delta[12+j] -= delta[4*i+j]*pivot;
     }
@@ -60,10 +63,10 @@ const Cracktro3D = (() => {
   function cameraMatrices(camera, aspect) {
     const { position: eye, target, view, projection: p, near, far, height, fov } = camera;
     let x = eye[0]-target[0], y = eye[1]-target[1], z = eye[2]-target[2];
-    const length = Math.hypot(x, y, z);
+    const length = Math.sqrt(x*x + y*y + z*z);
     if (!length) fail("camera.position and target must differ");
     x /= length; y /= length; z /= length;
-    const horizontal = Math.hypot(x, z);
+    const horizontal = Math.sqrt(x*x + z*z);
     const a = horizontal ? z/horizontal : 1, b = horizontal ? -x/horizontal : 0;
     view[0] = a; view[4] = 0; view[8] = b;
     view[1] = y*b; view[5] = z*a-x*b; view[9] = -y*a;
@@ -169,6 +172,7 @@ const Cracktro3D = (() => {
     constructor(spec = {}) {
       record(spec, "scene", ["camera", "light", "geometries", "materials", "objects", "ambient"]);
       this.nodes = new Map();
+      this.order = [];
       this.geometries = new Map();
       this.materials = new Map([["lit", material({}, "lit")], ["unlit", material({ program: "unlit" }, "unlit")]]);
       this.slots = [];
@@ -209,6 +213,7 @@ const Cracktro3D = (() => {
       if (!Number.isSafeInteger(instances) || instances < 0 || instances > 1000000 || (instances && !g))
         fail(`${id}: invalid instance capacity`);
       const node = { id, parent, geometry: g, material: mat, visible: +visible, world: matrix(),
+        ambient: item.ambient !== false,
         position: vector(item.position ?? zero, `${id}.position`), rotation: vector(item.rotation ?? zero, `${id}.rotation`),
         scale: vector(item.scale ?? one, `${id}.scale`), color: color(item.color ?? mat.color, `${id}.color`),
         opacity: mat.opacity, pointSize: mat.pointSize, uniforms: { ...mat.uniforms } };
@@ -232,23 +237,26 @@ const Cracktro3D = (() => {
       }
       bind(this.slots, node, item.bind);
       this.nodes.set(id, node);
+      this.order.push(node);
       for (const child of children) this.add(child, id);
       return node;
     }
     sample(aspect, frame, snapshot, update) {
-      for (const slot of this.slots) {
+      for (let i = 0; i < this.slots.length; i++) {
+        const slot = this.slots[i];
         const value = frame?.values?.[slot.name] ?? slot.base;
         if (!finite(value)) fail(`non-finite graph output ${slot.name}`);
         slot.object[slot.key] = value;
       }
       update?.(this, frame, snapshot);
       cameraMatrices(this.camera, aspect);
-      for (const n of this.nodes.values()) {
+      for (let i = 0; i < this.order.length; i++) {
+        const n = this.order[i];
         compose(n.world, n.position, n.rotation, n.scale);
         if (n.parent) multiply(n.world, n.parent.world, n.world);
         n.shown = n.visible > 0 && (!n.parent || n.parent.shown);
         if (frame?.ambient && n.shown) {
-          const pose = frame.ambient[n.id];
+          const pose = n.ambient ? frame.ambient[n.id] : undefined;
           if (pose?.strength) applyPose(n, pose, this.delta ??= matrix(), this.base ??= matrix());
           n.intensity = (n.parent?.intensity ?? 1) * (pose?.intensity ?? 1);
         }
@@ -292,6 +300,7 @@ const Cracktro3D = (() => {
       this.programs = new Map();
       this.buffers = new Map();
       this.meshes = new Map();
+      this.drawList = [];
       this.cleanup = [];
       this.pass = options.pass;
       this.passes = [];
@@ -349,7 +358,7 @@ const Cracktro3D = (() => {
         gl.vertexAttribPointer(location, size, gl.FLOAT, false, stride, offset);
         if (stride) gl.vertexAttribDivisor(location, 1);
       }
-      for (const n of this.scene.nodes.values()) {
+      for (const n of this.scene.order) {
         const g = n.geometry;
         if (!g || this.meshes.has(n)) continue;
         const name = n.material.program;
@@ -376,7 +385,7 @@ const Cracktro3D = (() => {
         attribute(b.positions, 0, 3);
         if (b.normals) attribute(b.normals, 1, 3);
         if (b.indices) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.indices);
-        const mesh = { vao, buffers: b, program: this.programs.get(name), mode: gl[g.mode.toUpperCase()] };
+        const mesh = { node: n, vao, buffers: b, program: this.programs.get(name), mode: gl[g.mode.toUpperCase()] };
         for (const key of Object.keys(n.uniforms)) mesh.program.floats.add(key);
         if (n.instances) {
           mesh.instances = buffer(n.instances.byteLength);
@@ -384,6 +393,7 @@ const Cracktro3D = (() => {
           attribute(mesh.instances, 6, 3, 76, 64);
         }
         this.meshes.set(n, mesh);
+        this.drawList.push(mesh);
       }
       gl.bindVertexArray(null);
     }
@@ -432,8 +442,9 @@ const Cracktro3D = (() => {
       scene.sample(this.width/this.height, frame, snapshot, options.update);
       this.reset();
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      for (const pass of this.passes) this.invoke(pass, "before");
-      for (const [n, mesh] of this.meshes) {
+      for (let i = 0; i < this.passes.length; i++) this.invoke(this.passes[i], "before");
+      for (let i = 0; i < this.drawList.length; i++) {
+        const mesh = this.drawList[i], n = mesh.node;
         if (!n.shown || n.opacity <= 0 || (n.instances && n.count === 0)) continue;
         const { geometry: g, material: m } = n;
         const { vao, buffers: b, program: shader, mode } = mesh;
@@ -480,7 +491,10 @@ const Cracktro3D = (() => {
         if (b.indices) gl.drawElementsInstanced(mode, g.count, gl.UNSIGNED_INT, 0, n.count ?? 1);
         else gl.drawArraysInstanced(mode, 0, g.count, n.count ?? 1);
       }
-      for (const pass of this.passes) this.invoke(pass, pass.after ? "after" : "draw");
+      for (let i = 0; i < this.passes.length; i++) {
+        const pass = this.passes[i];
+        this.invoke(pass, pass.after ? "after" : "draw");
+      }
     }
     project([x,y,z]) {
       const m = this.camera.viewProjection;
@@ -500,7 +514,7 @@ const Cracktro3D = (() => {
       this.gl.bindVertexArray(null);
       this.gl.useProgram(null);
       for (const release of this.cleanup.reverse()) release();
-      this.cleanup.length = 0;
+      this.cleanup.length = this.drawList.length = 0;
       this.programs.clear(); this.buffers.clear(); this.meshes.clear();
       if (errors.length === 1) throw errors[0];
       if (errors.length) throw new AggregateError(errors, "Cracktro3D pass disposal failed");
@@ -509,9 +523,12 @@ const Cracktro3D = (() => {
 
   function slide(host, spec, options = {}) {
     const forced = window.matchMedia("(forced-colors: active)");
+    if (options.maxRenderSize !== undefined && (!Number.isSafeInteger(options.maxRenderSize) || options.maxRenderSize < 1))
+      fail("expected a positive maxRenderSize");
+    const maxSize = Math.min(options.maxRenderSize ?? Infinity, options.shaders ? 1920 : Infinity);
     let canvas, renderer, observer, frame, snapshot, dirty, sampled, isolation, controller, programs;
     function scaleToFit() {
-      return options.shaders ? Math.min(1, 1920 / Math.max(host.clientWidth, host.clientHeight)) : 1;
+      return Math.min(1, maxSize / Math.max(host.clientWidth, host.clientHeight));
     }
     function release() {
       host.removeAttribute("data-rendered");

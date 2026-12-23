@@ -48,6 +48,12 @@ sweep, then again to pull back as its three layers fan out. The scene holds betw
 so you can count the cubes. See `deck/feature-cracktro3d.js` for `scene3D`,
 `StepRise` and the SVG fallback.
 
+Keep those individually countable cubes as meshes. For layers, cross sections
+or a changing spatial population, try the
+[CracktroVoxels recipes](https://github.com/githubnext/cracktro/blob/main/skills/cracktro/voxels.md).
+Rerun scaffold with `--with voxels` to include the optional compiler,
+worker and shaders. Use `--with art-direction,voxels` for directed scenes.
+
 After `#feature-shaders`, follow three shader examples in **Features** over HTTP(S).
 `#flow` binds a preset and an HTML meter to the same throughput value.
 `#field` combines operations to draw two hills and a moving contour.

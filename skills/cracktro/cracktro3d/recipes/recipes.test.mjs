@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { parseVisualization, SPATIAL_RECIPES } from "../../build/visualization.js";
+import CracktroArt from "../../engine/art-direction.js";
 import { Scene } from "../../engine/cracktro3d.js";
+import { compile } from "../../engine/voxels.js";
 import { checkSpatialSlides } from "../../story/check.mjs";
 
 const endpoints = {
@@ -42,6 +44,45 @@ const endpoints = {
     assert.equal(camera.position[1], 0);
     assert.deepEqual([2, 4, 6].map(i => nodes.get(`cell${i}`).scale[1]), [4, 2, 4]);
   },
+  "progressive-construction"({ nodes }, _, { source }) {
+    assert.equal(nodes.get("arch").geometry, undefined);
+    const gaps = [];
+    for (let course = 0; course <= 6; course++) {
+      const row = source.cells.filter(([,y,z]) => y === (course ? 9 + 3*course : 0) && !z);
+      const left = Math.max(...row.map(([x]) => x).filter(x => x < 22));
+      const right = Math.min(...row.map(([x]) => x).filter(x => x >= 22));
+      gaps.push(right - left - 1);
+      assert.ok(row.every(cell => cell[4] === course * 40));
+    }
+    assert.deepEqual(gaps, [24,20,16,12,8,4,0]);
+  },
+  "section-reveal"({ nodes }, _, { source, bind }) {
+    assert.equal(nodes.get("block").geometry, undefined);
+    const [width, height, depth] = source.size;
+    const y = height * bind.sliceY.to - 1;
+    const at = (x,z) => source.data[x + width * (y + height*z)];
+    for (let x = 2; x < width - 2; x++) {
+      let channels = 0;
+      for (let z = 0; z < depth; z++) if (at(x,z) === 1 && at(x,z-1) !== 1) channels++;
+      assert.equal(channels, 3);
+    }
+  },
+  "semantic-propagation"({ nodes }, _, volume, sample) {
+    assert.equal(nodes.get(volume.id).geometry, undefined);
+    for (const step of [0,1,2,1,0,2]) {
+      const { revision, bricks } = sample(step);
+      assert.equal(revision, step);
+      let reached = 0;
+      for (let z = 1; z < 15; z += 3) for (let x = 1; x < 15; x += 3) {
+        const { data } = bricks.find(({ coord }) => coord[0] === x >> 3 && coord[2] === z >> 3);
+        const i = 2 * ((x & 7) + 64 * (z & 7));
+        const distance = (Math.abs(x - 7) + Math.abs(z - 7)) / 3;
+        assert.equal(data[i], distance <= step ? 2 : 1);
+        if (data[i] === 2) reached++;
+      }
+      assert.equal(reached, [1,5,13][step]);
+    }
+  },
 };
 
 function checkProjection({ scene, update }) {
@@ -75,28 +116,44 @@ for (const id of SPATIAL_RECIPES) test(`${id}: the documented scene resolves to 
     { heading: id, index: 0, fail: (_, message) => assert.fail(message) });
   assert.ok(visualization.techniques.includes(`3d:${id}`));
   assert.deepEqual(checkSpatialSlides([{ story }], [{ id, visualization }]), []);
-  let slide;
+  let slide, volume, accepted;
+  globalThis.CracktroArt = CracktroArt;
+  globalThis.CracktroVoxels = { compile(spec, options) {
+    [volume] = spec.volumes;
+    return compile(spec, options);
+  } };
   globalThis.CracktroDeck = {
     slide(spec) { slide = spec; },
-    scene3D(el, spec, { update }) { return { scene: new Scene(spec), update }; },
+    scene3D(el, spec, { update, snapshot }) {
+      const scene = new Scene(spec);
+      return { scene, update, tick(time, frame) {
+        accepted = snapshot?.();
+        scene.sample(1.375, frame, accepted, update);
+      } };
+    },
   };
-  t.after(() => { delete globalThis.CracktroDeck; });
+  t.after(() => {
+    delete globalThis.CracktroDeck;
+    delete globalThis.CracktroVoxels;
+    delete globalThis.CracktroArt;
+  });
   await import(source);
   let steps;
-  const { scene, update } = slide.build({ plate(h, topic, title, description, beats) {
+  const { scene, update, tick } = slide.build({ plate(h, topic, title, description, beats) {
     assert.equal(description, story.spatial.description);
     steps = beats.length - 1;
     return { mount: view => view };
   } });
   const sample = step => {
     const values = Object.fromEntries(Array.from({ length: steps }, (_, i) => [`--reveal-${i + 1}`, Number(i < step)]));
-    scene.sample(1.375, { values }, null, update);
+    tick(0, { values });
+    return accepted;
   };
   sample(0);
   const start = { position: scene.camera.position.slice(), target: scene.camera.target.slice() };
   if (id === "planar-spatial-morph") checkProjection({ scene, update });
   sample(steps);
-  endpoints[id](scene, start);
+  endpoints[id](scene, start, volume, sample);
   sample(0);
   assert.deepEqual(scene.camera.position, start.position);
   assert.deepEqual(scene.camera.target, start.target);

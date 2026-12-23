@@ -11,7 +11,7 @@ a hybrid only if the audience needs to follow an identity back to an exact answe
    Protect subject and evidence first. Keep a reference fixed; mute context.
    Write directed edges, e.g. `queue flows-to bay`, `bay blocks queue`. An edge
    justifies an action; it doesn't generate a world.
-2. Choose one bounded pattern and one focal ID per beat (two for paired worlds).
+2. Choose one bounded pattern and one focal ID per beat (two for paired worlds without volumes).
    Place silhouettes in normalized `[left,top,width,height]` rectangles, reserve
    `copySafe` and `focusArea`, name two to four depth bands from back to front.
    Mark `foreground`, `critical` labels and any tighter `maxOcclusion`. Give
@@ -47,6 +47,39 @@ Use `label:true` and a positioned HTML `[data-anchor="id"]` inside the host.
 Never move evidence, labels, axes or measurements with ambient motion.
 Only reviewed deck code may supply `native` geometry, material, program Map or
 pass; declare its complete cost, including pass work, and pair setup with disposal.
+
+## Voxel marks
+
+Use `--with art-direction,voxels` and give the whole
+[volume](voxels.md) one cast ID, role and silhouette. For example, in
+`cast` with an authored `size` and `Uint8Array` named `data`:
+
+```js
+{
+  id: "block", role: "evidence", visual: "voxels", position: [0, 0, 0],
+  volume: {
+    size, cellSize: .15, source: { type: "dense", size, format: "R8UI", data },
+    palette: { channel: { color: "#ffbd63" }, shell: { color: "#7196ad" } },
+    bind: { sliceY: { channel: "--reveal-1", from: 1, to: .5 } },
+  },
+}
+```
+
+Put position and identity on the mark, grid size, spacing, rotation and scale
+inside `volume`. Do not add a parent, population, native mesh, dressing or
+ambient motion to the mark. A stage action and a graph binding must not
+write the same transform. Keep `directed.options` intact so preparation,
+snapshot routing, depth-writing passes and the overlay all run.
+
+Direct one focal region per beat. Use one to six named materials from a
+restrained family; arbitrary per-cell color noise is not art direction.
+Seed any surrounding dressing and keep it removable. Pair a section with
+an exact HTML label or count. Count one proxy (12 triangles), plus bounded
+patch uploads and edit draws, not one role or instance per cell. Check
+the separate texture budget and the smallest visible gap on the target GPU.
+See [the three studies](voxels.md) and the [directed section](cracktro3d/recipes/section-reveal.md).
+
+## Hybrids and review
 
 For hybrids make `hybrid.phases` the staging list. Bind unique native selectors
 with matching `data-key`, `data-orientation` and (for aggregates) space-separated

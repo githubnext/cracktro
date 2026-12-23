@@ -81,12 +81,42 @@ test("compile adds a geometry-free child and composes native options without cha
   assert.deepEqual(result.bindings.route, { "position.z": "--rise" });
 });
 
+test("quality caps the shared viewport without changing storage or resampling the volume", () => {
+  const low = { ...volume, render: { quality: "low", ao: true, shadows: true } };
+  const high = { ...volume, id: "street", render: { quality: "high" } };
+  const single = compile({ volumes: [low] });
+  const both = compile({ volumes: [low, high] });
+  assert.ok(single.options.maxRenderSize < 1920);
+  assert.equal(both.options.maxRenderSize, undefined);
+  assert.deepEqual(both.estimates.map(e => e.tier), ["low", "high"]);
+  assert.equal(both.estimates[0].maxMixed, both.estimates[1].maxMixed);
+  assert.deepEqual(single.scene.objects[0], both.scene.objects[0]);
+});
+
+test("semantic positions and their ancestors stay fixed under ambient defaults and targeted poses", () => {
+  const parent = { id: "carrier", children: [] };
+  const scene = { objects: [parent], ambient: { default: "sway" } };
+  const child = { ...volume, parent: "carrier" };
+  const compiled = compile({ scene, volumes: [child, { ...volume, id: "decoration", decorative: true }] });
+  const model = new Scene(compiled.scene);
+  const pose = { x: 1, y: 0, z: 0, rx: 0, ry: 0, rz: 0, scale: 1, strength: 1 };
+  model.sample(1, { ambient: { carrier: pose, route: pose, decoration: pose } });
+  assert.equal(model.nodes.get("route").world[12], 0);
+  assert.equal(model.nodes.get("decoration").world[12], 1);
+  assert.equal(parent.ambient, undefined);
+  parent.ambient = "breathe";
+  assert.throws(() => compile({ scene, volumes: [child] }), /ambient parent/);
+});
+
 test("reject impossible declarations, untrusted programs and invalid channel data before starting a worker", () => {
   for (const [change, error] of [
     [{ size: [2,0,3] }, /size/], [{ size: [8,8,1025] }, /size/],
     [{ scale: [1,0,1] }, /transform/], [{ cellSize: Infinity }, /cellSize/],
+    [{ scale: [1e38,1,1] }, /transform/], [{ scale: [1e-20,1e-20,1e-20] }, /transform/],
     [{ budget: 1024 }, /budget/], [{ channels: ["story","material"] }, /channels/],
     [{ bind: { "position.y": "t" } }, /--graph/], [{ bind: { boom: "--a" } }, /binding/],
+    [{ bind: { sliceZ: { channel: "--cut", from: 1, to: -.5 } } }, /graph range/],
+    [{ render: { quality: "adaptive" } }, /render/],
     [{ palette: {} }, /palette/], [{ palette: { path: { color: "#foo" } } }, /palette/],
     [{ source: { type: "cells", cells: [[8,0,0,1]] } }, /coordinates/],
     [{ source: { type: "cells", cells: [[1,0,0,2]] } }, /material/],
@@ -178,6 +208,7 @@ test("named writer programs validate finite typed parameters and sparse candidat
   assert.deepEqual([...packed.macros], [1,1]);
   assert.throws(() => generatedPages(layout, [0,0]), /duplicate/);
   for (const change of [{ seed: NaN }, { seed: -1 }, { seed: 2**32 }, { seed: .3 }, { params: { width: Infinity } },
+    { params: { width: 4.00000001 } }, { params: { risk: 1.00000001 } },
     { params: { width: 18, pitch: 14 } }, { program: "void main() {}" }, { fragment: "bad" }, { params: { source: 0 } },
     { bricks: [[6,0,0]] }]) assert.throws(() => writerSpec({ ...city, ...change }, layout, 3));
   assert.throws(() => register("untrusted", "https://example.com/paint.glsl"), /same-origin/);

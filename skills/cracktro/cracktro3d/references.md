@@ -62,6 +62,19 @@ Autodesk Fusion [Explode the assembly](https://help.autodesk.com/cloudhelp/ENU/F
 | [A-Frame](https://github.com/aframevr/aframe) (MIT), [docs](https://aframe.io/docs/), [components](https://aframe.io/docs/1.8.0/core/component.html); [PlayCanvas](https://github.com/playcanvas/engine) (MIT), [engine](https://developer.playcanvas.com/user-manual/engine/) vs [web components](https://developer.playcanvas.com/user-manual/web-components/) | Keep the declarative slide adapter separate from manual rendering. Resolve primitive names at construction; no custom-element lifecycle, ECS or per-frame parsing. Changes to topology require preparation. |
 | [React Three Fiber](https://github.com/pmndrs/react-three-fiber) (MIT), [docs](https://r3f.docs.pmnd.rs/), [objects](https://r3f.docs.pmnd.rs/api/objects), [scaling performance](https://r3f.docs.pmnd.rs/advanced/scaling-performance); [Drei](https://github.com/pmndrs/drei) (MIT), [Bounds](https://pmndrs.github.io/drei/staging/bounds), [Html](https://pmndrs.github.io/drei/misc/html) | Named geometry and materials, explicit framing and `project()` for local HTML labels. Reuse resources without reconciliation; authors handle occlusion and placement instead of paying for layout or picking. |
 
+## Voxel traversal
+
+[CracktroVoxels](../voxels.md) uses the [WebGL 2.0 specification](https://registry.khronos.org/webgl/specs/latest/2.0/)
+for integer textures, framebuffer writes, instancing and fragment depth.
+Amanatides and Woo, [*A Fast Voxel Traversal Algorithm for Ray Tracing*](https://www.eecs.yorku.ca/~amana/research/)
+(1987), inform the incremental cell-plane walk. Equal crossings advance
+together. Empty regions advance to their far plane.
+
+For comparison, Laine and Karras, [*Efficient Sparse Voxel Octrees*](https://research.nvidia.com/publication/2010-02_efficient-sparse-voxel-octrees)
+(2010), and Crassin et al., [*GigaVoxels*](https://www-sop.inria.fr/reves/Basilic/2009/CNLE09/CNLE09.pdf)
+(2009), address larger hierarchies and streaming. A presentation here
+instead prepares a finite page table and a single resolution before entry.
+
 ## Native WebGL and mathematics
 
 | Source and locator | Application, simplification and cost |

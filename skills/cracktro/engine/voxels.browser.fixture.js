@@ -65,16 +65,33 @@ function rays(sources) {
   limited.dispose();
 }
 
+function diagonal(sources) {
+  // At the end of an empty page the ray crosses X=16 and Z=15 together.
+  // Cell (15,4,15) touches only the corner, not the interior of the ray.
+  const size = [18,8,16], data = new Uint8Array(count(size));
+  for (const y of [3,4]) {
+    data[index(15,y,15,size)] = 1;
+    data[index(15,y,14,size)] = 2;
+  }
+  const expected = reference(data, size, [19,4,18], [-1,0,-1]);
+  const pass = createVoxelPass({ id: "grid", palette, cellSize: 1, render: { debug: "material" } },
+    packDense(dimensions(size), 2, data), sources);
+  const scene = new Scene({ camera: { position: [10,0,10], type: "orthographic" }, objects: [{ id: "grid", children: [] }] });
+  const renderer = new Renderer(canvas, scene, { passes: [pass] });
+  renderer.render();
+  check(expected === 2 && pixel()[0] === expected, `corner after page skip: ${pixel()} instead of ${expected}`);
+  renderer.dispose();
+}
+
 function composition(sources) {
   const size = [9,9,9], data = new Uint8Array(count(size) * 2);
   data.set([1,37], index(4,4,5,size)*2);
-  const pass = createVoxelPass({ id: "grid", palette, cellSize: .2, render: { ao: true, shadows: true } },
+  const pass = createVoxelPass({ id: "grid", palette, cellSize: .2, render: { quality: "high", ao: true, shadows: true } },
     packDense(dimensions(size, 2), 2, data), sources);
   const scene = new Scene({ camera: { position: [0,0,4] }, objects: [
     { id: "parent", scale: [1.3,.8,2], children: [
       { id: "grid", position: [0,0,.1], scale: [-1,1,.75], children: [] },
     ] },
-    { id: "mesh", geometry: "plane", material: "unlit", color: "#0000ff" },
   ] });
   const handles = [];
   for (const kind of ["Texture","Program","Buffer","VertexArray","Framebuffer"]) {
@@ -86,7 +103,9 @@ function composition(sources) {
     };
   }
   const renderer = new Renderer(canvas, scene, { passes: [pass] });
-  const mesh = scene.nodes.get("mesh");
+  const mesh = scene.add({ id: "mesh", geometry: "plane", material: "unlit", color: "#0000ff" });
+  renderer.prepare();
+  renderer.prepare();
   // Front surface is at 2 * (.1 + .75 * 1.5 * .2) = .65, not the proxy face.
   for (const type of ["perspective", "orthographic"]) {
     scene.camera.type = type;
@@ -105,6 +124,7 @@ function composition(sources) {
   renderer.render();
   check(pixel(82,49)[0] === 255 && !gl.getError(), "resize");
   check(Object.isFrozen(pass.diagnostics) && Object.isFrozen(pass.diagnostics.atlas), "mutable counters");
+  check(pass.diagnostics.ao && pass.diagnostics.shadows, "high tier did not honor the lighting request");
   renderer.dispose();
   for (const [kind, handle] of handles) check(!gl[`is${kind}`](handle), `leaked ${kind}`);
 }
@@ -114,10 +134,12 @@ const event = (el, name) => new Promise(resolve => el.addEventListener(name, res
 async function workerSources() {
   const data = new Uint8Array(8 * 8 * 8);
   data.fill(1);
-  const base = { size: [8,8,8], cellSize: .2, palette: { line: { color: "#41ffee" } } };
+  const base = { size: [8,8,8], cellSize: .2, palette: { line: { color: "#41ffee" } },
+    render: { quality: "low", ao: true, shadows: true } };
   const spec = { scene: { camera: { type: "orthographic", position: [0,0,5], height: 4 } }, volumes: [
     { ...base, id: "box", position: [-1,0,0], source: { type: "dense", size: base.size, data, format: "R8UI" } },
     { ...base, id: "dot", position: [1,0,0], source: { type: "cells", cells: [[4,4,4,"line"]] } },
+    { ...base, id: "joint", size: [5,7,6], source: { type: "asset", url: "../joint.vox" } },
   ] };
   const compiled = compile(spec);
   const host = document.createElement("div");
@@ -132,8 +154,8 @@ async function workerSources() {
   check(compiled.diagnostics[0].uniform === 1 && compiled.diagnostics[1].mixed === 1, "worker classification");
   const image = host.querySelector("canvas"), context = image.getContext("webgl2");
   const before = image.toDataURL(), rgba = new Uint8Array(4);
-  for (const x of [30,93]) {
-    context.readPixels(x,63,1,1,context.RGBA,context.UNSIGNED_BYTE,rgba);
+  for (const [x,y] of [[30,63],[93,63],[60,60]]) {
+    context.readPixels(x,y,1,1,context.RGBA,context.UNSIGNED_BYTE,rgba);
     check(rgba[1] > 100 && rgba[3] === 255, `missing prepared pixels at ${x}`);
   }
   const ext = context.getExtension("WEBGL_lose_context");
@@ -146,6 +168,12 @@ async function workerSources() {
   ext.restoreContext();
   await restored;
   check(image.toDataURL() === before, "restore changed prepared bricks");
+  host.style.width = "1024px";
+  view.tick(0, {});
+  const stats = compiled.diagnostics[0];
+  check(image.width === compiled.options.maxRenderSize && image.height === Math.round(image.width * 120 / 1024) &&
+    stats.tier === "low" && !stats.ao && !stats.shadows, "tier or shared viewport changed on restore/resize");
+  host.style.width = "120px";
   view.leave();
   await view.enter(); view.still();
   check(host.querySelector("canvas").toDataURL() === before, "revisit changed transferred source");
@@ -168,6 +196,7 @@ async function predicatesAndPatches() {
     palette: { base: { color: "#ff0000", emission: 1 }, risk: { color: "#00ff00", emission: 1 } },
     source: { type: "cells", cells: [[4,4,4,1,45],[12,4,4,1,45]] },
     bind: { reveal: "--build", sliceZ: "--slice", clipZ: "--cut", dissolve: "--fade", opacity: "--opacity",
+      sliceX: { channel: "--section", from: 1, to: 0 },
       highlight: "--risk", emphasis: "--focus", fog: "--fog" },
   }] });
   await compiled.prepare();
@@ -199,6 +228,8 @@ async function predicatesAndPatches() {
   check(rows === 2 && compiled.diagnostics[0].dirty === 3, "adjacent tiles not batched");
   const updated = uploads;
   check(sample({ "--build": .5 }) === base && sample({ "--slice": .625 }) === base, "reveal or slicing");
+  check(sample({ "--section": .75 }) === risk && pixel(98,62)[3] === 0 && sample({ "--section": .95 }) === "0,0,0,0",
+    "reversed section range");
   check(sample({ "--cut": .8 }) === "0,0,0,0" && sample({ "--opacity": 0 }) === "0,0,0,0", "clipping or opacity");
   check(sample({ "--risk": 220 }) !== risk && sample({ "--focus": 1 }) !== risk && sample({ "--fog": .1 }) !== risk,
     "highlight, palette or fog");
@@ -333,6 +364,7 @@ async function run() {
   if (location.search === "?forced") return deckChecks(true);
   const sources = await prepareRaycast();
   rays(sources);
+  diagonal(sources);
   composition(sources);
   await workerSources();
   await predicatesAndPatches();

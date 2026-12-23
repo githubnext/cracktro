@@ -30,6 +30,7 @@ delivered frame rate with a moving graph:
 ```sh
 node skills/cracktro/voxels/benchmark.mjs
 node skills/cracktro/voxels/benchmark.mjs --inside --ortho heightfield
+node skills/cracktro/voxels/benchmark.mjs --quality low city
 node skills/cracktro/perf/perf.mjs --root skills/cracktro --path '/voxels/benchmark.html?work=city&backend=bricks'
 ```
 
@@ -55,10 +56,27 @@ revision. Once the override slots are mapped this uploads 41,984 bytes
 per changed frame in adjacent tile runs; duplicate revisions upload zero.
 
 The heightfield took 1,930.5 vs 3,036.9 inside perspective; orthographic
-was 556.7 vs 4,468 outside and 291.7 vs 2,824.8 inside. The guard measured
-**3.7 FPS** on the native-resolution software city (1% busy), below the 30 FPS
-floor. These results justify the large-volume path, not an automatic threshold
-or LOD. Keep small individually meaningful cubes as instances.
+was 556.7 vs 4,468 outside and 291.7 vs 2,824.8 inside. These comparisons
+support the large-volume path, not an automatic threshold or LOD. Keep
+small individually meaningful cubes as instances.
+
+The moving city **missed the 30 FPS floor** on this software renderer.
+The initial native run delivered 3.7 FPS. After the final graph and ray
+changes, `--revisits 0` on a 1920×1080 stage gave:
+
+| `quality` query | 3D framebuffer | FPS | Maximum frame gap |
+|---|---:|---:|---:|
+| `high` (benchmark default) | 1920×1080 | 2.5 | 1,267 ms |
+| `low` | 320×180 | 25.5 | 83 ms |
+
+Use `&quality=low` or `&quality=medium` on **both** paths for a like-sized
+comparison. The CLI reports actual buffer dimensions. A smaller shared
+buffer leaves HTML at stage resolution but can hide narrow gaps. Test
+[the recipe steps](cracktro3d-recipes.md) separately; a readable still or
+a fast small model does not establish continuous city performance.
+Neither a physical integrated/mobile GPU nor a desktop GPU was available
+for these measurements. Require target-device runs before claiming the
+60 FPS target or enabling any automatic choice.
 
 ## Check applied graph frames
 

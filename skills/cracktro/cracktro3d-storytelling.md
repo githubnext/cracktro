@@ -23,6 +23,12 @@ to see a relationship in space. **[Hybrid](cracktro3d-recipes.md#hybrid-transiti
 the audience needs to recognize the same mark in two flat views and depth
 explains the correspondence. State what a direct flat animation would lose.
 
+Use [voxels](voxels.md) for a bounded structure whose *interior* matters,
+ordered construction or a population whose neighbors determine its state.
+Direct one focal region per beat. Keep the structure fixed while slicing,
+name the materials by what they mean and pair the view with an exact HTML
+conclusion. A palette of unrelated colors is not an explanation.
+
 ## Record the decision
 
 Every authored dossier needs `spatial`. A candidate is an alternative, not a vote.
