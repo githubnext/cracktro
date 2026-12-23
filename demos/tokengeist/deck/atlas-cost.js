@@ -5,112 +5,109 @@
     if (text) node.textContent = text;
     return node;
   };
-
-  function depthChart() {
-    const chart = svg("svg", { class: "cost-chart", viewBox: "0 0 1000 425", role: "img", "data-cr-chart": "",
-      "aria-label": "Approximate Edge F1 from Figure 5 for average attention with Qwen. ConFETTI levels off near four hops; TauBench gains through eight hops. Neither shows further gain at twelve." });
-    const x = hops => 100 + (hops - 1) * 67;
-    const y = f1 => 331 - (f1 - .2) * 420;
-    const label = (x, y, value, className = "cost-scale", anchor = "start") =>
-      svg("text", { x, y, class: className, "text-anchor": anchor }, value);
-    const depths = [1, 2, 4, 8, 12];
-    chart.append(label(100, 28, "Edge F1", "cost-label"),
-      ...[.2, .4, .6, .8].flatMap(f1 => [
-        svg("line", { x1: x(1), x2: x(12), y1: y(f1), y2: y(f1), class: "cost-gridline" }),
-        label(81, y(f1) + 8, f1.toFixed(1), "cost-scale", "end"),
-      ]),
-      ...depths.map(hops => label(x(hops), 371, String(hops), "cost-scale", "middle")),
-      label(469, 412, "Maximum trace depth (hops)", "cost-scale", "middle"));
-
-    for (const [name, points, stop, kind] of [
-      ["ConFETTI", [.44, .63, .74, .74, .74], 4, "early"],
-      ["TauBench", [.23, .38, .51, .55, .55], 8, "late"],
-    ]) {
-      const stopIndex = depths.indexOf(stop);
-      const coords = points.map((f1, i) => `${x(depths[i])} ${y(f1)}`);
-      const plateau = y(points[stopIndex]);
-      const series = svg("g", { class: `cost-${kind}` });
-      series.append(
-        svg("path", { d: `M${x(stop)} ${plateau}V331`, class: "cost-budget", pathLength: 1, "data-cr-chart-mark": "" }),
-        svg("path", { d: `M${coords.slice(stopIndex).join("L")}`, class: "cost-tail" }),
-        svg("path", { d: `M${coords.slice(0, stopIndex + 1).join("L")}`, class: "cost-rise", pathLength: 1, "data-cr-chart-mark": "" }),
-        svg("circle", { cx: x(stop), cy: plateau, r: 10, class: "cost-stop" }),
-        label(x(stop) + 18, plateau - 18, `~${stop} hops`, "cost-stop-label"),
-        label(x(12) + 15, plateau + 8, name, "cost-label"));
-      chart.append(series);
-    }
-    return chart;
-  }
-
-  const beats = [
-    { topic: "Depth", title: "Same scorer. Two stopping points.",
-      detail: "ConFETTI flattens near four hops. TauBench still gains between four and eight.",
-      figures: [[5, 17]] },
-    { topic: "Cutoff + branching", title: "A plateau depends on the scorer.",
-      detail: "Near the 0.85 cutoff, average attention is flat while AttnTrace falls. From two to three branches, AttnTrace still gains; average attention is flat.",
-      figures: [[6, 17], [7, 17]] },
-    { topic: "Segmentation", title: "Changing the unit can move the result.",
-      detail: "On the Llama TauBench slice, words improve AttnTrace source recall but barely change average attention.",
-      figures: [[9, 20]] },
-    { topic: "Your trace budget", title: "Choose the shallowest useful trace.",
-      detail: "Four and eight are examples, not defaults. Retest on held-out traces when the scorer or corpus changes." },
+  const depths = [1, 2, 4, 8, 12, 16];
+  const series = [
+    { name: "ConFETTI", values: [.44, .63, .74, .735, .735], gates: [2, 3, 2] },
+    { name: "TauBench", values: [.23, .38, .51, .55, .55, .55], gates: [2, 3, 3] },
   ];
+  const beats = [
+    { heading: "Is four enough?", detail: "ConFETTI is already near its best. Compare TauBench’s next sample.",
+      tags: ["Near its best", "Check next sample"] },
+    { heading: "Keep going on TauBench", detail: "At eight hops, TauBench gains about 0.04 Edge F1. ConFETTI does not improve.",
+      tags: ["No gain at 8", "Gain at 8"] },
+    { heading: "Use the shallowest useful depth", detail: "Later samples show no discernible gain. Retune on held-out traces when conditions change.",
+      tags: ["Stop near 4 hops", "Stop near 8 hops"] },
+  ];
+
+  function staircase() {
+    const chart = svg("svg", { class: "cost-chart", viewBox: "0 0 1640 455", role: "img", "data-cr-chart": "" });
+    const description = svg("desc", {});
+    const label = (x, y, value, className = "", anchor = "start") =>
+      svg("text", { x, y, class: className, "text-anchor": anchor }, value);
+    chart.append(description);
+    const gates = series.map(({ name, values }, row) => {
+      const origin = row * 850;
+      const x = i => origin + 135 + i * 113;
+      const y = f1 => 397 - f1 * 360;
+      chart.append(label(origin + 83, 30, name, "cost-corpus"),
+        label(origin + 83, 74, "Edge F1", "cost-scale"));
+      for (const f1 of [0, .2, .4, .6, .8]) {
+        chart.append(svg("line", { x1: origin + 83, x2: origin + 752, y1: y(f1), y2: y(f1), class: "cost-gridline" }),
+          label(origin + 69, y(f1) + 8, f1.toFixed(1), "cost-scale", "end"));
+      }
+      depths.forEach((depth, i) => {
+        chart.append(label(x(i), 431, String(depth), "cost-scale", "middle"));
+        if (i >= values.length) {
+          chart.append(label(x(i), 378, "Not tested", "cost-scale", "middle"));
+          return;
+        }
+        const f1 = values[i];
+        const sample = svg("g", {});
+        sample.append(svg("title", {}, `${name}, ${depth} hops: about ${f1} Edge F1`),
+          svg("rect", { x: x(i) - 36, y: y(f1), width: 72, height: y(0) - y(f1), rx: 3, class: "cost-tread" }),
+          svg("line", { x1: x(i) - 36, x2: x(i) + 36, y1: y(f1), y2: y(f1), class: "cost-edge" }));
+        chart.append(sample);
+      });
+      // The gate is an editorial overlay, not a measurement or interval estimate.
+      const gate = svg("g", { class: "cost-gate", "data-cr-chart-mark": "", "aria-hidden": "true" });
+      const tag = label(0, 2, "", "cost-tag", "middle");
+      gate.append(svg("path", { d: "M-46 24V12H46V24" }), tag);
+      chart.append(gate);
+      return (i, text) => {
+        gate.style.transform = `translate(${x(i)}px, ${y(values[i]) - 35}px)`;
+        tag.textContent = text;
+      };
+    });
+    return { chart, paint(i) {
+      const { heading, detail, tags } = beats[i];
+      chart.setAttribute("aria-label", heading);
+      description.textContent = `${detail} Approximate Figure 5 Edge F1 readings at sampled hop limits. ` +
+        series.map(({ name, values }) => `${name}: ${values.map((v, j) => `${depths[j]} hops, about ${v}`).join("; ")}.`).join(" ");
+      gates.forEach((move, row) => move(series[row].gates[i], tags[row]));
+      chart.classList.toggle("cost-stop", i === beats.length - 1);
+    } };
+  }
 
   window.CracktroDeck.slide({
     id: "atlas-cost", scope: true,
     css: `
-      .cost-layout { display:grid; grid-template-columns:minmax(0, 2.1fr) minmax(0, 1fr); gap:42px;
-        align-items:center; margin:40px 0 22px; }
-      .cost-chart { display:block; width:100%; color:#102d48; }
+      .cost-chart { display:block; width:100%; margin:24px 0 0; }
       .cost-chart text { fill:#102d48; font:650 24px system-ui,sans-serif; }
-      .cost-chart .cost-scale { fill:#435b70; }
-      .cost-chart .cost-label,.cost-chart .cost-stop-label { font-weight:800; }
+      .cost-chart .cost-corpus { font-size:32px; font-weight:800; }
+      .cost-chart .cost-scale { fill:#435b70; font-size:22px; }
       .cost-gridline { stroke:#8297a9; opacity:.4; }
-      .cost-early { color:#155276; }
-      .cost-late { color:#9d4418; }
-      .cost-chart .cost-stop-label { fill:currentColor; }
-      .cost-rise,.cost-tail { stroke:currentColor; fill:none; stroke-linecap:round; }
-      .cost-rise { stroke-width:7; stroke-dasharray:1; animation:cost-trace 680ms ease-out both; }
-      .cost-tail { stroke-width:4; stroke-dasharray:7 10; opacity:.68; }
-      .cost-budget { display:none; stroke:currentColor; stroke-width:3; stroke-dasharray:1; opacity:.65; }
-      .cost-chart.cost-decided .cost-budget { display:block; animation:cost-trace 480ms ease-out both; }
-      .cost-stop { fill:currentColor; }
-      .cost-copy { border-left:2px solid #8297a9; padding:18px 0 18px 30px; }
-      .cost-readout { animation:cost-read-in 260ms ease-out both; }
-      .cost-copy h3 { color:#102d48; margin:12px 0 14px; font:700 43px/1.05 Georgia,serif; }
-      .cost-topic { color:#9d4418; font:750 21px/1.2 system-ui,sans-serif; text-transform:uppercase; letter-spacing:.13em; }
-      .cost-copy p { margin:0 0 16px; font-size:30px; line-height:1.27; }
-      .cost-copy a,.cost-credit a { color:#155276; text-underline-offset:.18em; }
-      .cost-figures { display:flex; flex-wrap:wrap; gap:9px 18px; }
-      .cost-copy a,.cost-credit { font-size:22px; }
-      .cost-credit { color:#435b70; }
-      @keyframes cost-trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
-      @keyframes cost-read-in { from { opacity:.45; transform:translateY(6px); } }
-      .still .cost-rise,.motion-off .cost-rise,.still .cost-readout,.motion-off .cost-readout { animation:none; }
-      .still .cost-chart.cost-decided .cost-budget,.motion-off .cost-chart.cost-decided .cost-budget { animation:none; }
-      @media (prefers-reduced-motion:reduce) { .cost-rise,.cost-readout,.cost-chart.cost-decided .cost-budget { animation:none; } }
+      .cost-tread { fill:#155276; opacity:.22; }
+      .cost-edge { stroke:#155276; stroke-width:7; }
+      .cost-gate { color:#9d4418; transition:transform 440ms ease-in-out; }
+      .cost-gate path { fill:none; stroke:currentColor; stroke-width:4; }
+      .cost-chart .cost-tag { fill:currentColor; font-weight:800; }
+      .cost-stop .cost-gate path { stroke-width:7; }
+      .cost-meta { display:flex; align-items:baseline; justify-content:space-between; gap:24px;
+        color:#435b70; font-size:23px; }
+      .cost-meta a { color:#155276; text-underline-offset:.18em; }
+      .cost-readout { margin:12px 0 0; padding:12px 0 0; border-top:2px solid #8297a9;
+        color:#102d48; font-size:29px; }
+      .cost-readout span { display:block; font-size:24px; }
+      .still .cost-gate,.cost-still .cost-gate,.motion-off .cost-gate { transition:none; }
+      @media (prefers-reduced-motion:reduce) { .cost-gate { transition:none; } }
     `,
     build({ h, frame, stepper }) {
-      const copy = h("aside", { class: "cost-copy", role: "status" });
-      const chart = depthChart();
-      const layout = h("div", { class: "cost-layout" }, chart, copy);
-      const el = frame(h, "Evidence atlas / trace budget", "Trace deeper only while the evidence improves",
-        "Qwen / average attention · Edge F1 on ConFETTI and TauBench",
-        layout, h("p", { class: "cost-credit" }, "Approximate readings, not tabulated values · ",
-          h("a", { href: "https://arxiv.org/pdf/2607.22610v2#page=17", target: "_blank", rel: "noopener noreferrer" },
-            "Tang, Barke & Agarwal · Fig. 5")));
+      const { chart, paint } = staircase();
+      const readout = h("div", { class: "cost-readout", role: "status" });
+      const el = frame(h, "Evidence atlas / trace budget", "Stop at the last useful hop",
+        "Qwen / average attention · Edge F1 measures trace edges, not answer correctness.",
+        chart, h("div", { class: "cost-meta" },
+          h("span", {}, "Sampled maximum trace depths (hops)"),
+          h("span", {}, h("a", { href: "./figures/figure-5.png", target: "_blank", rel: "noopener noreferrer" },
+            "Fig. 5 (p. 17)"), " · Approximate readings; gates are guidance")),
+        readout);
       return { group: "atlas-results", el,
-        notes: "What: Compare where Edge F1 stops improving in the two depth sweeps.\nWhy: Extra hops and finer segments cost work; the added evidence depends on the scorer and source.\nWhen: Retune against held-out evidence when the scorer or corpus changes.",
-        ...stepper(beats.length - 1, { el,
-          describe: beats.slice(1).map(({ title, detail }) => `${title} ${detail}`),
+        notes: "What: Compare the Edge F1 steps, then move the TauBench gate one tested depth farther.\nWhy: A deeper trace can recover more annotated edges without making an answer more correct.\nWhen: Retune the depth on held-out traces when the scorer, corpus, cutoff, branching or segmentation changes.",
+        ...stepper(beats.length - 1, { el, stillClass: "cost-still",
+          describe: beats.slice(1).map(({ heading, detail }) => `${heading}. ${detail}`),
           onStep(i) {
-            const { topic, title, detail, figures = [] } = beats[i];
-            chart.classList.toggle("cost-decided", i === beats.length - 1);
-            copy.replaceChildren(h("div", { class: "cost-readout" },
-              h("div", { class: "cost-topic" }, topic), h("h3", {}, title), h("p", {}, detail),
-              h("div", { class: "cost-figures" }, ...figures.map(([figure, page]) =>
-                h("a", { href: `./figures/figure-${figure}.png`, target: "_blank", rel: "noopener noreferrer" },
-                  `Fig. ${figure} (p. ${page})`)))));
+            paint(i);
+            readout.replaceChildren(h("strong", {}, beats[i].heading), h("span", {}, beats[i].detail));
           },
         }),
       };
