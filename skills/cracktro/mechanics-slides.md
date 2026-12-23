@@ -65,6 +65,56 @@ window.CracktroDeck.slide({
   registered throws.
 - Registering an `id` twice, or returning a different `id` from `build`, throws.
 
+## Split a templated slide
+
+Use `splitSlide(content, visual)` when a generated slide should keep its usual
+template on the left and show a diagram, SVG image, or interactive visualization
+on the right. It is available on `CracktroDeck` and in slide build services.
+Opt in by slide ID; leave all other slides on the original template path.
+
+```js
+CracktroDeck.slide({
+  id: step.id,
+  build: services => {
+    const { h, splitSlide } = services;
+    const base = buildCourseSlide(step, services); // existing template and notes
+    const figure = courseFigures.get(step.id); // deck-authored map of approved assets
+    if (!figure) return base;
+    return {
+      ...base,
+      el: splitSlide(base.el, h("img", { src: figure.src, alt: figure.alt })),
+    };
+  },
+});
+```
+
+The helper moves the original elements rather than copying them and returns the
+new `.slide` root. The template retains its own classes but loses its `.slide`
+class, so target its template class for styling. The default stage split is
+60/40; size each element to its pane using `.cr-split-content` and
+`.cr-split-visual`. Check long titles and dense templates at the reduced width.
+For interactive visuals, build them in reviewed deck source, attach their hooks
+to the returned slide, and provide a reading equivalent where needed. A split
+does not create a second slide or consume a navigation step by itself.
+
+Open `#feature-split-slide` in the full starter deck's Features band to step
+through a workflow run beside its lesson. The
+[workshop example deck](engine/split-slide.browser.fixture.html) exercises
+an SVG image, a static flow, and a stepped visualization using a shared course
+template. Existing figures for these topics were found in the workshop's
+Markdown; the example uses original visuals rather than redistributing these
+source files:
+
+| Tutorial step | Existing SVGs in `githubnext/gh-aw-workshop` |
+|---|---|
+| [GitHub Actions basics](https://github.com/githubnext/gh-aw-workshop/blob/307c186c64ac488e4328856ecec407938a921a49/workshop/04-github-actions-intro.md) | [Workflow anatomy](https://github.com/githubnext/gh-aw-workshop/blob/307c186c64ac488e4328856ecec407938a921a49/workshop/images/04-actions-anatomy-dark.svg) |
+| [Agentic workflow concepts](https://github.com/githubnext/gh-aw-workshop/blob/307c186c64ac488e4328856ecec407938a921a49/workshop/05-agentic-workflows-intro.md) | [Three key terms](https://github.com/githubnext/gh-aw-workshop/blob/307c186c64ac488e4328856ecec407938a921a49/workshop/images/05-three-terms-dark.svg), [workflow lifecycle](https://github.com/githubnext/gh-aw-workshop/blob/307c186c64ac488e4328856ecec407938a921a49/workshop/images/05-workflow-lifecycle-dark.svg), [classic vs. agentic](https://github.com/githubnext/gh-aw-workshop/blob/307c186c64ac488e4328856ecec407938a921a49/workshop/images/00-actions-vs-agentic-dark.svg) |
+| [Running a workflow](https://github.com/githubnext/gh-aw-workshop/blob/307c186c64ac488e4328856ecec407938a921a49/workshop/08-run-your-workflow.md) | [Run lifecycle](https://github.com/githubnext/gh-aw-workshop/blob/307c186c64ac488e4328856ecec407938a921a49/workshop/images/08-run-lifecycle-dark.svg) |
+
+These figures also have `-light.svg` variants listed in their source Markdown.
+When using a figure in the same consuming repository, resolve its path relative
+to the source step, not the deck page.
+
 ## Definition slides
 
 A definition slide defines one term as a dictionary entry: headword, pronunciation, part of speech, numbered
