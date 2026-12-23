@@ -17,15 +17,18 @@ the slide map, **M** mutes the drums, and **Q** stops the motion.
 ## What is in it
 
 - The battlefield uses [CracktroVoxels](../../skills/cracktro/voxels.md).
-  `field.js` packs the terrain into quarter-unit cells. The worker prepares
-  each volume for WebGL2. Articulated troops, weather and fine details share
-  its depth buffer, so cutting the ridge away reveals the hidden infantry.
+  `field.js` packs the terrain into quarter-unit cells, merging nearby shades
+  only when a volume would exceed 255 materials. The worker prepares
+  each volume for WebGL2. The sky, fog and figures use full RGB color
+  without a dither pattern. Troops, weather and terrain share a depth
+  buffer, so cutting the ridge away reveals the hidden infantry.
   The gold-edged French standard marks your position.
 - The chrome title, range demonstration and memorial lights use cell models.
   In the memorial, each step reveals blocks of 100 lights, one light per ten
   people. Going back restores the previous count.
-- `armies.js` adds soldiers, horses and guns, `scenes.js` the shared
-  formations, and `stage.js` the march clock, field notes and stepped camera.
+- `armies.js` adds soldiers, horses and guns. The horses trot in diagonal
+  pairs as they travel. `scenes.js` sets up shared formations, and `stage.js`
+  handles the march clock, field notes and stepped camera.
 - [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the
   whole day on one clock.
 - [`theories`](deck/theories.js) asks the audience to judge four claims before

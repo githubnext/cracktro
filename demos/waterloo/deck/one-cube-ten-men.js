@@ -97,7 +97,7 @@ window.CracktroDeck.slide({
         side.hidden = n === 0; limits.hidden = n === 5; sum.hidden = n < 4;
         rows.forEach((row, i) => row.toggleAttribute("data-wait", n <= i));
       },
-      volumes, layers: ["men", "glow"], capacity: { men: 900, glow: 1 },
+      volumes, pixel: 4, layers: ["men", "glow"], capacity: { men: 900, glow: 1 },
       paint({ men, glow }, k) {
         men.begin();
         const stay = 1 - smooth(k.raw[1] / .2);

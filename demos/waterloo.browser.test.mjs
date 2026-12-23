@@ -40,6 +40,44 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the sunset is smooth and the field retains fine shades", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      await page.goto(`${url}#title`);
+      await page.locator(".wl-title.active .wl-world[data-rendered]").waitFor();
+      // Sample the open sky left of the sun and the grass above the scrolling text.
+      const png = await page.screenshot({ clip: { x: 40, y: 400, width: 400, height: 464 } });
+      const { sky, jump, grass } = await page.evaluate(async bytes => {
+        const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+        ctx.drawImage(bitmap, 0, 0);
+        const red = (x, y, w, h) => ctx.getImageData(x, y, w, h).data.filter((_, i) => i % 4 === 0);
+        const column = red(40, 0, 1, 280);
+        const jump = column.reduce((max, r, i) => i ? Math.max(max, Math.abs(r - column[i - 1])) : max, 0);
+        return { sky: new Set(column).size, jump, grass: new Set(red(0, 400, 400, 64)).size };
+      }, Array.from(png));
+      assert.ok(sky > 32 && jump <= 3, `${sky} sky shades, largest adjacent change ${jump}`);
+      assert.ok(grass > 32, `only ${grass} red levels in the grass`);
+    } finally { await page.close(); }
+  });
+
+  await t.test("the detailed horses fit both cavalry waves", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await page.goto(`${url}#horses-and-squares`);
+      const world = page.locator(".wl-horses-and-squares.active .wl-world[data-rendered]");
+      await world.waitFor();
+      for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+      }
+      assert.ok(await world.isVisible());
+      assert.deepEqual(errors, []);
+    } finally { await page.close(); }
+  });
+
   await t.test("the overhead memorial shows one pixel per light, including after Back", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     try {

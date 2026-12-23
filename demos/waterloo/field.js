@@ -43,17 +43,16 @@ window.WaterlooField = (() => {
     in vec3 vRgb, vNormal, vLocal;
     in float vDepth;
     uniform vec3 light;
-    uniform float opacity, sky, glow, levels;
+    uniform float opacity, sky, glow;
     uniform float sunR, sunG, sunB, ambR, ambG, ambB, topR, topG, topB, lowR, lowG, lowB, fogNear, fogFar;
     uniform float discX, discY, discZ, discSize;
     out vec4 pixel;
-    const float bayer[16] = float[16](0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);
     void main() {
       vec3 low = vec3(lowR, lowG, lowB), c;
       if (sky > .5) {
         vec3 d = normalize(vLocal);
         float h = clamp(d.y * 2.4 + .04, 0., 1.);
-        c = mix(low, vec3(topR, topG, topB), floor(h * 9.) / 9. * .8 + h * .2);
+        c = mix(low, vec3(topR, topG, topB), h);
         vec3 s = normalize(vec3(discX, discY, discZ));
         float off = acos(clamp(dot(d, s), -1., 1.));
         float stripe = (d.y - s.y) / max(discSize, .001);
@@ -64,9 +63,7 @@ window.WaterlooField = (() => {
         c = vRgb * mix(vec3(ambR, ambG, ambB) + vec3(sunR, sunG, sunB) * step(.08, d) * (.35 + .65 * d), vec3(1.), glow);
         c = mix(c, low, clamp((vDepth - fogNear) / (fogFar - fogNear), 0., .92) * (1. - glow));
       }
-      ivec2 cell = ivec2(gl_FragCoord.xy) % 4;
-      float threshold = (bayer[cell.y * 4 + cell.x] + .5) / 16.;
-      pixel = vec4(floor(clamp(c, 0., 1.) * levels + threshold) / levels, opacity);
+      pixel = vec4(c, opacity);
     }`;
   const programs = new Map([["field", { vertex, fragment }]]);
 
@@ -192,7 +189,7 @@ window.WaterlooField = (() => {
     }
   }
 
-  const base = { sky: 0, glow: 0, levels: 7, sunR: 1, sunG: 1, sunB: 1, ambR: 1, ambG: 1, ambB: 1, topR: 0, topG: 0, topB: 0,
+  const base = { sky: 0, glow: 0, sunR: 1, sunG: 1, sunB: 1, ambR: 1, ambG: 1, ambB: 1, topR: 0, topG: 0, topB: 0,
     lowR: 0, lowG: 0, lowB: 0, fogNear: 50, fogFar: 150, discX: 0, discY: .1, discZ: -1, discSize: 0 };
   function relight(view, light, disc) {
     const { sun, amb, top, low, fog, dir } = preset(light), at = disc?.at ?? [0, .1, -1];
@@ -202,6 +199,30 @@ window.WaterlooField = (() => {
       lowR: low[0], lowG: low[1], lowB: low[2], fogNear: fog[0], fogFar: fog[1],
       discX: at[0], discY: at[1], discZ: at[2], discSize: disc?.size ?? 0,
     });
+  }
+
+  // Start at full RGB precision and merge nearby shades only when the relief
+  // needs more than 255 materials. Index zero is reserved for empty cells.
+  function terrainPalette(boxes) {
+    const materials = new Uint8Array(boxes.length);
+    // At step 51 even the full RGB cube fits: six values per channel, 216 colors.
+    for (let step = 1; step <= 51; step++) {
+      const indices = new Map();
+      const channel = v => Math.min(255, Math.round(clamp(v) * 255 / step) * step);
+      for (let i = 0; i < boxes.length; i++) {
+        const [r, g, b] = boxes[i].color;
+        const key = (channel(r) << 16) | (channel(g) << 8) | channel(b);
+        if (!indices.has(key)) indices.set(key, indices.size + 1);
+        if (indices.size > 255) break;
+        materials[i] = indices.get(key);
+      }
+      if (indices.size <= 255) {
+        const palette = {};
+        for (const [key, index] of indices) palette[`soil${index}`] = { color: `#${key.toString(16).padStart(6, "0")}` };
+        return { palette, materials };
+      }
+    }
+    fail("terrain exceeds the byte palette");
   }
 
   // Rasterise the fixed courses once. Rotated or sub-cell details (wheat, rails,
@@ -216,20 +237,13 @@ window.WaterlooField = (() => {
     const position = high.map((n, i) => (n + low[i]) / 8);
     const [width, height, depth] = size;
     const data = new Uint8Array(width * height * depth);
-    // Keep the hand-painted field variations within the byte palette.
-    const palette = {}, indices = new Map();
-    for (const { start, end, color } of boxes) {
-      const hex = "#" + color.map(v => Math.round(clamp(v) * 15).toString(16).repeat(2)).join("");
-      if (!indices.has(hex)) {
-        if (indices.size === 255) fail(`${parent} exceeds the terrain palette`);
-        indices.set(hex, indices.size + 1);
-        palette[`soil${indices.size}`] = { color: hex };
-      }
+    const { palette, materials } = terrainPalette(boxes);
+    for (const [i, { start, end }] of boxes.entries()) {
       const [x0, y0, z0] = start.map((n, i) => n - low[i]);
       const [x1, y1, z1] = end.map((n, i) => n - low[i]);
       for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) {
         const row = width * (y + height * z);
-        data.fill(indices.get(hex), row + x0, row + x1);
+        data.fill(materials[i], row + x0, row + x1);
       }
     }
     return { id: `${parent}-relief`, parent, position, size, cellSize: .25, palette,
@@ -262,8 +276,7 @@ window.WaterlooField = (() => {
   }
 
   const SKY = "sky";
-  function scene(el, { host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, live, draw }) {
-    const pixel = 4;
+  function scene(el, { host, layers, camera, light, disc, volumes = [], brush: Kind, statics, paint, live, draw, pixel = 2 }) {
     const details = statics ? landscape(Kind, layers, statics, volumes) : new Map();
 
     const screen = document.createElement("div");
