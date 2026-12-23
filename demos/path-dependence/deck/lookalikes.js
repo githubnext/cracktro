@@ -47,10 +47,12 @@ window.CracktroDeck.slide({
     .la-root:is([data-step="2"], [data-step="3"]) .la-head { transform: scale(1.6); }
     .la-ll { fill: var(--pd-ink); font: 700 18px/1 var(--sans); }
     .la-pl { fill: var(--pd-option); font: 700 18px/1 var(--sans); }
-    .la-exit { fill: none; stroke: var(--pd-option); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 12; }
+    .la-exit { fill: none; stroke: var(--pd-option); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 2 12; transform-box: view-box; transform-origin: 936px 205px; }
     .la-flag, .la-flag2 { fill: var(--pd-option); }
     .la-exit, .la-flag, .la-flagt { transition: opacity 1.6s ease 1s; }
-    .la-root:is([data-step="2"], [data-step="3"]) .la-exit { opacity: .28; }
+    .la-exit { transition: opacity 1.6s ease 1s, transform 1.6s ease 1s; }
+    .la-root[data-step="2"] .la-exit { opacity: .5; transform: scaleX(.7); }
+    .la-root[data-step="3"] .la-exit { opacity: .25; transform: scaleX(.35); }
     .la-newl { fill: var(--pd-option); font: 700 16px/1 var(--mono); }
     .la-run { fill: none; stroke: var(--pd-ink); stroke-width: 22; stroke-linecap: round; stroke-dasharray: .001 .999; }
     .la-root[data-step="0"] .la-run { stroke-dashoffset: -.62; }
@@ -130,7 +132,7 @@ window.CracktroDeck.slide({
       s("text", { class: "la-bad la-bad2", x: 600, y: 374 }, "Exit open, still circling: starve the loop."),
     ];
     const svg = s("svg", { viewBox: "0 0 1120 470", preserveAspectRatio: "xMidYMid meet", role: "img",
-      "aria-label": "Two stuck CI teams side by side. Team A's cart waits at a toll gate marked migration bill; one payment lifts the barrier and the cart rolls on. Team B's cart circles a loop, use the old CI then scripts and know-how pile up, and the loop thickens each lap while the exit to new CI stays unused." },
+      "aria-label": "Two stuck CI teams side by side. Team A's cart waits at a toll gate marked migration bill; one payment lifts the barrier and the cart rolls on. Team B's cart circles a loop, use the old CI then scripts and know-how pile up, and the loop thickens each lap while the dotted route to a still-visible new CI flag retracts and falls farther out of reach." },
       s("path", { class: "la-div", d: "M560 20 V430" }),
       ...teamA, ...teamB,
       lamps("la-lA", 30, ["open start", "no escalation", "no lock-in: it left"], [true, false, false]),
@@ -145,8 +147,8 @@ window.CracktroDeck.slide({
     const describe = [
       "Two CI carts, both marked stuck. Team A's waits at a toll gate labelled migration bill, marked sunk cost: paid once. Team B's sits on a loop: use the old CI, then scripts and know-how pile up. An exit to new CI is open beside it.",
       "A coin drops into Team A's booth, the barrier lifts and the cart rolls on to new CI: paid once, the track is clear for good. Team B's exit is open, but its cart keeps circling and bounces off the exit every lap: exit open, still circling.",
-      "Team B's loop grows thicker lap after lap, the EXIT price sign by its exit climbs from one dollar sign to four, and the dotted exit to new CI fades; the new CI flag stays bright. Team B is still stuck, and only starving the loop will help.",
-      "Both outcome lines stay. Below them the three tells light one at a time: Team A has an open start but no escalation and no lock-in, since it left; Team B lights open start, escalation and lock-in. Team B's loop keeps turning.",
+      "Team B's loop grows thicker lap after lap, the EXIT price sign rises from one dollar sign to four, and the dotted route retracts from the still-bright new CI flag. The growing gap shows the exit falling farther out of reach.",
+      "Both outcome lines stay. The loop is now thick and the dotted route has withdrawn from the still-bright new CI flag. Below them the three tells light one at a time: Team A has an open start but no escalation and no lock-in, since it left; Team B lights open start, escalation and lock-in. Team B's loop keeps turning.",
     ];
     return {
       el, group: "loops",

@@ -54,7 +54,7 @@ window.CracktroDeck.slide({
       stroke: color, "stroke-width": w, "stroke-linecap": "round", fill: "none", ...extra,
     });
     const stars = [];
-    for (let i = 0; i < 420 && stars.length < 75; i++) {
+    for (let i = 0; i < 420 && stars.length < 48; i++) {
       const x = 40 + rnd() * 1240, keep = x < x0 ? 1 : 1 - 0.85 * ease((x - x0) / (x1 - x0));
       if (rnd() > keep) continue;
       const inside = rnd() < 0.86, hw = half(x);
@@ -63,7 +63,7 @@ window.CracktroDeck.slide({
       const near = Math.abs(y - pathY(x)) < 34;
       const gone = x >= x0;
       stars.push(star(x, y, 9 + rnd() * 7, "var(--pd-option)", 3.4, gone ? "tt-star tt-gone" : "tt-star", {
-        opacity: gone ? (near ? .75 : inside ? .55 : .3) : (inside ? .9 : .45),
+        opacity: gone ? (near ? .55 : inside ? .42 : .25) : (inside ? .82 : .44),
         style: `--d:${Math.round(rnd() * 3000)}ms;--f:${(0.3 + 2.4 * (x - 40) / 1880).toFixed(2)}s;--o:${near || inside ? .95 : .35}`,
       }));
     }
