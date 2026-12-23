@@ -263,7 +263,14 @@ test("@browser first Tab reveals accessibility settings and opens a keyboard-fri
     assert.equal(sizedScroll, sizedWidth, `text size ${value}% must reflow at 320 CSS px`);
     assert.equal(await js("localStorage.getItem('cracktro-reading-size@/deck/')"), value);
   }
+  await navigate("?view=reading&check=size-restored#feature-data-story");
+  assert.equal(await js(`${sizeSelect}.value`), "300");
+  assert.equal((await dimensions())[3], size * 3);
   await js(`(() => { const select = ${sizeSelect}; select.value = '100'; select.dispatchEvent(new Event('change')); })()`);
+  assert.equal((await dimensions())[3], size);
+  assert.equal(await js("localStorage.getItem('cracktro-reading-size@/deck/')"), "100");
+  await navigate("?view=reading&check=size-reset#feature-data-story");
+  assert.equal(await js(`${sizeSelect}.value`), "100");
   assert.equal((await dimensions())[3], size);
   await send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value: "active" }] });
   assert.equal(await js("getComputedStyle(document.querySelector('.cracktro-reader')).getPropertyValue('--read-bg').trim()"), "Canvas");
