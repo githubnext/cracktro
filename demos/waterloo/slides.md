@@ -1371,7 +1371,10 @@ devices: predict-reveal, direct-labels
   claim: Taken for Napoleon, one later account.
 - ref: wikipedia-uxbridge-leg
   role: supporting
-  claim: Uxbridge and the blunt knives, an anecdote.
+  claim: Uxbridge's amputation and the celebrated anecdote, explicitly marked as anecdotal.
+- ref: nam-uxbridge-saw
+  role: supporting
+  claim: Museum-held surgical saw used in Uxbridge's amputation.
 
 #### Evidence
 
