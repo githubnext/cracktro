@@ -62,7 +62,6 @@
   }
   window.CracktroDeck.create({
     sound: oneStrand(),
-    scoreButton: true,
     scheme: "dark",
     width: 1920,
     height: 1080,

@@ -117,18 +117,14 @@ const motion = {
 
 ## Playback
 
-M or the dock button opts in for this page only. For a visible, labeled
-toggle, set `scoreButton: true` in `create`, not in the score. The button
-shares the dock's mute state and keyboard shortcut. Override `.cr-score-button`
-in deck CSS for placement and colors. It only appears with an adaptive score,
-not in embeds, presenter, diagnostics or reading view. To keep the ordinary
+M or the dock speaker button opts in for this page only. They share the same
+mute state; there is no separate score button. To keep the ordinary
 URL silent and offer music only at `?score=1`, gate the synth, not playback:
 
 ```js
 const offer = new URLSearchParams(location.search).get("score") === "1";
 CracktroDeck.create({
   sound: offer ? CracktroDeck.synth({ soundtrack }) : undefined,
-  scoreButton: true,
   // ...other deck options
 });
 ```
@@ -137,7 +133,7 @@ No default step chime, click or whoosh. Existing `music`, `sounds`,
 `extend` and low-level
 [SynthKit](mechanics-styling.md#themes-sound-and-audio-isolation) remain
 available. Do not double-score a band. `music: false` or zero skin volume
-blocks the score even when the toggle says **Score on**. The [live score
+blocks the score even when the speaker toggle is on. The [live score
 export](soundtrack-grade.md) warns about this. Keep silent skins unchanged;
 offer an explicitly selected alternate mix only on request. For example,
 with the `offer` gate above, use `skins: { academic: offer ?

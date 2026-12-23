@@ -57,7 +57,7 @@
   }
   create({
     width:1920, height:1080, scheme:"light", css, autoStep:false,
-    sound:carbonCopy(), scoreButton:true,
+    sound:carbonCopy(),
     skins:{ academic:{ ...skins.academic, sound:{ ui:0 } } }, skin:"academic",
     themes:{ intro:theme, reasons:theme, context:theme, finale:theme },
     solo:{ intro:"Opening", reasons:"Reasons", context:"Context", finale:"Transfer" },

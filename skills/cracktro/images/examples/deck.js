@@ -29,7 +29,6 @@ const soundtrack = {
 
 window.CracktroDeck.create({
   width: 1600, height: 900, scheme: "light",
-  scoreButton: true,
   sound: offer ? window.CracktroDeck.synth({ soundtrack }) : undefined,
   css: `
     .shift {

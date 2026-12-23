@@ -8,6 +8,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- The separate adaptive-score button has been removed. The dock speaker button and `M` still toggle soundtracks; remove `scoreButton` and any `.cr-score-button` styling from existing decks.
+
 - Hand-loaded `cracktro3d.js` is now an ES module. Use `import { Scene, Renderer, slide } from "./cracktro3d.js"` in a reviewed module, or load it and dependent scripts with `type="module"` in order. Rerun scaffold to copy the shared shader modules alongside it. `CracktroDeck.scene3D` handles loading automatically; existing `loadShaderLayer` calls need no edits.
 
 - `story/generation-log.mjs` now rejects Rank round starts without per-slide approaches and reviewed round verdicts without current scores and criteria for each attempted slide. Update journal producers to log those fields and retain the baseline `slot` when a slide moves. On a stall, log `concept-reset` before dispatch; a stalled reset cannot be retried in that run. Existing journal rows stay unchanged.

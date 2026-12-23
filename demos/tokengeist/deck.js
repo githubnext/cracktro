@@ -134,7 +134,7 @@
   } });
   window.CracktroDeck.create({
     width: 1920, height: 1080, css, scheme: "light",
-    sound, scoreButton: true,
+    sound,
     skins: { academic: { ...academic, sound: { ui: 0 } } }, skin: "academic",
     themes: { intro: theme, story: theme, finale: theme, "atlas-method": theme, "atlas-results": theme },
     solo: { intro: "Tokengeist", "atlas-method": "Evidence atlas: method and benchmark", "atlas-results": "Evidence atlas: results and tuning" },

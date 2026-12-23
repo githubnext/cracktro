@@ -1,7 +1,6 @@
 (() => {
   const TITLE = "Attention is all you need";
   const css = `
-    .cr-score-button { border-color:#61dafb; background:#07131f; color:#edf8ff; }
     .attention { --ink:#edf8ff; --muted:#9bc1d4; --cyan:#61dafb; --gold:#ffd166; --coral:#ff7a6b; --green:#79e28c;
       color:var(--ink); font:400 36px/1.35 var(--sans); }
     .attention h1,.attention h2 { margin:0; font:750 92px/1.02 var(--display); letter-spacing:-.035em; }
@@ -39,8 +38,8 @@
   // sounding at once, once, when the links appear. Two heads answer the question in related,
   // panned voices; the projection gathers them into one centered chord. Scaled dot products,
   // softmax, BLEU and the complexity table stay silent; the finale recalls the question lower
-  // and slower, still open. No cue marks a result or a cost. Silent until M, the speaker or the
-  // Score button turns this mix on.
+  // and slower, still open. No cue marks a result or a cost. Silent until M or the speaker
+  // button turns this mix on.
   const sound = window.CracktroDeck.synth({ soundtrack: {
     seed: 1706, bpm: 66, key: "A", scale: "pentatonic",
     motifs: {
@@ -75,7 +74,6 @@
   window.CracktroDeck.create({
     scheme: "dark",
     sound,
-    scoreButton: true,
     width: 1920,
     height: 1080,
     css,

@@ -5155,9 +5155,6 @@
   .snd.off .waves { opacity: 0; }
   .snd.off .x { opacity: 1; }
   .snd.flash { color: #f0f6fc; border-color: #f0f6fc; }
-  .cr-score-button { position: fixed; right: calc(16px + var(--sr)); top: calc(16px + env(safe-area-inset-top, 0px)); z-index: 5;
-    padding: 8px 14px; border: 2px solid var(--ui-accent); border-radius: 8px; background: var(--ui-bg); color: var(--ui-hi); font: 700 15px/1.2 var(--sans); }
-  body:is(.lobby, .rec) .cr-score-button { display: none !important; }
   .notes { position: fixed; left: 24px; right: 24px; bottom: calc(50px + var(--sb)); max-width: 900px; margin: 0 auto; padding: 18px 22px;
     background: #151b23f0; border: 1px solid #3d444d; border-radius: 12px; color: #f0f6fc; font: 400 18px/1.55 var(--sans); z-index: 6; display: none;
     white-space: pre-line; overflow-wrap: anywhere; max-height: calc(100dvh - 140px); overflow-y: auto; overscroll-behavior: contain; }
@@ -7748,9 +7745,6 @@
       e.stopPropagation();
       toggleSound();
     };
-    const scoreButton = config.scoreButton && soundtrack && !DIAGNOSE ? h("button", {
-      type: "button", class: "cr-score-button", "aria-label": "Score", "aria-keyshortcuts": "M", onclick: onSoundClick,
-    }) : null;
     const soundAvailable = sfx !== SILENT;
     const snd = h("button", {
       type: "button",
@@ -8355,7 +8349,6 @@
       smBtn,
       fzBtn,
       snd,
-      ...(scoreButton ? [scoreButton] : []),
       notes,
       tourP
     ];
@@ -8453,10 +8446,6 @@
     const paintSound = () => {
       snd.classList.toggle("off", !!sfx.muted);
       snd.setAttribute("aria-pressed", String(!sfx.muted));
-      if (scoreButton) {
-        scoreButton.setAttribute("aria-pressed", String(!sfx.muted));
-        scoreButton.textContent = sfx.muted ? "Score off · M" : "Score on · M";
-      }
     };
     paintSound();
     // Skin switch (T, a link's skin param, controller.skin): band themes, chrome tokens, typography and sound style
