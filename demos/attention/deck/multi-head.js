@@ -1,90 +1,165 @@
-window.CracktroDeck.slide({
-  id:"multi-head",
-  experience:{ soundtrack:{
-    headA:{ instrument:"glass", motif:"headA", everyBars:2, pan:-.45, gain:.008, cutoff:2200 },
-    headB:{ instrument:"glass", motif:"headB", everyBars:2, transpose:-12, pan:.45, gain:.008, cutoff:2000 },
-    merge:{ instrument:"glass", notes:[64, 69, 71], gain:.007, cutoff:2200, cue:{ step:2 } },
-  } },
-  scope:true,
-  css:`
-    .multi-head-slide { padding:70px 120px; }
-    .multi-head-slide .kicker { margin-bottom:18px; }
-    .multi-head-slide.active .kicker { animation:none; }
-    .multi-head-slide h2 { max-width:1650px; }
-    .multi-head-slide .head-stage { width:100%; height:650px; margin-top:20px; }
-    .multi-head-slide .head-stage svg { width:100%; height:100%; background:#091c31; }
-    .multi-head-slide .head-weight { transform-box:fill-box; transform-origin:left; animation:head-weight-in 700ms ease-out both; }
-    @keyframes head-weight-in { from { transform:scaleX(0); } to { transform:scaleX(1); } }
-    .multi-head-slide [data-beat] { visibility:hidden; }
-    .multi-head-slide [data-beat].active { visibility:visible; animation:head-arrive 650ms ease-out both; }
-    @keyframes head-arrive { from { opacity:0; transform:translateX(-45px); } to { opacity:1; transform:translateX(0); } }
-    .still .multi-head-slide :is([data-beat],.head-weight), .motion-off .multi-head-slide :is([data-beat],.head-weight) { animation:none; }
-    @media (prefers-reduced-motion:reduce) { .multi-head-slide :is([data-beat],.head-weight) { animation:none; } }
-  `,
-  build:({h,s,stepper,uid,url})=>{
-    const blue="#61dafb", gold="#ffd166", white="#edf8ff", muted="#cbe0ea";
-    const text=(x,y,label,size=24,fill=white,weight=600,anchor="start")=>
-      s("text",{x,y,fill,"font-size":size,"font-weight":weight,"text-anchor":anchor},label);
-    const beat=(n,...children)=>s("g",{"data-beat":n},...children);
-    const arrow=(x1,y1,x2,y2)=>s("line",{x1,y1,x2,y2,stroke:muted,"stroke-width":4,"marker-end":url("arrow")});
-    const rows=[
-      {name:"HEAD 1",color:blue,weights:[70,20,10],y:125},
-      {name:"HEAD 2",color:gold,weights:[10,20,70],y:370}
-    ];
-    const headRows=rows.map(({name,color,weights,y})=>s("g",{"data-cr-chart":""},
-      s("rect",{x:260,y,width:625,height:188,rx:16,fill:"#102740",stroke:color,"stroke-width":3}),
-      text(280,y+35,name,25,color,800),
-      ...weights.map((weight,i)=>s("g",{},
-        s("path",{class:"head-weight","data-cr-chart-mark":"",
-          d:`M 510 ${y+68+i*45} C 675 ${y+68+i*45}, 745 ${y+94}, 885 ${y+94}`,
-          fill:"none",stroke:color,"stroke-opacity":".72","stroke-width":weight*.35}),
-        text(285,y+76+i*45,`position ${i+1}`,21,white,700),
-        text(425,y+76+i*45,`× ${weight}%`,21,color,800))),
-      s("rect",{x:905,y:y+58,width:150,height:72,rx:10,fill:"#102740",stroke:color,"stroke-width":4}),
-      text(980,y+103,name==="HEAD 1"?"head₁":"head₂",28,color,800,"middle")));
-    const stage=s("svg",{viewBox:"0 0 1680 650",role:"img",
-      "aria-label":"Synthetic example for one query and three positions. Head one assigns weights 70, 20 and 10 percent; head two assigns 10, 20 and 70 percent. Each head mixes its own projected values into an output vector. The two vectors are concatenated, then a learned output projection produces one vector."},
-      s("defs",{},s("marker",{id:uid("arrow"),markerWidth:8,markerHeight:8,refX:7,refY:4,orient:"auto"},
-        s("path",{d:"M0 0 L8 4 L0 8 Z",fill:muted}))),
-      text(20,40,"SYNTHETIC EXAMPLE · one query · three positions · two heads",23,muted,700),
-      text(280,95,"Projected values × attention weights",21,muted,700),
-      text(20,155,"SAME",26,white,800),text(20,188,"POSITIONS",26,white,800),
-      text(20,236,"Each head has",20,muted),text(20,265,"its own Q, K, V",20,muted),
-      text(20,294,"projections.",20,muted),
-      arrow(135,325,245,219),arrow(135,325,245,464),
-      ...headRows,
-      text(980,95,"weighted value",20,muted,600,"middle"),
-      text(980,119,"output vectors",20,muted,600,"middle"),
-      beat(1,
-        arrow(1060,219,1115,286),arrow(1060,464,1115,362),
-        text(1215,213,"CONCATENATE",23,white,800,"middle"),
-        s("rect",{x:1125,y:240,width:180,height:75,rx:8,fill:"#102740",stroke:blue,"stroke-width":4}),
-        text(1215,287,"head₁",26,blue,800,"middle"),
-        s("rect",{x:1125,y:315,width:180,height:75,rx:8,fill:"#102740",stroke:gold,"stroke-width":4}),
-        text(1215,362,"head₂",26,gold,800,"middle"),
-        text(1215,426,"one longer vector",21,muted,600,"middle")),
-      beat(2,
-        arrow(1315,315,1370,315),
-        s("rect",{x:1380,y:253,width:250,height:125,rx:16,fill:"#102740",stroke:white,"stroke-width":3}),
-        text(1505,295,"learned",22,muted,700,"middle"),
-        text(1505,333,"projection Wᴼ",27,white,800,"middle"),
-        text(1505,365,"→ output vector",22,white,700,"middle")),
-      text(20,620,"Ribbon width = attention weight, not value magnitude. Values and weights are illustrative.",21,muted));
-    const el=h("section",{class:"slide attention multi-head-slide"},
-      h("p",{class:"kicker"},"Parallel views"),
-      h("h2",{},"Independent heads mix values before one projection"),
-      h("div",{class:"head-stage"},stage));
-    return {
-      group:"mechanism",stepNav:true,el,
-      ...stepper(2,{
-        el,
-        describe:[
-          "Concatenate the two head output vectors into one longer vector.",
-          "A learned output projection transforms the concatenation into the final output vector."
-        ],
-        onStep(i){stage.querySelectorAll("[data-beat]").forEach(node=>node.classList.toggle("active",Number(node.getAttribute("data-beat"))<=i));}
-      }),
-      notes:"What: Two illustrative heads attend to the same positions using separate learned projections.\nWhy: Each head mixes its projected values; concatenation preserves their outputs before a learned output projection combines them.\nWhen: Reveal the concatenation, then the projection. The paper uses eight heads; these weights are synthetic.",
-    };
-  },
-});
+(() => {
+  const model = new URL("multi-head-model.js", document.currentScript.src).href;
+  window.CracktroDeck.slide({
+    id:"multi-head",
+    experience:{ soundtrack:{
+      headA:{ instrument:"glass", motif:"headA", everyBars:2, pan:-.45, gain:.008, cutoff:2200 },
+      headB:{ instrument:"glass", motif:"headB", everyBars:2, transpose:-12, pan:.45, gain:.008, cutoff:2000 },
+      merge:{ instrument:"glass", notes:[64, 69, 71], gain:.007, cutoff:2200, cue:{ step:2 } },
+    } },
+    scope:true,
+    css:`
+      .multi-head-slide { padding:70px 120px; }
+      .slide.attention.multi-head-slide .kicker { margin-bottom:22px; }
+      .multi-head-slide.active .kicker { animation:none; }
+      .slide.attention.multi-head-slide h2 { max-width:none; }
+      .multi-head-slide .head-controls { display:grid; grid-template-columns:310px repeat(3, 1fr); align-items:center; gap:20px; margin:34px 0 20px; font-size:26px; }
+      .multi-head-slide button { padding:14px; border:2px solid #61dafb; border-radius:12px; background:#102740; color:#edf8ff; font:700 29px var(--mono); cursor:pointer; }
+      .multi-head-slide button[aria-pressed="true"] { background:#61dafb; color:#102740; }
+      .multi-head-slide button:focus-visible { outline:4px solid #ffd166; outline-offset:4px; }
+      .multi-head-slide .heads { display:grid; gap:15px; }
+      .multi-head-slide .head-row { display:grid; grid-template-columns:272px repeat(3, 1fr); gap:19px; align-items:center; padding:16px 21px; border-radius:16px; background:#102740; color:#edf8ff; }
+      .multi-head-slide .head-row:nth-child(2) { --head:#ffd166; }
+      .multi-head-slide .head-row:first-child { --head:#61dafb; }
+      .multi-head-slide .head-name { color:var(--head); font-weight:800; font-size:27px; }
+      .multi-head-slide .head-winner { font-size:24px; color:#b5d0e0; }
+      .multi-head-slide .head-word { padding:11px 15px; border:2px solid transparent; border-radius:12px; background:#132f48; }
+      .multi-head-slide .head-word[data-favorite="true"] { border-color:var(--head); }
+      .multi-head-slide .head-value { display:flex; align-items:baseline; justify-content:space-between; gap:6px; font:700 29px var(--mono); }
+      .multi-head-slide .head-value strong { color:var(--head); }
+      .multi-head-slide .head-track { height:11px; margin-top:10px; border-radius:5px; background:#4e718a; overflow:hidden; }
+      .multi-head-slide .head-weight { height:100%; background:var(--head); transform:scaleX(0); transform-origin:left center; transition:transform 530ms ease-out; }
+      .slide.attention.multi-head-slide .head-status { margin-top:15px; font-size:24px; color:#b5d0e0; background:#102740; border-radius:12px; padding:9px 16px; }
+      .multi-head-slide .head-join { display:grid; grid-template-columns:310px 1fr 1fr 1.4fr; align-items:center; min-height:115px; margin-top:10px; gap:0; font-size:24px; }
+      .multi-head-slide .head-strip { display:grid; place-items:center; padding:14px; color:#102740; background:#61dafb; font-weight:800; border-radius:10px 0 0 10px; }
+      .multi-head-slide .head-strip.second { background:#ffd166; border-radius:0 10px 10px 0; }
+      .multi-head-slide .head-project { justify-self:end; text-align:center; }
+      .multi-head-slide .head-project strong { display:block; font-size:31px; }
+      .multi-head-slide [data-head-beat]:not(.active), .multi-head-slide:not([data-ready]) :is(.heads,.head-join) { visibility:hidden; }
+      .multi-head-slide [data-head-beat].active { animation:head-in 650ms ease-out both; }
+      .multi-head-slide .head-strip.active { animation-name:head-join; --offset:-54px; }
+      .multi-head-slide .head-strip.second.active { --offset:54px; }
+      @keyframes head-in { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+      @keyframes head-join { from { opacity:0; transform:translateX(var(--offset)); } to { opacity:1; transform:translateX(0); } }
+      .multi-head-slide.cr-still [data-head-beat].active, .still .multi-head-slide [data-head-beat].active,
+      .motion-off .multi-head-slide [data-head-beat].active { animation:none; }
+      .multi-head-slide.cr-still .head-weight, .still .multi-head-slide .head-weight,
+      .motion-off .multi-head-slide .head-weight { transition:none; }
+      @media (prefers-reduced-motion:reduce) {
+        .multi-head-slide [data-head-beat].active { animation:none; }
+        .multi-head-slide .head-weight { transition:none; }
+      }
+    `,
+    build:({ h, stepper, uid }) => {
+      const words = ["Robots", "carry", "crates"];
+      const buttons = words.map(word => h("button", { type:"button", "aria-pressed":"false", disabled:true }, word));
+      const rows = [1, 2].map(number => {
+        const winner = h("div", { class:"head-winner" });
+        const marks = words.map(word => {
+          const value = h("strong");
+          const bar = h("div", { class:"head-weight", "data-cr-chart-mark":"" });
+          const wordMark = h("div", { class:"head-word" },
+            h("div", { class:"head-value" }, h("span", {}, word), value),
+            h("div", { class:"head-track", "aria-hidden":"true" }, bar));
+          return { wordMark, value, bar };
+        });
+        return { winner, marks, el:h("section", { class:"head-row", "aria-label":`Head ${number}`, "data-cr-chart":"" },
+          h("div", {}, h("div", { class:"head-name" }, `HEAD ${number}`), winner),
+          ...marks.map(mark => mark.wordMark)) };
+      });
+      const status = h("p", { class:"head-status", role:"status" }, "Starting the attention model…");
+      const beat = (n, className, ...children) => h("div", { class:className, "data-head-beat":n }, ...children);
+      const el = h("section", { class:"slide attention multi-head-slide" },
+        h("p", { class:"kicker" }, "SYNTHETIC EXAMPLE  /  TWO HEADS, ONE SENTENCE"),
+        h("h2", {}, "Each head reads the sentence for something different"),
+        h("div", { class:"head-controls", role:"group", "aria-labelledby":uid("choose") },
+          h("span", { id:uid("choose") }, "Choose a query word:"), ...buttons),
+        h("div", { class:"heads" }, ...rows.map(row => row.el)),
+        status,
+        h("div", { class:"head-join" },
+          beat(1, "", h("strong", {}, "CONCATENATE"), h("div", {}, "Keep both outputs")),
+          beat(1, "head-strip", "Head 1 output"),
+          beat(1, "head-strip second", "Head 2 output"),
+          beat(2, "head-project", h("strong", {}, "→  Learned projection"), h("span", {}, "One layer output"))));
+      let sim, currentQuery = 1, queuedQuery, step = 0;
+      const clear = message => {
+        el.removeAttribute("data-ready");
+        status.textContent = message;
+        buttons.forEach(button => { button.disabled = true; });
+      };
+      const paint = ({ query, headOne, headTwo }) => {
+        currentQuery = query;
+        const winners = [headOne, headTwo].map((weights, index) => {
+          const row = rows[index];
+          const favorite = weights.indexOf(Math.max(...weights));
+          row.winner.textContent = `Most weight: ${words[favorite]}`;
+          weights.forEach((weight, i) => {
+            const mark = row.marks[i];
+            const percent = `${Math.round(weight * 100)}%`;
+            mark.value.textContent = percent;
+            mark.bar.style.transform = `scaleX(${weight})`;
+            mark.wordMark.dataset.favorite = String(i === favorite);
+          });
+          return words[favorite];
+        });
+        buttons.forEach((button, i) => {
+          button.disabled = false;
+          button.setAttribute("aria-pressed", String(i === query));
+        });
+        el.dataset.ready = "true";
+        const summary = winners[0] === winners[1] ? `Both heads focus most on ${winners[0]}` :
+          `Head 1 favors ${winners[0]}; Head 2 favors ${winners[1]}`;
+        status.textContent = `For “${words[query]}”: ${summary}. Bars show attention weights, not value magnitudes.`;
+      };
+      const fail = error => {
+        clear("Attention model unavailable.");
+        console.error("Multi-head attention model:", error);
+      };
+      const choose = async query => {
+        const active = sim;
+        if (!active) { queuedQuery = query; return; }
+        try {
+          await active.input({ query });
+        } catch (error) {
+          if (sim === active) fail(error);
+        }
+      };
+      buttons.forEach((button, query) => button.addEventListener("click", () => choose(query)));
+      const slide = {
+        group:"mechanism", stepNav:true, el,
+        ...stepper(2, {
+          el,
+          describe:[
+            "Try a different query, then keep both head output vectors by concatenating them end to end.",
+            "A learned output projection combines the concatenation into the layer output."
+          ],
+          onStep(next, count, { instant }) {
+            if (!instant && next === 1 && step === 0) choose(currentQuery === 0 ? 2 : 0);
+            step = next;
+            el.querySelectorAll("[data-head-beat]").forEach(node => node.classList.toggle("active", Number(node.dataset.headBeat) <= step));
+          }
+        }),
+        leave() {
+          sim = null;
+          currentQuery = 1;
+          queuedQuery = undefined;
+          clear("Starting the attention model…");
+        },
+        notes:"What: Choose a query word in a synthetic comparison of two attention heads.\nWhy: Each head scores the same positions with its own projections and can favor different tokens.\nWhen: Look for a change in the two patterns before revealing concatenation and the learned output projection.",
+      };
+      return window.CracktroSim.attach(slide, {
+        autostart:false,
+        sims:{ attention:{ model, seed:1 } },
+        ready({ attention }) {
+          if (!attention.ready || attention.status === "FAILED") { fail(attention.error); return; }
+          sim = attention;
+          attention.onFrame(({ state }) => { if (sim === attention) paint(state); });
+          if (queuedQuery !== undefined) {
+            choose(queuedQuery);
+            queuedQuery = undefined;
+          }
+        }
+      });
+    },
+  });
+})();
