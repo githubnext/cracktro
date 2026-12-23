@@ -178,6 +178,23 @@ declare namespace CracktroDeck {
     mount(base: string): EngineHooks & { prefetch?(): void | Promise<unknown> };
     error(message: string): string;
   }
+  interface AmbientRecipe {
+    type: "breathe" | "hover" | "sway" | "drift" | "pulse" | "vibrate" | "rock" | "orbit" | "glance" | "shimmer";
+    axis?: "x" | "y" | "z";
+    amplitude?: number; frequency?: number; period?: number; phase?: number; bias?: number;
+    seed?: number; variation?: number; sync?: string; weight?: number;
+    min?: number; max?: number; duration?: number; attack?: number;
+    intensity?: "off" | "subtle" | "normal" | "expressive";
+    bind?: { intensity?: `--${string}`; weight?: `--${string}` };
+  }
+  type AmbientPart = AmbientRecipe["type"] | AmbientRecipe;
+  type AmbientMotion = AmbientPart | AmbientPart[];
+  interface AmbientLayer extends Pick<AmbientRecipe, "seed" | "variation" | "intensity"> {
+    targets?: Record<string, AmbientMotion>;
+    default?: AmbientMotion;
+  }
+  type AmbientPose = Readonly<Record<"x" | "y" | "z" | "rx" | "ry" | "rz" | "scale" | "opacity" |
+    "intensity" | "strength" | "seed" | "phase" | "variation", number>>;
   interface SlideFrame {
     /** Time of the latest applied worker sample in slide-local seconds. */
     readonly t: number;
@@ -185,8 +202,11 @@ declare namespace CracktroDeck {
     readonly values: Readonly<Record<`--${string}`, number>>;
     /** Animated properties by mounted node ID; node zero is the slide host. */
     readonly nodes: Readonly<Record<number, SlideFrame["values"]>>;
+    readonly ambientTime?: number;
+    readonly ambient?: Readonly<Record<string, AmbientPose>>;
   }
   interface SlideGraph extends Partial<import("./protocol.js").GraphDoc> {
+    ambient?: AmbientLayer;
     operators: Record<string, import("./protocol.js").GraphNode>;
     root?: string;
     tracks?: import("./protocol.js").TrackDoc;
@@ -217,6 +237,8 @@ declare namespace CracktroDeck {
     /** Omit both declarations or use "legacy" for an ordinary tick(t). */
     loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
+    ambient?: AmbientLayer;
+    ambientInputs?(): Record<`--${string}`, number>;
     /** Show a lock card until all requirements are met: visit `afterSlides` by id, complete `tour`, and/or reach `notBefore` (YYYY-MM-DD, midnight UTC). Locked slides need a stable id. */
     lock?: SlideLock;
     notes?: string;
@@ -731,6 +753,7 @@ declare namespace CracktroDeck {
     /** Local worker graph. Declare here or on the built slide, not both. */
     loop?: "legacy" | SlideLoopSpec;
     graph?: SlideGraph;
+    ambient?: AmbientLayer;
     /** This slide's CSS, appended after `config.css`. */
     css?: string;
     /** Scope `css` selectors and `@keyframes` names to `[data-slide-scope="<id>"]` on the built slide element. */

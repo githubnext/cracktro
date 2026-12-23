@@ -41,6 +41,22 @@ const Cracktro3D = (() => {
       for (let j = 0; j < 4; j++) out[i+j] = a[j]*x + a[j+4]*y + a[j+8]*z + a[j+12]*w;
     }
   }
+  // Pivot is always in object coordinates. World space changes the basis
+  // of the offset, not the point it rotates about.
+  function applyPose(n, pose, delta, base) {
+    const { x, y, z, rx, ry, rz, scale } = pose;
+    const [px, py, pz] = n.pivot ?? zero;
+    base.set(n.world);
+    compose(delta, [x,y,z], [rx,ry,rz], [scale,scale,scale]);
+    for (let i = 0; i < 3; i++) {
+      const pivot = n.space === "world"
+        ? base[i]*px + base[4+i]*py + base[8+i]*pz + base[12+i] : (n.pivot ?? zero)[i];
+      delta[12+i] += pivot;
+      for (let j = 0; j < 3; j++) delta[12+j] -= delta[4*i+j]*pivot;
+    }
+    if (n.space === "world") multiply(n.world, delta, base);
+    else multiply(n.world, base, delta);
+  }
   function cameraMatrices(camera, aspect) {
     const { position: eye, target, view, projection: p, near, far, height, fov } = camera;
     let x = eye[0]-target[0], y = eye[1]-target[1], z = eye[2]-target[2];
@@ -151,7 +167,7 @@ const Cracktro3D = (() => {
   }
   class Scene {
     constructor(spec = {}) {
-      record(spec, "scene", ["camera", "light", "geometries", "materials", "objects"]);
+      record(spec, "scene", ["camera", "light", "geometries", "materials", "objects", "ambient"]);
       this.nodes = new Map();
       this.geometries = new Map();
       this.materials = new Map([["lit", material({}, "lit")], ["unlit", material({ program: "unlit" }, "unlit")]]);
@@ -177,7 +193,8 @@ const Cracktro3D = (() => {
       for (const item of spec.objects ?? []) this.add(item);
     }
     add(item, parentId) {
-      record(item, "object", ["id", "children", "geometry", "material", "color", "instances", "visible", "bind", "position", "rotation", "scale"]);
+      record(item, "object", ["id", "children", "geometry", "material", "color", "instances", "visible", "bind", "position", "rotation", "scale",
+        "ambient", "pivot", "space"]);
       const { id, children = [], geometry: shape = item.children ? undefined : "box", instances = 0, visible = true } = item;
       if (typeof id !== "string" || !id) fail("object needs a string id");
       if (this.nodes.has(id)) fail(`duplicate id ${id}`);
@@ -195,6 +212,11 @@ const Cracktro3D = (() => {
         position: vector(item.position ?? zero, `${id}.position`), rotation: vector(item.rotation ?? zero, `${id}.rotation`),
         scale: vector(item.scale ?? one, `${id}.scale`), color: color(item.color ?? mat.color, `${id}.color`),
         opacity: mat.opacity, pointSize: mat.pointSize, uniforms: { ...mat.uniforms } };
+      if (item.pivot !== undefined) node.pivot = vector(item.pivot, `${id}.pivot`);
+      if (item.space !== undefined) {
+        if (!["local", "world"].includes(item.space)) fail(`${id}.space: expected local or world`);
+        node.space = item.space;
+      }
       if (instances) {
         node.instances = new Float32Array(instances*19);
         node.count = 0;
@@ -225,6 +247,11 @@ const Cracktro3D = (() => {
         compose(n.world, n.position, n.rotation, n.scale);
         if (n.parent) multiply(n.world, n.parent.world, n.world);
         n.shown = n.visible > 0 && (!n.parent || n.parent.shown);
+        if (frame?.ambient && n.shown) {
+          const pose = frame.ambient[n.id];
+          if (pose?.strength) applyPose(n, pose, this.delta ??= matrix(), this.base ??= matrix());
+          n.intensity = (n.parent?.intensity ?? 1) * (pose?.intensity ?? 1);
+        }
       }
     }
   }
@@ -404,7 +431,11 @@ const Cracktro3D = (() => {
         gl.uniform1i(u("instanced"), !!n.instances);
         gl.uniform1i(u("lit"), m.program === "lit" && !!b.normals);
         gl.uniform3fv(u("light"), scene.light);
-        gl.uniform3fv(u("color"), n.color);
+        if (frame?.ambient && n.intensity !== 1) {
+          const rgb = this.tint ??= new Float32Array(3);
+          for (let i = 0; i < 3; i++) rgb[i] = Math.min(1, Math.max(0, n.color[i] * n.intensity));
+          gl.uniform3fv(u("color"), rgb);
+        } else gl.uniform3fv(u("color"), n.color);
         gl.uniform1f(u("opacity"), n.opacity);
         gl.uniform1f(u("pointSize"), n.pointSize);
         // Uniforms persist on a shared program, even across draws and seeks.

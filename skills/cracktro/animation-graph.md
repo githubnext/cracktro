@@ -27,6 +27,9 @@ Keep navigation and input in the slide; see [lifecycle](mechanics-lifecycle.md#w
 - **Presenter controls onset:** use `StepRise` below. **Keyed motion or
   generated children:** use `graph`. Don't mix a full graph with shorthand
   cues or bindings, or give cues separate tracks or a cycle.
+- **Decorative movement during a hold:** give an illustrated object a stable
+  `id` and `ambient: "breathe"`. The [ambient layer](ambient.md) shares the
+  graph worker and advances without extending the score or its loop budget.
 
 ## Score one action, then connect the parts
 

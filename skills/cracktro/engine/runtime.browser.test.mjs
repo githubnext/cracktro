@@ -1150,6 +1150,8 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
     });
     await t.test("WebMCP drives deck playback and presentation controls", async () => {
       const p = await page("?webmcp=mock&motion=off");
+      assert.equal(await p.evaluate(() => webMcpTools.size), 7, "all tools register without waitForToolsUntil");
+      const savedMode = await p.evaluate(() => localStorage.getItem("cracktro-display-mode"));
       const call = (name, input = {}) => p.evaluate(async ({ name, input }) => {
         const tool = webMcpTools.get("cracktro_" + name);
         return await tool.execute(input, { signal: new AbortController().signal });
@@ -1204,7 +1206,7 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         saved: localStorage.getItem("cracktro-display-mode"),
         query: new URL(location.href).searchParams.get("view"),
         reader: !document.querySelector(".cracktro-reader").hidden,
-      })), { saved: null, query: null, reader: true });
+      })), { saved: savedMode, query: null, reader: true });
       await assert.rejects(call("navigate", { action: "step_forward" }), /only available in stage mode/);
       await assert.rejects(call("set_captions", { enabled: true }), /Switch to stage mode/);
       await assert.rejects(call("snap_slide"), /Switch to stage mode/);
@@ -1793,7 +1795,10 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         const deck = CracktroDeck.deck();
         const [actions, agentic, run, plain] = ["actions", "agentic", "run", "plain"]
           .map(id => deck.slides.find(slide => slide.id === id));
-        const sameContent = actions.el.querySelector(".course-template").innerHTML === plain.el.innerHTML;
+        const splitContent = [...actions.el.querySelector(".course-template").childNodes];
+        const plainContent = plain.el.childNodes;
+        const sameContent = splitContent.length === plainContent.length &&
+          splitContent.every((node, i) => node.isEqualNode(plainContent[i]));
         const fits = [];
         for (const slide of [actions, agentic, run]) {
           deck.go(slide.id);

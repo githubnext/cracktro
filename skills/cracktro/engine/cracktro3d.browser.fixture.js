@@ -55,6 +55,14 @@ function resources() {
   render();
   check(pixel(gl,25,50) === "255,0,0,255" && pixel(gl,75,50) === "0,255,0,255", "instance colors");
   check(pixel(gl,50,50) === "0,0,255,255", "particle");
+  const angle = Math.PI / 3;
+  renderer.render({ t: 2, ambient: { pair: {
+    strength: 1, x: 0, y: .2, z: 0, rx: 0, ry: 0, rz: angle, scale: 1, intensity: 1,
+  } } }, { state: { x: 1 } });
+  // Compare the rasterized edge midpoint to the CPU projection, within one pixel.
+  const y = Math.floor(50 + 25 * (.2 + Math.sin(angle)));
+  const xs = Array.from({ length: 100 }, (_, i) => i).filter(x => pixel(gl,x,y) === "0,255,0,255");
+  check(Math.abs((xs[0] + xs.at(-1) + 1) / 2 - (50 + 25 * Math.cos(angle))) <= 1, "GPU instance pose");
   particle.positions[1] = 1; particle.version++;
   pair.instance(0, [-1,0,0], [1,1,0]);
   render();
@@ -95,12 +103,14 @@ async function lifecycle() {
   let draws = 0;
   const hooks = Cracktro3D.slide(host, {
     camera: { position: [0,0,3] },
-    objects: [{ id: "face", geometry: "plane", color: "#ff0000", material: "unlit", bind: { "color.g": "--green" } }],
+    objects: [{ id: "face", geometry: "plane", color: "#ff0000", material: "unlit", ambient: "pulse", bind: { "color.g": "--green" } }],
   }, { pass: { draw(ctx, frame) { check(frame?.values["--green"] === 1, "missing first frame"); draws++; } } });
   hooks.enter(); hooks.enter();
   const canvas = host.querySelector("canvas"), gl = canvas.getContext("webgl2");
   check(host.querySelectorAll("canvas").length === 1 && canvas.getAttribute("aria-hidden") === "true", "repeated entry");
-  const sample = Object.freeze({ values: Object.freeze({ "--green": 1 }) });
+  const sample = Object.freeze({ values: Object.freeze({ "--green": 1 }), ambient: { face: {
+    strength: 1, x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, scale: 1, intensity: .75,
+  } } });
   hooks.tick(1, sample);
   check(draws === 1 && host.hasAttribute("data-rendered"), "rendering failed before the first graph sample");
   const before = draws;
@@ -116,11 +126,11 @@ async function lifecycle() {
   await new Promise(resolve => setTimeout(resolve, 0));
   loss.restoreContext();
   await restored;
-  check(pixel(gl,50,50) === "255,255,0,255", "restore lost sample");
+  check(pixel(gl,50,50) === "191,191,0,255", "restore lost ambient sample");
   host.style.width = "160px";
   window.dispatchEvent(new Event("cracktro:scheme"));
   hooks.tick(3, sample);
-  check(canvas.width === 160 && pixel(gl,80,50) === "255,255,0,255", "scheme/resize");
+  check(canvas.width === 160 && pixel(gl,80,50) === "191,191,0,255", "scheme/resize");
   hooks.leave();
   const end = draws;
   hooks.tick(4, sample); hooks.still();
@@ -158,7 +168,21 @@ async function deckChecks(fallback) {
     for (const index of [0,2,1,2,0]) deck.go(index, { restart: true });
     await settle();
     check(host().hasAttribute("data-rendered") && doc.querySelectorAll(".plate canvas").length === 1, "shader visit leaked");
-    return captures(win, doc, deck, ["flow", "field", "relief"]);
+    await captures(win, doc, deck, ["flow", "field", "relief"]);
+    const parked = event(iframe, "load");
+    iframe.src = `../ambient/examples/?bench#gpu-1000&view=${btoa(JSON.stringify({ s: ["gpu-1000"] }))}`;
+    await parked;
+    const study = iframe.contentWindow.CracktroDeck.deck();
+    const swarm = () => iframe.contentDocument.querySelector(".active .art[data-rendered] canvas");
+    await study.whenSettled();
+    check(swarm(), "ambient material did not render");
+    study.go("dom");
+    await study.whenSettled();
+    check(iframe.contentDocument.body.classList.contains("tour-ret"), "ambient slide not parked");
+    study.go("gpu-1000");
+    await study.whenSettled();
+    check(swarm(), "ambient material did not resume with its graph");
+    return;
   }
   check(host().hasAttribute("data-rendered"), "replicas did not render");
   check(host().clientWidth < host().parentElement.clientWidth, "expected embedded illustration");

@@ -2,7 +2,8 @@ const { h, create } = window.CracktroDeck;
 document.documentElement.dataset.transport = crossOriginIsolated ? "sab" : "transfer";
 const first = {
   id: "first", group: "demo",
-  el: h("section", { class: "slide first" }, h("h1", {}, "First")),
+  el: h("section", { class: "slide first" }, h("h1", {}, "First",
+    h("i", { id: "badge", ambient: true, style: { transform: "rotate(13deg)", "--ambient-scale": "2" } }))),
   enter(dir) { this.el.dataset.dir = dir; },
   leave() { this.el.dataset.left = "yes"; },
   tick(t, frame) {
@@ -14,7 +15,10 @@ const first = {
     this.el.dataset.clicked = "yes";
     return true;
   },
-  still() { this.el.dataset.exported = this.el.dataset.sample; },
+  still() {
+    this.el.dataset.exported = this.el.dataset.sample;
+    this.el.dataset.scale = this.el.querySelector("i").style.getPropertyValue("--ambient-scale");
+  },
 };
 first.el.style.setProperty("--reveal", "0.1");
 CracktroDeck.slide({
@@ -26,15 +30,18 @@ CracktroDeck.slide({
 });
 CracktroDeck.slide({
   id: "first", loop: { cues: { reveal: { duration: 150 } }, stillMs: 75 },
+  ambient: { default: "breathe" },
   build: () => first,
 });
 CracktroDeck.slide({
   id: "second",
   build: () => ({
     group: "demo", el: h("section", { class: "slide second" }, h("h1", {}, "Second")),
+    ambient: { targets: { disk: "orbit" } },
     tick(t, frame) {
       if (Math.fround(frame.t) !== frame.values["--seconds"]) throw new Error("Stale sample");
       this.el.dataset.seconds = frame.t;
+      this.el.dataset.motion = frame.ambientTime;
     },
     graph: {
       operators: { loop: { op: "Loop", params: { host: true }, context: { "--seconds": "expr:t", "--reveal": "track:reveal" } } },
@@ -45,11 +52,23 @@ CracktroDeck.slide({
 });
 let done = 0;
 const stepped = {
-  group: "demo", el: h("section", { class: "slide stepped" }, h("h1", {}, "Steps")),
+  group: "demo", el: h("section", { class: "slide stepped" }, h("h1", {}, "Steps"),
+    CracktroDeck.s("svg", {}, CracktroDeck.s("g", { id: "pendulum", ambient: "sway", style: { transformOrigin: "3px 7px" } },
+      CracktroDeck.s("rect", { width: 32, height: 20 }))),
+    CracktroDeck.evidence({ kind: "issue", title: "Fixture evidence", href: "https://github.com/acme/demo/issues/1",
+      first: 1, lines: ["A bundled excerpt"] })),
+  tick(t, frame) {
+    this.el.dataset.motion = frame.ambientTime;
+    this.el.dataset.score = frame.t;
+    this.el.dataset.pivot = getComputedStyle(this.el.querySelector("g")).transformOrigin;
+  },
   steps: () => [done, 2],
   onNext() { if (done === 2) return false; done++; return true; },
   onPrev() { if (!done) return false; done--; return true; },
-  still() { this.el.dataset.exported = this.el.style.getPropertyValue("--reveal-2"); },
+  still() {
+    this.el.dataset.exported = this.el.style.getPropertyValue("--reveal-2");
+    this.el.dataset.angle = this.el.querySelector("g").style.getPropertyValue("--ambient-rz");
+  },
 };
 CracktroDeck.slide({
   id: "stepped",
@@ -67,10 +86,19 @@ CracktroDeck.slide({
     tick(t, frame) { this.el.dataset.progress = frame.values["--progress"]; },
   }),
 });
-create({ animationLoops: 1, loopFor() { throw new Error("Explicit choice overridden"); } });
+const deck = create({ animationLoops: 1, tours: { single: { slides: ["stepped"] } },
+  loopFor() { throw new Error("Explicit choice overridden"); } });
+document.body.append(h("button", { id: "detour", onclick() { deck.tour("single"); deck.go("legacy"); } }, "Detour"));
 const capture = h("button", { id: "snapshot", onclick: async () => {
   if (stepped.el.classList.contains("active")) return stepped.still();
   await first.still();
   capture.textContent = first.el.style.getPropertyValue("--reveal");
 } }, "Snapshot");
 document.body.append(capture);
+// Headless pages can stay visible even while backgrounded. Keep rAF running
+// to exercise the runtime's own visibility guard, not browser throttling.
+document.body.append(h("button", { id: "visibility", onclick() {
+  if (document.hidden) Reflect.deleteProperty(document, "hidden");
+  else Object.defineProperty(document, "hidden", { value: true, configurable: true });
+  document.dispatchEvent(new Event("visibilitychange"));
+} }, "Toggle hidden"));

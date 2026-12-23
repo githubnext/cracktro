@@ -1,5 +1,9 @@
 # Author a slide shader
 
+For decorative shimmer or vertex displacement during holds, use the
+[ambient frame adapter](ambient.md#apply-one-sample). Keep `u_time` on the
+score and gate procedural ambient offsets with `u_strength`.
+
 Use a fragment shader only for pixel-level effects (flow, glow, texture) that
 help read a state change. Simulation, controls, labels and outcomes stay in
 HTML/SVG, and the slide must tell the same story with WebGL off, without

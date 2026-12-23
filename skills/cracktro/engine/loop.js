@@ -1,5 +1,23 @@
 import { createApplier } from "./applier.js";
 
+/** Explicit application uniforms; u_time remains narrative time. */
+export function ambientUniforms(frame, id) {
+  const p = frame.ambient?.[id];
+  if (!p) throw new Error(`Unknown ambient target ${id}`);
+  return { u_ambientTime: frame.ambientTime, u_strength: p.strength, u_seed: p.seed, u_phase: p.phase,
+    u_variation: p.variation, u_intensity: p.intensity, u_offset: [p.x,p.y,p.z], u_rotation: [p.rx,p.ry,p.rz],
+    u_scale: p.scale, u_opacity: p.opacity };
+}
+
+/** Save and restore around each call. Translation units are a fraction of size. */
+export function applyAmbient2D(ctx, pose, size = 1, x = 0, y = 0) {
+  ctx.translate(x + pose.x * size, y + pose.y * size);
+  ctx.rotate(pose.rz);
+  ctx.scale(pose.scale, pose.scale);
+  ctx.translate(-x, -y);
+  ctx.globalAlpha *= pose.opacity;
+}
+
 /** Translate existing delay/duration cues in milliseconds to normalized progress tracks. */
 export function cueTracks(cues) {
   const tracks = Object.create(null), bindings = Object.create(null);
@@ -62,7 +80,7 @@ export function createLoop(root, bindings, { tracks: score, id, duration, contex
 }
 
 /** Convert a slide's declarative timing to standalone graph and score documents. */
-export function slideLoopDocuments(spec, id = "loop") {
+export function slideLoopDocuments(spec, id = "loop", ambient = spec.ambient) {
   if (typeof spec === "number") spec = { cues: { progress: { duration: spec } } };
   if ("operators" in spec) spec = graphSpec(spec);
   const { cues, bindings = {}, cycleMs, tracks, context } = spec;
@@ -79,8 +97,15 @@ export function slideLoopDocuments(spec, id = "loop") {
   if (!Number.isFinite(stillMs) || stillMs < 0 || (cycleMs !== undefined && (!Number.isFinite(cycleMs) || cycleMs < 1)))
     throw new Error("Expected nonnegative stillMs and positive cycleMs");
   if (cycleMs !== undefined && cues) throw new Error("Use cycleMs for continuous bindings, not finite cues");
-  const graph = spec.graph === undefined ? loopGraph({ ...converted?.bindings, ...bindings }, { id, context }) : spec.graph;
+  let graph = spec.graph === undefined ? loopGraph({ ...converted?.bindings, ...bindings }, { id, context }) : spec.graph;
   if (spec.graph === undefined) graph.operators[id].params.host = true;
+  if (ambient) {
+    // A sibling root keeps the original host, StepRise slots and local timelines intact.
+    let name = "ambient";
+    while (Object.hasOwn(graph.operators, name) || graph.slides.some(s => s.id === name)) name += "_";
+    graph = { ...graph, operators: { ...graph.operators, [name]: { op: "Ambient", params: ambient } },
+      slides: [...graph.slides, { id: name, root: name, start: 0, duration: Number.MAX_VALUE }] };
+  }
   return {
     graph, tracks: converted?.tracks ?? tracks ?? { version: 1, bpm: 120, rowsPerBeat: 4, tracks: {} },
     stillMs, endMs: converted?.endMs,
@@ -88,7 +113,7 @@ export function slideLoopDocuments(spec, id = "loop") {
 }
 
 /** Give a single-root graph a local timeline without requiring a second slide list. */
-function graphSpec({ root, operators, version = 1, slides, transitions, tracks, cycleMs, stillMs, stepMs, content, ...extra }) {
+function graphSpec({ root, operators, version = 1, slides, transitions, tracks, cycleMs, stillMs, stepMs, content, ambient, ...extra }) {
   if (Object.keys(extra).length) throw new Error(`Unknown slide graph field: ${Object.keys(extra)[0]}`);
   if (root !== undefined && slides !== undefined) throw new Error("Choose a root or a local slide list, not both");
   if (!slides && !root) {
@@ -105,28 +130,43 @@ function graphSpec({ root, operators, version = 1, slides, transitions, tracks, 
 }
 
 /** Drive a paused graph from the slide clock; never start an independent playback clock. */
-export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false, steps = undefined }) {
-  const { graph, tracks, stillMs, endMs: cueEnd } = slideLoopDocuments(spec);
-  const starts = [];
+export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, captureFrame = false, steps,
+  ambient = spec.ambient, ambientElements, ambientInputs, starts = [] }) {
+  const { graph, tracks, stillMs, endMs: cueEnd } = slideLoopDocuments(spec, "loop", ambient);
+  const continuous = !!ambient || Object.values(graph.operators).some(node => node.op === "Ambient");
+  let restoreSteps = starts.length > 0;
   const stepMs = graph.stepMs;
   if (stepMs && !steps) throw new Error("Step timing requires a slide steps() hook");
   let endMs = stepMs ? stillMs : cueEnd;
   const limit = spec.cycleMs === undefined ? Infinity : animationLoops() * spec.cycleMs - 1;
-  let restoreSteps = false;
-  let requested, applied, pending, failure, frame;
+  let requested, requestedMotion, applied, appliedMotion, pending, failure, frame;
   const player = createApplier(root, {
+    ambientElements,
+    // Apply CSS and deliver the matching renderer snapshot in one deck tick.
+    // Export suspends deck ticks, so the applier drains its own still request.
+    autoApply: continuous ? () => !!pending : undefined,
     onApplied(t, values, slots) {
       applied = t;
+      if (continuous) {
+        const clock = slots.find(s => s.ambient === "");
+        appliedMotion = clock ? values[clock.slot] : -1;
+      }
       if (captureFrame) {
         // The transport recycles its buffer immediately after this callback.
         const vars = Object.create(null);
         const nodes = Object.create(null);
         nodes[0] = vars;
-        for (const { slot, prop, id } of slots) (nodes[id] ??= Object.create(null))[prop] = values[slot];
+        const motion = continuous && Object.create(null);
+        for (const { slot, prop, id, ambient } of slots) {
+          if (ambient === undefined) (nodes[id] ??= Object.create(null))[prop] = values[slot];
+          else if (ambient) (motion[ambient] ??= Object.create(null))[prop.slice("--ambient-".length)] = values[slot];
+        }
         for (const node of Object.values(nodes)) Object.freeze(node);
-        frame = Object.freeze({ t, values: vars, nodes: Object.freeze(nodes) });
+        if (motion) for (const pose of Object.values(motion)) Object.freeze(pose);
+        frame = Object.freeze({ t, values: vars, nodes: Object.freeze(nodes),
+          ...(motion && { ambientTime: Math.max(0, appliedMotion), ambient: Object.freeze(motion) }) });
       }
-      if (pending && t === pending.t) {
+      if (pending && t === pending.t && (!continuous || appliedMotion === -1)) {
         pending.resolve();
         pending = undefined;
       }
@@ -152,48 +192,54 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
       throw new RangeError("Invalid slide step count");
     return { done, total };
   }
-  function sample(ms, stepTimes = undefined) {
+  function sample(ms, stepTimes, motion) {
     const t = ms / 1000;
-    if ((requested !== t || stepTimes) && !failure) {
+    if ((requested !== t || requestedMotion !== motion || stepTimes || pending) && !failure) {
       requested = t;
-      player.seek(t, stepTimes);
+      requestedMotion = motion;
+      player.seek(t, stepTimes, motion, motion == null ? undefined : ambientInputs?.());
     }
   }
   return {
     tick(elapsedMs) {
       if (!pending) {
+        if (continuous) player.flush();
         const reduced = reducedMotion();
         const ms = Math.max(0, elapsedMs);
+        const motion = continuous ? reduced ? null : ms / 1000 : undefined;
         if (stepMs) {
           const { done } = readSteps();
           const changed = restoreSteps || starts.length !== done;
           if (done < starts.length) starts.length = done;
           while (starts.length < done) starts.push(ms / 1000);
           endMs = Math.max(stillMs, starts.length ? starts.at(-1) * 1000 + stepMs : 0);
-          sample(reduced ? endMs : Math.min(endMs, ms), changed ? starts : undefined);
+          sample(reduced ? endMs : Math.min(endMs, ms), changed ? starts : undefined, motion);
           restoreSteps = false;
-        } else sample(reduced ? stillMs : Math.min(endMs ?? limit, ms));
+        } else sample(reduced ? stillMs : Math.min(endMs ?? limit, ms), undefined, motion);
       }
       return failure ? undefined : frame;
     },
     remaining(elapsedMs) {
       if (failure) return 0;
-      const left = reducedMotion() ? 0 : (endMs ?? 0) - elapsedMs;
+      const reduced = reducedMotion();
+      const left = reduced ? 0 : (endMs ?? 0) - elapsedMs;
       if (left > 0) return left;
-      const finalMs = reducedMotion() && !stepMs ? stillMs : endMs;
-      return applied === undefined || (finalMs !== undefined && applied !== finalMs / 1000) ? 1 : 0;
+      const finalMs = reduced && !stepMs ? stillMs : endMs;
+      return applied === undefined || (finalMs !== undefined && applied !== finalMs / 1000) ||
+        (continuous && reduced && appliedMotion !== -1) ? 1 : 0;
     },
     still() {
       if (failure) return Promise.reject(failure);
       if (pending) return pending.promise.then(() => frame);
       // Use a distinct final timestamp so an in-flight seek cannot acknowledge an export.
       const finalMs = stepMs ? endMs + stepMs : stillMs;
-      if (!stepMs && requested === finalMs / 1000 && applied === requested) return Promise.resolve(frame);
+      if (!stepMs && requested === finalMs / 1000 && applied === requested &&
+          (!continuous || (requestedMotion === null && appliedMotion === -1))) return Promise.resolve(frame);
       const finalSteps = stepMs ? Array(readSteps().total).fill(0) : undefined;
       restoreSteps = !!finalSteps;
       const promise = new Promise((resolve, reject) => { pending = { resolve, reject, t: finalMs / 1000 }; });
       pending.promise = promise;
-      sample(finalMs, finalSteps);
+      sample(finalMs, finalSteps, continuous ? null : undefined);
       return pending.promise.then(() => frame);
     },
     destroy() {
