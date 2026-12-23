@@ -20,6 +20,11 @@ function sample(keys, row) {
   return a.value + f * (b.value - a.value);
 }
 
+export function trackPosition(score, t) {
+  const beat = t * score.bpm / 60;
+  return { beat, row: beat * score.rowsPerBeat };
+}
+
 /** Compile immutable key order once; sampling never depends on the previous row. */
 export function compileTracks(score, fail) {
   const entries = [];
@@ -42,9 +47,8 @@ export function compileTracks(score, fail) {
     }
     entries.push([name, sorted.sort((a, b) => a.row - b.row)]);
   }
-  const bpm = score?.bpm, rowsPerBeat = score?.rowsPerBeat;
   return t => {
-    const beat = t * bpm / 60, row = beat * rowsPerBeat, tracks = Object.create(null);
+    const { beat, row } = trackPosition(score, t), tracks = Object.create(null);
     for (const [name, keys] of entries) tracks[name] = sample(keys, row);
     return { t, beat, bar: beat / 4, row, tracks };
   };

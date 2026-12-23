@@ -7,6 +7,7 @@ description: Diagnose any rendered Cracktro deck with independent browser playte
 
 For image direction, use the [matched parcel stimuli and randomized
 comparison protocol](image-study.md). Keep disclosures visible in all arms.
+For music, include the [silent control, dwell and listening checks](../soundtrack.md#listen-and-measure).
 
 No paper, source tree or deck rewrite required. Use an approved, verified,
 immutable preview. Record revision, audience, tasks, viewport, motion, browser,

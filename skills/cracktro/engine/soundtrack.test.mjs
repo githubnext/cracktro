@@ -1,0 +1,179 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { compileSoundtrack, createSoundtrack } from "./soundtrack.js";
+import { slideLoopDocuments } from "./loop.js";
+import { createRuntime } from "./worker/runtime.js";
+
+const pad = { instrument: "pad", notes: [50, 57] };
+const pluck = { instrument: "pluck", notes: [60] };
+const slide = { group: "first", id: "one" };
+
+test("invalid voices, ranges, phrases, densities and ambiguous triggers fail before audio", () => {
+  for (const row of [{ ...pad, instrument: "unknown" }, { ...pad, notes: [NaN] }, { ...pad, everyBars: 1 },
+    { ...pluck, probability: 2 }, { ...pluck, everyBars: 0 }, { instrument: "glass", motif: "lost" },
+    { ...pluck, cue: { step: 1, row: 5 } }, { ...pluck, cue: { source: "--x", above: .5, cooldown: 0 } },
+    { ...pad, bind: { gain: { source: "--x", range: [0, 1] } } },
+    { ...pad, bind: { pan: { ambient: "a", component: "scale.y", range: [-1, 1] } } }])
+    assert.throws(() => compileSoundtrack({ slides: { one: { row } } }), /Invalid soundtrack/);
+});
+
+function fixture(t, score, initial = {}) {
+  const state = { time: 0, step: 0, ...initial };
+  const active = new Set(), events = [], params = [];
+  const param = () => ({
+    setTargetAtTime(value, time, smooth) { params.push([value, time, smooth]); },
+    cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {},
+  });
+  const node = () => ({
+    frequency: param(), gain: param(), pan: param(), connect() {}, disconnect() {},
+    start(at) { this.at = at; events.push(this); active.add(this); },
+    stop(at) { this.end = at; },
+  });
+  const ac = { state: "running", currentTime: 10, createGain: node, createOscillator: node,
+    createStereoPanner: node, createBiquadFilter: node };
+  const kit = { ac, style: {}, hz: n => n, osc(type, pitch, at, dur) {
+    const src = node();
+    src.pitch = pitch;
+    src.start(at);
+    src.stop(at + dur);
+    return src;
+  } };
+  const player = createSoundtrack(score, kit, () => state);
+  t.after(() => { kit.muted = true; player.refresh(); });
+  player.enter(slide, 0);
+  function tick(time) {
+    ac.currentTime += time - state.time;
+    state.time = time;
+    for (const src of active) if (src.end <= ac.currentTime) {
+      active.delete(src);
+      src.onended();
+    }
+    player.refresh();
+  }
+  return { tick, player, state, events, active, params, kit };
+}
+
+test("seeded score on a hold: rests, phrase alternation, precise bounded lookahead and no catch-up", t => {
+  function render(seed, probability) {
+    const f = fixture(t, { seed, bpm: 120, key: "D", scale: "dorian",
+      motifs: { a: { degrees: [1, null, 5] }, b: { degrees: [2, null, 3] } },
+      layers: { melody: { instrument: "pluck", motif: ["a", "b"], probability } },
+    }, { frame: { t: 0, values: {} } });
+    for (let i = 0; i < 2400; i++) {
+      f.tick(i / 40);
+      if (f.events.length) assert.ok(f.events.at(-1).at <= f.kit.ac.currentTime + .141);
+    }
+    const count = f.events.length;
+    f.tick(100000.3);
+    assert.equal(f.events.length, count);
+    return f.events.filter(e => e.at < 70).map(e => [e.pitch, e.at]);
+  }
+  const trace = render(42, .5);
+  assert.deepEqual(trace, render(42, .5));
+  assert.notDeepEqual(trace, render(43, .5));
+  const full = render(42, 1);
+  assert.equal(full.length, 60);
+  assert.deepEqual(new Set(full.map(([m]) => m)), new Set([50, 57, 52, 53]));
+  assert.notEqual(full[0][0], full[2][0]);
+  const error = Math.max(...full.map(([, at], i) => Math.abs(at - 10.04 - i)));
+  assert.ok(error < 1e-8);
+  t.diagnostic(`60 s: ${trace.length} probabilistic notes; full grid max error ${error * 1000} ms`);
+});
+
+test("StepRise, shared sync pose, reduced motion, inversion, clamping and voice ducking", t => {
+  const breath = { type: "breathe", phase: 0, sync: "core", amplitude: .1 };
+  const { graph, tracks } = slideLoopDocuments({ operators: { lift: { op: "StepRise" } }, stepMs: 500,
+    tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: { reveal: [{ row: 0, value: 0 }, { row: 500, value: 1 }] } },
+    ambient: { variation: 0, intensity: "normal", targets: { a: breath, b: breath } } });
+  const runtime = createRuntime();
+  assert.equal(runtime.load(graph, tracks), null);
+  runtime.input("steps", [0]);
+  function frame(time) {
+    const { slots, values } = runtime.sampleAt(.5, time);
+    const read = (prop, id) => values[slots.find(s => s.prop === prop && s.ambient === id).slot];
+    const scale = read("--ambient-scale", "a");
+    assert.equal(scale, read("--ambient-scale", "b"));
+    return { t: .5, ambientTime: time, values: { "--reveal-1": read("--reveal-1") }, ambient: { a: { scale } } };
+  }
+  const f = fixture(t, { layers: { bed: { ...pad, bind: {
+    gain: { source: "--reveal-1", range: [.04, .02] },
+    cutoff: { ambient: "a", component: "scale", input: [.95, 1.05], range: [400, 900], smooth: .2 },
+  } } } }, { frame: frame(1) });
+  assert.deepEqual(f.params[0], [900, 10, .2]);
+  assert.equal(f.params.at(-1)[0], .01);
+  f.state.frame = frame(3);
+  f.tick(2);
+  assert.equal(f.params.at(-1)[0], 400);
+  f.state.duck = true;
+  f.state.frame = frame(null);
+  f.tick(3);
+  assert.equal(f.params.at(-2)[0], 650);
+  assert.equal(f.params.at(-1)[0], .01 * .12);
+  assert.equal(f.events.length, 2);
+});
+
+test("cue identities survive repeated samples and mute; observation crossings rearm only below hysteresis", t => {
+  let load = 0;
+  const cues = [{ step: 1 }, { row: 4 }, { beat: 1 }, { source: "--load", above: .7, hysteresis: .2, cooldown: 2 }];
+  const f = fixture(t, { slides: { one: Object.fromEntries(cues.map((cue, i) => [i, { ...pluck, cue }])) } });
+  f.player.enter({ ...slide, ambientInputs: () => ({ "--load": load }) }, 0);
+  f.state.frame = { values: {}, t: .5, beat: 1, row: 4 };
+  f.state.step = 1;
+  load = .9;
+  f.tick(.5);
+  f.tick(.5);
+  assert.equal(f.events.length, 4);
+  f.kit.muted = true;
+  f.tick(.6);
+  f.kit.muted = false;
+  for (const [i, v] of [.9, .4, .8, .6, .9, .4, .9].entries()) {
+    load = v;
+    f.tick(.7 + .5 * i);
+  }
+  assert.equal(f.events.length, 5);
+});
+
+test("a band survives slide-local clock changes, retired slides cancel queued notes, silence releases every source", t => {
+  const f = fixture(t, { bands: { first: { bed: pad, rhythm: pluck } }, slides: { one: { local: pluck }, end: false } });
+  f.tick(1.95);
+  const [left, right, , , beat, local] = f.events;
+  f.state.time = 4;
+  f.player.enter({ ...slide, id: "two" }, 1.95);
+  assert.equal(local.end, f.kit.ac.currentTime);
+  assert.ok(beat.end > local.end);
+  f.tick(6);
+  assert.equal(f.events.length, 7);
+  assert.ok(Math.abs(f.events.at(-1).at - 14.04) < 1e-8);
+  assert.equal(left.end, undefined);
+  assert.equal(right.end, undefined);
+  f.player.enter({ ...slide, id: "end" }, 6);
+  f.tick(6.1);
+  assert.equal(f.active.size, 0);
+});
+
+test("dense dwell, fast visits, hidden pages, mute and skin changes bound polyphony", t => {
+  const f = fixture(t, { slides: { one: { dense: { ...pad, instrument: "bell", everyBars: .0625 } } }, bpm: 240 });
+  let peak = 0;
+  for (let i = 0; i < 24000; i++) {
+    f.tick(i / 40);
+    if (i < 60) f.player.enter(slide, f.state.time);
+    peak = Math.max(peak, f.active.size);
+  }
+  assert.ok(peak <= 32 && peak >= 24);
+  t.diagnostic(`600 s, peak sources: ${peak}`);
+  f.state.hidden = true;
+  f.tick(601);
+  f.tick(602);
+  assert.equal(f.active.size, 0);
+  f.state.hidden = false;
+  f.kit.style.music = false;
+  f.tick(603);
+  assert.equal(f.active.size, 0);
+  f.kit.style.music = "theme";
+  f.tick(604);
+  assert.ok(f.active.size);
+  f.kit.muted = true;
+  f.tick(605);
+  f.tick(606);
+  assert.equal(f.active.size, 0);
+});

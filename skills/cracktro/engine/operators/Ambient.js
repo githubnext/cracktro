@@ -4,12 +4,12 @@ const turn = 2 * Math.PI;
 const levels = { off: 0, subtle: .65, normal: 1, expressive: 1.5 };
 const clamp = n => Math.min(1, Math.max(0, n));
 const smooth = x => x * x * (3 - 2 * x);
-function hash(text) {
+export function hash(text) {
   let h = 2166136261;
   for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619);
   return h >>> 0;
 }
-function random(seed, i) {
+export function random(seed, i) {
   let h = Math.imul(seed ^ i, 0x7feb352d);
   h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
@@ -43,6 +43,7 @@ const parameters = {
   weight: "0..1 (1)", intensity: "off|subtle|normal|expressive (subtle)", bind: "weight/intensity: --channel",
 };
 function recipe(name, description, channel, amplitude, period, signal = "sin", extra = {}) {
+  /** @type {Record<string, string>} */
   const options = { ...parameters, ...extra };
   if (signal === "sin" || signal === "cos") options.bias = "finite offset in amplitude units (0)";
   if (signal === "impulse") {
@@ -106,7 +107,7 @@ function compile({ targets, ...defaults }) {
     throw new Error("Invalid ambient defaults");
   return Object.entries(targets).map(([id, spec]) => {
     if (!id || !spec || (Array.isArray(spec) && !spec.length)) throw new Error("Expected a named ambient target and recipe");
-    return { id, parts: [spec].flat().map(p => compileRecipe(p, id, defaults)), pose: { ...neutral } };
+    return { id, parts: [spec].flat().map(p => compileRecipe(p, id, defaults)), pose: { ...neutral }, slots: [] };
   });
 }
 

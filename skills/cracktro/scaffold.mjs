@@ -133,6 +133,7 @@ export const CORE_ENGINE = [
   "runtime.d.ts",
   "slide-worker.js",
   "loop.js",
+  "soundtrack.js",
   "applier.js",
   "protocol.js",
   "migrations/index.js",

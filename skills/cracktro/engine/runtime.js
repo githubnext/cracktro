@@ -3951,6 +3951,8 @@
   });
 
   // ---------- synth ----------
+  /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
+  const soundtracks = new WeakMap();
   // synth(def) builds a CracktroDeck.Sound from a declaration: a tiny WebAudio synth with shared voices (tone, bell,
   // pad, osc, click, whoosh), a per-slide bus and the mute, skin and in-slide cue rules every deck needs. `def` (or a
   // function of the voice kit returning it) names band music and in-slide sounds as event lists or functions; see
@@ -4119,6 +4121,7 @@
       env(g, t, a, vol, dur);
       o.start(t);
       o.stop(t + a + dur + 0.05);
+      return o;
     };
     const bell = (m, t, vol = 0.08, dur = 1.6, dest = out) =>
       [
@@ -4252,6 +4255,7 @@
     muted =
       EMBED ||
       PRESENTER ||
+      !!spec.soundtrack ||
       (() => {
         try {
           const v = localStorage.getItem(key);
@@ -4289,7 +4293,7 @@
     // (t, kind, opts) functions) or, false, drops them; events land on the echo-free ui bus, which outlives slide
     // changes and follows the skin's `ui` and `volume`.
     const UI =
-      spec.ui === false
+      spec.ui === false || (spec.soundtrack && !spec.ui)
         ? null
         : {
             press: [{ voice: "click", hz: 2400, vol: 0.03, q: 5 }],
@@ -4458,9 +4462,10 @@
       techno,
       // a slide change: the whoosh, then the band's music shifted by `shift` semitones. The skin may transpose it,
       // swap in one theme for every band (`music: "<name>"`) or drop it (`music: false`).
-      slide: (dir, music, shift = 0) =>
+      slide: (dir, music, shift = 0) => {
+        if (spec.soundtrack && !spec.whoosh && !spec.music) return;
         play(t => {
-          if (spec.whoosh !== false) whoosh(t, dir);
+          if (spec.whoosh ?? !spec.soundtrack) whoosh(t, dir);
           if (sk.music === false) return;
           tr = shift + (sk.transpose || 0);
           try {
@@ -4469,8 +4474,9 @@
           } finally {
             tr = 0;
           }
-        }),
-      step: (dir = 1) =>
+        });
+      },
+      step: (dir = 1) => spec.soundtrack ? undefined :
         play(t => {
           const m = 72 + SCALE[(Math.random() * 6) | 0];
           tone(dir > 0 ? m : m - 5, t, { type: "square", dur: 0.18, vol: 0.06, cutoff: 4200, detune: 4 });
@@ -4513,10 +4519,17 @@
         sk = o || {};
         mix();
         if (sk.music === false) this.techno(0);
+        else if (spec.soundtrack && !muted && sk.volume !== 0 && !ac) init();
+        soundtracks.get(api)?.player?.refresh();
       },
       toggle() {
         muted = !muted;
         if (muted) this.techno(0);
+        if (spec.soundtrack) {
+          if (!muted && sk.music !== false && sk.volume !== 0) init();
+          soundtracks.get(api)?.player?.refresh();
+          return muted;
+        }
         try {
           localStorage.setItem(key, muted ? "1" : "0");
         } catch {}
@@ -4543,6 +4556,7 @@
         });
     }
     Object.assign(api, spec.extend?.(kit, api) || {});
+    if (spec.soundtrack) soundtracks.set(api, { spec: spec.soundtrack, kit });
     return api;
   };
 
@@ -6228,7 +6242,7 @@
     return { ambient: { ...defaults, targets }, ambientElements: elements };
   }
   /** @param {CracktroDeck.Slide} slide @param {CracktroDeck.SlideLoopSpec | CracktroDeck.SlideGraph} spec */
-  function attachLoop(slide, spec, layer) {
+  function attachLoop(slide, spec, layer, soundtrack) {
     const { enter, leave, remaining, still, tick } = slide;
     const starts = [];
     let start = 0, visit = 0;
@@ -6258,7 +6272,7 @@
       loading = loadEngineScript("loop.js", "CracktroSlideLoop", RUNTIME_SRC, "module").then(() => {
         if (current !== visit) return;
         loop = Reflect.get(window, "CracktroSlideLoop")(slide.el, spec, {
-          reducedMotion, animationLoops, onError: report, captureFrame: !!tick, steps: slide.steps?.bind(slide),
+          reducedMotion, animationLoops, onError: report, captureFrame: !!tick || !!soundtrack, steps: slide.steps?.bind(slide),
           ...layer, ambientInputs: slide.ambientInputs, starts,
         });
         loop.tick(now() - start);
@@ -6280,6 +6294,7 @@
       // A parked tour resumes without enter; reuse its original deck-clock origin.
       if (!loading) void mount();
       const frame = loop?.tick(t - start);
+      if (soundtrack) soundtrack.frame = frame;
       if (frame) tick?.call(this, t, frame);
     };
     slide.remaining = function () {
@@ -6983,6 +6998,7 @@
     }
     // the presenter window stays silent: the audience window plays the sound
     const sfx = (!EMBED && !PRESENTER && config.sound) || SILENT;
+    const soundtrack = soundtracks.get(sfx);
     activeSound = sfx;
     const services = { h: deckElement, s: svgElement, letters, resetIndex, reveal, stepper, compare, registerWorker, kbd, keys, head, card, definition, acronym, splitSlide, font, connect: htmlConnect, sound: sfx, current: () => slides[cur] };
     // A tour's `engine` fixes aw.pickEngine for the deck opened on it (#id&tour=name, or ?tour=name without a hash),
@@ -7013,17 +7029,17 @@
       if (slide.graph !== undefined) {
         if (slide.loop !== undefined) throw new Error(`CracktroDeck: choose graph or loop for #${slide.id}`);
         if (!slide.graph?.operators) throw new TypeError(`CracktroDeck: #${slide.id} graph needs operators`);
-        attachLoop(slide, slide.graph, layer);
+        attachLoop(slide, slide.graph, layer, soundtrack);
         continue;
       }
       const loop = slide.loop === undefined ? config.loopFor?.(slide) : slide.loop;
       if (loop === undefined || loop === "legacy") {
-        if (layer) attachLoop(slide, { cues: {} }, layer);
+        if (layer) attachLoop(slide, { cues: {} }, layer, soundtrack);
         continue;
       }
       if (typeof loop === "number" ? !Number.isFinite(loop) || loop < 0 : !loop || typeof loop !== "object" || Array.isArray(loop))
         throw new TypeError(`CracktroDeck: #${slide.id} loop must be "legacy", a nonnegative duration in ms or a graph configuration`);
-      attachLoop(slide, loop, layer);
+      attachLoop(slide, loop, layer, soundtrack);
     }
     const lockStorageKey = (kind, name) => `cracktro-${kind}:${location.pathname}:${name}`;
     const requiredTours = new Set();
@@ -8592,6 +8608,7 @@
     // the window event cracktro:sound, so slides with audio of their own (a repository city) follow it. Returns whether
     // it is on: never in an embed, the presenter window or a deck without sound.
     function setSound(on) {
+      if (soundtrack && on && (DIAGNOSE || navigator.userActivation?.hasBeenActive === false)) return false;
       if (config.sound && !!on === !!sfx.muted) {
         sfx.toggle();
         paintSound();
@@ -9038,6 +9055,7 @@
     }
     // siblings in a group push left (right going back); crossing into another group slides up (down going back)
     function show(n, covered, direction) {
+      const previousTime = soundtrack && now() / 1000;
       const dir = direction ?? (cur >= 0 && n < cur ? -1 : 1);
       const prev = cur;
       liveSlide.stop();
@@ -9103,6 +9121,10 @@
       chrome(n);
       if (capOn) capEnter();
       if (voiceOn) voiceEnter();
+      if (soundtrack) {
+        soundtrack.frame = undefined;
+        soundtrack.player?.enter(slides[n], previousTime);
+      }
       kioskArm();
       autoStepArm();
       syncShow(n);
@@ -13030,6 +13052,10 @@
       el.classList.add("active");
       clockOff = 0;
       slides[cur].enter?.(1);
+      if (soundtrack) {
+        soundtrack.frame = undefined;
+        soundtrack.player?.enter(slides[cur], now() / 1000);
+      }
     }
     // the Start click: sound, the current slide's entrance replayed from the top, then kiosk mode (fullscreen, CC, voice)
     function startLobby() {
@@ -13510,15 +13536,16 @@
     // Share the deck offset with narrative time. Dialog, reading and tour
     // holds already account for their own hidden interval.
     let hiddenAt = 0, hiddenSlide;
-    if (ambientSlides.size) document.addEventListener("visibilitychange", () => {
+    if (ambientSlides.size || soundtrack) document.addEventListener("visibilitychange", () => {
       const slide = slides[cur];
       if (document.hidden) {
-        hiddenSlide = !readingMode && !evdOpen() && !parked() && ambientSlides.has(slide?.el) ? slide : undefined;
+        hiddenSlide = !readingMode && !evdOpen() && !parked() && (soundtrack || ambientSlides.has(slide?.el)) ? slide : undefined;
         hiddenAt = performance.now();
       } else if (hiddenSlide && slide === hiddenSlide && clockPin == null) {
         clockOff += performance.now() - hiddenAt;
         hiddenSlide = undefined;
       }
+      soundtrack?.player?.refresh();
     });
     function frame(t) {
       requestAnimationFrame(frame);
@@ -13849,6 +13876,21 @@
       setDisplayMode("reading");
     }
     followHash();
+    if (soundtrack && !DIAGNOSE) {
+      const read = () => ({
+        time: now() / 1000, frame: soundtrack.frame, step: slideSteps()?.[0] ?? 0, duck: voiceBusy(),
+        hidden: document.hidden,
+        paused: readingMode || lobby || parked() || evdOpen() || pdfBusy || capBusy || pdfRun || clockPin != null,
+      });
+      loadEngineScript("soundtrack.js", "CracktroSoundtrack", RUNTIME_SRC, "module").then(() => {
+        const player = Reflect.get(window, "CracktroSoundtrack")(soundtrack.spec, soundtrack.kit, read);
+        soundtrack.player = player;
+        if (cur >= 0) player.enter(slides[cur], now() / 1000);
+      }).catch(error => {
+        console.error("CracktroDeck: soundtrack", error);
+        window.dispatchEvent(new CustomEvent("cracktro:error", { detail: { error } }));
+      });
+    }
     if (EMBED) {
       if (sourceNumbers.size && (citations(cur).length || isBibliography(cur))) document.body.append(h("button", {
         class: "cr-bib-embed", type: "button", "aria-haspopup": "dialog", onclick: () => openBibliography(),

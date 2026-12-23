@@ -1,4 +1,5 @@
 import { createApplier } from "./applier.js";
+import { trackPosition } from "./worker/tracks.js";
 
 /** Explicit application uniforms; u_time remains narrative time. */
 export function ambientUniforms(frame, id) {
@@ -163,7 +164,7 @@ export function slideLoop(root, spec, { onError, reducedMotion, animationLoops, 
         }
         for (const node of Object.values(nodes)) Object.freeze(node);
         if (motion) for (const pose of Object.values(motion)) Object.freeze(pose);
-        frame = Object.freeze({ t, values: vars, nodes: Object.freeze(nodes),
+        frame = Object.freeze({ t, ...trackPosition(tracks, t), values: vars, nodes: Object.freeze(nodes),
           ...(motion && { ambientTime: Math.max(0, appliedMotion), ambient: Object.freeze(motion) }) });
       }
       if (pending && t === pending.t && (!continuous || appliedMotion === -1)) {

@@ -30,6 +30,9 @@ Keep navigation and input in the slide; see [lifecycle](mechanics-lifecycle.md#w
 - **Decorative movement during a hold:** give an illustrated object a stable
   `id` and `ambient: "breathe"`. The [ambient layer](ambient.md) shares the
   graph worker and advances without extending the score or its loop budget.
+- **Music:** bind a [soundtrack](soundtrack.md) to the same host values or
+  poses. A row or beat accent follows applied narrative time, not the ongoing
+  musical grid. Never emit notes from `tick` or a worker.
 
 ## Score one action, then connect the parts
 

@@ -4,6 +4,10 @@ Load as the Synth designer ([default-deck.md](default-deck.md) §Synth designer;
 theme commit is merged. Inputs: `context.md` sound mood and the moodboard's tone. Audio buses, isolation and
 synth APIs: [mechanics-styling.md](mechanics-styling.md) (Themes, sound and audio isolation).
 
+If the room should evolve through holds or model changes, use the
+[adaptive score](soundtrack.md) instead of the short band loops below.
+Do not stack both beds. Preserve an unscored route through the entire talk.
+
 - The tutorial ships a declarative `CracktroDeck.synth` example: replace or adapt it to the context; never
   assume a silent starter.
 - Prefer `synth({ music, sounds })` in a deck.js `// ---------- sound: <summary> ----------` section, passed to

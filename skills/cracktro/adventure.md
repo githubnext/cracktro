@@ -5,6 +5,8 @@
 Use this pass before commissioning slides and again on the integrated revision.
 Keep plans with the private story inventory; do not ship them or the assessment.
 These are design choices, not established effects on learning.
+For a scored deck, pair each band's question with an [acoustic intention](soundtrack-composition.md):
+which sound returns, what changes when the audience intervenes and where it stops.
 
 ## Plan from the question outward
 

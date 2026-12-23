@@ -5,6 +5,10 @@ Cracktro owns orchestration, communication, clock, state delivery and lifecycle;
 the model; the slide owns rendering and animation. Design the slide first with
 [simulation/SKILL.md](simulation/SKILL.md).
 
+For [adaptive sound](soundtrack.md), publish a normalized aggregate in
+`ambientInputs()` only after accepting the model frame. Never schedule a
+sound on a seek request or infer a result from a running animation.
+
 Sources: `engine/sim.js` (window and worker sides), `engine/sim.proto` (generated contract),
 `engine/knobs.js` (control kit), `sim.mjs` (Node test helper), `sim/` (reference models, example
 slides). The starter's `feature-simulation` slide uses the pipeline worker.

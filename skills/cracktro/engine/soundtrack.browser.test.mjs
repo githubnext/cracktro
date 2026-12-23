@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { serve } from "../perf/perf.mjs";
+import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
+
+test("soundtrack: silent capture, explicit activation, live worker and offline mix", { timeout: 30000 }, async t => {
+  let chromium;
+  try { chromium = await loadPlaywright(); }
+  catch (error) { return t.skip(error.message); }
+  const server = await serve(fileURLToPath(new URL("../", import.meta.url)));
+  t.after(() => server.close());
+  const browser = await launchBrowser(chromium);
+  t.after(() => browser.close());
+  const page = await browser.newPage({ reducedMotion: "no-preference" });
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+  const url = `http://127.0.0.1:${server.address().port}/study`;
+  await page.route("**/study*", route => route.fulfill({ contentType: "text/html",
+    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script>' }));
+  async function open(query = "") {
+    await page.goto(url + query);
+    await page.evaluate(() => {
+      const { create, synth, h } = CracktroDeck;
+      const el = h("section", { class: "slide" }, h("h1", {}, "Hold"));
+      window.starts = [];
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (at) {
+        starts.push(this.frequency.value);
+        return start.call(this, at);
+      };
+      const sound = synth(k => {
+        window.kit = k;
+        return { soundtrack: { bands: { dark: { bed: { instrument: "pad", notes: [50] } } },
+          slides: { one: { rise: { instrument: "pluck", notes: [60], cue: { row: 60 } } } } } };
+      });
+      window.controller = create({ sound, slides: [
+        { id: "one", group: "dark", el, loop: 100, ambient: { targets: { core: "breathe" } } },
+        { id: "two", group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Next")) },
+      ] });
+    });
+  }
+  await open("?embed=1#one");
+  await page.keyboard.press("m");
+  assert.equal(await page.evaluate(() => kit.ac), null);
+  await open("?diagnose");
+  await page.keyboard.press("m");
+  assert.equal(await page.evaluate(() => kit.ac), null);
+  await open();
+  await page.waitForFunction(() => window.CracktroSoundtrack && controller.state().settled);
+  await page.evaluate(() => controller.capture("one", { image: false }));
+  assert.equal(await page.evaluate(() => kit.ac), null);
+  await page.keyboard.press("m");
+  await page.waitForFunction(() => starts.length >= 2);
+  await page.keyboard.press("q");
+  await page.evaluate(() => controller.go("two"));
+  await page.waitForFunction(() => controller.current() === 1);
+  await page.keyboard.press("m");
+  assert.equal(await page.evaluate(() => starts.length), 2);
+  await open();
+  await page.waitForFunction(() => window.CracktroSoundtrack);
+  const stats = await page.evaluate(async () => {
+    const offline = new OfflineAudioContext(2, 48000 * 3, 48000);
+    const original = window.AudioContext;
+    window.AudioContext = class { constructor() { return offline; } };
+    kit.init();
+    window.AudioContext = original;
+    // Drive a deterministic control clock while queuing native nodes for one offline render.
+    const ac = { state: "running", currentTime: 0, sampleRate: offline.sampleRate };
+    for (const name of ["createGain", "createStereoPanner", "createOscillator", "createBiquadFilter", "createBuffer", "createBufferSource"])
+      ac[name] = offline[name].bind(offline);
+    const k = { ...kit, ac, muted: false };
+    const score = CracktroSoundtrack({ seed: 42, layers: {
+      pad: { instrument: "pad", notes: [50, 57], gain: .04 },
+      room: { instrument: "air", gain: .02 },
+      glass: { instrument: "glass", notes: [62, 69], gain: .03 },
+    } }, k, () => ({ time: ac.currentTime, duck: ac.currentTime >= 1 }));
+    score.enter({ id: "mix" }, 0);
+    for (let i = 1; i <= 80; i++) {
+      ac.currentTime = i / 40;
+      k.muted = i === 80;
+      score.refresh();
+    }
+    const rendered = await offline.startRendering();
+    const stats = { peak: 0, clips: 0, normal: 0, ducked: 0, tail: 0 };
+    for (let c = 0; c < 2; c++) {
+      const samples = rendered.getChannelData(c);
+      for (let i = 0; i < samples.length; i++) {
+        const x = Math.abs(samples[i]), s = i / 48000;
+        stats.peak = Math.max(stats.peak, x);
+        if (x >= 1) stats.clips++;
+        if (s >= .5 && s < 1) stats.normal += x * x;
+        if (s >= 1.5 && s < 2) stats.ducked += x * x;
+        if (s >= 2.2) stats.tail = Math.max(stats.tail, x);
+      }
+    }
+    return { ...stats, ratio: Math.sqrt(stats.ducked / stats.normal) };
+  });
+  t.diagnostic(JSON.stringify(stats));
+  assert.ok(stats.peak > .001 && stats.peak < 1);
+  assert.equal(stats.clips, 0);
+  assert.ok(stats.ratio > 0 && stats.ratio < .2);
+  assert.equal(stats.tail, 0);
+  assert.deepEqual(errors, []);
+});

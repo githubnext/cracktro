@@ -198,6 +198,8 @@ declare namespace CracktroDeck {
   interface SlideFrame {
     /** Time of the latest applied worker sample in slide-local seconds. */
     readonly t: number;
+    readonly beat?: number;
+    readonly row?: number;
     /** Animated custom properties on the slide host. */
     readonly values: Readonly<Record<`--${string}`, number>>;
     /** Animated properties by mounted node ID; node zero is the slide host. */
@@ -553,8 +555,49 @@ declare namespace CracktroDeck {
   /** What moved: `dir` ±1 (up or down), `f` the new position as a fraction of the range, `on` a switch's new state. */
   interface SynthUiOptions { dir?: number; f?: number; on?: boolean }
 
+  /** Linear mapping from an applied pose, graph value or accepted observation. */
+  interface SoundtrackBinding {
+    source?: `--${string}` | "t" | "ambientTime";
+    ambient?: string;
+    component?: keyof AmbientPose;
+    input?: [number, number];
+    range: [number, number];
+    /** Time constant, seconds. */
+    smooth?: number;
+  }
+  type SoundtrackCue = { step: number } | { beat: number } | { row: number } |
+    { source: `--${string}`; above: number; hysteresis?: number; cooldown?: number };
+  interface SoundtrackLayer {
+    instrument: "pad" | "air" | "drone" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical";
+    notes?: number[];
+    /** A phrase, or alternatives from quiet to busy when bound to intensity. */
+    motif?: string | string[];
+    transpose?: number;
+    gain?: number;
+    cutoff?: number;
+    pan?: number;
+    everyBars?: number;
+    beats?: number;
+    probability?: number;
+    cue?: SoundtrackCue;
+    bind?: Partial<Record<"gain" | "cutoff" | "pan" | "intensity", SoundtrackBinding>>;
+  }
+  type SoundtrackLayers = Record<string, SoundtrackLayer>;
+  interface Soundtrack {
+    seed?: number;
+    bpm?: number;
+    key?: string;
+    scale?: "major" | "minor" | "dorian" | "pentatonic";
+    motifs?: Record<string, { degrees: (number | null)[] }>;
+    layers?: SoundtrackLayers;
+    bands?: Record<string, SoundtrackLayers>;
+    slides?: Record<string, SoundtrackLayers | false>;
+  }
+
   /** Declaration for CracktroDeck.synth. */
   interface SynthDef {
+    /** Opt-in adaptive music. Starts muted on each load; no implicit UI, step or transition sounds. */
+    soundtrack?: Soundtrack;
     /** Band music by name (Theme.music), played on each slide change after the whoosh. */
     music?: Record<string, SynthBody>;
     /** In-slide sounds, each exposed as a method on the returned Sound. */
@@ -595,7 +638,7 @@ declare namespace CracktroDeck {
     noise(): AudioBuffer;
     tone(note: number, t: number, opts?: { type?: OscillatorType; dur?: number; vol?: number; cutoff?: number; detune?: number; dest?: AudioNode }): void;
     bell(note: number, t: number, vol?: number, dur?: number, dest?: AudioNode): void;
-    osc(type: OscillatorType, hz: number, t: number, dur: number, vol: number, opts?: { f1?: number; dest?: AudioNode; a?: number }): void;
+    osc(type: OscillatorType, hz: number, t: number, dur: number, vol: number, opts?: { f1?: number; dest?: AudioNode; a?: number }): OscillatorNode;
     click(t: number, hz?: number, vol?: number, q?: number, dest?: AudioNode): void;
     pad(notes: number[], t: number, dur: number, vol?: number, type?: OscillatorType, cutoff?: number, dest?: AudioNode): void;
     /** A stereo panner into the slide bus. */
