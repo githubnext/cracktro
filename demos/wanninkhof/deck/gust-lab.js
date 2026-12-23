@@ -75,7 +75,7 @@ window.CracktroDeck.slide({
         result,
       ]),
     ], "0 0 1440 486");
-    let step = 0;
+    let step = 0, wind;
     const update = () => {
       const d = Number(lever.value);
       const low = mean - d, high = mean + d;
@@ -87,7 +87,9 @@ window.CracktroDeck.slide({
       lever.setAttribute("aria-valuetext", `${d} meters per second around the mean`);
       lowWind.textContent = d ? `−${d} → ${low} m/s` : `${low} m/s`;
       highWind.textContent = d ? `+${d} → ${high} m/s` : `${high} m/s`;
-      windLoss.style.transform = windGain.style.transform = `scaleX(${d / maxDeparture})`;
+      const departure = d / maxDeparture;
+      wind = { "--departure": departure, "--prediction": step ? 0 : 1 };
+      windLoss.style.transform = windGain.style.transform = `scaleX(${departure})`;
       loss.textContent = d ? `LULL −${lost.toFixed(2)}` : "LULL 0.00";
       gain.textContent = d ? `GUST +${gained.toFixed(2)}` : "GUST 0.00";
       transferLoss.style.transform = `scaleX(${lost / maxGain})`;
@@ -135,7 +137,7 @@ window.CracktroDeck.slide({
           : "Use Gust size to set equal departures from 6 m/s. Predict the average transfer velocity.";
         update();
       },
-    }), notes: [
+    }), ambientInputs: () => wind, notes: [
       "What: Set the gust size and ask whether equal wind changes cancel in modeled transfer velocity.",
       "Why: The shared zero shows why the gust adds more than the lull takes away when wind is squared.",
       "When: After revealing the surplus, turn to how the model coefficient was calibrated.",

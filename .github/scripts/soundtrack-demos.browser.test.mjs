@@ -182,4 +182,23 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await quiet();
     assert.equal(await button.getAttribute("aria-pressed"), "true");
   }, ["your-story", "first-idea", "reported-results", "next-step", "atlas-recurse", "atlas-shapes", "atlas-gains", "atlas-cost"]);
+
+  await demo("wanninkhof", "gust-lab", async ({ page, meter, button, mute, quiet }) => {
+    const gust = page.getByRole("slider", { name: /Gust size/ });
+    const spread = () => page.waitForFunction(level => [147, 220, 330].every(hz => level(hz) > -68), meter);
+    await spread();
+    await gust.press("Home");
+    await page.waitForFunction(level => level(220) > -65 && level(147) < -85 && level(330) < -85, meter);
+    await gust.press("End");
+    await spread();
+    await gust.blur();
+    await mute();
+    await button.click();
+    await spread();
+    await page.keyboard.press("ArrowRight");
+    await quiet();
+    assert.equal(await button.getAttribute("aria-pressed"), "true");
+    await page.keyboard.press("ArrowLeft");
+    await spread();
+  }, ["radiocarbon", "wind-weight", "fetch", "lakes", "calm-chemistry", "water-properties", "finale"]);
 });
