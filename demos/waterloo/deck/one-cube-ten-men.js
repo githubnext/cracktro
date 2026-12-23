@@ -5,11 +5,7 @@ window.CracktroDeck.slide({
     .wl-one-cube-ten-men .wl-head { max-width: none; } .wl-one-cube-ten-men .wl-head h2 { white-space: nowrap; }
     .wl-one-cube-ten-men .tally h3 { font-size: 26px; line-height: 1.25; font-weight: 800; margin: 0 0 12px; }
     .wl-one-cube-ten-men .tally dl { margin: 0; }
-    .wl-one-cube-ten-men .tally div { display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 9px 0; border-top: 3px solid var(--line); transition: opacity .45s; }
-    .wl-one-cube-ten-men .tally div[data-wait] { opacity: .35; }
-    @starting-style { .wl-one-cube-ten-men .tally div { opacity: .35; } }
-    :scope.cr-still .tally div, html.motion-off .wl-one-cube-ten-men .tally div { transition: none; }
-    @media (prefers-reduced-motion: reduce) { .wl-one-cube-ten-men .tally div { transition: none; } }
+    .wl-one-cube-ten-men .tally div { display: grid; grid-template-columns: 24px 1fr auto; gap: 14px; align-items: center; padding: 9px 0; border-top: 3px solid var(--line); }
     .wl-one-cube-ten-men .tally i { width: 20px; height: 20px; }
     .wl-one-cube-ten-men .tally dt { font-size: 26px; line-height: 1.2; font-weight: 700; }
     .wl-one-cube-ten-men .tally dd { margin: 0; font: 700 26px/1.2 var(--mono); }
@@ -29,27 +25,28 @@ window.CracktroDeck.slide({
     for (const army of armies) {
       army.lights = army.men / 10; army.blocks = army.lights / 100;
       army.columns = Math.ceil(army.blocks / ROWS); army.wide = army.columns * BLOCK - 1;
-      army.middle = edge + (army.wide - 1) / 2; edge += army.wide + 1 + GAP;
+      army.left = edge; army.middle = edge + (army.wide - 1) / 2; edge += army.wide + 1 + GAP;
     }
     const total = armies.reduce((sum, army) => sum + army.men, 0), WIDE = edge - GAP - 1, DEEP = ROWS * BLOCK - 1;
-    const volumes = armies.map((army, a) => {
-      const cells = [];
-      for (let n = 0; n < army.blocks; n++) {
-        const x = Math.floor(n / ROWS) * BLOCK, z = (n % ROWS) * BLOCK;
-        // The camera leads for 38% of the beat. Reveal each hundred together at its midpoint.
-        const story = Math.round(255 * (.38 + .62 * (n + .5) / army.blocks));
-        for (let i = 0; i < 100; i++) cells.push([2 * (x + i % 10), 0, 2 * (z + Math.floor(i / 10)), "light", story]);
-      }
-      return {
-        id: `lights-${a + 1}`, channels: ["material", "story"],
-        // Alternate lights with empty half-unit cells to keep their centres one unit apart.
-        size: [2 * army.wide - 1, 1, 2 * DEEP - 1], cellSize: .5, scale: [1, .3, 1],
-        position: [army.middle, 0, (DEEP - 1) / 2],
-        palette: { light: { color: army.css, emission: .07 } },
-        source: { type: "cells", cells },
-        bind: { reveal: `--reveal-${a + 1}` }, render: { reveal: 0, quality: "high" },
-      };
-    });
+    // Draw at slide resolution: a one-pixel voxel can miss every ray during a pan.
+    const canvas = h("canvas", { width: 1920, height: 1080, "aria-hidden": "true", style: { position: "absolute", inset: 0, pointerEvents: "none" } });
+    const ctx = canvas.getContext("2d");
+    function draw(project, k) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      armies.forEach((army, a) => {
+        const blocks = Math.round(k(a + 1) * army.blocks);
+        ctx.fillStyle = army.css;
+        for (let n = 0; n < blocks; n++) {
+          const x = army.left + Math.floor(n / ROWS) * BLOCK, z = (n % ROWS) * BLOCK;
+          const start = project([x, 0, z]), end = project([x + 10, 0, z + 10]);
+          if (!start || !end || end[0] < 0 || start[0] > canvas.width) continue;
+          const dx = (end[0] - start[0]) / 10, dy = (end[1] - start[1]) / 10;
+          for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
+            ctx.fillRect(start[0] + (c - .25) * dx, start[1] + (r - .25) * dy, dx / 2, dy / 2);
+          }
+        }
+      });
+    }
     const count = n => window.CracktroMeasurements.format({ value: n });
     // Straight down, a whole number of screen pixels per light, so every light is the same size on screen.
     const above = (cx, scale, snap, lift) => {
@@ -60,7 +57,9 @@ window.CracktroDeck.slide({
     const near = army => above(army.middle, 3, 0, 3);
     const DARK = { sun: [.7, .72, .8], amb: [.5, .52, .66], top: [0, 0, 1 / 7], low: [0, 0, 1 / 7], fog: [900, 1000], dir: [-.4, .8, .5] };
 
-    const rows = armies.map(army => h("div", { "data-cr-chart-mark": "" }, h("i", { style: { background: army.css }, "aria-hidden": "true" }), h("dt", {}, army.who), h("dd", {}, `about ${count(army.men)}`)));
+    const rows = armies.map((army, i) => h("div", {
+      "data-cr-chart-mark": "", style: { opacity: `clamp(.35, calc(.35 + 5.2 * var(--reveal-${i + 1}, 0)), 1)` },
+    }, h("i", { style: { background: army.css }, "aria-hidden": "true" }), h("dt", {}, army.who), h("dd", {}, `about ${count(army.men)}`)));
     const sum = h("p", { class: "sum" }, h("b", {}, `About ${count(total)} men,`), " in one day");
     const limits = h("p", { class: "limits" }, "Counts differ: yours 24,000 to 27,000, Wellington's 15,000 to 17,000, Blücher's 7,000 to 8,000. French prisoners are not counted.");
     const side = h("div", { class: "wl-panel tally", "data-cr-chart": "" }, h("h3", {}, "Killed or wounded. Wellington's count includes the missing."), h("dl", { style: { margin: 0 } }, rows), sum, limits);
@@ -95,9 +94,8 @@ window.CracktroDeck.slide({
       ],
       onBeat(n) {
         side.hidden = n === 0; limits.hidden = n === 5; sum.hidden = n < 4;
-        rows.forEach((row, i) => row.toggleAttribute("data-wait", n <= i));
       },
-      volumes, pixel: 4, layers: ["men", "glow"], capacity: { men: 900, glow: 1 },
+      overlay: { el: canvas, draw }, pixel: 4, layers: ["men", "glow"], capacity: { men: 900, glow: 1 },
       paint({ men, glow }, k) {
         men.begin();
         const stay = 1 - smooth(k.raw[1] / .2);
