@@ -65,6 +65,30 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the Belgium close-up keeps the crossroads and villages clear of the captions", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}#flight-of-the-eagle`);
+      const slide = page.locator(".wl-flight-of-the-eagle.active");
+      await slide.locator(".wl-world[data-rendered]").waitFor();
+      for (let i = 1; i <= 5; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+      }
+      await slide.locator(".wl-tag.battle").waitFor();
+      const labels = await slide.locator(".wl-tag:visible, .wl-head, .wl-say").evaluateAll(nodes =>
+        nodes.filter(node => getComputedStyle(node).opacity === "1").map(node => ({ text: node.textContent, ...node.getBoundingClientRect().toJSON() })));
+      for (const place of ["Wellington's ridge", "Genappe", "Houtain-le-Val", "Les Quatre-Bras de Baisy-Thy\nBattle of 16 June", "Ligny"]) {
+        const tag = labels.find(label => label.text === place);
+        assert.ok(tag, place);
+        for (const other of labels) if (other !== tag) {
+          assert.ok(tag.right <= other.left || other.right <= tag.left || tag.bottom <= other.top || other.bottom <= tag.top,
+            `${place} overlaps ${other.text}`);
+        }
+      }
+    } finally { await page.close(); }
+  });
+
   await t.test("the detailed horses fit both cavalry waves", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce" });
     try {
