@@ -1,0 +1,16 @@
+{
+  "id": "freedman-gossett-1989",
+  "type": "article-journal",
+  "title": "Biological reductive dechlorination of tetrachloroethylene and trichloroethylene to ethylene under methanogenic conditions",
+  "author": [
+    { "family": "Freedman", "given": "David L." },
+    { "family": "Gossett", "given": "James M." }
+  ],
+  "container-title": "Applied and Environmental Microbiology",
+  "volume": "55",
+  "issue": "9",
+  "page": "2144–2151",
+  "issued": { "date-parts": [[1989, 9]] },
+  "DOI": "10.1128/aem.55.9.2144-2151.1989",
+  "URL": "https://pmc.ncbi.nlm.nih.gov/articles/PMC203047/"
+}
