@@ -35,10 +35,10 @@ devices: direct-labels
 
 #### Rank
 
-total: 63.2
-scores: thesis 2, arc 2, focus 2, encoding 2, evidence -, voice 2, memorability 1
-fingerprint: 9cce31733801
+total: 89.5
+scores: thesis 3, arc 3, focus 3, encoding 2, evidence -, voice 3, memorability 2
+fingerprint: dc1b5ebae5ae
 rubric: 3
 ranked: 2026-12-23
-why: Boringness 2: the Q fan above a small chain is a neat but predictable diagram card that recurs on bottleneck, tradeoffs and finale; the heading is the paper name.
-fix: Hero contrast metaphor: a strained relay chain against one attention arc snapping across in a stroke; title "One hop replaces a relay race".
+why: Encoding 2: the arc over the relay track maps the idea truthfully but is one still with no step motion.
+fix: Motion carries the change: a baton crawls handoff by handoff while a spark crosses the arc in one jump; title "Self-attention arrives while recurrence is still passing the baton".

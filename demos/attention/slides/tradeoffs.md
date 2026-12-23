@@ -42,10 +42,10 @@ devices: direct-labels
 
 #### Rank
 
-total: 63.6
-scores: thesis 3, arc 2, focus 2, encoding 1, evidence 2, voice 2, memorability 1
-fingerprint: 46e5f68ba894
+total: 79
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 1
+fingerprint: 3d8a00a86ec3
 rubric: 3
 ranked: 2026-12-23
-why: Encoding 1: the quadratic-work tradeoff is carried by Big-O text, not drawn; chain/fan glyphs repeat earlier slides. Evidence 2: omits the paper n<d regime.
-fix: Crossover line-chart recipe: work vs n at fixed d, linear vs quadratic curves crossing at n=d, with the paper typical n<d regime marked; title "Attention is cheaper until the sequence outgrows the model width".
+why: Boringness 2: a textbook crossing-curves chart with a competing text column; the title omits the n = d condition.
+fix: Growing-grid archetype: an n×n attention square balloons against an n×d recurrence strip as a length slider passes n = d; title "Past n = d, attention pairwise work outgrows recurrence".

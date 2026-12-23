@@ -46,10 +46,10 @@ devices: direct-labels
 
 #### Rank
 
-total: 77.3
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 1
-fingerprint: cd7ec83c0a9f
+total: 74.2
+scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 2, memorability 1
+fingerprint: 84c98fa94d57
 rubric: 3
 ranked: 2026-12-23
-why: Boringness 2: a polished boxes-and-arrows pipeline that could be relabelled for any flow; the heading describes the process, not why several heads matter.
-fix: Small multiples of per-head attention over one sentence, each lighting a different word, then the strips snap end to end into Wᴼ; title "Each head reads the sentence for something different".
+why: Boringness 2: a 2×3 grid of word tiles with progress bars fits any comparison; the concatenation strip does not show any projection.
+fix: Small multiples on the sentence: per-head attention arcs over "Robots carry crates", then both outputs slide into one vector feeding a projection; title "Two heads, two readings of the same word".

@@ -47,10 +47,10 @@ docs: references/transformer-paper.json
 
 #### Rank
 
-total: 71.2
-scores: thesis 2, arc 2, focus 3, encoding 3, evidence 2, voice 1, memorability 1
-fingerprint: 258cb2e1b4c6
+total: 79
+scores: thesis 2, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 1
+fingerprint: 741a62fc1adc
 rubric: 3
 ranked: 2026-12-23
-why: Voice 1: captions read the printed BLEU values aloud. Boringness 2: standard paired bars. Evidence 2: no prior-best baseline or BLEU limits.
-fix: Dot-plot/slope recipe on a zoomed BLEU axis with prior published systems as context dots and BLEU limits stated; title "Transformer big beat prior results on both WMT tests".
+why: Boringness 2: a clean but stock benchmark dot plot; the §6 41.0 and Table 2 41.8 labels collide at the ensemble line, and the title covers only the German half.
+fix: Finish-line contrast reveal: the French Big dot slides between 41.8 and 41.0 across the ensemble line with separated labels; title "German is a clear win; on French, the paper own figures split".

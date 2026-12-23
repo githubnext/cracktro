@@ -35,13 +35,13 @@ animation: custom:route-crossing
 
 #### Rank
 
-total: 73.7
-scores: thesis 2, arc 3, focus 2, encoding 2, evidence -, voice 2, memorability 2
-fingerprint: 4eb39f6b768d
+total: 80.7
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence -, voice 2, memorability 2
+fingerprint: cc1d266e1041
 rubric: 3
 ranked: 2026-12-23
-why: Heading is an evocative label; the finding (each app decides what to give up) lives only in the subtitle.
-fix: Hero illustration with one moving mark: walk the laptop into the red shadow as its waveform flattens; title "In the radio shadow, each app decides what to give up".
+why: Encoding 2: the shadow and route map the fading link, but no app is shown giving anything up, and the laptop sits at a mismatched scale over the tower block.
+fix: Metaphor that maps truthfully: as the route enters the rust shadow, three app icons on the laptop each degrade differently; title "Walk into the shadow and three apps each drop something different".
 
 ### Each app pays for the shadow differently {#radio-shadow}
 
@@ -87,13 +87,14 @@ continuity: The opening walk makes the changing link tangible before the next sl
 
 #### Rank
 
-total: 65.2
-scores: thesis 1, arc 2, focus 2, encoding 2, evidence 3, voice 2, memorability 2
-fingerprint: b7f81e74878a
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 6d4b0f773ccf
 rubric: 3
 ranked: 2026-12-23
-why: Thesis 1: "Bandwidth dips and then rebounds" describes the event; the point that apps make different sacrifices is only in the subtitle and captions and is never drawn.
-fix: data-stories §8 before/after contrast with a small-multiples strip of video/web/speech lanes that each lose something different at the 40 KB/s dip; title "One link drops to a third; three apps make three different cuts".
+why: Focus/encoding 2: map, bar strip and two icon rows compete, and the different losses rest on small, similar icon swaps (softer frames vs smaller image) rather than a dominant visual.
+fix: Split-fate small multiples inside the shadow: video visibly drops detail while the page keeps fidelity but arrives late on a clock; title "In the shadow, video gives up detail while the page gives up time".
+
 ### Share the estimate, not the policy {#shared-signal}
 
 #### Summary
@@ -183,12 +184,12 @@ animation: staged-transition
 #### Rank
 
 total: 78.8
-scores: thesis 2, arc 3, focus 2, encoding 3, evidence 2, voice 2, memorability 2
-fingerprint: 89d5d7b4e87b
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 1
+fingerprint: 637fee6fe97d
 rubric: 3
 ranked: 2026-12-23
-why: The action title describes the adapted state, but the opening still shows three oversized baseline payloads. The shared gate, reversed speech direction, and three moving steps explain the split well. The final row highlight dims the other cases, the not-to-scale prototype claim lacks test conditions, and the opening caption overstates the evidence by declaring one knob would fail all three apps.
-fix: Use a staged flow diagram: establish the oversized baseline, then land 'Video and Web send less; speech moves extraction to the laptop.' Restore contrast to all three payloads in the final hold.
+why: Boringness 2: three bordered swimlanes of small icons read as a polished table; final payload pills are identical widths, so labels, not shape, carry cut-bytes vs move-work.
+fix: Pipe-width metaphor: a narrow link pipe where video and web payloads shrink to fit and speech splits so only a thin features strip crosses; title "Two apps shrink the payload; speech moves the work so only features cross".
 
 ### A falling link is slower to detect {#agility}
 
