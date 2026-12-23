@@ -1,3 +1,7 @@
+---
+keywords: live room, phone, participants, serve.mjs, tunnel, audience interaction
+---
+
 # Live room
 
 Run `serve.mjs` in Node.js (no dependencies; optional tunnel) for live phone participation:

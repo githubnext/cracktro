@@ -1,3 +1,7 @@
+---
+keywords: Azure DevOps, ado-aw, agentic pipelines, builds, mining, run history
+---
+
 # Mining Azure DevOps agentic pipelines (ado-aw)
 
 [ado-aw](https://github.com/githubnext/ado-aw) → replace only `gh aw` commands in `default-deck-inventory.md`,

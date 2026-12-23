@@ -1,3 +1,7 @@
+---
+keywords: connectors, SVG icons, diagram builders, HTML cards, aw.lanes, workflow
+---
+
 # Cracktro mechanics: connectors, icons and diagram builders
 
 Part of [Cracktro deck mechanics](mechanics.md).

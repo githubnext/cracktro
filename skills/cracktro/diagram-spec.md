@@ -1,3 +1,7 @@
+---
+keywords: diagram spec, node sizes, labels, fitting, aspect ratio
+---
+
 # Diagram spec
 
 Rules: [diagram-layout.md](diagram-layout.md).

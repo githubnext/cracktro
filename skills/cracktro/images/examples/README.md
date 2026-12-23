@@ -1,3 +1,7 @@
+---
+keywords: Night shift, image examples, demo deck, preview, images
+---
+
 # Night shift
 
 Serve `skills/cracktro/` over HTTP (for example, from the repository root

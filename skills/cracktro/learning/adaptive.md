@@ -1,3 +1,7 @@
+---
+keywords: adaptive learning, policy, learner model, diagnosis, personalization
+---
+
 # Adaptation: design decisions
 
 Design only. No state schemas or algorithm selection.

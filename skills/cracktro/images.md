@@ -1,3 +1,7 @@
+---
+keywords: image direction, shot composition, SVG, raster, photography, framing
+---
+
 # Image direction
 
 For each shot, name what readers would miss in the best image-free version.

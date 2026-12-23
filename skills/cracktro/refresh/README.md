@@ -1,3 +1,7 @@
+---
+keywords: refresh, paths, preview, SKILL_DIR, DECK_DIR, validation
+---
+
 # Refresh paths and preview
 
 Load `SKILL.md` first. From the **host repository root**, set `SKILL_DIR` (`<skill-dir>`) to its absolute

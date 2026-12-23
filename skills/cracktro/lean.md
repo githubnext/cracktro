@@ -1,3 +1,7 @@
+---
+keywords: Lean, formal verification, math, proofs, formulas, correctness
+---
+
 # Verify slide math with Lean
 
 Prove formulas, thresholds, rates, ratios, projections and other derived

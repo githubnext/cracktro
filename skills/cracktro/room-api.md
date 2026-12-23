@@ -1,3 +1,7 @@
+---
+keywords: CracktroRoom, presenter commands, room API, dot input, slide sync
+---
+
 # Live room: `window.CracktroRoom` and presenter commands
 
 Part of [room.md](room.md).

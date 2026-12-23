@@ -1,3 +1,7 @@
+---
+keywords: spatial check, 3D storytelling, camera grammar, depth, flat alternatives
+---
+
 # When space carries the finding
 
 ## Spatial check

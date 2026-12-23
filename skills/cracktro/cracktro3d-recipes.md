@@ -1,3 +1,7 @@
+---
+keywords: Cracktro3D, recipes, spatial questions, hybrid transitions, examples
+---
+
 # Choose by story question
 
 For a queue, risk front, crowd or incident, start with

@@ -1,3 +1,7 @@
+---
+keywords: temporal charts, time series, animation, static charts, research
+---
+
 # Animated charts for temporal data: when to play, when to hold still
 
 **Use playback when motion itself answers the question. Use a persistent chart when the reader must compare moments.** A moving patch is a pattern the eye can follow; a peak that recurred five frames ago is a value the reader must remember. For a talk that asks both questions, show the animation and leave its history on screen.

@@ -1,3 +1,7 @@
+---
+keywords: acronyms, abbreviations, glossary, inline definitions, tooltips
+---
+
 # Inline acronym definitions
 
 - Unfamiliar acronym → highlight first visible use only, deck-wide including reveals. Recheck after reorder.

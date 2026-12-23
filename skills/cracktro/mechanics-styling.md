@@ -1,3 +1,7 @@
+---
+keywords: CSS, styling, syntax highlighting, themes, legibility, audio isolation
+---
+
 # Cracktro mechanics: code, CSS, themes and sound
 
 Part of [Cracktro deck mechanics](mechanics.md).

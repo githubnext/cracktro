@@ -242,7 +242,7 @@ case "$url" in *archive/${sha}.tar.gz) cp ${shellQuote(tarball)} "$out" ;; *) ex
   assert.match(run.stderr, /cracktro: download failed; retry 1\/3/);
   assert.deepEqual(readdirSync(join(repo, ".agents/skills")), ["cracktro"]);
   const installed = readFileSync(join(repo, ".agents/skills/cracktro/SKILL.md"), "utf8");
-  assert.match(installed, /^metadata:\n    github-repo: githubnext\/cracktro\n    github-ref: refs\/tags\/v1\.2\.3\n    github-path: skills\/cracktro\n    github-tree-sha: [0-9a-f]{40}\n---$/m);
+  assert.match(installed, /^metadata:\n    github-repo: githubnext\/cracktro\n    github-ref: refs\/tags\/v1\.2\.3\n    github-path: skills\/cracktro\n    github-tree-sha: [0-9a-f]{40}\n    keywords: .+\n---$/m);
 
   const missing = spawnSync("/bin/sh", ["-c", script], { cwd: repo, encoding: "utf8", env: { ...process.env, PATH: join(dir, "empty") } });
   assert.equal(missing.status, 127);

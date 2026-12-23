@@ -1,3 +1,7 @@
+---
+keywords: brand grid, customer logos, compliance, turnover, CracktroBrandGrid
+---
+
 # Brand Grid
 
 Show scale through third-party logo density and turnover, without captions or numbers by default. Add `engine/brand-grid.js` manually (`window.CracktroBrandGrid`, types `CracktroDeck.BrandGrid` in `engine/runtime.d.ts`); `scaffold.mjs` never copies it. Research every logo before publishing using `.github/skills/brand-guidelines-research/SKILL.md`.

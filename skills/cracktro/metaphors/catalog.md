@@ -1,3 +1,7 @@
+---
+keywords: metaphor catalog, mechanisms, observable, teaching objectives, engine, families
+---
+
 # Visual metaphor catalog
 
 Generated from `metaphors/families/*.json`; regenerate from the skill directory with

@@ -12,7 +12,11 @@ export function renderCatalog() {
   });
   const sockets = Object.entries(operations).map(([name, [inputs, output]]) =>
     `| \`${name}(${inputs.map(type).join(", ")})\` | ${type(output)} |`);
-  return `# Shader catalog
+  return `---
+keywords: shader catalog, operations, presets, GLSL, shader graph
+---
+
+# Shader catalog
 
 Generated from the engine registries with \`node shaders/catalog.mjs\` in the skill directory.
 See [recipes and units](../shaders.md#recipes). Ranges are inclusive per component.

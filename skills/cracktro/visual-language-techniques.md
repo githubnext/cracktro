@@ -1,3 +1,7 @@
+---
+keywords: visualization techniques, encoding, chart types, spatial techniques, custom marks
+---
+
 # Visualization techniques
 
 See [visualization pattern language](visual-language.md) for layers and evidence tags.

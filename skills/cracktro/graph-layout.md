@@ -1,3 +1,7 @@
+---
+keywords: graph layout, routing, MSAGL upgrade, precompute, massive graphs
+---
+
 # Graph layout: choosing, precomputing, upgrading MSAGL
 
 Shared rules: [graph.md](graph.md).

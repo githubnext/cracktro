@@ -1,3 +1,7 @@
+---
+keywords: statistical workers, monteCarlo, inference, bayes, regression, causal, population
+---
+
 # Statistical worker catalog
 
 Generated from `CracktroSim.statistics.catalog`. Regenerate from the skill directory

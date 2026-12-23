@@ -1,3 +1,7 @@
+---
+keywords: PDE, 1D, traffic, differential equations, simulation
+---
+
 # 1D PDE and traffic simulators
 
 ## Declarative 1D PDEs

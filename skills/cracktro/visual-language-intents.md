@@ -1,3 +1,7 @@
+---
+keywords: analytical intents, visual narrative, visualization patterns, questions, taxonomy
+---
+
 # Visualization: analytical intents and narrative patterns
 
 Before implementation, name the subject, evidence and the directed relationship

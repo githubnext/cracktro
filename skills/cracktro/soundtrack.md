@@ -1,3 +1,7 @@
+---
+keywords: soundtrack, game music, action sounds, drum call, playback, audio preview
+---
+
 # Game music and action sounds
 
 **One deck, one infinite tune.** Check uninterrupted playback at idle,

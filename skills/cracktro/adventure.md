@@ -1,3 +1,7 @@
+---
+keywords: adventure design, route, learner journey, mechanism, questions, review
+---
+
 # Adventure design
 
 Run before commissioning slides and on the integrated revision. Keep plans

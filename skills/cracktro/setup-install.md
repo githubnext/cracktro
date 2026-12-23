@@ -1,3 +1,7 @@
+---
+keywords: skill installation, gh skill install, setup, release pin, prerequisites
+---
+
 # Setup: install the skill
 
 Pin reviewed immutable [release](https://github.com/githubnext/cracktro/releases).

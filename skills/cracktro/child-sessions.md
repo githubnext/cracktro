@@ -1,3 +1,7 @@
+---
+keywords: child sessions, coordination, context budget, delegation, parallel work
+---
+
 # Child sessions: keep the coordinator's context small
 
 Creation (`default-deck.md`), remakes (`story-rank.md`), changes/migrations (`update.md`):

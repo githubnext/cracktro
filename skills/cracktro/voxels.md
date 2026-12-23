@@ -1,3 +1,7 @@
+---
+keywords: CracktroVoxels, volume, ray traversal, storage, budgets, snapshots
+---
+
 # CracktroVoxels
 
 Use bounded voxels for sections, layers or spatial populations; prefer

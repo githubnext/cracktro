@@ -1,3 +1,7 @@
+---
+keywords: asset generator, GitHub brand, mascots, companion media, artwork
+---
+
 # Asset generator (GitHub brand assets)
 
 Use `asset-generator` MCP (`asset-generator-mcp`) for official GitHub templates only at authoring time.

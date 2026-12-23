@@ -1,3 +1,7 @@
+---
+keywords: default deck, phase 5, branded theme, skin, favicon
+---
+
 # Default deck phase 5: branded theme and favicon
 
 Theme designer ([default-deck.md](default-deck.md) §Rules):

@@ -1,3 +1,7 @@
+---
+keywords: planar-spatial-morph, 3D, elevation, ridge, tilt, plan view
+---
+
 # What does depth add to a plan?
 
 Use `3d:planar-spatial-morph` for a mapped ridge profile; a line for time series.

@@ -1,3 +1,7 @@
+---
+keywords: instructional principles, prior knowledge, learning objectives, pedagogy, evidence
+---
+
 # Instruction: principle reference
 
 Match objective/prior knowledge. Cite studied conditions only. [Evidence rules](SKILL.md#evidence-rules).

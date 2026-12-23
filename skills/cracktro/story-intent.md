@@ -1,3 +1,7 @@
+---
+keywords: workflow intent, sources, recovery, dossier fields, handoff
+---
+
 # Story stage 1: recover workflow intent
 
 Define success and stage 2 evidence needs in dossier `intent`.

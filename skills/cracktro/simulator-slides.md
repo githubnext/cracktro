@@ -1,3 +1,7 @@
+---
+keywords: simulator slides, CracktroSim.attach, lifecycle, snapshots, onFrame
+---
+
 # Using a simulator from a slide
 
 For idle motion, feed normalized **accepted snapshots** into

@@ -1,3 +1,7 @@
+---
+keywords: MSAGL, benchmarks, workers, performance, DAG, network, timings
+---
+
 # Performance and workers
 
 Historical `@msagl/core` 1.1.25 timings, before 1.1.28 layered ordering/PivotMDS optimizations. Not current limits. Decks → [graph-layout.md](../../graph-layout.md); precompute large graphs.

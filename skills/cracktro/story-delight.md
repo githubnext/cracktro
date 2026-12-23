@@ -1,3 +1,7 @@
+---
+keywords: delight, eleven-star, simulation fit, visualization concepts, story design
+---
+
 # Story stage 6: design for delight
 
 After skin, thesis and beats (`storytelling.md` stage 6): record ≥3 `concepts[]`, selected `metaphor` and data-slide `visualization`.

@@ -1,3 +1,7 @@
+---
+keywords: repository analysis, GitHub research, qualification, evidence collection, lenses
+---
+
 # Analyze a GitHub repository: playbook
 
 `default-deck.md` phases 1–3, repo claims, analysis-only reports: record findings,

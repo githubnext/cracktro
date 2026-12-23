@@ -1,3 +1,7 @@
+---
+keywords: semantic-propagation, 3D, alert spread, adjacency, neighbors, hops
+---
+
 # How far does one alert travel?
 
 Use `3d:semantic-propagation` for adjacency-driven changes; HTML counts or a flat series for totals.

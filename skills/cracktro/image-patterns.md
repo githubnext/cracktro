@@ -1,3 +1,7 @@
+---
+keywords: image patterns, comparison, art direction, visual storytelling, world building
+---
+
 # Image patterns
 
 Search by job, composition, subject or failure. From the skill directory:

@@ -1,6 +1,8 @@
 ---
 name: cracktro-paper
 description: Turn an arXiv identifier, academic URL or local paper into an evidence-linked interactive Cracktro deck with independent scientific review and playtesting.
+metadata:
+    keywords: Paper2Cracktro, research talk, arXiv, academic paper, synthesis, fidelity
 ---
 
 # Paper2Cracktro

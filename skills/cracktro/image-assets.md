@@ -1,3 +1,7 @@
+---
+keywords: image assets, local files, validation, loading, provenance
+---
+
 # Local image assets
 
 Follow [image direction](images.md) and the [safety checks](content-rules.md#image-safety)

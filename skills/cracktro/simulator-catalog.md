@@ -1,3 +1,7 @@
+---
+keywords: simulator catalog, model selection, clock, replay, reference models
+---
+
 # Simulator model catalog
 
 Design the slide first with [simulation/SKILL.md](simulation/SKILL.md).

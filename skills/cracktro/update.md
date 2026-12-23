@@ -1,5 +1,6 @@
 ---
 description: "Cracktro update playbook: new release, product changes, data refresh, all checks green, Story Rank re-run, before/after captures in PR."
+keywords: update, upgrade, release notes, usage scan, data refresh, before and after
 ---
 
 # Update an existing Cracktro

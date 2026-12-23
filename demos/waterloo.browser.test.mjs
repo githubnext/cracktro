@@ -176,6 +176,23 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("rain keeps moving during a held Waterloo night step", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
+    try {
+      await page.goto(`${url}#night-of-rain`);
+      await page.locator(".wl-night-of-rain.active .wl-world[data-rendered]").waitFor();
+      const rain = { x: 180, y: 80, width: 300, height: 240 };
+      const before = await page.screenshot({ clip: rain });
+      await page.waitForTimeout(750);
+      assert.ok(!before.equals(await page.screenshot({ clip: rain })), "rain froze while the first camp beat was held");
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+      const held = await page.screenshot({ clip: rain });
+      await page.waitForTimeout(750);
+      assert.ok(!held.equals(await page.screenshot({ clip: rain })), "rain froze after advancing a step");
+    } finally { await page.close(); }
+  });
+
   await t.test("only the sky keeps moving above the completed Lion’s Mound", async () => {
     const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 960, height: 540 } });
     try {
@@ -347,7 +364,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
         }
         if (slide.id === "la-butte-du-lion" && step === 3) {
-          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 degrés.*41 mètres/);
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 marches.*41 mètres/);
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*machines volantes à ailes fixes/);
         }
         if (slide.id === "flying-ambulances" && step === 4) {

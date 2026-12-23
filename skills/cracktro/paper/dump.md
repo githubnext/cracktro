@@ -1,3 +1,7 @@
+---
+keywords: PDF extraction, paper dump, passages, evidence, readers, figures
+---
+
 # Read a PDF once, check evidence in context
 
 Before independent [Paper2Cracktro](SKILL.md) research → private index.

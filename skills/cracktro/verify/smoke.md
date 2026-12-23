@@ -1,3 +1,7 @@
+---
+keywords: smoke test, static host, standalone archive, deployment, handoff
+---
+
 # Static-host smoke check
 
 Needs no docs framework, build, layout file or host test suite. From the

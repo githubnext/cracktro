@@ -1,3 +1,7 @@
+---
+keywords: ambient motion, idle animation, gesture, binding, timing, reduced motion
+---
+
 # Ambient motion
 
 [Directed scenes](art-direction.md) reject ambient motion on evidence, labels,
@@ -7,6 +11,10 @@ During holds, let a mascot breathe, a cloud drift or a motor shake. Keep
 the main action clear with **Q** pressed. Freeze text, code, tables, data
 marks, axes, measurements, precision diagrams and camera. Never count
 decoration as a step, interaction, simulation or liveness evidence.
+
+For custom-painted 3D atmosphere, read the independent ambient clock from
+`frame.ambientTime` rather than the stepped `frame.t`. This keeps rain, smoke
+or clouds moving during holds without advancing the narrated or measured scene.
 
 ## One property
 

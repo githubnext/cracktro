@@ -1,3 +1,7 @@
+---
+keywords: checkpoint, restart, resume, child sessions, recovery
+---
+
 # Child sessions: checkpoint and restart
 
 ## Checkpoint and restart

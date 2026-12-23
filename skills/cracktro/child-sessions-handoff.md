@@ -1,3 +1,7 @@
+---
+keywords: handoff, child sessions, worktree, shared checkout, subagents, image transfer
+---
+
 # Child sessions: delivering inputs and the shared-checkout fallback
 
 ## Isolated child handoff
