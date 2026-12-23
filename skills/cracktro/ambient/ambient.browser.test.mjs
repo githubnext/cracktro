@@ -21,6 +21,16 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   const url = `http://127.0.0.1:${server.address().port}/ambient/examples/`;
+  await page.addInitScript(() => {
+    window.audioStarts = 0;
+    for (const type of [OscillatorNode, AudioBufferSourceNode]) {
+      const start = type.prototype.start;
+      type.prototype.start = function (...args) {
+        window.audioStarts++;
+        return start.apply(this, args);
+      };
+    }
+  });
   await page.goto(url);
   const active = page.locator(".slide.active");
   const next = () => page.keyboard.press("Alt+ArrowRight");
@@ -39,10 +49,20 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
     await page.emulateMedia({ reducedMotion: "no-preference" });
   }
   await compare(".art svg");
+  const music = active.getByRole("button", { name: /Music/ });
+  assert.equal(await page.evaluate(() => window.audioStarts), 0);
+  await music.click();
+  await page.waitForFunction(() => window.audioStarts >= 3);
+  assert.equal(await music.getAttribute("aria-pressed"), "true");
   await page.keyboard.press("ArrowRight");
   await active.locator('[data-cr-ambient][style*="--ambient-strength: 0;"]').first().waitFor();
+  await page.waitForFunction(() => window.audioStarts >= 7);
   await next();
   await compare(".art[data-rendered] canvas");
+  // Only the pad pair restarts: the air bed crosses the cut and the reveal was a single glass dyad.
+  assert.equal(await page.evaluate(() => window.audioStarts), 9);
+  await page.keyboard.press("m");
+  assert.equal(await music.getAttribute("aria-pressed"), "false");
   await next();
   await active.getByText("0 busy / 0 waiting").waitFor();
   await page.keyboard.press("ArrowRight");
@@ -69,6 +89,7 @@ test("ambient studies: live and still pixels, queue steps, export and instanced 
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 25000 }),
     share.getByRole("button", { name: "Download PDF" }).click()]);
   assert.match((await readFile(await download.path())).toString("latin1"), /\/Type \/Pages \/Kids \[[^\]]+\] \/Count 4\b/);
+  assert.equal(await page.evaluate(() => window.audioStarts), 9);
   await page.goto(`${url}?bench#gpu-1000`);
   await compare(".art[data-rendered] canvas");
   assert.deepEqual(errors, []);
