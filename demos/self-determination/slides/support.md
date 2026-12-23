@@ -52,11 +52,10 @@ docs: references/ryan-deci-2000.json
 
 #### Rank
 
-total: 87.7
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 2, memorability 2
-fingerprint: a68a1ca5c85e
-review: 76b45ee1-e8d3-4944-bb82-15caa744b2e4
+total: 91.2
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence -, voice 3, memorability 2
+fingerprint: 16a5fcef2c40
 rubric: 3
-ranked: 2026-12-22
-why: The pinned form makes the unchanged task tangible across the three supports. The speech bubbles compete for attention, but the caveat in captions is useful.
-fix: Direct labels: add Choose how, See how, and Work together beside the psychology terms. Title: Keep the task fixed; change what helps.
+ranked: 2026-12-23
+why: The same clipboard makes three distinct supports concrete. The final receipt is legible but its reply is small; narration adds the ownership question and a non-measurement caveat rather than only repeating actions. Times and the citation year are not evidence data.
+fix: Give Sam’s reply more visual weight and directly label acknowledgment and ownership. Title: Keep the handover fixed; change the support.

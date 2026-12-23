@@ -41,3 +41,13 @@ devices: direct-labels
   claim: The paper compares the constant maximum path length and quadratic per-layer complexity of self-attention.
   locator: table 1
   display: footer
+
+#### Rank
+
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 8972e45d199e
+rubric: 3
+ranked: 2026-12-23
+why: The nested grids and one-hop arc make the contrast sketchable; the first reveal introduces several labels at once. Explicitly dense, unmasked hypothetical pair counts are not measured runtime or unlabeled synthetic data.
+fix: Direct-label query rows and key columns. Title: Doubling context quadruples dense score pairs, not path length.
