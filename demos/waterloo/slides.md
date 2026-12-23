@@ -68,7 +68,7 @@ docs: refresh/claims.md
 
 #### Summary
 
-Band header (road): follow the return from Elba and the rain that delayed the first attack.
+Band header (road): follow Napoleon into exile, back to France and on to the rain that delayed the first attack.
 
 #### Keywords
 
@@ -77,11 +77,51 @@ Elba, Belgium, weather
 #### Captions
 
 - How did an emperor with 1,100 men get here, and why is he late?
-- Start on Elba. Watch what happens to the soldiers sent to stop you.
+- First, how did you lose the throne?
 
 #### Visualization
 
 slide-type: header
+
+### From Corsica to the throne to Elba {#before-elba}
+
+#### Summary
+
+Napoleon Bonaparte, born on Corsica in 1769, rose from artillery officer to victorious general in Italy. A coup in 1799 made him First Consul. He crowned himself emperor in 1804. After the retreat from Russia and defeat at Leipzig, Allied armies entered Paris in 1814. Napoleon abdicated and went into exile on Elba. France kept the Banque de France, the lycée system and the Civil Code.
+
+#### Keywords
+
+Napoleon Bonaparte, Corsica, First Consul, Banque de France, lycées, Civil Code, Russia, Leipzig, Elba
+
+#### Captions
+
+- You are Napoleon Bonaparte. Your guns help win the battle for Toulon. The French army makes you a general at just 24. After your victories in Italy, you help seize power in Paris.
+- Even before you crown yourself, your government sets up the Bank of France and state secondary schools. The Civil Code gives France one law for matters like marriage and property.
+- You retreat from Russia in 1812 and lose at Leipzig the next year. In 1814 your enemies enter Paris. You give up the throne. They send you to Elba.
+
+#### Visualization
+
+slide-type: concept
+techniques: timeline
+
+#### Bibliography
+
+- ref: museums-victoria-napoleon
+  role: supporting
+  claim: Corsican birth, artillery career, Italian command, 1799 coup, First Consul, emperor, retreat from Russia, defeat at Leipzig, fall of Paris and exile on Elba.
+- ref: whe-napoleon
+  role: supporting
+  claim: Promotion to general at 24 after Toulon, victories in Italy in 1796–97 and self-coronation in 1804.
+- ref: nam-leipzig
+  role: supporting
+  claim: The coalition defeated Napoleon at Leipzig in 1813 and pursued him into France in 1814.
+- ref: napoleon-org-institutions
+  role: supporting
+  claim: The Banque de France (1800), state lycées for boys (1802) and national Civil Code (1804).
+
+#### Evidence
+
+docs: refresh/claims.md
 
 ### You retake France in twenty days {#flight-of-the-eagle}
 
