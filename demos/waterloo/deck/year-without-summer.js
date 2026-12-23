@@ -162,7 +162,7 @@ window.CracktroDeck.slide({
               const size = (1.5 + hash(i, 3) * 1.3) * wet;
               ash.at(FIELD + (hash(i, 1) - .5) * 11, 11.2 + hash(i, 2) * 1.8, (hash(i, 4) - .5) * 7).box(0, 0, 0, size, size * .8, size, shade(C.smokeDark, .5 + hash(i, 6) * .3));
             }
-            rain(drops, k.t, { cx: FIELD - .5, cz: 0, y: 1, amount: wet, count: 260, size: 11, top: 10, color: C.steel });
+            rain(drops, k.ambientTime, { cx: FIELD - .5, cz: 0, y: 1, amount: wet, count: 260, size: 11, top: 10, color: C.steel });
           }
         }
         ash.end(); glow.end(); drops.end();
