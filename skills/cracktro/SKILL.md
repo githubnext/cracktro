@@ -127,7 +127,9 @@ user. Explicit user direction overrides mined assumptions.
 
 ## Construction gates
 
-Before calling a deck complete, in order, even for an unpublished demo:
+Before calling a deck complete, in order, even for an unpublished demo. Start
+and update the [generation report](story-rank-procedure.md#generation-report)
+throughout; track completion separately from Pages publishing.
 
 1. Public repository: at least one measured data story with a committed `refresh/<slug>.md`
    plan; keep source excerpts distinct from measured figures. Optional live data:
@@ -141,10 +143,11 @@ Before calling a deck complete, in order, even for an unpublished demo:
    **90/100 or higher**; check it separately using the [finale gate](story-rank-procedure.md#finale-gate).
    Also require and report full-deck liveness
    ([story-rank.md](story-rank.md#deck-liveness)); revise quiet stretches even when the score distribution passes.
-   A requested higher score is an acceptance threshold, not a score to supply: give each failing slide
-   at most three remake rounds, each with a revision, fresh integrated extraction and independent review.
-   If it still misses after three rounds, keep its latest version unchanged and report the miss; do not
-   waive the threshold or call it passing. Missing browser or reviewer evidence blocks the gate;
+   A requested higher score is an acceptance threshold, not a score to supply.
+   Use one [three-round refinement budget](story-rank-procedure.md#bounded-refinement) for all
+   Rank gates. Redesign stalled slides around a different concept
+   instead of repeatedly polishing them. On exhaustion, preserve the deck and report the unmet gates;
+   do not waive them or call the deck complete. Missing browser or reviewer evidence blocks the gate;
    never invent scores or substitute `score --store` or `--no-rank` for the procedure.
 3. `story/check.mjs` and the evidence check. `--no-rank` is a reported opt-out, not a passing
    Rank gate; `story/rank.mjs signals` checks stored-rank freshness.
