@@ -900,6 +900,39 @@
     "type": "article-journal"
   },
   {
+    "URL": "https://ageofrevolution.waterlooassociation.org.uk/200-object/drum-of-the-1st-foot-guards/",
+    "author": [
+      {
+        "literal": "Age of Revolution, Waterloo Association"
+      }
+    ],
+    "id": "age-of-revolution-drum",
+    "title": "Drum of the 1st Foot Guards",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://collection.nam.ac.uk/detail.php?acc=1975-05-7-1",
+    "author": [
+      {
+        "literal": "National Army Museum"
+      }
+    ],
+    "id": "nam-hougoumont-gate",
+    "title": "The gate at Hougoumont",
+    "type": "webpage"
+  },
+  {
+    "URL": "https://www.ulricofengland.com/prodshow/Waterloo_Medal__42nd_Regtimrnt_of_Foot__Drummer__Engraved_Style_/b001280.html",
+    "author": [
+      {
+        "literal": "Ulric of England"
+      }
+    ],
+    "id": "ulric-james-watt",
+    "title": "Waterloo Medal, 42nd Regiment of Foot, Drummer, Engraved Style",
+    "type": "webpage"
+  },
+  {
     "URL": "https://catalogue.bnf.fr/ark:/12148/cb44919678j",
     "author": [
       {
@@ -1029,17 +1062,6 @@
     ],
     "id": "napoleonic-archive-waterloo",
     "title": "Battle of Waterloo 1815",
-    "type": "webpage"
-  },
-  {
-    "URL": "https://collection.nam.ac.uk/detail.php?acc=1975-05-7-1",
-    "author": [
-      {
-        "literal": "National Army Museum"
-      }
-    ],
-    "id": "nam-hougoumont-gate",
-    "title": "The gate at Hougoumont",
     "type": "webpage"
   },
   {

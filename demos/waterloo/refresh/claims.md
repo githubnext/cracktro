@@ -118,6 +118,9 @@ the battle disagree, most of all about times.
 
 ## Three orders on one drum (`#read-the-drums`)
 
+- [Waterloo Association, Drum of the 1st Foot Guards](https://ageofrevolution.waterlooassociation.org.uk/200-object/drum-of-the-1st-foot-guards/): at least one drummer was 14. The 304 British drummers averaged 25; about one in ten was under 16. Do not generalise those figures to the French army.
+- [National Army Museum, Defence of Hougoumont](https://collection.nam.ac.uk/detail.php?acc=1975-05-7-1): the account of the drummer spared after the north gate closed gives no exact age.
+- [Ulric of England, James Watt’s Waterloo medal](https://www.ulricofengland.com/prodshow/Waterloo_Medal__42nd_Regtimrnt_of_Foot__Drummer__Engraved_Style_/b001280.html): the catalogue describes his papers. He was 14 **at enlistment**, not at Waterloo.
 - [BnF, *Instruction des tambours et diverses batteries de l'ordonnance*](https://catalogue.bnf.fr/ark:/12148/cb44919678j), “Note(s)”: cahier 1 lists L'Assemblée; cahier 2 lists La Marche and La Charge. The catalogue identifies printed notation, not a performance at Waterloo.
 - [1754 instructions, text and translation](https://drumminaround.com/wp-content/uploads/2026/01/1754_instruction-des-tambours-et-diverses-batteries-de-lordonnance.pdf), paragraph beginning “On doit toujours observer la même cadence”: one second per ordinary step, half a second for the charge. These are footfalls, not stroke counts or proof of the 1815 tempo.
 - The buttons and grid use the original `assembly`, `march` and `charge` motifs in `score.js` at the deck's 100 bpm. A held roll continues across subsequent empty squares. No period score has been transcribed.
