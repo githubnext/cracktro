@@ -8859,6 +8859,7 @@
       if (config.sound && !!on === !!sfx.muted) {
         if (temporary && soundtrack) soundtrack.setMuted(!on);
         else sfx.toggle();
+        if (!temporary && on && !readingMode && slides[cur]?.techno) sfx.techno(slides[cur].techno);
         paintSound();
         if (sfx !== SILENT) dispatchEvent(new CustomEvent("cracktro:sound", { detail: { on: !sfx.muted } }));
       }
@@ -14167,6 +14168,7 @@
           removeEventListener("click", unlockScore, true);
           if (sfx.muted) return;
           sfx.unlock?.();
+          if (slides[cur]?.techno) sfx.techno(slides[cur].techno);
           soundtrack.player?.refresh();
         };
         addEventListener("keydown", unlockScore, true);

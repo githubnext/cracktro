@@ -29,10 +29,12 @@ Next, open `#feature-orbital-loom`. Follow the pulses through the MSAGL
 diagram as the point clouds change shape. The routes are laid out once;
 the diagram and the sculpture share the slide's animation clock.
 
-**Shuttle** starts on the first click or keypress unless muted. Listen for
-the chip lead answering itself over bass and kick. Hold, skip a band or
-go back: the tune keeps playing. The Build band adds a ratchet on the same
-beat. At `#feature-orbital-loom`, `--form` fades out the sphere's low C,
+The built-in **techno** bed plays on the opener and on the branching
+workflow slide (`#feature-sound-and-skins`). The score resumes when you leave.
+Sound starts on the first click or keypress unless muted. **Shuttle** keeps
+the syncopated bass and kick without a high lead. Hold, skip a band or go
+back: the groove keeps its place. The Build band adds a ratchet on the same beat.
+At `#feature-orbital-loom`, `--form` fades out the sphere's low C,
 leaves G at the trefoil, then brings in a higher D for the galaxy.
 At `#sound-is-data`, step to play named effects over the tune. Press **M**
 or click the speaker to mute both. Silent skins still suppress the music.

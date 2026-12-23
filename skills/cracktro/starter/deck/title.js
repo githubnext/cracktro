@@ -90,6 +90,7 @@ window.CracktroDeck.slide({
     return {
       id: "title",
       group: "intro",
+      techno: .2,
       graph: enabled ? { ...intro.graph, tracks: intro.tracks } : undefined,
       stepNav: true,
       enter: dir => paint(dir < 0 ? beats.length : 0),
