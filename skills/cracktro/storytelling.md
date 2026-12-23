@@ -29,7 +29,7 @@ Plan the [band adventure](adventure.md) before assigning scenes. Cover purpose, 
 | 8 | Editorial review | `story-review.md` | `review` |
 
 - Ledger → thesis → metaphor. Contradiction → revisit earlier stage.
-- Stage 5: choose a [skin](theme-skins.md) that reinforces the story and suits its topic, audience and presentation setting, including a named conference. Create only if none fits (`theme-design.md`). Preserve evidence and meaning. For an existing deck, inherit its skin unless the user asks for a deck-wide change; never choose a different skin per slide. For new default decks hand direction to the theme designer for repository branding.
+- Stage 5: choose a [skin](theme-skins.md) that reinforces the story and suits its topic, audience and presentation setting, including a named conference. For a new talk without a clear fit or brand, use the [project-name fallback](theme-skins.md#choosing-a-skin). Create a custom skin only when the shipped looks cannot meet the brief (`theme-design.md`). Preserve evidence and meaning. For an existing deck, inherit its skin unless the user asks for a deck-wide change; never choose a different skin per slide. For new default decks hand direction to the theme designer for repository branding.
 - New default: deck research → [independent pitches](story-pitches.md) once → architect drafts thesis/arc →
   [metaphor scout](metaphors.md#scout-metaphors-for-the-story) tests band simulations → phase 4 gate.
   Producers still explore per-slide concepts.

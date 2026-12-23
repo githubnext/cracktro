@@ -74,7 +74,7 @@
       chalkboard: window.CracktroDeck.skins.chalkboard,
       koka: window.CracktroDeck.skins.koka,
     },
-    skin: "github",
+    skin: "%SKIN%",
     type: {
       sans: '"Mona Sans", -apple-system, "Segoe UI", sans-serif',
       mono: '"Monaspace Neon", ui-monospace, Menlo, monospace',

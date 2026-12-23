@@ -18,6 +18,8 @@
     prog: [0],
   };
   window.CracktroDeck.create({
+    skins: window.CracktroDeck.skins,
+    skin: "%SKIN%",
     width: 1920,
     height: 1080,
     css,
