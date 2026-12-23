@@ -1,8 +1,10 @@
 import { StepRise } from "./StepRise.js";
 import { PointCloud } from "./PointCloud.js";
+import { Ambient } from "./Ambient.js";
 
 /** All definitions are trusted source modules. Documents select names, never URLs. */
 export const operators = {
+  Ambient,
   StepRise,
   PointCloud,
   Layer: {

@@ -24,6 +24,7 @@ export function compile(graph, tracks, registry = operators) {
     fail("stillMs", "Expected nonnegative still time");
   if (!Array.isArray(graph?.slides) || !graph.slides.length) fail("slides", "Expected nonempty slide list");
   const docs = record(graph?.operators) ? graph.operators : {};
+  let ambientRoot;
   function binding(source, path) {
     if (typeof source !== "string") return fail(path, "Expected a binding string");
     if (source.startsWith("track:")) {
@@ -41,6 +42,12 @@ export function compile(graph, tracks, registry = operators) {
       continue;
     }
     const def = registry[spec.op], children = [], bindings = [], context = [], animated = [];
+    if (def === operators.Ambient) {
+      if (ambientRoot || !Array.isArray(graph.slides) || graph.slides.at(-1)?.root !== id ||
+          graph.slides.slice(0, -1).some(s => s?.root === id) || spec.context !== undefined)
+        fail(path, "Use one Ambient batch as the final root");
+      ambientRoot = id;
+    }
     def.validate?.(spec, tracks, (field, message) => fail(`${path}.${field}`, message));
     for (const key of ["params", "inputs", "bind", "context"])
       if (spec[key] !== undefined && !record(spec[key])) fail(`${path}.${key}`, "Expected object");
@@ -62,6 +69,7 @@ export function compile(graph, tracks, registry = operators) {
       else if (type === "layer" ? typeof value !== "string" : !Array.isArray(value)) fail(at, `Expected ${type}`);
       else for (const child of [value].flat()) {
         if (typeof child !== "string" || !Object.hasOwn(docs, child)) fail(at, `Unknown input ${child}`);
+        else if (docs[child]?.op === "Ambient") fail(at, "Ambient must be a root, not a child");
         else if (children.includes(child)) fail(at, `Duplicate layer ${child}`);
         else children.push(child);
       }

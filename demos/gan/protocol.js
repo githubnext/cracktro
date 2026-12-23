@@ -15,7 +15,7 @@
  *   {op:"styleStatic",id:NodeId,name:string,value:string} |
  *   {op:"canvas",id:NodeId,width:number,height:number}
  * )} Op
- * @typedef {{slot:number,id:NodeId,prop:`--${string}`}} SlotDef
+ * @typedef {{slot:number,id:NodeId,prop:`--${string}`,ambient?:string}} SlotDef
  * @typedef {(
  *   {type:"patch",layoutVersion:LayoutVersion,ops:Op[],slots:SlotDef[]} |
  *   {type:"frame",layoutVersion:LayoutVersion,t:number,values:Float32Array} |
@@ -23,8 +23,8 @@
  * )} ToUI
  * @typedef {(
  *   {type:"init",transport:"sab"|"transfer",sab?:SharedArrayBuffer,timeOrigin:number} |
- *   {type:"load",graph:GraphDoc,tracks:TrackDoc} |
- *   {type:"tick",t:number,frameDuration:number} | {type:"seek",t:number,steps?:number[]} |
+ *   {type:"load",graph:GraphDoc,tracks:TrackDoc,channels?:string[]} |
+ *   {type:"tick",t:number,frameDuration:number} | {type:"seek",t:number,steps?:number[],ambientTime?:number|null,signals?:Record<string,number>} |
  *   {type:"play"} | {type:"pause"} | {type:"input",kind:string,data:unknown} |
  *   {type:"canvasReady",id:NodeId,canvas:OffscreenCanvas} | {type:"returnBuffer",buffer:ArrayBuffer}
  * )} ToWorker

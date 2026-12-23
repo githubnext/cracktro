@@ -28,8 +28,14 @@ The fast and full suites generate the configured demo. The demo's voice track li
 (layout `voice: starter-voice`); the scaffold copies it into `demo/voice/`.
 CI does not check the starter track's synchronization; run
 `node skills/cracktro/tts/voice.mjs check` manually to compare it with the captions.
-Delete `demo/` to regenerate
-the demo after a starter change. When adding a captioned starter slide or changing
+Run `node .github/scripts/recompile-decks.mjs` to refresh the bundled decks from
+the current checkout. It scaffolds the tutorial in `demo/` and the minimal and
+light previews in `out/cracktro-starters/` if missing, then uses the skill's
+[`update.mjs`](skills/cracktro/update.md#runtime-only-refresh) to refresh existing
+previews and local runtime copies in `demos/`. Gallery decks still load the
+shared runtime; the command does not edit their slides, HTML, or captions.
+Delete the affected generated preview to regenerate it after a starter source
+change. When adding a captioned starter slide or changing
 its captions, rebuild the affected clip and commit it with the updated voice index
 as described in [voice.md](skills/cracktro/voice.md#voice-folder-outside-the-deck).
 Performance test files are named `perf.test.mjs` or `*.perf.test.mjs` and belong

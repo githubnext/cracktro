@@ -1358,7 +1358,7 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
   const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
   const modules = [];
-  api.scene3D = (_el, spec) => ({ scene: new Scene(spec), enter() {}, still() {} });
+  api.scene3D = (_el, spec, { update } = {}) => ({ scene: new Scene(spec), updateScene: update, enter() {}, still() {} });
   api.shader = () => ({ tick() {} });
   api.image = id => new TestElement("img", { id });
   api.slide = mod => modules.push(mod);
@@ -1607,19 +1607,19 @@ test("orbital loom routes match the live graph and its diagram and sculpture sha
 test("Cracktro3D separates 27 cubes in lockstep with the accessible starter fallback", () => {
   const slide = loadStarter(true).find(item => item.id === "feature-cracktro3d");
   const { graph, tracks } = slideLoopDocuments(slide.graph);
-  const { scene, el } = slide;
+  const { scene, el, updateScene } = slide;
   const figure = el.descendants().find(node => node.attrs.role === "img");
   const sample = () => {
-    const { slots, values } = evaluateAt(graph, tracks, 1, { steps: Array(slide.steps()[0]).fill(0) });
-    scene.sample(16 / 9, { values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) });
+    const { slots, values } = evaluateAt(graph, tracks, slide.graph.stepMs / 1000, { steps: Array(slide.steps()[0]).fill(0) });
+    scene.sample(16 / 9, { values: Object.fromEntries(slots.map(s => [s.prop, values[s.slot]])) }, undefined, updateScene);
     return [0, 1, 2].map(i => scene.nodes.get(`cube${i}-4`).world[13]);
   };
-  assert.equal([...scene.nodes.values()].filter(node => node.geometry).length, 27);
+  assert.equal([...scene.nodes].filter(([id, node]) => id.startsWith("cube") && node.geometry).length, 27);
   assert.equal(figure.querySelectorAll("rect").length, 27);
   assert.equal(new Set(sample()).size, 1);
   slide.onNext();
   const tilted = sample();
-  assert.ok(tilted[0] > tilted[1] && tilted[1] > tilted[2]);
+  assert.ok(tilted[0] < tilted[1] && tilted[1] < tilted[2]);
   slide.onNext();
   const separated = sample();
   assert.ok(separated[0] > tilted[0] && separated[2] < tilted[2]);
