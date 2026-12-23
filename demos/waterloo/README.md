@@ -92,8 +92,10 @@ panels; an empty notes container does not displace them.
   Cannon smoke hides a flag, drums signal an attack and a courier carries a written order.
 - [`two-battles-at-once`](deck/two-battles-at-once.js) leaves the depleted
   reserve in view while you compare two possible starting times.
-- [`hour-by-hour`](deck/hour-by-hour.js) follows the clock, then shows all
-  ten events in order. The final overview spaces events evenly, not by duration.
+- [`hour-by-hour`](deck/hour-by-hour.js) pairs the timeline with a voxel minimap.
+  The animation graph drives one clock for the cards and the schematic army
+  movements, including rewind and autoplay. The final overview spaces all ten
+  events evenly, not by duration.
 - [`La Butte du Lion`](deck/la-butte-du-lion.js) shows the low ridge of 1815
   before workers carry baskets of soil uphill and shovel it into place.
   A steady drum gives way to a slow tribute

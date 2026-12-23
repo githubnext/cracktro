@@ -53,6 +53,26 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("the timeline minimap follows the battle clock in both directions", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
+    try {
+      await page.goto(`${url}#hour-by-hour`);
+      const field = page.locator(".slide.active .hour-field .wl-world[data-rendered]");
+      await field.waitFor();
+      const at = async time => {
+        await page.waitForFunction(t => document.querySelector(".slide.active .hour-clock")?.textContent === t, time);
+        return field.screenshot();
+      };
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight");
+      const battery = await at("13:00");
+      await page.keyboard.press("ArrowRight");
+      assert.ok(!battery.equals(await at("13:15")), "the Prussians did not appear");
+      await page.keyboard.press("ArrowLeft");
+      assert.ok(battery.equals(await at("13:00")), "rewinding did not restore the earlier formations");
+    } finally { await page.close(); }
+  });
+
   await t.test("the firing line shifts between orders until motion is disabled", async () => {
     const page = await browser.newPage({ reducedMotion: "no-preference", viewport: { width: 1920, height: 1080 } });
     try {

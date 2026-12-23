@@ -1336,7 +1336,7 @@ docs: refresh/claims.md
 
 #### Summary
 
-A timeline of the battle, hour by hour, from about 11:30 to about 21:30. Every event names the side that acts. Every time is an estimate, and the slide says so.
+A timeline of the battle, hour by hour, from about 11:30 to about 21:30. A voxel minimap shows the French attacks, the Prussian approach from the right and the Allied advance. The formations illustrate movement, not troop counts or exact positions. Every time is an estimate.
 
 #### Keywords
 
