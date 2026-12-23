@@ -92,12 +92,20 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
   function demo(name, id, listen, quietIds, path = `demos/${name}`) {
     return t.test(name, async t => {
       const url = `http://127.0.0.1:${server.address().port}/${path}/`;
+      // Gallery decks always load their score muted; skill examples offer it only at ?score=1.
+      const gallery = path.startsWith("demos/");
       await withDeckPage({ url, browser }, async (page, slides) => {
-        await page.keyboard.press("m");
-        assert.equal(await page.locator(".cr-score-button").count(), 0);
-        await speakerButton(page);
+        if (gallery) {
+          assert.equal(await page.getByRole("button", { name: "Score", exact: true }).count(), 1);
+          await speakerButton(page, false);
+        } else {
+          await page.keyboard.press("m");
+          assert.equal(await page.locator(".cr-score-button").count(), 0);
+          await speakerButton(page);
+        }
         const count = await walkSlides(page, slides, { async visit() {
-          assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().available), false);
+          assert.deepEqual(await page.evaluate(() => (({ available, on }) => ({ available, on }))(CracktroDeck.deck().soundState())),
+            gallery ? { available: true, on: false } : { available: false, on: false });
         } });
         t.diagnostic(`Silent traversal: ${slides.length} slides, ${count} states`);
       });
@@ -105,7 +113,7 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       const page = await browser.newPage();
       t.after(() => page.close());
       page.setDefaultTimeout(7500);
-      await page.goto(`${url}?score=1#${id}`);
+      await page.goto(`${url}${gallery ? "" : "?score=1"}#${id}`);
       await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
       assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreBlockedBySkin), false);
       const button = page.getByRole("button", { name: "Score", exact: true });

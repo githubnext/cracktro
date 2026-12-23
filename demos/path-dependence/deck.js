@@ -37,13 +37,12 @@
     grid: [174, 184, 207, .024, .08], accent: ["#ffb547", "#63e0d0", "#ff7a5c"], cell: 44, ang: 0, prog: [.03],
   };
   // One Strand: four scattered notes become simultaneous alternatives in the urn.
-  const offer = new URLSearchParams(location.search).get("score") === "1";
   const soundtrack = {
     seed: 2009, bpm: 72, key: "D", scale: "dorian",
     motifs: { choices: { degrees: [10, 5, 7, null, 1] } },
   };
   window.CracktroDeck.create({
-    sound: offer && window.CracktroDeck.synth({ soundtrack }),
+    sound: window.CracktroDeck.synth({ soundtrack }),
     scoreButton: true,
     scheme: "dark",
     width: 1920,

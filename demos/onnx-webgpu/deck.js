@@ -1,5 +1,3 @@
-const scoreEnabled = new URLSearchParams(location.search).get("score") === "1";
-
 // Return Path: the prompt's two stacked fifths become the motor and its
 // handoff. Both wind down as the benchmark replaces the mechanism.
 function factorySound() {
@@ -26,7 +24,7 @@ function factorySound() {
 }
 
 window.CracktroDeck.create({
-  sound: scoreEnabled && factorySound(),
+  sound: factorySound(),
   scoreButton: true,
   animationLoops: 1,
   solo: { intro: "The token factory", attention: "Attention", recurrence: "GatedDeltaNet", draft: "Speculative decoding", finale: "Field notes" },

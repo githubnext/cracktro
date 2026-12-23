@@ -11,8 +11,8 @@ node skills/cracktro/serve.mjs --dir demos/attention --serve . --port 0
 ```
 
 The page loads the checkout's shared `skills/cracktro/engine/runtime.js`, so
-serve the repository root. Add `?score=1` to offer the optional score; it
-stays silent until you press M or the Score button.
+serve the repository root. The optional score stays silent until you press M,
+the speaker or the Score button.
 
 Use the right and left arrow keys to advance and reverse slide steps. Use
 Alt+arrow to move directly between slides. The bibliography links to the

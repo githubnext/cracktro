@@ -23,17 +23,15 @@ changed route and explains it with a factory analogy; the second shows the
 reported measurement. The diagrams are illustrations, not GPU simulations.
 Reduced-motion viewers see the complete diagram at each step.
 
-**Return Path** is an optional soundtrack. Add `?score=1` before the slide
-hash, then click **Score** or press **M** to start or mute it. The ordinary
-URL has no score. A short plucked phrase follows the factory output and
+**Return Path** is an optional soundtrack. It starts muted; click the
+speaker or **Score**, or press **M**, to start or mute it. A short plucked phrase follows the factory output and
 returns as two glass notes at the exit. On the attention and GatedDeltaNet
 slides, a second pitch joins the motor as the new route hands off its work.
 Both fade out for the benchmark. The two side-by-side comparisons and the
 ontology stay silent.
 
 The slide experiences own the factory and reveal graphs and the local score
-layers. The same `?score=1` gate controls both the synth and those layers;
-the shared band music stays in `deck.js`.
+layers. The synth and shared band music stay in `deck.js`.
 
 The deck uses the shared Cracktro engine from this checkout and doesn't change
 the repository's generated starter demo. [Slide notes and captions](slides.md)

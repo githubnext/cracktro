@@ -125,12 +125,11 @@
     };
     return { h, s, text, label, rect, line, dot, trace, art, frameArt, plot, reveal, graph, slide, plotMark, sea };
   };
-  const scored = new URLSearchParams(location.search).get("score") === "1";
   const sea = {
     mean: { instrument: "drone", notes: [57], gain: .017 },
     breeze: { instrument: "air", cutoff: 640, gain: .012 },
   };
-  const sound = scored && window.CracktroDeck.synth({ soundtrack: {
+  const sound = window.CracktroDeck.synth({ soundtrack: {
     seed: 1992, bpm: 60, key: "D", scale: "dorian",
     motifs: { spells: { degrees: [null, 9, 1, 9, 1] } },
   } });

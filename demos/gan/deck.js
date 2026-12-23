@@ -47,7 +47,6 @@
   // Two inks: a print room in F Dorian. A dry F–D sixth and its inverted reply
   // become two sustained inks. Their levels follow the generator, not D's verdict.
   // Collapse takes one away; the judge's arithmetic and the paper audit get silence.
-  const scored = new URLSearchParams(location.search).get("score") === "1";
   const press = { instrument: "air", gain: .006, cutoff: 540 };
   const inks = {
     circles: { instrument: "pad", notes: [53], pan: -.32, cutoff: 610,
@@ -67,7 +66,7 @@
     width: 1920,
     height: 1080,
     scheme: "dark",
-    sound: scored && window.CracktroDeck.synth({ soundtrack }),
+    sound: window.CracktroDeck.synth({ soundtrack }),
     scoreButton: true,
     css,
     autoStep: false,
