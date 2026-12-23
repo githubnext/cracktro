@@ -17,15 +17,30 @@ window.WaterlooArmies = (() => {
   });
 
   class Brush extends V.Brush {
+    begin() {
+      this.rankIndex = 0;
+      return super.begin();
+    }
+
     /** pose: shoulder, aim, charge, lie, down. `phase` is distance walked, so marching is a function of position. */
     soldier(x, y, z, yaw, { army = "french", pose = "shoulder", phase = 0, scale = .72, lod = 1, hat = true } = {}) {
       const a = armies[army];
       if (pose === "lie") this.at(x, y + .12 * scale, z, yaw, scale, Math.PI / 2); else this.at(x, y, z, yaw, scale);
       const step = Math.sin(phase * 7) * .12;
-      if (lod) {
-        this.box(-.09, .18, step, .13, .36, .15, a.legs).box(.09, .18, -step, .13, .36, .15, a.legs);
-        this.box(0, .55, 0, .36, .4, .24, a.coat).box(0, .82, .01, .2, .17, .2, C.skin);
-      } else this.box(0, .19, 0, .3, .38, .18, a.legs).box(0, .62, 0, .36, .5, .26, a.coat);
+      if (lod) this.box(-.09, .18, step, .13, .36, .15, a.legs).box(.09, .18, -step, .13, .36, .15, a.legs);
+      else this.box(0, .19, 0, .3, .38, .18, a.legs);
+      const index = this.rankIndex++;
+      if (this.breath && pose !== "lie" && pose !== "down") {
+        // Seed by drawing order, not moving coordinates. Pivot the kit and torso together at the belt.
+        const seed = hash(index), t = this.breath.time;
+        const cycle = t * (1.4 + .5 * hash(index, 1)) + seed * 2 * Math.PI;
+        const dip = .012 * (1 - Math.cos(cycle)) * this.breath.strength;
+        const lean = (pose === "aim" ? .022 : .055) * Math.sin(t * .93 + seed * 13) * this.breath.strength;
+        const offset = .36 * scale * Math.sin(lean);
+        this.at(x - this.s * offset, y - dip * scale, z - this.c * offset, yaw, scale, lean);
+      }
+      if (lod) this.box(0, .55, 0, .36, .4, .24, a.coat).box(0, .82, .01, .2, .17, .2, C.skin);
+      else this.box(0, .62, 0, .36, .5, .26, a.coat);
       if (hat) this.box(0, (a.tall ? 1.06 : .97) + (lod ? 0 : .02), 0, a.tall ? .3 : .24, a.tall ? .4 : .2, a.tall ? .28 : .24, a.hat);
       if (lod > 1) {
         this.box(0, .56, .125, .1, .38, .02, C.white).box(0, .5, -.17, .28, .24, .12, a.pack);
