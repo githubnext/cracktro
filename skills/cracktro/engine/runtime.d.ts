@@ -589,9 +589,9 @@ declare namespace CracktroDeck {
   type SoundtrackCue = { step: number } | { beat: number } | { row: number } |
     { source: `--${string}`; above: number; hysteresis?: number; cooldown?: number };
   interface SoundtrackLayer {
-    instrument: "chip" | "bass" | "kick" | "pad" | "air" | "drone" | "bloom" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical";
+    instrument: "chip" | "bass" | "kick" | "pad" | "air" | "drone" | "bloom" | "pluck" | "glass" | "bell" | "pulse" | "texture" | "mechanical" | "tambour";
     notes?: number[];
-    /** A phrase, or alternatives from quiet to busy when bound to intensity. */
+    /** A phrase, or alternatives from quiet to busy when bound to intensity. `tambour` reads degrees 1-5 as drum strokes. */
     motif?: string | string[];
     transpose?: number;
     gain?: number;
@@ -599,6 +599,8 @@ declare namespace CracktroDeck {
     pan?: number;
     everyBars?: number;
     beats?: number;
+    /** Seconds a repeating part plays behind the grid, 0-.05: a second drummer. */
+    delay?: number;
     /** Join the running deck grid instead of starting a repeating part at local entry. */
     sync?: "deck";
     probability?: number;
