@@ -1,0 +1,70 @@
+{
+  "revision": "67cc40816a2ee38e29a46e44a8ca5bf01d91eb33",
+  "author": "pelikhan",
+  "reviewers": [
+    "ce64b0ff-f297-4c33-ac23-c433f970974a",
+    "1fdd44c7-3b23-4d5e-8091-242ea68c97ab",
+    "0bc32dc6-1f6a-4c14-a4e7-70cde52cd5eb",
+    "72ef2696-3739-4551-a839-4b81d49d3aaa",
+    "0ac6bd1f-88ed-4e7d-a291-0b85bfb301ee",
+    "3a89b650-c6da-4cc1-9f4d-48ab83eb253c",
+    "c48a9a28-d557-46bf-a736-dee4acecca23"
+  ],
+  "inputFingerprint": "25514d201fa9b368debae480ad5e3add2fd59dfc4c013ef6ab56ef9613aa1f74",
+  "ranked": 8,
+  "min": 80.7,
+  "median": 87.2,
+  "below": [],
+  "belowTarget": [
+    "title",
+    "four-loops",
+    "lookalikes"
+  ],
+  "missing": [],
+  "liveness": {
+    "content": 7,
+    "simulations": 1,
+    "animations": 7,
+    "data": 1,
+    "live": 7,
+    "longestQuiet": [],
+    "chartFailures": [],
+    "bands": [
+      {
+        "id": "hook",
+        "content": 1,
+        "simulations": 0
+      },
+      {
+        "id": "path",
+        "content": 2,
+        "simulations": 1
+      },
+      {
+        "id": "loops",
+        "content": 2,
+        "simulations": 0
+      },
+      {
+        "id": "escape",
+        "content": 1,
+        "simulations": 0
+      },
+      {
+        "id": "finale",
+        "content": 1,
+        "simulations": 0
+      }
+    ],
+    "inertBands": [],
+    "complete": true,
+    "pass": true,
+    "revision": "67cc40816a2ee38e29a46e44a8ca5bf01d91eb33"
+  },
+  "errors": [],
+  "finale": {
+    "id": "no-loop-no-path",
+    "score": 91.2
+  },
+  "pass": true
+}
