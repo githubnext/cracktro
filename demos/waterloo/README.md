@@ -40,7 +40,11 @@ The flat resources in `locales/` cover slide prose, captions, controls and scene
 descriptions. Source matching preserves the shared English slide code, including
 dynamic text; keep the resource keys and named placeholders aligned when editing.
 Scaffold rejects missing translations or stale review evidence in
-`localization.lock.json`. After reviewing changed slide prose and captions, run
+`localization.lock.json`. Follow the
+[two-session quality process](../../skills/cracktro/localization.md#required-two-session-quality-process):
+have a separate session assess and improve the French against the English,
+including changed slide prose, captions and the register of 1815. Integrate its
+corrections and record the review outcome before running
 `node skills/cracktro/scaffold.mjs --root demos/waterloo --accept-localization en --accept-localization fr`
 from the repository root, then `--validate-sources`. The review includes
 `deck.js`, `deck/`, `stage.js` and the canonical `slides.md`.

@@ -1044,7 +1044,7 @@ Create, sync, or stage a Cracktro deck; existing talk files are preserved.
   --sync-scripts      Sync slide tags to slides.md order and add tags for detected page modules
   --validate-sources  Validate existing talk files without scaffolding
   --accept-localization LOCALE
-                      Record review of this locale against current sources (repeatable; no translation)
+                      Record locale review after a second-session quality pass (repeatable; no translation)
   --stage OUT_DIR     Validate, refresh engine/meta, and build into a new directory (no starter)
                       Handwritten index.html: see setup-build.md, Required metadata hooks
                       (optional: --base PATH, --page PATH, --page-url URL, --site ORIGIN)

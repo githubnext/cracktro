@@ -83,7 +83,7 @@ export function checkLocalizations(deck) {
   const lock = readReview(deck);
   const stale = Object.entries(current.locales).filter(([locale, value]) =>
     lock.locales[locale]?.sourceHash !== value.sourceHash || lock.locales[locale]?.messagesHash !== value.messagesHash).map(([locale]) => locale);
-  if (stale.length) throw new Error(`cracktro: localization: stale or unreviewed locales: ${stale.join(", ")}. Update their resources, then run scaffold.mjs --accept-localization LOCALE for each reviewed locale.`);
+  if (stale.length) throw new Error(`cracktro: localization: stale or unreviewed locales: ${stale.join(", ")}. Update their resources, complete a second-session translation quality review, then run scaffold.mjs --accept-localization LOCALE for each reviewed locale.`);
 }
 
 /** Acknowledge only explicitly reviewed locales; never rewrite resources or bless other locales. */

@@ -288,12 +288,16 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /vous suivez Wellington par Genappe/);
         }
         if (slide.id === "the-last-island" && step === 6) {
-          assert.match(await page.locator(".slide.active .wl-line").textContent(), /À Longwood, vous dictez vos mémoires/);
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /À Longwood House, vous dictez vos mémoires/);
           assert.match(await page.locator(".slide.active .wl-description").textContent(), /Vue rapprochée à Sainte-Hélène/);
         }
         if (slide.id === "la-butte-du-lion" && step === 3) {
           assert.match(await page.locator(".slide.active .wl-line").textContent(), /226 degrés.*41 mètres/);
-          assert.match(await page.locator(".slide.active .wl-description").textContent(), /aérostats.*machines volantes/);
+          assert.match(await page.locator(".slide.active .wl-description").textContent(), /montgolfières.*machines volantes à ailes fixes/);
+        }
+        if (slide.id === "flying-ambulances" && step === 4) {
+          assert.match(await page.locator(".slide.active .wl-line").textContent(), /lord Uxbridge.*anecdote/i);
+          assert.match(await page.locator(".slide.active .wl-source").textContent(), /scie.*amputer lord Uxbridge/i);
         }
         if (slide.id === "one-cube-ten-men" && step === 4) {
           const labels = await page.locator(".slide.active .wl-tag:visible").allTextContents();
