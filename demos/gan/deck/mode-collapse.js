@@ -121,12 +121,15 @@ window.CracktroDeck.slide({
       "Different latent inputs now all make circles. The real target is unchanged, and the blind judge guesses for 50 percent accuracy. Realistic circles still omit the diamond category, half of the target probability mass.",
       "The real target is still half circles and half diamonds, and the same collapsed generator only makes circles. The optimal judge assigns one third probability of real to a circle and one to a diamond. Calling circles fake and diamonds real gives 75 percent hard-label accuracy on balanced draws.",
     ];
+    let mix;
     return {
       el, group: "limits", stepNav: true,
+      ambientInputs: () => mix,
       ...stepper(2, {
         el,
         describe: descriptions.slice(1),
         onStep(i) {
+          mix = { "--ink-a": [.5, 1, 0][i], "--ink-b": i === 0 ? .5 : 0 };
           stage.dataset.collapsed = i === 0 ? "no" : "yes";
           stage.dataset.judgeBeat = i;
           stage.setAttribute("aria-label", descriptions[i]);
