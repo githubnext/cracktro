@@ -12,6 +12,8 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+## v0.11.4
+
 - Localization review writes now use `localization.lock.json` version 2.
   Upgrade scaffold and CI together before renewing reviews. Version 1 locks
   remain readable. Integrations should use `checkLocalizations` instead of
