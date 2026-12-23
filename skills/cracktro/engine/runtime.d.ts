@@ -3084,6 +3084,8 @@ interface Window {
   /** UAS explorer (engine/uas-explorer.js); engine/uas-modules.js registers the built-in views and tracks. */
   CracktroUASExplorer?: CracktroDeck.UASExplorer.API;
   CracktroDeck: CracktroDeck.API;
+  CracktroCaptions?: CracktroDeck.Config["captions"];
+  CracktroVoice?: CracktroDeck.Config["voice"];
   CracktroImages?: { assets: readonly CracktroDeck.ImageAsset[] };
   /**
    * Namespaced diagnostic logger (debug.js beside runtime.js). The runtime loads it only when debugging is requested

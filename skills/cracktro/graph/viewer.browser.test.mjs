@@ -16,11 +16,11 @@ const PRE = Graph.layoutSync(msagl(), SMALL, { direction: "LR" });
 const CLUSTERED = Graph.layoutSync(msagl(), JSON.parse(file("./clusters-example.json")), { direction: "LR" });
 const FILES = new Map([
   ["/runtime.js", file("../engine/runtime.js")],
-  ["/msagl.js", file("../engine/msagl.js")],
-  ["/graph.js", file("../engine/graph.js")],
+  ["/shared/msagl.js", file("../engine/msagl.js")],
+  ["/shared/graph.js", file("../engine/graph.js")],
   ["/pre.json", JSON.stringify(PRE)],
   ["/pre.cgl", Buffer.from(Graph.encodeLayout(PRE))],
-  ["/assets/avatars/ducky.jpg", readFileSync(new URL("../engine/assets/avatars/ducky.jpg", import.meta.url))],
+  ["/shared/assets/avatars/ducky.jpg", readFileSync(new URL("../engine/assets/avatars/ducky.jpg", import.meta.url))],
   ["/avatar.svg", '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#ff0000"/></svg>'],
 ]);
 const EV = { kind: "issue", title: "Tracking issue", lines: ["Ship it"], first: 1, href: "https://github.com/o/r/issues/1" };
@@ -33,7 +33,7 @@ const HTML = `<!doctype html><meta charset="utf-8">
 // Count main-thread MSAGL: the page must never define it.
 Object.defineProperty(window, "msagl", { set() { window.__msaglOnPage = true; }, get() { return undefined; }, configurable: true });
 </script>
-<script src="/runtime.js"></script><script src="/graph.js"></script>`;
+<script src="/runtime.js"></script><script src="/shared/graph.js"></script>`;
 
 const chrome = findChrome();
 test("the graph viewer lays out in a worker, renders SVG and WebGL with CracktroDeck.h, searches, and reuses only fresh precomputed layouts", {
@@ -349,7 +349,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
         mv.destroy();
         const sv = G.view(document.getElementById("n"), ml, { renderer: "svg" }), mona = ml.nodes.find(x => x.id === "mona");
         const monaT = [...sv.el.querySelectorAll(".cg-t")].find(t => t.textContent === "Mona");
-        out.svgMedia = { patterns: sv.el.querySelectorAll("pattern image").length, filled: sv.el.querySelectorAll('.cg-n[style*="url("]').length, icons: sv.el.querySelectorAll(".cg-i").length,
+        out.svgMedia = { patterns: sv.el.querySelectorAll("pattern image").length, mascot: !!sv.el.querySelector('image[href$="/shared/assets/avatars/ducky.jpg"]'), filled: sv.el.querySelectorAll('.cg-n[style*="url("]').length, icons: sv.el.querySelectorAll(".cg-i").length,
           dashed: sv.el.querySelectorAll(".cg-n.cg-ev").length, below: +monaT.getAttribute("y") > mona.y + mona.h / 2 };
         sv.focus(["pr"], { neighbors: true, animate: false });
         out.svgMedia.lit = sv.el.querySelectorAll(".cg-i.on").length;
@@ -432,7 +432,7 @@ test("the graph viewer lays out in a worker, renders SVG and WebGL with Cracktro
     assert.deepEqual(r.mouse,
       { click: { captured: false, drag: false }, pan: { drag: true, moved: true }, released: { drag: false, still: true } },
       "a click on empty space never captures the mouse; a pan starts on movement and stops once the button is up");
-    assert.deepEqual(r.svgMedia, { patterns: 3, filled: 3, icons: 2, dashed: 1, below: true, lit: 2 }, "SVG fills image nodes with patterns, draws Octicons, dashes evidence nodes and puts media labels below");
+    assert.deepEqual(r.svgMedia, { patterns: 3, mascot: true, filled: 3, icons: 2, dashed: 1, below: true, lit: 2 }, "SVG fills image nodes with patterns, draws Octicons, dashes evidence nodes and puts media labels below");
     assert.deepEqual(r.light, { node: true, overlay: "rgb(255, 255, 255)", find: "rgba(230, 234, 239, 0.933)" }, "full screen draws WebGL nodes, the overlay and the search in the theme current when it opens");
     assert.equal(r.msaglOnPage, false, "MSAGL must only run in the layout worker");
   } finally {

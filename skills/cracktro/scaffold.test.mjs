@@ -56,6 +56,21 @@ function fixture(t) {
   return dir;
 }
 
+test("--typecheck checks a shared deck with installed declarations and reports slide errors", t => {
+  if (spawnSync("tsc", ["--version"]).error?.code === "ENOENT") return t.skip("requires tsc on PATH");
+  const root = fixture(t);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: talk\nserve: .\nruntime: shared\n---\n");
+  const run = () => spawnSync(process.execPath, [SCAFFOLD, "--minimal", "--typecheck"], { cwd: root, encoding: "utf8" });
+  const valid = run();
+  assert.equal(valid.status, 0, valid.stdout + valid.stderr);
+  assert.ok(!existsSync(join(root, "talk/runtime.d.ts")));
+  writeFileSync(join(root, "talk/deck/title.js"), '/** @type {number} */ const count = "wrong";\n');
+  const invalid = run();
+  assert.equal(invalid.status, 1);
+  assert.match(invalid.stdout + invalid.stderr, /title\.js\(1,\d+\): error TS2322/);
+});
+
 test("source validation requires existing deck files and rejects symlinks", t => {
   const dir = fixture(t);
   const deck = join(dir, "website/static/cracktro");
@@ -1047,6 +1062,30 @@ test("scaffold groups repeated roots by runtime and keeps each page's own depend
   assert.equal(page(demo), html);
 });
 
+test("scaffold checks later roots before writing a shared runtime consumer", t => {
+  const root = fixture(t);
+  const consumer = join(root, "gallery");
+  mkdirSync(join(consumer, ".github"), { recursive: true });
+  writeFileSync(join(consumer, LAYOUT), "---\ndeck: .\nserve: ..\nruntime: ../starter\n---\n");
+  mkdirSync(join(root, ".github"));
+  const reject = (layout, error) => {
+    writeFileSync(join(root, LAYOUT), `---\ndeck: starter\n${layout}\n---\n`);
+    const result = spawnSync(process.execPath, [
+      SCAFFOLD, "--root", consumer, "--root", root, "--title", "Set", "--minimal",
+    ], { cwd: root, encoding: "utf8" });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, error);
+    assert.deepEqual(readdirSync(consumer), [".github"]);
+  };
+  reject("serve: starter\nruntime: elsewhere", /runtime must be a relative directory inside serve/);
+  reject("people: invalid", /layout people/);
+  assert.ok(!existsSync(join(root, "starter")));
+  mkdirSync(join(root, "starter"));
+  symlinkSync(consumer, join(root, "starter/fonts"), "junction");
+  reject("serve: .", /symbolic links: fonts/);
+  assert.deepEqual(readdirSync(join(root, "starter")), ["fonts"]);
+});
+
 test("a runtime reference never creates or refreshes another deck's engine without its owner", t => {
   const root = fixture(t);
   mkdirSync(join(root, ".github"));
@@ -1093,6 +1132,50 @@ test("switching to a shared runtime cleans verified copies and preserves custom 
   assert.doesNotMatch(run(), /removed \d+ local runtime/);
 });
 
+test("a shared deck keeps slide-relative worker models and standalone host modules local", t => {
+  const root = fixture(t);
+  const dir = join(root, "gallery");
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: gallery\nserve: .\nruntime: starter\n---\n");
+  const run = () => execFileSync(process.execPath, [SCAFFOLD, "--minimal", "--title", "Host"], { cwd: root });
+  run();
+  writeFileSync(join(dir, "deck/title.js"), `
+    const model = new URL("../physics2d.js", document.currentScript.src).href;
+    const other = new URL("../plot.js", runtimeBase);
+    import("./graph.js");
+  `);
+  writeFileSync(join(dir, "deck.js"), 'import { createLoop } from "./loop.js";');
+  run();
+  for (const file of ["physics2d.js", "loop.js", "applier.js", "protocol.js", "worker/index.js", "worker/runtime.js",
+    "worker/validate.js", "worker/tracks.js", "worker/expression.js", "migrations/index.js", "operators/Ambient.js"]) {
+    assert.deepEqual(readFileSync(join(dir, file)), readFileSync(join(ENGINE_DIR, file)), file);
+  }
+  for (const file of ["runtime.js", "pdf.js", "fonts", "plot.js", "graph.js", "sim.js", "knobs.js"]) {
+    assert.ok(!existsSync(join(dir, file)), file);
+  }
+});
+
+test("runtime-only refreshes slide imports and their dependencies without replacing local helpers", t => {
+  const root = fixture(t);
+  const dir = join(root, "gallery");
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: gallery\nserve: .\nruntime: starter\n---\n");
+  mkdirSync(join(dir, "deck"), { recursive: true });
+  const html = '<script src="../starter/runtime.js"></script><script src="./deck/title.js"></script>';
+  writeFileSync(join(dir, "index.html"), html);
+  writeFileSync(join(dir, "scenes.js"), "// authored helper");
+  writeFileSync(join(dir, "deck/title.js"), "import('../shaders.js'); import('../scenes.js');");
+  writeFileSync(join(dir, "shaders.js"), "// stale");
+  writeFileSync(join(dir, "shader-program.js"), "// stale dependency");
+  execFileSync(process.execPath, [SCAFFOLD, "--runtime-only"], { cwd: root });
+  for (const file of ["shaders.js", "shader-program.js", "shader-presets.js", "shader-graph.js"]) {
+    assert.deepEqual(readFileSync(join(dir, file)), readFileSync(join(ENGINE_DIR, file)), file);
+  }
+  assert.equal(readFileSync(join(dir, "index.html"), "utf8"), html);
+  assert.equal(readFileSync(join(dir, "scenes.js"), "utf8"), "// authored helper");
+  assert.ok(!existsSync(join(dir, "cracktro3d.js")));
+});
+
 test("shared runtime cleanup does not follow a symlink into another deck", t => {
   const root = fixture(t);
   mkdirSync(join(root, ".github"));
@@ -1117,14 +1200,66 @@ test("staging a shared deck restores local engine links without changing the sou
   const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, ...args], { cwd: root });
   run("--minimal", "--title", "Shared", "--with", "sim");
   run("--sync-scripts");
-  const source = readFileSync(join(root, "site/talk/index.html"), "utf8");
+  const index = join(root, "site/talk/index.html");
+  writeFileSync(join(root, "site/talk/scenes.js"), "// authored scene");
+  const source = readFileSync(index, "utf8").replace('<script defer src="../sim.js"></script>', '$&\n    <script defer src="./scenes.js"></script>');
+  writeFileSync(index, source);
   assert.equal(source.match(/src="\.\.\/sim\.js"/g)?.length, 1);
   assert.ok(!existsSync(join(root, "site/talk/sim.js")));
   run("--stage", "dist");
   const html = readFileSync(join(root, "dist/talk/index.html"), "utf8");
   assert.match(html, /src="\.\/runtime\.js"[\s\S]*src="\.\/sim\.js"/);
+  assert.match(html, /src="\.\/scenes\.js"/);
+  assert.equal(readFileSync(join(root, "dist/talk/scenes.js"), "utf8"), "// authored scene");
   assert.ok(existsSync(join(root, "dist/talk/knobs.js")));
   assert.equal(readFileSync(join(root, "site/talk/index.html"), "utf8"), source);
+});
+
+test("explicit engine tags migrate to the shared runtime while authored scripts stay local", t => {
+  const root = fixture(t);
+  const dir = join(root, "gallery");
+  const owner = join(root, "starter");
+  for (const [base, layout] of [[root, "deck: gallery\nserve: ."], [owner, "deck: ."]]) {
+    mkdirSync(join(base, ".github"), { recursive: true });
+    writeFileSync(join(base, LAYOUT), `---\n${layout}\n---\n`);
+  }
+  const run = () => execFileSync(process.execPath, [SCAFFOLD, "--root", root, "--root", owner, "--minimal"], { cwd: root });
+  run();
+  const index = join(dir, "index.html");
+  const tags = ["kinetic", "room", "scenes"].map(name => `<script defer src="./${name}.js"></script>`).join("\n");
+  writeFileSync(index, readFileSync(index, "utf8").replace('<script defer src="./runtime.js"></script>', `$&\n${tags}`));
+  writeFileSync(join(dir, "kinetic.js"), "// stale engine");
+  writeFileSync(join(dir, "scenes.js"), "// authored scene");
+  writeFileSync(join(root, LAYOUT), "---\ndeck: gallery\nserve: .\nruntime: starter\n---\n");
+  run();
+  run();
+  const html = readFileSync(index, "utf8");
+  assert.match(html, /src="\.\.\/starter\/kinetic\.js"[\s\S]*src="\.\.\/starter\/room\.js"[\s\S]*src="\.\/scenes\.js"/);
+  for (const file of ["kinetic.js", "room.js"]) assert.ok(existsSync(join(owner, file)), file);
+  assert.ok(!existsSync(join(owner, "scenes.js")));
+  assert.equal(readFileSync(join(dir, "scenes.js"), "utf8"), "// authored scene");
+
+  writeFileSync(join(dir, "scenes.js"), readFileSync(join(ENGINE_DIR, "scenes.js")));
+  run();
+  assert.match(readFileSync(index, "utf8"), /src="\.\.\/starter\/scenes\.js"/);
+  assert.ok(existsSync(join(owner, "scenes.js")));
+});
+
+test("--dir rebases existing shared scripts in staging and in place without a runtime layout", t => {
+  const root = fixture(t);
+  mkdirSync(join(root, ".github"));
+  writeFileSync(join(root, LAYOUT), "---\ndeck: demo\nserve: .\nurl: https://example.org/talk/\n---\n");
+  const run = (...args) => execFileSync(process.execPath, [SCAFFOLD, "--dir", "demos/talk", ...args], { cwd: root });
+  run("--minimal", "--with", "sim");
+  const index = join(root, "demos/talk/index.html");
+  const shared = readFileSync(index, "utf8").replace(/src="\.\/(runtime|sim)\.js"/g, 'src="../../demo/$1.js"');
+  writeFileSync(index, shared);
+  run("--stage", "dist", "--page-url", "https://example.org/talk/");
+  const local = /src="\.\/runtime\.js"[\s\S]*src="\.\/sim\.js"/;
+  assert.match(readFileSync(join(root, "dist/talk/index.html"), "utf8"), local);
+  assert.equal(readFileSync(index, "utf8"), shared);
+  run();
+  assert.match(readFileSync(index, "utf8"), local);
 });
 
 test("scaffold rejects a shared runtime outside the served tree before seeding", t => {
@@ -1516,13 +1651,17 @@ function loadStarter(reducedMotion = false, testSound = {}) {
   const node = options => Object.assign(new TestElement("g"), { options });
   const aw = { icons: { github: ["M0 0Z"] }, agent: node, developer: node, maintainer: node, box: node, crew: () => ({ el: new TestElement("div"), reset() {}, tick() {} }) };
   const evidence = cfg => Object.assign(new TestElement("button", { class: "cr-evb" }), { cfg });
-  const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence, lazyEngine: () => ({}) };
+  const api = { skins: BUILTIN_SKINS, synth: () => testSound, create: value => (config = value), reducedMotion: () => reducedMotion, aw, evidence,
+    lazyEngine: () => ({ enter() {}, leave() {} }) };
   const modules = [];
   api.scene3D = (_el, spec, { update } = {}) => ({ scene: new Scene(spec), updateScene: update, enter() {}, still() {} });
   api.shader = () => ({ tick() {} });
   api.image = id => new TestElement("img", { id });
   api.slide = mod => modules.push(mod);
-  const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: { documentElement: new TestElement("html"), createElementNS: (_namespace, tag) => new TestElement(tag) }, URL, location: { href: "https://example.test/deck/" },
+  const context = { window: { CracktroDeck: api, CracktroMeasurements }, CracktroDeck: api, CracktroPlot, document: {
+    documentElement: new TestElement("html"), createElementNS: (_namespace, tag) => new TestElement(tag),
+    querySelector: selector => selector === 'script[src$="/runtime.js"]' ? { src: "https://example.test/shared/runtime.js" } : null,
+  }, URL, location: { href: "https://example.test/deck/" },
     AbortController, console: { warn: (...args) => starterWarnings.push(args) } };
   for (const [, source] of starterSlideFiles()) runInNewContext(source, context);
   runInNewContext(starterDeck("Test"), context);

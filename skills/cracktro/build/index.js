@@ -6,7 +6,7 @@ import { findLayoutRoot, LAYOUT, loadLayout } from "./layout.js";
 import { injectSlideMetadata, loadSlides, renderCaptions, renderReading, shortLink, syncNoScript } from "./slides.js";
 import { inspectDeck, inspectImageBundle } from "./deck.js";
 import { aggregateBibliography, writeBibliography } from "./bibliography.js";
-import { blockOntologySource, checkOntologyAssets, checkOntologyOutput, loadOntology, syncOntology } from "./ontology.js";
+import { blockOntologySource, checkOntologyOutput, checkPublishedOntologyAssets, loadOntology, syncOntology } from "./ontology.js";
 
 export { aggregateBibliography, checkBibliography, loadRegistry } from "./bibliography.js";
 
@@ -97,6 +97,7 @@ export function resolveBuildOptions(options = {}) {
     shortUrl: shortLink(options.shortUrl ?? layout?.shortUrl ?? ""),
     slidesFile: resolve(root, options.slides ?? layout?.slides ?? join(deck, "slides.md")),
     ontology: deck === layout?.deck ? layout.ontology : undefined,
+    runtime: deck === layout?.deck ? layout.runtime : undefined,
     indexFile: join(deck, "index.html"),
     outDir: resolve(root, options.outDir ?? "dist"),
   };
@@ -127,7 +128,7 @@ export function createBuild(options = {}) {
     if (resolve(indexFile) === resolve(config.indexFile)) throw new Error("cracktro: outDir must not overwrite the source deck");
     checkOntologyOutput(output);
     const result = render(await readFile(indexFile, "utf8"), join(output, config.page));
-    if (result.ontology) checkOntologyAssets(join(output, config.page));
+    if (result.ontology) checkPublishedOntologyAssets(output, join(output, config.page), config);
     inspectImageBundle(join(output, config.page), new Set(result.slides.map(s => s.id)), config.deck);
     await writeFile(indexFile, result.html);
     await writeFile(captionsFile, result.captions);

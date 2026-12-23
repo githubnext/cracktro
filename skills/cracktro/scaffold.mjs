@@ -29,6 +29,7 @@ import { isMain } from "./is-main.mjs";
 // repository root or the OS temp folder. No layout and no --dir is an error:
 // the layout differs per repository, so it is discovered, never assumed.
 import { copyFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -270,22 +271,50 @@ export function copyOntologyAssets(dir) {
 }
 
 const pageModules = ["sim", "plot", "measurements", "art-direction", "voxels"];
-const pageScripts = new Set(["runtime.js", ...pageModules.map(name => `${name}.js`)]);
+const pageScripts = new Set(["runtime", ...pageModules, "kinetic", "room", "quiz", "repotown"].map(name => `${name}.js`));
+const scriptPrefix = html => /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
 
-// A local helper such as Waterloo's scenes.js can share a name with a lazy engine.
-function moduleSources(html) {
-  if (!/<script\b[^>]*\ssrc=["']\.\.?\/[^"']+\/runtime\.js["']/i.test(html)) return html;
+// scenes.js is also a documented page script, but Waterloo has its own file of that name.
+function localEngineScript(file, dir) {
+  if (file !== "scenes.js") return pageScripts.has(file);
+  if (!dir) return false;
+  const local = join(dir, file);
+  checkNoSymlinkAncestors(dir, local);
+  return !existsSync(local) || readFileSync(local).equals(readFileSync(join(ENGINE_DIR, file)));
+}
+
+function moduleSources(html, dir) {
+  const current = scriptPrefix(html);
+  if (!current) return html;
   return html.replace(/<script\b[^>]*\ssrc=["']\.\/([^"']+\.js)["'][^>]*>/gi, (tag, file) =>
-    ENGINE.includes(file) && !pageScripts.has(file) ? "" : tag);
+    (current !== "./" || file === "scenes.js") && ENGINE.includes(file) && !localEngineScript(file, dir) ? "" : tag);
 }
 
 // The deck's authored sources that decide its optional modules: index.html, deck.js and deck/<id>.js.
-export const deckSources = dir =>
+const deckSourceFiles = dir =>
   [join(dir, "index.html"), join(dir, "deck.js"), ...(existsSync(join(dir, "deck")) ? readdirSync(join(dir, "deck")).filter(file => file.endsWith(".js")).map(file => join(dir, "deck", file)) : [])]
-    .filter(file => existsSync(file))
+    .filter(file => existsSync(file));
+
+const tools = process.env.CRACKTRO_LSP_TOOLS;
+const compiler = tools && resolve(tools, "node_modules/typescript/bin/tsc");
+
+function typecheckDeck(dir) {
+  const files = deckSourceFiles(dir).filter(file => file.endsWith(".js"));
+  if (!files.length) throw new Error(`no deck JavaScript found in ${dir}`);
+  const args = ["--noEmit", "--allowJs", "--checkJs", "--target", "ES2022", "--module", "ESNext",
+    "--lib", "ES2022,DOM,DOM.Iterable", join(ENGINE_DIR, "runtime.d.ts"), ...files];
+  const result = compiler && existsSync(compiler) ? spawnSync(process.execPath, [compiler, ...args], { stdio: "inherit" })
+    : spawnSync("tsc", args, { stdio: "inherit" });
+  if (result.error?.code === "ENOENT") throw new Error("--typecheck requires TypeScript (tsc on PATH or CRACKTRO_LSP_TOOLS)");
+  if (result.error) throw result.error;
+  if (result.status !== 0) throw new Error(`JavaScript type check failed for ${dir}`);
+}
+
+export const deckSources = dir =>
+  deckSourceFiles(dir)
     .map(file => {
       const text = readFileSync(file, "utf8");
-      return basename(file) === "index.html" ? moduleSources(text) : text;
+      return basename(file) === "index.html" ? moduleSources(text, dir) : text;
     })
     .join("\n");
 
@@ -647,17 +676,19 @@ const runtimePrefix = (dir, runtime) => {
 };
 
 // Move only engine scripts, never deck code, simulator models or captions.
-export function relocateRuntime(html, prefix) {
-  const current = /<script\b[^>]*?\ssrc=["'](\.\.?\/(?:[^"']+\/)?)runtime\.js["']/i.exec(html)?.[1];
+export function relocateRuntime(html, prefix, dir) {
+  const current = scriptPrefix(html);
+  if (!current && prefix === "./") return html;
   if (!current) throw new Error("cracktro: expected a relative runtime.js script in index.html");
   return html.replace(/(<script\b[^>]*?\ssrc=)(["'])([^"']+)\2/gi, (tag, start, quote, src) => {
     const file = src.startsWith(current) ? src.slice(current.length) : src.startsWith("./") ? src.slice(2) : "";
-    if (!pageScripts.has(file) && !(current !== "./" && src.startsWith(current) && ENGINE.includes(file))) return tag;
+    const shared = current !== "./" && src.startsWith(current) && ENGINE.includes(file);
+    if (!shared && !localEngineScript(file, dir)) return tag;
     return `${start}${quote}${prefix}${file}${quote}`;
   });
 }
 
-// These optional modules are page scripts; the other optional engines load lazily or as workers.
+// Only insert automatic page scripts. Explicit tags are moved in place by relocateRuntime.
 export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
   const base = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const script = name => new RegExp(`<script\\b[^>]*\\ssrc=["']${base}${name}\\.js["'][^>]*>\\s*<\\/script\\s*>`, "i");
@@ -676,9 +707,9 @@ export const syncOptionalScripts = (html, modules = [], prefix = "./") => {
   return html.slice(0, anchor.index + anchor[0].length) + lineEnding + tags + html.slice(anchor.index + anchor[0].length);
 };
 
-function syncEngineScripts(html, modules, prefix) {
+function syncEngineScripts(html, modules, prefix, dir) {
   if (!prefix) return syncOptionalScripts(html, modules);
-  return syncOptionalScripts(relocateRuntime(html, prefix), modules, prefix);
+  return syncOptionalScripts(relocateRuntime(html, prefix, dir), modules, prefix);
 }
 
 const pathExistsOrLink = target => {
@@ -730,6 +761,33 @@ export function copyEngineFiles(dir, files, release = installedRelease()) {
   return writes.map(({ target }) => relative(dir, target));
 }
 
+// Literal module and worker URLs resolve relative to the file containing them, not runtime.js.
+function pageFiles(dir) {
+  const files = new Set();
+  function scan(base, source) {
+    const add = path => {
+      const file = relative(dir, resolve(base, path)).split(sep).join("/");
+      if (file === "scenes.js" && !localEngineScript(file, dir)) return;
+      if (ENGINE.includes(file)) files.add(file);
+    };
+    for (const match of source.matchAll(/\b(?:import\s*\(?|from)\s*["'`](\.\.?\/[^"'`?#]+\.js)(?:[?#][^"'`]*)?["'`]/g)) add(match[1]);
+    for (const match of source.matchAll(/\bnew\s+URL\s*\(\s*["'`]([^"'`?#]+\.js)(?:[?#][^"'`]*)?["'`]\s*,\s*(?:document\.currentScript\.src|import\.meta\.url)\s*\)/g)) add(match[1]);
+  }
+  for (const path of deckSourceFiles(dir)) {
+    if (path.endsWith(".js")) scan(dirname(path), readFileSync(path, "utf8"));
+  }
+  // Follow the core module graph (including module workers) without installing a second runtime.
+  for (const file of files) {
+    if (CORE_ENGINE.includes(file)) scan(dirname(join(dir, file)), readFileSync(join(ENGINE_DIR, file), "utf8"));
+  }
+  for (const name of optionalModules([...files].join("\n"))) {
+    // A worker model uses the page's shared sim.js, not a second simulator beside the model.
+    if (name === "sim" && !files.has("sim.js")) continue;
+    for (const file of OPTIONAL_ENGINE[name].files) files.add(file);
+  }
+  return files;
+}
+
 // A filename alone isn't proof of ownership: a deck can have its own scenes.js, for example.
 function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
   const html = readFileSync(join(dir, "index.html"), "utf8");
@@ -742,8 +800,11 @@ function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
   // --runtime-only leaves HTML untouched. Keep the dependencies of any still-local scripts.
   const localScripts = [...scripts].map(src => src.replace(/^\.\//, "").split(/[?#]/)[0]).filter(file => ENGINE.includes(file));
   if (localScripts.includes("runtime.js")) return;
-  const imports = [...deckSources(dir).matchAll(/\b(?:import\s*\(?|from)\s*["']\.\.?\/([^"']+\.js)["']/g)].map(match => match[1]);
-  const keep = new Set(optionalModules([...localScripts, ...imports].join("\n")).flatMap(name => OPTIONAL_ENGINE[name].files));
+  const keep = new Set(optionalModules(localScripts.join("\n")).flatMap(name => OPTIONAL_ENGINE[name].files));
+  const nested = within(dir, runtime);
+  const required = [...pageFiles(dir)].filter(file => !(nested && within(runtime, join(dir, file))) && !localScripts.includes(file));
+  copyEngineFiles(dir, required);
+  for (const file of required) keep.add(file);
   const card = join(dir, "og.html");
   if (existsSync(card)) {
     checkNoSymlinkAncestors(dir, card);
@@ -755,7 +816,6 @@ function cleanRuntimeCopies(dir, runtime, runtimeOnly) {
       for (const file of CORE_ENGINE) if (file.startsWith("fonts/")) keep.add(file);
     }
   }
-  const nested = within(dir, runtime);
   const copies = [];
   const folders = new Set();
   for (const file of ENGINE) {
@@ -830,7 +890,7 @@ export async function stageDeck({
   const people = peopleMode(layout.people);
   const engines = enginesMode(layout.engines);
   let html = syncMeta(syncPeopleMeta(readFileSync(config.indexFile, "utf8"), people), "engines", engines);
-  html = syncEngineScripts(html, optionalModules(sources, selected), layout.runtime ? "./" : "");
+  html = syncEngineScripts(html, optionalModules(sources, selected), "./", dir);
   const ids = slideFiles(dir, readSlidesMarkdown(slidesFile));
   if (syncScripts) html = syncSlideScripts(html, ids);
   for (const warning of unloadedSlides(html, ids)) warn(`${relative(repo, indexFile)}: ${warning}`);
@@ -917,6 +977,7 @@ if (isMain(import.meta.url)) {
       help: { type: "boolean", short: "h" },
       root: { type: "string", multiple: true },
       "runtime-only": { type: "boolean" },
+      typecheck: { type: "boolean" },
       dir: { type: "string" },
       title: { type: "string" },
       voice: { type: "string" },
@@ -942,7 +1003,9 @@ if (isMain(import.meta.url)) {
 Create, sync, or stage a Cracktro deck; existing talk files are preserved.
 
   --root DIR          Layout root (repeat for a set; default: nearest layout, else git root)
+                      Check all layouts and runtime destinations before writing decks
   --runtime-only      Refresh the set's runtime files without changing talk files
+  --typecheck         Check deck.js and slide JavaScript with TypeScript (no emit)
   --dir DIR           Deck directory (default: the repository layout's deck)
   --title TEXT        Title for a new deck
   --voice DIR         Recorded voice track (default: the layout's voice)
@@ -1002,8 +1065,9 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
     const owners = new Set();
     const consumers = new Map();
     const release = installedRelease();
-    for (const root of roots) {
-      const { dir, runtime, modules } = await scaffold(root, o, selected, release);
+    const plans = roots.map(root => planScaffold(root, o));
+    for (const plan of plans) {
+      const { dir, runtime, modules } = await scaffold(plan, o, selected, release);
       if (dir === runtime) owners.add(dir);
       else consumers.set(dir, runtime);
       if (!groups.has(runtime)) groups.set(runtime, new Set());
@@ -1018,33 +1082,56 @@ Without a deck layout, pass --dir DIR. See setup.md for layout configuration.`);
       if (o["runtime-only"]) console.log(`cracktro: ${runtime}: ${changed.length ? `updated ${changed.length} runtime file(s)` : "runtime already current"}`);
     }
     for (const [dir, runtime] of consumers) cleanRuntimeCopies(dir, runtime, o["runtime-only"]);
+    if (o.typecheck || (compiler && existsSync(compiler) && !o["runtime-only"])) {
+      for (const { dir } of plans) typecheckDeck(dir);
+    }
   } catch (error) {
     console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
 }
 
-async function scaffold(root, o, selected, release) {
+function planScaffold(root, o) {
+  checkNoSymlinkAncestors(dirname(root), root);
   const layoutFile = join(root, LAYOUT);
   const layout = existsSync(layoutFile) ? readLayout(readFileSync(layoutFile, "utf8")) : {};
   if (!o.dir && !layout.deck) {
-    console.error(`scaffold: no deck layout; follow ${join(HERE, "setup.md")} to discover this repository's docs and write ${LAYOUT}, or pass --dir DIR`);
-    process.exit(1);
+    throw new Error(`no deck layout; follow ${join(HERE, "setup.md")} to discover this repository's docs and write ${LAYOUT}, or pass --dir DIR`);
   }
-  let dir;
-  try {
-    dir = deckDirIn(root, o.dir || layout.deck);
-  } catch (error) {
-    console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
-    process.exit(1);
-  }
+  const dir = deckDirIn(root, o.dir || layout.deck);
   const slidesFile = o.dir || !layout.slides ? join(dir, "slides.md") : join(root, layout.slides);
   const snapshot = layout.deck && resolve(root, layout.deck) === dir ? ontologyFile(root, layout.ontology) : undefined;
   const captionsFile = join(dir, "captions.js"), index = join(dir, "index.html");
   const shared = !o.dir && layout.runtime;
   const runtime = shared ? runtimeDirectory(root, layout, dir) : dir;
-  if (runtime !== dir) checkNoSymlinkAncestors(root, dir);
-  const prefix = shared ? runtimePrefix(dir, runtime) : "";
+  const prefix = shared || o.dir ? runtimePrefix(dir, runtime) : "";
+  const plan = { root, layout, dir, slidesFile, snapshot, captionsFile, index, runtime, prefix };
+  checkNoSymlinkAncestors(root, dir);
+  if (o.stage !== undefined || o["validate-sources"] || o["sync-scripts"] || o.reading) return plan;
+
+  // Owners may receive modules from later roots; consumers may have local copies to clean.
+  if (runtime !== dir) checkNoSymlinkAncestors(layout.serve ? resolve(root, layout.serve) : dirname(dir), runtime);
+  for (const file of ["index.html", "og.html", ...ENGINE]) checkNoSymlinkAncestors(dir, join(dir, file));
+  if (o["runtime-only"]) {
+    if (!existsSync(index)) throw new Error(`missing ${index}; run scaffold.mjs first`);
+    return plan;
+  }
+
+  checkNoSymlinkAncestors(root, slidesFile);
+  for (const file of ["deck", "deck.js", "captions.js", "reading.js", "voice"]) checkNoSymlinkAncestors(dir, join(dir, file));
+  const people = peopleMode(layout.people);
+  const engines = enginesMode(layout.engines);
+  const thumbnails = thumbnailMode(layout.thumbnailGeneration) === "on";
+  if (!existsSync(index)) {
+    validatePreviewUrl(layout.url, "url");
+    validatePreviewUrl(layout["social-image"], "social-image");
+    validatePreviewUrl(layout["short-url"], "short-url");
+  }
+  return { ...plan, people, engines, thumbnails };
+}
+
+async function scaffold(plan, o, selected, release) {
+  const { root, layout, dir, slidesFile, snapshot, captionsFile, index, runtime, prefix, people, engines, thumbnails } = plan;
   if (o.stage !== undefined) {
     try {
       const staged = await stageDeck({
@@ -1061,6 +1148,7 @@ async function scaffold(root, o, selected, release) {
         pageUrl: o["page-url"],
         site: o.site,
       });
+      if (o.typecheck) typecheckDeck(staged.stagedDeck);
       console.log(`cracktro: staged ${relative(root, staged.stagedDeck) || staged.stagedDeck}/ (${staged.slides.length} slides; optional: ${staged.modules.join(", ") || "none"})`);
       process.exit(0);
     } catch (error) {
@@ -1071,6 +1159,7 @@ async function scaffold(root, o, selected, release) {
   if (o["validate-sources"]) {
     try {
       validateDeckSources(root, dir, slidesFile);
+      if (o.typecheck) typecheckDeck(dir);
     } catch (error) {
       console.error(`scaffold: ${error instanceof Error ? error.message : String(error)}`);
       process.exit(1);
@@ -1091,6 +1180,7 @@ async function scaffold(root, o, selected, release) {
     return slides;
   };
   if (o["sync-scripts"] || o.reading) {
+    if (o.typecheck) typecheckDeck(dir);
     if (o["sync-scripts"]) {
       if (!existsSync(index)) {
         console.error(`scaffold: missing ${relative(root, index)}; run scaffold.mjs first`);
@@ -1099,7 +1189,7 @@ async function scaffold(root, o, selected, release) {
       const ids = slideFiles(dir, existsSync(slidesFile) ? readSlidesMarkdown(slidesFile) : "");
       const html = readFileSync(index, "utf8");
       const modules = optionalModules(deckSources(dir), selected);
-      const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix);
+      const synced = syncEngineScripts(syncSlideScripts(html, ids), modules, prefix, dir);
       if (synced !== html) writeFileSync(index, synced);
       console.log(`cracktro: synced ${ids.length} slide script(s) and optional module tags in ${relative(root, index)}`);
     }
@@ -1141,10 +1231,7 @@ async function scaffold(root, o, selected, release) {
     }
     process.exit(0);
   }
-  const people = peopleMode(layout.people);
-  const engines = enginesMode(layout.engines);
   let title = o.title;
-  const thumbnails = thumbnailMode(layout.thumbnailGeneration) === "on";
   if (!title) {
     try {
       title = repositorySlug().split("/").at(-1);
@@ -1153,12 +1240,6 @@ async function scaffold(root, o, selected, release) {
       title = "Cracktro";
     }
   }
-  if (!existsSync(index)) {
-    validatePreviewUrl(layout.url, "url");
-    validatePreviewUrl(layout["social-image"], "social-image");
-    validatePreviewUrl(layout["short-url"], "short-url");
-  }
-
   const wrote = [];
   const write = (file, text) => {
     if (existsSync(file)) return (log("keep %s", file), false);
@@ -1242,7 +1323,7 @@ async function scaffold(root, o, selected, release) {
     if (slides.some(slide => slide.bibliography)) writeBibliography(dir, aggregateBibliography(slides, inspectBands(dir, slides).order));
   }
   const originalHtml = readFileSync(index, "utf8");
-  const html = syncEngineScripts(originalHtml, indexModules, prefix);
+  const html = syncEngineScripts(originalHtml, indexModules, prefix, dir);
   if (html.includes('src="./reading.js"')) writeFileSync(join(dir, "reading.js"), renderReading(slides));
   const synced = syncOntology(syncNoScript(syncMeta(syncPeopleMeta(html, people), "engines", engines), dir), graph);
   if (synced !== originalHtml) writeFileSync(index, synced);

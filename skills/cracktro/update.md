@@ -137,7 +137,8 @@ Use `--with <module,module>` to include optional modules explicitly.
 For layouts sharing a `runtime` directory, refresh the combined module set without editing HTML:
 `node <skill-dir>/scaffold.mjs --runtime-only --root . --root demos/example`
 (include the runtime owner and repeat `--root` for all consumers). A consumer alone never refreshes
-the shared directory. Omit `--runtime-only` when changing script locations or adding page scripts.
+the shared directory. Both modes refresh dependencies referenced by literal deck-relative imports
+and worker model URLs. Omit `--runtime-only` when changing script locations or adding page scripts.
 To refresh only legacy local mirrors of a shared runtime, use `update.mjs --shared-runtime <deck>`:
 it refreshes only vendored engine files and completes the core file set
 if a local `runtime.js` mirror already exists.

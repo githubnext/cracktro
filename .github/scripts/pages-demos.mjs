@@ -102,7 +102,7 @@ export async function stagePagesDemos(site, starterGraph = false, {
     }
     const { html, captions, bibliography, ontology } = await createBuild({ root }).validate();
     for (const name of optionalModules(deckSources(root), ontology ? ["ontology"] : [])) modules.add(name);
-    const publishedHtml = relocateRuntime(html, "../../");
+    const publishedHtml = relocateRuntime(html, "../../", root);
     const destination = join(site, "demos", demo);
     await mkdir(destination, { recursive: true });
     // Let in-flight writes finish before callers can clean up a failed staging directory.

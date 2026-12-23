@@ -38,16 +38,19 @@ Writes `.github/cracktro.md` after [discovery](setup-discover.md).
   Omit it for a self-contained deck. For example, if the root layout has `deck: demo` and `serve: .`,
   a layout in `demos/example/` can use `deck: .`, `serve: ../..` and `runtime: ../../demo`.
   Run `node <skill-dir>/scaffold.mjs --root . --root demos/example` from the checkout root.
-  Repeat `--root` for every layout, including the deck that owns the runtime. Scaffold copies the
-  combined dependencies once for that owner and links only each page's own engine scripts.
+  Repeat `--root` for every layout, including the deck that owns the runtime. Scaffold checks the
+  layouts and destination paths before writing any deck, then installs the combined dependencies
+  once for the owner and links only each page's own engine scripts.
   Without the owner, `runtime` is a read-only reference: scaffold does not create or update that directory.
   Once the page links to the shared engine, scaffold and `--runtime-only` remove redundant local
   copies matching the installed engine and prune empty directories. Modified or older files that
   cannot be verified are left for review. Run normal scaffold first to migrate local script links.
-  Unchanged engine files are not rewritten. Consumers keep slides, captions, voice and authored assets
-  locally, but no engine copies. Resolve custom engine assets against the runtime URL, not the page.
-  A single-deck `--stage` makes
-  a standalone copy with local engine links. `--dir` overrides the layout with a standalone deck.
+  Unchanged engine files are not rewritten. Prefer runtime-relative URLs to avoid extra copies.
+  Literal imports and worker model URLs that resolve beside the deck (for example,
+  `import("./loop.js")` in `deck.js` or `new URL("../physics2d.js", document.currentScript.src)`
+  in a slide) still need local files. Scaffold maintains those dependencies without rewriting slide code.
+  `--dir` selects a standalone deck. `--stage` makes a standalone copy with local engine links
+  without changing the source, including when combined with `--dir`.
 
 | Key | Values |
 |---|---|
@@ -152,6 +155,9 @@ replacing talk content.
 
 | Flag | Effect |
 |---|---|
+| `--root DIR` | Select a layout root. Repeat for a set of decks sharing a runtime. |
+| `--runtime-only` | Refresh existing runtime files and dependencies without changing HTML or captions. |
+| `--typecheck` | Require TypeScript to check each deck's `deck.js` and `deck/*.js` against the installed runtime declarations. Diagnostics fail the command; no JavaScript is executed or emitted. |
 | `--dir DIR` | Overrides `deck`; relative to the repository root; refuses paths outside it or the OS temp folder |
 | `--minimal` | Title, generated band header, one content slide and finale |
 | `--scheme light\|dark\|auto` | Tutorial and light skeleton use the GitHub skin; `auto` follows viewer preference; `dark` starts in `night`; `--minimal --scheme auto` has no skin ([themes](theme.md)) |
@@ -159,6 +165,10 @@ replacing talk content.
 | `--sync-scripts` | Sync slide script tags in `index.html` to `<slides>` order and add tags for detected or `--with` page modules |
 | `--stage <out-dir>` | Validate and build existing sources without starter content into a new path; source files untouched. No separate `--validate-sources` needed. For a handwritten index, include the [required metadata hooks](setup-build.md#required-metadata-hooks). |
 
+- Normal scaffolds check JavaScript automatically when TypeScript is installed in [CRACKTRO_LSP_TOOLS](lsp.md).
+  For CI or other modes, pass `--typecheck` (also accepts `tsc` on `PATH`), e.g.
+  `npx --yes --package=typescript@5.9.3 node <skill-dir>/scaffold.mjs --validate-sources --typecheck`.
+  Scaffold itself never downloads a compiler.
 - Fresh scaffolds write starter slides as `<deck>/deck/<id>.js` with `scope: true` (`--modular` still accepted).
   `node <skill-dir>/split-deck.mjs` splits a legacy monolithic `deck.js`.
 - Fresh decks use [one Markdown file per slide](slides.md#one-file-per-slide),
