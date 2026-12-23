@@ -1,6 +1,5 @@
 (() => {
   const css = `
-    .cr-score-button { border-color: #ffd47b; background: #201b32; color: #fbf6ed; }
     .slide.gan {
       --gan-bg: #100e1d; --gan-panel: #201b32; --gan-ink: #fbf6ed; --gan-muted: #c1b6d5;
       --gan-data: #78ebba; --gan-model: #ff9a9f; --gan-gold: #ffd47b; --gan-rule: #605370;
@@ -67,7 +66,6 @@
     height: 1080,
     scheme: "dark",
     sound: window.CracktroDeck.synth({ soundtrack }),
-    scoreButton: true,
     css,
     autoStep: false,
     themes: { intro: theme, game: theme, limits: theme, evidence: theme },

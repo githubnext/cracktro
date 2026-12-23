@@ -43,7 +43,6 @@
   };
   window.CracktroDeck.create({
     sound: window.CracktroDeck.synth({ soundtrack }),
-    scoreButton: true,
     scheme: "dark",
     width: 1920,
     height: 1080,

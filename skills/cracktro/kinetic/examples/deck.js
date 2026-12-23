@@ -17,6 +17,5 @@
   window.CracktroDeck.create({
     css: "",
     sound: window.CracktroDeck.synth({ soundtrack }),
-    scoreButton: true,
   });
 })();

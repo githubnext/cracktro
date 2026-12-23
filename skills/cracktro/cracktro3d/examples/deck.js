@@ -40,7 +40,7 @@ const soundtrack = {
   },
 };
 
-CracktroDeck.create({ scheme: "dark", scoreButton: true,
+CracktroDeck.create({ scheme: "dark",
   sound: CracktroDeck.synth({ soundtrack }),
   css: `
   .study { overflow:hidden; background:radial-gradient(ellipse 53% 65% at 70% 47%,#12354b,#081624 76%,#07131e);

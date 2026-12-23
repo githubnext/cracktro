@@ -48,7 +48,7 @@ elements in `build`. No implicit simulation, animation of text or music.
   other timing, set `cycleMs: 4000`; otherwise shader time stays at zero.
   Retain labels, controls and fallback art outside the canvases.
 - **[Sound](soundtrack.md):** opt in once in `create` with
-  `sound: CracktroDeck.synth({ soundtrack: {} }), scoreButton: true`.
+  `sound: CracktroDeck.synth({ soundtrack: {} })`.
   Then add `soundtrack: { motor: { instrument: "drone", notes: [45],
   bind: { gain: { source: "--load", range: [0, .025] } } } }` locally.
   Omit for no local layers; `false` silences the whole score on that slide.

@@ -78,4 +78,4 @@ CracktroDeck.slide({
     h("h1", { style: { transform: "translateY(calc(40px - var(--rise, 1) * 40px))" } }, "Capacity sets the pace.")) }),
 });
 
-CracktroDeck.create({ scheme: "dark", sound: CracktroDeck.synth({ soundtrack: {} }), scoreButton: true });
+CracktroDeck.create({ scheme: "dark", sound: CracktroDeck.synth({ soundtrack: {} }) });

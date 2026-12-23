@@ -23,7 +23,7 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
   const gate = page.locator(".slide.active:has(.station)");
   const meter = await soundtrackMeter(page);
   const send = page.getByRole("button", { name: "Send six parcels" });
-  const score = page.getByRole("button", { name: "Score", exact: true });
+  const score = page.getByRole("button", { name: "Toggle sound (M)", exact: true });
   const waiting = n => page.locator(`.active[style*="--load: ${n / 5};"] .controls strong`).filter({ hasText: String(n) }).waitFor();
   await waiting(0);
   await page.locator('.active[style*="--lift: 1;"] .gantry[data-rendered]').waitFor();
@@ -64,7 +64,7 @@ test("a single experience shares accepted state across the graph, DOM, GPUs, and
         id, group: "dark", el: h("section", { class: "slide" }, h("h1", {}, id)),
         experience: { signals: { lift: 100 }, soundtrack },
       });
-      return create({ sound: false, scoreButton: true, slides: [
+      return create({ sound: false, slides: [
         slide("entry", { motor: { instrument: "drone", notes: [45] } }), slide("quiet", false),
       ] }).soundState();
     });

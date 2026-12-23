@@ -114,8 +114,8 @@ a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgp
 
 The starter plays **Shuttle** on the title, [Orbital Loom](https://githubnext.github.io/cracktro/#feature-orbital-loom)
 and finale, with band music elsewhere. Sound is on after the first interaction
-unless you muted it. Every gallery deck loads its score muted. Click the speaker or
-**Score**, or press **M**, to hear it. Decks without a score show a disabled
+unless you muted it. Every gallery deck loads its score muted. Click the dock
+speaker or press **M** to hear it. Decks without sound show a disabled
 speaker titled **scoring not available**. Try
 [Every Star Has a Footnote](https://githubnext.github.io/cracktro/demos/cyp2d6/#title):
 listen for the opening question to return lower and slower in the finale.

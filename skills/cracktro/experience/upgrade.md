@@ -108,14 +108,13 @@ Pass only shared layers through `kit` and treat them as read-only:
 | Adapt one layer without importing `breeze` ([gust lab](../../../demos/wanninkhof/deck/gust-lab.js)) | `{ mean: { ...sea.mean, bind: { intensity: prediction } }, lull, gust }` |
 
 Keep the synth on the ordinary URL. A muted score still gives the viewer
-a working speaker, **Score** button and **M** shortcut. Don't introduce a
-`?score=1` gate during migration.
+a working dock speaker and **M** shortcut. Remove the obsolete `scoreButton`
+option and `.cr-score-button` styles. Don't introduce a `?score=1` gate.
 
 ```js
 // deck.js: keep the existing score settings, without the moved slide entries.
 CracktroDeck.create({
   sound: CracktroDeck.synth({ soundtrack }),
-  scoreButton: true,
 });
 // In a slide module, no flag needed:
 const experience = { graph, soundtrack: layers };

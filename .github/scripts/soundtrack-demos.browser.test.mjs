@@ -45,12 +45,12 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
     t.after(() => server.close());
     await withDeckPage({ url, browser }, async (page, slides) => {
-      const button = page.getByRole("button", { name: "Score", exact: true });
-      assert.equal(await button.getAttribute("aria-pressed"), "true");
+      assert.equal(await page.locator(".cr-score-button").count(), 0);
+      const button = await speakerButton(page, true);
       const state = await page.evaluate(() => CracktroDeck.deck().soundState());
       assert.ok(state.available && state.on && state.scoreHasBandMusic);
       assert.ok(state.score.slides["feature-orbital-loom"]);
-      await (await speakerButton(page, true)).click();
+      await button.click();
       await page.reload();
       await page.waitForFunction(() => window.CracktroDeck?.deck?.());
       await speakerButton(page, false);
@@ -76,9 +76,7 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     await page.goto(`${url}?score=1#feature-animation-graph`);
     await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
     assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreHasBandMusic), false);
-    const button = page.getByRole("button", { name: "Score", exact: true });
-    assert.equal(await button.getAttribute("aria-pressed"), "false");
-    await speakerButton(page, false);
+    const button = await speakerButton(page, false);
     const meter = await soundtrackMeter(page);
     await button.click();
     await speakerButton(page, true);
@@ -101,7 +99,7 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     return t.test(name, async t => {
       const url = `http://127.0.0.1:${server.address().port}/${path}/`;
       await withDeckPage({ url, browser }, async (page, slides) => {
-        assert.equal(await page.getByRole("button", { name: "Score", exact: true }).count(), 1);
+        assert.equal(await page.locator(".cr-score-button").count(), 0);
         await speakerButton(page, false);
         const count = await walkSlides(page, slides, { async visit() {
           assert.deepEqual(await page.evaluate(() => (({ available, on }) => ({ available, on }))(CracktroDeck.deck().soundState())),
@@ -116,14 +114,11 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
       await page.goto(`${url}#${id}`);
       await page.waitForFunction(() => window.CracktroSoundtrack && CracktroDeck.deck().state().settled);
       assert.equal(await page.evaluate(() => CracktroDeck.deck().soundState().scoreBlockedBySkin), false);
-      const button = page.getByRole("button", { name: "Score", exact: true });
-      assert.equal(await button.getAttribute("aria-pressed"), "false");
-      const speaker = await speakerButton(page, false);
+      const button = await speakerButton(page, false);
       const meter = await soundtrackMeter(page);
       assert.equal(await meter.evaluate(level => level()), undefined);
-      await speaker.click();
+      await button.click();
       await speakerButton(page, true);
-      assert.equal(await button.getAttribute("aria-pressed"), "true");
       const quiet = () => page.waitForFunction(level => level() < -100, meter);
       const mute = async () => {
         await page.keyboard.press("m");

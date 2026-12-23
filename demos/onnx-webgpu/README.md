@@ -24,7 +24,7 @@ reported measurement. The diagrams are illustrations, not GPU simulations.
 Reduced-motion viewers see the complete diagram at each step.
 
 **Return Path** is an optional soundtrack. It starts muted; click the
-speaker or **Score**, or press **M**, to start or mute it. A short plucked phrase follows the factory output and
+speaker or press **M** to start or mute it. A short plucked phrase follows the factory output and
 returns as two glass notes at the exit. On the attention and GatedDeltaNet
 slides, a second pitch joins the motor as the new route hands off its work.
 Both fade out for the benchmark. The two side-by-side comparisons and the

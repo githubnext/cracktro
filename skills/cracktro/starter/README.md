@@ -10,8 +10,8 @@ list instead. In a fresh deck, `slides.md` orders the links and each
 
 ## Try the interactive examples
 
-Sound is on by default after your first interaction. Click the speaker or
-**Score**, or press **M**, to mute; the deck remembers your choice.
+Sound is on by default after your first interaction. Click the dock speaker
+or press **M** to mute; the deck remembers your choice.
 Use the right arrow to reveal each example.
 On **Data-driven augmentation**,
 change the third run and watch the median update in both the source row and
@@ -33,7 +33,7 @@ the diagram and the sculpture share the slide's animation clock.
 out at the trefoil, leaving G, then brings in a higher D for the galaxy.
 The title and **Make it yours** play the same intervals in opposite directions.
 Other slides keep their usual band transitions. For **Shuttle** alone,
-open `?score=1#feature-orbital-loom` over HTTP(S) and press **M** or **Score**.
+open `?score=1#feature-orbital-loom` over HTTP(S) and press **M** or click the speaker.
 That mix starts muted and omits band transitions. Named sounds still work
 and silent skins still suppress the music.
 

@@ -2,7 +2,6 @@
   "use strict";
 
   const css = `
-    .cr-score-button { border-color: #006a62; background: #fff8e9; color: #132a40; }
     .slide.ody {
       --paper: #f7eedb; --cream: #fff8e9; --ink: #132a40; --muted: #465e68;
       --teal: #006a62; --mint: #cde5d9; --orange: #a63d1a; --peach: #f4d0b1; --rule: #a2aaa0;
@@ -178,6 +177,6 @@
   } });
   window.CracktroDeck.create({
     width: 1600, height: 900, scheme: "light", animationLoops: 1, captions: window.CracktroCaptions, css, kit,
-    sound, scoreButton: true,
+    sound,
   });
 })();
