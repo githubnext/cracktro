@@ -260,7 +260,7 @@ fix: Use a contrast reveal under ‘TopK fell from 173 dispatches to two, but de
 
 #### Summary
 
-The target model verifies several positions per round. A small-row INT4 kernel feeds the same eight rows from one weight-block read and nearly doubles reported decode throughput at 32K against this PR’s baseline.
+The target model verifies several positions per round. A small-row INT4 program reads each weight block once for all eight rows instead of once per row: the INT4 matmuls of one eight-row step fall from 159.6 to 53.9 ms, and end-to-end decode nearly doubles at 32K against this PR’s baseline.
 
 #### Keywords
 
@@ -269,14 +269,15 @@ speculative decoding, verification, MatMulNBits, INT4, DFlash2, show evidence
 #### Captions
 
 - The draft was only a proposal. Why does the target model need another kernel just to check it?
-- Verification lands between the single-row and big-batch cases. Keep those candidate positions where they are and stop fetching a separate copy of the same block for each one.
-- Does that change the rate the answer appears, or just shorten a kernel?
-- Here it changes the rate too. Compare the paired runs in this PR; the earlier attention benchmark was a different comparison.
+- Because verification lands between one row and a big batch. The old path fetched the same block once for every candidate, and that cost shows up as kernel time.
+- Watch the copies: the rows don't move, only the fetching does.
+- Does a shorter kernel change the rate the answer appears?
+- Here it does. Kernel time and decode rate are separate measurements from the same PR, so compare each with its own before.
 
 #### Steps
 
-- Eight separate weight reads converge into one shared feed; the eight verification rows stay put.
-- The measured decode rate rises from 20.6 to 41.1 tokens per second at 32K against this PR’s own baseline.
+- Eight copies of the same weight block slide together into one read that fans out to the same eight rows.
+- The INT4 matmuls drop to 53.9 ms per step, and end-to-end decode rises from 20.6 to 41.1 tokens per second at 32K against this PR’s own baseline.
 
 #### Reading
 
@@ -285,9 +286,9 @@ deck
 #### Visualization
 
 slide-type: diagram
-techniques: custom:fixed-endpoint-fanout
-composition: custom:ledger-and-workbench
-animation: custom:route-consolidation, progressive-reveal
+techniques: custom:fixed-endpoint-fanout, bar-chart
+composition: custom:workbench-and-kernel-bars
+animation: custom:copies-collapse, custom:route-consolidation, progressive-reveal
 devices: direct-labels, evidence-drill
 
 #### Rank
@@ -300,11 +301,11 @@ ranked: 2026-12-23
 why: Eight dashed reads versus one solid fan-out makes reuse concrete, with workload and run counts present. Both routes are already present at step zero; the kernel reveal moves the emphasis outline more than it changes the routing story.
 fix: Use object constancy under ‘One INT4 weight read feeds eight verification rows’: keep the eight endpoints fixed while separate reads consolidate into one shared feed, then reveal throughput.
 
-### Measure the delay where the user feels it {#finale}
+### Time the blank before token 1, then the gaps between tokens {#finale}
 
 #### Summary
 
-Use the symptom to choose the metric: time to first token for a slow start, or tokens per second for a slow stream. After changing a kernel, rerun the same workload. Gains reported against separate PR baselines don’t add up.
+Read the user's screen to choose the metric: a blank reply points to time to first token; tokens that trickle in point to tokens per second. After changing a kernel, rerun the same prompt. Gains reported against separate PR baselines don’t add up.
 
 #### Keywords
 
@@ -312,17 +313,17 @@ prefill, first token, decode cadence, throughput, diagnosis, baselines
 
 #### Captions
 
-- Someone says the answer feels slow. What’s the first thing you ask?
-- Whether any text appeared. Before that first token, you're waiting on prefill. The wider sums change is a reminder that getting the right answer and getting it sooner are different goals.
-- What if the answer appears promptly but arrives a word at a time?
-- Follow the decode branch. A cheaper operation can disappear into the rest of the work, as it did with draft TopK. Compare the same workload before and after your change.
-- So these PRs are leads to investigate, not gains you can stack.
+- Someone says the answer feels slow. Before you open a profiler, look at what they're looking at.
+- Still blank? Then the number to watch is time to first token; a profile tells you how much of it is the prompt pass. The wider sums change is a reminder that getting the right answer and getting it sooner are different goals.
+- And if the first token shows up quickly but the rest dribble in?
+- Then it's the spacing that hurts. A cheaper operation can vanish into the rest of decode, as draft TopK did in its own benchmark.
+- Whichever gap you chose, change one thing and replay the exact prompt. These PRs are leads to investigate, not gains you can stack.
 
 #### Steps
 
 - If nothing has appeared, measure time to first token. Wider sums fix accuracy, not necessarily latency.
 - If the answer has started but trickles out, measure tokens per second. Fewer TopK dispatches barely moved that metric.
-- Rerun the same workload for the metric you chose. Each pull request uses its own baseline; do not add the gains.
+- Rerun the same prompt and measure the wait you meant to fix. Each pull request uses its own baseline; do not add the gains.
 
 #### Reading
 
@@ -331,11 +332,11 @@ deck
 #### Visualization
 
 slide-type: diagram
-techniques: custom:symptom-to-metric-fork
+techniques: custom:annotated-reply-gauges
 composition: single
-animation: custom:route-activation, progressive-reveal
+animation: custom:caret-advance, custom:gauge-draw, progressive-reveal
 devices: direct-labels
-continuity: Changes perspective from the factory’s internals to the user's symptom; the six PRs are leads for diagnosis, not comparable measurements.
+continuity: Changes perspective from the factory’s internals to the reply on the user's screen; the six PRs are leads for diagnosis, not comparable measurements.
 
 #### Rank
 
