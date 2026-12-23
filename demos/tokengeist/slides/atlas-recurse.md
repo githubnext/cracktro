@@ -1,52 +1,51 @@
-### Each new query sees less of the conversation {#atlas-recurse}
+### One pass stops at T4. Recursion reaches T1. {#atlas-recurse}
 
 #### Summary
 
-The paper explains recursion as a change of query and prefix at each assistant turn, with separate rules for tools and sources.
+The paper's worked refund example replayed as three scorer calls: each recursive query asks about the turn just selected, so its window shrinks from four earlier turns to three to one while the trace walks back to the user's request.
 
 #### Keywords
 
-recursion, attribution prefix, role dispatch, pruning
+recursion, attribution prefix, role dispatch, tool result, worked example
 
 #### Captions
 
-- One pass stops near the answer. The next one asks what that earlier turn relied on.
-- A tool result takes you straight to its call. An assistant turn needs a new score.
-- Watch the scorer's window shrink from four earlier turns to three, then to one.
-- One query gives you an edge. Asking again can give you a path to the sources.
+- Start at the answer. The scorer reads the four earlier turns and lands on T4, which only restates the refund.
+- Now T4 asks the question, so the window shrinks to three turns. The tool result scores highest.
+- A tool result needs no score; it points to the call that made it. From that call, only one turn is left to read.
+- A user turn is where the fact entered, so the trace stops. One flat pass would have ended at T4.
 
 #### Steps
 
-- Figure 2: follow the role branches, then compare the candidate DAG with the pruned trace.
-- Figure 14: move from inputs through the shrinking prefixes to the output graphs.
-- Figure 15: compare the flat and recursive attention sketches on the left and graphs on the right.
+- Depth 1: the window shrinks to T1 through T3 and the tool result T3 is selected.
+- Structural hop from the tool result to its call T2, then depth 2 reads only T1.
+- The trace stops at the user turn; the three windows remain as a staircase of four, three and one turns.
 
 #### Reading
 
 [
-  {"type":"text","text":"Figure 1, p. 2: The flat gray trace stops near the answer; the red trace reaches the eligibility decision, health reason and lookup chain. The gray endpoint T27 is drawn as a tool result, despite the caption's description. This concerns the insurance claim, not whether cancellation occurred."},
-  {"type":"text","text":"Figure 2, p. 5: The upper panel routes user and system turns to leaves, tool results to the recorded call, and assistant turns to new scoring. The lower panels show candidate versus pruned output."},
-  {"type":"text","text":"Figure 14, p. 31: The left panel is a refund conversation. Depth zero scores T1 through T4, depth one scores T1 through T3, and depth two scores T1 as the prefix for the assistant call T2. The dashed bridge links a tool result to its own call. The right compares candidate and pruned output."},
-  {"type":"text","text":"Figure 15, p. 32: Compare the upper full-context query with the lower succession of shorter queries, then the flat graph with the branched recursive graph. This is conceptual, not a measured attention matrix."}
+  {"type":"text","text":"Figure 14, p. 31: a refund conversation. T1 (user): Refund order #A-4421 to the original card. T2 (assistant): get_order(order_id=\"A-4421\"). T3 (tool result): order A-4421, total $129.50, card VISA-7788. T4 (assistant): I will refund $129.50 to the VISA card ending 7788. T5 (assistant, target): Done. Refunded $129.50 to VISA-7788 for order A-4421."},
+  {"type":"table","caption":"Figure 14, p. 31: illustrative per-turn scores at each depth","columns":["Depth","Query turn","Turns scored","Scores","Selected parent"],"rows":[["0","T5","T1–T4","0.02, 0.03, 0.32, 0.71","T4"],["1","T4","T1–T3","0.03, 0.07, 0.83","T3 (tool result)"],["Structural hop","T3","none","1.0, recorded call","T2"],["2","T2","T1","0.69","T1 (exogenous; stop)"]]},
+  {"type":"text","text":"The scores are the paper's worked illustration, not measured attention values. A single flat attribution corresponds to the depth-zero call alone, whose selected parent is T4."}
 ]
 
 #### Visualization
 
 slide-type: diagram
 analytical-intent: flow
-narrative-pattern: overview-to-detail
-techniques: network-graph
-composition: sequential
-animation: progressive-reveal
-devices: annotation
+narrative-pattern: journey
+techniques: flow-diagram, bar-chart
+composition: superposed
+animation: staged-transition
+devices: annotation, direct-labels
 
 #### Bibliography
 
 - ref: tokengeist-v2
   role: attribution
-  claim: Paper figures 1, 2, 14 and 15 explain the role rules, recursion and pruning.
-  locator: figure 1
-  note: PDF pages 2, 5, 31 and 32. Artwork cropped from the CC BY 4.0 PDF; focus outlines added.
+  claim: Figure 14 works through recursive backward attribution on a refund conversation with shrinking prefixes, a structural hop and per-turn scores.
+  locator: figure 14
+  note: PDF page 31. Turns and scores redrawn natively.
   display: footer
 
 #### Rank
