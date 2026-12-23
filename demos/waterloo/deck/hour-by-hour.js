@@ -67,7 +67,7 @@
       .hour-note p { font-size: 28px; line-height: 1.3; }
       .hour-note p + p { margin-top: 6px; font: 600 20px/1.3 var(--mono); color: var(--soft); }
     `,
-    build({ h, hbib, scene, Brush, terrain, landmarks, ground, battleLight, rgb, smooth, mix }) {
+    build({ h, hbib, scene, Brush, C, terrain, landmarks, ground, battleLight, rgb, smooth, mix }) {
       const sky = h("div", { class: "hour-sky", "aria-hidden": "true" });
       const field = h("div", { class: "hour-field", "aria-hidden": "true" });
       const map = h("div", { class: "hour-map wl-panel" }, field,
@@ -145,6 +145,31 @@
               block(mix(32 - 10 * flank, 5 + i * 4, pursuit), mix(i * 4, 13, pursuit), prussians, Math.PI / 2);
             }
           }
+          // Stagger the guns so a timeline stop shows both flight and impact.
+          const volley = (phase, x, from, to) => {
+            for (let i = -1; i <= 1; i++) {
+              const lane = x + i * 5, t = phase + i * .17;
+              if (t <= 0 || t >= 1) continue;
+              const y = ground(lane, from);
+              army.puff(lane, y, from, t, 3);
+              const flight = t * 2;
+              if (flight < 1) {
+                const z = mix(from, to, flight);
+                army.at(lane, mix(y, ground(lane, to), flight) + 1 + 8 * flight * (1 - flight), z)
+                  .box(0, 0, 0, .86, .86, .86, C.black)
+                  .box(-.16, .45, -.16, .28, .08, .28, C.steel);
+              } else {
+                const hit = flight - 1, floor = ground(lane, to);
+                army.puff(lane, floor, to, hit, 1.6, { color: C.soil, light: C.wheat });
+                army.death(lane, floor, to, hit, 2.5);
+              }
+            }
+          };
+          volley(.45 + battery, -15, 2, -10);
+          volley(battery + progress(2) - .55, 12, 5, -10);
+          volley(infantry + cavalry - .55, 12, -11, -8);
+          volley(cavalry + flank - .55, -5, -11, -8);
+          volley(guard + advance - .55, -2, -11, -8);
           army.end();
         },
       });

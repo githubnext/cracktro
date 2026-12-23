@@ -91,7 +91,13 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           let gold = 0;
           for (let i = 0; i < data.length; i += 4)
             if (data[i] === 242 && data[i + 1] === 194 && data[i + 2] === 48) gold++;
-          return { gold };
+          const field = ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+          let shot = 0, spill = 0;
+          for (let i = 0; i < field.length; i += 4) {
+            if (field[i] === 16 && field[i + 1] === 16 && field[i + 2] === 24) shot++;
+            if (field[i] === 254 && field[i + 1] === 50 && field[i + 2] === 48) spill++;
+          }
+          return { gold, shot, spill };
         }
         // At 16:00 the centre of Ney's chevron rises above its wings, unlike the flat Guard.
         const blueTop = (x, y) => {
@@ -103,7 +109,10 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
         const rise = (x, y) => Math.min(blueTop(x - 12, y), blueTop(x + 12, y)) - blueTop(x, y);
         return { cavalry: rise(206, 104), guard: rise(222, 300) };
       }, { bytes: Array.from(png), charge });
-      assert.ok((await formations(arrival)).gold > (await formations(battery)).gold, "the Prussians did not appear");
+      const volley = await formations(battery), quiet = await formations(arrival);
+      assert.ok(quiet.gold > volley.gold, "the Prussians did not appear");
+      assert.ok(volley.shot > 0 && volley.spill > 0, "the battery should show cannonballs and an impact");
+      assert.equal(quiet.shot + quiet.spill, 0, "the volley should clear before the Prussians arrive");
       await page.keyboard.press("ArrowLeft");
       assert.ok(battery.equals(await at("13:00")), "rewinding did not restore the earlier formations");
       assert.equal(await horizon(), before);
