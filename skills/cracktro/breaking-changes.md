@@ -12,6 +12,11 @@ The Release workflow files those bullets under the new tag.
 
 ## Unreleased
 
+- Localization review writes now use `localization.lock.json` version 2.
+  Upgrade scaffold and CI together before renewing reviews. Version 1 locks
+  remain readable. Integrations should use `checkLocalizations` instead of
+  reading aggregate hashes; see [freshness checks](localization.md#freshness-checks-in-scaffold).
+
 - Bibliography footer markers now link to the index instead of opening a
   dialog. Update integrations targeting `.cr-bib-footer button` to use
   `.cr-bib-footer a` and inspect the linked entry. Inline citations still

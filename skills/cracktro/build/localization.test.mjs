@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -131,6 +132,34 @@ test("resource files load fresh and symlinks cannot escape the deck", t => {
   assert.throws(() => loadLocalization(deck), /stay inside the deck/);
 });
 
+test("independently reviewed neighboring slides and messages merge without renewing reviews", t => {
+  const dir = mkdtempSync(join(tmpdir(), "cracktro-review-merge-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const write = (name, text) => writeFileSync(join(dir, name), text);
+  write("localization.json", JSON.stringify({ version: 1, defaultLocale: "en", locales: {
+    en: { label: "English", file: "en.json" }, fr: { label: "French", file: "fr.json" },
+  } }));
+  write("deck.js", "// deck");
+  mkdirSync(join(dir, "deck"));
+  const edit = (a, b) => {
+    write("deck/a.js", `// ${a}`);
+    write("deck/b.js", `// ${b}`);
+    write("en.json", JSON.stringify({ a: `One ${a}`, b: `Two ${b}` }));
+    write("fr.json", JSON.stringify({ a: `Un ${a}`, b: `Deux ${b}` }));
+  };
+  const lock = "localization.lock.json";
+  for (const [name, a, b] of [["base", 0, 0], ["left", 1, 0], ["right", 0, 1]]) {
+    edit(a, b);
+    acceptLocalizations(dir, ["en", "fr"]);
+    write(name, readFileSync(join(dir, lock)));
+  }
+  edit(1, 1);
+  write(lock, execFileSync("git", ["merge-file", "-p", "left", "base", "right"], { cwd: dir }));
+  checkLocalizations(dir);
+  edit(1, 2);
+  assert.throws(() => checkLocalizations(dir), /stale or unreviewed locales: en, fr/);
+});
+
 test("freshness checks per-locale review but warns during translation gaps", t => {
   const dir = mkdtempSync(join(tmpdir(), "cracktro-localization-review-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -143,7 +172,19 @@ test("freshness checks per-locale review but warns during translation gaps", t =
   writeFileSync(join(dir, "en.json"), '{"title":"Welcome"}');
   writeFileSync(join(dir, "fr.json"), '{"title":"Bienvenue"}');
   assert.throws(() => checkLocalizations(dir), /stale or unreviewed locales: en, fr/);
-  acceptLocalizations(dir, ["en", "fr"]);
+  const sourceHash = "e63e283b7c105d66338909298937690f29d20661e27a0b4d5649448caf4d960c";
+  const lock = join(dir, "localization.lock.json");
+  writeFileSync(lock, JSON.stringify({ version: 1, locales: {
+    en: { sourceHash, messagesHash: "d273a25d36f21f2bf831ad8e2c013ad252cc893ba19a3fcc32320eb21cb43511" },
+    fr: { sourceHash, messagesHash: "fd6ec621912ea155475cfdb6afcf5f47463790c71a620b24f034ea1d0fbcb790" },
+  } }));
+  checkLocalizations(dir);
+  assert.equal(JSON.parse(readFileSync(lock, "utf8")).version, 1, "checking does not rewrite a legacy lock");
+  writeFileSync(join(dir, "fr.json"), '{"title":"Salut"}');
+  acceptLocalizations(dir, ["en"]);
+  assert.equal(JSON.parse(readFileSync(lock, "utf8")).version, 2);
+  assert.throws(() => checkLocalizations(dir), /locales: fr\./, "upgrading cannot approve a changed translation");
+  writeFileSync(join(dir, "fr.json"), '{"title":"Bienvenue"}');
   assert.doesNotThrow(() => checkLocalizations(dir));
   writeFileSync(join(dir, "deck.js"), "// reviewed\r\n");
   assert.doesNotThrow(() => checkLocalizations(dir), "CRLF checkout does not stale the review");

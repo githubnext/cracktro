@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { checkImages, imageSize, renderImages } from "./images.js";
-import { inspectImageBundle } from "./deck.js";
+import { inspectDeck, inspectImageBundle } from "./deck.js";
 
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
 const hash = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -54,6 +54,24 @@ test("legacy decks need no manifest; validated assets project only runtime data"
   const { id, path, source, width, height, alt } = asset;
   assert.deepEqual(JSON.parse(script.match(/^window\.CracktroImages = (.+);/)[1]),
     { assets: [{ id, path, source, width, height, alt }] });
+});
+
+test("historical citations require an authentic image approved for the consuming slide", t => {
+  const { dir, asset, save } = fixture(t);
+  const slides = [{ id: "intro", bibliography: [{ display: "historical", ref: "beacon" }] }, { id: "end" }];
+  const inspect = () => inspectDeck(dir, slides);
+  assert.throws(inspect, /matching authentic/);
+  writeFileSync(join(dir, "index.html"), '<script src="./images.js"></script>');
+  const bundle = entry => {
+    save(entry);
+    writeFileSync(join(dir, "images.js"), renderImages(checkImages(dir)));
+  };
+  bundle(asset);
+  assert.throws(inspect, /matching authentic/);
+  bundle({ ...asset, source: "authentic", slides: ["end"] });
+  assert.throws(inspect, /matching authentic/);
+  bundle({ ...asset, source: "authentic" });
+  assert.doesNotThrow(inspect);
 });
 
 test("the published bundle must preserve source provenance, uses and disclosure metadata", t => {

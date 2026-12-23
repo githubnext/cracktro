@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stagePages, stagePagesDemos } from "./pages-demos.mjs";
-import { imageInfo } from "../../skills/cracktro/build/images.js";
+import { checkImages, imageInfo, renderImages } from "../../skills/cracktro/build/images.js";
 import { checkOntologyAssets } from "../../skills/cracktro/build/ontology.js";
 import { CORE_ENGINE, readLayout, starterIndex } from "../../skills/cracktro/scaffold.mjs";
 import { paperInputFingerprint } from "../../skills/cracktro/paper/finish.mjs";
@@ -97,6 +97,10 @@ test("Pages demos reuse the site's runtime and ship their slide scripts and evid
   const waterloo = await readFile(join(site, "demos/waterloo/index.html"), "utf8");
   assert.match(waterloo, /type="module" src="\.\.\/\.\.\/voxels\.js"/);
   assert.match(waterloo, /src="\.\/scenes\.js"/);
+  assert.match(waterloo, /src="\.\/images\.js"/);
+  const plates = checkImages(join(site, "demos/waterloo"));
+  assert.ok(plates.assets.length);
+  assert.equal(await readFile(join(site, "demos/waterloo/images.js"), "utf8"), renderImages(plates));
   await assert.rejects(access(join(site, "scenes.js")), { code: "ENOENT" });
   for (const file of ["voxels.js", "cracktro3d.js", "voxel-worker.js", "voxel-bricks.js", "assets/voxels/raycast.frag", "demos/waterloo/chapters.svg"])
     await access(join(site, file));
