@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "takeaway",
   scope: true,
-  notes: "What: A live call and a map face a tighter shared link.\nWhy: The OS can estimate bandwidth, but only each app knows what to give up.\nWhen: Ask the room who estimates and who chooses, then reveal both hypothetical responses.",
+  notes: "What: A live call and a map both get a lower estimate for their share of a link.\nWhy: Keeping a conversation live and keeping a map useful are different jobs, so the applications make different cuts.\nWhen: Ask what each app should protect, then reveal the two hypothetical choices and hold.",
   experience: {
     soundtrack: {
       return: { instrument: "bloom", motif: ["echo", "route"], transpose: -12, beats: 2,
@@ -9,62 +9,77 @@ window.CracktroDeck.slide({
     },
   },
   css: `
-    .takeaway-close, [data-step="1"] .takeaway-prompt { display: none; }
-    [data-step="1"] .takeaway-close {
-      display: inline; color: var(--ink); font: 700 28px/1.1 Georgia, serif;
-      letter-spacing: normal; text-transform: none;
-    }
-    .takeaway-gate, .takeaway-detail { transition: transform .48s ease, opacity .48s ease; }
-    [data-step="1"] .takeaway-gate-left { transform: translateX(17px); }
-    [data-step="1"] .takeaway-gate-right { transform: translateX(-17px); }
-    [data-step="1"] .takeaway-detail { opacity: 0; transform: translateY(18px); }
-    .cr-still :is(.takeaway-gate,.takeaway-detail), .motion-off :is(.takeaway-gate,.takeaway-detail) {
-      transition: none;
-    }
+    svg .takeaway-motion { transition: transform .68s cubic-bezier(.22,.7,.25,1), opacity .68s ease; }
+    [data-step="1"] svg .takeaway-trim { transform: translateY(36px); opacity: 0; }
+    [data-step="1"] svg .takeaway-tile { transform: translate(var(--tile-x), var(--tile-y)); }
+    svg .takeaway-pop { animation: takeaway-arrive .48s ease-out both; }
+    svg .takeaway-heavy { stroke-width: 6px; }
+    svg .takeaway-tag { font-size: 20px; }
+    .takeaway-footer { display: grid; align-items: center; }
+    .takeaway-footer > span { grid-area: 1 / 1; }
+    .takeaway-close { color: var(--ink); font: 700 31px/1.1 Georgia, serif; text-transform: none; letter-spacing: normal; }
+    .takeaway-close[aria-hidden="false"] { animation: takeaway-arrive .48s ease-out both; }
+    .ody-show[aria-hidden="true"] .takeaway-pop,
+    .cr-still :is(.takeaway-pop,.takeaway-close[aria-hidden="false"]),
+    html.motion-off :is(.takeaway-pop,.takeaway-close[aria-hidden="false"]) { animation: none; }
+    .cr-still svg .takeaway-motion, html.motion-off svg .takeaway-motion { transition: none; }
     @media (prefers-reduced-motion: reduce) {
-      :is(.takeaway-gate,.takeaway-detail) { transition: none; }
+      svg .takeaway-pop, .takeaway-close[aria-hidden="false"] { animation: none; }
+      svg .takeaway-motion { transition: none; }
     }
+    @keyframes takeaway-arrive { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
   `,
-  build({ h, art, text, mono, rect, path, disc, g, see, frame }) {
-    const tile = (x, y) => [
-      rect(x, y, 65, 53, "cream", 3, { stroke: "var(--rule)", "stroke-width": 2 }),
-      path(`M${x + 7} ${y + 40}l16-15 12 4 22-18m-43 1 11 8 21-7 11 4`, "thin"),
-    ];
-    const visual = art("A live audio call and a map with detailed tiles share one link. Predict who should estimate bandwidth and who should decide what to trim.", [
-      text(720, 30, "One shared link", "", "middle"),
-      path("M720 50v74", "teal-line"),
-      path("M687 50v74", "line takeaway-gate takeaway-gate-left"),
-      path("M753 50v74", "line takeaway-gate takeaway-gate-right"),
-      disc(720, 146, 7, "teal"),
-      path("M720 146H371q-28 0-28 28v21M720 146h349q28 0 28 28v21", "teal-line"),
-      rect(104, 200, 478, 215, "cream", 12),
-      rect(858, 200, 478, 215, "cream", 12),
-      text(343, 240, "Live audio call", "", "middle"),
-      text(1097, 240, "Map", "", "middle"),
-      path("M143 307h60l27-23 24 48 30-25h72l28-28 29 57 30-29h100", "teal-line"),
-      rect(170, 353, 346, 42, "mint", 6),
-      g({ class: "takeaway-detail", "aria-hidden": "true" },
-        path("M181 380l16-15m1 18 18-18m1 19 18-18m216 16 17-17m1 18 18-18m0 18 17-17", "thin")),
-      see(0, mono(343, 380, "FULLER AUDIO ENCODING", "middle"), 0),
-      see(1, mono(343, 380, "LEANER AUDIO ENCODING", "middle", "teal-text")),
-      rect(894, 271, 406, 108, "mint", 6),
-      path("M907 351q77-51 136-12t147-24l93-28M948 369l41-62 36-25m128 85-22-27 21-58", "teal-line"),
-      disc(1043, 339, 7, "teal"), disc(1190, 315, 7, "teal"),
-      g({ class: "takeaway-detail", "aria-hidden": "true" },
-        tile(905, 280), tile(1075, 283), tile(1222, 307)),
-      see(0, mono(780, 96, "WHO ESTIMATES BANDWIDTH?"), 0),
+  build({ h, art, text, mono, rect, path, disc, g, see, range, frame }) {
+    const tile = (x, y, i) => g({ class: "takeaway-tile takeaway-motion",
+      style: `--tile-x:${1105 + i * 87 - x}px;--tile-y:${382 - y}px` },
+      rect(x, y, 72, 60, "cream", 3, { stroke: "var(--ink)", "stroke-width": 2 }),
+      path(`M${x + 7} ${y + 45}l17-18 17 4 23-19m-52 2 17 10 18-7 13 8m-43 26 20-16 24 6`, "thin"),
+      disc(x + 24, y + 27, 4, "teal"));
+    const waveform = "M406 190h29l8-10 9 20 10-10h22l12-22 12 44 12-22h25l8-10 9 20 10-10h24l10-17 11 34 11-17h20l8-10 9 20 10-10h22l12-22 12 44 12-22h24l8-10 9 20 10-10h24l10-17 11 34 11-17h22l7-10 9 20 10-10h21";
+    const visual = art("Hypothetical design exercise. The live call and map are both running before the link tightens. What should each app keep?", [
+      path("M15 135H1425M15 302H1425M15 475H1425", "thin"),
+      path("M401 135V475", "warm-line dash"),
+      see(0, [
+        mono(400, 113, "THE LINK TIGHTENS", "middle", "warm-text"),
+        path("M410 427H939", "thin"),
+      ], 0),
+      see(1, g({ class: "takeaway-pop" },
+        rect(400, 16, 556, 96, "mint", 6),
+        path("M400 80v55", "teal-line"),
+        mono(425, 51, "THE OS SHARES A LOWER BANDWIDTH ESTIMATE"),
+        text(425, 85, "An estimate, not a reservation."))),
+
+      mono(19, 170, "LIVE AUDIO CALL"),
+      text(19, 212, "Keep talking", "label"),
+      path("M314 190h15l8-10 9 20 10-10h50", "teal-line takeaway-heavy"),
+      path(waveform, "teal-line takeaway-heavy"),
+      Array.from({ length: 9 }, (_, i) =>
+        rect(410 + 62 * i, 235, 27, 16, `teal${i % 2 ? " takeaway-motion takeaway-trim" : ""}`, 3)),
+      path("M410 261v8H933v-8", "thin"),
+      mono(671, 291, "SAME TIME WINDOW", "middle"),
       see(1, [
-        mono(780, 96, "OS SHARES A BANDWIDTH ESTIMATE", "start", "teal-text"),
-        text(343, 460, "Keep the call live", "label", "middle"),
-        text(343, 497, "Lower the audio bitrate", "", "middle"),
-        text(1097, 460, "Keep the map overview", "label", "middle"),
-        text(1097, 497, "Defer detailed tiles", "", "middle"),
+        mono(1085, 185, "CALL CHOOSES", "start", "teal-text takeaway-tag"),
+        text(1085, 225, "Lower the bitrate", "label"),
       ]),
-    ], { "data-ody-summary": "In this hypothetical design, the OS shares an estimate, not a bandwidth reservation. The audio call chooses to lower its bitrate to stay live. The map chooses to defer detailed tiles while keeping the overview." });
-    const footer = h("span", {},
-      h("span", { class: "takeaway-prompt" }, "Room prompt: Who estimates, and who decides what to trim?"),
-      h("span", { class: "takeaway-close" }, "Share the bandwidth estimate. Let each app choose what to trim."));
-    return frame("The shared link", "Hypothetical design exercise", "One tight link, two choices",
-      "A live call and a map share a link. Then the link tightens.", visual, footer, 1);
+
+      mono(19, 336, "MAP"),
+      text(19, 379, "Keep the overview", "label"),
+      rect(410, 318, 529, 145, "mint", 6),
+      path("M425 437q64-48 114-27t99 9q48-25 91-8t72-25l118-49M467 456l36-63 65-61m121 120-22-29 12-33m175 59-42-67 42-50", "thin"),
+      path("M427 429q62-44 133-22t124-13q36-29 89 0t149-44", "teal-line takeaway-heavy"),
+      disc(427, 429, 7, "teal"), disc(922, 350, 7, "teal"),
+      see(1, [
+        mono(1085, 337, "MAP CHOOSES", "start", "teal-text takeaway-tag"),
+        text(1085, 369, "Defer detailed tiles", "label"),
+        rect(1085, 377, 310, 71, "paper", 5, { stroke: "var(--teal)", "stroke-width": 2, "stroke-dasharray": "6 7" }),
+      ]),
+      [tile(471, 323, 0), tile(635, 327, 1), tile(810, 397, 2)],
+    ], { "data-ody-summary": "The OS shares an estimate, not a reservation. The audio app lowers its bitrate, reducing bytes sent over the same time without breaking the call. The map keeps its overview and moves detailed tiles to a later queue. These are hypothetical choices, not measured outcomes." },
+    "0 0 1440 489");
+    const footer = h("span", { class: "takeaway-footer" },
+      h("span", range(0, 0), "Room prompt: The link tightens. What should each app keep?"),
+      h("span", { ...range(1, 1), class: "ody-show takeaway-close" }, "Share the estimate. Leave the cuts to the apps."));
+    return frame("The shared link", "Hypothetical design exercise", "The OS estimates; apps decide",
+      "A live call protects time. A map protects the overview.", visual, footer, 1);
   },
 });

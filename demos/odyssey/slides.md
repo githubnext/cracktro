@@ -272,11 +272,11 @@ ranked: 2026-12-23
 why: The falling film frame keeps the video dip story legible through the hold, but step 1 adds a web result from a rise and step 2 replaces it with steady-rate speech without synthesis. The animation explains lateness, not the 14 versus 12 comparison. Trial means and baselines are shown without counts or spread.
 fix: Annotated comparison: keep the deadline-crossing strip and align the two video-drop counts; move web and speech to a separate comparison. Title: In the brief video dip, adapting did not cut frame drops.
 
-### Odyssey traded video detail for fewer drops {#contention}
+### Odyssey cut detail and dropped fewer frames {#contention}
 
 #### Summary
 
-When three apps shared a 15-minute synthetic link trace, Odyssey traded lower video fidelity for fewer dropped frames than either baseline. Its mean web image fetch-and-display time improved but still missed the 0.4-second target from the solo trials.
+On the same 15-minute synthetic link trace with three apps, Odyssey estimated each app's share and traded lower video fidelity for fewer dropped frames than either baseline. Its mean web image fetch-and-display time was fastest but still missed the 0.4-second solo target.
 
 #### Keywords
 
@@ -284,13 +284,13 @@ contention, shared estimation, video fidelity, dropped frames, web latency, lais
 
 #### Captions
 
-- Why isn't a capacity estimate enough to pick an image size?
-- It tells you what the pipe can carry in total, not what's left for you once your neighbors start sending. Ask which details you can afford to lose first.
+- Why not tell every app the full link rate and let it work from there?
+- That rate doesn't account for what its neighbors are sending. Video can give up detail before playback suffers, but that doesn't guarantee a fast page.
 
 #### Steps
 
-- Compare the three policies by where they land on both video axes. Odyssey dropped the fewest frames at the lowest video fidelity.
-- Switch to the separate web time scale. Odyssey's 0.54-second mean was fastest, but it landed past the 0.4-second solo target.
+- The film strips illustrate detail while a common-scale bar chart shows frame drops. Odyssey pairs the lowest fidelity with the shortest drop bar.
+- A separate web ruler shows the remaining gap: Odyssey's 0.54-second mean was fastest, but it missed the 0.4-second solo target.
 
 #### Reading
 
@@ -301,8 +301,8 @@ contention, shared estimation, video fidelity, dropped frames, web latency, lais
 slide-type: data
 analytical-intent: comparison
 narrative-pattern: contrast
-techniques: scatter-plot, bar-chart
-composition: juxtaposed
+techniques: bar-chart, illustration, dot-plot
+composition: custom:film-comparison
 animation: staged-transition
 devices: direct-labels, reference-line
 
@@ -329,11 +329,11 @@ ranked: 2026-12-23
 why: The true action title is borne out when the points arrive. The labeled down-left arrow is sketchable and specific to the trade-off, but suggests a trajectory between separate policy means. The estimator key disappears and the web panel competes at the hold. Five trials per policy and the source are shown without spread; captions add the difference between total capacity and an app's share.
 fix: Direct-labeled contrast: attach estimator roles to the policy points, show visibly coarser video marks with drops attached, and subordinate the web target comparison. Title: Estimating each app's share cut video drops at the cost of detail.
 
-### One tight link, two choices {#takeaway}
+### The OS estimates; apps decide {#takeaway}
 
 #### Summary
 
-Share the bandwidth estimate. Let each app choose what to trim: the call can lower its bitrate to stay live, while the map can defer detailed tiles and keep its overview.
+When the OS shares a lower bandwidth estimate, the call can lower its bitrate to stay live, while the map can keep its overview and defer the detailed tiles. The estimate informs both decisions without making either one.
 
 #### Keywords
 
@@ -341,8 +341,12 @@ bandwidth estimation, adaptation policy, shared link, audio bitrate, map tiles
 
 #### Captions
 
-- Imagine you maintain the operating system but neither application. What information can you provide without knowing either workload's priorities?
-- An estimate is an input, not a reservation. Callers need to hear each other in real time; someone looking at a map can wait for street-level detail.
+- If you maintain the OS but not the apps, what can't you tell from the link alone?
+- You can't tell which sacrifice a user will notice first. A gap in conversation matters immediately; street detail can arrive when the person zooms in.
+
+#### Steps
+
+- The call sheds audio bytes in the same time window without breaking its waveform. The map slides its detailed tiles into a later queue while the route stays put.
 
 #### Reading
 
@@ -352,8 +356,8 @@ bandwidth estimation, adaptation policy, shared link, audio bitrate, map tiles
 
 slide-type: guide
 techniques: illustration
-composition: sequential
-animation: progressive-reveal
+composition: custom:cut-line
+animation: staged-transition
 
 #### Bibliography
 
