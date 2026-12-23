@@ -1,8 +1,8 @@
-### A digit miss fills a cell, not a new row {#transition-miss}
+### A digit miss writes q back into its own row {#transition-miss}
 
 #### Summary
 
-State q holds (N, D*). Predict the digit slot after the first '3'. Which work disappears on the next '3'? MISSING means uncomputed. DEAD is a computed answer, and the table can reuse it.
+State q holds (N, D*). Follow the first '3' through the derivative cache. Which work disappears on the next '3'? MISSING means uncomputed. DEAD is a computed answer, and the table can reuse it.
 
 #### Keywords
 
@@ -20,11 +20,11 @@ llguidance, lexer, transition miss
 [
   {
     "type": "text",
-    "text": "State q holds (N, D*). Predict the digit slot after the first '3'. Which work disappears on the next '3'?"
+    "text": "State q holds (N, D*). Follow the first '3' through the derivative cache. Which work disappears on the next '3'?"
   },
   {
     "type": "table",
-    "caption": "A digit miss fills a cell, not a new row",
+    "caption": "A digit miss writes q back into its own row",
     "columns": [
       "Input",
       "Transition",

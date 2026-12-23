@@ -1,37 +1,59 @@
 window.CracktroDeck.slide({
   id: "verdict",
   scope: true,
-  build({ frame, s, label, wire, point, ring, figure }) {
+  build({ frame, label, wire, figure, ink, edge, state, rule, point }) {
     const data = {
       id: "verdict",
       chapter: "Verdict",
       title: "A valid token can have a zero bit",
-      lead: "After '[12', the extra zero kills ']0'. After '[[x', both closes in ']]' are legal, yet default forcing omits their combined ID.",
+      lead: "After '[[x', both modes validate ID 261 for ']]'. Default forcing follows the byte encoder’s split instead.",
       rows: [
-        ["[12", "└─ ]●", "bit 1  ·  [12]"],
-        ["", "   └─ 0●", "bit 0  ·  [12]0"],
-        ["", "      ↑", "first dead edge"]
+        ["Split", "ID 93 ']' then ID 93 ']'", "[[x]]"],
+        ["Combined", "ID 261 ']]'", "[[x]]"],
+        ["Default", "next ID: 93 only", "bit 261 = 0"],
+        ["no_forcing", "next IDs: 93 and 261", "bit 261 = 1"]
       ],
-      take: "At '[[x', ID 261 validates in both modes. Its bit is 1 with no_forcing and 0 by default.",
+      take: "Validation checks the bytes. The mask tells the sampler which IDs it can choose.",
       notes: [
-        "The list ends at the bracket. No suffix can repair the extra zero, and that dead edge cannot invalidate the shorter token.",
-        "In the nested example the bytes are mandatory. Only the split changes: the default encoder path starts with a single bracket, ID 93.",
-        "When a bit is missing, ask two questions. Do the token’s bytes leave a completion? Does the sampling policy offer that ID?"
+        "Back at the opening list, ']' finished '[12' but ']0' failed on the extra zero. Here no byte fails.",
+        "Follow either path from '[[x'. Two copies of ID 93 and one copy of ID 261 reach the same accepting state.",
+        "Does validation guarantee a sampling choice? No. Default forcing offers only 93. With no_forcing, the sampler can start with 93 or 261."
       ],
-      source: "parser/src/tokenparser.rs"
+      source: "parser/src/tokenparser.rs",
+      evidence: {
+        kind: "run",
+        title: "LLMatcher 1.3.0 · byte vocabulary",
+        file: "replay.py",
+        first: 7,
+        mark: [11, 12],
+        lines: [
+          "no_forcing depth 1 token ]] 0",
+          "no_forcing depth 2 token ]] 1",
+          "no_forcing depth 3 token ]] 1",
+          "no_forcing depth 16 token ]] 1",
+          "default after [[x [93]",
+          "%llguidance {\"no_forcing\":true} after [[x [93, 261]"
+        ],
+        note: "Run the bundled replay.py with llguidance==1.3.0 to reproduce this projection; the source link describes the Python interface.",
+        href: "https://github.com/guidance-ai/llguidance/blob/59008fe59404acbe2f36a5bb95b491d0f623f31f/python/llguidance/_lib.pyi"
+      }
     };
 
-    const endpoint = (y, bit, text, color) => s("g", { color: `var(--${color})`, tabindex: 0 },
-      point(1020, y, 14), label(1070, y + 21, text, 68, "paper", "start"),
-      label(1400, y + 10, "BIT", 30, color), ring(1530, y, 81), label(1530, y + 43, bit, 121, color));
     const visual = figure(data,
-      label(15, 161, "PREFIX", 27, "soft", "start"), label(12, 253, data.rows[0][0], 97, "paper", "start"),
-      s("g", { color: "var(--cool)" },
-        wire("M237 211H443 M577 211H630L736 103H1020"), ring(510, 211, 67),
-        label(510, 238, "]", 86), label(852, 74, "stop here", 33, "cool")),
-      s("g", { color: "var(--warm)" }, wire("M630 211L736 319H773 M887 319H1020", 690), ring(830, 319, 57)),
-      label(830, 342, "0", 73), label(830, 414, data.rows[2][2], 26, "warm"),
-      endpoint(103, "1", "[12]", "cool"), endpoint(319, "0", "[12]0", "warm"));
+      state(96, 133, 85, "[[x", false, "paper", 52),
+      edge(183, 133, 407, 0), label(295, 102, "93  ]", 43, "cool"),
+      state(500, 133, 87, "[[x]", false, "paper", 48),
+      edge(589, 133, 799, 250), label(694, 102, "93  ]", 43, "cool"),
+      state(910, 133, 105, "[[x]]", true, "cool", 46),
+      wire("M96 218Q96 336 226 336H780Q910 336 910 244m-12 16 12-16 12 16", 450),
+      label(500, 311, "261  ]]", 55, "cool"),
+      rule(1060, 25, 1060, 398),
+      label(1360, 57, "MASK BIT 261", 36),
+      label(1218, 127, "default", 33, "warm"),
+      label(1502, 127, "no_forcing", 33, "cool"),
+      ink("warm", point(1218, 242, 95)), label(1218, 292, "0", 144, "white"),
+      state(1502, 242, 95, "1", false, "cool", 144),
+      label(1218, 396, "only 93", 34), label(1502, 396, "93 or 261", 34));
     return frame(data, visual, 40, 40);
   },
 });

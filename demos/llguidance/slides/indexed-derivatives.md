@@ -1,8 +1,8 @@
-### The tag tells Earley which punctuation matched {#indexed-derivatives}
+### Equal residuals call for different scans {#indexed-derivatives}
 
 #### Summary
 
-For each possible byte c, derive every (i,R) to (i,∂cR). Hide the tags: can you tell which scan follows? A union recognizes a match. Its surviving indices tell Earley which terminal matched.
+After N, try each punctuation byte separately. Can Earley recover the terminal from the derivative of the union? Derive each (i,R) to (i,∂cR). Drop empty languages, but keep the tag on {ε}.
 
 #### Keywords
 
@@ -20,11 +20,11 @@ llguidance, lexer, indexed derivatives
 [
   {
     "type": "text",
-    "text": "For each possible byte c, derive every (i,R) to (i,∂cR). Hide the tags: can you tell which scan follows?"
+    "text": "After N, try each punctuation byte separately. Can Earley recover the terminal from the derivative of the union?"
   },
   {
     "type": "table",
-    "caption": "The tag tells Earley which punctuation matched",
+    "caption": "Equal residuals call for different scans",
     "columns": [
       "Input",
       "Transition",
@@ -32,30 +32,30 @@ llguidance, lexer, indexed derivatives
     ],
     "rows": [
       [
-        "After a number",
-        "{(C,','), (Z,']')}",
-        "C comma · Z close"
+        "After N",
+        "R = {',', ']'}",
+        "try either byte"
+      ],
+      [
+        "Union",
+        "∂',' R = ∂']' R = {ε}",
+        "terminal unknown"
       ],
       [
         "Read ','",
-        "∂',' {','} = {ε}",
-        "C survives"
+        "∂',' {','} = {ε}; ∂',' {']'} = ∅",
+        "scan C, expect N"
       ],
       [
-        "Same byte",
-        "∂',' {']'} = ∅",
-        "Z drops out"
-      ],
-      [
-        "New state",
-        "{(C,{ε})}",
-        "scan C, not Z"
+        "Read ']'",
+        "∂']' {']'} = {ε}; ∂']' {','} = ∅",
+        "scan Z, list complete"
       ]
     ]
   },
   {
     "type": "text",
-    "text": "A union recognizes a match. Its surviving indices tell Earley which terminal matched."
+    "text": "Derive each (i,R) to (i,∂cR). Drop empty languages, but keep the tag on {ε}."
   }
 ]
 

@@ -2,54 +2,32 @@
 
 #### Summary
 
-After '[12', the extra zero kills ']0'. After '[[x', both closes in ']]' are legal, yet default forcing omits their combined ID. At '[[x', ID 261 validates in both modes. Its bit is 1 with no_forcing and 0 by default.
+After '[[x', both modes validate ID 261 for ']]'. Default forcing follows the byte encoder’s split instead. Validation checks the bytes. The mask tells the sampler which IDs it can choose.
 
 #### Keywords
 
-llguidance, verdict
+llguidance, verdict, validation, sampling mask, no_forcing, show evidence
 
 #### Captions
 
-- The list ends at the bracket. No suffix can repair the extra zero, and that dead edge cannot invalidate the shorter token.
-- In the nested example the bytes are mandatory. Only the split changes: the default encoder path starts with a single bracket, ID 93.
-- When a bit is missing, ask two questions. Do the token’s bytes leave a completion? Does the sampling policy offer that ID?
+- Back at the opening list, ']' finished '[12' but ']0' failed on the extra zero. Here no byte fails.
+- Follow either path from '[[x'. Two copies of ID 93 and one copy of ID 261 reach the same accepting state.
+- Does validation guarantee a sampling choice? No. Default forcing offers only 93. With no_forcing, the sampler can start with 93 or 261.
 
 #### Reading
 
 [
   {
     "type": "text",
-    "text": "After '[12', the extra zero kills ']0'. After '[[x', both closes in ']]' are legal, yet default forcing omits their combined ID."
-  },
-  {
-    "type": "table",
-    "caption": "A valid token can have a zero bit",
-    "columns": [
-      "Input",
-      "Transition",
-      "Result"
-    ],
-    "rows": [
-      [
-        "[12",
-        "└─ ]●",
-        "bit 1  ·  [12]"
-      ],
-      [
-        "",
-        "   └─ 0●",
-        "bit 0  ·  [12]0"
-      ],
-      [
-        "",
-        "      ↑",
-        "first dead edge"
-      ]
-    ]
+    "text": "After '[[x', both modes validate ID 261 for ']]'. Default forcing follows the byte encoder’s split instead."
   },
   {
     "type": "text",
-    "text": "At '[[x', ID 261 validates in both modes. Its bit is 1 with no_forcing and 0 by default."
+    "text": "The split path takes ID 93 ']' to '[[x]' and ID 93 ']' again to '[[x]]'. The combined path takes ID 261 ']]' directly to the same accepting state. At '[[x', the default mask offers only 93, so bit 261 is 0. With no_forcing, the mask offers 93 and 261, so bit 261 is 1."
+  },
+  {
+    "type": "text",
+    "text": "Validation checks the bytes. The mask tells the sampler which IDs it can choose."
   }
 ]
 

@@ -1,8 +1,8 @@
-### Rewind leaves a reusable N row behind {#row-reuse}
+### 123 and 12 can share one speculative row {#row-reuse}
 
 #### Summary
 
-From '[12', try '3,4]' and then ',4'. Watch the active row move back while the chart retains the first scan. Speculative scans compare lexeme IDs, not digit strings. An invalid slot or a different ID requires a fresh scan.
+Start at '[12'. Try '3,4]', rewind, then try ',4'. In both trials the comma ends a number with lexeme ID N. Speculative scans compare lexeme IDs, not digit strings. An invalid slot or a different ID requires a fresh scan.
 
 #### Keywords
 
@@ -19,11 +19,11 @@ llguidance, earley, row reuse
 [
   {
     "type": "text",
-    "text": "From '[12', try '3,4]' and then ',4'. Watch the active row move back while the chart retains the first scan."
+    "text": "Start at '[12'. Try '3,4]', rewind, then try ',4'. In both trials the comma ends a number with lexeme ID N."
   },
   {
     "type": "table",
-    "caption": "Rewind leaves a reusable N row behind",
+    "caption": "123 and 12 can share one speculative row",
     "columns": [
       "Input",
       "Transition",
@@ -31,24 +31,24 @@ llguidance, earley, row reuse
     ],
     "rows": [
       [
-        "trial A",
-        "123  →  scan N",
+        "1 · trial A",
+        "123 → scan N",
         "build row r + 1"
       ],
       [
-        "rewind",
-        "active row  →  r",
-        "retain valid suffix"
+        "2 · rewind",
+        "active row → r",
+        "retain row r + 1"
       ],
       [
-        "trial B",
-        "12   →  scan N",
-        "reuse row r + 1"
+        "3 · trial B",
+        "12 → scan N",
+        "check the retained row"
       ],
       [
-        "cache miss",
-        "invalid slot or different ID",
-        "scan afresh"
+        "4 · reuse",
+        "valid slot and same ID",
+        "advance to r + 1"
       ]
     ]
   },

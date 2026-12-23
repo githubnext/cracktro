@@ -48,10 +48,17 @@
     .ll-controls output { color: var(--warm); margin-left: 20px; }
     .ll-derivative .ll-controls { white-space: nowrap; }
     .ll-derivative .ll-controls button { min-width: 66px; }
+    .ll-derivative .ll-example { display: none; }
+    @media screen {
+      .ll:not(.cr-still,.still) .ll-derivative .ll-current > text { fill: var(--cool); font-weight: 800; }
+      .ll:not(.cr-still,.still) .ll-derivative .ll-current .ll-wire { stroke-width: 6; }
+    }
     .ll-derivative .ll-static { display: none; font: 550 26px/1.3 var(--mono), var(--math); }
     .ll.cr-still .ll-derivative .ll-static { display: block; }
     .ll.cr-still .ll-controls { display: none; }
     @media print {
+      .ll-derivative .ll-figure { display: none; }
+      .ll-derivative .ll-example { display: block; }
       .ll-derivative .ll-static { display: block; }
       .ll-controls, .ll-hint { display: none; }
     }
@@ -60,17 +67,25 @@
       to { stroke-dashoffset: 0; }
     }
     @keyframes ll-measure { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    @keyframes ll-focus { from { transform: translateY(12px); } to { transform: translateY(0); } }
+    @keyframes ll-focus {
+      from { transform: translateY(12px); opacity: .68; }
+      to { transform: translateY(0); opacity: 1; }
+    }
     @media screen and (prefers-reduced-motion: no-preference) {
       html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure path.ll-wire:not([data-lit]:not(.cr-reveal-lit) path) {
         stroke-dasharray: 1 1;
-        animation: ll-traverse .68s ease-out var(--delay, 0ms) backwards paused;
+        animation: ll-traverse .68s ease-out var(--delay, 0ms) backwards;
       }
-      html:not(.motion-off) .ll.active:not(.cr-still,.still) [data-lit] { --cr-tween: opacity .35s; }
-      html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure .cr-reveal-lit { animation: ll-focus .42s ease-out paused; }
+      html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure .cr-reveal-lit path.ll-wire { animation-delay: 0ms; }
+      html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-derivative .ll-figure > g:not(.ll-current) path.ll-wire {
+        animation: none;
+      }
+      html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure :is(.cr-reveal-lit,.ll-current) {
+        animation: ll-focus .42s ease-out;
+      }
       html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-figure rect[data-cr-chart-mark] {
         transform-box: fill-box; transform-origin: left center;
-        animation: ll-measure 1.15s cubic-bezier(.25,.65,.25,1) var(--delay) backwards paused;
+        animation: ll-measure 1.15s cubic-bezier(.25,.65,.25,1) var(--delay, 0ms) backwards;
       }
     }
   `;
@@ -131,10 +146,32 @@
       region("D", "cool", .08), region("W", "warm", .07)
     ];
 
+    function workedDerivative(lab) {
+      const graph = lab.el.querySelector(".ll-figure");
+      const output = lab.el.querySelector("output");
+      // The lab's still renderer draws the worked trace without feeding the live model.
+      lab.still();
+      const example = graph.cloneNode(true);
+      example.classList.add("ll-example");
+      graph.after(example);
+      function preview() {
+        lab.still();
+        graph.querySelector("g").classList.add("ll-current");
+        output.textContent = `Example: ifx!  ·  Start ${output.textContent}`;
+      }
+      lab.el.querySelector(".ll-controls").addEventListener("click", event => {
+        const button = event.target.closest("button");
+        if (!button) return;
+        if (button.textContent === "Reset") preview();
+        else graph.lastElementChild.classList.add("ll-current");
+      });
+      return { ...lab, reset() { lab.reset(); preview(); } };
+    }
+
     function frame(data, visual, index, total) {
       const group = data.id === "title" ? "intro" : data.id === "verdict" ? "finale" : "story";
       const replay = data.id === "measured-replay";
-      const lab = visual.reset ? visual : null;
+      const lab = data.id === "derivative-lab" ? workedDerivative(visual) : visual.reset ? visual : null;
       const heading = h(group === "intro" ? "h1" : "h2", { class: "ll-title" }, data.title);
       const units = Array.from(data.title, c => /[ ilI.,:!'|]/.test(c) ? .3 : /[MW@%]/.test(c) ? .95 : /[A-Z]/.test(c) ? .71 : .565);
       heading.style.fontSize = `${Math.min(group === "story" ? 103 : 128, 1600 / units.reduce((a, b) => a + b, 0))}px`;
@@ -192,7 +229,6 @@
   };
   const fonts = new URL("fonts/", document.querySelector('script[src$="/runtime.js"]').src);
   window.CracktroDeck.create({
-    frameAnimations: true,
     scheme: "light",
     skins: { science: { ...window.CracktroDeck.skins.science, sound: { volume: .8, ui: 0 } } },
     skin: "science",

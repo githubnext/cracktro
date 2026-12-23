@@ -1,8 +1,8 @@
-### Nullable T exposes both ',' and ']' {#earley-closure}
+### An empty tail exposes ']' without a scan {#earley-closure}
 
 #### Summary
 
-Write S → '[' N T ']' and T → ',' N T | ε. Close Earley row E₂ after scanning '[' and N. The nullable tail exposes ']' without consuming input or losing the comma branch.
+S → '[' N T ']' and T → ',' N T | ε. After scanning '[' and N, close row E₂. What moves when T spans [2,2)? The nullable tail exposes ']' without consuming input or losing the comma branch.
 
 #### Keywords
 
@@ -20,11 +20,11 @@ llguidance, parser, earley closure
 [
   {
     "type": "text",
-    "text": "Write S → '[' N T ']' and T → ',' N T | ε. Close Earley row E₂ after scanning '[' and N."
+    "text": "S → '[' N T ']' and T → ',' N T | ε. After scanning '[' and N, close row E₂. What moves when T spans [2,2)?"
   },
   {
     "type": "table",
-    "caption": "Nullable T exposes both ',' and ']'",
+    "caption": "An empty tail exposes ']' without a scan",
     "columns": [
       "Input",
       "Transition",

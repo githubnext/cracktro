@@ -5,7 +5,7 @@ window.CracktroDeck.slide({
     const data = {
       id: "complement-probe",
       chapter: "Measured",
-      title: "Only CE can finish as valid UTF-8 without 'a'",
+      title: "Of these three starts, only CE passes both tests",
       lead: "LLMatcher 1.3.0 · replay.py · no_forcing · default slices. Which first byte (hex) can meet both conditions?",
       rows: [
         ["~A", "111", "all three viable"],

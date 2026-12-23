@@ -1,8 +1,8 @@
-### One proof enables a whole slice {#dense-slices}
+### One slice adds four bits, not five {#dense-slices}
 
 #### Summary
 
-Y excludes double quotes, backslashes and ASCII controls. If every short run can continue, which IDs will the proof add? OR sets IDs 0, 1, 5 and 6. It keeps the prior quote bit and counts blue just once. Without a proof, walk the slice’s trie.
+Y excludes double quotes, backslashes and ASCII controls. A proof covers all five short runs, but the prior mask already admits blue. One bitwise OR adds IDs 0, 1, 5 and 6. The quote stays set, and blue stays set once. Without a proof, walk the slice’s trie.
 
 #### Keywords
 
@@ -19,11 +19,11 @@ llguidance, slices, dense slices
 [
   {
     "type": "text",
-    "text": "Y excludes double quotes, backslashes and ASCII controls. If every short run can continue, which IDs will the proof add?"
+    "text": "Y excludes double quotes, backslashes and ASCII controls. A proof covers all five short runs, but the prior mask already admits blue."
   },
   {
     "type": "table",
-    "caption": "One proof enables a whole slice",
+    "caption": "One slice adds four bits, not five",
     "columns": [
       "Input",
       "Transition",
@@ -54,12 +54,27 @@ llguidance, slices, dense slices
         "remainder",
         "all unclaimed IDs",
         "quotes, escapes, …"
+      ],
+      [
+        "slice mask",
+        "a, turtle, blue, cat, bird",
+        "1101011"
+      ],
+      [
+        "prior mask",
+        "quote, blue",
+        "0011000"
+      ],
+      [
+        "bitwise OR",
+        "blue overlaps; quote stays set",
+        "1111011"
       ]
     ]
   },
   {
     "type": "text",
-    "text": "OR sets IDs 0, 1, 5 and 6. It keeps the prior quote bit and counts blue just once. Without a proof, walk the slice’s trie."
+    "text": "One bitwise OR adds IDs 0, 1, 5 and 6. The quote stays set, and blue stays set once. Without a proof, walk the slice’s trie."
   }
 ]
 

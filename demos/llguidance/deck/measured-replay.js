@@ -1,12 +1,25 @@
 window.CracktroDeck.slide({
   id: "measured-replay",
   scope: true,
-  build({ frame, s, label, wire, ring, figure, ink, probes }) {
+  css: `
+    .ll-figure .zoom { display: none; }
+    .ll-figure [data-probe]:focus + .zoom,
+    .ll-figure:not(:focus-within) [data-probe]:first-of-type + .zoom { display: block; }
+    .ll-figure g[data-probe]:is(:focus,:hover) { outline: none; }
+    .ll-figure [data-probe]:is(:focus,:hover) .hit-area { stroke: var(--cool); stroke-width: 3; }
+    @keyframes align-masks { from { transform: translateY(var(--offset)); } to { transform: translateY(0); } }
+    @media screen and (prefers-reduced-motion: no-preference) {
+      html:not(.motion-off) :scope.active:not(.cr-still,.still) .mask-layer {
+        animation: align-masks .9s ease-in-out .25s backwards;
+      }
+    }
+  `,
+  build({ frame, s, label, figure, probes, rule, slot }) {
     const data = {
       id: "measured-replay",
       chapter: "Measured",
-      title: "Both slice settings agree on all 261 bits",
-      lead: "LLMatcher 1.3.0 · replay.py · Six probes per strip. At each prefix, both masks match an independent prefix test, with EOS checked separately.",
+      title: "Slicing changes none of the 261 bits here",
+      lead: "LLMatcher 1.3.0 · replay.py checks both masks against an independent prefix test and checks EOS separately. Each mark is an enabled ID.",
       rows: [
         ["Prefix", "3 / ,4 / ] / 3,4] / ,] / ]0", "Total set bits"],
         ["'[12'", "111100", "14"],
@@ -40,37 +53,42 @@ window.CracktroDeck.slide({
       }
     };
 
-    const ids = ["44, 48–57, 93, 256–257", "48–57, 257", "260 (EOS)"];
-    const x = j => 373 + j * 92;
+    const digits = Array.from({ length: 10 }, (_, i) => i + 48);
+    const enabled = [[44, ...digits, 93, 256, 257], [...digits, 257], [260]];
+    const x = id => 205 + id * 3.5;
+    const probeIds = [51, 256, 93, 257, 258, 259];
     const visual = figure(data,
-      label(10, 50, "prefix", 26, "soft", "start"), label(234, 50, "slices", 26, "soft"),
-      probes.map((t, j) => label(x(j), 48, t, 31)),
-      wire("M328 53V64H878V53", 0),
-      label(974, 50, "EOS", 27, "soft"), label(1130, 34, "XOR", 27),
-      label(1130, 65, "of 261", 25, "soft"),
-      label(1230, 50, "set bits · enabled IDs", 26, "soft", "start"),
-      data.rows.slice(1).map(([input, bits, count], i) => {
-        const y = 131 + i * 113;
-        const eos = i === 2;
-        return s("g", { tabindex: 0, "data-probe": input, role: "button",
-          "aria-label": `${input}: both ${bits}, EOS ${Number(eos)}, zero differences in 261 bits, enabled IDs ${ids[i]}` },
-          s("rect", { x: 6, y: y - 53, width: 1646, height: 106, fill: "transparent" }),
-          label(12, y + 12, input, 33, "cool", "start"),
-          ["default", "[]"].map((setting, k) => {
-            const yy = y - 21 + k * 42;
-            return s("g", {}, label(234, yy + 9, setting, 26, "soft"),
-              [...bits].map((b, j) => s("g", {},
-                s("rect", { x: x(j)-45, y: yy-20, width: 90, height: 40,
-                  fill: b === "1" ? "var(--cool)" : "var(--soft)", "fill-opacity": b === "1" ? .25 : .065 }),
-                label(x(j), yy + 11, b, 32, b === "1" ? "cool" : "soft"))));
-          }),
-          ink(eos ? "cool" : "soft", ring(974, y, 33), eos ? ring(974, y, 41) : null,
-            label(974, y + 13, eos ? "1" : "0", 39, eos ? "cool" : "soft")),
-          wire(`M1033 ${y-32}h18l19 32 -19 32h-18M1070 ${y}h24`, 170 * i),
-          label(1130, y + 16, "0", 49, "cool"),
-          label(1230, y - 8, `${count.split(" ")[0]} set`, 29, "paper", "start"),
-          label(1230, y + 30, ids[i], 26, "soft", "start"));
+      label(16, 34, "prefix", 27, "soft", "start"),
+      label(x(0), 34, "ID 0", 26, "soft", "start"),
+      label(654, 34, "default + slices off", 28, "cool"),
+      label(x(261), 34, "260", 26, "soft", "end"),
+      label(1202, 34, "set", 26, "soft"), label(1324, 34, "Δ bits", 26, "soft"),
+      label(1489, 34, "probes", 26, "soft"), label(1612, 34, "EOS", 26, "soft"),
+      rule(6, 286, 1654, 286),
+      data.rows.slice(1).map(([input, bits], i) => {
+        const y = 85 + i * 76;
+        const ids = enabled[i];
+        const eos = Number(ids.includes(260));
+        const row = s("g", { tabindex: 0, "data-probe": input, role: "button",
+          "aria-label": `${input}: both ${bits}, EOS ${eos}, zero differences in 261 bits, enabled IDs ${ids.join(", ")}` },
+          s("rect", { class: "hit-area", x: 4, y: y - 35, width: 1652, height: 70, fill: "transparent" }),
+          label(16, y + 12, input, 36, "cool", "start"),
+          ["warm", "cool"].map((color, k) => s("g", { class: "mask-layer", style: { "--offset": k ? "15px" : "-15px" } },
+            s("rect", { x: x(0), y: y - 8, width: 261 * 3.5, height: 16, fill: "var(--soft)", "fill-opacity": .1 }),
+            ids.map(id => s("rect", { x: x(id), y: y - 16, width: 3.5, height: 32, fill: `var(--${color})` })))),
+          label(1202, y + 12, ids.length.toString(), 36), label(1324, y + 14, "0", 42, "cool"),
+          label(1489, y + 11, bits, 33), label(1612, y + 12, String(eos), 36, eos ? "cool" : "soft"));
+        return [row,
+          s("g", { class: "zoom", "pointer-events": "none" },
+            label(16, 343, input, 36, "cool", "start"), label(16, 391, "both masks", 28, "soft", "start"),
+            probes.map((token, j) => {
+              const cx = 351 + 231 * j;
+              return s("g", {}, slot(cx - 105, 307, 210, 106, bits[j] === "1" ? "cool" : "soft", bits[j] === "1" ? .12 : .02),
+                label(cx, 343, `ID ${probeIds[j]}`, 26, "soft"),
+                label(cx, 393, token, 35, "paper", "end"), label(cx + 55, 393, bits[j], 39, bits[j] === "1" ? "cool" : "soft"));
+            }))];
       }));
+    visual.setAttribute("role", "group");
     return frame(data, visual, 16, 40);
   },
 });

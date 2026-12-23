@@ -1,20 +1,23 @@
 window.CracktroDeck.slide({
   id: "dense-slices",
   scope: true,
-  build({ frame, s, label, wire, point, figure, ink, span }) {
+  build({ frame, s, label, figure }) {
     const data = {
       id: "dense-slices",
       chapter: "Slices",
-      title: "One proof enables a whole slice",
-      lead: "Y excludes double quotes, backslashes and ASCII controls. If every short run can continue, which IDs will the proof add?",
+      title: "One slice adds four bits, not five",
+      lead: "Y excludes double quotes, backslashes and ASCII controls. A proof covers all five short runs, but the prior mask already admits blue.",
       rows: [
         ["plain class Y", "exclude \" and \\ and ASCII controls", "e.g. letters"],
         ["slice 1", "Y{1,10}", "turtle"],
         ["slice 2", "Y{1,30}  minus prior IDs", "11–30 characters"],
         ["slice 3", "Y+  minus prior IDs", "31+ characters"],
-        ["remainder", "all unclaimed IDs", "quotes, escapes, …"]
+        ["remainder", "all unclaimed IDs", "quotes, escapes, …"],
+        ["slice mask", "a, turtle, blue, cat, bird", "1101011"],
+        ["prior mask", "quote, blue", "0011000"],
+        ["bitwise OR", "blue overlaps; quote stays set", "1111011"]
       ],
-      take: "OR sets IDs 0, 1, 5 and 6. It keeps the prior quote bit and counts blue just once. Without a proof, walk the slice’s trie.",
+      take: "One bitwise OR adds IDs 0, 1, 5 and 6. The quote stays set, and blue stays set once. Without a proof, walk the slice’s trie.",
       notes: [
         "For this example Y excludes the double quote, backslash, ASCII control codes through 0x1F, and DEL.",
         "In this simplified documentation example the first matching regex claims each token, so the groups are disjoint. The pinned Rust code instead builds a hierarchy with overlapping masks.",
@@ -24,30 +27,50 @@ window.CracktroDeck.slide({
     };
 
     const leaves = ["a", "turtle", '"', "blue", "\\n", "cat", "bird"];
+    const bits = leaves.map((word, id) => ({
+      word, id, x: 425 + 185 * id, member: /^[^"\\\x00-\x1f\x7f]{1,10}$/.test(word),
+      prior: id === 2 || id === 3,
+    }));
     const visual = figure(data,
-      label(22, 49, "Docs example", 31, "paper", "start"),
-      label(22, 90, "flat, first match", 27, "soft", "start"),
-      point(1002, 12, 8),
-      leaves.map((word, id) => {
-        const x = 480 + 174*id;
-        const member = Number(!/["\\]/.test(word)), prior = Number(id === 2 || id === 3);
-        const color = member ? "cool" : "soft";
-        return ink(color,
-          wire(`M1002 12Q${x} 15 ${x} 59`, 0), point(x, 59, 7),
-          label(x, 103, word, 33, color), label(x, 143, `ID ${id}`, 25, "soft"),
-          member ? wire(`M${x} 153v35l-8-10m8 10 8-10`, 380) : [],
-          [member, prior, member | prior].map((bit, row) => {
-            const y = [225, 291, 376][row];
-            const added = row === 2 && member && !prior;
-            return [s("rect", { x:x-87, y:y-31, width:174, height:62, stroke:"var(--soft)",
-              fill:"var(--cool)", "fill-opacity":added ? .19 : 0 }),
-              label(x, y+13, String(bit), 39, bit && (row===0 || added) ? "cool" : "paper"),
-              added ? span(x-39, x+39, y+24, 950) : []];
-          }));
-      }),
-      label(22, 237, "slice Y{1,10}", 33, "cool", "start"),
-      label(22, 303, "prior mask", 33, "paper", "start"),
-      wire("M393 333H1611", 660), label(22, 389, "OR result", 33, "cool", "start"));
+      s("style", {}, `
+        @keyframes ll-punch {
+          0%, 18% { transform: translateY(-62px); }
+          62%, 72% { transform: translateY(0); }
+          100% { transform: translateY(-52px); }
+        }
+        @keyframes ll-punched { 0%, 55% { opacity: 0; } 62%, 100% { opacity: 1; } }
+        @media screen and (prefers-reduced-motion: no-preference) {
+          html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-punch {
+            animation: ll-punch 1.85s ease-in-out both;
+          }
+          html:not(.motion-off) .ll.active:not(.cr-still,.still) .ll-punched {
+            animation: ll-punched 1.85s both;
+          }
+        }`),
+      label(12, 56, "Docs example", 29, "soft", "start"),
+      label(12, 95, "first match", 29, "soft", "start"),
+      label(12, 156, "Y{1,10}", 44, "cool", "start"),
+      label(12, 266, "OR result", 40, "paper", "start"),
+      label(12, 355, "token", 31, "soft", "start"),
+      label(12, 401, "ID", 31, "soft", "start"),
+      s("rect", { x: 320, y: 193, width: 1320, height: 118, rx: 12, fill: "var(--paper)", "fill-opacity": .08 }),
+      bits.map(({ x, word, id, prior, member }) => [
+        label(x, 355, word, 35, prior ? "warm" : "paper"),
+        label(x, 401, String(id), 31, "soft"),
+        prior ? s("circle", { cx: x, cy: 252, r: 50, fill: "white", stroke: "var(--warm)", "stroke-width": 7 }) : [],
+        label(x, 268, prior ? "1" : "0", 48, prior ? "warm" : "soft"),
+      ]),
+      s("g", { class: "ll-punch", transform: "translate(0 -52)" },
+        s("rect", { x: 352, y: 128, width: 1256, height: 37, rx: 7, fill: "var(--cool)" }),
+        bits.filter(bit => bit.member).map(({ x }) =>
+          s("path", { d: `M${x-32} 160v58l32 34 32-34v-58Z`, fill: "var(--cool)" }))),
+      bits.filter(bit => bit.member).map(({ x, prior }) =>
+        s("g", { class: "ll-punched" },
+          s("circle", { cx: x, cy: 252, r: 39, fill: "var(--cool)" }),
+          label(x, 268, "1", 48, "white"),
+          !prior ? label(x, 49, "+1", 34, "cool") : [])),
+      label(795, 49, "prior", 30, "warm"),
+      label(980, 49, "1 OR 1", 30, "warm"));
     return frame(data, visual, 28, 40);
   },
 });

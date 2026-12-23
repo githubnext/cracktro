@@ -1,12 +1,26 @@
 window.CracktroDeck.slide({
   id: "earley-closure",
   scope: true,
-  build({ frame, label, wire, point, ring, figure, phase }) {
+  css: `
+    .ll-figure [data-lit]:not(.cr-reveal-lit) { visibility: hidden; }
+    :scope[data-step="3"] .item-dot { transform: translateX(226px); }
+    @keyframes cross-tail {
+      from { transform: translate(0, 0); }
+      50% { transform: translate(113px, -113px); }
+      to { transform: translate(226px, 0); }
+    }
+    @media screen and (prefers-reduced-motion: no-preference) {
+      html:not(.motion-off) :scope.active[data-step="3"]:not(.cr-still,.still) .item-dot {
+        animation: cross-tail .7s ease-in-out;
+      }
+    }
+  `,
+  build({ frame, s, label, wire, point, figure, phase, ink, slot, edge, rule }) {
     const data = {
       id: "earley-closure",
       chapter: "Parser",
-      title: "Nullable T exposes both ',' and ']'",
-      lead: "Write S → '[' N T ']' and T → ',' N T | ε. Close Earley row E₂ after scanning '[' and N.",
+      title: "An empty tail exposes ']' without a scan",
+      lead: "S → '[' N T ']' and T → ',' N T | ε. After scanning '[' and N, close row E₂. What moves when T spans [2,2)?",
       rows: [
         ["Scan N", "S → '[' N • T ']'  @0", "waiting for T"],
         ["Predict T", "T → • ',' N T  @2", "comma exposed"],
@@ -24,24 +38,23 @@ window.CracktroDeck.slide({
     };
 
     const visual = figure(data,
-      phase(0, label(245, 154, "E₂ · scan N", 32, "cool"),
-        label(245, 224, "S → '[' N • T ']' @0", 35),
-        label(245, 284, "waiting for T", 28, "soft"),
-        wire("M488 212H560", 0), point(560, 212, 8)),
-      phase(1, wire("M560 212Q560 94 680 94H743", 160),
-        label(969, 45, "predict T", 28, "soft"),
-        label(969, 107, "T → • ',' N T @2", 36),
-        wire("M1190 94H1459l-17 -12M1459 94l-17 12", 400)),
-      phase(2, wire("M560 212Q560 321 651 321", 240),
-        label(788, 275, "empty T", 28, "soft"),
-        label(788, 334, "T → • @2", 35),
-        label(788, 391, "span [2,2)", 28, "cool")),
-      phase(3, wire("M906 321H994l-15 -10M994 321l-15 10", 450),
-        label(1223, 275, "complete T", 28, "soft"),
-        label(1223, 333, "S → '[' N T • ']' @0", 32),
-        wire("M1435 321H1480l-13 -9M1480 321l-13 9", 690)),
-      ring(1564, 94, 62), label(1564, 109, "','", 48, "cool"),
-      ring(1564, 321, 62), label(1564, 336, "']'", 48, "cool"));
+      label(88, 218, "E₂", 72, "cool"), rule(186, 54, 186, 392),
+      label(317, 209, "S →", 57), label(469, 209, "'['", 57), label(612, 209, "N", 57),
+      label(821, 209, "T", 57), label(1042, 209, "']'", 57),
+      label(1213, 206, "@0", 46, "soft"),
+      label(535, 127, "scanned", 30, "soft"), label(1213, 127, "origin", 30, "soft"),
+      s("g", { class: "item-dot" }, point(708, 190, 16)),
+      phase("1 2 3", wire("M708 223V291Q708 348 751 348l-16 -12m16 12l-16 12", 0),
+        label(488, 363, "predict T", 38, "cool"),
+        slot(871, 296, 120, 98), label(818, 361, "T →", 41),
+        point(892, 345, 10), label(942, 361, "','", 41, "cool"),
+        label(1067, 361, "N T", 41), label(1213, 361, "@2", 41, "soft"),
+        edge(1297, 345, 1390, 150), label(1524, 357, "comma", 37, "cool")),
+      phase("2 3", ink("warm", wire("M708 154C708 48 934 48 934 154m-13 -18l13 18 13 -18", 0)),
+        label(821, 48, "T → • @2", 36, "warm"), label(821, 268, "[2,2)", 32, "warm")),
+      phase("3", ink("soft", s("circle", { cx: 708, cy: 190, r: 14, fill: "none",
+        stroke: "currentColor", "stroke-width": 3, "stroke-dasharray": "5 5" })),
+        slot(980, 141, 124, 98), edge(1297, 190, 1390, 180), label(1524, 202, "close", 37, "cool")));
     return frame(data, visual, 11, 40);
   },
 });

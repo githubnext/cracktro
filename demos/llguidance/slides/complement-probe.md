@@ -1,4 +1,4 @@
-### Only CE can finish as valid UTF-8 without 'a' {#complement-probe}
+### Of these three starts, only CE passes both tests {#complement-probe}
 
 #### Summary
 
@@ -24,7 +24,7 @@ llguidance, measured, complement probe, show evidence
   },
   {
     "type": "table",
-    "caption": "Only CE can finish as valid UTF-8 without 'a'",
+    "caption": "Of these three starts, only CE passes both tests",
     "columns": [
       "Input",
       "Transition",
