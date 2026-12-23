@@ -55,9 +55,10 @@ docs: references/tokengeist-v2.json
 
 #### Rank
 
-total: 81.8
-scores: thesis 3, arc 2, focus 2, encoding 3, evidence 2, voice 2, memorability 3
-fingerprint: 230012234a1b
+total: 92.4
+scores: thesis 3, arc 3, focus 2, encoding 3, evidence 3, voice 3, memorability 2
+fingerprint: 7a4e92dab417
 rubric: 3
-ranked: 2026-12-21
-why: The staged switch and train at the hop-limit barrier embody the rules. Some labels are crowded and the second caption repeats the callouts.
+ranked: 2026-12-23
+why: Step 1 splits attention between branch endpoints and threshold labels; the stopped locomotive is distinctive but small relative to competing marks in the final frame.
+fix: Progressive reveal: spotlight the pruned spur, then enlarge the locomotive and barrier for the payoff. Action title: “Cut weak routes before the hop limit stops the trace.”

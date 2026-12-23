@@ -293,13 +293,13 @@ devices: direct-labels, evidence-drill
 
 #### Rank
 
-total: 80.3
-scores: thesis 3, arc 2, focus 2, encoding 2, evidence 3, voice 3, memorability 2
-fingerprint: 43458fd82eb0
+total: 86.4
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 3, voice 3, memorability 2
+fingerprint: 6c218b30f47c
 rubric: 3
 ranked: 2026-12-23
-why: Eight dashed reads versus one solid fan-out makes reuse concrete, with workload and run counts present. Both routes are already present at step zero; the kernel reveal moves the emphasis outline more than it changes the routing story.
-fix: Use object constancy under ‘One INT4 weight read feeds eight verification rows’: keep the eight endpoints fixed while separate reads consolidate into one shared feed, then reveal throughput.
+why: The closing throughput callout competes with the workbench and kernel bars. Settled steps show the one-to-eight fan-out, but the held final omits connector paths, weakening the distinctive workbench image and obscuring the reuse mechanism.
+fix: Progressive reveal: preserve the eight routes in the held frame and spotlight the benchmark bars and throughput in turn. Action title: “Read each INT4 block once to verify all eight rows.”
 
 ### Time the blank before token 1, then the gaps between tokens {#finale}
 
@@ -340,10 +340,10 @@ continuity: Changes perspective from the factory’s internals to the reply on t
 
 #### Rank
 
-total: 87.9
-scores: thesis 3, arc 3, focus 2, encoding 3, evidence 2, voice 3, memorability 2
-fingerprint: 37064da300e0
+total: 81.8
+scores: thesis 3, arc 3, focus 2, encoding 2, evidence 2, voice 3, memorability 2
+fingerprint: e684e3dcf0a4
 rubric: 3
 ranked: 2026-12-23
-why: The first-token gate divides one bracketed prefill pass from a returning decode belt; three moving steps layer metrics and same-workload advice. Token labels are not measurements, but the frame makes factual PR-to-station mappings: IDs identify the changes, and only the narration explains why their baselines and gains cannot be combined. Six placards compete with the final advice.
-fix: Use progressive disclosure under ‘Measure first-token delay and decode throughput on the same workload’: fade PR placards after the recap and keep the baseline caveat with the two metrics.
+why: Six PR links and two caveats compete with the timeline on step 02. The held and last settled frames show an unlabeled terminal tick styled like an arrival but aligned to the last token's trailing edge. The TopK claim names its PR but leaves benchmark magnitude and conditions off-slide. The chat ruler is recognizable but not a showstopper.
+fix: Direct annotation: align arrival ticks to token onsets, visually distinguish the terminal marker, and move PR details with benchmark context into an evidence drill. Action title: “Measure the wait your user sees, then replay the same prompt.”
