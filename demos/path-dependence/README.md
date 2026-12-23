@@ -14,10 +14,18 @@ From the Cracktro checkout root:
 node skills/cracktro/serve.mjs --dir demos/path-dependence --serve . --port 0
 ```
 
-In the portable bundle, open `index.html` in a browser. Use **Right** and
+Open the served URL in a browser. Use **Right** and
 **Left** to move through steps, **G** for the map, **N** for notes, and **Q**
 to toggle motion. The final **Bibliography** links back to the slides and the
 paper.
+
+For the optional **One Strand** score, append `?score=1` before the slide
+hash, then press **M** or click **Score** to listen or mute. Try
+`?score=1#urn-lab`: the title's four notes sound together, one per practice.
+Each voice follows its share of adopters, leveling off at 55%. Change the
+seed to hear another note dominate, then weaken feedback to hear the chord
+reopen, with a fifth voice for entrant E. The original chord returns once
+when the fourth pilot opens the route. Reading and references stay silent.
 
 Figure 1 is redrawn, not reproduced. The urn runs on **Replay the urn** are
 synthetic, simulated live by the seeded model in [`sim/urn.js`](sim/urn.js), and
