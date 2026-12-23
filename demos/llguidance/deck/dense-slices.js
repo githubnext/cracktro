@@ -47,30 +47,31 @@ window.CracktroDeck.slide({
             animation: ll-punched 1.85s both;
           }
         }`),
-      label(12, 56, "Docs example", 29, "soft", "start"),
-      label(12, 95, "first match", 29, "soft", "start"),
+      label(12, 34, "prior mask", 34, "warm", "start"),
+      label(12, 80, "Docs: first match", 29, "soft", "start"),
       label(12, 156, "Y{1,10}", 44, "cool", "start"),
       label(12, 266, "OR result", 40, "paper", "start"),
       label(12, 355, "token", 31, "soft", "start"),
       label(12, 401, "ID", 31, "soft", "start"),
       s("rect", { x: 320, y: 193, width: 1320, height: 118, rx: 12, fill: "var(--paper)", "fill-opacity": .08 }),
       bits.map(({ x, word, id, prior, member }) => [
+        label(x, 34, prior ? "1" : "0", 34, prior ? "warm" : "soft"),
         label(x, 355, word, 35, prior ? "warm" : "paper"),
         label(x, 401, String(id), 31, "soft"),
         prior ? s("circle", { cx: x, cy: 252, r: 50, fill: "white", stroke: "var(--warm)", "stroke-width": 7 }) : [],
-        label(x, 268, prior ? "1" : "0", 48, prior ? "warm" : "soft"),
+        !member ? label(x, 268, prior ? "1" : "0", 48, prior ? "warm" : "soft") : [],
       ]),
       s("g", { class: "ll-punch", transform: "translate(0 -52)" },
-        s("rect", { x: 352, y: 128, width: 1256, height: 37, rx: 7, fill: "var(--cool)" }),
+        s("rect", { x: 352, y: 154, width: 1256, height: 24, rx: 7, fill: "var(--cool)" }),
         bits.filter(bit => bit.member).map(({ x }) =>
-          s("path", { d: `M${x-32} 160v58l32 34 32-34v-58Z`, fill: "var(--cool)" }))),
+          s("path", { d: `M${x-32} 174v44l32 34 32-34v-44Z`, fill: "var(--cool)" }))),
       bits.filter(bit => bit.member).map(({ x, prior }) =>
         s("g", { class: "ll-punched" },
           s("circle", { cx: x, cy: 252, r: 39, fill: "var(--cool)" }),
           label(x, 268, "1", 48, "white"),
-          !prior ? label(x, 49, "+1", 34, "cool") : [])),
-      label(795, 49, "prior", 30, "warm"),
-      label(980, 49, "1 OR 1", 30, "warm"));
+          !prior ? label(x, 80, "+1", 34, "cool") : [])),
+      label(795, 80, "prior", 30, "warm"),
+      label(980, 80, "1 OR 1", 30, "warm"));
     return frame(data, visual, 28, 40);
   },
 });
