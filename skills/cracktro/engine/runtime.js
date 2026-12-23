@@ -3953,6 +3953,7 @@
   // ---------- synth ----------
   /** @type {WeakMap<CracktroDeck.Sound, {spec: CracktroDeck.Soundtrack, kit: CracktroDeck.SynthKit, frame?: CracktroDeck.SlideFrame, player?: {enter(slide: CracktroDeck.Slide, previousTime: number): void, refresh(): void}}>} */
   const soundtracks = new WeakMap();
+  const blocksScore = (/** @type {CracktroDeck.SoundStyle} */ style) => style.music === false || style.volume === 0;
   // synth(def) builds a CracktroDeck.Sound from a declaration: a tiny WebAudio synth with shared voices (tone, bell,
   // pad, osc, click, whoosh), a per-slide bus and the mute, skin and in-slide cue rules every deck needs. `def` (or a
   // function of the voice kit returning it) names band music and in-slide sounds as event lists or functions; see
@@ -4526,7 +4527,7 @@
         muted = !muted;
         if (muted) this.techno(0);
         if (spec.soundtrack) {
-          if (!muted && sk.music !== false && sk.volume !== 0) init();
+          if (!muted && !blocksScore(sk)) init();
           soundtracks.get(api)?.player?.refresh();
           return muted;
         }
@@ -13988,10 +13989,10 @@
       captions: on => setCap((capPref = on ?? !capOn)),
       voice: on => setVoice((voicePref = (on ?? !voiceOn) && VOICE)),
       sound: on => setSound(on ?? sfx.muted),
-      soundState: () => {
-        const score = soundtrack?.spec;
-        return { available: sfx !== SILENT, on: sfx !== SILENT && !sfx.muted, ...(score && { score: JSON.parse(JSON.stringify(score)) }) };
-      },
+      soundState: () => ({
+        available: sfx !== SILENT, on: sfx !== SILENT && !sfx.muted,
+        ...(soundtrack && { score: JSON.parse(JSON.stringify(soundtrack.spec)), scoreBlockedBySkin: blocksScore(soundtrack.kit.style) }),
+      }),
       motion: on => setMotion(on ?? motionOff),
       motionState: () => ({
         reduced: reducedMotion(),

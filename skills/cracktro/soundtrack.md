@@ -118,8 +118,12 @@ No default step chime, click or whoosh. Existing `music`, `sounds`,
 `extend` and low-level
 [SynthKit](mechanics-styling.md#themes-sound-and-audio-isolation) remain
 available. Do not double-score a band. `music: false` or zero skin volume
-blocks the score. Keep silent skins unchanged; offer an explicitly selected
-alternate mix only on request. Never unlock from `tick`. Embeds, presenter
+blocks the score even when the toggle says **Score on**. The [live score
+export](soundtrack-grade.md) warns about this. Keep silent skins unchanged;
+offer an explicitly selected alternate mix only on request. For example,
+with the `offer` gate above, use `skins: { academic: offer ?
+{ ...skins.academic, sound: { ui: 0 } } : skins.academic }` where `skins`
+is `CracktroDeck.skins`. Never unlock from `tick`. Embeds, presenter
 views and diagnostics don't run the player. Capture, PDF, reading view,
 hidden pages and evidence holds stop it. Recorded voice and speech
 synthesis duck the bed to 12% while busy; a live speaker needs a manual

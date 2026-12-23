@@ -1050,7 +1050,13 @@ declare namespace CracktroDeck {
     /** Turn the deck's sound on (`true`), off (`false`) or toggle it (M, the sound button); the choice is remembered and announced as the window event `cracktro:sound` (`detail.on`). Call it from a user gesture so the browser allows audio. Returns whether sound is on: always `false` in an embed, the presenter window or a deck without sound. */
     sound(on?: boolean): boolean;
     /** Read-only: whether the deck has sound here (`available`: not an embed, the presenter window or a deck without sound) and whether it is `on`. `score` is a plain-data copy of the declared `synth({ soundtrack })`, present only when the deck declares one; `verify/soundtrack-slides.mjs --score` saves it for the grader. */
-    soundState(): { available: boolean; on: boolean; score?: Record<string, unknown> };
+    soundState(): {
+      available: boolean;
+      on: boolean;
+      score?: Record<string, unknown>;
+      /** For a declared score: the current skin suppresses playback even when `on` is true. */
+      scoreBlockedBySkin?: boolean;
+    };
     /** Turn animations on (`true`), off (`false`) or toggle them (Q); the choice is remembered. Off applies the deck's reduced-motion rules and finishes CSS animations and transitions at once. Returns whether animations are on. */
     motion(on?: boolean): boolean;
     /** Read-only: why slide code sees reduced motion. `reduced` is what `reducedMotion()` returns; `animationsOff` is the deck's own setting (Q, a link's motion param, `motion()`); `prefersReduced` is the browser's `prefers-reduced-motion: reduce`; `source` names the cause ("deck" wins over "system"). */

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { serve } from "../perf/perf.mjs";
-import { launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
+import { declaredSoundtrack, launchBrowser, loadPlaywright } from "../verify/shoot.mjs";
 
 test("soundtrack: silent capture, explicit activation, live worker and offline mix", { timeout: 30000 }, async t => {
   let chromium;
@@ -46,7 +46,8 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
         return { soundtrack: { bands: { dark: { bed: { instrument: "pad", notes: [50] } } },
           slides: { one: { rise: { instrument: "pluck", notes: [60], cue: { row: 60 } } } } } };
       });
-      window.controller = create({ sound, scoreButton, voice: { slides: { one: ["", 1] } }, slides: [
+      const skins = { normal: {}, quiet: { sound: { music: false } }, zero: { sound: { volume: 0 } } };
+      window.controller = create({ sound, scoreButton, skins, voice: { slides: { one: ["", 1] } }, slides: [
         { id: "one", group: "dark", el, loop: 100, ambient: { targets: { core: "breathe" } } },
         { id: "two", group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Next")) },
       ] });
@@ -63,6 +64,18 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   assert.equal(await page.evaluate(() => kit.ac), null);
   await open("", true);
   await page.waitForFunction(() => window.CracktroSoundtrack && controller.state().settled);
+  await t.test("score export warns for silent mixes, not ordinary pre-opt-in mute", async t => {
+    const warn = t.mock.method(console, "warn", () => {});
+    const score = await declaredSoundtrack(page);
+    assert.ok(score);
+    assert.equal(warn.mock.callCount(), 0);
+    for (const [skin, warnings] of [["quiet", 1], ["zero", 2], ["normal", 2]]) {
+      await page.evaluate(name => controller.skin(name), skin);
+      assert.deepEqual(await declaredSoundtrack(page), score);
+      assert.equal(warn.mock.callCount(), warnings, skin);
+    }
+    assert.match(warn.mock.calls[0].arguments[0], /skin blocks this score/);
+  });
   await page.evaluate(() => controller.capture("one", { image: false }));
   assert.equal(await page.evaluate(() => kit.ac), null);
   assert.equal(await button.getAttribute("aria-pressed"), "false");

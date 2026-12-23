@@ -15,6 +15,11 @@ Don't hand-convert the literal: add `--score score.json` to the manifest
 command below to save the score the live deck declared
 (`soundState().score`). Load the URL with the deck's opt-in query, such as
 `?score=1`; the command fails when that page declares no score.
+If the active skin suppresses playback, `--score` warns on stderr but still
+exports the declaration. A clean grade does not check the skin. On current
+runtimes `soundState().scoreBlockedBySkin` distinguishes this from the
+ordinary muted start, even before you enable sound.
+
 `slides.json` lists every slide in order:
 `[{ "id": "reactor", "group": "lab", "steps": 2, "speech": true },
 { "id": "derivation", "quiet": true }]`. Don't write it from the source:

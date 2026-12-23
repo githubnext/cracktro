@@ -134,8 +134,12 @@ async function settleSlide(page, slide, timeout, phase, index) {
   }
 }
 
-export function declaredSoundtrack(page) {
-  return page.evaluate(() => window.CracktroDeck.deck().soundState().score ?? null);
+export async function declaredSoundtrack(page) {
+  const { score, scoreBlockedBySkin } = await page.evaluate(() => window.CracktroDeck.deck().soundState());
+  if (scoreBlockedBySkin) {
+    console.warn("cracktro: the active skin blocks this score even after opt-in (music: false or volume: 0). Check the intended mix before listening.");
+  }
+  return score ?? null;
 }
 
 /** Install once on a fresh Playwright page before opt-in. The JSHandle reads
