@@ -105,12 +105,15 @@ window.CracktroDeck.slide({
       paint({ army, glow }, k) {
         army.begin(); glow.begin();
         const rewind = 1 - smooth(k(5, 0, .8));
-        const block = (x, z, y, yaw, who, phase, { hits = 0, seed = 0, aim = false } = {}) => {
+        const block = (x, z, y, yaw, who, phase, { hits = 0, seed = 0, aim = false, impactX = x, impactZ = z } = {}) => {
           const c = Math.cos(yaw), n = Math.sin(yaw);
           for (const [dx, dz, r, i] of nine) {
             const px = x + dx * c + dz * n, pz = z - dx * n + dz * c, fall = hash(r * 3 + i, seed) < .42 ? hits : 0, py = y ?? ground(px, pz);
             if (fall >= 1) continue;
-            if (fall > 0) army.puff(px, py, pz, fall, 1.4);
+            if (fall > 0) {
+              const ax = impactX + dx * c + dz * n, az = impactZ - dx * n + dz * c;
+              army.death(ax, ground(ax, az), az, fall, 1.4);
+            }
             else army.soldier(px, py, pz, yaw, { army: who, scale: 1.3, lod: 1, phase: phase + i * .1, pose: r === 2 && aim ? "aim" : "shoulder" });
           }
         };
@@ -124,10 +127,15 @@ window.CracktroDeck.slide({
 
         for (const m of reserve) {
           const go = m.stays ? 0 : smooth(k(m.beat, .06 + (m.n % 4) * .05, m.unit === "young" ? .5 : .7)) * rewind;
+          const impact = .5 + m.n * .03, dx = 4.6 + (m.n % 4) * .5, dz = m.n < 4 ? -.6 : 1;
           const pushed = m.unit === "young" ? smooth(k(2, .62, .95)) * (1 - smooth(k(3, .5, 1)) * .55) * rewind : 0;
-          const x = mix(m.x, m.to[0], go) - pushed * (4.6 + (m.n % 4) * .5), z = mix(m.z, m.to[1], go) + pushed * (m.n < 4 ? -.6 : 1);
+          const x = mix(m.x, m.to[0], go) - pushed * dx, z = mix(m.z, m.to[1], go) + pushed * dz;
           const y = go < 1 ? mix(TOP, ground(x, z), smooth((go - .3) / .5)) + Math.sin(Math.PI * clamp(go)) * .5 : undefined;
-          block(x, z, y, mix(NORTH, EAST, smooth(go * 3)), m.army, go * 14, { seed: m.i, hits: m.unit === "young" ? k(2, .5 + m.n * .03, .85) * rewind : 0, aim: go >= 1 });
+          const at = smooth((impact - .62) / .33);
+          block(x, z, y, mix(NORTH, EAST, smooth(go * 3)), m.army, go * 14, {
+            seed: m.i, hits: m.unit === "young" && rewind === 1 ? k(2, impact, .85) : 0, aim: go >= 1,
+            impactX: m.to[0] - at * dx, impactZ: m.to[1] + at * dz,
+          });
           if (m.n === 0 || m.i === 14) army.flag(x - .9, y ?? ground(x, z), z + .9, 0, "french", 1.2);
         }
         if (rewind > .5) {

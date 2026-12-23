@@ -94,7 +94,7 @@ window.CracktroDeck.slide({
           const run = smooth(k(4, late, 1)) * (2.6 + hash(m.i, m.r) * 2.6) + smooth(end) * 6.4;
           const x = m.x + (hash(m.r, m.i + 9) - .5) * 2.4 * loose + (m.c ? .8 : -.8) * loose, z = FIRST + m.z - up + run;
           if (hit >= 1) continue;
-          if (hit > 0) { army.puff(x, ground(x, z), z, hit, 1.1); continue; }
+          if (hit > 0) { army.death(x, ground(x, z), z, hit, 1.1); continue; }
           const turned = flight > late + .03;
           const yaw = turned ? (hash(m.i, m.r + 2) - .5) * .7 : NORTH;
           army.soldier(x, ground(x, z), z, yaw, { army: "guard", scale: .92, phase: up + run + m.i * .05, lod: k.shot(5) > .6 ? 1 : 2, pose: !turned && m.r === 0 && k(3) > .7 ? "aim" : "shoulder" });

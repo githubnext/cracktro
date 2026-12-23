@@ -360,7 +360,9 @@ test("scaffold writes a valid starter deck and keeps existing talk files", t => 
     );
   const { sound } = deckConfig(shared);
   assert.ok(sound.soundtrack.slides["feature-orbital-loom"].sphere.bind.gain);
-  assert.ok(sound.soundtrack.layers.shuttle.motif.length > 1);
+  const groove = sound.soundtrack.layers.drive;
+  assert.ok(groove);
+  assert.ok(sound.soundtrack.motifs[groove.motif]?.degrees.length > 1);
   assert.equal(sound.music, undefined, "the tutorial never starts another tune on navigation");
   execFileSync("node", ["--check", join(dir, "deck/deck.js")]);
   for (const id of ids) execFileSync("node", ["--check", join(dir, "deck/deck", `${id}.js`)]);

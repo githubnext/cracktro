@@ -9,6 +9,12 @@ import { launchBrowser, loadPlaywright, walkSlides } from "../skills/cracktro/ve
 import { readFile } from "node:fs/promises";
 import { compileLocalization } from "../skills/cracktro/build/localization.js";
 import { checkLocalizations } from "../skills/cracktro/build/localization-files.js";
+import { lintDeck } from "../skills/cracktro/build/lint.js";
+
+test("Waterloo has no animation clocks outside the graph", () => {
+  const { findings } = lintDeck(fileURLToPath(new URL("waterloo/", import.meta.url)), undefined, { animations: true });
+  assert.deepEqual(findings.filter(f => f.rule === "deck/animation-clock"), []);
+});
 
 test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
   let chromium;
@@ -65,6 +71,29 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
     } finally { await page.close(); }
   });
 
+  await t.test("temperature marks follow the graph through a reveal and rewind", async () => {
+    const page = await browser.newPage({ reducedMotion: "reduce" });
+    try {
+      await page.goto(`${url}?lang=fr#year-without-summer`);
+      const slide = page.locator(".wl-year-without-summer.active");
+      await slide.locator(".wl-world[data-rendered]").waitFor();
+      const late = () => slide.locator(".late").evaluateAll(nodes => nodes.map(node => getComputedStyle(node).opacity));
+      for (let i = 1; i <= 3; i++) {
+        await page.keyboard.press("ArrowRight");
+        await page.locator(`.slide.active[style*="--reveal-${i}: 1;"]`).waitFor();
+      }
+      assert.equal(await slide.locator(".dot").last().evaluate(node => getComputedStyle(node).opacity), "1");
+      assert.ok(await slide.locator(".summer > svg").getByText("moyenne", { exact: true }).isVisible());
+      assert.deepEqual(await late(), ["0", "0", "0"]);
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-4: 1;"]').waitFor();
+      assert.deepEqual(await late(), ["1", "1", "1"]);
+      await page.keyboard.press("ArrowLeft");
+      await page.locator('.slide.active[style*="--reveal-4: 0;"]').waitFor();
+      assert.deepEqual(await late(), ["0", "0", "0"]);
+    } finally { await page.close(); }
+  });
+
   await t.test("the sunset is smooth and the field retains fine shades", async () => {
     const page = await browser.newPage({ reducedMotion: "reduce", viewport: { width: 1920, height: 1080 } });
     try {
@@ -96,6 +125,36 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
         const [width, height] = await canvas.evaluate(el => [el.width, el.height]);
         assert.ok(width >= 1920 && height >= 1080, `${id} portrait rendered at ${width} x ${height}`);
       }
+    } finally { await page.close(); }
+  });
+
+  await t.test("the cannon reveal spills blood only along the dry lane and clears it on back", async () => {
+    const page = await browser.newPage({ reducedMotion: "no-preference" });
+    try {
+      await page.goto(`${url}#cannon-versus-mud`);
+      await page.locator(".wl-cannon-versus-mud.active .wl-world[data-rendered]").waitFor();
+      await page.evaluate(() => {
+        const { Brush } = window.WaterlooArmies;
+        const death = Brush.prototype.death;
+        window.spills = [];
+        Brush.prototype.death = function (x, y, z, progress, scale) {
+          const before = this.n;
+          const result = death.call(this, x, y, z, progress, scale);
+          if (this.n > before) window.spills.push({ z, progress });
+          return result;
+        };
+      });
+      await page.keyboard.press("ArrowRight");
+      await page.waitForFunction(() => window.spills.length > 0);
+      await page.locator('.slide.active[style*="--reveal-1: 1;"]').waitFor();
+      await page.keyboard.press("ArrowRight");
+      await page.locator('.slide.active[style*="--reveal-2: 1;"]').waitFor();
+      const spills = await page.evaluate(() => window.spills);
+      assert.ok(spills.every(({ z, progress }) => z < 0 && progress > 0 && progress < 1));
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowLeft");
+      await page.evaluate(() => window.CracktroDeck.deck().whenSettled({ timeout: 20000 }));
+      assert.equal(await page.evaluate(() => window.spills.length), spills.length);
     } finally { await page.close(); }
   });
 
@@ -455,7 +514,7 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       assert.equal(await citation.textContent(), "Instruction des tambours de 1754");
       assert.match(await citation.getAttribute("href"), /./);
       await page.getByRole("button", { name: "Jouer La Charge", exact: true }).click();
-      await page.waitForFunction(() => /On bat|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
+      await page.waitForFunction(() => /On répète|Le tambour ne peut se faire entendre/.test(document.querySelector(".slide.active [role=status]").textContent));
       assert.deepEqual(errors, []);
     } finally { await page.close(); }
   });

@@ -1,10 +1,32 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Scene } from "./cracktro3d.js";
-import { compile, register } from "./voxels.js";
+import { bloodSpill, compile, register } from "./voxels.js";
 import { BrickPatches, snapshotRouter } from "./voxel-patches.js";
 import { writerSpec } from "./voxel-writer.js";
 import { atlasLayout, atlasPixels, decodeVox, descriptor, dimensions, generatedPages, index, MIXED, OWNER, packCells, packDense, SLOT, tileCell, tileIndex } from "./voxel-bricks.js";
+
+test("blood spills arc, settle on the ground and clear on a settled graph step", () => {
+  function sample(progress, seed = .25) {
+    const boxes = [];
+    bloodSpill(progress, seed, (x, y, z, width, height, landed) => boxes.push({ x, y, z, width, height, landed }));
+    return boxes;
+  }
+  const burst = sample(.2);
+  assert.ok(burst.length > 0 && burst.every(b => b.y > .6 && b.width === b.height && !b.landed));
+  assert.ok(sample(.6).some(b => b.landed));
+  const stains = sample(.8);
+  assert.ok(stains.every(b => b.landed && b.y === b.height / 2 && b.width > b.height));
+  sample(.95).forEach((b, i) => {
+    assert.equal(b.x, stains[i].x);
+    assert.equal(b.z, stains[i].z);
+    assert.ok(b.width < stains[i].width);
+  });
+  for (const t of [-1, 0, 1, 2]) assert.deepEqual(sample(t), []);
+  assert.deepEqual(sample(.2), burst);
+  assert.notDeepEqual(sample(.2, .5), burst);
+  assert.throws(() => sample(NaN), /finite/);
+});
 
 test("8 cubed maps bijectively to four by two slices, with adjacent channels", () => {
   const raw = new Uint8Array(1024);

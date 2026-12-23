@@ -5,6 +5,7 @@ window.WaterlooArmies = (() => {
   const { mix3, hash, shade } = V;
 
   const C = V.palette({
+    blood: "#bd0920", drop: "#fe3230", stain: "#790f1a",
     french: "#2f56d6", allied: "#d2281e", prussian: "#59687c", guard: "#1c3696", rifles: "#2f6b3c", yellow: "#f2c230",
     white: "#f1ece0", cream: "#e4d9bd", grey: "#8f929c", dark: "#1a1a26", black: "#101018", skin: "#e3ab7d",
     steel: "#c3cbd6", brass: "#dca638", wood: "#7a4b26", woodDark: "#4e2f1b", red: "#d2281e", blue: "#2546b8",
@@ -17,6 +18,14 @@ window.WaterlooArmies = (() => {
   });
 
   class Brush extends V.Brush {
+    death(x, y, z, progress, scale = 1) {
+      this.at(x, y, z, 0, scale);
+      window.CracktroVoxels.bloodSpill(progress, hash(x, z), (dx, dy, dz, w, h, landed) => {
+        this.box(dx, dy, dz, w, h, w, landed ? C.stain : dy > .85 ? C.drop : C.blood);
+      });
+      return this;
+    }
+
     begin() {
       this.rankIndex = 0;
       return super.begin();

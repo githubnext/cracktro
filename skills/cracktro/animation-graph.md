@@ -1,5 +1,5 @@
 ---
-keywords: animation graph, loop, cues, operators, clock, choreography
+keywords: animation graph, loop, cues, operators, clock, choreography, StepRise, particle effects
 ---
 
 # Build a slide animation graph
@@ -11,6 +11,14 @@ the arm leads and the bearings stay fixed. Nest the echo inside the rotating
 arm to share its angle.
 
 ## Choose the smallest clock
+
+Run `node <skill-dir>/build/cli.mjs --lint-animations` from the deck root
+to add animation checks to ordinary `--lint`. The
+`deck/animation-clock` warning flags CSS animations and transitions, browser
+animation and timer calls, direct clock reads and `tick` hooks that don't
+draw from the applied frame. It checks for a second clock even on slides
+with a graph. Use `--strict` to fail on warnings. This is a static heuristic:
+review non-animation timers separately and check indirect helper calls by hand.
 
 For several outputs, [experience](experience.md) compiles named signals to
 this same loop or accepts the native `graph` below. Use one declaration.
@@ -131,6 +139,12 @@ starts its own `reveal` sample; back removes that start. Match `count` to
 the step total, set `stepMs` to the entire reveal including delay, and
 `stillMs` to the initial entrance end. Omit `cycleMs`. Keep any semantic
 visibility changes in the [step hooks](mechanics-steps.md), not opacity alone.
+
+For a one-shot effect such as a [voxel blood spill](voxels.md#voxel-particles),
+sample the reveal in the scene update. Map the interval between impact and
+cleanup to 0–1. Use the same onset to hide the figure, but keep it hidden
+after the particles clear. A settled step then skips the burst, and stepping
+back restores the figure without a separate particle clock.
 
 For [hybrid 2D/3D](cracktro3d-recipes.md#hybrid-transitions), give each
 semantic phase one reveal. Rapid advances can start several ramps together:

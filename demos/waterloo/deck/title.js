@@ -27,7 +27,6 @@
       const REST = 3.3, CELL = 8, SPEED = 210, GAP = 340;
       const PERIOD = 6.4, RIDGE = -34, LOGO = 13.1;
       const guns = [-23, -17.5, -12.5, -7.6, 8.2, 13, 18.4, 23.6].map((x, i) => ({ x, at: (i * 3 % 8) / 8 * PERIOD }));
-      let now = REST, origin;
 
       const height = (x, z) => {
         const ridge = smooth((-z - 24) / 9) * 2.6, knoll = 2.1 * Math.max(0, 1 - Math.hypot(x / 8.5, (z - 3) / 6) ** 2);
@@ -69,7 +68,7 @@
       }
 
       const slide = diorama({
-        id: "title", group: "intro", title: "Waterloo", live: true, first: 200,
+        id: "title", group: "intro", title: "Waterloo", live: true, first: REST * 1000,
         alt: "Waterloo in chrome letters over blue, white and red bars. A gold-fringed French flag stands in front of a striped setting sun. Guns flash on the far ridge.",
         disc: { at: [0, .078, -1], size: .152 },
         beats: [{ light: "dusk", say: "", cam: { p: [0, 2.6, 22], t: [0, 7.2, -8], f: 40 } }],
@@ -95,7 +94,7 @@
           terrain(ground, { x0: -42, x1: 42, z0: -38, z1: 14, base: -1, heightAt: height, soil: false,
             colorAt: (x, z) => shade(mix3(C.grass, C.mud, z < -22 ? .25 : .35 + hash(x, z) * .5), .8 + hash(z, x) * .35) });
         },
-        paint({ army, glow }) {
+        paint({ army, glow }, k) {
           army.begin(); glow.begin();
           // Copper bars: one lit band per flag colour, dark at both edges.
           glow.at(0, 0, -17);
@@ -106,7 +105,7 @@
             }
           });
           for (const { x, at } of guns) {
-            const z = RIDGE + 3, y = height(x, z), t = (now - at + PERIOD * 4) % PERIOD;
+            const z = RIDGE + 3, y = height(x, z), t = (k.t - at + PERIOD) % PERIOD;
             army.cannon(x, y, z, x * -.012, { scale: 1.5, recoil: t < .9 ? (1 - t / .9) * .7 : 0 });
             if (t < .34) {
               const s = 1 - t / .5;
@@ -145,19 +144,13 @@
         });
       }
 
-      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-      const resting = () => reduced.matches || document.documentElement.classList.contains("motion-off") || slide.el.classList.contains("cr-still");
-      const base = { enter: slide.enter, tick: slide.tick, still: slide.still };
-      const pose = t => { if (t !== now) { now = t; slide.redraw(); } };
-      return Object.assign(slide, {
-        enter(dir) { origin = undefined; return base.enter.call(this, dir); },
+      return {
+        ...slide,
         tick(t, frame) {
-          if (resting()) pose(REST);
-          else { origin ??= t; pose((t - origin) / 1000); scroll(now); }
-          return base.tick.call(this, t, frame);
+          scroll(frame.values["--seconds"]);
+          return slide.tick.call(this, t, frame);
         },
-        still() { pose(REST); slide.redraw(); return base.still.call(this); },
-      });
+      };
     },
   });
 })();

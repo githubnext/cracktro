@@ -37,7 +37,7 @@ window.CracktroDeck.slide({
       const x = Math.min(at(t), route.stop), done = at(t) >= route.stop;
       for (const [i, rx] of RANKS.entries()) for (const [px, pz, , file] of grid(rx, z, 5, 1, .98, 1, -EAST)) {
         const fall = file === 2 && rx < route.stop ? (t - (rx - MUZZLE) / (END - MUZZLE) * .8) / .16 : 0;
-        if (fall > 0) army.puff(px, .1, pz, fall, 1.5);
+        if (fall > 0) army.death(px, 0, pz, fall, 1.5);
         else army.soldier(px, 0, pz, -EAST, { army: "allied", scale: .98, lod: i ? 1 : 2 });
       }
       if (t <= 0) return;

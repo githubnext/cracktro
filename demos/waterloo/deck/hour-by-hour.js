@@ -69,7 +69,8 @@
       return {
         id: "hour-by-hour", group: "battle", el,
         enter: dir => timeline.reset(dir),
-        tick: t => timeline.tick(t),
+        loop: { bindings: { "--history-ms": "t * 1000" } },
+        tick: (_, frame) => timeline.tick(frame.values["--history-ms"]),
         onNext: () => timeline.next(),
         onPrev: () => timeline.prev(),
         onKey: event => timeline.key(event),
