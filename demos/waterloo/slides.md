@@ -131,7 +131,7 @@ Napoleon leaves Elba, lands in the south of France and reaches Paris in twenty d
 
 #### Keywords
 
-Elba, Golfe-Juan, Laffrey, Grenoble, Paris, Charleroi, Ligny, Grouchy, Hundred Days
+Elba, Golfe-Juan, Laffrey, Grenoble, Paris, Charleroi, Ligny, Quatre Bras, Baisy-Thy, Genappe, Houtain-le-Val, Grouchy, Hundred Days
 
 #### Captions
 
@@ -146,11 +146,11 @@ Elba, Golfe-Juan, Laffrey, Grenoble, Paris, Charleroi, Ligny, Grouchy, Hundred D
 - The gold trail climbs to Laffrey. He leaves his horse and walks alone to a line of raised muskets, and the muskets come down. An inset shows the eagle-shaped woods above the lake today.
 - The gold trail runs through Grenoble and Lyon to Paris, his group grows, and the crown flees north.
 - The red trail runs from Paris to Charleroi in Belgium.
-- Close view of Belgium: the turn at Ligny, the beaten Prussians going north, Grouchy going east, and Wellington's line on the ridge.
+- The map closes in on Belgium. From Ligny the red trail passes Les Quatre-Bras de Baisy-Thy, site of the 16 June battle, and crosses the Dyle at Genappe below Wellington's ridge. Houtain-le-Val lies northwest of the crossroads. The beaten Prussians go north and Grouchy goes east.
 
 #### Reading
 
-[{"type": "table", "caption": "The road from Elba to Waterloo, 1815", "columns": ["Date", "Place", "What happens"], "rows": [["26 February", "Elba", "Napoleon sails away"], ["1 March", "Golfe-Juan", "He lands with about 1,100 men"], ["7 March", "Laffrey", "Royal troops block the road, then join him"], ["10 March", "Lyon", "The city opens its gates"], ["20 March", "Paris", "The king has fled and Napoleon takes power"], ["15 June", "Charleroi", "He enters Belgium"], ["16 June", "Ligny", "He beats the Prussians"], ["17 June", "South of Waterloo", "Grouchy leaves with about 33,000 men to follow the Prussians"]]}]
+[{"type": "table", "caption": "The road from Elba to Waterloo, 1815", "columns": ["Date", "Place", "What happens"], "rows": [["26 February", "Elba", "Napoleon sails away"], ["1 March", "Golfe-Juan", "He lands with about 1,100 men"], ["7 March", "Laffrey", "Royal troops block the road, then join him"], ["10 March", "Lyon", "The city opens its gates"], ["20 March", "Paris", "The king has fled and Napoleon takes power"], ["15 June", "Charleroi", "He enters Belgium"], ["16 June", "Ligny", "He beats the Prussians"], ["16 June", "Les Quatre-Bras de Baisy-Thy", "Ney fights Wellington at the crossroads south of Genappe"], ["17 June", "South of Waterloo", "Grouchy leaves with about 33,000 men to follow the Prussians"]]}]
 
 #### Visualization
 
@@ -164,7 +164,7 @@ devices: direct-labels
 
 - ref: napoleon-empire-1815
   role: supporting
-  claim: Left Elba on 26 February 1815.
+  claim: Left Elba on 26 February 1815. Ney fought Wellington at Quatre Bras on 16 June.
 - ref: napoleon-org-route
   role: supporting
   claim: Landed at Golfe-Juan on 1 March with about 1,100 men and reached Paris on 20 March.
