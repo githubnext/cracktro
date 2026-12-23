@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { compileSoundtrack, createSoundtrack } from "./soundtrack.js";
+import { compileSoundtrack, createSoundtrack, soundtrackPlan } from "./soundtrack.js";
 import { slideLoopDocuments } from "./loop.js";
 import { createRuntime } from "./worker/runtime.js";
 
@@ -176,4 +176,26 @@ test("dense dwell, fast visits, hidden pages, mute and skin changes bound polyph
   f.tick(605);
   f.tick(606);
   assert.equal(f.active.size, 0);
+});
+
+test("soundtrackPlan previews seeded admissions, phrase choice and holds without audio", () => {
+  const score = { seed: 42, bpm: 60, key: "D", scale: "dorian",
+    motifs: { sparse: { degrees: [1, null, 5] }, busy: { degrees: [1, 5, 2] } },
+    bands: { dark: { room: { instrument: "air" } } },
+    slides: { hold: {
+      line: { instrument: "pulse", motif: ["sparse", "busy"], everyBars: 1, probability: .5, transpose: 12,
+        bind: { intensity: { source: "--load", range: [0, 1] } } },
+      rise: { instrument: "glass", notes: [69], cue: { step: 1 } },
+    } } };
+  const slide = { id: "hold", group: "dark" };
+  const quiet = soundtrackPlan(score, slide, { seconds: 40, intensity: 0 });
+  const busy = soundtrackPlan(score, slide, { seconds: 40, intensity: 1 });
+  assert.deepEqual(quiet[0], { layer: "band:dark:room", at: 0, notes: [] });
+  assert.ok(!quiet.some(e => e.layer.endsWith(":rise")));
+  const bars = plan => [...new Set(plan.filter(e => e.layer === "slide:hold:line").map(e => Math.floor(e.at / 4)))];
+  assert.deepEqual(bars(quiet), bars(busy));
+  assert.ok(bars(quiet).length > 2 && bars(quiet).length < 9);
+  const first = bars(busy)[0] * 4;
+  assert.deepEqual(quiet.filter(e => e.at >= first && e.at < first + 4).map(e => e.notes), [[62], [69]]);
+  assert.deepEqual(busy.filter(e => e.at >= first && e.at < first + 4).map(e => [e.at - first, e.notes[0]]), [[0, 62], [1, 69], [2, 64]]);
 });
