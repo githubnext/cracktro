@@ -161,6 +161,8 @@ current. Track Pages separately.
 ## Routing: load one file per task
 
 Open `<prefix>-<part>.md` directly (e.g. `setup-publish.md`). Use routers for multipart tasks.
+Unsure which guide? If permitted, use the [optional guide index](qmd.md#cracktro-guide-index)
+or search Markdown locally. Keep assigned reading limits.
 
 | File | Load when |
 |---|---|

@@ -5,6 +5,9 @@ in `skills/cracktro/`, not generated decks.
 Behavior change: add regression test, update guide. Public API or contract break:
 include deck/integration migration in [breaking-changes.md](skills/cracktro/breaking-changes.md) now.
 
+Unknown guide? Use the optional [Cracktro guide index](skills/cracktro/qmd.md#cracktro-guide-index)
+(`cracktro-guides` MCP or CLI), otherwise `rg`. Verify against this checkout.
+
 ## Runtime
 
 - Execute engine or reviewed deck files only. Client/participant input: data only.

@@ -21,6 +21,41 @@ mkdir -p ~/.cache/qmd && df -Pk ~/.cache/qmd | awk 'NR==2 { gb = $4 / 1048576; p
   && qmd pull
 ```
 
+## Cracktro guide index
+
+For repeated lookups, use a separate local index. No `embed`, `pull` or model
+needed. Prefer a known guide directly. If unavailable, search Markdown with `rg`.
+Never expand a role's allowed reading scope.
+
+From the **skill directory**, once per installation (choose a different index
+name throughout for another checkout):
+
+```sh
+qmd --index cracktro-guides collection add . --name guides \
+  --mask '*.md,*/*.md,!starter/**,msagl/references/*.md,cracktro3d/recipes/*.md'
+qmd --index cracktro-guides search '"presenter token" loopback' -c guides -n 2 --json
+```
+
+This covers top-level and one-directory guides plus nested recipes and MSAGL
+references, not starter decks, fixtures or host content. Check the registered
+path with `qmd --index cracktro-guides collection show guides`. After skill edits or
+upgrades run `qmd --index cracktro-guides update`. The local cache is a snapshot.
+If QMD is cached by npm but not on `PATH`, replace `qmd` with
+`npm exec --offline --yes --package=@tobilu/qmd@2.9.0 -- qmd`.
+
+For low latency, register a **stdio** MCP server named `cracktro-guides` in
+your agent host: command `qmd`, arguments `["--index","cracktro-guides","mcp"]`.
+Use the same user and cache as setup. Call its `query` tool like this:
+
+```json
+{"searches":[{"type":"lex","query":"\"presenter token\" loopback"}],"collections":["guides"],"limit":2,"rerank":false}
+```
+
+Quote exact phrases inside the query; otherwise use distinctive keywords or
+identifiers. Avoid plain MCP `query` strings (model expansion). On misses,
+rephrase or use the routing table. Read the matched section in the current
+file before acting: snippets can show the wrong lines or omit exceptions.
+
 ## Index a codebase
 
 Name each repo's `--index` outside the checkout (`~/.cache/qmd/`).
