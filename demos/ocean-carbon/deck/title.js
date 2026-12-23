@@ -45,7 +45,7 @@ window.CracktroDeck.slide({
       title: "The Hidden Carbon Bill",
       lead: "If two bacterial communities build the same biomass, do they take up the same amount of carbon?",
       graphic,
-      source: "Duarte 2010 · PDF pp. 8–9",
+      source: "PDF pp. 8–9",
       group: "Dive in",
       cover: true,
     });

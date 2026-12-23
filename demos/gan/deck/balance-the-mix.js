@@ -24,7 +24,7 @@ window.CracktroDeck.slide({
       .mix-slide h2 { animation:none !important; }
     }
   `,
-  build({ h, s, stepper, uid, url, frame, inks }) {
+  build({ hbib, h, s, stepper, uid, url, frame, inks }) {
     const ink = "var(--gan-ink)", muted = "var(--gan-muted)", data = "var(--gan-data)";
     const model = "var(--gan-model)", gold = "var(--gan-gold)", rule = "var(--gan-rule)";
     const bg = "var(--gan-bg)", panel = "var(--gan-panel)";
@@ -88,7 +88,7 @@ window.CracktroDeck.slide({
       heading,
       "Which ticket gives the fake away? An overprinted ticket is more likely to be fake.",
       bench,
-      "Goodfellow et al. · Fig. 1(b,d) · Eq. 2 (Prop. 1) & Thm. 1, pp. 3–5",
+      [hbib("goodfellow-2014", "Goodfellow et al."), " · Fig. 1(b,d) · Eq. 2 (Prop. 1) & Thm. 1, pp. 3–5"],
     );
     el.classList.add("mix-slide");
     const lead = el.querySelector(".gan-lead");

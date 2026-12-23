@@ -99,8 +99,14 @@
     {
       "id": "uxbridge",
       "level": "context",
-      "source": "https://en.wikipedia.org/wiki/Lord_Uxbridge%27s_leg",
-      "claim": "An anecdote about Lord Uxbridge's amputation says that he remarked on blunt knives."
+      "source": "https://ageofrevolution.waterlooassociation.org.uk/200-object/artificial-leg-of-earl-of-uxbridge/",
+      "claim": "Lord Uxbridge was hit by a canister shot, lost his right leg, and is reported to have said 'By God, sir, I've lost my leg!'"
+    },
+    {
+      "id": "nam-uxbridge-saw",
+      "level": "supporting",
+      "source": "https://collection.nam.ac.uk/detail.php?acc=1960-02-3--1",
+      "claim": "The National Army Museum holds a surgical saw used to amputate Uxbridge's leg at Waterloo."
     }
   ],
   "narrative": {

@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "title",
   scope: true,
-  build({ frame, art, label, rect, line, dot }) {
+  build({ hbib, frame, art, label, rect, line, dot }) {
     const beats = [990, 1100, 1210, 1320];
     const wave = y => `M900 ${y}${beats.map(x => `H${x}v-37h26v37`).join("")}H1368`;
     const trace = (d, stroke) => line(d, "pulse draw", { pathLength: 1, style: { stroke } });
@@ -34,7 +34,7 @@ window.CracktroDeck.slide({
       title: "Same Beat, Less Power",
       lead: "Can slower gates keep the same beat?",
       visual,
-      source: "Anantha P. Chandrakasan, Samuel Sheng & Robert W. Brodersen · IEEE JSSC · 1992",
+      source: [hbib("chandrakasan-1992", "Anantha P. Chandrakasan, Samuel Sheng & Robert W. Brodersen"), " · IEEE JSSC · 1992"],
     });
     return {
       ...scene,

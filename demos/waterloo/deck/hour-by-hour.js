@@ -45,7 +45,7 @@
       .hour-note p { font-size: 28px; line-height: 1.3; }
       .hour-note p + p { margin-top: 6px; font: 600 20px/1.3 var(--mono); color: var(--soft); }
     `,
-    build({ h }) {
+    build({ h, hbib }) {
       const sky = h("div", { class: "hour-sky", "aria-hidden": "true" });
       // The widget's own clock shows whole hours; this one shows the time under the marker.
       const clock = h("div", { class: "hour-clock", "aria-hidden": "true" });
@@ -65,7 +65,7 @@
         timeline.el, clock,
         h("div", { class: "wl-panel hour-note" },
           h("p", {}, "Every time here is an estimate. Accounts differ, some by more than an hour."),
-          h("p", {}, "Main source: David Buttery, Waterloo Battlefield Guide")));
+          h("p", {}, "Main source: ", hbib("buttery-chronology", "David Buttery, Waterloo Battlefield Guide"))));
       return {
         id: "hour-by-hour", group: "battle", el,
         enter: dir => timeline.reset(dir),

@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "water-properties",
   scope: true,
-  build({ h, art, slide, label, text, line, rect, dot, reveal, plot, plotMark, trace }) {
+  build({ hbib, h, art, slide, label, text, line, rect, dot, reveal, plot, plotMark, trace }) {
     const fit = sc => .31 * 6 ** 2 * Math.sqrt(660 / sc);
     const zero = 462;
     const scale = 39;
@@ -56,7 +56,7 @@ window.CracktroDeck.slide({
     ]);
     return { ...slide({
       tag: "08 / Transfer to another setting", title, lead, visual,
-      source: "WANNINKHOF 1992 · SYNTHETIC CASES · EQ. 3 · APPENDIX A1 (SCHMIDT) · A2 (SOLUBILITY)",
+      source: [hbib("wanninkhof-1992", "WANNINKHOF 1992"), " · SYNTHETIC CASES · EQ. 3 · APPENDIX A1 (SCHMIDT) · A2 (SOLUBILITY)"],
       steps: ["Use the transfer velocity for your water type, then multiply by solubility and the CO₂ pressure gap. The gap’s sign sets direction."],
       onStep(n) {
         title.textContent = n ? "Slower transfer doesn’t tell you the CO₂ flux." : "Seawater slows modeled transfer.";

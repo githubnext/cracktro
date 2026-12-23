@@ -76,7 +76,7 @@ window.CracktroDeck.slide({
     html.motion-off .la-root *, .la-root.cr-still * { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; }
     @media (prefers-reduced-motion: reduce) { .la-root * { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0s !important; transition-delay: 0s !important; } }
   `,
-  build({ h, s, stepper, uid, url, frame }) {
+  build({ hbib, h, s, stepper, uid, url, frame }) {
     const lamps = (cls, x0, labels, on) => s("g", { class: `la-lamps ${cls}` },
       ...labels.map((label, i) => {
         const x = x0 + [0, 150, 330][i];
@@ -142,7 +142,7 @@ window.CracktroDeck.slide({
     const el = frame("Look-alikes · PDF pp. 8–10", "Pay a toll once and you're free; a loop raises the price",
       "Both start equally stuck. What does one payment fix? Our example.",
       svg,
-      h("span", {}, "Sydow, Schreyögg & Koch (2009) · pp. 8–10"));
+      h("span", {}, [hbib("sydow-2009", "Sydow, Schreyögg & Koch (2009)"), " · pp. 8–10"]));
     el.classList.add("la-root");
     const describe = [
       "Two CI carts, both marked stuck. Team A's waits at a toll gate labelled migration bill, marked sunk cost: paid once. Team B's sits on a loop: use the old CI, then scripts and know-how pile up. An exit to new CI is open beside it.",

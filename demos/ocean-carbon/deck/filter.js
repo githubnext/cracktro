@@ -51,7 +51,7 @@ window.CracktroDeck.slide({
       title: "A particle tally misses the detour",
       lead: "A snapshot of particles tells you what is in that phase, not all the forms carbon passed through.",
       graphic,
-      source: "Duarte 2010 · PDF pp. 24–26",
+      source: "PDF pp. 24–26",
       steps: ["Trace dissolved carbon into microbes and back to the water, with some carbon still counted as bacterial biomass."],
       group: "What the sampler misses",
     });

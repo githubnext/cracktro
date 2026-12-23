@@ -89,7 +89,7 @@ window.CracktroDeck.slide({
       id, tag: "Carbon budget lab", group: "The carbon split",
       title: "Same growth. Different carbon bill.",
       lead: "Make 10 new units of bacterial biomass. How much carbon does it take at each yield?",
-      graphic, controls, source: "Duarte 2010 · PDF p. 8 · Synthetic example, not a population forecast",
+      graphic, controls, source: "PDF p. 8 · Synthetic example, not a population forecast",
       steps: ["Compare at 10% yield"],
       onStep: n => setYield(n === 0 ? 0.5 : 0.1),
     });

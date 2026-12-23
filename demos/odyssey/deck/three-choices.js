@@ -32,7 +32,7 @@ window.CracktroDeck.slide({
     }
   `,
   notes: "What: One weak link, three apps, and three different ways to fit through it.\nWhy: Video and Web lower fidelity; speech keeps recognition and moves feature extraction to the laptop.\nWhen: After an upcall, each app decides which lever to use.",
-  build({ art, text, mono, rect, path, g, at, see, frame, film, photo }) {
+  build({ hbib, art, text, mono, rect, path, g, at, see, frame, film, photo }) {
     const capsule = (cy, kind, before, after, at2, leftward) => [
       see(0, mono(740, cy - 34, before, "middle"), at2 - 1),
       see(at2, mono(740, cy - 34, after, "middle", "teal-text")),
@@ -78,6 +78,6 @@ window.CracktroDeck.slide({
     ]);
     return frame("The design", "Three ways to adapt", "Video and Web cut bytes; speech moves work",
       "Start with three payloads that no longer fit. Each app has a different lever.", visual,
-      "Schematic, not to scale · Janus remote vs. hybrid held recognition quality constant (Odyssey paper)", 3);
+      ["Schematic, not to scale · Janus remote vs. hybrid held recognition quality constant (", hbib("odyssey", "Odyssey paper"), ")"], 3);
   },
 });

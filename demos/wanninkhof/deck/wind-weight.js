@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "wind-weight",
   scope: true,
-  build({ h, art, slide, label, text, line, trace, rect, reveal, plot, plotMark, graph }) {
+  build({ hbib, h, art, slide, label, text, line, trace, rect, reveal, plot, plotMark, graph }) {
     const { x, y, axes } = graph({
       left: 79, top: 62, width: 815, height: 370, xmax: 30, ymax: .06,
       xticks: [0, 5, 10, 15, 20, 25, 30], yticks: [0, .02, .04, .06],
@@ -56,7 +56,7 @@ window.CracktroDeck.slide({
     return { ...slide({
       tag: "04 / Where the transfer happens", title,
       lead: "The same bins can show how often winds blow or how much transfer they contribute.", visual,
-      source: "MODEL, NOT OBSERVED WINDS · FIG. 5 RECONSTRUCTION · RAYLEIGH MEAN 7.4 m/s · 1992 EQS. 1, 3",
+      source: ["MODEL, NOT OBSERVED WINDS · FIG. 5 RECONSTRUCTION · RAYLEIGH MEAN 7.4 m/s · ", hbib("wanninkhof-1992", "1992 EQS. 1, 3")],
       steps: ["Show the transfer-weighted distribution and the distinct historical climatological fit."],
       onStep(n) {
         title.textContent = n ? "Weighting shifts the peak from 6 to 10 m/s." : "Which winds contribute most to transfer?";

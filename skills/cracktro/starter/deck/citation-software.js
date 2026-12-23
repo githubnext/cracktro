@@ -1,6 +1,6 @@
 window.CracktroDeck.slide({
   id: "citation-software",
-  build: ({ h, head, em }) => {
+  build: ({ h, hbib, head, em }) => {
     const el = h("section", { class: "slide ct cite" },
       head("Cite sources · software", ["What counts as ", em("support?")], "ALCE scores citation quality separately from correctness."),
       h("div", { class: "ct-cols" },
@@ -14,7 +14,7 @@ window.CracktroDeck.slide({
         h("div", { class: "ct-body" },
           h("pre", { class: "ct-code" },
             h("b", {}, "#### Bibliography"), "\n\n- ref: alce-code\n  role: implementation\n  locator: lines 355–376\n  display: inline\n  element: alce-evaluator"),
-          h("p", { class: "ct-note" }, "Open the inline citation for the code. The footer cites the same paper as before."))));
+          h("footer", { class: "ct-note" }, "Open the inline citation for the code. Compare it with ", hbib("alce", "Gao et al. (2023)"), "."))));
     return {
       id: "citation-software",
       group: "cite",

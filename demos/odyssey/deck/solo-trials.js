@@ -44,7 +44,7 @@ window.CracktroDeck.slide({
       :is(.solo-spread,.solo-mean,.solo-mean-label,.solo-overlap) { animation: none; }
     }
   `,
-  build({ art, text, mono, rect, path, disc, g, see, film, frame }) {
+  build({ hbib, art, text, mono, rect, path, disc, g, see, film, frame }) {
     const policies = [
       { name: "Adaptive video", mean: 14, sd: 6.5, row: 171, tone: "teal" },
       { name: "Fixed JPEG(99)", mean: 12, sd: 5.7, row: 283, tone: "ink" },
@@ -100,7 +100,7 @@ window.CracktroDeck.slide({
     const slide = frame("The experiments", "05 / One app at a time",
       "Adapting did not cut video drops in the brief dip",
       "The same brief bandwidth dip tested two policies: switch quality when needed, or hold it fixed.",
-      visual, "Noble et al. · Figure 10 · Solo video, downward pulse", 1);
+      visual, [hbib("odyssey", "Noble et al."), " · Figure 10 · Solo video, downward pulse"], 1);
     const footer = slide.el.lastElementChild;
     footer.classList.add("solo-evidence");
     footer.append(window.CracktroDeck.evidence({

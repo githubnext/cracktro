@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "limits",
   scope: true,
-  build({ h, frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
+  build({ hbib, h, frame, art, text, label, rect, line, dot, reveal, plot, plotMark }) {
     const leads = [
       "At the same output rate, will both designs keep saving power as the supply drops from 1.5 to 1.4 V?",
       "Parallel alone uses more power at 1.4 V. The combined design still saves a little.",
@@ -87,7 +87,7 @@ window.CracktroDeck.slide({
       kicker: "ARCHITECTURE / 03",
       title: "Does lowering voltage always help?",
       lead, visual,
-      source: "CHANDRAKASAN, SHENG & BRODERSEN (1992) · TABLE III, P. 482 · EQS. 11–13 · 2 µm PROCESS",
+      source: [hbib("chandrakasan-1992", "CHANDRAKASAN, SHENG & BRODERSEN (1992)"), " · TABLE III, P. 482 · EQS. 11–13 · 2 µm PROCESS"],
       steps: descriptions.slice(1),
       onStep(n) {
         lead.textContent = leads[n];

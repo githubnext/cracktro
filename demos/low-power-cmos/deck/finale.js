@@ -1,7 +1,7 @@
 window.CracktroDeck.slide({
   id: "finale",
   scope: true,
-  build({ frame, art, text, label, rect, line, dot, reveal }) {
+  build({ hbib, frame, art, text, label, rect, line, dot, reveal }) {
     const beats = [954, 1064, 1174, 1284];
     const trace = d => line(d, "pulse draw", { pathLength: 1, style: { stroke: "#81e9bc" } });
     const visual = art("Two slower circuit lanes take turns feeding one output. Lane A delivers the first and third results, and lane B delivers the second and fourth. The four output pulses are evenly spaced.", [
@@ -35,7 +35,7 @@ window.CracktroDeck.slide({
       title: "Keep the beat. Spend less per result.",
       lead: "Give each lane more time, then lower voltage only as far as timing allows.",
       visual,
-      source: "Chandrakasan, Sheng & Brodersen · 1992 · Tables II–III and conclusion",
+      source: [hbib("chandrakasan-1992", "Chandrakasan, Sheng & Brodersen · 1992"), " · Tables II–III and conclusion"],
       steps: [
         "If area is tight, try pipelining balanced stages that can work independently. Check latency and feedback before picking a voltage for this design.",
       ],
