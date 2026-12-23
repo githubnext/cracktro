@@ -4,7 +4,7 @@
 
 #### Summary
 
-The word WATERLOO stands in chrome letters over blue, white and red bars. A gold-fringed French command flag stands in front of a striped setting sun while guns flash on the far ridge. A slow line of text gives the date and the first instruction.
+A gilt date plaque reads 18 VI 1815. Glints cross the chrome WATERLOO lettering over blue, white and red bars. An imperial eagle tops the French tricolour, with Napoleon's N between laurel branches. Guns flash on the far ridge beneath a striped setting sun. A slow line of text gives the date and the first instruction.
 
 #### Keywords
 

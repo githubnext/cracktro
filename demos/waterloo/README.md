@@ -28,8 +28,9 @@ for the scope of the count.
 
 ## Languages
 
-Use the language picker or the toolbar's globe button for **English** or
-**Français (1815)**, or append
+Choose **Français (1815)** or **English** directly on the opening slide.
+The highlighted button shows the current language. You can also switch at
+any time with the language picker or the toolbar's globe button, or append
 `?lang=fr` before the slide fragment (for example `?lang=fr#title`).
 New viewers start in French regardless of browser language; `?lang=en` selects
 English, and a saved explicit choice takes precedence on later visits.
