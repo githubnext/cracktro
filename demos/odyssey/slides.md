@@ -33,20 +33,25 @@ animation: progressive-reveal
   locator: abstract
   display: footer
 
-### A city block cuts the link {#radio-shadow}
+### Bandwidth dips and then rebounds {#radio-shadow}
 
 #### Summary
 
-Fidelity is how closely delivered data matches the reference; applications can trade particular dimensions of fidelity for usable service.
+An imagined walk uses Odyssey's high and low experiment settings to show one link weakening and recovering. All apps face the same bandwidth constraint, but each can trade a different dimension of fidelity (how closely delivered data matches the original) to keep its service useful.
 
 #### Keywords
 
-radio shadow, fidelity, bandwidth
+radio shadow, available bandwidth, recovery, application fidelity
 
 #### Captions
 
-- A building can block the link, but it doesn't tell the laptop which action to take.
-- A video player might prefer softer frames to missed deadlines. A browser can request a smaller image instead. They face the same constraint but value different outcomes.
+- The laptop leaves the shadow and gets its bandwidth back. While the link was weaker, did every app need to make the same sacrifice?
+- No. A video player might lower image quality to keep frames on time, while a browser could request a smaller image. The link sets the constraint, not the policy.
+
+#### Steps
+
+- The laptop enters the radio shadow. Its scenario setting drops from 120 to 40 KB/s, leaving both samples visible.
+- The laptop clears the shadow. Its setting returns to 120 KB/s, and the complete trace retains the dip.
 
 #### Reading
 
@@ -55,9 +60,11 @@ radio shadow, fidelity, bandwidth
 #### Visualization
 
 slide-type: concept
-techniques: illustration
+techniques: illustration, custom:sample-trace
 composition: single
 animation: staged-transition
+devices: direct-labels
+continuity: The opening walk makes the changing link tangible before the next slide separates the OS estimate from app policy.
 
 #### Bibliography
 
