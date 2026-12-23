@@ -270,7 +270,8 @@ metadata and repeat [integrated verification](../child-sessions-review.md).
 
 ## 6–8. Audit, playtest, improve
 
-Dispatch independent, read-only checks on the exact revision. Return
+Keep the [generation report](../story-rank-procedure.md#generation-report) from discovery onward,
+including the statuses of the independent checks below. Dispatch independent, read-only checks on the exact revision. Return
 `{revision, pass, evidence}` per role, with evidence pointing to findings by
 slide, commands, limitations and required fixes. Missing evidence blocks;
 justify non-applicable checks explicitly.
@@ -313,7 +314,7 @@ revision, and runs [`rank --summary --require-ranks --report`](../story-rank-pro
 itself. `$PAPER_ROOT` is the exact deck input directory (for example,
 `demos/tokengeist` in this repository); omit `--inputs` only when running from
 that directory. On success, `--report-out` writes a small JSON completion report
-whose input fingerprint is checked by Pages before staging a paper demo. The
+whose input fingerprint Pages checks to report completion status. The
 report is not copied into the published site; do not put private captures,
 reviewer logs or source material in the staged demo. Omit `--scores` only when every slide has a current stored Rank. The
 command binds its JSON report to the named clean `HEAD` revision and exits
@@ -323,28 +324,23 @@ full-deck liveness passes, and the actual last slide scores at least 90/100.
 The report's `finale` gives that slide's ID and
 current score. A blocked JSON summary
 includes errors and any missing slide IDs, including slides without a score
-or current stored Rank. If it blocks, repair or extract the affected slides,
-re-rank independently, commit
-the audited revision and run the gate again. Never hand off a playable deck as
-finished work while the gate is blocked; report the `below`, `belowTarget`,
+or current stored Rank. If it blocks, follow the shared
+[bounded refinement procedure](../story-rank-procedure.md#bounded-refinement).
+Never hand off a playable deck as finished work while the gate is blocked;
+record the stopping reason and intervention in the generation report alongside the `below`, `belowTarget`,
 `boringnessFailures` and `missing` lists, target distribution and liveness blocker
 instead. A playable preview or
 `story/check.mjs --no-rank` does not pass this gate.
 
-Local preview remains available while review is underway; Pages staging is the
-public-release gate. Existing gallery entries are grandfathered only while
-their source inputs stay unchanged. Adding a paper deck or changing a
-grandfathered one requires passing current finish evidence. Gallery
-registrations must explicitly classify each entry as paper or non-paper;
-paper bibliographies are detected automatically. A Pages operator may set
-`paperFinishOverride` to a nonempty reason on a `paper: true` entry in
-`.github/scripts/pages-demos.mjs`. This skips only that entry's Pages finish
-check and logs the reason during staging. It does not mark the deck as reviewed
-or complete; remove the override when a passing finish report is available.
+Local preview and Pages staging remain available while review is underway.
+Gallery registrations must explicitly classify each entry as paper or non-paper;
+paper bibliographies are detected automatically. Pages warns on missing,
+invalid or stale finish evidence and stages the demo if it passes normal build
+validation. No per-deck override is needed; staging does not mark a deck complete.
 
 Missing or failed liveness, missing figure coverage, weaker visual explanations, unsupported claims,
-wrong results, misleading models or broken actions block
-release. Use `longestQuiet` to target repairs: give the audience a prediction
+wrong results, misleading models or broken actions block completion. Fix known factual
+or functional defects before handing off a public draft. Use `longestQuiet` to target repairs: give the audience a prediction
 and show the mechanism move, then hold the outcome. Re-extract the whole deck
 after each integrated repair and re-audit before [playtest](../playtest/SKILL.md)
 and [optimize](../optimize/SKILL.md); keep the last verified revision.

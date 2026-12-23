@@ -10,6 +10,7 @@ import { isMain } from "../is-main.mjs";
 import { loadLayout } from "../build/layout.js";
 import { loadSlides } from "../build/slides.js";
 import { isDefinition } from "../build/visualization.js";
+import { generationLogPath } from "../story/generation-log.mjs";
 
 const SHA = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i;
 const rankScript = fileURLToPath(new URL("../story/rank.mjs", import.meta.url));
@@ -38,7 +39,8 @@ export function paperInputFingerprint(root) {
     for (const entry of readdirSync(dir).sort()) {
       const path = join(dir, entry);
       const name = relative(inputRoot, path).split(sep).join("/");
-      if (name === ".github/paper-finish.json" || name.split("/").some(part => part === ".git" || part === "node_modules")) continue;
+      if (name === ".github/paper-finish.json" || name === generationLogPath ||
+          name.split("/").some(part => part === ".git" || part === "node_modules")) continue;
       const stat = lstatSync(path);
       if (stat.isSymbolicLink()) throw new Error(`paper input contains a symbolic link: ${name}`);
       if (stat.isDirectory()) visit(path);
