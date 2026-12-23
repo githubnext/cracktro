@@ -66,6 +66,8 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       await page.goto(`${url}#hour-by-hour`);
       const field = page.locator(".slide.active .hour-field .wl-world[data-rendered]");
       await field.waitFor();
+      assert.deepEqual(await page.locator(".slide.active .hour-key.units span").allTextContents(),
+        ["Infanterie", "Cavalerie"]);
       const at = async time => {
         await page.waitForFunction(t => document.querySelector(".slide.active .hour-clock")?.textContent === t, time);
         return field.screenshot();
@@ -79,21 +81,35 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
       const arrival = await at("13:15");
       assert.notEqual(await horizon(), before);
       // Changing sunlight alone also changes the screenshot. Count the gold formation on the right.
-      const gold = png => page.evaluate(async bytes => {
+      const formations = (png, charge = false) => page.evaluate(async ({ bytes, charge }) => {
         const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
         const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
         ctx.drawImage(bitmap, 0, 0);
-        const strip = Math.floor(bitmap.width / 5);
-        const { data } = ctx.getImageData(bitmap.width - strip, 0, strip, bitmap.height);
-        let count = 0;
-        for (let i = 0; i < data.length; i += 4)
-          if (data[i] === 242 && data[i + 1] === 194 && data[i + 2] === 48) count++;
-        return count;
-      }, Array.from(png));
-      assert.ok(await gold(arrival) > await gold(battery), "the Prussians did not appear");
+        if (!charge) {
+          const strip = Math.floor(bitmap.width / 5);
+          const { data } = ctx.getImageData(bitmap.width - strip, 0, strip, bitmap.height);
+          let gold = 0;
+          for (let i = 0; i < data.length; i += 4)
+            if (data[i] === 242 && data[i + 1] === 194 && data[i + 2] === 48) gold++;
+          return { gold };
+        }
+        // At 16:00 the centre of Ney's chevron rises above its wings, unlike the flat Guard.
+        const blueTop = (x, y) => {
+          const pixels = ctx.getImageData(x, y, 1, 40).data;
+          for (let i = 0; i < pixels.length; i += 4)
+            if (pixels[i] === 143 && pixels[i + 1] === 168 && pixels[i + 2] === 255) return i / 4;
+          throw new Error(`Missing French formation at ${x}, ${y}`);
+        };
+        const rise = (x, y) => Math.min(blueTop(x - 12, y), blueTop(x + 12, y)) - blueTop(x, y);
+        return { cavalry: rise(206, 104), guard: rise(222, 300) };
+      }, { bytes: Array.from(png), charge });
+      assert.ok((await formations(arrival)).gold > (await formations(battery)).gold, "the Prussians did not appear");
       await page.keyboard.press("ArrowLeft");
       assert.ok(battery.equals(await at("13:00")), "rewinding did not restore the earlier formations");
       assert.equal(await horizon(), before);
+      for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+      const { cavalry, guard } = await formations(await at("16:00"), true);
+      assert.ok(cavalry >= 6 && Math.abs(guard) <= 2, `Expected chevron and flat bars, got rises ${cavalry}, ${guard}`);
     } finally { await page.close(); }
   });
 
