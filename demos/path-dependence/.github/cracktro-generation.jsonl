@@ -1,0 +1,4 @@
+{"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"discovery","status":"started"}
+{"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"discovery","status":"passed"}
+{"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"integration","status":"passed","revision":"b20c95df23e302ae95dfdebcf3c18a795cbceced"}
+{"version":1,"run":"d7327c77-9683-4e68-bd5a-ac7dc3ded186","phase":"verification","status":"started"}
