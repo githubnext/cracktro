@@ -32,15 +32,15 @@ window.CracktroDeck.slide({
   `,
   build({ h, art, text, mono, rect, path, disc, at, see, range, frame }) {
     const policies = [
-      { name: "Odyssey", estimate: "OS estimates each app’s share", fidelity: "0.25", drops: 1018, sd: "48.6", web: "0.54", grid: 3 },
-      { name: "Laissez-faire", estimate: "Apps estimate independently", fidelity: "0.39", drops: 2249, sd: "80.2", web: "0.95", grid: 5 },
-      { name: "Blind optimism", estimate: "Apps hear the nominal link rate", fidelity: "0.80", drops: 5320, sd: "23.3", web: "1.20", grid: 12 },
+      { name: "Odyssey", estimate: "OS estimates each app’s share", fidelity: "0.25", drops: 1018, sd: "48.6", web: "0.54", webDetail: "0.47", grid: 3 },
+      { name: "Laissez-faire", estimate: "Apps estimate independently", fidelity: "0.39", drops: 2249, sd: "80.2", web: "0.95", webDetail: "0.93", grid: 6 },
+      { name: "Blind optimism", estimate: "Apps hear the nominal link rate", fidelity: "0.80", drops: 5320, sd: "23.3", web: "1.20", webDetail: "1.00", grid: 15 },
     ];
     const count = value => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     const trace = [3, 1, 1, 1, 1, 1, 1, 4, 2].map((minutes, i) =>
-      `${i ? `V${i % 2 ? 48 : 19}` : "M890 19"}h${minutes * 30}`).join("");
+      `${i ? `V${i % 2 ? 72 : 40}` : "M1050 40"}h${minutes * 21}`).join("");
     const film = (y, cols) => {
-      const rows = cols === 12 ? 6 : 3;
+      const rows = cols === 15 ? 8 : cols === 6 ? 4 : 3;
       const w = 128 / cols, h = 56 / rows;
       return at(424, y - 41,
         rect(0, 0, 144, 82, "ink", 5),
@@ -51,25 +51,32 @@ window.CracktroDeck.slide({
         ]),
         Array.from({ length: rows }, (_, row) => Array.from({ length: cols }, (_, col) => {
           const x = (col + .5) / cols, z = (row + .5) / rows;
-          const ridge = Math.min(.82 - .68 * x, .12 + .64 * x);
+          const ridge = Math.min(.09 + 1.21 * Math.abs(x - .32), .38 + .93 * Math.abs(x - .78));
+          if (gridSun(x, z)) return rect(8 + col * w, 13 + row * h, w, h, "orange");
           if (z < ridge) return null;
           return rect(8 + col * w, 13 + row * h, w, h,
-            z > .77 - .17 * x ? "contention-tile-deep" : "contention-tile");
+            z > .87 - .32 * x ? "contention-tile-deep" : "contention-tile");
         })));
     };
+    const gridSun = (x, y) => Math.hypot((x - .82) * 1.7, y - .20) < .14;
     const dropStart = 785;
     const dropX = value => dropStart + value * 505 / 6000;
     const webX = value => 545 + value * 610;
     const setup = "Three apps shared one emulated link. The programmed synthetic input alternated between 120 and 40 kilobytes per second over 15 minutes.";
     const video = policies.map(({ name, estimate, fidelity, drops, sd }) =>
       `${name}: ${estimate}. Video fidelity ${fidelity}, ${count(drops)} frames dropped, standard deviation ${sd}.`).join(" ");
-    const web = "Web image fetch and display means: Odyssey 0.54 seconds, laissez-faire 0.95, blind optimism 1.20. Even the fastest missed the 0.4-second solo target.";
+    const web = `Web image fetch and display means: ${policies.map(({ name, web, webDetail }) =>
+      `${name}: ${web} seconds at web fidelity ${webDetail}`).join("; ")}. Even the fastest missed the 0.4-second solo target.`;
     const plot = art(setup, [
-      rect(0, 0, 1440, 66, "mint", 6),
-      mono(22, 27, "THREE APPS ON ONE EMULATED LINK"),
-      mono(22, 51, "15-MINUTE SYNTHETIC INPUT TRACE"),
-      mono(873, 25, "120", "end"), mono(873, 55, "40", "end"),
-      path(trace, "teal-line"), mono(1360, 40, "KB/s"),
+      rect(0, 0, 1440, 91, "mint", 6),
+      mono(22, 23, "VIDEO"), mono(22, 51, "WEB"), mono(22, 79, "SPEECH"),
+      path("M117 17h106q40 0 59 20l8 8h74M117 45h247M117 73h106q40 0 59-20l8-8", "pipe-wall", { "stroke-width": 9 }),
+      path("M117 17h106q40 0 59 20l8 8h74M117 45h247M117 73h106q40 0 59-20l8-8", "pipe-bore", { "stroke-width": 3 }),
+      path("M337 24V38M337 52V66", "warm-line"),
+      text(390, 52, "One emulated link", "label"),
+      mono(825, 23, "15-MINUTE SYNTHETIC INPUT TRACE"),
+      mono(1034, 46, "120", "end"), mono(1034, 78, "40", "end"),
+      path(trace, "teal-line"), mono(1380, 59, "KB/s"),
 
       mono(20, 118, "POLICY / WHO ESTIMATES?"),
       mono(424, 118, "VIDEO FIDELITY"),
@@ -98,19 +105,22 @@ window.CracktroDeck.slide({
         ];
       }),
       see(2, [
-        mono(20, 471, "WEB IMAGE FETCH + DISPLAY"),
-        text(20, 504, "Fastest, but still late", "label"),
+        mono(20, 467, "WEB IMAGE FETCH + DISPLAY"),
+        text(20, 502, "Faster, with less detail", "label"),
+        mono(20, 528, "WEB FIDELITY HAS ITS OWN SCALE", "start", "contention-axis"),
         path(`M${webX(0)} 490H${webX(1.35)}`, "thin"),
         path(`M${webX(.4)} 490H${webX(.54)}`, "warm-line contention-web",
           { pathLength: 1, "data-cr-chart-mark": "" }),
         path(`M${webX(.4)} 467V507`, "warm-line"),
         mono(webX(.4) - 12, 469, "0.40 s SOLO TARGET", "end", "warm-text"),
-        policies.map(({ name, web }, i) => [
+        policies.map(({ name, web, webDetail }, i) => [
           disc(webX(web), 490, i ? 5 : 8, i ? "ink" : "teal"),
-          mono(webX(web), i === 1 ? 473 : 518, `${name} ${web} s`, "middle", `contention-axis${i ? "" : " teal-text"}`),
+          mono(i === 2 ? 1420 : webX(web), i === 1 ? 473 : 518, `${name} ${web} s`, i === 2 ? "end" : "middle",
+            `contention-axis${i ? "" : " teal-text"}`),
+          mono(i === 2 ? 1420 : webX(web), i === 1 ? 451 : 541, `fidelity ${webDetail}`, i === 2 ? "end" : "middle", "contention-axis"),
         ]),
       ]),
-    ], { "data-cr-chart": "contention-tradeoff", "data-ody-summary": `${setup} ${video}` }, "0 0 1440 528");
+    ], { "data-cr-chart": "contention-tradeoff", "data-ody-summary": `${setup} ${video}` }, "0 0 1440 550");
     const webStep = range(2, Infinity);
     const visual = h("div", { class: "contention-visual" }, plot,
       h("span", { ...webStep, class: `${webStep.class} contention-description`, role: "img", "aria-label": web }));

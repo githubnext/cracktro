@@ -285,12 +285,12 @@ contention, shared estimation, video fidelity, dropped frames, web latency, lais
 #### Captions
 
 - Why not tell every app the full link rate and let it work from there?
-- That rate doesn't account for what its neighbors are sending. Video can give up detail before playback suffers, but that doesn't guarantee a fast page.
+- That rate doesn't account for what its neighbors are sending. Lower detail helped keep frames arriving, but even the smaller web image missed its display target.
 
 #### Steps
 
 - The film strips illustrate detail while a common-scale bar chart shows frame drops. Odyssey pairs the lowest fidelity with the shortest drop bar.
-- A separate web ruler shows the remaining gap: Odyssey's 0.54-second mean was fastest, but it missed the 0.4-second solo target.
+- The web ruler shows a separate trade-off: Odyssey's 0.54-second mean was fastest at the lowest web fidelity, but it missed the 0.4-second solo target.
 
 #### Reading
 
