@@ -13574,7 +13574,8 @@
       // base (Brand Grid's pure white) snaps to it, so its letterbox is never a shade off while the slide enters
       const SNAP = REDUCED || pdfBusy || !!th.fixed?.includes("base");
       bgv = SNAP ? bgt : bgv.map((v, i) => v + (bgt[i] - v) * (i < 3 && Math.abs(bgt[0] - bgv[0]) > 90 ? 0.07 : 0.04));
-      colors = SNAP ? target : colors.map((c, i) => c.map((v, k) => v + (target[i][k] - v) * 0.03));
+      // a band with a different palette size snaps instead of easing missing entries
+      colors = SNAP || colors.length !== target.length ? target : colors.map((c, i) => c.map((v, k) => v + (target[i][k] - v) * 0.03));
 
       ctx.globalCompositeOperation = "source-over";
       ctx.fillStyle = `rgb(${Math.round(bgv[0])},${Math.round(bgv[1])},${Math.round(bgv[2])})`; // rounded: the asymptotic ease never floors short of the target
