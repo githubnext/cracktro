@@ -1793,7 +1793,10 @@ console.log(JSON.stringify({ count: JSON.parse(readFileSync(process.argv[2], "ut
         const deck = CracktroDeck.deck();
         const [actions, agentic, run, plain] = ["actions", "agentic", "run", "plain"]
           .map(id => deck.slides.find(slide => slide.id === id));
-        const sameContent = actions.el.querySelector(".course-template").innerHTML === plain.el.innerHTML;
+        const splitContent = [...actions.el.querySelector(".course-template").childNodes];
+        const plainContent = plain.el.childNodes;
+        const sameContent = splitContent.length === plainContent.length &&
+          splitContent.every((node, i) => node.isEqualNode(plainContent[i]));
         const fits = [];
         for (const slide of [actions, agentic, run]) {
           deck.go(slide.id);
