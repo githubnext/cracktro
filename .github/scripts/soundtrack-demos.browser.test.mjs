@@ -38,6 +38,10 @@ test("gallery soundtracks stay opt-in and follow their slides", async t => {
     t.after(() => server.close());
     await withDeckPage({ url, browser }, async (page, slides) => {
       assert.equal(await page.locator(".cr-score-button").count(), 0);
+      assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().soundState()), { available: true, on: true });
+      await page.keyboard.press("m");
+      await page.reload();
+      await page.waitForFunction(() => window.CracktroDeck?.deck?.());
       const count = await walkSlides(page, slides, { async visit() {
         assert.deepEqual(await page.evaluate(() => CracktroDeck.deck().soundState()), { available: true, on: false });
       } });
