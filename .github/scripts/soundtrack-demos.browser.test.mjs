@@ -431,6 +431,15 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     assert.equal(await button.getAttribute("aria-pressed"), "true");
   }, ["your-story", "first-idea", "reported-results", "next-step", "atlas-recurse", "atlas-shapes", "atlas-gains", "atlas-cost"]);
 
+  await demo("ocean-carbon", "carbon-lab", async ({ page, meter, button, mute }) => {
+    await page.keyboard.press("Alt+ArrowRight");
+    await page.waitForURL("**#filter");
+    await page.waitForFunction(level => level() > -65, meter);
+    await mute();
+    await button.click();
+    await page.waitForFunction(level => level() > -65, meter);
+  });
+
   await demo("wanninkhof", "gust-lab", async ({ page, meter, button, mute, quiet }) => {
     const gust = page.getByRole("slider", { name: /Gust size/ });
     const spread = () => page.waitForFunction(level => [147, 220, 330].every(hz => level(hz) > -68), meter);

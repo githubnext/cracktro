@@ -170,6 +170,25 @@ test("the starter directory opens staged demos in new tabs with working presente
   await gustSquare.waitFor();
   await variance.getByText("52 m²/s²", { exact: true }).waitFor({ state: "hidden" });
 
+  const carbonCard = page.locator(".slide.active").getByRole("link", { name: /The Hidden Carbon Bill/ });
+  assert.equal(await carbonCard.getAttribute("href"), "./demos/ocean-carbon/");
+  const [carbon] = await Promise.all([page.waitForEvent("popup"), carbonCard.click()]);
+  const carbonUrl = new URL("demos/ocean-carbon/", url);
+  await carbon.locator(".slide.active").getByRole("heading", { name: "The Hidden Carbon Bill", exact: true }).waitFor();
+  assert.equal(new URL(carbon.url()).pathname, carbonUrl.pathname);
+  await carbon.goto(new URL("#carbon-lab", carbonUrl).href);
+  const carbonLab = carbon.locator(".slide.active");
+  const values = carbonLab.getByRole("status");
+  await values.waitFor();
+  assert.match(await values.innerText(), /20 demand.*10 biomass.*10 respiration/);
+  const low = carbonLab.getByRole("button", { name: "10%", exact: true });
+  await low.press("Space");
+  assert.equal(await low.getAttribute("aria-pressed"), "true");
+  assert.match(await values.innerText(), /100 demand.*10 biomass.*90 respiration/);
+  await carbon.goto(new URL("#bibliography", carbonUrl).href);
+  await carbon.getByText("[1] Heterotrophic activity in the sea revisited", { exact: true }).waitFor();
+  await carbon.close();
+
   const pathCard = page.locator(".slide.active").getByRole("link", { name: /Organizational Path Dependence/ });
   assert.equal(await pathCard.getAttribute("href"), "./demos/path-dependence/");
   const [pathDeck] = await Promise.all([page.waitForEvent("popup"), pathCard.click()]);

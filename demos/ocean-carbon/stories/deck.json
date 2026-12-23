@@ -1,0 +1,9 @@
+{
+  "thesis": "Equal bacterial growth need not mean equal carbon demand. Follow the carbon that the tally leaves out.",
+  "bands": [
+    {"id":"Dive in","solo":true,"question":"Does equal cell production imply equal uptake?","arc":"Make a prediction before the two carbon fates are named.","payoff":"One bacterial intake branches into two outcomes.","slides":["title"]},
+    {"id":"The carbon split","question":"How can the same growth cost more carbon?","arc":"Separate growth from respiration, then vary the growth efficiency at fixed production.","payoff":"The biomass segment stays fixed while demand increases fivefold in the synthetic comparison.","slides":["split","carbon-lab"]},
+    {"id":"What the sampler misses","question":"Can a tally miss a carbon pool or source?","arc":"Show a tracer leaving the measured pool, then compare four paired estimates for two local sources.","payoff":"A single pool and a single source do not capture every flux.","slides":["filter","krill"]},
+    {"id":"Close the ledger","solo":true,"question":"What makes budget terms comparable?","arc":"Draw one measurement boundary around the stock and make readers account for changes within it.","payoff":"Match the boundary, window, and units before interpreting the leftover.","slides":["close"]}
+  ]
+}

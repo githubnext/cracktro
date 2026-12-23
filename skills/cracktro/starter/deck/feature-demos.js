@@ -1,5 +1,5 @@
-const DIRECTORY_ROW_HEIGHT = 45;
-const DIRECTORY_ROW_GAP = 3;
+const DIRECTORY_ROW_HEIGHT = 44;
+const DIRECTORY_ROW_GAP = 2;
 
 window.CracktroDeck.slide({
   id: "feature-demos",
@@ -13,15 +13,15 @@ window.CracktroDeck.slide({
     }
     .ct-demo-directory { margin: 0 0 0 202px; padding: 0; display: grid; gap: ${DIRECTORY_ROW_GAP}px; list-style: none; }
     .ct-demo-directory a {
-      display: grid; grid-template-columns: 200px 1fr auto; align-items: center; gap: 18px;
+      display: grid; grid-template-columns: 180px 1fr auto; align-items: center; gap: 18px;
       padding: 1px 18px 1px 22px; border: 1px solid #536280; border-radius: 22px;
       background: #171d2d; color: #f0f6fc; text-decoration: none; min-height: ${DIRECTORY_ROW_HEIGHT}px; box-sizing: border-box;
     }
     .ct-demo-directory li:first-child a { border-color: var(--ac); }
     .ct-demo-directory a:is(:hover, :focus-visible) { outline: 3px solid var(--ac); outline-offset: 3px; }
-    .ct-demo-directory svg { width: 200px; height: 40px; color: var(--ac); }
-    .ct-demo-directory strong { display: block; font-size: 23px; line-height: 1.05; }
-    .ct-demo-directory p { margin: 1px 0 0; color: #c9d1d9; font-size: 16px; line-height: 1.05; }
+    .ct-demo-directory svg { width: 180px; height: 36px; color: var(--ac); }
+    .ct-demo-directory strong { display: block; font-size: 22px; line-height: 1.05; }
+    .ct-demo-directory p { margin: 1px 0 0; color: #c9d1d9; font-size: 15px; line-height: 1.05; }
     .ct-demo-directory .ct-demo-kind { color: #c9d1d9; font: 600 17px/1.3 var(--mono); white-space: nowrap; }
     .ct-demo-directory .ct-demo-kind b { color: var(--ac); margin-left: .5em; }
   `,
@@ -82,6 +82,10 @@ window.CracktroDeck.slide({
           [52, 110, 128, 206].map((x, i) => s("circle", {
             cx: x, cy: [26, 46, 46, 26][i], r: 7, fill: "#171d2d",
           }))), true),
+      stop(`${demoBase}ocean-carbon/`, "NEW TAB", "The Hidden Carbon Bill",
+        "Hold bacterial growth fixed and see where the rest of the carbon goes.",
+        art(path("M19 55h72m37-9c19 0 28-23 45-23h28m-73 41c19 0 28 23 45 23h28"),
+          s("circle", { cx: 110, cy: 55, r: 19, fill: "#171d2d" })), true),
       stop(`${demoBase}cyp2d6/`, "NEW TAB", "PharmVar GeneFocus: CYP2D6",
         "Add allele scores, count gene copies and find what a star-allele report leaves out.",
         art(path("M19 70h182M36 58h18v24H36zM72 58h18v24H72zM108 58h18v24h-18zM144 58h18v24h-18zM180 58h12v24h-12zM110 12v30M97 19l26 16M123 19 97 35")), true),

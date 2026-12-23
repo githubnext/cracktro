@@ -108,9 +108,11 @@ a tour of six ONNX Runtime WebGPU changes ([source and preview](demos/onnx-webgp
 [Tokengeist](https://githubnext.github.io/cracktro/demos/tokengeist/), which traces a claim through an agent conversation
 ([source and preview](demos/tokengeist/README.md)),
 [Into the Radio Shadow](https://githubnext.github.io/cracktro/demos/odyssey/), which explores how mobile apps adapt to falling bandwidth
-([source and preview](demos/odyssey/README.md)), and
+([source and preview](demos/odyssey/README.md)),
 [The Weight of a Gust](https://githubnext.github.io/cracktro/demos/wanninkhof/), which shows why two winds with the same average can yield different ocean gas transfer estimates
-([source and preview](demos/wanninkhof/README.md)).
+([source and preview](demos/wanninkhof/README.md)), and
+[The Hidden Carbon Bill](https://githubnext.github.io/cracktro/demos/ocean-carbon/), which follows carbon through marine microbes and back into the water
+([source and preview](demos/ocean-carbon/README.md)).
 
 The starter plays **Shuttle** on the title, [Orbital Loom](https://githubnext.github.io/cracktro/#feature-orbital-loom)
 and finale, with band music elsewhere. Sound is on by default and starts

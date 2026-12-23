@@ -16,6 +16,7 @@ const demos = {
   cyp2d6: { assets: ["references", "slides", "bibliography.bib"], paper: true },
   gan: { assets: ["assets", "fonts", "references", "refresh", "slides"], paper: true },
   "low-power-cmos": { assets: ["references", "refresh", "slides"], paper: true },
+  "ocean-carbon": { assets: ["references", "refresh"], paper: true },
   "the-last-chlorine": { assets: ["references", "refresh", "slides"], paper: true },
   "onnx-webgpu": { assets: [], paper: false },
   odyssey: { assets: ["references", "refresh"], paper: true },

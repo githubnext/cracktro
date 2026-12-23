@@ -199,7 +199,7 @@ test("compiled factory discovery uses read-only GitHub MCP without requiring gh 
     assert.deepEqual(servers.find(server => server.name === "github").tools.sort(), readTools);
     assert.match(lock, /"GITHUB_READ_ONLY": "1"/);
     assert.match(lock, /^\s+GH_AW_GITHUB_MIN_INTEGRITY: 'approved'$/m);
-    assert.match(lock, /^\s+GH_AW_GITHUB_REPOS: '\$\{\{ github\.repository \}\}'$/m);
+    assert.match(lock, /^\s+GH_AW_GITHUB_REPOS: (['"]?)\$\{\{ github\.repository \}\}\1$/m);
   }
 });
 
@@ -210,6 +210,11 @@ test("compiled Dreamer reads run metadata without exposing authenticated Actions
   assert.match(lock, /https:\/\/api\.github\.com\/repos\/\$\{REPOSITORY\}\/actions\/runs\?status=completed/);
 });
 
+function memoryBranches(lock) {
+  return [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(([, value]) =>
+    value.startsWith('"') ? JSON.parse(value) : value);
+}
+
 test("compiled accessibility publication permits scanner fixes and persists memory to a namespaced branch", () => {
   const lock = readFileSync(new URL("../workflows/daily-cracktro-accessibility.lock.yml", import.meta.url), "utf8");
   const config = JSON.parse(JSON.parse(lock.match(/^\s+GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG: (.+)$/m)[1]));
@@ -217,7 +222,7 @@ test("compiled accessibility publication permits scanner fixes and persists memo
   assert.ok(paths.includes("skills/cracktro/a11y/scan.js"));
   assert.ok(paths.includes("skills/cracktro/a11y/scan.test.mjs"));
   assert.ok(!paths.some(path => path.startsWith(".github/") || path.startsWith("_site/")));
-  const branches = [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(match => match[1]);
+  const branches = memoryBranches(lock);
   assert.equal(branches.length, 2);
   assert.equal(branches[0], branches[1]);
   assert.match(branches[0], /^memory\/[^/]+$/);
@@ -232,7 +237,7 @@ test("compiled inclusive-experience publication keeps patches within the skill a
   assert.ok(pr.allowed_files.includes("skills/cracktro/breaking-changes.md"));
   assert.ok(pr.allowed_files.every(path => path.startsWith("skills/cracktro/")));
   assert.match(lock, /factory-admission\.mjs accessibility start/);
-  const branches = [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(match => match[1]);
+  const branches = memoryBranches(lock);
   assert.deepEqual([...new Set(branches)], ["memory/cracktro-inclusive"]);
 });
 
@@ -244,6 +249,6 @@ test("compiled user-journey publication keeps patches in reusable source and its
   assert.equal(config.create_issue.max, 1);
   assert.match(lock, /factory-admission\.mjs journey start/);
   assert.match(lock, /factory-admission\.mjs journey publish/);
-  const branches = [...lock.matchAll(/^\s+BRANCH_NAME: (.+)$/gm)].map(match => match[1]);
+  const branches = memoryBranches(lock);
   assert.deepEqual([...new Set(branches)], ["memory/cracktro-user-journey"]);
 });

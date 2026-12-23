@@ -1,0 +1,67 @@
+{
+  "id":"krill",
+  "workflows":["lecture-p32-paired-estimates"],
+  "status":"measured",
+  "intent":{
+    "source":"prompt",
+    "provenance":["Duarte's 2010 C-MORE lecture, exact PDF snapshot documented in refresh/lecture.md"],
+    "problem":"One local DOC source is easily mistaken for the entire supply.",
+    "outcome":"Recognize that the order differs across paired dates.",
+    "mechanism":"Compare rate estimates within each complete pair and keep a common scale across dates.",
+    "beneficiaries":"Early undergraduate STEM readers and presenters",
+    "success":["Identify which source is larger on each tested date without inferring a global share."],
+    "questions":["Does the January ordering hold in every available pair?"],
+    "evolution":[]
+  },
+  "evidence":[
+    {
+      "id":"first-pair",
+      "level":"outcome",
+      "claim":"On January 29 the phytoplankton entry exceeds the krill entry.",
+      "source":"refresh/lecture.md; Duarte 2010, PDF page 32",
+      "value":"126.22 vs 14.12 mmol C per square metre per day",
+      "window":"29 January 2009",
+      "snapshot":"2010 lecture PDF, SHA-256 c09a1b98954c744ff56581130ee27e47d77f2e7f2f8e02ba1403d22e5ae7288b",
+      "uncertainty":"The table does not give per-date error bounds."
+    },
+    {
+      "id":"other-pairs",
+      "level":"outcome",
+      "claim":"Krill entries exceed their phytoplankton pair on the three other complete dates.",
+      "source":"refresh/lecture.md; Duarte 2010, PDF page 32",
+      "value":"Three of four complete pairs favor krill; four incomplete pairs are excluded",
+      "window":"Paired estimates from January and February 2009",
+      "snapshot":"2010 lecture PDF, SHA-256 c09a1b98954c744ff56581130ee27e47d77f2e7f2f8e02ba1403d22e5ae7288b",
+      "uncertainty":"Local estimates, not a population-wide fraction or time-series intervention."
+    }
+  ],
+  "narrative":{
+    "patterns":["discovery"],
+    "thesis":"Krill exceeded phytoplankton on three of four complete dates in the lecture table, but not every date.",
+    "structure":"reversal",
+    "techniques":["juxtaposition","specificity"],
+    "beats":[
+      {"assertion":"The first date favors phytoplankton.","evidence":["first-pair"],"visual":"One dated pair on a zero-based common scale."},
+      {"assertion":"The other complete pairs favor krill.","evidence":["other-pairs"],"visual":"Grow three additional date pairs without rescaling or moving the first pair."}
+    ],
+    "limits":["Four incomplete dates excluded, never zero-filled.","Local rate estimates from a lecture, not a general causal explanation."]
+  },
+  "concepts":[
+    {"stars":5,"name":"Aligned paired bars","metaphor":"none","mechanics":"Add dated pairs to one shared zero-based rate axis.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":3,"originality":1,"feasibility":3},"selected":true,"rationale":"More legible than interval connectors for the near-tie and preserves both absolute rates.","visual":{"techniques":["bar-chart"],"composition":"single","animation":"staged-transition","scores":{"perception":3,"accuracy":3,"memorability":2,"accessibility":3,"originality":1,"performance":3}}},
+    {"stars":7,"name":"Dated dumbbells","metaphor":"none","mechanics":"Connect two position marks within each dated row.","scores":{"intent":3,"mapping":3,"evidence":3,"surprise":2,"comprehension":2,"originality":1,"feasibility":3},"visual":{"techniques":["dumbbell"],"composition":"single","animation":"progressive-reveal","scores":{"perception":2,"accuracy":3,"memorability":2,"accessibility":2,"originality":1,"performance":3}}},
+    {"stars":9,"name":"Two portraits of release","metaphor":"none","mechanics":"Place two sources in aligned mini-panels across dates.","scores":{"intent":3,"mapping":2,"evidence":3,"surprise":2,"comprehension":2,"originality":2,"feasibility":3},"visual":{"techniques":["dot-plot"],"composition":"panels","animation":"progressive-reveal","scores":{"perception":2,"accuracy":3,"memorability":2,"accessibility":2,"originality":2,"performance":3}}}
+  ],
+  "metaphor":{"world":"none"},
+  "layout":"Measured chart that animates into evidence: dated pairs on a shared axis",
+  "interaction":"Advance to show all complete pairs, or rewind to revisit the first sample.",
+  "band":{"id":"What the sampler misses","role":"Test whether widening the set of locally counted sources matters."},
+  "visualization":{"takeaway":"The ordering changes across local dates.","audience":"Novices who can compare aligned lengths.","data":"Four complete date-by-source pairs, local rates on a linear 0–400 scale.","intent":["comparison"],"patterns":["contrast"],"inventory":"The other data slide is a stacked synthetic partition; these paired observed estimates use separate aligned bars."},
+  "review":{
+    "stage":"slide",
+    "reviewer":"self",
+    "scores":{"intent":3,"mechanism":2,"grounding":3,"significance":2,"metaphor":2,"delight":2,"visual":3,"originality":2,"honesty":3,"coherence":3},
+    "notes":"Coordinator checked the browser captures against the pinned source. Independent final Story Rank review was not performed.",
+    "tests":{"removal":"The numeric pairs and scope still make sense without motion.","substitution":"Use no character or species motif that could be mistaken for sample data.","causality":"Order is descriptive; no intervention or ocean-wide prediction implied.","diversity":"Bars, dumbbells and two aligned dot-plot panels are distinct encodings.","encoding":"All bars share zero and mmol C per square metre per day. Exact date labels and values are present."}
+  },
+  "reconsider":["The pinned PDF changes or a traceable replacement data source is selected.","The handoff scope expands to a modern assessment of Southern Ocean DOC fluxes."]
+}
