@@ -1,5 +1,5 @@
 ---
-keywords: localization, i18n, translation, language picker, cycle language, resources, relayout
+keywords: localization, i18n, translation, language picker, cycle language, resources, relayout, localization.lock.json, merge conflicts
 ---
 
 # Localization: resources, picker and corrected layouts
@@ -205,6 +205,14 @@ the manifest, for example `"sources": ["stage.js", "slides.md"]`. Paths are
 deck-relative files or directories, without traversal. Do not list generated
 runtime files or the locale resource directory. Text line endings and resource
 key ordering do not affect review fingerprints.
+
+Version 2 of `localization.lock.json` records each reviewed source file and
+each source/translation pair separately per locale. Independent edits can merge
+without replacing a deck-wide hash. Version 1 locks still validate; the next
+explicit acceptance upgrades matching reviews without approving stale locales.
+If two branches change the same entry, resolve the authored text first, review
+the combined result and renew only the affected locales. Never choose a hash
+just to clear a conflict. Run `--validate-sources` after merging.
 
 After completing the independent second-session review and integrating its
 improvements, acknowledge each reviewed locale:
