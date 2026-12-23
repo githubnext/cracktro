@@ -90,12 +90,14 @@ script injection or new worker. See the [starter](starter/deck.js) and
   `motif` naming a phrase of 1–64 one-based degrees (1–24, `null` rests).
   `transpose` shifts a layer up or down at most 24 semitones. Keep final
   pitches within MIDI 0–127. Noise takes no pitches.
+  `delay` (seconds, 0–.05, default 0) plays a repeating part behind the grid.
 - `chip` plays a clipped square lead; `bass` a gated triangle (transpose
   down an octave for a bass line). `kick` is an unpitched sine sweep:
   omit both `notes` and `motif`. `pad`, `drone`, `air` sustain.
   `bloom`, `pluck`, `pulse`, `glass`, `bell`,
   `texture` and `mechanical` articulate. Air and texture use filtered
-  seeded noise; mechanical is a short dry burst. `bloom` is a soft sine
+  seeded noise; mechanical is a short dry burst. `tambour` is a
+  [rope-tensioned field drum](#write-a-drum-call). `bloom` is a soft sine
   with a 180 ms attack and a 1.85 s total envelope. Space notes about a
   second apart for overlapping melodic lines; leave rests between phrases.
   Articulations repeat
@@ -165,6 +167,36 @@ script injection or new worker. See the [starter](starter/deck.js) and
   For a completed reveal, use `--reveal-1` and its actual final value.
   Prefer a single transition to narrating every click. These are sampled
   events, not a lossless queue: don't use for a sub-frame spike or evidence.
+
+## Write a drum call
+
+`tambour` is the one unpitched instrument that takes a `motif`. It reads
+the degrees as strokes, whatever the key or scale:
+
+| Degree | Stroke | Sound |
+|---|---|---|
+| 1 | Tap | Soft single stroke |
+| 2 | Coup | Accented stroke |
+| 3 | Fla | Grace note 25 ms ahead of an accent on the beat |
+| 4 | Ra | Short roll, at most .2 s |
+| 5 | Roulement | Roll held through the following rests |
+| `null` | Rest | |
+
+```js
+motifs: { march: { degrees: [3, null, 1, 1, 2, null, 5, null] } },
+layers: {
+  drum: { instrument: "tambour", motif: "march", beats: .5, gain: .05 },
+  corps: { instrument: "tambour", motif: "march", beats: .5, gain: .025,
+    pan: .4, transpose: -2, delay: .012 },
+},
+```
+
+A roulement stops at the next stroke or at the end of its phrase. Degrees
+above 5 and `notes` are rejected. Omit `motif` for a single coup, for
+example on a `cue`. `transpose` retunes the drum. A second, quieter layer
+with `delay` suggests a corps of drums. Each stroke, flam and roll is one
+source under the 32-source cap. The example is an invented pattern, not a
+historical call: transcribe those from a period score.
 
 ## Playback
 

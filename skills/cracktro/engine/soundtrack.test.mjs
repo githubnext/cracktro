@@ -27,11 +27,15 @@ function fixture(t, score, initial = {}) {
     cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {},
   });
   const node = () => ({
-    frequency: param(), gain: param(), pan: param(), connect() {}, disconnect() {},
+    frequency: param(), gain: param(), pan: param(), playbackRate: param(), connect() {}, disconnect() {},
     start(at) { this.at = at; events.push(this); active.add(this); },
     stop(at) { this.end = at; },
   });
-  const ac = { state: "running", currentTime: 10, createGain: node, createOscillator: node,
+  const createBuffer = (_, length, rate) => {
+    const data = new Float32Array(length);
+    return { duration: length / rate, getChannelData: () => data };
+  };
+  const ac = { state: "running", currentTime: 10, sampleRate: 8000, createBuffer, createBufferSource: node, createGain: node, createOscillator: node,
     createStereoPanner: node, createBiquadFilter: node };
   const kit = { ac, style: {}, hz: n => n, osc(type, pitch, at, dur) {
     const src = node();
@@ -261,6 +265,91 @@ test("dense dwell, fast visits, hidden pages, mute and skin changes bound polyph
   f.tick(605);
   f.tick(606);
   assert.equal(f.active.size, 0);
+});
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-8, `${a} is not ${b}`);
+
+test("tambour strokes keep the grid: flams lead the beat, rolls fill their rests, a second drummer lags", t => {
+  const motifs = { call: { degrees: [1, 2, 3, 4, 5, null, null, 2] } };
+  const part = { instrument: "tambour", motif: "call", beats: .5 };
+  const f = fixture(t, { bpm: 120, key: "G", motifs, layers: { drum: part, corps: { ...part, delay: .012 } } });
+  for (let i = 1; i <= 76; i++) f.tick(i / 40);
+  const strokes = f.events.map(e => [e.at - 10.04, e.end - e.at, e.buffer, e.loop]).sort((a, b) => a[0] - b[0]);
+  const lead = strokes.filter((_, i) => i % 2 === 0), corps = strokes.filter((_, i) => i % 2);
+  assert.equal(strokes.length, 14, "one source per stroke, flam or roll");
+  for (const [i, at] of [0, .25, .5 - .025, .75, 1, 1.75, 2].entries()) {
+    near(lead[i][0], at);
+    near(corps[i][0], at + .012);
+  }
+  near(lead[3][1], .2);
+  near(lead[4][1], .75);
+  assert.deepEqual(lead.slice(0, 6).map(e => e[3]), [false, false, false, true, true, false]);
+  const peak = ([, , buffer], from, to) => Math.max(...buffer.getChannelData(0).slice(from * 8000, to * 8000).map(Math.abs));
+  assert.ok(peak(lead[1], 0, .02) > 1.8 * peak(lead[0], 0, .02), "a coup is louder than a tap");
+  assert.ok(peak(lead[2], .025, .05) > 1.8 * peak(lead[2], 0, .02), "the accent follows its grace note");
+  assert.equal(f.player.voiceLimitHit, false);
+});
+
+test("a retuned flam keeps its 25 ms lead and lands its accent on the first beat", t => {
+  for (const transpose of [-24, -12, 12]) {
+    const f = fixture(t, { motifs: { a: { degrees: [3, null] } }, layers: { drum: { instrument: "tambour", motif: "a", transpose } } });
+    const [{ at, buffer, playbackRate }] = f.events, data = buffer.getChannelData(0);
+    near(at, 10.04 - .025);
+    const accent = Math.round(.025 * playbackRate.value * 8000);
+    const peak = (from, to) => Math.max(...data.slice(from, to).map(Math.abs));
+    assert.ok(peak(accent, accent + 160) > 1.8 * peak(0, accent), `transpose ${transpose}`);
+  }
+});
+
+test("hiding the page keeps a delayed stroke that was queued but not heard", t => {
+  const f = fixture(t, { bpm: 60, motifs: { a: { degrees: [2, null, null, null] } },
+    layers: { drum: { instrument: "tambour", motif: "a", delay: .05 } } });
+  f.tick(.06);
+  assert.equal(f.events.length, 1);
+  f.state.hidden = true;
+  f.tick(.06);
+  f.state.hidden = false;
+  f.tick(.06);
+  assert.equal(f.events.length, 2);
+  assert.ok(f.events[1].at > f.kit.ac.currentTime);
+});
+
+test("tambour rejects pitches and unknown strokes", () => {
+  const compile = (degrees, row) => () => compileSoundtrack({ motifs: { a: { degrees } }, layers: { drum: { instrument: "tambour", motif: "a", ...row } } });
+  assert.doesNotThrow(compile([1, null, 5]));
+  assert.throws(compile([6]), /strokes are 1-5/);
+  assert.throws(compile([1], { notes: [60] }), /motif/);
+  assert.throws(compile([1], { delay: .06 }), /Invalid soundtrack/);
+});
+
+test("a dense corps of drums stays inside the source cap", t => {
+  const row = { instrument: "tambour", motif: "run", everyBars: 1, beats: .25 };
+  const f = fixture(t, { bpm: 240, motifs: { run: { degrees: Array(16).fill(3) } },
+    layers: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i, { ...row, delay: i / 1000 }])) });
+  let peak = 0;
+  for (let i = 1; i < 400; i++) {
+    f.tick(i / 40);
+    peak = Math.max(peak, f.active.size);
+  }
+  assert.equal(peak, 32);
+  assert.equal(f.player.voiceLimitHit, true);
+});
+
+test("leaving a slide silences a sustained roll and its queued strokes", t => {
+  const f = fixture(t, { bpm: 60, motifs: { roll: { degrees: [5, null, null, null] }, run: { degrees: [3, 3, 3, 3] } },
+    slides: { one: { roll: { instrument: "tambour", motif: "roll" },
+      run: { instrument: "tambour", motif: "run", everyBars: .25, beats: .25 } }, end: false } });
+  f.tick(.2);
+  const roll = f.events.find(e => e.end - e.at === 4), queued = f.events.at(-1);
+  assert.ok(queued.at > f.kit.ac.currentTime);
+  f.player.enter({ ...slide, id: "end" }, .2);
+  near(roll.end, f.kit.ac.currentTime + .06);
+  assert.equal(queued.end, f.kit.ac.currentTime);
+  const count = f.events.length;
+  f.tick(.3);
+  f.tick(5);
+  assert.equal(f.active.size, 0);
+  assert.equal(f.events.length, count);
 });
 
 test("soundtrackPlan previews seeded admissions, phrase choice and holds without audio", () => {

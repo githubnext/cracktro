@@ -22,7 +22,7 @@ Exit 0: no objective failure (silent, or listening review pending); 1: failures;
 
 export const DEFAULTS = { dwell: 60, maxSources: 24, maxGain: .25, warnGain: .12, speechOnsets: 30 };
 const neutral = { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, scale: 1 };
-const bright = new Set(["chip", "glass", "bell", "pulse", "pluck", "mechanical"]);
+const bright = new Set(["chip", "glass", "bell", "pulse", "pluck", "mechanical", "tambour"]);
 const entries = o => Object.entries(o ?? {});
 
 function scopes(score) {
@@ -94,7 +94,7 @@ function simulate(score, slide, dwell, sample, cues) {
   }
   const param = () => ({ setTargetAtTime() {}, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} });
   const node = () => ({
-    frequency: param(), gain: param(), pan: param(), connect() {}, disconnect() {},
+    frequency: param(), gain: param(), pan: param(), playbackRate: param(), connect() {}, disconnect() {},
     start(at) { this.at = at; active.add(this); },
     stop(at) {
       this.end = at;
@@ -168,11 +168,11 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     }
     const varied = (row.probability ?? 1) < 1 || [row.motif].flat().length > 1 || row.bind?.intensity;
     if (scope !== "deck" && !scope.startsWith("band:")) continue;
-    if (!row.cue && !["pad", "air", "drone", "kick", "bass", "mechanical"].includes(row.instrument) && (row.everyBars ?? 1) * 240 / (score.bpm ?? 120) <= 8 && !varied)
+    if (!row.cue && !["pad", "air", "drone", "kick", "bass", "mechanical", "tambour"].includes(row.instrument) && (row.everyBars ?? 1) * 240 / (score.bpm ?? 120) <= 8 && !varied)
       warn("short-loop", at, "An unvaried phrase repeats every 8 s or less across slides; add rests, probability or alternatives.");
   }
   for (const m of Object.keys(score.motifs ?? {})) if (!used.has(m)) warn("unused", `motifs.${m}`, "Motif is never played.");
-  const tune = entries(score.layers).some(([, row]) => row.motif && row.instrument !== "bass" &&
+  const tune = entries(score.layers).some(([, row]) => row.motif && !["bass", "tambour"].includes(row.instrument) &&
     (row.gain ?? .025) > 0 && (row.probability ?? 1) === 1 && !row.bind?.gain && !row.bind?.intensity &&
     [row.motif].flat().every(name => new Set(score.motifs[name].degrees.filter(n => n !== null)).size >= 2));
   if (!tune) warn("no-tune", "layers", "No reliable deck melody. Give a repeating lead a pitched motif independent of slide state, bindings and probability.");
@@ -214,7 +214,7 @@ export function gradeSoundtrack(input, { slides, ...options } = {}) {
     if (!layers.length) continue;
     const dwell = slide.dwell ?? o.dwell;
     Object.assign(row, stress(score, slide, layers, dwell));
-    const motifs = new Set(layers.filter(l => l.row.motif).map(l => l.id));
+    const motifs = new Set(layers.filter(l => l.row.motif && l.row.instrument !== "tambour").map(l => l.id));
     if (motifs.size && !soundtrackPlan(score, slide, { seconds: Math.min(dwell, 2) }).some(e => motifs.has(e.layer)))
       warn("late-melody", at, "No motif starts in the opening two seconds. Start the lead on the first beat; keep probability for accents.");
     if (gain > o.maxGain) fail("headroom", at, `Peak layer gains sum to ${gain} (> ${o.maxGain}); lower gains or drop layers.`);
