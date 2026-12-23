@@ -626,6 +626,30 @@ test("minimal option cannot replace an existing tutorial or its captions", t => 
   assert.ok(existsSync(join(dir, "talk/deck/feature-stage.js")));
 });
 
+test("unknown topics get stable, scheme-compatible skins across project names", () => {
+  for (const scheme of ["auto", "dark", "light"]) {
+    const palettes = new Set();
+    for (let i = 0; i < 48; i++) {
+      const config = deckConfig(starterDeck(`project-${i}`, true, scheme));
+      const skin = config.skins[config.skin];
+      assert.ok(skin, config.skin);
+      if (scheme !== "light") assert.ok(skin.dark && !skin.scheme, config.skin);
+      palettes.add((scheme === "light" ? skin.light : skin.dark).base.join(","));
+    }
+    assert.ok(palettes.size >= 5, `${scheme}: ${palettes.size} distinct canvases`);
+  }
+});
+
+test("the origin project name, not the talk title, seeds new deck skins", t => {
+  const dir = fixture(t);
+  execFileSync("git", ["remote", "add", "origin", "git@github.com:owner/Atlas.git"], { cwd: dir });
+  for (const title of ["Bright", "Revised"]) {
+    execFileSync("node", [SCAFFOLD, "--dir", title, "--title", title, "--minimal"], { cwd: dir });
+    const config = deckConfig(readFileSync(join(dir, title, "deck.js"), "utf8"));
+    assert.equal(config.skin, deckConfig(starterDeck("atlas", true)).skin);
+  }
+});
+
 test("--scheme light writes the light skeleton with a light first paint", t => {
   const dir = fixture(t);
   const run = (...args) => execFileSync("node", [SCAFFOLD, "--dir", "talk", "--title", "Bright", ...args], { cwd: dir, encoding: "utf8" });
@@ -635,7 +659,7 @@ test("--scheme light writes the light skeleton with a light first paint", t => {
   let config;
   runInNewContext(read("deck.js"), { window: { CracktroDeck: { skins: BUILTIN_SKINS, create: value => (config = value) } } });
   assert.equal(config.scheme, "light");
-  assert.equal(config.skin, "github");
+  assert.equal(config.skin, deckConfig(starterDeck("Bright", true, "light")).skin);
   assert.ok(Object.values(config.themes).every(theme => theme.light === undefined), "bands inherit light from the scheme");
   assert.deepEqual(loadSlides(join(dir, "talk/slides.md")).map(slide => slide.id), ["title", "your-story", "first-idea", "next-step"]);
   assert.match(read("slides/title.md"), /^### Bright \{#title\}/);

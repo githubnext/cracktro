@@ -8,7 +8,8 @@ Theme designer ([default-deck.md](default-deck.md) §Rules):
 `context.md`, `brand.json`, `.cracktro-work/brand/` → `.cracktro-work/theme.md`, skin, band
 `THEME`s, tokens, loader colours and `<deck>/favicon.svg`. Skin mechanics: `brand.md`, `theme.md`.
 
-Research before choosing colours. Reserve starter `night` (GitHub green grid) for fallback.
+Research before choosing colours. If neither branding nor topic points to a distinct look,
+use the [project-name fallback](theme-skins.md#choosing-a-skin) as the palette source.
 
 ## Theme designer
 
