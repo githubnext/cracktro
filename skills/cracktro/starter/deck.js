@@ -162,12 +162,9 @@
   const soundtrack = {
     seed: 544, key: "C", bpm: 120,
     motifs: {
-      out: { degrees: [8, null, 12, 16, null, 15, 12, 13, null, 10, 9, 8] },
-      back: { degrees: [16, 12, null, 8, 9, null, 10, 12, null, 9, 8] },
       drive: { degrees: [1, null, 5, null, null, 8, 5, null, 6, null, null, 6, 4, null, 5, null] },
     },
     layers: {
-      shuttle: { instrument: "bloom", motif: ["out", "back"], beats: 1.5, everyBars: 5, transpose: 12, gain: .072, cutoff: 740 },
       drive: { instrument: "bass", motif: "drive", beats: .5, everyBars: 2, transpose: -12, gain: .025, cutoff: 500 },
       beat: { instrument: "kick", everyBars: .5, gain: .02 },
     },

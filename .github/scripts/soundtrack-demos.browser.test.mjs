@@ -24,7 +24,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
   });
   t.after(() => browser.close());
 
-  async function grade(url, quiet) {
+  async function grade(url, quiet, { bassOnly = false } = {}) {
     const { score, slides } = await soundtrackSlides({ browser, url, score: true, quiet });
     assert.ok(score, url);
     assert.deepEqual(gradeSoundtrack(score, { slides }).failures, []);
@@ -35,6 +35,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       const plan = soundtrackPlan(score, slide, { seconds: 60 });
       for (const { id } of motifs)
         assert.ok(plan.some(event => event.layer === id && event.at <= 2), `#${slide.id} ${id} misses the opening two seconds`);
+      if (bassOnly) continue;
       const lead = leadNotes(score, slide, plan);
       assert.equal(lead[0]?.at, 0, `#${slide.id} must start its melody on the first beat`);
       assert.ok(new Set(lead.filter(note => note.at <= 4).flatMap(note => note.notes)).size >= 3, `#${slide.id} needs three pitches by four seconds`);
@@ -91,22 +92,35 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     execFileSync(process.execPath, ["skills/cracktro/scaffold.mjs", "--dir", site, "--title", "Cracktro"], { cwd: root });
     const { server, url } = await startPreview({ dir: site, serve: site, port: 0 });
     t.after(() => server.close());
-    await withDeckPage({ url, browser }, async (page, slides) => {
+    await withDeckPage({ url: `${url}#title`, browser }, async (page, slides) => {
       assert.equal(await page.locator(".cr-score-button").count(), 0);
       const button = await speakerButton(page, true);
       const state = await page.evaluate(() => CracktroDeck.deck().soundState());
       assert.ok(state.available && state.on && !state.scoreHasBandMusic);
       assert.ok(state.score.slides["feature-orbital-loom"]);
-      const { score } = state;
-      const lead = leadNotes(score, slides[0], soundtrackPlan(score, slides[0], { seconds: 23 }));
-      const phrases = [0, 10, 20].map(start => lead
-        .filter(({ at }) => at >= start && at < start + 3)
-        .map(({ at, notes: [pitch] }) => [at - start, pitch]));
-      assert.deepEqual(phrases[2], phrases[0], "Shuttle returns to its opening phrase after twenty seconds");
-      assert.deepEqual(phrases.slice(0, 2).sort((a, b) => a[0][1] - b[0][1]), [
-        [[0, 72], [1.5, 79], [2.25, 86]],
-        [[0, 86], [.75, 79], [2.25, 72]],
-      ]);
+      const groove = soundtrackPlan(state.score, { id: "feature-animation-graph", group: "features" }, { seconds: 4 });
+      const pitched = groove.filter(note => note.notes.length);
+      assert.deepEqual([...new Set(pitched.map(note => note.layer))], ["deck:drive"]);
+      assert.deepEqual(pitched.slice(0, 3).map(note => note.notes[0]), [36, 43, 48]);
+      await page.evaluate(() => {
+        const start = OscillatorNode.prototype.start;
+        window.technoAttacks = 0;
+        OscillatorNode.prototype.start = function (...args) {
+          if (this.type === "sawtooth") window.technoAttacks++;
+          return start.apply(this, args);
+        };
+      });
+      const technoMeter = await soundtrackMeter(page);
+      assert.equal(await technoMeter.evaluate(level => level()), undefined);
+      await page.keyboard.press("Tab");
+      await page.waitForFunction(() => window.technoAttacks > 0);
+      await page.keyboard.press("m");
+      await speakerButton(page, false);
+      await page.waitForFunction(level => level() < -100, technoMeter);
+      const attacks = await page.evaluate(() => window.technoAttacks);
+      await page.keyboard.press("m");
+      await speakerButton(page, true);
+      await page.waitForFunction(before => window.technoAttacks > before, attacks);
       await button.click();
       await page.reload();
       await page.waitForFunction(() => window.CracktroDeck?.deck?.());
@@ -119,7 +133,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
       await page.keyboard.press("m");
       await page.waitForFunction(level => level() > -75, meter);
     });
-    const slides = await grade(url);
+    await grade(url, [], { bassOnly: true });
     const page = await browser.newPage();
     t.after(() => page.close());
     page.setDefaultTimeout(12000);
@@ -138,7 +152,7 @@ test("gallery soundtracks start on interaction and follow their slides", async t
     const meter = await soundtrackMeter(page);
     await button.click();
     await speakerButton(page, true);
-    await melody(t, page, slides.find(s => s.id === "feature-animation-graph"), meter);
+    await page.waitForFunction(level => level(65) > -75, meter);
     await page.keyboard.press("ArrowRight");
     await page.waitForURL("**#feature-orbital-loom");
     await page.waitForFunction(level => level(196) > -70 && level(131) > -65 && level(294) < -80, meter);
