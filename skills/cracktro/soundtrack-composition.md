@@ -1,9 +1,8 @@
 # Write the tune you play to
 
-Every deck is a game world. Give it **one original, hummable theme that
-runs indefinitely**, then give the player a small vocabulary of action
-sounds. The tune sets the mood even with no input. A pad, wind, scattered
-bells or a jingle at each slide change cannot do that job alone.
+Write **one original, hummable theme that runs indefinitely** without
+input, plus a few action sounds. Don't substitute a pad, wind, scattered
+bells or slide-change jingles for the tune.
 
 Write a brief beside the story plan. Share it with every slide author.
 **Example: Switchyard.** D Dorian, 116 BPM. The lead jumps a fifth and
@@ -16,26 +15,21 @@ to bar one.
 
 ## Compose for a player, not a running time
 
-1. **Hook.** Sing a two-bar rhythm first. Put a distinctive leap, pickup
-   or syncopation in the first few beats. Write a bass pattern that still
-   carries the beat in the lead's rests. Choose the instruments for this
-   world; game music need not sound like an arcade machine.
-2. **Infinite form.** Write A, answer B, A again, then a turnaround C.
-   Make C lead back into A without a closing flourish or a dead bar.
-   Cycle compatible phrases on the same grid. Let a backing pattern
-   repeat steadily; vary the tune, not every pitch at random. Keep at
-   least one melody independent of chance, motion, data and input.
-3. **Levels.** A band is a change of arrangement, not a new player.
-   Add a counterline on the deck grid, bring a percussion part forward
-   with a stable state, or thin the backing under a dense explanation.
-   Continue through headers, code, references, detours and the finale.
+1. **Hook.** Sing two bars. Open with leap, pickup or syncopation.
+   Carry beat through lead rests with bass. Match instruments to world.
+2. **Infinite form.** A → answer B → A → turnaround C → A. No closing
+   flourish or dead bar. Shared grid, steady backing, varied phrases,
+   not random pitches. Keep ≥1 melody independent of chance, motion,
+   data and input.
+3. **Levels.** Band change → rearrange, never restart player. Add grid-aligned
+   counterline, lift percussion on stable state or thin backing under dense
+   explanation. Continue through headers, code, references, detours and finale.
    Never hold navigation for a cadence.
-4. **Actions.** Name the event, its audible response and its repeat rule.
-   Use a fast attack, a short tail and a register clear of the lead.
-   Distinguish forward/back, engage/release and checkpoint by contour
-   or timbre. A press gets one response, not a click plus a reward plus
-   a slide jingle. Use the accepted result, not pointer jitter. Don't
-   turn an uncertain finding, vote or clinical result into a win/loss cue.
+4. **Actions.** Specify event, response, repeat rule. Fast attack, short
+   tail, register clear of lead. Distinguish forward/back, engage/release
+   and checkpoint by contour or timbre. One response per accepted press;
+   ignore pointer jitter. Never score uncertain findings, votes or clinical
+   results as wins/losses.
 5. **Play it.** Hold for several cycles, jump mid-bar, reverse, mash a
    control, then leave the deck untouched. Can you tap through the cuts,
    hear which action happened and recognize the tune on return? Check

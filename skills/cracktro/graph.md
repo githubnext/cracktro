@@ -1,6 +1,6 @@
 # Graphs (MSAGL layout, Cracktro viewer)
 
-`engine/graph.js` (`window.CracktroGraph`) puts node-and-link graphs on slides — dependency and call graphs, service maps, package trees, knowledge graphs — up to tens of thousands of nodes. Below about 40 nodes a static diagram is usually clearer: [diagram-layout.md](diagram-layout.md).
+Use `engine/graph.js` (`window.CracktroGraph`) for interactive networks up to tens of thousands of nodes. Below ~40 nodes prefer a [static diagram](diagram-layout.md).
 
 | Layer | Role |
 |---|---|
@@ -24,12 +24,12 @@
 
 ## Rules
 
-- Use only MSAGL's layout engine. Never load `@msagl/renderer-svg`, `@msagl/renderer-webgl`, the MSAGL viewer or deck.gl; viewer, toolbar, skins and interaction belong to `graph.js`.
-- Do not write a custom graph format or viewer; use `.cgl` plus `CracktroGraph`.
-- MSAGL is always vendored: ship `engine/msagl.js` beside `graph.js`. Never load MSAGL or any graph library from a CDN or package manager at runtime. The scaffold copies the files into decks whose sources reference `CracktroGraph` or `graph.js` (or `--with graph`).
-- Layout never runs on the page. `CracktroGraph.layout()` starts `new Worker(<graph.js URL>, { name: "cracktro-graph" })`, which imports `msagl.js` from beside it — never a Blob or inline source, so `worker-src 'self'` works. No main-thread fallback: hosts that cannot start the worker (e.g. `file://`) need a precomputed layout.
-- Precompute every graph whose data is known at build time and keep `graph` beside `precomputed` so staleness is caught ([graph-layout.md](graph-layout.md#precomputed-layouts)). Lay out live only for graphs built or edited while the deck runs (live layout takes from under a second to minutes and can differ between rehearsal and stage).
-- Always pass `routing: "bundled"`; layered layout for anything directed ([graph-layout.md](graph-layout.md#choosing-layout-and-routing)).
+- MSAGL layout only. Never load `@msagl/renderer-svg`, `@msagl/renderer-webgl`, MSAGL viewer or deck.gl.
+- Use `.cgl` plus `CracktroGraph` for viewer, toolbar, skins and interaction. No custom formats/viewers.
+- Ship vendored `engine/msagl.js` beside `graph.js`; never load graph libraries from CDNs or package managers at runtime. Scaffold detects `CracktroGraph` or `graph.js`, or use `--with graph`.
+- `CracktroGraph.layout()` starts `new Worker(<graph.js URL>, { name: "cracktro-graph" })` to import adjacent `msagl.js` (`worker-src 'self'`). No Blob, inline source or main-thread fallback. Precompute where workers can't start (e.g. `file://`).
+- [Precompute](graph-layout.md#precomputed-layouts) all build-time graphs; keep `graph` beside `precomputed` for staleness checks. Reserve live layout for runtime creation or edits: timing and results can vary.
+- Always pass `routing: "bundled"`. Directed → [layered](graph-layout.md#choosing-layout-and-routing).
 - Keep groups to 8 or fewer.
 - Build extra graph UI with `CracktroDeck.h` / `CracktroDeck.s`, never `innerHTML`.
 

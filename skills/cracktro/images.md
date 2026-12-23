@@ -1,9 +1,7 @@
 # Image direction
 
-Start with the audience task, not a prompt. **What will someone notice,
-understand, feel or remember here that the strongest image-free version
-would lose?** Finish that sentence for each proposed shot. If the answer
-is “it fills the space”, change the composition or leave the space empty.
+For each shot, name what readers would miss in the best image-free version.
+Recompose or leave space empty rather than adding filler.
 
 | Decision | Guide |
 |---|---|
@@ -14,16 +12,14 @@ is “it fills the space”, change the composition or leave the space empty.
 
 ## Choose the medium
 
-**If the visual is naturally a set of shapes, lines and paths, author it
-as native SVG.** This includes diagrams, icons, schematics, flat illustrations
-and isometric layouts. Don't generate a bitmap in a vector style or wrap
-one in SVG. Reserve raster artwork for photographs and realistic renderings
-where lighting, texture or physical detail matters. In a hybrid, use a
-realistic image for the setting, SVG for the mechanism and live text for labels.
+**Draw shapes, lines and paths in native SVG**, including diagrams, icons,
+schematics, flat illustrations and isometric layouts. Never generate
+vector-style bitmaps or wrap them in SVG. Reserve raster for photos and
+realistic renderings needing light, texture or physical detail. In hybrids,
+use realistic settings, SVG mechanisms and live labels.
 
-Sketch alternative thumbnails with the actual headline: native only,
-image-led or a hybrid. Compare them at audience size, not in the asset browser.
-Ask what the eye lands on first and what it can do next.
+Compare native, image-led and hybrid thumbnails with the real headline
+at audience size. Check first focus and next action.
 
 | The audience needs to… | Prefer | Reject |
 |---|---|---|
@@ -43,50 +39,38 @@ badge is not a citation; an AI disclosure is not a synthetic-data label.
 
 ## Design for the reader
 
-**Multimedia learning.** Pair the spoken explanation with a relevant visual
-relationship, not a verbatim paragraph. Remove extraneous detail (coherence),
-cue the part being discussed (signaling) and show its label beside it at the
-right step (spatial and temporal contiguity). Keep accessible captions and
-reading text. Segment a complex process so readers can pause. Liking a
-picture and learning from it are different outcomes; test them separately.
+Pair narration with a visual relationship, not a transcript. Remove distractions,
+cue the relevant part and place its label beside it on the same step. Keep
+accessible captions and reading text. Split complex processes into pausable
+steps. Test preference and learning separately.
 See [learning evidence](https://github.com/githubnext/cracktro/blob/main/docs/references.md#image-direction).
-The following are design heuristics, not measured effects for this deck.
+Treat these as heuristics, not measured effects:
 
-- **Editorial judgment and visual rhetoric.** Choose the picture and line
-  together: the frame shows the consequence; the line names the question.
-  Try juxtaposition, a part standing for the whole, or a literal view in
-  tension with an analogy. Ask which inference the crop, camera angle or
-  emotional charge invites. Don't manufacture urgency with a crisis photo,
-  imply causation by adjacency or hide an inconvenient comparison.
-- **Gestalt and hierarchy.** Squint at the thumbnail. Is there one clear
-  figure against ground, then a path from subject to explanation? Group by
-  proximity and common region; reserve similarity for like roles. Use
-  alignment and good continuation to lead the eye, not to imply a link
-  between unrelated items. Leave negative space between competing groups.
-- **Color and type.** Borrow a restrained hue from the art for the band,
-  preserving semantic colors for status and comparison. Repeat meaning with
-  shape or words. Match the type's weight to the image's visual density;
-  size for the longest real line. If the picture wins over the message,
-  reduce its contrast or footprint before making the type louder.
+- **Framing.** Show the consequence; name the question. Try juxtaposition,
+  a part for the whole or a literal view against an analogy. Check crop,
+  angle and emotion for false urgency (a crisis photo), implied causation
+  by adjacency or hidden comparisons.
+- **Hierarchy.** Check thumbnail focus and the path to the explanation.
+  Group related items, separate competing groups with space and reserve
+  similarity for like roles. Avoid alignments implying false links.
+- **Color and type.** Borrow a restrained band hue without changing status
+  or comparison colors. Reinforce meaning with shapes or words. Match type
+  weight to image density and fit the longest line. Reduce competing art's
+  contrast or size before enlarging type.
 
 ## Plan the route
 
-Before commissioning slides, add a private shot list to the
-[adventure plan](adventure.md). This is a design brief, not new slide
-metadata. No image quota. Plan where not to use images too.
+Before commissioning, add shots and image-free beats to the private
+[adventure plan](adventure.md), not slide metadata. No image quota.
 
-1. **Deck.** Pick a visual premise tied to the thesis. Define a small art
-   direction sheet: medium, palette mapped to the skin, light direction,
-   material, viewpoint, recurring subject, level of realism and exclusions.
-   Use one approved key image as a continuity reference. Do not generate a
-   different “style” per slide. Distinguish a change of argument from a
-   change of scenery.
-2. **Band.** Sketch the sequence on one strip. Mark establishing view,
-   detail, explanatory diagram, investigation, return and rest where useful.
-   Vary shot size and pacing with the question. Keep a stable landmark,
-   camera side and direction of travel so the reader can match views.
-   Repeat with a purpose: revisit the same frame after the audience has
-   learned what to look for. Cut any reveal that gives away a prediction.
+1. **Deck.** Tie one visual premise to the thesis. Specify medium,
+   skin-matched palette, light direction, material, viewpoint, recurring
+   subject, realism and exclusions. Use one approved key image for continuity
+   instead of changing style per slide.
+2. **Band.** Sketch one strip: establishing view, detail, explanatory diagram,
+   investigation, return and rest as needed. Vary scale and pace with the
+   question. Keep landmark, camera side and travel direction stable.
+   Revisit frames once readers know what to inspect. Cut prediction spoilers.
 3. **Scene.** Brief the [producer](child-sessions-handoff.md#image-handoff)
    with slide ID, audience task, image role, pattern ID, asset ID or sourcing
    plan, placement, focus, protected detail, copy zone, native layers, step
@@ -124,19 +108,15 @@ missing original with a convincing imitation.
 
 ## Direct the shot
 
-**Hero concept → brief → prompt.** Explore genuinely different ideas
-before requesting pixels. For “Where does work stall?” compare the human
-scale of an empty depot, an extreme close-up of a caught seam and a
-diagram of two unequal gates. These offer place, tension and explanation,
-not three colorways. Rehearse the opening line with each. Choose for the
-audience's next question, truthfulness, legibility and reuse. Record the
-winning idea and why the others lost. Pick a [visual language](image-patterns.md#choose-an-art-direction)
-and block out the live layout. Only then translate the brief into a prompt
-if generation is appropriate. No quota for images or generated variants.
+**Hero concept → brief → prompt.** Compare concepts, not colorways.
+For “Where does work stall?”, rehearse the opening against an empty
+depot at human scale, an extreme close-up of a caught seam and a diagram
+of two unequal gates. Choose for the next question, truthfulness, legibility
+and reuse. Record the winner and reasons for rejection. Pick a
+[visual language](image-patterns.md#choose-an-art-direction) and block out
+live layers before prompting, if appropriate. No variant quota.
 
-Write the brief as instructions a photographer or illustrator could follow.
-Use a real frame size; “cinematic, beautiful, 4K” specifies no composition.
-For example:
+Specify frame size and composition, not “cinematic, beautiful, 4K”:
 
 > **Purpose:** locate the handoff, not its outcome. **Plate:** wide 16:9
 > realistic rendering of an empty model parcel depot at night, eye level across the
@@ -183,11 +163,9 @@ If the same picture could sell an unrelated talk, redirect or cut it.
 
 ## Frame and layer
 
-Block out the live headline, readable explanation, controls and toolbar
-first. Give the subject a silhouette against quiet space; aim its gaze or
-motion into the frame. Crop decisively at boundaries, not through the
-contact point that explains the action. Keep meaningful details out from
-under copy and disclosures. If the frame cannot carry both, split it.
+Reserve live headline, explanation, controls and toolbar first. Isolate
+silhouette; direct gaze/motion inward. Crop boundaries, never action contact
+point. Keep key details clear of copy and disclosures. Conflict → split frame.
 
 Inside a slide's `build`, with `depot` in the [local manifest](image-assets.md)
 as in the [editorial split](images/examples/deck/bottleneck.js):

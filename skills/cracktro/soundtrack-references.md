@@ -1,10 +1,9 @@
 # Soundtrack references
 
-The talk must still work in silence. The last column records a **Cracktro
-design decision**, not a result the source established. No study below tests
-Cracktro or supplies a safe mix, tempo, event rate or fade duration. Compare
-the actual talk with silence; check speech, reading and task accuracy separately
-from liking the music.
+Require silent parity. Last column: **Cracktro design decision**, not study
+finding. No Cracktro trials or safe mix, tempo, event rate or fade duration
+here. Compare actual talk against silence. Separate speech, reading and
+task accuracy from preference.
 
 Keys are stable. Lettered entries expand `S3`, `A5` and `C4`; cite the
 individual key for a specific claim. Dates are publication years unless marked as updates or

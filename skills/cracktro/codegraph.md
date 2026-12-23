@@ -1,8 +1,6 @@
 # CodeGraph: off-the-shelf code graph
 
-Load when story needs repo code graph fast: no language server, many languages, or graph questions (who
-calls X, what breaks if X changes, which tests diff hits, import cycles). [CodeGraph](https://github.com/colbymchenry/codegraph)
-= tree-sitter parse (~35 languages) + resolved calls, imports, inheritance, stored in local SQLite.
+[CodeGraph](https://github.com/colbymchenry/codegraph): tree-sitter → local SQLite (~35 languages; calls, imports, inheritance).
 
 | Tool | Answers | Trust |
 |---|---|---|
@@ -10,7 +8,7 @@ calls X, what breaks if X changes, which tests diff hits, import cycles). [CodeG
 | CodeGraph | Whole graph in seconds: callers, callees, impact, affected tests, cycles | Parser-resolved, not compiler-exact |
 | `lsp.md` | Exact definition, references, calls of one symbol | Compiler-resolved |
 
-Flow: index with CodeGraph, verify edges a slide claims with LSP. Checked on 1.6.7; rest: `codegraph help <command>`.
+Verify slide claims with LSP. Checked on 1.6.7; see `codegraph help <command>`.
 
 ## Install (attested release, 3-day cooldown, no agent wiring)
 
@@ -33,8 +31,8 @@ codegraph --version
 
 - Attestation signer: `colbymchenry/codegraph/.github/workflows/release.yml`. Other signer: stop.
 - Windows: `codegraph-win32-<arch>.zip`, same verify.
-- Never run `codegraph install`, bare `codegraph`, `npx @colbymchenry/codegraph` or `curl ... | sh`: they
-  write MCP config and sections into user's agent instruction files, or skip verification.
+- Never run `codegraph install`, bare `codegraph`, `npx @colbymchenry/codegraph` or `curl ... | sh`:
+  MCP/agent file writes or unverified installs.
 
 ## Index
 
@@ -45,8 +43,8 @@ codegraph status                    # files, nodes, edges by kind, languages
 ```
 
 - Code changed: `codegraph sync`. CodeGraph upgraded: `codegraph index`.
-- Skips `.gitignore`d, dependency and build folders. Committed bundles or vendored code leak into `explore`;
-  exclude in repo-root `codegraph.json`: `{ "exclude": ["docs/public/**"] }`.
+- Ignores `.gitignore`d paths, dependencies, builds. Exclude tracked bundles/vendors from `explore`
+  via root `codegraph.json`: `{ "exclude": ["docs/public/**"] }`.
 - Remove: `codegraph uninit --force`.
 - Cost, github/gh-aw on M-series Mac: 7,819 files, 23 s, 109K nodes, 365K edges, 540 MB DB, ~4.4 GB peak
   RAM. Bigger repo: check free RAM and disk first.
@@ -64,14 +62,13 @@ codegraph status                    # files, nodes, edges by kind, languages
 | Import cycles | `codegraph cycles` (exit 1 when any) |
 | One symbol: source + callers | `codegraph node compileWorkflowFile` |
 
-`--json` for scripts, `--limit N` for long lists. Ambiguous name: all matches printed; pick by file and
-line. `explore` = reading list; quote slide code from file itself.
+Scripts → `--json`; long lists → `--limit N`. Disambiguate by file:line.
+Quote source, never `explore` snippets.
 
 ## Graph for `graph.md`
 
-`graph/codegraph-export.mjs` reads index read-only, writes same `{ directed, nodes, edges, callSites,
-coverage }` as `lsp/lsp.mjs graph`. Then follow [lsp.md](lsp.md#build-a-code-graph): groups, `icon`/`group`
-traits, precomputed layout, tours.
+Read-only `graph/codegraph-export.mjs` → `lsp/lsp.mjs graph` shape `{ directed, nodes, edges, callSites,
+coverage }`. Follow [lsp.md](lsp.md#build-a-code-graph): `icon`/`group`, precompute layout, tour.
 
 ```bash
 node <skill-dir>/graph/codegraph-export.mjs "$REPO_DIR" --level file --include pkg/ --include cmd/ --no-tests --out graph.json
@@ -86,7 +83,7 @@ gh-aw Go @ `99dfcb3`: 1,903 files, 11,226 edges, <1 s. Vs gopls graph behind `#f
 
 ## Limits
 
-- Edges from syntax and names, not types: dynamic dispatch, reflection, generated code, overloaded names
-  → missing or extra edges. Say "static code graph"; verify slide-critical edges with `lsp.md`.
-- Many incremental syncs drift from full rebuild. Run `codegraph index` before deck snapshot.
-- Published speed and accuracy numbers: maintainer-reported, not independent. Measure target repo.
+- Label "static code graph". Dynamic dispatch, reflection, generated code, overloads → missing/extra
+  syntax-based edges. Verify critical edges via `lsp.md`.
+- Prevent sync drift: `codegraph index` before snapshot.
+- Measure target repo; published speed/accuracy maintainer-reported only.

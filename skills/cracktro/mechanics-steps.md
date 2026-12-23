@@ -56,21 +56,17 @@ dialogs and form fields keep native gestures.
 
 ### Boxes and changing readouts
 
-When boxes, cards, or choices make up the story, show the first beat on entry.
-Each Next press reveals or activates the next meaningful box or case; Back
-reverses it. Do not require the presenter to click each box. If the choices
-also work as shortcuts, update the same step and indicator so Next continues
-from the selected case. Keep simultaneous comparisons and optional exploration
-available without forcing a press for every card.
+Show the first box, card or choice on entry. Reveal or activate one meaningful
+case per Next; reverse on Back. Never require clicking each box. Sync shortcuts
+with the step and indicator so Next follows the selection. Don't force a press
+per card for simultaneous comparisons or optional exploration.
 
-When a step replaces text in the same readout, animate the incoming text. For
-short trace lines, statuses and quiz answers, use a brief console-style typing
-reveal. Reserve the final text's space so the boxes don't jump, expose the
-complete sentence to assistive technology, and avoid live announcements for
-individual characters. A fast second press replaces the previous reveal
-instead of queuing it. Reduced motion and `still()` show the full selected
-text instantly. Typing alone is feedback, not a live visualization; if there is
-no other visual motion, classify the visualization's animation as `none`.
+Animate replacement text in a shared readout. Use brief console typing for
+short traces, statuses and quiz answers. Reserve final space and expose whole
+sentences to assistive technology, never character announcements. Replace,
+don't queue, reveals on rapid presses. Show full text immediately under
+reduced motion and `still()`. Typing alone is feedback, not live visualization;
+classify animation as `none` without other visual motion.
 
 For example, mount a fresh line on each step so its finite, scoped animation
 restarts. A clip preserves layout and leaves the entire line in the
@@ -170,9 +166,9 @@ const aria = ["Empty board", "Id set", "Group set", "Both set"];
 return { group: "story", el, ...reveal(el, 3, { figure: { el: figure, labels: aria } }) };
 ```
 
-For state machines without `data-step` classes, use
-`CracktroDeck.stepper(total, { onStep, describe, el })` (also `stepper` in
-`build`/`kit`). It implements `enter(dir)` (`0` forward, `total` backward),
+State machine without `data-step` classes →
+`CracktroDeck.stepper(total, { onStep, describe, el })` (`stepper` in
+`build`/`kit`). Provides `enter(dir)` (`0` forward, `total` backward),
 `onNext()`, `onPrev()`, `steps(): [i, total]`, `still()` (jumps to `total`),
 `reset(dir)` and `current()`:
 
@@ -187,10 +183,10 @@ build: ({ h, stepper }) => {
 }
 ```
 
-**Timed steps.** For overlapping animation cues, load
-`<script defer src="./scenes.js"></script>` after `runtime.js` and before slide
-scripts; re-run the scaffold to copy the module (detected from the script or
-`CracktroScenes`, or `--with scenes`). Use `reveal` for ordinary reveals.
+**Timed steps.** Overlapping cues → load
+`<script defer src="./scenes.js"></script>` between `runtime.js` and slide
+scripts. Rerun scaffold (detects script or `CracktroScenes`; explicit:
+`--with scenes`). Ordinary reveals → `reveal`.
 
 ```js
 build: ({ h }) => {

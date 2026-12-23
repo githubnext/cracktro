@@ -4,19 +4,16 @@ For decorative shimmer or vertex displacement during holds, use the
 [ambient frame adapter](ambient.md#apply-one-sample). Keep `u_time` on the
 score and gate procedural ambient offsets with `u_strength`.
 
-Use a fragment shader only for pixel-level effects (flow, glow, texture) that
-help read a state change. Simulation, controls, labels and outcomes stay in
-HTML/SVG, and the slide must tell the same story with WebGL off, without
-colour, and as a still frame. Pad text inside rounded panels so clipping the
-effect never clips labels. For materials in a [Cracktro3D scene](cracktro3d-storytelling.md),
-assume WebGL2 and supply the textual conclusion, not a second rendering.
+Reserve fragment shaders for pixel effects (flow, glow, texture) clarifying
+a state change. Keep simulation, controls, labels and outcomes in HTML/SVG.
+Check equivalent meaning without WebGL, without colour and in stills.
+Pad labels clear of rounded panel clips. For [Cracktro3D scene](cracktro3d-storytelling.md)
+materials, assume WebGL2 and provide a textual conclusion, not a second rendering.
 
-**Choose the cheapest useful representation.** Name the mechanism first.
-Use SVG for a few marks. For continuous fields, find a [recipe](#recipes)
-and configure it. Compose operations only if the preset can't express the
-relationship. Reach for reviewed GLSL for a new equation or vertex stage,
-and a native pass only for direct GPU control. Verify the moving *and* static
-explanation. [Design and sources](shaders/references.md).
+Name the mechanism. Use SVG for few marks; configure a [recipe](#recipes)
+for continuous fields. Compose only when presets fall short. Reserve reviewed
+GLSL for new equations or vertex stages, native passes for direct GPU control.
+Verify motion and stills. [Design and sources](shaders/references.md).
 
 ## Start with a preset
 
@@ -210,11 +207,10 @@ buffers, framebuffers or multi-pass work. No additional context or clock.
 ## Verify the result
 
 Pass `{ host, debug: ({ vertex, fragment, lines }) => console.log(vertex, fragment, lines) }`
-to inspect generation once at setup. Errors include stage, driver log and
-node when the driver supplies a line. For link failures match varying
-types and precision; check version and uniform budgets. For inactive
-uniforms check spelling and optimizer removal. For missing channels check
-the slide host's applied values, not a child node or a requested time.
+once at setup. Errors: stage, driver log, node if driver supplies line.
+Link failure → match varying types/precision; check version and uniform
+budgets. Inactive uniforms → check spelling and optimizer removal.
+Missing channels → inspect applied slide-host values, not child or requested time.
 
 The starter's Features band follows `#feature-shaders` with `#flow`, `#field`
 and `#relief`. To run just those three slides from `skills/cracktro`:
@@ -225,10 +221,10 @@ node --test engine/shader*.test.mjs engine/cracktro3d*.test.mjs engine/lazy-engi
 node perf/perf.mjs --root . --path /shaders/examples/index.html
 ```
 
-Run [contrast and axe](a11y.md), [applied FPS](perf.md) and `verify/shoot.mjs`
-against the printed URL. Use `#flow --throughput` and `#field --level`
-(eight seconds each). At `#relief` advance twice to tilt, then raise the
-terrain. Verify the camera holds and the PDF shows the final relief.
+Printed URL → run [contrast and axe](a11y.md), [applied FPS](perf.md) and
+`verify/shoot.mjs`. Sample `#flow --throughput` and `#field --level`
+(8 s each). `#relief` → advance twice: tilt, raise terrain.
+Verify camera hold and final relief in PDF.
 
 - In the served deck, check initial, active and final frames; labels fit; same
   story in forced colors and (standalone effects only) without WebGL; reduced motion; static

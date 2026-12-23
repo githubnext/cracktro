@@ -1,9 +1,8 @@
 # Grade a soundtrack
 
-A minimum-quality gate, not a taste test. It answers two questions
-separately: **does the score break an objective rule?** and **has a person
-listened?** Passing automation never means the music is good, helpful or
-comfortable. A deliberately disabled score gets a separate `silent` verdict.
+Report objective checks and human listening separately. Never infer quality,
+usefulness or comfort from automation. A deliberately disabled score gets
+the `silent` verdict.
 
 ```sh
 node <skill-dir>/soundtrack-grade.mjs score.json --slides slides.json
@@ -118,15 +117,15 @@ not science. Keep a warning only with a written reason.
 
 ## Listening review
 
-Report each as passed or failed; never infer it from the numbers. Follow
+Report pass/fail per item; never infer from metrics. Follow
 [listen and measure](soundtrack.md#listen-and-measure).
 
-1. `silent-control`: the silent traversal keeps every distinction.
-2. `opt-in`: nothing sounds before the first interaction (or before M for an explicit opt-in score); mute, `music: false` and zero volume stop it.
-3. `speech`: words stay intelligible over the ducked bed.
-4. `transitions`: fast navigation and backtracking keep the phrase in time.
-5. `actions`: each accepted action gets one clear response over the music.
-6. `dwell`: the hook survives several loop seams without stalling or restarting on input.
+1. `silent-control`: preserve every distinction in silence.
+2. `opt-in`: silence until first interaction (explicit opt-in → M). Mute, `music: false`, zero volume → silence.
+3. `speech`: intelligible words over ducked bed.
+4. `transitions`: phrase stays in time through rapid navigation and Back.
+5. `actions`: one clear response per accepted action over music.
+6. `dwell`: several loop seams; no stalls or input restarts.
 7. `devices`: headphones, mono laptop and room.
 8. `bindings` and `cues` (listed when present): each input moves its layer,
    a missing input remains acceptable, and each cue marks a transition,

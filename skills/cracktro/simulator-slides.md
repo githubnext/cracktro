@@ -1,9 +1,6 @@
 # Using a simulator from a slide
 
-Load to attach simulators to a slide, read their state, compare them on one clock, explain a live
-number, or build a slider.
-
-To let machinery idle or vibrate, feed normalized **accepted snapshots** into
+For idle motion, feed normalized **accepted snapshots** into
 [ambient weights](ambient.md#bind-without-feedback). Keep the model, measured
 positions and numeric readouts independent of decorative poses.
 
@@ -68,32 +65,25 @@ slide's own `enter`/`leave` still run. Example: copy `sim/work-queue.js` to
 
 ### Image-backed simulation
 
-Use [Dispatch](images/examples/deck/dispatch.js) as a small, deterministic
-example. Load `runtime.js`, `sim.js` and the deck's `images.js` before the
+For [Dispatch](images/examples/deck/dispatch.js), load `runtime.js`, `sim.js` and the deck's `images.js` before the
 slide. Keep `pipeline.js` beside `sim.js` for the worker (`--with pipeline`);
 **do not** add a page script tag for the model.
 
-- **Static layer:** mount `CracktroDeck.image("depot", …)` once in a positioned
-  frame. Keep the local image, alt text and disclosure intact. Use the same
-  aspect ratio as the source here. Register the belt endpoints in frame
-  coordinates and recheck alignment if you change the asset, crop or fit.
-- **Live layer:** use native marks above the belt. Render only from the
-  current worker snapshot, never from the button state or a sequence of
-  generated frames. Keep controls, labels and counts in the DOM. Give the
-  control a keyboard path and report the result in text; a reader who cannot
-  see the setting should still be able to compare runs.
-- **Matched runs:** `attach` with `autostart: false`. Reset, `SetWorkers`
-  on Sort, `Inject` nine parcels, then `seek({ time: 6 })`. Each stage takes
-  two seconds per parcel; Load has one worker. A seek response may precede
-  its snapshot. Paint in `onFrame` at the requested logical time, not after a
-  wall-clock delay. Disable the control while pending and clear stale results
-  on failure. Do not substitute a canned outcome for an unavailable worker.
+- **Static layer:** mount `CracktroDeck.image("depot", …)` once in positioned frame.
+  Preserve local asset, alt text, disclosure and source aspect ratio. Register belt
+  endpoints in frame coordinates. Asset/crop/fit changed → recheck alignment.
+- **Live layer:** draw native marks above the belt from the current worker
+  snapshot only, never button state or generated frames. Keep keyboard controls,
+  labels, counts and a text comparison of runs in the DOM.
+- **Matched runs:** `attach` with `autostart: false`. Reset → `SetWorkers`
+  on Sort → `Inject` nine parcels → `seek({ time: 6 })`. Two seconds/parcel/stage;
+  one Load worker. Paint matching `onFrame` only, never seek response or timer.
+  Pending → disable control. Failure → clear stale results. Never fake outcomes.
 
-Check the intervention and its reversal. With one sorter, five wait to sort,
-none wait to load and two ship. With three sorters, none wait to sort, six
-wait to load and two ship. The remaining parcels are busy. Those are **test
-expectations**, not numbers to hardcode into the view. The [living metaphor](metaphors.md#use-an-image-as-the-setting-not-the-model)
-comes from running the rules, not from animating the background.
+Test both directions. Expected waiting to sort / waiting to load / shipped:
+one sorter → 5 / 0 / 2; three sorters → 0 / 6 / 2. Remaining parcels are busy.
+Run the [living metaphor](metaphors.md#use-an-image-as-the-setting-not-the-model);
+never hardcode these counts.
 
 ### Synchronized groups
 
@@ -115,16 +105,15 @@ clock.start();                 // resume from there
 
 - `clock.position` = `{ step, time }` (group ticks, logical seconds). `seek(step)` and
   `step(count = 1)` take integer ticks, not seconds. Await each move before the next.
-- Rewinding requires backward seek on every member. Members never play independently: use the
-  group clock, not member playback, speed or reset. Model commands stay per worker.
+- Rewind requires backward seek on all workers. Use group clock only; no member
+  playback, speed or reset. Send model commands per worker.
 - `clock.onFrame((snapshots, position) => ...)` returns an unsubscribe; delivers the newest complete
   set keyed by simulator name, at most once per frame. Member `onFrame` and `bind` use the same set;
   `latest()` and `subscribe` expose individual deliveries and may run ahead.
-- One move at a time: slow workers slow the group (no backlog). A move resolves when all snapshots
-  match, before the next paint.
-- Closing a member closes the group. Incompatible model, worker failure, unreachable checkpoint or
-  missing snapshot stops the group, closes its workers and reports to `onError`. Snapshot deadline =
-  longest member RPC timeout (default 5 s). Re-entering creates a fresh group.
+- Serialize moves; resolve on matching snapshots before paint. Slowest worker sets pace.
+- Close member → close group. Incompatible model, failed worker, unreachable checkpoint
+  or missing snapshot → stop group, close workers, notify `onError`.
+  Deadline = longest RPC timeout (default 5 s). Re-enter → fresh group.
 
 ### Showing the math behind a live number
 
@@ -176,9 +165,8 @@ numbered stops, keyboard hint, and summary and meters from the same snapshot.
   `.cr-sim-slider-value`, `.cr-sim-slider-hint`, `.cr-sim-slider-ticks`, `.cr-sim-slider-tick`.
 - Every stop is shown for ≤ 20 steps, only endpoints above; `ticks: false` omits them. Options
   `className`, `format`, `hint`; call `close()` if removing it before the simulator closes.
-- Disable the slider while the worker loads; fresh worker on entry, unwire and close on exit,
-  ignore stale async callbacks. On init or worker failure hide results and explain how to retry
-  (including restarting a local preview server).
+- Entry → fresh worker; disable slider until loaded. Exit → unwire and close.
+  Ignore stale callbacks. Init/worker failure → hide results, explain retry and local preview restart.
 - Adapt labels, ticks, visualization and summary to the model's declared inputs and assumptions.
 
 ## Lifecycle guarantees

@@ -111,8 +111,8 @@ entries within the excerpt. Only `issue`, `pull`, `comment`, `review` and
 
 ### Slide locks
 
-Set `lock` on a slide returned by `build()` or in `config.slides`, with a stable
-`id` (modules inherit theirs). All configured requirements must be met:
+Set `lock` on `build()` result or in `config.slides`. Stable `id` required
+(modules inherit). Require all configured conditions:
 
 - `lock: { notBefore: "2027-12-01" }`: opens at midnight UTC that day (e.g. an
   Advent calendar).
@@ -121,24 +121,21 @@ Set `lock` on a slide returned by `build()` or in `config.slides`, with a stable
 - `lock: { tour: "intro" }`: opens after every stop of that tour is visited;
   jumping to the last stop does not count.
 
-- A locked slide keeps its slot but shows a padlock, the requirements and, when
-  applicable, a **Start tour** button.
-- Progress is saved per deck page in the current browser; an unfinished tour
-  survives detours but not a reload. Unlocking reloads the deck on the current
-  slide. A deck left open across a date boundary needs a reload.
-- Reading mode, search, captions, voice and captures/exports use the
-  placeholder while locked.
-- This is a presentation gate, not access control: builders and assets still
-  ship to the browser. Never put confidential or embargoed content behind it.
+- Locked → retain slot; show padlock, requirements, **Start tour** if applicable.
+- Progress: per deck page and browser. Unfinished tour survives detours, not
+  reloads. Unlock → reload current slide. Date boundary → reload manually.
+- Reading mode, search, captions, voice, captures/exports → placeholder while locked.
+- Presentation gate only, **not access control**. Browser receives builders
+  and assets. Never include confidential or embargoed content.
 
 ## Desktop layout in narrow preview panes
 
-`create({ forceDesktop: true })` uses the design width/height as a virtual CSS
-viewport; a link can instead set `?viewport=1920x1080` (`&viewport=...` after an
-existing query). Axes must be 320–16384 px. Slide design `width`/`height` and
-stage scaling are unchanged.
+Use `create({ forceDesktop: true })` for a design-sized virtual CSS viewport
+or link with `?viewport=1920x1080` (`&viewport=...` after an existing query).
+Keep each axis within 320–16384 px. Slide `width`/`height` and stage scaling
+stay unchanged.
 
-It remaps px-based CSSOM width/height media features (including min/max and
+The virtual viewport remaps px-based CSSOM width/height media features (including min/max and
 forward ranges) and orientation, including later-inserted head styles, and sets
 mobile viewport metadata. Other media queries, cross-origin stylesheets and
 JavaScript `matchMedia` are not emulated.

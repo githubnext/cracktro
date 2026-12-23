@@ -4,30 +4,27 @@ Part of [room.md](room.md).
 
 ## Security model
 
-- **Two listeners.** The deck and presenter API stay on the loopback preview server (`127.0.0.1`). Phones reach only
-  the participant listener: the phone page plus `/api/join`, `/api/input`, `/api/leave`, `/api/events`, never deck
-  files.
-- **No file access.** The room server (`room/server.mjs` and its imports) never reads or writes files. The phone page
-  is built into `room/phone/page.mjs` and served from memory; all room state is in memory and ends with the process.
-  The only file read is the `--room-cert`/`--room-key` pair, which `serve.mjs` loads once and passes as PEM contents.
+- **Two listeners.** Keep deck and presenter API loopback-only (`127.0.0.1`). Phones → participant
+  listener only: phone page, `/api/join`, `/api/input`, `/api/leave`, `/api/events`. Never deck files.
+- **No file access.** `room/server.mjs` and imports: no file reads/writes. Serve embedded
+  `room/phone/page.mjs` and room state from memory; discard on exit.
+  Only `serve.mjs` reads `--room-cert`/`--room-key` once and passes PEM contents.
 - **Presenter token.** 256-bit random bearer token, carried only in the URL fragment, the `Authorization` header or
   the first WebSocket message. Constant-time comparisons. Presenter requests also need a same-origin `Origin` and a
   loopback `Host`.
 - **Join key (QR code).** 128-bit random key in the QR fragment (`#k=…`), so it stays out of server logs and
   `Referer` headers.
 - **Join code (typed).** 6 characters of A-Z/0-9 (36^6 ≈ 2.2 billion); accepted in any case, with spaces or dashes.
-  Safe only because guessing is online, against one room, with a room-wide budget:
-  - every wrong typed code counts, whatever address or tunnel sent it;
-  - after 100 wrong codes the code rotates (the dialog shows the new one live);
-  - after 10 automatic rotations typed codes pause until the presenter picks **New join code**; the QR code keeps
-    working.
+  Require online room-wide budget across all addresses and tunnels:
+  - 100 wrong typed codes → rotate code; update dialog live.
+  - After 10 automatic rotations, budget exhaustion pauses typed joins.
+    QR stays active. Presenter → **New join code** to resume.
 
-  Between presenter rotations an attacker gets at most 1,100 guesses (≈ 1 in 2 million). Per-address and room-wide join
-  limits also apply. Tradeoff: someone can deliberately spend the budget to pause typed joins, but scanning still works
-  and **New join code** resumes them. A code grants only participant rights, never presenter rights.
-- **Removing a rogue participant.** Kicking ends their session and issues a new join key and code; the kicked phone
-  holds the old key so can't rejoin. Others stay; new arrivals use the QR code and code now on screen. **New join
-  code** does the same without removing anyone (e.g. after a photo of the QR code leaks).
+  Max 1,100 guesses per presenter rotation (≈ 1 in 2 million); also enforce per-address
+  and room-wide limits. Deliberate exhaustion can pause typed joins.
+  Codes grant participant rights only, never presenter rights.
+- **Removing a rogue participant.** Kick → end session, rotate key and code, block old credentials.
+  Others stay. New arrivals use updated QR/code. Leaked QR → **New join code** without kicking.
 - **Room status.** `GET /.cracktro/room/api/status` on the loopback preview needs no token and returns only
   `{ room: true, count }`, with the same `Host` and `Origin` checks as the presenter API.
 - **Participants.**
@@ -48,12 +45,11 @@ Part of [room.md](room.md).
   - Request bodies, header counts, stream counts, activity configs and the activity registry are capped; each
     participant's answers are rate limited.
   - Unknown `Host` headers get 421; cross-origin POSTs are rejected; WebSocket upgrades check allowed hosts and origins.
-- **Activities.** The server owns timers, submissions and scores. Phones never get the correct answer, the distribution
-  or other phones' answers before the reveal. Answers after the deadline, during a pause, for an older round or another
-  activity are refused.
-- **Pipe.** The room only relays frames and never parses them. The owner sees each frame with the sender's
-  authenticated participant id; receiving code must treat frames as untrusted participant input and act on that id,
-  not ids inside frames. Participants reach only the owner, never each other; the owner can send only to participants.
+- **Activities.** Server owns timers, submissions and scores. Before reveal, withhold correct answer,
+  distribution and others' answers from phones. Reject late, paused, stale-round or wrong-activity answers.
+- **Pipe.** Relay only; never parse frames in room. Treat frames as untrusted input.
+  Use authenticated sender id only, never embedded ids. Allow owner ↔ participant traffic only;
+  never participant ↔ participant.
 - **Headers.** Every response sends a strict CSP (`default-src 'none'`; scripts and styles only same-origin;
   `connect-src` adds only `https://api.github.com`; `img-src` only `https://avatars.githubusercontent.com`), `nosniff`,
   `no-referrer`, `frame-ancestors 'none'`, COOP/CORP and `no-store`. HSTS under TLS.

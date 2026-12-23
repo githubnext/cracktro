@@ -1,21 +1,15 @@
 # Cracktro voice track
 
-- The kiosk voice (V) plays `<deck>/voice/<slide id>.webm` when its caption
-  hash matches the slide's current Captions; generated `voice/index.js` maps
-  slide IDs to `[caption hash, duration in seconds]`.
-- Otherwise the deck uses local browser `speechSynthesis` voices. That
-  playback fallback is separate from recorded generation and needs no WebGPU.
-- Run commands from the deck repository root. Read `.github/cracktro.md` for
-  `deck`, `slides` and optional `voice` paths. Set `SKILL_DIR` to the absolute
-  directory of the active skill's `SKILL.md`; don't guess it.
+- Kiosk (V): matching Captions hash → `<deck>/voice/<slide id>.webm`; otherwise
+  local `speechSynthesis` (no WebGPU). `voice/index.js`: ID → `[caption hash, duration in seconds]`.
+- Deck repo root: read `.github/cracktro.md` (`deck`, `slides`, optional `voice`).
+  `SKILL_DIR` = absolute directory containing active `SKILL.md`.
 
 ## Write the voice script first (mandatory)
 
-The generator speaks the slide's Captions only (not heading, summary, notes or
-labels). Follow [the persona guide](tts/personas.md): odd turns are the Host
-(asks what the audience would ask), even turns the Builder (answers with a
-mechanism, example or trade-off); each turn reacts to the previous answer.
-About 30 words per turn; read the script aloud before building.
+Captions only. [Personas](tts/personas.md): odd turns Host (audience question),
+even Builder (mechanism, example or trade-off). React to previous turn.
+About 30 words each. Read aloud before build.
 
 ## Setup (shared across local decks)
 
@@ -26,13 +20,10 @@ or WSL. No Python, PyTorch or virtualenv.
 node "$SKILL_DIR/tts/bootstrap.mjs"
 ```
 
-- Installs pinned browser inference tools and FFmpeg once under
-  `~/.cracktro-voice/`, reused by decks with the same tool versions. It does
-  not synthesize or download weights; the first generation downloads the
-  pinned Kokoro-82M model and presets there, beside a reusable turn cache.
-  Caption text never leaves the machine.
-- A failed install reports its partial directory and won't reuse it; after the
-  installer stops, move that directory aside before retrying.
+- Bootstrap: pinned browser tools and FFmpeg under `~/.cracktro-voice/`, shared by version.
+  No synthesis or weights until first generation. Pinned Kokoro-82M, presets and turn
+  cache live there. Captions stay local.
+- Failed install: wait for exit, move reported partial directory aside, retry.
 
 ### Disk space
 
@@ -43,12 +34,9 @@ node "$SKILL_DIR/tts/bootstrap.mjs"
 
 ### GPU unavailable in the sandbox
 
-Synthesis runs only on hardware WebGPU in Chromium (no CPU fallback). If the
-sandbox cannot use the GPU, report recordings as pending and give the author
-the exact command `build` printed, to run in a regular terminal on the
-GPU-enabled host. If access is known blocked beforehand, give the resolved
-checkout and skill paths, keeping any slide selection, e.g. from the deck
-checkout:
+Chromium hardware WebGPU only. No CPU fallback. Sandbox blocks GPU?
+Report recordings pending. Give author exact `build` command for GPU host terminal.
+Known block before run: resolve checkout and skill paths, preserve selection:
 
 ```bash
 node "$SKILL_DIR/tts/voice.mjs" build --slides slide-id
@@ -59,8 +47,8 @@ host if the shared tools are missing.
 
 ## When slides or captions change (mandatory for recorded decks)
 
-A new slide or changed Captions needs a new clip in the same change. Removed
-or renamed slides leave orphans (`check` reports, `build` removes).
+New slide or changed Captions: include new clip. Removed/renamed: `check` reports
+orphans, `build` removes.
 
 ```bash
 node "$SKILL_DIR/tts/voice.mjs" check
@@ -73,25 +61,18 @@ node "$SKILL_DIR/tts/voice.mjs" check
 - `build` defaults to stale slides; `--slides a,b` for a subset, `--force` to
   re-encode. `--cache DIR`, `--deps DIR`, `--ffmpeg PATH` override shared
   defaults.
-- Changing a Kokoro preset, pronunciation (`lexicon`), model, timing or
-  encoding in `tts/voice.json` invalidates the track: rebuild all slides.
-  Custom/cloned voices are unsupported.
-- Commit changed `.webm` files and `voice/index.js` together. If generation is
-  blocked, say so explicitly (the runtime falls back to browser speech for
-  changed or missing clips).
-- Never bootstrap or regenerate during preview, smoke checks or caption
-  editing. Intentionally unrecorded decks need neither; keep authored captions
-  in `captions.js` or `reading.js`.
+- `tts/voice.json` preset, `lexicon`, model, timing or encoding changed? Rebuild all.
+  No custom/cloned voices.
+- Commit changed `.webm` and `voice/index.js` together. Report blocked generation explicitly.
+- Never bootstrap or regenerate during preview, smoke checks or caption editing.
+  Unrecorded decks: skip both. Keep captions in `captions.js` or `reading.js`.
 
 ## Voice folder outside the deck
 
-- The optional `voice` key in `.github/cracktro.md` moves the source track;
-  `build` and `check` use it. After a build, rerun `scaffold.mjs` to copy its
-  index and recordings into `<deck>/voice/`.
-- `scaffold.mjs --voice DIR` overrides the layout for one run and requires a
-  source `index.js`.
-- The repository's own demo uses `starter-voice/`; scaffold the demo before
-  building or checking the starter track.
+- Layout `voice`: source for `build` and `check`. After build rerun `scaffold.mjs`
+  to copy index and clips into `<deck>/voice/`.
+- One-run override: `scaffold.mjs --voice DIR`. Requires source `index.js`.
+- Demo: `starter-voice/`. Scaffold before build/check.
 
 ## Runtime wiring
 

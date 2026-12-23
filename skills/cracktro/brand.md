@@ -4,9 +4,9 @@ Load before changing any colour, gradient, glow, title or font. Sources: [GitHub
 
 ## Principle: vivid stage, quiet chrome
 
-Let expressive illustration dominate the neutral base. Use the Wider Spectrum
-(purple, pink, coral, lime, ...) in large saturated shapes, with strong contrast
-and a clear focal point. Keep neutral backing behind text where needed.
+Give illustration one high-contrast focus: large, saturated Wider Spectrum
+shapes (purple, pink, coral, lime, ...) on a neutral base. Back text with
+neutral colour as needed.
 
 - One accent hue for headings and chrome (normally the band accent). Keep data colours meaningful (Semantic hues).
 - Never more than three hues on one slide, neutrals excluded.
@@ -118,13 +118,13 @@ Ship the required copyright and licence notices alongside it.
 
 ## Regularization pass
 
-When asked to calm or re-brand the deck:
+Calm or re-brand request:
 
-1. Grep the deck sources for `linear-gradient\|l-grad` and replace each multi-hue gradient with a single-hue ramp of the slide's accent (or solid `#f0f6fc`).
-2. Grep for heavy glows (`drop-shadow`, `box-shadow: 0 0`, `text-shadow`) and drop or tone them to the element's hue.
-3. Keep the illustration vivid. Remap competing chrome accents to neutrals or the band accent, keeping semantic pairs.
-4. Leave runtime chrome (`runtime.js`: progress bar, dots) neutral or single-hue too.
-5. Preview each changed slide (SKILL.md Preview loop) and check contrast: body ≥ 7:1, muted ≥ 4.5:1 on the slide background.
+1. Grep deck for `linear-gradient\|l-grad`. Multi-hue → slide accent ramp or solid `#f0f6fc`.
+2. Grep `drop-shadow`, `box-shadow: 0 0`, `text-shadow`. Heavy glows → remove or match element hue.
+3. Keep vivid illustration and semantic pairs. Competing chrome → neutrals or band accent.
+4. Runtime chrome (`runtime.js`: progress bar, dots) → neutral or single hue.
+5. Preview every change (SKILL.md Preview loop). Contrast against slide: body ≥ 7:1, muted ≥ 4.5:1.
 
 ## Title gradient hook
 

@@ -8,20 +8,19 @@ node story/rank.mjs adventure --review review.json
 node story/timeline.mjs visit.json
 ```
 
-These supplement `rank --summary`, not a new weighted rank. Valid reports may
-contain vetoes. Match IDs, route order, substantive flags and revision against
-the complete inventory before accepting a report. Do not reuse a profile when
-order, audience, environment, rubric or a shared dependency changes.
+Supplement `rank --summary`; don't reweight it. Check even valid reports for
+vetoes. Match IDs, route order, substantive flags and revision to the complete
+inventory. Reassess after changes to order, audience, environment, rubric
+or shared dependencies.
 
 ## Rating contract
 
-`{version:1, revision, reviewer, channel, deck, bands}`. Channel is `agent`,
-`human-observation` or `human-report`; use a nonidentifying reviewer code.
-Each unit has `{id,scores,evidence}`; each band adds `substantive` (boolean)
-and `slides` (ordered units). Scores and evidence are maps with exactly the
-keys below; see [executable examples](story/profile.test.mjs). Require a
-nonblank frame, task, audit or consent-cleared observation reference with a
-reason per key, including omissions. Never include keys or raw responses.
+`{version:1, revision, reviewer, channel, deck, bands}`. Channel: `agent`,
+`human-observation` or `human-report`. Nonidentifying reviewer code only.
+Unit: `{id,scores,evidence}`. Band: add boolean `substantive`, ordered
+`slides`. Scores and evidence maps: exact keys below ([executable examples](story/profile.test.mjs)).
+Per key, even omissions: reason + nonblank frame, task, audit or consent-cleared
+observation reference. Never include keys or raw responses.
 
 **Common method and anchors for every row:** independent inspection of one
 rendered unit in context per reviewer, one ordinal judgment per applicable
@@ -85,9 +84,8 @@ numeric, simulation or access checks block promotion regardless of coverage.
 ## Timeline
 
 Use `{version:1, revision, channel, inventory, decisions, bands:[{id,rows,attempts}]}`.
-`plan` is also a channel here, never mixed with observed attempts. Use a new
-file per observed route. Copy slide IDs and roles from the story inventory.
-Example row (see [tests](story/timeline.test.mjs) for complete inputs):
+Allow `plan` channel here; never mix with observed attempts. One file per
+observed route. Copy inventory slide IDs and roles. Example ([tests](story/timeline.test.mjs)):
 
 ```json
 {"id":"scale","role":"experiment","seconds":35,"cognitive":2,"visual":1,"interaction":2,

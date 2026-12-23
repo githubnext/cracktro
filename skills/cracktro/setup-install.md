@@ -1,21 +1,19 @@
 # Setup: install the skill
 
-Install a reviewed immutable [release](https://github.com/githubnext/cracktro/releases); for a reinstall,
-use the layout's `release`. Keep `.agents/skills/cracktro/` gitignored. On any install failure, stop and
-report it; never substitute a branch, a SHA or an unverified source.
+Pin reviewed immutable [release](https://github.com/githubnext/cracktro/releases).
+Reinstall: keep layout `release`. Gitignore `.agents/skills/cracktro/`.
+Failure: stop, report. No branches, SHAs or unverified sources.
 
 ## Install
 
-Prefer the [release tarball](#fast-install-from-a-release-tarball) (no `gh` API calls). If its tool
-check fails, use `gh`:
+Prefer [release tarball](#fast-install-from-a-release-tarball). Missing tools? Use `gh`:
 
 ```bash
 gh skill install githubnext/cracktro skills/cracktro@vX.Y.Z --agent universal --force </dev/null
 echo ".agents/skills/cracktro/" >> .gitignore
 ```
 
-- Always append `</dev/null` in agent shells; `gh skill install` can otherwise hang on stdin even with
-  an explicit path and `--force`.
+- In agent shells, append `</dev/null` even with `--force` to prevent stdin hangs.
 - On demand instead: commit the `cracktro-setup` skill; it installs `release` from `.github/cracktro.md`
   when missing. Pick a release that contains `cracktro-setup`:
 
@@ -31,30 +29,27 @@ echo ".agents/skills/cracktro/" >> .gitignore
 
 ### When SAML blocks GitHub CLI
 
-If `gh api` or `gh skill install` returns HTTP 403 because an enterprise SAML token cannot read the
-public repository, do not retry with that token. If your organization permits anonymous access:
+SAML 403 from `gh api` or `gh skill install`: never retry blocked token.
+Anonymous access permitted? Query public release:
 
 ```sh
 curl --disable -fsSL --max-time 30 https://api.github.com/repos/githubnext/cracktro/releases/latest
 ```
 
-- For an existing pin, query `https://api.github.com/repos/githubnext/cracktro/releases/tags/<tag>`;
-  for a reinstall keep that pin, never switch to latest.
-- Require `"immutable": true`, then pass the exact `tag_name` to the
-  [release tarball script](#fast-install-from-a-release-tarball).
-- Send no authorization header or token. If anonymous access is denied, the release cannot be verified
-  or the install fails, stop and report; do not switch tags.
+- Existing pin: query `https://api.github.com/repos/githubnext/cracktro/releases/tags/<tag>`, never latest.
+- Require `"immutable": true`. Pass exact `tag_name` to [tarball script](#fast-install-from-a-release-tarball).
+- No auth header or token. Access denied, unverified release or install failure: stop and report.
+  Never switch tags.
 
 ### Fast install from a release tarball
 
-Run from the consuming repository root in a POSIX shell, replacing `vX.Y.Z`. The script:
+Host root, POSIX shell. Replace `vX.Y.Z`.
 
-- exits 127 if `git`, `curl`, `tar` or `awk` is missing (then use `gh skill install` if it has access);
-- resolves the tag with `git ls-remote` outside the repository, ignoring inherited Git config;
-- downloads and checks `archive/<sha>.tar.gz`, retrying each network step up to three times;
-- unpacks only `skills/cracktro`, stages it and swaps it in after a complete copy;
-- stamps `github-repo`, `github-ref`, `github-path` and `github-tree-sha` metadata like `gh skill install`,
-  so `scaffold.mjs --version` reports the tag.
+- Exit 127: missing `git`, `curl`, `tar` or `awk`. Use `gh skill install` only with access.
+- Script resolves tag outside repo (`git ls-remote`, clean config), verifies `archive/<sha>.tar.gz`
+  and retries network steps up to three times.
+- Swap only complete `skills/cracktro` copy. Metadata: `github-repo`, `github-ref`,
+  `github-path`, `github-tree-sha`. Confirm tag: `scaffold.mjs --version`.
 
 ```sh
 (

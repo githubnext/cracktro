@@ -1,9 +1,8 @@
 # Micro-simulators
 
-A micro-simulator is a small model running in its own Web Worker and publishing state to a slide.
-Cracktro owns orchestration, communication, clock, state delivery and lifecycle; the author owns
-the model; the slide owns rendering and animation. Design the slide first with
-[simulation/SKILL.md](simulation/SKILL.md).
+Design the slide first with [simulation/SKILL.md](simulation/SKILL.md).
+Run the model in a worker; render and animate published state on the slide.
+Leave orchestration, transport, clock and lifecycle to Cracktro.
 
 For [adaptive sound](soundtrack.md) and visuals, use an [experience signal](experience.md)
 from a numeric state field. For a custom aggregate, publish it in
@@ -32,28 +31,24 @@ slides). The starter's `feature-simulation` slide uses the pipeline worker.
 
 ## Setup
 
-The scaffold copies `sim.js` (and `knobs.js`) when `index.html`, `deck.js` or `deck/<id>.js`
-references `CracktroSim` or `sim.js`, or with `--with sim`; a new `index.html` loads it right after
-`runtime.js`. The scaffold also adds the `sim.js` tag after `runtime.js` on an existing page when
-needed. It stays idle until a slide attaches a simulator. Load only `sim.js` on the page: never load
-worker or model files as page scripts.
+Reference `CracktroSim` or `sim.js` in `index.html`, `deck.js` or `deck/<id>.js`,
+or scaffold with `--with sim`. Scaffold copies `sim.js` and `knobs.js` and inserts
+`sim.js` after `runtime.js` on new or existing pages. It stays idle until attachment.
+Never load worker or model files as page scripts.
 
 ## When to use one
 
-- **Use** for a *process* the audience watches evolve (queueing, protocol exchanges, retries,
-  scheduling, sampling, replaying a recorded trace), computed responses to reader inputs, or
-  computation heavy enough to stall the main thread.
-- **Don't** for a fixed sequence of beats (slide steps), decorative motion (CSS or existing
-  animation) or data known ahead of time (bake it into the slide).
+- **Use** for evolving processes (queues, retries, sampling, trace replay), computed
+  responses to inputs or work that would stall the main thread.
+- **Don't** simulate fixed beats (use steps), decoration (CSS or existing animation)
+  or known data (bake it in).
 
 ## Faithful or illustrative
 
-State which, in a header comment and in the speaker notes:
+Label in header comment and speaker notes:
 
-- **Faithful**: implements the real algorithm. Prefer importing or porting the project's code
-  (scheduler, parser, state machine); cite `// Source: owner/repo@sha:path/file.ts`.
-- **Illustrative**: simplified to show a behaviour. Say so, list assumptions (distributions, rates,
-  ignored effects), never present its numbers as measurements.
+- **Faithful**: import or port real algorithm. Cite `// Source: owner/repo@sha:path/file.ts`.
+- **Illustrative**: list simplifications, distributions, rates and omissions. Never claim measurements.
 
 Measured parameters need the same provenance as other data (`data-refresh.md`, `content-rules.md`).
 
@@ -73,14 +68,10 @@ flowchart LR
   H <-- JSON frames over postMessage --> V
 ```
 
-- Every simulator gets its own dedicated worker with an independent clock and lifecycle. A
-  [synchronized group](simulator-slides.md#synchronized-groups) shares clock and lifecycle but keeps
-  each worker, run id and state separate.
-- Nothing runs on the main thread, not even as a fallback: if a Worker cannot be created, `create`
-  fails with `UNAVAILABLE`.
-- A model is always its own file, never code inside a slide. `model` is the URL of a same-origin
-  `.js` file; `create` refuses a function, or a cross-origin, `blob:`, `data:` or non-`.js` URL,
-  with `INVALID_ARGUMENT`.
-- The worker is `sim.js` itself, started with `new Worker(<sim.js URL>)`. Its first frame names the
-  model file, which it checks again and loads with `importScripts`. Nothing is built from strings,
-  so a deck can serve a Content-Security-Policy of `worker-src 'self'` with no `blob:`.
+- One dedicated worker, run id and state per simulator. Independent clock/lifecycle
+  unless shared by [synchronized group](simulator-slides.md#synchronized-groups).
+- Worker unavailable → `create` fails `UNAVAILABLE`. Never run model on main thread.
+- `model`: separate same-origin `.js` file only. No inline code. Function, cross-origin,
+  `blob:`, `data:` or non-`.js` URL → `create` fails `INVALID_ARGUMENT`.
+- Start `new Worker(<sim.js URL>)`. Worker rechecks first-frame model URL before
+  `importScripts`. No string-built code. CSP: `worker-src 'self'`, no `blob:`.

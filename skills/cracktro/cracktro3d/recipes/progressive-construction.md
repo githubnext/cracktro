@@ -1,18 +1,14 @@
 # When do the two sides meet?
 
-Choose `3d:progressive-construction` when the order of structural or workflow
-layers explains the result. If only the number of steps matters, use a list.
+Use `3d:progressive-construction` for layer or workflow order; a list for step counts.
 
-**Map and stage.** Keep the piers in view and the gap at the center. Each
-course closes four cells of the opening. The material names say *what*
-the blocks are; the story bytes say *when* to show them. (1) Establish
-the 24-cell gap. (2) Raise `reveal` across six paired courses on one cue.
-(3) Lift the upper slice to uncover the cap. The fixed orthographic view
-keeps the opening comparable across all three beats.
+**Map and stage.** Fix an orthographic view on both piers and the central gap.
+Name materials by role; encode reveal order in story bytes. (1) Show the
+24-cell gap. (2) Raise `reveal` across six paired courses on one cue,
+closing four cells per course. (3) Lift the upper slice to uncover the cap.
 
-**Still and HTML.** Step 2, with the entire arch visible. The cap marks
-the joint; it doesn't bridge a remaining gap. Keep the arithmetic in HTML.
-Don't shuffle the blocks, vary their colors at random or animate the camera.
+**Still and HTML.** Step 2, full arch. Cap marks joint, not missing span.
+Show arithmetic in HTML. No shuffled blocks, random colors or camera motion.
 
 ## Dossier and slide metadata
 

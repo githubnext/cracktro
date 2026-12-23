@@ -1,13 +1,14 @@
 # Cracktro slide list
 
-The format reference for a deck's slide list: the layout's `slides` file (see [setup.md](setup.md)), not this file. That file is the single ordered list of slides, in reading order. Slides are linked by their stable Id (`#<id>`), never by position: the deck is a grid of bands and columns, so numbers shift whenever a slide is added or moved. Never write slide numbers anywhere; refer to a slide by its Id or heading (and CSS prefix). Legacy `#N` links still open the Nth slide and are rewritten to its `#<id>`.
+Edit [layout `slides`](setup.md), not this guide. Reading order.
+Use stable Id, heading or CSS prefix. Link `#<id>`, never number.
+Legacy `#N` resolves by position, rewrites to `#<id>`.
 
 ## One file per slide
 
-Run `node <skill-dir>/split-slides.mjs` from the consuming repository (or pass
-`--slides path/to/talk.md`). The configured file keeps its preamble and becomes
-an ordered Markdown index. Each link points to one file beside the index, in
-`slides/`, named after the stable Id, including generated band headers:
+Host root: `node <skill-dir>/split-slides.mjs` (optional `--slides path/to/talk.md`).
+Preserves preamble, creates ordered index. One sibling `slides/<id>.md` per slide,
+including generated band headers:
 
 ```markdown
 <!-- cracktro:slides -->
@@ -83,19 +84,34 @@ why: One-line reason for the weakest criterion.
 fix: Recipe or technique to apply, plus a new action title.
 ```
 
-- **Heading** (title before `{#`): the slide's first heading text, exactly as rendered.
-  Lead with the takeaway, not the band's display title. In **Build**, avoid both
-  **Build: faster releases** and **Build faster releases**. **Builders ship faster**
-  and **Faster releases start with Build** are fine. The build warns and `story/check.mjs`
-  rejects a whole-title prefix regardless of case or spacing. Band headers are exempt.
-- **Id** (`{#<id>}`): the slide's permanent link anchor (`#<id>`), lowercase kebab-case. The runtime slugs the heading (lines joined by spaces) unless the slide object sets `id`. Never change a published Id: when you reword a heading, set `id` on the slide object (in its `deck/<id>.js` file or `deck.js`) to keep the old one; never rename the slide file. Pick the Id when adding a slide.
-- **Notes** (optional): `illustrative` only when notes disclose synthetic data shown in a visualization; those notes must include `synthetic` or `simulated`. Omit the field for conceptual slides and other slides without synthetic data. The marker is metadata, not visible slide copy.
-- **Summary**: one public sentence with the slide's executive takeaway. Start band headers with `Band header (<band>):`. Describe the durable point, not measured counts or dates that age. No URLs, handles or slide numbers.
-- **Keywords**: comma-separated public search terms a viewer might type for this slide: synonyms, acronyms, feature and option names, pattern names. Prefer terms absent from the Heading and Summary; each must be accurate for the slide. No URLs, handles or slide numbers.
-- **Captions**: the kiosk closed captions (C), also spoken by the voice (V): a short conversation between the two hosts in `tts/personas.md` (a GitHub developer-relations show: Host, then Builder) that talks through the Summary's takeaway: the Host asks or frames, the Builder answers, each turn responding to the last. Never read the Heading, Summary, notes or on-slide text aloud (`voice.md` "Write the voice script first"). One `- ` list item per turn, at least two turns, alternating speakers (each turn a sentence or two). Public, plain text: no URLs, handles, slide numbers, real people or mascot names.
-- **Steps** (optional, public; between Captions and Reading): one `- ` item per in-slide step, in order, describing what that step meaningfully changes ("The firewall blocks the request."). The runtime's step announcer speaks item *k* through a polite live region once step *k* settles, instead of deriving a summary from newly visible text; a slide's own `describe(step, total, direction)` takes precedence. Write it for steps whose change is visual (motion, highlighting, an arrow, text that shows only mid-animation) and so not conveyed by the settled text. It is not voiced or captioned. `verify/diagnose.mjs describe` reports step changes still lacking a textual equivalent (`a11y.md` "Time-aware step descriptions").
-  Write `none` on its own line (no bullet) to explicitly declare zero presenter steps, for example when the author wants the full sequence to play automatically. This is a lint assertion, not a playback switch: omit presenter navigation hooks in the implementation, and give meaningful motion a readable equivalent.
-- **Reading** (optional, public; between Steps and Visualization): what a reader needs beyond the summary. Give the relationships in a diagram, the result of each meaningful demo step, essential code, or the takeaway and underlying values of a chart. Use `deck` when the slide supplies `reading.blocks` from its source data. Otherwise use a JSON array of text, code, or table blocks (only public content; never speaker-only notes). For example:
+- **Heading** (before `{#`): match first rendered heading exactly. Lead with takeaway.
+  Whole band title prefix: build warns, `story/check.mjs` rejects regardless of case/spacing.
+  Band headers exempt. In **Build**, avoid **Build: faster releases** and **Build faster releases**.
+  Use **Builders ship faster** or **Faster releases start with Build**.
+- **Id** (`{#<id>}`): choose permanent lowercase kebab-case anchor `#<id>` at creation.
+  Default: heading slug (lines joined by spaces). Rewording? Pin old `id` in `deck/<id>.js`
+  or `deck.js`. Never rename published Id or file.
+- **Notes** (optional metadata): `illustrative` only for synthetic visuals. Require
+  `synthetic` or `simulated` in speaker notes. Otherwise omit. Never display marker.
+- **Summary**: one public takeaway sentence. No ageing counts/dates, URLs, handles or slide
+  numbers. Band header prefix: `Band header (<band>):`.
+- **Keywords**: accurate comma-separated public search terms. Prefer synonyms, acronyms,
+  features, options and patterns absent from Heading/Summary. No URLs, handles or slide numbers.
+- **Captions** (C, spoken by V): discuss takeaway, never recite heading, summary, notes
+  or slide text (`voice.md` "Write the voice script first"). Alternate Host question/frame
+  and Builder answer (`tts/personas.md`). Respond to prior turn. Minimum two turns;
+  one `- ` item each, 1–2 sentences. Public plain text. No URLs, handles, slide numbers,
+  real people or mascot names.
+- **Steps** (optional, public): one ordered `- ` item per in-slide step. Describe change
+  ("The firewall blocks the request."), especially motion, highlights, arrows or transient text.
+  Settled step announcement priority: `describe(step, total, direction)`, matching item,
+  derived text. Polite live region only, not captions/voice. Check missing equivalents:
+  `verify/diagnose.mjs describe` (`a11y.md` "Time-aware step descriptions").
+  Zero presenter steps: `none` alone, no bullet. Lint assertion, not autoplay switch.
+  Omit presenter hooks; give meaningful motion a readable equivalent.
+- **Reading** (optional, public): diagram relationships, demo outcomes, essential code,
+  chart takeaway and values. Never speaker-only notes. Source supplies `reading.blocks`?
+  Use `deck`. Otherwise JSON array of text, code or table blocks:
 
   ```json
   [
@@ -105,12 +121,14 @@ fix: Recipe or technique to apply, plus a new action title.
   ]
   ```
 
-  The build flags classified data, diagram, code, and non-decorative animated slides without a declared equivalent. It cannot tell whether the equivalent is complete, or whether an unclassified slide needs one. Review the rendered reading view alongside the stage.
-- **Learning** (optional, public; between Reading and Visualization): describe a tutorial activity with any of these keys. Omit the field for an ordinary presentation. Values are lowercase:
+  Build flags missing equivalents for classified data, diagram, code and non-decorative
+  animated slides. Check completeness and unclassified slides manually against rendered stage.
+- **Learning** (optional, public): tutorials only. Lowercase values:
   - `kind`: `information`, `demonstration`, `quiz`, `exercise`, `simulation`, `discussion`, `classroom-activity`, or `reflection`.
   - `requirement`: `optional`, `recommended`, or `required`.
   - `completion`: `viewed`, `acknowledged`, `attempted`, `passed`, or `facilitator-approved`.
-  - `teaches`, `assesses`, `requires`: indented `- ` lists of lowercase kebab-case competency IDs. Each prerequisite must be named in at least one slide's `teaches` or `assesses`; multiple slides may name the same competency. List only genuine prerequisites, not a fixed sequence of slide IDs.
+  - `teaches`, `assesses`, `requires`: indented `- ` lists of lowercase kebab-case competency IDs.
+    Require competencies, not slide order. Each prerequisite needs at least one teaching or assessing slide.
 
   For example, an introductory slide can declare `teaches:`, followed by `  - workflow-basics`. A quiz elsewhere can then declare:
 
@@ -126,54 +144,88 @@ fix: Recipe or technique to apply, plus a new action title.
     - workflow-basics
   ```
 
-  An optional exercise may use `kind: exercise`, `requirement: optional`, and `completion: attempted`; a facilitated activity may use `kind: classroom-activity` and `completion: facilitator-approved`. Metadata is descriptive: it does not enforce requirements or assess answers. Write the interaction and its accessible feedback in the slide; scaffold practice and let learners test ideas without unnecessary distractions ([research](https://github.com/githubnext/cracktro/blob/main/docs/references.md#simulation-and-reader-interaction)).
+  Optional exercise: `kind: exercise`, `requirement: optional`, `completion: attempted`.
+  Facilitated: `kind: classroom-activity`, `completion: facilitator-approved`.
+  Metadata neither enforces requirements nor grades answers. Implement interaction,
+  guided practice and accessible feedback in slide ([research](https://github.com/githubnext/cracktro/blob/main/docs/references.md#simulation-and-reader-interaction)).
 
-  The build includes Learning in the generated reading metadata for integrated and static decks. Once regenerated, `CracktroDeck.deck().learning` provides:
-  - `state()`: copies of `visited` slide IDs, `completed` slide IDs, and demonstrated `competencies`. A real stage or reading visit records visitation, not completion or competence; locked placeholders and exports do not count.
-  - `complete(slideId, outcome)`: explicitly records an activity after its interaction or facilitator reports the exact declared `completion` value. No completion or competency is inferred from visiting.
-  - `demonstrate(competencyId)`: explicitly records demonstrated competence after an appropriate assessment or facilitator decision; completing an activity alone does not award it.
-  - `activities(competencyId)`: all slides teaching or assessing that competency, in deck order, with `learning` metadata, `missing` prerequisite IDs and `ready`. Omit the argument to list all activities (for example, to find `learning.requirement === "required"`). Use their existing slide IDs with `deck.go(id)` to offer nonlinear choices; missing prerequisites do not block navigation.
+  Regenerate static/integrated reading metadata. `CracktroDeck.deck().learning`:
+  - `state()`: copies of `visited`, `completed` slide IDs and demonstrated `competencies`.
+    Stage/reading visits count as visits only. Exclude locked placeholders and exports.
+  - `complete(slideId, outcome)`: call after interaction or facilitator reports exact `completion`.
+  - `demonstrate(competencyId)`: assessment or facilitator decision required. Completion alone insufficient.
+  - `activities(competencyId)`: teaching/assessment slides in deck order with `learning`,
+    `missing` prerequisite IDs and `ready`. Omit argument for all. Navigate via `deck.go(id)`;
+    unmet prerequisites don't block.
 
-  Progress is local to this browser and page path, stored in localStorage when available (otherwise in memory), not a secure assessment record or shared learner profile. The host decides when outcomes are trustworthy and how to present required activities; users can clear browser storage. No learning metadata means no visit tracking.
-- **Visualization** (optional, agent-only, never published): the implemented visualization as `key: value` lines with canonical ids from the skill's `visual-language.md`: `slide-type` (one), then comma lists, primary first: `analytical-intent`, `narrative-pattern`, `techniques`, `composition`, `animation`, `devices`; bespoke `techniques`, `composition` or `animation` values are `custom:<kebab-name>`; `continuity: <reason>` marks a deliberate repeat of the previous slide's technique. An indented line continues the previous key. Partial fields are allowed; a slide without the field is unclassified (unknown, not "no visualization"). The agent-guide slide index shows it as a `[viz: …]` tag, and `story/check.mjs --visuals` builds the visualization inventory from it.
+  Progress: per browser and page path, clearable localStorage or memory. Not secure or shared.
+  Host decides trust and required-activity UI. No Learning metadata: no visit tracking.
+- **Visualization** (optional, agent-only, never published): record implementation as
+  `key: value` lines. One `slide-type`, then primary-first comma lists: `analytical-intent`,
+  `narrative-pattern`, `techniques`, `composition`, `animation`, `devices`.
+  Custom `techniques`, `composition`, `animation`: `custom:<kebab-name>`.
+  Deliberate technique repeat: `continuity: <reason>`. Indent continuations.
+  Partial allowed; absent = unclassified, not absent visual.
+  Index: `[viz: …]`. Inventory: `story/check.mjs --visuals`.
   `slide-type` accepts `data`, `diagram`, `concept`, `guide`, `code`, `header`, `title`, `definition`
   (a dictionary entry from `definition(cfg)`, exempt from Story Rank; see [mechanics-slides.md](mechanics-slides.md#definition-slides)); other enums
   use [visual-language.md](visual-language.md). Invalid enum errors list allowed values and offer
   a nearest-spelling hint when sufficiently close; synonyms are not accepted automatically.
 
-- **Bibliography** (optional, public; after Visualization, before Evidence): cite works in `references/` beside the configured slide list. Link each visible credit with `hbib(ref, label)` using its cited ID. The runtime appends a bibliography after the last authored slide unless a custom slide uses `index` alone. See [bibliography.md](bibliography.md) for roles, targets and examples.
-- **Evidence** (optional, agent-only, never published; before Rank): the slide's evidence manifest for staleness (`staleness.md`): an optional `verified: <full commit sha> <YYYY-MM-DD>` baseline, optional bibliography fingerprint, then `<code|docs|config|data>: <repository-relative path> [weight=N]` lines naming the files or directories its factual claims rest on. `staleness/staleness.mjs verify` writes the baseline after the claims are confirmed; `manifest` infers dependencies. Independent of Rank: neither reads the other, and the Rank fingerprint ignores Evidence.
-- **Rank** (optional, agent-only, never published): the slide's stored story rank (`story-rank-procedure.md` "Stored ranks"): `total`, `scores` (every rubric criterion 0–3, `-` for a null `evidence`), `fingerprint` (12 hex characters over the slide's `deck.js` or `deck/<id>.js` block and its fields above), `rubric` (the rubric version judged under), `ranked` (YYYY-MM-DD), optional `why` and `fix`. Only `story/rank.mjs store` writes it; a fingerprint that no longer matches, or an older rubric, marks the rank stale, so the next ranking judges that slide again.
+- **Bibliography** (optional, public): cite `references/` beside slide list.
+  Visible credits: `hbib(ref, label)` with cited ID. Runtime appends [bibliography](bibliography.md)
+  unless custom slide uses `index` alone.
+- **Evidence** (optional, agent-only, never published): optional `verified: <full commit sha> <YYYY-MM-DD>`,
+  optional bibliography fingerprint, then `<code|docs|config|data>: <repository-relative path> [weight=N]`
+  per supporting file/directory. `manifest` infers dependencies. Confirm claims before
+  `staleness/staleness.mjs verify` writes baseline (`staleness.md`). Independent of Rank;
+  excluded from Rank fingerprint.
+- **Rank** (optional, agent-only, never published): `story/rank.mjs store` only
+  (`story-rank-procedure.md` "Stored ranks"). Fields: `total`, `scores` (each criterion
+  0–3, `-` for null `evidence`), `fingerprint` (12 hex characters over `deck.js` or
+  `deck/<id>.js` block and slide fields above except Evidence), `rubric` version,
+  `ranked` (YYYY-MM-DD), optional `why` and `fix`. Changed fingerprint or old rubric:
+  stale, rejudge.
 
-A field's lines join with spaces, so long text may wrap. The skill's `build/slides.js` parses this file and fails, with the line number, on a malformed slide title, an invalid Id, an unknown, repeated, missing or out-of-order field, an empty Heading, Summary, keyword or caption turn, fewer than two caption turns, an unknown Notes value, Visualization key or id, Evidence key, path, option or `verified` value, Rank key or criterion, an out-of-range Rank score, or a duplicate. The docs build injects every slide into the talk page's JSON-LD (`hasPart`: position, name, description, keywords, `#<id>` URL); the deck's fuzzy search (`/`) reads keywords from there, and `docs/tests/talk.spec.ts` checks the deck's ids, headings and that metadata against this list. The build and dev server also generate served/emitted `cracktro/captions.js` (`window.CracktroCaptions`) from the Captions fields; they do not refresh the source-side script used by a plain static server. Without generated metadata, kiosk CC uses the slide heading and available summary or notes.
+Wrapped lines join with spaces. `build/slides.js` reports line numbers for malformed
+headings or Ids, duplicate entries, invalid field order, keys or values, missing required
+content and fewer than two caption turns.
 
-After editing this list, regenerate static-preview metadata from the consuming repository root with
-`node <skill-dir>/scaffold.mjs --reading` (add `--dir <deck>` for an explicit scaffold directory).
-It rewrites source-side `captions.js`, or `reading.js` for older pages loading that script, without
-replacing authored slides or HTML. Ordinary scaffold reruns only seed missing captions.
-Add `--only <id>` to update one slide's captions, step descriptions and reading metadata while keeping
-other entries as generated. The command validates the whole list (indexed or inline); it does not author
-`#### Reading`. If the script is missing, `--only` creates it with just that slide and warns if other
-slides are omitted. For a first full static preview, run `--reading` without `--only`; combine it with
-`--sync-scripts` for new slide modules. Serialize writes and refresh fully after removals or reordering.
-See [setup](setup-discover.md#4-check-integrations) for build versus static-preview wiring.
-Build/source checks warn if source captions differ from the canonical list, or static `TOURS`/`BANDS`
-references are unknown/uncheckable; these diagnostics do not rewrite source or fail an otherwise valid build
-([build diagnostics](setup-build.md#other-static-builds-cli-or-javascript-api)).
-
-The reading view receives structured metadata through `captions.js` on both static and integrated sites, or through `reading.js` on static decks that already load it (see [setup.md](setup.md)). It shows each slide's authored Captions as a static transcript, one paragraph per turn, alongside the summary and any reading blocks. The transcript does not depend on kiosk CC or voice settings, and does not fall back to speaker notes. Captions supplement rather than replace a complete Reading equivalent for visual content. Without generated metadata, the view can still show a slide's directly supplied `reading` content.
-
-Editing: add, remove or move one slide section in the same change as its `deck/<id>.js` file (and its `<script>` tag in `index.html`, in slide-list order) or `deck.js`, and update the Summary, Keywords, Captions and any Reading equivalent whenever the slide's message changes. Keep the Id; never renumber anything.
+- **Integrated:** JSON-LD `hasPart`: position, name, description, keywords, `#<id>` URL.
+  Search (`/`) uses keywords. `docs/tests/talk.spec.ts` checks ids, headings, metadata.
+  Build/dev refresh `cracktro/captions.js` (`window.CracktroCaptions`) in output only.
+- **Static:** After edits, run `node <skill-dir>/scaffold.mjs --reading` at host root
+  (optional `--dir <deck>`). Validates whole list. Rewrites source `captions.js` or legacy
+  `reading.js`, never slides, HTML or `#### Reading`. Ordinary scaffold seeds missing captions only.
+  Serialize writes. New modules: add `--sync-scripts`.
+- **One slide:** `--only <id>` refreshes captions, step descriptions and reading metadata.
+  Missing script: creates single entry, warns on omissions. First preview, removal or reorder:
+  omit `--only`.
+- **[Build diagnostics](setup-build.md#other-static-builds-cli-or-javascript-api):**
+  stale source captions and unknown or unverifiable `TOURS`/`BANDS` references warn
+  without rewriting source or failing the build. Check [integration wiring](setup-discover.md#4-check-integrations).
+- **Reading view:** Supply a full Reading equivalent for visuals. Captions appear
+  alongside it as one paragraph per turn, independent of CC and voice, with no notes
+  fallback. Without generated metadata, direct `reading` still displays; kiosk CC uses
+  heading and available summary or notes.
 
 ## Editing
 
-To organize without an agent, start `node <skill-dir>/serve.mjs --edit`, open the slide map (`G`), and choose **Organize slides**. Drop a tile at a `+` marker to reorder it within or across bands, on a main-line slide to make it an example, or at **+ New band** to make a band at that position. You can also select a tile and click or activate its destination with the keyboard. A column head carries its examples and cannot itself become an example. Generated band headers aren't editable tiles.
+Keep Id. Sync slide section, `deck/<id>.js` and ordered `index.html` tag (or legacy `deck.js`).
+Message changed? Update Summary, Keywords, Captions and Reading.
 
-Drops only change the draft. **Save** reorders the whole `###` sections and the `./deck/<id>.js` script tags, stores band and column overrides in the `cracktro-slide-placement` metadata in `index.html`, and reloads the preview. **Discard changes** resets the draft. Closing the map keeps the draft until you reload or leave the page. Chapters keep their positions where they fit; authored chapter labels and slide scripts are not rewritten. If you later edit an organized slide's `group` or `under` by hand, update or remove its saved placement override too. Save needs the current runtime, split slide files, and a same-origin request to the loopback preview server.
+- **Slide map:** `node <skill-dir>/serve.mjs --edit` → `G` → **Organize slides**.
+  Drag or select and activate a destination: `+` to reorder across or within bands,
+  a main-line slide to attach an example, **+ New band** to insert a band. Column heads
+  carry their examples and cannot become examples. Generated headers are locked.
+- **Draft:** Closing the map preserves it; discard, reload or leave to reset it.
+  **Save** requires the current runtime, split files and same-origin loopback. It reorders
+  `###` sections and script tags, stores `cracktro-slide-placement` in `index.html` and
+  reloads. Chapter positions persist where possible; labels and scripts stay intact.
+  When editing `group` or `under` manually, update or remove the saved override.
 
-For scripts and agents, use `node <skill-dir>/edit/cli.mjs --list` to inspect the
-current layout. Batch moves as JSON, preview with `--dry-run`, then omit
-`--dry-run` to save:
+Inspect: `node <skill-dir>/edit/cli.mjs --list`. Batch moves as JSON.
+Preview with `--dry-run`; omit to save:
 
 ```sh
 node <skill-dir>/edit/cli.mjs --moves - --dry-run <<'JSON'

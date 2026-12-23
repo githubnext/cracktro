@@ -1,15 +1,14 @@
 # Survey design for presentations
 
-Design for a viewer with just the slide and narration. A room can collect answers, but the
-question, thinking time and payoff must work without it. Start by finishing this sentence:
-“After choosing, the audience will notice ___.” If nothing changes, skip the question.
+Complete “After choosing, the audience will notice ___.” If nothing changes, skip the
+question. Deliver the prompt, thinking time and payoff with slide and narration alone.
 
 ## When to ask
 
 Plan around the [band's question](story-craft.md#6-band-and-deck-composition), not a timer.
-Use a pair when the evidence could change a decision. Use just an entry prediction when the
-demo itself settles it, or just an exit challenge when the audience needs the explanation
-before it can make a meaningful choice. Skip routine orientation and solo interludes.
+Pair prompts when evidence could change a decision. Use entry only if the demo
+settles the prediction, exit only if the choice needs prior explanation.
+Skip routine orientation and solo interludes.
 
 | Moment | What to ask | What to do next |
 |---|---|---|
@@ -23,32 +22,31 @@ options, pause cues and evidence for the reveal.
 
 ## Write the question and the reveal together
 
-1. **Choose the task.** A prediction needs a verifiable outcome. A preference needs a real
-   trade-off, not a “correct” answer. Feedback needs a response channel and someone who will
-   use it. Don't substitute “Did that make sense?” for a chance to apply the idea.
-2. **Ask one neutral question.** Name the situation and the decision. Replace “Was the demo
-   fun and useful?” with “Which step would you try first?” for intent, or ask about enjoyment
-   separately. Keep the wording understandable without the speaker's explanation.
-3. **Offer two to four short, distinct choices.** Make each plausible and comparable in length.
-   Cover reasonable answers; include “Neither” or “Not enough information” when warranted.
-   Don't use a joke option to give away the answer. Let viewers pass.
-4. **Build suspense around the evidence.** Keep the outcome out of the heading, visual and
-   narration until viewers have chosen. Let them spot a clue or watch a simulation run. Explain why the
-   tempting alternative seemed right and what rules it out. For preferences, show what each
-   choice buys and costs. Never make a wrong answer the punchline.
+1. **Choose the task.** Require a verifiable outcome for predictions, a real
+   trade-off for preferences and a channel and owner for feedback. Test
+   application instead of asking “Did that make sense?”
+2. **Ask one neutral, self-contained question.** State the situation and
+   decision. For intent, replace “Was the demo fun and useful?” with “Which
+   step would you try first?” Ask about enjoyment separately.
+3. **Offer two to four short, distinct choices.** Keep lengths comparable.
+   Cover plausible answers, including “Neither” or “Not enough information”
+   when warranted. Avoid joke giveaways. Let viewers pass.
+4. **Delay the reveal.** Hide the outcome in heading, visual and narration
+   until viewers choose. Show a clue or simulation. Explain the tempting
+   alternative and what rules it out, or each preference's costs and benefits.
+   Never make a wrong answer the punchline.
 
 ## Deliver with or without a room
 
-- **Default:** show the choices, read them aloud and invite a silent pick in the captions.
-  Allow time to read and reason before advancing. In recordings, cue “Pause here to choose.”
-  Use text labels, not colour alone. Continue without waiting for chat, a phone or a vote.
-- **Connected:** use an [unscored vote](room-activities.md#live-quizzes) for opinions or a
-  low-stakes prediction. Locking shows counts, so keep entry private if seeing a majority could
-  influence the exit. For a quiz with one supported answer, `seconds: null` removes speed
-  pressure, not scoring. Keep the explanation even if nobody answers.
-- **Interpret carefully:** report actual respondents, not the whole audience. Two vote totals
-  cannot tell you who changed their mind. Participation, enjoyment and learning are different
-  outcomes. Without responses, make no claims about the audience.
+- **Default:** show text choices, not colour alone. Read aloud. Caption silent
+  choice; allow thinking time. Recording → “Pause here to choose.” Never wait
+  for chat, phone or vote.
+- **Connected:** opinions or low-stakes predictions → [unscored vote](room-activities.md#live-quizzes).
+  Lock reveals counts; majority bias risk → private entry. One supported
+  answer → `seconds: null` removes speed pressure, not scoring. Always explain.
+- **Interpret carefully:** report respondents only. Totals can't identify
+  changed minds. Separate participation, enjoyment and learning. No responses
+  → no audience claims.
 
 ## Worked pair: Review
 

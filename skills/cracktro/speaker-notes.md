@@ -1,36 +1,22 @@
 # Cracktro speaker notes
 
-Use when adding or revising speaker notes. `SKILL.md` and `content-rules.md`
-(public content, provenance, experimental features) still apply.
+Apply `content-rules.md` to public claims, provenance and experimental features.
 
 ## Audience and tone
 
-- Read the layout's `audience` summary and Audience section. Write for those
-  readers' recorded domain, product and tool familiarity; don't assume
-  developers or newcomers. Missing audience context: follow `setup-layout.md` "Mine
-  the audience" before drafting.
-- Notes are presenter speaking cues in that tone — not a script, pitch or
-  changelog — and are never voiced (the recorded voice speaks Captions; see
-  `voice.md`). Concrete verbs, short sentences, “you” when it clarifies a
-  choice.
-- Explain acronyms and mechanisms unfamiliar to these readers in place.
-- Aim for 55–95 words (editorial target). Exceed it rather than drop an
-  evidence or safety caveat.
+- Match layout `audience` summary and Audience section. Fill gaps first
+  (`setup-layout.md` "Mine the audience").
+- Short presenter cues, not script. Only Captions voiced (`voice.md`).
+- Explain unfamiliar acronyms/mechanisms inline.
+- Target 55–95 words. Evidence and safety caveats outrank length.
 
 ## Required structure
 
-Rewrite the slide's existing `notes` property (lint rule
-`slides/speaker-notes-cues`) as three newline-separated cues with these
-literal labels, in order:
+`notes`: three lines, exact labels and order (`slides/speaker-notes-cues`):
 
-1. **What:** Orient the listener to the visible diagram, code or chart. Name the
-   important actors and direction of flow, not every label.
-2. **Why:** State the problem this feature or pattern solves and the relevant
-   boundary or trade-off. Do not promise safety, savings or causal impact that
-   the slide cannot support.
-3. **When:** Give one concrete situation in which the audience should use it,
-   or a decision it informs. For section maps, explain how to choose a topic;
-   for measured examples, describe the reusable pattern, not a universal result.
+1. **What:** Visible actors and flow.
+2. **Why:** Problem and trade-off. No unsupported safety, savings or causal claims.
+3. **When:** One use case or decision. Maps: topic choice. Measurements: pattern, not universal result.
 
 - Complement the visual; don't read it aloud.
 - Preserve labels for synthetic data, measurement windows, attribution
@@ -52,14 +38,10 @@ Keep research URLs here, never in public notes.
 
 ## Authoring and verification
 
-1. Find the stable slide Id and summary in `slides.md`; read only that slide's
-   `<deck>/deck/<id>.js`, its current notes and the matching content-rule
-   exception. Keep its message and provenance; invent no evidence.
-2. For a requested council, two models (honor the requested vendors/models)
-   draft independently, then challenge each other. Reconcile against the
-   slide, implementation and public-content rules, not majority vote.
-3. Read the cues aloud: can the intended reader explain what, why and when
-   without unrecorded prerequisites? Check each cue against the visual.
-4. Check cue order, word count, acronyms and every illustrative/provenance
-   caveat; run the skill's syntax, browser and public-content checks; verify
-   toolbar/N-key toggling, current-slide updates and mobile scrolling.
+1. `slides.md`: find Id and summary. Read only `<deck>/deck/<id>.js`, notes and applicable
+   exception. Preserve message and provenance. Never invent evidence.
+2. Council requested? Two models, requested vendors. Draft independently, cross-challenge.
+   Resolve against slide, implementation and public-content rules, not votes.
+3. Read aloud. Match cues to visual. No hidden prerequisites.
+4. Check order, length, acronyms, illustration/provenance caveats. Run syntax, browser
+   and public-content checks. Verify toolbar/N toggle, slide changes, mobile scroll.

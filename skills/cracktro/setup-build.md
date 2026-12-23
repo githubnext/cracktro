@@ -2,19 +2,14 @@
 
 ## Build integration
 
-- `build/` has no framework or third-party runtime dependency and is not an npm package: use the installed
-  skill, never a vendored copy. Host builds copy static deck files; helpers enhance served/emitted HTML and
-  captions, never source HTML.
-- For [shared runtimes](setup-layout.md#5-write-githubcracktromd), publish the runtime and the decks
-  with the same relative paths as in the source tree. CLI, Vite and Astro check ontology assets
-  at the published runtime location, not beside each consumer.
-- [Bibliographies](bibliography.md) resolve offline from the `references/` folder
-  beside the slide list. Include it in build inputs. Keep source Markdown and
-  acquisition sidecars outside the public tree; deploy only the generated
-  metadata and approved deck assets. Run `bibliography.mjs check --published DIR`
-  on the final deck directory, not the parent site.
-- Every build environment installs the layout `release` first; in CI, before builds that import
-  `<skill-dir>` (Vite/Astro). Replace the example version:
+- Use installed `build/`, not npm or vendored copies. Copy static files.
+  Enhance served/emitted HTML and captions only.
+- [Shared runtime](setup-layout.md#5-write-githubcracktromd): preserve relative paths.
+  CLI/Vite/Astro check ontology assets at published runtime, not consumer decks.
+- [Bibliography](bibliography.md): include offline `references/` beside slide list.
+  Publish generated metadata and approved assets only. Keep Markdown and acquisition
+  sidecars private. Run `bibliography.mjs check --published DIR` on final deck, not parent site.
+- Install layout `release` before build and Vite/Astro imports:
 
 ```yaml
 - name: Install Cracktro skill
@@ -23,8 +18,7 @@
     GH_TOKEN: ${{ github.token }}
 ```
 
-For the framework-neutral CLI, install outside the checkout with `--dir`; `--root` selects the consuming
-repository and its layout:
+CLI: install outside checkout via `--dir`. Select host layout via `--root`:
 
 ```yaml
 - name: Install Cracktro build tooling
@@ -57,15 +51,14 @@ export default defineConfig({
 });
 ```
 
-- With `deck: website/static/cracktro` this serves `/project/cracktro/` and enhances
-  `website/output/cracktro/index.html` and `captions.js`. Layout `url` must include `/project/`; `base` is a
-  URL prefix, not a folder.
-- The plugin uses resolved Vite paths and the nearest host layout above Vite root (never the skill's).
-  Monorepos: `cracktro({ root: "/path/to/repository" })`. `publicDir: false` is unsupported.
-- Dev middleware runs before Vite public files (GET/HEAD), redirects the bare deck path to its trailing-slash
-  URL (keeping queries) and refreshes metadata/captions. Restart after layout/deployment changes.
-- Build validates before output and against the emitted index, which must exist; `build.write: false` is
-  not a post-build target.
+- `deck: website/static/cracktro`: serves `/project/cracktro/`, enhances
+  `website/output/cracktro/index.html` and `captions.js`. Include `/project/` in `url`.
+  `base` = URL prefix, not folder.
+- Resolved Vite paths, nearest host layout above Vite root. Monorepo:
+  `cracktro({ root: "/path/to/repository" })`. No `publicDir: false`.
+- Dev GET/HEAD before public files: add trailing slash, keep query, refresh metadata/captions.
+  Restart after layout/deployment changes.
+- Build validates before output and against emitted index. Index required; no `build.write: false`.
 
 ### Astro
 

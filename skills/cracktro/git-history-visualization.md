@@ -1,11 +1,9 @@
 # Git history visualization
 
-Goal: show where a codebase changed between milestones, then prove one change with a real diff.
-Default build: **module × milestone heatmap + one linked code diff**. History stays on screen; no timelapse needed to read it.
+Default: **module × milestone heatmap + one linked code diff**. No playback required.
 
 Rules:
-- Use only Git, Node, Cracktro primitives. Do not install the tools cited below. They are attributed precedents, not dependencies.
-- Full clone only. Shallow history gives wrong counts.
+- Use only Git, Node and Cracktro primitives on a full clone. Never install cited tools.
 - Scratch goes in `.cracktro-work/`. Deck gets reviewed aggregates only.
 - Never claim intent, quality or risk from counts alone. Read the PR or issue.
 
@@ -22,19 +20,17 @@ Rules:
 
 ## 1. Define the cell
 
-- Milestones: baseline + 2–5 later refs on the **first-parent chain**, oldest first. Freeze each to a SHA in the refresh record.
-- Rows: few stable module path prefixes, non-overlapping, ending in `/`. No author rows.
-- Cell = count of first-parent commits in `(earlier, later]` that touch ≥1 included path in module.
-  - Diff vs first parent → merge counts once; side-branch commits not double-counted.
-  - Not a PR count: rebase merge leaves several commits.
-  - One commit can hit several rows. Do not sum rows into a repo total.
-  - Same-module rename = 1 touch. Cross-module move = touch in both.
-  - Path activity only. Not lineage, not churn.
-- Decide exclusions (generated, vendored, mechanical sweeps) **before** looking for interesting cells.
+- Milestones: baseline + 2–5 later **first-parent** refs, oldest first. Pin SHAs in refresh record.
+- Rows: few stable disjoint module prefixes ending `/`. No authors.
+- Cell = first-parent commits in `(earlier, later]` touching ≥1 included module path.
+  - Count merges once, not side commits. Rebases can leave multiple commits per PR.
+  - Count once per affected row (rename: one; cross-module move: both). Never sum rows.
+  - Measure path activity, not lineage or churn.
+- Predeclare exclusions (generated, vendored, mechanical sweeps).
 
 ## 2. Extract
 
-Run from source repo root. Swap refs, `modules`, `excluded`. No token or network needed.
+Source repo root: swap refs, `modules`, `excluded`. Offline, no token.
 
 ```bash
 BASE=cc0099e^1
@@ -82,20 +78,20 @@ console.log(JSON.stringify({ modules, excluded, windows }, null, 2));
 JS
 ```
 
-Notes: `--no-renames` exposes both paths of a move for counting; use `--find-renames` when showing the move. One diff per landing; keep windows bounded.
+Count both paths via `--no-renames`; show moves via `--find-renames`. Bound windows (one diff per landing).
 
 ## 3. Build the slide
 
-1. **Overview.** Intervals left→right, rows fixed order. Columns are ordered categories, not equal time. One sequential scale for all cells; print counts. Caption states unit, range, end date, "first-parent".
-   - 0 = no touches under filters, not "module existed". Need absence? Check `git ls-tree` at the ref; label separately.
-2. **Drill-down.** Pick one cell, one listed commit.
+1. **Overview.** Fixed rows, intervals left→right (ordered categories, not equal time). One sequential scale; print counts. Caption: unit, range, end date, "first-parent".
+   - 0 = no matching touches. Verify absence via `git ls-tree` at ref; label separately.
+2. **Drill-down.** One cell → one listed commit.
    - Verify: `git diff --find-renames "${COMMIT}^1" "$COMMIT" -- "$PATH_TO_FILE"` (both paths for a move).
    - Load before/after: `git show "${COMMIT}^1:$OLD_PATH"`, `git show "$COMMIT:$PATH_TO_FILE"`.
-   - Excerpt from the real diff. Link commit/PR. Read PR/issue before stating intent.
-   - Animate changed lines only with [kinetic code panel](kinetic.md), or static before/after. Both versions in reading view.
-3. **Publish.** Aggregates + approved evidence links only; never the scratch commit list. Follow [data refresh](data-refresh.md) + [Show evidence](refresh/evidence.md): record SHAs, filters, command, baseline. Private code/paths/links need approval.
+   - Quote real diff. Link commit/PR. Read PR/issue before claiming intent.
+   - [Kinetic code panel](kinetic.md) for changed lines only, or static before/after. Reading: both versions.
+3. **Publish.** Aggregates + approved evidence links only; never scratch commits. [Data refresh](data-refresh.md) + [Show evidence](refresh/evidence.md): SHAs, filters, command, baseline. Require approval for private code/paths/links.
 
-Slide `build({ h })` snippet. `history` = reviewed step 2 JSON; slide needs only `name`, `ref`, `date`, `count`. Use short milestone labels.
+In `build({ h })`, pass reviewed `history` (`name`, short `ref`, `date`, `count` only):
 
 ```js
 const { modules, windows } = history;
@@ -117,19 +113,19 @@ const heatmap = h("table", { class: "git-history-heatmap" },
 const reading = { blocks: [{ type: "table", caption, columns, rows }] };
 ```
 
-- Put `heatmap` in the section; return `reading` with the slide.
-- Steps highlight a cell or reveal the diff. Never change the scale between steps.
+- Section → `heatmap`; slide → return `reading`.
+- Highlight cell or reveal diff. Keep scale fixed.
 - `slides.md`: intent `temporal`, `techniques: heatmap`; rest per [visualization field](visual-language.md).
 - Real dependency edges: diff dependency snapshots at the same refs, stable layout ([graphs](graph.md)). Co-landing ≠ dependency.
 
 ## 4. Verify (must pass)
 
-- [ ] One nonzero cell: each sampled SHA lies between its refs; its parent diff touches an included path.
-- [ ] One zero cell: confirm no included path touched.
+- [ ] One nonzero cell: sampled SHAs between refs, parent diffs touch included paths.
+- [ ] One zero cell: no included path touched.
 - [ ] Spot-check one merge and one move if present.
-- [ ] Re-run extractor on recorded SHAs; counts match the slide.
+- [ ] Re-extract pinned SHAs; match counts.
 - [ ] Preview: `node <skill-dir>/serve.mjs --port 0`. Light + dark skin, reading view, `?motion=off`. Reader finds busiest interval, reads exact value, opens evidence, no animation required.
-- [ ] Copy says nothing about risk or quality. Bigger modules, bulk commits, longer intervals all inflate counts.
+- [ ] No risk/quality claims. Large modules, bulk commits, long intervals inflate counts.
 
 ## References
 

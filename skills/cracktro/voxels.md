@@ -1,9 +1,8 @@
 # CracktroVoxels
 
-Use a bounded voxel model when a cut, a sequence of layers or a spatial
-population explains the claim. For a handful of distinct named objects use
-[Cracktro3D](cracktro3d.md) meshes or instances instead. Keep the conclusion,
-counts, controls and a useful description in HTML.
+Use bounded voxels for sections, layers or spatial populations; prefer
+[Cracktro3D](cracktro3d.md) meshes or instances for a few named objects.
+Keep conclusions, counts, controls and descriptions in HTML.
 
 | What changes? | Study | What to keep fixed |
 |---|---|---|
@@ -16,9 +15,8 @@ counts, controls and a useful description in HTML.
 Rerun [scaffold](setup-build.md) with `--with voxels` (or let it detect
 `CracktroVoxels`). This includes `3d`, the module worker and reviewed shaders.
 Use `--with art-direction,voxels` for [directed marks](art-direction.md#voxel-marks).
-Serve over HTTP(S). Scaffold loads `voxels.js` as a module before the
-deferred slide scripts. A reviewed deck module can instead import
-`{ compile }` from `./voxels.js`. No other page script or library is needed.
+Serve over HTTP(S). Scaffold loads `voxels.js` as a module before deferred
+slides. Alternatively, import `{ compile }` from `./voxels.js` in a reviewed deck module.
 
 Inside a slide's `build`, with `el` and its positioned `host` already created:
 
@@ -63,14 +61,12 @@ zero is empty. Colors are `#rrggbb`, optional emission is 0–1.
 - `generator`: a [registered GPU program](#gpu-generation-and-edits), a
   nonnegative 32-bit integer `seed` and optionally `params` and `bricks`.
 
-The second argument carries trusted [native options](cracktro3d.md#custom-glsl-and-native-passes),
-not part of scene JSON. `compile` returns the ordinary scene with geometry-free
-nodes, `options`, `passes`, `bindings`, `estimates`, `prepare` and immutable
-`diagnostics`. The adapter awaits worker preparation before creating a canvas.
-Manual owners must `await compiled.prepare()` before constructing a renderer.
-The worker packs all required sources before entry. Retained packed buffers
-let a revisit or restored context rebuild its GPU checkpoint and reapply
-the selected snapshot. There is no partially streamed view.
+Pass trusted [native options](cracktro3d.md#custom-glsl-and-native-passes)
+as second argument, never scene JSON. `compile` → scene with geometry-free nodes,
+`options`, `passes`, `bindings`, `estimates`, `prepare`, immutable `diagnostics`.
+Adapter awaits worker packing before canvas creation. Manual → `await compiled.prepare()`
+before renderer construction. Pack all sources before entry; no partial streaming.
+Revisit/context restore → rebuild GPU checkpoint from retained buffers, reapply snapshot.
 Never supply shaders, code or worker paths through data or participant input.
 
 ## Storage and budgets
@@ -98,10 +94,9 @@ The budget excludes CPU checkpoint buffers and the shared canvas.
 
 ## Animate the view first
 
-Use `bind` for [animation graph](animation-graph.md) outputs. A missing
-channel uses its authored default, not the preceding frame. In addition to
-ordinary transform bindings, the following keys accept a static `render`
-value or a `--channel` binding:
+Use `bind` for [animation graph](animation-graph.md) outputs. Missing channels
+use authored defaults, not previous frames. These keys accept static `render`
+values or `--channel` bindings:
 
 | Key | Meaning |
 |---|---|
@@ -113,8 +108,7 @@ value or a `--channel` binding:
 
 Each predicate above also accepts a range. For example,
 `bind: { sliceY: { channel: "--reveal-1", from: 1, to: .5 } }` maps the
-clamped 0–1 graph output to a descending cut. Missing channels still use
-the static `render` value. `highlight` and `emphasis` round to integer IDs.
+clamped 0–1 graph output to a descending cut. `highlight` and `emphasis` round to integer IDs.
 Transform bindings, `visible` and `opacity` take plain channel names.
 
 Bind `opacity` on the transform for deterministic screen coverage. Discarded
@@ -137,16 +131,15 @@ data[3 + 8*2 + 64*5] = 1;
 latest = { revision: 17, bricks: [{ volume: "city", coord: [4, 2, 9], data }] };
 ```
 
-Each revision is an **absolute overlay on the prepared checkpoint**. Include
-all overrides for that state, not a delta from the last frame. Coordinates
-are in bricks, not cells; data replaces one full X-fastest 8³ brick (1,024
-interleaved bytes with story). Pad partial edges with zeros. Omitted bricks
-revert to the checkpoint. Each coordinate appears once. An unchanged
-nonnegative integer revision skips all transfers, even for a new snapshot
-object; use a different revision for different data. Back may decrease the
-revision. Clear the snapshot on leave. For a CracktroSim JSON wire format,
-adapt accepted arrays to typed buffers once, outside `tick`. Read the overlay
-directly or under `snapshot.state.voxels`.
+Send an **absolute overlay on the prepared checkpoint**, never frame deltas.
+List each overridden brick coordinate once, in bricks not cells. Replace full
+X-fastest 8³ bricks (1,024 interleaved bytes with story); zero-pad partial edges.
+Omitted bricks revert to the checkpoint.
+
+Change the nonnegative integer revision when data changes; identical revisions
+skip transfers even for new snapshot objects. Back may decrease the revision.
+Clear on leave. Read directly or under `snapshot.state.voxels`; convert accepted
+CracktroSim JSON arrays to typed buffers once, outside `tick`.
 
 ## GPU generation and edits
 
@@ -166,8 +159,7 @@ marks the same 36-cell threshold with an ordinary translucent mesh. Optional
 all pages. Outside the list is empty. Every candidate reserves a mixed tile,
 even when the shader writes zeros: there is no GPU readback to classify it.
 
-For an edit that samples existing cells, set `editable: true` and a positive
-`maxPatches`. Instead of `data`, send `edit` parameters:
+Sample existing cells → `editable: true`, positive `maxPatches`. Send `edit` instead of `data`:
 
 ```js
 latest = { revision: 18, bricks: [
@@ -175,11 +167,10 @@ latest = { revision: 18, bricks: [
 ] };
 ```
 
-The default `replace` changes matching material indices and preserves the
-story byte unless `story` is specified. An edit is an **absolute function
-of the checkpoint**, not of the previous render. Submit accepted snapshots,
-not commands to advance one frame. Recompute a simulated state from graph
-time and seed, or replay fixed steps from a checkpoint before accepting it.
+Default `replace` changes matching material indices; preserve story byte unless
+`story` supplied. Derive edits from **checkpoint**, never previous render.
+Submit accepted snapshots, not frame commands. Recompute from graph time + seed
+or replay fixed steps from checkpoint before accepting.
 
 Only editable volumes allocate two atlases. Both retain the immutable
 checkpoint. Reserve two ranges of `maxPatches` per atlas so a failed update
@@ -284,15 +275,13 @@ only in debug mode to make the boundary easy to exercise.
 
 ## Accessibility, export and limits
 
-Keep an HTML conclusion visible at every hold. Use a named host, a non-color
-cue and real HTML controls outside the `aria-hidden` canvas. Show fallback
-copy when the host lacks `data-rendered`, including forced colors, context
-loss and unavailable WebGL2. Chain `enter`, `tick`, `leave` and `still` with
-the stepper; let reduced motion and export select the same graph endpoints.
-Await the matching accepted simulation state before capture. Verify Back,
-seek, revisit, the final still and the PDF with the [running recipes](cracktro3d-recipes.md).
+Show HTML conclusion every hold. Name host. Provide non-color cue and HTML
+controls outside `aria-hidden` canvas. Missing `data-rendered` → fallback copy
+(forced colors, context loss, unavailable WebGL2). Chain `enter`, `tick`, `leave`,
+`still` with stepper. Match reduced-motion/export endpoints.
+Await matching accepted state before capture. Verify Back, seek, revisit, final still
+and PDF with [running recipes](cracktro3d-recipes.md).
 
-This is an opaque presentation renderer, not an infinite world, physics or
-collision system, multiplayer service, persistent editor, fluid or general
-volume renderer. It does not voxelize meshes, stream detail, build an octree,
-generate CPU meshes or maintain another clock.
+Use only for bounded opaque presentations. No physics, collisions, fluids,
+general volume rendering, multiplayer, persistent editing, mesh voxelization,
+streaming, octrees, CPU mesh generation or independent clock.

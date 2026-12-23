@@ -1,13 +1,13 @@
 # Graph tours
 
-Part of [graph.md](graph.md). A tour is an ordered list of stops the slide steps through with → / ←.
+Define ordered [graph](graph.md) stops for → / ← navigation.
 
 ## Behavior
 
-- The slide opens in the tour's start state (default: whole graph, nothing highlighted or selected). Every stop, the first included, is one → press, so deck step pips count all of them. Entering backward lands on the last stop.
-- Once the graph has focus its ←/→ pan the camera, so a stepped graph slide sets `stepNav` and the deck dock shows step buttons.
-- Each stop is framed and highlighted, selects only the nodes in its `select`, and its caption is announced to screen readers, never drawn (title and notes carry the story).
-- While a tour holds the view, hover does not highlight; click still selects.
+- Default: whole graph, no highlights/selection. One → and pip per stop including first. Backward entry → last stop.
+- Graph focused → ←/→ pan. Stepped slides set `stepNav` for dock buttons.
+- Frame/highlight each stop. Select only `select` ids. Caption announced, never drawn; use title and notes.
+- Tour hold → no hover highlight; click still selects.
 
 ```js
 CracktroDeck.slide(G.slide({
@@ -35,10 +35,10 @@ CracktroDeck.slide(G.slide({
 | `caption`, `zoom`, `padding`, `overview: true` | As named. |
 | `view: { x, y, w, h }` | Layout-unit box shown exactly, edge to edge, ignoring insets. Capture by zooming/panning by hand and pasting `slide.viewer.visible()`. |
 
-- Targets combine: `group` + `path` frames the group while flying the path.
-- `{ start, stops }`: `start` (same fields as a stop) shows at once on open and again on ← from the first stop.
-- `directed: true` on the tour makes paths follow edge direction.
-- Unknown ids/groups and unreachable waypoints throw with the stop number (or `start`).
+- `group` + `path` → frame group, fly path.
+- `{ start, stops }`: show `start` (stop fields) on open and ← from first stop.
+- `directed: true` → follow edge direction.
+- Unknown ids/groups or unreachable waypoints → throw with stop number or `start`.
 
 ```js
 tour: {
@@ -66,15 +66,15 @@ node <skill-dir>/graph/tour.mjs deps.layout.cgl deps.tour-spec.json --out deps.t
 
 `view.play(stop, { position, animate, zoom, padding, onNode, onArrive })` plays one compiled stop on any viewer.
 
-- Every move is a van Wijk–Nuij smooth zoom-and-pan fly-to: zoom out to keep both ends in view, pan, zoom in.
-- A path stop is one continuous flight (current view → each path node → stop frame) with one accelerate/cruise/decelerate profile; it never stops mid-route.
+- Use van Wijk–Nuij flight: zoom out for both ends → pan → zoom in.
+- Path: current view → each node → stop frame. Accelerate/cruise/decelerate once; no mid-route stops.
 - Speed limits (keep when changing motion):
   - Hop time ∝ fly-path length, ~1.7 s per unit (≈ one zoom e-fold or one screen panned), min 1.1 s per hop.
   - Centre each path node at the readable zoom, but zoom out just enough to keep previous and next path nodes on screen.
   - Stay within one zoom octave around the keyframes' geometric mean (no pumping).
   - Result on gh-aw: < ~0.6 screens/s pan and < 1 octave/s zoom. Other moves take 1.8–6 s (1 s + ~1.7 s/unit).
 - Stop frames use the readable zoom (labels at the deck's body size, viewer `readable`, default 28 px, slide-scaled); `zoom` overrides.
-- During a walk an accent trace reaches each node as the camera centers it and stays until the next stop; only walked edges light; everything else dims further.
+- Trace each centered node until next stop. Light walked edges only; dim rest.
 - Hooks: `onNode(k, count)` as path node `k` lights; `onArrive()` once settled (an interrupted stop never arrives). `slide()` forwards `onNode(k, count, index)` and `onStop(stop, index)` for sound cues.
 - `prefers-reduced-motion` or `animate: false` jumps straight to the frame.
 - Each stop announces "Stop n of N. caption" in the viewer's `aria-live` region. `slide.tour` returns the compiled tour once loaded.

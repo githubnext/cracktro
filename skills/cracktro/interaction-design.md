@@ -1,8 +1,8 @@
 # Choose the reader's action
 
-Use when a reader can answer a question by acting on a slide. Name the question, the thing they change or
-inspect, and the difference they should notice. If a labelled still answers as well, use the still. Keep
-the conclusion on the presenter path: optional exploration tests it, never unlocks it.
+Name the question, what readers change or inspect, and the difference to notice.
+Prefer an equally informative labelled still. Keep the conclusion on the presenter
+path: optional exploration tests it, never unlocks it.
 
 ## Match the action to the question
 
@@ -25,17 +25,15 @@ For recorded execution histories, reversible debugging and trace-replay comparis
 
 ## Check the design in Cracktro
 
-- Known states: slide steps. Inspection: graph tours or evidence panels. A computed process:
-  [simulation](simulation/SKILL.md). Rotation or an exploded view only when it reveals a hidden
-  relationship; keep the whole as a reference and label the exposed part.
-- Give the first action a visible verb and an informative starting state.
-- Make every decision possible by keyboard and by a single tap, without dragging, hovering or pinching.
-  Keep focus on the active control; state its consequence in words or a small table.
-- Under reduced motion, keep every meaningful before and after state, without the travel. Apply
-  [a11y.md](a11y.md).
-- Compare neighbouring concepts by **what the reader learns to do**, not by widget or skin. Change a
-  gesture only when the question changes. Encoding and evidence decisions belong to
-  [visual-language.md](visual-language.md) and [story-craft.md](story-craft.md).
+- Known states → steps. Inspection → graph tours or evidence panels. Computation →
+  [simulation](simulation/SKILL.md). Rotate/explode only to expose hidden relationships.
+  Keep whole visible; label exposed part.
+- First action → visible verb, informative initial state.
+- Every choice: keyboard + single tap. No required drag, hover or pinch.
+  Keep focus on active control. State consequence in words or table.
+- Reduced motion → retain meaningful endpoints, skip travel. Apply [a11y.md](a11y.md).
+- Compare adjacent concepts by **learned action**, not widget or skin. Change gesture
+  only with question. Encoding/evidence: [visual-language.md](visual-language.md), [story-craft.md](story-craft.md).
 
 | Try the decision on… | A distinct action and a check on its meaning |
 |---|---|

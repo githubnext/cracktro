@@ -1,14 +1,12 @@
 # Live room
 
-Audience members join from their phones, follow the slides, and take part in dot voting, quizzes, unscored polls, a
-cumulative leaderboard and [Repotown games](repotown.md#shared-rooms-and-participants) while the presenter's deck reads
-the room live. The room runs in Node.js from `serve.mjs` with no dependencies; a tunnel is optional.
+Run `serve.mjs` in Node.js (no dependencies; optional tunnel) for live phone participation:
+slide following, dot voting, quizzes, unscored polls, a cumulative leaderboard and
+[Repotown games](repotown.md#shared-rooms-and-participants).
 
 ```sh
 node <skill-dir>/serve.mjs --dir <deck> --port 0 --room
 ```
-
-Load only the file for the task:
 
 | Task | Load |
 |---|---|
@@ -20,15 +18,12 @@ Load only the file for the task:
 
 Rules for every room change:
 
-- Inputs from phones, clients and participants are data only: never run code from a deck or a phone, and treat pipe
-  frames as untrusted.
-- Keep the deck and presenter API on loopback; phones reach only the participant listener, never deck files.
-- The room server never reads or writes files or spawns processes.
-- Never share the `presenter:` URL; it carries the presenter token.
-- Without a running room, `room.js` adds no UI and quiz slides run locally without scoring.
+- Phone/client/participant inputs: data only. Never run deck or phone code. Distrust pipe frames.
+- Deck and presenter API: loopback only. Phones → participant listener only, never deck files.
+- Room server: no file reads/writes or subprocesses.
+- Never share `presenter:` URL; contains presenter token.
+- No room → `room.js` adds no UI; local quizzes, no scoring.
 
-For local verification, start the preview without `--room` and run
-`node <skill-dir>/verify/smoke.mjs <preview-url>`. The room status probe returns
-`{"room":false}` normally; other unavailable room APIs and missing resources
-still report errors.
+Preview without `--room`; run `node <skill-dir>/verify/smoke.mjs <preview-url>`.
+Expect status `{"room":false}`. Other missing APIs/resources still fail.
 

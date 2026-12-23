@@ -1,8 +1,6 @@
 # Deck files, ownership and the slide object
 
-Load when you need to know which file owns what in a deck, where a fix belongs, or the
-shape of a slide object. Placeholders (`<deck>`, `<slides>`, `<skill-dir>`) come from
-`SKILL.md` §Deck layout.
+Resolve `<deck>`, `<slides>` and `<skill-dir>` from `SKILL.md` §Deck layout.
 
 ## Files and ownership
 
@@ -46,8 +44,8 @@ slides.push({
 });
 ```
 
-- Use `CracktroDeck.now()` or `tick(t)`, never wall time, for timed slide state.
-- `h`, `letters`, `font`, `aw`, `synth` and `create` are runtime helpers: CSS namespaces in
-  [mechanics-styling.md](mechanics-styling.md), icons and diagrams in
-  [mechanics-diagrams.md](mechanics-diagrams.md), step contracts in [mechanics-steps.md](mechanics-steps.md).
-- `experimental` is an optional badge string; feature-registry validation belongs to the host.
+- Slide clock: `CracktroDeck.now()` or `tick(t)`, never wall time.
+- Runtime helpers: `h`, `letters`, `font`, `aw`, `synth`, `create`.
+  See [CSS namespaces](mechanics-styling.md), [icons/diagrams](mechanics-diagrams.md),
+  [steps](mechanics-steps.md).
+- `experimental`: optional badge string. Host validates feature registry.

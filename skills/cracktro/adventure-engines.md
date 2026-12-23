@@ -1,16 +1,12 @@
 # Choosing an engine for a scientific adventure
 
-Start with the **decision a learner should make differently**. Ask what they
-can change, what observation would distinguish two explanations, and what
-they should predict in a new case. If a table answers the question, use it.
-If the answer depends on a choice, find the model that implements that
-dependency before designing the scene.
+Name the learner's **decision**, lever, distinguishing observation and
+prediction for a new case. Use a table if sufficient; otherwise find the
+model that implements the choice before designing the scene.
 
-This is a source map, not a list of installed features in every deck. Check
-`OPTIONAL_ENGINE` in [scaffold.mjs](scaffold.mjs) for `--with` names, files
-and dependencies. Check the consuming deck's scripts and assets too.
-Links below locate implementations or worked examples; the proposed learner
-tasks and visuals are **author choices**, not automatic engine output.
+Check `OPTIONAL_ENGINE` in [scaffold.mjs](scaffold.mjs) for `--with` names,
+files and dependencies; verify the consuming deck's scripts and assets.
+Author the tasks and visuals yourself; engines don't generate them.
 The [metaphor catalog](metaphors/catalog.md) maps familiar worlds to these engines with
 runnable recipes; search it by mechanism or engine during the [metaphor pass](metaphors.md#metaphor-pass).
 
@@ -122,15 +118,13 @@ mid-run staffing change with inherited backlog.
 | 9 **selected** | Dispatch desk. Commit a queue prediction, switch staffing, reveal both queue histories and interval completions, then explain the mismatch. | One existing worker type tests the misconception. No phone or new engine required. |
 | 11 | A live freight terminal where every visitor routes a parcel and can rewind the whole room to try another policy. | Shared reversible world state, fair role assignment and synchronized human replay aren't supplied by room pipes. Keep the collective prediction, drop the distributed world. |
 
-Bound the first version to one slide, two preset runs, one optional vote
-beforehand and one fresh case afterward. Run `pipeline` separately to matched
-model times, **not** equal event counts or `sync: true` (fixed-step only).
-Keep baseline snapshots. The [starter regression test](starter/deck/feature-simulation.test.mjs)
-uses `HOUR = 3` from the slide: seek to times 144 and 288, then subtract
-the earlier `completed` count from the later one. It checks 120 completions
-in each run between simulated hours 48 and 96;
-at hour 96 the positive queue moves from preparation to review. Reproduce
-that result before using it as feedback. This checks the model, not learning.
+First version: one slide, optional vote → two preset runs → fresh case.
+Run `pipeline` separately to matched model times, **not** equal event counts
+or `sync: true` (fixed-step only). Save baseline snapshots.
+Reproduce [starter regression test](starter/deck/feature-simulation.test.mjs)
+before feedback: `HOUR = 3`, seek 144 and 288 (hours 48 and 96), subtract
+earlier `completed` from later. Expect 120 each run; at hour 96 positive
+queue shifts preparation → review. Model check, not learning evidence.
 
 **Proposed tests, not findings.** Compare 9 against 5 with the same rates,
 explanation, time allowance and a new case with different rates. Assign

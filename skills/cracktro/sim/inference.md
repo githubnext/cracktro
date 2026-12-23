@@ -1,8 +1,8 @@
 # Statistical inference
 
-Config for `CracktroSim.inference(config)`; spread the result into
-`CracktroSim.create({ ...spec, seed: 42 })`, await `ready`, then each `step()` adds a batch. The
-[interactive lab](statistics/inference.js) compares one planned outcome with five on the same seed.
+Pass `spec = CracktroSim.inference(config)` to `CracktroSim.create({ ...spec, seed: 42 })`.
+Await `ready`; each `step()` adds a batch. Compare one vs five planned outcomes
+on the same seed in the [interactive lab](statistics/inference.js).
 
 ```json
 {
@@ -14,10 +14,9 @@ Config for `CracktroSim.inference(config)`; spread the result into
 }
 ```
 
-Illustrative minutes per task, not telemetry. Mean change −2.375 min; 4 of 256 sign assignments
-are at least that extreme in absolute value, so the simulated p-value should approach 0.015625
-(below 0.05, above 0.01). The number of planned comparisons changes the decision, not the evidence:
-fix the family before seeing results.
+Illustrative minutes per task, not telemetry. Expect mean change −2.375 min and
+p approaching 0.015625 (4/256 sign assignments at least as extreme in absolute value).
+Fix the family in advance: cutoffs 0.05 vs 0.01 change the decision, not the evidence.
 
 ## Designs and readings
 
@@ -31,9 +30,9 @@ fix the family before seeing results.
   column per arm. Bootstraps within arms and, separately, reassigns pooled observations without
   replacement, preserving arm sizes. The null requires exchangeable labels (equal means are not
   enough). Use 0/1 for success-rate differences.
-- **Paired**: keep each unit's two values in one row. Bootstraps whole rows; the null swaps labels
-  within pairs (flips difference signs), requiring random within-pair assignment under a sharp null
-  or symmetric null differences. Account for order, carryover and task clustering in the design.
+- **Paired**: one row per pair. Bootstrap whole rows. Null swaps labels within pairs
+  (sign flips); require random within-pair assignment under sharp null or symmetric null
+  differences. Account for order, carryover and task clustering.
 - **Power** `{ method: "power", size: 25, effect: 0.5, comparisons: 5 }`: independent two-sided
   known-SD normal tests. `size` counts independent observations or pairs, **not** subjects per arm;
   `effect` is the assumed nonzero mean shift in SD units (|effect| ≤ 100), applied as a standard
@@ -65,11 +64,10 @@ and a percentile bootstrap CI (`low`, `high`).
 - Shares Monte Carlo's PRNG interface, normal sampler, running moments and uniform reservoir.
   Nearest-rank endpoints use ≤ 2,048 trial values, so small tail probabilities may stay unresolved;
   all trials still count toward counts and moments. Results appear after one trial, SD after two.
-- Choose enough trials to resolve the cutoff and fix the run length in advance; repeated peeking is
-  not a sequential test.
-- `cancel()` interrupts without publishing partial batches. ≤ 8 checkpoints support backward
-  `seek({ step })`; `reset({ seed: 42 })` repeats the stream. `samples` counts completed trials.
-  Snapshots hold summaries only, never input rows or the reservoir.
+- Prespecify enough trials to resolve cutoff. Repeated peeking ≠ sequential test.
+- `cancel()` → no partial batches. Backward `seek({ step })`: ≤ 8 checkpoints.
+  `reset({ seed: 42 })` repeats stream. `samples` = completed trials.
+  Publish summaries only, never rows/reservoir.
 
 ## References
 

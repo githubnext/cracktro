@@ -1,84 +1,73 @@
 # Child sessions: coordinator rules and preview ports
 
-One **coordinator** plans, gates and merges; every research, story, production and review task runs in its
-own **child session** that preloads only its role's files and replies with a short summary. Branch merges
-and per-child commits assume isolated worktrees; the
-[shared-checkout fallback](child-sessions-handoff.md#shared-checkout-subagent-fallback) overrides them.
+Delegate each research, story, production and review task separately. Require role-only preloads
+and short replies. Child commits and merges assume isolation; otherwise use the
+[shared-checkout fallback](child-sessions-handoff.md#shared-checkout-subagent-fallback).
 
 ## Coordinator rules
 
-- **Target check**, before the first child: `gh repo view "$REPO" --json isArchived,pushedAt`. Archived or
-  inactive: tell the user (interactive) or state it (autopilot), and put the retrospective window rule
-  (`default-deck-context.md` §Window) in every research brief.
-- **Ownership**: the coordinator owns the user conversation, layout, phase 4 gate, `stories/deck.json`,
-  merge order and final report. It reads only `.cracktro-work/` files (briefs, `inventory.json`,
-  `clusters.json`, `stories/deck.json`), short child replies, check summaries and capture paths
-  (`coordinator-card.md`). Never load images, child transcripts or raw API output; open slide code only
-  for a merge conflict. Never run `story/check.mjs`, `verify/*`, rank extraction or captures yourself, even
-  to double-check a reply: a reply missing evidence goes back to its child or to an Integrated verifier.
-  Coordinator-side checking fills its context and forces long compactions.
-- **Setup**: the coordinator writes `.github/cracktro.md` from the Layout scout's proposal, runs
-  `node <skill-dir>/scaffold.mjs --minimal` itself (per-slide `deck/<id>.js` is the default) and commits
-  both on the deck branch. The Shell builder
-  replaces the skeleton's slides and runs `node <skill-dir>/scaffold.mjs --sync-scripts`. Never scaffold
-  the tutorial for a default deck.
+- **Target check** before dispatch: `gh repo view "$REPO" --json isArchived,pushedAt`.
+  Archived/inactive → disclose; add retrospective window (`default-deck-context.md` §Window)
+  to every research brief.
+- **Ownership**: manage user conversation, layout, phase 4 gate, `stories/deck.json`, merge order and
+  final report. Read only `.cracktro-work/` briefs and summaries (`inventory.json`, `clusters.json`,
+  `stories/deck.json`), short replies, check summaries and capture paths (`coordinator-card.md`).
+  No images, child transcripts or raw API output; slide code only for merge conflicts.
+  Never run `story/check.mjs`, `verify/*`, rank extraction or captures yourself. Send evidence gaps
+  to the child or an Integrated verifier.
+- **Setup**: write `.github/cracktro.md` from Layout scout proposal. Run
+  `node <skill-dir>/scaffold.mjs --minimal` (default `deck/<id>.js`); commit both on deck branch.
+  Shell builder replaces stubs and runs `node <skill-dir>/scaffold.mjs --sync-scripts`.
+  Never scaffold tutorial for default decks.
 - **Creating children**: `create_session`, one task each, coordinated with the creator.
   - Resolve [model and reasoning](#model-and-reasoning) from the assigned role before each kickoff.
-  - Set `base_branch` to the deck branch, and create a committing child only after merging every commit it
-    builds on (a default-branch worktree misses layout, skin and shell).
-  - Put the full expected integrated deck SHA in every isolated kickoff. Prefer exact-base launch support
-    where the host provides it. A fresh isolated child may receive explicit
-    `--fast-forward` preflight authorization only from the coordinator; no shared checkout may be updated.
-  - Isolated children cannot get inputs or install the skill, or no `create_session`: use the shared-checkout
-    fallback. Without subagents either, run roles in order in one session and state that at handoff. Never
-    skip a role's checks.
-- **Waiting**: end your turn; the host wakes the coordinator when a child goes idle. Never poll files with
-  `sleep`; `read_agent` does not read child sessions.
+  - Set `base_branch` to the deck branch; merge prerequisites before launching committing children.
+  - Every isolated kickoff: full expected integrated deck SHA. Prefer exact-base launch.
+    Coordinator alone may authorize `--fast-forward` for fresh isolated children;
+    no shared checkout may be updated.
+  - Missing inputs, install access or `create_session`: use the shared-checkout fallback.
+    No subagents: run all roles and checks sequentially and disclose at handoff.
+- **Waiting**: end turn; host wakes on idle. No `sleep` polling or `read_agent` for child sessions.
 - **Concurrency**: run up to four independent slide producers in parallel, including their browser checks, for new
-  slides, updates and remakes, one isolated worktree per slide. If memory or ports force fewer browsers, keep
-  four producers drafting (most of their time) and queue only their `verify/slide.mjs` runs; never fall back
-  to one producer at a time. Other roles: four research or story children
-  (no browser), two browser, voice or deck-loading children. In a shared `.git`, wait for each branch to
-  initialize before creating the next. If the audience is missing, record the Layout scout's mined profile
-  before launching audience-dependent work.
+  slides, updates and remakes; one isolated worktree per slide. Memory/port pressure → keep
+  four producers drafting and queue only their `verify/slide.mjs` runs; never fall back
+  to one producer at a time. Other limits: four browserless research/story children;
+  two browser/voice/deck-loading children. Shared `.git` → initialize branches serially.
+  Missing audience → record scout profile before dependent work.
 - **Batches**: start each batch from the same committed deck SHA after the shell and prerequisites land.
   Assign distinct slide IDs, source ranges, scratch directories and visual concepts; defer slides that need
   another producer's result. Put the [preview rule](#preview-ports) in **every kickoff**; producers do not
   preload this guide.
-- **Commit identity**: run `SKILL.md`'s name/email check before the first commit. If either is missing, give
-  every committing brief the exact `git -c user.name=<name> -c user.email=<email> commit` form.
-- **Self-contained kickoffs**: include the complete role brief, never "read this coordinator file". An
-  optional `.cracktro-work/kickoffs/<role>-<id>.md` is the coordinator's record only. Deliver inputs per
+- **Commit identity**: before first commit check name/email (`SKILL.md`). Missing either →
+  include `git -c user.name=<name> -c user.email=<email> commit` in every committing brief.
+- **Self-contained kickoffs**: inline full brief. Optional `.cracktro-work/kickoffs/<role>-<id>.md`
+  for coordinator only. Deliver per
   [Isolated child handoff](child-sessions-handoff.md#isolated-child-handoff).
-- **Generated files**: the coordinator alone writes tracked captions (`captions.js`, or `reading.js` in older
-  decks) and `#### Rank` fields. Children commit slide code, canonical `slides.md` fields and voice clips;
-  they may regenerate captions to preview but never stage them or run `rank.mjs store`. After each merge
-  regenerate once (`node <skill-dir>/scaffold.mjs --reading` or the host build), check exit 0 and commit
-  with the merge.
+- **Generated files**: coordinator owns tracked captions (`captions.js`, legacy `reading.js`) and
+  `#### Rank`. Children commit slide code, canonical `slides.md` fields and voice clips. Preview
+  regeneration OK; never stage captions or run `rank.mjs store`. Each merge → regenerate once
+  (`node <skill-dir>/scaffold.mjs --reading` or host build), require exit 0, commit with merge.
 - **Merging**: Merge finished producers **one at a time** in planned order, not completion order.
   - For split decks, resolve link order in the index and use `story/merge-slides.mjs --fragment`
     only on conflicting `slides/<id>.md` files. Validate the assembled deck before committing.
-  - Monolithic `slides.md` conflicts or divergence (e.g. a Rank-only `store` against a child's caption edits): use
-    `story/merge-slides.mjs` (`story-rank-remake.md` §Parallel sessions), never take a side. It keeps untouched
-    sections and ranks, takes the child's changed sections, drops their stale ranks and stops when both
-    sides changed one slide.
+  - Monolithic `slides.md` conflict/divergence (Rank `store` vs caption edits) →
+    `story/merge-slides.mjs` (`story-rank-remake.md` §Parallel sessions). Preserve untouched ranks
+    and sections; take child edits without stale ranks. Both changed same slide → stop; never pick sides.
   - Generated captions conflict: take either side and regenerate; never hand-merge generated files.
   - Monolithic `deck.js`: preserve each assigned block.
   - Voice index conflict: start from the coordinator's index, rebuild the child's entries from merged
     captions (`voice.md`) and check sync.
   - Store ranks only after every child that touched a ranked slide has merged and its slides were
     re-extracted and judged.
-- **Closing**: once a child's branch merged (or reply integrated) and no follow-up is pending, archive it
-  (`archive_session` or equivalent) before reusing its slot; open children keep worktree, browser and voice
-  model and count against limits. Never archive one with unmerged commits, an open PR or running work.
+- **Closing**: after integration and follow-ups, archive (`archive_session` or equivalent) before
+  reusing a slot. Never archive unmerged commits, open PRs or running work.
 - **Replies**: check the stop condition (output file exists, check exit 0, commit SHA), update the plan and
   move on. Follow up only on a concrete defect; after two round-trips fix it in a new child.
 
 ### Model and reasoning
 
-Use the [role table](child-sessions-roles.md#roles-and-preloads) for every child, including
-replacements and shared-checkout subagents. These are hints: explicit user choices, host
-policy and pinned experiment settings take precedence.
+Apply [role hints](child-sessions-roles.md#roles-and-preloads) to children, replacements and
+shared-checkout subagents. User choices, host policy and experiment pins override.
 
 | Model / effort | When | Example host model IDs |
 |---|---|---|
@@ -86,29 +75,22 @@ policy and pinned experiment settings take precedence.
 | small/high | Research, design, implement or judge an assigned slice | `claude-haiku-5.5` or `gpt-6-luna`; `claude-sonnet-5.5` or `gpt-6.2-sol` if needed |
 | small/low | Follow a fixed checklist, scout paths, extract or capture | `claude-haiku-5.5` or `gpt-6-luna` |
 
-Set `create_session`'s `kickoff.model` to an available model ID and `kickoff.reasoning_effort`
-to `high` or `low`, not the combined label. Leave context tier unchanged. For `task` use
-`model` and `reasoning_effort` only when the host permits overrides. If a model is unavailable,
-use a comparable supported model with the required tools and image access; omit unsupported
-options. Keep routing metadata out of blind briefs.
-
-For the three independent Story pitchers, use the two story-planning examples above and Neon.
-Resolve Neon by its actual host-advertised model ID; do not guess an ID. For any unavailable pick,
-use a different available story-planning model when possible. Keep the sessions independent and
-record substitutions or reduced model diversity for the phase 4 gate.
-
-Route by the decision, not the file name. Use the Story architect hint for a band arc pass,
-Slide producer for builds, migrations and remakes, and Rank reviewer for scoring. For unlisted
-work use the cheapest capable model, raising effort before size. Send arc changes back to the planner.
+- `create_session`: set `kickoff.model` to available ID, `kickoff.reasoning_effort` to `high`
+  or `low`. Keep context tier. `task`: override `model` and `reasoning_effort` only if permitted.
+  Unavailable → comparable supported model with required tools/image access. Omit unsupported
+  options. Blind briefs: no routing metadata.
+- Three independent Story pitchers: both planning examples plus Neon (host-advertised ID only).
+  Missing pick → distinct planning model if possible. Log substitutions/diversity loss for phase 4.
+- Band arc → Story architect; builds/migrations/remakes → Slide producer; scoring → Rank reviewer.
+  Other → cheapest capable model; raise effort before size. Arc changes → planner.
 
 ### Preview ports
 
-- Every slide binds a **distinct port** from all other active workers, including the coordinator and
-  verifiers; worktrees share the host's ports.
-- Run `verify/slide.mjs` without a URL: it binds loopback port `0` and closes its own server.
+- Bind **distinct port** per slide across workers, coordinator and verifiers.
+- `verify/slide.mjs`: omit URL for auto-closed loopback port `0`.
 - For a separate preview: `node "$SKILL_DIR/serve.mjs" --port 0` in the worker's checkout (`--room-port 0`
   with `--room`). Never probe-then-release a port, use default 4329, or derive ports from slot numbers.
-- Keep the process handle and exact printed URL (port and deck path) local to that slide; use only that URL.
-- On `EADDRINUSE`, retry with port `0` and read the new URL; never attach to or stop the existing listener.
-  If a host preview cannot bind dynamically, serialize that check.
+- Keep handle and exact printed URL (port and deck path) slide-local. Use only that URL.
+- `EADDRINUSE` → retry port `0`, read new URL. Never attach to or stop existing listener.
+  Fixed host port → serialize check.
 - Stop only your own servers, on success, failure or cancellation.

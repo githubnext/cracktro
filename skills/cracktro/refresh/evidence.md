@@ -8,21 +8,19 @@ description: Add, check, re-pin or mine the cracktro Show evidence excerpts (bun
 Read [Refresh paths and preview](README.md) first (`$SKILL_DIR`, `$DECK_DIR`, host layout). Never read
 `<deck>/deck.js` whole: `grep -n 'evidence:'`, then `view_range`.
 
-Every workflow story and source-backed slide needs a visible evidence trigger when a real public source supports its
-claim. File and generated-item excerpts must be regenerable by `evidence.mjs`.
+Give every publicly sourced workflow story or slide a visible evidence trigger.
+Require `evidence.mjs` regeneration for files and generated items.
 
 ## 1. Rules
 
 **Placement**
 
-- Attach `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome` and `source`) to the
-  flow node representing the source (`aw.agent`, a person or `aw.box`), e.g. `aw.box({ ..., evidence: {...} })`.
-  Clicking the node (dashed halo) opens the panel in context. One excerpt per node, not one per slide.
-- A bundled excerpt alone renders nothing. With no flow, draw the node the claim is about (the workflow's agent, its
-  safe output); otherwise place `CracktroDeck.evidence(cfg)` beside the claim or on the demo step that makes it.
-- Author CSS for a `CracktroDeck.evidence` button must target `.cr-evb`, the runtime-rendered class, not `.evb`.
-- The slide-level `evidence` field (top-right button) is deprecated: it renders but `create` warns. Never add one;
-  move existing ones onto their node when touching the slide.
+- Attach `evidence: { kind, title, file, first, lines, mark, note, href }` (items add `outcome`, `source`) to
+  `aw.agent`, a person or `aw.box`, e.g. `aw.box({ ..., evidence: {...} })`. One excerpt per node;
+  click its dashed halo to open.
+- Without a flow, draw the relevant agent/safe output or put `CracktroDeck.evidence(cfg)` beside the claim
+  or on its demo step. Bundling alone renders nothing. Style `.cr-evb`, not `.evb`.
+- Never add deprecated slide-level `evidence` (top-right button; `create` warns). Migrate to nodes on edit.
 - Captions don't change (no voice rebuild); add `show evidence` to the slide's Keywords in `slides.md`.
 
 **Sources and kinds**
@@ -39,8 +37,7 @@ claim. File and generated-item excerpts must be regenerable by `evidence.mjs`.
   or reindenting.
 - `mark`: 1-4 absolute line numbers carrying the point; `note`: one sentence on what they do.
 
-**Generated items** (preferred when one exists): what a workflow posted that led to an outcome, so the audience sees
-what the agent wrote, not only its prompt. `kind` and `href` (runtime-validated):
+**Generated items**: prefer workflow posts that led to outcomes. Runtime-validated `kind` and `href`:
 
 | `kind` | `href` |
 |---|---|
@@ -64,10 +61,9 @@ what the agent wrote, not only its prompt. `kind` and `href` (runtime-validated)
 1. Fix a commit: `git fetch origin && git rev-parse origin/main`.
 2. Print numbered lines: `git show <sha>:<path> | sed -n '<first>,<last>p' | cat -n`.
 3. Attach the config to its node; copy `lines` exactly (JSON-escape quotes).
-4. If the host keeps an evidence-link test table, add `[heading, title, href]` (item:
-   `[heading, title, itemHref, sourceHref]`) in `deck.js` source order, and set layout `tests:` to its
-   repository-root-relative path so `repin` and `mine --apply` update it. Omit `tests` otherwise; no docs test path is
-   assumed.
+4. Host evidence-link test table? Add `[heading, title, href]` (items:
+   `[heading, title, itemHref, sourceHref]`) in `deck.js` order. Set layout `tests:` to its repo-relative
+   path for `repin` and `mine --apply`; otherwise omit.
 5. Run the check.
 
 ## 3. Check (read-only)
@@ -78,23 +74,19 @@ node "$SKILL_DIR/refresh/evidence.mjs" --json   # raw JSON on stdout; summary on
 node "$SKILL_DIR/refresh/evidence.mjs" check --measurement research/results.json
 ```
 
-- Repeat `--measurement FILE` to include [table snapshots](../data-refresh-live.md#measure-a-results-table) in
-  `check`. Files are explicit, relative to the host root, not discovered by scanning research folders. A changed
-  source commit or row count is `drift`; missing or invalid pins also fail. Regenerate the measurement with the
-  refresh script after reviewing the source change; `repin` only rewrites excerpts.
-- Run from the host checkout. Scans `evidence: {...}` and `CracktroDeck.evidence({...})` in `<deck>/deck.js` and
-  `<deck>/deck/*.js`; never executes deck code. File checks use local git objects, then `gh api` raw contents.
-  A retrieval failure (including authorization errors and ambiguous API 404s) is `unverifiable`, with the cause;
-  it fails the check rather than claiming the file is missing. A file absent from the locally available pinned tree
-  is reported as missing. Generated-item retrieval failures are also `unverifiable`. Authorize `gh` for the source
-  repository or make the pinned commit available locally, then retry.
+- Repeat `--measurement FILE` per [table snapshot](../data-refresh-live.md#measure-a-results-table)
+  (explicit host-relative paths). Changed source commit or row count → `drift`; missing/invalid pins fail.
+  Review changes and regenerate via refresh script; `repin` rewrites only excerpts.
+- From host checkout, scan `evidence: {...}` and `CracktroDeck.evidence({...})` in `<deck>/deck.js` and
+  `<deck>/deck/*.js` without executing code. Check local git objects, then `gh api` raw contents.
+  Only confirmed absence in a local pinned tree means missing. Retrieval failures (including generated
+  items, authorization errors and ambiguous API 404s) fail as `unverifiable` with cause. Authorize `gh`
+  for the source or obtain the pinned commit locally; retry.
   For `CracktroDeck.synth` with an object-literal argument or a simple inline arrow returning a parenthesized object
-  literal (`arg => ({...})`, `(arg) => ({...})` or `() => ({...})`), only a direct `evidence` key in its literal
-  `music` map is treated as a track name. Map values remain in citation discovery, including nested evidence fields
-  and `CracktroDeck.evidence(...)` calls. Other dynamic configs, including block-bodied arrows and computed music
-  maps, are not specially excluded.
-  Similarly, a direct `evidence` key in a literal `bands` or `themes` map inside a literal
-  `CracktroDeck.create({...})` config is a name, not a citation; its value remains subject to citation discovery.
+  literal (`arg => ({...})`, `(arg) => ({...})` or `() => ({...})`), a direct `evidence` key in literal
+  `music` names a track. Likewise for literal `bands` or `themes` in `CracktroDeck.create({...})`.
+  Values still count, including nested evidence fields and `CracktroDeck.evidence(...)` calls.
+  No exceptions for dynamic configs, block-bodied arrows or computed music maps.
 - Results: valid `run`/`diff` → `skipped` (neither verified nor failure); unreadable config (incl. template
   expressions) → `unverifiable` with file, line and reason; failures `invalid-pin`, `invalid-config`, `drift`. It
   reports all and continues; any failure exits 1 (also with `--json`). Empty deck → zero checked. A missing layout is
@@ -161,19 +153,16 @@ Ranking: outcome, then excerpt quality.
 - `--apply` makes the best item the excerpt, keeps the old file excerpt (with its `note`) as `source`, keeps the panel
   title and adds the item link to the `talk.spec.ts` tuple. Picks run in deck order and never reuse an item or
   identical excerpt across slides.
-- Then review every applied excerpt by eye (people, tone, does it carry the claim). Re-run from a clean `deck.js` with
-  `--skip` listing rejected item hrefs, or workflow ids whose slides keep the file excerpt (`--skip dev`: the
-  workflow's purpose changed). Keep the file excerpt where nothing qualifies. Set `note` to one sentence on the
-  outcome.
+- Review every excerpt for people, tone and claim support. From clean `deck.js`, rerun with `--skip`
+  listing rejected hrefs or workflow ids retaining file excerpts (`--skip dev`: purpose changed).
+  Keep file excerpts if nothing qualifies. Summarize outcome in one `note` sentence.
 
 ## 6. Formalize evidence math in Lean
 
-Evidence carrying math (tooltip `math`; a `note` or outcome pill with a rate, share or threshold; a derived figure
-beside the excerpt; a ledger `derived_from` entry) isn't done until proved and reviewed per [lean.md](../lean.md):
-list each formula with its intent quote and code `path:line`, formalize it in the slide's `<slide-id>.lean`, check
-it, run `../lean.md` "Review intent, Lean and code", record the file in the ledger entry's `proof` field, and report
-per formula. Pure counts quoted from a query or item body need no proof. Re-check whenever `repin`, `mine --apply` or
-a data refresh changes a quoted number, baseline or the computing code.
+Prove tooltip `math`, rates/shares/thresholds in `note` or outcome pills, adjacent derived figures and ledger
+`derived_from` entries. Skip pure counts quoted from queries or items. Per formula: quote intent, cite code
+`path:line`, prove in `<slide-id>.lean`, check and report per [lean.md](../lean.md) "Review intent, Lean and code".
+Record file in ledger `proof`. Recheck after `repin`, `mine --apply` or refresh changes numbers, baselines or code.
 
 ## 7. Validation
 

@@ -1,6 +1,6 @@
 # Graph viewer, skins and tests
 
-Part of [graph.md](graph.md). Shared rules live there.
+Shared rules: [graph.md](graph.md).
 
 ## API
 
@@ -23,18 +23,22 @@ Part of [graph.md](graph.md). Shared rules live there.
 
 - Toolbar: zoom −/+, Fit, full screen ⛶, node search (Enter cycles label/id matches, Escape clears), node-count and renderer label. Styled only with `--ui-line`, `--ui-bg`, `--ui-fg`, `--ui-hi`, `--ui-accent`. Fitted views start below it.
   - `controls: false` hides it. Slides hide it by default (the dock zooms, searches and goes full screen); `slide({ controls: true })` restores it.
-- Pointer: drag pans; wheel zooms around the pointer (scroll up = in), including macOS two-finger scroll while hovering with no click or modifier, in SVG and WebGL. Manual zoom interrupts camera animations. Scroll never reaches the deck; scrolling over toolbar/search is untouched. Double-click fits. Click selects a node and its neighbors.
-- A click never captures the pointer; capture starts only when a press moves into a pan, and the pan ends on button-up even outside the page.
-- With nothing selected, focused or hovered, everything draws dimmed/unselected.
+- Drag → pan. Wheel or macOS two-finger hover scroll → pointer zoom (up = in; no modifier/click;
+  both renderers). Interrupt camera animation. Isolate deck scroll; leave toolbar/search scroll alone.
+  Double-click → fit. Click → select node and neighbors.
+- Capture pointer on pan only. Release on button-up even outside page.
+- No selection/focus/hover → dim all.
 - Keys on the focused viewer: `+` / `-` zoom, `0` fit, arrows pan, `[` / `]` cycle the selected node's neighbors (or all nodes), `f` full screen, `/` (full screen) search, Escape clears. Because arrows pan, stepped slides set `stepNav` (dock shows step buttons).
 
 ## Full screen
 
 - `fullscreen: false` removes the button and `f` key.
 - Same framing and step; exits on Escape, `f`, ⛶ or `fullscreen(false)`; leaving the slide or `destroy()` exits first.
-- Slides are transform-scaled (traps `position: fixed`), so the viewer moves into a `.cg-fs` overlay (`role="dialog"`, `aria-modal`) on `<body>` copying the slide's colors, fonts and an opaque background. It requests native full screen and falls back to filling the window.
-- Keys stay inside the overlay (the deck cannot change slides underneath). The toolbar (if shown) moves top-left and drops its search box.
-- Full screen and the `screen` layer use the deck's light/dark theme: every resize re-reads WebGL colors (nodes, edges, palette, label halo); `body.light` gives light toolbar/search chrome. Theme changes while open apply on the next resize.
+- Escape transformed stage: move viewer to `.cg-fs` on `<body>` (`role="dialog"`, `aria-modal`).
+  Copy slide colors/fonts, opaque background. Native full screen → window fill fallback.
+- Trap keys. Move toolbar top-left without search box.
+- Full screen and `screen`: re-read WebGL colors on resize (nodes, edges, palette, label halo).
+  Theme changes apply next resize. `body.light` → light toolbar/search.
 
 ### Full-screen node search
 
@@ -48,11 +52,15 @@ Part of [graph.md](graph.md). Shared rules live there.
 
 - `slide({ bleed: true })`: viewer fills the slide, title floats over it.
 - `inset` (`view` option, or `slide({ inset })` for embeds with their own title): `{ top, bottom }` screen px, or a function of the viewer's client rect. Bands stay drawable; the toolbar moves inside them; fits and stops frame the space between. Full screen ignores insets.
-- `slide({ screen: true })`: while active, the viewer moves to a fixed window-sized `.cg-screen` layer (`data-graph` = slide id, for scrim styling) just under the stage, above the backdrop. Slide content and chrome stay on top; stage and slide pass pointer events through. Leaving puts it back (overviews, print, thumbnails keep the in-slide copy). Outside a deck stage it does nothing.
-- `screen: n`: move to the layer only from story step / tour stop `n` (tour start state = `-1`); stepping back before `n` returns it.
-- `--cg-bg` fills the whole layer. Moves keep the camera continuous (same zoom, graph stays put on screen; `relocate(move)` does this for any viewer you move).
-- First build in the layer: `screen: true` opens fitted to the window; `screen: n` opens on its home view (`view(el, layout, { home })`, a function returning the in-slide box's client rect) so the first frame matches the thumbnail; a later no-focus step glides to fill the window.
-- Resize re-fits only while the camera rests on the home view or a fit; after pan, zoom or a stop it keeps the same part in view.
+- `slide({ screen: true })` → fixed window-sized `.cg-screen` between backdrop and stage
+  (`data-graph` = slide id for scrim CSS). Stage/slide pass pointer events through.
+  Leave → restore in-slide viewer for overviews, print, thumbnails. No stage → no-op.
+- `screen: n` → move from step/stop `n` onward (tour start `-1`). Back before `n` restores.
+- Fill layer with `--cg-bg`. Use `relocate(move)` to preserve camera position and zoom.
+- First build: `screen: true` fits window; `screen: n` matches thumbnail via
+  `view(el, layout, { home })` (`home` returns in-slide client rect).
+  Later unfocused step → glide to window fit.
+- Resize → refit only at home/fit. After pan, zoom or stop, preserve view.
 
 ## Images and icons
 
@@ -74,7 +82,7 @@ skin: { base: "paper", accent: "#c2410c", palette: ["#1d4ed8", "#b91c1c", "#1580
 
 - Keys `bg`, `fg`, `node`, `stroke`, `edge`, `edgeOpacity`, `accent`, `font`, `palette` become CSS custom properties on `.cg` (`--cg-bg`, `--cg-fg`, `--cg-node`, `--cg-stroke`, `--cg-edge`, `--cg-edge-opacity`, `--cg-accent`, `--cg-font`, `--cg-p0`…); both renderers read them, so deck CSS can restyle without JS.
 - Default palette: Okabe-Ito (color-vision-deficiency safe).
-- No card border or rounded frame: `.cg` is a borderless `--cg-bg` fill (only outline: the 2px focus ring). For a framed card, style the slide's container, e.g. `.my-graph { border: 1px solid #3d444d; border-radius: 16px; overflow: hidden; }`.
+- Frame the slide container, not `.cg` (borderless `--cg-bg` fill, 2px focus ring), e.g. `.my-graph { border: 1px solid #3d444d; border-radius: 16px; overflow: hidden; }`.
 
 ## Tests
 

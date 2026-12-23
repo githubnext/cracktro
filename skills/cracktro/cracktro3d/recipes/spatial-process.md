@@ -2,13 +2,12 @@
 
 Choose `3d:spatial-process` when elevation or a fork matters, as with
 [a write sent to separate replicas](../examples/deck/replicas.js).
-Reject for a list of function calls with no meaningful spatial constraints.
+List calls without spatial constraints instead.
 
-**Map and stage.** One parcel is the actor; the lift connects levels and the
-lower track is the obstacle. (1) Establish both tracks. (2) Follow the lift
-on `--reveal-1`. (3) Stop directly over the crossing on `--reveal-2`.
-(4) Deliver on `--reveal-3`. Keep orthographic `[5,9,8]` aimed at the origin
-throughout so clearance and both endpoints stay visible.
+**Map and stage.** Parcel = actor, lift = level change, lower track = obstacle.
+(1) Show both tracks. (2) `--reveal-1` → follow lift.
+(3) `--reveal-2` → stop above crossing. (4) `--reveal-3` → deliver.
+Lock orthographic `[5,9,8]` on origin. Keep clearance and endpoints visible.
 
 **Still and HTML.** Step 3, parcel at the far end, lift still up. “A lift
 raises the parcel above the lower track. It crosses without entering the

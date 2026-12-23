@@ -1,18 +1,15 @@
 # How much space does this take?
 
-Choose `3d:concrete-scale` to translate servers into occupied rack space.
-Reject for the difference between two server counts; use aligned lengths.
+Use `3d:concrete-scale` for occupied rack space; aligned lengths for server counts.
 
-**Map and stage.** One slab = one server, eight = one rack in this example.
-(1) Anchor on the first rack. (2) Accumulate identical units on `--reveal-1`.
-(3) Move from `[-1,2,6]` targeting the first rack to `[3,4,10]` targeting
-the origin on `--reveal-2` so the audience notices the row extends five
-racks beyond the anchor. (4) Resolve with the exact HTML count. Perspective
-communicates the footprint, not a quantitative volume encoding.
+**Map and stage.** One slab per server, eight per rack.
+(1) Anchor first rack. (2) `--reveal-1` → stack identical units.
+(3) `--reveal-2` → move from `[-1,2,6]` (first rack) to `[3,4,10]` (origin)
+to expose five more racks. (4) Give exact HTML count. Perspective shows footprint, not volume.
 
 **Still and HTML.** Step 2, full row on the floor, no ambient marks.
-“48 servers fill six racks. Each rack holds eight servers.” Avoid unrelated
-anchors, scaling individual servers or clipping the last rack in the still.
+“48 servers fill six racks. Each rack holds eight servers.” No unrelated
+anchors, per-server scaling or clipped racks.
 
 ## Dossier and slide metadata
 

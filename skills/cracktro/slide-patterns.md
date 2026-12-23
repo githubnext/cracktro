@@ -1,9 +1,8 @@
 # Slide patterns: layouts that work
 
-Router for designing a new slide or reworking a weak one. Pick the archetype that fits the message, study a
-reference slide, then reuse the technique, never the content (`content-rules.md`).
-Run `storytelling.md` first for a workflow slide: its thesis, beats and selected concept choose the archetype.
-Load only what the task needs:
+For workflow slides run `storytelling.md` first. Match the archetype to the
+thesis, beats and selected concept. Reuse reference techniques, never content
+(`content-rules.md`). Load only what you need:
 
 | You need | Load |
 |---|---|
@@ -35,11 +34,11 @@ Reference slides, prefixes and helpers named in these files come from the **gh-a
 
 ## What every strong slide shares
 
-- **One message, one visual.** The heading states the takeaway; one board, diagram or chart proves it. Support with one sentence or a short fact list, never a paragraph wall.
-- **The artefact is on screen.** Real-looking YAML, Markdown, terminals, PRs, issues and diffs, not boxes labelled "workflow".
-- **Motion carries meaning.** A moving dot is a hand-off, a lit node is "active now", a dimmed line is "not this step", a strike-out is "rejected". Nothing moves for decoration.
-- **Stepped, then looping.** Presenter steps (→/Space) carry the argument; an idle loop keeps a parked slide alive. `enter(dir)` resets everything; `dir < 0` lands on the last step.
-- **One step per state.** When boxes show the same thing changing (queued → running → complete), show the first state on entry and update one box in place per advance; Back restores the previous state. Use `onNext`, `onPrev` and `steps()` (`mechanics-steps.md`), not a timer. Keep boxes side by side only for a direct comparison.
+- **One message, one visual.** Heading → takeaway. Board, diagram or chart → proof. Support: one sentence or short fact list.
+- **Show artefact.** Real-looking YAML, Markdown, terminals, PRs, issues and diffs, not "workflow" boxes.
+- **Encode motion.** Moving dot → hand-off; lit node → active now; dim line → not this step; strike-out → rejected. No decoration-only motion.
+- **Step, then loop.** Argument → presenter steps (→/Space); parked slide → idle loop. Reset all on `enter(dir)`; `dir < 0` → last step.
+- **One step per state.** Show initial state on entry. Update same box (queued → running → complete); Back restores prior state. Use `onNext`, `onPrev`, `steps()` (`mechanics-steps.md`), never timers. Side by side only for comparison.
 - **Honest labels.** Data visualizations carry a mono `SYNTHETIC · …` or `MEASURED · snapshot …` caption or tag; conceptual diagrams and flows need none. A flow node carrying `evidence` opens the real file it represents (`refresh/evidence.md`).
 - **Legible labels.** Text cards use an opaque `var(--surface)` (tints mix into it, never `transparent`); never put `opacity` below 1 on a text box. SVG labels crossing marks get an opaque surface or a 4–6px `--surface` stroke halo.
 - **Fixed geometry** on the 1920×1080 stage: titles from `left: 110px; top: 80px` (gh-aw `.slide-head`), content between ~`top: 300px` and ~`960px`, captions near `top: 972–1006px`, `110px` side margins.

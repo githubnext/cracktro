@@ -1,8 +1,8 @@
 # Regression: will the fit generalize?
 
-Config for `CracktroSim.regression(config)`; spread into `CracktroSim.create` or `attach` with
-`seed: 42`; after `ready`, one step per fit. Synthetic builds predict CI minutes from two test
-counts; for simple regression drop `integration` from `predictors` and `predict`.
+Spread `CracktroSim.regression(config)` into `CracktroSim.create` or `attach` with
+`seed: 42`. Await `ready`; step once per fit. Predict synthetic CI minutes from two
+test counts; drop `integration` from `predictors` and `predict` for simple regression.
 
 ```json
 {
@@ -81,13 +81,12 @@ numeric `Dataset` columns.
 
 - 1–8 distinct predictors (not the response or `(intercept)`), ≤ 512 rows, more training rows than
   coefficients, `ridge` in `[0, 1000000]`; shared dataset limits apply.
-- Constant training columns (including a single-class outcome) fail explicitly; splits are not
-  stratified.
-- Cholesky solves on standardized normal equations, not rank-revealing SVD: ill-conditioned designs
-  lose precision. Singular pivots, non-finite results or nonconvergence fail instead of returning a
-  partial fit. Consider ridge for separation or collinearity.
-- Logistic Newton steps cap the largest training logit change at 1 and require an undamped change
-  below `1e-9` within 64 iterations. ≤ 4 checkpoints.
+- Unstratified splits. Constant training columns (including single-class outcome) → error.
+- Cholesky on standardized normal equations, not rank-revealing SVD. Ill-conditioning
+  costs precision. Singular pivots, nonfinite results or nonconvergence → error, no partial fit.
+  Separation/collinearity → consider ridge.
+- Logistic Newton: cap training logit change at 1. Require undamped change below `1e-9`
+  within 64 iterations. ≤ 4 checkpoints.
 
 The [NIST residual guide](https://www.itl.nist.gov/div898/handbook/pri/section2/pri24.htm)
 and [Penn State STAT 501](https://online.stat.psu.edu/stat501/Lesson11)

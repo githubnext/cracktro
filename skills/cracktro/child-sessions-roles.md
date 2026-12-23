@@ -2,14 +2,10 @@
 
 ## Roles and preloads
 
-- Every child gets its brief inline and uses the same skill release.
-- **Slide producer and Rank reviewer start directly at their row**, not at `SKILL.md`, the child-session guides
-  or the coordinator's reading list. Other roles read `SKILL.md` once, then their row.
-- Do not reread auto-loaded instructions. `§` means read just that section (locate headings, then
-  `view_range`). Follow a reference only to answer a specific open question.
-
-Coordinator: resolve the [model / effort](child-sessions-coordinate.md#model-and-reasoning)
-column at dispatch, not as an extra child preload.
+- Brief inline; use one skill release. Coordinator resolves [model / effort](child-sessions-coordinate.md#model-and-reasoning) at dispatch.
+- **Slide producer and Rank reviewer start directly at their row**. Others read `SKILL.md` once first unless exempt below.
+- Skip auto-loaded instructions. `§`: locate heading and read only that section (`view_range`).
+  Follow links only for specific questions.
 
 | Role | Phase | Preload | Inputs | Writes, then stops | Model / effort |
 |---|---|---|---|---|---|
@@ -43,33 +39,28 @@ column at dispatch, not as an extra child preload.
   pipeline role, not AW cluster. Preload `github-actions.md`; drop `gh-aw-data.md`, `gh-aw-experiments.md`,
   `workflow-prompts.md`. Story architect uses the Actions arc (`github-actions.md` §Story strategies for
   Actions); no campaign, experiment or AW-proposal slide unless asked.
-- **Calibration anchors**: none on a deck's first build (say so; reviewers use the rubric alone). Later, name
-  three [calibration slides](story-rank.md#rubric-03-each).
-- **Small deck** (fewer than about 12 AWs): Intent and Evidence may combine per batch. Still run the
-  independent story pitch pass. Never combine research with slide production; Editor and Rank
-  reviewers are always fresh.
-- **Theme designer** is always a dedicated browser child with web access (landing page, docs, brand pages). It
-  researches the repository's visual identity itself and never reuses the starter's green grid look
-  (`default-deck-theme.md`).
-- **Cited work:** researchers must inspect authoritative sources, reuse or register verified
-  [CSL records](bibliography.md), and map each to slide ids, roles and limitations. Assign
-  one writer per new record. Producers own uses in their Markdown, not generated metadata.
-- **Research batches**: by cluster or about five AWs; deliver relevant `raw/` cache entries and coordinate
-  queries so children do not repeat cached work.
-- **Slide producer**: one per slide. Owns its `deck/<id>.js` (single-file deck: its block and slide CSS in
-  `deck.js`) and its `<slides>` section. Never edits shared shell, `index.html`, other slides or Rank fields,
-  or commits `captions.js`. A needed shared helper is defined locally and named in the reply; the coordinator
-  decides on promotion. A remake never deletes or edits the hero/title slide or band-title slides.
-- **Slide migration** (`update.md` §6.1): a Slide producer with a `Migration` brief, one per affected
-  slide, even for a one-line API rename. Inline its release-migration rows (API, migration, verify)
-  in `<Slide: ...>`. The coordinator never applies slide migrations itself.
+- **Calibration anchors**: first build → disclose none, rubric only. Later → name three
+  [calibration slides](story-rank.md#rubric-03-each).
+- **Small deck** (<~12 AWs): may combine Intent + Evidence per batch. Keep independent pitches.
+  Separate research from production. Always fresh Editor and Rank reviewers.
+- **Theme designer**: dedicated browser child. Research landing page, docs and brand pages
+  independently; never reuse starter green grid (`default-deck-theme.md`).
+- **Cited work:** researchers inspect authoritative sources, reuse/register verified
+  [CSL records](bibliography.md), map slide ids, roles and limits. One writer per new record.
+  Producers own Markdown uses, not generated metadata.
+- **Research batches**: cluster or ~5 AWs. Deliver relevant `raw/` entries; coordinate queries, avoid repeats.
+- **Slide producer**: one per slide. Own `deck/<id>.js` (or block and CSS in `deck.js`) and
+  `<slides>` section only. No shared shell, `index.html`, other slides, Rank edits or `captions.js`
+  commits. Define helpers locally; report names for coordinator promotion. Remakes preserve hero
+  and band titles unchanged.
+- **Slide migration** (`update.md` §6.1): one producer per affected slide, even one-line renames.
+  `Migration` brief → inline API, migration and verify rows in `<Slide: ...>`. Never coordinator.
 - Before the next batch, commit regenerated captions, archive integrated producers and refresh
   source ranges, neighbours and the visualization inventory from the merged deck.
 
 ## Brief template
 
-Inline the brief (≤30 lines before inputs). Omit unused fields. Deliver larger inputs;
-never substitute a parent path.
+Inline ≤30 lines before inputs. Omit unused fields. Deliver larger inputs, never parent paths.
 
 For Rank reviewers, use only this template:
 
@@ -132,8 +123,7 @@ flowchart LR
   N2 -->|"75 to below 80, fix names at most two criteria, no prior targeted fix"| T[Targeted fix] --> M
 ```
 
-The coordinator merges after the theme, synth, shell and each producer; runs Editors, Rank runner and Rank
-reviewers on the merged branch; sends change requests and slides below 80 to new producer children
-(`story-rank-remake.md`
- Remaking the selected slides; an eligible near miss gets one targeted fix per §Near misses, any
-other slide below 80 a full remake); then runs the Verifier and prepares the PR itself.
+Coordinator: merge theme → synth → shell → each producer. Run Editors, Rank runner and reviewers
+on merged branch. Change requests and slides below 80 → new producers (`story-rank-remake.md`
+§Remaking the selected slides). Eligible near miss → one targeted fix (§Near misses); other
+below 80 → full remake. Run Verifier; prepare PR yourself.

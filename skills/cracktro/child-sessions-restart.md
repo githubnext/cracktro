@@ -2,13 +2,11 @@
 
 ## Checkpoint and restart
 
-At a requested checkpoint, record a portable handoff in an authorized draft update or in user-visible
-output the user can preserve, never only in the transcript, ignored `.cracktro-work/` files or the branch
-name. Do not push automatically.
+Checkpoint requested → portable handoff via authorized draft update or saveable output.
+Never transcript, ignored `.cracktro-work/` files or branch name alone. No automatic push.
 
-- Record `lastIntegratedRevision` only after the coordinator integrated the completed ownership set, and
-  `lastPushedRevision` only after confirming that exact commit was pushed. Keep uncommitted work separate
-  from both.
+- Set `lastIntegratedRevision` only after integrating the completed ownership set;
+  `lastPushedRevision` only after confirming that exact push. Exclude uncommitted work from both.
 
 ```json
 {
@@ -30,28 +28,19 @@ name. Do not push automatically.
 }
 ```
 
-- `plannedSlides` comes from the explicit plan, not the slides currently loaded.
-- Parallel work: `activeSlide` is the next ID to integrate; list every in-flight ID and its work in
-  `unfinished`.
-- Record per-slide checks with their exact commit SHA; a pass from another revision is not current.
-- `partialSave` describes whether the checkpoint record itself is incomplete; an explicit partial save
-  cannot claim any slide verified.
-- Scratch and raw evidence stay out of Git.
+- `plannedSlides` ← explicit plan, not loaded slides.
+- Parallel: `activeSlide` ← next integration ID; `unfinished` ← all in-flight IDs and work.
+- Per-slide checks: exact SHA only. Incomplete checkpoint → `partialSave: true`, no verified slides.
+- Never commit scratch or raw evidence.
 
-On restart, reconcile the handoff against the checkout first; never infer recovery from the draft branch or an
-earlier check. Save the JSON locally and run:
+Restart → save JSON locally, reconcile checkout first. Never trust draft branch or earlier checks alone:
 
 ```bash
 node <skill-dir>/story/handoff.mjs --handoff <handoff.json>
 ```
 
-It is read-only and repeatable (never appends registrations or Reading sections). It compares planned IDs with
-canonical `slides.md`, per-slide source files, `index.html` registrations and required Reading equivalents, and
-reports whether the checkout matches the integrated revision, whether that revision is confirmed pushed, and
-whether uncommitted changes are invisible to a fresh checkout. A single-file deck needs manual inspection for
-per-slide status.
-
-Route by status:
+Read-only: compare plan to `slides.md`, modules, `index.html` registrations and required Reading.
+Check integrated SHA, push status and local edits. Single-file decks → inspect manually per slide.
 
 | Status | Meaning | Action |
 |---|---|---|
@@ -60,7 +49,5 @@ Route by status:
 | `integrated-but-unverified` | section, implementation, registration and Reading present; no current pass | re-run the owed checks |
 | `integrated-and-verified` | all present, handoff not partial, checkout clean at the integrated SHA, captions current, pass recorded for that SHA | proceed |
 
-Example: A verified, B registered with code but missing Reading, C planned only → keep A, send B's Reading
-work to one producer, integrate, re-run reconciliation and checks, then start C. If the draft is older than
-the integrated revision, report the mismatch and missing work as-is; never claim local edits were recovered.
-Always distinguish local-only changes from what the last confirmed pushed revision exposes.
+After integration rerun reconciliation and checks before new work. Report stale drafts and missing work;
+distinguish local-only changes from the last confirmed push. Never claim recovery of local edits.

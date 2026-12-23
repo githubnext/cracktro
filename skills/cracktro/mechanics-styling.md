@@ -4,8 +4,8 @@ Part of [Cracktro deck mechanics](mechanics.md).
 
 ## Agentic source highlighting
 
-Cracktro ships no syntax highlighter: you colour code by writing ANSI SGR
-escapes into the text and render it with `CracktroDeck.ansi`:
+Write ANSI SGR escapes into code and render with `CracktroDeck.ansi`;
+there's no built-in syntax highlighter:
 
 ```js
 const R = "\x1b[0m", K = "\x1b[38;5;203m", S = "\x1b[32m", C = "\x1b[2;3m";
@@ -64,14 +64,12 @@ exhaustive list or a styling API):
 
 ## Legible text surfaces
 
-- Any text container with a border, tint or rounded corners needs an opaque
-  background. Use `var(--surface)` or mix the tint into it with
-  `color-mix(in srgb, var(--accent) 10%, var(--surface))`; never mix a tint
-  with `transparent`.
-- Keep `opacity: 1` on boxes containing text. To dim a card, change its
-  background or dim individual children; keep dimmed text at opacity `0.65`
-  or higher and check contrast.
-- SVG labels crossing lines, bars or areas need a halo:
+- Bordered, tinted or rounded text container → opaque `var(--surface)` or
+  `color-mix(in srgb, var(--accent) 10%, var(--surface))`. Never tint
+  `transparent`.
+- Text boxes → `opacity: 1`. Dim background or individual children only;
+  text opacity ≥ `0.65`. Check contrast.
+- SVG labels crossing lines, bars or areas → halo:
   `paint-order: stroke; stroke: var(--surface); stroke-width: 4–6px;
   stroke-linejoin: round`. Mix SVG fills behind labels into `--surface`
   instead of lowering `fill-opacity`.
