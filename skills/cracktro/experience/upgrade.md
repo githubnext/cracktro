@@ -9,7 +9,9 @@ and verification. Use a release whose `engine/runtime.d.ts` declares
 
 In the assigned slide, find `loop`, `graph`, `ambientInputs`, `ambient`,
 `CracktroSim.attach`, `scene3D`, `shader` and manually chained hooks.
-Check `deck.js` for `loopFor`, `synth` and `soundtrack.slides[id]`. Record
+Check `deck.js` for `loopFor`, `synth` and `soundtrack.slides[id]`. A kit
+helper named `graph()` may draw SVG or chart axes. Move a slide's animation
+graph (`operators`), not the diagram helper. Record
 the ID, step sequence, timing, model settings, mute policy and expected
 still. Capture the same intervention before and after.
 
@@ -74,6 +76,9 @@ A binding can live beside `id` even when `build()` supplies the value.
 [Odyssey](../../../demos/odyssey/deck/radio-shadow.js) reads `--bandwidth`
 from `rates[slide.steps()[0]]`. Check all three steps (120, 40, 120):
 only the local voice dips; the band continues. Endpoints alone miss it.
+For two independent switches, try all four combinations. In
+[Tokengeist](../../../demos/tokengeist/deck/trace-lab.js), depth 3 at
+cutoff 0.85 isolates the budget cap, a state the scripted steps skip.
 
 Keep computed aggregates on the slide when the model does not publish a
 single scalar. Only `from` signals conflict with `ambientInputs`, not `sim`:
@@ -135,6 +140,8 @@ together; never hand-edit generated engine copies.
 
 Compare normal motion, Q, back/forward, re-entry, no WebGL and cold capture.
 Check score off at load, M opt-in, mute and `controller.soundState().score`.
+If the score exists but stays silent, check `scoreBlockedBySkin` in that
+same state. Preserve any existing opt-in skin override, not just the synth.
 Confirm the same model outcome and no stale CSS, sound, workers or canvases
 after leaving. [Runnable example](examples/deck.js) · [API](../experience.md).
 
