@@ -10834,9 +10834,12 @@
       const hit = fzHits[i];
       if (!hit) return;
       fz.close();
-      // a jump is a step in the browser history, so Back returns to the slide you searched from
-      if (!EMBED && !redT && !rebuilding && hit.r.n !== cur) history.pushState(null, "", location.href);
-      go(hit.r.n);
+      jumpTo(hit.r.n);
+    }
+    // a jump from search or the slide map is a step in the browser history, so Back returns to the slide you left
+    function jumpTo(n) {
+      if (!EMBED && !redT && !rebuilding && n !== cur) history.pushState(null, "", location.href);
+      go(n);
     }
     function openSearch() {
       if (fz.open) return;
@@ -10937,7 +10940,7 @@
           tmrBtn("+1 min", "ArrowUp", "One minute more (↑ or →)", () => tmrAdd(1)),
           tmrTickBtn
         ),
-        h("p", { class: "tmr-hint" }, "↑ ↓ or the wheel: a minute more or less · Space: pause · R: restart · T: tick · Esc: close")
+        h("p", { class: "tmr-hint" }, "↑ → or the wheel up: a minute more · ↓ ← or down: less · Space: pause · R: restart · T: tick · Esc: close")
       )
     );
     document.body.append(tmr);
@@ -12376,7 +12379,7 @@
                     type: "button",
                     "aria-label": destination,
                     title: `${destination} (arrows to move, Enter)`,
-                    onclick: () => (smpDesign ? smpPick([n], !smpSel.has(n)) : (smp.close(), go(n))),
+                    onclick: () => (smpDesign ? smpPick([n], !smpSel.has(n)) : (smp.close(), jumpTo(n))),
                   },
                   h("b", {}, String(n + 1).padStart(2, "0"), s.kids ? h("i", { title: `${s.kids.length} examples below` }, `↓${s.kids.length}`) : null),
                   h("span", {}, label(s) || rowName(r.group), works ? ` [${works}]` : "")
