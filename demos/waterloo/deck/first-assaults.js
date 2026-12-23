@@ -4,6 +4,7 @@ window.CracktroDeck.slide({
   build({ C, diorama, terrain, landmarks, ground, grid, places, smooth, mix, hash }) {
     const { allies } = window.WaterlooScenes;
     const NORTH = Math.PI, EAST = Math.PI / 2;
+    const commandX = 1.25, commandZ = 15.5;
     const block = (x, z, w, d, yaw = NORTH, gx = .46, gz = .54) => [...grid(x, z, w, d, gx, gz, yaw)].map(([px, pz, r, i]) => ({ x: px, z: pz, dx: px - x, dz: pz - z, r, i, yaw }));
 
     // Reille's wing: each block leaves the ridge a little later than the last and never comes back.
@@ -41,7 +42,7 @@ window.CracktroDeck.slide({
         { when: "Around 11:30", time: "11:30", march: .5, cam: { p: [-18.4, 14.5, 21], t: [-13.4, 0, 3.3], f: 39 },
           say: "Hougoumont, a walled farm, is only a distraction. Yet it swallows more and more men.",
           alt: "Five blocks of French infantry leave the ridge one after another and end up around the walls of Hougoumont. Red soldiers fire from inside." },
-        { when: "About 13:15", time: "13:15", march: .62, cam: { p: [-1.5, 8.4, 24], t: [30, 1.2, -2], f: 34 },
+        { when: "About 13:15", time: "13:15", march: .62, cam: { p: [-10, 7.6, 28], t: [25, -1.3, 0], f: 34 },
           drums: "alarm", say: "A dark smudge appears in the east. You hope for Grouchy, your own marshal. They are Prussians.",
           alt: "A gold-edged tricolour on a riderless white horse marks your command position. Far to the east, at the edge of the field, a dark mass with yellow flags has appeared." },
         { when: "About 13:30", time: "13:30", march: .66, badges: ["exhausts", "blinds"], cam: { p: [1.8, 15.5, 22.5], t: [8.6, .8, -4.6], f: 40 },
@@ -59,7 +60,7 @@ window.CracktroDeck.slide({
         { at: [0, 1], text: "Hougoumont", cls: "plain", pos: [HX, 4.2, HZ] }, { at: [0, 0], text: "La Haye Sainte", cls: "plain", pos: [3.4, 3.2, -3.4] },
         { at: [3, 3], text: "La Haye Sainte", cls: "plain", pos: [.4, 3.8, -3.6] },
         { at: [1, 1], text: "Your left wing", cls: "fr", pos: [-10.6, 3.6, 8.2] },
-        { at: [2, 2], text: "Prussians", cls: "pr", pos: [44, 5.4, -2] }, { at: [2, 2], text: "You", cls: "fr", pos: [6.4, 7, 15.6] },
+        { at: [2, 2], text: "Prussians", cls: "pr", pos: [44, 5.4, -2] }, { at: [2, 2], text: "You", cls: "fr", pos: [commandX, 6.9, commandZ] },
         { at: [3, 3], text: "D'Erlon's columns", cls: "fr", pos: [11, 3.6, .4] },
         { at: [4, 4], text: "British foot soldiers", cls: "al", pos: [7.4, 5.2, -9.4] }, { at: [4, 4], text: "British cavalry", cls: "al", pos: [12.4, 4.4, -4] },
         { at: [5, 5], text: "British cavalry", cls: "al", pos: [10.6, 3.4, 4.6] }, { at: [5, 5], text: "French lancers", cls: "fr", pos: [-.6, 4.4, 7] },
@@ -104,7 +105,8 @@ window.CracktroDeck.slide({
           for (const m of r.men) army.soldier(m.x, ground(m.x, m.z), m.z, NORTH, { army: "french", scale: 1, lod: 0 });
           army.flag(r.x - 2.2, ground(r.x, r.z), r.z + 1, 0, "french", 1);
         }
-        army.mountedEmperor(6.4, ground(6.4, 15.6), 15.6, mix(NORTH, EAST * 1.12, smooth(k(2, 0, .5)) * (1 - smooth(k.shot(3)))), { scale: 1.5 + smooth(k.shot(2)) * .6 * (1 - k.shot(3)) });
+        const heading = mix(NORTH, EAST * .91, smooth(k(2, 0, .5)) * (1 - smooth(k.shot(3))));
+        army.mountedEmperor(commandX, ground(commandX, commandZ), commandZ, heading, { scale: 1.65 });
 
         // The hidden army. It stays behind the crest except for one line.
         for (const [x, z] of behind) army.soldier(x, ground(x, z), z, 0, { army: "allied", scale: 1, lod: 0 });
