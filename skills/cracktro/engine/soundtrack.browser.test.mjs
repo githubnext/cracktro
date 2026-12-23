@@ -18,10 +18,10 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
   const url = `http://127.0.0.1:${server.address().port}/study`;
   await page.route("**/study*", route => route.fulfill({ contentType: "text/html",
-    body: '<!doctype html><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script>' }));
-  async function open(query = "") {
+    body: '<!doctype html><meta charset="utf-8"><link rel="icon" href="/starter/favicon.svg"><body><script src="/engine/runtime.js"></script>' }));
+  async function open(query = "", scoreButton = false) {
     await page.goto(url + query);
-    await page.evaluate(() => {
+    await page.evaluate(scoreButton => {
       const { create, synth, h } = CracktroDeck;
       const el = h("section", { class: "slide" }, h("h1", {}, "Hold"));
       window.starts = [];
@@ -46,23 +46,29 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
         return { soundtrack: { bands: { dark: { bed: { instrument: "pad", notes: [50] } } },
           slides: { one: { rise: { instrument: "pluck", notes: [60], cue: { row: 60 } } } } } };
       });
-      window.controller = create({ sound, voice: { slides: { one: ["", 1] } }, slides: [
+      window.controller = create({ sound, scoreButton, voice: { slides: { one: ["", 1] } }, slides: [
         { id: "one", group: "dark", el, loop: 100, ambient: { targets: { core: "breathe" } } },
         { id: "two", group: "dark", el: h("section", { class: "slide" }, h("h1", {}, "Next")) },
       ] });
-    });
+    }, scoreButton);
   }
-  await open("?embed=1#one");
+  const button = page.getByRole("button", { name: "Score", exact: true });
+  await open("?embed=1#one", true);
+  assert.equal(await button.count(), 0);
   await page.keyboard.press("m");
   assert.equal(await page.evaluate(() => kit.ac), null);
-  await open("?diagnose");
+  await open("?diagnose", true);
+  assert.equal(await button.count(), 0);
   await page.keyboard.press("m");
   assert.equal(await page.evaluate(() => kit.ac), null);
-  await open();
+  await open("", true);
   await page.waitForFunction(() => window.CracktroSoundtrack && controller.state().settled);
   await page.evaluate(() => controller.capture("one", { image: false }));
   assert.equal(await page.evaluate(() => kit.ac), null);
-  await page.keyboard.press("m");
+  assert.equal(await button.getAttribute("aria-pressed"), "false");
+  await button.click();
+  assert.equal(await button.textContent(), "Score on · M");
+  assert.equal(await page.locator(".cr-snd").getAttribute("aria-pressed"), "true");
   await page.waitForFunction(() => starts.length >= 2);
   await page.keyboard.press("v");
   await page.waitForFunction(() => window.clip && targets.includes(.025 * .12));
@@ -73,8 +79,11 @@ test("soundtrack: silent capture, explicit activation, live worker and offline m
   await page.evaluate(() => controller.go("two"));
   await page.waitForFunction(() => controller.current() === 1);
   await page.keyboard.press("m");
+  assert.equal(await button.getAttribute("aria-pressed"), "false");
+  assert.equal(await button.textContent(), "Score off · M");
   assert.equal(await page.evaluate(() => starts.length), 2);
   await open();
+  assert.equal(await button.count(), 0);
   await page.waitForFunction(() => window.CracktroSoundtrack);
   const stats = await page.evaluate(async () => {
     const offline = new OfflineAudioContext(2, 48000 * 3, 48000);

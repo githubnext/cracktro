@@ -877,6 +877,8 @@ declare namespace CracktroDeck {
     loader?: false | Loader;
     last?: string | null;
     sound?: Sound;
+    /** Show a labelled `.cr-score-button` alongside the dock toggle for an adaptive soundtrack. Does not enable playback. */
+    scoreButton?: boolean;
     /** Milliseconds each slide stays up in kiosk mode (K) after its in-slide steps, which kiosk plays one every quarter interval; default 15000, minimum 1000. */
     kioskInterval?: number;
     /** Milliseconds between automatic in-slide steps: a slide left alone plays its next `onNext` step on its own (after any `remaining()` autoplay) until its last step, never changing slide; the first manual step or pointer press within the slide stops it until the slide is entered again. Default 10000, minimum 500; `0` or `false` turns it off. An `autostep=<ms>` URL parameter overrides it; under automation (`navigator.webdriver`) it is off unless that parameter is set. Kiosk and embed modes keep their own stepping. */

@@ -1,5 +1,6 @@
 (() => {
   const css = `
+    .cr-score-button { border-color: #ffd47b; background: #201b32; color: #fbf6ed; }
     .slide.gan {
       --gan-bg: #100e1d; --gan-panel: #201b32; --gan-ink: #fbf6ed; --gan-muted: #c1b6d5;
       --gan-data: #78ebba; --gan-model: #ff9a9f; --gan-gold: #ffd47b; --gan-rule: #605370;
@@ -81,6 +82,7 @@
     height: 1080,
     scheme: "dark",
     sound,
+    scoreButton: true,
     css,
     autoStep: false,
     themes: { intro: theme, game: theme, limits: theme, evidence: theme },
@@ -97,21 +99,4 @@
         h("div", { class: "gan-stage" }, content), h("div", { class: "gan-foot" }, footer)),
     }),
   });
-  if (scored) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "gan-music cracktro-stage-only";
-    button.style.cssText = "position:fixed;right:16px;top:16px;z-index:20;padding:8px 14px;border:2px solid #ffd47b;"
-      + "border-radius:8px;background:#201b32;color:#fbf6ed;font:700 15px/1.2 system-ui,sans-serif;cursor:pointer";
-    const paint = () => {
-      const state = window.CracktroDeck.deck().soundState();
-      button.hidden = !state.available;
-      button.setAttribute("aria-pressed", String(state.on));
-      button.textContent = state.on ? "Score on · M" : "Score off · M";
-    };
-    button.addEventListener("click", () => window.CracktroDeck.deck().sound());
-    addEventListener("cracktro:sound", paint);
-    document.body.append(button);
-    paint();
-  }
 })();
