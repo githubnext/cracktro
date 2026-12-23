@@ -81,14 +81,19 @@ panels; an empty notes container does not displace them.
   `infantry: true`. Reduced motion and **Q** leave their poses still. The horses trot in diagonal
   pairs as they travel. `scenes.js` sets up shared formations, and `stage.js`
   handles the march clock, field notes and stepped camera.
+- Chapter screens show numbered stops. Hover over a stop to preview its heading,
+  or select it to jump there. The biography and drum scenes have expandable
+  background notes.
 - [`whats-in-the-cask`](deck/whats-in-the-cask.js) compares campaign rations
-  with one soldier's memory of Waterloo.
+  before a cannonball pierces the British cask.
 - [`one-french-gun`](deck/one-french-gun.js) shows a French crew between
   shots at full slide resolution so the wheels and recoil tracks stay sharp.
 - The battlefield signals sequence starts at [`rally-to-the-flag`](deck/rally-to-the-flag.js).
   Cannon smoke hides a flag, drums signal an attack and a courier carries a written order.
-- [`hour-by-hour`](deck/hour-by-hour.js) uses the history widget to lay the
-  whole day on one clock.
+- [`two-battles-at-once`](deck/two-battles-at-once.js) leaves the depleted
+  reserve in view while you compare two possible starting times.
+- [`hour-by-hour`](deck/hour-by-hour.js) follows the clock, then shows all
+  ten events in order. The final overview spaces events evenly, not by duration.
 - [`La Butte du Lion`](deck/la-butte-du-lion.js) shows the low ridge of 1815
   before workers carry baskets of soil uphill and shovel it into place.
   A steady drum gives way to a slow tribute

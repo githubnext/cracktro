@@ -430,6 +430,30 @@ test("Waterloo's voxel scenes, accessible title and soundtrack", async t => {
           return values;
         }, sourceOnly);
         fallbacks.push(...remaining.map(text => `${slide.id}/${step}: ${text}`));
+        if (slide.id === "year-without-summer" && step === 4) {
+          const chart = page.locator(".slide.active .summer");
+          const head = await page.locator(".slide.active .wl-head").boundingBox();
+          assert.ok((await chart.boundingBox()).y >= head.y + head.height);
+          assert.match(await chart.textContent(), /1816: −1,64 °C/);
+          assert.doesNotMatch(await chart.textContent(), /average/);
+        }
+        if (slide.id === "two-battles-at-once" && step === 4) {
+          const button = page.locator(".slide.active .prussian-hours button");
+          const time = page.locator(".slide.active .wl-time");
+          const held = await time.textContent();
+          await button.click();
+          assert.equal(await page.locator(".slide.active #prussian-comparison section:visible").count(), 2);
+          assert.equal(await time.textContent(), held);
+          await button.click();
+          assert.equal(await button.getAttribute("aria-expanded"), "false");
+        }
+        if (slide.id === "hour-by-hour" && step === slide.steps) {
+          const cards = await page.locator(".slide.active .hs-card").evaluateAll(nodes => nodes.map(node => {
+            const { left, right } = node.getBoundingClientRect();
+            return left >= 0 && right <= innerWidth && node.scrollHeight <= node.clientHeight + 1;
+          }));
+          assert.deepEqual(cards, Array(10).fill(true));
+        }
         if (slide.id === "theories" && step === 4) {
           assert.deepEqual(await page.locator(".slide.active .theory-verdict").allTextContents(),
             ["FAUX", "FAUX", "NON ÉTABLI", "ÉTAYÉ"]);

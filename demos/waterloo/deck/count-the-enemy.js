@@ -5,10 +5,10 @@ window.CracktroDeck.slide({
     .wl-count-the-enemy .wl-head h2 { font-size: 84px; }
     .wl-count-the-enemy .wl-kicker { margin-bottom: 16px; }
   `,
-  build({ h, diorama, terrain, landmarks, guess }) {
+  build({ h, diorama, terrain, landmarks, guess, count }) {
     const { FRONT, emperor, visibleLine } = window.WaterlooScenes;
     const options = [2000, 20000, 60000];
-    const buttons = options.map(value => h("button", { type: "button", "aria-pressed": "false" }, window.CracktroMeasurements.format({ value: value })));
+    const buttons = options.map(value => h("button", { type: "button", "aria-pressed": "false" }, count(value)));
     const show = () => buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(guess.value === options[i])));
     buttons.forEach((button, i) => button.addEventListener("click", () => { guess.value = options[i]; show(); }));
     const controls = h("div", { class: "wl-controls", role: "group", "aria-label": "Your guess" }, h("span", {}, "Your guess:"), buttons);
@@ -19,7 +19,7 @@ window.CracktroDeck.slide({
       controls: [controls],
       beats: [
         { time: "11:30", march: .5, light: "noon", cam: FRONT, say: "You are Napoleon. This is everything you can see." },
-        { time: "11:30", march: .5, cam: { p: [.9, 5.9, 21], t: [.4, 3.2, -8], f: 24 }, say: "Remember your guess. Napoleon had to decide with no more to go on." },
+        { time: "11:30", march: .5, cam: { p: [.9, 5.9, 21], t: [.4, 3.2, -8], f: 24 }, say: "Keep your guess. We’ll come back to this ridge." },
       ],
       onBeat() { show(); },
       statics({ ground }) { terrain(ground, { wet: .35 }); landmarks(ground, { alliance: false }); },
