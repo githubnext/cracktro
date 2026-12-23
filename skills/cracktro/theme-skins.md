@@ -1,5 +1,5 @@
 ---
-keywords: theme skins, built-in themes, skin selection, shipped skins, palette, fallbackSkin, project name hash
+keywords: theme skins, built-in themes, skin selection, shipped skins, palette, fallbackSkin, project name hash, Lab Paper, scientific figures
 ---
 
 # Cracktro skins: shipped and built-in
@@ -67,6 +67,7 @@ in the rationale, not as evidence of a topic match. Don't reselect on a refresh.
 | `recipe` | Warm kitchen whites and ingredient and step cards for home cooks. |
 | `pattern` | Cutting-grid marks, stitch lines and measured details for textile makers. |
 | `chalkboard` | Dark board, chalk-like type and spare rules for math educators. |
+| `labpaper` | Off-white lab paper, cobalt labels and gridded `.labpaper-figure` panels for technical talks and simulators. |
 | `koka` | Pale yellow canvas, curved red margin and white code panels inspired by Daan Leijen's Koka slides. |
 
 - Classic skins turn off pattern and glows across the tutorial deck; patterned skins overlay dark bands only, so
@@ -82,7 +83,7 @@ in the rationale, not as evidence of a topic match. Don't reselect on a refresh.
   starter exposes the built-ins; the light starter lists `paper`, `print`, `sky`, `github`, `academic`, `dracula`,
   `science`, `business`, `editorial`, `fieldbook`, `workshop`, `poster`, `gallery`, `circuit`, `folio`, `tempo`,
   `transit`, `storybook`, `broadcast`, `courtroom`, `weather`, `flightdeck`, `playbill`, `tabletop`, `comics`,
-  `recipe`, `pattern`, `chalkboard` and `koka`.
+  `recipe`, `pattern`, `chalkboard`, `labpaper` and `koka`.
 
 ### Image direction for community skins
 
@@ -106,6 +107,7 @@ Keep labels/titles live. Skin changes preserve existing images.
 | `recipe` | Show a dish or ingredients in soft window light; keep quantities and instructions as live text. |
 | `pattern` | Show fabric swatches and cutting pieces; draw measurements and labels from verified pattern data. |
 | `chalkboard` | Use spare chalk marks as decoration; build formulas, graphs and derivation steps as accessible authored content. |
+| `labpaper` | Draw diagrams and plots from authored data; use white graph paper, navy labels and cobalt annotations. |
 
 ## Built-in skins
 
@@ -166,6 +168,20 @@ Use `--academic-ink`, `--academic-navy`, `--academic-muted` and
 `--academic-rule` with fallbacks in custom slide CSS. Figures retain their
 authored palettes; check marks, labels and legends on white rather than
 assuming the skin recolors them.
+
+### Lab Paper
+
+Use `skins: { labpaper: CracktroDeck.skins.labpaper }, skin: "labpaper"`
+to apply the scientific look of the standalone LLGuidance lecture. It stays light
+regardless of viewer preference, with system sans headings, monospace labels
+and no music. The skin does not add the lecture's layout, diagrams or simulators.
+
+Use `.labpaper-figure` on a `figure` with a `figcaption` for a white panel
+with a ruled frame and pale caption strip. Use `.labpaper-grid` on the
+plot area for a fine grid and `.labpaper-output` on a `pre` or `output`
+for a navy readout. ANSI blocks pick up the navy background automatically.
+For custom slide CSS, use `--labpaper-ink`, `--labpaper-muted`,
+`--labpaper-rule` and `--ui-accent` with fallbacks for other skins.
 
 ### Koka
 

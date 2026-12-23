@@ -42,6 +42,7 @@ test("community skins are documented, typed and available in both starters", () 
     weather: ["Weather", "weather-alert", "weather-uncertain"],
     flightdeck: ["Flightdeck", "flightdeck-instrument", "flightdeck-checklist"],
     playbill: ["Playbill", "playbill-credits", "playbill-act-break"],
+    labpaper: ["Lab Paper", "labpaper-figure", "labpaper-grid", "labpaper-output"],
   };
 
   for (const [name, [title, ...hooks]] of Object.entries(skins)) {
@@ -54,6 +55,18 @@ test("community skins are documented, typed and available in both starters", () 
     }
     assert.match(docs, new RegExp(`\\| \`${name}\` \\|`), `${name}: skin catalog entry`);
     assert.match(docs, new RegExp(`\\| \`${name}\` \\|[^\\n]*\\.${hooks[0]}`), `${name}: documented author-facing styling`);
+  }
+});
+
+test("Lab Paper keeps scientific labels and readouts legible on their own surfaces", () => {
+  const colors = tokensFrom(skinSource("labpaper"), "lightTokens");
+  for (const [ink, surface, floor] of [
+    ["--labpaper-ink", "--surface", 7],
+    ["--labpaper-muted", "--labpaper-caption", 4.5],
+    ["--ui-accent", "--labpaper-caption", 4.5],
+    ["--labpaper-code-ink", "--labpaper-code-bg", 7],
+  ]) {
+    assert.ok(contrast(colors[ink], colors[surface]) >= floor, `${ink} on ${surface}`);
   }
 });
 

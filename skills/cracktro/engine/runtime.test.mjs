@@ -302,10 +302,13 @@ test("tile labels use a nonempty kicker only when the normalized heading exceeds
   assert.equal(label(slide(`  ${"x".repeat(31)}  y  `, "kicker")), "kicker");
 });
 
-test("search jumps push a history entry and list notes cut at a word with an ellipsis", () => {
+test("search and slide map jumps push a history entry and list notes cut at a word with an ellipsis", () => {
   const pick = source.slice(source.indexOf("    function fzPick(i) {"), source.indexOf("    function openSearch() {"));
-  assert.match(pick, /history\.pushState\(null, "", location\.href\);\n\s+go\(hit\.r\.n\)/);
-  assert.match(pick, /!EMBED/);
+  assert.match(pick, /jumpTo\(hit\.r\.n\)/);
+  const jump = source.slice(source.indexOf("    function jumpTo(n) {"), source.indexOf("    function openSearch() {"));
+  assert.match(jump, /history\.pushState\(null, "", location\.href\);\n\s+go\(n\)/);
+  assert.match(jump, /!EMBED/);
+  assert.match(source, /\(smp\.close\(\), jumpTo\(n\)\)/);
   const line = source.slice(source.indexOf("    const fzLine ="), source.indexOf("    const fzKeys ="));
   const fzLine = new Function("fzMark", `${line} return fzLine;`)(t => [t]);
   const notes = `What: ${"word ".repeat(60)}`.trim();
