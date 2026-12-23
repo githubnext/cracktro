@@ -43,7 +43,7 @@ ranked: 2026-12-23
 why: Heading is an evocative label; the finding (each app decides what to give up) lives only in the subtitle.
 fix: Hero illustration with one moving mark: walk the laptop into the red shadow as its waveform flattens; title "In the radio shadow, each app decides what to give up".
 
-### Bandwidth dips and then rebounds {#radio-shadow}
+### Each app pays for the shadow differently {#radio-shadow}
 
 #### Summary
 
@@ -55,13 +55,13 @@ radio shadow, available bandwidth, recovery, application fidelity
 
 #### Captions
 
-- The laptop leaves the shadow and gets its bandwidth back. While the link was weaker, did every app need to make the same sacrifice?
-- No. A video player might lower image quality to keep frames on time, while a browser could request a smaller image. The link sets the constraint, not the policy.
+- Nothing in the radio says what to drop. A player racing frame deadlines and a page waiting on a picture value different things.
+- When the link recovers, a question remains: who should notice the drop, and who should decide what to give up?
 
 #### Steps
 
-- The laptop enters the radio shadow. Its scenario setting drops from 120 to 40 KB/s, leaving both samples visible.
-- The laptop clears the shadow. Its setting returns to 120 KB/s, and the complete trace retains the dip.
+- The city block cuts the laptop's line of sight to the base station. Under this stop the zero-based bar drops from 120 to 40 KB/s beside a dashed outline of the missing bandwidth, and the same drop costs each app something different: the video frames turn blocky, while the web page shows a smaller image inside the outline of the full one.
+- The laptop clears the shadow and regains line of sight. The third column returns to 120 KB/s with full frames and a full image, so the three columns hold the whole walk and the shadow column keeps both sacrifices.
 
 #### Reading
 
@@ -70,7 +70,7 @@ radio shadow, available bandwidth, recovery, application fidelity
 #### Visualization
 
 slide-type: concept
-techniques: illustration, custom:sample-trace
+techniques: illustration, bar-chart, small-multiples
 composition: single
 animation: staged-transition
 devices: direct-labels
@@ -94,7 +94,6 @@ rubric: 3
 ranked: 2026-12-23
 why: Thesis 1: "Bandwidth dips and then rebounds" describes the event; the point that apps make different sacrifices is only in the subtitle and captions and is never drawn.
 fix: data-stories §8 before/after contrast with a small-multiples strip of video/web/speech lanes that each lose something different at the 40 KB/s dip; title "One link drops to a third; three apps make three different cuts".
-
 ### Share the estimate, not the policy {#shared-signal}
 
 #### Summary
