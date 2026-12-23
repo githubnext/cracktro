@@ -15,6 +15,7 @@ window.CracktroDeck.slide({
   build: ({ h, head, em, steps }) => {
     const { aw } = window.CracktroDeck;
     const RING = { code: "#4493f8", docs: "#d2a8ff", reviews: "#ffa657" };
+    /** @type {CracktroDeck.AwCrewGroup[]} */
     const groups = [
       { name: "Maintainers", color: "#4493f8", members: [{ mascot: "mona", role: "maintainer", weight: 3, colors: [RING.code, RING.reviews] }] },
       { name: "Community", color: "#ffa657", members: [{ mascot: "ducky", role: "contributor", weight: 2, colors: [RING.docs, RING.code] }] },
@@ -37,7 +38,7 @@ window.CracktroDeck.slide({
     const bubbles = [];
     for (const kid of crew.el.children) {
       if (kid.classList.contains("cw-box")) g++;
-      if (g < 0) continue;
+      if (g < 0 || !(kid instanceof HTMLElement)) continue;
       kid.dataset.g = String(g);
       if (kid.classList.contains("cw-b")) bubbles.push({ el: kid, work: kid.style.getPropertyValue("--ring"), c: groups[g].color });
     }

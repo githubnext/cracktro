@@ -43,13 +43,14 @@ window.CracktroDeck.slide({
         status.textContent = "Sound is muted. Press M to unmute, then play a call.";
         return;
       }
-      if (!window.CracktroSoundtrack || !sound.drumKit || sound.drumKit.style.music === false || !sound.unlock()) {
+      if (!window.CracktroSoundtrack || !sound.drumKit || sound.drumKit.style.music === false || !sound.unlock?.() || !sound.drumKit.ac) {
         status.textContent = "Drum sound is unavailable. Read the strokes from left to right.";
         return;
       }
       const kit = sound.drumKit;
       const start = kit.ac.currentTime;
       const time = () => kit.ac.currentTime - start;
+      /** @type {CracktroDeck.SoundtrackLayer} */
       const layer = { instrument: "tambour", motif: row.id, beats: .5, everyBars: 4, gain: .05 };
       player = window.CracktroSoundtrack({ bpm, motifs, slides: { solo: { drum: layer } } }, kit, () => ({ time: time() }));
       player.enter({ id: "solo" }, 0);

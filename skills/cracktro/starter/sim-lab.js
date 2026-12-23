@@ -24,7 +24,10 @@ const engineeringLab = (() => {
     .ct-lab.tutorial dl { font-size: 30px; }
   `;
 
-  function kit({ h }, tutorial = false, { title: lab = "Engineering lab", trend } = {}) {
+  /** @param {{ title?: string, trend?: () => (name: string, value: string | number, step: number) => SVGElement | null }} [options] */
+  function kit(services, tutorial = false, options = {}) {
+    const { h } = services;
+    const { title: lab = "Engineering lab", trend } = options;
     return ({ engine, title, description, scenarios, steps, maxSteps = Infinity, advanceBy, metrics, lesson }) => {
       const section = (...content) => h("section", { class: `slide ct-lab${tutorial ? " tutorial" : ""}` },
         h("header", {}, `${lab} · ${engine}`, h("span", {}, tutorial ? "Up / Down: examples · Right: back to the talk" : "Arrow keys to change lesson")),
@@ -85,17 +88,20 @@ const engineeringLab = (() => {
           if (trial0.status === "FAILED") return fail(trial0.error ?? new Error("Worker failed to start"));
           const run = current = clock ?? trial0;
           const plots = readings.map(() => trend?.());
-          run.onFrame((frame, position) => {
+          /** @param {Record<string, CracktroDeck.Sim.Snapshot>} frame @param {CracktroDeck.Sim.Position} position */
+          function render(frame, { step }) {
             if (current !== run) return;
-            if (frame.error) return fail(new Error(frame.error));
-            const step = (position ?? frame.position).step;
+            const failed = Object.values(frame).find(snapshot => snapshot.error);
+            if (failed) return fail(new Error(failed.error));
             readings.forEach((reading, i) => {
-              const snapshot = clock ? frame[`trial${i}`] : frame;
+              const snapshot = frame[`trial${i}`];
               reading.replaceChildren(...metrics(snapshot.state).flatMap(([name, value]) =>
                 [h("dt", {}, name, plots[i]?.(name, value, step)), h("dd", {}, String(value))]));
             });
             status.textContent = `Step ${step}`;
-          });
+          }
+          if (clock) clock.onFrame(render);
+          else trial0.onFrame(snapshot => render({ trial0: snapshot }, snapshot.position));
           lock(false);
         },
       });

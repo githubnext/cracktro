@@ -8,6 +8,7 @@ challenges you to distinguish provenance from correctness.
 From the repository root, run:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/tokengeist --serve . --port 0
 ```
 

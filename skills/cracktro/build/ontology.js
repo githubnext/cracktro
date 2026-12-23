@@ -1,7 +1,7 @@
 // Only this narrow, reviewed projection crosses the publication boundary.
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { isPublicText } from "./bibliography.js";
 import { ONTOLOGY } from "./layout.js";
 import { serializeJsonLd } from "./slides.js";
@@ -85,6 +85,15 @@ export function blockOntologySource(pathname, res) {
 export function checkOntologyOutput(output) {
   if (lstatSync(join(output, ONTOLOGY), { throwIfNoEntry: false }))
     throw new Error(`cracktro: exclude ${ONTOLOGY} from the static site copy; publish only the generated projection`);
+}
+
+export function checkPublishedOntologyAssets(output, publishedDeck, { deck, runtime }) {
+  // Scaffold writes deck-relative script URLs, even when the host remaps the page.
+  const dir = runtime ? resolve(publishedDeck, relative(deck, runtime)) : publishedDeck;
+  const path = relative(output, dir);
+  if (isAbsolute(path) || path === ".." || path.startsWith(`..${sep}`))
+    throw new Error("cracktro: published runtime must be inside the output directory");
+  checkOntologyAssets(dir);
 }
 
 export function checkOntologyAssets(dir) {

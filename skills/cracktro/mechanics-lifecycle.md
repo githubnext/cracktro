@@ -221,7 +221,7 @@ its worker. Direct `file:` playback cannot start it.
 
 ### Managed slide workers
 
-Put one sync or async function in a reviewed file beside the deck's runtime,
+Put one sync or async function in a reviewed file under the deck's own `workers/` directory,
 e.g. `workers/total.js`:
 
 ```js

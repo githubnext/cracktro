@@ -155,4 +155,4 @@ function slide(host, effect, options) {
     tick, leave, still: () => tick(0, latest),
   };
 }
-if (typeof window !== "undefined") window.CracktroShaders = { slide };
+if (typeof window !== "undefined") window.CracktroShaders = { slide, loadShaderLayer };

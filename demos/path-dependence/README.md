@@ -11,6 +11,7 @@ no loop, no path.
 From the Cracktro checkout root:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/path-dependence --serve . --port 0
 ```
 

@@ -1,6 +1,7 @@
 (() => {
   // Every time is an estimate; see the evidence for this slide in slides.md.
   const SIDES = { French: "#8fa8ff", Allies: "#ff8b78", Prussians: "#f2c230", "Allies and Prussians": "#f2c230" };
+  /** @type {[string, string, keyof typeof SIDES, string, boolean?][]} */
   const EVENTS = [
     ["11:30", "The first guns fire", "French", "you attack Hougoumont farm", true],
     ["13:00", "The big battery opens", "French", "your guns, side by side"],

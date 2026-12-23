@@ -7,7 +7,14 @@ No military or history background is needed.
 From the repository root, run:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/waterloo --serve . --port 0
+```
+
+To check the slide sources against the runtime and the deck's local declarations:
+
+```sh
+npx --yes --package=typescript@5.9.3 node skills/cracktro/scaffold.mjs --root demos/waterloo --validate-sources --typecheck
 ```
 
 Open the printed URL. **Right** or **Space** plays the next beat, **G** opens

@@ -33,6 +33,7 @@ window.CracktroDeck.slide({
       "--pulse": "expr:1 - beat % 1",
     };
     const scan = { op: "Loop", params: { host: true }, context };
+    /** @type {CracktroDeck.SlideGraph} */
     const graph = {
       operators: { scan },
       tracks: {

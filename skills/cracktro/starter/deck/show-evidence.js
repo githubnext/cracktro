@@ -55,7 +55,9 @@ window.CracktroDeck.slide({
   build: ({ h, s, kbd, head, em, reveal }) => {
     const { aw } = window.CracktroDeck;
     // the agent's excerpt is reused by the panel replica below (inline literal so refresh/evidence.mjs still checks it)
-    const ev = { evidence: { kind: "yaml", title: "The agent can only read", file: ".github/workflows/daily-doc-updater.md", first: 8, lines: ["permissions:", "  contents: read", "  issues: read", "  pull-requests: read"], mark: [9, 10, 11], note: "Every permission is read: the agent cannot push, comment or merge on its own.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L8-L11" } }.evidence;
+    /** @type {{ evidence: CracktroDeck.Evidence }} */
+    const agent = { evidence: { kind: "yaml", title: "The agent can only read", file: ".github/workflows/daily-doc-updater.md", first: 8, lines: ["permissions:", "  contents: read", "  issues: read", "  pull-requests: read"], mark: [9, 10, 11], note: "Every permission is read: the agent cannot push, comment or merge on its own.", href: "https://github.com/github/gh-aw/blob/a90f313cb3b88089286d10266355fb09289c3f10/.github/workflows/daily-doc-updater.md?plain=1#L8-L11" } };
+    const ev = agent.evidence;
     const last = ev.first + ev.lines.length - 1,
       sha = /\/blob\/([0-9a-f]{40})\//.exec(ev.href)[1].slice(0, 7);
     const claim = (y, sub, text) => [

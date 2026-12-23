@@ -8,6 +8,7 @@ register or a second circuit buys at the same output rate.
 Run this from the repository root and open the printed preview URL:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/low-power-cmos --serve . --port 0
 ```
 

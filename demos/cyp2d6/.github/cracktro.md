@@ -2,6 +2,7 @@
 deck: .
 slides: slides.md
 serve: ../..
+runtime: ../../demo
 url: https://githubnext.github.io/cracktro/demos/cyp2d6/
 social-image-alt: PharmVar GeneFocus CYP2D6. One pill splits into four lanes labelled poor, intermediate, normal and ultrarapid metabolizer.
 audience: Clinicians, pharmacists and builders of pharmacogenomic tools who know what a dose is but not how CYP2D6 star alleles are defined. Use one gene to show what a star-allele report does and does not tell you.

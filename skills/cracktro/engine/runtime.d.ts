@@ -2682,6 +2682,8 @@ declare namespace CracktroDeck.Sim {
     onError?(e: SimError): void;
   }
   interface Handle<S = any> {
+    /** Creation failure when the group could not start this worker. */
+    readonly error?: Error;
     readonly name: string; readonly address: string; readonly instanceId: string; readonly slide: string;
     readonly status: Status; readonly runId: string; readonly position: Position;
     readonly capabilities: Capabilities | null; readonly info: any; readonly closed: boolean;
@@ -3065,6 +3067,13 @@ declare namespace CracktroDeck.UASExplorer {
 }
 
 declare const CracktroDeck: CracktroDeck.API;
+declare const CracktroPlot: {
+  linear(domain: readonly [number, number], range?: readonly [number, number]): {
+    position(value: number): number;
+    reference(value: number): { value: number; position: number };
+    ticks(intervals: number): { value: number; position: number }[];
+  };
+};
 /** Only available in a slide worker source file, not on the window. */
 declare const CracktroWorker: {
   register<Args extends unknown[], Result>(handler: (...args: Args) => Result): void;
@@ -3076,6 +3085,17 @@ interface Window {
   /** Brand Grid engine (engine/brand-grid.js), when a deck loads it. */
   CracktroBrandGrid?: CracktroDeck.BrandGrid.API;
   CracktroSim?: CracktroDeck.Sim.API;
+  CracktroPlot?: typeof CracktroPlot;
+  CracktroShaders?: {
+    loadShaderLayer(host: HTMLElement, source: string | URL | Parameters<CracktroDeck.API["shader"]>[1],
+      options?: { signal?: AbortSignal; debug?: boolean }): Promise<{
+        draw(time?: number, uniforms?: Record<string, number | readonly number[]>): void;
+        tick(time: number, frame?: CracktroDeck.SlideFrame): void;
+        dispose(): void;
+      } | null>;
+    slide(host: HTMLElement, effect: Parameters<CracktroDeck.API["shader"]>[1], options?: object):
+      Required<Pick<CracktroDeck.Slide, "enter" | "leave" | "tick" | "still">>;
+  };
   CracktroPhysics2D?: CracktroDeck.Physics2D.API;
   CracktroKnobs?: CracktroDeck.Knobs.API;
   CracktroMeasurements?: CracktroDeck.Measurements;
@@ -3084,6 +3104,8 @@ interface Window {
   /** UAS explorer (engine/uas-explorer.js); engine/uas-modules.js registers the built-in views and tracks. */
   CracktroUASExplorer?: CracktroDeck.UASExplorer.API;
   CracktroDeck: CracktroDeck.API;
+  CracktroCaptions?: CracktroDeck.Config["captions"];
+  CracktroVoice?: CracktroDeck.Config["voice"];
   CracktroImages?: { assets: readonly CracktroDeck.ImageAsset[] };
   /**
    * Namespaced diagnostic logger (debug.js beside runtime.js). The runtime loads it only when debugging is requested

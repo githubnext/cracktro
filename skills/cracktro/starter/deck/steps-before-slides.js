@@ -94,6 +94,7 @@ window.CracktroDeck.slide({
       )
     );
     // A plain press fills one reveal slot. Only a full slide passes the press to the page.
+    /** @returns {CracktroDeck.Sim.DynamicsConfig} */
     const config = (initial, skip) => ({
       stocks: [{ name: "shown", initial, capacity: 2 }, { name: "page", initial: 0, capacity: 1 }],
       flows: [
@@ -175,7 +176,9 @@ window.CracktroDeck.slide({
         });
         const tryPress = async skip => {
           if (pending) return;
-          const request = pending = { skip };
+          /** @type {{ skip: boolean, runId?: string }} */
+          const request = { skip };
+          pending = request;
           try {
             const { runId } = await press.reset({ config: config(shown, skip) });
             if (pending !== request) return;

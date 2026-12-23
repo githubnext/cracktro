@@ -147,7 +147,7 @@ window.CracktroDeck.slide({
         }
         army.shot(GUN + 1.5, .95, DRY, EAST, k(1) * 2.4, 2.4); army.shot(GUN + 1.5, .9, WET, EAST, k(2) * 2.4, 2.4);
         // In the last view both guns fire once more, along the trails already drawn.
-        if (again > 0 && again < 1) for (const [z, route] of [[DRY, dry], [WET, soft]]) {
+        if (again > 0 && again < 1) for (const [z, route] of /** @type {const} */ ([[DRY, dry], [WET, soft]])) {
           const x = Math.min(at(again), route.stop);
           if (x < END) army.at(x, lift(route, x), z).box(0, 0, 0, .62, .62, .62, C.black);
           army.shot(GUN + 1.5, .95, z, EAST, again * 2.2, 2.4);

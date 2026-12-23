@@ -36,9 +36,10 @@
   // Above this many nodes + edges the viewer switches to WebGL when renderer is "auto".
   const WEBGL_THRESHOLD = 1500;
   const SHAPES = ["box", "round", "ellipse", "circle", "diamond", "point"];
-  // The deck's mascot avatars (runtime.js AW_AVATARS, copied by scaffold.mjs when the deck mentions `mascot`): a node's `mascot` names one,
-  // and becomes its image, relative to the deck page like aw person nodes.
+  // Keep portable paths in layout keys and precomputed graphs. Resolve bundled portraits only when rendering.
   const MASCOTS = Object.fromEntries(["mona", "ducky", "waypoint", "tusk", "pip", "patch", "beacon", "howl"].map(m => [m, `assets/avatars/${m}.jpg`]));
+  const portraits = new Set(Object.values(MASCOTS));
+  const imageUrl = url => SELF_URL && portraits.has(url) ? new URL(url, SELF_URL).href : url;
   const ALGORITHMS = ["auto", "layered", "mds", "force"];
   const BUNDLED_MAX = 800;
   const ROUTINGS = ["auto", "sugiyama", "spline", "bundled", "straight", "rectilinear", "none"];
@@ -1993,7 +1994,7 @@ body.light .cg-find li[aria-selected=true],body.light .cg-find li:hover{backgrou
           const id = `cg${seq}-img${pats.size}`;
           mk("pattern", { id, width: 1, height: 1, patternContentUnits: "objectBoundingBox" }, defs,
             svgEl("rect", { class: "cg-pf", width: 1, height: 1 }),
-            svgEl("image", { href: url, width: 1, height: 1, preserveAspectRatio: "xMidYMid slice" }));
+            svgEl("image", { href: imageUrl(url), width: 1, height: 1, preserveAspectRatio: "xMidYMid slice" }));
           pats.set(url, id);
         }
         return pats.get(url);
@@ -2336,7 +2337,7 @@ vec3 c=mix(f,v_c,border);float al=a*v_a;gl_FragColor=vec4(c*al,al);}`);
               pump();
             };
             img.onerror = () => { active--; if (!dead) { fail(url, "did not load"); pump(); } };
-            img.src = url;
+            img.src = imageUrl(url);
           }
         };
         pump();

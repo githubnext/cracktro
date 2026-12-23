@@ -54,6 +54,7 @@ window.CracktroDeck.slide({
     const names = Object.keys(STOPS), points = names.map(name => at(...STOPS[name])), mile = [0];
     for (let i = 1; i < points.length; i++) mile.push(mile[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
     const M = Object.fromEntries(names.map((name, i) => [name, mile[i]]));
+    const labelAt = (lon, lat, y) => { const [x, z] = at(lon, lat); return [x, y, z]; };
     const place = (lon, lat, up = 0) => { const [x, z] = at(lon, lat); return [x, top(x, z) + up, z]; };
     const city = (name, up) => place(...STOPS[name], up);
     /** Position and heading after `s` map units of travel. */
@@ -63,6 +64,7 @@ window.CracktroDeck.slide({
       return [mix(a[0], b[0], t), mix(a[1], b[1], t), Math.atan2(b[0] - a[0], b[1] - a[1])];
     }
     const STOP = M.laffrey - 1.5, GROUCHY = [at(4.58, 50.51), at(4.8, 50.58)], RETREAT = [at(4.6, 50.55), at(4.66, 50.71)], FLIGHT = [at(2.35, 48.9), at(3.3, 50.9)];
+    /** @param {number[][]} route */
     const lerp = ([a, b], t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
     // Half the height of the view in map units. Figures and trails keep their size on screen as the camera closes in.
     let zoom = 10;
@@ -142,13 +144,13 @@ window.CracktroDeck.slide({
       labels: [
         { at: [0, 0], text: "You, on Elba", cls: "fr", pos: city("elba", 9.5) }, { at: [0, 0], text: "The king, in Paris", cls: "gold", pos: place(2.35, 47.7, .5) },
         { at: [0, 0], text: "The Alps", cls: "plain", pos: place(7.4, 45.9, 1) },
-        { at: [1, 1], text: "Elba", cls: "plain", pos: city("elba", 1.6) }, { at: [1, 1], text: "White trail: by sea", cls: "sea", pos: [...at(8.75, 43.5)].toSpliced(1, 0, 1) }, { at: [1, 1], text: "Golfe-Juan", cls: "fr", pos: city("golfe", 4.4) },
+        { at: [1, 1], text: "Elba", cls: "plain", pos: city("elba", 1.6) }, { at: [1, 1], text: "White trail: by sea", cls: "sea", pos: labelAt(8.75, 43.5, 1) }, { at: [1, 1], text: "Golfe-Juan", cls: "fr", pos: city("golfe", 4.4) },
         { at: [2, 2], text: "Gold trail: to Paris", cls: "gold", pos: city("castellane", 1.4) }, { at: [2, 2], text: "Laffrey", cls: "fr", pos: place(5.8, 45.14, 1.7) },
         { at: [2, 2], text: "Rhône valley: for the king", cls: "plain", pos: place(4.85, 44.3, .6) },
         { at: [3, 3], text: "Grenoble", cls: "plain", pos: city("grenoble", 1) }, { at: [3, 3], text: "Lyon", cls: "plain", pos: city("lyon", 1) },
-        { at: [3, 3], text: "Paris", cls: "gold", pos: at(.4, 48.5).toSpliced(1, 0, .6) }, { at: [3, 3], text: "The king flees", cls: "plain", pos: [FLIGHT[1][0] + 5.6, 1, FLIGHT[1][1]] },
-        { at: [4, 4], text: "Paris", cls: "plain", pos: at(1.5, 48.95).toSpliced(1, 0, .4) }, { at: [4, 4], text: "Red trail: to Belgium", cls: "red", pos: at(2.55, 49.45).toSpliced(1, 0, .5) },
-        { at: [4, 4], text: "Charleroi", cls: "fr", pos: at(5.35, 50.35).toSpliced(1, 0, .8) }, { at: [4, 4], text: "Belgium", cls: "plain", pos: at(5.6, 51.1).toSpliced(1, 0, .5) },
+        { at: [3, 3], text: "Paris", cls: "gold", pos: labelAt(.4, 48.5, .6) }, { at: [3, 3], text: "The king flees", cls: "plain", pos: [FLIGHT[1][0] + 5.6, 1, FLIGHT[1][1]] },
+        { at: [4, 4], text: "Paris", cls: "plain", pos: labelAt(1.5, 48.95, .4) }, { at: [4, 4], text: "Red trail: to Belgium", cls: "red", pos: labelAt(2.55, 49.45, .5) },
+        { at: [4, 4], text: "Charleroi", cls: "fr", pos: labelAt(5.35, 50.35, .8) }, { at: [4, 4], text: "Belgium", cls: "plain", pos: labelAt(5.6, 51.1, .5) },
         { at: [5, 5], text: "Ligny", cls: "red", pos: place(4.51, 50.5, .1) },
         { at: [5, 5], text: "Grouchy", cls: "fr", pos: [GROUCHY[1][0], .85, GROUCHY[1][1]] }, { at: [5, 5], text: "Beaten Prussians", cls: "pr", pos: [RETREAT[1][0], .85, RETREAT[1][1]] },
         { at: [5, 5], text: "Wellington's ridge", cls: "al", pos: [RIDGE[0] - .3, 1.02, RIDGE[1]] },

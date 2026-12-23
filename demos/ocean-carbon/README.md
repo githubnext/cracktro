@@ -5,6 +5,7 @@ An interactive preview based on [Carlos M. Duarte's 2010 C-MORE lecture](https:/
 From the repository root:
 
 ```sh
+node .github/scripts/recompile-decks.mjs
 node skills/cracktro/serve.mjs --dir demos/ocean-carbon --serve . --port 0
 ```
 

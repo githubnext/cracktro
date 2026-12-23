@@ -1,10 +1,9 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { checkOntologyAssets } from "./build/ontology.js";
 import { isMain } from "./is-main.mjs";
-import { installedRelease, stampRuntime } from "./release.mjs";
-import { checkNoSymlinkAncestors, CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles } from "./scaffold.mjs";
+import { checkNoSymlinkAncestors, copyEngineFiles, CORE_ENGINE, deckSources, ENGINE, ENGINE_DIR, engineFiles } from "./scaffold.mjs";
 
 export function updateRuntime(dir, { sharedRuntime = false, selected = [] } = {}) {
   dir = resolve(dir);
@@ -20,20 +19,7 @@ export function updateRuntime(dir, { sharedRuntime = false, selected = [] } = {}
   const files = new Set([...required, ...existing]);
   if (files.has("ontology.js")) checkOntologyAssets(ENGINE_DIR);
 
-  const { tag } = installedRelease();
-  const writes = [];
-  for (const file of files) {
-    const target = join(dir, file);
-    checkNoSymlinkAncestors(dir, target);
-    const source = readFileSync(join(ENGINE_DIR, file));
-    const content = file === "runtime.js" && tag ? Buffer.from(stampRuntime(source.toString("utf8"), tag)) : source;
-    if (!existsSync(target) || !readFileSync(target).equals(content)) writes.push({ target, content });
-  }
-  for (const { target, content } of writes) {
-    mkdirSync(dirname(target), { recursive: true });
-    writeFileSync(target, content);
-  }
-  return writes.map(({ target }) => relative(dir, target));
+  return copyEngineFiles(dir, files);
 }
 
 if (isMain(import.meta.url)) {

@@ -134,7 +134,12 @@ migrating a deck, run `node <skill-dir>/update.mjs <deck>`. It refreshes core
 files and optional modules used by the deck, preserving the HTML, slides,
 captions, and layout pin. It does not install a release or add script tags.
 Use `--with <module,module>` to include optional modules explicitly.
-For a deck whose HTML points at a shared runtime, use `--shared-runtime`:
+For layouts sharing a `runtime` directory, refresh the combined module set without editing HTML:
+`node <skill-dir>/scaffold.mjs --runtime-only --root . --root demos/example`
+(include the runtime owner and repeat `--root` for all consumers). A consumer alone never refreshes
+the shared directory. Both modes refresh dependencies referenced by literal deck-relative imports
+and worker model URLs. Omit `--runtime-only` when changing script locations or adding page scripts.
+To refresh only legacy local mirrors of a shared runtime, use `update.mjs --shared-runtime <deck>`:
 it refreshes only vendored engine files and completes the core file set
 if a local `runtime.js` mirror already exists.
 
@@ -158,7 +163,9 @@ grep cracktro-release <deck>/runtime.js
   only when `index.html`, `deck.js` or `deck/<id>.js` reference their global or file (`CracktroSim`,
   `CracktroGraph`, `graph.js`, …); Cracktro's `#feature-*` demo data (`assets/graph/gh-aw-go.*`,
   `assets/uas/synthetic-fan-out.jsonl`) only while a slide loads it by that path. The scaffold prints
-  `optional: …` and never deletes deck files; remove engine files it no longer copies if nothing loads them.
+  `optional: …`. For a standalone deck, remove unused engine files manually. For shared decks,
+  scaffold automatically removes verified local copies after switching the script links; review
+  any files it reports as different from the installed engine.
 - Add a module: write the slide using its global (plus its `<script>` tag, e.g. `sim.js` after `runtime.js`)
   and rerun `node <skill-dir>/scaffold.mjs`, or copy it ahead with `node <skill-dir>/scaffold.mjs --with graph,uas`
   (comma-separated; `uas`, `pipeline`, `pde1d` and `physics2d` bring `sim`).

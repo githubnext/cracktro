@@ -22,5 +22,5 @@ test("simulator overview links every built-in engine example", () => {
   assert.equal(slide.key, "simulators");
   assert.match(slide.reading.blocks[0].text, /pipeline/i);
   assert.match(slide.reading.blocks[0].text, /Monte Carlo/i);
-  assert.equal(slide.steps().length, 1);
+  assert.deepEqual(slide.steps(), [0, 0]);
 });
