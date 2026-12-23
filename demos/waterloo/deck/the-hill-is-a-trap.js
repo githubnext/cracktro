@@ -15,7 +15,7 @@ window.CracktroDeck.slide({
     .wl-side[data-small] li { padding: 3px 14px; grid-template-columns: auto; }
     .wl-side[data-small] li span { display: none; }
   `,
-  build({ h, C, diorama, terrain, landmarks, ground, block, span, smooth, mix, guess, places, farm, hash }) {
+  build({ h, C, diorama, terrain, landmarks, ground, grid, span, smooth, mix, guess, places, farm, hash }) {
     const { FRONT, allies, emperor, visibleLine } = window.WaterlooScenes;
     // The slice of ridge that stays when the rest sinks away.
     const CUT = -2, BACK = 10, SIDE = { p: [-56, 12, 3.7], t: [2, 1.6, 3.7], f: 31 }, CREST = { p: [-32, 8.6, -5.4], t: [4, 2.6, -5.4], f: 28 };
@@ -24,7 +24,7 @@ window.CracktroDeck.slide({
     const rows = verbs.map(([verb, rest]) => h("li", {}, h("b", {}, verb), h("span", {}, rest)));
     const list = h("ol", { class: "hill-verbs", "aria-label": "Five things the hill does" }, rows);
     const hidden = allies.filter(([x]) => x > CUT && x < BACK);
-    const column = [...block(4, 0, 9, 14, .52, .56, Math.PI)];
+    const column = [...grid(4, 0, 9, 14, .52, .56, Math.PI)];
     const arc = (a, b, top, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t) + top * 4 * t * (1 - t), mix(a[2], b[2], t)];
     const shots = [
       { x: 0, from: 12.6, to: -5.2, top: 1.6, hit: true }, { x: 5, from: 12.6, to: -24, top: 4.6 },
@@ -54,7 +54,7 @@ window.CracktroDeck.slide({
       ],
       labels: [
         { at: [1, 5], text: "Hidden infantry", cls: "al", pos: n => n > 3 ? [2, 4.3, -15.4] : [0, 5.2, -17.5] }, { at: [1, 3], text: "Crest", cls: "plain", pos: [4, 6.4, -9.4] },
-        { at: [1, 5], text: "Your guns", cls: "fr", pos: [-2, 5.2, 14] }, { at: [3, 5], text: "Your column", cls: "fr", pos: n => n === 3 ? [2, 4.1, 0] : [2, 5.2, -5.4] },
+        { at: [1, 5], text: "Your guns", cls: "fr", pos: [-2, 5.2, 12.4] }, { at: [3, 5], text: "Your column", cls: "fr", pos: n => n === 3 ? [2, 4.1, 0] : [2, 5.2, -5.4] },
         { at: [4, 4], text: "Sunken lane", cls: "plain", pos: [-2, 1.6, -10] },
       ],
       onBeat(n) {

@@ -2,8 +2,8 @@
 window.WaterlooStage = services => {
   "use strict";
   const { h, s, stepper } = services;
-  const V = window.WaterlooVoxel;
-  const { clamp, mix, mix3, smooth, span, C } = V;
+  const V = window.WaterlooArmies;
+  const { clamp, mix, mix3, smooth, span, blendLight, C } = V;
   const VERBS = ["hides", "shields", "exhausts", "blinds", "springs"];
   // One choice for the whole deck: fold a note once and later notes arrive folded.
   let notesFolded = false;
@@ -66,20 +66,6 @@ window.WaterlooStage = services => {
     } };
   }
 
-  // Seven tint channels blend as one, so the hour can change inside a step.
-  const uniforms = { sky: 0, glow: 0, sunR: 1, sunG: 1, sunB: 1, ambR: 1, ambG: 1, ambB: 1, topR: 0, topG: 0, topB: 0,
-    lowR: 0, lowG: 0, lowB: 0, fogNear: 50, fogFar: 150, discX: 0, discY: .1, discZ: -1, discSize: 0 };
-  function light(scene, a, b, t, disc) {
-    const from = V.lights[a], to = V.lights[b];
-    const sun = mix3(from.sun, to.sun, t), amb = mix3(from.amb, to.amb, t), top = mix3(from.top, to.top, t), low = mix3(from.low, to.low, t);
-    scene.light.set(mix3(from.dir, to.dir, t));
-    for (const node of scene.nodes.values()) Object.assign(node.uniforms, {
-      sunR: sun[0], sunG: sun[1], sunB: sun[2], ambR: amb[0], ambG: amb[1], ambB: amb[2], topR: top[0], topG: top[1], topB: top[2],
-      lowR: low[0], lowG: low[1], lowB: low[2], fogNear: mix(from.fog[0], to.fog[0], t), fogFar: mix(from.fog[1], to.fog[1], t),
-      ...(disc ? { discX: disc[0], discY: disc[1], discZ: disc[2], discSize: disc[3] } : {}),
-    });
-  }
-
   /**
    * A stepped voxel scene. `beats[0]` is on screen at entry; each press plays the next one.
    * Inside a beat the camera moves first and the troops second, so the eye follows one thing at a time.
@@ -100,7 +86,7 @@ window.WaterlooStage = services => {
       h("header", { class: "wl-head" }, kicker ? h("p", { class: "wl-kicker" }, kicker) : null, h("h2", {}, title)),
       clock?.el ?? null, right,
       h("div", { class: "wl-foot" }, trap?.el ?? null, controls, h("div", { class: "wl-say" }, beatTag, line), foot ? h("p", { class: "wl-source" }, foot) : null));
-    let beat = 0, revision = 0;
+    let beat = 0;
     const steps = stepper(count, { el, describe: beats.slice(1).map(b => [b.when, b.say].filter(Boolean).join(": ")), onStep(n) {
       beat = n;
       const now = beats[n];
@@ -112,31 +98,16 @@ window.WaterlooStage = services => {
       if (trap) trap.set(now.badges);
     } });
 
-    const scene = {
-      camera: { type: "perspective", fov: beats[0].cam.f ?? 38, near: .1, far: 600, position: beats[0].cam.p, target: beats[0].cam.t },
-      materials: { bit: { program: "bit", color: "#ffffff", uniforms }, sky: { program: "bit", color: "#ffffff", depth: false, uniforms: { ...uniforms, sky: 1 } },
-        glow: { program: "bit", color: "#ffffff", uniforms: { ...uniforms, glow: 1 } } },
-      objects: [{ id: "sky", material: "sky", scale: [300, 300, 300] },
-        ...layers.map(name => ({ id: name, material: name === "glow" ? "glow" : "bit", instances: capacity[name] ?? (name === "ground" ? 7200 : 14000) }))],
-    };
-    let brushes, owner, key;
     const first = cfg.first ?? 1800;
-    function update(view, frame) {
-      if (owner !== view) {
-        owner = view; key = undefined;
-        brushes = Object.fromEntries(layers.map(name => [name, new V.Brush(view.nodes.get(name))]));
-        if (cfg.statics) {
-          for (const name of layers) brushes[name].begin();
-          cfg.statics(brushes, view);
-          for (const name of layers) brushes[name].end();
-        }
-      }
-      const t = frame?.t ?? 0;
-      const raw = Array.from({ length: count + 1 }, (_, i) => i ? frame?.values?.[`--reveal-${i}`] ?? 0 : 0);
-      raw[0] = raw[1] > 0 ? 1 : clamp(t * 1000 / first);
-      const k = (i, a = 0, b = 1) => span(i ? clamp((raw[i] - .38) / .62) : raw[0], a, b);
+    let hour = beats[0].light ?? "noon", entered, k;
+    function camera(frame, stage) {
+      const raw = beats.map((_, i) => i ? frame.reveal(i) : 0);
+      raw[0] = raw[1] > 0 ? 1 : clamp(frame.t * 1000 / first);
+      // The entrance runs on time, not on a step, so it asks for its own repaints.
+      if (raw[0] !== entered) { entered = raw[0]; view.redraw(); }
+      k = (i, a = 0, b = 1) => span(i ? clamp((raw[i] - .38) / .62) : raw[0], a, b);
       const shot = i => i ? smooth(raw[i] / .5) : 1;
-      k.shot = shot; k.raw = raw; k.t = t;
+      k.shot = shot; k.raw = raw; k.t = frame.t;
       const cam = { p: beats[0].cam.p, t: beats[0].cam.t, f: beats[0].cam.f ?? 38 };
       let from = beats[0].light ?? "noon", to = from, blend = 0;
       beats.forEach((next, i) => {
@@ -147,24 +118,21 @@ window.WaterlooStage = services => {
         }
         if (next.light && raw[i] > 0) { from = blend >= 1 || from === to ? to : from; to = next.light; blend = smooth(raw[i]); }
       });
-      const p = cfg.camera?.(cam, k) ?? cam;
-      view.camera.position.set(p.p); view.camera.target.set(p.t); view.camera.fov = p.f;
-      view.nodes.get("sky").position.set(p.p);
-      light(view, from, to, blend, disc);
-      const next = `${raw.join()}|${revision}|${live ? t.toFixed(3) : ""}`;
-      if (next === key) return;
-      key = next;
-      cfg.paint(brushes, k, view);
+      hour = blendLight(from, to, blend);
+      const { p, t, f } = cfg.camera?.(cam, k, stage) ?? cam;
+      return { position: p, target: t, fov: f };
     }
-    const pass = { draw(ctx) {
-      labels.forEach((label, i) => {
+    const view = V.scene(el, {
+      host, camera, light: () => hour, disc, live, brush: V.Brush, statics: cfg.statics,
+      layers: Object.fromEntries(layers.map(name => [name, { capacity: capacity[name] ?? (name === "ground" ? 7200 : 14000), glow: name === "glow" }])),
+      paint: (brushes, frame, stage) => cfg.paint(brushes, k, stage),
+      draw: labels.length ? project => labels.forEach((label, i) => {
         const [a, b = count] = label.at ?? [0];
-        const point = beat >= a && beat <= b ? ctx.project(typeof label.pos === "function" ? label.pos(beat) : label.pos) : null;
+        const point = beat >= a && beat <= b ? project(typeof label.pos === "function" ? label.pos(beat) : label.pos) : null;
         tags[i].hidden = !point;
-        if (point) tags[i].style.transform = `translate(${Math.round(point[0] * 4)}px, ${Math.round(point[1] * 4)}px) translate(-50%, -100%)`;
-      });
-    } };
-    const view = window.CracktroDeck.scene3D(el, scene, { host, update, programs: V.programs, antialias: false, snapshot: () => revision, pass });
+        if (point) tags[i].style.transform = `translate(${Math.round(point[0])}px, ${Math.round(point[1])}px) translate(-50%, -100%)`;
+      }) : undefined,
+    });
     const graph = {
       operators: count ? { beats: { op: "StepRise", params: { count } } } : { pulse: { op: "StepRise", params: { count: 1 } } },
       tracks: { version: 1, bpm: 60, rowsPerBeat: 1000, tracks: { reveal: [{ row: 0, value: 0, interp: "linear" }, { row: ms, value: 1 }] } },
@@ -173,7 +141,6 @@ window.WaterlooStage = services => {
     return {
       id, group, el, graph, ...view, onNext: steps.onNext, onPrev: steps.onPrev, steps: steps.steps, describe: steps.describe,
       stepNav: controls.length > 0 || notes.length > 0, notes: cfg.speaker,
-      redraw() { revision++; },
       enter(dir) { steps.enter(dir); return view.enter(dir); },
       still() { steps.still(); return view.still(); },
     };

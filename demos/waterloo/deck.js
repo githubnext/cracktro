@@ -7,8 +7,7 @@
       background: var(--ink); color: var(--text); font: 500 30px/1.3 var(--sans); overflow: hidden; }
     .slide.wl :where(h1,h2,h3,p,ul,ol) { margin: 0; padding: 0; color: inherit; text-transform: none; letter-spacing: 0; }
     .wl [hidden] { display: none !important; }
-    .wl .wl-view { position: absolute; left: 0; top: 0; width: 480px; height: 270px; transform: scale(4); transform-origin: 0 0; }
-    .wl .wl-view canvas { display: block; image-rendering: pixelated; }
+    .wl .wl-view { position: absolute; inset: 0; }
     .wl :is(.wl-head,.wl-clock,.wl-say,.wl-note,.wl-badges,.wl-panel) {
       clip-path: polygon(0 8px, 8px 8px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) calc(100% - 8px),
         calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px)); }
